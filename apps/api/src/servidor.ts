@@ -5,7 +5,7 @@ import Fastify from "fastify";
 import { appRouter, catalogoModulos, type AppRouter } from "./catalogo.ts";
 
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
-const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm")
+const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
