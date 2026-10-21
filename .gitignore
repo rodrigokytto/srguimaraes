@@ -5,3 +5,4 @@ dist/
 *.log
 # Repositórios de terceiros são recriados pelo vendor/clone-all.sh
 vendor/src/
+dist-estatico/

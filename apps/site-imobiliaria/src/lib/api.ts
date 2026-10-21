@@ -1,5 +1,6 @@
 import type { AppRouter } from "@plataforma/api/catalogo";
-import { createTRPCClient, httpBatchLink, TRPCClientError } from "@trpc/client";
+import { TRPCClientError } from "@trpc/client";
+import { criarTransporte } from "@transporte";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
 /** Qual imobiliária este site representa: pelo domínio, ou VITE_SITE em desenvolvimento. */
@@ -27,17 +28,9 @@ export function guardarTokenPainel(token: string | null, expiraEm = 0): void {
   }
 }
 
-export const api = createTRPCClient<AppRouter>({
-  links: [
-    httpBatchLink({
-      url: "/trpc",
-      headers() {
-        const token = lerTokenPainel();
-        return token ? { authorization: `Bearer ${token}` } : {};
-      },
-    }),
-  ],
-});
+/** Cliente da API: tRPC no site real; no protótipo estático, tudo roda no navegador. */
+export const api = criarTransporte(lerTokenPainel);
+export const MODO_ESTATICO = import.meta.env.VITE_MODO === "estatico";
 
 export type Saidas = inferRouterOutputs<AppRouter>["imobiliaria"];
 export type Entradas = inferRouterInputs<AppRouter>["imobiliaria"];
@@ -51,6 +44,7 @@ export type DadosImovel = Entradas["admin"]["imoveis"]["salvar"]["dados"];
 
 /** Mensagem legível de qualquer erro da API (validação do zod vira a primeira mensagem). */
 export function mensagemErro(erro: unknown): string {
+  if (erro instanceof Error && erro.name === "ErroEstatico") return erro.message;
   if (erro instanceof TRPCClientError) {
     try {
       const lista = JSON.parse(erro.message) as { message: string }[];
@@ -64,6 +58,7 @@ export function mensagemErro(erro: unknown): string {
 }
 
 export async function entrarNoPainel(senha: string): Promise<void> {
+  if (import.meta.env.VITE_MODO === "estatico") throw new Error("O painel da equipe funciona no ambiente de teste, não neste protótipo.");
   const resposta = await fetch("/painel/entrar", {
     method: "POST",
     headers: { "content-type": "application/json" },

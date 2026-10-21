@@ -4,12 +4,15 @@
 #   2. gera a imagem (Cloud Build) e publica no Cloud Run;
 #   3. guarda a senha do painel no Secret Manager.
 #
-# Uso:  bash infra/gcp/casanova-teste.sh ID_DO_PROJETO [REGIAO]
+# Uso:  bash infra/gcp/casanova-teste.sh ID_DO_PROJETO [REGIAO] [DOMINIO]
+#   ex.: bash infra/gcp/casanova-teste.sh avd-uisa-sistema-vision us-central1 nossacasa.kytto.com.br
+# Domínio próprio no Cloud Run só funciona em algumas regiões (us-central1 sim; southamerica-east1 não).
 # Precisa: gcloud logado (gcloud auth login) com permissão de dono/editor no projeto.
 set -euo pipefail
 
 PROJETO="${1:?Informe o ID do projeto do Google Cloud}"
 REGIAO="${2:-southamerica-east1}"
+DOMINIO="${3:-}"
 SERVICO="casanova-teste"
 BUCKET="${PROJETO}-casanova-fotos"
 REPO="imob-facil"
@@ -20,8 +23,12 @@ LISTA="${RAIZ}/packages/mod-imobiliaria/dados/casanova-fotos.txt"
 
 passo() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
-passo "Projeto ${PROJETO}, região ${REGIAO}"
-gcloud config set project "$PROJETO" >/dev/null
+passo "Projeto ${PROJETO}, região ${REGIAO}${DOMINIO:+, domínio ${DOMINIO}}"
+if ! gcloud projects describe "$PROJETO" >/dev/null 2>&1; then
+  echo "Projeto '${PROJETO}' não encontrado ou sem acesso. Veja os seus com: gcloud projects list"
+  exit 1
+fi
+gcloud config set project "$PROJETO" --quiet >/dev/null
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   storage.googleapis.com secretmanager.googleapis.com --quiet
 
@@ -76,10 +83,31 @@ gcloud run deploy "$SERVICO" --image="$IMAGEM" --region="$REGIAO" \
   --set-env-vars="IMOB_FOTOS_BASE=https://storage.googleapis.com/${BUCKET}/casanova/,IMOB_NAO_INDEXAR=1" \
   --set-secrets="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest"
 URL="$(gcloud run services describe "$SERVICO" --region="$REGIAO" --format='value(status.url)')"
-gcloud run services update "$SERVICO" --region="$REGIAO" --update-env-vars="SITE_URL_PUBLICA=${URL}" >/dev/null
+PUBLICA="${URL}"
+if [ -n "$DOMINIO" ]; then
+  passo "Domínio ${DOMINIO}"
+  PUBLICA="https://${DOMINIO}"
+  if ! gcloud beta run domain-mappings describe --domain="$DOMINIO" --region="$REGIAO" >/dev/null 2>&1; then
+    if ! gcloud beta run domain-mappings create --service="$SERVICO" --domain="$DOMINIO" --region="$REGIAO"; then
+      RAIZ_DOMINIO="${DOMINIO#*.}"
+      echo
+      echo "O Google pediu a verificação do domínio ${RAIZ_DOMINIO}. Faça uma vez:"
+      echo "  gcloud domains verify ${RAIZ_DOMINIO}"
+      echo "  (abre o Search Console; ele mostra um registro TXT para criar no DNS do registro.br)"
+      echo "Depois rode este script de novo."
+    fi
+  fi
+  echo
+  echo "Registro de DNS a criar no registro.br (zona ${DOMINIO#*.}):"
+  gcloud beta run domain-mappings describe --domain="$DOMINIO" --region="$REGIAO" \
+    --format='table(status.resourceRecords[].name:label=NOME,status.resourceRecords[].type:label=TIPO,status.resourceRecords[].rrdata:label=VALOR)' 2>/dev/null \
+    || echo "  ${DOMINIO%%.*}  CNAME  ghs.googlehosted.com."
+  echo "O certificado HTTPS sai sozinho em até algumas horas depois que o DNS propagar."
+fi
+gcloud run services update "$SERVICO" --region="$REGIAO" --update-env-vars="SITE_URL_PUBLICA=${PUBLICA}" >/dev/null
 
 passo "Pronto"
-echo "Site:   ${URL}"
+echo "Site:   ${URL}${DOMINIO:+   (e https://${DOMINIO} quando o DNS propagar)}"
 echo "Painel: ${URL}/painel"
 if [ -n "$NOVA_SENHA" ]; then
   echo "Senha do painel: ${NOVA_SENHA}  (guarde agora; depois só pelo Secret Manager)"
