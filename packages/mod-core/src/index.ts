@@ -17,6 +17,7 @@ import {
 import { auditoria, consentimentos, empresas } from "./schema.ts";
 
 export * from "./consentimentos.ts";
+export * from "./consolidacao.ts";
 export * as schemaCore from "./schema.ts";
 
 const finalidades = z.enum([

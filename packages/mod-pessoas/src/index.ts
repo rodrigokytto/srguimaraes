@@ -6,6 +6,7 @@ import { normalizarDocumento, normalizarEmail, normalizarTelefoneBR } from "./do
 import { contatos, pessoas, vinculos } from "./schema.ts";
 
 export * from "./documentos.ts";
+export * from "./unificacao.ts";
 export * as schemaPessoas from "./schema.ts";
 
 const entradaContato = z.object({
