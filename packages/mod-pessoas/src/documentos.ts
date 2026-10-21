@@ -18,12 +18,22 @@ export function cpfValido(valor: string): boolean {
   return d1 === Number(cpf[9]) && d2 === Number(cpf[10]);
 }
 
+/** CNPJ só com letras maiúsculas e dígitos (aceita o formato alfanumérico, IN RFB 2.229/2024). */
+export function limparCnpj(valor: string): string {
+  return valor.toUpperCase().replace(/[^0-9A-Z]/g, "");
+}
+
+/**
+ * Valida o CNPJ numérico e o alfanumérico (em uso a partir de julho de 2026):
+ * as 12 primeiras posições podem ter letras; cada caractere vale o código ASCII − 48
+ * e os dois dígitos verificadores continuam numéricos, pelo mesmo módulo 11.
+ */
 export function cnpjValido(valor: string): boolean {
-  const cnpj = somenteDigitos(valor);
-  if (cnpj.length !== 14 || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const cnpj = limparCnpj(valor);
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false;
   const digito = (base: string) => {
     const pesos = base.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const soma = pesos.reduce((acc, peso, i) => acc + Number(base[i]) * peso, 0);
+    const soma = pesos.reduce((acc, peso, i) => acc + (base.charCodeAt(i) - 48) * peso, 0);
     const resto = soma % 11;
     return resto < 2 ? 0 : 11 - resto;
   };
@@ -36,7 +46,8 @@ export type TipoPessoa = "PF" | "PJ";
 export function normalizarDocumento(valor: string): { tipo: TipoPessoa; documento: string } | null {
   const digitos = somenteDigitos(valor);
   if (digitos.length === 11 && cpfValido(digitos)) return { tipo: "PF", documento: digitos };
-  if (digitos.length === 14 && cnpjValido(digitos)) return { tipo: "PJ", documento: digitos };
+  const cnpj = limparCnpj(valor);
+  if (cnpj.length === 14 && cnpjValido(cnpj)) return { tipo: "PJ", documento: cnpj };
   return null;
 }
 

@@ -1,0 +1,86 @@
+camada	repositorio	licenca_conferida	ultimo_commit	estrelas	cobre	status	motivo
+1-agentes	dbos-inc/dbos-transact-ts	MIT (LICENSE na raiz; pacote opcional @dbos-inc/dbos-enterprise tem licença própria — não instalar)	2026-10-20	1407	execução durável e retomável sobre o próprio Postgres, filas com concorrência/rate limit/prioridade, agendamento cron, sleep durável, notificações (send/recv) para aprovação humana	aprovar	camada de durabilidade sem servidor extra: usa o Postgres que já temos e roda dentro do container no Cloud Run; @dbos-inc/dbos-sdk 5.3.0
+1-agentes	vercel/workflow	Apache-2.0 (LICENSE.md; sem ee/)	2026-10-21	2457	Workflow DevKit ("use workflow"): passos duráveis, sleep, hooks/webhooks para HITL, pacote world-postgres, integração com AI SDK (packages/ai)	opcional	encaixa com o AI SDK, mas é mais novo e voltado ao ecossistema Vercel; manter como alternativa ao DBOS
+1-agentes	earendil-works/absurd	Apache-2.0	2026-10-20	2500	workflows duráveis nativos de Postgres (só SQL + SDK fino)	opcional	conceito bom e alinhado ao Postgres, mas jovem (absurd-sdk 0.5.1)
+1-agentes	VoltAgent/voltagent	MIT (LICENCE; sem ee/)	2026-09-27	10784	framework TS de agentes: supervisor/sub-agentes, memória, MCP, guardrails, hooks, OTel; console VoltOps é SaaS à parte	opcional	sobrepõe o Mastra, que já está aprovado; não vale a pena manter dois frameworks de agentes
+1-agentes	i-am-bee/beeai-framework	Apache-2.0	2026-10-21	3436	framework de agentes TS/Python (Linux Foundation), workflows, memória, MCP	opcional	maduro e com licença limpa, mas tem menos tração em TS do que o Mastra
+1-agentes	kaiban-ai/KaibanJS	MIT	2026-05-15	1479	multiagentes estilo kanban/equipes em JS	opcional	nicho; último commit em 15/05/2026 e comunidade pequena
+1-agentes	inngest/inngest	SSPL-1.0 + "Apache 2.0 Future License" (DOSP) (LICENSE.md)	2026-10-22	5942	servidor de eventos/filas/cron/steps duráveis	recusado	SSPL no servidor; self-host fica fora da política
+1-agentes	inngest/inngest-js	Apache-2.0 (LICENSE.md em cada packages/*; sem LICENSE na raiz)	2026-10-21	1016	SDK do Inngest (steps, cron, waitForEvent)	recusado	o SDK é livre, mas precisa do servidor (SSPL) ou do Inngest Cloud
+1-agentes	inngest/agent-kit	Apache-2.0	2026-04-29	948	rede de agentes, roteador, estado, MCP	recusado	depende do servidor Inngest (SSPL) para durabilidade; último commit em 29/04/2026 e npm 0.13.2 de 11/2025
+1-agentes	restatedev/restate	BUSL-1.1 (LICENSE)	2026-10-21	4584	servidor de execução durável	recusado	Business Source License no servidor
+1-agentes	restatedev/sdk-typescript	MIT	2026-10-20	125	SDK do Restate	recusado	inútil sem o servidor Restate (BUSL)
+1-agentes	timgit/pg-boss	MIT	2026-10-15	4055	fila e cron sobre Postgres (SKIP LOCKED)	opcional	o DBOS já cobre fila e cron; serve para jobs simples fora de workflow
+1-agentes	graphile/worker	MIT (LICENSE.md)	2026-10-20	2411	fila de jobs em Postgres (LISTEN/NOTIFY), cron	opcional	mesma sobreposição com o DBOS
+1-agentes	conductor-oss/conductor	Apache-2.0	2026-10-19	32k	orquestrador de workflows (Java, servidor próprio)	opcional	pesado (JVM + servidor); só se houver exigência de orquestração cross-linguagem
+1-agentes	letta-ai/letta	Apache-2.0 (sem ee/)	2026-10-18	25171	servidor de agentes com memória de longo prazo (MemGPT), Python, REST	opcional	bom para estudar memória hierárquica, mas é outro runtime de agentes; preferir a memória do Mastra
+1-observ-evals	open-telemetry/opentelemetry-js	Apache-2.0	2026-10-21	3494	SDK OpenTelemetry Node (traces/métricas) — base para Langfuse/Cloud Trace	aprovar	padrão de mercado; @opentelemetry/sdk-node 0.300.0, @opentelemetry/api 1.10.0
+1-observ-evals	Arize-ai/openinference	Apache-2.0	2026-10-21	1266	convenções semânticas OTel para LLM/agentes (span processor do AI SDK)	aprovar	instrumentação neutra; exporta para Langfuse (já aprovado) via OTLP; @arizeai/openinference-vercel 3.3.0
+1-observ-evals	traceloop/openllmetry-js	Apache-2.0	2026-06-18	412	auto-instrumentação OTel de LLMs em JS	opcional	sobreposição com o OpenInference; último commit em 18/06/2026
+1-observ-evals	comet-ml/opik	Apache-2.0 (sem ee/)	2026-10-21	22776	tracing, evals e guardrails de LLM (servidor próprio)	opcional	alternativa ao Langfuse (já aprovado); não manter os dois
+1-observ-evals	Helicone/helicone	Apache-2.0 + diretórios enterprise/ no web/	2026-10-19	6226	gateway/observabilidade de LLM com limite de custo	opcional	LiteLLM/Portkey (já aprovados) cobrem orçamento e custo
+1-observ-evals	mattpocock/evalite	MIT	2025-11-10	1718	evals em TS no estilo Vitest	parado	sem commit desde 10/11/2025; promptfoo (já aprovado) cobre
+1-observ-evals	NVIDIA/NeMo-Guardrails	Apache-2.0 (LICENSE.md; terceiros em LICENCES-3rd-party)	2026-10-21	7.3k	guardrails programáveis (Colang), Python	opcional	só como serviço Python isolado, se precisar de rails de diálogo
+1-observ-evals	guardrails-ai/guardrails	Apache-2.0	2026-08-26	7529	validadores de saída de LLM (Python)	opcional	Python; para TS, usar as próprias validações com zod/AI SDK
+1-observ-evals	Arize-ai/phoenix	Elastic License 2.0 (LICENSE)	2026-10-21	11874	observabilidade e evals de LLM	recusado	ELv2
+2-grafo-viz	sim51/react-sigma	MIT (LICENSE.md)	2026-10-14	239	componentes React para sigma.js v4 + graphology (controles, busca, layouts em worker)	aprovar	ponte oficial entre React e o sigma (já aprovado); @react-sigma/core 6.0.0 (peer: react 18/19, sigma ^4, graphology ^0.26)
+2-grafo-viz	cosmosgl/graph	MIT (LICENCE) — repo cosmograph-org/cosmos redireciona para cá	2026-10-14	1302	layout de forças e renderização na GPU (WebGL), mais de 1 milhão de nós (OpenJS Foundation, incubação)	aprovar	visão panorâmica acima de 50 mil nós; usar o pacote @cosmos.gl/graph 3.5.1 (MIT). ATENÇÃO: o pacote npm antigo @cosmograph/cosmos é CC-BY-NC-4.0
+2-grafo-viz	antvis/G6	MIT	2026-10-20	12332	grafos v5: muitos layouts (inclusive em GPU/WASM), combos, plugin de linha do tempo, renderer WebGL	opcional	muito completo, mas a API é grande e a documentação é principalmente em chinês; sigma + graphology já estão aprovados
+2-grafo-viz	antvis/Graphin	MIT	2025-11-18	1099	wrapper React do G6	parado	sem commit desde 18/11/2025
+2-grafo-viz	antvis/X6	MIT	2026-10-21	6731	editor de diagramas/fluxos (nós arrastáveis)	opcional	é editor de diagramas, não visualizador de grafo grande; o xyflow já está aprovado
+2-grafo-viz	reaviz/reagraph	Apache-2.0	2026-06-25	1097	grafos 2D/3D em React sobre WebGL (three.js), clusters, lasso	opcional	ótimo até alguns milhares de nós; acima de 10 mil o sigma é mais leve
+2-grafo-viz	vasturiano/react-force-graph	MIT	2026-09-29	3328	grafo de forças 2D/3D/VR em React (canvas/three.js)	opcional	bom para demonstração 3D; o layout d3-force na thread principal sofre com mais de 10 mil nós
+2-grafo-viz	vasturiano/force-graph	MIT	2026-09-29	2143	núcleo canvas do react-force-graph	opcional	idem
+2-grafo-viz	visjs/vis-network	Apache-2.0 OU MIT (dupla)	2026-09-13	3635	rede em canvas com física, clusters	opcional	canvas 2D fica lento com 5 a 50 mil nós
+2-grafo-viz	anvaka/ngraph	MIT	2026-06-22	1512	estruturas de grafo e layouts de forças rápidos (Web Worker)	opcional	o forceatlas2 do graphology já cobre
+2-grafo-viz	dagrejs/dagre	MIT	2026-08-08	5832	layout hierárquico/DAG (organograma grupo→empresa→filial, fluxos)	aprovar	layout hierárquico leve; combina com sigma/xyflow; @dagrejs/dagre 3.1.1
+2-grafo-viz	kieler/elkjs	EPL-2.0 (npm: EPL-2.0 OR GPL-3.0-or-later)	2026-10-19	2836	layouts hierárquicos avançados	recusado	EPL-2.0 está fora da lista aceita
+2-grafo-viz	iVis-at-Bilkent/cytoscape.js-fcose	MIT	2023-01-17	186	layout fCoSE para cytoscape (já aprovado)	parado	sem commit desde 2023, embora estável; só se usar o cytoscape
+2-grafo-viz	plotly/react-cytoscapejs	MIT	2025-01-27	534	wrapper React do cytoscape	parado	sem commit desde 27/01/2025
+2-grafo-viz	Linkurious Ogma (sem repositório público)	comercial (descrita como "commercial JavaScript library"; só trial)	n/a	n/a	visualização de grafos grandes	recusado	comercial/proprietária
+3-grafo-dados	HKUDS/LightRAG	MIT (sem ee/)	2026-10-14	40253	GraphRAG: extração de entidades e relações por LLM, consulta local/global/híbrida; armazenamento PGGraphStorage sobre Apache AGE + pgvector (conferido em lightrag/kg/postgres_impl.py)	aprovar	único GraphRAG maduro que grava direto no nosso Postgres com AGE; roda como serviço Python isolado no Cloud Run
+3-grafo-dados	topoteretes/cognee	Apache-2.0 (sem ee/)	2026-10-16	32561	memória/grafo de conhecimento para agentes (ECL), Python	opcional	backends de grafo: kuzu/neo4j/neptune/turso; Postgres só em "postgres_demo"; não usa o AGE
+3-grafo-dados	OSU-NLP-Group/HippoRAG	MIT	2026-10-06	4071	RAG com memória associativa (PPR sobre grafo)	opcional	projeto de pesquisa; serve de referência de algoritmo
+3-grafo-dados	gusye1234/nano-graphrag	MIT	2026-01-27	4000	GraphRAG mínimo e hackeável	parado	sem commit desde 27/01/2026
+3-grafo-dados	circlemind-ai/fast-graphrag	MIT	2025-11-01	3964	GraphRAG com PageRank	parado	sem commit desde 01/11/2025
+3-grafo-dados	neo4j-labs/llm-graph-builder	Apache-2.0	2026-07-30	5283	extração de grafo por LLM a partir de documentos	recusado	acoplado ao Neo4j; não serve para AGE
+3-grafo-dados	getzep/zep	Apache-2.0	2026-10-20	4963	(o repositório agora só traz exemplos do Zep Cloud)	recusado	não é mais o produto: o README diz que o repositório "is not Zep's product"; o Zep é SaaS. Para grafo temporal, o graphiti já foi avaliado
+3-grafo-dados	xocolatl/periods	PostgreSQL	2025-10-08	319	tabelas temporais SQL:2016 (system-versioning) em Postgres	opcional	histórico de arestas e nós (grafo temporal) no relacional; depende de a extensão estar disponível no Cloud SQL
+3-grafo-dados	nearform/temporal_tables	MIT	2025-09-09	766	versionamento temporal em PL/pgSQL puro (sem extensão)	opcional	funciona no Cloud SQL por não exigir extensão; pouco ativo
+3-grafo-dados	apache/age-viewer	Apache-2.0	2024-03-21	395	visualizador web do Apache AGE	parado	sem commit desde 21/03/2024; servir só para inspeção em desenvolvimento
+3-grafo-dados	pgRouting/pgrouting	GPL-2.0	2026-10-21	1440	caminhos mínimos e roteamento em Postgres	recusado	GPL-2.0; usar graphology-shortest-path (MIT, monorepo graphology já aprovado) ou Cypher do AGE
+3-grafo-dados	FalkorDB/FalkorDB	SSPL-1.0	2026-10-21	10302	banco de grafos (fork do RedisGraph)	recusado	SSPL
+3-grafo-dados	kuzudb/kuzu	MIT	2025-10-10	4021	banco de grafos embarcado	parado	repositório arquivado (archived=true)
+4-multiempresa	stalniy/casl	MIT (sem ee/)	2026-10-21	7100	ABAC/RBAC isomórfico (backend e React), condições por atributo (valor, risco, empresa), ações e campos	aprovar	ideal para alçadas no app sobre a RLS do Postgres; regras serializáveis por empresa; @casl/ability 7.0.2 e @casl/react 7.0.1
+4-multiempresa	authzed/spicedb	Apache-2.0	2026-10-21	7147	ReBAC estilo Zanzibar (grupo→empresa→filial→recurso), servidor gRPC	opcional	poderoso, mas é mais um serviço; o OpenFGA (já avaliado) é equivalente; só se o CASL+RLS não bastar
+4-multiempresa	cedar-policy/cedar	Apache-2.0	2026-10-21	1787	linguagem de políticas da AWS (RBAC+ABAC) com análise formal; WASM para Node	opcional	alternativa ao CASL com políticas-como-dados verificáveis; @cedar-policy/cedar-wasm 4.14.0
+4-multiempresa	aserto-dev/topaz	Apache-2.0	2026-09-30	1363	autorização OPA + diretório ReBAC	opcional	mais infraestrutura do que precisamos
+4-multiempresa	permitio/opal	Apache-2.0	2026-10-13	5526	sincronização de políticas e dados para OPA/Cedar	opcional	só faz sentido com OPA/Cedar centralizado
+4-multiempresa	ory/keto	Apache-2.0	2026-07-29	5410	ReBAC Zanzibar da Ory	opcional	menos ativo do que o SpiceDB/OpenFGA
+4-multiempresa	osohq/oso	Apache-2.0	2025-02-26	3487	biblioteca Polar de autorização	parado	README: "We have deprecated the legacy Oso open source library" (o foco agora é o Oso Cloud)
+4-multiempresa	Permify/permify	AGPL-3.0	2026-10-09	5963	ReBAC Zanzibar	recusado	AGPL
+4-multiempresa-login	ory/kratos	Apache-2.0	2026-07-29	13921	identidade (cadastro, login, MFA) headless	opcional	Keycloak e better-auth já estão aprovados
+4-multiempresa-login	ory/hydra	Apache-2.0	2026-07-29	17617	servidor OAuth2/OIDC	opcional	só se for virar provedor OIDC para terceiros
+4-multiempresa-login	casdoor/casdoor	Apache-2.0	2026-10-21	14597	IAM/SSO com UI, multi-organização	opcional	alternativa ao Keycloak; já temos o Keycloak
+4-multiempresa-login	goauthentik/authentik	MIT + authentik/enterprise/ com licença própria + website/ CC BY-SA	2026-10-21	26k	IdP/SSO	opcional	núcleo MIT, mas há a pasta enterprise/ proprietária; o Keycloak já cobre
+4-multiempresa-login	supertokens/supertokens-core	Apache-2.0 + ee/ com "SuperTokens Enterprise license"	2026-10-20	15k	autenticação self-host	opcional	multi-tenancy e MFA ficam na parte paga (ee/); o better-auth já cobre
+4-multiempresa-login	zitadel/zitadel	AGPL-3.0	2026-10-21	15346	IdP multi-tenant	recusado	AGPL
+4-multiempresa-login	logto-io/logto	MPL-2.0	2026-10-21	14691	IdP/organizações	recusado	MPL-2.0
+4-multiempresa-auditoria	supabase/supa_audit	Apache-2.0	2024-01-02	670	auditoria genérica por trigger em Postgres	parado	sem commit desde 02/01/2024; dá para copiar o padrão (é só SQL)
+4-multiempresa-auditoria	message-db/message-db	MIT (MIT-License.txt)	2023-01-01	1.7k	event store/mensageria em Postgres	parado	sem commit desde 2023
+4-multiempresa-auditoria	oskardudycz/emmett	SEM LICENÇA (README: "Why there's no license?"; package.json sem campo license)	2026-10-15	552	event sourcing em TS com Postgres	recusado	sem licença = todos os direitos reservados
+4-multiempresa-auditoria	kurrent-io/KurrentDB	Kurrent License v1 (proíbe oferecer como serviço gerenciado e contornar mecanismos de licença)	2026-10-16	5.9k	event store (antigo EventStoreDB)	recusado	licença própria restritiva
+4-multiempresa-auditoria	citusdata/citus	AGPL-3.0	2026-10-20	13k	sharding multi-tenant em Postgres	recusado	AGPL
+5-processos	paed01/bpmn-engine	MIT	2026-10-14	971	motor BPMN 2.0 em Node (executa XML BPMN, timers, user tasks, estado serializável)	aprovar	motor BPMN em TS/Node com licença limpa; persistir o estado no Postgres e retomar via DBOS; bpmn-engine 26.0.5
+5-processos	bpmnServer/bpmn-server	MIT	2026-09-27	245	servidor BPMN sobre o bpmn-engine com persistência e API	opcional	pequeno; referência de persistência e user tasks
+5-processos	bpmn-io/diagram-js	MIT puro (sem cláusula de marca d'água)	2026-10-19	1927	toolkit de diagramas que é a base do bpmn-js	opcional	base livre para um editor próprio; não modela BPMN sozinho
+5-processos	bpmn-io/bpmn-js	licença própria: MIT + cláusula obrigatória de marca d'água bpmn.io visível (LICENSE)	2026-10-21	9.7k	modelador/visualizador BPMN no navegador	recusado	licença própria: obriga manter a marca d'água bpmn.io visível e sem sobreposição; só liberar se o jurídico aceitar
+5-processos	bpmn-io/dmn-js	licença própria: mesma cláusula de marca d'água	2026-10-19	367	editor DMN (tabelas de decisão)	recusado	mesma cláusula; o gorules/jdm-editor (já avaliado) cobre decisões
+5-processos	bpmn-io/form-js	licença própria: mesma cláusula de marca d'água	2026-10-19	550	editor/renderizador de formulários	recusado	mesma cláusula; SurveyJS/JSONForms já estão aprovados
+5-processos	camunda/camunda	Camunda License 1.0 (licenses/CAMUNDA-LICENSE-1.0.txt) + partes Apache-2.0	2026-10-21	4.3k	Camunda 8 / Zeebe	recusado	licença própria Camunda 1.0 (restringe produção sem contrato)
+5-processos	camunda/camunda-bpm-platform	Apache-2.0	2025-11-04	4.3k	Camunda 7 CE (Java)	parado	sem commit desde 04/11/2025; Camunda 7 CE encerrado
+5-processos	operaton/operaton	Apache-2.0	2026-10-21	495	fork comunitário do Camunda 7 (Java)	opcional	só se precisarmos de um motor BPMN Java completo
+5-processos	cibseven/cibseven	Apache-2.0	2026-10-21	148	fork do Camunda 7 mantido pela CIB (Java)	opcional	idem; comunidade pequena
+5-processos	node-red/node-red	Apache-2.0	2026-10-21	24k	automação low-code por fluxos (IoT/integrações)	opcional	útil para integrações de campo (obras, sensores); não é BPMN nem motor de alçadas
+5-processos	n8n-io/n8n	Sustainable Use License (fair-code) + LICENSE_EE.md	2026-10-21	208k	automação de workflows	recusado	fair-code
+5-processos	windmill-labs/windmill	AGPL-3.0 + Apache-2.0 parcial + trechos proprietários "enterprise"	2026-10-21	18k	scripts e workflows	recusado	AGPL e partes proprietárias

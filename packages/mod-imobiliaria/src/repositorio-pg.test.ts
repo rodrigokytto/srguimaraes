@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
 import { buscarImoveis } from "./regras.ts";
 import { RepositorioPostgres } from "./repositorio-pg.ts";
+import { CONFIG_PADRAO } from "./agentes.ts";
 import { STATUS_VISIVEIS, type Lead } from "./tipos.ts";
 
 /** Postgres embutido (PGlite) rodando a migration real do módulo. */
@@ -17,6 +18,7 @@ describe("repositório Postgres", () => {
     const pg = new PGlite();
     await pg.exec(readFileSync(new URL("../migrations/0001_imobiliaria.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0002_inteligencia.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0003_auditoria.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
     await repo.salvarSite(siteCasaNova());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
@@ -108,7 +110,7 @@ describe("repositório Postgres", () => {
     expect((await repo.listarExecucoes(DEMO_TENANT, e, 5))[0]!.agente).toBe("redator");
 
     expect(await repo.obterConfigAgentes(DEMO_TENANT, e)).toEqual({});
-    await repo.salvarConfigAgentes(DEMO_TENANT, e, { atendente: true, redator: false, avaliador: true, encomendas: true, revisor: true });
-    expect((await repo.obterConfigAgentes(DEMO_TENANT, e)).redator).toBe(false);
+    await repo.salvarConfigAgentes(DEMO_TENANT, e, { ...CONFIG_PADRAO, redator: { ligado: false, modo: "sugerir" } });
+    expect((await repo.obterConfigAgentes(DEMO_TENANT, e)).redator?.ligado).toBe(false);
   });
 });

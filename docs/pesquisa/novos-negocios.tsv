@@ -1,0 +1,189 @@
+camada	repositorio	licenca_conferida	ultimo_commit	estrelas	cobre	status	motivo
+1-imobiliario	open-condo-software/condo	MIT	2026-10-21	424	Gestão de condomínio/administração predial (cobranças, recibos, medidores, chamados, app do morador) em Node/KeystoneJS	aprovar	MIT sem pasta ee/; vários apps são submódulos (alguns privados) — reaproveitar apps/condo e packages/billing (modelo de cobrança, recibos e acordos de dívida)
+1-imobiliario	clawnify/OpenProperty	MIT	2026-10-20	26	Locação: imóveis/unidades, inquilinos, contratos, razão de aluguel mensal idempotente, ordens de manutenção, fornecedores	opcional	MIT, projeto novo (26 estrelas); depende de @clawnify/app e @clawnify/db — usar como referência de modelo de dados e telas, não como base
+1-imobiliario	senatroxx/OpenKos	Apache-2.0	2026-09-28	103	Locação completa: contratos, faturas, comprovantes, lembrete de aluguel por WhatsApp, manutenção, plugins	opcional	Apache-2.0, ativo; Laravel+React (não é TS no back) — referência do ciclo de cobrança e dos lembretes
+1-imobiliario	bigprof-software/online-rental-property-manager	MIT	2026-07-13	175	Locação: proprietários, imóveis, unidades, propostas, contratos, inquilinos (histórico, renda, referências)	opcional	MIT; PHP gerado por AppGini — só referência do modelo de dados de proprietário/inquilino/proposta
+1-imobiliario	aelassas/movinin	MIT	2026-10-21	230	Plataforma de locação com painel, site e app móvel (React/Node/Mongo), multi-agência, pagamentos	opcional	MIT, ativo; foco em reserva/booking (temporada), não em administração com repasse — referência de app móvel e multi-agência
+1-imobiliario	etewiah/property_web_builder	MIT	2026-08-27	647	Construtor de sites imobiliários multi-tenant (listagens, páginas, temas)	opcional	MIT (arquivo MIT-LICENSE); Ruby on Rails — referência de site/portal multi-tenant
+1-imobiliario	eevan7a9/real-estate-management	Apache-2.0	2026-09-19	258	Portal de imóveis com mapa interativo e envio de interesse ao proprietário (Ionic/Angular + Fastify)	opcional	Apache-2.0; README diz que front e back estão em construção
+1-imobiliario	mrprompt/imovelweb-sdk	MIT	2026-02-03	8	SDK de integração com a API do Imóvel Web	opcional	MIT; PHP e pequeno — referência de payload de portal
+1-imobiliario	microrealestate/microrealestate	SUL (fair-code) desde fev/2026; MIT até o commit 479d0ad (09/12/2025)	2026-09-02	1203	Locação para proprietários: contratos, aluguéis, recibos, portal do inquilino	recusado	A versão atual usa Sustainable Use License (fair-code). Só um fork do commit MIT 479d0ad seria aceitável, mas aí não recebe atualizações
+1-imobiliario	aakvatech/PropMS	GPL (license.txt)	2023-05-24	70	App Frappe/ERPNext de gestão de imóveis e locação	recusado	GPL; parado desde 2023
+1-imobiliario	orpms/orpms	GPL-2.0/LGPL	2018-12-30	74	Sistema de gestão imobiliária	recusado	GPL/LGPL e arquivado
+1-imobiliario	navariltd/utility-billing	AGPL-3.0	2026-10-15	68	Faturamento de utilidades e gestão de imóveis no ERPNext	recusado	AGPL
+1-imobiliario	stemAGH/openestate	AGPL-3.0	2026-10-15	4	CRM imobiliário self-hosted	recusado	AGPL
+1-imobiliario	VicenteBarrientos/condosync-community	AGPL-3.0	2026-08-04	2	Rateio de despesas de condomínio (Chile)	recusado	AGPL
+1-imobiliario	WarlaxZ/quidly	AGPL-3.0	2026-08-01	0	Contabilidade e IR de locador (Reino Unido)	recusado	AGPL
+1-imobiliario	LibreProperty/LibreProperty	Apache-2.0	2023-03-22	19	Gestão de imóveis de temporada	parado	Apache-2.0, mas sem commits desde mar/2023
+1-imobiliario	easyRS/easyRS	MIT	2024-04-11	23	Gestão simples de imóveis	parado	MIT, sem commits desde abr/2024 e com 23 estrelas
+1-imobiliario	Agenticpirate/HomeOS	MIT	2026-07-10	0	Gestão de imóveis (projeto pessoal)	recusado	MIT, mas com 0 estrelas e sem maturidade
+1-imobiliario	xnodeoncode/Aquiis.SimpleStart	MIT	2026-03-17	1	Gestão de locação em .NET	recusado	MIT, mas com 1 estrela e em .NET
+1-imobiliario	razzzzachan/ImoFlow	sem arquivo de licença	2026-06-30	3	SaaS para imobiliárias com CRM, IA e WhatsApp	recusado	Sem licença (todos os direitos reservados)
+1-imobiliario	Maxwbh/Gestao-Contrato	sem arquivo de licença	2026-07-29	1	Contratos de venda de imóveis com cobrança, reajuste e BI	recusado	Sem licença
+1-imobiliario	warlleyrocha/imobi-facil	sem arquivo de licença	2025-10-23	6	App de corretor	recusado	Sem licença
+1-imobiliario	19950512/buscacreci	ISC só no package.json, sem arquivo LICENSE	2026-03-02	21	Consulta de corretores no CRECI	opcional	ISC declarado só no package.json — confirmar com o autor; útil para validar o CRECI do corretor
+1-imobiliario	dlgiovani/salve-dimob	GPL-3.0	2026-09-07	0	Geração de arquivo DIMOB (IR de imobiliária)	recusado	GPL — reescrever o leiaute DIMOB a partir do manual da Receita
+1-imobiliario	docusealco/docuseal	AGPL-3.0 + termos adicionais	2026-10-19	18739	Assinatura de documentos e templates de contrato	recusado	AGPL
+1-imobiliario	documenso/documenso	AGPL-3.0 + packages/ee	2026-10-21	15463	Assinatura eletrônica	recusado	AGPL e pasta ee/
+1-imobiliario	OpenSignLabs/OpenSign	AGPL-3.0	2026-10-21	7107	Assinatura eletrônica	recusado	AGPL
+1-imobiliario	LibreSign/libresign	AGPL-3.0-or-later	2026-10-21	834	Assinatura eletrônica (Nextcloud)	recusado	AGPL
+1-imobiliario	szimek/signature_pad	MIT	2026-10-21	12057	Captura de assinatura manuscrita em canvas (vistoria, recibo, aceite)	aprovar	MIT e ativo; usar na vistoria e no aceite do inquilino, combinado com pyHanko/node-signpdf (já aprovados)
+1-imobiliario	open-xml-templating/docxtemplater	MIT ou GPLv3 (dupla, à escolha)	2026-10-15	3638	Geração de contratos .docx a partir de modelo com placeholders	aprovar	Usar sob a opção MIT; os módulos pagos (imagens, HTML, tabelas avançadas) são comerciais e ficam fora
+1-imobiliario	typst/typst	Apache-2.0	2026-10-21	56676	Motor de composição para gerar PDF de contratos, laudos de vistoria e extratos de repasse	aprovar	Apache-2.0, muito ativo; templates versionáveis no Git
+1-imobiliario	ueberdosis/tiptap	MIT	2026-10-21	38791	Editor rico para modelos de contrato e cláusulas variáveis	aprovar	Núcleo MIT; as extensões Pro/Cloud são pagas e ficam fora
+1-imobiliario	gorse-io/gorse	Apache-2.0	2026-10-18	9878	Motor de recomendação: matching imóvel x cliente a partir de interações	aprovar	Apache-2.0, ativo; serviço em Go via API
+1-imobiliario	pysal/mgwr	BSD-3-Clause	2026-10-14	433	Regressão geograficamente ponderada para AVM hedônico com variação espacial	aprovar	BSD-3-Clause, ativo
+1-imobiliario	pysal/spreg	BSD-3-Clause	2026-10-12	90	Regressão espacial (lag/erro) para preços hedônicos	aprovar	BSD-3-Clause, ativo
+1-imobiliario	interpretml/interpret	MIT	2026-10-18	6964	Modelos explicáveis (EBM) para AVM e crédito com explicação por variável	aprovar	MIT, ativo; atende a explicabilidade exigida em laudo e em decisão de crédito
+1-imobiliario	dmlc/xgboost	Apache-2.0	2026-10-21	28892	Gradient boosting para AVM e scoring	aprovar	Apache-2.0
+1-imobiliario	microsoft/LightGBM	MIT	2026-10-21	18901	Gradient boosting para AVM e scoring	aprovar	MIT
+1-imobiliario	andykrause/hpiR	sem arquivo de licença no repositório	2025-04-09	17	Índices de preço de imóveis (R)	recusado	Sem LICENSE no repositório, em R
+1-imobiliario	seehiong/hdb-price-predictor	sem arquivo de licença	2026-09-12	0	AVM de Singapura com XGBoost no navegador	recusado	Sem licença
+1-busca-mapas	meilisearch/meilisearch	MIT (núcleo) + BUSL-1.1 (Enterprise Edition)	2026-10-21	59588	Busca do portal com filtros, facetas e geo	opcional	Núcleo MIT, mas há arquivos enterprise_edition.rs em vários crates sob BUSL; usar só o binário Community sem recursos EE (sharding/network/S3)
+1-busca-mapas	meilisearch/meilisearch-js	MIT	2026-10-14	868	Cliente JS/TS do Meilisearch	opcional	MIT; depende da adoção do Meilisearch
+1-busca-mapas	typesense/typesense	GPL-3.0	2026-10-20	27002	Busca do portal	recusado	GPL-3.0
+1-busca-mapas	oramasearch/orama	Apache-2.0	2026-07-03	10581	Busca full-text, vetorial e geo em TS (navegador ou Node)	aprovar	Apache-2.0; ótimo para busca embutida no site e no app (catálogo de imóveis e de armações)
+1-busca-mapas	algolia/instantsearch	MIT	2026-10-20	4065	Componentes React de busca facetada (funcionam com Meilisearch/Typesense via adaptador)	aprovar	MIT, ativo
+1-busca-mapas	quickwit-oss/tantivy	MIT	2026-10-17	16230	Biblioteca de índice full-text em Rust	opcional	MIT; só se precisarmos de um motor próprio
+1-busca-mapas	opensearch-project/OpenSearch	Apache-2.0	2026-10-21	13892	Motor de busca e analytics distribuído	opcional	Apache-2.0; pesado para o porte inicial
+1-busca-mapas	zincsearch/zincsearch	Apache-2.0	2026-09-16	17918	Motor de busca leve compatível com a API do Elasticsearch	opcional	Apache-2.0; ritmo de commits menor
+1-busca-mapas	paradedb/paradedb	AGPL-3.0	2026-10-21	9424	Busca BM25 dentro do Postgres	recusado	AGPL
+1-busca-mapas	valhalla/valhalla	MIT	2026-10-19	6313	Roteamento e isócronas sobre OSM (/isochrone), multimodal	aprovar	MIT, ativo; melhor opção para isócronas de "até X min do trabalho"
+1-busca-mapas	Project-OSRM/osrm-backend	BSD-2-Clause	2026-10-21	8150	Roteamento e matriz de tempos sobre OSM	aprovar	BSD-2-Clause; não gera isócronas nativamente (usar a matriz)
+1-busca-mapas	graphhopper/graphhopper	Apache-2.0	2026-10-21	6729	Roteamento e isócronas (Java)	opcional	Apache-2.0; alternativa ao Valhalla
+1-busca-mapas	conveyal/r5	MIT	2026-08-01	404	Acessibilidade por transporte público (GTFS) e isócronas multimodais	opcional	MIT; útil se houver GTFS da cidade
+1-busca-mapas	maptoolkit/maplibre-isochrone-control	BSD-3-Clause	2026-10-07	0	Controle MapLibre para arrastar um ponto e desenhar a isócrona	opcional	BSD-3-Clause, novo (0 estrelas); referência de UX
+1-busca-mapas	GIScience/openrouteservice	GPL-3.0 / LGPL	2026-10-21	1985	Roteamento e isócronas	recusado	GPL/LGPL
+1-busca-mapas	pgRouting/pgrouting	GPL-2.0	2026-10-21	1440	Roteamento no Postgres	recusado	GPL
+1-busca-mapas	stepankuzmin/node-isochrone	MIT	2021-08-11	30	Isócronas a partir do OSRM em Node	parado	MIT, sem commits desde 2021
+2-otica-varejo	JoaoHenriqueBarbosa/FinOpenPOS	MIT	2026-08-16	105	PDV e estoque com módulo fiscal NF-e/NFC-e (motor tributário, SEFAZ, EPEC, QR Code) em Next.js + tRPC + Drizzle + Turborepo	aprovar	MIT; mesma stack nossa. Reaproveitar packages/fiscal (fast-xml-parser + xml-crypto) e o fluxo de venda
+2-otica-varejo	brasil-fiscal/nfe	MIT	2026-09-26	31	Emissão de NF-e e NFC-e em TypeScript, arquitetura plugável, DANFE com pdfkit	aprovar	MIT; projeto novo (31 estrelas) — homologar antes de produção
+2-otica-varejo	sinete-dev/sinete	Apache-2.0	2026-10-19	0	NF-e, NFC-e, MDF-e, NFS-e Nacional, IBS/CBS, DANFE, emissão retomável, A1 sem binário e A3 via PKCS#11	opcional	Apache-2.0, muito recente (0 estrelas), mas cobre a reforma tributária — homologar
+2-otica-varejo	fm-s/open-nfse	MIT	2026-08-24	27	Cliente TS do Padrão Nacional de NFS-e (emissão, consulta, CNPJ alfanumérico)	aprovar	MIT, ativo; NFS-e da imobiliária (taxa de administração) e da construtora
+2-otica-varejo	Samuel-Oliveira/Java_NFe	MIT	2026-10-19	763	Biblioteca Java de NF-e e NFC-e, madura	opcional	MIT; em Java, serve como referência de regras e leiautes
+2-otica-varejo	at-point-of-sale/ReceiptPrinterEncoder	MIT	2026-09-18	334	Comandos ESC/POS e StarPRNT para impressora de cupom	aprovar	MIT
+2-otica-varejo	at-point-of-sale/WebUSBReceiptPrinter	MIT	2026-09-18	57	Impressão de cupom via WebUSB direto do navegador	aprovar	MIT
+2-otica-varejo	NielsLeenheer/BarcodeParser	MIT	2025-06-27	3	Parser de código de barras (EAN/GS1) para leitor no PDV	opcional	MIT; pouco ativo desde jun/2025
+2-otica-varejo	narisolutions/medusa-pos	Apache-2.0	2026-10-13	31	App de PDV desktop (React + Tauri 2) sobre o Medusa	opcional	Apache-2.0, em desenvolvimento ativo; encaixa com o Medusa (já aprovado)
+2-otica-varejo	FreeOpenSourcePOS/FloCafe	MIT	2026-10-21	143	PDV offline-first	opcional	MIT, ativo; voltado a café/restaurante — referência de sincronização offline
+2-otica-varejo	twiners212/optik-dash	MIT	2026-06-08	0	Gestão de ótica: PDV, estoque de armações/lentes/lentes de contato, receita OD/OE (ESF, CIL, EIXO, ADIÇÃO, DNP) em Next.js + Drizzle	opcional	MIT, mas 0 estrelas e pouco código — aproveitar só o modelo de dados de receita e estoque ótico
+2-otica-varejo	pjamsheer/optic_store	MIT (license.txt)	2021-02-03	0	App Frappe para ótica (receitas, pedidos)	parado	MIT, sem commits desde 2021
+2-otica-varejo	bagisto/bagisto	MIT	2026-10-21	28259	E-commerce Laravel com variantes e multicanal	opcional	MIT; PHP — o PDV deles é extensão paga
+2-otica-varejo	Sylius/Sylius	MIT	2026-10-21	8557	E-commerce Symfony com variantes e opções de produto	opcional	MIT; PHP — referência do modelo de variantes
+2-otica-varejo	frappe/frappe	MIT	2026-10-22	10966	Framework low-code (DocTypes, permissões, workflow)	opcional	O framework é MIT, mas o ERPNext em cima dele é GPL
+2-otica-varejo	frappe/erpnext	GPL-3.0	2026-10-21	40382	ERP completo (estoque, PDV, compras)	recusado	GPL-3.0
+2-otica-varejo	odoo/odoo	LGPL-3.0	2026-10-21	55147	ERP/PDV	recusado	LGPL
+2-otica-varejo	Dolibarr/dolibarr	GPL-3.0	2026-10-21	7753	ERP/PDV	recusado	GPL
+2-otica-varejo	openemr/openemr	GPL	2026-10-21	5530	Prontuário com exame oftalmológico	recusado	GPL
+2-otica-varejo	vendure-ecommerce/vendure	GPL-3.0 + licença comercial	2026-10-21	8529	E-commerce headless em TS	recusado	A partir da v3 é GPL-3.0
+2-otica-varejo	ever-co/ever-gauzy	AGPL-3.0	2026-10-21	8398	ERP/PDV	recusado	AGPL
+2-otica-varejo	Posnic/POS	AGPL-3.0 + SSPL	2026-10-21	13	PDV	recusado	AGPL/SSPL
+2-otica-varejo	nfewizard-org/nfewizard-io	GPL-3.0	2026-10-09	320	NF-e e NFC-e em Node	recusado	GPL-3.0
+2-otica-varejo	nfephp-org/sped-nfe	LGPL-3.0	2026-10-02	1584	NF-e e NFC-e em PHP	recusado	LGPL
+2-otica-varejo	nfephp-org/sped-da	LGPL-3.0	2026-10-02	157	DANFE/DACTE em PHP	recusado	LGPL
+2-otica-varejo	kalmonv/node-sped-nfe	LGPL-3.0 (arquivo) / MIT (package.json)	2026-04-11	58	NF-e em Node	recusado	O arquivo LICENSE é LGPL e contradiz o package.json
+2-otica-varejo	tngoman/Store-POS	sem arquivo de licença	2026-07-20	1046	PDV Electron	recusado	Sem licença, apesar das ~1 mil estrelas
+2-otica-varejo	hieuhani/simpos	MIT	2024-05-16	130	Cliente de PDV React para o Odoo	parado	MIT, sem commits desde mai/2024; depende do Odoo
+2-otica-varejo	Asatelit/pwa-pos-terminal	Apache-2.0	2021-02-02	62	Terminal de PDV em PWA	parado	Apache-2.0, sem commits desde 2021
+2-otica-varejo	Alexssmusica/node-pdf-nfe	MIT só no package.json	2026-10-07	7	DANFE NF-e e NFC-e em PDF	opcional	Sem arquivo LICENSE (licença só no package.json)
+2-otica-varejo	longnick/small-pos-open-source	MIT	2026-08-18	1	Base de PDV offline-first	recusado	MIT, mas 1 estrela
+2-otica-varejo	johnny4young/puntovivo	MIT	2026-10-21	4	PDV	recusado	MIT, mas 4 estrelas
+2-otica-varejo	4nddrs/optician	sem arquivo de licença	2026-10-20	2	Gestão de ótica (Flask + Firestore), OS e filiais	recusado	Sem licença
+3-construcao	ThatOpen/engine_components	MIT	2026-10-19	712	Componentes BIM no navegador (visualizador, medição, plantas, IDS) sobre Three.js	opcional	O pacote é MIT, mas carrega IFC através do web-ifc, que é MPL-2.0. Viável só convertendo IFC para Fragments num serviço isolado
+3-construcao	ThatOpen/engine_fragment	MIT	2026-10-19	217	Formato Fragments (geometria BIM otimizada) e seu renderizador	opcional	MIT; o importador IFC depende do web-ifc (MPL-2.0)
+3-construcao	ThatOpen/engine_web-ifc	MPL-2.0	2026-10-21	1067	Leitura e escrita de IFC em WASM	recusado	MPL-2.0 (copyleft por arquivo)
+3-construcao	xeokit/xeokit-sdk	AGPL-3.0	2026-10-05	945	Visualizador BIM	recusado	AGPL
+3-construcao	bldrs-ai/Share	AGPL-3.0	2026-10-18	190	Visualizador e colaboração BIM	recusado	AGPL
+3-construcao	bldrs-ai/conway	AGPL-3.0	2026-10-14	23	Motor IFC/STEP	recusado	AGPL
+3-construcao	LTplus-AG/ifc-lite	MPL-2.0	2026-10-21	427	Kit IFC com WebGPU	recusado	MPL-2.0
+3-construcao	louistrue/ifc-flow	AGPL-3.0	2025-12-15	68	Editor de IFC por nós	recusado	AGPL
+3-construcao	IfcOpenShell/IfcOpenShell	LGPL-3.0	2026-10-21	2864	Biblioteca IFC (Python/C++)	recusado	LGPL
+3-construcao	opensourceBIM/BIMserver	AGPL-3.0	2026-03-13	1762	Servidor BIM	recusado	AGPL
+3-construcao	IfcLCA/IfcLCA	AGPL-3.0	2025-12-30	39	Análise de ciclo de vida sobre IFC	recusado	AGPL
+3-construcao	specklesystems/speckle-server	Apache-2.0 (exceto modules/workspaces e modules/gatekeeper, que são EE)	2026-06-15	849	Servidor e visualizador web de modelos BIM/CAD, versionamento e comentários	opcional	Apache-2.0 fora das duas pastas EE; excluir packages/server/modules/workspaces e gatekeeper
+3-construcao	kovacsv/Online3DViewer	MIT	2026-06-24	3719	Visualizador 3D web (IFC, OBJ, STL, glTF, 3DM)	opcional	MIT; para IFC usa o web-ifc (MPL), já os outros formatos são livres
+3-construcao	ibuilder/massing	MIT	2026-09-24	122	Plataforma AEC: BIM, portal da construtora com RFI, medições/pay apps, CPM, pró-forma	opcional	MIT e ativo (122 estrelas), mas se apoia em That Open (web-ifc MPL) e IfcOpenShell (LGPL); usar como referência de fluxos (RFI, medição, CPM)
+3-construcao	datadrivenconstruction/OpenConstructionERP	AGPL-3.0	2026-10-21	1005	ERP de construção (BOQ, takeoff, custos com IA)	recusado	AGPL
+3-construcao	dhtmlx/gantt	MIT (Standard Edition)	2026-09-03	1863	Gantt com dependências e caminho crítico na interface	aprovar	A edição Standard é MIT; recursos PRO (caminho crítico automático, recursos, baseline) são comerciais
+3-construcao	handyhandymanadam/gantt-schedule-engine	MIT	2026-08-30	0	Motor headless de cronograma: caminho crítico e reprogramação em cascata	opcional	MIT, 0 estrelas — revisar testes; pode servir de base para CPM e curva S
+3-construcao	Alfrahi/BinaaCost	Apache-2.0	2026-09-23	11	Orçamento paramétrico (materiais, mão de obra, equipamentos), WBS, propostas, risco financeiro em React 18/TS	opcional	Apache-2.0, 11 estrelas; usa PocketBase — reaproveitar modelo de custo e telas
+3-construcao	cptkuk91/pmis-v2	MIT	2026-04-23	3	PMIS de canteiro (cronograma, QA/QC, documentos) em Next.js + MongoDB	opcional	MIT, 3 estrelas — referência de diário e qualidade
+3-construcao	viviangiulia/sinapi_plus	MIT	2026-07-12	1	Orçamento de infraestrutura com composições SINAPI (Python, migrando para React)	opcional	MIT, 1 estrela — referência de árvore de composições
+3-construcao	LAMP-LUCAS/autoSINAPI_API	GPL-3.0	2026-10-05	5	API com dados públicos do SINAPI	recusado	GPL-3.0
+3-construcao	LAMP-LUCAS/AutoSINAPI	sem arquivo de licença	2026-08-15	6	ETL do SINAPI	recusado	Sem licença
+3-construcao	PulseDataLabs/PulseSINAPI	sem arquivo de licença	2026-10-21	1	SINAPI consolidado em pipeline	recusado	Sem licença
+3-construcao	makeplane/plane	AGPL-3.0	2026-10-21	61243	Gestão de projetos	recusado	AGPL
+3-construcao	Leantime/leantime	AGPL-3.0	2026-10-21	11829	Gestão de projetos	recusado	AGPL
+3-construcao	wintermaples/star-gantt	MIT	2026-08-24	0	Gantt com baseline e acompanhamento	recusado	Arquivado
+3-construcao	andrewisen/bim-whale	MIT	2021-01-14	24	Parser IFC no cliente (propriedades)	parado	MIT, sem commits desde 2021
+4-erp-financeiro	actualbudget/actual	MIT	2026-10-21	29520	Finanças com importação OFX/QIF/CAMT, regras de categorização e conciliação, sync bancário, orçamento	aprovar	MIT, muito ativo; reaproveitar o motor de regras e o importador/conciliador (loot-core)
+4-erp-financeiro	apache/fineract	Apache-2.0	2026-10-21	2556	Core de crédito: produtos de empréstimo, cronograma de parcelas, contabilidade, inadimplência	opcional	Apache-2.0, ativo; Java/Spring — usar como serviço ou referência para a mesa de crédito e o financiamento direto da construtora
+4-erp-financeiro	juspay/hyperswitch	Apache-2.0	2026-10-21	45393	Orquestrador de pagamentos (roteamento entre adquirentes, conciliação)	opcional	Apache-2.0, ativo; Rust — só se houver vários adquirentes
+4-erp-financeiro	cortezaproject/corteza	Apache-2.0	2026-10-20	2174	Low-code com CRM, workflow e integração	opcional	Apache-2.0; Go+Vue — referência, sobrepõe-se à nossa stack
+4-erp-financeiro	krayin/laravel-crm	MIT	2026-10-21	24013	CRM (leads, pipeline, e-mail, atividades)	opcional	MIT, ativo; PHP — referência de modelo de pipeline
+4-erp-financeiro	formancehq/stack	MIT (CE) + ee/	2026-10-21	528	Ledger e pagamentos (stack antiga)	opcional	MIT fora de ee/; o ledger atual foi para formancehq/ledger, que está sem LICENSE
+4-erp-financeiro	formancehq/ledger	sem arquivo LICENSE na raiz (v3)	2026-10-21	1444	Ledger programável (Numscript)	recusado	Sem licença declarada na v3
+4-erp-financeiro	bradenmacdonald/ofx-js	MIT	2026-09-30	34	Parser de OFX em JS puro	aprovar	MIT, commits recentes
+4-erp-financeiro	Fabiopf02/ofx-data-extractor	MIT	2026-10-13	23	Parser e normalizador de OFX em TS (Node e navegador), testado com bancos brasileiros	aprovar	MIT, ativo
+4-erp-financeiro	vhcsilva/ofx-typed	MIT	2026-09-22	0	Parser OFX tipado	opcional	MIT, 0 estrelas
+4-erp-financeiro	chilts/node-ofx	MIT	2020-02-14	73	Parser OFX	parado	MIT, sem commits desde 2020
+4-erp-financeiro	linkiez/BoletoSDK	Apache-2.0 (arquivo) / MIT (package.json)	2026-10-21	0	Boleto e CNAB 240/400: leitura, geração e validação, código de barras, QR Pix, PDF	opcional	Projeto novo (0 estrelas) e licenças divergentes entre LICENSE e package.json — vale o arquivo Apache-2.0
+4-erp-financeiro	eosloan/cnab-tools	ISC	2026-06-16	2	CNAB dos principais bancos	opcional	ISC, 2 estrelas
+4-erp-financeiro	jrogeriosilva/opf-br-mcp	MIT	2026-10-17	0	Servidor MCP com as regras do Open Finance Brasil	opcional	MIT, 0 estrelas — referência de regras de consentimento
+4-erp-financeiro	twentyhq/twenty	AGPL-3.0 + arquivos Enterprise	2026-10-21	58420	CRM	recusado	AGPL e arquivos com @license Enterprise
+4-erp-financeiro	akaunting/akaunting	BUSL-1.1	2026-10-08	10191	Contabilidade	recusado	BUSL (limite de usuários)
+4-erp-financeiro	bigcapitalhq/bigcapital	AGPL-3.0 + pastas ee/	2026-10-21	3945	Contabilidade e ERP	recusado	AGPL e ee/
+4-erp-financeiro	midday-ai/midday	AGPL-3.0	2026-06-13	15070	Financeiro de PMEs	recusado	AGPL
+4-erp-financeiro	frappe/books	AGPL-3.0	2026-10-02	5000	Contabilidade	recusado	AGPL e arquivado
+4-erp-financeiro	firefly-iii/firefly-iii	AGPL-3.0	2026-10-17	24912	Finanças pessoais	recusado	AGPL
+4-erp-financeiro	maybe-finance/maybe	AGPL-3.0	2025-07-24	54223	Finanças pessoais	recusado	AGPL e arquivado
+4-erp-financeiro	getlago/lago	AGPL-3.0	2026-10-21	10700	Faturamento por uso	recusado	AGPL
+4-erp-financeiro	invoiceninja/invoiceninja	Elastic License 2.0	2026-10-18	10269	Faturamento	recusado	ELv2
+4-erp-financeiro	InvoiceShelf/InvoiceShelf	AGPL-3.0	2026-10-21	1865	Faturamento	recusado	AGPL
+4-erp-financeiro	crater-invoice/crater	AGPL-3.0	2023-02-19	8355	Faturamento	recusado	AGPL e parado desde 2023
+4-erp-financeiro	nocobase/nocobase	Licença própria NocoBase + Apache-2.0	2026-10-21	24593	Low-code	recusado	A licença própria restringe o uso
+4-erp-financeiro	erxes/erxes	AGPL-3.0 + enterprise	2026-10-22	4092	CRM e ERP	recusado	AGPL
+4-erp-financeiro	idurar/idurar-erp-crm	AGPL-3.0	2026-08-15	8892	ERP/CRM	recusado	AGPL
+4-erp-financeiro	espocrm/espocrm	AGPL-3.0	2026-10-21	3494	CRM	recusado	AGPL
+4-erp-financeiro	salesagility/SuiteCRM	AGPL-3.0	2026-10-20	5805	CRM	recusado	AGPL
+5-credito-documentos	guillermo-navas-palencia/optbinning	Apache-2.0	2026-10-15	535	Binning ótimo, WoE/IV e scorecard com restrições monotônicas	aprovar	Apache-2.0, ativo — padrão de mercado para scorecard
+5-credito-documentos	amphibian-dev/toad	MIT	2026-06-16	529	Kit de scorecard (EDA, WoE, seleção de variáveis, PSI)	aprovar	MIT
+5-credito-documentos	ShichenXie/scorecardpy	MIT	2026-07-28	808	Scorecard em Python (WoE, binning, pontuação)	opcional	MIT; sobreposição com optbinning e toad
+5-credito-documentos	xRiskLab/xBooster	MIT	2026-04-19	58	Converte XGBoost/LightGBM/CatBoost em scorecard explicável	opcional	MIT, 58 estrelas
+5-credito-documentos	ing-bank/skorecard	MIT	2025-02-09	116	Scorecard compatível com scikit-learn	parado	MIT, sem commits desde fev/2025
+5-credito-documentos	open-risk/transitionMatrix	Apache-2.0	2026-09-28	88	Matrizes de transição de rating e inadimplência	opcional	Apache-2.0; para carteira e IFRS 9
+5-credito-documentos	open-risk/openLGD	Apache-2.0	2026-09-28	24	Modelos de perda dado o default (LGD)	opcional	Apache-2.0, pouco ativo
+5-credito-documentos	boredbird/woe	MIT	2018-03-01	254	Transformação WoE	parado	MIT, sem commits desde 2018
+5-credito-documentos	allenai/olmocr	Apache-2.0	2026-03-25	19748	OCR com VLM para PDFs e imagens (holerite, IR, extrato), saída em Markdown	aprovar	Apache-2.0 no código e no modelo olmOCR; requer GPU
+5-credito-documentos	RapidAI/RapidOCR	Apache-2.0	2026-10-20	8191	OCR leve em ONNX (PaddleOCR portado), roda em CPU	aprovar	Apache-2.0, ativo; bom para RG/CNH em CPU
+5-credito-documentos	rednote-hilab/dots.ocr	MIT (código) + "dots.ocr LICENSE AGREEMENT" (modelo)	2026-03-24	9178	Parsing de layout de documentos com um VLM multilíngue	opcional	Os pesos têm acordo próprio além do MIT — revisão jurídica antes de usar
+5-credito-documentos	cheminfo/mrz	MIT	2026-06-02	90	Leitura e validação de MRZ (passaporte, RNE/CRNM, nova CIN)	aprovar	MIT
+5-credito-documentos	serengil/deepface	MIT (código)	2026-10-21	23583	Face match selfie x documento e verificação facial	opcional	O código é MIT, mas cada modelo tem a licença do seu autor; escolher pesos permissivos (ex.: FaceNet/SFace) e evitar InsightFace/ArcFace sem licença comercial
+5-credito-documentos	minivision-ai/Silent-Face-Anti-Spoofing	Apache-2.0	2020-08-05	1831	Prova de vida passiva (anti-spoofing de selfie)	parado	Apache-2.0, sem commits desde 2020
+5-credito-documentos	paemuri/brdoc	Unlicense	2026-10-02	147	Validação de documentos brasileiros (CPF, CNPJ, CNH, RENAVAM, placa) em Go	opcional	Unlicense (domínio público); em Go
+5-credito-documentos	grip-unina/TruFor	Licença de pesquisa GRIP-UNINA (não comercial)	2025-05-29	262	Detecção e localização de adulteração em imagem	recusado	Licença não comercial
+5-credito-documentos	mjkwon2021/CAT-Net	sem licença do projeto (só a do HRNet); datasets só para pesquisa	2026-10-15	312	Detecção de adulteração (compressão JPEG)	recusado	Sem licença clara
+5-credito-documentos	GuidoBartoli/sherloq	GPL-3.0	2026-07-16	3225	Análise forense de imagem	recusado	GPL
+5-credito-documentos	rahulpmishra/document-forgery-detection	sem arquivo de licença	2026-04-19	1	Detecção de falsificação (CNN + ELA)	recusado	Sem licença
+5-credito-documentos	ricardobnjunior/Brazilian-Identity-Document-Dataset	sem arquivo de licença	2024-08-27	63	Dataset BID (RG/CNH/CPF brasileiros sintéticos)	recusado	Sem licença — só para avaliação interna, após checar os termos com os autores
+5-credito-documentos	ultralytics/ultralytics	AGPL-3.0	2026-10-21	62618	Detecção de campos (YOLO)	recusado	AGPL
+6-leiloes	DilliKel/leilao-legal	MIT	2026-07-14	2	Leilão em tempo real com Next.js, TS e Socket.IO	opcional	MIT, 2 estrelas; motor de lances, não é coleta de leilões
+6-leiloes	antun3s/crawler-leilao	sem arquivo de licença	2020-04-22	0	Crawler de site de leilão	recusado	Sem licença e parado desde 2020
+7-bi	recharts/recharts	MIT	2026-10-21	27634	Gráficos React declarativos	aprovar	MIT, muito ativo
+7-bi	plouc/nivo	MIT	2026-07-21	14116	Gráficos React (heatmap, calendário, sankey, treemap)	aprovar	MIT
+7-bi	airbnb/visx	MIT	2026-06-22	21082	Primitivas D3 para React, para gráficos sob medida (curva S, EVM)	aprovar	MIT
+7-bi	hustcc/echarts-for-react	MIT	2026-01-21	5006	Wrapper React do ECharts (já aprovado)	aprovar	MIT
+7-bi	observablehq/plot	ISC	2026-09-01	5406	Gráficos exploratórios concisos	aprovar	ISC
+7-bi	f5/unovis	Apache-2.0	2026-10-19	2856	Gráficos e mapas em TS, com componentes React	opcional	Apache-2.0
+7-bi	chartjs/Chart.js	MIT	2026-10-03	67732	Gráficos canvas leves	opcional	MIT
+7-bi	ag-grid/ag-charts	MIT (ag-charts-community/react) + comercial (enterprise)	2026-10-21	485	Gráficos financeiros e de alto desempenho	opcional	Usar só os pacotes community
+7-bi	finos/perspective	Apache-2.0	2026-10-17	11332	Pivot e gráficos em WASM sobre Arrow, streaming	aprovar	Apache-2.0; pivot interativo embutido sem servidor de BI
+7-bi	duckdb/duckdb-wasm	MIT	2026-10-21	2143	SQL analítico no navegador (pivots e exportações locais)	aprovar	MIT
+7-bi	malloydata/malloy	MIT	2026-10-21	2591	Linguagem semântica sobre SQL (Postgres/DuckDB)	opcional	MIT; alternativa ou complemento ao Cube (já aprovado)
+7-bi	rilldata/rill	Apache-2.0	2026-10-21	2949	BI-as-code com DuckDB e dashboards rápidos	opcional	Apache-2.0; é aplicação completa, o embed é por iframe
+7-bi	getredash/redash	BSD-2-Clause	2026-10-03	28833	Consultas SQL e dashboards	opcional	BSD-2-Clause; Python, ritmo de manutenção menor
+7-bi	metabase/metabase	AGPL-3.0 + enterprise/ (MCL) + licença de embedding	2026-10-21	49711	BI	recusado	AGPL, com pasta enterprise/
+7-bi	grafana/grafana	AGPL-3.0	2026-10-21	77318	Dashboards	recusado	AGPL
+7-bi	helicalinsight/helicalinsight	AGPL-3.0 + licença própria	2026-09-25	1096	BI	recusado	AGPL
+7-bi	Kanaries/graphic-walker	Apache-2.0 + Graphic-Walker Branding License	2026-10-13	3267	Exploração visual estilo Tableau em React	recusado	A licença de marca obriga manter o logo Kanaries visível; tirar o logo exige licença white-label paga
+7-bi	nu-bi/nubi	Apache-2.0 + pastas ee/	2026-07-10	4	BI embutível com DuckDB-WASM	recusado	Tem pastas ee/ e só 4 estrelas

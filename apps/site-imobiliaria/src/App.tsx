@@ -33,6 +33,8 @@ function TelaGestao({ modo }: { modo: "funil" | "clientes" | "agenda" }) {
 const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ default: m.Plataforma })));
 const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Hoje })));
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
+const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
+const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -64,6 +66,8 @@ export function App() {
         <Route index element={<Suspense fallback={espera}><Hoje /></Suspense>} />
         <Route path="site" element={<Suspense fallback={espera}><SitePortais /></Suspense>} />
         <Route path="agentes" element={<Suspense fallback={espera}><Agentes /></Suspense>} />
+        <Route path="grafo" element={<Suspense fallback={espera}><Grafo /></Suspense>} />
+        <Route path="privacidade" element={<Suspense fallback={espera}><PrivacidadePlataforma /></Suspense>} />
         <Route element={<div className="gestao-operacao"><Outlet /></div>}>
           <Route path="funil" element={<TelaGestao modo="funil" />} />
           <Route path="agenda" element={<TelaGestao modo="agenda" />} />

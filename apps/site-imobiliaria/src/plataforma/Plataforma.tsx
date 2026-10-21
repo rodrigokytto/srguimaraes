@@ -22,6 +22,8 @@ import {
   PanelLeftOpen,
   Gavel,
   Sun,
+  Network,
+  ShieldCheck,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -99,6 +101,8 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         </Link>
         <Item para="/plataforma" fim icone={<Sun aria-hidden="true" />} recolhido={recolhido}>Hoje</Item>
         <Item para="/plataforma/agentes" icone={<Bot aria-hidden="true" />} selo={contagem?.pendentes} recolhido={recolhido}>Agentes e processos</Item>
+        <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>Grafo</Item>
+        <Item para="/plataforma/privacidade" icone={<ShieldCheck aria-hidden="true" />} recolhido={recolhido}>Privacidade e PLD</Item>
         <div className="plat-secao">Imobiliária</div>
         <Item para="/plataforma/site" icone={<Globe aria-hidden="true" />} recolhido={recolhido}>Site e portais</Item>
         <Item para="/plataforma/funil" icone={<KanbanSquare aria-hidden="true" />} recolhido={recolhido}>Funil de atendimento</Item>

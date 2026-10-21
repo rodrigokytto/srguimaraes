@@ -1,5 +1,6 @@
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
+import type { RegistroAuditoria } from "./titular.ts";
 import type { Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
 
 export interface FiltroSugestoes {
@@ -47,6 +48,10 @@ export interface RepositorioImobiliaria {
 
   obterConfigAgentes(tenantId: string, empresaId: string): Promise<Partial<ConfigAgentes>>;
   salvarConfigAgentes(tenantId: string, empresaId: string, config: ConfigAgentes): Promise<void>;
+
+  /** Trilha de auditoria (titular, ações automáticas dos agentes). Sem dado pessoal em claro. */
+  registrarAuditoria(registro: RegistroAuditoria): Promise<void>;
+  listarAuditoria(tenantId: string, empresaId: string, limite: number): Promise<RegistroAuditoria[]>;
 }
 
 export class RepositorioMemoria implements RepositorioImobiliaria {
@@ -57,7 +62,8 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
   sugestoes = new Map<string, SugestaoAgente>();
   execucoes: ExecucaoAgente[] = [];
   configAgentes = new Map<string, ConfigAgentes>();
-  private sequenciais = new Map<string, number>();
+  auditoria: RegistroAuditoria[] = [];
+  sequenciais = new Map<string, number>();
 
   constructor(inicial?: { sites?: SiteImobiliaria[]; imoveis?: Imovel[]; sequencialInicial?: number }) {
     for (const s of inicial?.sites ?? []) this.sites.set(s.chave, s);
@@ -189,11 +195,22 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
       .slice(0, limite);
   }
 
-  async obterConfigAgentes(tenantId: string, empresaId: string) {
+  async obterConfigAgentes(tenantId: string, empresaId: string): Promise<Partial<ConfigAgentes>> {
     return this.configAgentes.get(`${tenantId}:${empresaId}`) ?? {};
   }
 
   async salvarConfigAgentes(tenantId: string, empresaId: string, config: ConfigAgentes) {
     this.configAgentes.set(`${tenantId}:${empresaId}`, config);
+  }
+
+  async registrarAuditoria(registro: RegistroAuditoria) {
+    this.auditoria.push(registro);
+  }
+
+  async listarAuditoria(tenantId: string, empresaId: string, limite: number) {
+    return this.auditoria
+      .filter((r) => r.tenantId === tenantId && r.empresaId === empresaId)
+      .sort((a, b) => b.criadoEm.getTime() - a.criadoEm.getTime())
+      .slice(0, limite);
   }
 }

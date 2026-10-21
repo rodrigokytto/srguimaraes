@@ -122,6 +122,7 @@ export const NOME_AGENTE: Record<string, string> = {
   avaliador: "Avaliador de preço",
   encomendas: "Corretor de encomendas",
   revisor: "Revisor do acervo",
+  compliance: "Guardião PLD/COAF",
 };
 
 /** Uma sugestão de agente com as ações de aprovar, editar e recusar. */
@@ -181,7 +182,7 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
             )}
           </p>
         </div>
-        <span className={`plat-etiqueta ${s.origem === "ia" ? "" : "neutra"}`}>{s.origem === "ia" ? "Escrito com IA" : "Regra do sistema"}</span>
+        <span className={`plat-etiqueta ${s.tipo === "alerta" ? "alerta" : s.origem === "ia" ? "" : "neutra"}`}>{s.tipo === "alerta" ? "Compliance" : s.origem === "ia" ? "Escrito com IA" : "Regra do sistema"}</span>
       </div>
       <p>{s.detalhe}</p>
 
@@ -201,7 +202,8 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
           <strong className="num">{dinheiro(preco || 0)}</strong>
         </div>
       )}
-      {(s.tipo === "responder" || s.tipo === "encomenda" || s.tipo === "tarefa") && s.proposta.mensagem && <pre>{s.proposta.mensagem}</pre>}
+      {(s.tipo === "responder" || s.tipo === "encomenda" || s.tipo === "tarefa" || s.tipo === "alerta") && s.proposta.mensagem && <pre>{s.proposta.mensagem}</pre>}
+      {s.proposta.fundamento && <p><strong>Base legal:</strong> {s.proposta.fundamento}</p>}
 
       {erro && <p className="erro" role="alert">{erro}</p>}
       <div className="acoes">
@@ -225,8 +227,13 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
             <Pencil aria-hidden="true" /> {editando ? "Ver texto" : "Editar"}
           </button>
         )}
+        {s.tipo === "alerta" && (
+          <button type="button" className="plat-botao peq" disabled={enviando} onClick={() => decidir("aprovar")}>
+            <Check aria-hidden="true" /> {s.leadId ? "Registrar: vou comunicar ao COAF" : "Feito"}
+          </button>
+        )}
         <button type="button" className="plat-botao sec peq" disabled={enviando} onClick={() => decidir("recusar")}>
-          <X aria-hidden="true" /> Recusar
+          <X aria-hidden="true" /> {s.tipo === "alerta" ? (s.leadId ? "Analisado: sem indício" : "Não se aplica") : "Recusar"}
         </button>
       </div>
     </article>

@@ -176,3 +176,19 @@ export const configAgentes = imobiliaria.table(
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.empresaId] })],
 );
+
+/** Trilha de auditoria: pedidos do titular (LGPD) e ações automáticas dos agentes. Sem dado pessoal em claro. */
+export const auditoria = imobiliaria.table(
+  "auditoria",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    empresaId: uuid("empresa_id").notNull(),
+    acao: text("acao").notNull(),
+    alvo: text("alvo").notNull(),
+    detalhe: text("detalhe").notNull(),
+    usuario: text("usuario").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("auditoria_empresa_idx").on(t.tenantId, t.empresaId, t.criadoEm)],
+);

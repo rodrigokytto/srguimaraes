@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { z } from "zod";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
-import { appRouter, catalogoModulos, imobiliaria, type AppRouter } from "./catalogo.ts";
+import { appRouter, catalogoModulos, estadoPersistente, imobiliaria, type AppRouter } from "./catalogo.ts";
 
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria")
@@ -18,6 +18,10 @@ const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imo
 const { banco } = conectar(urlBanco);
 const eventos = new BarramentoMemoria();
 const servicos = new RegistroServicos();
+if (estadoPersistente) {
+  const voltou = await estadoPersistente.carregar();
+  console.log(voltou ? "Estado do piloto carregado do Cloud Storage." : "Sem estado salvo: começando do acervo.");
+}
 const plataforma = await montarPlataforma(catalogoModulos, habilitados, { db: banco, eventos, servicos });
 const ativos = new Set(plataforma.modulos.map((m) => m.nome));
 
@@ -71,6 +75,16 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>("/imobili
   const xml = await imobiliaria.http.feedVrsync(req.params.site, req.query.token);
   if (!xml) return reply.code(404).send("Feed não encontrado.");
   return reply.type("application/xml; charset=utf-8").send(xml);
+});
+
+// Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
+app.post("/agentes/rodar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado)) return reply.code(401).send({ erro: "Não autorizado." });
+  const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
+  return r;
 });
 
 app.get("/sitemap.xml", async (req, reply) => {
@@ -149,4 +163,17 @@ if (pastaSite && existsSync(pastaSite)) {
 }
 
 const porta = Number(process.env.PORT ?? 3000);
+const persistente = estadoPersistente;
+if (persistente) {
+  // Grava antes de responder quando algo mudou (no Cloud Run a CPU para depois da resposta).
+  app.addHook("onSend", async (req, _reply, payload) => {
+    // Sem mudança é instantâneo; com mudança grava no máximo a cada 2 s (o SIGTERM pega o resto).
+    await persistente.gravarSePreciso().catch((e) => req.log.error(e, "falha ao gravar o estado"));
+    return payload;
+  });
+  // Cloud Run manda SIGTERM antes de desligar a instância ociosa: última gravação.
+  process.on("SIGTERM", () => {
+    persistente.gravarAgora().catch(() => {}).finally(() => process.exit(0));
+  });
+}
 await app.listen({ port: porta, host: "0.0.0.0" });
