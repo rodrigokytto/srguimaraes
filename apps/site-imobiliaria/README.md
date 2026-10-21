@@ -22,6 +22,15 @@ Produção (um serviço só): `pnpm --filter @plataforma/site-imobiliaria build`
 | `PAINEL_SEGREDO` | Chave que assina o login do painel |
 | `SITE_URL_PUBLICA` | Endereço público, usado nos links do feed e do sitemap |
 
+### Ambiente de teste no Google Cloud
+
+```bash
+gcloud auth login
+bash infra/gcp/casanova-teste.sh ID_DO_PROJETO        # região padrão: southamerica-east1 (São Paulo)
+```
+
+O script copia as 3.630 fotos para o bucket `ID_DO_PROJETO-casanova-fotos` (só as que faltam, pode rodar de novo), gera a imagem no Cloud Build, publica o serviço `casanova-teste` no Cloud Run e guarda a senha do painel no Secret Manager. O ambiente de teste não é indexado pelo Google e guarda os pedidos em memória (somem quando o serviço reinicia); para valer, ligar o Postgres (`IMOB_REPOSITORIO=postgres`).
+
 Migration do banco: `packages/mod-imobiliaria/migrations/0001_imobiliaria.sql`.
 
 ## Acervo e marca

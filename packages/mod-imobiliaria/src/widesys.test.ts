@@ -69,3 +69,10 @@ describe("acervo real da Casa Nova", () => {
     expect(buscarImoveis(acervo, { finalidade: "aluguel" }).total).toBe(10); // 9 só aluguel + 1 casa de venda e aluguel
   });
 });
+
+describe("fotos no nosso armazenamento", () => {
+  it("troca o endereço do fornecedor pelo do bucket", () => {
+    const [i] = acervoCasaNova({ fotosBase: "https://storage.googleapis.com/b/casanova" });
+    expect(i!.fotos[0]!.url).toMatch(/^https:\/\/storage\.googleapis\.com\/b\/casanova\/[^/]+\.jpg$/);
+  });
+});

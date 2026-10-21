@@ -1,0 +1,8 @@
+# Build da imagem do site + API (usa BuildKit por causa do Dockerfile).
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-t", "$_IMAGEM", "."]
+images: ["$_IMAGEM"]
+options:
+  logging: CLOUD_LOGGING_ONLY

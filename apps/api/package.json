@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --experimental-strip-types --watch src/servidor.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "build": "esbuild src/servidor.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/servidor.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
   },
   "dependencies": {
     "@plataforma/db": "workspace:*",
@@ -22,5 +23,8 @@
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

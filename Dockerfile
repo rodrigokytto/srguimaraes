@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+# Imagem única: API (Fastify + tRPC, empacotada num arquivo) servindo também o site compilado.
+FROM mirror.gcr.io/library/node:22-slim AS build
+WORKDIR /app
+# O certificado extra (opcional) só existe em builds atrás de proxy corporativo.
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -f /run/secrets/ca ]; then export npm_config_cafile=/run/secrets/ca; fi; \
+    npm install -g pnpm@10.28.0
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json turbo.json ./
+COPY apps ./apps
+COPY packages ./packages
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -f /run/secrets/ca ]; then export npm_config_cafile=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
+    pnpm install --frozen-lockfile
+# O domínio do ambiente de teste é o do Cloud Run: o site fica fixo na Casa Nova.
+ARG VITE_SITE=casanova
+ENV VITE_SITE=$VITE_SITE
+RUN pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build
+
+FROM mirror.gcr.io/library/node:22-slim
+WORKDIR /app
+COPY --from=build /app/apps/api/dist ./dist
+COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
+COPY --from=build /app/apps/site-imobiliaria/dist ./site
+ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova
+EXPOSE 8080
+USER node
+CMD ["node", "dist/servidor.mjs"]

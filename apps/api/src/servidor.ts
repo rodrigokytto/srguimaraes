@@ -74,13 +74,26 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>("/imobili
 });
 
 app.get("/sitemap.xml", async (req, reply) => {
-  const xml = await imobiliaria.http.sitemap(req.hostname.split(":")[0] ?? "");
+  // No ambiente de teste o domínio é o do Cloud Run: cai no site padrão.
+  const xml =
+    (await imobiliaria.http.sitemap(req.hostname.split(":")[0] ?? "")) ??
+    (process.env.IMOB_SITE_PADRAO ? await imobiliaria.http.sitemap(process.env.IMOB_SITE_PADRAO) : null);
   if (!xml) return reply.code(404).send("Sitemap não encontrado.");
   return reply.type("application/xml; charset=utf-8").send(xml);
 });
 
+// Ambiente de teste: o Google não deve indexar uma cópia do site da imobiliária.
+const naoIndexar = process.env.IMOB_NAO_INDEXAR === "1";
+if (naoIndexar) {
+  app.addHook("onSend", async (_req, reply) => {
+    reply.header("x-robots-tag", "noindex, nofollow");
+  });
+}
+
 app.get("/robots.txt", async (req, reply) =>
-  reply.type("text/plain").send(`User-agent: *\nDisallow: /painel\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`),
+  reply
+    .type("text/plain")
+    .send(naoIndexar ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nDisallow: /painel\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`),
 );
 
 // Bloqueia chamadas a módulos que o tenant/instalação não contratou.

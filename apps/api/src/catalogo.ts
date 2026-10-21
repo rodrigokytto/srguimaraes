@@ -28,7 +28,7 @@ function repositorioImobiliaria(): RepositorioImobiliaria {
   }
   return new RepositorioMemoria({
     sites: [siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173")],
-    imoveis: process.env.IMOB_ACERVO === "demonstracao" ? imoveisDemonstracao() : acervoCasaNova(),
+    imoveis: process.env.IMOB_ACERVO === "demonstracao" ? imoveisDemonstracao() : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
   });
 }
 export const imobiliaria = criarModuloImobiliaria({ repositorio: repositorioImobiliaria() });

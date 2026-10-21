@@ -169,12 +169,21 @@ function idDoCodigo(codigo: string): string {
  * (dados/casanova-acervo.json, gerado por scripts/gerar-acervo-casanova.ts).
  * As fotos continuam no armazenamento do fornecedor atual até a migração.
  */
-export function acervoCasaNova(): Imovel[] {
+export const ORIGEM_FOTOS_CASANOVA = "https://widesysw1255.s3.sa-east-1.amazonaws.com/images/widesys/produtos/";
+
+/**
+ * @param fotosBase Endereço das fotos já copiadas para o nosso armazenamento
+ *   (ex.: https://storage.googleapis.com/meu-bucket/casanova/). Sem ele, usa o do fornecedor atual.
+ */
+export function acervoCasaNova(opcoes: { fotosBase?: string } = {}): Imovel[] {
+  const base = opcoes.fotosBase ? opcoes.fotosBase.replace(/\/?$/, "/") : null;
   const arquivo = JSON.parse(readFileSync(new URL("../dados/casanova-acervo.json", import.meta.url), "utf8")) as { imoveis: ImovelConvertido[] };
   return arquivo.imoveis.map((i) => {
     const publicado = i.publicadoEm ? new Date(i.publicadoEm) : new Date("2026-10-21T12:00:00Z");
+    const fotos = base ? i.dados.fotos.map((f) => ({ ...f, url: f.url.replace(ORIGEM_FOTOS_CASANOVA, base) })) : i.dados.fotos;
     const imovel: Imovel = {
       ...i.dados,
+      fotos,
       id: idDoCodigo(i.codigo),
       tenantId: DEMO_TENANT,
       empresaId: DEMO_EMPRESA_CASA_NOVA,
