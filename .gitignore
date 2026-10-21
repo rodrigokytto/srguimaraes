@@ -6,3 +6,6 @@ dist/
 # Repositórios de terceiros são recriados pelo vendor/clone-all.sh
 vendor/src/
 dist-estatico/
+# Testes de ponta a ponta
+test-results/
+playwright-report/
