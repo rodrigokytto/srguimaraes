@@ -3,7 +3,8 @@ import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
 import type { FiltroSugestoes, RepositorioImobiliaria } from "./repositorio.ts";
-import { buscas, configAgentes, execucoesAgente, imoveis, leads, sequenciais, sites, sugestoes } from "./schema.ts";
+import { auditoria, buscas, configAgentes, execucoesAgente, imoveis, leads, sequenciais, sites, sugestoes } from "./schema.ts";
+import type { RegistroAuditoria } from "./titular.ts";
 import type { FiltrosBusca, Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
 
 type LinhaImovel = typeof imoveis.$inferSelect;
@@ -351,6 +352,21 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         .insert(configAgentes)
         .values({ tenantId, empresaId, config })
         .onConflictDoUpdate({ target: [configAgentes.tenantId, configAgentes.empresaId], set: { config, atualizadoEm: new Date() } }),
+    );
+  }
+
+  async registrarAuditoria(r: RegistroAuditoria) {
+    await comTenant(this.banco, r.tenantId, (tx) => tx.insert(auditoria).values(r));
+  }
+
+  async listarAuditoria(tenantId: string, empresaId: string, limite: number) {
+    return comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(auditoria)
+        .where(and(eq(auditoria.tenantId, tenantId), eq(auditoria.empresaId, empresaId)))
+        .orderBy(desc(auditoria.criadoEm))
+        .limit(limite),
     );
   }
 }

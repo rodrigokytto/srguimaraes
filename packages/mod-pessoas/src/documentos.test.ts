@@ -13,6 +13,13 @@ describe("documentos", () => {
     expect(cnpjValido("11.222.333/0001-80")).toBe(false);
   });
 
+  it("valida o CNPJ alfanumérico (IN RFB 2.229/2024)", () => {
+    expect(cnpjValido("12.ABC.345/01DE-35")).toBe(true);
+    expect(cnpjValido("12abc34501de35")).toBe(true);
+    expect(cnpjValido("12.ABC.345/01DE-34")).toBe(false);
+    expect(normalizarDocumento("12.ABC.345/01DE-35")).toEqual({ tipo: "PJ", documento: "12ABC34501DE35" });
+  });
+
   it("normaliza documento e identifica o tipo", () => {
     expect(normalizarDocumento("529.982.247-25")).toEqual({ tipo: "PF", documento: "52998224725" });
     expect(normalizarDocumento("11222333000181")).toEqual({ tipo: "PJ", documento: "11222333000181" });

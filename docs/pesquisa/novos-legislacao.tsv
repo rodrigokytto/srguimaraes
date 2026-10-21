@@ -1,0 +1,98 @@
+camada	repositorio	licenca_conferida	ultimo_commit	estrelas	cobre	status	motivo
+1-fiscal	sinete-dev/sinete	Apache-2.0 (LICENSE + 23 package.json)	2026-10-19	0	NF-e/NFC-e 4.00 com IBS/CBS (NT 2025.002), cálculo IBS/CBS + CST/cClassTrib com dados oficiais versionados, NFS-e Nacional 1.01, MDF-e, DANFE/DANFSe, A1/A3	aprovar	Cobertura mais ampla e atual em TypeScript; emissão retomável (grava bytes antes do envio). Projeto novo (0 estrelas): fixar versão e homologar
+1-fiscal	fm-s/open-nfse	MIT (LICENSE + package.json)	2026-08-24	28	NFS-e Padrão Nacional RTC v1.01 (XSD 20260727, IBS/CBS, CNPJ alfanumérico), eventos, DANFSe	aprovar	Leiaute vigente em produção; alternativa a nfse-node/useinvio já aprovados — escolher um após teste em produção restrita
+1-fiscal	brasil-fiscal/nfe	MIT (LICENSE + package.json)	2026-09-26	31	NF-e/NFC-e 4.00 com grupos IBS/CBS, DANFE PDF, manifestação, CC-e	opcional	Boa arquitetura plugável; menos completo que sinete
+1-fiscal	brasil-fiscal/nfse	MIT (LICENSE + package.json)	2026-07-29	12	NFS-e Nacional (ADN/Sefin) + DANFSe	opcional	Beta; redundante com open-nfse
+1-fiscal	brasil-fiscal/core	MIT (LICENSE + package.json)	2026-09-26	4	Certificado A1, XMLDSig, mTLS compartilhados	opcional	Só necessário se usar brasil-fiscal/nfe
+1-fiscal	PedroFlaminio/node-fiscal	MIT (LICENSE + package.json)	2026-09-27	0	NF-e/NFC-e/NFS-e com journal idempotente (node:sqlite)	opcional	v0.1.0, contratos instáveis
+1-fiscal	dmnelson/nfse-js	MIT (LICENSE + package.json)	2026-06-16	1	Modelo tipado DPS v1.01 + validação XSD + tabelas IBS/CBS	opcional	Útil para validar DPS; sem evidência em produção restrita
+1-fiscal	jitsistemas/nfce-emitter	Apache-2.0 (LICENSE + package.json)	2026-09-02	0	NFC-e modelo 65 (XML, assinatura, transmissão)	opcional	Muito novo; sinete já cobre NFC-e
+1-fiscal	mupisystems/nfse_nacional	MIT (LICENSE)	2025-12-28	13	SDK Python NFS-e Nacional	opcional	Redundante com Gomes343/PyNFSeNacional já aprovado
+1-fiscal	nfse-nacional/nfse-php	MIT (LICENSE.md + composer)	2026-09-08	183	NFS-e Nacional em PHP	opcional	Só se houver serviço PHP isolado
+1-fiscal	andrevabo/danfse-nacional	MIT (LICENSE.md + composer)	2026-08-25	17	DANFSe Nacional (PDF) em PHP	opcional	Referência de layout DANFSe
+1-fiscal	CristianoMZN/danfse-nacional	MIT (LICENSE.md + composer)	2026-08-12	5	DANFSe NFS-e v2.0 com IBS/CBS em PHP	opcional	Referência de layout DANFSe 2026
+1-fiscal	nfephp-org/sped-nfe	Tripla LGPL-3.0/GPL-3.0/MIT (composer; LICENSE.md traz texto LGPL)	2026-10-02	1.6k	NF-e/NFC-e 4.00 com IBS/CBS (PHP, referência do mercado)	opcional	Aceitável optando pela MIT; PHP — usar como referência de regras ou serviço isolado
+1-fiscal	nfephp-org/sped-da	Tripla LGPL-3.0/GPL-3.0/MIT (composer)	2026-10-02	158	DANFE/DANFC-e/DACTE em PHP	opcional	Idem: optar pela MIT
+1-fiscal	andrejfg/gerador-nfse-nacional-bun	Sem LICENSE; MIT só no package.json	2026-08-19	6	NFS-e Nacional + DANFSe via Puppeteer	recusado	Sem arquivo LICENSE; redundante
+1-fiscal	Alexssmusica/node-pdf-nfe	Sem LICENSE; MIT só no package.json	2026-10-07	7	DANFE NF-e/NFC-e	recusado	Sem arquivo LICENSE; já temos flaviosoliver/nfe-danfe-pdf
+1-fiscal	kalmonv/node-sped-nfe	LGPL-3.0 no LICENSE.md (package.json diz MIT)	2026-04-11	59	NF-e 4.00 com XSD PL_010b (IBS/CBS)	recusado	LICENSE real é LGPL; conflito com manifesto
+1-fiscal	kalmonv/node-sped-nfse	LGPL-3.0 no LICENSE.md	2025-10-27	10	NFS-e DPS	recusado	LGPL
+1-fiscal	kalmonv/node-sped-pdf	Sem LICENSE; MIT só no package.json	2026-04-11	12	DANFE	recusado	Sem LICENSE
+1-fiscal	nfewizard-org/nfewizard-io	GPL-3.0	2026-10-09	320	NF-e/NFC-e/CT-e/NFS-e e DANFE	recusado	GPL-3.0
+1-fiscal	TadaSoftware/PyNFe	LGPL-3.0	2026-02-20	594	NF-e/NFC-e em Python	recusado	LGPL
+1-fiscal	higajooj/browser_danfe_gen	MPL-2.0	2026-10-13	0	DANFE/DAMDFE em HTML no navegador	recusado	MPL-2.0
+1-fiscal	Rainzart/nfse-nacional	Sem LICENSE; MIT só no composer	2026-05-12	80	NFS-e Nacional via componentes NFePHP	recusado	Sem LICENSE
+1-fiscal	treeunfe/treeunfe-dfe	não verificável	-	-	DF-e (NF-e, NFC-e, NFS-e) publicado no npm	recusado	Repositório inacessível (privado ou removido)
+1-fiscal	linvix-sistemas/calculadora-tributaria-js	não verificável	-	-	Cálculos fiscais NF-e/NFC-e	recusado	Repositório inacessível
+1-fiscal	orbitspot/br-fiscal	não verificável	-	-	tax-core (arquivos fiscais/Reinf)	recusado	Repositório inacessível
+1-sped	nfephp-org/sped-efd	Tripla LGPL-3.0/GPL-3.0/MIT (composer)	2026-06-02	36	EFD ICMS/IPI e EFD-Contribuições (PHP)	opcional	Único gerador SPED EFD mantido; optar pela MIT; PHP
+1-sped	sped-br/python-sped	MIT (LICENSE + setup.py)	2023-08-15	49	EFD ICMS/IPI, EFD-Contribuições, ECD, ECF, LCDPR (Python)	parado	Sem commit há mais de 18 meses; leiautes 2024+ desatualizados — bom ponto de partida para fork
+1-sped	Trust-Code/python-sped	MIT (LICENSE + setup.py)	2021-12-10	5	Fork do python-sped	parado	Parado desde 2021
+1-sped	akretion/sped-extractor	Sem LICENSE; MIT no pyproject	2025-09-08	36	Extrai registros/campos dos manuais SPED para gerar leiautes	opcional	Útil para gerar leiautes atuais; pedir arquivo LICENSE antes de vendorizar
+1-sped	elvisgs/sped-gen	Sem LICENSE; ISC no package.json	2019-02-27	3	Gerador de código a partir de metadados SPED	parado	Parado e sem LICENSE
+1-sped	nfephp-org/sped-efdreinf	Tripla LGPL-3.0/GPL-3.0/MIT (composer)	2024-04-23	32	EFD-Reinf (eventos R-xxxx) em PHP	parado	Sem commit desde 04/2024; não acompanha leiaute 2.1.2+
+1-ibs-cbs	Mozurok/splitbr	MIT (LICENSE em cada pacote + package.json)	2026-09-04	6	Client tipado e mock da Plataforma de Split Payment (IBS/CBS, LC 214/2025)	aprovar	Único open source de split payment; mock local permite desenvolver antes da homologação
+1-ibs-cbs	RAFAELDCOELHO/rfbcalc	MIT (LICENSE)	2026-09-02	0	Client Python da calculadora oficial RFB de CBS/IBS/Imposto Seletivo	aprovar	Serviço Python isolado; delega o cálculo à fonte oficial
+1-ibs-cbs	crdesign8/laravel-rtc-calculator	MIT (LICENSE + composer)	2026-04-13	2	Client PHP/Laravel da Calculadora RTC da RFB	opcional	Só como referência de contrato da API
+1-ibs-cbs	wia-ti/dfe-agent	Sem LICENSE; MIT nos manifestos	2026-10-01	0	Base RAG com documentação fiscal oficial	recusado	Sem LICENSE
+2-trabalhista	tst-labs/esocial	BSD-3-Clause (LICENSE.md)	2026-09-03	138	eSocial-JT (TST): envio, consulta e persistência de eventos S-1.3, esquemas XSD, Java/Spring	opcional	Único eSocial completo com licença permissiva; Java fora da stack — rodar como serviço isolado em contêiner
+2-trabalhista	forg3/validador-esocial	MIT (LICENSE)	2026-09-28	11	Elaboração, validação XSD e assinatura A1 de eventos eSocial S-1.3 (Go)	opcional	Alpha; útil como validador pré-envio
+2-trabalhista	nfephp-org/sped-esocial	Tripla LGPL-3.0/GPL-3.0/MIT (LICENSE cita MIT)	2026-09-18	192	Eventos eSocial S-1.3 e comunicação (PHP)	opcional	Optar pela MIT; PHP
+2-trabalhista	claudecio/AxiumES	Sem LICENSE; MIT só no composer	2025-08-03	0	XML eSocial em PHP	recusado	Sem LICENSE
+3-lgpd	ethyca/fides	Apache-2.0 (LICENSE + pyproject)	2026-06-01	482	Direitos do titular (acesso/eliminação/portabilidade), consentimento, mapa de dados (base para ROPA), regulações incluindo LGPD	aprovar	Plataforma completa de privacy engineering; serviço Python isolado
+3-lgpd	sam247/openredaction	MIT (LICENSE + package.json)	2026-08-22	103	Detecção/redação de PII por regex com 570+ padrões, inclusive CPF/CNPJ	aprovar	Complementa o presidio (que não tem reconhecedores BR) no lado TypeScript
+3-lgpd	izaccavalheiro/anonyma	MIT (LICENSE + package.json)	2026-10-05	0	Detecção de PII (CPF, CNPJ, CNH, PIS) e 8 estratégias de anonimização/pseudonimização/tokenização reversível	opcional	Zero dependências e boa API, mas sem adoção
+3-lgpd	lucianoedipo/react-lgpd-consent	MIT (LICENSE)	2026-09-16	7	Consentimento LGPD em React (core + MUI)	opcional	Já temos cookieconsent/klaro; avaliar se precisar de categorias LGPD prontas
+3-lgpd	te-digital-tech/lgpd-consent	MIT (LICENSE + package.json)	2026-05-18	0	Consentimento headless LGPD com log de prova de consentimento	opcional	Sem adoção
+3-lgpd	andersongadelhaadv-cmyk/fracta	MIT (LICENSE + package.json)	2026-10-20	2	Auditoria de SaaS com verificação de lacunas LGPD	opcional	Uso em CI/auditoria, não em produção
+3-lgpd	pgpartman/pg_partman	PostgreSQL License (LICENSE.txt)	2026-08-21	2.8k	Particionamento com retenção automática (descarte de partições vencidas)	aprovar	Base da política de retenção em Postgres
+3-lgpd	supabase/supa_audit	Apache-2.0	2024-01-02	670	Trilha de auditoria por trigger no Postgres	parado	Sem commit há mais de 18 meses; pgaudit já aprovado
+3-lgpd	peluz/lener-br	MIT	2022-08-18	59	Dataset NER jurídico em português (pessoas, organizações, locais)	parado	Só como dado de treino para NER PT
+3-lgpd	Corviz/br-gpdpl-php	MIT	2022-06-30	16	Anonimizadores brasileiros em PHP	parado	Parado e fora da stack
+3-lgpd	lumensistemas/lgpd-laravel	MIT	2026-03-27	1	LGPD para Laravel	recusado	Fora da stack; baixa adoção
+3-lgpd	thiagoprz/lgpd	Sem LICENSE; MIT só no composer	2021-03-24	11	LGPD para Laravel	recusado	Sem LICENSE e parado
+3-lgpd	LordMendes/lgpd-mcp	Sem LICENSE; MIT só no package.json	2026-02-12	1	MCP com checklists LGPD	recusado	Sem LICENSE
+3-lgpd	arturferreira-dev/cpf-cnpj-alpha	Sem LICENSE; MIT só no package.json	2026-03-03	0	Anonimização de CPF/CNPJ alfanumérico	recusado	Sem LICENSE
+3-lgpd	BemiHQ/bemi-io	SSPL-1.0	2025-12-23	401	Trilha de auditoria via CDC no Postgres	recusado	SSPL
+3-lgpd	pgMemento/pgMemento	LGPL-3.0	2026-04-27	413	Versionamento/auditoria no Postgres	recusado	LGPL
+3-lgpd	2ndQuadrant/audit-trigger	Sem LICENSE	2023-09-04	671	Trigger de auditoria Postgres	recusado	Sem LICENSE e parado
+4-pld	moov-io/watchman	Apache-2.0	2026-10-21	513	Triagem de sanções: OFAC SDN/Non-SDN, ONU/CSNU, UE, UK, FinCEN 311, CSV próprio; busca fuzzy	aprovar	Baixa as listas oficiais direto da fonte (sem dependência de dados NC); serviço Go em contêiner
+4-pld	opensanctions/opensanctions	MIT (código) + CC-BY-NC-4.0 (dados)	2026-10-21	849	Crawlers incluindo BR: PEP, CEIS, TCU, BCB, trabalho escravo	opcional	Código MIT reaproveitável para coletar PEP/CEIS das fontes públicas; dados publicados pela OpenSanctions exigem licença comercial
+4-pld	opensanctions/yente	MIT	2026-10-08	183	API de matching/screening sobre FollowTheMoney	opcional	Usar com dados próprios ou licença comercial OpenSanctions
+4-pld	opensanctions/nomenklatura	MIT	2026-10-21	272	Deduplicação e resolução de entidades	opcional	Dependência do yente
+4-pld	opensanctions/followthemoney	MIT	2026-10-21	107	Modelo de dados para pessoas/empresas/sanções	opcional	Modelo útil para dossiê KYC
+4-pld	cyanheads/sanctions-screening-mcp-server	Apache-2.0	2026-10-20	2	MCP de triagem OFAC/UE/UK/ONU	opcional	Para agentes de IA; sem adoção
+4-pld	scka-de/opensanctions-mcp	MIT	2026-03-31	0	MCP para API OpenSanctions	opcional	Depende de API paga
+4-pld	tazama-lf/rule-executer	Apache-2.0	2026-07-23	4	Motor de regras de monitoramento transacional (Tazama/FRMS)	opcional	Pesado (stack inteira Tazama); avaliar só se houver volume transacional
+4-pld	checkmarble/marble	Elastic-2.0	2026-10-08	617	Plataforma AML/monitoramento de transações	recusado	Elastic License 2.0
+4-pld	checkmarble/marble-backend	Elastic-2.0	2026-10-21	52	Backend Marble	recusado	Elastic License 2.0
+4-pld	jube-home/jube	AGPL-3.0	2026-10-18	115	AML/fraude em tempo real	recusado	AGPL-3.0
+5-imobiliario	dlgiovani/salve-dimob	GPL-3.0 no LICENSE (package.json diz MIT)	2026-09-07	0	Geração de arquivo DIMOB	recusado	LICENSE real é GPL-3.0
+5-imobiliario	lucasnpinheiro/dimob	Sem LICENSE; MIT só no composer	2024-02-10	0	Exportação DIMOB em PHP	recusado	Sem LICENSE e parado
+6-documentos	AlexandreZanata/br-validators	MIT (LICENSE + 10 package.json)	2026-10-21	8	CPF/CNPJ alfanumérico + tabelas CFOP, CST, NCM, NBS, LC 116, CBO, categorias eSocial; Zod/Fastify	aprovar	Adaptadores Zod e Fastify e tabelas fiscais prontas
+6-documentos	theuves/cpf	MIT	2026-10-18	62	CPF/CNPJ inclusive alfanumérico	opcional	Redundante com brazilian-utils (já aprovado e já com CNPJ alfanumérico)
+6-documentos	gabeins/cnpj	MIT	2026-05-08	29	CNPJ inclusive alfanumérico	opcional	Redundante
+6-documentos	chrisJSeng/validador-cpf-cnpj	MIT	2026-05-22	4	CPF/CNPJ alfanumérico	opcional	Redundante
+6-documentos	jacksonmarcondes/brazilian-core	MIT	2026-06-05	0	Utilitários BR com CNPJ alfanumérico	opcional	Redundante
+6-documentos	miguelcarloshonorio/cnpj_typescript_2026	MIT	2026-05-08	0	CNPJ alfanumérico TS	opcional	Redundante
+6-documentos	mariohmol/js-brasil	MIT no LICENSE; ISC no package.json	2026-04-14	246	Utilitários BR (CPF, CNPJ, placas, máscaras)	opcional	Redundante
+6-documentos	poliquin/brazilnum	MIT	2026-07-24	100	Python: CNPJ, CEI, CPF, PIS/PASEP, CEP	opcional	Cobre CEI (obras antigas); brutils já aprovado
+6-documentos	fnando/cnpj	MIT	2024-10-27	90	Validação CNPJ	parado	Sem CNPJ alfanumérico
+6-assinatura	PeculiarVentures/xmldsigjs	MIT	2026-10-13	55	XMLDSig (WebCrypto) — base de NF-e/NFS-e/eSocial	aprovar	Mesmo autor do PKI.js já aprovado
+6-assinatura	PeculiarVentures/xadesjs	MIT	2025-08-12	147	XAdES-BES/EPES em TypeScript	aprovar	Necessário para XAdES ICP-Brasil (políticas AD-RB); adicionar a política ICP manualmente
+6-assinatura	XML-Security/signxml	Apache-2.0	2026-10-18	155	XMLDSig/XAdES em Python	aprovar	Para serviços Python (eSocial/Reinf)
+6-assinatura	m32/endesive	MIT (LICENSE + pyproject)	2026-10-16	277	PAdES, XAdES, CMS em Python (inclusive token A3/PKCS#11)	opcional	Alternativa ao pyHanko já aprovado para A3
+6-assinatura	F-O-T/libraries	MIT	2026-05-25	2	PAdES ICP-Brasil, certificado A1 .pfx, XMLDSig, mTLS (TS)	opcional	Sem adoção; comparar com node-signpdf
+6-assinatura	KingTimer12/pdfsigner-rs	MIT	2025-12-15	1	Assinatura PDF ICP-Brasil (Rust/napi)	opcional	Sem adoção
+6-assinatura	willmdrs/pdf-signer-brazil	MIT	2021-03-23	18	Assinatura PDF com A1	parado	Parado
+6-pagamentos	bacen/pix-api	Apache-2.0 declarado no openapi.yaml (sem arquivo LICENSE)	2026-08-19	3k	Especificação OpenAPI oficial da API Pix v2.10, inclusive recorrência (Pix Automático)	aprovar	Fonte oficial para gerar o client tipado
+6-pagamentos	efipay/pix-qr-code-detail	MIT	2026-07-01	3	Inspeção de BR Code dinâmico (payload/JWS)	opcional	Utilitário pequeno
+6-pagamentos	linkiez/BoletoSDK	Apache-2.0 no LICENSE; MIT no package.json	2026-10-21	0	Boleto + CNAB 240/400 em TS	opcional	Conflito de licenças (ambas aceitáveis); sem adoção
+6-pagamentos	Trust-Code/python-cnab	MIT	2021-11-12	39	CNAB em Python	parado	Parado
+6-pagamentos	eduardocereto/pyboleto	BSD-3-Clause	2017-05-29	168	Boleto em Python	parado	Parado
+6-indices	SidneyBissoli/bcb-br-mcp	MIT	2026-10-16	10	BCB SGS (IPCA, IGP-M, INCC, Selic) via MCP	opcional	Para agentes de IA; python-bcb já aprovado cobre o backend
+6-indices	SidneyBissoli/ibge-br-mcp	MIT	2026-10-15	12	APIs IBGE (SIDRA, localidades) via MCP	opcional	Para agentes
+6-indices	luanborelli/ipeadatapy	MIT	2025-12-26	82	Ipeadata (séries FGV IGP-M/INCC, IBGE)	opcional	Fonte alternativa de índices FGV
+6-indices	AlanTaranti/sidrapy	MIT	2023-06-13	84	IBGE SIDRA em Python	parado	Parado
+6-indices	arielff3/br-geo-kit	MIT	2026-09-11	1	UFs, municípios IBGE, DDD, faixas de CEP	opcional	kelvins/municipios-brasileiros já aprovado
+7-otica	RodrigoFlorencio86/mcp-saude-br	Sem LICENSE; MIT só no package.json	2026-04-17	2	Dados ANVISA/CMED/Bulário via MCP	recusado	Sem LICENSE; foco em medicamentos, não em produtos para saúde ópticos

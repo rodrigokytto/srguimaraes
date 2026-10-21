@@ -45,6 +45,8 @@ import { criarRouterPlataforma } from "./plataforma.ts";
 export * from "./agentes.ts";
 export * from "./financiamento.ts";
 export * from "./inteligencia.ts";
+export * from "./grafo.ts";
+export * from "./titular.ts";
 export * from "./plataforma.ts";
 export * from "./linguagem.ts";
 export * from "./mercado.ts";
@@ -426,7 +428,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   });
 
   const admin = router({
-    plataforma,
+    plataforma: plataforma.router,
     imoveis: router({
       listar: procedimentoComPermissao("imobiliaria.ler")
         .input(entradaSite.extend({ status: z.array(statusImovel).optional(), texto: z.string().max(120).optional() }))
@@ -654,6 +656,11 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       const s = await repo.resolverSite(chaveSite);
       if (!s || !s.tokenFeed || token !== s.tokenFeed) return null;
       return gerarFeedVrsync(s, await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS), agora());
+    },
+    /** Chamado pelo agendador (Cloud Scheduler) com token próprio; ver servidor.ts. */
+    async rodarAgentes(chaveSite: string) {
+      const s = await repo.resolverSite(chaveSite);
+      return s ? plataforma.executarAgendado(s) : null;
     },
     async sitemap(chaveOuHost: string): Promise<string | null> {
       const s = await repo.resolverSite(chaveOuHost);

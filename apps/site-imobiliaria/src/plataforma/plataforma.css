@@ -219,3 +219,18 @@ a.plat-numero:hover { border-color: var(--p-verde); color: inherit; }
 .plat a.plat-botao, .plat a.plat-botao:hover { color: #fff; }
 .plat a.plat-botao.sec, .plat a.plat-botao.sec:hover { color: var(--p-tinta); }
 .plat a.plat-numero, .plat a.plat-numero:hover { color: inherit; }
+
+/* Campos */
+.plat-rotulo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--p-texto2); }
+.plat-campo { font: inherit; font-size: 14px; min-height: 42px; padding: 0 12px; border-radius: 8px; border: 1px solid #c9cfc6; background: #fff; color: var(--p-tinta); min-width: 220px; }
+.plat-link { background: none; border: 0; padding: 0; font: inherit; color: var(--p-verde); cursor: pointer; text-align: left; }
+.plat-link:hover { text-decoration: underline; }
+
+/* Grafo */
+.plat-grafo { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.plat-grafo-tela { position: relative; background: #fff; border: 1px solid var(--p-borda); border-radius: 12px; overflow: hidden; }
+.plat-grafo-canvas { width: 100%; height: min(72vh, 760px); min-height: 420px; }
+.plat-grafo-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+.plat-grafo-zoom .plat-botao { width: 38px; padding: 0; }
+.plat-grafo-lado { position: sticky; top: 16px; }
+@media (max-width: 1100px) { .plat-grafo { grid-template-columns: minmax(0, 1fr); } .plat-grafo-lado { position: static; } }

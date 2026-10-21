@@ -101,6 +101,17 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
           <h2 id="agente-nome">{a.nome}</h2>
           <div className="plat-acoes">
+            {a.autonomia.permitido && (
+              <label className="plat-interruptor" title={a.autonomia.regra}>
+                <input
+                  type="checkbox"
+                  checked={a.modo === "automatico"}
+                  disabled={ocupado || !a.ligado}
+                  onChange={(e) => acao(() => api.imobiliaria.admin.plataforma.agentes.alternar.mutate({ site: SITE, agente: a.id, modo: e.target.checked ? "automatico" : "sugerir" }))}
+                />
+                Automático
+              </label>
+            )}
             <label className="plat-interruptor">
               <input
                 type="checkbox"
@@ -134,6 +145,10 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
           </dd>
           <dt>Limites</dt>
           <dd>{a.limites}</dd>
+          <dt>Autonomia</dt>
+          <dd>
+            <span className={`plat-etiqueta ${a.modo === "automatico" ? "" : "neutra"}`}>{a.modo === "automatico" ? "Automático" : "Só sugere"}</span> {a.autonomia.regra}
+          </dd>
         </dl>
 
         <div>
@@ -169,6 +184,13 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
                     <p>
                       {situacao === "aprovada" ? "Aprovada" : "Recusada"} {quando(s.decididoEm)} por {s.decididoPor ?? "equipe"}
                     </p>
+                    {situacao === "aprovada" && s.tipo === "descricao" && s.proposta.anterior !== undefined && (
+                      <div className="acoes">
+                        <button type="button" className="plat-botao sec peq" disabled={ocupado} onClick={() => acao(() => api.imobiliaria.admin.plataforma.sugestoes.desfazer.mutate({ site: SITE, id: s.id }))}>
+                          Desfazer e voltar o texto anterior
+                        </button>
+                      </div>
+                    )}
                   </article>
                 ),
               )}

@@ -9,10 +9,10 @@ import { STATUS_VISIVEIS, TIPOS_IMOVEL, type Imovel, type Lead, type SiteImobili
  * nada muda no site sem uma pessoa aprovar no painel.
  */
 
-export const AGENTES = ["atendente", "redator", "avaliador", "encomendas", "revisor"] as const;
+export const AGENTES = ["atendente", "redator", "avaliador", "encomendas", "revisor", "compliance"] as const;
 export type AgenteId = (typeof AGENTES)[number];
 
-export type TipoSugestao = "responder" | "descricao" | "preco" | "encomenda" | "tarefa";
+export type TipoSugestao = "responder" | "descricao" | "preco" | "encomenda" | "tarefa" | "alerta";
 
 export interface PropostaSugestao {
   descricao?: string;
@@ -21,6 +21,10 @@ export interface PropostaSugestao {
   mensagem?: string;
   whatsapp?: string;
   codigos?: string[];
+  /** Texto anterior, para desfazer uma mudança aplicada automaticamente. */
+  anterior?: string;
+  /** Base legal ou regra que motivou a sugestão. */
+  fundamento?: string;
 }
 
 export interface SugestaoAgente {
@@ -57,8 +61,49 @@ export interface ExecucaoAgente {
   erro: string | null;
 }
 
-export type ConfigAgentes = Record<AgenteId, boolean>;
-export const CONFIG_PADRAO: ConfigAgentes = { atendente: true, redator: true, avaliador: true, encomendas: true, revisor: true };
+/** "sugerir": tudo passa por uma pessoa. "automatico": o agente aplica sozinho o que estiver dentro da alçada dele. */
+export type ModoAgente = "sugerir" | "automatico";
+export type ConfigAgentes = Record<AgenteId, { ligado: boolean; modo: ModoAgente }>;
+export const CONFIG_PADRAO: ConfigAgentes = Object.fromEntries(AGENTES.map((a) => [a, { ligado: true, modo: "sugerir" }])) as ConfigAgentes;
+
+/** Aceita a configuração antiga (só liga/desliga) e completa o que faltar. */
+export function normalizarConfig(bruto: Record<string, unknown> | null | undefined): ConfigAgentes {
+  const cfg = structuredClone(CONFIG_PADRAO);
+  for (const a of AGENTES) {
+    const v = bruto?.[a];
+    if (typeof v === "boolean") cfg[a].ligado = v;
+    else if (v && typeof v === "object") {
+      const o = v as { ligado?: unknown; modo?: unknown };
+      if (typeof o.ligado === "boolean") cfg[a].ligado = o.ligado;
+      if (o.modo === "automatico" && FICHAS_AUTONOMIA[a].permitido) cfg[a].modo = "automatico";
+    }
+  }
+  return cfg;
+}
+
+/** O que cada agente pode fazer sozinho no modo automático. */
+export const FICHAS_AUTONOMIA: Record<AgenteId, { permitido: boolean; regra: string }> = {
+  atendente: { permitido: false, regra: "Envio automático só com o WhatsApp oficial da Meta ligado (próxima fase). Até lá, o corretor envia." },
+  redator: { permitido: true, regra: "Publica sozinho textos de 200 a 6.000 caracteres sem telefone, e-mail, CPF ou CEP. Cada texto fica na lista de aprovados e pode ser desfeito." },
+  avaliador: { permitido: false, regra: "Preço nunca muda sozinho: depende do aceite do proprietário." },
+  encomendas: { permitido: false, regra: "Envio automático só com o WhatsApp oficial da Meta ligado (próxima fase)." },
+  revisor: { permitido: true, regra: "Aprova sozinho a lista semanal e a deixa pronta para a equipe." },
+  compliance: { permitido: false, regra: "Comunicação ao COAF é decisão do responsável por PLD; o agente só aponta e registra." },
+};
+
+/** Barreira do modo automático do redator: nada de dado de contato ou documento no texto. */
+export function textoSeguroParaPublicar(texto: string): boolean {
+  const t = texto.trim();
+  if (t.length < 200 || t.length > 6000) return false;
+  const proibido = [
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/, // CPF
+    /\b\d{5}-?\d{3}\b/, // CEP
+    /\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}/, // telefone
+    /[\w.+-]+@[\w-]+\.[\w.]+/, // e-mail
+    /https?:\/\//i,
+  ];
+  return !proibido.some((r) => r.test(t));
+}
 
 export interface RepoGithub {
   nome: string;
@@ -153,6 +198,18 @@ export const CATALOGO_AGENTES: FichaAgente[] = [
     limites: "Até 20 anúncios por lista",
     ferramentas: ["imobiliaria_listar_imoveis"],
     repos: [{ nome: "CacheControl/json-rules-engine", papel: "Regras de qualidade do anúncio", licenca: "ISC" }],
+  },
+  {
+    id: "compliance",
+    nome: "Guardião PLD/COAF",
+    resumo: "Aponta as propostas que a lei manda registrar ou analisar para o COAF e lembra a declaração anual.",
+    faz: "Segue a Resolução COFECI 1.336/2014: propostas de R$ 100 mil ou mais exigem cadastro completo e registro da transação (arts. 5º e 7º); valor muito diferente do anunciado é sinal de operação suspeita (art. 9º); em janeiro lembra a declaração de não ocorrência (art. 12).",
+    gatilho: "Proposta nova e uma vez por dia",
+    aprovacao: "Sim: o responsável por PLD decide se comunica ao COAF (Siscoaf) em até 24 horas",
+    modelo: "Regras (sem modelo de linguagem)",
+    limites: "Nunca avisa o cliente (sigilo, art. 8º); registros guardados por 5 anos (art. 13)",
+    ferramentas: ["imobiliaria_listar_pedidos"],
+    repos: [{ nome: "CacheControl/json-rules-engine", papel: "Regras de PLD versionadas", licenca: "ISC" }],
   },
 ];
 
@@ -270,7 +327,18 @@ export function descricaoPelaFicha(i: Imovel, site: SiteImobiliaria): string {
   const tipo = TIPOS_IMOVEL[i.tipo].nome;
   const fin = i.finalidades.includes("venda") ? (i.finalidades.includes("aluguel") ? "à venda ou para alugar" : "à venda") : "para alugar";
   const partes: string[] = [];
-  if (i.descricao.trim()) partes.push(i.descricao.trim().replace(/\.?$/, "."));
+  // Descrição antiga em lista ("3- quartos; 1- sala;"): vira uma frase no fim, sem repetir o que a ficha já diz.
+  const antiga = i.descricao.trim();
+  const emLista = /[;\n]/.test(antiga);
+  const itensAntigos = emLista
+    ? antiga
+        .split(/[;\n]+/)
+        .map((x) => x.replace(/^[\s\-–•*\d]+[-–.)]?\s*/, "").replace(/[.;:]+$/, "").trim())
+        .filter((x) => x.length > 2 && !/^(quartos?|sala|cozinha|banheiros?|suítes?|vagas?)\b/i.test(x))
+        .filter((x) => !i.caracteristicas.some((c) => c.toLowerCase() === x.toLowerCase()))
+        .filter((x, n, todos) => todos.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === n)
+    : [];
+  if (antiga && !emLista) partes.push(antiga.replace(/\.?$/, "."));
   partes.push(`${tipo} ${fin} ${noBairro(i.bairro)}, em ${i.cidade}${i.nomeCondominio ? `, no ${i.nomeCondominio}` : ""}.`);
   const comodos: string[] = [];
   if (i.quartos) comodos.push(`${i.quartos} ${i.quartos === 1 ? "quarto" : "quartos"}${i.suites ? ` (${i.suites === 1 ? "1 suíte" : `${i.suites} suítes`})` : ""}`);
@@ -287,6 +355,7 @@ export function descricaoPelaFicha(i: Imovel, site: SiteImobiliaria): string {
   if (i.aceitaPermuta) condicoes.push("aceita permuta");
   if (i.mcmv) condicoes.push("se enquadra no Minha Casa, Minha Vida");
   if (condicoes.length) partes.push(`O proprietário ${condicoes.join(" e ")}.`);
+  if (itensAntigos.length) partes.push(`Também conta com: ${itensAntigos.slice(0, 12).join(", ").toLowerCase()}.`);
   partes.push(`Agende sua visita com a ${site.marca.nome} pelo site ou pelo WhatsApp e peça a simulação da parcela.`);
   return partes.join(" ");
 }
@@ -443,6 +512,61 @@ export function agenteRevisor(ctx: ContextoAgente): Rascunho[] {
   ];
 }
 
+/** Valor de referência da Res. COFECI 1.336/2014 para cadastro completo e registro (arts. 5º e 7º). */
+export const LIMITE_PLD = 100_000;
+
+/** Guardião PLD/COAF: propostas que pedem registro ou análise e a declaração anual. */
+export function agenteCompliance(ctx: ContextoAgente): Rascunho[] {
+  const imoveis = new Map(ctx.imoveis.map((i) => [i.id, i]));
+  const saida: Rascunho[] = [];
+  for (const l of ctx.leads) {
+    if (!l.proposta) continue;
+    const imovel = l.imovelId ? imoveis.get(l.imovelId) : undefined;
+    const anunciado = imovel ? precoReferencia(imovel, "venda") : null;
+    const sinais: string[] = [];
+    if (l.proposta.valor >= LIMITE_PLD) sinais.push(`proposta de ${dinheiro(l.proposta.valor)}: exige cadastro completo do comprador, beneficiário final e enquadramento PEP (art. 5º) e registro da transação com a forma de pagamento (art. 7º)`);
+    if (anunciado && (l.proposta.valor < anunciado * 0.7 || l.proposta.valor > anunciado * 1.3)) {
+      sinais.push(`valor ${Math.round((l.proposta.valor / anunciado - 1) * 100)}% diferente do anunciado (${dinheiro(anunciado)}): analisar como possível variação injustificada (art. 9º)`);
+    }
+    if (l.proposta.forma === "outro") sinais.push("forma de pagamento \"outro\": confirmar se há dinheiro em espécie (comunicação obrigatória a partir de R$ 100 mil, art. 8º, I) ou pagamento por terceiros (art. 9º)");
+    if (!sinais.length) continue;
+    const chave = `pld:${l.id}`;
+    if (ctx.jaSugeridas.has(chave)) continue;
+    saida.push({
+      agente: "compliance",
+      tipo: "alerta",
+      chave,
+      imovelId: imovel?.id ?? null,
+      imovelCodigo: imovel?.codigo ?? null,
+      leadId: l.id,
+      titulo: `PLD: proposta ${l.protocolo}${imovel ? ` no ${imovel.codigo}` : ""}`,
+      detalhe: `${sinais.length} ${sinais.length === 1 ? "ponto" : "pontos"} para analisar. Se houver indício, comunique no Siscoaf em até 24 horas, sem avisar o cliente.`,
+      proposta: { fundamento: "Resolução COFECI 1.336/2014", mensagem: sinais.map((x) => `• ${x}`).join("\n") },
+      origem: "regra",
+    });
+  }
+  // Declaração anual de não ocorrência: até 31 de janeiro (art. 12).
+  if (ctx.agora.getUTCMonth() === 0) {
+    const ano = ctx.agora.getUTCFullYear() - 1;
+    const chave = `pld:nao-ocorrencia:${ano}`;
+    if (!ctx.jaSugeridas.has(chave)) {
+      saida.push({
+        agente: "compliance",
+        tipo: "alerta",
+        chave,
+        imovelId: null,
+        imovelCodigo: null,
+        leadId: null,
+        titulo: `Declaração de não ocorrência de ${ano} (até 31/01)`,
+        detalhe: "Se não houve comunicação ao COAF no ano passado, a declaração de não ocorrência vai ao COFECI/CRECI até 31 de janeiro.",
+        proposta: { fundamento: "Resolução COFECI 1.336/2014, art. 12" },
+        origem: "regra",
+      });
+    }
+  }
+  return saida;
+}
+
 export async function rodarAgente(agente: AgenteId, ctx: ContextoAgente): Promise<Rascunho[]> {
   switch (agente) {
     case "atendente":
@@ -455,5 +579,7 @@ export async function rodarAgente(agente: AgenteId, ctx: ContextoAgente): Promis
       return agenteEncomendas(ctx);
     case "revisor":
       return agenteRevisor(ctx);
+    case "compliance":
+      return agenteCompliance(ctx);
   }
 }

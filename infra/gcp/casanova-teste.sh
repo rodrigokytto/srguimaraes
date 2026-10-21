@@ -30,7 +30,7 @@ if ! gcloud projects describe "$PROJETO" >/dev/null 2>&1; then
 fi
 gcloud config set project "$PROJETO" --quiet >/dev/null
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  storage.googleapis.com secretmanager.googleapis.com --quiet
+  storage.googleapis.com secretmanager.googleapis.com cloudscheduler.googleapis.com --quiet
 
 passo "Bucket das fotos: gs://${BUCKET}"
 if ! gcloud storage buckets describe "gs://${BUCKET}" >/dev/null 2>&1; then
@@ -67,9 +67,12 @@ fi
 if ! gcloud secrets describe casanova-painel-segredo >/dev/null 2>&1; then
   openssl rand -hex 32 | tr -d '\n' | gcloud secrets create casanova-painel-segredo --data-file=- --replication-policy=automatic
 fi
+if ! gcloud secrets describe casanova-agendador-token >/dev/null 2>&1; then
+  openssl rand -hex 32 | tr -d '\n' | gcloud secrets create casanova-agendador-token --data-file=- --replication-policy=automatic
+fi
 NUMERO="$(gcloud projects describe "$PROJETO" --format='value(projectNumber)')"
 CONTA_RUN="${NUMERO}-compute@developer.gserviceaccount.com"
-for s in casanova-senha-painel casanova-painel-segredo; do
+for s in casanova-senha-painel casanova-painel-segredo casanova-agendador-token; do
   gcloud secrets add-iam-policy-binding "$s" --member="serviceAccount:${CONTA_RUN}" --role=roles/secretmanager.secretAccessor >/dev/null
 done
 
@@ -83,7 +86,7 @@ passo "Publicando no Cloud Run"
 # Uma instância só: neste ambiente de teste os pedidos ficam em memória (somem ao reiniciar).
 # IA do redator de anúncios: só liga se a chave estiver no Secret Manager (nunca em variável comum).
 #   printf '%s' "sk-ant-..." | gcloud secrets create casanova-anthropic --data-file=-
-SEGREDOS="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest"
+SEGREDOS="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest,AGENDADOR_TOKEN=casanova-agendador-token:latest"
 if gcloud secrets describe casanova-anthropic >/dev/null 2>&1; then
   SEGREDOS="${SEGREDOS},ANTHROPIC_API_KEY=casanova-anthropic:latest"
   gcloud secrets add-iam-policy-binding casanova-anthropic --member="serviceAccount:${CONTA_RUN}" --role=roles/secretmanager.secretAccessor >/dev/null
@@ -120,6 +123,17 @@ if [ -n "$DOMINIO" ]; then
   echo "O certificado HTTPS sai sozinho em até algumas horas depois que o DNS propagar."
 fi
 gcloud run services update "$SERVICO" --region="$REGIAO" --update-env-vars="SITE_URL_PUBLICA=${PUBLICA}" >/dev/null
+
+passo "Agentes autônomos: rodada a cada hora (Cloud Scheduler)"
+TOKEN_AGENDADOR="$(gcloud secrets versions access latest --secret=casanova-agendador-token)"
+if gcloud scheduler jobs describe casanova-agentes --location="$REGIAO" >/dev/null 2>&1; then
+  gcloud scheduler jobs update http casanova-agentes --location="$REGIAO" --schedule="7 * * * *" --time-zone="America/Cuiaba" \
+    --uri="${URL}/agentes/rodar" --http-method=POST --update-headers="x-agendador-token=${TOKEN_AGENDADOR}" --quiet >/dev/null
+else
+  gcloud scheduler jobs create http casanova-agentes --location="$REGIAO" --schedule="7 * * * *" --time-zone="America/Cuiaba" \
+    --uri="${URL}/agentes/rodar" --http-method=POST --headers="x-agendador-token=${TOKEN_AGENDADOR}" --quiet >/dev/null
+fi
+echo "Agentes rodam sozinhos no minuto 7 de cada hora (horário de Cuiabá)."
 
 passo "Pronto"
 echo "Site:   ${URL}${DOMINIO:+   (e https://${DOMINIO} quando o DNS propagar)}"

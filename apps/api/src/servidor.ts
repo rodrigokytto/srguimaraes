@@ -73,6 +73,16 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>("/imobili
   return reply.type("application/xml; charset=utf-8").send(xml);
 });
 
+// Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
+app.post("/agentes/rodar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado)) return reply.code(401).send({ erro: "Não autorizado." });
+  const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
+  return r;
+});
+
 app.get("/sitemap.xml", async (req, reply) => {
   // No ambiente de teste o domínio é o do Cloud Run: cai no site padrão.
   const xml =
