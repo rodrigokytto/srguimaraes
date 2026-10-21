@@ -15,14 +15,18 @@ body{margin:0;background:#F4F5F2}
 a{color:#0E6B57}a:hover{color:#0A4F40}
 </style>
 </helmet>
-<div style="min-height: 1240px; display: flex; flex-wrap: wrap; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #17201B; background: #F4F5F2">
+<div style="min-height: 1640px; display: flex; flex-wrap: wrap; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #17201B; background: #F4F5F2">
 
-<nav aria-label="Menu principal" style="flex: 1 1 232px; max-width: 100%; box-sizing: border-box; background: #17201B; color: #E8ECE7; padding: 24px 16px; display: flex; flex-direction: column; gap: 2px">
-<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px">
+<sc-if value="{{menuAberto}}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Menu principal" style="flex: 1 1 236px; max-width: 100%; box-sizing: border-box; background: #17201B; color: #E8ECE7; padding: 20px 16px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 4px 18px 8px">
 <div style="width: 32px; height: 32px; border-radius: 8px; background: #0E6B57; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFFFFF">G</div>
-<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px">[Nome do grupo]</span><span style="font-size: 12px; color: #A9B3AC">Plataforma integrada</span></div>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px">[Nome do grupo]</span><span style="font-size: 12px; color: #A9B3AC">Plataforma integrada</span></div>
+<button type="button" onClick="{{alternarMenu}}" aria-label="Recolher menu" aria-expanded="true" style="width: 40px; height: 40px; border-radius: 8px; border: 1px solid #3E4B44; background: transparent; color: #E8ECE7; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+</button>
 </div>
-<a href="Main.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #2A3630; color: #FFFFFF; text-decoration: none; font-weight: 500">Hoje</a>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #2A3630; color: #FFFFFF; text-decoration: none; font-weight: 500">Hoje</a>
 <a href="Oportunidades.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Oportunidades</span><span style="font-size: 12px; background: #9FD8C6; color: #0B2A22; border-radius: 999px; padding: 2px 8px; font-weight: 600">14 novas</span></a>
 <a href="Cliente360.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Clientes 360</a>
 <a href="Credito.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Mesa de crédito</span><span style="font-size: 12px; color: #A9B3AC">9</span></a>
@@ -31,36 +35,83 @@ a{color:#0E6B57}a:hover{color:#0A4F40}
 <div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Empresas</div>
 <a href="Otica.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #C79BE0"></span>Ótica</a>
 <a href="Imobiliaria.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8FB0F2"></span>Imobiliária</a>
+<a href="SiteImobiliaria.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 30px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Site e portais</a>
 <a href="Construtora.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F0A06B"></span>Construtora</a>
 <div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Plataforma</div>
 <a href="Dados.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Dados do grupo</a>
 <a href="Cerebro.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Cérebro e IA</a>
 <a href="RedeNeural.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 28px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Rede neural</a>
+<a href="Agentes.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px 0 28px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Agentes e processos</span><span style="font-size: 12px; background: #F2C46B; color: #3B2600; border-radius: 999px; padding: 2px 8px; font-weight: 600">{{pendentes}}</span></a>
 <a href="Empresas.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Empresas do grupo</a>
 <a href="Integracoes.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Integrações</span><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #A9B3AC"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5CC39E"></span>31</span></a>
 <a href="Administracao.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Administração</a>
 </nav>
+</sc-if>
 
-<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{menuFechado}}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Menu principal recolhido" style="flex: 0 0 76px; box-sizing: border-box; background: #17201B; color: #E8ECE7; padding: 20px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button type="button" onClick="{{alternarMenu}}" aria-label="Abrir menu" aria-expanded="false" style="width: 44px; height: 44px; border-radius: 10px; border: 0; background: #0E6B57; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-bottom: 12px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+</button>
+<a href="Main.dc.html" aria-label="Hoje" title="Hoje" style="width: 44px; height: 44px; border-radius: 10px; background: #2A3630; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></a>
+<a href="Oportunidades.dc.html" aria-label="Oportunidades" title="Oportunidades" style="width: 44px; height: 44px; border-radius: 10px; color: #E8ECE7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 3v3M21 12h-3"></path></svg></a>
+<a href="Cliente360.dc.html" aria-label="Clientes 360" title="Clientes 360" style="width: 44px; height: 44px; border-radius: 10px; color: #E8ECE7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
+<a href="Credito.dc.html" aria-label="Mesa de crédito" title="Mesa de crédito" style="width: 44px; height: 44px; border-radius: 10px; color: #E8ECE7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg></a>
+<a href="WhatsApp.dc.html" aria-label="Atendimento" title="Atendimento" style="width: 44px; height: 44px; border-radius: 10px; color: #E8ECE7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"></path></svg></a>
+<a href="SiteImobiliaria.dc.html" aria-label="Site e portais" title="Site e portais" style="width: 44px; height: 44px; border-radius: 10px; color: #8FB0F2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"></path></svg></a>
+<a href="Agentes.dc.html" aria-label="Agentes e processos" title="Agentes e processos" style="width: 44px; height: 44px; border-radius: 10px; color: #F2C46B; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"></path></svg></a>
+<a href="Cerebro.dc.html" aria-label="Cérebro e IA" title="Cérebro e IA" style="width: 44px; height: 44px; border-radius: 10px; color: #E8ECE7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"></path></svg></a>
+<a href="Administracao.dc.html" aria-label="Administração" title="Administração" style="width: 44px; height: 44px; border-radius: 10px; color: #E8ECE7; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"></path></svg></a>
+</nav>
+</sc-if>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 22px">
 
 <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
 <div style="display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 13px; color: #56605A">Quarta-feira, 21 de outubro · Cuiabá</span>
+<span style="font-size: 13px; color: #56605A">Quarta-feira, 21 de outubro · Tangará da Serra</span>
 <h1 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.01em">Bom dia, Eduardo</h1>
 </div>
-<span style="font-size: 12px; color: #56605A; border: 1px dashed #A9B3AC; border-radius: 999px; padding: 4px 10px">Dados fictícios de exemplo</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #0A4F40; background: #E3F1EC; border-radius: 999px; padding: 5px 10px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #0E6B57"></span>Imobiliária: dados reais do site</span>
+<span style="font-size: 12px; color: #56605A; border: 1px dashed #A9B3AC; border-radius: 999px; padding: 4px 10px">Ótica e construtora: exemplos</span>
+<button type="button" onClick="{{alternarTodos}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer">{{rotuloTodos}}</button>
+</div>
 </header>
+
+<section aria-label="Pulso do grupo" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px">
+<a href="SiteImobiliaria.dc.html" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; color: #17201B; text-decoration: none">
+<span style="font-size: 12px; font-weight: 600; color: #1F4FB8">Imobiliária · site novo</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px">355 imóveis</span>
+<span style="font-size: 13px; color: #56605A">346 à venda, 9 para alugar · R$ 342,8 mi em estoque</span>
+</a>
+<a href="Otica.dc.html" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; color: #17201B; text-decoration: none">
+<span style="font-size: 12px; font-weight: 600; color: #6B3389">Ótica · 4 lojas</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px">[R$ VENDAS DO MÊS]</span>
+<span style="font-size: 13px; color: #56605A">212 receitas vencem em 60 dias</span>
+</a>
+<a href="Construtora.dc.html" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; color: #17201B; text-decoration: none">
+<span style="font-size: 12px; font-weight: 600; color: #99420E">Construtora</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px">11 obras</span>
+<span style="font-size: 13px; color: #56605A">2 medições esta semana · 1 atrasada</span>
+</a>
+<a href="Agentes.dc.html" style="background: #17201B; border: 1px solid #17201B; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; color: #F1F4F0; text-decoration: none">
+<span style="font-size: 12px; font-weight: 600; color: #9FD8C6">Agentes de IA</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px">12 trabalhando</span>
+<span style="font-size: 13px; color: #C4CCC6">{{pendentes}} ações esperando sua aprovação</span>
+</a>
+</section>
 
 <section aria-labelledby="copiloto" style="background: #17201B; color: #F1F4F0; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
 <h2 id="copiloto" style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #9FD8C6">Copiloto do grupo</h2>
 <label style="display: flex; align-items: center; gap: 12px; background: #2A3630; border: 1px solid #3E4B44; border-radius: 12px; padding: 0 16px; min-height: 56px">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9FD8C6" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg>
 <span style="position: absolute; left: -9999px">Pergunte ao copiloto</span>
-<input type="text" value="{{pergunta}}" placeholder="Pergunte qualquer coisa sobre clientes, vendas, caixa, obras ou oportunidades" style="flex: 1; border: 0; outline: none; background: transparent; color: #FFFFFF; font: inherit; font-size: 16px; min-height: 54px">
+<input type="text" value="{{pergunta}}" placeholder="Pergunte sobre clientes, imóveis do site, vendas, caixa, obras ou oportunidades" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #FFFFFF; font: inherit; font-size: 16px; min-height: 54px">
 <span style="font-size: 12px; color: #A9B3AC; border: 1px solid #56605A; border-radius: 6px; padding: 2px 6px">Ctrl K</span>
 </label>
 <div role="group" aria-label="Perguntas sugeridas" style="display: flex; flex-wrap: wrap; gap: 8px">
-<sc-for list="{{sugestoes}}" as="s" hint-placeholder-count="4">
+<sc-for list="{{sugestoes}}" as="s" hint-placeholder-count="6">
 <button type="button" onClick="{{s.escolher}}" aria-pressed="{{s.ativo}}" style="{{s.estilo}}">{{s.texto}}</button>
 </sc-for>
 </div>
@@ -82,137 +133,331 @@ a{color:#0E6B57}a:hover{color:#0A4F40}
 </div>
 </section>
 
-<section aria-labelledby="mudou" style="display: flex; flex-direction: column; gap: 12px">
-<h2 id="mudou" style="margin: 0; font-size: 18px; font-weight: 600">O que mudou desde ontem</h2>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
-<a href="Oportunidades.dc.html" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; color: #17201B; text-decoration: none">
-<span style="font-size: 12px; font-weight: 600; color: #0A4F40; text-transform: uppercase; letter-spacing: 0.05em">Oportunidade</span>
-<span style="font-size: 17px; font-weight: 600; line-height: 1.35">3 imóveis em leilão em Cuiabá com mais de 35% de desconto combinam com 9 compradores da base</span>
-<span style="font-size: 13px; color: #56605A">Matrículas já analisadas · 1 com ocupação a verificar</span>
-</a>
-<a href="Imobiliaria.dc.html" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; color: #17201B; text-decoration: none">
-<span style="font-size: 12px; font-weight: 600; color: #1F4FB8; text-transform: uppercase; letter-spacing: 0.05em">Mercado</span>
-<span style="font-size: 17px; font-weight: 600; line-height: 1.35">Com a nova taxa, 41 inquilinos passaram a ter parcela de financiamento menor ou igual ao aluguel</span>
-<span style="font-size: 13px; color: #56605A">Simulações refeitas automaticamente às 6h</span>
-</a>
-<a href="Credito.dc.html" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; color: #17201B; text-decoration: none">
-<span style="font-size: 12px; font-weight: 600; color: #99420E; text-transform: uppercase; letter-spacing: 0.05em">Crédito</span>
-<span style="font-size: 17px; font-weight: 600; line-height: 1.35">2 financiamentos aprovados pelo banco e 1 dossiê parado por falta do IR do cônjuge</span>
-<span style="font-size: 13px; color: #56605A">O agente já pediu o documento pelo WhatsApp</span>
-</a>
+<div style="display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
+
+<div style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+
+<section aria-labelledby="p-site" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 10px; height: 10px; border-radius: 3px; background: #0080A9"></span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="p-site" style="margin: 0; font-size: 18px; font-weight: 600">Site da Casa Nova hoje</h2>
+<span style="font-size: 13px; color: #56605A">O que o site novo mostra e onde a IA pode vender mais · acervo real de 21/10</span>
 </div>
+</div>
+<button type="button" onClick="{{painel.site.alternar}}" aria-expanded="{{painel.site.expandido}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer">{{painel.site.rotulo}}</button>
+</div>
+<sc-if value="{{painel.site.aberto}}" hint-placeholder-val="{{ true }}">
+<div style="border-top: 1px solid #E9ECE6; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px">
+<div style="background: #E8F4F8; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 20px; color: #005F7E">48</span><span style="font-size: 13px">anúncios com o m² pelo menos 10% abaixo do bairro: viram selo no site e argumento no WhatsApp</span></div>
+<div style="background: #F4F5F2; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 20px">100</span><span style="font-size: 13px">anúncios com menos de 5 fotos e 77 com descrição curta</span></div>
+<div style="background: #F4F5F2; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 20px">123</span><span style="font-size: 13px">anúncios publicados antes de 2024: confirmar preço e se ainda estão disponíveis</span></div>
+<div style="background: #F4F5F2; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 20px">81</span><span style="font-size: 13px">imóveis até R$ 400 mil: a vitrine do "primeiro imóvel" e do Minha Casa, Minha Vida</span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<a href="SiteImobiliaria.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #005F7E; color: #FFFFFF; text-decoration: none; font-weight: 600">Abrir site e portais</a>
+<a href="https://claude.ai/artifact/4sf1SrMbQBRduNqvbQsvfv" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #005F7E; color: #005F7E; text-decoration: none; font-weight: 500">Ver o site como o cliente vê</a>
+<span style="font-size: 12px; color: #56605A">Contagens calculadas sobre os 355 anúncios coletados do site atual</span>
+</div>
+</div>
+</sc-if>
+</section>
+
+<section aria-labelledby="p-proc" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="p-proc" style="margin: 0; font-size: 18px; font-weight: 600">Processos em andamento</h2>
+<span style="font-size: 13px; color: #56605A">Do pedido no site até o repasse · onde está travando</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<div role="group" aria-label="Escolher processo" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{processos}}" as="p" hint-placeholder-count="3">
+<button type="button" onClick="{{p.escolher}}" aria-pressed="{{p.ativo}}" style="{{p.estilo}}">{{p.nome}}</button>
+</sc-for>
+</div>
+<button type="button" onClick="{{painel.proc.alternar}}" aria-expanded="{{painel.proc.expandido}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer">{{painel.proc.rotulo}}</button>
+</div>
+</div>
+<sc-if value="{{painel.proc.aberto}}" hint-placeholder-val="{{ true }}">
+<div style="border-top: 1px solid #E9ECE6; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<ol aria-label="{{processo.nome}}" style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px">
+<sc-for list="{{processo.etapas}}" as="e" hint-placeholder-count="6">
+<li style="{{e.estilo}}">
+<span style="font-size: 12px; color: #56605A">{{e.quem}}</span>
+<span style="font-weight: 600; font-size: 14px; line-height: 1.3">{{e.nome}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 20px">{{e.qtd}}</span>
+<span style="font-size: 12px; color: #7A3E00">{{e.alerta}}</span>
+</li>
+</sc-for>
+</ol>
+<p style="margin: 0; font-size: 14px; color: #3B4540">{{processo.leitura}}</p>
+<a href="Agentes.dc.html" style="align-self: flex-start; font-weight: 500">Ver todos os processos e quem faz cada etapa</a>
+</div>
+</sc-if>
 </section>
 
 <section aria-labelledby="fila" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #E9ECE6">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px">
 <div style="display: flex; flex-direction: column; gap: 2px">
 <h2 id="fila" style="margin: 0; font-size: 18px; font-weight: 600">Momentos ideais de hoje</h2>
-<span style="font-size: 13px; color: #56605A">Quem abordar, com qual oferta e quando · 37 no total</span>
+<span style="font-size: 13px; color: #56605A">Quem abordar, com qual oferta e quando · cruza as 3 empresas, só com consentimento</span>
 </div>
-<div role="group" aria-label="Filtrar por empresa" style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<div role="group" aria-label="Filtrar por empresa" style="display: flex; flex-wrap: wrap; gap: 6px">
 <sc-for list="{{filtros}}" as="f" hint-placeholder-count="4">
 <button type="button" onClick="{{f.escolher}}" aria-pressed="{{f.ativo}}" style="{{f.estilo}}">{{f.rotulo}}</button>
 </sc-for>
 </div>
+<button type="button" onClick="{{painel.fila.alternar}}" aria-expanded="{{painel.fila.expandido}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer">{{painel.fila.rotulo}}</button>
 </div>
-<sc-for list="{{fila}}" as="l" hint-placeholder-count="5">
+</div>
+<sc-if value="{{painel.fila.aberto}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{fila}}" as="l" hint-placeholder-count="6">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 20px; border-top: 1px solid #E9ECE6">
-<div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{l.cliente}}</span><span style="{{l.tagEstilo}}">{{l.empresa}}</span></div>
+<div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">{{l.cliente}}</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="{{l.tagEstilo}}">{{l.empresa}}</span><span style="font-size: 12px; color: #56605A; padding: 2px 0">{{l.origem}}</span></div></div>
 <span style="flex: 3 1 320px; min-width: 0; font-size: 14px"><span style="color: #56605A">{{l.sinal}}</span> → <span style="font-weight: 500">{{l.oferta}}</span></span>
 <div style="flex: 0 0 120px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{l.chance}} de chance</span><div style="height: 6px; background: #E9ECE6; border-radius: 3px"><div style="{{l.barra}}"></div></div></div>
 <a href="Cliente360.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #0E6B57; color: #0E6B57; text-decoration: none; font-weight: 500; white-space: nowrap">Abrir</a>
 </div>
 </sc-for>
+</sc-if>
 </section>
+
+</div>
+
+<div style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+
+<section aria-labelledby="p-agentes" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="p-agentes" style="margin: 0; font-size: 18px; font-weight: 600">Agentes trabalhando agora</h2>
+<span style="font-size: 13px; color: #56605A">Nada sai para o cliente sem as regras e, quando pedem, sem você</span>
+</div>
+<button type="button" onClick="{{painel.agentes.alternar}}" aria-expanded="{{painel.agentes.expandido}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer">{{painel.agentes.rotulo}}</button>
+</div>
+<sc-if value="{{painel.agentes.aberto}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{agentes}}" as="a" hint-placeholder-count="6">
+<div style="border-top: 1px solid #E9ECE6; padding: 12px 20px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline">
+<span style="font-weight: 600">{{a.nome}}</span>
+<span style="{{a.statusEstilo}}">{{a.status}}</span>
+</div>
+<span style="font-size: 13px; color: #3B4540">{{a.agora}}</span>
+<sc-if value="{{a.precisaAprovar}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{a.aprovar}}" style="min-height: 40px; padding: 0 14px; border-radius: 8px; border: 0; background: #0E6B57; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{a.acao}}</button>
+<a href="Agentes.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px">Revisar antes</a>
+</div>
+</sc-if>
+<sc-if value="{{a.aprovado}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 13px; color: #0A4F40; font-weight: 600">Aprovado · o agente segue e registra na auditoria</span>
+</sc-if>
+</div>
+</sc-for>
+<a href="Agentes.dc.html" style="border-top: 1px solid #E9ECE6; padding: 14px 20px; font-weight: 500">Ver os 12 agentes e o que cada um pode fazer</a>
+</sc-if>
+</section>
+
+<section aria-labelledby="mudou" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px">
+<h2 id="mudou" style="margin: 0; font-size: 18px; font-weight: 600">O que mudou desde ontem</h2>
+<button type="button" onClick="{{painel.mudou.alternar}}" aria-expanded="{{painel.mudou.expandido}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer">{{painel.mudou.rotulo}}</button>
+</div>
+<sc-if value="{{painel.mudou.aberto}}" hint-placeholder-val="{{ true }}">
+<a href="SiteImobiliaria.dc.html" style="border-top: 1px solid #E9ECE6; padding: 14px 20px; display: flex; flex-direction: column; gap: 4px; color: #17201B; text-decoration: none">
+<span style="font-size: 12px; font-weight: 600; color: #005F7E">Site</span>
+<span style="font-weight: 600; line-height: 1.35">"Casa com piscina até 800 mil" foi a busca escrita mais feita: temos 9 imóveis assim</span>
+<span style="font-size: 13px; color: #56605A">Buscas sem resultado viram encomendas automáticas</span>
+</a>
+<a href="Oportunidades.dc.html" style="border-top: 1px solid #E9ECE6; padding: 14px 20px; display: flex; flex-direction: column; gap: 4px; color: #17201B; text-decoration: none">
+<span style="font-size: 12px; font-weight: 600; color: #0A4F40">Oportunidade</span>
+<span style="font-weight: 600; line-height: 1.35">3 imóveis em leilão com mais de 35% de desconto combinam com 9 compradores da base</span>
+<span style="font-size: 13px; color: #56605A">Matrículas já analisadas · 1 com ocupação a verificar</span>
+</a>
+<a href="Credito.dc.html" style="border-top: 1px solid #E9ECE6; padding: 14px 20px; display: flex; flex-direction: column; gap: 4px; color: #17201B; text-decoration: none">
+<span style="font-size: 12px; font-weight: 600; color: #99420E">Crédito</span>
+<span style="font-weight: 600; line-height: 1.35">2 financiamentos aprovados e 1 dossiê parado por falta do IR do cônjuge</span>
+<span style="font-size: 13px; color: #56605A">O agente já pediu o documento pelo WhatsApp</span>
+</a>
+</sc-if>
+</section>
+
+</div>
+</div>
 
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { filtro: 'todas', pergunta: 0 };
+    this.state = {
+      filtro: 'todas', pergunta: 0, processo: 0, menu: true,
+      fechados: {}, aprovados: {}
+    };
   }
   renderVals() {
     const respostas = [
       {
-        texto: 'Encontrei 23 clientes do grupo com maior chance de comprar um imóvel nos próximos 30 dias. O que mais pesa: contrato de aluguel terminando, parcela menor que o aluguel e visitas recentes a anúncios de venda.',
+        texto: 'O site novo tem 355 imóveis e três jeitos rápidos de vender mais: destacar os 48 que estão abaixo do preço do m² do bairro, completar fotos e descrição de 100 anúncios e confirmar 123 anúncios antigos antes que cliente ligue por imóvel já vendido.',
         itens: [
-          { titulo: '14 inquilinos da imobiliária', detalhe: 'contrato vence em até 90 dias e pagamentos em dia', numero: 'chance média 58%' },
-          { titulo: '6 clientes da ótica', detalhe: 'com consentimento para ofertas do grupo e renda compatível', numero: 'chance média 34%' },
-          { titulo: '3 donos de lote', detalhe: 'lote quitado e sem projeto de obra', numero: 'chance média 41%' }
+          { titulo: '48 abaixo do m² do bairro', detalhe: 'selo no site e argumento pronto para o atendente do WhatsApp', numero: 'mediana de pelo menos 4 parecidos' },
+          { titulo: '100 com menos de 5 fotos', detalhe: 'o redator de anúncios pede fotos ao corretor e reescreve o texto', numero: '77 também com descrição curta' },
+          { titulo: '123 publicados antes de 2024', detalhe: 'o agente confirma com o proprietário pelo WhatsApp', numero: 'revisão em lote de 20 por dia' }
         ],
-        acao: 'Criar campanha para os 23', link: 'Imobiliaria.dc.html', fonte: 'Modelos de propensão da imobiliária e da construtora · atualizados hoje às 6h'
+        acao: 'Abrir site e portais', link: 'SiteImobiliaria.dc.html', fonte: 'Acervo real coletado do site atual em 21/10 · regras do módulo imobiliária'
+      },
+      {
+        texto: 'Encontrei 23 clientes do grupo com maior chance de comprar um imóvel nos próximos 30 dias. Para cada um já existe um imóvel do site que cabe no orçamento, com a parcela estimada.',
+        itens: [
+          { titulo: '14 inquilinos da imobiliária', detalhe: 'contrato vence em até 90 dias e parcela fica abaixo do aluguel', numero: 'chance média 58%' },
+          { titulo: '6 clientes da ótica', detalhe: 'com consentimento para ofertas do grupo e renda compatível', numero: 'chance média 34%' },
+          { titulo: '3 donos de lote', detalhe: 'lote quitado e sem projeto: pacote com a construtora', numero: 'chance média 41%' }
+        ],
+        acao: 'Criar campanha para os 23', link: 'Imobiliaria.dc.html', fonte: 'Modelos de propensão + imóveis do site + simulação de parcela · atualizados hoje às 6h'
       },
       {
         texto: 'Hoje há 14 oportunidades novas em leilões e vendas diretas de bancos na região. 3 delas têm comprador provável na nossa base e risco jurídico baixo depois da análise da matrícula.',
         itens: [
           { titulo: 'Casa 3 quartos — Jardim [BAIRRO]', detalhe: '38% abaixo do valor de mercado · desocupada', numero: '4 compradores compatíveis' },
-          { titulo: 'Terreno 600 m² — Várzea Grande', detalhe: '41% abaixo · sem ônus além da alienação', numero: '3 compradores compatíveis' },
-          { titulo: 'Apartamento 2 quartos — Centro-Sul', detalhe: '35% abaixo · ocupado, ação de imissão estimada', numero: '2 compradores compatíveis' }
+          { titulo: 'Terreno 600 m² — Tangará da Serra', detalhe: '41% abaixo · sem ônus além da alienação', numero: '3 compradores compatíveis' },
+          { titulo: 'Apartamento 2 quartos — Centro', detalhe: '35% abaixo · ocupado, imissão estimada', numero: '2 compradores compatíveis' }
         ],
-        acao: 'Abrir o radar de oportunidades', link: 'Oportunidades.dc.html', fonte: 'Fontes: listas de venda de bancos, editais de leiloeiros e portais de leilão integrados'
+        acao: 'Abrir o radar de oportunidades', link: 'Oportunidades.dc.html', fonte: 'Lista diária da Caixa, editais de leiloeiros e diários oficiais'
       },
       {
-        texto: 'O caixa consolidado do grupo fica positivo nos próximos 30 dias, mas a construtora tem um pico de desembolso na semana de 10/11 por causa da medição de instalações. A folga vem dos repasses da imobiliária no dia 10.',
+        texto: 'O caixa consolidado fica positivo nos próximos 30 dias, mas a construtora tem um pico de desembolso na semana de 10/11 por causa da medição de instalações. A folga vem dos repasses da imobiliária no dia 10.',
         itens: [
-          { titulo: 'Entradas previstas', detalhe: 'aluguéis, vendas da ótica, parcelas de obra e repasses bancários', numero: 'R$ 4,82 mi' },
-          { titulo: 'Saídas previstas', detalhe: 'repasse a proprietários, fornecedores, folha e medições', numero: 'R$ 4,31 mi' },
-          { titulo: 'Menor saldo projetado', detalhe: 'semana de 10/11 — construtora', numero: 'R$ 186 mil' }
+          { titulo: 'Entradas previstas', detalhe: 'aluguéis, vendas da ótica, parcelas de obra e repasses', numero: '[R$ ENTRADAS]' },
+          { titulo: 'Saídas previstas', detalhe: 'repasse a proprietários, fornecedores, folha e medições', numero: '[R$ SAÍDAS]' },
+          { titulo: 'Menor saldo projetado', detalhe: 'semana de 10/11 — construtora', numero: '[R$ SALDO]' }
         ],
-        acao: 'Ver fluxo de caixa do grupo', link: 'Construtora.dc.html', fonte: 'Contas a pagar e receber das 3 empresas + extratos bancários via Open Finance'
+        acao: 'Ver fluxo de caixa do grupo', link: 'Construtora.dc.html', fonte: 'Contas a pagar e receber das 3 empresas + extratos via Open Finance'
       },
       {
-        texto: 'Dos 9 dossiês de crédito em andamento, 2 foram aprovados, 4 estão na análise do banco e 3 dependem de documento do cliente. O maior risco é o dossiê da Juliana Reis, recusado no primeiro banco.',
+        texto: 'Dos 9 dossiês de crédito em andamento, 2 foram aprovados, 4 estão na análise do banco e 3 dependem de documento do cliente.',
         itens: [
           { titulo: 'Aprovados', detalhe: 'aguardando assinatura do contrato com o banco', numero: '2 dossiês' },
           { titulo: 'Esperando documento', detalhe: 'o agente já pediu pelo WhatsApp', numero: '3 dossiês' },
-          { titulo: 'Recusado e reenviado', detalhe: 'Juliana Reis — reenviado a outro banco', numero: '1 dossiê' }
+          { titulo: 'Recusado e reenviado', detalhe: 'reenviado a outro banco pelo correspondente', numero: '1 dossiê' }
         ],
-        acao: 'Abrir a mesa de crédito', link: 'Credito.dc.html', fonte: 'Mesa de crédito · status dos bancos e correspondente atualizados há 12 min'
+        acao: 'Abrir a mesa de crédito', link: 'Credito.dc.html', fonte: 'Mesa de crédito · status dos bancos atualizado há 12 min'
       }
     ];
-    const perguntas = ['Quem está pronto para comprar um imóvel este mês?', 'Quais leilões combinam com clientes da base?', 'Como fica o caixa do grupo nos próximos 30 dias?', 'Como estão os financiamentos em andamento?'];
-    const sugestoes = perguntas.map((texto, i) => {
-      const ativo = this.state.pergunta === i;
+    const perguntas = ['O que o site da Casa Nova pode vender melhor?', 'Quem está pronto para comprar um imóvel este mês?', 'Quais leilões combinam com clientes da base?', 'Como fica o caixa do grupo nos próximos 30 dias?', 'Como estão os financiamentos?'];
+    const pilula = (ativo, escuro) => 'min-height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; border: 1px solid ' +
+      (escuro ? (ativo ? '#9FD8C6' : '#3E4B44') : (ativo ? '#17201B' : '#C9CFC6')) + '; background: ' +
+      (escuro ? (ativo ? '#9FD8C6' : 'transparent') : (ativo ? '#17201B' : '#FFFFFF')) + '; color: ' +
+      (escuro ? (ativo ? '#0B2A22' : '#E8ECE7') : (ativo ? '#FFFFFF' : '#17201B'));
+    const sugestoes = perguntas.map((texto, i) => ({
+      texto, ativo: this.state.pergunta === i ? 'true' : 'false',
+      escolher: () => this.setState({ pergunta: i }), estilo: pilula(this.state.pergunta === i, true)
+    }));
+
+    const nomesPaineis = ['site', 'proc', 'fila', 'agentes', 'mudou'];
+    const painel = {};
+    for (const p of nomesPaineis) {
+      const aberto = !this.state.fechados[p];
+      painel[p] = {
+        aberto, expandido: aberto ? 'true' : 'false', rotulo: aberto ? 'Recolher' : 'Expandir',
+        alternar: () => this.setState({ fechados: { ...this.state.fechados, [p]: aberto } })
+      };
+    }
+    const algumAberto = nomesPaineis.some((p) => !this.state.fechados[p]);
+    const alternarTodos = () => {
+      const f = {};
+      for (const p of nomesPaineis) f[p] = algumAberto;
+      this.setState({ fechados: f });
+    };
+
+    const PROCESSOS = [
+      {
+        nome: 'Venda pelo site', leitura: 'O gargalo está entre a visita e a proposta: 7 visitas e só 3 propostas. O agente de pós-visita manda a simulação de parcela no mesmo dia e pergunta o que faltou.',
+        etapas: [
+          ['Atendente do site', 'Pedido no site', 18, ''], ['Atendente WhatsApp', 'Atendido pela IA', 15, ''], ['Corretor', 'Visita marcada', 7, ''],
+          ['Corretor + agente', 'Proposta', 3, 'gargalo'], ['Analista de crédito', 'Crédito', 2, ''], ['Jurídico', 'Contrato', 1, '']
+        ]
+      },
+      {
+        nome: 'Inquilino vira comprador', leitura: 'Cruza contratos de locação perto do fim com imóveis do site e a simulação de parcela. Só aborda quem deu consentimento e não passou do limite de contatos do grupo.',
+        etapas: [
+          ['Agente de propensão', 'Contrato vence em 90 dias', 41, ''], ['Agente de crédito', 'Parcela ≤ aluguel', 14, ''], ['Atendente WhatsApp', 'Oferta enviada', 9, ''],
+          ['Corretor', 'Visita', 4, ''], ['Analista de crédito', 'Dossiê no banco', 2, 'falta documento'], ['Jurídico', 'Compra', 0, '']
+        ]
+      },
+      {
+        nome: 'Lote quitado vira obra', leitura: 'Clientes que compraram lote pela imobiliária e já quitaram recebem o pacote projeto + obra financiada da construtora.',
+        etapas: [
+          ['Agente de propensão', 'Lote quitado', 12, ''], ['Orçamentista', 'Estudo de casa', 5, ''], ['Atendente WhatsApp', 'Apresentação', 3, ''],
+          ['Engenheiro', 'Projeto aprovado', 1, 'prefeitura'], ['Analista de crédito', 'Financiamento', 1, ''], ['Construtora', 'Obra iniciada', 0, '']
+        ]
+      }
+    ];
+    const proc = PROCESSOS[this.state.processo];
+    const processo = {
+      nome: proc.nome, leitura: proc.leitura,
+      etapas: proc.etapas.map(([quem, nome, qtd, alerta]) => ({
+        quem, nome, qtd, alerta,
+        estilo: 'display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; ' + (alerta === 'gargalo' ? 'background: #FFF4E5; border: 1px solid #F2C46B' : alerta ? 'background: #FFFFFF; border: 1px solid #F2C46B' : 'background: #F4F5F2; border: 1px solid #E9ECE6')
+      }))
+    };
+    const processos = PROCESSOS.map((p, i) => ({ nome: p.nome, ativo: this.state.processo === i ? 'true' : 'false', escolher: () => this.setState({ processo: i }), estilo: pilula(this.state.processo === i, false) }));
+
+    const AGENTES = [
+      { id: 'redator', nome: 'Redator de anúncios', agora: 'Reescreveu 12 descrições curtas do site e quer publicar nos portais', status: 'Esperando você', acao: 'Publicar as 12' },
+      { id: 'atendente', nome: 'Atendente do site e WhatsApp', agora: 'Respondendo 5 conversas · marcou 2 visitas para sábado', status: 'Trabalhando' },
+      { id: 'precos', nome: 'Avaliador de preço', agora: '3 imóveis estão 25% acima do m² do bairro há 90 dias sem pedido: sugere baixar o preço', status: 'Esperando você', acao: 'Enviar sugestão aos proprietários' },
+      { id: 'credito', nome: 'Analista de crédito', agora: 'Montou o dossiê de Carla e Diego Souza para 2 bancos', status: 'Esperando você', acao: 'Enviar aos bancos' },
+      { id: 'otica', nome: 'Pós-venda da ótica', agora: 'Lembretes de revisão para 38 clientes com receita vencendo', status: 'Trabalhando' },
+      { id: 'obra', nome: 'Orçamentista de obra', agora: 'Comparou a medição da obra 07 com o SINAPI: 1 item 18% acima', status: 'Trabalhando' }
+    ];
+    const estiloStatus = {
+      'Trabalhando': 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #E3F1EC; color: #0A4F40; white-space: nowrap',
+      'Esperando você': 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #FFF4E5; color: #7A3E00; white-space: nowrap',
+      'Aprovado': 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #E6EDFB; color: #1F4FB8; white-space: nowrap'
+    };
+    const agentes = AGENTES.map((a) => {
+      const aprovado = !!this.state.aprovados[a.id];
+      const status = aprovado ? 'Aprovado' : a.status;
       return {
-        texto,
-        ativo: ativo ? 'true' : 'false',
-        escolher: () => this.setState({ pergunta: i }),
-        estilo: 'min-height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; border: 1px solid ' + (ativo ? '#9FD8C6' : '#3E4B44') + '; background: ' + (ativo ? '#9FD8C6' : 'transparent') + '; color: ' + (ativo ? '#0B2A22' : '#E8ECE7')
+        ...a, status, statusEstilo: estiloStatus[status],
+        precisaAprovar: a.status === 'Esperando você' && !aprovado, aprovado,
+        aprovar: () => this.setState({ aprovados: { ...this.state.aprovados, [a.id]: true } })
       };
     });
-    const cores = {
-      'Imobiliária': ['#E6EDFB', '#1F4FB8'],
-      'Ótica': ['#F2EAF7', '#6B3389'],
-      'Construtora': ['#FBEDE3', '#99420E']
-    };
+    const pendentes = 7 - Object.keys(this.state.aprovados).length;
+
+    const cores = { 'Imobiliária': ['#E6EDFB', '#1F4FB8'], 'Ótica': ['#F2EAF7', '#6B3389'], 'Construtora': ['#FBEDE3', '#99420E'] };
     const linhas = [
-      { cliente: 'Mariana Alves', empresa: 'Imobiliária', sinal: 'aluguel vence em 52 dias e parcela fica abaixo do aluguel', oferta: 'apartamento 2 quartos com FGTS', chance: 0.71 },
-      { cliente: 'José Ribeiro', empresa: 'Ótica', sinal: 'revisão há 14 meses, já usa óculos de perto', oferta: 'revisão + lente progressiva', chance: 0.64 },
-      { cliente: 'Carla e Diego Souza', empresa: 'Construtora', sinal: 'lote quitado há 8 meses, sem projeto', oferta: 'pacote projeto + obra financiada', chance: 0.58 },
-      { cliente: 'Thiago Martins', empresa: 'Imobiliária', sinal: 'compatível com casa do leilão de 05/11', oferta: 'compra assistida em leilão', chance: 0.55 },
-      { cliente: 'Rafael Moura', empresa: 'Construtora', sinal: '2 parcelas de obra em atraso', oferta: 'renegociação antes do distrato', chance: 0.44 }
+      { cliente: 'Mariana Alves', empresa: 'Imobiliária', origem: 'veio do site · busca "apartamento 2 quartos"', sinal: 'aluguel vence em 52 dias e parcela fica abaixo do aluguel', oferta: 'AP2670 ou parecido, com FGTS', chance: 0.71 },
+      { cliente: 'José Ribeiro', empresa: 'Ótica', origem: 'cliente da loja Centro', sinal: 'revisão há 14 meses, já usa óculos de perto', oferta: 'revisão + lente progressiva', chance: 0.64 },
+      { cliente: 'Carla e Diego Souza', empresa: 'Construtora', origem: 'compraram lote pela imobiliária', sinal: 'lote quitado há 8 meses, sem projeto', oferta: 'pacote projeto + obra financiada', chance: 0.58 },
+      { cliente: 'Thiago Martins', empresa: 'Imobiliária', origem: 'encomenda feita no site', sinal: 'entrou casa com piscina no Parque do Bosque', oferta: 'CA2623, 20% abaixo do m² do bairro', chance: 0.55 },
+      { cliente: 'Fernanda Lima', empresa: 'Imobiliária', origem: 'usou "cabe no meu bolso" no site', sinal: 'renda informada cobre imóveis até R$ 380 mil', oferta: '3 casas até R$ 380 mil que aceitam financiamento', chance: 0.49 },
+      { cliente: 'Rafael Moura', empresa: 'Construtora', origem: 'cliente de obra', sinal: '2 parcelas de obra em atraso', oferta: 'renegociação antes do distrato', chance: 0.44 }
     ];
     const fila = linhas
       .filter((l) => this.state.filtro === 'todas' || l.empresa === this.state.filtro)
       .map((l) => ({
-        ...l,
-        chance: Math.round(l.chance * 100) + '%',
-        tagEstilo: 'align-self: flex-start; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ' + cores[l.empresa][0] + '; color: ' + cores[l.empresa][1],
+        ...l, chance: Math.round(l.chance * 100) + '%',
+        tagEstilo: 'font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ' + cores[l.empresa][0] + '; color: ' + cores[l.empresa][1],
         barra: 'height: 6px; border-radius: 3px; background: #0E6B57; width: ' + Math.round(l.chance * 100) + '%'
       }));
-    const filtros = [['todas', 'Todas'], ['Imobiliária', 'Imobiliária'], ['Ótica', 'Ótica'], ['Construtora', 'Construtora']].map(([valor, rotulo]) => {
-      const ativo = this.state.filtro === valor;
-      return {
-        rotulo,
-        ativo: ativo ? 'true' : 'false',
-        escolher: () => this.setState({ filtro: valor }),
-        estilo: 'min-height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; border: 1px solid ' + (ativo ? '#17201B' : '#C9CFC6') + '; background: ' + (ativo ? '#17201B' : '#FFFFFF') + '; color: ' + (ativo ? '#FFFFFF' : '#17201B')
-      };
-    });
-    return { sugestoes, resposta: respostas[this.state.pergunta], pergunta: perguntas[this.state.pergunta], fila, filtros };
+    const filtros = [['todas', 'Todas'], ['Imobiliária', 'Imobiliária'], ['Ótica', 'Ótica'], ['Construtora', 'Construtora']].map(([valor, rotulo]) => ({
+      rotulo, ativo: this.state.filtro === valor ? 'true' : 'false',
+      escolher: () => this.setState({ filtro: valor }), estilo: pilula(this.state.filtro === valor, false)
+    }));
+
+    return {
+      menuAberto: this.state.menu, menuFechado: !this.state.menu,
+      alternarMenu: () => this.setState({ menu: !this.state.menu }),
+      sugestoes, resposta: respostas[this.state.pergunta], pergunta: perguntas[this.state.pergunta],
+      painel, alternarTodos, rotuloTodos: algumAberto ? 'Recolher todos os painéis' : 'Expandir todos os painéis',
+      processo, processos, agentes, pendentes, fila, filtros
+    };
   }
 }
 </script>

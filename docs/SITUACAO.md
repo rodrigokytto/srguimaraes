@@ -45,11 +45,11 @@ Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **87
 
 Para ligar a IA: `ANTHROPIC_API_KEY` (e opcionalmente `GOOGLE_GENERATIVE_AI_API_KEY` + `IA_MODELO_GEMINI`, `OPENAI_API_KEY` + `IA_MODELO_GPT`, `IA_COMPATIVEL_URL` + `IA_MODELO_COMPATIVEL`).
 
-## 4. Protótipo (15 telas)
+## 4. Protótipo (17 telas)
 
 Em `prototipo/` e publicado no claude.ai como "Plataforma do grupo — telas". Dados fictícios; `[NOME]` são marcadores.
 
-Hoje (copiloto) · Cliente 360 · Atendimento WhatsApp · Dados do grupo · Cérebro e IA · Rede neural (agentes ao vivo + grafo) · Ótica · Imobiliária · Construtora · Empresas do grupo · Administração · Radar de oportunidades e leilões · Mesa de crédito · Análise de documentos · Central de integrações.
+Hoje (copiloto com painéis recolhíveis, processos e agentes) · Agentes e processos (12 agentes, 6 processos, base técnica por repositório) · Site e portais da Casa Nova (procura × oferta, qualidade do acervo, funil, portais) · Cliente 360 · Atendimento WhatsApp · Dados do grupo · Cérebro e IA · Rede neural (agentes ao vivo + grafo) · Ótica · Imobiliária · Construtora · Empresas do grupo · Administração · Radar de oportunidades e leilões · Mesa de crédito · Análise de documentos · Central de integrações.
 
 ## 4b. Site da Casa Nova Imóveis
 
@@ -92,7 +92,7 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 
 ## 9. Próximos passos sugeridos
 
-0. Mostrar o site da Casa Nova ao Eduardo, pedir o logo em vetor, definir o domínio e migrar as fotos para o nosso armazenamento.
+0. Ambiente de teste no Cloud Run (projeto avd-uisa-sistema-vision, serviço casanova-teste, fotos no bucket próprio); falta o CNAME nossacasa → ghs.googlehosted.com no registro.br. Depois: mostrar ao Eduardo e pedir o logo em vetor.
 1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
 2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
 3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.

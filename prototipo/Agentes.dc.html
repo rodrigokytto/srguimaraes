@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agentes e processos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F2}
+a{color:#0E6B57}a:hover{color:#0A4F40}
+</style>
+</helmet>
+<div style="min-height: 1500px; display: flex; flex-wrap: wrap; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #17201B; background: #F4F5F2">
+
+<nav aria-label="Menu principal" style="flex: 1 1 236px; max-width: 100%; box-sizing: border-box; background: #17201B; color: #E8ECE7; padding: 24px 16px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #0E6B57; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFFFFF">G</div>
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px">[Nome do grupo]</span><span style="font-size: 12px; color: #A9B3AC">Plataforma integrada</span></div>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Hoje</a>
+<a href="Oportunidades.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Oportunidades</span><span style="font-size: 12px; background: #9FD8C6; color: #0B2A22; border-radius: 999px; padding: 2px 8px; font-weight: 600">14 novas</span></a>
+<a href="Cliente360.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Clientes 360</a>
+<a href="Credito.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Mesa de crédito</span><span style="font-size: 12px; color: #A9B3AC">9</span></a>
+<a href="Documentos.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Documentos</a>
+<a href="WhatsApp.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Atendimento</span><span style="font-size: 12px; background: #0E6B57; color: #FFFFFF; border-radius: 999px; padding: 2px 8px">6</span></a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Empresas</div>
+<a href="Otica.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #C79BE0"></span>Ótica</a>
+<a href="Imobiliaria.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8FB0F2"></span>Imobiliária</a>
+<a href="SiteImobiliaria.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 30px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Site e portais</a>
+<a href="Construtora.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F0A06B"></span>Construtora</a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Plataforma</div>
+<a href="Dados.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Dados do grupo</a>
+<a href="Cerebro.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Cérebro e IA</a>
+<a href="RedeNeural.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 28px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Rede neural</a>
+<a href="Agentes.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px 0 28px; border-radius: 8px; background: #2A3630; color: #FFFFFF; text-decoration: none; font-weight: 500"><span>Agentes e processos</span><span style="font-size: 12px; background: #F2C46B; color: #3B2600; border-radius: 999px; padding: 2px 8px; font-weight: 600">7</span></a>
+<a href="Empresas.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Empresas do grupo</a>
+<a href="Integracoes.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Integrações</span><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #A9B3AC"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5CC39E"></span>31</span></a>
+<a href="Administracao.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Administração</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 760px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.01em">Agentes e processos</h1>
+<span style="font-size: 15px; color: #3B4540">Cada agente faz uma tarefa, usa só as ferramentas dos módulos e para onde a regra pede uma pessoa. Os processos mostram quem faz cada etapa, do primeiro contato ao fim do negócio.</span>
+</div>
+<div role="tablist" aria-label="Seções" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #E6E9E3">
+<sc-for list="{{abas}}" as="t" hint-placeholder-count="3">
+<button type="button" role="tab" onClick="{{t.escolher}}" aria-selected="{{t.ativo}}" style="{{t.estilo}}">{{t.rotulo}}</button>
+</sc-for>
+</div>
+</header>
+
+<sc-if value="{{verAgentes}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div role="group" aria-label="Filtrar por empresa" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{filtros}}" as="f" hint-placeholder-count="5">
+<button type="button" onClick="{{f.escolher}}" aria-pressed="{{f.ativo}}" style="{{f.estilo}}">{{f.rotulo}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<ul style="flex: 3 1 520px; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px">
+<sc-for list="{{lista}}" as="a" hint-placeholder-count="12">
+<li style="display: flex">
+<button type="button" onClick="{{a.escolher}}" aria-pressed="{{a.selecionado}}" style="{{a.estilo}}">
+<span style="display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%"><span style="{{a.tag}}">{{a.empresa}}</span><span style="{{a.ligadoEstilo}}">{{a.ligadoTexto}}</span></span>
+<span style="font-weight: 600; font-size: 16px; text-align: left">{{a.nome}}</span>
+<span style="font-size: 13px; color: #3B4540; text-align: left; line-height: 1.4">{{a.resumo}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #0A4F40; text-align: left">{{a.metrica}}</span>
+</button>
+</li>
+</sc-for>
+</ul>
+
+<aside aria-labelledby="det-nome" style="flex: 2 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="{{det.tag}}">{{det.empresa}}</span>
+<h2 id="det-nome" style="margin: 0; font-size: 20px; font-weight: 600">{{det.nome}}</h2>
+</div>
+<button type="button" onClick="{{det.alternar}}" aria-pressed="{{det.ligadoAria}}" style="{{det.botaoEstilo}}">{{det.botaoTexto}}</button>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5">{{det.faz}}</p>
+<dl style="margin: 0; display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 10px 16px; font-size: 14px">
+<dt style="color: #56605A">Quando age</dt><dd style="margin: 0">{{det.gatilho}}</dd>
+<dt style="color: #56605A">Precisa de você</dt><dd style="margin: 0">{{det.aprovacao}}</dd>
+<dt style="color: #56605A">Modelo</dt><dd style="margin: 0">{{det.modelo}}</dd>
+<dt style="color: #56605A">Limites</dt><dd style="margin: 0">{{det.limites}}</dd>
+</dl>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Ferramentas que pode usar</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{det.ferramentas}}" as="f" hint-placeholder-count="4">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 4px 8px; border-radius: 6px; background: #F4F5F2; color: #0A4F40">{{f}}</span>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Base técnica (repositórios do GitHub)</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{det.repos}}" as="r" hint-placeholder-count="3">
+<li style="display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 8px; border: 1px solid #E9ECE6"><a href="{{r.url}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{r.nome}}</a><span style="font-size: 12px; color: #56605A">{{r.papel}} · {{r.licenca}}</span></li>
+</sc-for>
+</ul>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #E9ECE6; padding-top: 14px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Últimas ações</h3>
+<sc-for list="{{det.historico}}" as="h" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; font-size: 13px"><span style="flex: none; width: 44px; color: #56605A; font-family: 'IBM Plex Mono', monospace">{{h.hora}}</span><span>{{h.texto}}</span></div>
+</sc-for>
+</div>
+</aside>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{verProcessos}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #3B4540">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #17201B"></span>Agente</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #FFFFFF; border: 2px solid #0E6B57"></span>Pessoa da equipe</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #E6E9E3"></span>Sistema ou parceiro</span>
+</div>
+<sc-for list="{{fluxos}}" as="p" hint-placeholder-count="6">
+<section style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="{{p.tag}}">{{p.empresa}}</span><h2 style="margin: 0; font-size: 17px; font-weight: 600">{{p.nome}}</h2></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="font-size: 13px; color: #56605A">{{p.resumo}}</span><button type="button" onClick="{{p.alternar}}" aria-expanded="{{p.expandido}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer">{{p.rotulo}}</button></div>
+</div>
+<sc-if value="{{p.aberto}}" hint-placeholder-val="{{ true }}">
+<ol style="margin: 0; padding: 4px 20px 18px; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px">
+<sc-for list="{{p.etapas}}" as="e" hint-placeholder-count="5">
+<li style="{{e.estilo}}">
+<span style="{{e.quemEstilo}}">{{e.quem}}</span>
+<span style="font-weight: 600; font-size: 14px; line-height: 1.3">{{e.nome}}</span>
+<span style="{{e.prazoEstilo}}">{{e.prazo}}</span>
+</li>
+</sc-for>
+</ol>
+</sc-if>
+</section>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{verBase}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 14px; color: #3B4540; max-width: 760px">Os repositórios abaixo saíram da pesquisa de hoje e estão no manifesto do projeto com licença conferida (MIT, Apache, BSD ou ISC). A coluna da direita mostra quais agentes e processos dependem de cada um.</p>
+<sc-for list="{{camadas}}" as="c" hint-placeholder-count="5">
+<section style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
+<h2 style="margin: 0; padding: 14px 20px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #E9ECE6">{{c.nome}}</h2>
+<sc-for list="{{c.repos}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 10px 20px; border-bottom: 1px solid #F0F2EE; align-items: baseline">
+<a href="{{r.url}}" style="flex: 1 1 220px; min-width: 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{r.nome}}</a>
+<span style="flex: 2 1 260px; min-width: 0; font-size: 13px; color: #3B4540">{{r.papel}}</span>
+<span style="flex: 0 0 90px; font-size: 12px; color: #56605A">{{r.licenca}}</span>
+<span style="flex: 2 1 220px; min-width: 0; font-size: 12px; color: #0A4F40">{{r.usadoPor}}</span>
+</div>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { aba: 'agentes', filtro: 'todas', sel: 'atendente', desligados: {}, fechados: {} };
+  }
+  renderVals() {
+    const R = {
+      'Secreto31126/whatsapp-api-js': ['WhatsApp Cloud API oficial', 'MIT', 'Canais'],
+      'chatwoot/chatwoot': ['Caixa de atendimento omnicanal', 'MIT', 'Canais'],
+      'vercel/ai': ['Chamada aos modelos Claude, Gemini e GPT', 'Apache-2.0', 'IA e orquestração'],
+      'modelcontextprotocol/typescript-sdk': ['Ferramentas dos módulos para os agentes (MCP)', 'MIT', 'IA e orquestração'],
+      'temporalio/temporal': ['Processos longos com retomada (venda, crédito, obra)', 'MIT', 'IA e orquestração'],
+      'statelyai/xstate': ['Etapas e aprovações de cada processo', 'MIT', 'IA e orquestração'],
+      'CacheControl/json-rules-engine': ['Regras e alçadas (quando pede uma pessoa)', 'ISC', 'IA e orquestração'],
+      'BerriAI/litellm': ['Roteador de modelos com limite de gasto', 'MIT', 'IA e orquestração'],
+      'langfuse/langfuse': ['Rastro, custo e avaliação de cada resposta', 'MIT', 'IA e orquestração'],
+      'promptfoo/promptfoo': ['Testes dos agentes antes de publicar mudanças', 'MIT', 'IA e orquestração'],
+      'mem0ai/mem0': ['Memória de preferências do cliente', 'Apache-2.0', 'IA e orquestração'],
+      'microsoft/presidio': ['Esconde dados pessoais antes de ir ao modelo', 'MIT', 'Documentos e LGPD'],
+      'docling-project/docling': ['Lê PDF e imagem de documentos', 'MIT', 'Documentos e LGPD'],
+      'PaddlePaddle/PaddleOCR': ['OCR de documentos escaneados', 'Apache-2.0', 'Documentos e LGPD'],
+      'naptha/tesseract.js': ['OCR no navegador (receitas, RG, CNH)', 'Apache-2.0', 'Documentos e LGPD'],
+      'instructor-ai/instructor': ['Extrai campos com validação', 'MIT', 'Documentos e LGPD'],
+      'jsvine/pdfplumber': ['Tabelas e texto de editais e matrículas', 'MIT', 'Leilões e mercado'],
+      'camelot-dev/camelot': ['Tabelas de lotes e débitos em PDF', 'MIT', 'Leilões e mercado'],
+      'okfn-brasil/querido-diario': ['Editais nos diários oficiais', 'MIT', 'Leilões e mercado'],
+      'luigibreda/caixa-sniper': ['Lista diária de imóveis da Caixa', 'MIT', 'Leilões e mercado'],
+      'uber/h3-js': ['Agrupa preços por região (hexágonos)', 'Apache-2.0', 'Leilões e mercado'],
+      'Turfjs/turf': ['Distâncias e áreas no mapa', 'MIT', 'Leilões e mercado'],
+      'cube-js/cube': ['Métricas iguais para BI e agentes', 'Apache-2.0', 'Leilões e mercado'],
+      'pluggyai/pluggy-node': ['Open Finance (extratos com consentimento)', 'MIT', 'Bancos, cobrança e fiscal'],
+      'efipay/sdk-node-apis-efi': ['Pix, boleto e split', 'MIT', 'Bancos, cobrança e fiscal'],
+      'kivanio/brcobranca': ['Boleto e CNAB de vários bancos', 'MIT', 'Bancos, cobrança e fiscal'],
+      'thalesog/pix-utils': ['Pix copia e cola', 'MIT', 'Bancos, cobrança e fiscal'],
+      'killbill/killbill': ['Cobrança recorrente (aluguéis)', 'Apache-2.0', 'Bancos, cobrança e fiscal'],
+      'blnkfinance/blnk': ['Razão de dupla entrada e repasses', 'Apache-2.0', 'Bancos, cobrança e fiscal'],
+      'akretion/nfelib': ['XML de NF-e, NFC-e e NFS-e', 'MIT', 'Bancos, cobrança e fiscal'],
+      'erpbrasil/erpbrasil.transmissao': ['Envio à SEFAZ', 'MIT', 'Bancos, cobrança e fiscal'],
+      'medusajs/medusa': ['Catálogo, estoque e pedidos da ótica', 'MIT', 'Negócios'],
+      'jonathancnn/precifica-obra-core': ['Orçamento de obra com SINAPI', 'MIT', 'Negócios'],
+      'gustavoecivil/universo-sinapi': ['Tabela SINAPI atualizada', 'MIT', 'Negócios'],
+      'SVAR-Widgets/react-gantt': ['Cronograma de obra', 'MIT', 'Negócios'],
+      'taskforcesh/bullmq': ['Filas de tarefas curtas', 'MIT', 'IA e orquestração'],
+      'nats-io/nats-server': ['Eventos entre módulos', 'Apache-2.0', 'IA e orquestração']
+    };
+    const AG = [
+      { id: 'atendente', nome: 'Atendente do site e WhatsApp', empresa: 'Imobiliária', resumo: 'Responde quem chega pelo site e pelo WhatsApp, mostra imóveis e marca visitas.', metrica: '85 conversas hoje · 71% resolvidas sem pessoa',
+        faz: 'Entende a pergunta escrita ou em áudio, busca no acervo do site, manda os imóveis com a parcela estimada e marca a visita na agenda do corretor.', gatilho: 'Mensagem nova no WhatsApp ou pedido no site', aprovacao: 'Não para responder; sim para proposta, desconto ou assunto fora da regra', modelo: 'Claude (rota atendimento) · reserva Gemini', limites: 'Mensagem ativa só com modelo aprovado pela Meta e consentimento; 4 contatos por mês no grupo',
+        ferramentas: ['imobiliaria_buscar_imoveis', 'imobiliaria_registrar_visita', 'crm_pode_contatar', 'pessoas_identificar_cliente'], repos: ['Secreto31126/whatsapp-api-js', 'chatwoot/chatwoot', 'vercel/ai', 'modelcontextprotocol/typescript-sdk', 'mem0ai/mem0'],
+        historico: [['18:42', 'Marcou visita ao AP2670 para sábado, 10h30'], ['18:20', 'Passou para o corretor uma pergunta sobre permuta'], ['17:58', 'Enviou 3 casas até R$ 380 mil para quem usou o "cabe no bolso"']] },
+      { id: 'redator', nome: 'Redator de anúncios', empresa: 'Imobiliária', resumo: 'Completa títulos e descrições, pede fotos ao corretor e prepara o anúncio dos portais.', metrica: '12 textos prontos para aprovar',
+        faz: 'Lê a ficha do imóvel e as fotos, escreve título e descrição no padrão da Casa Nova e gera o feed para ZAP, Viva Real e OLX.', gatilho: 'Anúncio com menos de 5 fotos, descrição curta ou dados faltando', aprovacao: 'Sim, antes de publicar no site e nos portais', modelo: 'Claude · avaliado com casos reais antes de cada mudança', limites: 'Nunca publica endereço; não inventa item que não está na ficha',
+        ferramentas: ['imobiliaria_listar_imoveis', 'imobiliaria_salvar_rascunho', 'feed_vrsync'], repos: ['vercel/ai', 'promptfoo/promptfoo', 'microsoft/presidio'],
+        historico: [['16:10', 'Reescreveu 12 descrições curtas'], ['15:30', 'Pediu fotos de 8 imóveis ao corretor Paulo'], ['09:00', 'Gerou o feed dos portais com 347 anúncios']] },
+      { id: 'precos', nome: 'Avaliador de preço', empresa: 'Imobiliária', resumo: 'Compara o m² de cada imóvel com os parecidos do bairro e sugere ajuste.', metrica: '48 abaixo do bairro · 3 caros e parados',
+        faz: 'Calcula o preço do m² por bairro e tipo, marca os imóveis abaixo da média no site e avisa quando um imóvel caro está há muito tempo sem pedido.', gatilho: 'Todo dia às 6h e quando um preço muda', aprovacao: 'Sim, para sugerir preço novo ao proprietário', modelo: 'Cálculo próprio (sem modelo de linguagem) + Claude para escrever a sugestão', limites: 'Só compara com pelo menos 4 imóveis parecidos; não é laudo de avaliação',
+        ferramentas: ['imobiliaria_mercado', 'crm_registrar_tarefa'], repos: ['uber/h3-js', 'Turfjs/turf', 'cube-js/cube'],
+        historico: [['06:00', 'Atualizou os selos de 48 imóveis'], ['06:01', 'Separou 3 imóveis 25% acima do bairro há 90 dias']] },
+      { id: 'encomendas', nome: 'Corretor de encomendas', empresa: 'Imobiliária', resumo: 'Avisa quem encomendou um imóvel assim que entra um parecido.', metrica: '9 encomendas casadas esta semana',
+        faz: 'Guarda o que cada cliente procura (pela busca escrita ou pelo formulário) e, quando um imóvel é publicado, avisa o cliente antes de ir para os portais.', gatilho: 'Imóvel publicado ou preço reduzido', aprovacao: 'Não', modelo: 'Regras do módulo + Claude para a mensagem', limites: 'Respeita o limite de contatos do grupo',
+        ferramentas: ['imobiliaria_encomendas', 'crm_pode_contatar', 'whatsapp_enviar_modelo'], repos: ['nats-io/nats-server', 'taskforcesh/bullmq'],
+        historico: [['14:05', 'Avisou Thiago Martins sobre a CA2623'], ['11:20', 'Casou 2 encomendas com o terreno TE2669']] },
+      { id: 'leiloes', nome: 'Radar de leilões', empresa: 'Grupo', resumo: 'Lê a lista da Caixa e editais, analisa a matrícula e cruza com compradores da base.', metrica: '14 oportunidades novas hoje',
+        faz: 'Baixa a lista diária da Caixa para MT, lê editais e diários oficiais, extrai débitos e ocupação da matrícula e calcula o desconto real.', gatilho: 'Todo dia às 5h', aprovacao: 'Sim, antes de oferecer a um cliente', modelo: 'Gemini para leitura de PDF longo · Claude para o parecer', limites: 'Não dá lance sozinho; risco jurídico sempre revisado',
+        ferramentas: ['leiloes_importar_caixa', 'documentos_ler_matricula', 'crm_compradores_compativeis'], repos: ['luigibreda/caixa-sniper', 'okfn-brasil/querido-diario', 'jsvine/pdfplumber', 'camelot-dev/camelot'],
+        historico: [['05:12', 'Importou 214 imóveis da lista da Caixa'], ['05:40', 'Marcou 3 com comprador provável']] },
+      { id: 'credito', nome: 'Analista de crédito', empresa: 'Grupo', resumo: 'Monta o dossiê, simula nos bancos e acompanha a análise.', metrica: '9 dossiês · 2 aprovados',
+        faz: 'Junta documentos, renda e, com consentimento, extratos do Open Finance; simula SAC e Price e prepara o envio ao correspondente de cada banco.', gatilho: 'Proposta aceita ou pedido de simulação', aprovacao: 'Sim, para enviar dados ao banco', modelo: 'Claude · decisão com revisão humana (LGPD, art. 20)', limites: 'Não decide crédito; só prepara e acompanha',
+        ferramentas: ['bancos_simular_financiamento', 'documentos_checar_validade', 'openfinance_extrato'], repos: ['pluggyai/pluggy-node', 'instructor-ai/instructor', 'temporalio/temporal'],
+        historico: [['17:30', 'Dossiê de Carla e Diego pronto para 2 bancos'], ['12:00', 'Pediu o IR do cônjuge pelo WhatsApp']] },
+      { id: 'documentos', nome: 'Leitor de documentos', empresa: 'Grupo', resumo: 'Lê RG, CNH, IR, holerite e matrícula; confere validade e dados.', metrica: '63 documentos lidos hoje',
+        faz: 'Recebe a foto ou o PDF, extrai os campos, confere com o cadastro e avisa o que está vencido ou divergente.', gatilho: 'Documento recebido no WhatsApp, e-mail ou painel', aprovacao: 'Só quando há divergência', modelo: 'OCR local + Claude para conferir', limites: 'Dados pessoais são escondidos antes de ir ao modelo',
+        ferramentas: ['documentos_extrair', 'pessoas_atualizar_cadastro'], repos: ['docling-project/docling', 'PaddlePaddle/PaddleOCR', 'microsoft/presidio', 'instructor-ai/instructor'],
+        historico: [['18:02', 'CNH de Mariana Alves conferida'], ['17:45', 'Matrícula 12.345: 1 averbação a verificar']] },
+      { id: 'cobranca', nome: 'Cobrança e régua', empresa: 'Grupo', resumo: 'Lembra vencimentos, gera Pix e boleto e propõe acordo antes do atraso crescer.', metrica: '96% dos aluguéis pagos em dia',
+        faz: 'Envia o boleto ou Pix antes do vencimento, lembra no dia, e com 2 parcelas em atraso propõe renegociação dentro da alçada.', gatilho: 'Calendário de vencimentos e retorno bancário', aprovacao: 'Sim, para acordo fora da alçada', modelo: 'Regras + Claude para a mensagem', limites: 'Nunca ameaça; segue o Código de Defesa do Consumidor',
+        ferramentas: ['financeiro_gerar_cobranca', 'financeiro_acordo', 'whatsapp_enviar_modelo'], repos: ['efipay/sdk-node-apis-efi', 'kivanio/brcobranca', 'thalesog/pix-utils', 'killbill/killbill'],
+        historico: [['09:00', '214 lembretes de aluguel enviados'], ['10:30', 'Propôs acordo para Rafael Moura (obra)']] },
+      { id: 'otica', nome: 'Pós-venda da ótica', empresa: 'Ótica', resumo: 'Lembra revisões, avisa óculos prontos e pede avaliação.', metrica: '38 lembretes hoje',
+        faz: 'Roda dentro do módulo da Ótica: sabe quando a receita vence sem levar o dado de saúde para o resto do grupo.', gatilho: 'Receita perto de vencer ou pedido pronto no laboratório', aprovacao: 'Não', modelo: 'Gemini (rota ótica) · reserva Claude', limites: 'Receita nunca sai da Ótica; não oferece imóvel sem consentimento',
+        ferramentas: ['otica_receitas_vencendo', 'otica_pedido_pronto'], repos: ['medusajs/medusa', 'naptha/tesseract.js'],
+        historico: [['08:00', '38 lembretes de revisão'], ['15:20', '6 avisos de óculos prontos']] },
+      { id: 'obra', nome: 'Orçamentista de obra', empresa: 'Construtora', resumo: 'Orça casas com o SINAPI e confere cada medição.', metrica: '1 desvio na obra 07',
+        faz: 'Monta o orçamento da casa com composições do SINAPI, compara as medições com o previsto e avisa desvios de preço e prazo.', gatilho: 'Pedido de orçamento ou medição lançada', aprovacao: 'Sim, para liberar pagamento de medição', modelo: 'Cálculo próprio + Claude para o relatório', limites: 'Não aprova pagamento sozinho',
+        ferramentas: ['construtora_orcar', 'construtora_medicao', 'financeiro_contas_pagar'], repos: ['jonathancnn/precifica-obra-core', 'gustavoecivil/universo-sinapi', 'SVAR-Widgets/react-gantt'],
+        historico: [['16:40', 'Medição da obra 07: instalações 18% acima'], ['11:15', 'Orçamento de casa 90 m² enviado']] },
+      { id: 'fiscal', nome: 'Fiscal', empresa: 'Grupo', resumo: 'Emite NFS-e, NFC-e e confere IBS e CBS.', metrica: '0 notas rejeitadas no mês',
+        faz: 'Emite as notas de cada empresa no emissor certo, confere os campos da reforma tributária e guarda os XML.', gatilho: 'Venda, aluguel recebido ou medição paga', aprovacao: 'Só quando a SEFAZ rejeita', modelo: 'Regras (sem modelo de linguagem)', limites: 'Certificado digital fica no cofre',
+        ferramentas: ['fiscal_emitir', 'fiscal_consultar'], repos: ['akretion/nfelib', 'erpbrasil/erpbrasil.transmissao'],
+        historico: [['18:00', '42 notas emitidas hoje']] },
+      { id: 'conciliador', nome: 'Conciliador financeiro', empresa: 'Grupo', resumo: 'Bate extratos com contas a pagar e receber e elimina operações entre empresas.', metrica: '99,2% conciliado',
+        faz: 'Lê os extratos, casa cada lançamento, separa repasses a proprietários e monta o resultado consolidado do grupo.', gatilho: 'Extrato novo (Open Finance ou arquivo)', aprovacao: 'Só para o que não casou', modelo: 'Regras + Claude para explicar diferenças', limites: 'Não movimenta dinheiro',
+        ferramentas: ['financeiro_conciliar', 'core_consolidar'], repos: ['blnkfinance/blnk', 'pluggyai/pluggy-node'],
+        historico: [['07:00', 'Conciliou 1.284 lançamentos'], ['07:02', '10 lançamentos para revisar']] }
+    ];
+    const cores = { 'Imobiliária': ['#E6EDFB', '#1F4FB8'], 'Ótica': ['#F2EAF7', '#6B3389'], 'Construtora': ['#FBEDE3', '#99420E'], 'Grupo': ['#E3F1EC', '#0A4F40'] };
+    const tag = (e) => 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: ' + cores[e][0] + '; color: ' + cores[e][1];
+    const pilula = (ativo) => 'min-height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; border: 1px solid ' + (ativo ? '#17201B' : '#C9CFC6') + '; background: ' + (ativo ? '#17201B' : '#FFFFFF') + '; color: ' + (ativo ? '#FFFFFF' : '#17201B');
+    const repo = (n) => ({ nome: n, url: 'https://github.com/' + n, papel: R[n][0], licenca: R[n][1] });
+    const ligado = (id) => !this.state.desligados[id];
+
+    const lista = AG.filter((a) => this.state.filtro === 'todas' || a.empresa === this.state.filtro).map((a) => {
+      const sel = this.state.sel === a.id;
+      return {
+        ...a, tag: tag(a.empresa), selecionado: sel ? 'true' : 'false',
+        ligadoTexto: ligado(a.id) ? 'Ligado' : 'Pausado',
+        ligadoEstilo: 'font-size: 12px; color: ' + (ligado(a.id) ? '#0A4F40' : '#7A3E00'),
+        escolher: () => this.setState({ sel: a.id }),
+        estilo: 'width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 12px; font: inherit; color: #17201B; cursor: pointer; background: #FFFFFF; border: ' + (sel ? '2px solid #0E6B57' : '1px solid #DDE1DA')
+      };
+    });
+    const a = AG.find((x) => x.id === this.state.sel) || AG[0];
+    const on = ligado(a.id);
+    const det = {
+      ...a, tag: tag(a.empresa),
+      repos: a.repos.map(repo),
+      historico: a.historico.map(([hora, texto]) => ({ hora, texto })),
+      ligadoAria: on ? 'true' : 'false',
+      botaoTexto: on ? 'Pausar agente' : 'Ligar agente',
+      botaoEstilo: 'flex: none; min-height: 40px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid ' + (on ? '#C9CFC6' : '#0E6B57') + '; background: ' + (on ? '#FFFFFF' : '#0E6B57') + '; color: ' + (on ? '#17201B' : '#FFFFFF'),
+      alternar: () => this.setState({ desligados: { ...this.state.desligados, [a.id]: on } })
+    };
+    const filtros = [['todas', 'Todos os 12'], ['Imobiliária', 'Imobiliária'], ['Ótica', 'Ótica'], ['Construtora', 'Construtora'], ['Grupo', 'Grupo todo']].map(([v, r]) => ({
+      rotulo: r, ativo: this.state.filtro === v ? 'true' : 'false', escolher: () => this.setState({ filtro: v }), estilo: pilula(this.state.filtro === v)
+    }));
+
+    const A = 'agente', P = 'pessoa', S = 'sistema';
+    const FLUXOS = [
+      { id: 'site', nome: 'Venda pelo site', empresa: 'Imobiliária', resumo: '18 em andamento · média de 26 dias', etapas: [
+        [A, 'Atendente do site', 'Pedido no site ou WhatsApp', 'na hora'], [A, 'Atendente', 'Mostra imóveis e parcela', 'até 5 min'], [P, 'Corretor', 'Visita', 'até 3 dias'],
+        [A, 'Analista de crédito', 'Simulação e proposta', 'mesmo dia'], [P, 'Proprietário', 'Aceite da proposta', 'até 2 dias'], [S, 'Banco', 'Aprovação do crédito', '10 a 20 dias'], [P, 'Jurídico', 'Contrato e assinatura digital', 'até 5 dias']] },
+      { id: 'locacao', nome: 'Locação', empresa: 'Imobiliária', resumo: '7 em andamento · média de 9 dias', etapas: [
+        [A, 'Atendente', 'Interesse e visita', 'até 3 dias'], [A, 'Leitor de documentos', 'Ficha e documentos', 'mesmo dia'], [A, 'Analista de crédito', 'Análise e garantia', 'até 2 dias'],
+        [P, 'Corretor', 'Vistoria com fotos', 'até 2 dias'], [P, 'Jurídico', 'Contrato digital', '1 dia'], [A, 'Cobrança', 'Aluguel e repasse todo mês', 'contínuo']] },
+      { id: 'inquilino', nome: 'Inquilino vira comprador', empresa: 'Grupo', resumo: '41 contratos no radar', etapas: [
+        [A, 'Propensão', 'Contrato vence em 90 dias', 'todo dia'], [A, 'Analista de crédito', 'Parcela menor que o aluguel?', 'automático'], [P, 'Você', 'Aprova a campanha', 'quando quiser'],
+        [A, 'Atendente', 'Oferta com consentimento', 'no horário'], [P, 'Corretor', 'Visita e proposta', 'até 7 dias']] },
+      { id: 'obra', nome: 'Lote quitado vira obra', empresa: 'Construtora', resumo: '12 lotes quitados', etapas: [
+        [A, 'Propensão', 'Lote quitado sem projeto', 'todo mês'], [A, 'Orçamentista', 'Estudo de casa e orçamento', '1 dia'], [P, 'Engenheiro', 'Projeto e prefeitura', '30 a 60 dias'],
+        [A, 'Analista de crédito', 'Financiamento da obra', '15 a 30 dias'], [A, 'Orçamentista', 'Medições conferidas', 'a cada etapa'], [P, 'Engenheiro', 'Entrega das chaves', 'no fim']] },
+      { id: 'otica', nome: 'Revisão da ótica', empresa: 'Ótica', resumo: '212 receitas vencem em 60 dias', etapas: [
+        [A, 'Pós-venda da ótica', 'Receita perto de vencer', '60 dias antes'], [A, 'Pós-venda', 'Agenda o exame', 'na resposta'], [P, 'Optometrista', 'Exame', 'no dia'],
+        [P, 'Vendedor', 'Venda e pedido', 'mesmo dia'], [S, 'Laboratório', 'Lentes prontas', '3 a 7 dias'], [A, 'Pós-venda', 'Aviso de retirada e avaliação', 'na entrega']] },
+      { id: 'leilao', nome: 'Compra assistida em leilão', empresa: 'Grupo', resumo: '3 oportunidades com comprador', etapas: [
+        [A, 'Radar de leilões', 'Edital e lista da Caixa', 'todo dia'], [A, 'Leitor de documentos', 'Matrícula e débitos', 'mesmo dia'], [P, 'Jurídico', 'Parecer de risco', 'até 2 dias'],
+        [A, 'Atendente', 'Oferta ao comprador', 'após parecer'], [P, 'Corretor', 'Lance e arrematação', 'data do leilão'], [P, 'Jurídico', 'Registro e imissão', '30 a 120 dias']] }
+    ];
+    const estiloEtapa = {
+      agente: ['background: #17201B; color: #F1F4F0', 'font-size: 12px; color: #9FD8C6', 'font-family: \'IBM Plex Mono\', monospace; font-size: 12px; color: #C4CCC6'],
+      pessoa: ['background: #FFFFFF; color: #17201B; border: 2px solid #0E6B57', 'font-size: 12px; color: #0A4F40; font-weight: 600', 'font-family: \'IBM Plex Mono\', monospace; font-size: 12px; color: #56605A'],
+      sistema: ['background: #E6E9E3; color: #17201B', 'font-size: 12px; color: #3B4540', 'font-family: \'IBM Plex Mono\', monospace; font-size: 12px; color: #56605A']
+    };
+    const fluxos = FLUXOS.map((f) => {
+      const aberto = !this.state.fechados[f.id];
+      return {
+        ...f, tag: tag(f.empresa), aberto, expandido: aberto ? 'true' : 'false', rotulo: aberto ? 'Recolher' : 'Expandir',
+        alternar: () => this.setState({ fechados: { ...this.state.fechados, [f.id]: aberto } }),
+        etapas: f.etapas.map(([tipo, quem, nome, prazo]) => ({
+          quem, nome, prazo,
+          estilo: 'display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; box-sizing: border-box; ' + estiloEtapa[tipo][0],
+          quemEstilo: estiloEtapa[tipo][1], prazoEstilo: estiloEtapa[tipo][2]
+        }))
+      };
+    });
+
+    const usos = {};
+    for (const ag of AG) for (const n of ag.repos) (usos[n] = usos[n] || []).push(ag.nome);
+    const extras = { 'temporalio/temporal': 'Todos os processos', 'statelyai/xstate': 'Aprovações de todos os processos', 'CacheControl/json-rules-engine': 'Alçadas de todos os agentes', 'BerriAI/litellm': 'Todos os agentes', 'langfuse/langfuse': 'Todos os agentes', 'promptfoo/promptfoo': 'Todos os agentes' };
+    const grupos = {};
+    for (const n of Object.keys(R)) {
+      const camada = R[n][2];
+      (grupos[camada] = grupos[camada] || []).push({ ...repo(n), usadoPor: [extras[n], ...(usos[n] || [])].filter(Boolean).join(', ') || 'Base da plataforma' });
+    }
+    const ordem = ['IA e orquestração', 'Canais', 'Documentos e LGPD', 'Leilões e mercado', 'Bancos, cobrança e fiscal', 'Negócios'];
+    const camadas = ordem.map((nome) => ({ nome, repos: grupos[nome] || [] }));
+
+    const abas = [['agentes', 'Agentes'], ['processos', 'Processos'], ['base', 'Base técnica']].map(([v, r]) => {
+      const ativo = this.state.aba === v;
+      return { rotulo: r, ativo: ativo ? 'true' : 'false', escolher: () => this.setState({ aba: v }),
+        estilo: 'min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: ' + (ativo ? '#FFFFFF' : 'transparent') + '; color: ' + (ativo ? '#17201B' : '#3B4540') };
+    });
+
+    return {
+      abas, verAgentes: this.state.aba === 'agentes', verProcessos: this.state.aba === 'processos', verBase: this.state.aba === 'base',
+      filtros, lista, det, fluxos, camadas
+    };
+  }
+}
+</script>
+</body>
+</html>
