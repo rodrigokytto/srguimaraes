@@ -1,0 +1,16 @@
+# Git hooks do projeto (lefthook). Instalados pelo `pnpm install` (script prepare).
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,css}"
+      run: node_modules/.bin/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+    segredos:
+      # gitleaks é um binário (MIT). Sem ele instalado, o passo é pulado e o CI confere.
+      run: command -v gitleaks >/dev/null && gitleaks git --pre-commit --staged --redact --no-banner || echo "gitleaks não instalado (brew install gitleaks); o CI confere."
+
+commit-msg:
+  commands:
+    commitlint:
+      run: node_modules/.bin/commitlint --edit {1}

@@ -45,6 +45,14 @@ pnpm dev:site                 # site da Casa Nova em http://localhost:5173 (pain
 
 Variáveis: `DATABASE_URL`, `MODULOS_HABILITADOS` (ex.: `core,pessoas,crm`), `PORT`.
 
+Antes de abrir um PR: `pnpm verificar`. Testes de ponta a ponta: `pnpm e2e`.
+
+## Esteira de desenvolvimento
+
+Agentes de IA (`@claude` em issues e PRs, spec-kit, superpowers e MCPs em `.mcp.json`), git hooks, CI com
+Postgres real, trilhos de arquitetura, segurança, licenças, revisão por IA, versão automática e deploy no
+Cloud Run. Como funciona e como configurar: `docs/ESTEIRA.md`. Guia para agentes: `CLAUDE.md`.
+
 ## Próximos módulos
 
 `mod-otica` (receita isolada, OS de laboratório, NFC-e), `mod-construtora`, `mod-financeiro` (Blnk), `mod-fiscal` (serviço Python com nfelib), `mod-bancos`, `mod-canais` (WhatsApp Cloud API oficial), `mod-agentes` e o motor de próxima melhor ação.

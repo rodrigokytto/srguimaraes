@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["e2e/**/*.spec.ts", "scripts/*.mjs"],
+      "ignoreDependencies": ["license-checker-rseidelsohn"]
+    },
+    "apps/site-imobiliaria": { "ignore": ["src/lib/transporte-estatico.ts"] },
+    "packages/mod-imobiliaria": { "entry": ["scripts/**/*.ts"] }
+  }
+}
