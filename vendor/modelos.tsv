@@ -1,0 +1,20 @@
+# Modelos abertos aprovados (licença dos PESOS conferida no card do Hugging Face em 21/10/2026).
+# Baixados pelo próprio servidor (llama.cpp -hf, text-embeddings-inference, faster-whisper) na revisão abaixo.
+# uso	modelo	revisao	licenca_pesos	papel	tratamento
+llm	Qwen/Qwen3.5-9B	c202236235762e1c871ad0ccb60c8ee5ba337b9a	Apache-2.0	Modelo principal com GPU: atendente de WhatsApp e copiloto (texto e foto)	servido como unsloth/Qwen3.5-9B-GGUF Q4_K_M
+llm	unsloth/Qwen3.5-9B-GGUF	3885219b6810b007914f3a7950a8d1b469d598a5	Apache-2.0	Quantização GGUF do 9B para o llama.cpp	-
+llm	Qwen/Qwen3.5-35B-A3B	59d61f3ce65a6d9863b86d2e96597125219dc754	Apache-2.0	Agentes de fundo: crédito, documentos, grafo	GPU de 24 GB em Q4 ou 48 GB em FP8
+llm	Qwen/Qwen3.5-4B	851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a	Apache-2.0	Modelo principal sem GPU e roteador de intenção	servido como unsloth/Qwen3.5-4B-GGUF Q4_K_M
+llm	unsloth/Qwen3.5-4B-GGUF	e87f176479d0855a907a41277aca2f8ee7a09523	Apache-2.0	Quantização GGUF do 4B para o llama.cpp	-
+guarda	Qwen/Qwen3Guard-Gen-0.6B	fada3b2f655b89601929198343c94cd2f64d93cc	Apache-2.0	Moderação em português, inclusive tentativa de burlar o agente	servido como mradermacher/Qwen3Guard-Gen-0.6B-GGUF Q8_0
+guarda	mradermacher/Qwen3Guard-Gen-0.6B-GGUF	2a59799e089fba3807d534a89c6b95bdf38ee76a	Apache-2.0	Quantização GGUF do Qwen3Guard	-
+guarda	protectai/deberta-v3-base-prompt-injection-v2	90c9989b1a342275dd0d1a95aad283c04e075671	Apache-2.0	Filtro rápido de prompt injection	aprovado, ainda não ligado: o TEI não serve DeBERTa e o Qwen3Guard já cobre jailbreak
+embeddings	BAAI/bge-m3	5617a9f61b028005a4858fdac845db406aefb181	MIT	Busca semântica (1024 dimensões)	-
+rerank	BAAI/bge-reranker-v2-m3	953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e	Apache-2.0	Reordenação dos resultados	-
+voz	openai/whisper-large-v3-turbo	41f01f3fe87f28c78e2fbf8b568835947dd65ed9	MIT	Transcrição dos áudios	servido como deepdml/faster-whisper-large-v3-turbo-ct2
+voz	deepdml/faster-whisper-large-v3-turbo-ct2	4df90f75321148c3a29a9e2351b7ddf8f5b115a8	MIT	Conversão CTranslate2 para o faster-whisper	-
+visao	Qwen/Qwen3-VL-8B-Instruct	0c351dd01ed87e9c1b53cbc748cba10e6187ff3b	Apache-2.0	Leitura de RG, CNH, holerite, matrícula e receita de óculos	receita fica isolada no módulo da ótica
+visao	google/siglip2-base-patch16-224	75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2	Apache-2.0	Classificação do cômodo nas fotos de imóveis	-
+visao	facebook/sam2.1-hiera-large	665f8e2ad61cf5f53d65644ff27c8ee525124610	Apache-2.0	Segmentação nas fotos do diário de obra	-
+visao	IDEA-Research/grounding-dino-base	12bdfa3120f3e7ec7b434d90674b3396eccf88eb	Apache-2.0	Detecção por texto nas fotos de obra	-
+texto	neuralmind/bert-base-portuguese-cased	94d69c95f98f7d5b2a8700c420230ae10def0baa	MIT	Base pt-BR (BERTimbau) para intenção e sentimento com SetFit	-

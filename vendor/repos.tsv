@@ -224,3 +224,46 @@ dados	hustcc/echarts-for-react	2346edc962ac9c0de0a988d08dc6e4c38ad43cb0	MIT	Wrap
 dados	observablehq/plot	535723d5e433727720d9b673c31622821bb03210	ISC	Gráficos exploratórios concisos	-
 dados	finos/perspective	0857a7d9c1e34f9d82496b8a81f6778944178b85	Apache-2.0	Pivot e gráficos em WASM sobre Arrow, streaming	-
 dados	duckdb/duckdb-wasm	51ee2cc4e22e1e4c9f6038cde755da5f51c9ee0a	MIT	SQL analítico no navegador (pivots e exportações locais)	-
+agentes	ggml-org/llama.cpp	a37cc46104eb50900d5ab4a9ba02a0abdac039db	MIT	Servidor dos modelos abertos (Qwen3.5, Qwen3Guard) compatível com a API da OpenAI	imagem server/server-cuda fixada por digest em infra/ia
+agentes	huggingface/text-embeddings-inference	069ceab366d7cab14cfd40dbcb0d58c93f892583	Apache-2.0	Servidor de embeddings (bge-m3) e reranker (bge-reranker-v2-m3)	substitui o michaelfeil/infinity, que na v3 adotou licença restrita
+agentes	SYSTRAN/faster-whisper	9e472ae9de8bb374552f531f752654554b76b2d6	MIT	Transcrição dos áudios do WhatsApp (servicos/transcricao)	fixar av==16.1.0; FFmpeg LGPL embutido no wheel do av, ligado dinamicamente em contêiner isolado
+agentes	ag-ui-protocol/ag-ui	85a427d0558d0b117191690bad287da299acc91d	MIT	Protocolo de eventos agente↔tela para o copiloto	-
+agentes	assistant-ui/assistant-ui	dd1acfc394dcf97befc52530d105e8344344564a	MIT	Componentes React de chat do copiloto	não usar o Assistant Cloud (pago)
+agentes	sierra-research/tau2-bench	05736c27219b769d0be507574dd3135010916644	MIT	Simulação de clientes do WhatsApp para testar os agentes	-
+agentes	UKGovernmentBEIS/inspect_ai	c2fc3d9e3ff3fdc389be2933c6e3f9824648876e	MIT	Bateria de avaliação dos agentes	-
+agentes	traceloop/openllmetry	8d9c93f37b352131f5871dcb6ecf5e79c19aeb40	Apache-2.0	Instrumentação OpenTelemetry das chamadas de IA	-
+inteligencia	debezium/debezium-server	d1ad9692bb84a62a2a4aea3b170da8231ff93aaa	Apache-2.0	CDC dos bancos das empresas para o Pub/Sub, sem Kafka	-
+inteligencia	supabase/etl	0732f383bb27ec7bc4268f72ac358857da73eafe	Apache-2.0	Replicação do Postgres para o BigQuery	-
+inteligencia	duckdb/duckdb	c15a232a57040c59d5004ea4a7e54520260b2db2	MIT	Montagem de features nos jobs	-
+inteligencia	dagster-io/dagster	a9f71ba95cdc25587ac6abe4e8f45002d5a8cf11	Apache-2.0	Orquestração de features, treino e score em lote	o Dagster+ (nuvem) é separado e pago
+inteligencia	catboost/catboost	e93f9cf8c9102a5c29f4138c13c7b30578ad9f00	Apache-2.0	Propensão de compra por negócio	-
+inteligencia	shap/shap	c058cae5fd5da62b70ff9058247bd01b6a8c05d0	MIT	Motivos de cada score e de cada preço	-
+inteligencia	optuna/optuna	2b50cfc626355d3f6e6b055b5a275a9ea2e134ed	MIT	Ajuste automático dos modelos	-
+inteligencia	scikit-learn/scikit-learn	718eedb7af8678255de080d4748d9f67e321ba41	BSD-3-Clause	Segmentação, calibração e pré-processamento	licença no arquivo COPYING
+inteligencia	Nixtla/statsforecast	8e0f32724f1649163e5a562f18fe351ce08e2ebd	Apache-2.0	Previsão estatística por loja e empresa	-
+inteligencia	Nixtla/mlforecast	b07ddbb60c40b3937e1d5e011a8fed7cd3357b6e	Apache-2.0	Previsão multissérie com LightGBM	-
+inteligencia	Nixtla/hierarchicalforecast	56cc4fac0c5c7b4ff33884d4a8a929f3cd8f03ec	Apache-2.0	Reconcilia previsão loja → empresa → grupo	-
+inteligencia	yzhao062/pyod	f0d0967d162ed46150cfa39ca61ffd1e7f78404b	BSD-2-Clause	Alertas de comportamento atípico	-
+inteligencia	google/or-tools	100f66e6242ab8bf8d32feb8f3bf086db66ae2b5	Apache-2.0	Escolha de oferta com limite de contato e consentimento; distribuição de leads e agenda	-
+inteligencia	bentoml/BentoML	3b36c29e88965e04ce12e5d948c6d092cc2519df	Apache-2.0	Serviço dos modelos de score no Cloud Run	o BentoCloud é separado e pago
+inteligencia	microsoft/onnxruntime	8755f3ef11f5e604177290fda3f8d34f54954858	MIT	Score de baixa latência no Node/tRPC	-
+inteligencia	dittofeed/dittofeed	91277939a9afcee797ab2562025f6b02d823b00c	MIT	Régua de relacionamento disparada pelo score	-
+inteligencia	unionai-oss/pandera	2c57ca1421750128fd86445481149cc83848bb90	MIT	Contrato de dados do treino e do score	-
+negocio	google-ai-edge/mediapipe	565053ce9ad8c464419c1e19df0ad46d8f6adacf	Apache-2.0	Ótica: provador virtual, distância pupilar e formato de rosto (Face Landmarker)	pesos do Face Mesh V2 Apache-2.0 (model card)
+negocio	spite/FaceMeshFaceGeometry	a051c073437697b3cd809b150b2c228166abbc6c	MIT	Ótica: malha 3D do rosto em three.js (oclusão das hastes)	-
+negocio	fastino-ai/GLiNER2	ca4f68235b50fe4c3ecf3876851d748fe4b15c6c	Apache-2.0	Extração estruturada de documentos e mensagens	validar qualidade em pt-BR
+negocio	ipeaGIT/geocodebr	41d348a394b71abc142992fd28c7dec31a74e4fa	MIT	Imobiliária: geocodificação pelo CNEFE/IBGE	dados CNEFE abertos (IBGE)
+negocio	ipeaGIT/geobr	0969f9279275d28b0e9f2f4fa0e21169a6033854	MIT	Malhas oficiais (municípios, setores, bairros)	-
+negocio	pysal/esda	2054740124386cd694c410a48622fcd92efe7289	BSD-3-Clause	Avaliação: estatística espacial de preço	-
+negocio	pysal/tobler	7c5e74142c9734911a8a079c689b5b90ca2b8d55	BSD-3-Clause	Avaliação: dados do censo por imóvel	-
+negocio	scikit-learn-contrib/MAPIE	f1cc3d07460b2d7198f557d40d60cd563c51822b	BSD-3-Clause	Avaliação: faixa de preço com confiança	-
+negocio	idealo/imagededup	f0534a6ec10c02379c627696fbd486841068631c	Apache-2.0	Anúncio: fotos duplicadas entre anúncios e portais	-
+negocio	opencv/opencv	c8628d471ea5399eaf73db77cf0d46193fd44546	Apache-2.0	Anúncio: qualidade das fotos (nitidez, exposição)	-
+negocio	mistic100/Photo-Sphere-Viewer	44bf27c4bf41769b17d1289235b222db9e8cce36	MIT	Tour virtual 360° na página do imóvel	-
+negocio	apify/crawlee	94abff8c1a1c6c9ab5c18b06895a307b35ef0e2d	Apache-2.0	Captação de portais e leilões	respeitar termos de uso e robots
+negocio	facebookresearch/sam2	2b90b9f5ceec907a1c18123530e92e794ad901a4	Apache-2.0	Construtora: segmentação das fotos do diário de obra	-
+negocio	IDEA-Research/GroundingDINO	856dde20aee659246248e20734ef9ba5214f5e44	Apache-2.0	Construtora: detecção por texto (andaime, telhado, EPI)	-
+negocio	roboflow/supervision	96e036e2680f1979fa671003c90ab7fb7416e264	MIT	Construtora: contagem, zonas e anotação	-
+negocio	networkx/networkx	abf2feda2252ee4e0d5a66964addf179225dfe76	BSD-3-Clause	Construtora: caminho crítico do cronograma	-
+negocio	numpy/numpy-financial	189ab7eba529884fd7dbb55cdecfe8ff3c3af20f	BSD-3-Clause	Simulador de financiamento e vendas na planta	SAC/MCMV/INCC codificados à parte
+negocio	huggingface/setfit	d70dad84de757d30f03465d120e0d3fad2c725b0	Apache-2.0	Intenção e sentimento das conversas com poucos exemplos	-

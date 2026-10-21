@@ -1,6 +1,9 @@
 # Agente de código: quem tem acesso de escrita menciona @claude numa issue ou PR e o Claude Code
 # implementa (abre PR) ou responde/revisa. Ele segue o CLAUDE.md, o spec-kit e as skills do superpowers.
-# Segredo necessário: ANTHROPIC_API_KEY.
+# Sem custo de API de fora: com a variável GCP_VERTEX_PROJETO, o Claude roda pelo Vertex AI
+# (cobrado na conta do GCP, autenticação por Workload Identity, as mesmas GCP_WIF_PROVEDOR e GCP_SA_DEPLOY
+# do deploy; a conta de serviço precisa do papel roles/aiplatform.user e os modelos Claude habilitados
+# no Model Garden). Sem ela, usa o segredo ANTHROPIC_API_KEY.
 name: Claude
 
 on:
@@ -43,9 +46,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      - name: Autentica no Google Cloud (Vertex AI)
+        if: vars.GCP_VERTEX_PROJETO != ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: ${{ vars.GCP_VERTEX_PROJETO }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVEDOR }}
+          service_account: ${{ vars.GCP_SA_DEPLOY }}
+
       - uses: anthropics/claude-code-action@aa8a7738e48bf30a40ee499ce818bef081c5ab5e # v1.0.257
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          use_vertex: ${{ vars.GCP_VERTEX_PROJETO != '' }}
+          anthropic_api_key: ${{ vars.GCP_VERTEX_PROJETO == '' && secrets.ANTHROPIC_API_KEY || '' }}
           track_progress: true
           plugin_marketplaces: |
             https://github.com/obra/superpowers-marketplace.git
@@ -54,3 +66,6 @@ jobs:
           claude_args: |
             --max-turns 80
             --allowedTools "Bash(pnpm:*),Bash(git:*),Bash(node:*),Bash(.specify/scripts/bash/*),Edit,Write,Read,Glob,Grep"
+        env:
+          ANTHROPIC_VERTEX_PROJECT_ID: ${{ vars.GCP_VERTEX_PROJETO }}
+          CLOUD_ML_REGION: ${{ vars.GCP_VERTEX_REGIAO || 'global' }}

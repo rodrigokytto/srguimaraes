@@ -9,3 +9,7 @@ dist-estatico/
 # Testes de ponta a ponta
 test-results/
 playwright-report/
+# Python
+__pycache__/
+*.pyc
+.venv/
