@@ -16,12 +16,18 @@ import { Financiamento } from "./pages/Financiamento";
 import { Inicio } from "./pages/Inicio";
 import { NaoEncontrado } from "./pages/NaoEncontrado";
 import { Privacidade } from "./pages/Privacidade";
-import { EditarImovel } from "./painel/EditarImovel";
-import { Imoveis } from "./painel/Imoveis";
+const EditarImovel = lazy(() => import("./painel/EditarImovel").then((m) => ({ default: m.EditarImovel })));
+const Imoveis = lazy(() => import("./painel/Imoveis").then((m) => ({ default: m.Imoveis })));
 import { Importar } from "./painel/Importar";
 import { Painel } from "./painel/Painel";
 import { Pedidos } from "./painel/Pedidos";
 import { Resumo } from "./painel/Resumo";
+const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
+const Central = lazy(() => import("./painel/gestao/Central"));
+
+function TelaGestao({ modo }: { modo: "funil" | "clientes" | "agenda" }) {
+  return <Suspense fallback={<p role="status">Abrindo gestão…</p>}><Atendimento key={modo} modo={modo} /></Suspense>;
+}
 
 // A plataforma carrega à parte: quem só visita o site não baixa as telas da equipe.
 const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ default: m.Plataforma })));
@@ -58,11 +64,25 @@ export function App() {
         <Route index element={<Suspense fallback={espera}><Hoje /></Suspense>} />
         <Route path="site" element={<Suspense fallback={espera}><SitePortais /></Suspense>} />
         <Route path="agentes" element={<Suspense fallback={espera}><Agentes /></Suspense>} />
+        <Route element={<div className="gestao-operacao"><Outlet /></div>}>
+          <Route path="funil" element={<TelaGestao modo="funil" />} />
+          <Route path="agenda" element={<TelaGestao modo="agenda" />} />
+          <Route path="clientes" element={<TelaGestao modo="clientes" />} />
+          <Route path="pedidos" element={<Pedidos />} />
+          <Route path="imoveis" element={<Suspense fallback={espera}><Imoveis /></Suspense>} />
+          <Route path="imoveis/:id" element={<Suspense fallback={espera}><EditarImovel /></Suspense>} />
+          <Route path="importar" element={<Importar />} />
+          <Route path="indicadores" element={<Resumo />} />
+        </Route>
       </Route>
       <Route path="/painel" element={<Painel />}>
-        <Route index element={<Resumo />} />
-        <Route path="imoveis" element={<Imoveis />} />
-        <Route path="imoveis/:id" element={<EditarImovel />} />
+        <Route index element={<Suspense fallback={<p role="status">Abrindo central…</p>}><Central /></Suspense>} />
+        <Route path="indicadores" element={<Resumo />} />
+        <Route path="funil" element={<TelaGestao modo="funil" />} />
+        <Route path="clientes" element={<TelaGestao modo="clientes" />} />
+        <Route path="agenda" element={<TelaGestao modo="agenda" />} />
+        <Route path="imoveis" element={<Suspense fallback={<p role="status">Carregando imóveis…</p>}><Imoveis /></Suspense>} />
+        <Route path="imoveis/:id" element={<Suspense fallback={<p role="status">Carregando editor…</p>}><EditarImovel /></Suspense>} />
         <Route path="pedidos" element={<Pedidos />} />
         <Route path="importar" element={<Importar />} />
       </Route>

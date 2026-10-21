@@ -55,7 +55,7 @@ export function Hoje() {
       <AvisoTeste />
 
       <section aria-label="Pulso da imobiliária" className="plat-numeros">
-        <Link to="/painel/pedidos?status=novo" className={`plat-numero ${d.pedidos.esperandoMaisDe2h ? "alerta" : ""}`}>
+        <Link to="/plataforma/pedidos?status=novo" className={`plat-numero ${d.pedidos.esperandoMaisDe2h ? "alerta" : ""}`}>
           <span>Pedidos esperando resposta</span>
           <strong>{d.pedidos.novos}</strong>
           <small>{d.pedidos.esperandoMaisDe2h ? `${d.pedidos.esperandoMaisDe2h} há mais de 2 horas` : "nenhum atrasado"}</small>
@@ -67,7 +67,7 @@ export function Hoje() {
             {d.agentes.ligados} de {d.agentes.total} agentes ligados
           </small>
         </a>
-        <Link to="/painel/imoveis" className="plat-numero">
+        <Link to="/plataforma/imoveis" className="plat-numero">
           <span>Imóveis no site</span>
           <strong>{numero(d.acervo.total)}</strong>
           <small>

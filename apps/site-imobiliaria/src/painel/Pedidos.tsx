@@ -1,10 +1,12 @@
+import { useRaizGestao } from "./gestao/rotas";
 import { MessageCircle } from "lucide-react";
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { api, mensagemErro, SITE, type Pedido } from "../lib/api";
 import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
 import { ErroPainel } from "./Resumo";
+import { filtrarOperacao } from "./gestao/operacao";
 
 const TIPO: Record<string, string> = {
   visita: "Visita",
@@ -26,27 +28,36 @@ const SITUACAO: Record<string, string> = {
 const PERIODO: Record<string, string> = { manha: "manhã", tarde: "tarde", noite: "fim de tarde" };
 
 export function Pedidos() {
+  const raiz = useRaizGestao();
+  const local = useLocation();
+  const voltar = (local.state as { voltar?: unknown } | null)?.voltar;
+  const retorno = typeof voltar === "string" && voltar.startsWith(`${raiz}/`) ? voltar : `${raiz}/pedidos`;
   const [params, setParams] = useSearchParams();
-  const status = params.get("status") ?? "";
-  const r = useCarregar(() => api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: status ? [status as never] : undefined }), [status]);
-  if (r.erro) return <ErroPainel mensagem={r.erro} />;
+  const statusParametro = params.get("status") ?? "";
+  const status = Object.hasOwn(SITUACAO, statusParametro) ? statusParametro as Pedido["status"] : "";
+  const termo = params.get("q") ?? "";
+  const id = params.get("id");
+  const r = useCarregar(() => api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: status ? [status] : undefined }), [status]);
+  if (r.erro) return <ErroPainel mensagem={r.erro} aoTentar={r.recarregar} />;
+  const visiveis = filtrarOperacao(r.dados ?? [], params).filter((p) => !id || p.id === id);
   return (
     <div className="painel-pagina">
-      <h1>Pedidos</h1>
-      <div className="pilulas">
+      <h1>{id ? "Detalhes do pedido" : "Pedidos"}</h1>
+      {id ? <Link to={retorno}>← Voltar para o atendimento</Link> : <label className="gestao-busca"><span className="so-leitor">Buscar pedidos</span><input placeholder="Nome, telefone, protocolo ou imóvel" value={termo} onChange={(e) => { const proximo = new URLSearchParams(params); e.target.value ? proximo.set("q", e.target.value) : proximo.delete("q"); setParams(proximo, { replace: true }); }} /></label>}
+      {!id && <div className="pilulas">
         {["", ...Object.keys(SITUACAO)].map((s) => (
-          <button key={s || "todos"} type="button" className={status === s ? "ativo" : ""} onClick={() => setParams(s ? { status: s } : {})}>
+          <button key={s || "todos"} type="button" aria-pressed={status === s} className={status === s ? "ativo" : ""} onClick={() => { const proximo = new URLSearchParams(params); s ? proximo.set("status", s) : proximo.delete("status"); setParams(proximo); }}>
             {s ? SITUACAO[s] : "Todos"}
           </button>
         ))}
-      </div>
+      </div>}
       {!r.dados ? (
         <span className="girando" aria-busy="true" />
-      ) : r.dados.length === 0 ? (
-        <div className="vazio"><p>Nenhum pedido {status ? `com a situação "${SITUACAO[status]}"` : "ainda"}. Os pedidos do site, do WhatsApp e dos portais aparecem aqui.</p></div>
+      ) : visiveis.length === 0 ? (
+        <div className="vazio"><p>Nenhum pedido {id ? "encontrado com este identificador" : termo ? "encontrado nesta busca" : status ? `com a situação "${SITUACAO[status]}"` : "ainda"}. Os pedidos do site, do WhatsApp e dos portais aparecem aqui.</p></div>
       ) : (
         <ul className="pedidos">
-          {r.dados.map((p) => <CartaoPedido key={p.id} pedido={p} aoMudar={r.recarregar} destaque={params.get("id") === p.id} />)}
+          {visiveis.map((p) => <CartaoPedido key={p.id} pedido={p} aoMudar={r.recarregar} destaque={params.get("id") === p.id} />)}
         </ul>
       )}
     </div>
@@ -54,17 +65,24 @@ export function Pedidos() {
 }
 
 function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMudar: () => void; destaque: boolean }) {
+  const raiz = useRaizGestao();
   const site = useSite();
   const [obs, setObs] = useState(p.observacoesInternas ?? "");
   const [erro, setErro] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const emCurso = useRef(false);
   const atualizar = async (mudanca: { status?: Pedido["status"]; observacoesInternas?: string | null }) => {
-    setErro(null);
+    if (emCurso.current) return;
+    emCurso.current = true;
+    setSalvando(true); setAviso(""); setErro(null);
     try {
       await api.imobiliaria.admin.pedidos.atualizar.mutate({ site: SITE, id: p.id, ...mudanca });
+      setAviso("Pedido atualizado.");
       aoMudar();
     } catch (e) {
       setErro(mensagemErro(e));
-    }
+    } finally { emCurso.current = false; setSalvando(false); }
   };
   const whats = linkWhatsApp(p.telefone, `Olá, ${p.nome.split(" ")[0]}! Aqui é da ${site.marca.nomeCurto}, sobre o seu pedido ${p.protocolo}${p.imovelCodigo ? ` do imóvel ${p.imovelCodigo}` : ""}.`);
   return (
@@ -79,7 +97,7 @@ function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMuda
           <a href={`tel:${p.telefone}`}>{telefone(p.telefone)}</a>
           {p.email && <> · <a href={`mailto:${p.email}`}>{p.email}</a></>}
         </p>
-        {p.imovelCodigo && <p>Imóvel <Link to={`/painel/imoveis/${p.imovelId}`}>{p.imovelCodigo}</Link></p>}
+        {p.imovelCodigo && <p>Imóvel <Link to={`${raiz}/imoveis/${p.imovelId}`}>{p.imovelCodigo}</Link></p>}
         {p.visita && <p>Quer visitar em <strong>{dataCurta(`${p.visita.data}T12:00:00`)}</strong>, de {PERIODO[p.visita.periodo]}</p>}
         {p.proposta && <p>Oferece <strong>{reais(p.proposta.valor)}</strong> ({p.proposta.forma.replace("_", " ")})</p>}
         {p.anuncio && <p>{p.anuncio.finalidade === "venda" ? "Vender" : "Alugar"} {p.anuncio.tipo.replace("_", " ")} no {p.anuncio.bairro}{p.anuncio.valorPretendido ? `, pede ${reais(p.anuncio.valorPretendido)}` : ""}</p>}
@@ -89,16 +107,17 @@ function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMuda
       <div className="pedido-acoes">
         {whats && <a className="botao botao-whats botao-pequeno" href={whats} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" /> Responder</a>}
         <label className="so-leitor" htmlFor={`sit-${p.id}`}>Situação</label>
-        <select id={`sit-${p.id}`} value={p.status} onChange={(e) => atualizar({ status: e.target.value as Pedido["status"] })}>
+        <select disabled={salvando} id={`sit-${p.id}`} value={p.status} onChange={(e) => atualizar({ status: e.target.value as Pedido["status"] })}>
           {Object.entries(SITUACAO).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
         </select>
       </div>
       <div className="linha-acao">
         <label className="so-leitor" htmlFor={`obs-${p.id}`}>Anotação da equipe</label>
         <input id={`obs-${p.id}`} placeholder="Anotação da equipe (o cliente não vê)" value={obs} onChange={(e) => setObs(e.target.value)} />
-        <button type="button" className="botao botao-contorno botao-pequeno" disabled={obs === (p.observacoesInternas ?? "")} onClick={() => atualizar({ observacoesInternas: obs || null })}>Salvar</button>
+        <button type="button" className="botao botao-contorno botao-pequeno" disabled={salvando || obs === (p.observacoesInternas ?? "")} onClick={() => atualizar({ observacoesInternas: obs || null })}>Salvar</button>
       </div>
-      {erro && <p className="erro">{erro}</p>}
+      {aviso && <p role="status" className="nota">{aviso}</p>}
+      {erro && <p className="erro" role="alert">{erro}</p>}
     </li>
   );
 }

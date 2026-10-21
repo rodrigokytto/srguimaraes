@@ -40,7 +40,7 @@ export function Cabecalho() {
         <Link to="/" className="cabecalho-logo">
           <Logo />
         </Link>
-        <nav className={`menu ${aberto ? "aberto" : ""}`} aria-label="Principal">
+        <nav className={`menu ${aberto ? "aberto" : ""}`} aria-label="Principal" id="menu-publico" onKeyDown={(e) => { if (e.key === "Escape") setAberto(false); }}>
           {LINKS.map((l) => (
             <NavLink key={l.para} to={l.para} className={() => (ativo(l.para) ? "ativo" : "")}>
               {l.texto}
@@ -57,7 +57,7 @@ export function Cabecalho() {
               <MessageCircle aria-hidden="true" /> WhatsApp
             </a>
           )}
-          <button type="button" className="icone-botao so-celular" aria-expanded={aberto} aria-label="Menu" onClick={() => setAberto(!aberto)}>
+          <button type="button" className="icone-botao so-celular" aria-controls="menu-publico" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>
             {aberto ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>

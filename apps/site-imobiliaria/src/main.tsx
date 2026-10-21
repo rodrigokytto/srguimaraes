@@ -6,6 +6,7 @@ import { BrowserRouter, HashRouter } from "react-router-dom";
 import { App } from "./App";
 import { ProvedorMarca } from "./lib/marca";
 import "./estilo.css";
+import "./painel/gestao/gestao.css";
 
 // O protótipo publicado no claude.ai não tem servidor para as rotas: usa o endereço com #.
 const Roteador = import.meta.env.VITE_MODO === "estatico" ? HashRouter : BrowserRouter;

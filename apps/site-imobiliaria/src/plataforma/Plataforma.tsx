@@ -12,6 +12,9 @@ import {
   HardHat,
   Glasses,
   Inbox,
+  KanbanSquare,
+  CalendarDays,
+  Users,
   Landmark,
   LogOut,
   Menu,
@@ -20,7 +23,7 @@ import {
   Gavel,
   Sun,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, SITE } from "../lib/api";
 import { useSite } from "../lib/marca";
@@ -46,12 +49,14 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const site = useSite();
   const navegar = useNavigate();
   const local = useLocation();
+  const conteudo = useRef<HTMLElement>(null);
   const [recolhido, setRecolhido] = useState(lerMenu);
   const [abertoCelular, setAbertoCelular] = useState(false);
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
   useEffect(() => {
     setAbertoCelular(false);
+    conteudo.current?.focus();
     let vivo = true;
     Promise.all([
       api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, status: ["pendente"] }),
@@ -81,7 +86,8 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
 
   return (
     <div className="plat">
-      <nav aria-label="Menu da plataforma" className={`plat-menu ${recolhido ? "recolhido" : ""} ${abertoCelular ? "aberto-celular" : ""}`}>
+      <a href="#conteudo-plataforma" className="pular">Ir para o conteúdo</a>
+      <nav id="menu-plataforma" aria-label="Menu da plataforma" onKeyDown={(e) => { if (e.key === "Escape") setAbertoCelular(false); }} className={`plat-menu ${recolhido ? "recolhido" : ""} ${abertoCelular ? "aberto-celular" : ""}`}>
         <Link to="/plataforma" className="plat-marca" title={site.marca.nome}>
           <span className="plat-marca-icone">
             <img src="/marcas/casanova/icone.png" alt="" />
@@ -95,9 +101,12 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/agentes" icone={<Bot aria-hidden="true" />} selo={contagem?.pendentes} recolhido={recolhido}>Agentes e processos</Item>
         <div className="plat-secao">Imobiliária</div>
         <Item para="/plataforma/site" icone={<Globe aria-hidden="true" />} recolhido={recolhido}>Site e portais</Item>
-        <Item para="/painel/pedidos" icone={<Inbox aria-hidden="true" />} selo={contagem?.pedidos} seloVerde recolhido={recolhido}>Pedidos</Item>
-        <Item para="/painel/imoveis" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>Imóveis</Item>
-        <Item para="/painel/importar" icone={<FileInput aria-hidden="true" />} recolhido={recolhido}>Feed e importação</Item>
+        <Item para="/plataforma/funil" icone={<KanbanSquare aria-hidden="true" />} recolhido={recolhido}>Funil de atendimento</Item>
+        <Item para="/plataforma/agenda" icone={<CalendarDays aria-hidden="true" />} recolhido={recolhido}>Agenda de visitas</Item>
+        <Item para="/plataforma/clientes" icone={<Users aria-hidden="true" />} recolhido={recolhido}>Clientes</Item>
+        <Item para="/plataforma/pedidos" icone={<Inbox aria-hidden="true" />} selo={contagem?.pedidos} seloVerde recolhido={recolhido}>Pedidos</Item>
+        <Item para="/plataforma/imoveis" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>Imóveis</Item>
+        <Item para="/plataforma/importar" icone={<FileInput aria-hidden="true" />} recolhido={recolhido}>Feed e importação</Item>
         <a href="/" target="_blank" rel="noreferrer" title={recolhido ? "Ver o site" : undefined}>
           <ExternalLink aria-hidden="true" />
           <span className="rotulo">Ver o site</span>
@@ -118,8 +127,8 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           </button>
         </div>
       </nav>
-      <main className="plat-conteudo" id="conteudo">
-        <button type="button" className="plat-botao sec peq plat-botao-menu" onClick={() => setAbertoCelular(!abertoCelular)} aria-expanded={abertoCelular}>
+      <main className="plat-conteudo" id="conteudo-plataforma" tabIndex={-1} ref={conteudo}>
+        <button type="button" className="plat-botao sec peq plat-botao-menu" onClick={() => setAbertoCelular(!abertoCelular)} aria-controls="menu-plataforma" aria-expanded={abertoCelular}>
           <Menu aria-hidden="true" /> Menu
         </button>
         <Outlet />

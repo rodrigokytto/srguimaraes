@@ -6,6 +6,7 @@ import { useCarregar } from "../lib/marca";
 import { AvisoTeste, BotaoTodos, Carregando, Erro, milhoes, numero, Painel, quando, usePaineis } from "./comum";
 
 const PERIODOS = [7, 30, 90] as const;
+const GRUPOS_ETAPA: Record<string, string> = { "Pedidos (visita, proposta, contato)": "pedidos", "Visitas agendadas": "visitas", "Propostas": "propostas", "Negócios fechados": "ganhos" };
 
 export function SitePortais() {
   const [dias, setDias] = useState<(typeof PERIODOS)[number]>(30);
@@ -37,6 +38,7 @@ export function SitePortais() {
           <a className="plat-botao" href="/" target="_blank" rel="noreferrer">
             <ExternalLink aria-hidden="true" /> Abrir o site
           </a>
+          <Link className="plat-botao sec" to={`/plataforma/funil?dias=${dias}`}>Operar pedidos</Link>
           <BotaoTodos paineis={paineis} />
         </div>
       </header>
@@ -116,7 +118,7 @@ export function SitePortais() {
                 <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13 }}>
                   {p.exemplos.map((e) => (
                     <li key={e.id}>
-                      <Link to={`/painel/imoveis/${e.id}`}>{e.codigo}</Link> · {e.bairro}
+                      <Link to={`/plataforma/imoveis/${e.id}`}>{e.codigo}</Link> · {e.bairro}
                     </li>
                   ))}
                   {p.quantidade > p.exemplos.length && <li>e mais {p.quantidade - p.exemplos.length}</li>}
@@ -165,7 +167,7 @@ export function SitePortais() {
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {d.funil.map((f) => (
             <div key={f.etapa} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 14 }}>
-              <span style={{ flex: "0 0 230px" }}>{f.etapa}</span>
+              <span style={{ flex: "0 0 230px" }}>{GRUPOS_ETAPA[f.etapa] ? <Link to={`/plataforma/funil?dias=${dias}&grupo=${GRUPOS_ETAPA[f.etapa]}`} aria-label={`Abrir ${f.etapa.toLowerCase()} dos últimos ${dias} dias`}>{f.etapa}</Link> : f.etapa}</span>
               <span className="plat-barra alta" style={{ flex: "1 1 200px" }}>
                 <span style={{ width: `${f.quantidade ? Math.max(1, Math.sqrt(f.quantidade / topoFunil) * 100) : 0}%` }} />
               </span>
@@ -176,7 +178,7 @@ export function SitePortais() {
         </div>
       </Painel>
 
-      <Painel id="portais" titulo="Portais" sub="ZAP Imóveis, Viva Real e OLX leem o mesmo feed VRSync." paineis={paineis} acoes={<Link className="plat-botao sec peq" to="/painel/importar">Feed e importação</Link>}>
+      <Painel id="portais" titulo="Portais" sub="ZAP Imóveis, Viva Real e OLX leem o mesmo feed VRSync." paineis={paineis} acoes={<Link className="plat-botao sec peq" to="/plataforma/importar">Feed e importação</Link>}>
         <div className="plat-linhas">
           <div className="plat-linha">
             <span style={{ flex: "1 1 200px" }}>Endereço do feed</span>
@@ -190,7 +192,7 @@ export function SitePortais() {
           {d.portais.foraDoFeed.slice(0, 12).map((f) => (
             <div className="plat-linha" key={f.codigo}>
               <span className="plat-etiqueta alerta">fora</span>
-              <strong>{f.codigo}</strong>
+              <Link to={`/plataforma/imoveis?q=${encodeURIComponent(f.codigo)}`}>{f.codigo}</Link>
               <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: "var(--p-texto2)" }}>{f.motivo}</span>
             </div>
           ))}
@@ -202,10 +204,10 @@ export function SitePortais() {
           <div className="plat-linhas">
             {d.maisVistos.map((m) => (
               <div className="plat-linha" key={m.id}>
-                <Link to={`/painel/imoveis/${m.id}`} style={{ flex: "0 0 80px" }}>{m.codigo}</Link>
+                <Link to={`/plataforma/imoveis/${m.id}`} style={{ flex: "0 0 80px" }}>{m.codigo}</Link>
                 <span style={{ flex: 1, minWidth: 0 }}>{m.titulo}</span>
                 <span className="num">{m.visualizacoes} visitas</span>
-                <span className={`plat-etiqueta ${m.pedidos ? "" : "aviso"}`}>{m.pedidos} pedidos</span>
+                <Link className={`plat-etiqueta ${m.pedidos ? "" : "aviso"}`} to={`/plataforma/pedidos?imovel=${m.id}`}>{m.pedidos} pedidos</Link>
               </div>
             ))}
           </div>

@@ -48,3 +48,7 @@ Variáveis: `DATABASE_URL`, `MODULOS_HABILITADOS` (ex.: `core,pessoas,crm`), `PO
 ## Próximos módulos
 
 `mod-otica` (receita isolada, OS de laboratório, NFC-e), `mod-construtora`, `mod-financeiro` (Blnk), `mod-fiscal` (serviço Python com nfelib), `mod-bancos`, `mod-canais` (WhatsApp Cloud API oficial), `mod-agentes` e o motor de próxima melhor ação.
+
+## Gestão e evolução de UX
+
+A central da imobiliária em `/painel` reúne funil, agenda, clientes e acervo, com a autenticação existente. Escopo implementado, limites e critérios dos 17 módulos: [docs/PLANO-PRODUTO-UX.md](docs/PLANO-PRODUTO-UX.md). Pesquisa e seleção de componentes GitHub: [reaproveitamento prioritário](docs/pesquisa/REAPROVEITAMENTO-PRIORITARIO.md).

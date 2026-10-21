@@ -1,6 +1,7 @@
+import { useRaizGestao } from "./gestao/rotas";
 import { AlertTriangle, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
-import { api, SITE } from "../lib/api";
+import { api, guardarTokenPainel, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 
 const NOMES_PEDIDO: Record<string, string> = {
@@ -14,6 +15,7 @@ const NOMES_PEDIDO: Record<string, string> = {
 };
 
 export function Resumo() {
+  const raiz = useRaizGestao();
   const r = useCarregar(() => api.imobiliaria.admin.resumo.query({ site: SITE }), []);
   if (r.erro) return <ErroPainel mensagem={r.erro} />;
   if (!r.dados) return <span className="girando" aria-busy="true" />;
@@ -22,7 +24,7 @@ export function Resumo() {
     <div className="painel-pagina">
       <h1>Resumo</h1>
       <div className="numeros">
-        <Link to="/painel/pedidos?status=novo" className={`numero ${d.pedidosNovos ? "numero-alerta" : ""}`}>
+        <Link to={`${raiz}/pedidos?status=novo`} className={`numero ${d.pedidosNovos ? "numero-alerta" : ""}`}>
           <strong>{d.pedidosNovos}</strong>
           <span>pedidos esperando resposta</span>
         </Link>
@@ -30,11 +32,11 @@ export function Resumo() {
           <strong>{d.pedidos30Dias}</strong>
           <span>pedidos nos últimos 30 dias</span>
         </div>
-        <Link to="/painel/imoveis?status=publicado" className="numero">
+        <Link to={`${raiz}/imoveis?status=publicado`} className="numero">
           <strong>{d.imoveisPorStatus.publicado ?? 0}</strong>
           <span>imóveis no site</span>
         </Link>
-        <Link to="/painel/imoveis?status=rascunho" className="numero">
+        <Link to={`${raiz}/imoveis?status=rascunho`} className="numero">
           <strong>{d.imoveisPorStatus.rascunho ?? 0}</strong>
           <span>rascunhos</span>
         </Link>
@@ -62,7 +64,7 @@ export function Resumo() {
           <ul className="lista-painel">
             {d.pendentesPublicacao.map((p) => (
               <li key={p.id}>
-                <Link to={`/painel/imoveis/${p.id}`}>{p.codigo} · {p.titulo}</Link>
+                <Link to={`${raiz}/imoveis/${p.id}`}>{p.codigo} · {p.titulo}</Link>
                 {p.erros.length ? <small className="erro-texto"><AlertTriangle aria-hidden="true" /> {p.erros.join(" ")}</small> : <small>Pronto para publicar</small>}
               </li>
             ))}
@@ -73,7 +75,7 @@ export function Resumo() {
           <ul className="lista-painel">
             {d.maisVistos.map((m) => (
               <li key={m.id}>
-                <Link to={`/painel/imoveis/${m.id}`}>{m.codigo} · {m.titulo}</Link>
+                <Link to={`${raiz}/imoveis/${m.id}`}>{m.codigo} · {m.titulo}</Link>
                 <small><Eye aria-hidden="true" /> {m.visualizacoes} visitas no site · {m.pedidos} pedidos</small>
               </li>
             ))}
@@ -84,7 +86,7 @@ export function Resumo() {
               <p className="nota">Costuma ser preço, fotos ou descrição. Vale revisar o anúncio.</p>
               <ul className="lista-painel">
                 {d.precisamAtencao.map((m) => (
-                  <li key={m.id}><Link to={`/painel/imoveis/${m.id}`}>{m.codigo} · {m.titulo}</Link><small>{m.visualizacoes} visitas</small></li>
+                  <li key={m.id}><Link to={`${raiz}/imoveis/${m.id}`}>{m.codigo} · {m.titulo}</Link><small>{m.visualizacoes} visitas</small></li>
                 ))}
               </ul>
             </>
@@ -95,12 +97,12 @@ export function Resumo() {
   );
 }
 
-export function ErroPainel({ mensagem }: { mensagem: string }) {
+export function ErroPainel({ mensagem, aoTentar }: { mensagem: string; aoTentar?: () => void }) {
   const sessao = /Tenant|Permissão|UNAUTHORIZED/i.test(mensagem);
   return (
     <div className="painel-pagina vazio">
       <p>{sessao ? "Sua sessão expirou. Entre de novo." : mensagem}</p>
-      {sessao && <button className="botao" onClick={() => { try { sessionStorage.clear(); } catch { /* */ } window.location.reload(); }}>Entrar de novo</button>}
+      {sessao ? <button className="botao" onClick={() => { guardarTokenPainel(null); window.location.reload(); }}>Entrar de novo</button> : aoTentar && <button className="botao" onClick={aoTentar}>Tentar novamente</button>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useRaizGestao } from "./gestao/rotas";
 import { ArrowDown, ArrowUp, ExternalLink, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -35,6 +36,7 @@ const CAMPOS_DADOS = Object.keys({ ...VAZIO, precoVenda: 0, precoAluguel: 0, val
 type Estado = { status: string; codigo: string; slug: string; validacao: { ok: boolean; erros: string[]; avisos: string[] } } | null;
 
 export function EditarImovel() {
+  const raiz = useRaizGestao();
   const { id } = useParams();
   const novo = id === "novo";
   const site = useSite();
@@ -75,7 +77,7 @@ export function EditarImovel() {
       const r = await api.imobiliaria.admin.imoveis.salvar.mutate({ site: SITE, id: novo ? undefined : id, dados });
       setEstado({ status: r.imovel.status, codigo: r.imovel.codigo, slug: r.imovel.slug, validacao: r.validacao });
       setMsg({ tipo: "ok", texto: novo ? `Imóvel ${r.imovel.codigo} cadastrado como rascunho.` : "Alterações salvas." });
-      if (novo) navegar(`/painel/imoveis/${r.imovel.id}`, { replace: true });
+      if (novo) navegar(`${raiz}/imoveis/${r.imovel.id}`, { replace: true });
     } catch (err) {
       setMsg({ tipo: "erro", texto: mensagemErro(err) });
     } finally {
@@ -115,7 +117,7 @@ export function EditarImovel() {
     <form className="painel-pagina editor" onSubmit={salvar}>
       <div className="secao-topo">
         <div>
-          <Link to="/painel/imoveis" className="nota">Imóveis</Link>
+          <Link to={`${raiz}/imoveis`} className="nota">Imóveis</Link>
           <h1>{novo ? "Cadastrar imóvel" : `${estado?.codigo} · ${dados.titulo}`}</h1>
           {estado && <span className={`status status-${estado.status}`}>{STATUS[estado.status]}</span>}
         </div>
@@ -318,7 +320,7 @@ export function EditarImovel() {
         <section className="painel-bloco">
           <h2>Pedidos deste imóvel</h2>
           <ul className="lista-painel">
-            {pedidos.map((p) => <li key={p.id}><Link to={`/painel/pedidos?id=${p.id}`}>{p.nome}</Link><small>{p.tipo} · {dataCurta(p.criadoEm)}</small></li>)}
+            {pedidos.map((p) => <li key={p.id}><Link to={`${raiz}/pedidos?id=${p.id}`}>{p.nome}</Link><small>{p.tipo} · {dataCurta(p.criadoEm)}</small></li>)}
           </ul>
         </section>
       )}

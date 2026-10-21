@@ -1,7 +1,7 @@
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, MessageCircle, Pencil, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { api, mensagemErro, SITE, type Saidas } from "../lib/api";
+import { api, guardarTokenPainel, mensagemErro, SITE, type Saidas } from "../lib/api";
 
 export type Plataforma = Saidas["admin"]["plataforma"];
 export type Sugestao = Plataforma["sugestoes"]["listar"][number];
@@ -103,10 +103,11 @@ export function Carregando({ texto = "Carregando…" }: { texto?: string }) {
 }
 
 export function Erro({ mensagem, tentar }: { mensagem: string; tentar?: () => void }) {
+  const sessao = /Tenant|UNAUTHORIZED/i.test(mensagem);
   return (
     <div className="plat-erro" role="alert">
-      {mensagem}{" "}
-      {tentar && (
+      {sessao ? "Sua sessão expirou. Entre novamente para continuar." : mensagem}{" "}
+      {sessao ? <button type="button" className="plat-botao sec peq" onClick={() => { guardarTokenPainel(null); window.location.reload(); }}>Entrar novamente</button> : tentar && (
         <button type="button" className="plat-botao sec peq" onClick={tentar}>
           Tentar de novo
         </button>
@@ -175,7 +176,7 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
             {s.imovelId && (
               <>
                 {" · "}
-                <Link to={`/painel/imoveis/${s.imovelId}`}>abrir {s.imovelCodigo}</Link>
+                <Link to={`/plataforma/imoveis/${s.imovelId}`}>abrir {s.imovelCodigo}</Link>
               </>
             )}
           </p>

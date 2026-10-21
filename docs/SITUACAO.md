@@ -110,3 +110,14 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 4. Módulo da Ótica (receita isolada, régua de retorno, OS de laboratório, NFC-e).
 5. Radar de oportunidades com o CSV diário da Caixa, cruzado com a base.
 6. Atendimento WhatsApp oficial com o coordenador de agentes.
+
+
+## 10. Revisão de UX e reaproveitamento — 21/10/2026
+
+Prioridade confirmada: gestão primeiro, depois site. A central imobiliária, funil de pedidos, agenda de visitas e consulta operacional de clientes agora têm implementação conectada à API existente. O acervo usa TanStack Table 8.21.3 (MIT), com ordenação e paginação. Pedidos têm busca, detalhe individual e proteção de envio. Navegação da gestão foi adaptada ao celular; menu público ganhou melhorias de identificação e teclado.
+
+Após integrar o commit 3b93e9f do trabalho paralelo, foram aprovados 116 testes na rodada completa (incluindo 13 novos testes operacionais e de integração de rotas), verificação de tipos nos nove pacotes e compilação do site. O fluxo local com pedido fictício autorizado foi validado no navegador: envio no site, mudança persistida de etapa, agenda e histórico do cliente. O painel publicado não foi alterado por esse teste.
+
+Escopo detalhado, critérios dos 17 módulos e limites: `docs/PLANO-PRODUTO-UX.md`. Dez candidatos GitHub prioritários foram revalidados por metadados, commit e licença; TanStack foi efetivamente integrado. As demais bibliotecas continuam propostas: `docs/pesquisa/REAPROVEITAMENTO-PRIORITARIO.md` e arquivos JSON de evidência.
+
+Os módulos completos de ótica, obras, crédito, documentos, WhatsApp e identidade individual continuam pendentes; o protótipo não é evidência de integração concluída.
