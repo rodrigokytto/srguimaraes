@@ -5,6 +5,7 @@ import {
   acervoCasaNova,
   criarModuloImobiliaria,
   imoveisDemonstracao,
+  RepositorioArquivo,
   RepositorioMemoria,
   RepositorioPostgres,
   siteCasaNova,
@@ -12,6 +13,7 @@ import {
 } from "@plataforma/mod-imobiliaria";
 import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
 import { moduloPessoas } from "@plataforma/mod-pessoas";
+import { armazemGcs } from "./estado.ts";
 import { router } from "@plataforma/modulo-sdk";
 
 /** Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). */
@@ -26,15 +28,22 @@ function repositorioImobiliaria(): RepositorioImobiliaria {
   if (process.env.IMOB_REPOSITORIO === "postgres") {
     return new RepositorioPostgres(conectar(process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma").banco);
   }
-  return new RepositorioMemoria({
+  const inicial = {
     sites: [siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173")],
     imoveis: process.env.IMOB_ACERVO === "demonstracao" ? imoveisDemonstracao() : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
-  });
+  };
+  // Piloto sem custo: memória + arquivo privado no Cloud Storage (camada gratuita).
+  if (process.env.IMOB_ESTADO_GCS) return new RepositorioArquivo(armazemGcs(process.env.IMOB_ESTADO_GCS), inicial);
+  return new RepositorioMemoria(inicial);
 }
+const repositorio = repositorioImobiliaria();
+/** Quando o estado é gravado em arquivo: carrega antes de abrir a porta (servidor.ts espera). */
+export const estadoPersistente = repositorio instanceof RepositorioArquivo ? repositorio : null;
+
 /** O redator de anúncios usa o Cérebro quando há um provedor de IA ligado (chave no cofre). */
 const temIA = configPorAmbiente().provedores.length > 0;
 export const imobiliaria = criarModuloImobiliaria({
-  repositorio: repositorioImobiliaria(),
+  repositorio,
   redigir: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "redacao_anuncio", prompt })).texto
     : undefined,

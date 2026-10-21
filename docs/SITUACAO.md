@@ -24,12 +24,13 @@ Atualizado em 21/10/2026 (inclui o site da Casa Nova Imóveis). Este documento r
 | Receita oftalmológica | Dado de saúde: fica **isolada na ótica**, fora do Cliente 360, do grafo e dos agentes (LGPD art. 11, §4º). |
 | Oferta entre empresas | Só com **consentimento explícito** do cliente. |
 | Limite de contato | Do **grupo**, não de cada CNPJ: 4 contatos ativos em 30 dias, 48 h entre contatos. |
+| Custo | Tudo open source e sem pagar nada (21/10/2026): camada gratuita do GCP, modelo aberto via Ollama, nada de API paga. |
 | IA | Qualquer modelo de mercado por API (Claude, Gemini, GPT, compatíveis e modelo próprio), com rota por tarefa, reserva automática e aprendizado só com aprovação humana. |
 | Repositório | Tudo em `rrodrigogon-byte/Imob_facil` (pasta local `~/dev/Imob_facil`). |
 
 ## 3. O que existe no código
 
-Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **103 testes passando.**
+Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **118 testes passando.**
 
 | Pacote | O que faz |
 |---|---|
@@ -67,12 +68,16 @@ Em `nossacasa.kytto.com.br/plataforma` (mesmo login do painel). Dados reais do a
 - **Site e portais:** procura × oferta a partir das buscas reais do site (escritas e por filtro, sem dado pessoal), qualidade do acervo, preço do m² por bairro, funil, feed dos portais e mais vistos.
 - **Agentes e processos:** 5 agentes reais — atendente do site (resposta de WhatsApp pronta), redator de anúncios (Claude pela rota `redacao_anuncio` quando a chave `casanova-anthropic` está no Secret Manager; sem chave, texto pela ficha), avaliador de preço, corretor de encomendas e revisor do acervo. Liga/desliga por agente, rodada automática a cada 6 h e botão "Rodar agora". Nada muda no site sem aprovação.
 - Processos montados com os pedidos reais: venda e locação pelo site, imóvel sob encomenda e captação.
-- Banco: migration `0002_inteligencia.sql` (buscas, sugestões, execuções, configuração, com RLS). No piloto roda em memória com uma instância sempre ligada; os dados só se perdem num novo deploy.
+- **Grafo** (/plataforma/grafo): empresas, bairros, imóveis, clientes, pedidos, buscas, agentes e sugestões ligados (sigma + graphology).
+- **Autonomia:** modo automático por agente dentro da alçada (redator e revisor), desfazer, auditoria e rodada de hora em hora pelo Cloud Scheduler.
+- **Guardião PLD/COAF** (Res. COFECI 1.336/2014) e **Privacidade** (LGPD art. 18: consulta, exportação e eliminação com guarda legal de 5 anos).
+- **Lei do Inquilinato:** reajuste por IGP-M/IPCA do Banco Central e multa proporcional. **CNPJ alfanumérico.**
+- Banco: migrations `0002_inteligencia.sql` e `0003_auditoria.sql` com RLS, prontas para o Postgres. No piloto sem custo, o estado fica num arquivo privado do Cloud Storage (`IMOB_ESTADO_GCS`), carregado ao subir a instância e gravado a cada mudança.
 - Ótica, construtora, crédito e leilões aparecem no menu como próxima fase.
 
 ## 5. Repositórios do GitHub
 
-- **168 repositórios aprovados** em `vendor/repos.tsv`, cada um com commit fixado e licença conferida no arquivo original. Relatório em `vendor/LICENCAS.md`.
+- **225 repositórios aprovados** em `vendor/repos.tsv` (57 novos em 21/10/2026, ver `docs/pesquisa/novos-repositorios-21out.md`), cada um com commit fixado e licença conferida no arquivo original. Relatório em `vendor/LICENCAS.md`.
 - `vendor/clone-all.sh` baixa tudo (cerca de 16 GB), remove pastas comerciais e subpacotes com licença restritiva, e gera o relatório. Para uma camada só: `CAMADA=erp ./vendor/clone-all.sh`.
 - Camadas: fundação, telas, CRM, comércio, financeiro, dados, IA, canais, bancos, fiscal, site e mapas, leilões, ERP, Brasil, IA e dados.
 - Lista completa dos **193 avaliados** (aprovados e recusados, com data da última atividade): `docs/pesquisa/repositorios-avaliados.tsv`.
@@ -103,7 +108,7 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 
 ## 9. Próximos passos sugeridos
 
-0. Ligar o Postgres (Cloud SQL) para o piloto guardar os dados de vez. Ambiente de teste no Cloud Run (projeto avd-uisa-sistema-vision, serviço casanova-teste, fotos no bucket próprio); CNAME nossacasa → ghs.googlehosted.com criado no registro.br em 21/10/2026. Depois: mostrar ao Eduardo e pedir o logo em vetor.
+0. Ambiente de teste no Cloud Run (projeto avd-uisa-sistema-vision, serviço casanova-teste, fotos no bucket próprio); CNAME nossacasa → ghs.googlehosted.com criado no registro.br em 21/10/2026. Depois: mostrar ao Eduardo e pedir o logo em vetor.
 1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
 2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
 3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.

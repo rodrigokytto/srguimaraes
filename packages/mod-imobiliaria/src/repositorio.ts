@@ -63,7 +63,7 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
   execucoes: ExecucaoAgente[] = [];
   configAgentes = new Map<string, ConfigAgentes>();
   auditoria: RegistroAuditoria[] = [];
-  private sequenciais = new Map<string, number>();
+  sequenciais = new Map<string, number>();
 
   constructor(inicial?: { sites?: SiteImobiliaria[]; imoveis?: Imovel[]; sequencialInicial?: number }) {
     for (const s of inicial?.sites ?? []) this.sites.set(s.chave, s);

@@ -42,6 +42,13 @@ if ! gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --member=all
   echo "Use um projeto fora da organização ou peça a exceção para este bucket; sem isso as fotos não abrem no site."
 fi
 
+# Estado do piloto (pedidos, buscas, decisões): bucket PRIVADO, separado das fotos públicas.
+ESTADO="${PROJETO}-casanova-estado"
+passo "Bucket privado do estado: gs://${ESTADO}"
+if ! gcloud storage buckets describe "gs://${ESTADO}" >/dev/null 2>&1; then
+  gcloud storage buckets create "gs://${ESTADO}" --location="$REGIAO" --uniform-bucket-level-access --public-access-prevention
+fi
+
 passo "Copiando as fotos que faltam ($(wc -l < "$LISTA" | tr -d ' ') no total)"
 TEMP="$(mktemp -d)"
 trap 'rm -rf "$TEMP"' EXIT
@@ -80,25 +87,34 @@ passo "Imagem (Cloud Build)"
 if ! gcloud artifacts repositories describe "$REPO" --location="$REGIAO" >/dev/null 2>&1; then
   gcloud artifacts repositories create "$REPO" --repository-format=docker --location="$REGIAO"
 fi
+# Camada gratuita do Artifact Registry (0,5 GB): guarda só as 2 imagens mais novas.
+cat > "$TEMP/limpeza.json" <<'JSON'
+[{"name":"manter-2","action":{"type":"Keep"},"mostRecentVersions":{"keepCount":2}},
+ {"name":"apagar-resto","action":{"type":"Delete"},"condition":{"tagState":"any"}}]
+JSON
+gcloud artifacts repositories set-cleanup-policies "$REPO" --location="$REGIAO" --policy="$TEMP/limpeza.json" --no-dry-run --quiet >/dev/null || true
 gcloud builds submit "$RAIZ" --config="${RAIZ}/infra/gcp/cloudbuild.yaml" --substitutions="_IMAGEM=${IMAGEM}"
 
 passo "Publicando no Cloud Run"
 # Uma instância só: neste ambiente de teste os pedidos ficam em memória (somem ao reiniciar).
-# IA do redator de anúncios: só liga se a chave estiver no Secret Manager (nunca em variável comum).
-#   printf '%s' "sk-ant-..." | gcloud secrets create casanova-anthropic --data-file=-
+gcloud storage buckets add-iam-policy-binding "gs://${ESTADO}" --member="serviceAccount:${CONTA_RUN}" --role=roles/storage.objectAdmin >/dev/null
+
+# Tudo open source e sem custo:
+# - IA do redator: só modelo aberto (ex.: Qwen ou Mistral, Apache-2.0) num Ollama seu, pela API compatível.
+#   Rode com:  IA_COMPATIVEL_URL=https://seu-ollama/v1 IA_MODELO_COMPATIVEL=qwen2.5:7b bash infra/gcp/casanova-teste.sh ...
+#   Sem isso, o redator monta o texto pela ficha (sem custo).
+# - min-instances=0: dentro da camada gratuita do Cloud Run; o estado fica no bucket privado.
 SEGREDOS="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest,AGENDADOR_TOKEN=casanova-agendador-token:latest"
-if gcloud secrets describe casanova-anthropic >/dev/null 2>&1; then
-  SEGREDOS="${SEGREDOS},ANTHROPIC_API_KEY=casanova-anthropic:latest"
-  gcloud secrets add-iam-policy-binding casanova-anthropic --member="serviceAccount:${CONTA_RUN}" --role=roles/secretmanager.secretAccessor >/dev/null
-  echo "IA do redator: ligada (chave no Secret Manager)."
+VARIAVEIS="IMOB_FOTOS_BASE=https://storage.googleapis.com/${BUCKET}/casanova/,IMOB_NAO_INDEXAR=1,IMOB_ESTADO_GCS=gs://${ESTADO}/casanova/estado.json"
+if [ -n "${IA_COMPATIVEL_URL:-}" ] && [ -n "${IA_MODELO_COMPATIVEL:-}" ]; then
+  VARIAVEIS="${VARIAVEIS},IA_COMPATIVEL_URL=${IA_COMPATIVEL_URL},IA_MODELO_COMPATIVEL=${IA_MODELO_COMPATIVEL}"
+  echo "IA do redator: modelo aberto ${IA_MODELO_COMPATIVEL}."
 else
-  echo "IA do redator: desligada (o texto sai da ficha). Para ligar, crie o segredo casanova-anthropic e rode de novo."
+  echo "IA do redator: desligada (texto pela ficha, sem custo)."
 fi
-# min-instances=1: no piloto os dados ficam em memória; com uma instância sempre ligada,
-# buscas, pedidos e decisões dos agentes só se perdem num novo deploy.
 gcloud run deploy "$SERVICO" --image="$IMAGEM" --region="$REGIAO" \
-  --allow-unauthenticated --min-instances=1 --max-instances=1 --memory=1Gi --cpu=1 \
-  --set-env-vars="IMOB_FOTOS_BASE=https://storage.googleapis.com/${BUCKET}/casanova/,IMOB_NAO_INDEXAR=1" \
+  --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=1Gi --cpu=1 \
+  --set-env-vars="$VARIAVEIS" \
   --set-secrets="$SEGREDOS"
 URL="$(gcloud run services describe "$SERVICO" --region="$REGIAO" --format='value(status.url)')"
 PUBLICA="${URL}"

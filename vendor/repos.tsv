@@ -167,3 +167,60 @@ ia-dados	apache/age	d7e2e74c95d1ac941a124437198e19b42b15446d	Apache-2.0	Grafo do
 ui	cytoscape/cytoscape.js	9aab1b4489645c15e82fce71fdce738f58d8165d	MIT	Desenho do grafo do conhecimento e da rede de agentes	-
 ui	jacomyal/sigma.js	1904b48c103d960962f2d401f44839eaa9ede0ac	MIT	Desenho de grafos grandes (milhares de nós) com WebGL	-
 ui	graphology/graphology	65e278f0075de97bee3fce12d10e423752ed395a	MIT	Estrutura e algoritmos de grafo no navegador (base do Sigma)	-
+fiscal	sinete-dev/sinete	58a6c3de7ca3826f9ee7efa890ed081fccf0f5b0	Apache-2.0	NF-e/NFC-e 4.00 com IBS/CBS (NT 2025.002), cálculo IBS/CBS + CST/cClassTrib com dados oficiais versionados, NFS-e Nacional 1.01, MDF-e, DANF	-
+fiscal	fm-s/open-nfse	0b70af4b8cf2c1fce691b32871783c3aa55d60c9	MIT	NFS-e Padrão Nacional RTC v1.01 (XSD 20260727, IBS/CBS, CNPJ alfanumérico), eventos, DANFSe	-
+fiscal	Mozurok/splitbr	b176e9e7be6b281f959d34a3dfd0a89db5af9afd	MIT	Client tipado e mock da Plataforma de Split Payment (IBS/CBS, LC 214/2025)	-
+fiscal	RAFAELDCOELHO/rfbcalc	c8f0e949fedc0846e2d82934a33c5b694e006fb8	MIT	Client Python da calculadora oficial RFB de CBS/IBS/Imposto Seletivo	serviço Python isolado
+brasil	ethyca/fides	e87f3ff835af368defc1ec42dc29ec545a288585	Apache-2.0	Direitos do titular (acesso/eliminação/portabilidade), consentimento, mapa de dados (base para ROPA), regulações incluindo LGPD	serviço Python isolado
+brasil	sam247/openredaction	c6427ac71b60355b395984c701a6c12b91e89968	MIT	Detecção/redação de PII por regex com 570+ padrões, inclusive CPF/CNPJ	-
+brasil	pgpartman/pg_partman	c737cc1d32a46a37120aa691f7dd0bce6ad07660	PostgreSQL	Particionamento com retenção automática (descarte de partições vencidas)	-
+brasil	moov-io/watchman	cb6825fa474967df38b992f27c93a39f6978d5e7	Apache-2.0	Triagem de sanções: OFAC SDN/Non-SDN, ONU/CSNU, UE, UK, FinCEN 311, CSV próprio; busca fuzzy	serviço Go isolado
+brasil	AlexandreZanata/br-validators	82de87f9210944683de439d4ad6818cf3f6970a4	MIT	CPF/CNPJ alfanumérico + tabelas CFOP, CST, NCM, NBS, LC 116, CBO, categorias eSocial; Zod/Fastify	-
+brasil	PeculiarVentures/xmldsigjs	a6a52f26bf03b3e52a550bb8bd59065ef60025f9	MIT	XMLDSig (WebCrypto) — base de NF-e/NFS-e/eSocial	-
+brasil	PeculiarVentures/xadesjs	f36e525829648461aaac8efc9e9ceed9df4015b4	MIT	XAdES-BES/EPES em TypeScript	-
+brasil	XML-Security/signxml	ac6966c35cdd91d84febf02cf7761048e9b48a45	Apache-2.0	XMLDSig/XAdES em Python	serviço Python isolado
+bancos	bacen/pix-api	55b60d7948a5436643c8571a82d59eabed2d61e9	Apache-2.0	Especificação OpenAPI oficial da API Pix v2.10, inclusive recorrência (Pix Automático)	só a especificação OpenAPI (licença no openapi.yaml)
+ia	dbos-inc/dbos-transact-ts	69e4805fd8c8f246e6476e11e49e294056d07498	MIT	execução durável e retomável sobre o próprio Postgres, filas com concorrência/rate limit/prioridade, agendamento cron, sleep durável, notifi	não instalar @dbos-inc/dbos-enterprise (licença própria)
+ia	open-telemetry/opentelemetry-js	419d795048a0a62e87f3207c784794943972bce2	Apache-2.0	SDK OpenTelemetry Node (traces/métricas) — base para Langfuse/Cloud Trace	-
+ia	Arize-ai/openinference	c8144e4b9ce45fb8ce86099fc2de143b4d25b239	Apache-2.0	convenções semânticas OTel para LLM/agentes (span processor do AI SDK)	-
+ui	sim51/react-sigma	c1935ddcf70a3ceffff6e8642a7ae5214354865d	MIT	componentes React para sigma.js v4 + graphology (controles, busca, layouts em worker)	-
+ui	cosmosgl/graph	68f18038d5367e2682b5726b62976f26e6d65586	MIT	layout de forças e renderização na GPU (WebGL), mais de 1 milhão de nós (OpenJS Foundation, incubação)	-
+ui	dagrejs/dagre	32e7f30f97f029fbfc89ce50e072d4fc16145838	MIT	layout hierárquico/DAG (organograma grupo→empresa→filial, fluxos)	-
+ia-dados	HKUDS/LightRAG	aaebfe1bb8d55deb6a4304d357a3bf4c92fcd40a	MIT	GraphRAG: extração de entidades e relações por LLM, consulta local/global/híbrida; armazenamento PGGraphStorage sobre Apache AGE + pgvector 	serviço Python isolado no Cloud Run
+fundacao	stalniy/casl	971a5ea000b96e5d59f1060c9bc633af8c411fa0	MIT	ABAC/RBAC isomórfico (backend e React), condições por atributo (valor, risco, empresa), ações e campos	-
+fundacao	paed01/bpmn-engine	2a47fb0809dc3f1a3081a101771b05f676a4d7bf	MIT	motor BPMN 2.0 em Node (executa XML BPMN, timers, user tasks, estado serializável)	-
+imobiliaria	open-condo-software/condo	6f15d4b36e8e7e1977e32ada545d50ea6bf2bbcd	MIT	Gestão de condomínio/administração predial (cobranças, recibos, medidores, chamados, app do morador) em Node/KeystoneJS	referência de modelo de cobrança; submódulos privados fora
+imobiliaria	szimek/signature_pad	949dff3542259765fec6c7aada76f451ee009faf	MIT	Captura de assinatura manuscrita em canvas (vistoria, recibo, aceite)	-
+imobiliaria	open-xml-templating/docxtemplater	e1d61c64cb4a37420e53e57a673f5f36a2e34400	MIT	Geração de contratos .docx a partir de modelo com placeholders	só a opção MIT; módulos pagos fora
+imobiliaria	typst/typst	ddaaa2eeb1857fb1ad72b9122e0c57ba8e293e3f	Apache-2.0	Motor de composição para gerar PDF de contratos, laudos de vistoria e extratos de repasse	-
+imobiliaria	ueberdosis/tiptap	6b2ef6cc0b276705651679c634adf0d2b7165f3a	MIT	Editor rico para modelos de contrato e cláusulas variáveis	só o núcleo MIT; extensões Pro fora
+imobiliaria	gorse-io/gorse	d3186be36756ce9bd87b1d53c79b7074512dc9c7	Apache-2.0	Motor de recomendação: matching imóvel x cliente a partir de interações	serviço Go isolado
+imobiliaria	pysal/mgwr	49d99aa2f2aa22707499fbf42986cdb9f86db5d8	BSD-3-Clause	Regressão geograficamente ponderada para AVM hedônico com variação espacial	serviço Python isolado
+imobiliaria	pysal/spreg	4dbc809242d9fe8f5fca0257c7dc9c957fc1ce36	BSD-3-Clause	Regressão espacial (lag/erro) para preços hedônicos	serviço Python isolado
+imobiliaria	interpretml/interpret	d82ea62a0ed4e3969079904a383ca885d2352e63	MIT	Modelos explicáveis (EBM) para AVM e crédito com explicação por variável	serviço Python isolado
+imobiliaria	dmlc/xgboost	36754bd027b25dac51c2298991dc331f561c6220	Apache-2.0	Gradient boosting para AVM e scoring	serviço Python isolado
+imobiliaria	microsoft/LightGBM	c6ef24fa680ecd12e74d67282914c60528d3ece4	MIT	Gradient boosting para AVM e scoring	serviço Python isolado
+site	oramasearch/orama	b030e1bd1d330327bad1483f2d9c88a9ea0d493c	Apache-2.0	Busca full-text, vetorial e geo em TS (navegador ou Node)	-
+site	algolia/instantsearch	152d320926a73f527e4fa1b8568534a22a5102a0	MIT	Componentes React de busca facetada (funcionam com Meilisearch/Typesense via adaptador)	-
+site	valhalla/valhalla	618cad5eb6a12c7787c3480851eda07c99eb5c74	MIT	Roteamento e isócronas sobre OSM (/isochrone), multimodal	serviço isolado
+site	Project-OSRM/osrm-backend	afd7d061981c8574872bbed5376112e76a8b2bb1	BSD-2-Clause	Roteamento e matriz de tempos sobre OSM	serviço isolado
+comercio	JoaoHenriqueBarbosa/FinOpenPOS	948bac8e9a9a17fdd4e1a1e95c3bf6c35dd054e6	MIT	PDV e estoque com módulo fiscal NF-e/NFC-e (motor tributário, SEFAZ, EPEC, QR Code) em Next.js + tRPC + Drizzle + Turborepo	-
+comercio	brasil-fiscal/nfe	374f9c7155cf057a6cac24bcf30d3e049bcbfdb7	MIT	Emissão de NF-e e NFC-e em TypeScript, arquitetura plugável, DANFE com pdfkit	-
+comercio	at-point-of-sale/ReceiptPrinterEncoder	129dd3a4398d436afc9ec6a621cfadd22bc49c1a	MIT	Comandos ESC/POS e StarPRNT para impressora de cupom	-
+comercio	at-point-of-sale/WebUSBReceiptPrinter	23688f6093b3e4e3249fb0fcad8a81d4044b3da2	MIT	Impressão de cupom via WebUSB direto do navegador	-
+erp	dhtmlx/gantt	67d4425db50009705fbe41538d75c8f5f5ac9276	MIT	Gantt com dependências e caminho crítico na interface	só a Standard Edition (MIT); PRO é comercial
+financeiro	actualbudget/actual	6ef6d303d47ac9967ff2ba7b895366b2baf68c19	MIT	Finanças com importação OFX/QIF/CAMT, regras de categorização e conciliação, sync bancário, orçamento	-
+financeiro	bradenmacdonald/ofx-js	076acf0a965a9ec6ed47acf77bc1fd6eb5e2153a	MIT	Parser de OFX em JS puro	-
+financeiro	Fabiopf02/ofx-data-extractor	f28e86da9006bc6b40e8c3c75e0540979f3f838b	MIT	Parser e normalizador de OFX em TS (Node e navegador), testado com bancos brasileiros	-
+ia-dados	guillermo-navas-palencia/optbinning	aed0ccc51f5a18708464c024e1b48b43a55837b0	Apache-2.0	Binning ótimo, WoE/IV e scorecard com restrições monotônicas	serviço Python isolado
+ia-dados	amphibian-dev/toad	4317ecef972d68b82db15a17ed0c031cf10fdcca	MIT	Kit de scorecard (EDA, WoE, seleção de variáveis, PSI)	serviço Python isolado
+ia-dados	allenai/olmocr	f7cfe4c22098b154c76b6ec950d1c0a464eecf8d	Apache-2.0	OCR com VLM para PDFs e imagens (holerite, IR, extrato), saída em Markdown	requer GPU: só em serviço isolado
+ia-dados	RapidAI/RapidOCR	8ac45f4e731f50c37a1f5f9cf89294e08c1b2c15	Apache-2.0	OCR leve em ONNX (PaddleOCR portado), roda em CPU	serviço Python isolado
+ia-dados	cheminfo/mrz	154914b687745cf98e36bc6349c21bab53af8719	MIT	Leitura e validação de MRZ (passaporte, RNE/CRNM, nova CIN)	-
+dados	recharts/recharts	13176a2df3d67c43674ba314dbb40dbdc518666f	MIT	Gráficos React declarativos	-
+dados	plouc/nivo	0dae2c32052a573f9f1d66ec1b453b572119b265	MIT	Gráficos React (heatmap, calendário, sankey, treemap)	-
+dados	airbnb/visx	485c0359664ee8e612992defb16e1f035ed40b23	MIT	Primitivas D3 para React, para gráficos sob medida (curva S, EVM)	-
+dados	hustcc/echarts-for-react	2346edc962ac9c0de0a988d08dc6e4c38ad43cb0	MIT	Wrapper React do ECharts (já aprovado)	-
+dados	observablehq/plot	535723d5e433727720d9b673c31622821bb03210	ISC	Gráficos exploratórios concisos	-
+dados	finos/perspective	0857a7d9c1e34f9d82496b8a81f6778944178b85	Apache-2.0	Pivot e gráficos em WASM sobre Arrow, streaming	-
+dados	duckdb/duckdb-wasm	51ee2cc4e22e1e4c9f6038cde755da5f51c9ee0a	MIT	SQL analítico no navegador (pivots e exportações locais)	-
