@@ -1,0 +1,42 @@
+# Plataforma do grupo — imobiliária, óticas e construtora
+
+Sistema de gestão modular com Cliente 360, IA embarcada e atendimento via WhatsApp. Roda como SaaS multi-tenant e, com o mesmo código, instalado no cliente. Só usa dependências de licença permissiva (ver `vendor/` e `ARQUITETURA.md`).
+
+## Estrutura
+
+```
+apps/
+  api/                 Servidor Fastify + tRPC; liga só os módulos de MODULOS_HABILITADOS
+packages/
+  modulo-sdk/          Contrato de módulo, eventos, serviços entre módulos, ferramentas de agente
+  db/                  Conexão Postgres (Drizzle) e isolamento por tenant com RLS
+  mod-core/            Empresas do grupo, consentimentos LGPD, auditoria
+  mod-pessoas/         Cadastro único (Cliente 360): CPF/CNPJ, telefones, vínculos com cada empresa
+  mod-crm/             Funis, oportunidades, limite de contato do grupo, regra de oferta cruzada
+infra/                 docker-compose com Postgres+pgvector, NATS e Redis
+vendor/                Manifesto e script dos repositórios de terceiros (licenças verificadas)
+```
+
+## Regras que já estão no código
+
+- **Um schema Postgres por módulo**, isolado por tenant com RLS (`comTenant` + `politicaRlsTenant`).
+- **Módulos não leem tabelas uns dos outros**: conversam por eventos (`pessoas.pessoa.criada`, `crm.oportunidade.criada`…) e por serviços declarados (`core.consentimentos`, `pessoas.vinculos`).
+- **Oferta cruzada entre empresas exige consentimento** explícito (`compartilhamento_grupo`); legítimo interesse não vale para isso.
+- **Limite de contato é do grupo**, não de cada CNPJ: padrão de 4 contatos ativos em 30 dias e 48 h entre contatos.
+- **Dados de saúde não entram no Cliente 360**: a receita oftalmológica ficará isolada no módulo da ótica (LGPD art. 11, §4º).
+- **Agentes de IA só agem por ferramentas** declaradas pelos módulos (`/agentes/ferramentas`), com permissão, tenant e auditoria; scores de propensão vêm do motor de próxima melhor ação, nunca do LLM.
+
+## Rodando
+
+```bash
+pnpm install
+pnpm db:subir                 # Postgres, NATS e Redis locais
+pnpm typecheck && pnpm test
+pnpm dev:api                  # http://localhost:3000/saude
+```
+
+Variáveis: `DATABASE_URL`, `MODULOS_HABILITADOS` (ex.: `core,pessoas,crm`), `PORT`.
+
+## Próximos módulos
+
+`mod-otica` (receita isolada, OS de laboratório, NFC-e), `mod-imobiliaria`, `mod-construtora`, `mod-financeiro` (Blnk), `mod-fiscal` (serviço Python com nfelib), `mod-bancos`, `mod-canais` (WhatsApp Cloud API oficial), `mod-agentes` e o motor de próxima melhor ação.

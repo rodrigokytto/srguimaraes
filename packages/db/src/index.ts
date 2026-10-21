@@ -1,0 +1,37 @@
+import { sql } from "drizzle-orm";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import pg from "pg";
+
+export type Banco = NodePgDatabase<Record<string, never>>;
+
+export function conectar(urlConexao: string): { banco: Banco; pool: pg.Pool } {
+  const pool = new pg.Pool({ connectionString: urlConexao });
+  return { banco: drizzle(pool), pool };
+}
+
+/**
+ * Executa o bloco dentro de uma transação com o tenant fixado em `app.tenant_id`.
+ * As políticas RLS de todas as tabelas filtram por esse valor, então um bug de
+ * consulta não vaza dado de um tenant para outro.
+ */
+export async function comTenant<T>(banco: Banco, tenantId: string, bloco: (tx: Banco) => Promise<T>): Promise<T> {
+  return banco.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.tenant_id', ${tenantId}, true)`);
+    return bloco(tx as unknown as Banco);
+  });
+}
+
+/**
+ * Gera o SQL de RLS para uma tabela multi-tenant. Usado nas migrations de cada módulo.
+ * Exemplo: politicaRlsTenant("pessoas", "pessoa")
+ */
+export function politicaRlsTenant(schema: string, tabela: string): string {
+  const alvo = `"${schema}"."${tabela}"`;
+  return [
+    `alter table ${alvo} enable row level security;`,
+    `alter table ${alvo} force row level security;`,
+    `create policy isolamento_tenant on ${alvo}`,
+    `  using (tenant_id = current_setting('app.tenant_id', true)::uuid)`,
+    `  with check (tenant_id = current_setting('app.tenant_id', true)::uuid);`,
+  ].join("\n");
+}

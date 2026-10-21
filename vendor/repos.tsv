@@ -1,0 +1,48 @@
+# camada	repositorio	commit	licenca	papel	tratamento
+fundacao	vercel/turborepo	8237e034a407cadc65bbd734ca774394b6d851e3	MIT	Monorepo e build dos módulos	-
+fundacao	nestjs/nest	62647d3ec95e816a4556b3e04106eb4af002b4b8	MIT	Backend modular (um módulo Nest por domínio)	-
+fundacao	trpc/trpc	1c9bf51ea572fd46fa52fb725999b8d0c6950386	MIT	API tipada entre front e back	-
+fundacao	drizzle-team/drizzle-orm	eab8bedbb65d5429c54e612ddbd88aa23091d398	Apache-2.0	ORM e migrations por módulo	-
+fundacao	better-auth/better-auth	f4260a95cddc0a7640f57c37cf624de019df324f	MIT	Autenticação, organizações e multi-tenant no SaaS	-
+fundacao	keycloak/keycloak	2775ce2b2059d5b4457dc6096735402845ff3c8d	Apache-2.0	SSO/LDAP/AD na instalação no cliente	-
+fundacao	open-feature/flagd	86e068f6ab5ce0475ca1e48594bc175a4ec555ae	Apache-2.0	Liga/desliga módulos por tenant (feature flags)	-
+fundacao	temporalio/temporal	e6461b3fd81f1387d92c1dac4980bd52f4502541	MIT	Orquestração de processos longos (venda, financiamento, obra)	-
+fundacao	temporalio/sdk-typescript	b5753b5cc6fca844f331d4778e079fa448ceee97	MIT	SDK TypeScript do Temporal	-
+fundacao	taskforcesh/bullmq	00155a471f2c852eeca1fa4c58af1bdba5e5e42a	MIT	Filas de jobs curtos (Redis)	-
+fundacao	nats-io/nats-server	f8f6db894528640b27311353e874ac62c3a47af5	Apache-2.0	Barramento de eventos entre módulos	-
+fundacao	pgvector/pgvector	f0252a04b3c5fc46bf89e1f793e325cbbfd092d5	PostgreSQL	Busca vetorial no Postgres (RAG dos agentes)	-
+ui	refinedev/refine	2352eb5b6539e2f39ad9aef652279ad1dcf2c467	MIT	Framework de telas administrativas (CRUD)	-
+ui	marmelab/react-admin	a8b00f06eeaa1ee94a8b70288addb72258602930	MIT	Base do Atomic CRM	-
+ui	shadcn-ui/ui	ba1503c64472b82256d9de95e2e62c5901a38e8b	MIT	Componentes de interface	-
+ui	tremorlabs/tremor	ca4d588f47820ff3d514d37fa4ee08a4222dec11	Apache-2.0	Dashboards e KPIs embutidos	-
+ui	schedule-x/schedule-x	f651e76d58711804db010fe4e3037f08354180b1	MIT	Agenda (visitas a imóveis, exames na ótica)	-
+ui	frappe/gantt	5c83708d300a99d9142edea0d4d52f421e3a2e68	MIT	Cronograma de obra	-
+ui	maplibre/maplibre-gl-js	ee0882fe8157aa9aa09248719b51e8208b8dfc7c	BSD-3-Clause	Mapa de imóveis e obras	-
+ui	pdfme/pdfme	3a86609aee27ca44bbda3f382ed96a4593bff201	MIT	Geração de contratos, propostas e receitas em PDF	-
+ui	Hopding/pdf-lib	93dd36e85aa659a3bca09867d2d8fac172501fbe	MIT	Manipulação de PDF	-
+crm	marmelab/atomic-crm	b8e5e20c4dd4b9e440088621283849adf1e1839d	MIT	Ponto de partida do CRM unificado	-
+crm	prolinkinfo/RealEstateCRM	a770042cdab0ff2266f6db2b4bba9984817a3f99	MIT (declarado no README, sem arquivo LICENSE)	Referência de modelo para imobiliária — não importar código sem confirmar com o autor	referencia
+comercio	medusajs/medusa	f7add009dd2f142d98090a5194750e71b2147ddf	MIT (exceto Enterprise Materials)	Catálogo, estoque, pedidos e PDV da ótica	remover-ee-medusa
+financeiro	blnkfinance/blnk	fd654e03ddaf3519a905ff205845e5bc5b4989af	Apache-2.0	Ledger de dupla entrada (contas a receber, carteira, repasses)	-
+dados	dlt-hub/dlt	2c984279acff03b29b7dc2f7de496cc65898ea18	Apache-2.0	Ingestão das bases legadas	-
+dados	dbt-labs/dbt-core	6c62423c0eda54d5185aff0e23f8022c96561763	Apache-2.0	Modelagem do warehouse	-
+dados	moj-analytical-services/splink	65572cdceb110ec9fe76c950583801d18e2a5b26	MIT	Cliente 360: unificação de cadastros entre as empresas	-
+dados	apache/superset	e8824351f193a31fce2e5c1afa3a1e99c6da1619	Apache-2.0	BI e análise exploratória	-
+dados	cube-js/cube	8fb4c3a195dd4b10af08a2d4a14379b6024e016f	Apache-2.0 / MIT	Camada semântica de métricas (alimenta BI e agentes)	-
+ia	google/adk-js	df491a96e70c33061aa7aa715ced4f884efa89bb	Apache-2.0	Agentes em TypeScript (Gemini/Vertex)	-
+ia	google/adk-python	a221ccd806cea0d0af6b09ce6f9d27658c75a969	Apache-2.0	Agentes em Python (dados e fiscal)	-
+ia	langchain-ai/langgraphjs	6e845706b9a7d12f85e9477722908cc9f7003521	MIT	Alternativa de orquestração de agentes com estado	-
+ia	vercel/ai	e741656ed17aad861d3a0bc3f571e5301fe1eb9d	Apache-2.0	Chat e streaming de IA na interface	-
+ia	modelcontextprotocol/typescript-sdk	c05225a636c679870b65f8ca4fe83a76ea1cf113	MIT / Apache-2.0	Expor cada módulo como ferramenta MCP para os agentes	-
+canais	WhiskeySockets/Baileys	0af2386292907f7d9742d8d41f830d8c48208fa1	MIT	WhatsApp não oficial (piloto); produção via API oficial da Meta	-
+canais	chatwoot/chatwoot	642205c5c84f76cf6d24ecdd9d627eecdc766092	MIT (exceto enterprise/)	Caixa de atendimento omnicanal	remover-ee-chatwoot
+bancos	pluggyai/pluggy-node	b1662c93e815b14ce5ed29dd89c9a788f794cf50	MIT	Open Finance (agregador Pluggy)	-
+bancos	efipay/sdk-node-apis-efi	d742ee94b76097383c42792494351a68568e23a9	MIT	Pix, boleto, carnê e split (Efí)	-
+bancos	kivanio/brcobranca	9e28ee273444a098b88aa1742452e28d8d189de1	MIT	Boleto e CNAB multibanco	-
+bancos	akretion/boleto_cnab_api	9969a8d5100e39fb24ee34c9d70d96a5df3296c2	MIT	Microserviço HTTP sobre o BRCobranca	-
+fiscal	akretion/nfelib	be90e6df432b0f770c3488f35f5c037b5e63ce4f	MIT	Leitura e geração de XML de NF-e/NFC-e/NFS-e	-
+fiscal	erpbrasil/erpbrasil.assinatura	4faf8c1aef106ab760d7acae6722f3eda5f25321	MIT	Assinatura digital com certificado A1	-
+fiscal	erpbrasil/erpbrasil.transmissao	f8652897bb0d810f2073f295cf8f2b02aec32874	MIT	Transmissão SOAP para SEFAZ	-
+fiscal	erpbrasil/erpbrasil.edoc	ae3d2685cc2b898ad8b92e890d4db178b6f1398a	MIT	Fluxo de documentos fiscais eletrônicos	-
+fiscal	akretion/brazil-fiscal-client	c96217c6336029c05e6792a2f77b110d8ffd15b6	MIT	Cliente fiscal moderno (SEFAZ)	-
+referencia	OpenBanking-Brasil/openapi	9116cf09c1c371782a46280eebda4a2b59244675	sem licença (especificação)	Especificações oficiais do Open Finance Brasil — consultar, não copiar código	referencia

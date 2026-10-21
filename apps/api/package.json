@@ -1,0 +1,21 @@
+{
+  "name": "@plataforma/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-strip-types --watch src/servidor.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@plataforma/db": "workspace:*",
+    "@plataforma/mod-core": "workspace:*",
+    "@plataforma/mod-crm": "workspace:*",
+    "@plataforma/mod-pessoas": "workspace:*",
+    "@plataforma/modulo-sdk": "workspace:*",
+    "@trpc/server": "^11.4.0",
+    "fastify": "^5.4.0",
+    "zod": "^4.1.0"
+  }
+}

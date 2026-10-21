@@ -1,0 +1,20 @@
+{
+  "name": "plataforma-grupo",
+  "private": true,
+  "description": "Plataforma integrada modular — imobiliária, óticas e construtora, com IA embarcada e atendimento via WhatsApp",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "dev:api": "pnpm --filter @plataforma/api dev",
+    "db:subir": "docker compose -f infra/docker-compose.yml up -d",
+    "vendor:clonar": "bash vendor/clone-all.sh"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0",
+    "@types/node": "^22.0.0"
+  }
+}
