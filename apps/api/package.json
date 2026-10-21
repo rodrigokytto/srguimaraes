@@ -13,10 +13,14 @@
     "@plataforma/mod-core": "workspace:*",
     "@plataforma/mod-crm": "workspace:*",
     "@plataforma/mod-ia": "workspace:*",
+    "@plataforma/mod-imobiliaria": "workspace:*",
     "@plataforma/mod-pessoas": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
     "@trpc/server": "^11.4.0",
     "fastify": "^5.4.0",
     "zod": "^4.1.0"
+  },
+  "exports": {
+    "./catalogo": "./src/catalogo.ts"
   }
 }

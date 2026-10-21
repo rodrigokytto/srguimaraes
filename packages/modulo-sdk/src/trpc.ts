@@ -39,3 +39,6 @@ export function procedimentoComPermissao(permissao: string) {
 }
 
 export type RouterModulo = ReturnType<typeof router>;
+
+/** Chama procedimentos direto no servidor (testes, agentes, tarefas agendadas). */
+export const criarChamador = t.createCallerFactory;

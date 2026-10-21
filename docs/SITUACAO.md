@@ -1,6 +1,6 @@
 # Situação do projeto — Imob_facil
 
-Atualizado em 21/10/2026. Este documento registra onde estamos, o que foi decidido, o que já existe (código, protótipo, pesquisa e repositórios) e o que vem a seguir.
+Atualizado em 21/10/2026 (inclui o site da Casa Nova Imóveis). Este documento registra onde estamos, o que foi decidido, o que já existe (código, protótipo, pesquisa e repositórios) e o que vem a seguir.
 
 ## 1. O cliente e o objetivo
 
@@ -29,7 +29,7 @@ Atualizado em 21/10/2026. Este documento registra onde estamos, o que foi decidi
 
 ## 3. O que existe no código
 
-Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **41 testes passando.**
+Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **75 testes passando.**
 
 | Pacote | O que faz |
 |---|---|
@@ -39,7 +39,9 @@ Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **41
 | `packages/mod-pessoas` | Cadastro único (Cliente 360), validação de CPF/CNPJ, telefone em E.164, **unificação de cadastros entre empresas** (CPF/CNPJ → e-mail → telefone + nome; conflitos para revisão). |
 | `packages/mod-crm` | Funis, oportunidades, agenda, limite de contato do grupo, regra de oferta cruzada. |
 | `packages/mod-ia` | **Cérebro e IA:** provedores por API (AI SDK, Apache-2.0), rotas por tarefa com reserva, limite de gasto, aprendizados aprovados, custo por uso; **rede de agentes** (coordenador, hierárquica ou malha, roteador que aprende, rastro de eventos); **grafo do conhecimento** (contrato + Cypher para Apache AGE). |
-| `apps/api` | Servidor que liga só os módulos habilitados e publica o catálogo de ferramentas dos agentes. |
+| `packages/mod-imobiliaria` | Acervo de imóveis (código CA2615, URL amigável), busca com facetas, pedidos (visita, proposta, encomenda, anunciar, contato) com protocolo, casamento de encomenda com imóvel novo, simulador SAC/Price, feed VRSync para ZAP/Viva Real/OLX e importação do acervo atual, repositório em memória e Postgres (migration com RLS), ferramentas de agente para o WhatsApp. |
+| `apps/api` | Servidor que liga só os módulos habilitados, publica o catálogo de ferramentas dos agentes, serve o site, o login do painel, o sitemap e o feed dos portais. |
+| `apps/site-imobiliaria` | Site e painel da imobiliária com a marca da Casa Nova (azul #0080A9 e grafite #374850, CRECI J 6949). Ver o README da pasta. |
 
 Para ligar a IA: `ANTHROPIC_API_KEY` (e opcionalmente `GOOGLE_GENERATIVE_AI_API_KEY` + `IA_MODELO_GEMINI`, `OPENAI_API_KEY` + `IA_MODELO_GPT`, `IA_COMPATIVEL_URL` + `IA_MODELO_COMPATIVEL`).
 
@@ -48,6 +50,13 @@ Para ligar a IA: `ANTHROPIC_API_KEY` (e opcionalmente `GOOGLE_GENERATIVE_AI_API_
 Em `prototipo/` e publicado no claude.ai como "Plataforma do grupo — telas". Dados fictícios; `[NOME]` são marcadores.
 
 Hoje (copiloto) · Cliente 360 · Atendimento WhatsApp · Dados do grupo · Cérebro e IA · Rede neural (agentes ao vivo + grafo) · Ótica · Imobiliária · Construtora · Empresas do grupo · Administração · Radar de oportunidades e leilões · Mesa de crédito · Análise de documentos · Central de integrações.
+
+## 4b. Site da Casa Nova Imóveis
+
+- Primeiro negócio com front e back reais: substitui o site atual (casanovaimoveistga.com.br, da Widesys).
+- Marca, contatos e domínios vêm da configuração do site, então o mesmo código serve outras imobiliárias.
+- Estrutura reaproveitada da loja da Kytto (agro-open): o carrinho virou favoritos e comparação, e o checkout virou visita, proposta e encomenda.
+- Roda em demonstração com 21 imóveis ilustrativos (fotos de banco de imagens). O acervo real entra pela importação VRSync, que precisa ser pedida ao fornecedor atual.
 
 ## 5. Repositórios do GitHub
 
@@ -82,6 +91,7 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 
 ## 9. Próximos passos sugeridos
 
+0. Mostrar o site da Casa Nova ao Eduardo, pedir à Widesys a exportação do acervo (VRSync) e o logo em alta, e definir o domínio.
 1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
 2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
 3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.

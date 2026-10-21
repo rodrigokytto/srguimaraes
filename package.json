@@ -9,7 +9,8 @@
     "test": "turbo run test",
     "dev:api": "pnpm --filter @plataforma/api dev",
     "db:subir": "docker compose -f infra/docker-compose.yml up -d",
-    "vendor:clonar": "bash vendor/clone-all.sh"
+    "vendor:clonar": "bash vendor/clone-all.sh",
+    "dev:site": "pnpm --filter @plataforma/site-imobiliaria dev"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

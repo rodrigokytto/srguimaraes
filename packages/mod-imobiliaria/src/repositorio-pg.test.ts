@@ -1,0 +1,88 @@
+import { PGlite } from "@electric-sql/pglite";
+import type { Banco } from "@plataforma/db";
+import { drizzle } from "drizzle-orm/pglite";
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { buscarImoveis } from "./regras.ts";
+import { RepositorioPostgres } from "./repositorio-pg.ts";
+import { STATUS_VISIVEIS, type Lead } from "./tipos.ts";
+
+/** Postgres embutido (PGlite) rodando a migration real do módulo. */
+describe("repositório Postgres", () => {
+  let repo: RepositorioPostgres;
+  const agora = new Date("2026-10-21T12:00:00Z");
+
+  beforeAll(async () => {
+    const pg = new PGlite();
+    await pg.exec(readFileSync(new URL("../migrations/0001_imobiliaria.sql", import.meta.url), "utf8"));
+    repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
+    await repo.salvarSite(siteCasaNova());
+    for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
+  });
+
+  it("acha o site pela chave e pelo domínio", async () => {
+    expect((await repo.resolverSite("casanova"))?.marca.nome).toBe("Casa Nova Imóveis");
+    expect((await repo.resolverSite("www.casanovaimoveistga.com.br"))?.empresaId).toBe(DEMO_EMPRESA_CASA_NOVA);
+    expect(await repo.resolverSite("nada.com")).toBeNull();
+  });
+
+  it("grava e lê o imóvel com números, listas e fotos", async () => {
+    const i = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, "ca2615");
+    expect(i).toMatchObject({ codigo: "CA2615", precoVenda: 700000, quartos: 3, finalidades: ["venda"] });
+    expect(i?.fotos).toHaveLength(4);
+    expect(i?.caracteristicas).toContain("Piscina");
+    const pelaUrl = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, i!.slug);
+    expect(pelaUrl?.id).toBe(i?.id);
+  });
+
+  it("a busca dá o mesmo resultado que em memória", async () => {
+    const lista = await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, STATUS_VISIVEIS);
+    const r = buscarImoveis(lista, { finalidade: "venda", bairros: ["parque do bosque"], quartosMin: 3 });
+    expect(r.itens.map((x) => x.codigo).sort()).toEqual(["CA2615", "CA2623"]);
+  });
+
+  it("sequencial continua do maior código e não repete", async () => {
+    const a = await repo.proximoSequencial(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+    const b = await repo.proximoSequencial(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+    expect(a).toBe(2711);
+    expect(b).toBe(2712);
+  });
+
+  it("conta visualização e grava pedidos com filtros", async () => {
+    const i = (await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, "AP2690"))!;
+    await repo.registrarVisualizacao(DEMO_TENANT, i.id);
+    expect((await repo.obterImovel(DEMO_TENANT, i.id))?.visualizacoes).toBe(i.visualizacoes + 1);
+    const lead: Lead = {
+      id: "00000000-0000-4000-b000-000000000001",
+      protocolo: "CA-2110-1234",
+      tenantId: DEMO_TENANT,
+      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      tipo: "visita",
+      status: "novo",
+      imovelId: i.id,
+      imovelCodigo: i.codigo,
+      nome: "Mariana",
+      telefone: "+5565999991234",
+      email: null,
+      mensagem: null,
+      visita: { data: "2026-10-24", periodo: "manha" },
+      proposta: null,
+      encomenda: null,
+      anuncio: null,
+      consentimentoContato: true,
+      consentimentoGrupo: true,
+      origem: "site",
+      utm: { utm_source: "instagram" },
+      responsavelId: null,
+      observacoesInternas: null,
+      criadoEm: agora,
+      atualizadoEm: agora,
+    };
+    await repo.salvarLead(lead);
+    await repo.salvarLead({ ...lead, status: "visita_agendada" });
+    expect(await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, { status: ["novo"] })).toHaveLength(0);
+    const [lido] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, { tipo: ["visita"] });
+    expect(lido).toMatchObject({ status: "visita_agendada", visita: { periodo: "manha" }, utm: { utm_source: "instagram" } });
+  });
+});

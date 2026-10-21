@@ -1,0 +1,218 @@
+import { XMLParser } from "fast-xml-parser";
+import { STATUS_VISIVEIS, type DadosImovel, type Imovel, type SiteImobiliaria, type TipoImovel } from "./tipos.ts";
+import { precoReferencia } from "./regras.ts";
+
+/**
+ * Feed no padrão VRSync (Grupo OLX: ZAP Imóveis, Viva Real e OLX).
+ * Os portais leem a URL do feed periodicamente. O endereço nunca é publicado:
+ * o anúncio mostra só bairro e cidade (displayAddress="Neighborhood").
+ *
+ * Conferir os valores de PropertyType e o leiaute com a documentação atual do
+ * Grupo OLX antes de ativar a integração.
+ */
+const TIPO_VRSYNC: Record<TipoImovel, string> = {
+  casa: "Residential / Home",
+  casa_condominio: "Residential / Condo",
+  sobrado: "Residential / Sobrado",
+  apartamento: "Residential / Apartment",
+  kitnet: "Residential / Kitnet",
+  terreno: "Residential / Land Lot",
+  chacara: "Residential / Farm Ranch",
+  sitio: "Residential / Farm Ranch",
+  fazenda: "Commercial / Agricultural",
+  sala_comercial: "Commercial / Office",
+  barracao: "Commercial / Industrial",
+  predio_comercial: "Commercial / Building",
+  outro: "Residential / Home",
+};
+
+const TIPO_DE_VRSYNC: Record<string, TipoImovel> = {
+  "residential / home": "casa",
+  "residential / condo": "casa_condominio",
+  "residential / sobrado": "sobrado",
+  "residential / apartment": "apartamento",
+  "residential / flat": "apartamento",
+  "residential / penthouse": "apartamento",
+  "residential / kitnet": "kitnet",
+  "residential / land lot": "terreno",
+  "commercial / land lot": "terreno",
+  "residential / farm ranch": "chacara",
+  "commercial / agricultural": "fazenda",
+  "commercial / office": "sala_comercial",
+  "commercial / business": "sala_comercial",
+  "commercial / industrial": "barracao",
+  "commercial / building": "predio_comercial",
+};
+
+const UF_NOME: Record<string, string> = {
+  AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal",
+  ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais",
+  PA: "Pará", PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte",
+  RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
+};
+
+function esc(valor: string): string {
+  return valor.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function cdata(valor: string): string {
+  return `<![CDATA[${valor.replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;
+}
+
+function tipoTransacao(imovel: Imovel): string {
+  const venda = imovel.finalidades.includes("venda");
+  const aluguel = imovel.finalidades.includes("aluguel");
+  return venda && aluguel ? "Sale/Rent" : venda ? "For Sale" : "For Rent";
+}
+
+export function gerarFeedVrsync(site: SiteImobiliaria, imoveis: Imovel[], agora = new Date()): string {
+  const telefone = site.contatos.telefoneFixo ?? site.contatos.whatsappVendas ?? "";
+  const anuncios = imoveis
+    .filter((i) => STATUS_VISIVEIS.includes(i.status) && i.fotos.length > 0)
+    .map((i) => {
+      const fotos = [...i.fotos]
+        .sort((a, b) => a.ordem - b.ordem)
+        .map((f, n) => `        <Item medium="image" caption="${esc(f.legenda ?? "")}"${n === 0 ? ' primary="true"' : ""}>${esc(f.url)}</Item>`)
+        .join("\n");
+      const venda = precoReferencia(i, "venda");
+      const aluguel = precoReferencia(i, "aluguel");
+      const detalhes = [
+        `        <PropertyType>${TIPO_VRSYNC[i.tipo]}</PropertyType>`,
+        `        <Description>${cdata(i.descricao)}</Description>`,
+        venda ? `        <ListPrice currency="BRL">${Math.round(venda)}</ListPrice>` : "",
+        aluguel ? `        <RentalPrice currency="BRL" period="Monthly">${Math.round(aluguel)}</RentalPrice>` : "",
+        i.valorCondominio ? `        <PropertyAdministrationFee currency="BRL">${Math.round(i.valorCondominio)}</PropertyAdministrationFee>` : "",
+        i.iptuAnual ? `        <YearlyTax currency="BRL">${Math.round(i.iptuAnual)}</YearlyTax>` : "",
+        i.areaConstruida ? `        <LivingArea unit="square metres">${Math.round(i.areaConstruida)}</LivingArea>` : "",
+        i.areaTerreno ? `        <LotArea unit="square metres">${Math.round(i.areaTerreno)}</LotArea>` : "",
+        i.quartos ? `        <Bedrooms>${i.quartos}</Bedrooms>` : "",
+        i.banheiros ? `        <Bathrooms>${i.banheiros}</Bathrooms>` : "",
+        i.suites ? `        <Suites>${i.suites}</Suites>` : "",
+        i.vagas ? `        <Garage type="Parking Space">${i.vagas}</Garage>` : "",
+      ].filter(Boolean);
+      return [
+        "    <Listing>",
+        `      <ListingID>${esc(i.codigo)}</ListingID>`,
+        `      <Title>${cdata(i.titulo)}</Title>`,
+        `      <TransactionType>${tipoTransacao(i)}</TransactionType>`,
+        `      <PublicationType>${i.destaque ? "PREMIUM" : "STANDARD"}</PublicationType>`,
+        `      <DetailViewUrl>${esc(`${site.urlPublica.replace(/\/$/, "")}/imovel/${i.slug}`)}</DetailViewUrl>`,
+        "      <Media>",
+        fotos,
+        "      </Media>",
+        "      <Details>",
+        ...detalhes,
+        "      </Details>",
+        '      <Location displayAddress="Neighborhood">',
+        '        <Country abbreviation="BR">Brasil</Country>',
+        `        <State abbreviation="${esc(i.uf)}">${esc(UF_NOME[i.uf] ?? i.uf)}</State>`,
+        `        <City>${esc(i.cidade)}</City>`,
+        `        <Neighborhood>${esc(i.bairro)}</Neighborhood>`,
+        "      </Location>",
+        "      <ContactInfo>",
+        `        <Name>${esc(site.marca.nome)}</Name>`,
+        `        <Email>${esc(site.contatos.email ?? "")}</Email>`,
+        `        <Telephone>${esc(telefone)}</Telephone>`,
+        "      </ContactInfo>",
+        "    </Listing>",
+      ].join("\n");
+    });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+    "  <Header>",
+    `    <Provider>${esc(site.marca.nome)}</Provider>`,
+    `    <Email>${esc(site.contatos.email ?? "")}</Email>`,
+    `    <ContactName>${esc(site.marca.nome)}</ContactName>`,
+    `    <PublishDate>${agora.toISOString()}</PublishDate>`,
+    `    <Telephone>${esc(telefone)}</Telephone>`,
+    "  </Header>",
+    "  <Listings>",
+    ...anuncios,
+    "  </Listings>",
+    "</ListingDataFeed>",
+    "",
+  ].join("\n");
+}
+
+export interface ImovelImportado {
+  codigoOrigem: string;
+  dados: DadosImovel;
+}
+
+/**
+ * Lê um feed VRSync (exportação do sistema atual da imobiliária) para migrar o acervo.
+ * Devolve os dados prontos para o cadastro e os anúncios que não puderam ser lidos.
+ */
+export function lerFeedVrsync(xml: string): { imoveis: ImovelImportado[]; erros: { codigo: string; motivo: string }[] } {
+  const parser = new XMLParser({
+    ignoreAttributes: false,
+    attributeNamePrefix: "@",
+    textNodeName: "#texto",
+    cdataPropName: false,
+    isArray: (nome) => ["Listing", "Item", "Feature"].includes(nome),
+  });
+  const raiz = parser.parse(xml);
+  const lista: unknown[] = raiz?.ListingDataFeed?.Listings?.Listing ?? [];
+  const texto = (v: unknown): string => {
+    if (v === undefined || v === null) return "";
+    if (typeof v === "object") return String((v as Record<string, unknown>)["#texto"] ?? "");
+    return String(v);
+  };
+  const numero = (v: unknown): number | undefined => {
+    const n = Number(texto(v).replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+  const imoveis: ImovelImportado[] = [];
+  const erros: { codigo: string; motivo: string }[] = [];
+  for (const bruto of lista) {
+    const l = bruto as Record<string, any>;
+    const codigo = texto(l.ListingID).trim();
+    try {
+      const d = l.Details ?? {};
+      const loc = l.Location ?? {};
+      const transacao = texto(l.TransactionType).toLowerCase();
+      const finalidades: ("venda" | "aluguel")[] = [];
+      if (transacao.includes("sale")) finalidades.push("venda");
+      if (transacao.includes("rent")) finalidades.push("aluguel");
+      if (!finalidades.length) throw new Error("tipo de transação desconhecido");
+      const tipo = TIPO_DE_VRSYNC[texto(d.PropertyType).trim().toLowerCase()] ?? "outro";
+      const uf = texto(loc.State?.["@abbreviation"] ?? "").toUpperCase() || "MT";
+      const fotos = ((l.Media?.Item ?? []) as unknown[])
+        .map((item, ordem) => ({ url: texto(item).trim(), ordem }))
+        .filter((f) => /^https?:\/\//.test(f.url));
+      const caracteristicas = ((d.Features?.Feature ?? []) as unknown[]).map(texto).filter(Boolean);
+      imoveis.push({
+        codigoOrigem: codigo,
+        dados: {
+          tipo,
+          finalidades,
+          titulo: texto(l.Title).trim().slice(0, 120) || `Imóvel ${codigo}`,
+          descricao: texto(d.Description).trim(),
+          bairro: texto(loc.Neighborhood).trim() || "Não informado",
+          cidade: texto(loc.City).trim() || "Não informada",
+          uf: uf.length === 2 ? uf : "MT",
+          precoVenda: numero(d.ListPrice),
+          precoAluguel: numero(d.RentalPrice),
+          valorCondominio: numero(d.PropertyAdministrationFee),
+          iptuAnual: numero(d.YearlyTax),
+          quartos: Math.round(numero(d.Bedrooms) ?? 0),
+          suites: Math.round(numero(d.Suites) ?? 0),
+          banheiros: Math.round(numero(d.Bathrooms) ?? 0),
+          vagas: Math.round(numero(d.Garage) ?? 0),
+          areaConstruida: numero(d.LivingArea),
+          areaTerreno: numero(d.LotArea),
+          caracteristicas,
+          fotos,
+          destaque: texto(l.PublicationType).toUpperCase() !== "STANDARD" && texto(l.PublicationType) !== "",
+          aceitaFinanciamento: false,
+          aceitaPermuta: false,
+          mcmv: false,
+        },
+      });
+    } catch (erro) {
+      erros.push({ codigo: codigo || "(sem código)", motivo: (erro as Error).message });
+    }
+  }
+  return { imoveis, erros };
+}

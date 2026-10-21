@@ -1,0 +1,75 @@
+import type { AppRouter } from "@plataforma/api/catalogo";
+import { createTRPCClient, httpBatchLink, TRPCClientError } from "@trpc/client";
+import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
+
+/** Qual imobiliária este site representa: pelo domínio, ou VITE_SITE em desenvolvimento. */
+export const SITE: string = import.meta.env.VITE_SITE || window.location.hostname;
+
+const CHAVE_TOKEN = "painel-token";
+
+export function lerTokenPainel(): string | null {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_TOKEN);
+    if (!bruto) return null;
+    const { token, expiraEm } = JSON.parse(bruto) as { token: string; expiraEm: number };
+    return expiraEm > Date.now() ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+export function guardarTokenPainel(token: string | null, expiraEm = 0): void {
+  try {
+    if (token) sessionStorage.setItem(CHAVE_TOKEN, JSON.stringify({ token, expiraEm }));
+    else sessionStorage.removeItem(CHAVE_TOKEN);
+  } catch {
+    /* navegação privada: o login vale só enquanto a aba estiver aberta */
+  }
+}
+
+export const api = createTRPCClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: "/trpc",
+      headers() {
+        const token = lerTokenPainel();
+        return token ? { authorization: `Bearer ${token}` } : {};
+      },
+    }),
+  ],
+});
+
+export type Saidas = inferRouterOutputs<AppRouter>["imobiliaria"];
+export type Entradas = inferRouterInputs<AppRouter>["imobiliaria"];
+export type SitePublico = Saidas["publico"]["site"];
+export type ResultadoBusca = Saidas["publico"]["buscar"];
+export type ImovelPublico = ResultadoBusca["itens"][number];
+export type Filtros = NonNullable<Entradas["publico"]["buscar"]["filtros"]>;
+export type ImovelAdmin = Saidas["admin"]["imoveis"]["listar"][number];
+export type Pedido = Saidas["admin"]["pedidos"]["listar"][number];
+export type DadosImovel = Entradas["admin"]["imoveis"]["salvar"]["dados"];
+
+/** Mensagem legível de qualquer erro da API (validação do zod vira a primeira mensagem). */
+export function mensagemErro(erro: unknown): string {
+  if (erro instanceof TRPCClientError) {
+    try {
+      const lista = JSON.parse(erro.message) as { message: string }[];
+      if (Array.isArray(lista) && lista[0]?.message) return lista[0].message;
+    } catch {
+      /* mensagem já é texto */
+    }
+    return erro.message;
+  }
+  return "Não foi possível falar com o servidor. Verifique a conexão e tente de novo.";
+}
+
+export async function entrarNoPainel(senha: string): Promise<void> {
+  const resposta = await fetch("/painel/entrar", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ site: SITE, senha }),
+  });
+  const corpo = (await resposta.json().catch(() => ({}))) as { token?: string; expiraEm?: number; erro?: string };
+  if (!resposta.ok || !corpo.token) throw new Error(corpo.erro ?? "Não foi possível entrar.");
+  guardarTokenPainel(corpo.token, corpo.expiraEm);
+}

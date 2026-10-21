@@ -1,0 +1,193 @@
+import { z } from "zod";
+
+/** Tipos de imóvel com o prefixo do código (CA2615, AP1032...). */
+export const TIPOS_IMOVEL = {
+  casa: { nome: "Casa", prefixo: "CA" },
+  casa_condominio: { nome: "Casa em condomínio", prefixo: "CC" },
+  sobrado: { nome: "Sobrado", prefixo: "SO" },
+  apartamento: { nome: "Apartamento", prefixo: "AP" },
+  kitnet: { nome: "Kitnet / conjugado", prefixo: "KI" },
+  terreno: { nome: "Terreno", prefixo: "TE" },
+  chacara: { nome: "Chácara", prefixo: "CH" },
+  sitio: { nome: "Sítio", prefixo: "SI" },
+  fazenda: { nome: "Fazenda / área de terra", prefixo: "FA" },
+  sala_comercial: { nome: "Sala comercial", prefixo: "SA" },
+  barracao: { nome: "Barracão", prefixo: "BA" },
+  predio_comercial: { nome: "Prédio comercial", prefixo: "PR" },
+  outro: { nome: "Outro", prefixo: "OU" },
+} as const;
+
+export type TipoImovel = keyof typeof TIPOS_IMOVEL;
+export const tipoImovel = z.enum(Object.keys(TIPOS_IMOVEL) as [TipoImovel, ...TipoImovel[]]);
+
+export const finalidade = z.enum(["venda", "aluguel"]);
+export type Finalidade = z.infer<typeof finalidade>;
+
+export const statusImovel = z.enum(["rascunho", "publicado", "reservado", "vendido", "alugado", "inativo"]);
+export type StatusImovel = z.infer<typeof statusImovel>;
+
+/** Status que aparecem no site (reservado aparece com selo, sem receber proposta). */
+export const STATUS_VISIVEIS: readonly StatusImovel[] = ["publicado", "reservado"];
+
+export const foto = z.object({
+  url: z.string().url(),
+  legenda: z.string().max(140).optional(),
+  ordem: z.number().int().nonnegative(),
+});
+export type Foto = z.infer<typeof foto>;
+
+/** Dados editáveis do imóvel (o que o painel envia). */
+export const dadosImovel = z.object({
+  tipo: tipoImovel,
+  finalidades: z.array(finalidade).min(1),
+  titulo: z.string().min(5).max(120),
+  descricao: z.string().max(6000).default(""),
+  bairro: z.string().min(2).max(80),
+  cidade: z.string().min(2).max(80),
+  uf: z.string().length(2),
+  nomeCondominio: z.string().max(80).optional(),
+  /** Endereço completo: só para a equipe, nunca vai ao site nem aos portais. */
+  enderecoPrivado: z.string().max(200).optional(),
+  /** Coordenada aproximada (centro do bairro ou quadra), para o mapa do site. */
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  precoVenda: z.number().nonnegative().optional(),
+  precoAluguel: z.number().nonnegative().optional(),
+  valorCondominio: z.number().nonnegative().optional(),
+  iptuAnual: z.number().nonnegative().optional(),
+  quartos: z.number().int().min(0).max(50).default(0),
+  suites: z.number().int().min(0).max(50).default(0),
+  banheiros: z.number().int().min(0).max(50).default(0),
+  vagas: z.number().int().min(0).max(100).default(0),
+  areaConstruida: z.number().nonnegative().optional(),
+  areaTerreno: z.number().nonnegative().optional(),
+  caracteristicas: z.array(z.string().min(2).max(60)).max(60).default([]),
+  fotos: z.array(foto).max(60).default([]),
+  videoUrl: z.string().url().optional(),
+  tourUrl: z.string().url().optional(),
+  destaque: z.boolean().default(false),
+  aceitaFinanciamento: z.boolean().default(false),
+  aceitaPermuta: z.boolean().default(false),
+  /** Faixa do Minha Casa, Minha Vida, quando o imóvel se enquadra. */
+  mcmv: z.boolean().default(false),
+  proprietarioPessoaId: z.string().uuid().optional(),
+  corretorId: z.string().optional(),
+});
+export type DadosImovel = z.infer<typeof dadosImovel>;
+
+export interface Imovel extends DadosImovel {
+  id: string;
+  tenantId: string;
+  empresaId: string;
+  codigo: string;
+  slug: string;
+  status: StatusImovel;
+  visualizacoes: number;
+  criadoEm: Date;
+  atualizadoEm: Date;
+  publicadoEm: Date | null;
+}
+
+/** O que o site e os portais podem ver. */
+export type ImovelPublico = Omit<
+  Imovel,
+  "tenantId" | "enderecoPrivado" | "proprietarioPessoaId" | "corretorId" | "visualizacoes"
+>;
+
+export const filtrosBusca = z.object({
+  finalidade: finalidade.optional(),
+  tipos: z.array(tipoImovel).optional(),
+  bairros: z.array(z.string()).optional(),
+  cidade: z.string().optional(),
+  precoMin: z.number().nonnegative().optional(),
+  precoMax: z.number().nonnegative().optional(),
+  quartosMin: z.number().int().nonnegative().optional(),
+  suitesMin: z.number().int().nonnegative().optional(),
+  vagasMin: z.number().int().nonnegative().optional(),
+  areaMin: z.number().nonnegative().optional(),
+  aceitaFinanciamento: z.boolean().optional(),
+  mcmv: z.boolean().optional(),
+  /** Código, bairro, condomínio ou palavras do título. */
+  texto: z.string().max(120).optional(),
+  ordem: z.enum(["relevancia", "menor_preco", "maior_preco", "recentes", "maior_area"]).default("relevancia"),
+  pagina: z.number().int().min(1).default(1),
+  porPagina: z.number().int().min(1).max(48).default(12),
+});
+export type FiltrosBusca = z.input<typeof filtrosBusca>;
+
+export const tipoLead = z.enum(["interesse", "visita", "proposta", "encomenda", "anunciar", "contato", "simulacao"]);
+export type TipoLead = z.infer<typeof tipoLead>;
+
+export const statusLead = z.enum(["novo", "em_atendimento", "visita_agendada", "proposta", "ganho", "perdido"]);
+export type StatusLead = z.infer<typeof statusLead>;
+
+export interface Lead {
+  id: string;
+  protocolo: string;
+  tenantId: string;
+  empresaId: string;
+  tipo: TipoLead;
+  status: StatusLead;
+  imovelId: string | null;
+  imovelCodigo: string | null;
+  nome: string;
+  telefone: string;
+  email: string | null;
+  mensagem: string | null;
+  /** Visita: data preferida (AAAA-MM-DD) e período. */
+  visita: { data: string; periodo: "manha" | "tarde" | "noite" } | null;
+  /** Proposta: valor oferecido e forma de pagamento. */
+  proposta: { valor: number; forma: "a_vista" | "financiamento" | "permuta" | "outro" } | null;
+  /** Imóvel sob encomenda: o perfil procurado. */
+  encomenda: FiltrosBusca | null;
+  /** Quem quer anunciar: resumo do imóvel oferecido. */
+  anuncio: { tipo: TipoImovel; finalidade: Finalidade; bairro: string; valorPretendido?: number } | null;
+  /** Aceitou ser contatado sobre este pedido (obrigatório). */
+  consentimentoContato: true;
+  /** Aceitou receber ofertas das outras empresas do grupo (opcional, LGPD). */
+  consentimentoGrupo: boolean;
+  origem: "site" | "whatsapp" | "portal" | "painel";
+  utm: Record<string, string> | null;
+  responsavelId: string | null;
+  observacoesInternas: string | null;
+  criadoEm: Date;
+  atualizadoEm: Date;
+}
+
+/** Configuração do site de cada imobiliária (marca, contatos, domínios). */
+export interface SiteImobiliaria {
+  chave: string;
+  hosts: string[];
+  tenantId: string;
+  empresaId: string;
+  marca: {
+    nome: string;
+    nomeCurto: string;
+    creci: string;
+    slogan: string;
+    logoUrl: string | null;
+    cores: { primaria: string; primariaEscura: string; grafite: string; fundo: string; destaque: string };
+  };
+  contatos: {
+    telefoneFixo: string | null;
+    whatsappVendas: string | null;
+    whatsappLocacao: string | null;
+    whatsappPlantao: string | null;
+    email: string | null;
+    endereco: string;
+    cidade: string;
+    uf: string;
+    mapaUrl: string | null;
+    instagram: string | null;
+    facebook: string | null;
+    horario: string | null;
+  };
+  financiamento: { taxaReferenciaAnual: number; prazoMaximoMeses: number; entradaMinimaPct: number };
+  institucional: { quemSomos: string; diferenciais: string[] };
+  /** Senha da URL do feed para os portais (ZAP, Viva Real, OLX). */
+  tokenFeed: string | null;
+  urlPublica: string;
+}
+
+/** Visão pública da configuração (sem token e sem ids internos). */
+export type SitePublico = Omit<SiteImobiliaria, "tenantId" | "empresaId" | "tokenFeed" | "hosts">;

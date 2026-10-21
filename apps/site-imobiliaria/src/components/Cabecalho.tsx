@@ -1,0 +1,67 @@
+import { Heart, Menu, MessageCircle, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useFavoritos } from "../lib/favoritos";
+import { linkWhatsApp, telefone } from "../lib/formato";
+import { useSite } from "../lib/marca";
+import { Logo } from "./Logo";
+
+const LINKS = [
+  { para: "/imoveis?finalidade=venda", texto: "Comprar" },
+  { para: "/imoveis?finalidade=aluguel", texto: "Alugar" },
+  { para: "/financiamento", texto: "Financiamento" },
+  { para: "/anunciar", texto: "Anunciar meu imóvel" },
+  { para: "/a-imobiliaria", texto: "A imobiliária" },
+];
+
+export function Cabecalho() {
+  const site = useSite();
+  const { lista } = useFavoritos();
+  const [aberto, setAberto] = useState(false);
+  const local = useLocation();
+  useEffect(() => setAberto(false), [local.pathname, local.search]);
+  const whats = linkWhatsApp(site.contatos.whatsappPlantao, `Olá! Vim pelo site da ${site.marca.nome}.`);
+  const ativo = (para: string) => {
+    const [caminho, busca] = para.split("?");
+    return local.pathname === caminho && (!busca || local.search.includes(busca));
+  };
+
+  return (
+    <header className="cabecalho">
+      <div className="faixa-topo">
+        <div className="conteudo faixa-topo-linha">
+          <span>{site.marca.creci}</span>
+          <span className="so-desktop">
+            Vendas {telefone(site.contatos.telefoneFixo)} · Locação {telefone(site.contatos.whatsappLocacao)}
+          </span>
+        </div>
+      </div>
+      <div className="conteudo cabecalho-linha">
+        <Link to="/" className="cabecalho-logo">
+          <Logo />
+        </Link>
+        <nav className={`menu ${aberto ? "aberto" : ""}`} aria-label="Principal">
+          {LINKS.map((l) => (
+            <NavLink key={l.para} to={l.para} className={() => (ativo(l.para) ? "ativo" : "")}>
+              {l.texto}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="cabecalho-acoes">
+          <Link to="/favoritos" className="icone-botao" aria-label={`Favoritos (${lista.length})`}>
+            <Heart aria-hidden="true" />
+            {lista.length > 0 && <span className="contador">{lista.length}</span>}
+          </Link>
+          {whats && (
+            <a className="botao botao-whats so-desktop" href={whats} target="_blank" rel="noreferrer">
+              <MessageCircle aria-hidden="true" /> WhatsApp
+            </a>
+          )}
+          <button type="button" className="icone-botao so-celular" aria-expanded={aberto} aria-label="Menu" onClick={() => setAberto(!aberto)}>
+            {aberto ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

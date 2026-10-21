@@ -7,12 +7,14 @@ Sistema de gestão modular com Cliente 360, IA embarcada e atendimento via Whats
 ```
 apps/
   api/                 Servidor Fastify + tRPC; liga só os módulos de MODULOS_HABILITADOS
+  site-imobiliaria/    Site e painel da imobiliária (React + Vite), marca configurável — 1º: Casa Nova Imóveis
 packages/
   modulo-sdk/          Contrato de módulo, eventos, serviços entre módulos, ferramentas de agente
   db/                  Conexão Postgres (Drizzle) e isolamento por tenant com RLS
   mod-core/            Empresas do grupo, consentimentos LGPD, auditoria
   mod-pessoas/         Cadastro único (Cliente 360): CPF/CNPJ, telefones, vínculos com cada empresa
   mod-crm/             Funis, oportunidades, limite de contato do grupo, regra de oferta cruzada
+  mod-imobiliaria/     Acervo de imóveis, busca, pedidos (visita, proposta, encomenda), financiamento, feed VRSync
   mod-ia/              Cérebro e IA: Claude, Gemini, GPT e modelos próprios por API, rotas com reserva,
                        aprendizados aprovados, rede de agentes (hierárquica/malha) e grafo do conhecimento
 infra/                 docker-compose com Postgres+pgvector, NATS e Redis
@@ -38,10 +40,11 @@ pnpm install
 pnpm db:subir                 # Postgres, NATS e Redis locais
 pnpm typecheck && pnpm test
 pnpm dev:api                  # http://localhost:3000/saude
+pnpm dev:site                 # site da Casa Nova em http://localhost:5173 (painel em /painel)
 ```
 
 Variáveis: `DATABASE_URL`, `MODULOS_HABILITADOS` (ex.: `core,pessoas,crm`), `PORT`.
 
 ## Próximos módulos
 
-`mod-otica` (receita isolada, OS de laboratório, NFC-e), `mod-imobiliaria`, `mod-construtora`, `mod-financeiro` (Blnk), `mod-fiscal` (serviço Python com nfelib), `mod-bancos`, `mod-canais` (WhatsApp Cloud API oficial), `mod-agentes` e o motor de próxima melhor ação.
+`mod-otica` (receita isolada, OS de laboratório, NFC-e), `mod-construtora`, `mod-financeiro` (Blnk), `mod-fiscal` (serviço Python com nfelib), `mod-bancos`, `mod-canais` (WhatsApp Cloud API oficial), `mod-agentes` e o motor de próxima melhor ação.

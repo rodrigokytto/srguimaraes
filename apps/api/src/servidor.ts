@@ -2,10 +2,15 @@ import { conectar } from "@plataforma/db";
 import { BarramentoMemoria, montarPlataforma, RegistroServicos, type ContextoPlataforma } from "@plataforma/modulo-sdk";
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
-import { appRouter, catalogoModulos, type AppRouter } from "./catalogo.ts";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize, resolve } from "node:path";
+import { z } from "zod";
+import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
+import { appRouter, catalogoModulos, imobiliaria, type AppRouter } from "./catalogo.ts";
 
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
-const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia")
+const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
@@ -34,6 +39,50 @@ app.get("/agentes/ferramentas", async () =>
   })),
 );
 
+// ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
+
+const PERMISSOES_EQUIPE = [
+  "imobiliaria.ler",
+  "imobiliaria.imovel.gravar",
+  "imobiliaria.imovel.publicar",
+  "imobiliaria.lead.ler",
+  "imobiliaria.lead.gravar",
+];
+const tentativasLogin = new Map<string, number[]>();
+
+app.post("/painel/entrar", async (req, reply) => {
+  const corpo = z.object({ site: z.string().min(2).max(120), senha: z.string().min(1).max(200) }).safeParse(req.body);
+  if (!corpo.success) return reply.code(400).send({ erro: "Informe a senha." });
+  const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
+  if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
+  recentes.push(Date.now());
+  tentativasLogin.set(req.ip, recentes);
+  const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
+  // Provisório: uma senha por instalação. Em produção, usuários do Keycloak com perfis de acesso.
+  const senha = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
+  if (!site || !senha || !senhaConfere(corpo.data.senha, senha)) {
+    return reply.code(401).send({ erro: "Senha incorreta." });
+  }
+  tentativasLogin.delete(req.ip);
+  return emitirToken({ tenantId: site.tenantId, usuarioId: "equipe", permissoes: PERMISSOES_EQUIPE, site: site.chave });
+});
+
+app.get<{ Params: { site: string }; Querystring: { token?: string } }>("/imobiliaria/:site/vrsync.xml", async (req, reply) => {
+  const xml = await imobiliaria.http.feedVrsync(req.params.site, req.query.token);
+  if (!xml) return reply.code(404).send("Feed não encontrado.");
+  return reply.type("application/xml; charset=utf-8").send(xml);
+});
+
+app.get("/sitemap.xml", async (req, reply) => {
+  const xml = await imobiliaria.http.sitemap(req.hostname.split(":")[0] ?? "");
+  if (!xml) return reply.code(404).send("Sitemap não encontrado.");
+  return reply.type("application/xml; charset=utf-8").send(xml);
+});
+
+app.get("/robots.txt", async (req, reply) =>
+  reply.type("text/plain").send(`User-agent: *\nDisallow: /painel\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`),
+);
+
 // Bloqueia chamadas a módulos que o tenant/instalação não contratou.
 app.addHook("onRequest", async (req, reply) => {
   const caminho = req.url.split("?")[0] ?? "";
@@ -50,9 +99,14 @@ await app.register(fastifyTRPCPlugin, {
   trpcOptions: {
     router: appRouter,
     createContext({ req }): ContextoPlataforma {
-      // Provisório: em produção tenant, usuário e permissões vêm do token (better-auth / Keycloak).
-      const tenantId = (req.headers["x-tenant-id"] as string | undefined) ?? null;
-      const permissoes = new Set(((req.headers["x-permissoes"] as string | undefined) ?? "").split(",").filter(Boolean));
+      const sessao = lerToken(req.headers.authorization);
+      if (sessao) {
+        return { tenantId: sessao.tenantId, usuarioId: sessao.usuarioId, permissoes: new Set(sessao.permissoes), db: banco, eventos, servicos };
+      }
+      // Só em desenvolvimento: tenant e permissões por cabeçalho, para testar a API sem login.
+      const dev = process.env.NODE_ENV !== "production";
+      const tenantId = dev ? ((req.headers["x-tenant-id"] as string | undefined) ?? null) : null;
+      const permissoes = new Set(dev ? ((req.headers["x-permissoes"] as string | undefined) ?? "").split(",").filter(Boolean) : []);
       return { tenantId, usuarioId: null, permissoes, db: banco, eventos, servicos };
     },
     onError({ path, error }) {
@@ -60,6 +114,26 @@ await app.register(fastifyTRPCPlugin, {
     },
   } satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
 });
+
+// Site da imobiliária já compilado (apps/site-imobiliaria/dist), com fallback para as rotas do React.
+const pastaSite = process.env.SITE_DIR ? resolve(process.env.SITE_DIR) : null;
+if (pastaSite && existsSync(pastaSite)) {
+  const tipos: Record<string, string> = {
+    ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
+    ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".json": "application/json",
+  };
+  app.setNotFoundHandler(async (req, reply) => {
+    if (req.method !== "GET") return reply.code(404).send({ erro: "Rota não encontrada." });
+    const caminho = normalize(decodeURIComponent((req.url.split("?")[0] ?? "/"))).replace(/^(\.\.[/\\])+/, "");
+    const arquivo = join(pastaSite, caminho);
+    if (arquivo.startsWith(pastaSite) && extname(arquivo) && existsSync(arquivo)) {
+      const imutavel = caminho.startsWith("/assets/");
+      reply.header("cache-control", imutavel ? "public, max-age=31536000, immutable" : "no-cache");
+      return reply.type(tipos[extname(arquivo)] ?? "application/octet-stream").send(await readFile(arquivo));
+    }
+    return reply.type("text/html; charset=utf-8").header("cache-control", "no-cache").send(await readFile(join(pastaSite, "index.html")));
+  });
+}
 
 const porta = Number(process.env.PORT ?? 3000);
 await app.listen({ port: porta, host: "0.0.0.0" });

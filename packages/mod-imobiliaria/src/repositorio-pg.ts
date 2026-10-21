@@ -1,0 +1,260 @@
+import { comTenant, type Banco } from "@plataforma/db";
+import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import type { RepositorioImobiliaria } from "./repositorio.ts";
+import { imoveis, leads, sequenciais, sites } from "./schema.ts";
+import type { Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
+
+type LinhaImovel = typeof imoveis.$inferSelect;
+type LinhaLead = typeof leads.$inferSelect;
+
+const num = (v: string | null): number | undefined => (v === null ? undefined : Number(v));
+const txt = (v: number | undefined): string | null => (v === undefined ? null : v.toFixed(2));
+const opc = <T>(v: T | null): T | undefined => (v === null ? undefined : v);
+
+function imovelDeLinha(l: LinhaImovel): Imovel {
+  return {
+    id: l.id,
+    tenantId: l.tenantId,
+    empresaId: l.empresaId,
+    codigo: l.codigo,
+    slug: l.slug,
+    status: l.status as StatusImovel,
+    tipo: l.tipo as Imovel["tipo"],
+    finalidades: l.finalidades as Imovel["finalidades"],
+    titulo: l.titulo,
+    descricao: l.descricao,
+    bairro: l.bairro,
+    cidade: l.cidade,
+    uf: l.uf,
+    nomeCondominio: opc(l.nomeCondominio),
+    enderecoPrivado: opc(l.enderecoPrivado),
+    latitude: opc(l.latitude),
+    longitude: opc(l.longitude),
+    precoVenda: num(l.precoVenda),
+    precoAluguel: num(l.precoAluguel),
+    valorCondominio: num(l.valorCondominio),
+    iptuAnual: num(l.iptuAnual),
+    quartos: l.quartos,
+    suites: l.suites,
+    banheiros: l.banheiros,
+    vagas: l.vagas,
+    areaConstruida: opc(l.areaConstruida),
+    areaTerreno: opc(l.areaTerreno),
+    caracteristicas: l.caracteristicas,
+    fotos: l.fotos as Imovel["fotos"],
+    videoUrl: opc(l.videoUrl),
+    tourUrl: opc(l.tourUrl),
+    destaque: l.destaque,
+    aceitaFinanciamento: l.aceitaFinanciamento,
+    aceitaPermuta: l.aceitaPermuta,
+    mcmv: l.mcmv,
+    proprietarioPessoaId: opc(l.proprietarioPessoaId),
+    corretorId: opc(l.corretorId),
+    visualizacoes: l.visualizacoes,
+    criadoEm: l.criadoEm,
+    atualizadoEm: l.atualizadoEm,
+    publicadoEm: l.publicadoEm,
+  };
+}
+
+function linhaDeImovel(i: Imovel): typeof imoveis.$inferInsert {
+  return {
+    id: i.id,
+    tenantId: i.tenantId,
+    empresaId: i.empresaId,
+    codigo: i.codigo,
+    slug: i.slug,
+    status: i.status,
+    tipo: i.tipo,
+    finalidades: i.finalidades,
+    titulo: i.titulo,
+    descricao: i.descricao,
+    bairro: i.bairro,
+    cidade: i.cidade,
+    uf: i.uf,
+    nomeCondominio: i.nomeCondominio ?? null,
+    enderecoPrivado: i.enderecoPrivado ?? null,
+    latitude: i.latitude ?? null,
+    longitude: i.longitude ?? null,
+    precoVenda: txt(i.precoVenda),
+    precoAluguel: txt(i.precoAluguel),
+    valorCondominio: txt(i.valorCondominio),
+    iptuAnual: txt(i.iptuAnual),
+    quartos: i.quartos,
+    suites: i.suites,
+    banheiros: i.banheiros,
+    vagas: i.vagas,
+    areaConstruida: i.areaConstruida ?? null,
+    areaTerreno: i.areaTerreno ?? null,
+    caracteristicas: i.caracteristicas,
+    fotos: i.fotos,
+    videoUrl: i.videoUrl ?? null,
+    tourUrl: i.tourUrl ?? null,
+    destaque: i.destaque,
+    aceitaFinanciamento: i.aceitaFinanciamento,
+    aceitaPermuta: i.aceitaPermuta,
+    mcmv: i.mcmv,
+    proprietarioPessoaId: i.proprietarioPessoaId ?? null,
+    corretorId: i.corretorId ?? null,
+    visualizacoes: i.visualizacoes,
+    criadoEm: i.criadoEm,
+    atualizadoEm: i.atualizadoEm,
+    publicadoEm: i.publicadoEm,
+  };
+}
+
+function leadDeLinha(l: LinhaLead): Lead {
+  return {
+    ...l,
+    tipo: l.tipo as TipoLead,
+    status: l.status as StatusLead,
+    visita: l.visita as Lead["visita"],
+    proposta: l.proposta as Lead["proposta"],
+    encomenda: l.encomenda as Lead["encomenda"],
+    anuncio: l.anuncio as Lead["anuncio"],
+    utm: l.utm as Lead["utm"],
+    consentimentoContato: true,
+    origem: l.origem as Lead["origem"],
+  };
+}
+
+/** Implementação em Postgres. Imóveis e pedidos rodam com RLS por tenant (comTenant). */
+export class RepositorioPostgres implements RepositorioImobiliaria {
+  private readonly banco: Banco;
+  constructor(banco: Banco) {
+    this.banco = banco;
+  }
+
+  async resolverSite(chaveOuHost: string) {
+    const alvo = chaveOuHost.toLowerCase().replace(/^www\./, "");
+    const [linha] = await this.banco
+      .select()
+      .from(sites)
+      .where(or(eq(sites.chave, alvo), sql`${alvo} = any(${sites.hosts})`))
+      .limit(1);
+    if (!linha) return null;
+    return {
+      ...(linha.config as Omit<SiteImobiliaria, "chave" | "tenantId" | "empresaId" | "hosts">),
+      chave: linha.chave,
+      tenantId: linha.tenantId,
+      empresaId: linha.empresaId,
+      hosts: linha.hosts,
+    };
+  }
+
+  async salvarSite(site: SiteImobiliaria) {
+    const { chave, tenantId, empresaId, hosts, ...config } = site;
+    const valores = { chave, tenantId, empresaId, hosts: hosts.map((h) => h.toLowerCase().replace(/^www\./, "")), config };
+    await this.banco
+      .insert(sites)
+      .values(valores)
+      .onConflictDoUpdate({ target: sites.chave, set: { ...valores, atualizadoEm: new Date() } });
+  }
+
+  async listarImoveis(tenantId: string, empresaId: string, status?: readonly StatusImovel[]) {
+    const linhas = await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(imoveis)
+        .where(
+          and(
+            eq(imoveis.tenantId, tenantId),
+            eq(imoveis.empresaId, empresaId),
+            status?.length ? inArray(imoveis.status, [...status]) : undefined,
+          ),
+        ),
+    );
+    return linhas.map(imovelDeLinha);
+  }
+
+  async obterImovel(tenantId: string, id: string) {
+    const [l] = await comTenant(this.banco, tenantId, (tx) =>
+      tx.select().from(imoveis).where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.id, id))),
+    );
+    return l ? imovelDeLinha(l) : null;
+  }
+
+  async obterImovelPorChave(tenantId: string, empresaId: string, chave: string) {
+    const [l] = await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(imoveis)
+        .where(
+          and(
+            eq(imoveis.tenantId, tenantId),
+            eq(imoveis.empresaId, empresaId),
+            or(eq(imoveis.slug, chave.trim()), eq(imoveis.codigo, chave.trim().toUpperCase())),
+          ),
+        ),
+    );
+    return l ? imovelDeLinha(l) : null;
+  }
+
+  async salvarImovel(imovel: Imovel) {
+    const valores = linhaDeImovel(imovel);
+    await comTenant(this.banco, imovel.tenantId, (tx) =>
+      tx.insert(imoveis).values(valores).onConflictDoUpdate({ target: imoveis.id, set: valores }),
+    );
+    return imovel;
+  }
+
+  async proximoSequencial(tenantId: string, empresaId: string) {
+    return comTenant(this.banco, tenantId, async (tx) => {
+      const [maior] = await tx
+        .select({ n: sql<number>`coalesce(max(nullif(regexp_replace(${imoveis.codigo}, '\\D', '', 'g'), '')::int), 0)` })
+        .from(imoveis)
+        .where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.empresaId, empresaId)));
+      const [linha] = await tx
+        .insert(sequenciais)
+        .values({ tenantId, empresaId, valor: Number(maior?.n ?? 0) + 1 })
+        .onConflictDoUpdate({
+          target: [sequenciais.tenantId, sequenciais.empresaId],
+          set: { valor: sql`greatest(${sequenciais.valor} + 1, excluded.valor)` },
+        })
+        .returning();
+      return linha!.valor;
+    });
+  }
+
+  async registrarVisualizacao(tenantId: string, imovelId: string) {
+    await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .update(imoveis)
+        .set({ visualizacoes: sql`${imoveis.visualizacoes} + 1` })
+        .where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.id, imovelId))),
+    );
+  }
+
+  async salvarLead(lead: Lead) {
+    await comTenant(this.banco, lead.tenantId, (tx) =>
+      tx.insert(leads).values(lead).onConflictDoUpdate({ target: leads.id, set: { ...lead } }),
+    );
+    return lead;
+  }
+
+  async obterLead(tenantId: string, id: string) {
+    const [l] = await comTenant(this.banco, tenantId, (tx) =>
+      tx.select().from(leads).where(and(eq(leads.tenantId, tenantId), eq(leads.id, id))),
+    );
+    return l ? leadDeLinha(l) : null;
+  }
+
+  async listarLeads(tenantId: string, empresaId: string, filtro?: { status?: StatusLead[]; tipo?: TipoLead[]; desde?: Date }) {
+    const linhas = await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(leads)
+        .where(
+          and(
+            eq(leads.tenantId, tenantId),
+            eq(leads.empresaId, empresaId),
+            filtro?.status?.length ? inArray(leads.status, filtro.status) : undefined,
+            filtro?.tipo?.length ? inArray(leads.tipo, filtro.tipo) : undefined,
+            filtro?.desde ? gte(leads.criadoEm, filtro.desde) : undefined,
+          ),
+        )
+        .orderBy(desc(leads.criadoEm)),
+    );
+    return linhas.map(leadDeLinha);
+  }
+}
