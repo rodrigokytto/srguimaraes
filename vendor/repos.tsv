@@ -46,3 +46,119 @@ fiscal	erpbrasil/erpbrasil.transmissao	f8652897bb0d810f2073f295cf8f2b02aec32874	
 fiscal	erpbrasil/erpbrasil.edoc	ae3d2685cc2b898ad8b92e890d4db178b6f1398a	MIT	Fluxo de documentos fiscais eletrônicos	-
 fiscal	akretion/brazil-fiscal-client	c96217c6336029c05e6792a2f77b110d8ffd15b6	MIT	Cliente fiscal moderno (SEFAZ)	-
 referencia	OpenBanking-Brasil/openapi	9116cf09c1c371782a46280eebda4a2b59244675	sem licença (especificação)	Especificações oficiais do Open Finance Brasil — consultar, não copiar código	referencia
+site	withastro/astro	8ea79a282e53b83c65f69c9013f5eeb5d97aadb1	MIT	Framework de sites estáticos/SSR para portal público da imobiliária (SEO, páginas de imóvel)	-
+site	payloadcms/payload	b8c0b57c56dad10787aa7fe44897018144079346	MIT	CMS headless em TS/Next.js com Postgres para cadastro de imóveis, páginas e blog do site	-
+site	strapi/strapi	487dc3ff16d642a759ebfcfe6cf475e16a72767f	MIT (core) + EE proprietário	CMS headless alternativo para conteúdo do site imobiliário	remover-ee
+site	mapbox/supercluster	641713a579c6bdbc5b588ac8a61b1552ccb21311	ISC	Clusterização de pins de imóveis no mapa de busca	-
+site	visgl/react-map-gl	1afe1a98580680c870eeb1139c40a94835333705	MIT	Componentes React sobre MapLibre para busca por mapa	-
+site	Turfjs/turf	0c20329dfc2b63555ddd5d5388c4858669df6037	MIT	Geoprocessamento no front/back (desenho de polígono, raio, área de terreno)	-
+site	uber/h3-js	80fd6caf3b6889250482ecfeebb3fb1e41e82b65	Apache-2.0	Índice hexagonal H3 para agregação de preços por região/heatmap	-
+site	protomaps/PMTiles	aec8fa1341222fdddb3318e9ffa8e18e19b312f7	BSD-3-Clause	Tiles vetoriais auto-hospedados (on-premise sem dependência de provedor de mapas)	-
+site	komoot/photon	19ac161d812b041e4a07fb17bd436948cbef5d24	Apache-2.0	Geocoder/autocomplete sobre OpenStreetMap auto-hospedável	-
+site	AHMAD-JX/Hozn-RealEstate-Fullstack	146f804de9b7fc09eb3ead9da71826e979794978	MIT	Plataforma imobiliária Next.js+Express+Postgres como referência de UI/fluxos	referencia
+leiloes	SergioPacheco/imovue	cacc81df0b257e78c88a9f9b92d2b61b9c3aaa8e	MIT	Catálogo de imóveis da Caixa com filtros, fotos e dashboard de oportunidades	referencia
+leiloes	luigibreda/caixa-sniper	474ce01a69a0fd82effd0109dcb993c7e82f2d3a	MIT	Busca de imóveis Caixa a partir dos CSVs oficiais (Next.js/TS)	referencia
+leiloes	hmellor/auction-website	0f7f1338592ea5f548c707a00f3f9044bb65dd63	MIT	Site de leilões open source (lances, encerramento, admin)	referencia
+leiloes	theavnishkumar/online-auction-system	ecd4de475fdf49d54153ffaa57d42b392161007a	MIT	Leilão MERN com lances em tempo real via Socket.io	referencia
+leiloes	okfn-brasil/querido-diario	c865658114970927df95ce3baa7ae99e833a2ab4	MIT	Raspadores de diários oficiais municipais (editais, leilões públicos, alvarás)	-
+leiloes	jsvine/pdfplumber	4c64b92d5caccd71c645e98e0fabb0c4dba7ff45	MIT	Extração de texto/tabelas de PDF de editais e matrículas	-
+leiloes	camelot-dev/camelot	92777b852e00933a5c4b9ba642601784604356cd	MIT	Extração de tabelas de PDFs (lotes, débitos, valores em editais)	-
+leiloes	py-pdf/pypdf	37d05f6916262371f01460d9c1705ab48c9e3a45	BSD-2-Clause	Leitura/manipulação de PDF puro Python (alternativa ao PyMuPDF AGPL)	-
+erp	tigerbeetle/tigerbeetle	0450c32b2c3c3ab6114f3402cc601341cc8192aa	Apache-2.0	Banco de dados de partidas dobradas de alto desempenho para razão financeiro	-
+erp	pgr0ss/pgledger	d2a3a70da6d1ed0d10480d017558b03abc28c6f0	MIT	Ledger de partidas dobradas implementado em SQL puro no Postgres	-
+erp	ekmungai/python-accounting	5de6dba2319f941a8c92786bdb2f708832ef4fbc	MIT	Biblioteca Python de contabilidade (plano de contas, razão, DRE, balanço)	-
+erp	killbill/killbill	20e15525d1d9e56219c4f5651e06850fe793f5e0	Apache-2.0	Faturamento recorrente/assinaturas (aluguéis, mensalidades)	-
+erp	inventree/InvenTree	305118edb0539802ca2311f6fa3f0b305dfde572	MIT	Gestão de estoque, compras, fornecedores e lotes (Python/Django)	-
+erp	saleor/saleor	5acd08ffe7389d7323344dd3e1398d8a46367919	BSD-3-Clause	Core de comércio headless (catálogo, pedidos, estoque multi-loja) para óticas	-
+erp	opensourcepos/opensourcepos	4f8e9b38e5d74cc89cdea15e05c74fc6711c1eec	MIT	PDV web (vendas, caixa, estoque, clientes) como referência para PDV da ótica	referencia
+erp	SVAR-Widgets/react-gantt	efa2181995407152190296ea1adf4c7b7b0ad881	MIT	Componente Gantt React para cronograma de obras	-
+erp	clauderic/dnd-kit	01bc678e93477e56a78aa2244c69b08a96cb0da6	MIT	Toolkit de drag-and-drop React para kanbans e construtores	-
+erp	boxyhq/saas-starter-kit	abc9b686823cbfb4973c79bc36fea37a3244be6c	Apache-2.0	Starter SaaS enterprise (SSO, audit log, times, webhooks)	-
+erp	nextjs/saas-starter	6e33e58b1e553a41fe22e6b941a7229a002de361	MIT	Starter SaaS oficial Next.js com Postgres/Drizzle e times	-
+erp	Kiranism/next-shadcn-dashboard-starter	9084ffd954d24591d9b1d279c4b18e119b02b34e	MIT	Dashboard admin Next.js + shadcn com tabelas, kanban e formulários	-
+erp	surveyjs/survey-library	4334c548acc77d899704e2dabeb27d34c071f0d9	MIT	Motor de formulários/pesquisas JSON (runtime); o Creator é comercial — usar só survey-library (runtime); Survey Creator é licença comercial	-
+erp	rjsf-team/react-jsonschema-form	14cab6f31d09d85b6ec6a4cbe030044c403576fc	Apache-2.0	Formulários React gerados a partir de JSON Schema	-
+erp	eclipsesource/jsonforms	7fb14064800bdaa09f8d0eb9501abe15f1cc99cc	MIT	Formulários dinâmicos JSON Schema + UI Schema (React/Angular/Vue)	-
+erp	activepieces/activepieces	252ea9e53984357ad2edc6605d7cec89087c8f92	MIT (core) + EE	Automação de fluxos estilo Zapier auto-hospedável	remover-ee
+erp	triggerdotdev/trigger.dev	8e28ab47deaa0eb9221d4e9f1ae1b3fa604b9839	Apache-2.0	Jobs/workflows de longa duração em TS	-
+erp	hatchet-dev/hatchet	251778819dda9e6fd57cb5141b235adb40f92002	MIT	Fila distribuída e orquestração de tarefas sobre Postgres	-
+erp	statelyai/xstate	8f25b68f3953a9dd3c146a76f1f4972aba092a3f	MIT	Máquinas de estado para fluxos de aprovação (propostas, compras, medições)	-
+erp	xyflow/xyflow	017a41c69998bc8f16d2a3e6c3ca0084f320a24f	MIT	Editor visual de nós (React Flow) para desenhar workflows	-
+erp	CacheControl/json-rules-engine	e1f1fda81bb384752531dc29a3817672df51d439	ISC	Motor de regras JSON em Node (alçadas, comissões, elegibilidade)	-
+erp	gorules/zen	2e152f3f6ef8370edd9ed5179082299b07b819af	MIT	Motor de regras de decisão (JDM) em Rust com bindings Node/Python	-
+erp	bpampuch/pdfmake	d9de366a93621e6a505eb1752012ee2e8c3c48af	MIT	Geração de relatórios/contratos PDF em JS	-
+erp	gotenberg/gotenberg	e4ee0f29d648f8d5a0a766dd797d108361905deb	MIT	Serviço Docker de conversão HTML/Office para PDF	-
+erp	alonrbar/easy-template-x	dc261cceadd1ecf92da94876c2f61992738b8ec7	MIT	Preenchimento de templates .docx (contratos) em JS	-
+erp	glideapps/glide-data-grid	0875d78cc41535a39f8b417ff88ce1ebe129c363	MIT	Grade de dados de alto desempenho estilo planilha	-
+erp	TanStack/table	c14e0221b1e656c7bb35e7b3d4cdf188719a3599	MIT	Tabela headless para listas e relatórios	-
+erp	dream-num/univer	fb1aacf09f80ee1149716a2a520573982ec26a72	Apache-2.0	Planilha completa embutível (fórmulas, colaboração) para orçamentos/BOQ	-
+erp	formulajs/formulajs	42dbeb18b15f271b6e90d927cc972f0f06565dcf	MIT	Funções de fórmulas do Excel em JS (cálculo de orçamentos)	-
+erp	jonathancnn/precifica-obra-core	85a193dc844f4441542e057283772fc75a3dccc0	MIT	Toolkit TS para normalização SINAPI e orçamento de obras	-
+erp	gustavoecivil/universo-sinapi	aaa24213dd7d6b2b6b1c25ebc3a2a33ad47d6300	MIT	ETL do SINAPI (insumos/composições) para JSON/CSV/Parquet	-
+erp	casbin/node-casbin	fed65ace4fcbd15755802d911a4a7d4e71f1b7aa	Apache-2.0	Autorização RBAC/ABAC multi-tenant em Node	-
+brasil	BrasilAPI/BrasilAPI	0c229b4e56d0c8f789e1162b6a71d6ea1d54fc8b	MIT	API agregadora de CEP, CNPJ, bancos, feriados, FIPE, IBGE, taxas	-
+brasil	BrasilAPI/cep-promise	43fbb0004dee5b0f89af5df6399fc37aca151a6d	MIT	Busca de CEP com fallback entre múltiplos provedores	-
+brasil	brazilian-utils/javascript	0f0f9a1539d7263a08e245e9b03f8f7dffc7cd9e	MIT	Validação/formatação de CPF, CNPJ, CEP, telefone, boleto em TS	-
+brasil	brazilian-utils/brutils-python	b08c9f022216df0f1ceda65d2ad2ad9f872212d0	MIT	Mesmas utilidades brasileiras para os serviços Python	-
+brasil	klawdyo/validation-br	6bd1d6b20df5b87266879cf6c0db953c67dc1cea	MIT	Validação de CPF, CNPJ, CNH, PIS, renavam, título etc. — licença só no package.json (sem arquivo LICENSE)	-
+brasil	alvarofpp/validate-docbr	6bacff4a658d07a24f25aa26226f985fede2dd4f	MIT	Validação de documentos brasileiros em Python	-
+brasil	thalesog/pix-utils	955a2a822ef1ebfdf05909e12e8664f9a3af7936	MIT	Gerar, ler e validar BR Code Pix (estático/dinâmico) em TS	-
+brasil	bymarquin/pix-brcode	0fdc07e44972eff8e2563e39c2b88a9c537aa84d	MIT	Pix copia-e-cola (BR Code/EMV) em TS sem dependências — projeto recente; revisar testes	-
+brasil	laddertech/pypix-api	391bba0b48ac1a643ed95d89e0ca7b7dcf026e44	MIT	Cliente Python para APIs Pix de bancos (cob, cobv, webhooks)	-
+brasil	Paulo-Marcos-Lucio/pix-automatico-reference	edf3d436a6cb2aa827f1595cfa959875057f9214	MIT	Implementação de referência do Pix Automático + consentimento Open Finance (Spring Boot)	referencia
+brasil	pagarme/node-boleto	1225b2f24a6d52d27da30b6cb588805e6676e2c4	MIT	Geração de boleto (HTML/código de barras) em Node	-
+brasil	mrmgomes/boleto-utils	c59337cca4179e96911cd7f85c9694792efdebda	MIT	Validação e decodificação de linha digitável/código de barras	-
+brasil	devAlphaSystem/Cerne-Boleto	0b96faa2c4518b6396f1a1670fc2b68f3706873d	MIT	Extração de linha digitável de PDFs de boleto (texto, barcode, OCR)	-
+brasil	eduardokum/laravel-boleto	50024ae74f46794105589cf62bf5156784bc14d4	MIT	Boletos e remessa/retorno CNAB para dezenas de bancos (PHP)	referencia
+brasil	banco-br/cnab_yaml	f39f42a643f6da9707e3d15fd3700fae4643867d	MIT	Layouts CNAB 240/400 descritos em YAML (vários bancos)	-
+brasil	Transferbank/tp-cnab_js-lib	8ad4508a6d4a59df8c1c5ce46f3ce6e24469b3a6	MIT	Biblioteca JS de CNAB remessa/retorno	-
+brasil	Maxwbh/cobranca-api	9681cae5a5a7bb30f9d06e55a9e0153e705d07a8	MIT	API REST Python de cobrança (boleto, CNAB 240/400, Pix, OFX)	-
+brasil	BrunodosSantosVaz/cnab-lens	ff93aa4ba0673091e1091acc251231ef77e163cf	MIT	Leitor de CNAB 400/240 (Sicredi, Sicoob, Santander) em Python	-
+brasil	intopays/intopays-sdk	8e262673973d12bf5e08f0d53a6b0b03d5a776de	MIT	SDK TS multibanco (Sicredi, Sicoob, BB, Bradesco) para Pix e boletos	-
+brasil	edusouza/inter-pj-cli	4d5d290df178125f8610e4a38663da3efbe185e7	MIT OR Apache-2.0	CLI/cliente da API Banco Inter PJ (Pix, boletos, extrato)	-
+brasil	pagarme/pagarme-nodejs-sdk	6164d4a48dd8b4bee3fb06bd9844c238e9e77b84	MIT	SDK oficial Pagar.me (cartão, Pix, boleto)	-
+brasil	mercadopago/sdk-nodejs	bf920b9415ba19986b7ffdbf83a5aa21b589a6e0	MIT	SDK oficial Mercado Pago (PDV/maquininha e online)	-
+brasil	DarkPimbaa/nfe	0a0b9443605bccdebf072087f33be3067bedebc0	MIT	Emissão de NF-e em TS, plugável e sem dependências de runtime — projeto novo; validar em homologação	-
+brasil	flaviosoliver/nfe-danfe-pdf	05aa47cf4f812efe6da8cbf41c6af36bce63fa5d	MIT	Geração de DANFE NF-e/NFC-e em PDF em Node — licença só no package.json	-
+brasil	invoyx/nfse-node	de92f375f032a668029789980813d123b7765503	Apache-2.0	SDK TS não oficial da NFS-e Nacional (ADN/SEFIN)	-
+brasil	useinvio/nfse-sdk	5d947895ec5ba2f6c65c16e89e857614886502a9	MIT	SDK TS para emitir/consultar NFS-e Nacional	-
+brasil	Gomes343/PyNFSeNacional	cfd179c824ec4a0d0d052245f21cdc981785da9c	MIT	Emissão NFS-e Nacional + DANFSe em Python (sobre nfelib) — atenção: depende de BrazilFiscalReport (LGPL) — isolar como serviço	-
+brasil	felipesauer/monitor-sefaz	9471ad707fe53bd3b10a0910e8c435bea5a03028	MIT	Monitor de disponibilidade dos webservices SEFAZ por UF	-
+brasil	wilsonfreitas/python-bcb	c431f1dd4c5321658d7879f9ef825df427bdd3fb	MIT	Cliente Python do BCB: SGS, câmbio PTAX, Olinda (IPCA, Selic, INCC)	-
+brasil	wilsonfreitas/bizdays	2d9051cab096d2fbf86942a5deb399a978788c5d	MIT	Calendário de dias úteis (ANBIMA/B3) para juros e vencimentos	-
+brasil	kelvins/municipios-brasileiros	503e2f70bbf1b4b7ec0b1f68b09086ccc38fe861	MIT	Base de municípios com código IBGE e coordenadas	-
+brasil	great-detail/WhatsApp-Nodejs-SDK	240843d66159915ba22cb0e503125b3fa577ae22	MIT	SDK Node/Deno/Bun da WhatsApp Cloud API (fork mantido)	-
+brasil	froggy1014/meta-cloud-api	c8349bd8e90ce63a708d5f02c735c3e13b69b245	MIT	SDK TS tipado da WhatsApp Cloud API (Meta)	-
+ia-dados	BerriAI/litellm	b6f91a221b6b9df6f8a89ec6f8264ac87d63ff5d	MIT (core) + enterprise/	Gateway/roteador de LLMs (OpenAI-compatível, orçamentos, fallback)	remover-ee
+ia-dados	Portkey-AI/gateway	669825cbe89ee51569918b8f78a9db486fd69dd4	MIT	Gateway de IA leve em TS (roteamento, retries, guardrails)	-
+ia-dados	promptfoo/promptfoo	7daea57552dd03db2a85cb00271a210638c33b27	MIT	Avaliação e red-teaming de prompts/agentes em CI	-
+ia-dados	langfuse/langfuse	69e68ab29ae217219d2fdaad83f137a50ce5256d	MIT (core) + ee/	Observabilidade de LLM (traces, custos, avaliações, prompts)	remover-ee
+ia-dados	explodinggradients/ragas	298b68274234c060deacab3cf5fb52aa3a20e885	Apache-2.0	Métricas de avaliação de RAG	-
+ia-dados	run-llama/llama_index	619d74664e8404612038bc15a1a40c686037277c	MIT	Framework RAG Python (ingestão, índices, agentes)	-
+ia-dados	langchain-ai/langchainjs	5c1a1e2b2c41c3b82fdb72f3a3d45f47a59f51e7	MIT	Framework de LLM em JS (loaders, retrievers, ferramentas)	-
+ia-dados	mastra-ai/mastra	ed76bdcc88e09c0f7f0da14ffadca62b1b4a2409	Apache-2.0 (core) + ee/	Framework de agentes TS (workflows, memória, RAG)	remover-ee
+ia-dados	pydantic/pydantic-ai	9b83099d782bd33b362db139cdba494f6caaa039	MIT	Framework de agentes Python com saídas tipadas	-
+ia-dados	instructor-ai/instructor	6cd771c5254a69f6a6cf9cdf357fb2f9523f0b85	MIT	Extração estruturada com LLM (Pydantic) para documentos	-
+ia-dados	mem0ai/mem0	2c81af3bbe27d9bccb09c772d583df9e9be72ee5	Apache-2.0	Camada de memória de longo prazo para agentes	-
+ia-dados	infiniflow/ragflow	e2401e54947db7eb5e542b6de26755d89886f783	Apache-2.0	Motor RAG com parsing profundo de documentos	-
+ia-dados	docling-project/docling	29caea8381e885872905dc9438f10014368a2a25	MIT	Conversão de PDF/DOCX/imagens em estrutura (tabelas, layout) para RAG	-
+ia-dados	microsoft/markitdown	c907c4cd9da133e5fbe223160181524e40c8b699	MIT	Conversão de Office/PDF em Markdown para LLM	-
+ia-dados	PaddlePaddle/PaddleOCR	dab3fe35379033fdcb2d0e9572fac0b36c9a9ebf	Apache-2.0	OCR robusto (inclui português) para documentos escaneados	-
+ia-dados	naptha/tesseract.js	a1ca80d9e31c34512d0ded75ff8821ddcf3f2f91	Apache-2.0	OCR no navegador/Node (receitas de ótica, RG/CNH)	-
+ia-dados	mozilla/pdf.js	d2f432753a9d2bb3faeaa78ca79fc07277807c18	Apache-2.0	Visualização e extração de texto de PDF no navegador	-
+ia-dados	microsoft/presidio	4f0e236e31a57767958a3eec2de3fc58dffc3034	MIT	Detecção e anonimização de dados pessoais (apoio LGPD) — criar reconhecedores para CPF/CNPJ/RG	-
+ia-dados	dedupeio/dedupe	3f61e79102910bd355e920a2df7e44c14c9cb247	MIT	Resolução de entidades/deduplicação de clientes (cliente 360)	-
+ia-dados	qdrant/qdrant	523f5ab86cb609a0fd63e89734e303dd146aed8f	Apache-2.0	Banco vetorial auto-hospedável	-
+ia-dados	timescale/pgvectorscale	3ae6fccff8fe451f55825752e46a60b42dfdfa0d	PostgreSQL	Índice DiskANN para pgvector no Postgres	-
+ia-dados	evidence-dev/evidence	e02a06719afb648c023e2678a226c0e394b075d0	MIT	BI como código (SQL+Markdown) para relatórios	-
+ia-dados	apache/echarts	34f4d927eafe251f26f63afd3aeefa30f2feba30	Apache-2.0	Biblioteca de gráficos para dashboards embutidos	-
+ia-dados	umami-software/umami	e92fdab99508a8ed05249f6c5f07e140deab79e1	MIT	Analytics web sem cookies (site imobiliário, LGPD-friendly)	-
+ia-dados	growthbook/growthbook	40386ac39fc60ced96d2cbfa04c1d883e0e276d1	MIT (core) + enterprise	Feature flags e testes A/B	remover-ee
+ia-dados	Flagsmith/flagsmith	d031dbe740f99e723ecbd7d97b219cc72111606c	BSD-3-Clause	Feature flags e configuração remota auto-hospedável	-
+ia-dados	retracedhq/retraced	e0d4f6e4ad28e2b59afc0bb74c01b9cd7cdb8658	Apache-2.0	Audit log como serviço (trilhas por tenant)	remover-ee
+ia-dados	boxyhq/jackson	e13ed6541ec026dc37243f975b6d88be9488b687	Apache-2.0 (core) + ee/	SSO SAML/OIDC e Directory Sync para clientes corporativos	remover-ee
+ia-dados	pgaudit/pgaudit	1276f0b0d44f9ef72954be94cc30714b7678136a	PostgreSQL	Auditoria de sessões/objetos no Postgres	-
+ia-dados	orestbida/cookieconsent	8596c7990200920cbc9cdc7b64c3caebe570b650	MIT	Banner de consentimento de cookies (LGPD)	-
+ia-dados	MatthiasValvekens/pyHanko	2be0a1b4618bfd2ec95011d574f2e12da58344ba	MIT	Assinatura PAdES (B-B a B-LTA), carimbo de tempo e validação em Python — ideal para ICP-Brasil (A1/A3 via PKCS#11)	-
+ia-dados	vbuch/node-signpdf	0d8856037b75649c70f3f88a745defd345a7e980	MIT	Assinatura digital de PDF em Node (PKCS#7) — PAdES básico; ICP-Brasil exige política adicional	-
+ia-dados	PeculiarVentures/PKI.js	9c84fc21410812f88f2f376fc0415e1f36550829	BSD-3-Clause	PKI em JS (X.509, CMS, OCSP) para validação de certificados	-
