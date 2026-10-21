@@ -34,7 +34,7 @@ ia	google/adk-python	a221ccd806cea0d0af6b09ce6f9d27658c75a969	Apache-2.0	Agentes
 ia	langchain-ai/langgraphjs	6e845706b9a7d12f85e9477722908cc9f7003521	MIT	Alternativa de orquestração de agentes com estado	-
 ia	vercel/ai	e741656ed17aad861d3a0bc3f571e5301fe1eb9d	Apache-2.0	Chat e streaming de IA na interface	-
 ia	modelcontextprotocol/typescript-sdk	c05225a636c679870b65f8ca4fe83a76ea1cf113	MIT / Apache-2.0	Expor cada módulo como ferramenta MCP para os agentes	-
-canais	WhiskeySockets/Baileys	0af2386292907f7d9742d8d41f830d8c48208fa1	MIT	WhatsApp não oficial (piloto); produção via API oficial da Meta	-
+canais	Secreto31126/whatsapp-api-js	540881ee3b1736119584e670af7b2f8aa6599545	MIT	Cliente TypeScript da WhatsApp Cloud API oficial (Meta)	-
 canais	chatwoot/chatwoot	642205c5c84f76cf6d24ecdd9d627eecdc766092	MIT (exceto enterprise/)	Caixa de atendimento omnicanal	remover-ee-chatwoot
 bancos	pluggyai/pluggy-node	b1662c93e815b14ce5ed29dd89c9a788f794cf50	MIT	Open Finance (agregador Pluggy)	-
 bancos	efipay/sdk-node-apis-efi	d742ee94b76097383c42792494351a68568e23a9	MIT	Pix, boleto, carnê e split (Efí)	-

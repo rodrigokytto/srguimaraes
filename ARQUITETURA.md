@@ -26,7 +26,8 @@ Regras práticas:
 | Unleash | AGPL-3.0 | flagd / OpenFeature (Apache 2.0) |
 | NFeWizard | GPL-3.0 | nfelib + erpbrasil.* (MIT) |
 | sped-nfe (NFePHP) | LGPL-3.0 | idem |
-| Evolution API | Apache 2.0 com condições extras (aviso obrigatório, licença comercial em certos usos) | API oficial do WhatsApp (Meta) + Baileys (MIT) no piloto |
+| Evolution API | Apache 2.0 com condições extras (aviso obrigatório, licença comercial em certos usos) | WhatsApp Cloud API oficial (Meta) via whatsapp-api-js (MIT) |
+| Baileys | MIT, mas viola os Termos do WhatsApp (risco de banimento do número) | idem, inclusive no piloto (número de teste da Meta) |
 | Meilisearch | MIT + BUSL na parte EE | Busca do Postgres (full-text + pgvector) |
 | Mastra | Apache 2.0 com pastas `ee/` comerciais | Google ADK / LangGraph.js |
 | Formance Ledger | sem arquivo de licença no commit atual | Blnk (Apache 2.0) |
@@ -70,7 +71,7 @@ Regras práticas:
 | financeiro | Blnk | Contas a pagar/receber, carteira de recebíveis, comissões, conciliação |
 | bancos | pluggy-node, Efí SDK, BRCobranca | Pix, boleto/CNAB, Open Finance, simulador SAC/Price, esteira de financiamento |
 | fiscal | nfelib, erpbrasil.*, brazil-fiscal-client | NF-e, NFC-e (ótica), NFS-e (imobiliária/serviços) em serviço Python isolado |
-| canais | Baileys / API oficial Meta, Chatwoot | WhatsApp, inbox de atendimento, campanhas |
+| canais | whatsapp-api-js (Cloud API oficial), Chatwoot | WhatsApp, inbox de atendimento, campanhas |
 | agentes | ADK, LangGraph.js, MCP SDK, Vercel AI | Agentes de vendas, cobrança, cross-sell e análise |
 | bi | Cube, Superset, Tremor | Painéis por empresa e do grupo |
 
@@ -93,7 +94,7 @@ Toda ação que muda dado ou fala com cliente passa por permissão do módulo e 
 |---|---|---|
 | Tenancy | Postgres compartilhado com `tenant_id` + RLS | Um tenant, mesmo código |
 | Identidade | better-auth | Keycloak ligado ao AD/LDAP do cliente |
-| Deploy | Cloud Run + Cloud SQL (GCP) | Docker Compose (pequeno) ou Helm/Kubernetes (grande) |
+| Deploy | Cloud Run + Cloud SQL (GCP) | Docker Compose (pequeno) ou Helm/Kubernetes (grande); o WhatsApp continua na nuvem da Meta (a API on-premises foi encerrada em 2025) |
 | IA | Vertex/Gemini | Vertex, ou modelo local via endpoint compatível |
 | Atualização | Contínua | Pacote versionado com migrations por módulo |
 
