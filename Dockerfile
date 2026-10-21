@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Imagem única: API (Fastify + tRPC, empacotada num arquivo) servindo também o site compilado.
-FROM mirror.gcr.io/library/node:22-slim AS build
+FROM mirror.gcr.io/library/node:26-slim AS build
 WORKDIR /app
 # O certificado extra (opcional) só existe em builds atrás de proxy corporativo.
 RUN --mount=type=secret,id=ca,required=false \
@@ -17,7 +17,7 @@ ARG VITE_SITE=casanova
 ENV VITE_SITE=$VITE_SITE
 RUN pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build
 
-FROM mirror.gcr.io/library/node:22-slim
+FROM mirror.gcr.io/library/node:26-slim
 WORKDIR /app
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
