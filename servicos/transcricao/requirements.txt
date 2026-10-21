@@ -1,0 +1,9 @@
+# Todas permissivas. Atenção: o pacote "av" (BSD-3, exigido pelo faster-whisper) traz as bibliotecas
+# do FFmpeg compiladas em LGPL, ligadas dinamicamente e sem modificação, dentro deste contêiner isolado.
+faster-whisper==1.2.1
+ctranslate2==4.8.3
+# O faster-whisper 1.2.1 quebra com o av 19 (removeu metadata_errors): fixado na versão testada.
+av==16.1.0
+fastapi==0.159.1
+uvicorn==0.54.0
+python-multipart==0.0.32

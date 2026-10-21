@@ -1,0 +1,55 @@
+# IA auto-hospedada para desenvolvimento e para a instalação no cliente — sem custo de licença.
+# Sobe com: pnpm ia:subir   (a primeira vez baixa os modelos, cerca de 6 GB)
+# Mac com Apple Silicon: exporte TEI_IMAGEM=ghcr.io/huggingface/text-embeddings-inference:cpu-arm64-1.9
+# Detalhes, máquinas e deploy no GCP: docs/IA-LOCAL.md
+x-llama: &llama
+  # llama.cpp (MIT), servidor compatível com a API da OpenAI. Imagem fixada por digest.
+  image: ghcr.io/ggml-org/llama.cpp:server@sha256:c7b03e45cff9c4e984acd39032a6f3a82c811075b72bf176e329f84b8598c135
+  restart: unless-stopped
+  environment:
+    LLAMA_CACHE: /modelos
+  volumes: [modelos:/modelos]
+
+x-tei: &tei
+  # text-embeddings-inference (Apache-2.0).
+  image: ${TEI_IMAGEM:-ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4}
+  restart: unless-stopped
+  environment:
+    HF_HOME: /data
+  volumes: [modelos:/data]
+
+services:
+  # Modelo principal: Qwen3.5-4B (Apache-2.0) em CPU. Com GPU, troque por unsloth/Qwen3.5-9B-GGUF:Q4_K_M
+  # e use a imagem server-cuda (ver docs/IA-LOCAL.md).
+  llm:
+    <<: *llama
+    command: ["-hf", "unsloth/Qwen3.5-4B-GGUF:Q4_K_M", "--alias", "qwen3.5", "--jinja", "-c", "16384", "--host", "0.0.0.0", "--port", "8080"]
+    ports: ["8081:8080"]
+
+  # Moderação: Qwen3Guard-Gen-0.6B (Apache-2.0), também cobre tentativa de burlar o agente.
+  guarda:
+    <<: *llama
+    command: ["-hf", "mradermacher/Qwen3Guard-Gen-0.6B-GGUF:Q8_0", "--alias", "qwen3guard", "--jinja", "-c", "4096", "--host", "0.0.0.0", "--port", "8080"]
+    ports: ["8082:8080"]
+
+  # Busca semântica: bge-m3 (MIT), 1024 dimensões, multilíngue.
+  embeddings:
+    <<: *tei
+    command: ["--model-id", "BAAI/bge-m3", "--revision", "5617a9f61b028005a4858fdac845db406aefb181", "--port", "80"]
+    ports: ["8083:80"]
+
+  # Reordenação dos resultados: bge-reranker-v2-m3 (Apache-2.0).
+  reranker:
+    <<: *tei
+    command: ["--model-id", "BAAI/bge-reranker-v2-m3", "--revision", "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e", "--port", "80"]
+    ports: ["8084:80"]
+
+  # Áudios do WhatsApp: faster-whisper (MIT) com whisper-large-v3-turbo (MIT).
+  transcricao:
+    build: ../../servicos/transcricao
+    restart: unless-stopped
+    volumes: [modelos:/modelos]
+    ports: ["8085:8000"]
+
+volumes:
+  modelos: {}
