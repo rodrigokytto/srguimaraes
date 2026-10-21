@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Atendimento WhatsApp com IA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F2}
+a{color:#0E6B57}a:hover{color:#0A4F40}
+</style>
+</helmet>
+<div style="min-height: 1180px; display: flex; flex-wrap: wrap; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #17201B; background: #F4F5F2">
+
+<nav aria-label="Menu principal" style="flex: 1 1 232px; max-width: 100%; box-sizing: border-box; background: #17201B; color: #E8ECE7; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #0E6B57; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFFFFF">G</div>
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px">[Nome do grupo]</span><span style="font-size: 12px; color: #A9B3AC">Plataforma integrada</span></div>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Hoje</a>
+<a href="Oportunidades.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Oportunidades</span><span style="font-size: 12px; background: #9FD8C6; color: #0B2A22; border-radius: 999px; padding: 2px 8px; font-weight: 600">14 novas</span></a>
+<a href="Cliente360.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Clientes 360</a>
+<a href="Credito.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Mesa de crédito</span><span style="font-size: 12px; color: #A9B3AC">9</span></a>
+<a href="Documentos.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Documentos</a>
+<a href="WhatsApp.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #2A3630; color: #FFFFFF; text-decoration: none; font-weight: 500"><span>Atendimento</span><span style="font-size: 12px; background: #0E6B57; color: #FFFFFF; border-radius: 999px; padding: 2px 8px">6</span></a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 20px 12px 6px">Empresas</div>
+<a href="Otica.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #C79BE0"></span>Ótica</a>
+<a href="Imobiliaria.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8FB0F2"></span>Imobiliária</a>
+<a href="Construtora.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F0A06B"></span>Construtora</a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Plataforma</div>
+<a href="Dados.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Dados do grupo</a>
+<a href="Cerebro.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Cérebro e IA</a>
+<a href="RedeNeural.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 28px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Rede neural</a>
+<a href="Empresas.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Empresas do grupo</a>
+<a href="Integracoes.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Integrações</span><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #A9B3AC"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5CC39E"></span>31</span></a>
+<a href="Administracao.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Administração</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<section aria-labelledby="fila-conversas" style="flex: 1 1 300px; min-width: 0; background: #FFFFFF; border-right: 1px solid #DDE1DA; display: flex; flex-direction: column">
+<div style="padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 12px">
+<h1 id="fila-conversas" style="margin: 0; font-size: 20px; font-weight: 600">Conversas</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px">
+<span style="padding: 6px 10px; border-radius: 999px; background: #17201B; color: #FFFFFF">Todas · 412</span>
+<span style="padding: 6px 10px; border-radius: 999px; border: 1px solid #C9CFC6">Aguardando atendente · 6</span>
+<span style="padding: 6px 10px; border-radius: 999px; border: 1px solid #C9CFC6">IA respondendo · 85</span>
+</div>
+</div>
+<sc-for list="{{conversas}}" as="c" hint-placeholder-count="6">
+<div style="{{c.fundo}}">
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">{{c.nome}}</span><span style="font-size: 12px; color: #56605A">{{c.hora}}</span></div>
+<span style="font-size: 13px; color: #3B4540; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.ultima}}</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><span style="{{c.tag}}">{{c.empresa}}</span><span style="{{c.statusEstilo}}">{{c.status}}</span></div>
+</div>
+</sc-for>
+</section>
+
+<section aria-labelledby="conversa" style="flex: 2 1 460px; min-width: 0; display: flex; flex-direction: column; background: #EEF0EB">
+<div style="background: #FFFFFF; border-bottom: 1px solid #DDE1DA; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="conversa" style="margin: 0; font-size: 17px; font-weight: 600">Mariana Alves</h2>
+<span style="font-size: 13px; color: #56605A">Resposta à oferta enviada às 18h · janela de atendimento aberta até amanhã 18h42</span>
+</div>
+<sc-if value="{{comIA}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{assumir}}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #17201B; background: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Assumir conversa</button>
+</sc-if>
+<sc-if value="{{comHumano}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; background: #FFF4E5; color: #7A3E00; font-weight: 600">Você assumiu · agente pausado nesta conversa</span>
+</sc-if>
+</div>
+
+<div style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="align-self: flex-end; max-width: 78%; background: #DCF3E8; border-radius: 12px 12px 4px 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; color: #0A4F40; font-weight: 600">Agente · modelo aprovado (marketing)</span>
+<span>Oi, Mariana! Seu contrato de aluguel vence em dezembro. Fizemos uma conta: com o FGTS de entrada, a parcela de um apartamento de 2 quartos pode ficar abaixo do seu aluguel. Quer ver as opções?</span>
+<span style="font-size: 11px; color: #3B4540; align-self: flex-end">18:00 ✓✓</span>
+</div>
+<div style="align-self: flex-start; max-width: 78%; background: #FFFFFF; border-radius: 12px 12px 12px 4px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #56605A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#56605A" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>Áudio de 0:38 · transcrito</span>
+<span>"Quero sim! Mas eu tenho medo de não conseguir financiamento, meu marido é autônomo. E precisa ser perto da escola das crianças, no Jardim [BAIRRO]."</span>
+<span style="font-size: 11px; color: #56605A; align-self: flex-end">18:41</span>
+</div>
+<div style="align-self: flex-end; max-width: 78%; background: #DCF3E8; border-radius: 12px 12px 4px 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; color: #0A4F40; font-weight: 600">Agente</span>
+<span>Dá para somar a renda dele, sim — autônomo comprova com extrato. Separei 3 apartamentos a até 2 km da escola. O mais próximo tem parcela estimada de R$ 2.310. Quer visitar no sábado? O corretor Paulo acompanha.</span>
+<span style="font-size: 11px; color: #3B4540; align-self: flex-end">18:42 ✓✓</span>
+</div>
+<div style="align-self: flex-end; max-width: 78%; background: #FFFFFF; border: 1px solid #C9CFC6; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; color: #56605A; font-weight: 600">Formulário no WhatsApp · Agendar visita</span>
+<span style="font-weight: 600">Sábado, 24/10</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><span style="padding: 6px 12px; border-radius: 8px; border: 1px solid #C9CFC6">9h</span><span style="padding: 6px 12px; border-radius: 8px; background: #17201B; color: #FFFFFF">10h30</span><span style="padding: 6px 12px; border-radius: 8px; border: 1px solid #C9CFC6">14h</span></div>
+</div>
+<div style="align-self: flex-start; max-width: 78%; background: #FFFFFF; border-radius: 12px 12px 12px 4px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+<span>Escolhi 10h30, obrigada!</span>
+<span style="font-size: 11px; color: #56605A; align-self: flex-end">18:44</span>
+</div>
+<div style="align-self: center; font-size: 13px; color: #3B4540; background: #FFFFFF; border: 1px dashed #A9B3AC; border-radius: 999px; padding: 6px 14px">Visita reservada · corretor Paulo avisado · oportunidade movida para "Visita agendada"</div>
+</div>
+
+<div style="background: #FFFFFF; border-top: 1px solid #DDE1DA; padding: 12px 20px; display: flex; gap: 10px; align-items: center">
+<label style="flex: 1; display: flex"><span style="position: absolute; left: -9999px">Mensagem</span><input type="text" placeholder="{{placeholder}}" style="flex: 1; min-height: 44px; border: 1px solid #C9CFC6; border-radius: 8px; padding: 0 12px; font: inherit"></label>
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 8px; border: 0; background: #0E6B57; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Enviar</button>
+</div>
+</section>
+
+<aside aria-labelledby="contexto" style="flex: 1 1 300px; min-width: 0; background: #FFFFFF; border-left: 1px solid #DDE1DA; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<h2 id="contexto" style="margin: 0; font-size: 17px; font-weight: 600">O que o agente fez</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{passos}}" as="p" hint-placeholder-count="6">
+<li style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; background: #F4F5F2">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #0A4F40">{{p.ferramenta}}</span>
+<span style="font-size: 14px">{{p.resultado}}</span>
+</li>
+</sc-for>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px; border-top: 1px solid #E9ECE6">
+<h3 style="margin: 8px 0 0; font-size: 15px; font-weight: 600">Regras aplicadas</h3>
+<span style="font-size: 14px; color: #3B4540">Mensagem ativa só com modelo aprovado pela Meta e consentimento válido.</span>
+<span style="font-size: 14px; color: #3B4540">Passa para humano se o cliente pedir, reclamar ou falar de valores fora da simulação.</span>
+<span style="font-size: 14px; color: #3B4540">Áudios são transcritos; a resposta sai em uma só mensagem para controlar o custo.</span>
+</div>
+<a href="Cliente360.dc.html" style="font-weight: 500">Abrir Cliente 360 da Mariana →</a>
+</aside>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { humano: false };
+  }
+  renderVals() {
+    const cores = {
+      'Imobiliária': ['#E6EDFB', '#1F4FB8'],
+      'Ótica': ['#F2EAF7', '#6B3389'],
+      'Construtora': ['#FBEDE3', '#99420E'],
+      'A identificar': ['#F1F2EF', '#3B4540']
+    };
+    const status = {
+      'IA respondendo': 'font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #E3F1EC; color: #0A4F40',
+      'Aguardando atendente': 'font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #FFF4E5; color: #7A3E00; font-weight: 600',
+      'Resolvida': 'font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #F1F2EF; color: #3B4540'
+    };
+    const conversas = [
+      { nome: 'Mariana Alves', hora: '18:44', ultima: 'Escolhi 10h30, obrigada!', empresa: 'Imobiliária', status: 'IA respondendo', ativa: true },
+      { nome: 'José Ribeiro', hora: '18:31', ultima: 'Vocês aceitam o convênio da empresa?', empresa: 'Ótica', status: 'Aguardando atendente' },
+      { nome: '(65) 9••••-7781', hora: '18:20', ultima: 'Quanto fica um projeto de casa de 90 m²?', empresa: 'Construtora', status: 'IA respondendo' },
+      { nome: 'Lúcia Fernandes', hora: '17:58', ultima: 'Mandei a foto da receita', empresa: 'Ótica', status: 'IA respondendo' },
+      { nome: 'Rafael Moura', hora: '17:12', ultima: 'Quero conversar sobre as parcelas', empresa: 'Construtora', status: 'Aguardando atendente' },
+      { nome: 'Pedro Santos', hora: '16:40', ultima: 'Boleto do aluguel recebido, obrigado', empresa: 'Imobiliária', status: 'Resolvida' }
+    ].map((c) => ({
+      ...c,
+      tag: 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: ' + cores[c.empresa][0] + '; color: ' + cores[c.empresa][1],
+      statusEstilo: status[c.status],
+      fundo: 'display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; border-top: 1px solid #E9ECE6; ' + (c.ativa ? 'background: #EEF6F2; box-shadow: inset 3px 0 0 #0E6B57' : 'background: #FFFFFF')
+    }));
+    const passos = [
+      { ferramenta: 'pessoas_identificar_cliente', resultado: 'Mariana Alves — inquilina e cliente da ótica' },
+      { ferramenta: 'core_consentimento', resultado: 'Ofertas entre empresas: concedido em 12/03/2026' },
+      { ferramenta: 'crm_pode_contatar', resultado: 'Permitido · 1 de 4 contatos no mês' },
+      { ferramenta: 'imobiliaria_buscar_imoveis', resultado: '3 apartamentos a até 2 km da escola, até R$ 330 mil' },
+      { ferramenta: 'bancos_simular_financiamento', resultado: 'Parcela estimada R$ 2.310 · renda conjunta' },
+      { ferramenta: 'agenda_reservar_visita', resultado: 'Sábado 24/10, 10h30 · corretor Paulo' }
+    ];
+    return {
+      conversas,
+      passos,
+      comIA: !this.state.humano,
+      comHumano: this.state.humano,
+      assumir: () => this.setState({ humano: true }),
+      placeholder: this.state.humano ? 'Escreva sua mensagem para a Mariana' : 'O agente está respondendo — assuma para escrever'
+    };
+  }
+}
+</script>
+</body>
+</html>

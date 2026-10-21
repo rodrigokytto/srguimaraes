@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Administração</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F2}
+a{color:#0E6B57}a:hover{color:#0A4F40}
+</style>
+</helmet>
+<div style="min-height: 1300px; display: flex; flex-wrap: wrap; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #17201B; background: #F4F5F2">
+
+<nav aria-label="Menu principal" style="flex: 1 1 232px; max-width: 100%; box-sizing: border-box; background: #17201B; color: #E8ECE7; padding: 24px 16px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #0E6B57; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFFFFF">G</div>
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px">[Nome do grupo]</span><span style="font-size: 12px; color: #A9B3AC">Plataforma integrada</span></div>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Hoje</a>
+<a href="Oportunidades.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Oportunidades</span><span style="font-size: 12px; background: #9FD8C6; color: #0B2A22; border-radius: 999px; padding: 2px 8px; font-weight: 600">14 novas</span></a>
+<a href="Cliente360.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Clientes 360</a>
+<a href="Credito.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Mesa de crédito</span><span style="font-size: 12px; color: #A9B3AC">9</span></a>
+<a href="Documentos.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Documentos</a>
+<a href="WhatsApp.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Atendimento</span><span style="font-size: 12px; background: #0E6B57; color: #FFFFFF; border-radius: 999px; padding: 2px 8px">6</span></a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Empresas</div>
+<a href="Otica.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #C79BE0"></span>Ótica</a>
+<a href="Imobiliaria.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8FB0F2"></span>Imobiliária</a>
+<a href="Construtora.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F0A06B"></span>Construtora</a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Plataforma</div>
+<a href="Dados.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Dados do grupo</a>
+<a href="Cerebro.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Cérebro e IA</a>
+<a href="RedeNeural.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 28px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Rede neural</a>
+<a href="Empresas.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Empresas do grupo</a>
+<a href="Integracoes.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Integrações</span><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #A9B3AC"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5CC39E"></span>31</span></a>
+<a href="Administracao.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #2A3630; color: #FFFFFF; text-decoration: none; font-weight: 500">Administração</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+
+<header style="display: flex; flex-direction: column; gap: 4px; max-width: 780px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 600">Administração</h1>
+<span style="font-size: 15px; color: #3B4540">Usuários e permissões, regras do negócio, LGPD, auditoria e o que está contratado — tudo num lugar, para todas as empresas do grupo.</span>
+</header>
+
+<div role="tablist" aria-label="Seções" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{abas}}" as="a" hint-placeholder-count="5">
+<button type="button" role="tab" onClick="{{a.escolher}}" aria-selected="{{a.ativo}}" style="{{a.estilo}}">{{a.rotulo}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{v.usuarios}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section aria-labelledby="usuarios" style="flex: 3 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #E9ECE6; align-items: center">
+<h2 id="usuarios" style="margin: 0; font-size: 18px; font-weight: 600">Usuários · 64 ativos</h2>
+<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 8px; border: 0; background: #0E6B57; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Convidar usuário</button>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: #56605A; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em">
+<th scope="col" style="padding: 10px 20px; font-weight: 500">Pessoa</th><th scope="col" style="padding: 10px 12px; font-weight: 500">Empresa</th><th scope="col" style="padding: 10px 12px; font-weight: 500">Perfil</th><th scope="col" style="padding: 10px 12px; font-weight: 500">Verificação em 2 etapas</th><th scope="col" style="padding: 10px 20px; font-weight: 500">Último acesso</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{usuarios}}" as="u" hint-placeholder-count="6">
+<tr style="border-top: 1px solid #E9ECE6"><th scope="row" style="padding: 12px 20px; text-align: left; font-weight: 600">{{u.nome}}</th><td style="padding: 12px">{{u.empresa}}</td><td style="padding: 12px">{{u.perfil}}</td><td style="padding: 12px"><span style="{{u.mfaEstilo}}">{{u.mfa}}</span></td><td style="padding: 12px 20px; color: #3B4540">{{u.acesso}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+<section aria-labelledby="perfis" style="flex: 2 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="perfis" style="margin: 0; font-size: 18px; font-weight: 600">Perfis de acesso</h2>
+<sc-for list="{{perfis}}" as="p" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid #E9ECE6"><span style="font-weight: 600">{{p.nome}}</span><span style="font-size: 13px; color: #3B4540">{{p.pode}}</span></div>
+</sc-for>
+<span style="font-size: 12px; color: #56605A">Na instalação no cliente, os usuários podem vir do diretório da empresa (login único).</span>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{v.regras}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+<sc-for list="{{regras}}" as="g" hint-placeholder-count="4">
+<section style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">{{g.titulo}}</h2>
+<sc-for list="{{g.itens}}" as="i" hint-placeholder-count="3">
+<label style="display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 12px; align-items: center; font-size: 14px">
+<span>{{i.nome}}</span>
+<input type="text" value="{{i.valor}}" style="min-height: 40px; border: 1px solid #C9CFC6; border-radius: 8px; padding: 0 10px; font: inherit; text-align: right">
+</label>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{v.lgpd}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<section aria-label="Resumo LGPD" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #56605A">Pedidos de titulares abertos</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 26px">5</span><span style="font-size: 13px; color: #A13A07; font-weight: 600">1 vence em 3 dias</span></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #56605A">Consentimentos para ofertas do grupo</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 26px">61%</span><span style="font-size: 13px; color: #56605A">142 revogações no mês, aplicadas na hora</span></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #56605A">Relatórios de impacto (RIPD)</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 26px">4 de 5</span><span style="font-size: 13px; color: #56605A">falta o de análise de crédito</span></div>
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #56605A">Pedidos de revisão de decisão automática</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 26px">2</span><span style="font-size: 13px; color: #56605A">em análise por uma pessoa</span></div>
+</section>
+<section aria-labelledby="titulares" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="titulares" style="margin: 0; font-size: 18px; font-weight: 600">Pedidos de titulares</h2>
+<sc-for list="{{titulares}}" as="t" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid #E9ECE6">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{t.pedido}}</span><span style="font-size: 13px; color: #3B4540">{{t.detalhe}}</span></div>
+<span style="{{t.prazoEstilo}}">{{t.prazo}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{v.auditoria}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="log" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #E9ECE6; align-items: center">
+<h2 id="log" style="margin: 0; font-size: 18px; font-weight: 600">Trilha de auditoria</h2>
+<span style="font-size: 13px; color: #56605A">Pessoas e agentes de IA no mesmo registro · guardado por 5 anos</span>
+</div>
+<sc-for list="{{auditoria}}" as="a" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 80px minmax(0, 1fr) 150px; gap: 12px; padding: 12px 20px; border-top: 1px solid #E9ECE6; font-size: 14px; align-items: start">
+<span style="font-family: 'IBM Plex Mono', monospace; color: #56605A">{{a.hora}}</span>
+<div style="display: flex; flex-direction: column; gap: 2px"><span><span style="font-weight: 600">{{a.quem}}</span> {{a.acao}}</span><span style="font-size: 12px; color: #56605A">{{a.detalhe}}</span></div>
+<span style="{{a.tipoEstilo}}">{{a.tipo}}</span>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{v.plano}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+<section aria-labelledby="modulos" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="modulos" style="margin: 0; font-size: 18px; font-weight: 600">Módulos contratados</h2>
+<sc-for list="{{modulos}}" as="m" hint-placeholder-count="8">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding-bottom: 6px; border-bottom: 1px solid #F1F2EF"><span>{{m.nome}}</span><span style="{{m.estilo}}">{{m.status}}</span></div>
+</sc-for>
+</section>
+<section aria-labelledby="instalacao" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="instalacao" style="margin: 0; font-size: 18px; font-weight: 600">Instalação</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px">
+<dt style="color: #56605A">Modelo</dt><dd style="margin: 0">Nuvem (SaaS) · pode migrar para o servidor do cliente</dd>
+<dt style="color: #56605A">Região dos dados</dt><dd style="margin: 0">São Paulo</dd>
+<dt style="color: #56605A">Cópia de segurança</dt><dd style="margin: 0">a cada hora · última há 22 min</dd>
+<dt style="color: #56605A">Versão</dt><dd style="margin: 0">2026.10 · atualizações automáticas fora do horário comercial</dd>
+<dt style="color: #56605A">Disponibilidade no mês</dt><dd style="margin: 0">99,97%</dd>
+</dl>
+<button type="button" style="align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-weight: 500; cursor: pointer">Exportar todos os dados do grupo</button>
+</section>
+</div>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { aba: 0 };
+  }
+  renderVals() {
+    const rotulos = ['Usuários e perfis', 'Regras do negócio', 'LGPD e titulares', 'Auditoria', 'Plano e instalação'];
+    const abas = rotulos.map((r, i) => {
+      const ativo = this.state.aba === i;
+      return { rotulo: r, ativo: ativo ? 'true' : 'false', escolher: () => this.setState({ aba: i }), estilo: 'min-height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; border: 1px solid ' + (ativo ? '#17201B' : '#C9CFC6') + '; background: ' + (ativo ? '#17201B' : '#FFFFFF') + '; color: ' + (ativo ? '#FFFFFF' : '#17201B') };
+    });
+    const v = { usuarios: this.state.aba === 0, regras: this.state.aba === 1, lgpd: this.state.aba === 2, auditoria: this.state.aba === 3, plano: this.state.aba === 4 };
+    const ok = 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #E3F1EC; color: #0A4F40';
+    const pend = 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #FFF4E5; color: #7A3E00';
+    const u = (nome, empresa, perfil, mfa, acesso) => ({ nome, empresa, perfil, mfa: mfa ? 'Ativa' : 'Pendente', mfaEstilo: mfa ? ok : pend, acesso });
+    const usuarios = [
+      u('Eduardo [SOBRENOME]', 'Grupo', 'Diretoria do grupo', true, 'agora'),
+      u('Paulo [SOBRENOME]', 'Imobiliária', 'Corretor', true, 'há 12 min'),
+      u('Juliana [SOBRENOME]', 'Ótica · loja Centro', 'Gerente de loja', true, 'há 1 h'),
+      u('Marcos [SOBRENOME]', 'Construtora', 'Engenheiro de obra', false, 'ontem'),
+      u('Fernanda [SOBRENOME]', 'Grupo', 'Financeiro', true, 'há 3 h'),
+      u('Ana [SOBRENOME]', 'Ótica · loja Shopping', 'Optometria', true, 'há 25 min')
+    ];
+    const perfis = [
+      { nome: 'Diretoria do grupo', pode: 'vê todas as empresas, resultado consolidado e aprova regras' },
+      { nome: 'Financeiro', pode: 'contas, conciliação, cobrança e fiscal de todas as empresas' },
+      { nome: 'Gerente de loja', pode: 'vendas, estoque e equipe da sua loja' },
+      { nome: 'Optometria', pode: 'abre receitas oftalmológicas; nenhum outro perfil abre' },
+      { nome: 'Corretor', pode: 'seus clientes, imóveis, visitas e propostas' },
+      { nome: 'Engenheiro de obra', pode: 'orçamento, medições, compras e diário das obras' }
+    ];
+    const regras = [
+      { titulo: 'Contato com clientes', itens: [{ nome: 'Máximo de contatos ativos em 30 dias (grupo todo)', valor: '4' }, { nome: 'Intervalo mínimo entre contatos', valor: '48 h' }, { nome: 'Horário permitido para mensagens', valor: '8h às 20h' }] },
+      { titulo: 'Comissões entre empresas', itens: [{ nome: 'Imobiliária na venda de casa da construtora', valor: '3%' }, { nome: 'Indicação que vira obra por encomenda', valor: '1%' }, { nome: 'Indicação que vira venda na ótica', valor: '5%' }] },
+      { titulo: 'Aprovação humana obrigatória', itens: [{ nome: 'Desconto acima de', valor: '10%' }, { nome: 'Envio para mais de X clientes', valor: '200' }, { nome: 'Parecer de crédito enviado ao banco', valor: 'sempre' }] },
+      { titulo: 'Crédito e simulações', itens: [{ nome: 'Comprometimento máximo da renda', valor: '30%' }, { nome: 'Validade das simulações', valor: '7 dias' }, { nome: 'Grupo de controle das campanhas', valor: '10%' }] }
+    ];
+    const prazo = (texto, urgente) => ({ prazo: texto, prazoEstilo: 'font-size: 13px; font-weight: 600; text-align: right; color: ' + (urgente ? '#A13A07' : '#3B4540') });
+    const titulares = [
+      { pedido: 'Acesso aos dados', detalhe: 'cliente da ótica pediu cópia de tudo que o grupo tem dele', ...prazo('vence em 3 dias', true) },
+      { pedido: 'Correção de cadastro', detalhe: 'inquilino informou novo endereço e telefone', ...prazo('vence em 9 dias', false) },
+      { pedido: 'Revogar ofertas do grupo', detalhe: 'aplicado nas 3 empresas automaticamente', ...prazo('concluído', false) },
+      { pedido: 'Revisão de decisão automática', detalhe: 'cliente pediu explicação do score da simulação de crédito', ...prazo('vence em 12 dias', false) }
+    ];
+    const tipo = (t) => ({ tipo: t, tipoEstilo: 'justify-self: end; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; ' + (t === 'Agente de IA' ? 'background: #E3F1EC; color: #0A4F40' : t === 'Acesso sensível' ? 'background: #F2EAF7; color: #6B3389' : 'background: #F1F2EF; color: #3B4540') });
+    const auditoria = [
+      { hora: '13:18', quem: 'Agente de atendimento', acao: 'reservou visita para Mariana Alves', detalhe: 'ferramenta agenda_reservar_visita · consentimento verificado', ...tipo('Agente de IA') },
+      { hora: '13:02', quem: 'Ana (optometria)', acao: 'abriu a receita de José Ribeiro', detalhe: 'loja Shopping · motivo: exame agendado', ...tipo('Acesso sensível') },
+      { hora: '12:47', quem: 'Fernanda (financeiro)', acao: 'alterou a comissão entre empresas de 2,5% para 3%', detalhe: 'aprovado pela diretoria', ...tipo('Pessoa') },
+      { hora: '12:30', quem: 'Agente de pré-crédito', acao: 'montou o dossiê 2026-0418', detalhe: 'aguardando aprovação humana antes de enviar ao banco', ...tipo('Agente de IA') },
+      { hora: '11:55', quem: 'Eduardo (diretoria)', acao: 'aprovou o aprendizado sobre distância das escolas', detalhe: 'Cérebro e IA', ...tipo('Pessoa') },
+      { hora: '11:40', quem: 'Sistema', acao: 'aplicou a revogação de ofertas de 1 cliente nas 3 empresas', detalhe: 'pedido recebido pelo WhatsApp', ...tipo('Sistema') }
+    ];
+    const ativo = 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #E3F1EC; color: #0A4F40';
+    const off = 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #F1F2EF; color: #3B4540; border: 1px solid #C9CFC6';
+    const modulos = [['Núcleo (clientes, financeiro, fiscal, WhatsApp)', 1], ['Ótica', 1], ['Imobiliária', 1], ['Construtora', 1], ['Oportunidades e leilões', 1], ['Mesa de crédito', 1], ['Cérebro e IA', 1], ['Loteadora', 0]].map(([nome, a]) => ({ nome, status: a ? 'Ativo' : 'Não contratado', estilo: a ? ativo : off }));
+    return { abas, v, usuarios, perfis, regras, titulares, auditoria, modulos };
+  }
+}
+</script>
+</body>
+</html>

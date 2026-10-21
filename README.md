@@ -13,8 +13,12 @@ packages/
   mod-core/            Empresas do grupo, consentimentos LGPD, auditoria
   mod-pessoas/         Cadastro único (Cliente 360): CPF/CNPJ, telefones, vínculos com cada empresa
   mod-crm/             Funis, oportunidades, limite de contato do grupo, regra de oferta cruzada
+  mod-ia/              Cérebro e IA: Claude, Gemini, GPT e modelos próprios por API, rotas com reserva,
+                       aprendizados aprovados, rede de agentes (hierárquica/malha) e grafo do conhecimento
 infra/                 docker-compose com Postgres+pgvector, NATS e Redis
 vendor/                Manifesto e script dos repositórios de terceiros (licenças verificadas)
+prototipo/             Protótipo navegável de todas as telas
+docs/pesquisa/         Pesquisas de mercado, crédito, leilões, fontes de dados e repositórios
 ```
 
 ## Regras que já estão no código

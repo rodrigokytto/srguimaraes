@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mesa de crédito</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F2}
+a{color:#0E6B57}a:hover{color:#0A4F40}
+</style>
+</helmet>
+<div style="min-height: 1300px; display: flex; flex-wrap: wrap; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #17201B; background: #F4F5F2">
+
+<nav aria-label="Menu principal" style="flex: 1 1 232px; max-width: 100%; box-sizing: border-box; background: #17201B; color: #E8ECE7; padding: 24px 16px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #0E6B57; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFFFFF">G</div>
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px">[Nome do grupo]</span><span style="font-size: 12px; color: #A9B3AC">Plataforma integrada</span></div>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Hoje</a>
+<a href="Oportunidades.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Oportunidades</span><span style="font-size: 12px; background: #9FD8C6; color: #0B2A22; border-radius: 999px; padding: 2px 8px; font-weight: 600">14 novas</span></a>
+<a href="Cliente360.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Clientes 360</a>
+<a href="Credito.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #2A3630; color: #FFFFFF; text-decoration: none; font-weight: 500"><span>Mesa de crédito</span><span style="font-size: 12px; color: #C4CCC6">9</span></a>
+<a href="Documentos.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Documentos</a>
+<a href="WhatsApp.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Atendimento</span><span style="font-size: 12px; background: #0E6B57; color: #FFFFFF; border-radius: 999px; padding: 2px 8px">6</span></a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Empresas</div>
+<a href="Otica.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #C79BE0"></span>Ótica</a>
+<a href="Imobiliaria.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8FB0F2"></span>Imobiliária</a>
+<a href="Construtora.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F0A06B"></span>Construtora</a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Plataforma</div>
+<a href="Dados.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Dados do grupo</a>
+<a href="Cerebro.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Cérebro e IA</a>
+<a href="RedeNeural.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 28px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Rede neural</a>
+<a href="Empresas.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Empresas do grupo</a>
+<a href="Integracoes.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Integrações</span><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #A9B3AC"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5CC39E"></span>31</span></a>
+<a href="Administracao.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Administração</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+
+<header style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 600">Mesa de crédito</h1>
+<span style="font-size: 15px; color: #3B4540">Financiamento imobiliário, crédito para construção, crediário da ótica e renegociações — um dossiê por cliente, montado com documentos lidos pela IA, Open Finance e birôs de crédito.</span>
+</header>
+
+<section aria-label="Esteira de dossiês" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px">
+<sc-for list="{{etapas}}" as="e" hint-placeholder-count="5">
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; color: #56605A">{{e.nome}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px">{{e.total}}</span>
+<span style="font-size: 12px; color: #3B4540">{{e.obs}}</span>
+</div>
+</sc-for>
+</section>
+
+<section aria-labelledby="dossie" style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 600; color: #56605A; text-transform: uppercase; letter-spacing: 0.05em">Dossiê 2026-0418 · financiamento imobiliário</span>
+<h2 id="dossie" style="margin: 0; font-size: 22px; font-weight: 600">Mariana Alves e Carlos Alves</h2>
+<span style="font-size: 14px; color: #3B4540">Apartamento 2 quartos · Residencial [NOME] · R$ 320.000 · entrada R$ 64.000 (FGTS + recursos)</span>
+</div>
+<span style="font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #FFF4E5; color: #7A3E00">Aguardando 1 documento</span>
+</div>
+
+<div style="background: #17201B; color: #F1F4F0; border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #9FD8C6">Parecer preliminar da IA</span>
+<span style="font-size: 15px; line-height: 1.5">Perfil aprovável. A renda do casal confirmada nos extratos cobre a parcela com folga (26% de comprometimento). O ponto de atenção é a renda do Carlos, autônomo, que varia bastante de um mês para outro — o Imposto de Renda dele é o documento que falta para fechar a comprovação.</span>
+<span style="font-size: 12px; color: #A9B3AC">A decisão final é do analista e do banco. O cliente pode pedir revisão humana e a explicação dos critérios.</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+
+<div style="border: 1px solid #E9ECE6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Renda</h3>
+<dl style="margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px">
+<dt style="color: #3B4540">Mariana · contracheque lido</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace">R$ 4.850</dd>
+<dt style="color: #3B4540">Carlos · média de 12 meses (Open Finance)</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace">R$ 4.050</dd>
+<dt style="color: #3B4540">Variação mensal da renda dele</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace; color: #7A3E00">±22%</dd>
+<dt style="font-weight: 600">Renda familiar confirmada</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-weight: 600">R$ 8.900</dd>
+</dl>
+<div role="img" aria-label="Entradas mensais do Carlos nos últimos 12 meses" style="display: flex; align-items: flex-end; gap: 4px; height: 56px">
+<sc-for list="{{barras}}" as="b" hint-placeholder-count="12"><div style="{{b}}"></div></sc-for>
+</div>
+<span style="font-size: 12px; color: #56605A">Entradas mensais do Carlos · últimos 12 meses</span>
+</div>
+
+<div style="border: 1px solid #E9ECE6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Capacidade de pagamento</h3>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span>Comprometimento com a nova parcela</span><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">26%</span></div>
+<div style="position: relative; height: 12px; background: #E9ECE6; border-radius: 6px">
+<div style="position: absolute; left: 0; top: 0; height: 12px; width: 26%; background: #0E6B57; border-radius: 6px"></div>
+<div style="position: absolute; left: 30%; top: -4px; width: 2px; height: 20px; background: #17201B"></div>
+</div>
+<span style="font-size: 12px; color: #56605A">Limite usual dos bancos: 30% da renda</span>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px">
+<dt style="color: #3B4540">Dívidas ativas (SCR, com consentimento)</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace">R$ 12.400</dd>
+<dt style="color: #3B4540">Parcelas atuais (cartão e veículo)</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace">R$ 980/mês</dd>
+<dt style="color: #3B4540">Aluguel que deixa de pagar</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace; color: #0A4F40">R$ 2.490/mês</dd>
+</dl>
+</div>
+
+<div style="border: 1px solid #E9ECE6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Birôs, cadastro e compliance</h3>
+<sc-for list="{{checagens}}" as="c" hint-placeholder-count="5">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding-bottom: 6px; border-bottom: 1px solid #F1F2EF"><span style="color: #3B4540">{{c.nome}}</span><span style="{{c.estilo}}">{{c.resultado}}</span></div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Bancos e condições</h3>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: #56605A; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em">
+<th scope="col" style="padding: 10px 12px; font-weight: 500">Banco</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 500">Linha</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 500">Taxa ao ano</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 500">1ª parcela</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 500">Custo efetivo total</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 500">Situação</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 500"><span style="position: absolute; left: -9999px">Escolher</span></th>
+</tr></thead>
+<tbody>
+<sc-for list="{{bancos}}" as="b" hint-placeholder-count="4">
+<tr style="{{b.linhaEstilo}}">
+<td style="padding: 12px; font-weight: 600">{{b.nome}}</td>
+<td style="padding: 12px; color: #3B4540">{{b.linha}}</td>
+<td style="padding: 12px; font-family: 'IBM Plex Mono', monospace">{{b.taxa}}</td>
+<td style="padding: 12px; font-family: 'IBM Plex Mono', monospace">{{b.parcela}}</td>
+<td style="padding: 12px; font-family: 'IBM Plex Mono', monospace">{{b.cet}}</td>
+<td style="padding: 12px"><span style="{{b.statusEstilo}}">{{b.status}}</span></td>
+<td style="padding: 12px"><button type="button" onClick="{{b.escolher}}" aria-pressed="{{b.ativo}}" style="{{b.botao}}">{{b.rotulo}}</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<span style="font-size: 12px; color: #56605A">Taxas de exemplo. As condições reais vêm de cada banco pelo correspondente bancário ou pela plataforma multibanco, com o custo efetivo total informado ao cliente.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Documentos do dossiê</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px">
+<sc-for list="{{documentos}}" as="d" hint-placeholder-count="8">
+<div style="display: flex; gap: 10px; align-items: flex-start; border: 1px solid #E9ECE6; border-radius: 8px; padding: 10px 12px">
+<span style="{{d.estilo}}">{{d.status}}</span>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{d.nome}}</span><span style="font-size: 12px; color: #56605A">{{d.origem}}</span></div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 8px; border: 0; background: #0E6B57; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Enviar proposta ao {{escolhido}}</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-weight: 500; cursor: pointer">Cobrar documento pelo WhatsApp</button>
+<a href="Documentos.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #C9CFC6; color: #17201B; text-decoration: none; font-weight: 500">Ver documentos lidos</a>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { banco: 1 };
+  }
+  renderVals() {
+    const etapas = [
+      { nome: 'Coletando documentos', total: '3', obs: 'agente cobrando no WhatsApp' },
+      { nome: 'Análise interna', total: '1', obs: 'parecer em 4 h' },
+      { nome: 'No banco', total: '4', obs: '2 bancos diferentes' },
+      { nome: 'Aprovados', total: '2', obs: 'assinatura agendada' },
+      { nome: 'Recusados e reenviados', total: '1', obs: 'outro banco em análise' }
+    ];
+    const entradas = [3100, 4600, 3800, 5200, 2900, 4400, 4900, 3600, 4100, 5300, 3900, 4700];
+    const max = Math.max(...entradas);
+    const barras = entradas.map((v) => 'flex: 1; border-radius: 3px 3px 0 0; background: #8FB0F2; height: ' + Math.round((v / max) * 100) + '%');
+    const ok = 'font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #E3F1EC; color: #0A4F40';
+    const aviso = 'font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #FFF4E5; color: #7A3E00';
+    const checagens = [
+      { nome: 'Score de crédito (birô)', resultado: 'Bom · 812', estilo: ok },
+      { nome: 'Restrições e protestos', resultado: 'Nenhuma', estilo: ok },
+      { nome: 'CPF na Receita', resultado: 'Regular', estilo: ok },
+      { nome: 'Identidade (documento + selfie)', resultado: 'Confirmada', estilo: ok },
+      { nome: 'Pessoa politicamente exposta', resultado: 'Não', estilo: ok },
+      { nome: 'Lavagem de dinheiro (COAF)', resultado: 'Registrado, sem alerta', estilo: ok },
+      { nome: 'Consentimento Open Finance', resultado: 'Válido até revogação', estilo: aviso }
+    ];
+    const lista = [
+      { nome: 'Caixa', linha: 'MCMV · Faixa 3', taxa: '8,16%', parcela: 'R$ 2.310', cet: '8,9%', status: 'Simulado' },
+      { nome: 'Sicredi', linha: 'SBPE · SAC', taxa: '10,49%', parcela: 'R$ 2.640', cet: '11,3%', status: 'Pré-aprovado' },
+      { nome: 'Banco do Brasil', linha: 'SBPE · SAC', taxa: '10,99%', parcela: 'R$ 2.720', cet: '11,8%', status: 'Simulado' },
+      { nome: 'Itaú', linha: 'SBPE · SAC', taxa: '11,29%', parcela: 'R$ 2.770', cet: '12,1%', status: 'Simulado' }
+    ];
+    const bancos = lista.map((b, i) => {
+      const ativo = this.state.banco === i;
+      return {
+        ...b,
+        ativo: ativo ? 'true' : 'false',
+        rotulo: ativo ? 'Escolhido' : 'Escolher',
+        escolher: () => this.setState({ banco: i }),
+        linhaEstilo: 'border-top: 1px solid #E9ECE6; background: ' + (ativo ? '#EEF6F2' : '#FFFFFF'),
+        statusEstilo: b.status === 'Pré-aprovado' ? ok : 'font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #F1F2EF; color: #3B4540',
+        botao: 'min-height: 40px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid ' + (ativo ? '#0E6B57' : '#C9CFC6') + '; background: ' + (ativo ? '#0E6B57' : '#FFFFFF') + '; color: ' + (ativo ? '#FFFFFF' : '#17201B')
+      };
+    });
+    const lido = 'flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #E3F1EC; color: #0A4F40';
+    const falta = 'flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #FDE8E4; color: #8A1F0F';
+    const documentos = [
+      { nome: 'CNH da Mariana', origem: 'foto no WhatsApp · dados conferidos', status: 'Lido', estilo: lido },
+      { nome: 'RG do Carlos', origem: 'foto no WhatsApp · dados conferidos', status: 'Lido', estilo: lido },
+      { nome: 'Certidão de casamento', origem: 'PDF enviado', status: 'Lido', estilo: lido },
+      { nome: 'Contracheques (3 meses)', origem: 'renda extraída automaticamente', status: 'Lido', estilo: lido },
+      { nome: 'Extratos de 12 meses', origem: 'Open Finance, com consentimento', status: 'Lido', estilo: lido },
+      { nome: 'Extrato do FGTS', origem: 'PDF do aplicativo FGTS', status: 'Lido', estilo: lido },
+      { nome: 'Comprovante de residência', origem: 'conta de luz', status: 'Lido', estilo: lido },
+      { nome: 'Imposto de Renda do Carlos', origem: 'pedido pelo WhatsApp ontem', status: 'Falta', estilo: falta }
+    ];
+    return { etapas, barras, checagens, bancos, documentos, escolhido: lista[this.state.banco].nome };
+  }
+}
+</script>
+</body>
+</html>

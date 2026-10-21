@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Radar de oportunidades e leilões</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F2}
+a{color:#0E6B57}a:hover{color:#0A4F40}
+</style>
+</helmet>
+<div style="min-height: 1300px; display: flex; flex-wrap: wrap; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #17201B; background: #F4F5F2">
+
+<nav aria-label="Menu principal" style="flex: 1 1 232px; max-width: 100%; box-sizing: border-box; background: #17201B; color: #E8ECE7; padding: 24px 16px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #0E6B57; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFFFFF">G</div>
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px">[Nome do grupo]</span><span style="font-size: 12px; color: #A9B3AC">Plataforma integrada</span></div>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Hoje</a>
+<a href="Oportunidades.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #2A3630; color: #FFFFFF; text-decoration: none; font-weight: 500"><span>Oportunidades</span><span style="font-size: 12px; background: #9FD8C6; color: #0B2A22; border-radius: 999px; padding: 2px 8px; font-weight: 600">14 novas</span></a>
+<a href="Cliente360.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Clientes 360</a>
+<a href="Credito.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Mesa de crédito</span><span style="font-size: 12px; color: #A9B3AC">9</span></a>
+<a href="Documentos.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Documentos</a>
+<a href="WhatsApp.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Atendimento</span><span style="font-size: 12px; background: #0E6B57; color: #FFFFFF; border-radius: 999px; padding: 2px 8px">6</span></a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Empresas</div>
+<a href="Otica.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #C79BE0"></span>Ótica</a>
+<a href="Imobiliaria.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8FB0F2"></span>Imobiliária</a>
+<a href="Construtora.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F0A06B"></span>Construtora</a>
+<div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B3AC; padding: 18px 12px 6px">Plataforma</div>
+<a href="Dados.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Dados do grupo</a>
+<a href="Cerebro.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Cérebro e IA</a>
+<a href="RedeNeural.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 28px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Rede neural</a>
+<a href="Empresas.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Empresas do grupo</a>
+<a href="Integracoes.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none"><span>Integrações</span><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #A9B3AC"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5CC39E"></span>31</span></a>
+<a href="Administracao.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8ECE7; text-decoration: none">Administração</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px; max-width: 760px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 600">Radar de oportunidades</h1>
+<span style="font-size: 15px; color: #3B4540">Leilões judiciais e extrajudiciais, vendas diretas de bancos e de órgãos públicos. Cada item chega com o edital e a matrícula lidos pela IA, o custo total calculado e os compradores da base que combinam com ele.</span>
+</div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px">212</span><span style="font-size: 12px; color: #56605A">monitorados em MT</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px">14</span><span style="font-size: 12px; color: #56605A">novos desde ontem</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px; color: #0A4F40">9</span><span style="font-size: 12px; color: #56605A">com comprador na base</span></div>
+</div>
+</header>
+
+<div role="group" aria-label="Filtrar por tipo" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tipos}}" as="t" hint-placeholder-count="5">
+<button type="button" onClick="{{t.escolher}}" aria-pressed="{{t.ativo}}" style="{{t.estilo}}">{{t.rotulo}}</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+<section aria-label="Lista de oportunidades" style="flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{vazio}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px dashed #A9B3AC; border-radius: 12px; padding: 18px; font-size: 14px; color: #3B4540">Nenhuma oportunidade deste tipo hoje. O radar avisa no WhatsApp quando surgir uma.</div>
+</sc-if>
+<sc-for list="{{lista}}" as="o" hint-placeholder-count="4">
+<button type="button" onClick="{{o.escolher}}" aria-pressed="{{o.ativo}}" style="{{o.estilo}}">
+<span style="display: flex; justify-content: space-between; gap: 8px; width: 100%"><span style="font-size: 12px; font-weight: 600; color: #56605A; text-transform: uppercase; letter-spacing: 0.05em">{{o.modalidade}}</span><span style="font-size: 12px; color: #56605A">{{o.data}}</span></span>
+<span style="font-size: 16px; font-weight: 600; text-align: left">{{o.titulo}}</span>
+<span style="font-size: 13px; color: #3B4540; text-align: left">{{o.local}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; width: 100%">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 17px">{{o.lance}}</span>
+<span style="font-size: 13px; color: #56605A">mercado {{o.mercado}}</span>
+<span style="font-size: 13px; font-weight: 700; color: #0A4F40">−{{o.desconto}}</span>
+</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="{{o.riscoEstilo}}">Risco {{o.risco}}</span>
+<span style="font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #F1F2EF; color: #3B4540">{{o.ocupacao}}</span>
+<span style="font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #E3F1EC; color: #0A4F40; font-weight: 600">{{o.compradores}} compradores na base</span>
+</span>
+</button>
+</sc-for>
+</section>
+
+<section aria-labelledby="detalhe" style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 600; color: #56605A; text-transform: uppercase; letter-spacing: 0.05em">{{sel.modalidade}} · {{sel.fonte}}</span>
+<h2 id="detalhe" style="margin: 0; font-size: 22px; font-weight: 600">{{sel.titulo}}</h2>
+<span style="font-size: 14px; color: #3B4540">{{sel.local}} · {{sel.area}}</span>
+</div>
+<div style="background: #17201B; color: #F1F4F0; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #9FD8C6">Tese da IA</span>
+<span style="font-size: 15px; line-height: 1.5">{{sel.tese}}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px">
+<div style="background: #F4F5F2; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #56605A">Lance mínimo</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 18px">{{sel.lance}}</span></div>
+<div style="background: #F4F5F2; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #56605A">Custo total estimado</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 18px">{{sel.custoTotal}}</span></div>
+<div style="background: #F4F5F2; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #56605A">Valor de mercado</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 18px">{{sel.mercado}}</span></div>
+<div style="background: #E3F1EC; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #0A4F40">Margem na revenda</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 18px; color: #0A4F40">{{sel.margem}}</span></div>
+</div>
+<details style="border-top: 1px solid #E9ECE6; padding-top: 10px">
+<summary style="cursor: pointer; font-weight: 600; min-height: 32px">Composição do custo total</summary>
+<dl style="margin: 8px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-size: 14px">
+<sc-for list="{{sel.custos}}" as="c" hint-placeholder-count="5"><dt style="color: #3B4540">{{c.nome}}</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', monospace">{{c.valor}}</dd></sc-for>
+</dl>
+</details>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Matrícula e edital lidos pela IA</h3>
+<sc-for list="{{sel.achados}}" as="a" hint-placeholder-count="4">
+<div style="display: flex; gap: 10px; align-items: flex-start">
+<span style="{{a.estilo}}">{{a.nivel}}</span>
+<span style="font-size: 14px">{{a.texto}}</span>
+</div>
+</sc-for>
+<a href="Documentos.dc.html" style="font-size: 14px; font-weight: 500">Ver a análise completa da matrícula →</a>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Compradores compatíveis na base</h3>
+<sc-for list="{{sel.match}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #E9ECE6">
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600">{{m.nome}}</span><span style="font-size: 13px; color: #56605A">{{m.motivo}}</span></div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; white-space: nowrap">{{m.chance}}</span>
+</div>
+</sc-for>
+<span style="font-size: 12px; color: #56605A">Só aparecem clientes com consentimento para ofertas do grupo.</span>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #DDE1DA; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Três caminhos para esta oportunidade</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px">
+<sc-for list="{{sel.caminhos}}" as="c" hint-placeholder-count="3">
+<div style="border: 1px solid #DDE1DA; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-weight: 600">{{c.nome}}</span>
+<span style="font-size: 13px; color: #3B4540">{{c.como}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #0A4F40">{{c.resultado}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 0; background: #0E6B57; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Avisar os compradores pelo WhatsApp</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-weight: 500; cursor: pointer">Gerar parecer para o jurídico</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #C9CFC6; background: #FFFFFF; font: inherit; font-weight: 500; cursor: pointer">Agendar vistoria externa</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: #3B4540">
+<sc-for list="{{sel.prazos}}" as="p" hint-placeholder-count="3"><span><span style="font-weight: 600">{{p.data}}</span> · {{p.evento}}</span></sc-for>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tipo: 'Todos', sel: 0 };
+  }
+  renderVals() {
+    const brl = (n) => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+    const nivel = {
+      ok: 'flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #E3F1EC; color: #0A4F40',
+      atencao: 'flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #FFF4E5; color: #7A3E00',
+      risco: 'flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #FDE8E4; color: #8A1F0F'
+    };
+    const riscoEstilo = {
+      baixo: 'font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #E3F1EC; color: #0A4F40; font-weight: 600',
+      médio: 'font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #FFF4E5; color: #7A3E00; font-weight: 600',
+      alto: 'font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #FDE8E4; color: #8A1F0F; font-weight: 600'
+    };
+    const achado = (n, texto) => ({ nivel: n === 'ok' ? 'OK' : n === 'atencao' ? 'Atenção' : 'Risco', estilo: nivel[n], texto });
+    const ops = [
+      {
+        tipo: 'Residencial', modalidade: 'Leilão extrajudicial', fonte: 'lista de imóveis da Caixa + edital', data: '1º leilão 05/11',
+        titulo: 'Casa 3 quartos com quintal', local: 'Jardim [BAIRRO], Cuiabá', area: '180 m² de terreno · 112 m² construídos',
+        lance: 248000, mercado: 400000, risco: 'baixo', ocupacao: 'Desocupada', compradores: 4,
+        tese: 'Imóvel retomado por alienação fiduciária, desocupado e sem outras dívidas na matrícula. O lance mínimo do 2º leilão fica 38% abaixo das vendas registradas no bairro. Quatro clientes da base buscam exatamente este perfil e dois deles já têm crédito pré-aprovado.',
+        custos: [['Lance mínimo (2º leilão)', 248000], ['Comissão do leiloeiro (5%)', 12400], ['ITBI (alíquota municipal cadastrada)', 7440], ['Registro e escritura', 4200], ['Reserva para IPTU e condomínio (regra do edital)', 3100], ['Pequenas reformas estimadas', 18000]],
+        achados: [achado('ok', 'Alienação fiduciária ao banco credor — cancelada com a arrematação'), achado('ok', 'Nenhuma penhora ou ação registrada na matrícula'), achado('atencao', 'IPTU de 2025 e 2026 em aberto; pelo edital o comprador arca com débitos até 10% da avaliação'), achado('ok', 'Área construída confere com a averbação de 2014')],
+        match: [{ nome: 'Thiago Martins', motivo: 'inquilino, busca casa com quintal na região', chance: '55%' }, { nome: 'Renata e Paulo Silva', motivo: 'esperando o 2º filho, crédito pré-aprovado', chance: '52%' }, { nome: 'Lucas Andrade', motivo: 'investidor, comprou 2 imóveis com o grupo', chance: '47%' }],
+        caminhos: [{ nome: 'Comprar para a carteira', como: 'arrematar, reformar e revender', resultado: 'margem estimada R$ 107 mil' }, { nome: 'Intermediar para cliente', como: 'assessoria de arrematação + financiamento', resultado: 'comissão + crédito' }, { nome: 'Colocar para locação', como: 'administrar pela imobiliária', resultado: 'rentabilidade 0,62% ao mês' }],
+        prazos: [{ data: '05/11', evento: '1º leilão (lance mínimo = avaliação)' }, { data: '12/11', evento: '2º leilão (credor pode aceitar a partir de 50% da avaliação)' }, { data: '30 dias', evento: 'prazo para registro após a arrematação' }]
+      },
+      {
+        tipo: 'Terreno', modalidade: 'Venda direta de banco', fonte: 'lista de imóveis da Caixa', data: 'até 30/11',
+        titulo: 'Terreno 600 m² em esquina', local: 'Várzea Grande', area: '600 m² · zona residencial',
+        lance: 132000, mercado: 225000, risco: 'baixo', ocupacao: 'Livre', compradores: 3,
+        tese: 'Terreno de esquina em área com 5 lançamentos nos últimos 2 anos. Cabe um projeto de 2 casas geminadas da construtora com VGV estimado de R$ 980 mil, ou revenda para os 3 donos de lote da base que procuram uma segunda área.',
+        custos: [['Preço de venda direta', 132000], ['ITBI (alíquota municipal cadastrada)', 3960], ['Registro e escritura', 2900], ['Limpeza e cercamento', 6500]],
+        achados: [achado('ok', 'Matrícula limpa, sem ônus'), achado('ok', 'Aceita financiamento conforme o anúncio do banco'), achado('atencao', 'Confirmar recuo de esquina na legislação municipal antes do projeto')],
+        match: [{ nome: 'Carla e Diego Souza', motivo: 'donos de lote, buscam área maior', chance: '41%' }, { nome: 'Construtora (uso próprio)', motivo: 'viabilidade de 2 casas geminadas', chance: '—' }],
+        caminhos: [{ nome: 'Construir e vender', como: 'projeto de 2 casas pela construtora', resultado: 'VGV estimado R$ 980 mil' }, { nome: 'Revender o terreno', como: 'oferecer aos donos de lote', resultado: 'margem estimada R$ 79 mil' }, { nome: 'Permuta', como: 'com investidor da base', resultado: 'a negociar' }],
+        prazos: [{ data: '30/11', evento: 'fim da oferta de venda direta' }, { data: '15 dias', evento: 'prazo do banco para assinatura' }]
+      },
+      {
+        tipo: 'Residencial', modalidade: 'Leilão judicial', fonte: 'tribunal + leiloeiro', data: '2ª praça 18/11',
+        titulo: 'Apartamento 2 quartos com vaga', local: 'Centro-Sul, Cuiabá', area: '68 m² · 6º andar',
+        lance: 182000, mercado: 280000, risco: 'médio', ocupacao: 'Ocupado', compradores: 2,
+        tese: 'Desconto bom, mas o imóvel está ocupado pelo executado e há condomínio atrasado. Vale para investidor com prazo; não é indicado para comprador que precisa morar logo.',
+        custos: [['Lance mínimo (2ª praça, 65%)', 182000], ['Comissão do leiloeiro (5%)', 9100], ['ITBI (alíquota municipal cadastrada)', 5460], ['Condomínio em atraso', 14800], ['Desocupação estimada (advogado + prazo)', 9000]],
+        achados: [achado('atencao', 'Imóvel ocupado — imissão na posse pode levar meses'), achado('atencao', 'Condomínio em atraso: edital é omisso sobre quem paga'), achado('risco', 'Recurso pendente do executado contra a avaliação')],
+        match: [{ nome: 'Lucas Andrade', motivo: 'investidor, aceita imóvel ocupado', chance: '38%' }],
+        caminhos: [{ nome: 'Investidor da base', como: 'assessoria de arrematação', resultado: 'comissão' }, { nome: 'Carteira de locação', como: 'após desocupação', resultado: '0,58% ao mês' }, { nome: 'Não participar', como: 'risco jurídico acima do perfil', resultado: 'recomendação atual' }],
+        prazos: [{ data: '18/11', evento: '2ª praça' }, { data: '5 dias', evento: 'prazo para impugnação após o leilão' }]
+      },
+      {
+        tipo: 'Rural', modalidade: 'Leilão extrajudicial', fonte: 'edital do leiloeiro', data: '1º leilão 26/11',
+        titulo: 'Chácara 4,8 ha com casa sede', local: 'Chapada dos Guimarães (região)', area: '4,8 ha · CAR ativo',
+        lance: 610000, mercado: 820000, risco: 'médio', ocupacao: 'Desocupada', compradores: 1,
+        tese: 'Boa área de lazer perto de Cuiabá, desconto de 26%. O CAR está ativo, mas a sobreposição com área de preservação precisa ser checada no mapa antes de qualquer lance.',
+        custos: [['Lance mínimo', 610000], ['Comissão do leiloeiro (5%)', 30500], ['ITBI (alíquota municipal cadastrada)', 12200], ['Georreferenciamento e registro', 9800]],
+        achados: [achado('ok', 'CAR ativo e georreferenciamento certificado'), achado('atencao', 'Parte da área em preservação permanente — checar o uso possível'), achado('ok', 'Sem penhoras na matrícula')],
+        match: [{ nome: 'Fábio Prado', motivo: 'renda do agro, procura chácara', chance: '29%' }],
+        caminhos: [{ nome: 'Intermediar', como: 'para cliente do agro', resultado: 'comissão' }, { nome: 'Loteamento de chácaras', como: 'estudo de viabilidade', resultado: 'a avaliar' }, { nome: 'Não participar', como: 'se APP limitar o uso', resultado: '—' }],
+        prazos: [{ data: '26/11', evento: '1º leilão' }, { data: '03/12', evento: '2º leilão' }]
+      }
+    ];
+    const tiposLista = ['Todos', 'Residencial', 'Terreno', 'Rural', 'Comercial'];
+    const tipos = tiposLista.map((t) => {
+      const ativo = this.state.tipo === t;
+      return { rotulo: t, ativo: ativo ? 'true' : 'false', escolher: () => this.setState({ tipo: t, sel: ops.findIndex((o) => t === 'Todos' || o.tipo === t) }), estilo: 'min-height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; border: 1px solid ' + (ativo ? '#17201B' : '#C9CFC6') + '; background: ' + (ativo ? '#17201B' : '#FFFFFF') + '; color: ' + (ativo ? '#FFFFFF' : '#17201B') };
+    });
+    const lista = ops
+      .map((o, i) => ({ o, i }))
+      .filter(({ o }) => this.state.tipo === 'Todos' || o.tipo === this.state.tipo)
+      .map(({ o, i }) => {
+        const ativo = this.state.sel === i;
+        return {
+          ...o,
+          lance: brl(o.lance), mercado: brl(o.mercado), desconto: Math.round((1 - o.lance / o.mercado) * 100) + '%',
+          riscoEstilo: riscoEstilo[o.risco],
+          ativo: ativo ? 'true' : 'false',
+          escolher: () => this.setState({ sel: i }),
+          estilo: 'display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; text-align: left; padding: 16px 18px; border-radius: 12px; font: inherit; color: #17201B; cursor: pointer; background: #FFFFFF; border: ' + (ativo ? '2px solid #0E6B57' : '1px solid #DDE1DA') + '; box-shadow: ' + (ativo ? '0 2px 10px rgba(14,107,87,0.12)' : 'none')
+        };
+      });
+    const vazio = lista.length === 0;
+    const base = ops[this.state.sel >= 0 ? this.state.sel : 0];
+    const total = base.custos.reduce((s, c) => s + c[1], 0);
+    const sel = {
+      ...base,
+      lance: brl(base.lance),
+      mercado: brl(base.mercado),
+      custoTotal: brl(total),
+      margem: base.mercado > total ? brl(base.mercado * 0.94 - total) : '—',
+      custos: base.custos.map(([nome, valor]) => ({ nome, valor: brl(valor) }))
+    };
+    return { tipos, lista, sel, vazio };
+  }
+}
+</script>
+</body>
+</html>

@@ -7,6 +7,8 @@ import { criarModelo, type ConfigProvedor, type LerSegredo } from "./provedores.
 export * from "./cerebro.ts";
 export * from "./memoria.ts";
 export * from "./provedores.ts";
+export * from "./rede.ts";
+export * from "./grafo.ts";
 
 export const NOME_SERVICO_CEREBRO = "ia.cerebro";
 
