@@ -1,0 +1,194 @@
+camada	repositorio	commit	licenca	papel	tratamento	ultima_atividade
+1-imobiliario	withastro/astro	8ea79a282e53b83c65f69c9013f5eeb5d97aadb1	MIT	Framework de sites estáticos/SSR para portal público da imobiliária (SEO, páginas de imóvel)	-	2026-10-21
+1-imobiliario	payloadcms/payload	b8c0b57c56dad10787aa7fe44897018144079346	MIT	CMS headless em TS/Next.js com Postgres para cadastro de imóveis, páginas e blog do site	-	2026-10-21
+1-imobiliario	strapi/strapi	487dc3ff16d642a759ebfcfe6cf475e16a72767f	MIT (core) + EE proprietário	CMS headless alternativo para conteúdo do site imobiliário	excluir pastas ee/ (packages/core/admin/ee etc.); não usar recursos Enterprise	2026-10-21
+1-imobiliario	mapbox/supercluster	641713a579c6bdbc5b588ac8a61b1552ccb21311	ISC	Clusterização de pins de imóveis no mapa de busca	-	2026-09-03
+1-imobiliario	visgl/react-map-gl	1afe1a98580680c870eeb1139c40a94835333705	MIT	Componentes React sobre MapLibre para busca por mapa	-	2026-09-02
+1-imobiliario	Leaflet/Leaflet	3dc172b57175994f152d6fe512b0131869ee30cb	BSD-2-Clause	Mapa leve alternativo para fichas de imóvel e mapas simples	-	2026-10-21
+1-imobiliario	Turfjs/turf	0c20329dfc2b63555ddd5d5388c4858669df6037	MIT	Geoprocessamento no front/back (desenho de polígono, raio, área de terreno)	-	2026-09-30
+1-imobiliario	uber/h3-js	80fd6caf3b6889250482ecfeebb3fb1e41e82b65	Apache-2.0	Índice hexagonal H3 para agregação de preços por região/heatmap	-	2026-08-24
+1-imobiliario	protomaps/PMTiles	aec8fa1341222fdddb3318e9ffa8e18e19b312f7	BSD-3-Clause	Tiles vetoriais auto-hospedados (on-premise sem dependência de provedor de mapas)	-	2026-09-16
+1-imobiliario	komoot/photon	19ac161d812b041e4a07fb17bd436948cbef5d24	Apache-2.0	Geocoder/autocomplete sobre OpenStreetMap auto-hospedável	-	2026-10-19
+1-imobiliario	pelias/pelias	878d4b1e1f736f64a0bed3fef0882d5addcbb300	MIT	Geocoder completo auto-hospedável (alternativa ao Photon)	-	2026-07-24
+1-imobiliario	AHMAD-JX/Hozn-RealEstate-Fullstack	146f804de9b7fc09eb3ead9da71826e979794978	MIT	Plataforma imobiliária Next.js+Express+Postgres como referência de UI/fluxos	referência	2025-03-28
+1-imobiliario	cvrlnolan/real_estate	c60f82ca89e08540875e36e11180bc2b1c2636b2	MIT	Template Next.js de plataforma imobiliária (antigo)	referência; projeto parado desde 2021	2021-11-10
+1-imobiliario	sebastrogers/zapimoveis_scraper	7e7c32f3adb1353b9ebe3c821831c624e1f11d05	MIT	Scraper Python antigo do ZAP Imóveis (estrutura de campos do portal)	referência; desatualizado (2017), checar ToS do portal	2017-04-08
+2-leiloes	SergioPacheco/imovue	cacc81df0b257e78c88a9f9b92d2b61b9c3aaa8e	MIT	Catálogo de imóveis da Caixa com filtros, fotos e dashboard de oportunidades	referência para parser/ETL da lista CSV da Caixa	2026-10-21
+2-leiloes	luigibreda/caixa-sniper	474ce01a69a0fd82effd0109dcb993c7e82f2d3a	MIT	Busca de imóveis Caixa a partir dos CSVs oficiais (Next.js/TS)	referência; reaproveitar lógica de parsing do CSV	2025-10-28
+2-leiloes	hmellor/auction-website	0f7f1338592ea5f548c707a00f3f9044bb65dd63	MIT	Site de leilões open source (lances, encerramento, admin)	referência para motor de lances	2026-10-17
+2-leiloes	theavnishkumar/online-auction-system	ecd4de475fdf49d54153ffaa57d42b392161007a	MIT	Leilão MERN com lances em tempo real via Socket.io	referência	2026-04-12
+2-leiloes	JarrodMalkovic/auction-website	2baa7fcceb1b19bdf08eb381a87f23cbc258b4c6	Unlicense	Leilão em microsserviços (NATS/eventos) em TS	referência; parado desde 2021	2021-06-20
+2-leiloes	okfn-brasil/querido-diario	c865658114970927df95ce3baa7ae99e833a2ab4	MIT	Raspadores de diários oficiais municipais (editais, leilões públicos, alvarás)	-	2026-09-23
+2-leiloes	jsvine/pdfplumber	4c64b92d5caccd71c645e98e0fabb0c4dba7ff45	MIT	Extração de texto/tabelas de PDF de editais e matrículas	-	2026-06-14
+2-leiloes	camelot-dev/camelot	92777b852e00933a5c4b9ba642601784604356cd	MIT	Extração de tabelas de PDFs (lotes, débitos, valores em editais)	-	2026-10-14
+2-leiloes	py-pdf/pypdf	37d05f6916262371f01460d9c1705ab48c9e3a45	BSD-2-Clause	Leitura/manipulação de PDF puro Python (alternativa ao PyMuPDF AGPL)	-	2026-10-21
+3-erp	tigerbeetle/tigerbeetle	0450c32b2c3c3ab6114f3402cc601341cc8192aa	Apache-2.0	Banco de dados de partidas dobradas de alto desempenho para razão financeiro	-	2026-10-14
+3-erp	flash-oss/medici	54fa40b6df5bc43e7b290b4805a1ef3ddc256861	MIT	Biblioteca de razão contábil dupla para Node (MongoDB)	referência do modelo de lançamentos	2026-07-29
+3-erp	pgr0ss/pgledger	d2a3a70da6d1ed0d10480d017558b03abc28c6f0	MIT	Ledger de partidas dobradas implementado em SQL puro no Postgres	-	2026-10-20
+3-erp	ekmungai/python-accounting	5de6dba2319f941a8c92786bdb2f708832ef4fbc	MIT	Biblioteca Python de contabilidade (plano de contas, razão, DRE, balanço)	-	2026-10-16
+3-erp	ledger/ledger	b4f1a2f1fc1af7afb79d69affed5c4917e6992e4	BSD-3-Clause	Contabilidade em texto plano; referência de modelo e relatórios	referência	2026-10-20
+3-erp	killbill/killbill	20e15525d1d9e56219c4f5651e06850fe793f5e0	Apache-2.0	Faturamento recorrente/assinaturas (aluguéis, mensalidades)	-	2026-10-13
+3-erp	inventree/InvenTree	305118edb0539802ca2311f6fa3f0b305dfde572	MIT	Gestão de estoque, compras, fornecedores e lotes (Python/Django)	-	2026-10-21
+3-erp	saleor/saleor	5acd08ffe7389d7323344dd3e1398d8a46367919	BSD-3-Clause	Core de comércio headless (catálogo, pedidos, estoque multi-loja) para óticas	-	2026-10-21
+3-erp	opensourcepos/opensourcepos	4f8e9b38e5d74cc89cdea15e05c74fc6711c1eec	MIT	PDV web (vendas, caixa, estoque, clientes) como referência para PDV da ótica	referência (PHP)	2026-10-21
+3-erp	kanboard/kanboard	e4fb64e972b0ae255a92cf4b7b03489846ebbffc	MIT	Kanban de projetos (PHP) como referência de fluxo	referência	2026-10-20
+3-erp	wekan/wekan	70ede2148acd2f16a73a755a0f5b765f68916905	MIT	Kanban colaborativo (Meteor) como referência	referência	2026-10-21
+3-erp	mattermost-community/focalboard	a84bbb65e32edf972856b329417096ac413518e9	Apache-2.0	Boards/kanban estilo Trello/Notion (Go+React), arquivado	referência; projeto sem manutenção ativa	2025-06-11
+3-erp	SVAR-Widgets/react-gantt	efa2181995407152190296ea1adf4c7b7b0ad881	MIT	Componente Gantt React para cronograma de obras	-	2026-10-12
+3-erp	MaTeMaTuK/gantt-task-react	e287736e7af865492345c815ae88ab2784bfff91	MIT	Gantt React simples (antigo)	referência; parado desde 2023	2023-01-09
+3-erp	jsGanttImproved/jsgantt-improved	e00867a23d114553615acf919ad109e47df0df6a	BSD-3-Clause	Gantt JS puro com dependências entre tarefas	-	2026-04-13
+3-erp	hello-pangea/dnd	28c47a7a0139a09b1bf0a77a010e7121c39246d4	Apache-2.0	Drag-and-drop para kanban (fork mantido do react-beautiful-dnd)	-	2026-02-13
+3-erp	clauderic/dnd-kit	01bc678e93477e56a78aa2244c69b08a96cb0da6	MIT	Toolkit de drag-and-drop React para kanbans e construtores	-	2026-10-15
+3-erp	ixartz/SaaS-Boilerplate	e3952a7ed5b0ef172ac4363c4644b8c334d1094b	MIT	Boilerplate SaaS Next.js multi-tenant (orgs, RBAC, i18n)	referência/estrutura	2026-08-21
+3-erp	boxyhq/saas-starter-kit	abc9b686823cbfb4973c79bc36fea37a3244be6c	Apache-2.0	Starter SaaS enterprise (SSO, audit log, times, webhooks)	-	2026-05-08
+3-erp	nextjs/saas-starter	6e33e58b1e553a41fe22e6b941a7229a002de361	MIT	Starter SaaS oficial Next.js com Postgres/Drizzle e times	-	2025-12-11
+3-erp	mickasmt/next-saas-stripe-starter	c6df229ae73c207e87356d5e592779c511a9b56d	MIT	Starter SaaS Next.js com billing e dashboard	ignorar pastas components/dashboard/pro (conteúdo de demo)	2026-09-28
+3-erp	brocoders/nestjs-boilerplate	9620f159eefe38f47747d02ab162852367c5472c	MIT	Boilerplate NestJS (auth, usuários, arquivos, i18n, TypeORM/Mongo)	-	2026-08-08
+3-erp	satnaing/shadcn-admin	e16c87f213a5ba5e45964e9b67c792105ec74d26	MIT	Template de admin com shadcn/ui + Vite + TanStack Router	-	2026-06-11
+3-erp	Kiranism/next-shadcn-dashboard-starter	9084ffd954d24591d9b1d279c4b18e119b02b34e	MIT	Dashboard admin Next.js + shadcn com tabelas, kanban e formulários	-	2026-10-21
+3-erp	appsmithorg/appsmith	75b4834db5c1de4417b2b78de4eb2318b1a58da3	Apache-2.0 (core) + EE	Construtor low-code de telas internas (back-office)	excluir diretórios ee/ e Enterprise	2026-10-21
+3-erp	bram2w/baserow	985f1a26fbabad74860e67a6fd07bb7f55074499	MIT (OSE) + premium/enterprise	Banco no-code estilo Airtable para planilhas operacionais	usar só núcleo MIT; excluir pastas premium/ e enterprise/	2026-10-21
+3-erp	surveyjs/survey-library	4334c548acc77d899704e2dabeb27d34c071f0d9	MIT	Motor de formulários/pesquisas JSON (runtime); o Creator é comercial	usar só survey-library (runtime); Survey Creator é licença comercial	2026-10-21
+3-erp	rjsf-team/react-jsonschema-form	14cab6f31d09d85b6ec6a4cbe030044c403576fc	Apache-2.0	Formulários React gerados a partir de JSON Schema	-	2026-10-20
+3-erp	eclipsesource/jsonforms	7fb14064800bdaa09f8d0eb9501abe15f1cc99cc	MIT	Formulários dinâmicos JSON Schema + UI Schema (React/Angular/Vue)	-	2026-10-19
+3-erp	formio/formio.js	90732a2192f3cd909574b4bf5292a1bbaa3a0717	MIT	Renderizador e construtor de formulários drag-and-drop (front)	usar só formio.js; servidor formio/formio é OSL-3.0 (rejeitado)	2026-10-14
+3-erp	activepieces/activepieces	252ea9e53984357ad2edc6605d7cec89087c8f92	MIT (core) + EE	Automação de fluxos estilo Zapier auto-hospedável	excluir packages/ee e packages/server/api/src/app/ee	2026-10-21
+3-erp	triggerdotdev/trigger.dev	8e28ab47deaa0eb9221d4e9f1ae1b3fa604b9839	Apache-2.0	Jobs/workflows de longa duração em TS	-	2026-10-21
+3-erp	hatchet-dev/hatchet	251778819dda9e6fd57cb5141b235adb40f92002	MIT	Fila distribuída e orquestração de tarefas sobre Postgres	-	2026-10-21
+3-erp	statelyai/xstate	8f25b68f3953a9dd3c146a76f1f4972aba092a3f	MIT	Máquinas de estado para fluxos de aprovação (propostas, compras, medições)	-	2026-10-19
+3-erp	kestra-io/kestra	d9d137d3cd9ffe1399645950f13934bb0fb025da	Apache-2.0	Orquestrador de workflows declarativo (YAML) para ETL e rotinas	-	2026-10-21
+3-erp	flowable/flowable-engine	f6017e32a4bdd3e59a8881f58b0ee181652d1d9e	Apache-2.0	Motor BPMN/DMN/CMMN (Java) para aprovações complexas	-	2026-10-16
+3-erp	xyflow/xyflow	017a41c69998bc8f16d2a3e6c3ca0084f320a24f	MIT	Editor visual de nós (React Flow) para desenhar workflows	-	2026-10-21
+3-erp	CacheControl/json-rules-engine	e1f1fda81bb384752531dc29a3817672df51d439	ISC	Motor de regras JSON em Node (alçadas, comissões, elegibilidade)	-	2026-02-16
+3-erp	gorules/zen	2e152f3f6ef8370edd9ed5179082299b07b819af	MIT	Motor de regras de decisão (JDM) em Rust com bindings Node/Python	-	2026-10-21
+3-erp	gorules/jdm-editor	283bb11da324e0aaa641c790de9dd888ea2d2832	MIT	Editor visual de tabelas de decisão para o ZEN	-	2026-05-13
+3-erp	jwadhams/json-logic-js	c5c73601c90b11e98f6846609bac4dec203d1c18	MIT	Regras serializáveis JSON Logic (front e back)	-	2024-07-09
+3-erp	bpampuch/pdfmake	d9de366a93621e6a505eb1752012ee2e8c3c48af	MIT	Geração de relatórios/contratos PDF em JS	-	2026-10-19
+3-erp	diegomura/react-pdf	f765c957902eb1f0d15b1571d6f61e5818e8bc50	MIT	Relatórios PDF com componentes React	-	2026-10-21
+3-erp	gotenberg/gotenberg	e4ee0f29d648f8d5a0a766dd797d108361905deb	MIT	Serviço Docker de conversão HTML/Office para PDF	-	2026-10-15
+3-erp	alonrbar/easy-template-x	dc261cceadd1ecf92da94876c2f61992738b8ec7	MIT	Preenchimento de templates .docx (contratos) em JS	-	2026-09-24
+3-erp	glideapps/glide-data-grid	0875d78cc41535a39f8b417ff88ce1ebe129c363	MIT	Grade de dados de alto desempenho estilo planilha	-	2026-01-21
+3-erp	TanStack/table	c14e0221b1e656c7bb35e7b3d4cdf188719a3599	MIT	Tabela headless para listas e relatórios	-	2026-10-21
+3-erp	adazzle/react-data-grid	5888d65574e917c2739bd5d52dfce8efaaa54dff	MIT	Grid editável React com seleção e edição em célula	-	2026-10-21
+3-erp	dream-num/univer	fb1aacf09f80ee1149716a2a520573982ec26a72	Apache-2.0	Planilha completa embutível (fórmulas, colaboração) para orçamentos/BOQ	-	2026-10-21
+3-erp	ruilisi/fortune-sheet	94346608877db4747406707a177c4b8f3bacdbf9	MIT	Planilha web estilo Excel embutível	-	2025-11-06
+3-erp	jspreadsheet/ce	d9c04e8a1acec6b87b0580b79868cd4d2f73599e	MIT	Planilha JS leve (edição Community)	usar só CE; versão Pro é comercial	2026-10-14
+3-erp	revolist/revogrid	76378459519c079fbfd252f541976178eed18136	MIT	Grid virtualizado para milhões de linhas	-	2026-10-15
+3-erp	formulajs/formulajs	42dbeb18b15f271b6e90d927cc972f0f06565dcf	MIT	Funções de fórmulas do Excel em JS (cálculo de orçamentos)	-	2026-10-01
+3-erp	fullcalendar/fullcalendar	6b890e803c66d1e6db2fb21c449936155b7e81fc	MIT	Calendário de visitas, vistorias e agenda da ótica	usar só pacotes MIT; plugins premium são comerciais	2026-10-15
+3-erp	jonathancnn/precifica-obra-core	85a193dc844f4441542e057283772fc75a3dccc0	MIT	Toolkit TS para normalização SINAPI e orçamento de obras	-	2026-07-15
+3-erp	gustavoecivil/universo-sinapi	aaa24213dd7d6b2b6b1c25ebc3a2a33ad47d6300	MIT	ETL do SINAPI (insumos/composições) para JSON/CSV/Parquet	-	2026-10-15
+3-erp	enzo-playboy/planorc	d6cf76ee4dc48e996f1f8f28d7e7a7460e2eca06	MIT	Levantamento de quantitativos e orçamento a partir de plantas, integrado ao SINAPI	referência; projeto jovem	2026-10-13
+3-erp	casbin/node-casbin	fed65ace4fcbd15755802d911a4a7d4e71f1b7aa	Apache-2.0	Autorização RBAC/ABAC multi-tenant em Node	-	2026-10-21
+3-erp	openfga/openfga	22c4d5ddf4d5969bee10c24e468a5acfbcf26837	Apache-2.0	Autorização baseada em relações (ReBAC) estilo Zanzibar	-	2026-10-20
+3-erp	cerbos/cerbos	47fa98864be18db4a7416b1f1e7f8c29317c1786	Apache-2.0	Policy engine de autorização desacoplado (PDP)	-	2026-10-21
+4-brasil	BrasilAPI/BrasilAPI	0c229b4e56d0c8f789e1162b6a71d6ea1d54fc8b	MIT	API agregadora de CEP, CNPJ, bancos, feriados, FIPE, IBGE, taxas	-	2026-10-15
+4-brasil	BrasilAPI/cep-promise	43fbb0004dee5b0f89af5df6399fc37aca151a6d	MIT	Busca de CEP com fallback entre múltiplos provedores	-	2024-02-20
+4-brasil	lagden/cep	5cfd0b6fdd6f993d5c075281610d3ed2f99bdfee	MIT	Cliente simples de consulta de CEP	-	2024-02-02
+4-brasil	brazilian-utils/javascript	0f0f9a1539d7263a08e245e9b03f8f7dffc7cd9e	MIT	Validação/formatação de CPF, CNPJ, CEP, telefone, boleto em TS	-	2026-10-09
+4-brasil	brazilian-utils/brutils-python	b08c9f022216df0f1ceda65d2ad2ad9f872212d0	MIT	Mesmas utilidades brasileiras para os serviços Python	-	2026-10-09
+4-brasil	VitorLuizC/brazilian-values	21b57d8602d3582db4789a4736396d6c3e934286	MIT	Formatação e validação de valores brasileiros (moeda, datas, documentos)	-	2026-09-21
+4-brasil	klawdyo/validation-br	6bd1d6b20df5b87266879cf6c0db953c67dc1cea	MIT	Validação de CPF, CNPJ, CNH, PIS, renavam, título etc.	licença só no package.json (sem arquivo LICENSE)	2026-09-14
+4-brasil	carvalhoviniciusluiz/cpf-cnpj-validator	358a129f61bc37708e81fe42d96df7c822a65a7a	MIT	Validador/formatador CPF/CNPJ em TS	-	2026-05-22
+4-brasil	tiagoporto/gerador-validador-cpf	72b4fb4ee4704857b1d658631976837701100bb2	MIT	Gerador e validador de CPF (testes)	-	2026-10-03
+4-brasil	alvarofpp/validate-docbr	6bacff4a658d07a24f25aa26226f985fede2dd4f	MIT	Validação de documentos brasileiros em Python	-	2026-10-01
+4-brasil	matheuscas/pycpfcnpj	20a17a79eaa800726982b814d3723d97ed687a2a	MIT	CPF/CNPJ em Python (inclui CNPJ alfanumérico?)	verificar suporte a CNPJ alfanumérico (2026)	2026-01-25
+4-brasil	thalesog/pix-utils	955a2a822ef1ebfdf05909e12e8664f9a3af7936	MIT	Gerar, ler e validar BR Code Pix (estático/dinâmico) em TS	-	2025-08-15
+4-brasil	bymarquin/pix-brcode	0fdc07e44972eff8e2563e39c2b88a9c537aa84d	MIT	Pix copia-e-cola (BR Code/EMV) em TS sem dependências	projeto recente; revisar testes	2026-10-01
+4-brasil	Ph20sr/pix-brcode	a94e099ab8cfb463897f646c6ca0d2d49041aaf7	MIT	Gera e lê BR Code conforme manual do BCB	projeto recente	2026-10-06
+4-brasil	laddertech/pypix-api	391bba0b48ac1a643ed95d89e0ca7b7dcf026e44	MIT	Cliente Python para APIs Pix de bancos (cob, cobv, webhooks)	-	2026-10-14
+4-brasil	Paulo-Marcos-Lucio/pix-automatico-reference	edf3d436a6cb2aa827f1595cfa959875057f9214	MIT	Implementação de referência do Pix Automático + consentimento Open Finance (Spring Boot)	referência (Java)	2026-08-15
+4-brasil	gerencianet/gn-api-sdk-typescript	403f87a185c07111c77a1b846b665663b358a132	MIT	SDK TS antigo Gerencianet/Efí (Pix, boletos)	licença só no package.json; preferir efipay/sdk-node-apis-efi	2023-05-02
+4-brasil	pagarme/node-boleto	1225b2f24a6d52d27da30b6cb588805e6676e2c4	MIT	Geração de boleto (HTML/código de barras) em Node	-	2026-05-15
+4-brasil	mrmgomes/boleto-utils	c59337cca4179e96911cd7f85c9694792efdebda	MIT	Validação e decodificação de linha digitável/código de barras	-	2025-04-29
+4-brasil	tiarebalbi/boleto.ts	85441f76ad40f8aa3494a615d66be43143891405	MIT	Parse e renderização de boletos em TS	-	2026-09-11
+4-brasil	devAlphaSystem/Cerne-Boleto	0b96faa2c4518b6396f1a1670fc2b68f3706873d	MIT	Extração de linha digitável de PDFs de boleto (texto, barcode, OCR)	-	2026-09-30
+4-brasil	eduardokum/laravel-boleto	50024ae74f46794105589cf62bf5156784bc14d4	MIT	Boletos e remessa/retorno CNAB para dezenas de bancos (PHP)	referência de layouts CNAB por banco	2026-06-08
+4-brasil	banco-br/cnab_yaml	f39f42a643f6da9707e3d15fd3700fae4643867d	MIT	Layouts CNAB 240/400 descritos em YAML (vários bancos)	-	2019-11-04
+4-brasil	banco-br/nodejs-cnab	13494536e44419d8f142006031a62d8f36bae275	MIT	Leitura/geração de CNAB em Node usando cnab_yaml	parado desde 2021	2021-04-01
+4-brasil	Transferbank/tp-cnab_js-lib	8ad4508a6d4a59df8c1c5ce46f3ce6e24469b3a6	MIT	Biblioteca JS de CNAB remessa/retorno	-	2026-10-15
+4-brasil	s2way/cnab240-nodejs	c76055de945d61deb68ac5cf39fea45dd6d1f163	BSD-2-Clause	Geração de remessa CNAB 240 em Node	referência; parado desde 2018	2018-03-23
+4-brasil	Maxwbh/cobranca-api	9681cae5a5a7bb30f9d06e55a9e0153e705d07a8	MIT	API REST Python de cobrança (boleto, CNAB 240/400, Pix, OFX)	-	2026-08-14
+4-brasil	BrunodosSantosVaz/cnab-lens	ff93aa4ba0673091e1091acc251231ef77e163cf	MIT	Leitor de CNAB 400/240 (Sicredi, Sicoob, Santander) em Python	-	2026-10-21
+4-brasil	intopays/intopays-sdk	8e262673973d12bf5e08f0d53a6b0b03d5a776de	MIT	SDK TS multibanco (Sicredi, Sicoob, BB, Bradesco) para Pix e boletos	-	2025-11-19
+4-brasil	filipeas/boleto-banco-brasil	0cc9ec64b22ee21e46a6906b6f678d9f6280d555	MIT	SDK TS para boletos Banco do Brasil	parado desde 2022	2022-11-19
+4-brasil	brunosr3003/bb-cobranca-sdk	1b30966cdfaa9e88a8d4672d114f9bd2933f0d2e	MIT	Cliente TS sem dependências da API Cobranças v2 do BB	projeto recente	2026-09-29
+4-brasil	raphaelvserafim/gerar-pix-sicredi	3361499215b8101974e48f46d0eba37a470dd6c1	MIT	Cobranças Pix e webhooks Sicredi em TS	licença só no package.json	2024-03-28
+4-brasil	edusouza/inter-pj-cli	4d5d290df178125f8610e4a38663da3efbe185e7	MIT OR Apache-2.0	CLI/cliente da API Banco Inter PJ (Pix, boletos, extrato)	-	2026-10-18
+4-brasil	pagarme/pagarme-nodejs-sdk	6164d4a48dd8b4bee3fb06bd9844c238e9e77b84	MIT	SDK oficial Pagar.me (cartão, Pix, boleto)	-	2026-09-15
+4-brasil	mercadopago/sdk-nodejs	bf920b9415ba19986b7ffdbf83a5aa21b589a6e0	MIT	SDK oficial Mercado Pago (PDV/maquininha e online)	-	2026-10-13
+4-brasil	banzeh/cielo	abcab2513f5bb94e3280507953e7e76a465ca609	MIT	Cliente Node da API Cielo 3.0	-	2026-04-23
+4-brasil	DarkPimbaa/nfe	0a0b9443605bccdebf072087f33be3067bedebc0	MIT	Emissão de NF-e em TS, plugável e sem dependências de runtime	projeto novo; validar em homologação	2026-10-19
+4-brasil	lealhugui/node-dfe	41a00da5762e29852007bd9c5ddc7c6e3ac251bd	MIT	Geração/integração NF-e/NFC-e em Node	parado desde 2022; usar como referência	2022-09-19
+4-brasil	flaviosoliver/nfe-danfe-pdf	05aa47cf4f812efe6da8cbf41c6af36bce63fa5d	MIT	Geração de DANFE NF-e/NFC-e em PDF em Node	licença só no package.json	2025-09-30
+4-brasil	invoyx/nfse-node	de92f375f032a668029789980813d123b7765503	Apache-2.0	SDK TS não oficial da NFS-e Nacional (ADN/SEFIN)	-	2026-08-28
+4-brasil	useinvio/nfse-sdk	5d947895ec5ba2f6c65c16e89e857614886502a9	MIT	SDK TS para emitir/consultar NFS-e Nacional	-	2026-10-06
+4-brasil	Gomes343/PyNFSeNacional	cfd179c824ec4a0d0d052245f21cdc981785da9c	MIT	Emissão NFS-e Nacional + DANFSe em Python (sobre nfelib)	atenção: depende de BrazilFiscalReport (LGPL) — isolar como serviço	2026-10-14
+4-brasil	nfe/client-nodejs	0e964508b9c2a841ed842cf489614e37fc4b1d01	MIT	SDK oficial NFE.io (NFS-e, CNPJ, CEP)	serviço pago de terceiro	2026-10-17
+4-brasil	nfe/client-python	d92decacddaa452b55abbce5cbc5ed19319034ef	MIT	SDK Python oficial NFE.io	serviço pago de terceiro	2026-10-09
+4-brasil	felipesauer/monitor-sefaz	9471ad707fe53bd3b10a0910e8c435bea5a03028	MIT	Monitor de disponibilidade dos webservices SEFAZ por UF	-	2026-10-21
+4-brasil	wilsonfreitas/python-bcb	c431f1dd4c5321658d7879f9ef825df427bdd3fb	MIT	Cliente Python do BCB: SGS, câmbio PTAX, Olinda (IPCA, Selic, INCC)	-	2026-07-27
+4-brasil	wilsonfreitas/bizdays	2d9051cab096d2fbf86942a5deb399a978788c5d	MIT	Calendário de dias úteis (ANBIMA/B3) para juros e vencimentos	-	2026-03-08
+4-brasil	deividfortuna/fipe	7dea047b50685b8c748fb30af523b0ca1ec7da10	MIT	Documentação/cliente da API FIPE (veículos)	-	2026-07-29
+4-brasil	kelvins/municipios-brasileiros	503e2f70bbf1b4b7ec0b1f68b09086ccc38fe861	MIT	Base de municípios com código IBGE e coordenadas	-	2025-12-10
+4-brasil	WhiskeySockets/Baileys	0af2386292907f7d9742d8d41f830d8c48208fa1	MIT	Cliente WhatsApp Web não oficial	risco de ToS/banimento; preferir Cloud API oficial	2026-08-04
+4-brasil	great-detail/WhatsApp-Nodejs-SDK	240843d66159915ba22cb0e503125b3fa577ae22	MIT	SDK Node/Deno/Bun da WhatsApp Cloud API (fork mantido)	-	2026-09-22
+4-brasil	froggy1014/meta-cloud-api	c8349bd8e90ce63a708d5f02c735c3e13b69b245	MIT	SDK TS tipado da WhatsApp Cloud API (Meta)	-	2026-10-18
+4-brasil	gokapso/whatsapp-cloud-api-js	8254a47dbdd442396f7ccbe9325e62fa9c58dc4d	MIT	SDK TS da WhatsApp Cloud API (Kapso)	licença só no package.json	2026-10-16
+5-ia-dados	BerriAI/litellm	b6f91a221b6b9df6f8a89ec6f8264ac87d63ff5d	MIT (core) + enterprise/	Gateway/roteador de LLMs (OpenAI-compatível, orçamentos, fallback)	excluir pasta enterprise/ e não ativar recursos premium	2026-10-21
+5-ia-dados	Portkey-AI/gateway	669825cbe89ee51569918b8f78a9db486fd69dd4	MIT	Gateway de IA leve em TS (roteamento, retries, guardrails)	-	2026-05-25
+5-ia-dados	promptfoo/promptfoo	7daea57552dd03db2a85cb00271a210638c33b27	MIT	Avaliação e red-teaming de prompts/agentes em CI	-	2026-10-21
+5-ia-dados	langfuse/langfuse	69e68ab29ae217219d2fdaad83f137a50ce5256d	MIT (core) + ee/	Observabilidade de LLM (traces, custos, avaliações, prompts)	excluir ee/, web/src/ee, worker/src/ee, packages/shared/src/server/ee	2026-10-21
+5-ia-dados	confident-ai/deepeval	727203702cddf68e4f01a6ef95b23d9cb9036654	Apache-2.0	Framework de avaliação de LLM/RAG estilo pytest	-	2026-10-19
+5-ia-dados	explodinggradients/ragas	298b68274234c060deacab3cf5fb52aa3a20e885	Apache-2.0	Métricas de avaliação de RAG	-	2026-02-24
+5-ia-dados	run-llama/llama_index	619d74664e8404612038bc15a1a40c686037277c	MIT	Framework RAG Python (ingestão, índices, agentes)	-	2026-10-14
+5-ia-dados	run-llama/LlamaIndexTS	ba24377def1b056f7eae066247e9ae1230509164	MIT	LlamaIndex em TypeScript	-	2026-03-11
+5-ia-dados	langchain-ai/langchainjs	5c1a1e2b2c41c3b82fdb72f3a3d45f47a59f51e7	MIT	Framework de LLM em JS (loaders, retrievers, ferramentas)	-	2026-10-21
+5-ia-dados	deepset-ai/haystack	2b27dde1bde34b2b40846550fffcc7b86a8435d7	Apache-2.0	Framework RAG Python orientado a pipelines	-	2026-10-21
+5-ia-dados	mastra-ai/mastra	ed76bdcc88e09c0f7f0da14ffadca62b1b4a2409	Apache-2.0 (core) + ee/	Framework de agentes TS (workflows, memória, RAG)	excluir todos os diretórios ee/	2026-10-21
+5-ia-dados	pydantic/pydantic-ai	9b83099d782bd33b362db139cdba494f6caaa039	MIT	Framework de agentes Python com saídas tipadas	-	2026-10-21
+5-ia-dados	instructor-ai/instructor	6cd771c5254a69f6a6cf9cdf357fb2f9523f0b85	MIT	Extração estruturada com LLM (Pydantic) para documentos	-	2026-10-19
+5-ia-dados	openai/openai-agents-js	304e436185ad5d7e54d240896efa728533147cf3	MIT	SDK de agentes em TS (handoffs, guardrails)	-	2026-10-20
+5-ia-dados	microsoft/graphrag	c600ff80b77b9b62c47d539a3ac9569e95d8949b	MIT	RAG com grafo de conhecimento	-	2026-10-20
+5-ia-dados	mem0ai/mem0	2c81af3bbe27d9bccb09c772d583df9e9be72ee5	Apache-2.0	Camada de memória de longo prazo para agentes	-	2026-10-20
+5-ia-dados	getzep/graphiti	8e320f880e7d169a907dbf2a7ac4188586c03b55	Apache-2.0	Grafo temporal de conhecimento para agentes	-	2026-10-21
+5-ia-dados	infiniflow/ragflow	e2401e54947db7eb5e542b6de26755d89886f783	Apache-2.0	Motor RAG com parsing profundo de documentos	-	2026-10-21
+5-ia-dados	Mintplex-Labs/anything-llm	feb0ebe8a0de61afd33bb491d5e8f12f0d901e32	MIT	App RAG/chat com documentos auto-hospedável	referência	2026-10-19
+5-ia-dados	docling-project/docling	29caea8381e885872905dc9438f10014368a2a25	MIT	Conversão de PDF/DOCX/imagens em estrutura (tabelas, layout) para RAG	-	2026-10-21
+5-ia-dados	microsoft/markitdown	c907c4cd9da133e5fbe223160181524e40c8b699	MIT	Conversão de Office/PDF em Markdown para LLM	-	2026-10-21
+5-ia-dados	Unstructured-IO/unstructured	9a376447d236784a044a4929464179a0164f3329	Apache-2.0	Particionamento de documentos para ingestão	-	2026-10-21
+5-ia-dados	opendatalab/MinerU	b7f3dd0c5f6e6d66a298239ffd02b328b873918e	Apache-2.0 + termos adicionais	Extração de PDF de alta qualidade (layout, fórmulas, tabelas)	exige atribuição em serviço online; licença comercial acima de 100M MAU/US$20M/mês	2026-10-11
+5-ia-dados	datalab-to/marker	1749c21dcc360c95bccf9ce8bee5664008c747dd	Apache-2.0 (código); pesos OpenRAIL-M modificado	Conversão PDF→Markdown com modelos	pesos restritos acima de US$5M de receita — avaliar	2026-10-19
+5-ia-dados	datalab-to/surya	a2363d3311773a2b6145a40458043211c50c52f4	Apache-2.0 (código); pesos restritos	OCR/layout multilíngue	pesos com mesma restrição do marker	2026-09-11
+5-ia-dados	PaddlePaddle/PaddleOCR	dab3fe35379033fdcb2d0e9572fac0b36c9a9ebf	Apache-2.0	OCR robusto (inclui português) para documentos escaneados	-	2026-09-16
+5-ia-dados	mindee/doctr	177c3c0c41488d48039368b7e71d42fc5d2723e0	Apache-2.0	OCR de documentos com deep learning	-	2026-10-21
+5-ia-dados	JaidedAI/EasyOCR	363afb184047ce452e436f4224f3098422df872e	Apache-2.0	OCR simples multilíngue	-	2025-12-05
+5-ia-dados	naptha/tesseract.js	a1ca80d9e31c34512d0ded75ff8821ddcf3f2f91	Apache-2.0	OCR no navegador/Node (receitas de ótica, RG/CNH)	-	2026-05-16
+5-ia-dados	mozilla/pdf.js	d2f432753a9d2bb3faeaa78ca79fc07277807c18	Apache-2.0	Visualização e extração de texto de PDF no navegador	-	2026-10-21
+5-ia-dados	microsoft/presidio	4f0e236e31a57767958a3eec2de3fc58dffc3034	MIT	Detecção e anonimização de dados pessoais (apoio LGPD)	criar reconhecedores para CPF/CNPJ/RG	2026-10-19
+5-ia-dados	dedupeio/dedupe	3f61e79102910bd355e920a2df7e44c14c9cb247	MIT	Resolução de entidades/deduplicação de clientes (cliente 360)	-	2025-07-28
+5-ia-dados	J535D165/recordlinkage	b93d97641952f8c85106be5794ca93b1f1298fbc	BSD-3-Clause	Record linkage em Python	-	2023-07-20
+5-ia-dados	qdrant/qdrant	523f5ab86cb609a0fd63e89734e303dd146aed8f	Apache-2.0	Banco vetorial auto-hospedável	-	2026-10-21
+5-ia-dados	chroma-core/chroma	ddc17cd7c508f15f237c965e74e536ff64396ddb	Apache-2.0	Banco vetorial embutível	-	2026-10-17
+5-ia-dados	weaviate/weaviate	1baf16202f883ad7410eaa9e4c01e214635d32ad	BSD-3-Clause (exceto wl/)	Banco vetorial com busca híbrida	excluir diretório wl/ (Weaviate License proprietária)	2026-10-16
+5-ia-dados	timescale/pgvectorscale	3ae6fccff8fe451f55825752e46a60b42dfdfa0d	PostgreSQL	Índice DiskANN para pgvector no Postgres	-	2026-10-14
+5-ia-dados	timescale/pgai	47d74affd8a16d0b7f11c8f5bd6e35f7cd43abc1	PostgreSQL	Embeddings e RAG dentro do Postgres	-	2026-05-27
+5-ia-dados	huggingface/text-embeddings-inference	069ceab366d7cab14cfd40dbcb0d58c93f892583	Apache-2.0	Servidor de embeddings auto-hospedado (on-premise)	-	2026-10-13
+5-ia-dados	vllm-project/vllm	40210d8317bbad8d05124b260e75677daf33e091	Apache-2.0	Servidor de inferência de LLM on-premise	-	2026-10-21
+5-ia-dados	ollama/ollama	f580b5484a58c8370c35d669555bf887783a3f68	MIT	Execução local de LLMs (on-premise/dev)	-	2026-10-21
+5-ia-dados	evidence-dev/evidence	e02a06719afb648c023e2678a226c0e394b075d0	MIT	BI como código (SQL+Markdown) para relatórios	-	2026-10-16
+5-ia-dados	apache/echarts	34f4d927eafe251f26f63afd3aeefa30f2feba30	Apache-2.0	Biblioteca de gráficos para dashboards embutidos	-	2026-10-04
+5-ia-dados	lightdash/lightdash	7ef1abdd388765a353ade4b98046b11c7078d1f0	MIT (core) + ee/	BI sobre dbt embutível	excluir packages/*/src/ee	2026-10-21
+5-ia-dados	umami-software/umami	e92fdab99508a8ed05249f6c5f07e140deab79e1	MIT	Analytics web sem cookies (site imobiliário, LGPD-friendly)	-	2026-10-19
+5-ia-dados	posthog/posthog	6fcc0648d7b5cf683c86c85878d2e47f5c9bfaa6	MIT (core) + ee/	Analytics de produto, feature flags e session replay	excluir ee/; versão FOSS em posthog-foss	2026-10-21
+5-ia-dados	growthbook/growthbook	40386ac39fc60ced96d2cbfa04c1d883e0e276d1	MIT (core) + enterprise	Feature flags e testes A/B	excluir packages/*/enterprise	2026-10-21
+5-ia-dados	Flagsmith/flagsmith	d031dbe740f99e723ecbd7d97b219cc72111606c	BSD-3-Clause	Feature flags e configuração remota auto-hospedável	-	2026-10-21
+5-ia-dados	retracedhq/retraced	e0d4f6e4ad28e2b59afc0bb74c01b9cd7cdb8658	Apache-2.0	Audit log como serviço (trilhas por tenant)	excluir handlers/enterprise se houver termos distintos	2025-08-26
+5-ia-dados	boxyhq/jackson	e13ed6541ec026dc37243f975b6d88be9488b687	Apache-2.0 (core) + ee/	SSO SAML/OIDC e Directory Sync para clientes corporativos	excluir ee/ (Enterprise License)	2026-07-27
+5-ia-dados	pgaudit/pgaudit	1276f0b0d44f9ef72954be94cc30714b7678136a	PostgreSQL	Auditoria de sessões/objetos no Postgres	-	2026-09-26
+5-ia-dados	orestbida/cookieconsent	8596c7990200920cbc9cdc7b64c3caebe570b650	MIT	Banner de consentimento de cookies (LGPD)	-	2026-05-01
+5-ia-dados	klaro-org/klaro	db9f1aca906a392990c58c58475366a091012ea7	BSD-3-Clause	Gestor de consentimento (CMP) para o site	-	2025-03-27
+5-ia-dados	MatthiasValvekens/pyHanko	2be0a1b4618bfd2ec95011d574f2e12da58344ba	MIT	Assinatura PAdES (B-B a B-LTA), carimbo de tempo e validação em Python	ideal para ICP-Brasil (A1/A3 via PKCS#11)	2026-10-21
+5-ia-dados	vbuch/node-signpdf	0d8856037b75649c70f3f88a745defd345a7e980	MIT	Assinatura digital de PDF em Node (PKCS#7)	PAdES básico; ICP-Brasil exige política adicional	2026-10-19
+5-ia-dados	open-pdf-sign/open-pdf-sign	dd16dede91857c424a2ebf0d4036c858426acb26	Apache-2.0	CLI Java para assinar PDF (PAdES) 	-	2026-01-07
+5-ia-dados	PeculiarVentures/PKI.js	9c84fc21410812f88f2f376fc0415e1f36550829	BSD-3-Clause	PKI em JS (X.509, CMS, OCSP) para validação de certificados	-	2026-10-21

@@ -1,0 +1,90 @@
+# Situação do projeto — Imob_facil
+
+Atualizado em 21/10/2026. Este documento registra onde estamos, o que foi decidido, o que já existe (código, protótipo, pesquisa e repositórios) e o que vem a seguir.
+
+## 1. O cliente e o objetivo
+
+- **Cliente:** Eduardo, dono de um grupo em Mato Grosso com **imobiliária**, **óticas** (4 lojas) e **construtora** (constrói e vende casas próprias e faz obras por encomenda). Outros negócios dele podem entrar depois.
+- **Objetivo:** uma plataforma única que seja o **sistema de gestão completo** das empresas e, ao mesmo tempo, uma **inteligência de vendas**:
+  - detectar o padrão de cada cliente e o **momento ideal** de oferecer imóvel, casa, óculos ou obra;
+  - **IA embarcada** e **atendimento pelo WhatsApp**;
+  - análise de documentos, avaliação de crédito e integração com bancos;
+  - **radar de oportunidades** em leilões e vendas diretas de bancos;
+  - dados de todas as empresas trabalhados juntos (cliente unificado, resultado consolidado);
+  - todas as fontes possíveis conectadas por API.
+
+## 2. Decisões tomadas
+
+| Decisão | Detalhe |
+|---|---|
+| Modular, SaaS primeiro | Mesmo código depois instalado no cliente (Docker/Kubernetes, Keycloak + AD). |
+| Só licenças permissivas | MIT, Apache-2.0, BSD, ISC, PostgreSQL. Recusado: GPL, LGPL, AGPL, MPL, BUSL, SSPL, Elastic, fair-code, Apache com cláusula extra e repositório sem licença. Pastas `ee/`/`enterprise/` removidas. |
+| Nome do negócio | **Construtora** (não "empreiteira"). |
+| WhatsApp | Só a **API oficial da Meta** (Cloud API), inclusive no piloto. Baileys e Evolution API recusados. |
+| Receita oftalmológica | Dado de saúde: fica **isolada na ótica**, fora do Cliente 360, do grafo e dos agentes (LGPD art. 11, §4º). |
+| Oferta entre empresas | Só com **consentimento explícito** do cliente. |
+| Limite de contato | Do **grupo**, não de cada CNPJ: 4 contatos ativos em 30 dias, 48 h entre contatos. |
+| IA | Qualquer modelo de mercado por API (Claude, Gemini, GPT, compatíveis e modelo próprio), com rota por tarefa, reserva automática e aprendizado só com aprovação humana. |
+| Repositório | Tudo em `rrodrigogon-byte/Imob_facil` (pasta local `~/dev/Imob_facil`). |
+
+## 3. O que existe no código
+
+Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **41 testes passando.**
+
+| Pacote | O que faz |
+|---|---|
+| `packages/modulo-sdk` | Contrato de módulo, eventos entre módulos, serviços declarados, ferramentas para agentes de IA, montagem com ordem de dependências. |
+| `packages/db` | Conexão Postgres e isolamento por tenant com RLS. |
+| `packages/mod-core` | Empresas do grupo (vários tipos), consentimentos LGPD (opt-in obrigatório para oferta entre empresas e Open Finance), auditoria, **consolidação do resultado** com eliminação de operações entre empresas. |
+| `packages/mod-pessoas` | Cadastro único (Cliente 360), validação de CPF/CNPJ, telefone em E.164, **unificação de cadastros entre empresas** (CPF/CNPJ → e-mail → telefone + nome; conflitos para revisão). |
+| `packages/mod-crm` | Funis, oportunidades, agenda, limite de contato do grupo, regra de oferta cruzada. |
+| `packages/mod-ia` | **Cérebro e IA:** provedores por API (AI SDK, Apache-2.0), rotas por tarefa com reserva, limite de gasto, aprendizados aprovados, custo por uso; **rede de agentes** (coordenador, hierárquica ou malha, roteador que aprende, rastro de eventos); **grafo do conhecimento** (contrato + Cypher para Apache AGE). |
+| `apps/api` | Servidor que liga só os módulos habilitados e publica o catálogo de ferramentas dos agentes. |
+
+Para ligar a IA: `ANTHROPIC_API_KEY` (e opcionalmente `GOOGLE_GENERATIVE_AI_API_KEY` + `IA_MODELO_GEMINI`, `OPENAI_API_KEY` + `IA_MODELO_GPT`, `IA_COMPATIVEL_URL` + `IA_MODELO_COMPATIVEL`).
+
+## 4. Protótipo (15 telas)
+
+Em `prototipo/` e publicado no claude.ai como "Plataforma do grupo — telas". Dados fictícios; `[NOME]` são marcadores.
+
+Hoje (copiloto) · Cliente 360 · Atendimento WhatsApp · Dados do grupo · Cérebro e IA · Rede neural (agentes ao vivo + grafo) · Ótica · Imobiliária · Construtora · Empresas do grupo · Administração · Radar de oportunidades e leilões · Mesa de crédito · Análise de documentos · Central de integrações.
+
+## 5. Repositórios do GitHub
+
+- **168 repositórios aprovados** em `vendor/repos.tsv`, cada um com commit fixado e licença conferida no arquivo original. Relatório em `vendor/LICENCAS.md`.
+- `vendor/clone-all.sh` baixa tudo (cerca de 16 GB), remove pastas comerciais e subpacotes com licença restritiva, e gera o relatório. Para uma camada só: `CAMADA=erp ./vendor/clone-all.sh`.
+- Camadas: fundação, telas, CRM, comércio, financeiro, dados, IA, canais, bancos, fiscal, site e mapas, leilões, ERP, Brasil, IA e dados.
+- Lista completa dos **193 avaliados** (aprovados e recusados, com data da última atividade): `docs/pesquisa/repositorios-avaliados.tsv`.
+
+## 6. Pesquisas (em `docs/pesquisa/`)
+
+| Arquivo | Assunto |
+|---|---|
+| `plataforma-inteligente.md` | Relatório principal: modelos de padrão e momento de compra, sinais por negócio, ERP e reforma tributária 2026, WhatsApp, LGPD, roteiro. |
+| `notas-plataforma/` | Notas de base desse relatório (seis frentes). |
+| `leiloes_oportunidades.md` | Lista diária da Caixa (CSV), SPU, Lei 14.711, due diligence (ONR, DataJud). |
+| `credito_bancos_documentos.md` | Birôs, SCR, Open Finance, correspondente bancário, Pix Automático, COAF, assinatura ICP-Brasil, IA de documentos. |
+| `catalogo_fontes_apis.md` | Banco Central, IBGE, FipeZAP, portais (VRSync), Meta/Google Ads, NF-e e NFS-e nacional, laboratórios. |
+| `repositorios-adicionais.md` | Melhores achados por área, recusados e lacunas. |
+
+## 7. Pontos em aberto para verificar
+
+- Tarifas oficiais do WhatsApp em reais (só a de utilidade foi confirmada na Meta).
+- Se a biblioteca fiscal `nfelib` já cobre o leiaute IBS/CBS.
+- Juros oficiais do MCMV nas faixas 2 a 4.
+- Se o Postgres gerenciado do GCP aceita a extensão Apache AGE (senão, Postgres próprio).
+- Regra do Banco Central para parceiros de Open Finance (revisão prevista até dez/2026).
+- Cláusulas-padrão da ANPD nos contratos dos provedores de IA hospedados fora do Brasil.
+
+## 8. Lacunas sem componente pronto (vamos construir)
+
+Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e motor de lances · Pix Automático em Node · ERP de ótica (receita e laboratório) · gestão completa de obra (medição e diário) · DANFE em Python com licença livre.
+
+## 9. Próximos passos sugeridos
+
+1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
+2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
+3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.
+4. Módulo da Ótica (receita isolada, régua de retorno, OS de laboratório, NFC-e).
+5. Radar de oportunidades com o CSV diário da Caixa, cruzado com a base.
+6. Atendimento WhatsApp oficial com o coordenador de agentes.

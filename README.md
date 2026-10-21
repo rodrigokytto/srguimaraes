@@ -18,6 +18,7 @@ packages/
 infra/                 docker-compose com Postgres+pgvector, NATS e Redis
 vendor/                Manifesto e script dos repositórios de terceiros (licenças verificadas)
 prototipo/             Protótipo navegável de todas as telas
+docs/SITUACAO.md       Onde estamos: decisões, o que existe, pendências e próximos passos
 docs/pesquisa/         Pesquisas de mercado, crédito, leilões, fontes de dados e repositórios
 ```
 
