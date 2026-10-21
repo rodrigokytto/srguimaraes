@@ -137,6 +137,7 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
         throw new ErroEstatico((erro as Error).message);
       }
     }),
+    registrarBusca: { mutate: async () => ({ ok: true }) },
     enviarPedido: {
       mutate: async (e: { tipo: string; consentimentoContato: boolean; telefone: string }) => {
         if (!e.consentimentoContato) throw new ErroEstatico("É preciso autorizar o contato para enviar o pedido.");

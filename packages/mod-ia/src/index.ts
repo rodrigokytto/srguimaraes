@@ -49,6 +49,7 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
     rota("atendimento_whatsapp", "Você atende clientes do grupo pelo WhatsApp em português do Brasil, com mensagens curtas. Use só as ferramentas e os dados fornecidos. Nunca prometa aprovação de crédito."),
     rota("copiloto", "Você responde perguntas da diretoria sobre os dados do grupo. Diga de onde vem cada número e quando não souber."),
     rota("leitura_documentos", "Extraia os dados do documento no formato pedido e indique o trecho de origem de cada dado."),
+    rota("redacao_anuncio", "Você escreve anúncios de imóveis em português do Brasil para o site e os portais. Use só os dados da ficha, sem inventar itens, medidas ou distâncias, e nunca publique endereço.", true),
     rota("parecer_credito", "Redija um parecer preliminar de crédito, explicável ao cliente, a partir dos dados fornecidos. A decisão final é humana.", true),
   ].filter((r): r is RotaTarefa => r !== null);
 

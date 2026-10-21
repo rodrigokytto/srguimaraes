@@ -1,4 +1,5 @@
 import { MessageCircle } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
 import { AvisoLgpd } from "./components/AvisoLgpd";
 import { Cabecalho } from "./components/Cabecalho";
@@ -21,6 +22,13 @@ import { Importar } from "./painel/Importar";
 import { Painel } from "./painel/Painel";
 import { Pedidos } from "./painel/Pedidos";
 import { Resumo } from "./painel/Resumo";
+
+// A plataforma carrega à parte: quem só visita o site não baixa as telas da equipe.
+const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ default: m.Plataforma })));
+const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Hoje })));
+const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
+const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
+const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
   const site = useSite();
@@ -46,6 +54,11 @@ function SitePublico() {
 export function App() {
   return (
     <Routes>
+      <Route path="/plataforma" element={<Suspense fallback={espera}><Plataforma /></Suspense>}>
+        <Route index element={<Suspense fallback={espera}><Hoje /></Suspense>} />
+        <Route path="site" element={<Suspense fallback={espera}><SitePortais /></Suspense>} />
+        <Route path="agentes" element={<Suspense fallback={espera}><Agentes /></Suspense>} />
+      </Route>
       <Route path="/painel" element={<Painel />}>
         <Route index element={<Resumo />} />
         <Route path="imoveis" element={<Imoveis />} />

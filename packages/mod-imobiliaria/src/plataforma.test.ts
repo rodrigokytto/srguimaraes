@@ -1,0 +1,202 @@
+import { criarChamador, RegistroServicos, type ContextoPlataforma } from "@plataforma/modulo-sdk";
+import { describe, expect, it } from "vitest";
+import { agenteRevisor, descricaoPelaFicha } from "./agentes.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { criarModuloImobiliaria } from "./index.ts";
+import { funilSite, problemasAcervo, procuraOferta, processosImobiliaria, type RegistroBusca } from "./inteligencia.ts";
+import { RepositorioMemoria } from "./repositorio.ts";
+import type { Imovel, Lead } from "./tipos.ts";
+
+const agora = new Date("2026-10-21T12:00:00Z");
+
+function montar(opcoes: { redigir?: (t: string, p: string) => Promise<string> } = {}) {
+  const repo = new RepositorioMemoria({ sites: [siteCasaNova()], imoveis: imoveisDemonstracao(agora) });
+  let n = 0;
+  let relogio = agora.getTime();
+  const imob = criarModuloImobiliaria({
+    repositorio: repo,
+    agora: () => new Date(relogio),
+    gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,
+    redigir: opcoes.redigir,
+  });
+  const ctx = (tenantId: string | null, permissoes: string[]): ContextoPlataforma => ({
+    tenantId,
+    usuarioId: "rodrigo",
+    permissoes: new Set(permissoes),
+    db: null,
+    eventos: null as never,
+    servicos: new RegistroServicos(),
+  });
+  const chamador = criarChamador(imob.router);
+  return {
+    repo,
+    avancar: (ms: number) => (relogio += ms),
+    visitante: chamador(ctx(null, [])),
+    equipe: chamador(ctx(DEMO_TENANT, ["*"])),
+    leitor: chamador(ctx(DEMO_TENANT, ["imobiliaria.ler"])),
+    outro: chamador(ctx("00000000-0000-4000-8000-000000000099", ["*"])),
+  };
+}
+
+const pedido = { site: "casanova", nome: "Mariana Alves", telefone: "(65) 99999-1234", consentimentoContato: true as const };
+
+describe("inteligência do acervo", () => {
+  const imoveis = imoveisDemonstracao(agora);
+
+  it("conta os problemas do acervo só entre os visíveis", () => {
+    const p = problemasAcervo(imoveis, agora);
+    const fotos = p.find((x) => x.chave === "poucas_fotos")!;
+    expect(fotos.quantidade).toBe(imoveis.filter((i) => ["publicado", "reservado"].includes(i.status) && i.fotos.length < 5).length);
+    expect(fotos.exemplos.length).toBeLessThanOrEqual(8);
+  });
+
+  it("agrupa buscas iguais e aponta onde falta oferta", () => {
+    const b = (texto: string | null, filtros: RegistroBusca["filtros"], total: number): RegistroBusca => ({
+      id: Math.random().toString(), tenantId: DEMO_TENANT, empresaId: "e", texto, filtros, total, criadoEm: agora,
+    });
+    const linhas = procuraOferta(
+      [
+        b("Casa com piscina", { tipos: ["casa"], caracteristicas: ["Piscina"] }, 1),
+        b("casa com  piscina", { tipos: ["casa"], caracteristicas: ["Piscina"] }, 1),
+        b(null, { tipos: ["fazenda"], precoMax: 10_000 }, 0),
+        b(null, {}, 21),
+      ],
+      imoveis,
+    );
+    expect(linhas).toHaveLength(2);
+    expect(linhas[0]!.buscas).toBe(2);
+    const fazenda = linhas.find((l) => l.frase.includes("fazenda"))!;
+    expect(fazenda.oferta).toBe(0);
+    expect(fazenda.situacao).toBe("falta");
+  });
+
+  it("monta o funil e os processos a partir dos pedidos", () => {
+    const lead = (status: Lead["status"], horas: number, tipo: Lead["tipo"] = "visita"): Lead => ({
+      id: Math.random().toString(), protocolo: "CN-1", tenantId: DEMO_TENANT, empresaId: "e", tipo, status, imovelId: null, imovelCodigo: null,
+      nome: "A", telefone: "+5565999999999", email: null, mensagem: null, visita: null, proposta: null, encomenda: null, anuncio: null,
+      consentimentoContato: true, consentimentoGrupo: false, origem: "site", utm: null, responsavelId: null, observacoesInternas: null,
+      criadoEm: new Date(agora.getTime() - horas * 3_600_000), atualizadoEm: new Date(agora.getTime() - horas * 3_600_000),
+    });
+    const leads = [lead("novo", 5), lead("novo", 1), lead("visita_agendada", 10), lead("ganho", 50), lead("novo", 30, "anunciar")];
+    const funil = funilSite([], 120, leads);
+    expect(funil.map((f) => f.quantidade)).toEqual([0, 120, 4, 2, 1, 1]);
+    const [venda, , captacao] = processosImobiliaria(leads, agora);
+    expect(venda!.etapas[0]).toMatchObject({ quantidade: 2, atrasados: 1 });
+    expect(venda!.gargalo).toBe("novo");
+    expect(captacao!.etapas[0]).toMatchObject({ quantidade: 1, atrasados: 1 });
+  });
+
+  it("escreve a descrição só com o que está na ficha", () => {
+    const i = imoveis.find((x) => x.codigo === "CA2615")!;
+    const texto = descricaoPelaFicha({ ...i, descricao: "" } as Imovel, siteCasaNova());
+    expect(texto).toContain("Casa à venda");
+    expect(texto).toContain("3 quartos");
+    expect(texto).not.toContain(i.enderecoPrivado ?? "§§§");
+  });
+
+  it("revisor monta uma lista por semana", () => {
+    const ctx = { site: siteCasaNova(), imoveis: imoveis.map((i) => ({ ...i, fotos: i.fotos.slice(0, 2) })), leads: [], agora, jaSugeridas: new Set<string>() };
+    const [lista] = agenteRevisor(ctx);
+    expect(lista!.chave).toBe("revisao:2026-10-18");
+    expect(agenteRevisor({ ...ctx, jaSugeridas: new Set([lista!.chave]) })).toHaveLength(0);
+  });
+});
+
+describe("plataforma da imobiliária", () => {
+  it("só a equipe do tenant vê a plataforma", async () => {
+    const { visitante, outro } = montar();
+    await expect(visitante.admin.plataforma.hoje({ site: "casanova" })).rejects.toThrow();
+    await expect(outro.admin.plataforma.hoje({ site: "casanova" })).rejects.toThrow(/outro cliente/);
+  });
+
+  it("registra a busca do site sem contar duas vezes", async () => {
+    const { visitante, repo, avancar } = montar();
+    await visitante.publico.registrarBusca({ site: "casanova", texto: "casa com piscina", filtros: { tipos: ["casa"], caracteristicas: ["Piscina"] } });
+    await visitante.publico.registrarBusca({ site: "casanova", filtros: { tipos: ["casa"], caracteristicas: ["Piscina"], pagina: 1 } });
+    expect(repo.buscas).toHaveLength(1);
+    expect(repo.buscas[0]!.texto).toBe("casa com piscina");
+    avancar(60_000);
+    await visitante.publico.registrarBusca({ site: "casanova", filtros: { tipos: ["casa"], caracteristicas: ["Piscina"] } });
+    expect(repo.buscas).toHaveLength(2);
+  });
+
+  it("Hoje roda os agentes e o atendente prepara a resposta do pedido novo", async () => {
+    const { visitante, equipe, repo } = montar();
+    const imovel = [...repo.imoveis.values()].find((i) => i.status === "publicado")!;
+    await visitante.publico.enviarPedido({ ...pedido, tipo: "visita", imovel: imovel.codigo, visita: { data: "2026-10-24", periodo: "manha" } });
+    const hoje = await equipe.admin.plataforma.hoje({ site: "casanova" });
+    expect(hoje.pedidos.novos).toBe(1);
+    expect(hoje.agentes.pendentes).toBeGreaterThan(0);
+    const resposta = hoje.fila.find((s) => s.tipo === "responder")!;
+    expect(resposta.proposta.mensagem).toContain("Olá, Mariana!");
+    expect(resposta.proposta.mensagem).toContain("24/10/2026, de manhã");
+    expect(resposta.proposta.whatsapp).toMatch(/^https:\/\/wa\.me\/5565999991234\?text=/);
+
+    const decidida = await equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: resposta.id, decisao: "aprovar" });
+    expect(decidida.status).toBe("aprovada");
+    const [lead] = await repo.listarLeads(DEMO_TENANT, imovel.empresaId);
+    expect(lead!.status).toBe("em_atendimento");
+    expect(lead!.observacoesInternas).toContain("Atendente do site");
+    await expect(equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: resposta.id, decisao: "aprovar" })).rejects.toThrow(/já foi decidida/);
+  });
+
+  it("não repete sugestão na rodada seguinte", async () => {
+    const { equipe } = montar();
+    const primeira = await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
+    const segunda = await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
+    expect(primeira.reduce((a, e) => a + e.novas, 0)).toBeGreaterThan(0);
+    expect(segunda.find((e) => e.agente === "revisor")!.novas).toBe(0);
+    expect(segunda.find((e) => e.agente === "atendente")!.novas).toBe(0);
+  });
+
+  it("redator usa a IA quando ligada e grava a descrição aprovada (com edição)", async () => {
+    const pedidos: string[] = [];
+    const { equipe, repo } = montar({ redigir: async (_t, p) => (pedidos.push(p), "Texto escrito pela IA. ".repeat(20)) });
+    const alvo = [...repo.imoveis.values()].find((i) => i.status === "publicado")!;
+    alvo.descricao = "Casa boa.".padEnd(80, " ") + ".";
+    alvo.visualizacoes = 9999;
+    await equipe.admin.plataforma.agentes.executar({ site: "casanova", agente: "redator" });
+    const lista = await equipe.admin.plataforma.sugestoes.listar({ site: "casanova", agente: "redator" });
+    const sug = lista.find((s) => s.imovelId === alvo.id)!;
+    expect(sug.origem).toBe("ia");
+    expect(pedidos.some((p) => p.includes(alvo.codigo) && !p.includes(alvo.enderecoPrivado ?? "§§§"))).toBe(true);
+    const editado = "Casa ampla e iluminada, com quintal e área gourmet, pronta para morar. Agende sua visita.";
+    await equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: sug.id, decisao: "aprovar", descricao: editado });
+    expect(repo.imoveis.get(alvo.id)!.descricao).toBe(editado);
+  });
+
+  it("sem IA o redator monta o texto pela ficha, e erro da IA não para a rodada", async () => {
+    const { equipe } = montar({ redigir: async () => { throw new Error("sem crédito"); } });
+    const [exec] = await equipe.admin.plataforma.agentes.executar({ site: "casanova", agente: "redator" });
+    expect(exec!.erro).toBeNull();
+    const lista = await equipe.admin.plataforma.sugestoes.listar({ site: "casanova", agente: "redator" });
+    expect(lista.every((s) => s.origem === "regra")).toBe(true);
+  });
+
+  it("agente desligado não roda na rodada automática", async () => {
+    const { equipe } = montar();
+    await equipe.admin.plataforma.agentes.alternar({ site: "casanova", agente: "redator", ligado: false });
+    const execs = await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
+    expect(execs.map((e) => e.agente)).not.toContain("redator");
+    const { agentes } = await equipe.admin.plataforma.agentes.listar({ site: "casanova" });
+    expect(agentes.find((a) => a.id === "redator")!.ligado).toBe(false);
+  });
+
+  it("quem só lê não aprova sugestão", async () => {
+    const { equipe, leitor } = montar();
+    await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
+    const [s] = await leitor.admin.plataforma.sugestoes.listar({ site: "casanova", status: ["pendente"] });
+    await expect(leitor.admin.plataforma.sugestoes.decidir({ site: "casanova", id: s!.id, decisao: "aprovar" })).rejects.toThrow();
+  });
+
+  it("Site e portais traz acervo, procura, funil e portais", async () => {
+    const { equipe, visitante } = montar();
+    await visitante.publico.registrarBusca({ site: "casanova", texto: "fazenda até 10 mil", filtros: { tipos: ["fazenda"], precoMax: 10_000 } });
+    const r = await equipe.admin.plataforma.site({ site: "casanova" });
+    expect(r.resumo.total).toBeGreaterThan(0);
+    expect(r.procura[0]).toMatchObject({ frase: "fazenda até 10 mil", oferta: 0, situacao: "falta" });
+    expect(r.buscas).toEqual({ total: 1, semResultado: 1, escritas: 1 });
+    expect(r.funil[0]!.quantidade).toBe(1);
+    expect(r.portais.noFeed + r.portais.foraDoFeed.length).toBe(r.resumo.total);
+  });
+});

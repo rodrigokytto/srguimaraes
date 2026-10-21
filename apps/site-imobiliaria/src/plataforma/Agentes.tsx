@@ -1,0 +1,244 @@
+import { Play } from "lucide-react";
+import { useState } from "react";
+import { api, mensagemErro, SITE } from "../lib/api";
+import { useCarregar } from "../lib/marca";
+import { CartaoSugestao, Carregando, Erro, quando, type Plataforma } from "./comum";
+import { Processos } from "./Hoje";
+
+type Aba = "agentes" | "processos" | "base";
+type Situacao = "pendente" | "aprovada" | "recusada";
+
+export function Agentes() {
+  const [aba, setAba] = useState<Aba>("agentes");
+  const r = useCarregar(() => api.imobiliaria.admin.plataforma.agentes.listar.query({ site: SITE }), []);
+
+  return (
+    <>
+      <header className="plat-topo">
+        <div>
+          <h1>Agentes e processos</h1>
+          <p>
+            Cada agente faz uma tarefa, usa só as ferramentas da imobiliária e para onde a regra pede uma pessoa. Os processos mostram quem faz cada etapa e onde os
+            pedidos estão parados.
+          </p>
+        </div>
+        <div className="plat-abas" role="tablist" aria-label="Seções">
+          {(
+            [
+              ["agentes", "Agentes"],
+              ["processos", "Processos"],
+              ["base", "Base técnica"],
+            ] as const
+          ).map(([v, rotulo]) => (
+            <button key={v} type="button" role="tab" aria-selected={aba === v} onClick={() => setAba(v)}>
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      </header>
+      {r.erro && <Erro mensagem={r.erro} tentar={r.recarregar} />}
+      {!r.dados && !r.erro && <Carregando />}
+      {r.dados && aba === "agentes" && <ListaAgentes dados={r.dados} recarregar={r.recarregar} />}
+      {r.dados && aba === "processos" && (
+        <section className="plat-painel">
+          <div className="plat-painel-corpo" style={{ paddingTop: 18 }}>
+            <Processos processos={r.dados.processos} />
+          </div>
+        </section>
+      )}
+      {r.dados && aba === "base" && <BaseTecnica base={r.dados.base} />}
+    </>
+  );
+}
+
+type Dados = Plataforma["agentes"]["listar"];
+
+function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => void }) {
+  const [sel, setSel] = useState(dados.agentes[0]?.id ?? "atendente");
+  const [situacao, setSituacao] = useState<Situacao>("pendente");
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const a = dados.agentes.find((x) => x.id === sel) ?? dados.agentes[0]!;
+  const sugestoes = useCarregar(
+    () => api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, agente: a.id, status: [situacao] }),
+    [a.id, situacao, a.pendentes, a.aprovadas],
+  );
+
+  const acao = async (f: () => Promise<unknown>) => {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await f();
+      recarregar();
+      sugestoes.recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <div className="plat-agentes">
+      <ul className="plat-lista-agentes" aria-label="Agentes">
+        {dados.agentes.map((x) => (
+          <li key={x.id}>
+            <button type="button" className="plat-cartao-agente" aria-pressed={x.id === a.id} onClick={() => setSel(x.id)}>
+              <span style={{ display: "flex", justifyContent: "space-between", gap: 8, width: "100%" }}>
+                <strong>{x.nome}</strong>
+                <span className={`plat-etiqueta ${x.ligado ? "" : "neutra"}`}>{x.ligado ? "Ligado" : "Pausado"}</span>
+              </span>
+              <span>{x.resumo}</span>
+              <span className="mono" style={{ color: "var(--p-verde-escuro)" }}>
+                {x.pendentes} para aprovar · {x.aprovadas} aprovadas · última rodada {quando(x.historico[0]?.inicio)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <section className="plat-detalhe" aria-labelledby="agente-nome">
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+          <h2 id="agente-nome">{a.nome}</h2>
+          <div className="plat-acoes">
+            <label className="plat-interruptor">
+              <input
+                type="checkbox"
+                checked={a.ligado}
+                disabled={ocupado}
+                onChange={(e) => acao(() => api.imobiliaria.admin.plataforma.agentes.alternar.mutate({ site: SITE, agente: a.id, ligado: e.target.checked }))}
+              />
+              {a.ligado ? "Ligado" : "Pausado"}
+            </label>
+            <button type="button" className="plat-botao peq" disabled={ocupado} onClick={() => acao(() => api.imobiliaria.admin.plataforma.agentes.executar.mutate({ site: SITE, agente: a.id }))}>
+              <Play aria-hidden="true" /> {ocupado ? "Rodando…" : "Rodar agora"}
+            </button>
+          </div>
+        </div>
+        {erro && <Erro mensagem={erro} />}
+        <p style={{ margin: 0 }}>{a.faz}</p>
+        <dl>
+          <dt>Quando age</dt>
+          <dd>{a.gatilho}</dd>
+          <dt>Precisa de você</dt>
+          <dd>{a.aprovacao}</dd>
+          <dt>Modelo</dt>
+          <dd>
+            {a.modelo}
+            {a.id === "redator" && (
+              <>
+                {" "}
+                <span className={`plat-etiqueta ${dados.iaLigada ? "" : "aviso"}`}>{dados.iaLigada ? "IA ligada" : "IA desligada: texto pela ficha"}</span>
+              </>
+            )}
+          </dd>
+          <dt>Limites</dt>
+          <dd>{a.limites}</dd>
+        </dl>
+
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
+            <h3 style={{ margin: 0 }}>Sugestões</h3>
+            <div className="plat-filtros" role="group" aria-label="Situação">
+              {(
+                [
+                  ["pendente", `Para aprovar (${a.pendentes})`],
+                  ["aprovada", `Aprovadas (${a.aprovadas})`],
+                  ["recusada", `Recusadas (${a.recusadas})`],
+                ] as const
+              ).map(([v, rotulo]) => (
+                <button key={v} type="button" aria-pressed={situacao === v} onClick={() => setSituacao(v)}>
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+          </div>
+          {sugestoes.erro && <Erro mensagem={sugestoes.erro} />}
+          {!sugestoes.dados && !sugestoes.erro && <Carregando />}
+          {sugestoes.dados && sugestoes.dados.length === 0 && (
+            <p className="plat-vazio">{situacao === "pendente" ? "Nada para aprovar agora." : "Nenhuma sugestão nesta situação."}</p>
+          )}
+          {sugestoes.dados && sugestoes.dados.length > 0 && (
+            <div className="plat-fila">
+              {sugestoes.dados.slice(0, 30).map((s) =>
+                situacao === "pendente" ? (
+                  <CartaoSugestao key={s.id} s={s} aoDecidir={() => { recarregar(); sugestoes.recarregar(); }} />
+                ) : (
+                  <article key={s.id} className="plat-sugestao">
+                    <h3>{s.titulo}</h3>
+                    <p>
+                      {situacao === "aprovada" ? "Aprovada" : "Recusada"} {quando(s.decididoEm)} por {s.decididoPor ?? "equipe"}
+                    </p>
+                  </article>
+                ),
+              )}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <h3>Ferramentas que pode usar</h3>
+          <div className="plat-chips">
+            {a.ferramentas.map((f) => (
+              <span key={f}>{f}</span>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h3>Base técnica (repositórios do GitHub)</h3>
+          <ul className="plat-repos">
+            {a.repos.map((r) => (
+              <li key={r.nome}>
+                <a href={`https://github.com/${r.nome}`} target="_blank" rel="noreferrer">{r.nome}</a>
+                <small>{r.papel} · {r.licenca}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3>Últimas rodadas</h3>
+          {a.historico.length ? (
+            <div className="plat-historico">
+              {a.historico.map((h) => (
+                <div key={h.id}>
+                  <time dateTime={String(h.inicio)}>{quando(h.inicio)}</time>
+                  <span style={{ color: h.erro ? "var(--p-alerta)" : undefined }}>{h.erro ? `Erro: ${h.erro}` : h.resumo}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="plat-vazio">Ainda não rodou.</p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function BaseTecnica({ base }: { base: Dados["base"] }) {
+  return (
+    <div className="plat-pilha">
+      <p style={{ margin: 0, color: "var(--p-texto2)", maxWidth: 760 }}>
+        Repositórios da pesquisa, todos com licença permissiva conferida (MIT, Apache, BSD ou ISC). A coluna da direita mostra quem depende de cada um. Os marcados
+        "próxima fase" entram com a ótica, a construtora, o crédito e os leilões.
+      </p>
+      {base.map((c) => (
+        <section key={c.camada} className="plat-painel">
+          <div className="plat-painel-topo">
+            <h2>{c.camada}</h2>
+          </div>
+          <div className="plat-painel-corpo plat-linhas">
+            {c.repos.map((r) => (
+              <div key={r.nome} className="plat-linha">
+                <a href={`https://github.com/${r.nome}`} target="_blank" rel="noreferrer" className="mono" style={{ flex: "1 1 240px", minWidth: 0 }}>{r.nome}</a>
+                <span style={{ flex: "2 1 240px", minWidth: 0, fontSize: 13 }}>{r.papel}</span>
+                <span style={{ flex: "0 0 90px", fontSize: 12, color: "var(--p-texto3)" }}>{r.licenca}</span>
+                <span style={{ flex: "2 1 200px", minWidth: 0, fontSize: 12, color: "var(--p-verde-escuro)" }}>{r.usadoPor}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

@@ -40,8 +40,12 @@ import {
 import { interpretarBusca } from "./linguagem.ts";
 import { indicadoresMercado, type IndicadorMercado } from "./mercado.ts";
 import { gerarFeedVrsync, lerFeedVrsync } from "./vrsync.ts";
+import { criarRouterPlataforma } from "./plataforma.ts";
 
+export * from "./agentes.ts";
 export * from "./financiamento.ts";
+export * from "./inteligencia.ts";
+export * from "./plataforma.ts";
 export * from "./linguagem.ts";
 export * from "./mercado.ts";
 export * from "./regras.ts";
@@ -66,6 +70,8 @@ export interface OpcoesModuloImobiliaria {
   gerarId?: () => string;
   /** Limite de pedidos por telefone por hora, contra robôs e cliques repetidos. */
   limitePedidosPorHora?: number;
+  /** Redação com IA para o agente redator (ex.: Cérebro, rota "redacao_anuncio"). Sem isso, o texto sai da ficha. */
+  redigir?: (tenantId: string, prompt: string) => Promise<string>;
 }
 
 const entradaSite = z.object({ site: z.string().min(2).max(120) });
@@ -122,6 +128,8 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   const limitePorHora = opcoes.limitePedidosPorHora ?? 5;
   const tentativas = new Map<string, number[]>();
   let eventos: BarramentoEventos | null = null;
+  /** Última busca registrada por filtros, para não contar duas vezes a mesma busca (texto + lista). */
+  const ultimasBuscas = new Map<string, number>();
 
   async function publicar(tipo: string, tenantId: string, dados: Record<string, unknown>) {
     await eventos?.publicar(tipo, tenantId, dados);
@@ -370,6 +378,31 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       }
     }),
 
+    /** Registra a busca para a tela "Site e portais" (o que procuram × o que temos). Sem dado pessoal. */
+    registrarBusca: procedimentoPublico
+      .input(entradaSite.extend({ texto: z.string().max(200).optional(), filtros: filtrosBusca.partial().default({}) }))
+      .mutation(async ({ input }) => {
+        const s = await site(input.site);
+        const { pagina: _p, porPagina: _pp, ordem: _o, ...filtros } = input.filtros;
+        const chave = `${s.chave}:${JSON.stringify(Object.entries(filtros).filter(([, v]) => v !== undefined).sort())}`;
+        const momento = agora();
+        const anterior = ultimasBuscas.get(chave);
+        ultimasBuscas.set(chave, momento.getTime());
+        if (ultimasBuscas.size > 5000) ultimasBuscas.clear();
+        if (anterior && momento.getTime() - anterior < 30_000) return { ok: true };
+        const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
+        await repo.registrarBusca({
+          id: gerarId(),
+          tenantId: s.tenantId,
+          empresaId: s.empresaId,
+          texto: input.texto?.trim() || null,
+          filtros,
+          total: buscarImoveis(todos, { ...filtros, porPagina: 1 }).total,
+          criadoEm: momento,
+        });
+        return { ok: true };
+      }),
+
     enviarPedido: procedimentoPublico.input(entradaLead).mutation(async ({ input }) => {
       const s = await site(input.site);
       const lead = await registrarLead(s, input, "site");
@@ -377,7 +410,23 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     }),
   });
 
+  const plataforma = criarRouterPlataforma({
+    repo,
+    agora,
+    gerarId,
+    siteDoTenant,
+    redigir: opcoes.redigir,
+    async gravarImovel(s, imovel) {
+      if (imovel.status === "publicado") {
+        const v = validarPublicacao(imovel);
+        if (!v.ok) throw new TRPCError({ code: "PRECONDITION_FAILED", message: v.erros.join(" ") });
+      }
+      return repo.salvarImovel(imovel);
+    },
+  });
+
   const admin = router({
+    plataforma,
     imoveis: router({
       listar: procedimentoComPermissao("imobiliaria.ler")
         .input(entradaSite.extend({ status: z.array(statusImovel).optional(), texto: z.string().max(120).optional() }))

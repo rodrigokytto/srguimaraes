@@ -81,10 +81,22 @@ gcloud builds submit "$RAIZ" --config="${RAIZ}/infra/gcp/cloudbuild.yaml" --subs
 
 passo "Publicando no Cloud Run"
 # Uma instância só: neste ambiente de teste os pedidos ficam em memória (somem ao reiniciar).
+# IA do redator de anúncios: só liga se a chave estiver no Secret Manager (nunca em variável comum).
+#   printf '%s' "sk-ant-..." | gcloud secrets create casanova-anthropic --data-file=-
+SEGREDOS="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest"
+if gcloud secrets describe casanova-anthropic >/dev/null 2>&1; then
+  SEGREDOS="${SEGREDOS},ANTHROPIC_API_KEY=casanova-anthropic:latest"
+  gcloud secrets add-iam-policy-binding casanova-anthropic --member="serviceAccount:${CONTA_RUN}" --role=roles/secretmanager.secretAccessor >/dev/null
+  echo "IA do redator: ligada (chave no Secret Manager)."
+else
+  echo "IA do redator: desligada (o texto sai da ficha). Para ligar, crie o segredo casanova-anthropic e rode de novo."
+fi
+# min-instances=1: no piloto os dados ficam em memória; com uma instância sempre ligada,
+# buscas, pedidos e decisões dos agentes só se perdem num novo deploy.
 gcloud run deploy "$SERVICO" --image="$IMAGEM" --region="$REGIAO" \
-  --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=1Gi --cpu=1 \
+  --allow-unauthenticated --min-instances=1 --max-instances=1 --memory=1Gi --cpu=1 \
   --set-env-vars="IMOB_FOTOS_BASE=https://storage.googleapis.com/${BUCKET}/casanova/,IMOB_NAO_INDEXAR=1" \
-  --set-secrets="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest"
+  --set-secrets="$SEGREDOS"
 URL="$(gcloud run services describe "$SERVICO" --region="$REGIAO" --format='value(status.url)')"
 PUBLICA="${URL}"
 if [ -n "$DOMINIO" ]; then

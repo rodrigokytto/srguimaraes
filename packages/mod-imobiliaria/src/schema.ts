@@ -109,3 +109,70 @@ export const leads = imobiliaria.table(
   },
   (t) => [index("lead_empresa_idx").on(t.tenantId, t.empresaId, t.criadoEm), index("lead_telefone_idx").on(t.tenantId, t.telefone)],
 );
+
+/** Buscas feitas no site: só texto e filtros, sem dado pessoal. Retenção de 180 dias. */
+export const buscas = imobiliaria.table(
+  "busca",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    empresaId: uuid("empresa_id").notNull(),
+    texto: text("texto"),
+    filtros: jsonb("filtros").notNull(),
+    total: integer("total").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("busca_empresa_idx").on(t.tenantId, t.empresaId, t.criadoEm)],
+);
+
+/** Sugestões dos agentes (texto, preço, resposta, encomenda, tarefa), aprovadas ou recusadas por uma pessoa. */
+export const sugestoes = imobiliaria.table(
+  "sugestao_agente",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    empresaId: uuid("empresa_id").notNull(),
+    agente: text("agente").notNull(),
+    tipo: text("tipo").notNull(),
+    chave: text("chave").notNull(),
+    imovelId: uuid("imovel_id"),
+    imovelCodigo: text("imovel_codigo"),
+    leadId: uuid("lead_id"),
+    titulo: text("titulo").notNull(),
+    detalhe: text("detalhe").notNull(),
+    proposta: jsonb("proposta").notNull(),
+    origem: text("origem").notNull(),
+    status: text("status").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    decididoEm: timestamp("decidido_em", { withTimezone: true }),
+    decididoPor: text("decidido_por"),
+  },
+  (t) => [index("sugestao_empresa_idx").on(t.tenantId, t.empresaId, t.status, t.criadoEm)],
+);
+
+export const execucoesAgente = imobiliaria.table(
+  "execucao_agente",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    empresaId: uuid("empresa_id").notNull(),
+    agente: text("agente").notNull(),
+    inicio: timestamp("inicio", { withTimezone: true }).notNull(),
+    fim: timestamp("fim", { withTimezone: true }).notNull(),
+    novas: integer("novas").notNull(),
+    resumo: text("resumo").notNull(),
+    erro: text("erro"),
+  },
+  (t) => [index("execucao_empresa_idx").on(t.tenantId, t.empresaId, t.inicio)],
+);
+
+export const configAgentes = imobiliaria.table(
+  "config_agentes",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    empresaId: uuid("empresa_id").notNull(),
+    config: jsonb("config").notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.empresaId] })],
+);

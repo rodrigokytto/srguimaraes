@@ -1,4 +1,12 @@
+import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
+import type { RegistroBusca } from "./inteligencia.ts";
 import type { Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
+
+export interface FiltroSugestoes {
+  status?: SugestaoAgente["status"][];
+  agente?: AgenteId[];
+  desde?: Date;
+}
 
 /**
  * Onde o módulo guarda imóveis, pedidos e a configuração dos sites.
@@ -22,12 +30,33 @@ export interface RepositorioImobiliaria {
     empresaId: string,
     filtro?: { status?: StatusLead[]; tipo?: TipoLead[]; desde?: Date },
   ): Promise<Lead[]>;
+
+  /** Buscas feitas no site (texto e filtros, sem dado pessoal). */
+  registrarBusca(busca: RegistroBusca): Promise<void>;
+  listarBuscas(tenantId: string, empresaId: string, desde: Date): Promise<RegistroBusca[]>;
+
+  /** Sugestões dos agentes, que só valem depois de aprovadas. */
+  salvarSugestao(sugestao: SugestaoAgente): Promise<SugestaoAgente>;
+  obterSugestao(tenantId: string, id: string): Promise<SugestaoAgente | null>;
+  listarSugestoes(tenantId: string, empresaId: string, filtro?: FiltroSugestoes): Promise<SugestaoAgente[]>;
+  /** Todas as chaves já sugeridas (para o agente não repetir). */
+  chavesSugeridas(tenantId: string, empresaId: string): Promise<Set<string>>;
+
+  salvarExecucao(execucao: ExecucaoAgente): Promise<void>;
+  listarExecucoes(tenantId: string, empresaId: string, limite: number): Promise<ExecucaoAgente[]>;
+
+  obterConfigAgentes(tenantId: string, empresaId: string): Promise<Partial<ConfigAgentes>>;
+  salvarConfigAgentes(tenantId: string, empresaId: string, config: ConfigAgentes): Promise<void>;
 }
 
 export class RepositorioMemoria implements RepositorioImobiliaria {
   sites = new Map<string, SiteImobiliaria>();
   imoveis = new Map<string, Imovel>();
   leads = new Map<string, Lead>();
+  buscas: RegistroBusca[] = [];
+  sugestoes = new Map<string, SugestaoAgente>();
+  execucoes: ExecucaoAgente[] = [];
+  configAgentes = new Map<string, ConfigAgentes>();
   private sequenciais = new Map<string, number>();
 
   constructor(inicial?: { sites?: SiteImobiliaria[]; imoveis?: Imovel[]; sequencialInicial?: number }) {
@@ -112,5 +141,59 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
       .filter((l) => !filtro?.desde || l.criadoEm >= filtro.desde)
       .sort((a, b) => b.criadoEm.getTime() - a.criadoEm.getTime());
   }
-}
 
+  async registrarBusca(busca: RegistroBusca) {
+    this.buscas.push(busca);
+    // Em memória guarda só as últimas 20 mil; no Postgres a retenção é de 180 dias.
+    if (this.buscas.length > 20_000) this.buscas.splice(0, this.buscas.length - 20_000);
+  }
+
+  async listarBuscas(tenantId: string, empresaId: string, desde: Date) {
+    return this.buscas.filter((b) => b.tenantId === tenantId && b.empresaId === empresaId && b.criadoEm >= desde);
+  }
+
+  async salvarSugestao(sugestao: SugestaoAgente) {
+    this.sugestoes.set(sugestao.id, sugestao);
+    return sugestao;
+  }
+
+  async obterSugestao(tenantId: string, id: string) {
+    const s = this.sugestoes.get(id);
+    return s && s.tenantId === tenantId ? s : null;
+  }
+
+  async listarSugestoes(tenantId: string, empresaId: string, filtro?: FiltroSugestoes) {
+    return [...this.sugestoes.values()]
+      .filter((s) => s.tenantId === tenantId && s.empresaId === empresaId)
+      .filter((s) => !filtro?.status?.length || filtro.status.includes(s.status))
+      .filter((s) => !filtro?.agente?.length || filtro.agente.includes(s.agente))
+      .filter((s) => !filtro?.desde || s.criadoEm >= filtro.desde)
+      .sort((a, b) => b.criadoEm.getTime() - a.criadoEm.getTime());
+  }
+
+  async chavesSugeridas(tenantId: string, empresaId: string) {
+    const chaves = new Set<string>();
+    for (const s of await this.listarSugestoes(tenantId, empresaId)) for (const c of s.chave.split("|")) chaves.add(c);
+    return chaves;
+  }
+
+  async salvarExecucao(execucao: ExecucaoAgente) {
+    this.execucoes.push(execucao);
+    if (this.execucoes.length > 2000) this.execucoes.splice(0, this.execucoes.length - 2000);
+  }
+
+  async listarExecucoes(tenantId: string, empresaId: string, limite: number) {
+    return this.execucoes
+      .filter((e) => e.tenantId === tenantId && e.empresaId === empresaId)
+      .sort((a, b) => b.inicio.getTime() - a.inicio.getTime())
+      .slice(0, limite);
+  }
+
+  async obterConfigAgentes(tenantId: string, empresaId: string) {
+    return this.configAgentes.get(`${tenantId}:${empresaId}`) ?? {};
+  }
+
+  async salvarConfigAgentes(tenantId: string, empresaId: string, config: ConfigAgentes) {
+    this.configAgentes.set(`${tenantId}:${empresaId}`, config);
+  }
+}

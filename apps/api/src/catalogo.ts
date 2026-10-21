@@ -31,7 +31,14 @@ function repositorioImobiliaria(): RepositorioImobiliaria {
     imoveis: process.env.IMOB_ACERVO === "demonstracao" ? imoveisDemonstracao() : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
   });
 }
-export const imobiliaria = criarModuloImobiliaria({ repositorio: repositorioImobiliaria() });
+/** O redator de anúncios usa o Cérebro quando há um provedor de IA ligado (chave no cofre). */
+const temIA = configPorAmbiente().provedores.length > 0;
+export const imobiliaria = criarModuloImobiliaria({
+  repositorio: repositorioImobiliaria(),
+  redigir: temIA
+    ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "redacao_anuncio", prompt })).texto
+    : undefined,
+});
 
 /** Todos os módulos que esta build conhece. Quais rodam é decidido por MODULOS_HABILITADOS. */
 export const catalogoModulos = [moduloCore, moduloPessoas, moduloCrm, ia.modulo, imobiliaria.modulo];

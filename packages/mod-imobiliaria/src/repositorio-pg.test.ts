@@ -16,6 +16,7 @@ describe("repositório Postgres", () => {
   beforeAll(async () => {
     const pg = new PGlite();
     await pg.exec(readFileSync(new URL("../migrations/0001_imobiliaria.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0002_inteligencia.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
     await repo.salvarSite(siteCasaNova());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
@@ -84,5 +85,30 @@ describe("repositório Postgres", () => {
     expect(await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, { status: ["novo"] })).toHaveLength(0);
     const [lido] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, { tipo: ["visita"] });
     expect(lido).toMatchObject({ status: "visita_agendada", visita: { periodo: "manha" }, utm: { utm_source: "instagram" } });
+  });
+
+  it("grava buscas, sugestões, execuções e a configuração dos agentes", async () => {
+    const e = DEMO_EMPRESA_CASA_NOVA;
+    await repo.registrarBusca({ id: "00000000-0000-4000-b000-000000000001", tenantId: DEMO_TENANT, empresaId: e, texto: "casa com piscina", filtros: { tipos: ["casa"] }, total: 3, criadoEm: agora });
+    const buscas = await repo.listarBuscas(DEMO_TENANT, e, new Date(agora.getTime() - 1000));
+    expect(buscas).toHaveLength(1);
+    expect(buscas[0]!.filtros).toEqual({ tipos: ["casa"] });
+
+    const imovel = (await repo.listarImoveis(DEMO_TENANT, e))[0]!;
+    await repo.salvarSugestao({
+      id: "00000000-0000-4000-b000-000000000002", tenantId: DEMO_TENANT, empresaId: e, agente: "redator", tipo: "descricao",
+      chave: "descricao:a|descricao:b", imovelId: imovel.id, imovelCodigo: imovel.codigo, leadId: null, titulo: "T", detalhe: "D",
+      proposta: { descricao: "Texto" }, origem: "regra", status: "pendente", criadoEm: agora, decididoEm: null, decididoPor: null,
+    });
+    expect((await repo.listarSugestoes(DEMO_TENANT, e, { status: ["pendente"] }))[0]!.proposta).toEqual({ descricao: "Texto" });
+    expect([...(await repo.chavesSugeridas(DEMO_TENANT, e))].sort()).toEqual(["descricao:a", "descricao:b"]);
+    expect(await repo.obterSugestao("00000000-0000-4000-8000-000000000099", "00000000-0000-4000-b000-000000000002")).toBeNull();
+
+    await repo.salvarExecucao({ id: "00000000-0000-4000-b000-000000000003", tenantId: DEMO_TENANT, empresaId: e, agente: "redator", inicio: agora, fim: agora, novas: 1, resumo: "1 sugestão nova", erro: null });
+    expect((await repo.listarExecucoes(DEMO_TENANT, e, 5))[0]!.agente).toBe("redator");
+
+    expect(await repo.obterConfigAgentes(DEMO_TENANT, e)).toEqual({});
+    await repo.salvarConfigAgentes(DEMO_TENANT, e, { atendente: true, redator: false, avaliador: true, encomendas: true, revisor: true });
+    expect((await repo.obterConfigAgentes(DEMO_TENANT, e)).redator).toBe(false);
   });
 });

@@ -26,6 +26,11 @@ export function Busca() {
   const [painelAberto, setPainelAberto] = useState(false);
 
   const r = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros }), [chave]);
+  useEffect(() => {
+    // Só a primeira página conta como busca; mudar de página não é uma busca nova.
+    if (!filtros.pagina || filtros.pagina === 1) api.imobiliaria.publico.registrarBusca.mutate({ site: SITE, filtros }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
 
   const rotulo = filtros.finalidade === "venda" ? "à venda" : filtros.finalidade === "aluguel" ? "para alugar" : "à venda e para alugar";
   useSeo({ titulo: `Imóveis ${rotulo} em ${site.contatos.cidade} · ${site.marca.nomeCurto}`, descricao: `Encontre imóveis ${rotulo} em ${site.contatos.cidade} com a ${site.marca.nome}.` });

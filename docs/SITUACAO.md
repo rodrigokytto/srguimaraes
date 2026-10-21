@@ -29,7 +29,7 @@ Atualizado em 21/10/2026 (inclui o site da Casa Nova Imóveis). Este documento r
 
 ## 3. O que existe no código
 
-Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **87 testes passando.**
+Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **103 testes passando.**
 
 | Pacote | O que faz |
 |---|---|
@@ -58,6 +58,17 @@ Hoje (copiloto com painéis recolhíveis, processos e agentes) · Agentes e proc
 - Estrutura reaproveitada da loja da Kytto (agro-open): o carrinho virou favoritos e comparação, e o checkout virou visita, proposta e encomenda.
 - **Acervo real carregado**: 355 imóveis (346 venda, 9 locação) e 3.630 fotos coletados do site atual pelo navegador, com o logo oficial. Fotos ainda no armazenamento do fornecedor: migrar antes de desligar o site antigo.
 - Recursos que o site atual não tem: busca escrita do jeito da pessoa, "cabe no meu bolso" com parcela em cada anúncio, preço do m² comparado com o bairro, coleções por estilo de vida, novidades desde a última visita.
+
+## 4c. Piloto da plataforma (imobiliária)
+
+Em `nossacasa.kytto.com.br/plataforma` (mesmo login do painel). Dados reais do acervo e do site.
+
+- **Hoje:** pedidos esperando resposta, sugestões dos agentes para aprovar (prioridade para quem tem cliente esperando), processos com gargalo, o que o site pode vender melhor e o que mudou em 24 h. Painéis recolhíveis, escolha guardada no navegador.
+- **Site e portais:** procura × oferta a partir das buscas reais do site (escritas e por filtro, sem dado pessoal), qualidade do acervo, preço do m² por bairro, funil, feed dos portais e mais vistos.
+- **Agentes e processos:** 5 agentes reais — atendente do site (resposta de WhatsApp pronta), redator de anúncios (Claude pela rota `redacao_anuncio` quando a chave `casanova-anthropic` está no Secret Manager; sem chave, texto pela ficha), avaliador de preço, corretor de encomendas e revisor do acervo. Liga/desliga por agente, rodada automática a cada 6 h e botão "Rodar agora". Nada muda no site sem aprovação.
+- Processos montados com os pedidos reais: venda e locação pelo site, imóvel sob encomenda e captação.
+- Banco: migration `0002_inteligencia.sql` (buscas, sugestões, execuções, configuração, com RLS). No piloto roda em memória com uma instância sempre ligada; os dados só se perdem num novo deploy.
+- Ótica, construtora, crédito e leilões aparecem no menu como próxima fase.
 
 ## 5. Repositórios do GitHub
 
@@ -92,7 +103,7 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 
 ## 9. Próximos passos sugeridos
 
-0. Ambiente de teste no Cloud Run (projeto avd-uisa-sistema-vision, serviço casanova-teste, fotos no bucket próprio); falta o CNAME nossacasa → ghs.googlehosted.com no registro.br. Depois: mostrar ao Eduardo e pedir o logo em vetor.
+0. Ligar o Postgres (Cloud SQL) para o piloto guardar os dados de vez. Ambiente de teste no Cloud Run (projeto avd-uisa-sistema-vision, serviço casanova-teste, fotos no bucket próprio); CNAME nossacasa → ghs.googlehosted.com criado no registro.br em 21/10/2026. Depois: mostrar ao Eduardo e pedir o logo em vetor.
 1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
 2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
 3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.

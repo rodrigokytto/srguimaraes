@@ -93,7 +93,7 @@ if (naoIndexar) {
 app.get("/robots.txt", async (req, reply) =>
   reply
     .type("text/plain")
-    .send(naoIndexar ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nDisallow: /painel\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`),
+    .send(naoIndexar ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`),
 );
 
 // Bloqueia chamadas a módulos que o tenant/instalação não contratou.

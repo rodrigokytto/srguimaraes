@@ -1,8 +1,10 @@
 import { comTenant, type Banco } from "@plataforma/db";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import type { RepositorioImobiliaria } from "./repositorio.ts";
-import { imoveis, leads, sequenciais, sites } from "./schema.ts";
-import type { Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
+import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
+import type { RegistroBusca } from "./inteligencia.ts";
+import type { FiltroSugestoes, RepositorioImobiliaria } from "./repositorio.ts";
+import { buscas, configAgentes, execucoesAgente, imoveis, leads, sequenciais, sites, sugestoes } from "./schema.ts";
+import type { FiltrosBusca, Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
 
 type LinhaImovel = typeof imoveis.$inferSelect;
 type LinhaLead = typeof leads.$inferSelect;
@@ -257,4 +259,109 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
     );
     return linhas.map(leadDeLinha);
   }
+
+  async registrarBusca(b: RegistroBusca) {
+    await comTenant(this.banco, b.tenantId, (tx) =>
+      tx.insert(buscas).values({ ...b, texto: b.texto?.slice(0, 200) ?? null, filtros: b.filtros }),
+    );
+  }
+
+  async listarBuscas(tenantId: string, empresaId: string, desde: Date) {
+    const linhas = await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(buscas)
+        .where(and(eq(buscas.tenantId, tenantId), eq(buscas.empresaId, empresaId), gte(buscas.criadoEm, desde))),
+    );
+    return linhas.map((l) => ({ ...l, filtros: l.filtros as FiltrosBusca }));
+  }
+
+  async salvarSugestao(s: SugestaoAgente) {
+    await comTenant(this.banco, s.tenantId, (tx) =>
+      tx.insert(sugestoes).values(s).onConflictDoUpdate({ target: sugestoes.id, set: { ...s } }),
+    );
+    return s;
+  }
+
+  async obterSugestao(tenantId: string, id: string) {
+    const [l] = await comTenant(this.banco, tenantId, (tx) =>
+      tx.select().from(sugestoes).where(and(eq(sugestoes.tenantId, tenantId), eq(sugestoes.id, id))),
+    );
+    return l ? sugestaoDeLinha(l) : null;
+  }
+
+  async listarSugestoes(tenantId: string, empresaId: string, filtro?: FiltroSugestoes) {
+    const linhas = await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(sugestoes)
+        .where(
+          and(
+            eq(sugestoes.tenantId, tenantId),
+            eq(sugestoes.empresaId, empresaId),
+            filtro?.status?.length ? inArray(sugestoes.status, filtro.status) : undefined,
+            filtro?.agente?.length ? inArray(sugestoes.agente, filtro.agente) : undefined,
+            filtro?.desde ? gte(sugestoes.criadoEm, filtro.desde) : undefined,
+          ),
+        )
+        .orderBy(desc(sugestoes.criadoEm)),
+    );
+    return linhas.map(sugestaoDeLinha);
+  }
+
+  async chavesSugeridas(tenantId: string, empresaId: string) {
+    const linhas = await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select({ chave: sugestoes.chave })
+        .from(sugestoes)
+        .where(and(eq(sugestoes.tenantId, tenantId), eq(sugestoes.empresaId, empresaId))),
+    );
+    return new Set(linhas.flatMap((l) => l.chave.split("|")));
+  }
+
+  async salvarExecucao(e: ExecucaoAgente) {
+    await comTenant(this.banco, e.tenantId, (tx) => tx.insert(execucoesAgente).values(e));
+  }
+
+  async listarExecucoes(tenantId: string, empresaId: string, limite: number) {
+    const linhas = await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(execucoesAgente)
+        .where(and(eq(execucoesAgente.tenantId, tenantId), eq(execucoesAgente.empresaId, empresaId)))
+        .orderBy(desc(execucoesAgente.inicio))
+        .limit(limite),
+    );
+    return linhas.map((l) => ({ ...l, agente: l.agente as AgenteId }));
+  }
+
+  async obterConfigAgentes(tenantId: string, empresaId: string) {
+    const [l] = await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(configAgentes)
+        .where(and(eq(configAgentes.tenantId, tenantId), eq(configAgentes.empresaId, empresaId))),
+    );
+    return (l?.config ?? {}) as Partial<ConfigAgentes>;
+  }
+
+  async salvarConfigAgentes(tenantId: string, empresaId: string, config: ConfigAgentes) {
+    await comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .insert(configAgentes)
+        .values({ tenantId, empresaId, config })
+        .onConflictDoUpdate({ target: [configAgentes.tenantId, configAgentes.empresaId], set: { config, atualizadoEm: new Date() } }),
+    );
+  }
+}
+
+function sugestaoDeLinha(l: typeof sugestoes.$inferSelect): SugestaoAgente {
+  return {
+    ...l,
+    agente: l.agente as SugestaoAgente["agente"],
+    tipo: l.tipo as SugestaoAgente["tipo"],
+    proposta: l.proposta as SugestaoAgente["proposta"],
+    origem: l.origem as SugestaoAgente["origem"],
+    status: l.status as SugestaoAgente["status"],
+  };
 }

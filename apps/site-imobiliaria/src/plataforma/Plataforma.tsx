@@ -1,0 +1,148 @@
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "./plataforma.css";
+import {
+  Bot,
+  Building2,
+  ExternalLink,
+  FileInput,
+  Globe,
+  HardHat,
+  Glasses,
+  Inbox,
+  Landmark,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Gavel,
+  Sun,
+} from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { api, guardarTokenPainel, lerTokenPainel, SITE } from "../lib/api";
+import { useSite } from "../lib/marca";
+import { useSeo } from "../lib/seo";
+import { Entrar } from "../painel/Painel";
+
+function lerMenu(): boolean {
+  try {
+    return localStorage.getItem("plataforma-menu") === "recolhido";
+  } catch {
+    return false;
+  }
+}
+
+export function Plataforma() {
+  const [logado, setLogado] = useState(!!lerTokenPainel());
+  useSeo({ titulo: "Plataforma do grupo" });
+  if (!logado) return <Entrar titulo="Plataforma do grupo" aoEntrar={() => setLogado(true)} />;
+  return <Moldura aoSair={() => setLogado(false)} />;
+}
+
+function Moldura({ aoSair }: { aoSair: () => void }) {
+  const site = useSite();
+  const navegar = useNavigate();
+  const local = useLocation();
+  const [recolhido, setRecolhido] = useState(lerMenu);
+  const [abertoCelular, setAbertoCelular] = useState(false);
+  const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
+
+  useEffect(() => {
+    setAbertoCelular(false);
+    let vivo = true;
+    Promise.all([
+      api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, status: ["pendente"] }),
+      api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: ["novo"] }),
+    ])
+      .then(([s, p]) => vivo && setContagem({ pendentes: s.length, pedidos: p.length }))
+      .catch(() => vivo && setContagem(null));
+    return () => {
+      vivo = false;
+    };
+  }, [local.pathname]);
+
+  const alternarMenu = () => {
+    const novo = !recolhido;
+    setRecolhido(novo);
+    try {
+      localStorage.setItem("plataforma-menu", novo ? "recolhido" : "aberto");
+    } catch {
+      /* sem armazenamento: vale nesta visita */
+    }
+  };
+  const sair = () => {
+    guardarTokenPainel(null);
+    aoSair();
+    navegar("/plataforma");
+  };
+
+  return (
+    <div className="plat">
+      <nav aria-label="Menu da plataforma" className={`plat-menu ${recolhido ? "recolhido" : ""} ${abertoCelular ? "aberto-celular" : ""}`}>
+        <Link to="/plataforma" className="plat-marca" title={site.marca.nome}>
+          <span className="plat-marca-icone">
+            <img src="/marcas/casanova/icone.png" alt="" />
+          </span>
+          <span className="plat-marca-texto">
+            <strong>Plataforma do grupo</strong>
+            <span>{site.marca.nome}</span>
+          </span>
+        </Link>
+        <Item para="/plataforma" fim icone={<Sun aria-hidden="true" />} recolhido={recolhido}>Hoje</Item>
+        <Item para="/plataforma/agentes" icone={<Bot aria-hidden="true" />} selo={contagem?.pendentes} recolhido={recolhido}>Agentes e processos</Item>
+        <div className="plat-secao">Imobiliária</div>
+        <Item para="/plataforma/site" icone={<Globe aria-hidden="true" />} recolhido={recolhido}>Site e portais</Item>
+        <Item para="/painel/pedidos" icone={<Inbox aria-hidden="true" />} selo={contagem?.pedidos} seloVerde recolhido={recolhido}>Pedidos</Item>
+        <Item para="/painel/imoveis" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>Imóveis</Item>
+        <Item para="/painel/importar" icone={<FileInput aria-hidden="true" />} recolhido={recolhido}>Feed e importação</Item>
+        <a href="/" target="_blank" rel="noreferrer" title={recolhido ? "Ver o site" : undefined}>
+          <ExternalLink aria-hidden="true" />
+          <span className="rotulo">Ver o site</span>
+        </a>
+        <div className="plat-secao">Próxima fase</div>
+        <EmBreve icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>Ótica</EmBreve>
+        <EmBreve icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>Construtora</EmBreve>
+        <EmBreve icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>Mesa de crédito</EmBreve>
+        <EmBreve icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>Leilões</EmBreve>
+        <div className="plat-rodape">
+          <button type="button" className="plat-item" onClick={alternarMenu} aria-label={recolhido ? "Expandir menu" : "Recolher menu"}>
+            {recolhido ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+            <span className="rotulo">Recolher menu</span>
+          </button>
+          <button type="button" className="plat-item" onClick={sair}>
+            <LogOut aria-hidden="true" />
+            <span className="rotulo">Sair</span>
+          </button>
+        </div>
+      </nav>
+      <main className="plat-conteudo" id="conteudo">
+        <button type="button" className="plat-botao sec peq plat-botao-menu" onClick={() => setAbertoCelular(!abertoCelular)} aria-expanded={abertoCelular}>
+          <Menu aria-hidden="true" /> Menu
+        </button>
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+function Item(props: { para: string; icone: ReactNode; children: ReactNode; fim?: boolean; selo?: number; seloVerde?: boolean; recolhido: boolean }) {
+  return (
+    <NavLink to={props.para} end={props.fim} className={({ isActive }) => (isActive ? "ativo" : "")} title={props.recolhido ? String(props.children) : undefined}>
+      {props.icone}
+      <span className="rotulo">{props.children}</span>
+      {!!props.selo && <span className={`plat-selo ${props.seloVerde ? "verde" : ""}`}>{props.selo}</span>}
+    </NavLink>
+  );
+}
+
+function EmBreve({ icone, children, recolhido }: { icone: ReactNode; children: ReactNode; recolhido: boolean }) {
+  return (
+    <span className="plat-item" style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40, padding: "0 12px", color: "#7f8a83" }} title={recolhido ? `${children} (próxima fase)` : undefined}>
+      {icone}
+      <span className="rotulo">{children}</span>
+    </span>
+  );
+}

@@ -1,4 +1,4 @@
-import { Building2, FileInput, Inbox, LayoutDashboard, LogOut } from "lucide-react";
+import { Building2, FileInput, Inbox, LayoutDashboard, LogOut, Sparkles } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
@@ -25,6 +25,7 @@ export function Painel() {
           <ItemMenu para="/painel/imoveis" icone={<Building2 aria-hidden="true" />}>Imóveis</ItemMenu>
           <ItemMenu para="/painel/pedidos" icone={<Inbox aria-hidden="true" />}>Pedidos</ItemMenu>
           <ItemMenu para="/painel/importar" icone={<FileInput aria-hidden="true" />}>Portais e importação</ItemMenu>
+          <ItemMenu para="/plataforma" icone={<Sparkles aria-hidden="true" />}>Plataforma e agentes</ItemMenu>
         </nav>
         <button type="button" className="painel-sair" onClick={sair}><LogOut aria-hidden="true" /> Sair</button>
       </aside>
@@ -44,7 +45,7 @@ function ItemMenu({ para, icone, children, fim }: { para: string; icone: ReactNo
   );
 }
 
-function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
+export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () => void; titulo?: string }) {
   const site = useSite();
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -66,7 +67,7 @@ function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
     <div className="entrar">
       <form className="entrar-cartao" onSubmit={enviar}>
         <Logo />
-        <h1>Área da equipe</h1>
+        <h1>{titulo}</h1>
         <p>Imóveis, pedidos e anúncios da {site.marca.nome}.</p>
         <div className="campo">
           <label htmlFor="senha">Senha</label>

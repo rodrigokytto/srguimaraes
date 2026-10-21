@@ -55,6 +55,8 @@ export function BuscaNatural({ escuro = false, inicial = "" }: { escuro?: boolea
       campo.current?.focus();
       return;
     }
+    // Para a tela "Site e portais": o que as pessoas procuram (sem dado pessoal).
+    api.imobiliaria.publico.registrarBusca.mutate({ site: SITE, texto: texto.trim(), filtros: (r?.filtros ?? {}) as never }).catch(() => {});
     if (r && r.entendido.length === 0) navegar(`/imoveis?${new URLSearchParams({ texto })}`);
     else if (r && r.total === 0) navegar(`/encomendar?${urlDosFiltros(r.filtros as never)}`);
     else if (r) navegar(`/imoveis?${urlDosFiltros(r.filtros as never)}`);
