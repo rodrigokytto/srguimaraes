@@ -19,7 +19,8 @@
     "codigo-morto": "knip",
     "licencas": "node scripts/licencas.mjs",
     "e2e": "playwright test",
-    "verificar": "turbo run typecheck test && pnpm arquitetura && pnpm licencas"
+    "verificar": "turbo run typecheck test && pnpm arquitetura && pnpm licencas",
+    "ia:subir": "docker compose -f infra/ia/docker-compose.yml up -d"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.2",

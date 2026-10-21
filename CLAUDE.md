@@ -61,6 +61,12 @@ Regras:
   Use `fakerPT_BR` para dados de teste.
 - WhatsApp só pela Cloud API oficial da Meta (Baileys e Evolution API foram recusados).
 
+## IA da plataforma
+
+Os agentes do produto usam modelos abertos servidos por nós (`pnpm ia:subir`, guia em `docs/IA-LOCAL.md`).
+Não adicione provedor pago de fora do GCP. Rotas de atendimento e copiloto são moderadas (`servicos.ts`).
+Modelo novo entra em `vendor/modelos.tsv` com a licença dos pesos conferida.
+
 ## Ferramentas para o agente (MCP em `.mcp.json`)
 
 - `context7`: documentação atual de Drizzle, tRPC, Fastify, Vite e React. Use antes de escrever código de biblioteca.
