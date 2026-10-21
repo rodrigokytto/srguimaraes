@@ -60,9 +60,12 @@ echo "Fotos no bucket: $(gcloud storage ls "gs://${BUCKET}/casanova/" | wc -l | 
 passo "Senha do painel (Secret Manager)"
 NOVA_SENHA=""
 if ! gcloud secrets describe casanova-senha-painel >/dev/null 2>&1; then
-  NOVA_SENHA="$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 14)"
+  # openssl em vez de tr|head: com pipefail, o head fechando o pipe derrubava o script.
+  NOVA_SENHA="$(openssl rand -hex 8)"
   printf '%s' "$NOVA_SENHA" | gcloud secrets create casanova-senha-painel --data-file=- --replication-policy=automatic
-  LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 48 | gcloud secrets create casanova-painel-segredo --data-file=- --replication-policy=automatic
+fi
+if ! gcloud secrets describe casanova-painel-segredo >/dev/null 2>&1; then
+  openssl rand -hex 32 | tr -d '\n' | gcloud secrets create casanova-painel-segredo --data-file=- --replication-policy=automatic
 fi
 NUMERO="$(gcloud projects describe "$PROJETO" --format='value(projectNumber)')"
 CONTA_RUN="${NUMERO}-compute@developer.gserviceaccount.com"
