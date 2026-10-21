@@ -2,16 +2,24 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { type Banco, RegistrosPostgres } from "@plataforma/db";
 import { drizzle } from "drizzle-orm/pglite";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MotorAutomacao } from "./motor.ts";
 
 const T = "00000000-0000-4000-8000-000000000001",
   E = "00000000-0000-4000-8000-000000000002",
   OUTRO = "00000000-0000-4000-8000-000000000003";
 describe("Checkpoints persistentes", () => {
-  it("outra instância retoma checkpoint e RLS protege a fila", async () => {
-    const pg = new PGlite();
+  let pg: PGlite;
+  // A inicialização do PostgreSQL em WASM varia com os recursos do CI. O teste
+  // das regras mantém o limite padrão; somente a preparação tem janela própria.
+  beforeAll(async () => {
+    pg = new PGlite();
     await pg.exec(readFileSync(new URL("../migrations/0001_registros.sql", import.meta.url), "utf8"));
+  }, 30_000);
+  afterAll(async () => {
+    await pg?.close();
+  });
+  it("outra instância retoma checkpoint e RLS protege a fila", async () => {
     const repo = () => new RegistrosPostgres(drizzle(pg) as unknown as Banco, "automacao");
     let chamadas = 0;
     const ferramentas = [
@@ -57,6 +65,5 @@ describe("Checkpoints persistentes", () => {
       pg.query("insert into automacao.registro(tenant_id,tipo,id,payload) values($1,'teste','invasao','{}')", [T]),
     ).rejects.toThrow();
     await pg.exec("RESET ROLE");
-    await pg.close();
   });
 });
