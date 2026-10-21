@@ -1,0 +1,116 @@
+import { RegistrosMemoria } from "@plataforma/db";
+import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
+import { describe, expect, it } from "vitest";
+import { CerebroDados, identidadeEntidade } from "./grafo.ts";
+import { criarModuloDados } from "./index.ts";
+import { exportarJsonLd } from "./jsonld.ts";
+
+const T = "00000000-0000-4000-8000-000000000001";
+const OUTRO_T = "00000000-0000-4000-8000-000000000002";
+const E = "00000000-0000-4000-8000-000000000011";
+const OUTRA_E = "00000000-0000-4000-8000-000000000012";
+const agora = new Date("2026-10-21T14:00:00Z");
+const entrada = (tipo = "imovel", registroId = "imovel-1") => ({
+  tipo,
+  rotulo: tipo === "empresa" ? "Empresa de teste" : "Imóvel de teste",
+  fonte: { sistema: "origem_teste", registroId, observadoEm: agora.toISOString(), confianca: 0.95 },
+  propriedades: { codigo: "CA1" },
+});
+const id = (tipo: string, registro: string, empresa = E, tenant = T) =>
+  identidadeEntidade(tenant, empresa, tipo, "origem_teste", registro);
+function criar() {
+  return new CerebroDados(new RegistrosMemoria(), () => agora);
+}
+describe("Grafo canônico do grupo", () => {
+  it("deduplica entidades e repete um lote idempotente sem criar nós novos", async () => {
+    const c = criar();
+    const r = await c.importar(T, E, "lote-001", [entrada()]);
+    expect(await c.importar(T, E, "lote-001", [entrada()])).toEqual(r);
+    await c.importar(T, E, "lote-002", [entrada()]);
+    expect((await c.consultar(T, E)).totalNos).toBe(1);
+    await expect(c.importar(T, E, "lote-001", [entrada("produto")])).rejects.toThrow("outro conteúdo");
+  });
+  it("rejeita tipos de saúde e propriedades não permitidas sem guardar o dado bruto", async () => {
+    const c = criar();
+    const r = await c.importar(T, E, "saude", [
+      { ...entrada(), tipo: "receita_oftalmologica" },
+      { ...entrada(), propriedades: { diagnostico: "DADO RESTRITO" } },
+    ]);
+    expect(r.rejeitados).toBe(2);
+    expect((await c.consultar(T, E)).totalNos).toBe(0);
+    expect(JSON.stringify(r)).not.toContain("DADO RESTRITO");
+  });
+  it("não substitui dado atual por versão antiga e rejeita origem futura", async () => {
+    const c = criar();
+    await c.importar(T, E, "atual", [entrada()]);
+    const antiga = entrada();
+    antiga.fonte.observadoEm = "2026-10-20T14:00:00Z";
+    expect((await c.importar(T, E, "antiga", [antiga])).rejeitados).toBe(1);
+    const futura = entrada();
+    futura.fonte.observadoEm = "2026-10-22T14:00:00Z";
+    expect((await c.importar(T, E, "futura", [futura])).rejeitados).toBe(1);
+  });
+  it("isola empresas e tenants mesmo com a mesma chave de origem", async () => {
+    const c = criar();
+    await c.importar(T, E, "a", [entrada()]);
+    await c.importar(T, OUTRA_E, "a", [entrada()]);
+    expect((await c.consultar(OUTRO_T, E)).totalNos).toBe(0);
+    expect((await c.consultar(T, OUTRA_E, id("imovel", "imovel-1"))).nos).toHaveLength(0);
+    expect((await c.consultar(T, E)).nos[0]?.id).not.toBe((await c.consultar(T, OUTRA_E)).nos[0]?.id);
+  });
+  it("valida os extremos das relações, deduplica arestas e usa vizinhança real", async () => {
+    const c = criar();
+    await c.importar(T, E, "a", [entrada(), entrada("empresa", "empresa-1")]);
+    const relacao = {
+      de: id("imovel", "imovel-1"),
+      para: id("empresa", "empresa-1"),
+      tipo: "PERTENCE_A" as const,
+      fonte: "origem_teste",
+      observadoEm: agora.toISOString(),
+    };
+    await c.ligar(T, E, relacao);
+    await c.ligar(T, E, relacao);
+    expect((await c.consultar(T, E, relacao.de)).nos).toHaveLength(2);
+    expect((await c.consultar(T, E)).totalArestas).toBe(1);
+    await expect(c.ligar(T, E, { ...relacao, tipo: "INTERESSADO_EM" })).rejects.toThrow("incompatível");
+    await expect(c.ligar(T, OUTRA_E, relacao)).rejects.toThrow("fora da empresa");
+  });
+  it("conta qualidade, isolados e baixa confiança com base nos dados", async () => {
+    const c = criar();
+    const d = entrada();
+    d.fonte.confianca = 0.3;
+    await c.importar(T, E, "a", [d]);
+    expect((await c.consultar(T, E)).qualidade).toMatchObject({ isolados: 1, baixaConfianca: 1, origemCompleta: true });
+  });
+  it("exporta JSON-LD com proveniência e ids opacos", async () => {
+    const c = criar();
+    await c.importar(T, E, "a", [entrada()]);
+    const g = await c.consultar(T, E);
+    const ld = exportarJsonLd(g.nos, g.arestas);
+    expect(ld["@context"].prov).toBe("http://www.w3.org/ns/prov#");
+    expect(ld["@graph"]).toHaveLength(2);
+    expect(ld["@graph"][0]).toHaveProperty("prov:wasDerivedFrom");
+    expect(JSON.stringify(ld)).not.toContain('"registroId"');
+  });
+  it("a API exige permissão e empresa correspondente ao tenant", async () => {
+    const m = criarModuloDados({
+      repositorio: new RegistrosMemoria(),
+      resolverEmpresa: async (tenant) => (tenant === T ? { id: E, nome: "Teste" } : null),
+      fonteImobiliaria: { listar: async () => [] },
+    });
+    const contexto = {
+      tenantId: T,
+      usuarioId: "teste",
+      permissoes: new Set<string>(),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    };
+    await expect(m.router.createCaller(contexto).grafo({ site: "teste" })).rejects.toThrow("Permissão");
+    await expect(
+      m.router
+        .createCaller({ ...contexto, tenantId: OUTRO_T, permissoes: new Set(["dados.ler"]) })
+        .grafo({ site: "teste" }),
+    ).rejects.toThrow("Empresa");
+  });
+});

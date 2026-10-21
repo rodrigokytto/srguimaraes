@@ -60,3 +60,10 @@ Cloud Run. Como funciona e como configurar: `docs/ESTEIRA.md`. Guia para agentes
 ## Gestão e evolução de UX
 
 A central da imobiliária em `/painel` reúne funil, agenda, clientes e acervo, com a autenticação existente. Escopo implementado, limites e critérios dos 17 módulos: [docs/PLANO-PRODUTO-UX.md](docs/PLANO-PRODUTO-UX.md). Pesquisa e seleção de componentes GitHub: [reaproveitamento prioritário](docs/pesquisa/REAPROVEITAMENTO-PRIORITARIO.md).
+
+
+## Dados, documentos e contas
+
+A etapa atual acrescenta `/plataforma/dados`, `/fiscal`, `/integracoes` e `/usuarios`. Configuração, perfis e limites: [guia de operação](docs/CEREBRO-FISCAL-ACESSOS.md). NFS-e permanece sem configuração de credenciais e sem transmissão real, conforme orientação do usuário. Pesquisa de código público: [dados e fiscal](docs/pesquisa/DADOS-FISCAL-GITHUB.md).
+
+Planos de agentes com etapas, retomada, fontes e histórico: `/plataforma/automacoes`. Veja [operação dos agentes](docs/AUTOMACOES-E-AGENTES.md), [pesquisa de automação consolidada](docs/pesquisa/AUTOMACAO-CONSOLIDADA.md) e [validação](docs/VALIDACAO-AGENTES.md). A ativação persistente/agendada depende da infraestrutura e não equivale a ligar sistemas ainda não conectados.

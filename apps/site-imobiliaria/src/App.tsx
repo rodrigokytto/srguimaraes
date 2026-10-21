@@ -36,6 +36,11 @@ const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
+const Automacoes = lazy(() => import("./plataforma/Automacoes"));
+const Usuarios = lazy(() => import("./plataforma/Usuarios"));
+const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
+const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
+const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -65,6 +70,11 @@ export function App() {
       <Route path="/plataforma" element={<Suspense fallback={espera}><Plataforma /></Suspense>}>
         <Route index element={<Suspense fallback={espera}><Hoje /></Suspense>} />
         <Route path="site" element={<Suspense fallback={espera}><SitePortais /></Suspense>} />
+        <Route path="automacoes" element={<Suspense fallback={espera}><Automacoes /></Suspense>} />
+        <Route path="usuarios" element={<Suspense fallback={espera}><Usuarios /></Suspense>} />
+        <Route path="dados" element={<Suspense fallback={espera}><DadosGrupo /></Suspense>} />
+        <Route path="fiscal" element={<Suspense fallback={espera}><FiscalGrupo /></Suspense>} />
+        <Route path="integracoes" element={<Suspense fallback={espera}><IntegracoesGrupo /></Suspense>} />
         <Route path="agentes" element={<Suspense fallback={espera}><Agentes /></Suspense>} />
         <Route path="grafo" element={<Suspense fallback={espera}><Grafo /></Suspense>} />
         <Route path="privacidade" element={<Suspense fallback={espera}><PrivacidadePlataforma /></Suspense>} />

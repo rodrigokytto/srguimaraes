@@ -22,8 +22,13 @@ WORKDIR /app
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
 COPY --from=build /app/packages/mod-imobiliaria/migrations ./migrations/imobiliaria
+COPY --from=build /app/packages/mod-automacao/migrations ./migrations/automacao
+COPY --from=build /app/packages/mod-dados/migrations ./migrations/dados
+COPY --from=build /app/packages/mod-fiscal/migrations ./migrations/fiscal
+COPY --from=build /app/packages/mod-integracoes/migrations ./migrations/integracoes
+COPY --from=build /app/apps/api/migrations/acesso ./migrations/acesso
 COPY --from=build /app/apps/site-imobiliaria/dist ./site
-ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria
+ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations
 EXPOSE 8080
 USER node
 CMD ["node", "dist/servidor.mjs"]

@@ -2,13 +2,14 @@ import { Building2, FileInput, Inbox, LayoutDashboard, LogOut, CalendarDays, Use
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
-import { entrarNoPainel, guardarTokenPainel, lerTokenPainel } from "../lib/api";
+import { entrarNoPainel, guardarTokenPainel } from "../lib/api";
+import { useSessaoPainel } from "../lib/useSessaoPainel";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 
 export function Painel() {
   const site = useSite();
-  const [logado, setLogado] = useState(!!lerTokenPainel());
+  const [logado, setLogado] = useSessaoPainel();
   const navegar = useNavigate();
   const local = useLocation();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -60,6 +61,7 @@ function ItemMenu({ para, icone, children, fim }: { para: string; icone: ReactNo
 
 export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () => void; titulo?: string }) {
   const site = useSite();
+  const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -68,7 +70,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     setEnviando(true);
     setErro(null);
     try {
-      await entrarNoPainel(senha);
+      await entrarNoPainel(senha, usuario);
       aoEntrar();
     } catch (err) {
       setErro((err as Error).message);
@@ -83,11 +85,15 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
         <h1>{titulo}</h1>
         <p>Imóveis, pedidos e anúncios da {site.marca.nome}.</p>
         <div className="campo">
+          <label htmlFor="usuario">Usuário</label>
+          <input id="usuario" autoComplete="username" autoFocus required value={usuario} onChange={(e) => setUsuario(e.target.value)} aria-invalid={!!erro} />
+        </div>
+        <div className="campo">
           <label htmlFor="senha">Senha</label>
-          <input id="senha" type="password" autoComplete="current-password" autoFocus required value={senha} onChange={(e) => setSenha(e.target.value)} aria-invalid={!!erro} aria-describedby={erro ? "erro-login" : undefined} />
+          <input id="senha" type="password" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} aria-invalid={!!erro} aria-describedby={erro ? "erro-login" : undefined} />
         </div>
         {erro && <p id="erro-login" className="erro" role="alert">{erro}</p>}
-        <button className="botao botao-largo" type="submit" disabled={enviando || !senha}>{enviando ? "Entrando…" : "Entrar"}</button>
+        <button className="botao botao-largo" type="submit" disabled={enviando || !usuario || !senha}>{enviando ? "Entrando…" : "Entrar"}</button>
         <Link to="/" className="nota">Voltar para o site</Link>
       </form>
     </div>

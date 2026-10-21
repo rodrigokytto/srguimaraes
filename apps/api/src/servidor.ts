@@ -7,12 +7,15 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { z } from "zod";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
-import { appRouter, catalogoModulos, conexaoPostgres, dadosIniciais, estadoPersistente, imobiliaria, type AppRouter } from "./catalogo.ts";
+import { appRouter, automacao, catalogoModulos, conexaoPostgres, dadosIniciais, estadoPersistente, imobiliaria, poolGrupo, registros, type AppRouter } from "./catalogo.ts";
 import { aplicarMigracoes } from "./migracoes.ts";
 import { fileURLToPath } from "node:url";
+import { ServicoUsuarios, novoUsuario, mudancaUsuario, type UsuarioPublico } from "./usuarios.ts";
+import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import type { Sessao } from "./acesso.ts";
 
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
-const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria")
+const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
@@ -33,6 +36,12 @@ if (conexaoPostgres) {
       console.log(`Carga inicial: ${inicial.imoveis.length} imóveis gravados no Postgres.`);
     }
   }
+}
+if (poolGrupo) {
+  await aplicarMigracoes(poolGrupo, [
+    ...["dados", "fiscal", "integracoes", "automacao"].map((modulo) => ({ modulo, dir: process.env.GRUPO_MIGRATIONS_DIR ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo) : fileURLToPath(new URL(`../../../packages/mod-${modulo}/migrations`, import.meta.url)) })),
+    { modulo: "acesso", dir: process.env.GRUPO_MIGRATIONS_DIR ? join(process.env.GRUPO_MIGRATIONS_DIR, "acesso") : fileURLToPath(new URL("../migrations/acesso", import.meta.url)) },
+  ]);
 }
 if (estadoPersistente) {
   const voltou = await estadoPersistente.carregar();
@@ -67,24 +76,73 @@ const PERMISSOES_EQUIPE = [
   "imobiliaria.imovel.publicar",
   "imobiliaria.lead.ler",
   "imobiliaria.lead.gravar",
+  "dados.ler", "dados.importar", "integracoes.ler", "integracoes.verificar",
+  "fiscal.ler", "fiscal.rascunho.gravar", "fiscal.recibo.confirmar", "fiscal.recibo.cancelar", "fiscal.nfse.homologacao",
 ];
+const usuarios = new ServicoUsuarios(registros("acesso"));
+const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
+if (senhaInicial) {
+  for (const site of dadosIniciais().sites) await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
+}
+function permissoesUsuario(u: UsuarioPublico): string[] {
+  if (u.perfil === "administrador") return [...PERMISSOES_EQUIPE, "acesso.gerenciar", "automacao.ler", "automacao.executar", "automacao.aprovar", "automacao.administrar"];
+  const leitura = ["automacao.ler", "imobiliaria.ler", "imobiliaria.lead.ler", "dados.ler", "fiscal.ler", "integracoes.ler"];
+  if (u.perfil === "consulta") return leitura;
+  if (u.perfil === "financeiro") return [...leitura, ...PERMISSOES_EQUIPE.filter(p => p.startsWith("fiscal."))];
+  return ["automacao.ler", ...PERMISSOES_EQUIPE.filter(p => !p.startsWith("fiscal.") || p === "fiscal.ler")];
+}
+automacao.motor.definirAutorizador(ctx=>autorizarExecucao(ctx,{
+  resolverSite:chave=>imobiliaria.repositorio.resolverSite(chave),
+  listarUsuarios:(tenant,site)=>usuarios.listar(tenant,site),
+  permissoes:permissoesUsuario,
+  agendadorLiberado:()=>process.env.AUTOMACAO_AGENDADA==="1"&&automacao.motor.modo==="postgres",
+}));
+async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | null> {
+  const sessao = lerToken(cabecalho);
+  if (!sessao || sessao.versaoUsuario === undefined) return null;
+  const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, sessao.versaoUsuario);
+  return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
+}
 const tentativasLogin = new Map<string, number[]>();
-
 app.post("/painel/entrar", async (req, reply) => {
-  const corpo = z.object({ site: z.string().min(2).max(120), senha: z.string().min(1).max(200) }).safeParse(req.body);
-  if (!corpo.success) return reply.code(400).send({ erro: "Informe a senha." });
-  const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
+  const corpo = z.object({ site: z.string().min(2).max(120), usuario:z.string().min(3).max(100).optional(), senha: z.string().min(1).max(200) }).safeParse(req.body);
+  if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha." });
+  const recentes = (tentativasLogin.get(req.ip) ?? []).filter(t => t > Date.now() - 15 * 60_000);
   if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
-  recentes.push(Date.now());
-  tentativasLogin.set(req.ip, recentes);
+  if (tentativasLogin.size > 10000) for (const [ip, datas] of tentativasLogin) if (!datas.some(t=>t>Date.now()-15*60_000)) tentativasLogin.delete(ip);
+  recentes.push(Date.now()); tentativasLogin.set(req.ip, recentes);
   const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
-  // Provisório: uma senha por instalação. Em produção, usuários do Keycloak com perfis de acesso.
-  const senha = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
-  if (!site || !senha || !senhaConfere(corpo.data.senha, senha)) {
-    return reply.code(401).send({ erro: "Senha incorreta." });
-  }
+  const u = site ? await usuarios.autenticar(site.tenantId, site.chave, corpo.data.usuario ?? "admin", corpo.data.senha) : null;
+  if (!site || !u) return reply.code(401).send({ erro: "Usuário ou senha incorretos." });
   tentativasLogin.delete(req.ip);
-  return emitirToken({ tenantId: site.tenantId, usuarioId: "equipe", permissoes: PERMISSOES_EQUIPE, site: site.chave });
+  return { ...emitirToken({ tenantId:site.tenantId, usuarioId:u.id, permissoes:permissoesUsuario(u), site:site.chave, versaoUsuario:u.versao }), usuario:u.nome };
+});
+app.get("/painel/sessao", async(req,reply)=>{
+  const s=await sessaoVigente(req.headers.authorization);if(!s)return reply.code(401).send({erro:"Entre novamente."});
+  return {usuario:(await usuarios.listar(s.tenantId,s.site)).find(u=>u.id===s.usuarioId),gerenciar:s.permissoes.includes("acesso.gerenciar"),persistente:usuarios.persistente};
+});
+app.get("/painel/usuarios",async(req,reply)=>{
+  const s=await sessaoVigente(req.headers.authorization);if(!s)return reply.code(401).send({erro:"Entre novamente."});
+  if(!s.permissoes.includes("acesso.gerenciar"))return reply.code(403).send({erro:"Somente administrador."});
+  return usuarios.listar(s.tenantId,s.site);
+});
+app.post("/painel/usuarios",async(req,reply)=>{
+  const s=await sessaoVigente(req.headers.authorization);if(!s)return reply.code(401).send({erro:"Entre novamente."});
+  if(!s.permissoes.includes("acesso.gerenciar"))return reply.code(403).send({erro:"Somente administrador."});
+  const dados=novoUsuario.safeParse(req.body);if(!dados.success)return reply.code(400).send({erro:"Confira nome, usuário, perfil e senha com pelo menos 12 caracteres."});
+  try{return await usuarios.criar(s.tenantId,s.site,s.usuarioId,dados.data);}catch(e){return reply.code(400).send({erro:(e as Error).message});}
+});
+app.patch<{Params:{id:string}}>("/painel/usuarios/:id",async(req,reply)=>{
+  const s=await sessaoVigente(req.headers.authorization);if(!s)return reply.code(401).send({erro:"Entre novamente."});
+  if(!s.permissoes.includes("acesso.gerenciar"))return reply.code(403).send({erro:"Somente administrador."});
+  const dados=mudancaUsuario.safeParse(req.body);if(!dados.success)return reply.code(400).send({erro:"Dados inválidos."});
+  try{return await usuarios.alterar(s.tenantId,s.site,s.usuarioId,req.params.id,dados.data);}catch(e){return reply.code(400).send({erro:(e as Error).message});}
+});
+app.post("/painel/minha-senha",async(req,reply)=>{
+  const s=await sessaoVigente(req.headers.authorization);if(!s)return reply.code(401).send({erro:"Entre novamente."});
+  const dados=z.object({atual:z.string().max(200),nova:z.string().min(12).max(200)}).safeParse(req.body);
+  if(!dados.success)return reply.code(400).send({erro:"Nova senha precisa de pelo menos 12 caracteres."});
+  try{return await usuarios.trocarSenha(s.tenantId,s.site,s.usuarioId,dados.data.atual,dados.data.nova);}catch(e){return reply.code(400).send({erro:(e as Error).message});}
 });
 
 app.get<{ Params: { site: string }; Querystring: { token?: string } }>("/imobiliaria/:site/vrsync.xml", async (req, reply) => {
@@ -100,6 +158,16 @@ app.post("/agentes/rodar", async (req, reply) => {
   if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado)) return reply.code(401).send({ erro: "Não autorizado." });
   const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
+  if (process.env.AUTOMACAO_AGENDADA === "1" && automacao.motor.modo === "postgres") {
+    const chave = process.env.IMOB_SITE_PADRAO ?? "casanova";
+    const site = await imobiliaria.repositorio.resolverSite(chave);
+    if (site) {
+      const contexto = {tenantId:site.tenantId,empresaId:site.empresaId,site:chave,ator:"agendador",permissoes:["dados.ler","dados.importar","integracoes.verificar","fiscal.ler"]};
+      for (const fluxo of ["sentinela_dados","sentinela_integracoes","auditor_documentos"]) await automacao.motor.enfileirar(contexto,fluxo,`hora-${new Date().toISOString().slice(0,13)}`);
+      const inicio=Date.now();
+      for(let i=0;i<5&&Date.now()-inicio<30_000;i++) if(!await automacao.motor.processarUma(site.tenantId,site.empresaId))break;
+    }
+  }
   return r;
 });
 
@@ -141,8 +209,8 @@ await app.register(fastifyTRPCPlugin, {
   prefix: "/trpc",
   trpcOptions: {
     router: appRouter,
-    createContext({ req }): ContextoPlataforma {
-      const sessao = lerToken(req.headers.authorization);
+    async createContext({ req }): Promise<ContextoPlataforma> {
+      const sessao = await sessaoVigente(req.headers.authorization);
       if (sessao) {
         return { tenantId: sessao.tenantId, usuarioId: sessao.usuarioId, permissoes: new Set(sessao.permissoes), db: banco, eventos, servicos };
       }

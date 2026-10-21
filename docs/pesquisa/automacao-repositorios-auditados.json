@@ -1,0 +1,106 @@
+{
+  "verificadoEm": "2026-10-21",
+  "criterio": "Licença, manutenção, adequação operacional e dependências; estrelas são contexto, não garantia.",
+  "repositorios": [
+    {
+      "repo": "langchain-ai/langgraphjs",
+      "branch": "main",
+      "license": "MIT",
+      "stars": 3371,
+      "archived": false,
+      "pushed_at": "2026-10-21T23:10:38Z",
+      "url": "https://github.com/langchain-ai/langgraphjs",
+      "commit": "27af598333d9c5e741d182a37c1aa778c58a3c4c"
+    },
+    {
+      "repo": "temporalio/temporal",
+      "branch": "main",
+      "license": "MIT",
+      "stars": 23891,
+      "archived": false,
+      "pushed_at": "2026-10-21T23:21:31Z",
+      "url": "https://github.com/temporalio/temporal",
+      "commit": "e2f819a1938e937f6ed0e538c43d94b1e5323c2e"
+    },
+    {
+      "repo": "temporalio/sdk-typescript",
+      "branch": "main",
+      "license": "MIT",
+      "stars": 939,
+      "archived": false,
+      "pushed_at": "2026-10-21T23:20:07Z",
+      "url": "https://github.com/temporalio/sdk-typescript",
+      "commit": "d98735e097e5585365d68957f92ab51a759b7e2e"
+    },
+    {
+      "repo": "microsoft/agent-framework",
+      "branch": "main",
+      "license": "MIT",
+      "stars": 14254,
+      "archived": false,
+      "pushed_at": "2026-10-21T22:23:37Z",
+      "url": "https://github.com/microsoft/agent-framework",
+      "commit": "02005995380d5a09167e5c43b5d0f88328979145"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "stars": 28985,
+      "archived": false,
+      "pushed_at": "2026-10-21T23:21:13Z",
+      "url": "https://github.com/mastra-ai/mastra",
+      "commit": "20f40ebf5623b059336f4c3000d47755941b4451"
+    },
+    {
+      "repo": "taskforcesh/bullmq",
+      "branch": "master",
+      "license": "MIT",
+      "stars": 9527,
+      "archived": false,
+      "pushed_at": "2026-10-21T20:35:45Z",
+      "url": "https://github.com/taskforcesh/bullmq",
+      "commit": "3cd77f97f9afd3b6dfcb4fe0e1310ef660090fad"
+    },
+    {
+      "repo": "n8n-io/n8n",
+      "branch": "master",
+      "license": "NOASSERTION",
+      "stars": 208248,
+      "archived": false,
+      "pushed_at": "2026-10-21T23:08:26Z",
+      "url": "https://github.com/n8n-io/n8n",
+      "commit": "58f11bf0cf5e384efa7f6818fc940ff5ed8200a9"
+    },
+    {
+      "repo": "activepieces/activepieces",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "stars": 25161,
+      "archived": false,
+      "pushed_at": "2026-10-21T23:13:07Z",
+      "url": "https://github.com/activepieces/activepieces",
+      "commit": "5da73236367bf9bfb16279ecb060c50300354201"
+    },
+    {
+      "repo": "dagster-io/dagster",
+      "branch": "master",
+      "license": "Apache-2.0",
+      "stars": 16309,
+      "archived": false,
+      "pushed_at": "2026-10-21T18:22:33Z",
+      "url": "https://github.com/dagster-io/dagster",
+      "commit": "a9f71ba95cdc25587ac6abe4e8f45002d5a8cf11"
+    },
+    {
+      "repo": "kestra-io/kestra",
+      "branch": "develop",
+      "license": "Apache-2.0",
+      "stars": 29938,
+      "archived": false,
+      "pushed_at": "2026-10-21T20:30:39Z",
+      "url": "https://github.com/kestra-io/kestra",
+      "commit": "761327145e9bf71c777e230dc5620dd15b2926ac"
+    }
+  ]
+}

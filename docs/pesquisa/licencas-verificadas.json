@@ -1,0 +1,9 @@
+{
+  "png-js@2.0.0": {
+    "spdx": "MIT",
+    "arquivo": "LICENSE",
+    "sha256": "bdb26a2ec815931ed6a38f3416362566204ee85ecdef96702b636402da4c75c3",
+    "origem": "https://github.com/foliojs/png.js/blob/v2.0.0/LICENSE",
+    "motivo": "Metadado npm ausente; arquivo de licen\u00e7a MIT conferido integralmente."
+  }
+}

@@ -3,7 +3,8 @@
 // Regra do projeto: só licenças permissivas. Falha (exit 1) se aparecer qualquer outra.
 // Uso: pnpm licencas
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /** Licenças aceitas. OFL-1.1 só aparece em fontes tipográficas (@fontsource). */
@@ -23,6 +24,7 @@ const PERMITIDAS = [
 const workspaces = ["apps", "packages"].flatMap((pasta) => readdirSync(pasta).map((nome) => join(pasta, nome)));
 const bin = join("node_modules", ".bin", "license-checker-rseidelsohn");
 let falhas = 0;
+const auditadas = JSON.parse(readFileSync("docs/pesquisa/licencas-verificadas.json", "utf8"));
 
 for (const ws of workspaces) {
   const saida = execFileSync(bin, ["--production", "--excludePrivatePackages", "--json", "--start", ws], {
@@ -30,7 +32,11 @@ for (const ws of workspaces) {
     maxBuffer: 64 * 1024 * 1024,
   });
   for (const [pacote, info] of Object.entries(JSON.parse(saida))) {
-    const licenca = String(info.licenses ?? "SEM LICENÇA");
+    let licenca = String(info.licenses ?? "SEM LICENÇA");
+    // Metadados inferidos só são resolvidos quando o LICENSE é exatamente o arquivo auditado.
+    const auditada = auditadas[pacote];
+    if (auditada && info.licenseFile && licenca === `${auditada.spdx}*` &&
+        createHash("sha256").update(readFileSync(info.licenseFile)).digest("hex") === auditada.sha256) licenca = auditada.spdx;
     // Expressão SPDX "A OR B": basta uma das opções ser permitida.
     const opcoes = licenca.replace(/[()]/g, "").split(/\s+OR\s+/);
     if (!opcoes.some((l) => PERMITIDAS.includes(l.trim()))) {

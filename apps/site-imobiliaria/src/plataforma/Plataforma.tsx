@@ -15,6 +15,8 @@ import {
   KanbanSquare,
   CalendarDays,
   Users,
+  FileText,
+  Plug,
   Landmark,
   LogOut,
   Menu,
@@ -27,7 +29,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { api, guardarTokenPainel, lerTokenPainel, SITE } from "../lib/api";
+import { api, guardarTokenPainel, SITE } from "../lib/api";
+import { useSessaoPainel } from "../lib/useSessaoPainel";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { Entrar } from "../painel/Painel";
@@ -41,7 +44,7 @@ function lerMenu(): boolean {
 }
 
 export function Plataforma() {
-  const [logado, setLogado] = useState(!!lerTokenPainel());
+  const [logado, setLogado] = useSessaoPainel();
   useSeo({ titulo: "Plataforma do grupo" });
   if (!logado) return <Entrar titulo="Plataforma do grupo" aoEntrar={() => setLogado(true)} />;
   return <Moldura aoSair={() => setLogado(false)} />;
@@ -115,6 +118,12 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <ExternalLink aria-hidden="true" />
           <span className="rotulo">Ver o site</span>
         </a>
+        <div className="plat-secao">Cérebro e documentos</div>
+        <Item para="/plataforma/automacoes" icone={<Bot aria-hidden="true" />} recolhido={recolhido}>Automações e execuções</Item>
+        <Item para="/plataforma/usuarios" icone={<Users aria-hidden="true" />} recolhido={recolhido}>Usuários e permissões</Item>
+        <Item para="/plataforma/dados" icone={<Network aria-hidden="true" />} recolhido={recolhido}>Dados e grafo</Item>
+        <Item para="/plataforma/fiscal" icone={<FileText aria-hidden="true" />} recolhido={recolhido}>NFS-e e recibos</Item>
+        <Item para="/plataforma/integracoes" icone={<Plug aria-hidden="true" />} recolhido={recolhido}>Integrações</Item>
         <div className="plat-secao">Próxima fase</div>
         <EmBreve icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>Ótica</EmBreve>
         <EmBreve icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>Construtora</EmBreve>

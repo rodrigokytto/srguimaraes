@@ -1,0 +1,155 @@
+import type { RepositorioRegistros } from "@plataforma/db";
+import { type ContextoExecucao, criarModuloAutomacao, type FerramentaOperacional } from "@plataforma/mod-automacao";
+import type { criarModuloDados } from "@plataforma/mod-dados";
+import type { criarModuloFiscal } from "@plataforma/mod-fiscal";
+import type { criarModuloImobiliaria } from "@plataforma/mod-imobiliaria";
+import type { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
+import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
+import { z } from "zod";
+/** Adaptadores no aplicativo: módulos recebem ferramentas, não consultam tabelas de outros domínios. */
+export function montarAutomacao(config: {
+  repositorio: RepositorioRegistros;
+  resolverEmpresa: (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
+  dados: ReturnType<typeof criarModuloDados>;
+  fiscal: ReturnType<typeof criarModuloFiscal>;
+  integracoes: ReturnType<typeof criarModuloIntegracoes>;
+  imobiliaria: ReturnType<typeof criarModuloImobiliaria>;
+}) {
+  const contexto = (ctx: ContextoExecucao) => ({
+    tenantId: ctx.tenantId,
+    usuarioId: ctx.ator,
+    permissoes: new Set(ctx.permissoes),
+    db: null,
+    eventos: new BarramentoMemoria(),
+    servicos: new RegistroServicos(),
+  });
+  const ferramentas: FerramentaOperacional[] = [
+    {
+      id: "projetar_acervo",
+      permissao: "dados.importar",
+      risco: "interna",
+      idempotente: true,
+      executar: async (ctx) => {
+        const g = await config.dados.router.createCaller(contexto(ctx)).sincronizarImobiliaria({ site: ctx.site });
+        return {
+          entidades: g.totalNos,
+          relacoes: g.totalArestas,
+          qualidade: g.qualidade,
+          fonte: "imobiliaria",
+          observadoEm: new Date().toISOString(),
+        };
+      },
+    },
+    {
+      id: "avaliar_qualidade",
+      permissao: "dados.ler",
+      risco: "leitura",
+      idempotente: true,
+      executar: async (ctx, { resultados }) => {
+        const g = await config.dados.cerebro.consultar(ctx.tenantId, ctx.empresaId);
+        const antes = z.object({ entidades: z.number(), relacoes: z.number() }).safeParse(resultados.baseline);
+        return {
+          variacao: antes.success
+            ? { entidades: g.totalNos - antes.data.entidades, relacoes: g.totalArestas - antes.data.relacoes }
+            : null,
+          qualidade: g.qualidade,
+          entidades: g.totalNos,
+          relacoes: g.totalArestas,
+          fonte: "dados",
+          observadoEm: new Date().toISOString(),
+        };
+      },
+    },
+    {
+      id: "verificar_integracoes",
+      permissao: "integracoes.verificar",
+      risco: "leitura",
+      idempotente: true,
+      executar: async (ctx) => {
+        await Promise.all([
+          config.integracoes.verificarPublica(ctx.tenantId, ctx.empresaId, "ibge"),
+          config.integracoes.verificarPublica(ctx.tenantId, ctx.empresaId, "bcb"),
+        ]);
+        return (await config.integracoes.listar(ctx.tenantId, ctx.site)).map((i) => ({
+          id: i.id,
+          estado: i.estado,
+          verificadaEm: i.verificadaEm,
+          pendencias: i.pendencias,
+        }));
+      },
+    },
+    {
+      id: "conferir_documentos",
+      permissao: "fiscal.ler",
+      risco: "leitura",
+      idempotente: true,
+      executar: async (ctx) => {
+        const r = await config.fiscal.router.createCaller(contexto(ctx)).resumo({ site: ctx.site });
+        return {
+          recibos: r.recibos.length,
+          rascunhos: r.recibos.filter((x) => x.estado === "rascunho").length,
+          notas: r.notas.length,
+          pendenciasNfse: r.pendenciasNfse,
+          ambiente: r.ambienteFiscal,
+          acao: "Conferência somente leitura; não transmite nem confirma documentos.",
+          observadoEm: new Date().toISOString(),
+        };
+      },
+    },
+    {
+      id: "rodada_imobiliaria",
+      permissao: "imobiliaria.imovel.gravar",
+      risco: "externa",
+      idempotente: false,
+      executar: async (ctx) => {
+        const s = await config.imobiliaria.repositorio.resolverSite(ctx.site);
+        if (!s || s.tenantId !== ctx.tenantId || s.empresaId !== ctx.empresaId) throw Error("Empresa não autorizada.");
+        return config.imobiliaria.http.rodarAgentes(ctx.site);
+      },
+    },
+  ];
+  return criarModuloAutomacao({
+    ...config,
+    ferramentas,
+    fluxos: [
+      {
+        id: "sentinela_dados",
+        versao: 2,
+        nome: "Sentinela dos dados",
+        descricao: "Atualiza o acervo no grafo e confere origem, relações e qualidade.",
+        passos: [
+          { id: "baseline", ferramenta: "avaliar_qualidade" },
+          { id: "projecao", ferramenta: "projetar_acervo" },
+          { id: "qualidade", ferramenta: "avaliar_qualidade" },
+        ],
+      },
+      {
+        id: "sentinela_integracoes",
+        versao: 1,
+        nome: "Sentinela das integrações",
+        descricao: "Confere fontes públicas e mostra dependências ausentes.",
+        passos: [{ id: "conexoes", ferramenta: "verificar_integracoes" }],
+      },
+      {
+        id: "auditor_documentos",
+        versao: 1,
+        nome: "Auditor dos documentos",
+        descricao: "Confere documentos e preparação fiscal sem emitir notas ou declarar pagamentos.",
+        passos: [{ id: "conferencia", ferramenta: "conferir_documentos" }],
+      },
+      {
+        id: "operacao_imobiliaria",
+        versao: 2,
+        nome: "Coordenador da imobiliária",
+        descricao:
+          "Executa os seis agentes existentes e depois verifica o grafo. A rodada respeita as configurações de autonomia da imobiliária e exige aprovação por poder alterar anúncios.",
+        passos: [
+          { id: "baseline", ferramenta: "avaliar_qualidade" },
+          { id: "agentes", ferramenta: "rodada_imobiliaria" },
+          { id: "projecao", ferramenta: "projetar_acervo" },
+          { id: "qualidade", ferramenta: "avaliar_qualidade" },
+        ],
+      },
+    ],
+  });
+}

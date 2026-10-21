@@ -19,7 +19,11 @@
     "@plataforma/modulo-sdk": "workspace:*",
     "@trpc/server": "^11.4.0",
     "fastify": "^5.4.0",
-    "zod": "^4.1.0"
+    "zod": "^4.1.0",
+    "@plataforma/mod-dados": "workspace:*",
+    "@plataforma/mod-fiscal": "workspace:*",
+    "@plataforma/mod-integracoes": "workspace:*",
+    "@plataforma/mod-automacao": "workspace:*"
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts"
