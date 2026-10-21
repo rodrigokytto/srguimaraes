@@ -67,7 +67,9 @@ Regras práticas:
 | crm | Atomic CRM, react-admin | Funis por empresa, oportunidades cruzadas, tarefas |
 | imobiliaria | MapLibre, Schedule-X, pdfme | Imóveis, captação, visitas, propostas, locação, repasse ao proprietário, contratos |
 | otica | Medusa (catálogo, estoque, pedidos) | Receita (OD/OE: esférico, cilíndrico, eixo, adição, DNP), OS de laboratório, PDV, garantia, lembrete de troca |
-| construtora | Frappe Gantt, Temporal | Empreendimentos, unidades, orçamento/BOQ, medições, compras de obra, cronograma, venda na planta |
+| construtora | Frappe Gantt, Temporal | Casas próprias para venda (terreno → obra → venda → repasse), obras por encomenda no lote do cliente, orçamento, medições, compras de obra, documentos (alvará, CNO, habite-se, averbação) |
+| ia (Cérebro) | AI SDK + provedores Anthropic, Google, OpenAI e compatível (Apache-2.0) | Rotas por tarefa com reserva, limite de gasto, aprendizados aprovados, custo por agente — **implementado** |
+| administracao | better-auth/Keycloak | Usuários e perfis, regras do negócio, LGPD e titulares, auditoria, plano e instalação |
 | financeiro | Blnk | Contas a pagar/receber, carteira de recebíveis, comissões, conciliação |
 | bancos | pluggy-node, Efí SDK, BRCobranca | Pix, boleto/CNAB, Open Finance, simulador SAC/Price, esteira de financiamento |
 | fiscal | nfelib, erpbrasil.*, brazil-fiscal-client | NF-e, NFC-e (ótica), NFS-e (imobiliária/serviços) em serviço Python isolado |
@@ -95,7 +97,7 @@ Toda ação que muda dado ou fala com cliente passa por permissão do módulo e 
 | Tenancy | Postgres compartilhado com `tenant_id` + RLS | Um tenant, mesmo código |
 | Identidade | better-auth | Keycloak ligado ao AD/LDAP do cliente |
 | Deploy | Cloud Run + Cloud SQL (GCP) | Docker Compose (pequeno) ou Helm/Kubernetes (grande); o WhatsApp continua na nuvem da Meta (a API on-premises foi encerrada em 2025) |
-| IA | Vertex/Gemini | Vertex, ou modelo local via endpoint compatível |
+| IA | Claude, Gemini, GPT por API (rotas configuráveis) | Os mesmos por API, ou modelo aberto local via endpoint compatível |
 | Atualização | Contínua | Pacote versionado com migrations por módulo |
 
 Para isso funcionar, nada no código pode depender de serviço gerenciado exclusivo de nuvem: Postgres, NATS, Redis, Temporal e armazenamento compatível com S3 rodam nos dois cenários.
@@ -106,7 +108,28 @@ Para isso funcionar, nada no código pode depender de serviço gerenciado exclus
 - Compartilhar dados entre as empresas do grupo para marketing exige base legal e consentimento registrado no módulo `core`; o agente de cross-sell só enxerga pessoas com consentimento válido.
 - Open Finance só com consentimento do titular, pelo fluxo do agregador.
 
-## 7. Próximos passos
+## 7. Dados entre as empresas
+
+Uma base só para o grupo, sem misturar o que é de cada empresa:
+
+1. **Cliente unificado.** Cada empresa grava seus cadastros; a unificação junta a mesma pessoa num `id_global`.
+   - Regras exatas (implementadas em `mod-pessoas/unificacao.ts`): CPF/CNPJ válido → e-mail → telefone + primeiro nome. Telefone sozinho não junta (famílias dividem número).
+   - Dois documentos válidos diferentes nunca são juntados: vira conflito para revisão humana.
+   - O que sobra sem regra exata vai para a unificação por semelhança (Splink) e passa por revisão.
+2. **Operações entre empresas.** Comissão da imobiliária sobre a casa da construtora, aluguel da loja da ótica, obra para outra empresa e indicações têm regra cadastrada e lançamento dos dois lados.
+3. **Resultado consolidado.** Essas operações são eliminadas no consolidado (implementado em `mod-core/consolidacao.ts`), senão a receita do grupo aparece inflada.
+4. **Camadas de dados.** Origem → bruto (cópia fiel, com data e fonte) → tratado (padronizado e unificado) → indicadores (uma definição só, usada pelo painel, pelo copiloto e pelos modelos) → ação (scores e momentos ideais voltam ao CRM e ao WhatsApp).
+5. **Quem vê o quê.** Cada perfil vê os dados da sua empresa; a diretoria vê o consolidado; dados de saúde ficam só na ótica; agentes de IA acessam apenas por ferramentas com permissão.
+
+## 8. Cérebro e IA
+
+- **Qualquer modelo de mercado por API**, pela mesma interface: Claude (Anthropic), Gemini (Google), GPT (OpenAI) e qualquer API compatível com a da OpenAI — inclusive um modelo aberto rodando no servidor do cliente, para a instalação local.
+- **Rotas por tarefa:** cada tarefa (atendimento, documentos, copiloto, parecer de crédito…) tem modelo principal e reserva. Se o principal falhar, estiver pausado ou passar do limite de gasto, o reserva assume.
+- **Aprendizado com aprovação:** o sistema propõe aprendizados a partir de padrões e correções; só os aprovados por uma pessoa entram nas instruções, e valem para todos os provedores. Se um aprendizado piorar os resultados, é desligado.
+- **Medição:** uso, custo e qualidade por agente; testes A/B entre modelos antes de trocar o principal.
+- **Segurança:** chaves no cofre de segredos (Secret Manager na nuvem; Vault ou variável na instalação local), nunca expostas pela API; tarefas sensíveis exigem aprovação humana; transferência internacional de dados coberta por cláusulas-padrão da ANPD.
+
+## 9. Próximos passos
 
 1. Rodar `vendor/clone-all.sh` e criar o monorepo com Turborepo.
 2. Construir `core` + `pessoas` + `crm` (base para todo o resto).
