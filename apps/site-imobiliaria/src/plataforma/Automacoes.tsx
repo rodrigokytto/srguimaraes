@@ -4,6 +4,7 @@ import "./grupo.css";
 
 type Resumo = Awaited<ReturnType<typeof api.automacao.resumo.query>>;
 const nomesEtapas: Record<string, string> = {
+  sintese: "Analisar indicadores com o modelo do grupo",
   baseline: "Medir a situação inicial",
   projecao: "Atualizar dados do acervo",
   qualidade: "Conferir qualidade e origem",

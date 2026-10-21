@@ -97,7 +97,7 @@ export class ServicoUsuarios {
     );
     const hash = u?.senhaHash ?? `00000000000000000000000000000000:${"00".repeat(64)}`;
     const ok = await conferir(senha, hash);
-    return u && u.ativo && ok ? publico(u) : null;
+    return u?.ativo && ok ? publico(u) : null;
   }
   async validar(tenant: string, site: string, id: string, versao: number) {
     return this.repositorio.transacao(tenant, async (tx) => {

@@ -1,24 +1,24 @@
-import { montarAutomacao } from "./automacao.ts";
+import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
-import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
-import { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
+import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
   criarModuloImobiliaria,
   imoveisDemonstracao,
   RepositorioArquivo,
+  type RepositorioImobiliaria,
   RepositorioMemoria,
   RepositorioPostgres,
   siteCasaNova,
-  type RepositorioImobiliaria,
 } from "@plataforma/mod-imobiliaria";
-import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
+import { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
 import { moduloPessoas } from "@plataforma/mod-pessoas";
-import { armazemGcs } from "./estado.ts";
 import { router } from "@plataforma/modulo-sdk";
+import { montarAutomacao } from "./automacao.ts";
+import { armazemGcs } from "./estado.ts";
 
 /** Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). */
 const ia = criarModuloIA(configPorAmbiente());
@@ -35,7 +35,10 @@ export let conexaoPostgres: import("@plataforma/db").Pool | null = null;
 export function dadosIniciais() {
   return {
     sites: [siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173")],
-    imoveis: process.env.IMOB_ACERVO === "demonstracao" ? imoveisDemonstracao() : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
+    imoveis:
+      process.env.IMOB_ACERVO === "demonstracao"
+        ? imoveisDemonstracao()
+        : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
   };
 }
 
@@ -68,19 +71,28 @@ const resolverEmpresa = async (tenant: string, chave: string) => {
   const s = await imobiliaria.repositorio.resolverSite(chave);
   return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
 };
-const conexaoGrupo = process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL
-  ? conectar(process.env.DATABASE_URL) : null;
+const conexaoGrupo =
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
 export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
-if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo) throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao") => bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
+  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
+export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao") =>
+  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
-export const dados = criarModuloDados({ repositorio: registros("dados"), resolverEmpresa, fonteImobiliaria: { listar: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa) } });
+export const dados = criarModuloDados({
+  repositorio: registros("dados"),
+  resolverEmpresa,
+  fonteImobiliaria: { listar: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa) },
+});
 export const fiscal = criarModuloFiscal({
-  repositorio: registros("fiscal"), resolverEmpresa, producao: process.env.NODE_ENV === "production",
+  repositorio: registros("fiscal"),
+  resolverEmpresa,
+  producao: process.env.NODE_ENV === "production",
   nfse: {
     ambiente: ambienteFiscal,
-    empresaId: process.env.FOCUS_EMPRESA_ID, tenantId: process.env.FOCUS_TENANT_ID,
+    empresaId: process.env.FOCUS_EMPRESA_ID,
+    tenantId: process.env.FOCUS_TENANT_ID,
     cnpj: process.env.FOCUS_CNPJ?.replace(/\D/g, ""),
     provedor: process.env.FOCUS_NFSE_TOKEN ? new FocusNfse(process.env.FOCUS_NFSE_TOKEN, ambienteFiscal) : undefined,
     padraoMunicipalValidado: process.env.FISCAL_PADRAO_MUNICIPAL_VALIDADO === "1",
@@ -88,7 +100,9 @@ export const fiscal = criarModuloFiscal({
   },
 });
 export const integracoes = criarModuloIntegracoes({
-  repositorio: registros("integracoes"), resolverEmpresa, iaConfigurada: temIA,
+  repositorio: registros("integracoes"),
+  resolverEmpresa,
+  iaConfigurada: temIA,
   pendenciasFiscal: (tenant, empresa) => fiscal.notas.pendencias(tenant, empresa),
   feedValido: async (tenant, chave) => {
     const s = await imobiliaria.repositorio.resolverSite(chave);
@@ -98,12 +112,39 @@ export const integracoes = criarModuloIntegracoes({
   },
 });
 
-export const automacao = montarAutomacao({repositorio:registros("automacao"),resolverEmpresa,dados,fiscal,integracoes,imobiliaria});
+export const automacao = montarAutomacao({
+  repositorio: registros("automacao"),
+  analista: temIA
+    ? (tenant, prompt) => ia.cerebro.executar({ tenantId: tenant, tarefa: "copiloto", prompt })
+    : undefined,
+  resolverEmpresa,
+  dados,
+  fiscal,
+  integracoes,
+  imobiliaria,
+});
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
-export const catalogoModulos = [moduloCore, moduloPessoas, moduloCrm, ia.modulo, imobiliaria.modulo, dados.modulo, fiscal.modulo, integracoes.modulo, automacao.modulo];
+export const catalogoModulos = [
+  moduloCore,
+  moduloPessoas,
+  moduloCrm,
+  ia.modulo,
+  imobiliaria.modulo,
+  dados.modulo,
+  fiscal.modulo,
+  integracoes.modulo,
+  automacao.modulo,
+];
 export const appRouter = router({
-  core: moduloCore.router, pessoas: moduloPessoas.router, crm: moduloCrm.router, ia: ia.modulo.router,
-  imobiliaria: imobiliaria.router, dados: dados.router, fiscal: fiscal.router, integracoes: integracoes.router, automacao: automacao.router,
+  core: moduloCore.router,
+  pessoas: moduloPessoas.router,
+  crm: moduloCrm.router,
+  ia: ia.modulo.router,
+  imobiliaria: imobiliaria.router,
+  dados: dados.router,
+  fiscal: fiscal.router,
+  integracoes: integracoes.router,
+  automacao: automacao.router,
 });
 export type AppRouter = typeof appRouter;

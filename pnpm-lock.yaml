@@ -194,9 +194,6 @@ importers:
       '@trpc/server':
         specifier: ^11.4.0
         version: 11.19.0(typescript@5.9.3)
-      drizzle-orm:
-        specifier: ^0.44.0
-        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       xstate:
         specifier: 5.33.3
         version: 5.33.3
@@ -207,6 +204,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.3.0
         version: 0.3.16
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
 
   packages/mod-core:
     dependencies:
@@ -255,19 +255,12 @@ importers:
       '@trpc/server':
         specifier: ^11.4.0
         version: 11.19.0(typescript@5.9.3)
-      drizzle-orm:
-        specifier: ^0.44.0
-        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       graphology:
         specifier: 0.26.0
         version: 0.26.0(graphology-types@0.24.8)
       zod:
         specifier: ^4.1.0
         version: 4.6.7
-    devDependencies:
-      '@electric-sql/pglite':
-        specifier: ^0.3.0
-        version: 0.3.16
 
   packages/mod-fiscal:
     dependencies:
@@ -283,9 +276,6 @@ importers:
       '@trpc/server':
         specifier: ^11.4.0
         version: 11.19.0(typescript@5.9.3)
-      drizzle-orm:
-        specifier: ^0.44.0
-        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       pdfkit:
         specifier: 0.20.2
         version: 0.20.2
@@ -299,6 +289,9 @@ importers:
       '@types/pdfkit':
         specifier: 0.17.6
         version: 0.17.6
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
 
   packages/mod-ia:
     dependencies:
@@ -370,16 +363,9 @@ importers:
       '@trpc/server':
         specifier: ^11.4.0
         version: 11.19.0(typescript@5.9.3)
-      drizzle-orm:
-        specifier: ^0.44.0
-        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       zod:
         specifier: ^4.1.0
         version: 4.6.7
-    devDependencies:
-      '@electric-sql/pglite':
-        specifier: ^0.3.0
-        version: 0.3.16
 
   packages/mod-pessoas:
     dependencies:

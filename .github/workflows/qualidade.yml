@@ -1,0 +1,37 @@
+name: Qualidade
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualidade-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    name: Tipos, testes e compilação
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Instalar dependências fixadas
+        run: pnpm install --frozen-lockfile
+      - name: Verificar tipos
+        run: pnpm typecheck
+      - name: Executar testes
+        run: pnpm test
+      - name: Compilar API e site
+        run: pnpm build

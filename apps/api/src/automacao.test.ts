@@ -1,0 +1,78 @@
+import { RegistrosMemoria } from "@plataforma/db";
+import { describe, expect, it, vi } from "vitest";
+import { montarAutomacao } from "./automacao.ts";
+
+type Config = Parameters<typeof montarAutomacao>[0];
+const tenantId = "00000000-0000-4000-8000-000000000001",
+  empresaId = "00000000-0000-4000-8000-000000000002";
+function configurar(analista?: Config["analista"]): Config {
+  return {
+    repositorio: new RegistrosMemoria(),
+    resolverEmpresa: async () => ({ id: empresaId, nome: "Empresa de teste" }),
+    analista,
+    dados: {
+      cerebro: {
+        consultar: async () => ({
+          nos: [{ rotulo: "Nome privado de teste" }],
+          arestas: [],
+          totalNos: 1,
+          totalArestas: 0,
+          qualidade: { isolados: 1, orfas: 0, baixaConfianca: 0, rejeitados: 0, origemCompleta: true },
+        }),
+      },
+    } as unknown as Config["dados"],
+    fiscal: {
+      router: {
+        createCaller: () => ({
+          resumo: async () => ({
+            recibos: [{ estado: "rascunho", pagador: { nome: "Pagador privado de teste" } }],
+            notas: [],
+            pendenciasNfse: ["Certificado pendente"],
+            ambienteFiscal: "homologacao",
+          }),
+        }),
+      },
+    } as unknown as Config["fiscal"],
+    integracoes: {
+      verificarPublica: async () => ({ estado: "validada" }),
+      listar: async () => [{ id: "ibge", estado: "validada", verificadaEm: "2026-10-21T12:00:00Z", pendencias: [] }],
+    } as unknown as Config["integracoes"],
+    imobiliaria: {} as Config["imobiliaria"],
+  };
+}
+const ctx = {
+  tenantId,
+  empresaId,
+  site: "teste",
+  ator: "teste",
+  permissoes: ["dados.ler", "integracoes.verificar", "fiscal.ler", "ia.usar"],
+};
+describe("Analista verificável", () => {
+  it("usa somente indicadores agregados, cita as fontes e não executa recomendações", async () => {
+    const analisar = vi.fn(async (_tenant: string, _prompt: string) => ({
+      texto: "Há uma entidade sem relação [grafo]. Confira a origem.",
+      modeloId: "modelo-teste",
+      provedorId: "proprio",
+    }));
+    const a = montarAutomacao(configurar(analisar));
+    const j = await a.motor.enfileirar(ctx, "analista_diretoria", "teste-analise");
+    for (let i = 0; i < 4; i++) await a.motor.processarUma(tenantId, empresaId);
+    const final = await a.motor.obter(tenantId, empresaId, j.id);
+    expect(final?.estado).toBe("concluida");
+    expect(analisar).toHaveBeenCalledTimes(1);
+    const prompt = analisar.mock.calls[0]?.[1];
+    expect(prompt).toContain('"entidades":1');
+    expect(prompt).not.toContain("Nome privado de teste");
+    expect(prompt).not.toContain("Pagador privado de teste");
+    expect(final?.resultados.sintese).toMatchObject({
+      provedor: "proprio",
+      efeitosExecutados: false,
+      fontes: ["grafo", "integracoes", "documentos"],
+    });
+  });
+  it("sem modelo configurado, não simula uma análise nem enfileira o analista", async () => {
+    const a = montarAutomacao(configurar());
+    expect(a.motor.catalogo().find((f) => f.id === "analista_diretoria")?.pendencia).toContain("modelo");
+    await expect(a.motor.enfileirar(ctx, "analista_diretoria", "teste-sem-modelo")).rejects.toThrow("modelo");
+  });
+});

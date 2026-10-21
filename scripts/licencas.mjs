@@ -4,7 +4,7 @@
 // Uso: pnpm licencas
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Licenças aceitas. OFL-1.1 só aparece em fontes tipográficas (@fontsource). */
@@ -35,8 +35,13 @@ for (const ws of workspaces) {
     let licenca = String(info.licenses ?? "SEM LICENÇA");
     // Metadados inferidos só são resolvidos quando o LICENSE é exatamente o arquivo auditado.
     const auditada = auditadas[pacote];
-    if (auditada && info.licenseFile && licenca === `${auditada.spdx}*` &&
-        createHash("sha256").update(readFileSync(info.licenseFile)).digest("hex") === auditada.sha256) licenca = auditada.spdx;
+    if (
+      auditada &&
+      info.licenseFile &&
+      licenca === `${auditada.spdx}*` &&
+      createHash("sha256").update(readFileSync(info.licenseFile)).digest("hex") === auditada.sha256
+    )
+      licenca = auditada.spdx;
     // Expressão SPDX "A OR B": basta uma das opções ser permitida.
     const opcoes = licenca.replace(/[()]/g, "").split(/\s+OR\s+/);
     if (!opcoes.some((l) => PERMITIDAS.includes(l.trim()))) {

@@ -26,9 +26,9 @@ export default defineConfig({
     ? undefined
     : {
         command:
-          "pnpm --filter @plataforma/site-imobiliaria exec vite build --mode estatico && pnpm --filter @plataforma/site-imobiliaria exec vite preview --mode estatico --port 4173 --strictPort",
+          "node --experimental-strip-types e2e/preparar-demo.ts && pnpm --filter @plataforma/site-imobiliaria exec vite build --mode estatico && pnpm --filter @plataforma/site-imobiliaria exec vite preview --mode estatico --port 4173 --strictPort",
         url: "http://localhost:4173",
-        env: { VITE_SITE: "casanova" },
+        env: { VITE_SITE: "casanova", VITE_E2E_DEMO: "1" },
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
       },

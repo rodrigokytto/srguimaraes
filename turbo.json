@@ -1,13 +1,22 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "typecheck": { "dependsOn": ["^typecheck"] },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
     "test": {
       "dependsOn": ["^typecheck"],
       "env": ["TESTES_INTEGRACAO"],
       "passThroughEnv": ["DOCKER_HOST", "TESTCONTAINERS_*"]
     },
-    "dev": { "cache": false, "persistent": true }
-  }
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  },
+  "globalPassThroughEnv": ["E2E_URL", "VITE_E2E_DEMO"]
 }

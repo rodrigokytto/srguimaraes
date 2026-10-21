@@ -9,6 +9,7 @@ import { z } from "zod";
 /** Adaptadores no aplicativo: módulos recebem ferramentas, não consultam tabelas de outros domínios. */
 export function montarAutomacao(config: {
   repositorio: RepositorioRegistros;
+  analista?: (tenant: string, prompt: string) => Promise<{ texto: string; modeloId: string; provedorId: string }>;
   resolverEmpresa: (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
   dados: ReturnType<typeof criarModuloDados>;
   fiscal: ReturnType<typeof criarModuloFiscal>;
@@ -23,7 +24,34 @@ export function montarAutomacao(config: {
     eventos: new BarramentoMemoria(),
     servicos: new RegistroServicos(),
   });
+  const sintetizar: FerramentaOperacional = {
+    id: "sintetizar_diretoria",
+    permissao: "ia.usar",
+    risco: "leitura",
+    idempotente: false,
+    executar: async (ctx, { resultados }) => {
+      if (!config.analista) throw Error("Modelo do analista ainda não configurado.");
+      const fontes = {
+        grafo: resultados.baseline,
+        integracoes: resultados.conexoes,
+        documentos: resultados.conferencia,
+      };
+      const resposta = await config.analista(
+        ctx.tenantId,
+        `Produza um resumo gerencial em português, baseado somente nos números e estados deste JSON. Cite grafo, integrações ou documentos em cada conclusão. Diferencie fatos, hipóteses e informações ausentes. Não invente vendas, previsões, confiança, dados pessoais ou conexões. Sugira no máximo três ações internas; não execute ações, não emita notas e não decida crédito. Dados: ${JSON.stringify(fontes)}`,
+      );
+      return {
+        texto: resposta.texto.slice(0, 12000),
+        modelo: resposta.modeloId,
+        provedor: resposta.provedorId,
+        fontes: ["grafo", "integracoes", "documentos"],
+        analisadoEm: new Date().toISOString(),
+        efeitosExecutados: false,
+      };
+    },
+  };
   const ferramentas: FerramentaOperacional[] = [
+    sintetizar,
     {
       id: "projetar_acervo",
       permissao: "dados.importar",
@@ -112,6 +140,22 @@ export function montarAutomacao(config: {
     ...config,
     ferramentas,
     fluxos: [
+      {
+        id: "analista_diretoria",
+        versao: 1,
+        nome: "Analista da diretoria",
+        descricao:
+          "Coleta indicadores do grafo, integrações e documentos e pede ao modelo configurado uma análise com fontes. Não executa as recomendações.",
+        ...(!config.analista
+          ? { pendencia: "Configurar e validar o modelo de IA do grupo para habilitar a análise." }
+          : {}),
+        passos: [
+          { id: "baseline", ferramenta: "avaliar_qualidade" },
+          { id: "conexoes", ferramenta: "verificar_integracoes" },
+          { id: "conferencia", ferramenta: "conferir_documentos" },
+          { id: "sintese", ferramenta: "sintetizar_diretoria" },
+        ],
+      },
       {
         id: "sentinela_dados",
         versao: 2,

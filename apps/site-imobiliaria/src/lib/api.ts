@@ -1,6 +1,6 @@
 import type { AppRouter } from "@plataforma/api/catalogo";
-import { TRPCClientError } from "@trpc/client";
 import { criarTransporte } from "@transporte";
+import { TRPCClientError } from "@trpc/client";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
 /** Qual imobiliária este site representa: pelo domínio, ou VITE_SITE em desenvolvimento. */
@@ -58,7 +58,8 @@ export function mensagemErro(erro: unknown): string {
 }
 
 export async function entrarNoPainel(senha: string, usuario: string): Promise<void> {
-  if (import.meta.env.VITE_MODO === "estatico") throw new Error("O painel da equipe funciona no ambiente de teste, não neste protótipo.");
+  if (import.meta.env.VITE_MODO === "estatico")
+    throw new Error("O painel da equipe funciona no ambiente de teste, não neste protótipo.");
   const resposta = await fetch("/painel/entrar", {
     method: "POST",
     headers: { "content-type": "application/json" },

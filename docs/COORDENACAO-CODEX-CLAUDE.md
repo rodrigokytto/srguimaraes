@@ -55,3 +55,12 @@ O Cloud SQL casanova-pg foi observado em provisionamento na frente paralela; est
 A revisão marcada cerebro preserva o tráfego principal; não fazer deploy de uma cópia antiga por cima sem conciliar o catálogo, permissões, arquivos SQL da imagem e a nova autenticação. O login agora exige usuário e usa a senha previamente configurada. Nenhuma senha de produção foi versionada.
 
 Verificação final: pnpm verificar passou, 182 testes; builds passaram. A sentinela dos dados foi conferida no navegador em três etapas, com variação de 22 entidades/21 relações no acervo de demonstração. Detalhes e limites em VALIDACAO-AGENTES.md. A entrega será proposta em branch/PR para revisão humana; não fazer merge automático.
+
+
+## Consolidação de Git e inteligência
+
+A branch codex/cerebro-fiscal-automacao-20261021 incorporou main 0808cad (PR #3, IA auto-hospedada/moderação de Claude) e o commit 025e2a5 do PR #2 (Node 26). O merge foi local na branch de proposta; main remoto e PRs não foram fechados nem reescritos. A atualização preserva os modelos de issue, o documento FABRICA-SOFTWARE e os acionamentos automáticos do workflow qualidade.yml. A proposta de reduzir esse workflow a manual foi rejeitada pela revisão automática e não foi aplicada.
+
+Analista da diretoria usa a rota copiloto da fundação de IA, somente com dados agregados e sem executar recomendações; fica indisponível sem modelo. A correção E2E gera demonstração temporária, pois o acervo estático exportado não fazia parte do Git. Credenciais de desenvolvimento/produção não foram configuradas por esta consolidação.
+
+Validação consolidada: pnpm verificar com 203 testes, tipos/arquitetura/licenças; pnpm build; navegação do portal estático e ciclo da sentinela testados no navegador. Acompanhar a execução dos checks remotos na proposta de consolidação antes de integrar no main.

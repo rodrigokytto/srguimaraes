@@ -4,6 +4,7 @@ A tela `/plataforma/automacoes` permite iniciar um plano, acompanhar etapas, con
 
 | Plano | O que executa | Autonomia |
 |---|---|---|
+| Analista da diretoria | Coleta indicadores agregados e solicita síntese ao modelo do grupo | Depende de modelo configurado; usa a moderação existente e não executa recomendações |
 | Sentinela dos dados | Mede o grafo, projeta o acervo e mede novamente | Atualização interna idempotente; registra variações reais |
 | Sentinela das integrações | Verifica IBGE/BCB e resume dependências | Consulta somente leitura, sem enviar dados de clientes |
 | Auditor documental | Conta rascunhos/documentos e pendências de NFS-e | Somente leitura; não emite nem declara pagamentos |
@@ -36,3 +37,7 @@ A execução manual pela interface processa até seis etapas por rodada. Fechar 
 ## Desenvolvimento em paralelo e Git
 
 Nesta etapa os agentes antigos e o módulo de IA foram preservados. Integrações ocorrem em apps/api/src/automacao.ts, catálogo, permissões, migrations, rota de interface e módulo novo. Conciliação de alterações usa hashes de arquivo antes de sincronizar com o checkout compartilhado. A branch/PR deve ser revisada pelo responsável; o agente não faz merge.
+
+## Consolidação de IA e PRs
+
+A branch incorpora main 0808cad (fundação de IA auto-hospedada e moderação do Claude, PR #3 já integrado) e o commit 025e2a5 do PR #2 (Docker Node 26), preservando seus históricos. O analista usa a rota copiloto existente, com no máximo uma chamada ao modelo por execução e sem repetição automática se não houver confirmação. O prompt contém somente contagens, estados e pendências previamente agregados, não nomes de pessoas/pagadores. O modelo não recebe ferramentas de execução neste plano. A existência de um provedor configurado não comprova disponibilidade, qualidade ou homologação de suas respostas.

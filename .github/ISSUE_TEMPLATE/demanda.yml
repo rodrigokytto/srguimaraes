@@ -1,0 +1,39 @@
+name: Melhoria ou desenvolvimento completo
+description: Defina o resultado esperado e os critérios para uma entrega de ponta a ponta.
+body:
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo de demanda
+      options:
+        - Melhoria de funcionalidade existente
+        - Novo desenvolvimento
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: Problema e resultado esperado
+      description: Quem usa, o que precisa fazer e qual resultado deve obter?
+    validations:
+      required: true
+  - type: textarea
+    id: escopo
+    attributes:
+      label: Fluxo completo e limites
+      description: Informe módulos, telas, dados, permissões, integrações e o que fica fora do escopo.
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite verificáveis
+      description: Inclua caminho principal, erros, persistência e isolamento entre empresas quando aplicáveis.
+      placeholder: "Dado ... quando ... então ..."
+    validations:
+      required: true
+  - type: textarea
+    id: dependencias
+    attributes:
+      label: Dependências e dados de teste
+      description: Liste serviços e configurações necessárias; use dados fictícios e nunca cole senhas, tokens ou dados de clientes.
