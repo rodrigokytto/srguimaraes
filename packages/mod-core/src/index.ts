@@ -42,7 +42,7 @@ const coreRouter = router({
     criar: procedimentoComPermissao("core.empresa.gerenciar")
       .input(
         z.object({
-          tipo: z.enum(["imobiliaria", "otica", "construtora", "holding", "outra"]),
+          tipo: z.enum(["imobiliaria", "otica", "empreiteira", "construtora", "loteadora", "varejo", "servicos", "agro", "holding", "outra"]),
           razaoSocial: z.string().min(2),
           nomeFantasia: z.string().optional(),
           cnpj: z.string().regex(/^\d{14}$/, "CNPJ com 14 dígitos, sem pontuação"),

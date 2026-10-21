@@ -3,7 +3,7 @@ import { jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 /** Cada módulo tem seu próprio schema no Postgres. */
 export const core = pgSchema("core");
 
-export const tipoEmpresa = core.enum("tipo_empresa", ["imobiliaria", "otica", "construtora", "holding", "outra"]);
+export const tipoEmpresa = core.enum("tipo_empresa", ["imobiliaria", "otica", "empreiteira", "construtora", "loteadora", "varejo", "servicos", "agro", "holding", "outra"]);
 
 export const tenants = core.table("tenants", {
   id: uuid("id").primaryKey().defaultRandom(),
