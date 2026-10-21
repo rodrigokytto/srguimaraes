@@ -1,0 +1,222 @@
+import { type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
+import { describe, expect, it } from "vitest";
+import { agenteCaptador, agentePosVisita, agenteReativador } from "./agentes.ts";
+import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
+import { criarModuloImobiliaria } from "./index.ts";
+import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
+import { RepositorioMemoria } from "./repositorio.ts";
+import type { Imovel, Lead } from "./tipos.ts";
+import { estimarValor, responderAssistente } from "./valor.ts";
+
+const agora = new Date("2026-10-21T12:00:00Z");
+const site = siteCasaNova();
+
+/** Acervo com 6 casas no mesmo bairro a R$ 4.000/m² ± para a avaliação ter amostra. */
+function acervo(): Imovel[] {
+  const base = imoveisDemonstracao(agora);
+  const modelo = base.find((i) => i.tipo === "casa")!;
+  const extras = [3800, 3900, 4000, 4100, 4200, 4300].map((m2, n) => ({
+    ...modelo,
+    id: `00000000-0000-4000-b000-c0000000000${n}`,
+    codigo: `CA90${n}`,
+    slug: `casa-teste-${n}`,
+    bairro: "Jardim Teste",
+    areaConstruida: 100,
+    precoVenda: m2 * 100,
+    status: "publicado" as const,
+  }));
+  return [...base, ...extras];
+}
+
+function montar(redigir?: (t: string, p: string) => Promise<string>) {
+  const repo = new RepositorioMemoria({ sites: [site], imoveis: acervo() });
+  let n = 0;
+  const imob = criarModuloImobiliaria({
+    repositorio: repo,
+    agora: () => agora,
+    gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,
+    redigir,
+    segredoProprietario: "segredo-teste",
+  });
+  const ctx = (tenantId: string | null, p: string[]): ContextoPlataforma => ({
+    tenantId,
+    usuarioId: "rodrigo",
+    permissoes: new Set(p),
+    db: null,
+    eventos: null as never,
+    servicos: new RegistroServicos(),
+  });
+  const c = criarChamador(imob.router);
+  return { repo, visitante: c(ctx(null, [])), equipe: c(ctx(DEMO_TENANT, ["*"])) };
+}
+
+const lead = (extra: Partial<Lead>): Lead => ({
+  id: "l1",
+  protocolo: "CN-1",
+  tenantId: DEMO_TENANT,
+  empresaId: site.empresaId,
+  tipo: "visita",
+  status: "em_atendimento",
+  imovelId: null,
+  imovelCodigo: null,
+  nome: "Ana Souza",
+  telefone: "+5565900000001",
+  email: null,
+  mensagem: null,
+  visita: null,
+  proposta: null,
+  encomenda: null,
+  anuncio: null,
+  consentimentoContato: true,
+  consentimentoGrupo: false,
+  origem: "site",
+  utm: null,
+  responsavelId: null,
+  observacoesInternas: null,
+  criadoEm: new Date("2026-09-01T12:00:00Z"),
+  atualizadoEm: new Date("2026-09-20T12:00:00Z"),
+  ...extra,
+});
+
+describe("quanto vale meu imóvel", () => {
+  it("usa a mediana do m² do bairro e dá uma faixa", () => {
+    const a = estimarValor({ tipo: "casa", bairro: "jardim teste", area: 120 }, acervo());
+    expect(a).toMatchObject({
+      possivel: true,
+      abrangencia: "bairro",
+      precoM2: 4050,
+      valorEstimado: 486_000,
+      amostra: 6,
+    });
+    expect(a.faixa!.min).toBeLessThan(a.valorEstimado!);
+    expect(a.faixa!.max).toBeGreaterThan(a.valorEstimado!);
+  });
+
+  it("sem amostra no bairro usa a cidade e diz isso; tipo sem comparação vai para o corretor", () => {
+    expect(estimarValor({ tipo: "casa", bairro: "Bairro Inexistente", area: 100 }, acervo()).abrangencia).toBe(
+      "cidade",
+    );
+    expect(estimarValor({ tipo: "fazenda", bairro: "x", area: 100 }, acervo()).possivel).toBe(false);
+  });
+});
+
+describe("assistente do site", () => {
+  it("entende o pedido em partes e responde com imóveis e próximo passo", async () => {
+    const r = await responderAssistente({
+      mensagem: "com até 500 mil no jardim teste",
+      historico: [{ papel: "pessoa", texto: "quero uma casa" }],
+      imoveis: acervo(),
+      site,
+    });
+    expect(r.total).toBeGreaterThan(0);
+    expect(r.imoveis.every((c) => c.startsWith("CA90"))).toBe(true);
+    expect(r.acoes.map((a) => a.tipo)).toContain("agendar");
+  });
+
+  it("sem oferta oferece encomenda; pedido de avaliação leva à avaliação", async () => {
+    const nada = await responderAssistente({ mensagem: "fazenda até 10 mil", historico: [], imoveis: acervo(), site });
+    expect(nada.acoes[0]!.tipo).toBe("encomendar");
+    const vender = await responderAssistente({
+      mensagem: "quanto vale minha casa?",
+      historico: [],
+      imoveis: acervo(),
+      site,
+    });
+    expect(vender.acoes[0]!.tipo).toBe("avaliar");
+  });
+
+  it("aceita o texto da IA só se mantiver os códigos", async () => {
+    const boa = await responderAssistente(
+      { mensagem: "casa no jardim teste", historico: [], imoveis: acervo(), site },
+      async (p) => `Olá! Separei estes: ${(p.match(/CA90\d/g) ?? []).join(", ")}.`,
+    );
+    expect(boa.origem).toBe("ia");
+    const inventou = await responderAssistente(
+      { mensagem: "casa no jardim teste", historico: [], imoveis: acervo(), site },
+      async () => "Temos uma mansão perfeita!",
+    );
+    expect(inventou.origem).toBe("regra");
+  });
+
+  it("pela API registra a busca e devolve cartões sem dado interno", async () => {
+    const { visitante, repo } = montar();
+    const r = await visitante.publico.assistente({ site: "casanova", mensagem: "casa no jardim teste até 500 mil" });
+    expect(r.cartoes.length).toBeGreaterThan(0);
+    expect(JSON.stringify(r.cartoes)).not.toContain("enderecoPrivado");
+    expect(repo.buscas).toHaveLength(1);
+  });
+});
+
+describe("portal do proprietário", () => {
+  it("token assinado: válido abre, adulterado não", () => {
+    const t = tokenProprietario("abc", "s");
+    expect(lerTokenProprietario(t, "s")).toBe("abc");
+    expect(lerTokenProprietario(t, "outro")).toBeNull();
+    expect(lerTokenProprietario(`${t.slice(0, -2)}xx`, "s")).toBeNull();
+  });
+
+  it("mostra números e recomendações sem dado pessoal de quem visitou", async () => {
+    const { visitante, equipe, repo } = montar();
+    const imovel = [...repo.imoveis.values()].find((i) => i.codigo === "CA905")!;
+    await visitante.publico.enviarPedido({
+      site: "casanova",
+      tipo: "visita",
+      imovel: imovel.codigo,
+      nome: "Bruno Lima",
+      telefone: "(65) 98888-7777",
+      visita: { data: "2026-10-25", periodo: "manha" },
+      consentimentoContato: true,
+    });
+    const { url } = await equipe.admin.imoveis.linkProprietario({ site: "casanova", id: imovel.id });
+    const token = url.split("/proprietario/")[1]!;
+    const p = await visitante.publico.proprietario({ site: "casanova", token });
+    expect(p.numeros).toMatchObject({ pedidos: 1, visitas: 1 });
+    expect(p.recomendacoes.length).toBeGreaterThan(0);
+    expect(JSON.stringify(p)).not.toMatch(/Bruno|98888/);
+    await expect(visitante.publico.proprietario({ site: "casanova", token: "aaaa.bbbbbbbbbb" })).rejects.toThrow(
+      /Link inválido/,
+    );
+  });
+});
+
+describe("agentes novos", () => {
+  const ctx = { site, imoveis: acervo(), agora, jaSugeridas: new Set<string>() };
+
+  it("captador transforma busca sem oferta em lista e campanha", () => {
+    const buscas = [1, 2, 3].map((n) => ({
+      id: `b${n}`,
+      tenantId: DEMO_TENANT,
+      empresaId: site.empresaId,
+      texto: "fazenda com rio",
+      filtros: { tipos: ["fazenda" as const] },
+      total: 0,
+      criadoEm: agora,
+    }));
+    const [r] = agenteCaptador({ ...ctx, leads: [], buscas });
+    expect(r!.proposta.mensagem).toMatch(/fazenda com rio — 3× buscado, nenhum imóvel/);
+    expect(r!.proposta.mensagem).toMatch(/Procuramos imóveis em Tangará da Serra/);
+  });
+
+  it("reativador retoma pedido parado há mais de 15 dias, uma vez por mês", () => {
+    const ref = ctx.imoveis.find((i) => i.codigo === "CA900")!;
+    const novo = { ...ctx.imoveis.find((i) => i.codigo === "CA901")!, publicadoEm: new Date("2026-10-10T00:00:00Z") };
+    const imoveis = ctx.imoveis.map((i) => (i.id === novo.id ? novo : i));
+    const [r] = agenteReativador({ ...ctx, imoveis, leads: [lead({ imovelId: ref.id })] });
+    expect(r!.proposta.mensagem).toMatch(/Ainda está procurando/);
+    expect(r!.proposta.codigos).toContain("CA901");
+    expect(
+      agenteReativador({ ...ctx, imoveis, leads: [lead({ imovelId: ref.id })], jaSugeridas: new Set([r!.chave]) }),
+    ).toHaveLength(0);
+    expect(
+      agenteReativador({ ...ctx, leads: [lead({ atualizadoEm: new Date("2026-10-15T00:00:00Z") })] }),
+    ).toHaveLength(0);
+  });
+
+  it("pós-visita só depois da data da visita", () => {
+    const passou = lead({ status: "visita_agendada", visita: { data: "2026-10-19", periodo: "tarde" } });
+    const futura = lead({ id: "l2", status: "visita_agendada", visita: { data: "2026-10-30", periodo: "tarde" } });
+    const r = agentePosVisita({ ...ctx, leads: [passou, futura] });
+    expect(r).toHaveLength(1);
+    expect(r[0]!.titulo).toMatch(/19\/10\/2026/);
+  });
+});
