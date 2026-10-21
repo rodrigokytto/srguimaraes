@@ -1,0 +1,22 @@
+# Configuração do PR-Agent (lida do próprio repositório).
+[config]
+model = "gemini/gemini-3.8-flash"
+fallback_models = ["gemini/gemini-3.8-flash"]
+response_language = "pt-BR"
+
+[pr_reviewer]
+require_tests_review = true
+require_security_review = true
+extra_instructions = """
+Projeto: monorepo TypeScript (Fastify + tRPC, Drizzle + Postgres com RLS, React + Vite).
+Confira com atenção:
+- todo acesso a banco passa por comTenant e toda tabela nova tem politicaRlsTenant;
+- um módulo não importa o src de outro nem lê tabelas de outro módulo;
+- oferta entre empresas exige consentimento explícito e respeita o limite de contato do grupo;
+- receita oftalmológica (dado de saúde) nunca sai do módulo da ótica;
+- nenhum dado pessoal em log, URL ou prompt sem necessidade;
+- nenhuma dependência com licença fora de MIT, Apache-2.0, BSD, ISC ou PostgreSQL.
+"""
+
+[pr_description]
+publish_labels = false

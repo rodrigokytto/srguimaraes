@@ -1,0 +1,23 @@
+# Atualizações automáticas de dependências (Dependabot, nativo do GitHub; o Renovate foi recusado por ser AGPL).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Cuiaba }
+    open-pull-requests-limit: 10
+    commit-message: { prefix: "build(deps)", prefix-development: "build(deps-dev)" }
+    groups:
+      testes:
+        patterns: ["vitest", "@vitest/*", "@playwright/*", "@testcontainers/*", "@faker-js/*"]
+      qualidade:
+        patterns: ["@biomejs/*", "knip", "dependency-cruiser", "@commitlint/*", "lefthook"]
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Cuiaba }
+    commit-message: { prefix: "ci" }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Cuiaba }
+    commit-message: { prefix: "build(docker)" }

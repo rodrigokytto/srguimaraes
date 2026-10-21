@@ -1,0 +1,29 @@
+# frente	repositorio	versao_ou_commit	licenca	uso_no_projeto	tratamento
+agente	anthropics/claude-code-action	v1.0.257 aa8a7738e48bf30a40ee499ce818bef081c5ab5e	MIT	.github/workflows/claude.yml (@claude em issue/PR)	executa o Claude Code (comercial) com ANTHROPIC_API_KEY
+metodo	github/spec-kit	v1.2.2	MIT	.specify/ e .claude/skills/speckit-*	-
+metodo	obra/superpowers	marketplace obra/superpowers-marketplace	MIT	plugin em .claude/settings.json e no claude.yml	-
+paralelo	dagger/container-use	CLI (instalação local)	Apache-2.0	agentes em paralelo com container e branch próprios	opcional por desenvolvedor; ver docs/ESTEIRA.md
+paralelo	automazeio/ccpm	skills (instalação local)	MIT	tarefas por GitHub Issues + worktrees	alternativa leve ao container-use
+mcp	upstash/context7	@upstash/context7-mcp 4.4.4	MIT	.mcp.json	índice de documentação é SaaS
+mcp	github/github-mcp-server	remoto api.githubcopilot.com/mcp	MIT	.mcp.json	-
+mcp	microsoft/playwright-mcp	@playwright/mcp 0.0.83	Apache-2.0	.mcp.json	-
+mcp	ChromeDevTools/chrome-devtools-mcp	1.11.0	Apache-2.0	.mcp.json	-
+mcp	googleapis/genai-toolbox	@toolbox-sdk/server 1.14.0	Apache-2.0	.mcp.json (banco, somente leitura)	papel agente_leitura
+revisao	The-PR-Agent/pr-agent	v0.48.0 981344be2755e303df501e18e3f60b848a188a80	MIT	.github/workflows/pr-agent.yml	só comenta; GEMINI_API_KEY
+qualidade	biomejs/biome	^2.6.2	MIT OR Apache-2.0	biome.json, lefthook, CI	só arquivos alterados
+qualidade	vitest-dev/vitest	^3.2.0	MIT	testes	atualizar para 4+ (vulnerabilidade, ver osv-scanner.toml)
+qualidade	testcontainers/testcontainers-node	@testcontainers/postgresql ^12.2.1	MIT	packages/db/src/rls.integracao.test.ts	precisa de Docker
+qualidade	mswjs/msw	-	MIT	aprovado; entra com os módulos de bancos e WhatsApp	ainda não instalado
+qualidade	faker-js/faker	^10.6.0	MIT	dados de teste pt_BR	-
+qualidade	microsoft/playwright	^1.64.1	Apache-2.0	e2e/ e CI	-
+qualidade	webpro-nl/knip	^6.42.1	ISC	knip.json, CI	exports sem uso só avisam
+qualidade	sverweij/dependency-cruiser	^18.7.0	MIT	.dependency-cruiser.cjs, CI	-
+ci	evilmartians/lefthook	^2.2.2	MIT	lefthook.yml	-
+ci	conventional-changelog/commitlint	^21.2.4	MIT	commitlint.config.mjs	-
+ci	googleapis/release-please	release-please-action v5.0.0	Apache-2.0	.github/workflows/release.yml	-
+ci	google-github-actions/deploy-cloudrun	v3.0.1 (+ auth v3.0.0, setup-gcloud v3.0.1)	Apache-2.0	.github/workflows/deploy.yml	Workload Identity, sem chave JSON
+seguranca	gitleaks/gitleaks	8.30.1 (binário, sha256 conferido)	MIT	lefthook e seguranca.yml	gitleaks-action v2+ recusada
+seguranca	google/osv-scanner	osv-scanner-action v2.7.0	Apache-2.0	seguranca.yml + osv-scanner.toml	sem SARIF (repo privado)
+seguranca	RSeidelsohn/license-checker-rseidelsohn	^5.0.1	BSD-3-Clause	scripts/licencas.mjs	-
+seguranca	aquasecurity/trivy	trivy-action v0.36.0	Apache-2.0	deploy.yml (varre a imagem)	-
+seguranca	anchore/syft	sbom-action v0.24.3	Apache-2.0	deploy.yml (SBOM)	-

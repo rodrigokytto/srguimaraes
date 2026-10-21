@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.4.4"]
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}" }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.83"]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@1.11.0"]
+    },
+    "banco": {
+      "command": "npx",
+      "args": ["-y", "@toolbox-sdk/server@1.14.0", "--prebuilt", "postgres", "--stdio"],
+      "env": {
+        "POSTGRES_HOST": "${POSTGRES_HOST:-localhost}",
+        "POSTGRES_PORT": "${POSTGRES_PORT:-5432}",
+        "POSTGRES_DATABASE": "${POSTGRES_DATABASE:-plataforma}",
+        "POSTGRES_USER": "${POSTGRES_USER_LEITURA:-agente_leitura}",
+        "POSTGRES_PASSWORD": "${POSTGRES_SENHA_LEITURA:-agente_leitura}"
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+# Vulnerabilidades conhecidas ACEITAS TEMPORARIAMENTE, cada uma com prazo e motivo.
+# Encontradas na primeira varredura (21/10/2026). Quando o prazo vence, o CI volta a falhar.
+# Correção prevista em PRs próprios, porque envolvem atualização de versão com risco de quebra.
+
+[[IgnoredVulns]]
+id = "GHSA-gpj5-g38j-94v9"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "drizzle-orm 0.44.7 → 0.45.2 (alta, 7.5). Dependência de produção: atualizar em PR próprio com os testes de banco."
+
+[[IgnoredVulns]]
+id = "GHSA-337j-9hxr-rhxg"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "react-router 6 → 7 (média). Troca de versão maior do roteador do site: PR próprio com os testes E2E."
+
+[[IgnoredVulns]]
+id = "GHSA-wrjc-x8rr-h8h6"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "react-router 6 → 7 (média). Mesmo PR da anterior."
+
+[[IgnoredVulns]]
+id = "GHSA-82fw-gwwq-j7x9"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "vitest/@vitest/mocker 3 → 4+ (média). Só ambiente de testes; atualizar em PR próprio."
+
+[[IgnoredVulns]]
+id = "GHSA-qxg6-89mg-rqv8"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "@vitest/mocker (média). Só ambiente de testes; mesmo PR do vitest."
+
+[[IgnoredVulns]]
+id = "GHSA-5gmw-xhrv-c9v3"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "tinypool 1.1.1 (crítica, via vitest 3). Só ambiente de testes, não vai para a imagem; sai junto com o vitest."
+
+[[IgnoredVulns]]
+id = "GHSA-85c8-ppgw-ccpr"
+ignoreUntil = 2026-11-21T00:00:00Z
+reason = "tinypool 1.1.1 (crítica, via vitest 3). Mesmo caso da anterior."
