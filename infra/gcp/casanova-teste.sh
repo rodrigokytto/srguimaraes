@@ -5,7 +5,7 @@
 #   3. guarda a senha do painel no Secret Manager.
 #
 # Uso:  bash infra/gcp/casanova-teste.sh ID_DO_PROJETO [REGIAO] [DOMINIO]
-#   ex.: bash infra/gcp/casanova-teste.sh avd-uisa-sistema-vision us-central1 nossacasa.kytto.com.br
+#   ex.: bash infra/gcp/casanova-teste.sh avd-uisa-sistema-vision us-central1 casanova.kytto.com.br
 # Domínio próprio no Cloud Run só funciona em algumas regiões (us-central1 sim; southamerica-east1 não).
 # Precisa: gcloud logado (gcloud auth login) com permissão de dono/editor no projeto.
 set -euo pipefail
