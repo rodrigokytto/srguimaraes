@@ -24,14 +24,24 @@ const ia = criarModuloIA(configPorAmbiente());
  * sem isso roda em memória com o acervo real da Casa Nova coletado do site atual
  * (IMOB_ACERVO=demonstracao troca pelos 21 imóveis ilustrativos).
  */
-function repositorioImobiliaria(): RepositorioImobiliaria {
-  if (process.env.IMOB_REPOSITORIO === "postgres") {
-    return new RepositorioPostgres(conectar(process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma").banco);
-  }
-  const inicial = {
+/** Pool do Postgres quando IMOB_REPOSITORIO=postgres (servidor.ts aplica as migrations e a carga inicial). */
+export let conexaoPostgres: import("@plataforma/db").Pool | null = null;
+
+/** Site e acervo iniciais (carga do Postgres vazio e base do modo em memória). */
+export function dadosIniciais() {
+  return {
     sites: [siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173")],
     imoveis: process.env.IMOB_ACERVO === "demonstracao" ? imoveisDemonstracao() : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
   };
+}
+
+function repositorioImobiliaria(): RepositorioImobiliaria {
+  if (process.env.IMOB_REPOSITORIO === "postgres") {
+    const c = conectar(process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma");
+    conexaoPostgres = c.pool;
+    return new RepositorioPostgres(c.banco);
+  }
+  const inicial = dadosIniciais();
   // Piloto sem custo: memória + arquivo privado no Cloud Storage (camada gratuita).
   if (process.env.IMOB_ESTADO_GCS) return new RepositorioArquivo(armazemGcs(process.env.IMOB_ESTADO_GCS), inicial);
   return new RepositorioMemoria(inicial);

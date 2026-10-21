@@ -30,7 +30,8 @@ if ! gcloud projects describe "$PROJETO" >/dev/null 2>&1; then
 fi
 gcloud config set project "$PROJETO" --quiet >/dev/null
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  storage.googleapis.com secretmanager.googleapis.com cloudscheduler.googleapis.com --quiet
+  storage.googleapis.com secretmanager.googleapis.com cloudscheduler.googleapis.com \
+  sqladmin.googleapis.com aiplatform.googleapis.com --quiet
 
 passo "Bucket das fotos: gs://${BUCKET}"
 if ! gcloud storage buckets describe "gs://${BUCKET}" >/dev/null 2>&1; then
@@ -42,11 +43,21 @@ if ! gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --member=all
   echo "Use um projeto fora da organização ou peça a exceção para este bucket; sem isso as fotos não abrem no site."
 fi
 
-# Estado do piloto (pedidos, buscas, decisões): bucket PRIVADO, separado das fotos públicas.
-ESTADO="${PROJETO}-casanova-estado"
-passo "Bucket privado do estado: gs://${ESTADO}"
-if ! gcloud storage buckets describe "gs://${ESTADO}" >/dev/null 2>&1; then
-  gcloud storage buckets create "gs://${ESTADO}" --location="$REGIAO" --uniform-bucket-level-access --public-access-prevention
+# Banco: Postgres 16 no Cloud SQL (serviço do GCP). As migrations e a carga do acervo rodam sozinhas ao subir.
+INSTANCIA="casanova-pg"
+passo "Postgres no Cloud SQL: ${INSTANCIA}"
+if ! gcloud sql instances describe "$INSTANCIA" >/dev/null 2>&1; then
+  gcloud sql instances create "$INSTANCIA" --database-version=POSTGRES_16 --edition=enterprise --tier=db-f1-micro \
+    --region="$REGIAO" --storage-size=10 --storage-auto-increase --backup-start-time=06:00 --quiet
+fi
+gcloud sql databases describe plataforma --instance="$INSTANCIA" >/dev/null 2>&1 || gcloud sql databases create plataforma --instance="$INSTANCIA" --quiet
+CONEXAO_SQL="$(gcloud sql instances describe "$INSTANCIA" --format='value(connectionName)')"
+if ! gcloud secrets describe casanova-database-url >/dev/null 2>&1; then
+  SENHA_DB="$(openssl rand -hex 24)"
+  gcloud sql users create plataforma --instance="$INSTANCIA" --password="$SENHA_DB" --quiet 2>/dev/null || \
+    gcloud sql users set-password plataforma --instance="$INSTANCIA" --password="$SENHA_DB" --quiet
+  printf 'postgres://plataforma:%s@/plataforma?host=/cloudsql/%s' "$SENHA_DB" "$CONEXAO_SQL" | \
+    gcloud secrets create casanova-database-url --data-file=- --replication-policy=automatic
 fi
 
 passo "Copiando as fotos que faltam ($(wc -l < "$LISTA" | tr -d ' ') no total)"
@@ -79,7 +90,7 @@ if ! gcloud secrets describe casanova-agendador-token >/dev/null 2>&1; then
 fi
 NUMERO="$(gcloud projects describe "$PROJETO" --format='value(projectNumber)')"
 CONTA_RUN="${NUMERO}-compute@developer.gserviceaccount.com"
-for s in casanova-senha-painel casanova-painel-segredo casanova-agendador-token; do
+for s in casanova-senha-painel casanova-painel-segredo casanova-agendador-token casanova-database-url; do
   gcloud secrets add-iam-policy-binding "$s" --member="serviceAccount:${CONTA_RUN}" --role=roles/secretmanager.secretAccessor >/dev/null
 done
 
@@ -97,23 +108,20 @@ gcloud builds submit "$RAIZ" --config="${RAIZ}/infra/gcp/cloudbuild.yaml" --subs
 
 passo "Publicando no Cloud Run"
 # Uma instância só: neste ambiente de teste os pedidos ficam em memória (somem ao reiniciar).
-gcloud storage buckets add-iam-policy-binding "gs://${ESTADO}" --member="serviceAccount:${CONTA_RUN}" --role=roles/storage.objectAdmin >/dev/null
+# A conta do Cloud Run fala com o Cloud SQL e com a Vertex AI (Gemini), sem chave no código.
+for papel in roles/cloudsql.client roles/aiplatform.user; do
+  gcloud projects add-iam-policy-binding "$PROJETO" --member="serviceAccount:${CONTA_RUN}" --role="$papel" --condition=None --quiet >/dev/null
+done
 
-# Tudo open source e sem custo:
-# - IA do redator: só modelo aberto (ex.: Qwen ou Mistral, Apache-2.0) num Ollama seu, pela API compatível.
-#   Rode com:  IA_COMPATIVEL_URL=https://seu-ollama/v1 IA_MODELO_COMPATIVEL=qwen2.5:7b bash infra/gcp/casanova-teste.sh ...
-#   Sem isso, o redator monta o texto pela ficha (sem custo).
-# - min-instances=0: dentro da camada gratuita do Cloud Run; o estado fica no bucket privado.
-SEGREDOS="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest,AGENDADOR_TOKEN=casanova-agendador-token:latest"
-VARIAVEIS="IMOB_FOTOS_BASE=https://storage.googleapis.com/${BUCKET}/casanova/,IMOB_NAO_INDEXAR=1,IMOB_ESTADO_GCS=gs://${ESTADO}/casanova/estado.json"
-if [ -n "${IA_COMPATIVEL_URL:-}" ] && [ -n "${IA_MODELO_COMPATIVEL:-}" ]; then
-  VARIAVEIS="${VARIAVEIS},IA_COMPATIVEL_URL=${IA_COMPATIVEL_URL},IA_MODELO_COMPATIVEL=${IA_MODELO_COMPATIVEL}"
-  echo "IA do redator: modelo aberto ${IA_MODELO_COMPATIVEL}."
-else
-  echo "IA do redator: desligada (texto pela ficha, sem custo)."
-fi
+# Sem licença paga fora do GCP: IA pela Vertex AI (cobrada na conta do GCP). Modelo ajustável:
+#   IA_MODELO_VERTEX=gemini-3.8-flash bash infra/gcp/casanova-teste.sh ...   (padrão gemini-3.5-flash, região global)
+SEGREDOS="IMOB_SENHA_PAINEL=casanova-senha-painel:latest,PAINEL_SEGREDO=casanova-painel-segredo:latest,AGENDADOR_TOKEN=casanova-agendador-token:latest,DATABASE_URL=casanova-database-url:latest"
+VARIAVEIS="IMOB_FOTOS_BASE=https://storage.googleapis.com/${BUCKET}/casanova/,IMOB_NAO_INDEXAR=1,IMOB_REPOSITORIO=postgres"
+VARIAVEIS="${VARIAVEIS},IA_VERTEX_PROJETO=${PROJETO},IA_VERTEX_REGIAO=${IA_VERTEX_REGIAO:-global},IA_MODELO_VERTEX=${IA_MODELO_VERTEX:-gemini-3.5-flash}"
+echo "IA do redator: ${IA_MODELO_VERTEX:-gemini-3.5-flash} pela Vertex AI."
 gcloud run deploy "$SERVICO" --image="$IMAGEM" --region="$REGIAO" \
-  --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=1Gi --cpu=1 \
+  --allow-unauthenticated --min-instances=1 --max-instances=1 --memory=1Gi --cpu=1 \
+  --add-cloudsql-instances="$CONEXAO_SQL" \
   --set-env-vars="$VARIAVEIS" \
   --set-secrets="$SEGREDOS"
 URL="$(gcloud run services describe "$SERVICO" --region="$REGIAO" --format='value(status.url)')"

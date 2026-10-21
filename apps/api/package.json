@@ -25,6 +25,7 @@
     "./catalogo": "./src/catalogo.ts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "~0.3.16",
     "esbuild": "^0.25.0"
   }
 }

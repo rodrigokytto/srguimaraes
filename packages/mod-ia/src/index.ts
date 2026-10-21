@@ -23,6 +23,7 @@ export interface ConfigModuloIA {
  * Configuração inicial a partir das variáveis de ambiente — o jeito mais simples de ligar
  * os provedores numa instalação nova. Depois, a tela "Cérebro e IA" grava a configuração no banco.
  *
+ *   IA_VERTEX_PROJETO, IA_VERTEX_REGIAO, IA_MODELO_VERTEX   (Gemini pela Vertex AI do GCP, sem chave; padrão gemini-3.5-flash na região global; a linha 2.5 saiu da Vertex em 20/10/2026)
  *   ANTHROPIC_API_KEY, IA_MODELO_CLAUDE        (padrão: claude-sonnet-5-5)
  *   GOOGLE_GENERATIVE_AI_API_KEY, IA_MODELO_GEMINI
  *   OPENAI_API_KEY, IA_MODELO_GPT
@@ -34,12 +35,14 @@ export interface ConfigModuloIA {
 export function configPorAmbiente(env: Record<string, string | undefined> = process.env): ConfigModuloIA {
   const provedores: ConfigProvedor[] = [];
   const candidatos: Array<{ id: string; tipo: ConfigProvedor["tipo"]; nome: string; chave: string; modelo?: string; baseURL?: string }> = [];
+  // Vertex AI (GCP): cobrado na conta do GCP, sem chave — a conta de serviço do Cloud Run autentica.
+  if (env.IA_VERTEX_PROJETO) candidatos.push({ id: "vertex", tipo: "vertex", nome: "Gemini (Vertex AI)", chave: `${env.IA_VERTEX_PROJETO}/${env.IA_VERTEX_REGIAO ?? "global"}`, modelo: env.IA_MODELO_VERTEX ?? "gemini-3.5-flash" });
   if (env.ANTHROPIC_API_KEY) candidatos.push({ id: "claude", tipo: "anthropic", nome: "Claude", chave: "ANTHROPIC_API_KEY", modelo: env.IA_MODELO_CLAUDE ?? "claude-sonnet-5-5" });
   if (env.GOOGLE_GENERATIVE_AI_API_KEY && env.IA_MODELO_GEMINI) candidatos.push({ id: "gemini", tipo: "google", nome: "Gemini", chave: "GOOGLE_GENERATIVE_AI_API_KEY", modelo: env.IA_MODELO_GEMINI });
   if (env.OPENAI_API_KEY && env.IA_MODELO_GPT) candidatos.push({ id: "gpt", tipo: "openai", nome: "GPT", chave: "OPENAI_API_KEY", modelo: env.IA_MODELO_GPT });
   if (env.IA_COMPATIVEL_URL && env.IA_MODELO_COMPATIVEL) candidatos.push({ id: "proprio", tipo: "compativel", nome: "Modelo próprio", chave: "IA_COMPATIVEL_CHAVE", modelo: env.IA_MODELO_COMPATIVEL, baseURL: env.IA_COMPATIVEL_URL });
 
-  for (const c of candidatos) provedores.push({ id: c.id, tipo: c.tipo, nome: c.nome, segredoRef: `env:${c.chave}`, baseURL: c.baseURL, ativo: true });
+  for (const c of candidatos) provedores.push({ id: c.id, tipo: c.tipo, nome: c.nome, segredoRef: c.tipo === "vertex" ? c.chave : `env:${c.chave}`, baseURL: c.baseURL, ativo: true });
 
   const [principal, reserva] = candidatos;
   const alvo = (c: (typeof candidatos)[number] | undefined) => (c ? { provedorId: c.id, modeloId: c.modelo! } : undefined);

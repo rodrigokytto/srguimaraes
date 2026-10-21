@@ -21,8 +21,9 @@ FROM mirror.gcr.io/library/node:22-slim
 WORKDIR /app
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
+COPY --from=build /app/packages/mod-imobiliaria/migrations ./migrations/imobiliaria
 COPY --from=build /app/apps/site-imobiliaria/dist ./site
-ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova
+ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria
 EXPOSE 8080
 USER node
 CMD ["node", "dist/servidor.mjs"]

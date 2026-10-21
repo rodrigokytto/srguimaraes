@@ -6,13 +6,15 @@
  */
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createVertex } from "@ai-sdk/google-vertex";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModel } from "ai";
 
 export type TipoProvedor =
   | "anthropic" // Claude
-  | "google" // Gemini
+  | "google" // Gemini pela API do AI Studio (chave)
+  | "vertex" // Gemini e modelos abertos pela Vertex AI do GCP: conta de serviço, sem chave
   | "openai" // GPT
   | "compativel"; // qualquer API compatível com a da OpenAI, inclusive modelo próprio no servidor do cliente
 
@@ -33,6 +35,11 @@ export interface ConfigProvedor {
 export type LerSegredo = (ref: string) => Promise<string>;
 
 export async function criarModelo(config: ConfigProvedor, modeloId: string, lerSegredo: LerSegredo): Promise<LanguageModel> {
+  if (config.tipo === "vertex") {
+    // Credencial da própria conta de serviço (Cloud Run); segredoRef guarda "projeto/região".
+    const [project, location] = config.segredoRef.split("/");
+    return createVertex({ project, location: location || "global" })(modeloId);
+  }
   const apiKey = await lerSegredo(config.segredoRef);
   switch (config.tipo) {
     case "anthropic":

@@ -3,6 +3,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 
 export type Banco = NodePgDatabase<Record<string, never>>;
+export type Pool = pg.Pool;
 
 export function conectar(urlConexao: string): { banco: Banco; pool: pg.Pool } {
   const pool = new pg.Pool({ connectionString: urlConexao });

@@ -7,7 +7,9 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { z } from "zod";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
-import { appRouter, catalogoModulos, estadoPersistente, imobiliaria, type AppRouter } from "./catalogo.ts";
+import { appRouter, catalogoModulos, conexaoPostgres, dadosIniciais, estadoPersistente, imobiliaria, type AppRouter } from "./catalogo.ts";
+import { aplicarMigracoes } from "./migracoes.ts";
+import { fileURLToPath } from "node:url";
 
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria")
@@ -18,6 +20,20 @@ const habilitados = (process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imo
 const { banco } = conectar(urlBanco);
 const eventos = new BarramentoMemoria();
 const servicos = new RegistroServicos();
+if (conexaoPostgres) {
+  // Cloud SQL: migrations pendentes e, no banco vazio, a carga do acervo da Casa Nova.
+  const dir = process.env.IMOB_MIGRATIONS_DIR ?? fileURLToPath(new URL("../../../packages/mod-imobiliaria/migrations", import.meta.url));
+  await aplicarMigracoes(conexaoPostgres, [{ modulo: "imobiliaria", dir }]);
+  const inicial = dadosIniciais();
+  for (const site of inicial.sites) {
+    const existente = await imobiliaria.repositorio.resolverSite(site.chave);
+    await imobiliaria.repositorio.salvarSite(existente ? { ...existente, urlPublica: site.urlPublica, marca: site.marca, contatos: site.contatos } : site);
+    if (!existente) {
+      for (const i of inicial.imoveis) await imobiliaria.repositorio.salvarImovel(i);
+      console.log(`Carga inicial: ${inicial.imoveis.length} imóveis gravados no Postgres.`);
+    }
+  }
+}
 if (estadoPersistente) {
   const voltou = await estadoPersistente.carregar();
   console.log(voltou ? "Estado do piloto carregado do Cloud Storage." : "Sem estado salvo: começando do acervo.");

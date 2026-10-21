@@ -24,7 +24,7 @@ Atualizado em 21/10/2026 (inclui o site da Casa Nova Imóveis). Este documento r
 | Receita oftalmológica | Dado de saúde: fica **isolada na ótica**, fora do Cliente 360, do grafo e dos agentes (LGPD art. 11, §4º). |
 | Oferta entre empresas | Só com **consentimento explícito** do cliente. |
 | Limite de contato | Do **grupo**, não de cada CNPJ: 4 contatos ativos em 30 dias, 48 h entre contatos. |
-| Custo | Tudo open source e sem pagar nada (21/10/2026): camada gratuita do GCP, modelo aberto via Ollama, nada de API paga. |
+| Custo | Nenhuma licença paga fora do GCP (21/10/2026). Serviços do GCP podem ser usados: Cloud Run, Cloud SQL, Vertex AI (Gemini), Scheduler, Secret Manager. |
 | IA | Qualquer modelo de mercado por API (Claude, Gemini, GPT, compatíveis e modelo próprio), com rota por tarefa, reserva automática e aprendizado só com aprovação humana. |
 | Repositório | Tudo em `rrodrigogon-byte/Imob_facil` (pasta local `~/dev/Imob_facil`). |
 
@@ -72,7 +72,7 @@ Em `nossacasa.kytto.com.br/plataforma` (mesmo login do painel). Dados reais do a
 - **Autonomia:** modo automático por agente dentro da alçada (redator e revisor), desfazer, auditoria e rodada de hora em hora pelo Cloud Scheduler.
 - **Guardião PLD/COAF** (Res. COFECI 1.336/2014) e **Privacidade** (LGPD art. 18: consulta, exportação e eliminação com guarda legal de 5 anos).
 - **Lei do Inquilinato:** reajuste por IGP-M/IPCA do Banco Central e multa proporcional. **CNPJ alfanumérico.**
-- Banco: migrations `0002_inteligencia.sql` e `0003_auditoria.sql` com RLS, prontas para o Postgres. No piloto sem custo, o estado fica num arquivo privado do Cloud Storage (`IMOB_ESTADO_GCS`), carregado ao subir a instância e gravado a cada mudança.
+- Banco: migrations `0002_inteligencia.sql` e `0003_auditoria.sql` com RLS, prontas para o Postgres. No piloto, Postgres 16 no Cloud SQL: o servidor aplica as migrations pendentes e, no banco vazio, carrega o acervo. Reserva sem banco: arquivo privado no Cloud Storage (`IMOB_ESTADO_GCS`). IA do redator: Gemini pela Vertex AI (conta de serviço, sem chave).
 - Ótica, construtora, crédito e leilões aparecem no menu como próxima fase.
 
 ## 5. Repositórios do GitHub
