@@ -9,6 +9,7 @@ import { api, SITE, type ImovelPublico } from "../lib/api";
 import { useFavoritos } from "../lib/favoritos";
 import { area, linkWhatsApp, num, precos, reais, TIPOS } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
+import { noBairro } from "../lib/texto";
 import { useSeo } from "../lib/seo";
 import { NaoEncontrado } from "./NaoEncontrado";
 
@@ -133,7 +134,16 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
           <Link to={`/imoveis?bairros=${encodeURIComponent(i.bairro)}`}>{i.bairro}</Link>
         </nav>
 
-        <div className={`galeria galeria-${Math.min(fotos.length, 3)}`}>
+        <div className="galeria-rolagem so-celular-bloco" aria-label="Fotos do imóvel">
+          {fotos.map((f, n) => (
+            <button key={f.url} type="button" onClick={() => { setAtual(n); setTela(true); }} aria-label={`Ver foto ${n + 1} de ${fotos.length}`}>
+              <Foto src={f.url} alt={f.legenda ?? `${i.titulo}, foto ${n + 1}`} prioridade={n === 0} />
+              <span className="galeria-contador">{n + 1}/{fotos.length}</span>
+            </button>
+          ))}
+          {fotos.length === 0 && <Foto alt={i.titulo} />}
+        </div>
+        <div className={`galeria so-desktop-bloco galeria-${Math.min(fotos.length, 3)}`}>
           <button type="button" className="galeria-principal" onClick={() => fotos.length && setTela(true)} aria-label="Ver fotos em tela cheia">
             <Foto src={fotos[0]?.url} alt={fotos[0]?.legenda ?? i.titulo} prioridade />
           </button>
@@ -206,6 +216,25 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
               {i.valorCondominio ? <div><dt>Condomínio</dt><dd>{reais(i.valorCondominio)}/mês</dd></div> : null}
               {i.iptuAnual ? <div><dt>IPTU</dt><dd>{reais(i.iptuAnual)}/ano</dd></div> : null}
             </dl>
+            {i.mercado && (
+              <div className="mercado">
+                <p>
+                  <strong>R$ {i.mercado.precoM2.toLocaleString("pt-BR")}/m²</strong>{" "}
+                  {i.mercado.diferencaPct <= -3
+                    ? `· ${Math.abs(i.mercado.diferencaPct)}% abaixo`
+                    : i.mercado.diferencaPct >= 3
+                      ? `· ${i.mercado.diferencaPct}% acima`
+                      : "· na média"}{" "}
+                  do m² de {i.mercado.amostra} {i.mercado.grupo} à venda {noBairro(i.bairro)} (R$ {i.mercado.medianaBairro.toLocaleString("pt-BR")}/m²).
+                </p>
+                <div className="mercado-barra" role="img" aria-label="Comparação do preço do metro quadrado com o bairro">
+                  <span className="mercado-media" style={{ left: "50%" }} />
+                  <span className="mercado-ponto" style={{ left: `${Math.min(95, Math.max(5, 50 + i.mercado.diferencaPct))}%` }} />
+                </div>
+                <div className="mercado-eixo"><span>mais barato</span><span>média do bairro</span><span>mais caro</span></div>
+                <p className="nota">Comparação pela área {i.mercado.base === "terreno" ? "do terreno" : "construída"} com os anúncios da imobiliária; não é avaliação oficial.</p>
+              </div>
+            )}
             <ul className="condicoes">
               {i.aceitaFinanciamento && <li>Aceita financiamento</li>}
               {i.aceitaPermuta && <li>Aceita permuta</li>}

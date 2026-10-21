@@ -2,6 +2,7 @@ import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { conectar } from "@plataforma/db";
 import {
+  acervoCasaNova,
   criarModuloImobiliaria,
   imoveisDemonstracao,
   RepositorioMemoria,
@@ -18,7 +19,8 @@ const ia = criarModuloIA(configPorAmbiente());
 
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
- * sem isso roda em memória com o site e o acervo de demonstração da Casa Nova.
+ * sem isso roda em memória com o acervo real da Casa Nova coletado do site atual
+ * (IMOB_ACERVO=demonstracao troca pelos 21 imóveis ilustrativos).
  */
 function repositorioImobiliaria(): RepositorioImobiliaria {
   if (process.env.IMOB_REPOSITORIO === "postgres") {
@@ -26,7 +28,7 @@ function repositorioImobiliaria(): RepositorioImobiliaria {
   }
   return new RepositorioMemoria({
     sites: [siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173")],
-    imoveis: imoveisDemonstracao(),
+    imoveis: process.env.IMOB_ACERVO === "demonstracao" ? imoveisDemonstracao() : acervoCasaNova(),
   });
 }
 export const imobiliaria = criarModuloImobiliaria({ repositorio: repositorioImobiliaria() });

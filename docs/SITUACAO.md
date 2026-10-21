@@ -29,7 +29,7 @@ Atualizado em 21/10/2026 (inclui o site da Casa Nova Imóveis). Este documento r
 
 ## 3. O que existe no código
 
-Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **75 testes passando.**
+Monorepo TypeScript (pnpm + Turborepo), Fastify + tRPC, Drizzle + Postgres. **87 testes passando.**
 
 | Pacote | O que faz |
 |---|---|
@@ -56,7 +56,8 @@ Hoje (copiloto) · Cliente 360 · Atendimento WhatsApp · Dados do grupo · Cér
 - Primeiro negócio com front e back reais: substitui o site atual (casanovaimoveistga.com.br, da Widesys).
 - Marca, contatos e domínios vêm da configuração do site, então o mesmo código serve outras imobiliárias.
 - Estrutura reaproveitada da loja da Kytto (agro-open): o carrinho virou favoritos e comparação, e o checkout virou visita, proposta e encomenda.
-- Roda em demonstração com 21 imóveis ilustrativos (fotos de banco de imagens). O acervo real entra pela importação VRSync, que precisa ser pedida ao fornecedor atual.
+- **Acervo real carregado**: 355 imóveis (346 venda, 9 locação) e 3.630 fotos coletados do site atual pelo navegador, com o logo oficial. Fotos ainda no armazenamento do fornecedor: migrar antes de desligar o site antigo.
+- Recursos que o site atual não tem: busca escrita do jeito da pessoa, "cabe no meu bolso" com parcela em cada anúncio, preço do m² comparado com o bairro, coleções por estilo de vida, novidades desde a última visita.
 
 ## 5. Repositórios do GitHub
 
@@ -91,7 +92,7 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 
 ## 9. Próximos passos sugeridos
 
-0. Mostrar o site da Casa Nova ao Eduardo, pedir à Widesys a exportação do acervo (VRSync) e o logo em alta, e definir o domínio.
+0. Mostrar o site da Casa Nova ao Eduardo, pedir o logo em vetor, definir o domínio e migrar as fotos para o nosso armazenamento.
 1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
 2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
 3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.

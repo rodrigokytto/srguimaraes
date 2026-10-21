@@ -8,7 +8,7 @@ O mesmo código atende qualquer imobiliária: marca (cores, logo), contatos, dom
 
 ```bash
 pnpm install
-pnpm dev:api          # API em :3000, com o acervo de demonstração da Casa Nova
+pnpm dev:api          # API em :3000, com o acervo real da Casa Nova (355 imóveis)
 pnpm dev:site         # site em http://localhost:5173  ·  painel em /painel (senha: casanova2026)
 ```
 
@@ -16,17 +16,29 @@ Produção (um serviço só): `pnpm --filter @plataforma/site-imobiliaria build`
 
 | Variável | Para quê |
 |---|---|
-| `IMOB_REPOSITORIO=postgres` | Grava no Postgres (`DATABASE_URL`); sem ela roda em memória com a demonstração |
+| `IMOB_REPOSITORIO=postgres` | Grava no Postgres (`DATABASE_URL`); sem ela roda em memória com o acervo da Casa Nova |
+| `IMOB_ACERVO=demonstracao` | Troca o acervo real pelos 21 imóveis ilustrativos |
 | `IMOB_SENHA_PAINEL` | Senha do painel (obrigatória em produção) |
 | `PAINEL_SEGREDO` | Chave que assina o login do painel |
 | `SITE_URL_PUBLICA` | Endereço público, usado nos links do feed e do sitemap |
 
 Migration do banco: `packages/mod-imobiliaria/migrations/0001_imobiliaria.sql`.
 
+## Acervo e marca
+
+- **355 imóveis reais** (346 à venda, 9 para alugar) com 3.630 fotos, fichas e descrições, coletados do site atual pelo navegador em 21/10/2026. Estão em `packages/mod-imobiliaria/dados/casanova-acervo.json`, gerado por `scripts/gerar-acervo-casanova.ts` a partir da coleta (`src/widesys.ts` converte o formato Widesys: tipo, quartos e suítes da ficha ou do texto, áreas, itens como piscina e energia solar, título padronizado, rodapé de contato removido).
+- **Logo oficial** em `public/marcas/casanova/` (original e versão branca). O arquivo do site atual tem só 329×100 px: vale pedir o vetor.
+- As fotos ainda apontam para o armazenamento do fornecedor atual. Antes de desligar o site antigo, é preciso copiá-las para o nosso armazenamento.
+
 ## O que tem
 
 **Site**
-- Busca em forma de frase na página inicial ("Quero comprar uma casa no Parque do Bosque até R$ 800 mil"), com a contagem ao vivo. Quando não há resultado, o botão vira "Encomendar este imóvel".
+- **Busca escrita do jeito da pessoa**: "casa 3 quartos com piscina no Parque do Bosque até 1 milhão" vira filtros na hora, mostrados em chips, com a contagem ao vivo. Sem resultado, leva para "Encomendar este imóvel". Não usa IA externa (`src/linguagem.ts`).
+- **Cabe no meu bolso**: a pessoa informa renda e entrada uma vez; cada anúncio mostra a parcela estimada e se cabe no orçamento, e a busca filtra pelo preço máximo.
+- **Preço do m² no bairro**: anúncios com preço do m² pelo menos 10% abaixo da mediana dos parecidos no bairro ganham selo, e a página do imóvel mostra a comparação (mínimo de 4 comparáveis).
+- **Coleções** na página inicial (primeiro imóvel, com piscina, terrenos, chácaras, alto padrão, aluguel, comercial) com capa real e contagem.
+- **Novidades desde a última visita** (data guardada no aparelho).
+- Galeria deslizante no celular, barra fixa com preço e "Agendar visita".
 - Busca completa: finalidade, tipo, bairro (com contagem), preço, quartos, vagas, financiamento, Minha Casa Minha Vida, código e texto. Os filtros ficam na URL, para compartilhar a busca.
 - Página do imóvel: galeria em tela cheia, características, valores, simulação de parcela, mapa aproximado do bairro, parecidos, WhatsApp com o código do imóvel.
 - Pedidos com protocolo: agendar visita (dia e período), fazer proposta, tirar dúvida, encomendar imóvel, anunciar imóvel, falar com especialista de crédito, contato.

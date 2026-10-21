@@ -20,6 +20,7 @@ export function filtrosDaUrl(p: URLSearchParams): Filtros {
     areaMin: n("areaMin"),
     aceitaFinanciamento: p.get("financiamento") === "1" || undefined,
     mcmv: p.get("mcmv") === "1" || undefined,
+    caracteristicas: lista("itens"),
     texto: p.get("texto") || undefined,
     ordem: (["menor_preco", "maior_preco", "recentes", "maior_area"].includes(ordem ?? "") ? ordem : undefined) as Filtros["ordem"],
     pagina: n("pagina"),
@@ -38,6 +39,7 @@ export function urlDosFiltros(f: Filtros): URLSearchParams {
   if (f.areaMin) p.set("areaMin", String(f.areaMin));
   if (f.aceitaFinanciamento) p.set("financiamento", "1");
   if (f.mcmv) p.set("mcmv", "1");
+  if (f.caracteristicas?.length) p.set("itens", f.caracteristicas.join(","));
   if (f.texto) p.set("texto", f.texto);
   if (f.ordem && f.ordem !== "relevancia") p.set("ordem", f.ordem);
   if (f.pagina && f.pagina > 1) p.set("pagina", String(f.pagina));

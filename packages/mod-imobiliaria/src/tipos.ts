@@ -108,6 +108,8 @@ export const filtrosBusca = z.object({
   aceitaFinanciamento: z.boolean().optional(),
   mcmv: z.boolean().optional(),
   /** Código, bairro, condomínio ou palavras do título. */
+  /** Itens obrigatórios: piscina, energia solar, mobiliado... */
+  caracteristicas: z.array(z.string().max(60)).max(10).optional(),
   texto: z.string().max(120).optional(),
   ordem: z.enum(["relevancia", "menor_preco", "maior_preco", "recentes", "maior_area"]).default("relevancia"),
   pagina: z.number().int().min(1).default(1),
@@ -166,6 +168,8 @@ export interface SiteImobiliaria {
     creci: string;
     slogan: string;
     logoUrl: string | null;
+    /** Versão para fundo escuro (rodapé, painel). */
+    logoClaroUrl?: string | null;
     cores: { primaria: string; primariaEscura: string; grafite: string; fundo: string; destaque: string };
   };
   contatos: {

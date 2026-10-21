@@ -1,18 +1,24 @@
-import { ArrowUpRight, Calculator, KeyRound, SearchCheck } from "lucide-react";
-import { Link } from "react-router-dom";
-import { BuscaFrase } from "../components/BuscaFrase";
+import { ArrowUpRight, BellRing, Calculator, KeyRound, SearchCheck } from "lucide-react";
+import { useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Bolso } from "../components/Bolso";
+import { BuscaNatural } from "../components/BuscaNatural";
 import { CartaoEsqueleto, CartaoImovel } from "../components/CartaoImovel";
+import { Colecoes } from "../components/Colecoes";
 import { Foto } from "../components/Foto";
 import { api, SITE } from "../lib/api";
 import { precos } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
+import { noBairro } from "../lib/texto";
+import { ultimaVisita } from "../lib/visita";
 
 export function Inicio() {
   const site = useSite();
+  const navegar = useNavigate();
   useSeo({
     titulo: `${site.marca.nome} · Imóveis em ${site.contatos.cidade}`,
-    descricao: `${site.marca.slogan}. Casas, apartamentos, terrenos e salas comerciais com atendimento no WhatsApp.`,
+    descricao: `${site.marca.slogan}. Casas, apartamentos, terrenos, chácaras e salas comerciais com atendimento no WhatsApp.`,
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "RealEstateAgent",
@@ -23,64 +29,88 @@ export function Inicio() {
       url: site.urlPublica,
     },
   });
-  const venda = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { finalidade: "venda", porPagina: 8 } }), []);
-  const aluguel = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { finalidade: "aluguel", ordem: "recentes", porPagina: 4 } }), []);
+  const desde = useMemo(() => ultimaVisita(), []);
+  const destaques = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { finalidade: "venda", porPagina: 9 } }), []);
+  const recentes = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { ordem: "recentes", porPagina: 4 } }), []);
   const todos = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { porPagina: 1 } }), []);
+  const novidades = useCarregar(() => (desde ? api.imobiliaria.publico.novidades.query({ site: SITE, desde }) : Promise.resolve({ total: 0 })), [desde]);
 
-  const bairros = todos.dados?.facetas.bairros ?? [];
-  const vitrine = venda.dados?.itens.find((i) => i.destaque && i.fotos.length);
-  const destaques = (venda.dados?.itens ?? []).filter((i) => i.id !== vitrine?.id).slice(0, 6);
+  const bairros = todos.dados?.facetas.bairros.filter((b) => b.nome !== "Não informado") ?? [];
+  const capa = (destaques.dados?.itens ?? []).filter((i) => i.fotos.length).slice(0, 3);
+  const lista = (destaques.dados?.itens ?? []).filter((i) => !capa.slice(0, 1).some((c) => c.id === i.id)).slice(0, 6);
 
   return (
     <>
       <section className="abertura">
         <div className="conteudo abertura-grade">
           <div className="abertura-busca">
-            <h1>Seu próximo endereço em {site.contatos.cidade}.</h1>
-            <BuscaFrase bairros={bairros.map((b) => b.nome)} />
-            <p className="abertura-codigo">
-              Já tem o código do anúncio? <Link to="/imoveis">Busque pelo código</Link>
+            <h1>Encontre seu imóvel em {site.contatos.cidade} escrevendo do seu jeito.</h1>
+            <BuscaNatural escuro />
+            {novidades.dados && novidades.dados.total > 0 && (
+              <Link to="/imoveis?ordem=recentes" className="novidades">
+                <BellRing aria-hidden="true" />
+                {novidades.dados.total} {novidades.dados.total === 1 ? "imóvel novo" : "imóveis novos"} desde a sua última visita
+              </Link>
+            )}
+            <p className="abertura-total">
+              {todos.dados ? `${todos.dados.total} imóveis à venda e para alugar, atualizados todo dia.` : " "}
             </p>
           </div>
-          {vitrine ? (
-            <Link to={`/imovel/${vitrine.slug}`} className="vitrine">
-              <Foto src={vitrine.fotos[0]?.url} alt={vitrine.titulo} prioridade />
-              <span className="vitrine-legenda">
-                <span className="vitrine-bairro">{vitrine.bairro}</span>
-                <span className="vitrine-titulo">{vitrine.titulo}</span>
-                <strong>{precos(vitrine)[0]?.valor}</strong>
-              </span>
-            </Link>
-          ) : (
-            <div className="vitrine vitrine-vazia" />
-          )}
+          <div className="mosaico" aria-hidden={capa.length === 0}>
+            {capa.map((i, n) => (
+              <Link key={i.id} to={`/imovel/${i.slug}`} className={`mosaico-item mosaico-${n}`} tabIndex={n === 0 ? 0 : -1}>
+                <Foto src={i.fotos[0]?.url} alt={i.titulo} prioridade={n === 0} />
+                {n === 0 && (
+                  <span className="mosaico-legenda">
+                    <span>{i.bairro}</span>
+                    <strong>{precos(i)[0]?.valor}</strong>
+                  </span>
+                )}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="secao conteudo">
+        <h2>Comece por aqui</h2>
+        <Colecoes />
+      </section>
+
+      <section className="secao conteudo">
+        <div className="secao-topo">
+          <h2>Destaques da {site.marca.nomeCurto}</h2>
+          <Link to="/imoveis?finalidade=venda" className="link-forte">Ver todos à venda <ArrowUpRight aria-hidden="true" /></Link>
+        </div>
+        <div className="grade-cartoes">
+          {destaques.carregando
+            ? Array.from({ length: 6 }, (_, n) => <CartaoEsqueleto key={n} />)
+            : lista.map((i, n) => <CartaoImovel key={i.id} imovel={i} finalidade="venda" prioridade={n < 3} />)}
+        </div>
+        {destaques.erro && <p className="erro">{destaques.erro}</p>}
+      </section>
+
+      <section className="secao faixa-bolso">
+        <div className="conteudo bolso-grade">
+          <div>
+            <h2>Quanto cabe no seu bolso?</h2>
+            <p>
+              Diga a renda da família e quanto tem de entrada. Em cada anúncio você passa a ver a parcela estimada e se ela cabe no seu orçamento.
+            </p>
+          </div>
+          <Bolso aoAplicar={(max) => navegar(`/imoveis?finalidade=venda&precoMax=${max}`)} />
         </div>
       </section>
 
       <section className="secao conteudo">
         <div className="secao-topo">
-          <h2>Casas e terrenos à venda</h2>
-          <Link to="/imoveis?finalidade=venda" className="link-forte">Ver todos <ArrowUpRight aria-hidden="true" /></Link>
+          <h2>Acabaram de chegar</h2>
+          <Link to="/imoveis?ordem=recentes" className="link-forte">Ver os mais novos <ArrowUpRight aria-hidden="true" /></Link>
         </div>
-        <div className="grade-cartoes">
-          {venda.carregando
-            ? Array.from({ length: 6 }, (_, n) => <CartaoEsqueleto key={n} />)
-            : destaques.map((i, n) => <CartaoImovel key={i.id} imovel={i} finalidade="venda" prioridade={n < 3} />)}
-        </div>
-        {venda.erro && <p className="erro">{venda.erro}</p>}
-      </section>
-
-      <section className="secao secao-faixa">
-        <div className="conteudo">
-          <div className="secao-topo">
-            <h2>Acabaram de entrar para alugar</h2>
-            <Link to="/imoveis?finalidade=aluguel" className="link-forte">Ver aluguéis <ArrowUpRight aria-hidden="true" /></Link>
-          </div>
-          <div className="grade-cartoes grade-4">
-            {aluguel.carregando
-              ? Array.from({ length: 4 }, (_, n) => <CartaoEsqueleto key={n} />)
-              : aluguel.dados?.itens.map((i) => <CartaoImovel key={i.id} imovel={i} finalidade="aluguel" />)}
-          </div>
+        <div className="grade-cartoes grade-4">
+          {recentes.carregando
+            ? Array.from({ length: 4 }, (_, n) => <CartaoEsqueleto key={n} />)
+            : recentes.dados?.itens.map((i) => <CartaoImovel key={i.id} imovel={i} />)}
         </div>
       </section>
 
@@ -88,15 +118,16 @@ export function Inicio() {
         <section className="secao conteudo bairros">
           <h2>Procure pelo bairro</h2>
           <ul className="bairros-lista">
-            {bairros.map((b) => (
+            {bairros.slice(0, 36).map((b) => (
               <li key={b.nome}>
-                <Link to={`/imoveis?bairros=${encodeURIComponent(b.nome)}`}>
+                <Link to={`/imoveis?bairros=${encodeURIComponent(b.nome)}`} title={`Imóveis ${noBairro(b.nome)}`}>
                   <span>{b.nome}</span>
                   <span className="bairro-total">{b.total}</span>
                 </Link>
               </li>
             ))}
           </ul>
+          {bairros.length > 36 && <Link to="/imoveis" className="link-forte">Todos os {bairros.length} bairros na busca</Link>}
         </section>
       )}
 

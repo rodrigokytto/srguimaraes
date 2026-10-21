@@ -1,4 +1,7 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { gerarCodigo, gerarSlug } from "./regras.ts";
+import type { ImovelConvertido } from "./widesys.ts";
 import { TIPOS_IMOVEL } from "./tipos.ts";
 import type { DadosImovel, Imovel, SiteImobiliaria, StatusImovel } from "./tipos.ts";
 
@@ -21,7 +24,8 @@ export function siteCasaNova(urlPublica = "http://localhost:5173"): SiteImobilia
       nomeCurto: "Casa Nova",
       creci: "CRECI J 6949",
       slogan: "Venda e locação de imóveis em Tangará da Serra",
-      logoUrl: null,
+      logoUrl: "/marcas/casanova/logo.png",
+      logoClaroUrl: "/marcas/casanova/logo-branco.png",
       cores: {
         primaria: "#0080A9",
         primariaEscura: "#005F7E",
@@ -148,6 +152,39 @@ export function imoveisDemonstracao(agora = new Date()): Imovel[] {
       criadoEm: data,
       atualizadoEm: data,
       publicadoEm: (status ?? "publicado") === "rascunho" ? null : data,
+    };
+    imovel.slug = gerarSlug(imovel);
+    return imovel;
+  });
+}
+
+/** UUID estável a partir do código, para os links e pedidos não mudarem a cada carga. */
+function idDoCodigo(codigo: string): string {
+  const h = createHash("sha256").update(`casanova:${codigo}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
+ * Acervo real da Casa Nova, coletado do site atual em 21/10/2026
+ * (dados/casanova-acervo.json, gerado por scripts/gerar-acervo-casanova.ts).
+ * As fotos continuam no armazenamento do fornecedor atual até a migração.
+ */
+export function acervoCasaNova(): Imovel[] {
+  const arquivo = JSON.parse(readFileSync(new URL("../dados/casanova-acervo.json", import.meta.url), "utf8")) as { imoveis: ImovelConvertido[] };
+  return arquivo.imoveis.map((i) => {
+    const publicado = i.publicadoEm ? new Date(i.publicadoEm) : new Date("2026-10-21T12:00:00Z");
+    const imovel: Imovel = {
+      ...i.dados,
+      id: idDoCodigo(i.codigo),
+      tenantId: DEMO_TENANT,
+      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      codigo: i.codigo,
+      slug: "",
+      status: "publicado",
+      visualizacoes: 0,
+      criadoEm: publicado,
+      atualizadoEm: publicado,
+      publicadoEm: publicado,
     };
     imovel.slug = gerarSlug(imovel);
     return imovel;

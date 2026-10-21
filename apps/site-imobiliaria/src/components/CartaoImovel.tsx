@@ -1,30 +1,49 @@
-import { Bath, BedDouble, Car, Heart, Ruler } from "lucide-react";
+import { Bath, BedDouble, Car, Check, Heart, Ruler, TrendingDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ImovelPublico } from "../lib/api";
+import { parcelaEstimada, precoMaximo, useBolso } from "../lib/bolso";
 import { useFavoritos } from "../lib/favoritos";
-import { area, haQuanto, precos, TIPOS } from "../lib/formato";
+import { area, haQuanto, precos, reais, TIPOS } from "../lib/formato";
+import { noBairro } from "../lib/texto";
+import { useSite } from "../lib/marca";
 import { Foto } from "./Foto";
 
+const FINANCIAVEIS = ["casa", "casa_condominio", "sobrado", "apartamento", "kitnet", "terreno"];
+
 export function CartaoImovel({ imovel, finalidade, prioridade = false }: { imovel: ImovelPublico; finalidade?: string; prioridade?: boolean }) {
+  const site = useSite();
   const { eFavorito, alternar } = useFavoritos();
+  const { bolso } = useBolso();
   const fav = eFavorito(imovel.codigo);
-  const capa = [...imovel.fotos].sort((a, b) => a.ordem - b.ordem)[0];
-  const novo = imovel.publicadoEm && Date.now() - new Date(imovel.publicadoEm).getTime() < 7 * 86_400_000;
+  const fotos = [...imovel.fotos].sort((a, b) => a.ordem - b.ordem);
+  const novo = imovel.publicadoEm && Date.now() - new Date(imovel.publicadoEm).getTime() < 14 * 86_400_000;
   const m2 = area(imovel);
+  const cfg = site.financiamento;
+  const prazo = Math.min(cfg.prazoMaximoMeses, 360);
+  const venda = imovel.precoVenda && finalidade !== "aluguel" ? imovel.precoVenda : null;
+  const parcela = venda && FINANCIAVEIS.includes(imovel.tipo) ? parcelaEstimada(venda, cfg.taxaReferenciaAnual, prazo, bolso?.entrada) : null;
+  const cabe = bolso && venda ? venda <= precoMaximo(bolso, cfg.taxaReferenciaAnual, prazo) : null;
+  const abaixo = imovel.mercado && imovel.mercado.diferencaPct <= -10 ? imovel.mercado : null;
+
   return (
     <article className="cartao">
       <Link to={`/imovel/${imovel.slug}`} className="cartao-link">
         <div className="cartao-foto">
-          <Foto src={capa?.url} alt={imovel.titulo} prioridade={prioridade} />
+          <Foto src={fotos[0]?.url} alt={imovel.titulo} prioridade={prioridade} />
+          {fotos.length > 1 && <span className="cartao-nfotos">{fotos.length} fotos</span>}
           <div className="cartao-selos">
             {imovel.status === "reservado" && <span className="selo selo-reservado">Reservado</span>}
             {novo && imovel.status !== "reservado" && <span className="selo selo-novo">Novo {haQuanto(imovel.publicadoEm)}</span>}
-            {imovel.mcmv && <span className="selo">Minha Casa, Minha Vida</span>}
+            {abaixo && (
+              <span className="selo selo-mercado" title={`R$ ${abaixo.precoM2.toLocaleString("pt-BR")}/m² contra R$ ${abaixo.medianaBairro.toLocaleString("pt-BR")}/m² nos ${abaixo.amostra} parecidos do bairro`}>
+                <TrendingDown aria-hidden="true" /> {Math.abs(abaixo.diferencaPct)}% abaixo do m² do bairro
+              </span>
+            )}
           </div>
         </div>
         <div className="cartao-corpo">
           <p className="cartao-local">
-            {TIPOS[imovel.tipo]} · {imovel.bairro}
+            {TIPOS[imovel.tipo]} {noBairro(imovel.bairro)}
           </p>
           <h3 className="cartao-titulo">{imovel.titulo}</h3>
           <ul className="cartao-specs" aria-label="Características">
@@ -41,6 +60,13 @@ export function CartaoImovel({ imovel, finalidade, prioridade = false }: { imove
               </p>
             ))}
           </div>
+          {parcela !== null && (
+            <p className={`cartao-parcela ${cabe === true ? "cabe" : cabe === false ? "nao-cabe" : ""}`}>
+              {cabe === true && <Check aria-hidden="true" />}
+              Parcela a partir de {reais(parcela)}/mês
+              {cabe === false && <span> · acima do seu bolso</span>}
+            </p>
+          )}
           <p className="cartao-codigo">Cód. {imovel.codigo}</p>
         </div>
       </Link>

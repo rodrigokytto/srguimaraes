@@ -34,6 +34,14 @@ export function formatarBairro(valor: string): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
+/** "no Jardim Itália", "na Vila Alta", "em Tangará" — preposição certa antes do bairro. */
+export function noBairro(bairro: string): string {
+  const n = normalizarTexto(bairro);
+  if (/^(vila|zona|linha|estrada|avenida|av\.|rua|comunidade|reserva|chacara|area|regiao|rodovia|fazenda|praca)\b/.test(n)) return `na ${bairro}`;
+  if (/^(jardim|jd\.?|parque|centro|condominio|residencial|loteamento|setor|bairro|alto|distrito|assentamento|acentamento|recanto|conjunto|portal|morada)\b/.test(n)) return `no ${bairro}`;
+  return `em ${bairro}`;
+}
+
 /** Código no padrão da imobiliária: prefixo do tipo + número (CA2615). */
 export function gerarCodigo(tipo: TipoImovel, sequencial: number): string {
   return `${TIPOS_IMOVEL[tipo].prefixo}${String(sequencial).padStart(4, "0")}`;
@@ -91,6 +99,10 @@ export function atendeFiltros(imovel: Imovel, entrada: FiltrosBusca): boolean {
   }
   if (f.aceitaFinanciamento && !imovel.aceitaFinanciamento) return false;
   if (f.mcmv && !imovel.mcmv) return false;
+  if (f.caracteristicas?.length) {
+    const tem = imovel.caracteristicas.map(normalizarTexto);
+    if (!f.caracteristicas.every((c) => tem.includes(normalizarTexto(c)))) return false;
+  }
   if (f.texto?.trim()) {
     const termos = normalizarTexto(f.texto).split(" ").filter(Boolean);
     const alvo = normalizarTexto(
@@ -120,6 +132,7 @@ export interface ResultadoBusca {
     bairros: { nome: string; total: number }[];
     tipos: { tipo: TipoImovel; nome: string; total: number }[];
     faixaPreco: { min: number; max: number } | null;
+    caracteristicas: { nome: string; total: number }[];
   };
 }
 
@@ -183,8 +196,19 @@ export function buscarImoveis(imoveis: Imovel[], entrada: FiltrosBusca): Resulta
         .map(([tipo, total]) => ({ tipo, nome: TIPOS_IMOVEL[tipo].nome, total }))
         .sort((a, b) => b.total - a.total),
       faixaPreco: precos.length ? { min: Math.min(...precos), max: Math.max(...precos) } : null,
+      caracteristicas: contarCaracteristicas(visiveis.filter((i) => atendeFiltros(i, { ...f, caracteristicas: undefined }))),
     },
   };
+}
+
+function contarCaracteristicas(lista: Imovel[]): { nome: string; total: number }[] {
+  const contagem = new Map<string, number>();
+  for (const i of lista) for (const c of i.caracteristicas) contagem.set(c, (contagem.get(c) ?? 0) + 1);
+  return [...contagem.entries()]
+    .map(([nome, total]) => ({ nome, total }))
+    .filter((c) => c.total >= 2)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 12);
 }
 
 /**

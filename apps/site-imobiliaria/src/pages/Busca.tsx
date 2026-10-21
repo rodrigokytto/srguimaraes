@@ -1,6 +1,8 @@
 import { SearchX, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Bolso } from "../components/Bolso";
+import { BuscaNatural } from "../components/BuscaNatural";
 import { CartaoEsqueleto, CartaoImovel } from "../components/CartaoImovel";
 import { api, SITE, type Filtros } from "../lib/api";
 import { filtrosDaUrl, urlDosFiltros } from "../lib/filtrosUrl";
@@ -22,8 +24,6 @@ export function Busca() {
   const filtros = filtrosDaUrl(params);
   const chave = params.toString();
   const [painelAberto, setPainelAberto] = useState(false);
-  const [texto, setTexto] = useState(filtros.texto ?? "");
-  useEffect(() => setTexto(filtros.texto ?? ""), [filtros.texto]);
 
   const r = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros }), [chave]);
 
@@ -52,6 +52,7 @@ export function Busca() {
     ...(filtros.areaMin ? [{ rotulo: `${filtros.areaMin}+ m²`, limpar: { areaMin: undefined } }] : []),
     ...(filtros.aceitaFinanciamento ? [{ rotulo: "Aceita financiamento", limpar: { aceitaFinanciamento: undefined } }] : []),
     ...(filtros.mcmv ? [{ rotulo: "Minha Casa, Minha Vida", limpar: { mcmv: undefined } }] : []),
+    ...(filtros.caracteristicas ?? []).map((c) => ({ rotulo: c, limpar: { caracteristicas: alternarLista(filtros.caracteristicas, c) } })),
     ...(filtros.texto ? [{ rotulo: `“${filtros.texto}”`, limpar: { texto: undefined } }] : []),
   ];
 
@@ -80,20 +81,13 @@ export function Busca() {
         </div>
       </div>
 
-      <form
-        className="busca-texto"
-        onSubmit={(e) => {
-          e.preventDefault();
-          aplicar({ texto: texto.trim() || undefined });
-        }}
-      >
-        <label htmlFor="busca-texto" className="so-leitor">Código, bairro ou condomínio</label>
-        <input id="busca-texto" placeholder="Código (CA2615), bairro ou condomínio" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        <button className="botao" type="submit">Buscar</button>
+      <div className="busca-linha">
+        <BuscaNatural key={filtros.texto ?? ""} inicial={filtros.texto ?? ""} />
         <button type="button" className="botao botao-contorno so-celular" onClick={() => setPainelAberto(true)}>
           <SlidersHorizontal aria-hidden="true" /> Filtros{ativos.length ? ` (${ativos.length})` : ""}
         </button>
-      </form>
+      </div>
+      {filtros.finalidade !== "aluguel" && <Bolso compacto aoAplicar={(max) => aplicar({ finalidade: "venda", precoMax: max })} />}
 
       {ativos.length > 0 && (
         <ul className="chips-ativos" aria-label="Filtros aplicados">
@@ -167,6 +161,19 @@ export function Busca() {
               ))}
             </div>
           </fieldset>
+
+          {(facetas?.caracteristicas.length ?? 0) > 0 && (
+            <fieldset>
+              <legend>Tem que ter</legend>
+              {facetas!.caracteristicas.map((c) => (
+                <label key={c.nome} className="marcar">
+                  <input type="checkbox" checked={filtros.caracteristicas?.includes(c.nome) ?? false} onChange={() => aplicar({ caracteristicas: alternarLista(filtros.caracteristicas, c.nome) })} />
+                  <span>{c.nome}</span>
+                  <span className="faceta-total">{c.total}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
 
           <fieldset>
             <legend>Condições</legend>

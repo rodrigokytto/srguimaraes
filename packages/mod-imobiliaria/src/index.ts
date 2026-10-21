@@ -37,15 +37,20 @@ import {
   type SiteImobiliaria,
   type SitePublico,
 } from "./tipos.ts";
+import { interpretarBusca } from "./linguagem.ts";
+import { indicadoresMercado, type IndicadorMercado } from "./mercado.ts";
 import { gerarFeedVrsync, lerFeedVrsync } from "./vrsync.ts";
 
 export * from "./financiamento.ts";
+export * from "./linguagem.ts";
+export * from "./mercado.ts";
 export * from "./regras.ts";
 export * from "./repositorio.ts";
 export * from "./repositorio-pg.ts";
 export * from "./tipos.ts";
 export * from "./vrsync.ts";
 export * from "./demo.ts";
+export * from "./widesys.ts";
 export * as schemaImobiliaria from "./schema.ts";
 
 export const EVENTOS_IMOBILIARIA = {
@@ -88,6 +93,21 @@ const entradaLead = entradaSite.extend({
 /** Tipa a entrada da ferramenta pelo schema zod e devolve no formato do catálogo. */
 function ferramenta<E extends z.ZodType>(f: FerramentaAgente<E>): FerramentaAgente {
   return f as unknown as FerramentaAgente;
+}
+
+/** Coleções da página inicial: atalhos por estilo de vida, com contagem e capa. */
+const COLECOES: { chave: string; titulo: string; descricao: string; filtros: z.input<typeof filtrosBusca> }[] = [
+  { chave: "primeiro", titulo: "Primeiro imóvel", descricao: "Casas e apartamentos até R$ 400 mil", filtros: { finalidade: "venda", tipos: ["casa", "casa_condominio", "sobrado", "apartamento"], precoMax: 400_000 } },
+  { chave: "piscina", titulo: "Com piscina", descricao: "Para os dias de calor de Tangará", filtros: { finalidade: "venda", caracteristicas: ["Piscina"] } },
+  { chave: "terrenos", titulo: "Terrenos para construir", descricao: "Lotes na cidade e em loteamentos novos", filtros: { finalidade: "venda", tipos: ["terreno"] } },
+  { chave: "rural", titulo: "Chácaras e sítios", descricao: "Perto da cidade, com espaço de sobra", filtros: { finalidade: "venda", tipos: ["chacara", "sitio", "fazenda"] } },
+  { chave: "alto-padrao", titulo: "Alto padrão", descricao: "Acima de R$ 1 milhão", filtros: { finalidade: "venda", precoMin: 1_000_000 } },
+  { chave: "alugar", titulo: "Para alugar", descricao: "Casas, apartamentos e pontos comerciais", filtros: { finalidade: "aluguel" } },
+  { chave: "comercial", titulo: "Comercial", descricao: "Salas, barracões e prédios", filtros: { tipos: ["sala_comercial", "barracao", "predio_comercial"] } },
+];
+
+function comMercado<T extends { id: string }>(itens: T[], mercado: Map<string, IndicadorMercado>) {
+  return itens.map((i) => ({ ...i, mercado: mercado.get(i.id) ?? null }));
 }
 
 function sitePublico(site: SiteImobiliaria): SitePublico {
@@ -280,7 +300,39 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       .input(entradaSite.extend({ filtros: filtrosBusca.partial().default({}) }))
       .query(async ({ input }) => {
         const s = await site(input.site);
-        return buscarImoveis(await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS), input.filtros);
+        const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
+        const r = buscarImoveis(todos, input.filtros);
+        return { ...r, itens: comMercado(r.itens, indicadoresMercado(todos)) };
+      }),
+
+    /** Busca escrita do jeito da pessoa: devolve os filtros entendidos (o site mostra em chips). */
+    entender: procedimentoPublico
+      .input(entradaSite.extend({ texto: z.string().max(200) }))
+      .query(async ({ input }) => {
+        const s = await site(input.site);
+        const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
+        const bairros = [...new Set(todos.map((i) => i.bairro))];
+        const r = interpretarBusca(input.texto, bairros);
+        return { ...r, total: buscarImoveis(todos, { ...r.filtros, porPagina: 1 }).total };
+      }),
+
+    colecoes: procedimentoPublico.input(entradaSite).query(async ({ input }) => {
+      const s = await site(input.site);
+      const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
+      return COLECOES.map((c) => {
+        const r = buscarImoveis(todos, { ...c.filtros, porPagina: 1 });
+        return { ...c, total: r.total, capa: r.itens[0]?.fotos[0]?.url ?? null };
+      }).filter((c) => c.total > 0);
+    }),
+
+    /** Quantos imóveis entraram desde a última visita da pessoa (data guardada no aparelho dela). */
+    novidades: procedimentoPublico
+      .input(entradaSite.extend({ desde: z.string().datetime() }))
+      .query(async ({ input }) => {
+        const s = await site(input.site);
+        const desde = new Date(input.desde).getTime();
+        const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
+        return { total: todos.filter((i) => (i.publicadoEm?.getTime() ?? 0) > desde).length };
       }),
 
     detalhe: procedimentoPublico
@@ -293,7 +345,11 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         }
         await repo.registrarVisualizacao(s.tenantId, imovel.id);
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
-        return { imovel: paraPublico(imovel), similares: similares(imovel, todos) };
+        const mercado = indicadoresMercado(todos);
+        return {
+          imovel: { ...paraPublico(imovel), mercado: mercado.get(imovel.id) ?? null },
+          similares: comMercado(similares(imovel, todos), mercado),
+        };
       }),
 
     /** Vários imóveis pelo código — usado em favoritos e comparação. */
@@ -303,7 +359,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         const s = await site(input.site);
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         const codigos = new Set(input.codigos.map((c) => c.toUpperCase()));
-        return todos.filter((i) => codigos.has(i.codigo)).map(paraPublico);
+        return comMercado(todos.filter((i) => codigos.has(i.codigo)).map(paraPublico), indicadoresMercado(todos));
       }),
 
     simularFinanciamento: procedimentoPublico.input(entradaSimulacao).query(({ input }) => {
