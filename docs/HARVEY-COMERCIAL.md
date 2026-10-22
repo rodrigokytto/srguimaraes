@@ -28,3 +28,5 @@ Descoberta automática, scraping, processamento por IA, importação CSV, emails
 ## Validação desta entrega
 
 `pnpm verificar` aprovado: tipos, testes, arquitetura (224 módulos) e licenças (15 workspaces). `pnpm build` aprovado. Conferência no navegador local: importação de empresa fictícia, pontuação inicial zero, confirmação dos quatro critérios, salvamento e aprovação da versão exata sem envio. Evidência visual harvey-comercial-validado.png no diretório da conversa.
+
+A publicação inicial revelou schema ótica existente sem a marca desta migration: recriar a política duplicava o nome. A migration inicial agora reaplica atomicamente a mesma política RLS (sem apagar tabelas ou dados); teste reproduz a execução dupla e verifica USING/WITH CHECK nas três tabelas.

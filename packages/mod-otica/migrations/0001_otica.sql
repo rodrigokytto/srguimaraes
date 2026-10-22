@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS otica.registro (
 CREATE INDEX IF NOT EXISTS registro_empresa ON otica.registro (tenant_id, empresa_id, tipo);
 ALTER TABLE otica.registro ENABLE ROW LEVEL SECURITY;
 ALTER TABLE otica.registro FORCE ROW LEVEL SECURITY;
+-- Reaplicação dentro da transação de migration: mantém a mesma política RLS.
+DROP POLICY IF EXISTS isolamento_tenant ON otica.registro;
 CREATE POLICY isolamento_tenant ON otica.registro
  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
@@ -43,6 +45,8 @@ CREATE TABLE IF NOT EXISTS otica.receita (
 CREATE INDEX IF NOT EXISTS receita_pessoa ON otica.receita (tenant_id, empresa_id, pessoa_id);
 ALTER TABLE otica.receita ENABLE ROW LEVEL SECURITY;
 ALTER TABLE otica.receita FORCE ROW LEVEL SECURITY;
+-- Reaplicação dentro da transação de migration: mantém a mesma política RLS.
+DROP POLICY IF EXISTS isolamento_tenant ON otica.receita;
 CREATE POLICY isolamento_tenant ON otica.receita
  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
@@ -62,6 +66,8 @@ CREATE TABLE IF NOT EXISTS otica.receita_acesso (
 CREATE INDEX IF NOT EXISTS receita_acesso_pessoa ON otica.receita_acesso (tenant_id, empresa_id, pessoa_id, em);
 ALTER TABLE otica.receita_acesso ENABLE ROW LEVEL SECURITY;
 ALTER TABLE otica.receita_acesso FORCE ROW LEVEL SECURITY;
+-- Reaplicação dentro da transação de migration: mantém a mesma política RLS.
+DROP POLICY IF EXISTS isolamento_tenant ON otica.receita_acesso;
 CREATE POLICY isolamento_tenant ON otica.receita_acesso
  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
