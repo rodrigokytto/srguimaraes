@@ -120,3 +120,7 @@ A receita oftalmológica não sai do módulo: sem evento, sem ferramenta, fora d
 ## Continuação consolidada em clone próprio
 
 Integrados `025dd71` e `e50cc5f` por merge local sem tocar nas origens. A ótica mais recente é preservada; somente construtora foi reaproveitada do PR 6, com testes/correções de empresa, custo e evento duplicado e tela operacional. Emissão Asaas acrescentada sob opt-in com persistência de resultado incerto. `docs/CONTINUACAO-PRODUCAO.md` registra os limites e o bloqueio da exportação ao Cloud Build pela revisão automática. Não confundir o build de outra frente com validação desta imagem. Sem merge automático no main ou alteração de tráfego.
+
+## Envio e imagem autorizados
+
+O usuário autorizou explicitamente GitHub e GCP e orientou deixar cadastro/validação para depois. PR #9 aberto como rascunho; nenhuma mesclagem no main. Build cbc156ee concluído com teste da imagem em PostgreSQL descartável, Trivy aprovado após remover npm vulnerável do runtime e SBOM gerado. Evidências e digest: `docs/LIBERACAO-IMAGEM-20261021.md` e `infra/gcp/producao/liberacao-20261021.json`. CI técnico, qualidade e segurança aprovados; revisor de IA falhou por credencial inválida, sem alterações no workflow/segredo. Não substituir banco, serviço ou tráfego do piloto com esta autorização de construção.

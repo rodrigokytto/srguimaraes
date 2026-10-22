@@ -17,8 +17,9 @@ Especificações: `008-portal-cliente-bancos`, `009-preparacao-producao` e `010-
 - [x] Playwright: seis jornadas do portal/gestão/construtora em modo de produção e seis do site, computador/celular.
 - [x] Bootstrap repetido preserva configuração e acesso existentes.
 - [x] Plano de produção: dois testes; Biome nos arquivos alterados; Knip.
-- [ ] Quatro testes locais dependentes de Docker: não executados; CI deve executá-los.
-- [ ] CI remoto, construção da imagem, Trivy/SBOM e candidato de produção: ainda não executados.
+- [x] Quatro testes dependentes de Docker executados no CI; 307 testes gerais aprovados.
+- [x] CI remoto, imagem real com PostgreSQL descartável, Trivy e SBOM aprovados.
+- [ ] Candidato de produção depende de destino/base próprios e validação posterior do responsável.
 
 ## Cuidados
 
@@ -28,4 +29,4 @@ Especificações: `008-portal-cliente-bancos`, `009-preparacao-producao` e `010-
 - [x] Banco, serviço, tag e tráfego da frente paralela preservados.
 - [ ] Revisão humana do diff antes de aprovar/mesclar.
 
-Envio da branch ao GitHub e exportação do código ao Cloud Build foram bloqueados pela revisão automática por falta de autorização explícita para os destinos. Este texto é uma proposta local: não existe PR criado por esta entrega. Não executar merge automático. Outros bancos e pagamentos externos continuam exigindo conectores, contratos e homologação; não são apenas configuração de credenciais.
+O envio foi autorizado pelo usuário. Proposta publicada no PR #9; imagem imutável e evidências em `docs/LIBERACAO-IMAGEM-20261021.md`. Nenhum merge ou mudança de banco/tráfego foi executado. Revisão por IA permanece pendente por credencial inválida; revisão humana também é necessária. Outros bancos e pagamentos externos continuam exigindo conectores, contratos e homologação.

@@ -1,5 +1,7 @@
 # Entrega isolada e preparação de produção — 21/10/2026
 
+Resultado atual: [imagem verificada e proposta publicada](LIBERACAO-IMAGEM-20261021.md).
+
 Atualização da continuação: [consolidação, emissão e situação da imagem](CONTINUACAO-PRODUCAO.md). O registro abaixo documenta a primeira entrega; contagens e funcionalidades ampliadas estão no relatório mais recente.
 
 O portal e a preparação de produção estão no checkout independente `entregas/portal-prd-20261021`. A origem `Imob_facil` permanece disponível ao Claude. Não houve push, merge, criação de recursos na nuvem, migração do banco remoto ou mudança de tráfego.

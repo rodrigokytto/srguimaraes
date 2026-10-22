@@ -74,4 +74,6 @@ Portal individual em `/cliente` e gestão em `/plataforma/portal-clientes`: cont
 
 ## Preparação de produção
 
+[Imagem verificada e PR de liberação](docs/LIBERACAO-IMAGEM-20261021.md): artefato imutável, testes reais e situação do cadastro/homologação posteriores.
+
 Perfil de runtime restrito, migrations separadas, teste com PostgreSQL real e roteiro de liberação/retorno: [entrega e operação de produção](docs/PRODUCAO-ENTREGA.md). `pnpm test:prd` ensaia localmente a aplicação compilada. O workflow manual prepara a imagem; o gerador de plano não executa ações na nuvem.

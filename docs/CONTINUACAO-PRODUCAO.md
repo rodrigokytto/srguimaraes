@@ -1,5 +1,7 @@
 # Consolidação operacional e situação da implantação
 
+**Atualização:** envio autorizado pelo usuário, PR #9 publicado e imagem construída/testada/varrida com sucesso. Consulte o [registro atual de liberação](LIBERACAO-IMAGEM-20261021.md). Os bloqueios descritos abaixo são o histórico anterior à autorização; já foram resolvidos para GitHub e GCP.
+
 ## Desenvolvimento acrescentado
 
 A cópia isolada incorpora a branch do Cérebro `025dd71` (ótica, oportunidades e histórico integrado) e o commit paralelo do Claude `e50cc5f` (agenda, conclusão e controle de versão das próximas ações). Não houve escrita nas pastas de trabalho originais. A branch de integração tem nome próprio; não foi feito merge no main nem alterados serviço/banco/tag de teste.
