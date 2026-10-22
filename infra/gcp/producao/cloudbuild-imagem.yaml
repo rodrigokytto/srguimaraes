@@ -2,6 +2,7 @@
 steps:
   - id: compilar
     name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
     args: [build, --build-arg, "REVISAO=${_COMMIT}", --build-arg, VITE_SITE=casanova, -t, "${_IMAGEM}", .]
   - id: salvar-imagem
     name: gcr.io/cloud-builders/docker
