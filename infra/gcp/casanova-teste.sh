@@ -5,7 +5,7 @@
 #   3. guarda a senha do painel no Secret Manager.
 #
 # Uso:  bash infra/gcp/casanova-teste.sh ID_DO_PROJETO [REGIAO] [DOMINIO]
-#   ex.: bash infra/gcp/casanova-teste.sh avd-uisa-sistema-vision us-central1 nossacasa.kytto.com.br
+#   ex.: bash infra/gcp/casanova-teste.sh avd-uisa-sistema-vision us-central1 casanova.kytto.com.br
 # Domínio próprio no Cloud Run só funciona em algumas regiões (us-central1 sim; southamerica-east1 não).
 # Precisa: gcloud logado (gcloud auth login) com permissão de dono/editor no projeto.
 set -euo pipefail
@@ -158,6 +158,16 @@ else
     --uri="${URL}/agentes/rodar" --http-method=POST --headers="x-agendador-token=${TOKEN_AGENDADOR}" --quiet >/dev/null
 fi
 echo "Agentes rodam sozinhos no minuto 7 de cada hora (horário de Cuiabá)."
+
+# Radar de leilões: a Caixa publica a lista nova de madrugada; o radar baixa às 6h20 e avisa as buscas salvas.
+if gcloud scheduler jobs describe casanova-leiloes --location="$REGIAO" >/dev/null 2>&1; then
+  gcloud scheduler jobs update http casanova-leiloes --location="$REGIAO" --schedule="20 6 * * *" --time-zone="America/Cuiaba" \
+    --uri="${URL}/leiloes/radar" --http-method=POST --update-headers="x-agendador-token=${TOKEN_AGENDADOR}" --attempt-deadline=300s --quiet >/dev/null
+else
+  gcloud scheduler jobs create http casanova-leiloes --location="$REGIAO" --schedule="20 6 * * *" --time-zone="America/Cuiaba" \
+    --uri="${URL}/leiloes/radar" --http-method=POST --headers="x-agendador-token=${TOKEN_AGENDADOR}" --attempt-deadline=300s --quiet >/dev/null
+fi
+echo "Radar de leilões atualiza a lista da Caixa todo dia às 6h20 (horário de Cuiabá)."
 
 passo "Pronto"
 echo "Site:   ${URL}${DOMINIO:+   (e https://${DOMINIO} quando o DNS propagar)}"

@@ -14,6 +14,7 @@ import { entradaSimulacao, simularFinanciamento } from "./financiamento.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { type IndicadorMercado, indicadoresMercado } from "./mercado.ts";
 import { criarRouterPlataforma } from "./plataforma.ts";
+import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
 import {
   atendeFiltros,
   buscarImoveis,
@@ -40,6 +41,7 @@ import {
   tipoImovel,
   tipoLead,
 } from "./tipos.ts";
+import { estimarValor, montarPainelProprietario, responderAssistente } from "./valor.ts";
 import { gerarFeedVrsync, lerFeedVrsync } from "./vrsync.ts";
 
 export * from "./agentes.ts";
@@ -51,6 +53,7 @@ export * from "./linguagem.ts";
 export * from "./locacao.ts";
 export * from "./mercado.ts";
 export * from "./plataforma.ts";
+export * from "./proprietario-token.ts";
 export * from "./regras.ts";
 export * from "./repositorio.ts";
 export * from "./repositorio-arquivo.ts";
@@ -58,6 +61,7 @@ export * from "./repositorio-pg.ts";
 export * as schemaImobiliaria from "./schema.ts";
 export * from "./tipos.ts";
 export * from "./titular.ts";
+export * from "./valor.ts";
 export * from "./vrsync.ts";
 export * from "./widesys.ts";
 
@@ -76,6 +80,8 @@ export interface OpcoesModuloImobiliaria {
   limitePedidosPorHora?: number;
   /** Redação com IA para o agente redator (ex.: Cérebro, rota "redacao_anuncio"). Sem isso, o texto sai da ficha. */
   redigir?: (tenantId: string, prompt: string) => Promise<string>;
+  /** Segredo dos links privados do proprietário (o mesmo do painel serve). Sem ele, os links mudam a cada reinício. */
+  segredoProprietario?: string;
 }
 
 const entradaSite = z.object({ site: z.string().min(2).max(120) });
@@ -178,6 +184,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   let eventos: BarramentoEventos | null = null;
   /** Última busca registrada por filtros, para não contar duas vezes a mesma busca (texto + lista). */
   const ultimasBuscas = new Map<string, number>();
+  const segredoProprietario = opcoes.segredoProprietario ?? randomUUID();
 
   async function publicar(tipo: string, tenantId: string, dados: Record<string, unknown>) {
     await eventos?.publicar(tipo, tenantId, dados);
@@ -457,6 +464,84 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       }
     }),
 
+    /** "Quanto vale meu imóvel?": estimativa pelo m² dos parecidos (não é laudo). */
+    avaliar: procedimentoPublico
+      .input(
+        entradaSite.extend({
+          tipo: tipoImovel,
+          bairro: z.string().min(2).max(80),
+          area: z.number().min(20).max(100_000),
+          quartos: z.number().int().min(0).max(20).optional(),
+        }),
+      )
+      .query(async ({ input }) => {
+        const s = await site(input.site);
+        return estimarValor(input, await repo.listarImoveis(s.tenantId, s.empresaId));
+      }),
+
+    /** Assistente do site: conversa sobre o acervo e oferece o próximo passo. Não guarda a conversa. */
+    assistente: procedimentoPublico
+      .input(
+        entradaSite.extend({
+          mensagem: z.string().trim().min(1).max(400),
+          historico: z
+            .array(z.object({ papel: z.enum(["pessoa", "assistente"]), texto: z.string().max(1200) }))
+            .max(12)
+            .default([]),
+        }),
+      )
+      .mutation(async ({ input }) => {
+        const s = await site(input.site);
+        const imoveis = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
+        const r = await responderAssistente(
+          { mensagem: input.mensagem, historico: input.historico, imoveis, site: s },
+          opcoes.redigir ? (prompt) => opcoes.redigir!(s.tenantId, prompt) : undefined,
+        );
+        if (r.filtros) {
+          // Conta como busca para "procura × oferta" (sem a conversa, só os filtros entendidos).
+          await repo.registrarBusca({
+            id: gerarId(),
+            tenantId: s.tenantId,
+            empresaId: s.empresaId,
+            texto: input.mensagem.slice(0, 200),
+            filtros: r.filtros,
+            total: r.total,
+            criadoEm: agora(),
+          });
+        }
+        const porCodigo = new Map(imoveis.map((i) => [i.codigo, i]));
+        const mercado = indicadoresMercado(imoveis);
+        return {
+          ...r,
+          cartoes: comMercado(
+            r.imoveis.map((c) => paraPublico(porCodigo.get(c)!)),
+            mercado,
+          ),
+        };
+      }),
+
+    /** Link privado do proprietário: como o anúncio está indo, sem dado pessoal de quem visitou. */
+    proprietario: procedimentoPublico
+      .input(entradaSite.extend({ token: z.string().min(10).max(200) }))
+      .query(async ({ input }) => {
+        const s = await site(input.site);
+        const id = lerTokenProprietario(input.token, segredoProprietario);
+        const imovel = id ? await repo.obterImovel(s.tenantId, id) : null;
+        if (!imovel || imovel.empresaId !== s.empresaId)
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Link inválido ou expirado. Peça um novo ao seu corretor.",
+          });
+        const momento = agora();
+        return montarPainelProprietario(
+          imovel,
+          await repo.listarImoveis(s.tenantId, s.empresaId),
+          await repo.listarLeads(s.tenantId, s.empresaId),
+          await repo.listarBuscas(s.tenantId, s.empresaId, new Date(momento.getTime() - 90 * 86_400_000)),
+          await repo.listarSugestoes(s.tenantId, s.empresaId, { status: ["aprovada"] }),
+        );
+      }),
+
     /** Registra a busca para a tela "Site e portais" (o que procuram × o que temos). Sem dado pessoal. */
     registrarBusca: procedimentoPublico
       .input(entradaSite.extend({ texto: z.string().max(200).optional(), filtros: filtrosBusca.partial().default({}) }))
@@ -546,6 +631,19 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         .mutation(async ({ ctx, input }) =>
           alterarStatus(await siteDoTenant(input.site, ctx.tenantId), input.id, input.status),
         ),
+
+      /** Link privado para mandar ao proprietário (WhatsApp ou e-mail). */
+      linkProprietario: procedimentoComPermissao("imobiliaria.imovel.gravar")
+        .input(entradaSite.extend({ id: z.string().uuid() }))
+        .mutation(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          const imovel = await repo.obterImovel(s.tenantId, input.id);
+          if (!imovel || imovel.empresaId !== s.empresaId)
+            throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel não encontrado." });
+          return {
+            url: `${s.urlPublica.replace(/\/$/, "")}/proprietario/${tokenProprietario(imovel.id, segredoProprietario)}`,
+          };
+        }),
 
       importarVrsync: procedimentoComPermissao("imobiliaria.imovel.gravar")
         .input(entradaSite.extend({ xml: z.string().min(20).max(30_000_000) }))

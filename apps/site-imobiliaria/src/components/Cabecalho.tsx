@@ -10,6 +10,7 @@ const LINKS = [
   { para: "/imoveis?finalidade=venda", texto: "Comprar" },
   { para: "/imoveis?finalidade=aluguel", texto: "Alugar" },
   { para: "/financiamento", texto: "Financiamento" },
+  { para: "/quanto-vale", texto: "Quanto vale?" },
   { para: "/anunciar", texto: "Anunciar meu imóvel" },
   { para: "/a-imobiliaria", texto: "A imobiliária" },
   { para: "/cliente", texto: "Área do cliente" },

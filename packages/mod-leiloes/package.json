@@ -1,0 +1,24 @@
+{
+  "name": "@plataforma/mod-leiloes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Radar de leilões e vendas diretas de bancos: coleta de fontes oficiais, custo total de arrematação, risco e oportunidades por região",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@plataforma/db": "workspace:*",
+    "@plataforma/modulo-sdk": "workspace:*",
+    "@trpc/server": "^11.4.0",
+    "drizzle-orm": "^0.44.0",
+    "zod": "^4.1.0",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

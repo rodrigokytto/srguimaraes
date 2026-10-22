@@ -24,6 +24,14 @@ export function pastasMigracoes(env: NodeJS.ProcessEnv = process.env): PastaMigr
       }),
     ),
     {
+      modulo: "leiloes",
+      dir:
+        env.LEILOES_MIGRATIONS_DIR ??
+        (env.GRUPO_MIGRATIONS_DIR
+          ? join(env.GRUPO_MIGRATIONS_DIR, "leiloes")
+          : fileURLToPath(new URL("../../../packages/mod-leiloes/migrations", import.meta.url))),
+    },
+    {
       modulo: "acesso",
       dir: env.GRUPO_MIGRATIONS_DIR
         ? join(env.GRUPO_MIGRATIONS_DIR, "acesso")
