@@ -51,21 +51,14 @@ try {
     "integracoes",
     "automacao",
     "portal",
-    "canais",
-    "documentos",
-    "credito",
-    "ia",
-    "leiloes",
     "otica",
     "construtora",
     "canais",
     "documentos",
     "credito",
     "ia",
-    "acesso",
-    "c360",
-    "ia",
     "leiloes",
+    "acesso",
   ]) {
     const origem =
       modulo === "acesso" ? join(raiz, "apps/api/migrations/acesso") : join(raiz, `packages/mod-${modulo}/migrations`);

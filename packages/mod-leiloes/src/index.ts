@@ -92,6 +92,11 @@ export interface OpcoesModuloLeiloes {
   localidades?: Localidades;
   /** Baixa um arquivo de fonte pública (padrão: fetch). Trocado nos testes. */
   baixar?: (url: string) => Promise<Uint8Array>;
+  /**
+   * Quanto as telas esperam por fonte externa (juros do BCB) antes de responder com o último valor
+   * conhecido; a consulta segue em segundo plano e vale para a próxima abertura. Padrão: 3 s.
+   */
+  esperaFontesMs?: number;
   /** m² de mercado de fora da fonte (ex.: acervo da imobiliária), por tenant. */
   referenciaMercado?: (tenantId: string) => Promise<ReferenciaMercado | null>;
   /** Encomendas de clientes da imobiliária, por tenant (serviço declarado, sem dado pessoal). */
@@ -260,6 +265,24 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       /* mantém a última taxa conhecida */
     }
     return taxas;
+  }
+
+  /** Taxas sem segurar a tela: espera no máximo `esperaFontesMs` e devolve o último valor conhecido. */
+  const esperaFontes = opcoes.esperaFontesMs ?? 3_000;
+  let consultaTaxas: Promise<TaxasFinanciamento | null> | null = null;
+  async function taxasSemEsperar(): Promise<TaxasFinanciamento | null> {
+    consultaTaxas ??= taxasAtuais().finally(() => {
+      consultaTaxas = null;
+    });
+    let limite: ReturnType<typeof setTimeout> | undefined;
+    const prazo = new Promise<TaxasFinanciamento | null>((ok) => {
+      limite = setTimeout(() => ok(taxas), esperaFontes);
+    });
+    try {
+      return await Promise.race([consultaTaxas, prazo]);
+    } finally {
+      clearTimeout(limite);
+    }
   }
 
   /** Juros por banco e modalidade (API Olinda do BCB, mensal): guardados por 12 h. */
@@ -697,7 +720,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           total: f.id === "caixa" || f.id === "uniao" ? ativas.filter((o) => o.fonte === f.id).length : null,
         })),
         porFonte: r.facetas.fontes,
-        taxas: await taxasAtuais(),
+        taxas: await taxasSemEsperar(),
       };
     }),
 

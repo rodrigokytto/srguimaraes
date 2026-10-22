@@ -532,8 +532,9 @@ function Rotas({ resumo }: { resumo: Resumo }) {
               <p className="plat-vazio">Nenhuma chamada caiu na reserva nas últimas 24 horas.</p>
             ) : (
               <ul className="plat-historico" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                {d.reservas24h.map((x) => (
-                  <li key={`${x.em}-${x.tarefa}`}>
+                {d.reservas24h.map((x, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: duas chamadas podem cair na reserva no mesmo instante e tarefa
+                  <li key={`${x.em}-${x.tarefa}-${i}`}>
                     <time dateTime={x.em}>{quando(x.em)}</time> <strong>{x.tarefa}</strong> →{" "}
                     <span className="mono">{x.modelo}</span>: {x.motivo}
                   </li>
