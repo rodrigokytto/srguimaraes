@@ -157,6 +157,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/importar" icone={<FileInput aria-hidden="true" />} recolhido={recolhido}>
           Feed e importação
         </Item>
+        <Item para="/plataforma/oportunidades" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
+          Radar de oportunidades
+        </Item>
         <a href="/" target="_blank" rel="noreferrer" title={recolhido ? "Ver o site" : undefined}>
           <ExternalLink aria-hidden="true" />
           <span className="rotulo">Ver o site</span>
@@ -177,18 +180,16 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/integracoes" icone={<Plug aria-hidden="true" />} recolhido={recolhido}>
           Integrações
         </Item>
-        <div className="plat-secao">Próxima fase</div>
-        <EmBreve icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
+        <div className="plat-secao">Ótica</div>
+        <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
           Ótica
-        </EmBreve>
+        </Item>
+        <div className="plat-secao">Próxima fase</div>
         <EmBreve icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
           Construtora
         </EmBreve>
         <EmBreve icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Mesa de crédito
-        </EmBreve>
-        <EmBreve icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
-          Leilões
         </EmBreve>
         <div className="plat-rodape">
           <button

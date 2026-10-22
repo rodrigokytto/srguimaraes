@@ -1,0 +1,90 @@
+/* Radar de oportunidades: complementa plataforma.css e grupo.css. */
+.opo-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.opo-filtros label,
+.opo-campo {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--p-texto2);
+}
+.opo-filtros :is(input, select),
+.opo-campo :is(input, select, textarea) {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #c9d3ca;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: var(--p-tinta);
+}
+.opo-campo textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+.opo-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.opo-motivos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.opo-motivos li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+.opo-motivos strong {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  text-align: right;
+}
+.opo-checklist {
+  display: grid;
+  gap: 12px;
+}
+.opo-item {
+  border: 1px solid var(--p-borda2);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+.opo-item .inteiro {
+  grid-column: 1 / -1;
+}
+.opo-item p {
+  margin: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.opo-linha-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.opo-nota {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .opo-item {
+    grid-template-columns: 1fr;
+  }
+}
