@@ -3,4 +3,4 @@
 - [x] T002 Testar rejeições e segregação antes de implementar cliente.
 - [x] T003 Integrar cliente, rota com permissão/cache e painel.
 - [x] T004 Verificar tipos, testes, arquitetura, licenças e jornadas.
-- [ ] T005 Preparar PR e publicação preservando fonte atual de produção.
+- [x] T005 Preparar PR e publicação preservando fonte atual de produção.
