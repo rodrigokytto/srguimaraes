@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import { C360Memoria, C360Postgres, criarModuloC360, type EmpresaGrupo } from "@plataforma/mod-c360";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
@@ -176,6 +178,38 @@ export const otica = criarModuloOtica({
   exemplo: process.env.OTICA_EXEMPLO !== "0",
 });
 
+/** Id estável por tenant para empresas do grupo ainda sem cadastro próprio (ex.: construtora). */
+function empresaDerivada(tipo: string, tenant: string): string {
+  const h = createHash("sha256").update(`${tipo}:${tenant}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
+ * Cliente 360: schema `c360` no banco do grupo (GRUPO_REPOSITORIO=postgres); sem ele, memória com
+ * dados de exemplo fictícios (C360_EXEMPLO=0 desliga). As empresas vêm dos sites da imobiliária
+ * do tenant, da ótica e da construtora (CONSTRUTORA_EMPRESA_ID, ou id estável por tenant).
+ */
+const empresasDoGrupo = async (tenant: string): Promise<EmpresaGrupo[]> => [
+  ...dadosIniciais()
+    .sites.filter((s) => s.tenantId === tenant)
+    .map((s) => ({ id: s.empresaId, nome: s.marca.nome, tipo: "imobiliaria" as const })),
+  {
+    id: process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),
+    nome: process.env.OTICA_EMPRESA_NOME ?? "Óticas do grupo",
+    tipo: "otica",
+  },
+  {
+    id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaDerivada("construtora", tenant),
+    nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
+    tipo: "construtora",
+  },
+];
+export const c360 = criarModuloC360({
+  repositorio: bancoGrupo ? new C360Postgres(bancoGrupo) : new C360Memoria(),
+  empresas: empresasDoGrupo,
+  exemplo: process.env.C360_EXEMPLO !== "0",
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const catalogoModulos = [
   moduloCore,
@@ -189,6 +223,7 @@ export const catalogoModulos = [
   automacao.modulo,
   oportunidades.modulo,
   otica.modulo,
+  c360.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
@@ -202,5 +237,6 @@ export const appRouter = router({
   automacao: automacao.router,
   oportunidades: oportunidades.router,
   otica: otica.router,
+  c360: c360.router,
 });
 export type AppRouter = typeof appRouter;
