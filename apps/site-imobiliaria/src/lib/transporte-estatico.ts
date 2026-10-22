@@ -250,5 +250,7 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     {},
     { get: (_alvo, prop) => (prop === "query" || prop === "mutate" ? indisponivel : admin) },
   );
-  return { imobiliaria: { publico, admin } } as unknown as Cliente;
+  // Leilões só no ambiente de teste: qualquer chamada responde com o aviso do protótipo.
+  const semServidor = (): unknown => new Proxy(indisponivel, { get: () => semServidor() });
+  return { imobiliaria: { publico, admin }, leiloes: semServidor() } as unknown as Cliente;
 }

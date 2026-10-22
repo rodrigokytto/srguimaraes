@@ -159,6 +159,16 @@ else
 fi
 echo "Agentes rodam sozinhos no minuto 7 de cada hora (horário de Cuiabá)."
 
+# Radar de leilões: a Caixa publica a lista nova de madrugada; o radar baixa às 6h20 e avisa as buscas salvas.
+if gcloud scheduler jobs describe casanova-leiloes --location="$REGIAO" >/dev/null 2>&1; then
+  gcloud scheduler jobs update http casanova-leiloes --location="$REGIAO" --schedule="20 6 * * *" --time-zone="America/Cuiaba" \
+    --uri="${URL}/leiloes/radar" --http-method=POST --update-headers="x-agendador-token=${TOKEN_AGENDADOR}" --attempt-deadline=300s --quiet >/dev/null
+else
+  gcloud scheduler jobs create http casanova-leiloes --location="$REGIAO" --schedule="20 6 * * *" --time-zone="America/Cuiaba" \
+    --uri="${URL}/leiloes/radar" --http-method=POST --headers="x-agendador-token=${TOKEN_AGENDADOR}" --attempt-deadline=300s --quiet >/dev/null
+fi
+echo "Radar de leilões atualiza a lista da Caixa todo dia às 6h20 (horário de Cuiabá)."
+
 passo "Pronto"
 echo "Site:   ${URL}${DOMINIO:+   (e https://${DOMINIO} quando o DNS propagar)}"
 echo "Painel: ${URL}/painel"

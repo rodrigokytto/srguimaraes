@@ -45,6 +45,7 @@ const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Ho
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
+const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -94,6 +95,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Hoje />
+            </Suspense>
+          }
+        />
+        <Route
+          path="leiloes"
+          element={
+            <Suspense fallback={espera}>
+              <Leiloes />
             </Suspense>
           }
         />
