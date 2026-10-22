@@ -18,6 +18,13 @@ export function validarProducao(env: NodeJS.ProcessEnv) {
     erros.push("SITE_URL_PUBLICA");
   }
   if (env.IMOB_ACERVO === "demonstracao") erros.push("IMOB_ACERVO");
+  // A central de documentos guarda arquivos de clientes: em produção, só com bucket privado (nunca em memória).
+  const modulos = (env.MODULOS_HABILITADOS ?? "documentos").split(",").map((m) => m.trim());
+  if (
+    modulos.includes("documentos") &&
+    !/^gs:\/\/[a-z0-9][a-z0-9._-]{1,61}[a-z0-9](\/.*)?$/.test(env.DOCUMENTOS_GCS ?? "")
+  )
+    erros.push("DOCUMENTOS_GCS");
   if (env.IMOB_ESTADO_GCS) erros.push("IMOB_ESTADO_GCS");
   if (
     (env.PORTAL_ORIGENS_PERMITIDAS ?? "")

@@ -139,6 +139,8 @@ try {
       IMOB_ESTADO_GCS: "",
       IMOB_ACERVO: "",
       AUTOMACAO_AGENDADA: "0",
+      // Ensaio sem nuvem: o bucket é fictício e nenhum arquivo é enviado (os testes só navegam pela central).
+      DOCUMENTOS_GCS: "gs://ensaio-local-sem-acesso/documentos",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

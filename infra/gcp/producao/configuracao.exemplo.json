@@ -12,6 +12,7 @@
   "contaMigracao": "PREENCHER",
   "cloudSql": "PREENCHER_BANCO_PROPRIO_DE_PRODUCAO",
   "urlPublica": "https://PREENCHER.invalid",
+  "documentosGcs": null,
   "segredos": { "bancoRuntime": "PREENCHER:1", "bancoMigracao": "PREENCHER:1", "painel": "PREENCHER:1" },
   "trafegoAnterior": []
 }
