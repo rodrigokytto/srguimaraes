@@ -2,6 +2,17 @@ import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { diasEntre, hojeCuiaba, somarDias, somarMeses } from "./datas.ts";
+import { atributosArmacao } from "./inteligencia.ts";
+import {
+  type Laboratorio,
+  laboratorioEntrada,
+  type MotivoRemontagem,
+  prazoSugerido,
+  remontagemEntrada,
+  type SituacaoEtapa,
+  situacaoDaEtapa,
+} from "./laboratorio.ts";
+import type { TipoLente } from "./optica.ts";
 
 /** Erro de regra da ótica: a mensagem é segura para mostrar na tela (sem dado pessoal). */
 export class ErroOtica extends Error {
@@ -51,8 +62,11 @@ export const produtoEntrada = z
     precoVendaCentavos: z.number().int().positive().max(100_000_000),
     custoCentavos: z.number().int().nonnegative().max(100_000_000),
     ativo: z.boolean().default(true),
+    /** Só para armação: formato, material, estilo, público, medidas e foto para o provador. */
+    atributos: atributosArmacao.optional(),
   })
-  .strict();
+  .strict()
+  .refine((p) => p.tipo === "armacao" || !p.atributos, "Atributos de armação só valem para armação.");
 export type Produto = Omit<z.output<typeof produtoEntrada>, "id"> & {
   id: string;
   empresaId: string;
@@ -76,7 +90,7 @@ export interface Movimento {
   referencia: string;
   em: string;
 }
-interface Saldo {
+export interface Saldo {
   lojaId: string;
   produtoId: string;
   quantidade: number;
@@ -139,6 +153,8 @@ export interface ItemVenda {
   codigo: string;
   descricao: string;
   tipo: Produto["tipo"];
+  /** Categoria do produto no momento da venda (ex.: "multifocal"). */
+  categoria?: string | null;
   quantidade: number;
   precoUnitarioCentavos: number;
 }
@@ -176,8 +192,11 @@ export const osEntrada = z
   .object({
     chave,
     vendaId: uuid,
-    laboratorio: z.string().trim().min(2).max(120),
-    prazoPrometido: z.string().date(),
+    /** Laboratório do cadastro (prazo sugerido automaticamente) ou só o nome, como antes. */
+    laboratorioId: uuid.optional(),
+    laboratorio: z.string().trim().min(2).max(120).optional(),
+    /** Sem prazo informado, usa o sugerido pelo laboratório do cadastro. */
+    prazoPrometido: z.string().date().optional(),
     /** Só a referência: os valores da receita ficam na tabela isolada. */
     receitaId: uuid.optional(),
     medidas: z
@@ -190,7 +209,12 @@ export const osEntrada = z
       .strict(),
     observacao: z.string().trim().max(500).optional(),
   })
-  .strict();
+  .strict()
+  .refine((o) => o.laboratorioId || o.laboratorio, "Informe o laboratório.")
+  .refine(
+    (o) => o.laboratorioId || o.prazoPrometido,
+    "Informe o prazo prometido ou escolha um laboratório do cadastro.",
+  );
 export interface OrdemServico {
   id: string;
   empresaId: string;
@@ -201,6 +225,16 @@ export interface OrdemServico {
   lojaId: string;
   pessoaId: string;
   laboratorio: string;
+  laboratorioId?: string | null;
+  /** Dias úteis combinados com o laboratório para este tipo de lente. */
+  prazoLaboratorioDias?: number | null;
+  tipoLente?: TipoLente;
+  /** Preenchido quando esta OS refaz outra. */
+  remontagem?: { osOrigemId: string; protocoloOrigem: string; motivo: MotivoRemontagem; detalhe: string } | null;
+  /** Protocolos das remontagens abertas a partir desta OS. */
+  remontagens?: string[];
+  /** Último aviso ao cliente (só o resultado, sem conteúdo da mensagem). */
+  aviso?: { em: string; enviado: boolean; motivo: string } | null;
   lentes: { produtoId: string; codigo: string; descricao: string; quantidade: number }[];
   medidas: z.output<typeof osEntrada>["medidas"];
   receitaId: string | null;
@@ -210,14 +244,35 @@ export interface OrdemServico {
   criadaEm: string;
   historico: Historico[];
 }
-export type OrdemServicoComAtraso = OrdemServico & { atrasada: boolean; diasAtraso: number };
+export type OrdemServicoComAtraso = OrdemServico & {
+  atrasada: boolean;
+  diasAtraso: number;
+  etapa: SituacaoEtapa | null;
+};
 
 export function proximaEtapa(status: EtapaOs): EtapaOs | null {
   return ETAPAS_OS[ETAPAS_OS.indexOf(status) + 1] ?? null;
 }
 export function comAtraso(os: OrdemServico, hoje: string): OrdemServicoComAtraso {
   const dias = os.status === "entregue" ? 0 : Math.max(0, diasEntre(os.prazoPrometido, hoje));
-  return { ...os, atrasada: dias > 0, diasAtraso: dias };
+  return {
+    ...os,
+    atrasada: dias > 0,
+    diasAtraso: dias,
+    etapa: situacaoDaEtapa(os, hoje, os.prazoLaboratorioDias ?? 7),
+  };
+}
+
+/** Categoria que indica lente com adição (progressiva, bifocal, ocupacional). */
+export const ehMultifocal = (categoria: string | null | undefined) =>
+  !!categoria && /multifocal|progressiv|bifocal|ocupacional/i.test(categoria);
+
+/** O que a OS precisa saber da receita, sem ler os valores: existe, tem adição, tem altura nos dois olhos. */
+export interface InfoReceitaOs {
+  existe: boolean;
+  temAdicao: boolean;
+  temAlturaNosDoisOlhos: boolean;
+  temDnpNosDoisOlhos: boolean;
 }
 
 // ---------- Régua de recompra ----------
@@ -480,6 +535,7 @@ export class ServicoOtica {
           codigo: p.codigo,
           descricao: p.descricao,
           tipo: p.tipo,
+          categoria: p.categoria ?? null,
           quantidade: item.quantidade,
           precoUnitarioCentavos: p.precoVendaCentavos,
         });
@@ -583,22 +639,86 @@ export class ServicoOtica {
     );
   }
 
+  // Laboratórios
+  listarLaboratorios(tenant: string, empresa: string) {
+    return this.repo.transacao(tenant, async (tx) =>
+      (await tx.listar<Laboratorio>("laboratorio", empresa)).sort((a, b) => a.nome.localeCompare(b.nome)),
+    );
+  }
+  salvarLaboratorio(tenant: string, empresa: string, autor: string, dados: z.input<typeof laboratorioEntrada>) {
+    const d = laboratorioEntrada.parse(dados);
+    return this.repo.transacao(tenant, async (tx) => {
+      const labs = await tx.listar<Laboratorio>("laboratorio", empresa);
+      if (d.id && !labs.some((l) => l.id === d.id)) throw new ErroOtica("Laboratório não encontrado.");
+      if (labs.some((l) => l.nome.toLowerCase() === d.nome.toLowerCase() && l.id !== d.id))
+        throw new ErroOtica("Já existe um laboratório com este nome.");
+      const lab: Laboratorio = {
+        ...d,
+        id: d.id ?? randomUUID(),
+        empresaId: empresa,
+        autor,
+        atualizadoEm: this.agora().toISOString(),
+      };
+      await tx.salvar("laboratorio", lab.id, empresa, lab);
+      return lab;
+    });
+  }
+
   // Ordens de serviço
+  /** Tipo de lente da venda (pela categoria das lentes) e prazo sugerido pelo laboratório. */
+  async sugerirPrazo(tenant: string, empresa: string, vendaId: string, laboratorioId: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      const venda = await this.obterVenda(tx, empresa, vendaId);
+      const lab = await tx.obter<Laboratorio>("laboratorio", laboratorioId);
+      if (!lab || lab.empresaId !== empresa || !lab.ativo)
+        throw new ErroOtica("Laboratório não encontrado ou inativo.");
+      const tipo = await this.tipoDaVenda(tx, venda);
+      return {
+        tipoLente: tipo,
+        laboratorio: lab.nome,
+        aceitaOma: lab.aceitaOma,
+        ...prazoSugerido(this.hoje(), lab, tipo),
+      };
+    });
+  }
+  private async tipoDaVenda(tx: TransacaoRegistros, venda: Venda): Promise<TipoLente> {
+    for (const i of venda.itens.filter((x) => x.tipo === "lente")) {
+      const categoria = i.categoria ?? (await tx.obter<Produto>("produto", i.produtoId))?.categoria;
+      if (ehMultifocal(categoria)) return "multifocal";
+    }
+    return "monofocal";
+  }
+
   async abrirOs(
     tenant: string,
     empresa: string,
     autor: string,
     dados: z.input<typeof osEntrada>,
-    receitaExiste?: (receitaId: string, pessoaId: string) => Promise<boolean>,
+    receitaInfo?: (receitaId: string, pessoaId: string) => Promise<InfoReceitaOs>,
+    remontagem?: OrdemServico["remontagem"],
   ): Promise<{ os: OrdemServico; nova: boolean }> {
     const d = osEntrada.parse(dados);
-    const hashEntrada = hash(d);
+    const hashEntrada = hash(remontagem ? { ...d, remontagem } : d);
     // A receita é conferida fora da transação do registro: são tabelas e conexões diferentes.
+    const { venda: vendaPrevia, tipo } = await this.repo.transacao(tenant, async (tx) => {
+      const venda = await this.obterVenda(tx, empresa, d.vendaId);
+      return { venda, tipo: await this.tipoDaVenda(tx, venda) };
+    });
+    let info: InfoReceitaOs | null = null;
     if (d.receitaId) {
-      const receitaId = d.receitaId;
-      const { pessoaId } = await this.repo.transacao(tenant, (tx) => this.obterVenda(tx, empresa, d.vendaId));
-      if (!(await receitaExiste?.(receitaId, pessoaId)))
-        throw new ErroOtica("Receita não encontrada para o cliente desta venda.");
+      info = (await receitaInfo?.(d.receitaId, vendaPrevia.pessoaId)) ?? null;
+      if (!info?.existe) throw new ErroOtica("Receita não encontrada para o cliente desta venda.");
+    }
+    const multifocal = tipo === "multifocal" || !!info?.temAdicao;
+    if (multifocal) {
+      const faltam: string[] = [];
+      if (!d.receitaId) faltam.push("vincular a receita");
+      else {
+        if (!info?.temAdicao) faltam.push("adição na receita");
+        if (!info?.temAlturaNosDoisOlhos) faltam.push("altura de montagem nos dois olhos");
+        if (!info?.temDnpNosDoisOlhos) faltam.push("DNP de cada olho");
+      }
+      if (faltam.length) throw new ErroOtica(`Lente multifocal: antes de enviar, falta ${faltam.join(", ")}.`);
     }
     return this.repo.transacao(tenant, async (tx) => {
       const idChave = `${empresa}:os:${d.chave}`;
@@ -608,7 +728,16 @@ export class ServicoOtica {
         if (!os || os.hashEntrada !== hashEntrada) throw new ErroOtica("Chave já utilizada com outra OS.");
         return { os, nova: false };
       }
-      if (d.prazoPrometido < this.hoje()) throw new ErroOtica("O prazo prometido não pode estar no passado.");
+      let lab: Laboratorio | null = null;
+      if (d.laboratorioId) {
+        lab = await tx.obter<Laboratorio>("laboratorio", d.laboratorioId);
+        if (!lab || lab.empresaId !== empresa || !lab.ativo)
+          throw new ErroOtica("Laboratório não encontrado ou inativo.");
+      }
+      const tipoLente: TipoLente = multifocal ? "multifocal" : "monofocal";
+      const prazo = d.prazoPrometido ?? (lab ? prazoSugerido(this.hoje(), lab, tipoLente).data : null);
+      if (!prazo) throw new ErroOtica("Informe o prazo prometido.");
+      if (prazo < this.hoje()) throw new ErroOtica("O prazo prometido não pode estar no passado.");
       const venda = await this.obterVenda(tx, empresa, d.vendaId);
       if (venda.status === "cancelada" || venda.status === "devolvida")
         throw new ErroOtica("Venda cancelada ou devolvida não gera OS.");
@@ -626,21 +755,122 @@ export class ServicoOtica {
         vendaId: venda.id,
         lojaId: venda.lojaId,
         pessoaId: venda.pessoaId,
-        laboratorio: d.laboratorio,
+        laboratorio: lab?.nome ?? d.laboratorio ?? "",
+        laboratorioId: lab?.id ?? null,
+        prazoLaboratorioDias: lab
+          ? tipoLente === "multifocal"
+            ? lab.prazoMultifocalDias
+            : lab.prazoMonofocalDias
+          : null,
+        tipoLente,
+        remontagem: remontagem ?? null,
+        remontagens: [],
+        aviso: null,
         lentes,
         medidas: d.medidas,
         receitaId: d.receitaId ?? null,
         observacao: d.observacao ?? null,
-        prazoPrometido: d.prazoPrometido,
+        prazoPrometido: prazo,
         status: "aberta",
         criadaEm: agora.toISOString(),
-        historico: [{ acao: "aberta", autor, em: agora.toISOString() }],
+        historico: [
+          {
+            acao: "aberta",
+            autor,
+            em: agora.toISOString(),
+            ...(remontagem ? { motivo: `remontagem de ${remontagem.protocoloOrigem}` } : {}),
+          },
+        ],
       };
       await tx.salvar("os", os.id, empresa, os);
       await tx.salvar("os_protocolo", os.protocolo, empresa, { id: os.id });
       await tx.salvar("idempotencia", idChave, empresa, { id: os.id });
       return { os, nova: true };
     });
+  }
+
+  /**
+   * Remontagem: abre uma OS nova ligada à original, com motivo estruturado (medida, laboratório, adaptação...).
+   * Só depois que as lentes voltaram do laboratório. A original guarda o protocolo da nova.
+   */
+  async remontar(
+    tenant: string,
+    empresa: string,
+    autor: string,
+    dados: z.input<typeof remontagemEntrada>,
+    receitaInfo?: (receitaId: string, pessoaId: string) => Promise<InfoReceitaOs>,
+  ) {
+    const d = remontagemEntrada.parse(dados);
+    const original = await this.repo.transacao(tenant, async (tx) => {
+      const os = await tx.obter<OrdemServico>("os", d.id);
+      if (!os || os.empresaId !== empresa) throw new ErroOtica("OS não encontrada.");
+      if (os.status === "aberta" || os.status === "enviada_laboratorio")
+        throw new ErroOtica("A remontagem só vale depois que as lentes voltaram do laboratório.");
+      return os;
+    });
+    const r = await this.abrirOs(
+      tenant,
+      empresa,
+      autor,
+      {
+        chave: d.chave,
+        vendaId: original.vendaId,
+        laboratorioId: original.laboratorioId ?? undefined,
+        laboratorio: original.laboratorioId ? undefined : original.laboratorio,
+        prazoPrometido: d.prazoPrometido ?? (original.laboratorioId ? undefined : somarDias(this.hoje(), 10)),
+        receitaId: original.receitaId ?? undefined,
+        medidas: original.medidas,
+        observacao: `Remontagem de ${original.protocolo}: ${d.detalhe}`.slice(0, 500),
+      },
+      receitaInfo,
+      { osOrigemId: original.id, protocoloOrigem: original.protocolo, motivo: d.motivo, detalhe: d.detalhe },
+    );
+    if (r.nova)
+      await this.repo.transacao(tenant, async (tx) => {
+        const os = await tx.obter<OrdemServico>("os", original.id);
+        if (!os) return;
+        os.remontagens = [...(os.remontagens ?? []), r.os.protocolo];
+        os.historico.push({
+          acao: "remontagem",
+          autor,
+          em: this.agora().toISOString(),
+          motivo: `${d.motivo}: ${r.os.protocolo}`,
+        });
+        await tx.salvar("os", os.id, empresa, os);
+      });
+    return r;
+  }
+
+  /** Guarda só o resultado do aviso ao cliente (enviado ou o motivo de não ter ido). */
+  registrarAviso(tenant: string, empresa: string, id: string, aviso: { enviado: boolean; motivo: string }) {
+    return this.repo.transacao(tenant, async (tx) => {
+      const os = await tx.obter<OrdemServico>("os", id);
+      if (!os || os.empresaId !== empresa) return;
+      const em = this.agora().toISOString();
+      os.aviso = { em, ...aviso };
+      os.historico.push({
+        acao: aviso.enviado ? "aviso_enviado" : "aviso_pendente",
+        autor: "sistema",
+        em,
+        motivo: aviso.motivo,
+      });
+      await tx.salvar("os", id, empresa, os);
+    });
+  }
+  obterOs(tenant: string, empresa: string, id: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      const os = await tx.obter<OrdemServico>("os", id);
+      if (!os || os.empresaId !== empresa) throw new ErroOtica("OS não encontrada.");
+      return os;
+    });
+  }
+  /** Todos os movimentos (para previsão e métricas). */
+  todosMovimentos(tenant: string, empresa: string) {
+    return this.repo.transacao(tenant, (tx) => tx.listar<Movimento>("movimento", empresa));
+  }
+  /** Saldos crus por loja e produto. */
+  saldosCrus(tenant: string, empresa: string) {
+    return this.repo.transacao(tenant, (tx) => tx.listar<Saldo>("saldo", empresa));
   }
 
   /** A OS só avança uma etapa por vez, na ordem; repetir a etapa atual não muda nada. */

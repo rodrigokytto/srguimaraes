@@ -3,7 +3,7 @@ import { type Banco, comTenant } from "@plataforma/db";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { hojeCuiaba, somarMeses } from "./datas.ts";
-import { ErroOtica, type VencimentoReceita } from "./dominio.ts";
+import { ErroOtica, type InfoReceitaOs, type VencimentoReceita } from "./dominio.ts";
 
 /*
  * Receita oftalmológica é dado de saúde (LGPD art. 11). Fica numa tabela própria do schema `otica`,
@@ -76,6 +76,10 @@ export interface RepositorioReceitas {
   /** Lê as receitas da pessoa e registra a leitura na mesma transação. */
   daPessoa(tenant: string, empresa: string, pessoaId: string, acesso: AcessoReceita): Promise<Receita[]>;
   existe(tenant: string, empresa: string, id: string, pessoaId: string): Promise<boolean>;
+  /** Uma receita pelo id, registrando a leitura na mesma transação. */
+  obter(tenant: string, empresa: string, id: string, acesso: AcessoReceita): Promise<Receita | null>;
+  /** Registra um acesso sem ler valores (ex.: leitura de foto por IA, que não grava nada). */
+  registrarAcesso(tenant: string, acesso: AcessoReceita): Promise<void>;
   /** Só pessoa, loja e validade — para a régua de recompra. */
   vencimentos(tenant: string, empresa: string): Promise<VencimentoReceita[]>;
   acessos(tenant: string, empresa: string): Promise<AcessoReceita[]>;
@@ -114,6 +118,15 @@ export class ReceitasMemoria implements RepositorioReceitas {
       (r) => r.id === id && r.empresaId === empresa && r.pessoaId === pessoaId,
     );
   }
+  async obter(tenant: string, empresa: string, id: string, acesso: AcessoReceita) {
+    const d = this.doTenant(tenant);
+    d.acessos.push(structuredClone(acesso));
+    const r = d.receitas.find((x) => x.id === id && x.empresaId === empresa);
+    return r ? structuredClone(r) : null;
+  }
+  async registrarAcesso(tenant: string, acesso: AcessoReceita) {
+    this.doTenant(tenant).acessos.push(structuredClone(acesso));
+  }
   async vencimentos(tenant: string, empresa: string) {
     return this.doTenant(tenant)
       .receitas.filter((r) => r.empresaId === empresa)
@@ -148,7 +161,7 @@ export class ReceitasPostgres implements RepositorioReceitas {
   constructor(banco: Banco) {
     this.banco = banco;
   }
-  private async registrarAcesso(tx: Banco, tenant: string, a: AcessoReceita) {
+  private async gravarAcesso(tx: Banco, tenant: string, a: AcessoReceita) {
     await tx.execute(
       sql`insert into otica.receita_acesso (tenant_id,id,empresa_id,receita_id,pessoa_id,acao,autor,em) values (${tenant}::uuid,${a.id}::uuid,${a.empresaId}::uuid,${a.receitaId}::uuid,${a.pessoaId}::uuid,${a.acao},${a.autor},${a.em}::timestamptz)`,
     );
@@ -159,32 +172,48 @@ export class ReceitasPostgres implements RepositorioReceitas {
       await tx.execute(
         sql`insert into otica.receita (tenant_id,id,empresa_id,pessoa_id,loja_id,data_exame,validade,profissional_nome,profissional_registro,olho_direito,olho_esquerdo,observacao,autor,criada_em) values (${tenant}::uuid,${r.id}::uuid,${r.empresaId}::uuid,${r.pessoaId}::uuid,${r.lojaId}::uuid,${r.dataExame}::date,${r.validade}::date,${r.profissional.nome},${r.profissional.registro},${JSON.stringify(r.olhoDireito)}::jsonb,${JSON.stringify(r.olhoEsquerdo)}::jsonb,${r.observacao},${r.autor},${r.criadaEm}::timestamptz)`,
       );
-      await this.registrarAcesso(tx, tenant, acesso);
+      await this.gravarAcesso(tx, tenant, acesso);
     });
+  }
+  private paraReceita(l: LinhaReceita): Receita {
+    return {
+      id: l.id,
+      empresaId: l.empresa_id,
+      pessoaId: l.pessoa_id,
+      lojaId: l.loja_id,
+      dataExame: l.data_exame,
+      validade: l.validade,
+      profissional: { nome: l.profissional_nome, registro: l.profissional_registro },
+      olhoDireito: l.olho_direito,
+      olhoEsquerdo: l.olho_esquerdo,
+      observacao: l.observacao,
+      autor: l.autor,
+      criadaEm: l.criada_em,
+    };
+  }
+  async obter(tenant: string, empresa: string, id: string, acesso: AcessoReceita) {
+    validarTenant(tenant);
+    return comTenant(this.banco, tenant, async (tx) => {
+      await this.gravarAcesso(tx, tenant, acesso);
+      const r = await tx.execute(
+        sql`select id::text, empresa_id::text, pessoa_id::text, loja_id::text, to_char(data_exame,'YYYY-MM-DD') as data_exame, to_char(validade,'YYYY-MM-DD') as validade, profissional_nome, profissional_registro, olho_direito, olho_esquerdo, observacao, autor, ${instante("criada_em")} as criada_em from otica.receita where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid and id=${id}::uuid`,
+      );
+      const l = (r.rows as LinhaReceita[])[0];
+      return l ? this.paraReceita(l) : null;
+    });
+  }
+  async registrarAcesso(tenant: string, acesso: AcessoReceita) {
+    validarTenant(tenant);
+    await comTenant(this.banco, tenant, (tx) => this.gravarAcesso(tx, tenant, acesso));
   }
   async daPessoa(tenant: string, empresa: string, pessoaId: string, acesso: AcessoReceita) {
     validarTenant(tenant);
     return comTenant(this.banco, tenant, async (tx) => {
-      await this.registrarAcesso(tx, tenant, acesso);
+      await this.gravarAcesso(tx, tenant, acesso);
       const r = await tx.execute(
         sql`select id::text, empresa_id::text, pessoa_id::text, loja_id::text, to_char(data_exame,'YYYY-MM-DD') as data_exame, to_char(validade,'YYYY-MM-DD') as validade, profissional_nome, profissional_registro, olho_direito, olho_esquerdo, observacao, autor, ${instante("criada_em")} as criada_em from otica.receita where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid and pessoa_id=${pessoaId}::uuid order by data_exame desc`,
       );
-      return (r.rows as LinhaReceita[]).map(
-        (l): Receita => ({
-          id: l.id,
-          empresaId: l.empresa_id,
-          pessoaId: l.pessoa_id,
-          lojaId: l.loja_id,
-          dataExame: l.data_exame,
-          validade: l.validade,
-          profissional: { nome: l.profissional_nome, registro: l.profissional_registro },
-          olhoDireito: l.olho_direito,
-          olhoEsquerdo: l.olho_esquerdo,
-          observacao: l.observacao,
-          autor: l.autor,
-          criadaEm: l.criada_em,
-        }),
-      );
+      return (r.rows as LinhaReceita[]).map((l) => this.paraReceita(l));
     });
   }
   async existe(tenant: string, empresa: string, id: string, pessoaId: string) {
@@ -261,6 +290,44 @@ export class ServicoReceitas {
       em: agora.toISOString(),
     });
     return { id: receita.id, validade };
+  }
+  private acesso(
+    empresa: string,
+    autor: string,
+    pessoaId: string,
+    receitaId: string | null,
+    acao: AcessoReceita["acao"],
+  ): AcessoReceita {
+    return { id: randomUUID(), empresaId: empresa, receitaId, pessoaId, acao, autor, em: this.agora().toISOString() };
+  }
+  /**
+   * O que a OS precisa saber (sem devolver valores): existe, tem adição, altura e DNP nos dois olhos.
+   * A conferência lê a receita dentro do módulo e deixa trilha.
+   */
+  async infoParaOs(
+    tenant: string,
+    empresa: string,
+    autor: string,
+    id: string,
+    pessoaId: string,
+  ): Promise<InfoReceitaOs> {
+    const r = await this.repo.obter(tenant, empresa, id, this.acesso(empresa, autor, pessoaId, id, "ler"));
+    if (!r || r.pessoaId !== pessoaId)
+      return { existe: false, temAdicao: false, temAlturaNosDoisOlhos: false, temDnpNosDoisOlhos: false };
+    return {
+      existe: true,
+      temAdicao: (r.olhoDireito.adicao ?? 0) > 0 || (r.olhoEsquerdo.adicao ?? 0) > 0,
+      temAlturaNosDoisOlhos: !!r.olhoDireito.altura && !!r.olhoEsquerdo.altura,
+      temDnpNosDoisOlhos: !!r.olhoDireito.dnp && !!r.olhoEsquerdo.dnp,
+    };
+  }
+  /** Receita completa para quem tem permissão (pedido ao laboratório), com trilha. */
+  obter(tenant: string, empresa: string, autor: string, id: string, pessoaId: string) {
+    return this.repo.obter(tenant, empresa, id, this.acesso(empresa, autor, pessoaId, id, "ler"));
+  }
+  /** Leitura de foto por IA: registra quem leu e de quem, sem guardar a imagem nem os valores. */
+  registrarLeitura(tenant: string, empresa: string, autor: string, pessoaId: string) {
+    return this.repo.registrarAcesso(tenant, this.acesso(empresa, autor, pessoaId, null, "ler"));
   }
   daPessoa(tenant: string, empresa: string, autor: string, pessoaId: string) {
     const id = z.string().uuid().parse(pessoaId);
