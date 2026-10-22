@@ -17,3 +17,8 @@
 - [x] Conferir CI, Qualidade e Segurança do reforço 1ed9c46, imagem final e candidata sem tráfego antes da promoção.
 - [x] Publicar revisão exata ux1ed9c46 no domínio principal, com prontidão persistente e sem mudar base/credenciais.
 - [ ] Adiado pelo usuário: resolver credencial inválida do revisor Gemini pelo cofre do GitHub; não ler nem publicar o valor.
+- [x] Diagnosticar timeout IBGE em produção e confirmar sucesso regional por consultas sem dados privados.
+- [x] Testar conector fixo, falha de fonte, bloqueio de destinos arbitrários e não vazamento de token ao provedor.
+- [x] Tipos, testes, arquitetura, licenças, build e Knip do conector regional.
+- [ ] Publicar conector privado com identidade sem acesso a dados privados, sem novas permissões do chamador.
+- [ ] Validar consulta autenticada e integrar à candidata principal antes da promoção.

@@ -24,3 +24,8 @@ Nenhum novo banco/provedor pago, credencial, certificado, envio, emissão, créd
 ## Fontes oficiais conferidas
 - [IBGE — API de localidades](https://servicodados.ibge.gov.br/api/docs/localidades).
 - [Banco Central — SGS 432, meta Selic em percentual ao ano](https://dadosabertos.bcb.gov.br/dataset/432-taxa-de-juros---meta-selic-definida-pelo-copom).
+
+## Correção de conectividade validada por região
+Em produção, IBGE em us-central1 apresentou timeout de conexão (fetch e IPv4 explícito). O mesmo endpoint em southamerica-east1 respondeu HTTP 200, 142 municípios, em 225 ms no diagnóstico. Não desabilitar TLS nem trocar a fonte oficial por dados não verificados.
+
+Implementar conector Cloud Run privado em São Paulo, que oferece somente GET de municípios MT e saúde; sem URLs arbitrárias, banco, segredos, dados de clientes ou métodos de escrita. Conta de serviço própria sem papéis no projeto e sem chaves. API principal usa a identidade já existente via metadata/OIDC, com audience do conector. A conta chamadora já possui run.routes.invoke; nenhum acesso novo é concedido ao runtime principal. Conector escala a zero e recebe no máximo uma instância; não muda o serviço/dominio principal nem a base. Token segue somente ao conector privado, nunca ao IBGE ou BCB. Referência oficial de autenticação: https://docs.cloud.google.com/run/docs/authenticating/service-to-service.

@@ -46,6 +46,7 @@ interface Config {
   feedValido: (tenant: string, site: string) => Promise<boolean>;
   iaConfigurada: boolean;
   requisitar?: typeof fetch;
+  prazoConsultaMs?: number;
   agora?: () => Date;
 }
 export function criarModuloIntegracoes(config: Config) {
@@ -92,7 +93,7 @@ export function criarModuloIntegracoes(config: Config) {
 
     try {
       const r = await fetcher(FONTES_PUBLICAS[id].url, {
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(config.prazoConsultaMs ?? 10_000),
         redirect: "error",
         headers: { accept: "application/json" },
       });
