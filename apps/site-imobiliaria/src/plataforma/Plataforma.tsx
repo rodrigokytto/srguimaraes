@@ -10,6 +10,7 @@ import {
   CalendarDays,
   ExternalLink,
   FileInput,
+  FileSearch,
   FileText,
   FolderLock,
   Gavel,
@@ -205,13 +206,15 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
           Ótica
         </Item>
-        <div className="plat-secao">Construtora</div>
+        <div className="plat-secao">Crédito e construção</div>
         <Item para="/plataforma/construtora" icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
           Obras
         </Item>
-        <div className="plat-secao">Crédito</div>
         <Item para="/plataforma/credito" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Mesa de crédito
+        </Item>
+        <Item para="/plataforma/analise-credito" icone={<FileSearch aria-hidden="true" />} recolhido={recolhido}>
+          Análise de crédito
         </Item>
         <div className="plat-rodape">
           <button

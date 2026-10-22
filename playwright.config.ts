@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -15,7 +16,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: urlExterna ?? "http://localhost:4173",
+    baseURL: urlExterna ?? "http://localhost:4193",
     trace: "on-first-retry",
     locale: "pt-BR",
   },
@@ -27,10 +28,22 @@ export default defineConfig({
     ? undefined
     : {
         command:
-          "node --experimental-strip-types e2e/preparar-demo.ts && pnpm --filter @plataforma/site-imobiliaria exec vite build --mode estatico && pnpm --filter @plataforma/site-imobiliaria exec vite preview --mode estatico --port 4173 --strictPort",
-        url: "http://localhost:4173",
-        env: { VITE_SITE: "casanova", VITE_E2E_DEMO: "1" },
-        reuseExistingServer: !process.env.CI,
+          "pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build && node apps/api/dist/servidor.mjs",
+        url: "http://localhost:4193",
+        env: {
+          VITE_SITE: "casanova",
+          PORT: "4193",
+          SITE_DIR: resolve("apps/site-imobiliaria/dist"),
+          NODE_ENV: "test",
+          IMOB_REPOSITORIO: "memoria",
+          IMOB_ACERVO: "demonstracao",
+          GRUPO_REPOSITORIO: "memoria",
+          IMOB_ESTADO_GCS: "",
+          IMOB_SENHA_PAINEL: "Senha-equipe-ficticia-E2E",
+          AUTOMACAO_AGENDADA: "0",
+          LEILOES_CARGA_INICIAL: "0",
+        },
+        reuseExistingServer: false,
         timeout: 180_000,
       },
 });

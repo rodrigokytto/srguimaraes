@@ -375,4 +375,10 @@ export const appRouter = router({
 });
 export type AppRouter = typeof appRouter;
 
-export type { CobrancaExterna, ConexaoBancaria, PainelCliente, ResumoPortal } from "@plataforma/mod-portal";
+export type {
+  CobrancaExterna,
+  ConexaoBancaria,
+  DossieCredito,
+  PainelCliente,
+  ResumoPortal,
+} from "@plataforma/mod-portal";

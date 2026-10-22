@@ -53,12 +53,13 @@ const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
 const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
 const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
 const PortalCliente = lazy(() => import("./portal/PortalCliente"));
+const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
 const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
-const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
+const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
 const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Clientes360 = lazy(() => import("./plataforma/Clientes360"));
 const espera = <span className="girando" aria-busy="true" />;
@@ -141,6 +142,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Automacoes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="credito"
+          element={
+            <Suspense fallback={espera}>
+              <MesaCredito />
             </Suspense>
           }
         />
@@ -249,10 +258,10 @@ export function App() {
           }
         />
         <Route
-          path="credito"
+          path="analise-credito"
           element={
             <Suspense fallback={espera}>
-              <MesaCredito />
+              <AnaliseCredito />
             </Suspense>
           }
         />

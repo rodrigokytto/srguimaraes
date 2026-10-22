@@ -1,0 +1,53 @@
+{
+  "data": "2026-10-22",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/12",
+  "basePullRequest": 9,
+  "commitCodigo": "680ad7dc7139c8eea69d1ed5b285f0bec0e19097",
+  "cloudBuild": {
+    "projeto": "avd-uisa-sistema-vision",
+    "id": "964e13ad-43e7-4270-b296-b9221df70bce",
+    "status": "SUCCESS"
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:dd392ac90e2a909855dab1e19ab8ccc720f5d0fb4b4b55cc420716802260186d",
+  "relatorios": "gs://avd-uisa-sistema-vision_cloudbuild/producao/964e13ad-43e7-4270-b296-b9221df70bce/",
+  "validacao": {
+    "testesLocais": 313,
+    "testesCondicionaisIgnoradosLocalmente": 10,
+    "testesPostgresRealLocal": 6,
+    "jornadasNavegadorProducaoLocal": 8,
+    "ci": 39804268377,
+    "ciStatus": "success",
+    "qualidade": 39804268413,
+    "qualidadeStatus": "success",
+    "osv": "success",
+    "licencas": "success",
+    "scannerImagemAltasCriticasComCorrecao": 0,
+    "componentesSbom": 81
+  },
+  "pendencias": [
+    {
+      "tipo": "scannerHistoricoRemoto",
+      "workflow": 39804269050,
+      "regra": "generic-api-key",
+      "arquivo": "docs/PRD-ROLLOUT-SEGURO.md",
+      "linha": 29,
+      "commit": "8f3273e3618eb75b1acbb56272c8d4f4a75f982f",
+      "branch": "codex/prd-safe-rollout-20261022",
+      "observacao": "Fora da ancestralidade da entrega da mesa. Não foi alterada outra branch nem desativado o scanner."
+    },
+    {
+      "tipo": "revisaoIA",
+      "workflow": 39804268467,
+      "motivo": "API_KEY_INVALID",
+      "observacao": "Credencial configurada no repositório precisa de tratamento pelo responsável. Nenhuma credencial foi lida ou substituída."
+    },
+    {
+      "tipo": "revisaoHumanaEImplantacao",
+      "observacao": "PR em rascunho. Sem merge, migração do banco real ou alteração do tráfego."
+    }
+  ],
+  "deployRealizado": false,
+  "bancoRealAlterado": false,
+  "trafegoAlterado": false,
+  "checkoutClaudeAlterado": false
+}

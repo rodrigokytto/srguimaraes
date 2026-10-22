@@ -70,7 +70,7 @@ test("construtora: cadastra obra e percorre orçamento, cronograma, diário, med
 for (const [tela, titulo, minimoAbas] of [
   ["atendimento", "Atendimento", 3],
   ["documentos", "Central de documentos", 4],
-  ["credito", "Mesa de crédito", 3],
+  ["analise-credito", "Análise de crédito", 3],
   ["cerebro", "Cérebro e IA", 9],
 ] as const) {
   test(`${tela}: abre e percorre as abas`, async ({ page, request }, testInfo) => {
@@ -86,7 +86,7 @@ for (const [tela, titulo, minimoAbas] of [
 test("crédito: abre um dossiê e mostra parecer como preliminar e decisão humana", async ({ page, request }) => {
   test.skip(!!process.env.E2E_PRD_URL, "usa os dados de exemplo, que não existem em produção");
   const erros = await entrar(page, request);
-  await page.goto("/plataforma/credito");
+  await page.goto("/plataforma/analise-credito");
   await page.getByRole("button", { name: /CR-2026-000001/ }).click();
   await expect(page.getByText(/preliminar/i).first()).toBeVisible();
   await expect(page.getByText(/decisão/i).first()).toBeVisible();
@@ -126,6 +126,7 @@ test("todas as telas da plataforma cabem na largura do aparelho", async ({ page,
     "atendimento",
     "documentos",
     "credito",
+    "analise-credito",
     "cliente-360",
     "cliente-360/revisao",
     "cliente-360/segmentos",
