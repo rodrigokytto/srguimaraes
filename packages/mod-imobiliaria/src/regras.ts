@@ -29,6 +29,11 @@ export function formatarBairro(valor: string): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
+/** Valores de ausência são pendências cadastrais, não localidades para a vitrine. */
+export function bairroInformado(bairro: string): boolean {
+  return !["", "nao informado", "nao informada", "nao cadastrado", "sem bairro"].includes(normalizarTexto(bairro));
+}
+
 /** "no Jardim Itália", "na Vila Alta", "em Tangará" — preposição certa antes do bairro. */
 export function noBairro(bairro: string): string {
   const n = normalizarTexto(bairro);
@@ -193,6 +198,7 @@ export function buscarImoveis(imoveis: Imovel[], entrada: FiltrosBusca): Resulta
   const baseTipos = visiveis.filter((i) => atendeFiltros(i, { ...f, tipos: undefined }));
   const contarBairros = new Map<string, { nome: string; total: number }>();
   for (const i of baseBairros) {
+    if (!bairroInformado(i.bairro)) continue;
     const chave = normalizarTexto(i.bairro);
     const atual = contarBairros.get(chave) ?? { nome: formatarBairro(i.bairro), total: 0 };
     atual.total += 1;
@@ -333,7 +339,12 @@ export function validarPublicacao(imovel: Imovel): ValidacaoPublicacao {
   const erros: string[] = [];
   const avisos: string[] = [];
   if (imovel.fotos.length === 0) erros.push("Inclua pelo menos uma foto.");
-  else if (imovel.fotos.length < 5) avisos.push("Anúncios com 5 fotos ou mais recebem mais contatos.");
+  else if (imovel.fotos.length < 5)
+    avisos.push("Confira se as fotos mostram os ambientes e características principais.");
+  if (!bairroInformado(imovel.bairro))
+    avisos.push(
+      "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
+    );
   if (imovel.descricao.trim().length < 60) erros.push("Escreva uma descrição com pelo menos 60 caracteres.");
   if (imovel.finalidades.includes("venda") && precoReferencia(imovel, "venda") === null) {
     avisos.push('Venda sem preço: o site mostrará "sob consulta" e os portais podem recusar o anúncio.');

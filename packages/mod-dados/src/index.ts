@@ -2,7 +2,7 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { CerebroDados, identidadeEntidade, ligacaoEntrada } from "./grafo.ts";
+import { CerebroDados, type Entidade, identidadeEntidade, ligacaoEntrada } from "./grafo.ts";
 import { exportarJsonLd } from "./jsonld.ts";
 
 export * from "./grafo.ts";
@@ -108,6 +108,33 @@ export function criarModuloDados(config: {
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
         return cerebro.ligar(ctx.tenantId, e.id, input.relacao);
+      }),
+    situacaoImobiliaria: procedimentoComPermissao("dados.ler")
+      .input(entradaSite)
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const [fonte, nos] = await Promise.all([
+          config.fonteImobiliaria.listar(ctx.tenantId, e.id),
+          config.repositorio.transacao(ctx.tenantId, (tx) => tx.listar<Entidade>("entidade", e.id)),
+        ]);
+        const projetados = nos.filter((n) => n.tipo === "imovel" && n.fonte.sistema === "imobiliaria");
+        const porOrigem = new Map(projetados.map((n) => [n.fonte.registroId, n]));
+        const ids = new Set(fonte.map((i) => i.id));
+        return {
+          acervo: fonte.length,
+          projetados: projetados.length,
+          novos: fonte.filter((i) => !porOrigem.has(i.id)).length,
+          alterados: fonte.filter(
+            (i) => porOrigem.has(i.id) && porOrigem.get(i.id)!.fonte.versao !== i.atualizadoEm.toISOString(),
+          ).length,
+          semRegistroNaFonte: projetados.filter((n) => !ids.has(n.fonte.registroId)).length,
+          ultimaObservacao:
+            projetados
+              .map((n) => n.fonte.observadoEm)
+              .sort()
+              .at(-1) ?? null,
+          consultadoEm: new Date().toISOString(),
+        };
       }),
     sincronizarImobiliaria: procedimentoComPermissao("dados.importar")
       .input(entradaSite)

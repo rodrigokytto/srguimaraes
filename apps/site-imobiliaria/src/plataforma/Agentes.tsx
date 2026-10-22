@@ -1,6 +1,7 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, CartaoSugestao, Erro, type Plataforma, quando } from "./comum";
@@ -56,6 +57,10 @@ export function Agentes() {
 type Dados = Plataforma["agentes"]["listar"];
 
 function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => void }) {
+  const podeAlterar = temPermissao(useAmbiente(), "imobiliaria.imovel.gravar");
+  const [limite, setLimite] = useState(30);
+  const [origem, setOrigem] = useState("todas");
+  const [idade, setIdade] = useState("todas");
   const [sel, setSel] = useState(dados.agentes[0]?.id ?? "atendente");
   const [situacao, setSituacao] = useState<Situacao>("pendente");
   const [ocupado, setOcupado] = useState(false);
@@ -66,6 +71,11 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
     [a.id, situacao, a.pendentes, a.aprovadas],
   );
 
+  const fila = (sugestoes.dados ?? []).filter(
+    (s) =>
+      (origem === "todas" || s.origem === origem) &&
+      (idade === "todas" || Date.now() - new Date(s.criadoEm).getTime() >= 7 * 86_400_000),
+  );
   const acao = async (f: () => Promise<unknown>) => {
     setOcupado(true);
     setErro(null);
@@ -121,7 +131,7 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
                 <input
                   type="checkbox"
                   checked={a.modo === "automatico"}
-                  disabled={ocupado || !a.ligado}
+                  disabled={ocupado || !a.ligado || !podeAlterar}
                   onChange={(e) =>
                     acao(() =>
                       api.imobiliaria.admin.plataforma.agentes.alternar.mutate({
@@ -139,7 +149,7 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
               <input
                 type="checkbox"
                 checked={a.ligado}
-                disabled={ocupado}
+                disabled={ocupado || !podeAlterar}
                 onChange={(e) =>
                   acao(() =>
                     api.imobiliaria.admin.plataforma.agentes.alternar.mutate({
@@ -155,7 +165,7 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
             <button
               type="button"
               className="plat-botao peq"
-              disabled={ocupado}
+              disabled={ocupado || !podeAlterar}
               onClick={() =>
                 acao(() => api.imobiliaria.admin.plataforma.agentes.executar.mutate({ site: SITE, agente: a.id }))
               }
@@ -206,7 +216,7 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
             }}
           >
             <h3 style={{ margin: 0 }}>Sugestões</h3>
-            <fieldset className="plat-filtros" aria-label="Situação" style={{ border: 0, padding: 0, margin: 0 }}>
+            <fieldset className="plat-filtros" aria-label="Situação">
               {(
                 [
                   ["pendente", `Para aprovar (${a.pendentes})`],
@@ -220,6 +230,38 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
               ))}
             </fieldset>
           </div>
+          <div className="plat-filtros">
+            <label>
+              Origem{" "}
+              <select
+                value={origem}
+                onChange={(e) => {
+                  setOrigem(e.target.value);
+                  setLimite(30);
+                }}
+              >
+                <option value="todas">Todas</option>
+                <option value="ia">Texto com IA</option>
+                <option value="regra">Regra do sistema</option>
+              </select>
+            </label>
+            <label>
+              Idade{" "}
+              <select
+                value={idade}
+                onChange={(e) => {
+                  setIdade(e.target.value);
+                  setLimite(30);
+                }}
+              >
+                <option value="todas">Todas</option>
+                <option value="antigas">Há pelo menos 7 dias</option>
+              </select>
+            </label>
+            <span>
+              {fila.length} sugestões após filtros · {Math.min(fila.length, limite)} exibidas
+            </span>
+          </div>
           {sugestoes.erro && <Erro mensagem={sugestoes.erro} />}
           {!sugestoes.dados && !sugestoes.erro && <Carregando />}
           {sugestoes.dados && sugestoes.dados.length === 0 && (
@@ -229,7 +271,7 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
           )}
           {sugestoes.dados && sugestoes.dados.length > 0 && (
             <div className="plat-fila">
-              {sugestoes.dados.slice(0, 30).map((s) =>
+              {fila.slice(0, limite).map((s) =>
                 situacao === "pendente" ? (
                   <CartaoSugestao
                     key={s.id}
@@ -251,7 +293,7 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
                         <button
                           type="button"
                           className="plat-botao sec peq"
-                          disabled={ocupado}
+                          disabled={ocupado || !podeAlterar}
                           onClick={() =>
                             acao(() =>
                               api.imobiliaria.admin.plataforma.sugestoes.desfazer.mutate({ site: SITE, id: s.id }),
@@ -267,6 +309,11 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
               )}
             </div>
           )}
+          {fila.length > limite && (
+            <button type="button" className="plat-botao sec" onClick={() => setLimite((n) => n + 30)}>
+              Mostrar mais sugestões
+            </button>
+          )}
         </div>
 
         <div>
@@ -278,7 +325,11 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
           </div>
         </div>
         <div>
-          <h3>Base técnica (repositórios do GitHub)</h3>
+          <h3>Referências de desenvolvimento</h3>
+          <p>
+            Este catálogo documenta bibliotecas e inspirações. Ele não comprova instalação, conexão ou execução.
+            Consulte a Central de integrações e o histórico de cada agente.
+          </p>
           <ul className="plat-repos">
             {a.repos.map((r) => (
               <li key={r.nome}>

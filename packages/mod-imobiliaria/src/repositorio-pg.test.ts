@@ -25,6 +25,79 @@ describe("repositório Postgres", () => {
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
   });
 
+  it("reserva horários sem sobreposição, isola empresa e preserva a reserva ao anotar", async () => {
+    const modelo: Lead = {
+      id: crypto.randomUUID(),
+      protocolo: "TESTE-AGENDA",
+      tenantId: DEMO_TENANT,
+      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      tipo: "contato",
+      status: "novo",
+      imovelId: null,
+      imovelCodigo: null,
+      nome: "Cliente Teste Agenda",
+      telefone: "(65) 99999-0000",
+      email: null,
+      mensagem: null,
+      visita: null,
+      proposta: null,
+      encomenda: null,
+      anuncio: null,
+      consentimentoContato: true,
+      consentimentoGrupo: false,
+      origem: "painel",
+      utm: {},
+      responsavelId: null,
+      observacoesInternas: null,
+      criadoEm: agora,
+      atualizadoEm: agora,
+    };
+    const segundo = { ...modelo, id: crypto.randomUUID(), protocolo: "TESTE-AGENDA-2" };
+    await repo.salvarLead(modelo);
+    await repo.salvarLead(segundo);
+    const agenda = {
+      inicio: "2026-10-23T14:00:00Z",
+      fim: "2026-10-23T15:00:00Z",
+      responsavelId: "equipe-teste",
+      confirmacao: "equipe" as const,
+      registradoPor: "teste",
+      registradoEm: agora.toISOString(),
+    };
+    expect(await repo.agendarVisita(DEMO_TENANT, crypto.randomUUID(), modelo.id, agenda, agora)).toBeNull();
+    expect((await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, modelo.id, agenda, agora))?.status).toBe(
+      "visita_agendada",
+    );
+    expect(await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, agenda, agora)).toBeNull();
+    expect(
+      await repo.atualizarLead(
+        DEMO_TENANT,
+        DEMO_EMPRESA_CASA_NOVA,
+        modelo.id,
+        { responsavelId: "outra-pessoa" },
+        agora,
+      ),
+    ).toBeNull();
+    const anotado = await repo.atualizarLead(
+      DEMO_TENANT,
+      DEMO_EMPRESA_CASA_NOVA,
+      modelo.id,
+      { observacoesInternas: "Confirmar com cliente" },
+      agora,
+    );
+    expect(anotado?.visita?.agendamento).toEqual(agenda);
+    expect(
+      await repo.agendarVisita(
+        DEMO_TENANT,
+        DEMO_EMPRESA_CASA_NOVA,
+        segundo.id,
+        { ...agenda, inicio: agenda.fim, fim: "2026-10-23T16:00:00Z" },
+        agora,
+      ),
+    ).not.toBeNull();
+    await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, modelo.id, { status: "perdido" }, agora);
+    await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, { status: "perdido" }, agora);
+  });
+
   it("acha o site pela chave e pelo domínio", async () => {
     expect((await repo.resolverSite("casanova"))?.marca.nome).toBe("Casa Nova Imóveis");
     expect((await repo.resolverSite("www.casanovaimoveistga.com.br"))?.empresaId).toBe(DEMO_EMPRESA_CASA_NOVA);
@@ -182,5 +255,43 @@ describe("repositório Postgres", () => {
     expect(await repo.obterConfigAgentes(DEMO_TENANT, e)).toEqual({});
     await repo.salvarConfigAgentes(DEMO_TENANT, e, { ...CONFIG_PADRAO, redator: { ligado: false, modo: "sugerir" } });
     expect((await repo.obterConfigAgentes(DEMO_TENANT, e)).redator?.ligado).toBe(false);
+  });
+  it("decide anúncio e sugestão na mesma transação; recusa versão e empresa incorretas", async () => {
+    const { assinaturaImovel } = await import("./decisao-atomica.ts");
+    const i = (await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA)).find((i) => i.status === "publicado")!;
+    const s = {
+      id: "00000000-0000-4000-a000-000000099001",
+      tenantId: DEMO_TENANT,
+      empresaId: i.empresaId,
+      agente: "redator" as const,
+      tipo: "descricao" as const,
+      chave: "cas-postgres",
+      imovelId: i.id,
+      imovelCodigo: i.codigo,
+      leadId: null,
+      titulo: "Revisão",
+      detalhe: "Teste",
+      proposta: {},
+      origem: "regra" as const,
+      status: "pendente" as const,
+      criadoEm: agora,
+      decididoEm: null,
+      decididoPor: null,
+    };
+    await repo.salvarSugestao(s);
+    const nova = { ...s, status: "aprovada" as const, decididoEm: agora, decididoPor: "teste" };
+    const mudanca = {
+      id: i.id,
+      assinatura: assinaturaImovel(i),
+      descricao: "Descrição revisada a partir do cadastro. ".repeat(4),
+    };
+    expect(
+      await repo.confirmarDecisao({ ...nova, empresaId: "00000000-0000-4000-8000-000000000099" }, "pendente", mudanca),
+    ).toBeNull();
+    expect(await repo.confirmarDecisao(nova, "pendente", { ...mudanca, assinatura: "versao-incorreta" })).toBeNull();
+    expect((await repo.obterSugestao(DEMO_TENANT, s.id))?.status).toBe("pendente");
+    expect((await repo.confirmarDecisao(nova, "pendente", mudanca))?.proposta.anterior).toBe(i.descricao);
+    expect(await repo.confirmarDecisao(nova, "pendente", mudanca)).toBeNull();
+    expect((await repo.obterImovel(DEMO_TENANT, i.id))?.descricao).toBe(mudanca.descricao);
   });
 });

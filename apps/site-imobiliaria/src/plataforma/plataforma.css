@@ -1111,6 +1111,112 @@ a.plat-numero:hover {
     gap: 12px;
   }
 }
+
+.plat-versao {
+  display: block;
+  color: #b7c9bf;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.plat-fundo-menu {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  z-index: 39;
+  background: #0008;
+}
+@media (max-width: 760px) {
+  .plat-menu {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .plat-menu.aberto-celular {
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+.novo-atendimento {
+  margin-bottom: 20px;
+}
+.cadastro-atendimento {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  border: 0;
+  padding: 12px 0;
+}
+.cadastro-atendimento label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+.cadastro-atendimento input:not([type="checkbox"]),
+.cadastro-atendimento select,
+.cadastro-atendimento textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid #bdc9c2;
+  border-radius: 8px;
+  background: white;
+  color: #17201b;
+}
+.cadastro-atendimento .marcar {
+  display: flex;
+  align-items: flex-start;
+}
+
+fieldset.pilulas,
+fieldset.plat-filtros {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.imoveis-movel {
+  display: none;
+}
+@media (max-width: 760px) {
+  .imoveis-desktop {
+    display: none;
+  }
+  .imoveis-movel {
+    display: grid;
+    gap: 12px;
+  }
+  .imovel-movel {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 12px;
+    border: 1px solid #dce3de;
+    border-radius: 12px;
+    padding: 12px;
+    background: #fff;
+  }
+  .imovel-movel img {
+    width: 88px;
+    height: 88px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .imovel-movel h2 {
+    font-size: 16px;
+    line-height: 1.4;
+    margin: 4px 0;
+  }
+  .imovel-movel p {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+form[hidden] {
+  display: none;
+}
 .plat-grafo-canvas {
   height: min(80vh, 900px);
 }

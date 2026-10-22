@@ -29,6 +29,7 @@ import {
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
+import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 
@@ -85,6 +86,9 @@ canais.definirFerramentas(plataforma.ferramentas);
 
 const app = Fastify({
   logger: {
+    serializers: {
+      req: serializarRequisicao,
+    },
     redact: [
       "req.headers.authorization",
       "req.headers.cookie",
@@ -218,6 +222,11 @@ const PERMISSOES_EQUIPE = [
   "leiloes.ler",
   "leiloes.gravar",
 ];
+imobiliaria.definirValidadorResponsavel(async (site, id) =>
+  (await usuarios.listar(site.tenantId, site.chave)).some(
+    (u) => u.id === id && u.ativo && ["administrador", "operacao"].includes(u.perfil),
+  ),
+);
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
@@ -385,6 +394,29 @@ app.get("/painel/sessao", async (req, reply) => {
     persistente: usuarios.persistente,
   };
 });
+app.get("/painel/ambiente", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  return {
+    revisao: process.env.K_REVISION ?? "local",
+    commit: process.env.RELEASE_SHA ?? "nao-informado",
+    armazenamento: {
+      imobiliaria: conexaoPostgres ? "postgres" : estadoPersistente ? "arquivo" : "memoria",
+      grupo: poolGrupo ? "postgres" : "memoria",
+    },
+    modulos: [...ativos],
+    permissoes: s.permissoes,
+    agendamentoSolicitado: process.env.AUTOMACAO_AGENDADA === "1",
+  };
+});
+app.get("/painel/equipe", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s?.permissoes.includes("imobiliaria.lead.gravar"))
+    return reply.code(403).send({ erro: "Sem permissão para atribuir atendimento." });
+  return (await usuarios.listar(s.tenantId, s.site))
+    .filter((u) => u.ativo && ["administrador", "operacao"].includes(u.perfil))
+    .map((u) => ({ id: u.id, nome: u.nome }));
+});
 app.get("/painel/usuarios", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });
@@ -523,6 +555,7 @@ app.addHook("onRequest", async (req, reply) => {
 await app.register(fastifyTRPCPlugin, {
   prefix: "/trpc",
   trpcOptions: {
+    allowMethodOverride: true,
     router: appRouter,
     async createContext({ req }): Promise<ContextoPlataforma> {
       const sessao = await sessaoVigente(req.headers.authorization);
@@ -545,7 +578,7 @@ await app.register(fastifyTRPCPlugin, {
       return { tenantId, usuarioId: null, permissoes, db: banco, eventos, servicos };
     },
     onError({ path, error }) {
-      app.log.error({ path, erro: error.message });
+      app.log.error({ path, codigo: error.code });
     },
   } satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
 });

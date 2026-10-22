@@ -14,6 +14,7 @@ function montar(opcoes: { redigir?: (t: string, p: string) => Promise<string> } 
   let n = 0;
   let relogio = agora.getTime();
   const imob = criarModuloImobiliaria({
+    validarResponsavel: async () => true,
     repositorio: repo,
     agora: () => new Date(relogio),
     gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,
@@ -175,7 +176,7 @@ describe("plataforma da imobiliária", () => {
     expect(repo.buscas).toHaveLength(2);
   });
 
-  it("Hoje roda os agentes e o atendente prepara a resposta do pedido novo", async () => {
+  it("Rodada explícita prepara resposta; revisão não declara envio", async () => {
     const { visitante, equipe, repo } = montar();
     const imovel = [...repo.imoveis.values()].find((i) => i.status === "publicado")!;
     await visitante.publico.enviarPedido({
@@ -184,6 +185,7 @@ describe("plataforma da imobiliária", () => {
       imovel: imovel.codigo,
       visita: { data: "2026-10-24", periodo: "manha" },
     });
+    await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
     const hoje = await equipe.admin.plataforma.hoje({ site: "casanova" });
     expect(hoje.pedidos.novos).toBe(1);
     expect(hoje.agentes.pendentes).toBeGreaterThan(0);
@@ -199,8 +201,8 @@ describe("plataforma da imobiliária", () => {
     });
     expect(decidida.status).toBe("aprovada");
     const [lead] = await repo.listarLeads(DEMO_TENANT, imovel.empresaId);
-    expect(lead!.status).toBe("em_atendimento");
-    expect(lead!.observacoesInternas).toContain("Atendente do site");
+    expect(lead!.status).toBe("novo");
+    expect(lead!.observacoesInternas).toBeNull();
     await expect(
       equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: resposta.id, decisao: "aprovar" }),
     ).rejects.toThrow(/já foi decidida/);

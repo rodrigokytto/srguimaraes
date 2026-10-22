@@ -1,6 +1,8 @@
 import { type Banco, comTenant } from "@plataforma/db";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
+import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
 import type { FiltroSugestoes, RepositorioImobiliaria } from "./repositorio.ts";
 import {
@@ -14,7 +16,16 @@ import {
   sites,
   sugestoes,
 } from "./schema.ts";
-import type { FiltrosBusca, Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
+import type {
+  AgendamentoVisita,
+  FiltrosBusca,
+  Imovel,
+  Lead,
+  SiteImobiliaria,
+  StatusImovel,
+  StatusLead,
+  TipoLead,
+} from "./tipos.ts";
 import type { RegistroAuditoria } from "./titular.ts";
 
 type LinhaImovel = typeof imoveis.$inferSelect;
@@ -255,6 +266,19 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
     );
   }
 
+  async criarLeadSeAusente(lead: Lead) {
+    return comTenant(this.banco, lead.tenantId, async (tx) => {
+      const [criado] = await tx.insert(leads).values(lead).onConflictDoNothing({ target: leads.id }).returning();
+      if (criado) return { novo: true, lead: leadDeLinha(criado) };
+      const [atual] = await tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.tenantId, lead.tenantId), eq(leads.empresaId, lead.empresaId), eq(leads.id, lead.id)));
+      if (!atual) throw Error("Chave não disponível.");
+      return { novo: false, lead: leadDeLinha(atual) };
+    });
+  }
+
   async salvarLead(lead: Lead) {
     await comTenant(this.banco, lead.tenantId, (tx) =>
       tx
@@ -284,6 +308,66 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         .returning(),
     );
     return linha ? leadDeLinha(linha) : null;
+  }
+
+  async agendarVisita(tenant: string, empresa: string, id: string, agenda: AgendamentoVisita, agora: Date) {
+    return comTenant(this.banco, tenant, async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`agenda:${tenant}:${empresa}:${agenda.responsavelId}`},0))`,
+      );
+      const [linha] = await tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
+        .for("update");
+      if (!linha || ["ganho", "perdido"].includes(linha.status)) return null;
+      const atuais = await tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa)));
+      if (conflitoDeAgenda(atuais.map(leadDeLinha), leadDeLinha(linha), agenda)) return null;
+      const [salvo] = await tx
+        .update(leads)
+        .set({
+          visita: visitaAgendada(agenda),
+          responsavelId: agenda.responsavelId,
+          status: "visita_agendada",
+          atualizadoEm: agora,
+        })
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
+        .returning();
+      return salvo ? leadDeLinha(salvo) : null;
+    });
+  }
+  async atualizarLead(
+    tenant: string,
+    empresa: string,
+    id: string,
+    campos: Partial<Pick<Lead, "status" | "observacoesInternas" | "responsavelId">>,
+    agora: Date,
+  ) {
+    return comTenant(this.banco, tenant, async (tx) => {
+      const [linha] = await tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
+        .for("update");
+      if (!linha) return null;
+      const atual = leadDeLinha(linha);
+      if (campos.status === "visita_agendada" && !atual.visita?.agendamento) return null;
+      if (
+        atual.visita?.agendamento &&
+        campos.responsavelId !== undefined &&
+        campos.responsavelId !== atual.responsavelId
+      )
+        return null;
+      const [salvo] = await tx
+        .update(leads)
+        .set({ ...campos, atualizadoEm: agora })
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
+        .returning();
+      return salvo ? leadDeLinha(salvo) : null;
+    });
   }
 
   async obterLead(tenantId: string, id: string) {
@@ -333,6 +417,71 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         .where(and(eq(buscas.tenantId, tenantId), eq(buscas.empresaId, empresaId), gte(buscas.criadoEm, desde))),
     );
     return linhas.map((l) => ({ ...l, filtros: l.filtros as FiltrosBusca }));
+  }
+
+  async confirmarDecisao(nova: SugestaoAgente, esperado: SugestaoAgente["status"], mudanca?: AlteracaoSugestao) {
+    return comTenant(this.banco, nova.tenantId, async (tx) => {
+      const [atual] = await tx
+        .select()
+        .from(sugestoes)
+        .where(
+          and(
+            eq(sugestoes.tenantId, nova.tenantId),
+            eq(sugestoes.empresaId, nova.empresaId),
+            eq(sugestoes.id, nova.id),
+          ),
+        )
+        .for("update");
+      if (!atual || atual.status !== esperado) return null;
+      const [linha] = mudanca
+        ? await tx
+            .select()
+            .from(imoveis)
+            .where(
+              and(
+                eq(imoveis.tenantId, nova.tenantId),
+                eq(imoveis.empresaId, nova.empresaId),
+                eq(imoveis.id, mudanca.id),
+              ),
+            )
+            .for("update")
+        : [];
+      const resultado = prepararDecisao(
+        sugestaoDeLinha(atual),
+        nova,
+        esperado,
+        linha ? imovelDeLinha(linha) : null,
+        mudanca,
+      );
+      if (!resultado) return null;
+      if (resultado.imovel) {
+        await tx
+          .update(imoveis)
+          .set({
+            descricao: resultado.imovel.descricao,
+            precoVenda: txt(resultado.imovel.precoVenda),
+            atualizadoEm: resultado.imovel.atualizadoEm,
+          })
+          .where(
+            and(
+              eq(imoveis.tenantId, nova.tenantId),
+              eq(imoveis.empresaId, nova.empresaId),
+              eq(imoveis.id, resultado.imovel.id),
+            ),
+          );
+      }
+      await tx
+        .update(sugestoes)
+        .set(resultado.sugestao)
+        .where(
+          and(
+            eq(sugestoes.tenantId, nova.tenantId),
+            eq(sugestoes.empresaId, nova.empresaId),
+            eq(sugestoes.id, nova.id),
+          ),
+        );
+      return resultado.sugestao;
+    });
   }
 
   async salvarSugestao(s: SugestaoAgente) {

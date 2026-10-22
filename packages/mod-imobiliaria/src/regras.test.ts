@@ -134,7 +134,7 @@ describe("publicação", () => {
     expect(v.erros).toHaveLength(2);
     const ok = validarPublicacao(porCodigo("CA2615"));
     expect(ok.ok).toBe(true);
-    expect(ok.avisos).toContain("Anúncios com 5 fotos ou mais recebem mais contatos.");
+    expect(ok.avisos).toContain("Confira se as fotos mostram os ambientes e características principais.");
   });
 });
 

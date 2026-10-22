@@ -1,7 +1,9 @@
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
+import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { type ConfigNfse, type ProvedorNfse, ServicoNfse, ServicoRecibos } from "./documentos.ts";
 import { FocusNfse } from "./focus.ts";
+import { criarModuloFiscal } from "./index.ts";
 import { gerarPdfRecibo } from "./pdf.ts";
 
 const T = "00000000-0000-4000-8000-000000000001";
@@ -172,4 +174,52 @@ describe("NFS-e com referência idempotente", () => {
     expect(dados.servico.valor_servicos).toBe(100);
     expect(dados.prestador.cnpj).toBe(emitente.cnpj);
   });
+});
+
+it("preserva referência do atendimento no rascunho e na idempotência", async () => {
+  const servico = new ServicoRecibos(new RegistrosMemoria(), false);
+  const origem = { tipo: "pedido" as const, id: "00000000-0000-4000-8000-000000000099" };
+  const criado = await servico.criar(T, E, "equipe", { ...recibo("origem-001"), origem });
+  expect(criado.origem).toEqual(origem);
+  await expect(
+    servico.criar(T, E, "equipe", {
+      ...recibo("origem-001"),
+      origem: { ...origem, id: "00000000-0000-4000-8000-000000000098" },
+    }),
+  ).rejects.toThrow();
+});
+
+it("a API fiscal recusa vínculo de outra empresa antes de gravar", async () => {
+  const repositorio = new RegistrosMemoria();
+  const validarPedido = vi.fn(
+    async (tenant: string, empresa: string, id: string) => tenant === T && empresa === E && id.endsWith("0099"),
+  );
+  const modulo = criarModuloFiscal({
+    repositorio,
+    resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+    producao: false,
+    nfse: { ambiente: "homologacao", producaoLiberada: false, padraoMunicipalValidado: false },
+    validarPedido,
+  });
+  const api = modulo.router.createCaller({
+    tenantId: T,
+    usuarioId: "teste",
+    permissoes: new Set(["fiscal.rascunho.gravar"]),
+    db: null,
+    eventos: new BarramentoMemoria(),
+    servicos: new RegistroServicos(),
+  });
+  await expect(
+    api.recibos.criar({
+      site: "casanova",
+      dados: { ...recibo("vinculo-001"), origem: { tipo: "pedido", id: "00000000-0000-4000-8000-000000000098" } },
+    }),
+  ).rejects.toThrow(/Atendimento não encontrado/);
+  expect(await modulo.recibos.listar(T, E)).toEqual([]);
+  const valido = await api.recibos.criar({
+    site: "casanova",
+    dados: { ...recibo("vinculo-002"), origem: { tipo: "pedido", id: "00000000-0000-4000-8000-000000000099" } },
+  });
+  expect(valido.origem?.tipo).toBe("pedido");
+  expect(validarPedido).toHaveBeenCalledWith(T, E, "00000000-0000-4000-8000-000000000098");
 });

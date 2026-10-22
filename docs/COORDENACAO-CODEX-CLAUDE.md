@@ -124,6 +124,32 @@ Integrados `025dd71` e `e50cc5f` por merge local sem tocar nas origens. A ótica
 ## Envio e imagem autorizados
 
 O usuário autorizou explicitamente GitHub e GCP e orientou deixar cadastro/validação para depois. PR #9 aberto como rascunho; nenhuma mesclagem no main. Build cbc156ee concluído com teste da imagem em PostgreSQL descartável, Trivy aprovado após remover npm vulnerável do runtime e SBOM gerado. Evidências e digest: `docs/LIBERACAO-IMAGEM-20261021.md` e `infra/gcp/producao/liberacao-20261021.json`. CI técnico, qualidade e segurança aprovados; revisor de IA falhou por credencial inválida, sem alterações no workflow/segredo. Não substituir banco, serviço ou tráfego do piloto com esta autorização de construção.
+## 22/10 — Harvey comercial
+
+Base isolada caf252f, sem alterar arquivos não comitados da frente portal. Ponte de dados e revisão no mod-automacao e painel HarveyComercial dentro de Automacoes. Não muda CRM/pedidos, mod-ia, fontes fiscais nem ótica. Não instala daemon Python nem ativa canais externos. Detalhes e contrato em docs/HARVEY-COMERCIAL.md; especificação 010. Preservar revisões e permissões ao integrar a outra frente.
+
+## Cliente 360 — 21/10/2026
+
+Branch `plataforma-c360` (base `claude-integrado-v2` d927b0a). Novo pacote `mod-c360` com schema próprio `c360` (RLS, histórico só de inserção, evento particionado por mês), rota tRPC `c360`, ferramenta `c360_resumo_cliente` e tela `/plataforma/clientes-360` (busca, revisão de duplicados, segmentos e perfil com linha do tempo, consentimentos, família, conflitos e histórico com desfazer). Guia: CLIENTE-360.md; especificação: specs/008-cliente-360/spec.md.
+
+Arquivos compartilhados alterados: `apps/api/src/catalogo.ts` (módulo c360 e lista de empresas do grupo), `apps/api/src/servidor.ts` (MODULOS_HABILITADOS, migration c360, permissões por perfil), `Dockerfile` (cópia das migrations), `App.tsx` e `Plataforma.tsx` (rota e item de menu). Ao conciliar com a branch do Cérebro, juntar as listas em vez de escolher um lado. Receita oftalmológica não entra no C360 (CHECK no banco e validação na entrada). Dependências novas, todas MIT: libphonenumber-js, validator, mailchecker, json-logic-js.
+
+## Cérebro e IA — 21/10/2026
+
+Branch `plataforma-cerebro` (base `claude-integrado-v2` d927b0a). Tela `/plataforma/cerebro` com nove abas e
+backend em `packages/mod-ia` (rotas e instruções versionadas por tenant, uso agregado, playground, avaliações e
+arena, caixa de aprovações com serviço `ia.aprovacoes`, rastros OpenTelemetry GenAI, saúde dos modelos e
+moderação). Guia: `docs/CEREBRO-IA.md`; especificação: `specs/009-cerebro-ia/spec.md`.
+
+Pontos de integração: `packages/db` ganhou o tipo `SchemaRegistros` (com `ia`); `apps/api/src/catalogo.ts` cria o
+módulo de IA depois do `registros()` e passa o catálogo de `vendor/modelos.tsv`; o router exposto é `ia.router`
+(tipado). Migration nova `mod-ia/migrations` entra em `servidor.ts` e no Dockerfile; `.dockerignore` e
+`.gcloudignore` passam a incluir só `vendor/modelos.tsv`. Perfil administrador recebe `ia.administrar` e
+`ia.aprovar`. Procedimentos antigos do router `ia` continuam compatíveis. Nenhum provedor, preço ou credencial
+foi configurado.
+
+## Conciliação da auditoria — 22/10/2026
+A branch `codex/correcoes-auditoria-20261022` concilia as entregas consolidadas com `plataforma-c360` e `plataforma-cerebro`, preservando Portal, Construtora, Harvey e permissões. Trabalho isolado em `/private/tmp/imob-correcoes-auditoria-20261022`; as alterações não comitadas da Mesa de Crédito e do checkout compartilhado não foram incorporadas nem alteradas. Correções e pendências verificáveis estão em `specs/012-correcoes-auditoria/tasks.md`. Nenhum tráfego de produção ou provedor fiscal foi ativado nesta rodada.
 
 ## 22/10/2026 — Mesa de crédito
 
@@ -309,3 +335,12 @@ deixar de ter conflito. Decisões:
   versão sem disfarce, com diagnóstico (`3ed3ffb`). Liberar o disfarce é decisão pendente do responsável.
 - `e2e/portal/preservacao-claude.spec.ts` passou a esperar o radar unificado (sem o módulo `oportunidades`) e o
   `credito`; o e2e do site segue a configuração do `main` (servidor real em memória).
+
+## Preparação de produção consolidada — 22/10/2026
+Após pedido explícito para publicar em produção, a branch de auditoria incorporou a main `0c66040`, incluindo Mesa de Crédito, leilões, portal do proprietário e assistente público. O destino ativo foi conferido: serviço `casanova-teste`, revisão `casanova-teste-mesa-20261022`, com ambos os domínios Casa Nova apontando para ele. Nenhum tráfego foi alterado nesta preparação. O banco isolado `casanova-pg-producao` aguarda autorização específica após bloqueio de revisão automática por custo recorrente e duplicação de dados. Exportação da imagem agora inclui o manifesto de modelos exigido pelo Dockerfile; ensaio de produção inclui migrations de IA, C360 e leilões.
+
+### Domínio principal — 22/10/2026
+O usuário fixou `https://nossacasa.kytto.com.br/plataforma?locale=pt-BR` como entrada principal. Preservar o serviço Cloud Run e os dois mapeamentos existentes em todas as entregas; não publicar outra URL como principal. O job explícito `atualizar-url-publica` modifica apenas `config.urlPublica` do site/tenant/empresa Casa Nova, aceita somente o domínio antigo conhecido ou o principal e preserva marca, contatos, tokens, acervo e usuários. Não executar bootstrap para atualizar o endereço. Configurar `SITE_URL_PUBLICA` e `PORTAL_ORIGENS_PERMITIDAS` no mesmo domínio ao publicar a candidata sem tráfego. A troca de tráfego continua condicionada à saúde da revisão exata. A manutenção da base existente foi solicitada pelo usuário; não criar cópia cobrada adicional.
+
+### Publicação concluída — 22/10/2026
+Usuário aprovou explicitamente DML para casanova_runtime. Permissões aplicadas sem DDL. Imagem do código 87b5f994c8aedb99c74351a38436a48a029ff6a8 promovida na revisão casanova-teste-prd87b5f99, 100% do tráfego. Sempre usar https://nossacasa.kytto.com.br/plataforma?locale=pt-BR. Mesma base casanova-pg, segredos e contas preservados; backup 1792691697326. Migrações adicionais IA/C360 apenas, histórico verificado. Candidata e domínio principal com prontidão persistente, acesso existente e 355 imóveis conferidos. Tags paralelas preservadas. Não apontar o domínio à etiqueta completa, que foi observada com falha de início anterior à publicação. Nenhum merge do próprio PR; detalhes no manifesto infra/gcp/producao/liberacao-20261022.json.

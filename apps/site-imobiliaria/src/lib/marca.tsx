@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { api, mensagemErro, SITE, type SitePublico } from "./api";
 
 const Contexto = createContext<SitePublico | null>(null);
@@ -28,11 +28,18 @@ export function ProvedorMarca({ children }: { children: ReactNode }) {
     return (
       <div className="tela-cheia">
         <p>O site não carregou: {erro}</p>
-        <button className="botao" onClick={() => window.location.reload()}>Tentar de novo</button>
+        <button type="button" className="botao" onClick={() => window.location.reload()}>
+          Tentar de novo
+        </button>
       </div>
     );
   }
-  if (!site) return <div className="tela-cheia" aria-busy="true"><span className="girando" /></div>;
+  if (!site)
+    return (
+      <div className="tela-cheia" aria-busy="true">
+        <span className="girando" />
+      </div>
+    );
   return <Contexto.Provider value={site}>{children}</Contexto.Provider>;
 }
 
@@ -50,6 +57,7 @@ export function useCarregar<T>(carregar: () => Promise<T>, deps: unknown[]) {
     carregando: true,
   });
   const [versao, setVersao] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o chamador declara explicitamente as dependências desta consulta.
   useEffect(() => {
     let vivo = true;
     setEstado((e) => ({ ...e, carregando: true, erro: null }));
@@ -61,5 +69,6 @@ export function useCarregar<T>(carregar: () => Promise<T>, deps: unknown[]) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, versao]);
-  return { ...estado, recarregar: () => setVersao((v) => v + 1) };
+  const recarregar = useCallback(() => setVersao((v) => v + 1), []);
+  return { ...estado, recarregar };
 }

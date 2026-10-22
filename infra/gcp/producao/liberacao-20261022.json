@@ -1,0 +1,92 @@
+{
+  "data": "2026-10-22",
+  "commitCodigo": "87b5f994c8aedb99c74351a38436a48a029ff6a8",
+  "mainConciliada": "0c6604045daee90381433c7501da97f081ab8207",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/13",
+  "cloudBuild": {
+    "projeto": "avd-uisa-sistema-vision",
+    "id": "559b898b-35ff-4fa9-ba56-f007919188df",
+    "status": "SUCCESS"
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:1a041db765ab32568b3bba0c1f592eea976014b61845c3d445b1ca4745816f3c",
+  "relatorios": "gs://avd-uisa-sistema-vision_cloudbuild/producao/559b898b-35ff-4fa9-ba56-f007919188df/",
+  "hashesRelatorios": {
+    "trivy.json": "58ae3f61e09518ecd064a32941c4d1884cd4270bebf392142b8faee3b41e6e2a",
+    "sbom.cdx.json": "a5b63e7a85b37b0518c291cd8ac5449df927e29c149e54bae1354605532e01e5",
+    "smoke-imagem.json": "282166f81e2e9616adf91e3ad0d16a8faf59da62dab6e8ca84c5c942480b700a"
+  },
+  "validacao": {
+    "altasCriticasComCorrecao": 0,
+    "componentesSbom": 81,
+    "testeImagem": {
+      "ok": true,
+      "modo": "production",
+      "runtimeSemDDL": true,
+      "redeSemSaida": true,
+      "autenticacaoEquipeCliente": true,
+      "cookieSeguro": true,
+      "encerramentoLimpo": true,
+      "iaCliente360RuntimeRestrito": true
+    },
+    "testesPostgresReal": 7,
+    "workspaces": 19,
+    "planoProducao": 2,
+    "knip": "aprovado",
+    "navegadorLocal": "Navegação anterior preservada; conferência do domínio principal em sessão existente, sem gravações reais.",
+    "ciRemoto": "não confirmado para este commit",
+    "verificar": "aprovado: tipos, testes, arquitetura e licenças",
+    "navegadorProducao": "Sessão existente preservada; Hoje, Cliente 360, Cérebro e Mesa de Crédito conferidos no domínio principal, sem gravações reais."
+  },
+  "deployRealizado": true,
+  "bancoRealAlterado": true,
+  "trafegoAlterado": true,
+  "pendencias": [],
+  "destinoAtualObservado": {
+    "servico": "casanova-teste",
+    "revisao": "casanova-teste-prd87b5f99",
+    "dominios": ["nossacasa.kytto.com.br", "casanova.kytto.com.br"],
+    "aviso": "Estado observado durante a preparação; conferir novamente antes da promoção."
+  },
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "backup": {
+    "instancia": "casanova-pg",
+    "id": "1792691697326",
+    "status": "SUCCESSFUL",
+    "restauracaoEnsaiada": false
+  },
+  "migracoes": {
+    "execucao": "casanova-auditoria-migrar-qdgvq",
+    "aplicadas": 2,
+    "modulos": ["c360", "ia"],
+    "historicoVerificado": true
+  },
+  "enderecoPublico": {
+    "execucao": "casanova-auditoria-url-gkjjp",
+    "urlPublica": "https://nossacasa.kytto.com.br",
+    "confirmadoViaApiPublica": true,
+    "confirmadoNoFeedDaGestao": true,
+    "demaisConfiguracoesPreservadas": true
+  },
+  "permissoes": {
+    "autorizacao": "Usuário autorizou explicitamente acesso interno de leitura e gravação para casanova_runtime nos módulos, incluindo IA/C360, sem DDL e preservando RLS.",
+    "execucao": "casanova-auditoria-permissoes-b9c9x",
+    "ok": true,
+    "runtimeSemDDL": true
+  },
+  "publicacao": {
+    "servico": "casanova-teste",
+    "revisao": "casanova-teste-prd87b5f99",
+    "trafegoPercentual": 100,
+    "dominioPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+    "base": "casanova-pg",
+    "baseSegredoRuntimePreservado": "casanova-runtime-mesa-url:1",
+    "candidataValidadaSemTrafego": true,
+    "prontidaoPersistente": true,
+    "modulosAtivos": 15,
+    "sessaoExistentePreservada": true,
+    "imoveisVisiveis": 355,
+    "gravacoesFicticiasProducao": false,
+    "agendamentoNovoHabilitado": false,
+    "revisaoReversao": "casanova-teste-mesa-20261022"
+  }
+}

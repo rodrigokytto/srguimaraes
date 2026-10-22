@@ -6,7 +6,12 @@ import { useCarregar } from "../lib/marca";
 import { AvisoTeste, BotaoTodos, Carregando, Erro, milhoes, numero, Painel, quando, usePaineis } from "./comum";
 
 const PERIODOS = [7, 30, 90] as const;
-const GRUPOS_ETAPA: Record<string, string> = { "Pedidos (visita, proposta, contato)": "pedidos", "Visitas agendadas": "visitas", "Propostas": "propostas", "Negócios fechados": "ganhos" };
+const GRUPOS_ETAPA: Record<string, string> = {
+  "Pedidos (visita, proposta, contato)": "pedidos",
+  "Visitas agendadas": "visitas",
+  Propostas: "propostas",
+  "Negócios fechados": "ganhos",
+};
 
 export function SitePortais() {
   const [dias, setDias] = useState<(typeof PERIODOS)[number]>(30);
@@ -25,20 +30,25 @@ export function SitePortais() {
       <header className="plat-topo">
         <div>
           <h1>Site e portais</h1>
-          <p>O que as pessoas procuram no site, o que o acervo oferece e o que falta para vender mais. Tudo calculado com o acervo e as buscas reais.</p>
+          <p>
+            O que as pessoas procuram no site, o que o acervo oferece e o que falta para vender mais. Tudo calculado com
+            o acervo e as buscas reais.
+          </p>
         </div>
         <div className="plat-acoes">
-          <div className="plat-filtros" role="group" aria-label="Período">
+          <fieldset className="plat-filtros" aria-label="Período">
             {PERIODOS.map((p) => (
               <button key={p} type="button" aria-pressed={dias === p} onClick={() => setDias(p)}>
                 {p} dias
               </button>
             ))}
-          </div>
+          </fieldset>
           <a className="plat-botao" href="/" target="_blank" rel="noreferrer">
             <ExternalLink aria-hidden="true" /> Abrir o site
           </a>
-          <Link className="plat-botao sec" to={`/plataforma/funil?dias=${dias}`}>Operar pedidos</Link>
+          <Link className="plat-botao sec" to={`/plataforma/funil?dias=${dias}`}>
+            Operar pedidos
+          </Link>
           <BotaoTodos paineis={paineis} />
         </div>
       </header>
@@ -48,12 +58,16 @@ export function SitePortais() {
         <div className="plat-numero">
           <span>Imóveis no site</span>
           <strong>{numero(d.resumo.total)}</strong>
-          <small>{d.resumo.venda} venda · {d.resumo.aluguel} locação</small>
+          <small>
+            {d.resumo.venda} venda · {d.resumo.aluguel} locação
+          </small>
         </div>
         <div className="plat-numero">
           <span>Buscas em {d.dias} dias</span>
           <strong>{numero(d.buscas.total)}</strong>
-          <small>{d.buscas.escritas} escritas · {d.buscas.semResultado} sem resultado</small>
+          <small>
+            {d.buscas.escritas} escritas · {d.buscas.semResultado} sem resultado
+          </small>
         </div>
         <div className="plat-numero">
           <span>Abaixo do m² do bairro</span>
@@ -67,7 +81,12 @@ export function SitePortais() {
         </div>
       </section>
 
-      <Painel id="procura" titulo="Procura × oferta" sub="O que as pessoas buscaram e quantos imóveis atendem hoje." paineis={paineis}>
+      <Painel
+        id="procura"
+        titulo="Procura × oferta"
+        sub="O que as pessoas buscaram e quantos imóveis atendem hoje."
+        paineis={paineis}
+      >
         {d.procura.length ? (
           <div className="plat-linhas">
             <div className="plat-linha cabeca">
@@ -81,35 +100,69 @@ export function SitePortais() {
                 <span style={{ flex: "3 1 240px", minWidth: 0 }}>
                   “{p.frase}” <small style={{ color: "var(--p-texto3)" }}>· {quando(p.ultimaEm)}</small>
                 </span>
-                <span className="num" style={{ flex: "0 0 80px" }}>{p.buscas}</span>
+                <span className="num" style={{ flex: "0 0 80px" }}>
+                  {p.buscas}
+                </span>
                 <span style={{ flex: "1 1 160px", display: "flex", alignItems: "center", gap: 8 }}>
-                  <strong className="num" style={{ width: 32 }}>{p.oferta}</strong>
+                  <strong className="num" style={{ width: 32 }}>
+                    {p.oferta}
+                  </strong>
                   <span className="plat-barra">
-                    <span className={p.situacao === "boa" ? "" : "laranja"} style={{ width: `${Math.max(3, (p.oferta / maxOferta) * 100)}%` }} />
+                    <span
+                      className={p.situacao === "boa" ? "" : "laranja"}
+                      style={{ width: `${Math.max(3, (p.oferta / maxOferta) * 100)}%` }}
+                    />
                   </span>
                 </span>
-                <span style={{ flex: "2 1 220px", fontSize: 13, color: p.situacao === "boa" ? "var(--p-texto2)" : "var(--p-alerta)", fontWeight: p.situacao === "boa" ? 400 : 600 }}>{p.acao}</span>
+                <span
+                  style={{
+                    flex: "2 1 220px",
+                    fontSize: 13,
+                    color: p.situacao === "boa" ? "var(--p-texto2)" : "var(--p-alerta)",
+                    fontWeight: p.situacao === "boa" ? 400 : 600,
+                  }}
+                >
+                  {p.acao}
+                </span>
               </div>
             ))}
           </div>
         ) : (
           <p className="plat-vazio">
-            Ainda não há buscas neste período. Cada busca feita no site (escrita ou pelos filtros) aparece aqui, agrupada, com quantos imóveis atendem.
+            Ainda não há buscas neste período. Cada busca feita no site (escrita ou pelos filtros) aparece aqui,
+            agrupada, com quantos imóveis atendem.
           </p>
         )}
       </Painel>
 
-      <Painel id="qualidade" titulo="Qualidade do acervo" sub="Anúncios que perdem visitas por falta de foto, texto ou dado." paineis={paineis} acoes={<Link className="plat-botao sec peq" to="/plataforma/agentes">Ver sugestões</Link>}>
+      <Painel
+        id="qualidade"
+        titulo="Qualidade do acervo"
+        sub="Anúncios que perdem visitas por falta de foto, texto ou dado."
+        paineis={paineis}
+        acoes={
+          <Link className="plat-botao sec peq" to="/plataforma/agentes">
+            Ver sugestões
+          </Link>
+        }
+      >
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 10 }}>
           {d.problemas.map((p) => (
             <details key={p.chave} className="plat-sugestao">
-              <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
+              <summary
+                style={{ cursor: "pointer", listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}
+              >
                 <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                   <strong>{p.nome}</strong>
-                  <strong className="num" style={{ fontSize: 22 }}>{p.quantidade}</strong>
+                  <strong className="num" style={{ fontSize: 22 }}>
+                    {p.quantidade}
+                  </strong>
                 </span>
                 <span className="plat-barra">
-                  <span className="laranja" style={{ width: `${(p.quantidade / Math.max(1, d.resumo.total)) * 100}%` }} />
+                  <span
+                    className="laranja"
+                    style={{ width: `${(p.quantidade / Math.max(1, d.resumo.total)) * 100}%` }}
+                  />
                 </span>
                 <span style={{ fontSize: 13, color: "var(--p-texto2)" }}>{p.porque}</span>
                 <span style={{ fontSize: 13, color: "var(--p-verde-escuro)", fontWeight: 500 }}>{p.agente}</span>
@@ -129,7 +182,12 @@ export function SitePortais() {
         </div>
       </Painel>
 
-      <Painel id="mercado" titulo="Mercado e preço do m²" sub="Tipos, itens mais anunciados e comparação com o bairro." paineis={paineis}>
+      <Painel
+        id="mercado"
+        titulo="Mercado e preço do m²"
+        sub="Tipos, itens mais anunciados e comparação com o bairro."
+        paineis={paineis}
+      >
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="plat-chips">
             {d.resumo.tipos.map((t) => (
@@ -144,45 +202,98 @@ export function SitePortais() {
               {d.resumo.itens.map((i) => (
                 <div key={i.nome} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14 }}>
                   <span style={{ flex: "0 0 150px" }}>{i.nome}</span>
-                  <span className="plat-barra"><span style={{ width: `${(i.quantidade / maxItem) * 100}%` }} /></span>
-                  <span className="num" style={{ flex: "0 0 36px", textAlign: "right" }}>{i.quantidade}</span>
+                  <span className="plat-barra">
+                    <span style={{ width: `${(i.quantidade / maxItem) * 100}%` }} />
+                  </span>
+                  <span className="num" style={{ flex: "0 0 36px", textAlign: "right" }}>
+                    {i.quantidade}
+                  </span>
                 </div>
               ))}
             </div>
-            <div style={{ flex: "1 1 300px", minWidth: 0, background: "#f4f5f2", borderRadius: 10, padding: 14, display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
+            <div
+              style={{
+                flex: "1 1 300px",
+                minWidth: 0,
+                background: "#f4f5f2",
+                borderRadius: 10,
+                padding: 14,
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+                fontSize: 14,
+              }}
+            >
               <strong>Selo de preço no site</strong>
               <p style={{ margin: 0 }}>
-                <strong>{d.resumo.abaixoDoBairro}</strong> imóveis estão 10% ou mais abaixo da mediana do m² do bairro e <strong>{d.resumo.acimaDoBairro}</strong> estão 20% ou mais acima
-                (comparando com pelo menos 4 parecidos). O site mostra o selo em cada anúncio.
+                <strong>{d.resumo.abaixoDoBairro}</strong> imóveis estão 10% ou mais abaixo da mediana do m² do bairro e{" "}
+                <strong>{d.resumo.acimaDoBairro}</strong> estão 20% ou mais acima (comparando com pelo menos 4
+                parecidos). O site mostra o selo em cada anúncio.
               </p>
               <p style={{ margin: 0 }}>
-                Valor anunciado à venda: <strong>{milhoes(d.resumo.valorAnunciado)}</strong> em {d.resumo.bairros} bairros. <strong>{d.resumo.ate400mil}</strong> imóveis custam até R$ 400 mil.
+                Valor anunciado à venda: <strong>{milhoes(d.resumo.valorAnunciado)}</strong> em {d.resumo.bairros}{" "}
+                bairros. <strong>{d.resumo.ate400mil}</strong> imóveis custam até R$ 400 mil.
               </p>
             </div>
           </div>
         </div>
       </Painel>
 
-      <Painel id="funil" titulo="Funil do site" sub={`Últimos ${d.dias} dias. Imóveis vistos é o total acumulado de visualizações dos anúncios.`} paineis={paineis}>
+      <Painel
+        id="funil"
+        titulo="Funil do site"
+        sub={`Pedidos dos últimos ${d.dias} dias. Visualizações são acumuladas; buscas e visualizações são contagens independentes. Pedidos representam o estado atual, incluindo etapas posteriores. Não há taxa de conversão de pessoas sem uma jornada comum de eventos.`}
+        paineis={paineis}
+      >
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {d.funil.map((f) => (
-            <div key={f.etapa} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 14 }}>
-              <span style={{ flex: "0 0 230px" }}>{GRUPOS_ETAPA[f.etapa] ? <Link to={`/plataforma/funil?dias=${dias}&grupo=${GRUPOS_ETAPA[f.etapa]}`} aria-label={`Abrir ${f.etapa.toLowerCase()} dos últimos ${dias} dias`}>{f.etapa}</Link> : f.etapa}</span>
-              <span className="plat-barra alta" style={{ flex: "1 1 200px" }}>
-                <span style={{ width: `${f.quantidade ? Math.max(1, Math.sqrt(f.quantidade / topoFunil) * 100) : 0}%` }} />
+            <div
+              key={f.etapa}
+              style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 14 }}
+            >
+              <span style={{ flex: "0 0 230px" }}>
+                {GRUPOS_ETAPA[f.etapa] ? (
+                  <Link
+                    to={`/plataforma/funil?dias=${dias}&grupo=${GRUPOS_ETAPA[f.etapa]}`}
+                    aria-label={`Abrir ${f.etapa.toLowerCase()} dos últimos ${dias} dias`}
+                  >
+                    {f.etapa}
+                  </Link>
+                ) : (
+                  f.etapa
+                )}
               </span>
-              <strong className="num" style={{ flex: "0 0 70px", textAlign: "right" }}>{numero(f.quantidade)}</strong>
+              <span className="plat-barra alta" style={{ flex: "1 1 200px" }}>
+                <span
+                  style={{ width: `${f.quantidade ? Math.max(1, Math.sqrt(f.quantidade / topoFunil) * 100) : 0}%` }}
+                />
+              </span>
+              <strong className="num" style={{ flex: "0 0 70px", textAlign: "right" }}>
+                {numero(f.quantidade)}
+              </strong>
               <small style={{ flex: "0 0 170px", color: "var(--p-texto3)" }}>{f.taxa ?? ""}</small>
             </div>
           ))}
         </div>
       </Painel>
 
-      <Painel id="portais" titulo="Portais" sub="ZAP Imóveis, Viva Real e OLX leem o mesmo feed VRSync." paineis={paineis} acoes={<Link className="plat-botao sec peq" to="/plataforma/importar">Feed e importação</Link>}>
+      <Painel
+        id="portais"
+        titulo="Portais"
+        sub="ZAP Imóveis, Viva Real e OLX leem o mesmo feed VRSync."
+        paineis={paineis}
+        acoes={
+          <Link className="plat-botao sec peq" to="/plataforma/importar">
+            Feed e importação
+          </Link>
+        }
+      >
         <div className="plat-linhas">
           <div className="plat-linha">
             <span style={{ flex: "1 1 200px" }}>Endereço do feed</span>
-            <span className="mono" style={{ flex: "3 1 300px", minWidth: 0, overflowWrap: "anywhere" }}>{d.portais.feed}?token=…</span>
+            <span className="mono" style={{ flex: "3 1 300px", minWidth: 0, overflowWrap: "anywhere" }}>
+              {d.portais.feed}?token=…
+            </span>
           </div>
           <div className="plat-linha">
             <span style={{ flex: "1 1 200px" }}>Anúncios no feed</span>
@@ -199,15 +310,24 @@ export function SitePortais() {
         </div>
       </Painel>
 
-      <Painel id="vistos" titulo="Mais vistos" sub="Muita visita e nenhum pedido costuma ser preço, foto ou descrição." paineis={paineis}>
+      <Painel
+        id="vistos"
+        titulo="Mais vistos"
+        sub="Muita visita e nenhum pedido costuma ser preço, foto ou descrição."
+        paineis={paineis}
+      >
         {d.maisVistos.length ? (
           <div className="plat-linhas">
             {d.maisVistos.map((m) => (
               <div className="plat-linha" key={m.id}>
-                <Link to={`/plataforma/imoveis/${m.id}`} style={{ flex: "0 0 80px" }}>{m.codigo}</Link>
+                <Link to={`/plataforma/imoveis/${m.id}`} style={{ flex: "0 0 80px" }}>
+                  {m.codigo}
+                </Link>
                 <span style={{ flex: 1, minWidth: 0 }}>{m.titulo}</span>
                 <span className="num">{m.visualizacoes} visitas</span>
-                <Link className={`plat-etiqueta ${m.pedidos ? "" : "aviso"}`} to={`/plataforma/pedidos?imovel=${m.id}`}>{m.pedidos} pedidos</Link>
+                <Link className={`plat-etiqueta ${m.pedidos ? "" : "aviso"}`} to={`/plataforma/pedidos?imovel=${m.id}`}>
+                  {m.pedidos} pedidos
+                </Link>
               </div>
             ))}
           </div>

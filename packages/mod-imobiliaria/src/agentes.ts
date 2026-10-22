@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { assinaturaImovel } from "./assinatura-imovel.ts";
 import {
   compativeisComEncomenda,
   DESCRICAO_MINIMA,
@@ -38,6 +39,8 @@ export type AgenteId = (typeof AGENTES)[number];
 export type TipoSugestao = "responder" | "descricao" | "preco" | "encomenda" | "tarefa" | "alerta";
 
 export interface PropostaSugestao {
+  assinaturaOrigem?: string;
+  assinaturaAplicada?: string;
   descricao?: string;
   precoVenda?: number;
   precoAtual?: number;
@@ -579,7 +582,7 @@ function promptRedacao(i: Imovel, site: SiteImobiliaria): string {
 export async function agenteRedator(ctx: ContextoAgente, limite = 6): Promise<Rascunho[]> {
   const alvos = ctx.imoveis
     .filter((i) => STATUS_VISIVEIS.includes(i.status) && i.descricao.trim().length < DESCRICAO_MINIMA)
-    .filter((i) => !ctx.jaSugeridas.has(`descricao:${i.id}:${hashCurto(i.descricao)}`))
+    .filter((i) => !ctx.jaSugeridas.has(`descricao:${i.id}:${hashCurto(assinaturaImovel(i))}`))
     .sort((a, b) => b.visualizacoes - a.visualizacoes || b.atualizadoEm.getTime() - a.atualizadoEm.getTime())
     .slice(0, limite);
   const saida: Rascunho[] = [];
@@ -599,7 +602,7 @@ export async function agenteRedator(ctx: ContextoAgente, limite = 6): Promise<Ra
     saida.push({
       agente: "redator",
       tipo: "descricao",
-      chave: `descricao:${i.id}:${hashCurto(i.descricao)}`,
+      chave: `descricao:${i.id}:${hashCurto(assinaturaImovel(i))}`,
       imovelId: i.id,
       imovelCodigo: i.codigo,
       leadId: null,
@@ -627,7 +630,7 @@ export function agenteAvaliador(ctx: ContextoAgente): Rascunho[] {
     const area = m.base === "terreno" ? i.areaTerreno! : i.areaConstruida!;
     const sugerido = Math.round((m.medianaBairro * area * 1.05) / 5000) * 5000;
     if (sugerido >= preco || sugerido <= 0) continue;
-    const chave = `preco:${i.id}:${preco}`;
+    const chave = `preco:${i.id}:${preco}:${hashCurto(assinaturaImovel(i))}`;
     if (ctx.jaSugeridas.has(chave)) continue;
     const dias = Math.round((ctx.agora.getTime() - (i.publicadoEm ?? i.criadoEm).getTime()) / DIA);
     saida.push({

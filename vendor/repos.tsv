@@ -308,3 +308,5 @@ dados	citusdata/pg_cron	5cedfa472ccc83567aa23ec645925ed8489a7797	PostgreSQL	Clie
 ui	donatso/family-chart	c7d22492dfc3090109cf28c6d4c82b1ee4ffd770	MIT	Cliente 360: aba Família	referência; desenho próprio em SVG, sem dependência
 ui	sadmann7/diceui	061d7b67ef233c531f2c86448741f0b37b3d3583	MIT	Cliente 360: padrão visual de linha do tempo	referência visual, sem código copiado
 ui	keenthemes/reui	067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a	MIT	Cliente 360: padrão de cabeçalho de perfil	referência visual, sem código copiado
+
+agentes	ethanplusai/harvey	55866a1830ea73b7d96127b10dc7ad38b838a663	MIT	Ponte comercial: projeção do JSON de prospects e revisão humana	Runtime Python e canais não instalados; adapter próprio; docs/HARVEY-COMERCIAL.md

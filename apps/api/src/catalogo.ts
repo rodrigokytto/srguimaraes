@@ -123,6 +123,8 @@ export const dados = criarModuloDados({
   fonteImobiliaria: { listar: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa) },
 });
 export const fiscal = criarModuloFiscal({
+  validarPedido: async (tenant, empresa, id) =>
+    (await imobiliaria.repositorio.obterLead(tenant, id))?.empresaId === empresa,
   repositorio: registros("fiscal"),
   resolverEmpresa,
   producao: process.env.NODE_ENV === "production",

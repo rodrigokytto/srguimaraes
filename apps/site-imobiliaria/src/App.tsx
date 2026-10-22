@@ -138,6 +138,14 @@ export function App() {
           }
         />
         <Route
+          path="cerebro"
+          element={
+            <Suspense fallback={espera}>
+              <Cerebro />
+            </Suspense>
+          }
+        />
+        <Route
           path="automacoes"
           element={
             <Suspense fallback={espera}>
@@ -198,14 +206,6 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Leiloes />
-            </Suspense>
-          }
-        />
-        <Route
-          path="cerebro"
-          element={
-            <Suspense fallback={espera}>
-              <Cerebro />
             </Suspense>
           }
         />
