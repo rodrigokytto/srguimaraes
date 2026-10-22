@@ -1,7 +1,8 @@
+import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
-import type { Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
+import type { AgendamentoVisita, Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
 import type { RegistroAuditoria } from "./titular.ts";
 
 export interface FiltroSugestoes {
@@ -34,6 +35,20 @@ export interface RepositorioImobiliaria {
     acao: NonNullable<Lead["proximaAcao"]>,
     agora: Date,
     substituirId?: string,
+  ): Promise<Lead | null>;
+  agendarVisita(
+    tenant: string,
+    empresa: string,
+    id: string,
+    agenda: AgendamentoVisita,
+    agora: Date,
+  ): Promise<Lead | null>;
+  atualizarLead(
+    tenant: string,
+    empresa: string,
+    id: string,
+    campos: Partial<Pick<Lead, "status" | "observacoesInternas" | "responsavelId">>,
+    agora: Date,
   ): Promise<Lead | null>;
   obterLead(tenantId: string, id: string): Promise<Lead | null>;
   listarLeads(
@@ -181,6 +196,43 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     const novo = { ...atual, proximaAcao: acao, atualizadoEm: agora };
     this.leads.set(pedidoId, novo);
     return novo;
+  }
+
+  async agendarVisita(tenant: string, empresa: string, id: string, agenda: AgendamentoVisita, agora: Date) {
+    const atual = this.leads.get(id);
+    if (
+      !atual ||
+      atual.tenantId !== tenant ||
+      atual.empresaId !== empresa ||
+      ["ganho", "perdido"].includes(atual.status) ||
+      conflitoDeAgenda([...this.leads.values()], atual, agenda)
+    )
+      return null;
+    const novo: Lead = {
+      ...atual,
+      visita: visitaAgendada(agenda),
+      responsavelId: agenda.responsavelId,
+      status: "visita_agendada",
+      atualizadoEm: agora,
+    };
+    this.leads.set(id, novo);
+    return structuredClone(novo);
+  }
+  async atualizarLead(
+    tenant: string,
+    empresa: string,
+    id: string,
+    campos: Partial<Pick<Lead, "status" | "observacoesInternas" | "responsavelId">>,
+    agora: Date,
+  ) {
+    const atual = this.leads.get(id);
+    if (!atual || atual.tenantId !== tenant || atual.empresaId !== empresa) return null;
+    if (campos.status === "visita_agendada" && !atual.visita?.agendamento) return null;
+    if (atual.visita?.agendamento && campos.responsavelId !== undefined && campos.responsavelId !== atual.responsavelId)
+      return null;
+    const novo = { ...atual, ...campos, atualizadoEm: agora };
+    this.leads.set(id, novo);
+    return structuredClone(novo);
   }
 
   async obterLead(tenantId: string, id: string) {

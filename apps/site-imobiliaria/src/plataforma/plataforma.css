@@ -1170,3 +1170,44 @@ fieldset.plat-filtros {
   margin: 0;
   min-inline-size: 0;
 }
+
+.imoveis-movel {
+  display: none;
+}
+@media (max-width: 760px) {
+  .imoveis-desktop {
+    display: none;
+  }
+  .imoveis-movel {
+    display: grid;
+    gap: 12px;
+  }
+  .imovel-movel {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 12px;
+    border: 1px solid #dce3de;
+    border-radius: 12px;
+    padding: 12px;
+    background: #fff;
+  }
+  .imovel-movel img {
+    width: 88px;
+    height: 88px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .imovel-movel h2 {
+    font-size: 16px;
+    line-height: 1.4;
+    margin: 4px 0;
+  }
+  .imovel-movel p {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+form[hidden] {
+  display: none;
+}

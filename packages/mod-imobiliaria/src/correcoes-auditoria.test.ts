@@ -7,7 +7,11 @@ import { RepositorioMemoria } from "./repositorio.ts";
 const agora = new Date("2026-10-22T14:00:00Z");
 function montar() {
   const repo = new RepositorioMemoria({ sites: [siteCasaNova()], imoveis: imoveisDemonstracao(agora) });
-  const modulo = criarModuloImobiliaria({ repositorio: repo, agora: () => agora });
+  const modulo = criarModuloImobiliaria({
+    validarResponsavel: async () => true,
+    repositorio: repo,
+    agora: () => agora,
+  });
   const caller = (p: string[]) =>
     modulo.router.createCaller({
       tenantId: DEMO_TENANT,
@@ -68,4 +72,55 @@ it("cadastro manual é idempotente e mantém origem, consentimento e próxima a�
   expect(lead.responsavelId).toBe("corretor-teste");
   expect(lead.proximaAcao?.prazo).toBeInstanceOf(Date);
   await expect(leitor.admin.pedidos.criar(entrada)).rejects.toThrow();
+});
+
+it("agenda por responsável recusa sobreposição e preserva os outros dados", async () => {
+  const { repo, equipe } = montar();
+  const criar = () =>
+    equipe.admin.pedidos.criar({
+      site: "casanova",
+      chave: crypto.randomUUID(),
+      tipo: "contato",
+      nome: "Cliente Teste Agenda",
+      telefone: "(65) 99999-0000",
+      consentimentoContato: true,
+      origem: "painel",
+      responsavelId: null,
+    });
+  const a = await criar(),
+    b = await criar();
+  const horario = {
+    site: "casanova",
+    inicio: "2026-10-23T14:00:00Z",
+    fim: "2026-10-23T15:00:00Z",
+    responsavelId: "corretor-teste",
+  };
+  await equipe.admin.pedidos.agendarVisita({ ...horario, id: a.id });
+  await expect(equipe.admin.pedidos.agendarVisita({ ...horario, id: b.id })).rejects.toThrow(/conflito|ocupado/i);
+  expect(repo.leads.get(a.id)?.visita?.agendamento?.inicio).toBe(horario.inicio);
+  expect(repo.leads.get(a.id)?.status).toBe("visita_agendada");
+  await equipe.admin.pedidos.agendarVisita({
+    ...horario,
+    id: b.id,
+    inicio: "2026-10-23T15:00:00Z",
+    fim: "2026-10-23T16:00:00Z",
+  });
+  expect(repo.leads.get(b.id)?.visita?.agendamento?.confirmacao).toBe("equipe");
+});
+
+it("prévia de importação não grava e confirmação rejeita arquivo alterado", async () => {
+  const { repo, equipe } = montar();
+  const tamanho = repo.imoveis.size;
+  const xml = (await equipe.admin.imoveis.listar({ site: "casanova" })).length;
+  expect(xml).toBe(tamanho);
+  const { gerarFeedVrsync } = await import("./vrsync.ts");
+  const feed = gerarFeedVrsync(siteCasaNova(), imoveisDemonstracao(agora), agora).replaceAll("CA2615", "CA9991");
+  const previa = await equipe.admin.imoveis.previaVrsync({ site: "casanova", xml: feed });
+  expect(repo.imoveis.size).toBe(tamanho);
+  expect(previa.itens.some((i) => i.codigo === "CA9991" && i.estado === "rascunho")).toBe(true);
+  expect(previa.itens.some((i) => i.estado === "ignorado")).toBe(true);
+  await expect(
+    equipe.admin.imoveis.importarVrsync({ site: "casanova", xml: `${feed}\n`, assinaturaPrevia: previa.assinatura }),
+  ).rejects.toThrow(/arquivo mudou/i);
+  expect(repo.imoveis.size).toBe(tamanho);
 });

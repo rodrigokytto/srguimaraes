@@ -1,11 +1,14 @@
 import { Database, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 
 export default function DadosGrupo() {
+  const ambiente = useAmbiente();
   const [raiz, setRaiz] = useState<string>();
   const [termo, setTermo] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -59,13 +62,18 @@ export default function DadosGrupo() {
       <header className="plat-topo">
         <div>
           <span className="grupo-eyebrow">Cérebro da empresa · ontologia grupo-v1</span>
-          <h1>Dados e grafo do grupo</h1>
+          <h1>Base padronizada do grupo</h1>
           <p>
             Entidades padronizadas, relações verificáveis e origem de cada informação. As bases dos outros negócios
             serão conectadas depois.
           </p>
         </div>
-        <button type="button" className="plat-botao" disabled={ocupado} onClick={sincronizar}>
+        <button
+          type="button"
+          className="plat-botao"
+          disabled={ocupado || !temPermissao(ambiente, "dados.importar")}
+          onClick={sincronizar}
+        >
           <RefreshCw size={16} aria-hidden="true" />
           {ocupado ? "Atualizando…" : "Atualizar a partir da imobiliária"}
         </button>
@@ -75,6 +83,11 @@ export default function DadosGrupo() {
           {erro}
         </p>
       )}
+      <p>
+        Esta base contém projeções atualizadas por comando autorizado; seus totais podem diferir do{" "}
+        <Link to="/plataforma/grafo">mapa operacional da imobiliária</Link>, montado na consulta. Zero entidades
+        significa que a projeção ainda não foi carregada, não que o acervo esteja vazio.
+      </p>
       <p className="grupo-aviso">
         {d.modo === "memoria"
           ? "Repositório temporário: a projeção pode ser reconstruída, mas será perdida ao reiniciar. Banco persistente ainda não configurado."

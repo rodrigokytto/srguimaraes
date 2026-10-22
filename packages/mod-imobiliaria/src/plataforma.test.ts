@@ -14,6 +14,7 @@ function montar(opcoes: { redigir?: (t: string, p: string) => Promise<string> } 
   let n = 0;
   let relogio = agora.getTime();
   const imob = criarModuloImobiliaria({
+    validarResponsavel: async () => true,
     repositorio: repo,
     agora: () => new Date(relogio),
     gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,

@@ -15,6 +15,7 @@ export function criarModuloFiscal(config: {
   resolverEmpresa: ResolverEmpresa;
   nfse: ConfigNfse;
   producao: boolean;
+  validarPedido?: (tenant: string, empresa: string, id: string) => Promise<boolean>;
 }) {
   const recibos = new ServicoRecibos(config.repositorio, config.producao);
   const notas = new ServicoNfse(config.repositorio, config.nfse);
@@ -23,6 +24,10 @@ export function criarModuloFiscal(config: {
     if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Empresa não disponível para esta sessão." });
     return e;
   };
+  async function conferirOrigem(tenant: string, empresa: string, origem?: { tipo: "pedido"; id: string }) {
+    if (origem && !(await config.validarPedido?.(tenant, empresa, origem.id)))
+      throw new TRPCError({ code: "NOT_FOUND", message: "Atendimento não encontrado nesta empresa." });
+  }
   const entrada = z.object({ site: z.string().min(2).max(120) });
   const fiscalRouter = router({
     resumo: procedimentoComPermissao("fiscal.ler")
@@ -44,6 +49,7 @@ export function criarModuloFiscal(config: {
         .input(entrada.extend({ dados: reciboEntrada }))
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
+          await conferirOrigem(ctx.tenantId, e.id, input.dados.origem);
           return recibos.criar(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", input.dados);
         }),
       confirmar: procedimentoComPermissao("fiscal.recibo.confirmar")
@@ -77,6 +83,7 @@ export function criarModuloFiscal(config: {
         .input(entrada.extend({ dados: nfseEntrada }))
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
+          await conferirOrigem(ctx.tenantId, e.id, input.dados.origem);
           return notas.criar(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", input.dados);
         }),
       enviar: procedimentoComPermissao("fiscal.nfse.homologacao")

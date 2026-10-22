@@ -7,7 +7,7 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
   const ambiente = useAmbiente(),
     raiz = useRaizGestao(),
     navegar = useNavigate();
-  const [aberto, setAberto] = useState(false),
+  const [aberto, setAberto] = useState(() => new URLSearchParams(window.location.search).get("novo") === "1"),
     [tipo, setTipo] = useState<"contato" | "interesse" | "visita" | "proposta">("contato");
   const [chave, setChave] = useState(() => crypto.randomUUID());
   const [equipe, setEquipe] = useState<{ id: string; nome: string }[]>([]);
@@ -78,8 +78,8 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
       <button type="button" className="plat-botao" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
         Novo atendimento
       </button>
-      {aberto && (
-        <form className="grupo-cartao" onSubmit={salvar}>
+      {
+        <form hidden={!aberto} className="grupo-cartao" onSubmit={salvar}>
           <h2>Registrar atendimento recebido</h2>
           <p>Registre a origem e a autorização obtida com o cliente. Este cadastro não envia mensagens.</p>
           {erro && (
@@ -190,7 +190,7 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
             </button>
           </fieldset>
         </form>
-      )}
+      }
     </section>
   );
 }

@@ -134,6 +134,11 @@ const PERMISSOES_EQUIPE = [
   "oportunidades.analisar",
 ];
 const usuarios = new ServicoUsuarios(registros("acesso"));
+imobiliaria.definirValidadorResponsavel(async (site, id) =>
+  (await usuarios.listar(site.tenantId, site.chave)).some(
+    (u) => u.id === id && u.ativo && ["administrador", "operacao"].includes(u.perfil),
+  ),
+);
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
@@ -159,6 +164,9 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "acesso.gerenciar",
       "portal.gerenciar",
       "ia.usar",
+      // Cérebro e IA: rotas, instruções, avaliações, rastros e caixa de aprovações.
+      "ia.administrar",
+      "ia.aprovar",
       "automacao.ler",
       "automacao.executar",
       "automacao.aprovar",
@@ -281,7 +289,9 @@ app.get("/painel/equipe", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s?.permissoes.includes("imobiliaria.lead.gravar"))
     return reply.code(403).send({ erro: "Sem permissão para atribuir atendimento." });
-  return (await usuarios.listar(s.tenantId, s.site)).filter((u) => u.ativo).map((u) => ({ id: u.id, nome: u.nome }));
+  return (await usuarios.listar(s.tenantId, s.site))
+    .filter((u) => u.ativo && ["administrador", "operacao"].includes(u.perfil))
+    .map((u) => ({ id: u.id, nome: u.nome }));
 });
 app.get("/painel/usuarios", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);

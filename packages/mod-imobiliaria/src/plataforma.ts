@@ -123,7 +123,12 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
               proposta: {
                 ...r.proposta,
                 ...(r.imovelId
-                  ? { assinaturaOrigem: assinaturaImovel(imoveis.find((i) => i.id === r.imovelId)!) }
+                  ? {
+                      assinaturaOrigem: assinaturaImovel(imoveis.find((i) => i.id === r.imovelId)!),
+                      ...(r.tipo === "descricao"
+                        ? { anterior: imoveis.find((i) => i.id === r.imovelId)!.descricao ?? "" }
+                        : {}),
+                    }
                   : {}),
               },
               id: d.gerarId(),

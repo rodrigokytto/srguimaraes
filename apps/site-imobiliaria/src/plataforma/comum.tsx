@@ -37,9 +37,12 @@ function lerGuardado(chave: string): Record<string, boolean> {
 }
 
 /** Painéis recolhíveis de uma tela; a escolha fica guardada neste navegador. */
-export function usePaineis(tela: string, ids: string[]) {
+export function usePaineis(tela: string, ids: string[], fechadosIniciais: string[] = []) {
   const chave = `plataforma-paineis-${tela}`;
-  const [fechados, setFechados] = useState<Record<string, boolean>>(() => lerGuardado(chave));
+  const [fechados, setFechados] = useState<Record<string, boolean>>(() => ({
+    ...Object.fromEntries(fechadosIniciais.map((id) => [id, true])),
+    ...lerGuardado(chave),
+  }));
   const gravar = (novo: Record<string, boolean>) => {
     setFechados(novo);
     try {
@@ -212,6 +215,19 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
       </div>
       <p>{s.detalhe}</p>
 
+      {s.tipo === "descricao" && (
+        <details>
+          <summary>Comparar com o texto usado na análise</summary>
+          <p>A aprovação confere a versão atual do imóvel e bloqueia sugestões desatualizadas.</p>
+          <h4>Texto na análise</h4>
+          <div className="texto-proposto">
+            {s.proposta.anterior ??
+              "Esta sugestão antiga não tem o texto de origem registrado. Gere uma nova análise para comparar."}
+          </div>
+          <h4>Texto proposto</h4>
+          <div className="texto-proposto">{texto}</div>
+        </details>
+      )}
       {s.tipo === "descricao" &&
         (editando ? (
           <textarea
@@ -273,7 +289,7 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
         )}
         {(s.tipo === "descricao" || s.tipo === "preco") && (
           <button type="button" className="plat-botao peq" disabled={enviando} onClick={() => decidir("aprovar")}>
-            <Check aria-hidden="true" /> {s.tipo === "descricao" ? "Aprovar e publicar" : "Aprovar novo preço"}
+            <Check aria-hidden="true" /> {s.tipo === "descricao" ? "Aprovar texto no site" : "Aprovar novo preço"}
           </button>
         )}
         {s.tipo === "descricao" && (

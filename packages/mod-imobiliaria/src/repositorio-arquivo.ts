@@ -25,6 +25,8 @@ const ESCRITAS = [
   "proximoSequencial",
   "registrarVisualizacao",
   "salvarLead",
+  "agendarVisita",
+  "atualizarLead",
   "criarLeadSeAusente",
   "salvarProximaAcao",
   "registrarBusca",

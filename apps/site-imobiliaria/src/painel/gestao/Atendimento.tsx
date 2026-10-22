@@ -5,6 +5,7 @@ import { api, mensagemErro, type Pedido, SITE } from "../../lib/api";
 import { dataCurta, haQuanto, reais, telefone } from "../../lib/formato";
 import { useCarregar } from "../../lib/marca";
 import { useBuscaPrivada } from "../../lib/useBuscaPrivada";
+import { AgendarVisita } from "../AgendarVisita";
 import { NovoPedido } from "../NovoPedido";
 import { ErroPainel } from "../Resumo";
 import {
@@ -73,7 +74,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const subtitulo = {
     funil: "Cada pedido tem uma próxima etapa. Acompanhe do primeiro contato ao fechamento.",
     clientes: "Contatos e histórico dos pedidos recebidos pela imobiliária.",
-    agenda: "Pedidos de visita por data. Confirme com o cliente antes de marcar como agendada.",
+    agenda:
+      "Preferências de visita e horários reservados pela equipe. A confirmação do cliente é acompanhada no atendimento.",
   }[modo];
   return (
     <div className="painel-pagina gestao-pagina">
@@ -338,7 +340,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 </div>
                 <div>
                   <span className="gestao-tag">
-                    {p.status === "visita_agendada" ? "Agendada pela equipe" : "Aguardando confirmação"}
+                    {p.visita?.agendamento
+                      ? "Horário reservado pela equipe"
+                      : "Preferência do cliente; sem horário reservado"}
                   </span>
                   <h2>{p.nome}</h2>
                   <p>
@@ -348,16 +352,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     Ver pedido e contato
                   </Link>
                 </div>
-                {p.status !== "visita_agendada" && (
-                  <button
-                    type="button"
-                    className="botao botao-contorno"
-                    disabled={salvando !== null}
-                    onClick={() => atualizar(p, "visita_agendada")}
-                  >
-                    Confirmar agendamento
-                  </button>
-                )}
+                <AgendarVisita pedido={p} aoMudar={r.recarregar} />
               </article>
             ))}
           </div>

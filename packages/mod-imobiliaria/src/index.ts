@@ -76,6 +76,7 @@ export interface OpcoesModuloImobiliaria {
   limitePedidosPorHora?: number;
   /** Redação com IA para o agente redator (ex.: Cérebro, rota "redacao_anuncio"). Sem isso, o texto sai da ficha. */
   redigir?: (tenantId: string, prompt: string) => Promise<string>;
+  validarResponsavel?: (site: SiteImobiliaria, id: string) => Promise<boolean>;
 }
 
 const entradaSite = z.object({ site: z.string().min(2).max(120) });
@@ -171,6 +172,11 @@ function sitePublico(site: SiteImobiliaria): SitePublico {
 
 export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   const repo = opcoes.repositorio;
+  let validarResponsavel = opcoes.validarResponsavel ?? (async () => false);
+  async function conferirResponsavel(site: SiteImobiliaria, id: string | null | undefined) {
+    if (id && !(await validarResponsavel(site, id)))
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha uma pessoa ativa da equipe de atendimento." });
+  }
   const agora = opcoes.agora ?? (() => new Date());
   const gerarId = opcoes.gerarId ?? randomUUID;
   const limitePorHora = opcoes.limitePedidosPorHora ?? 5;
@@ -556,10 +562,50 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           alterarStatus(await siteDoTenant(input.site, ctx.tenantId), input.id, input.status),
         ),
 
-      importarVrsync: procedimentoComPermissao("imobiliaria.imovel.gravar")
+      previaVrsync: procedimentoComPermissao("imobiliaria.imovel.gravar")
         .input(entradaSite.extend({ xml: z.string().min(20).max(30_000_000) }))
         .mutation(async ({ ctx, input }) => {
           const s = await siteDoTenant(input.site, ctx.tenantId);
+          const { imoveis, erros } = lerFeedVrsync(input.xml);
+          const existentes = await repo.listarImoveis(s.tenantId, s.empresaId);
+          const codigos = new Set(existentes.map((i) => i.codigo.toUpperCase()));
+          const itens = imoveis.map((item, indice) => {
+            const parsed = dadosImovel.safeParse(item.dados);
+            const duplicado = codigos.has(item.codigoOrigem.toUpperCase());
+            codigos.add(item.codigoOrigem.toUpperCase());
+            return {
+              linha: indice + 1,
+              codigo: item.codigoOrigem,
+              titulo: item.dados.titulo,
+              estado: !parsed.success
+                ? ("invalido" as const)
+                : duplicado
+                  ? ("ignorado" as const)
+                  : ("rascunho" as const),
+              motivo: !parsed.success
+                ? parsed.error.issues.map((i) => i.message).join("; ")
+                : duplicado
+                  ? "Código já existente ou repetido no arquivo."
+                  : "Será criado como rascunho, sem publicação.",
+            };
+          });
+          return { assinatura: createHash("sha256").update(input.xml).digest("hex"), itens, erros };
+        }),
+
+      importarVrsync: procedimentoComPermissao("imobiliaria.imovel.gravar")
+        .input(
+          entradaSite.extend({
+            xml: z.string().min(20).max(30_000_000),
+            assinaturaPrevia: z.string().length(64).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          if (input.assinaturaPrevia && input.assinaturaPrevia !== createHash("sha256").update(input.xml).digest("hex"))
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "O arquivo mudou. Confira uma nova prévia antes de importar.",
+            });
           const { imoveis, erros } = lerFeedVrsync(input.xml);
           const resultado = { criados: 0, ignorados: 0, erros };
           for (const item of imoveis) {
@@ -587,6 +633,63 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     }),
 
     pedidos: router({
+      agendarVisita: procedimentoComPermissao("imobiliaria.lead.gravar")
+        .input(
+          entradaSite.extend({
+            id: z.string().uuid(),
+            inicio: z.string().datetime({ offset: true }),
+            fim: z.string().datetime({ offset: true }),
+            responsavelId: z.string().trim().min(1).max(100),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId),
+            momento = agora();
+          const inicio = Date.parse(input.inicio),
+            fim = Date.parse(input.fim);
+          if (
+            !Number.isFinite(inicio) ||
+            !Number.isFinite(fim) ||
+            inicio <= momento.getTime() ||
+            fim <= inicio ||
+            fim - inicio > 4 * 3_600_000
+          )
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Informe horário futuro e duração de até quatro horas.",
+            });
+          await conferirResponsavel(s, input.responsavelId);
+          const pedido = await repo.agendarVisita(
+            s.tenantId,
+            s.empresaId,
+            input.id,
+            {
+              inicio: input.inicio,
+              fim: input.fim,
+              responsavelId: input.responsavelId,
+              confirmacao: "equipe",
+              registradoPor: ctx.usuarioId ?? "equipe",
+              registradoEm: momento.toISOString(),
+            },
+            momento,
+          );
+          if (!pedido)
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Horário ocupado, conflito com outra visita ou pedido indisponível. Atualize a agenda.",
+            });
+          await repo.registrarAuditoria({
+            id: gerarId(),
+            tenantId: s.tenantId,
+            empresaId: s.empresaId,
+            acao: "visita.agendada_equipe",
+            alvo: input.id,
+            detalhe: "Agendamento interno registrado; confirmação do cliente e calendário externo não presumidos.",
+            usuario: ctx.usuarioId ?? "equipe",
+            criadoEm: momento,
+          });
+          return pedido;
+        }),
       criar: procedimentoComPermissao("imobiliaria.lead.gravar")
         .input(
           entradaLead.extend({
@@ -600,6 +703,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         )
         .mutation(async ({ ctx, input }) => {
           const s = await siteDoTenant(input.site, ctx.tenantId);
+          await conferirResponsavel(s, input.responsavelId);
           const prazo = input.proximaAcao ? new Date(input.proximaAcao.prazo) : null;
           if (prazo && prazo <= agora())
             throw new TRPCError({ code: "BAD_REQUEST", message: "A próxima ação precisa de um prazo futuro." });
@@ -718,15 +822,23 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           const lead = await repo.obterLead(s.tenantId, input.id);
           if (!lead || lead.empresaId !== s.empresaId)
             throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
-          const atualizado: Lead = {
-            ...lead,
-            status: input.status ?? lead.status,
-            responsavelId: input.responsavelId === undefined ? lead.responsavelId : input.responsavelId,
-            observacoesInternas:
-              input.observacoesInternas === undefined ? lead.observacoesInternas : input.observacoesInternas,
-            atualizadoEm: agora(),
-          };
-          return repo.salvarLead(atualizado);
+          await conferirResponsavel(s, input.responsavelId);
+          if (
+            lead.visita?.agendamento &&
+            input.responsavelId !== undefined &&
+            input.responsavelId !== lead.responsavelId
+          )
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Reagende a visita para trocar o responsável e conferir disponibilidade.",
+            });
+          const campos: Partial<Pick<Lead, "status" | "responsavelId" | "observacoesInternas">> = {};
+          if (input.status !== undefined) campos.status = input.status;
+          if (input.responsavelId !== undefined) campos.responsavelId = input.responsavelId;
+          if (input.observacoesInternas !== undefined) campos.observacoesInternas = input.observacoesInternas;
+          const atualizado = await repo.atualizarLead(s.tenantId, s.empresaId, input.id, campos, agora());
+          if (!atualizado) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
+          return atualizado;
         }),
 
       /** Pedido lançado pela equipe (ligação, balcão, WhatsApp). */
@@ -902,5 +1014,13 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     },
   };
 
-  return { modulo, router: routerImobiliaria, http, repositorio: repo };
+  return {
+    modulo,
+    router: routerImobiliaria,
+    http,
+    repositorio: repo,
+    definirValidadorResponsavel: (validar: NonNullable<OpcoesModuloImobiliaria["validarResponsavel"]>) => {
+      validarResponsavel = validar;
+    },
+  };
 }

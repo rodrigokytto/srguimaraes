@@ -25,6 +25,79 @@ describe("repositório Postgres", () => {
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
   });
 
+  it("reserva horários sem sobreposição, isola empresa e preserva a reserva ao anotar", async () => {
+    const modelo: Lead = {
+      id: crypto.randomUUID(),
+      protocolo: "TESTE-AGENDA",
+      tenantId: DEMO_TENANT,
+      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      tipo: "contato",
+      status: "novo",
+      imovelId: null,
+      imovelCodigo: null,
+      nome: "Cliente Teste Agenda",
+      telefone: "(65) 99999-0000",
+      email: null,
+      mensagem: null,
+      visita: null,
+      proposta: null,
+      encomenda: null,
+      anuncio: null,
+      consentimentoContato: true,
+      consentimentoGrupo: false,
+      origem: "painel",
+      utm: {},
+      responsavelId: null,
+      observacoesInternas: null,
+      criadoEm: agora,
+      atualizadoEm: agora,
+    };
+    const segundo = { ...modelo, id: crypto.randomUUID(), protocolo: "TESTE-AGENDA-2" };
+    await repo.salvarLead(modelo);
+    await repo.salvarLead(segundo);
+    const agenda = {
+      inicio: "2026-10-23T14:00:00Z",
+      fim: "2026-10-23T15:00:00Z",
+      responsavelId: "equipe-teste",
+      confirmacao: "equipe" as const,
+      registradoPor: "teste",
+      registradoEm: agora.toISOString(),
+    };
+    expect(await repo.agendarVisita(DEMO_TENANT, crypto.randomUUID(), modelo.id, agenda, agora)).toBeNull();
+    expect((await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, modelo.id, agenda, agora))?.status).toBe(
+      "visita_agendada",
+    );
+    expect(await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, agenda, agora)).toBeNull();
+    expect(
+      await repo.atualizarLead(
+        DEMO_TENANT,
+        DEMO_EMPRESA_CASA_NOVA,
+        modelo.id,
+        { responsavelId: "outra-pessoa" },
+        agora,
+      ),
+    ).toBeNull();
+    const anotado = await repo.atualizarLead(
+      DEMO_TENANT,
+      DEMO_EMPRESA_CASA_NOVA,
+      modelo.id,
+      { observacoesInternas: "Confirmar com cliente" },
+      agora,
+    );
+    expect(anotado?.visita?.agendamento).toEqual(agenda);
+    expect(
+      await repo.agendarVisita(
+        DEMO_TENANT,
+        DEMO_EMPRESA_CASA_NOVA,
+        segundo.id,
+        { ...agenda, inicio: agenda.fim, fim: "2026-10-23T16:00:00Z" },
+        agora,
+      ),
+    ).not.toBeNull();
+    await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, modelo.id, { status: "perdido" }, agora);
+    await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, { status: "perdido" }, agora);
+  });
+
   it("acha o site pela chave e pelo domínio", async () => {
     expect((await repo.resolverSite("casanova"))?.marca.nome).toBe("Casa Nova Imóveis");
     expect((await repo.resolverSite("www.casanovaimoveistga.com.br"))?.empresaId).toBe(DEMO_EMPRESA_CASA_NOVA);

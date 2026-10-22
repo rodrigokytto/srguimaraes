@@ -9,6 +9,7 @@ RUN --mount=type=secret,id=ca,required=false \
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json turbo.json ./
 COPY apps ./apps
 COPY packages ./packages
+COPY vendor/modelos.tsv ./vendor/modelos.tsv
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export npm_config_cafile=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
     pnpm install --frozen-lockfile
@@ -39,9 +40,11 @@ COPY --from=build /app/packages/mod-integracoes/migrations ./migrations/integrac
 COPY --from=build /app/packages/mod-oportunidades/migrations ./migrations/oportunidades
 COPY --from=build /app/packages/mod-otica/migrations ./migrations/otica
 COPY --from=build /app/packages/mod-c360/migrations ./migrations/c360
+COPY --from=build /app/packages/mod-ia/migrations ./migrations/ia
+COPY --from=build /app/vendor/modelos.tsv ./vendor/modelos.tsv
 COPY --from=build /app/apps/api/migrations/acesso ./migrations/acesso
 COPY --from=build /app/apps/site-imobiliaria/dist ./site
-ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations
+ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations IA_CATALOGO_MODELOS=/app/vendor/modelos.tsv
 EXPOSE 8080
 USER node
 CMD ["node", "dist/servidor.mjs"]

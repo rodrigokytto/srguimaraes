@@ -1,15 +1,17 @@
 # Acompanhamento
+
+Marcações indicam correção e validação locais; não significam publicação em produção.
 - [x] Base consolidada sem perder Portal, Construtora e Harvey
-- [ ] A01 registro honesto de envio
-- [ ] A02 leitura sem execução
-- [ ] A03 contato fora das URLs e logs
-- [ ] A04 aprovação e desfazer atômicos
+- [x] A01 registro honesto de envio
+- [x] A02 leitura sem execução
+- [x] A03 contato fora das URLs e logs
+- [x] A04 aprovação e desfazer atômicos
 - [ ] A05 versão publicada rastreável
-- [ ] A06 menu móvel acessível
+- [x] A06 menu móvel acessível
 - [ ] A07 armazenamento real
-- [ ] A08 cadastro manual de demanda
+- [x] A08 cadastro manual de demanda
 - [ ] A09 grafos e projeção explicados
-- [ ] A10 métricas comparáveis
+- [x] A10 métricas comparáveis
 - [ ] A11 bairros ausentes fora da vitrine
 - [ ] A12 central com prioridades operacionais
 - [ ] A13 fila e revisão de sugestões
@@ -19,12 +21,32 @@
 - [ ] A17 validar interface de Ótica consolidada
 - [ ] A18 validar interface de Construtora consolidada
 - [ ] A19 fiscal conectado ao atendimento sem ativação real
-- [ ] A20 agenda com responsável e acompanhamento
-- [ ] A21 cartões móveis de imóveis
+- [x] A20 agenda com responsável e acompanhamento
+- [x] A21 cartões móveis de imóveis
 - [ ] A22 navegação por trabalho/permissão
-- [ ] A23 hipóteses não apresentadas como fatos
+- [x] A23 hipóteses não apresentadas como fatos
 - [ ] A24 transferência com origem e contexto
-- [ ] A25 identidade revisável por empresa
+- [x] A25 identidade revisável por empresa
 - [ ] A26 prévia de importação e estados de feed
 - [ ] A27 desempenho medido e regressões
 - [ ] Verificação consolidada e Git/PR
+
+## Evidências desta rodada
+- A01–A04: regressões de leitura, envio, privacidade e decisão transacional; 100 testes imobiliários, incluindo Postgres embutido com migrations reais.
+- A06: navegador a 390×844, foco inicial em Fechar menu, Tab do último item volta ao primeiro, Escape devolve foco a Menu; conteúdo coberto sai da árvore acessível.
+- A08/A20: cadastro fictício pela interface com próxima ação e reserva 23/10/2026 10h–11h; sem contato externo. Conflito, horário adjacente, isolamento e preservação de anotação testados no repositório Postgres.
+- A13: comparação do texto de origem, filtros de origem/idade e carregamento progressivo; aprovação ainda confere assinatura no servidor.
+- A19: referência de atendimento validada por tenant/empresa nos rascunhos, preservada na idempotência; provedor continua sem ativação.
+- A21: cartões móveis conferidos visualmente; evidência em auditoria-2026-10-22/correcao-imoveis-mobile.jpg no diretório de trabalho.
+- A25: C360 integrado com candidatos fracos sujeitos a revisão; 39 testes do módulo. Cérebro integrado com 60 testes, sem ativar provedor novo.
+- A26: prévia sem gravação, códigos repetidos/erros e assinatura do arquivo; confirmação exige nova prévia se o conteúdo mudou.
+
+## Validações que ainda impedem declarar os 27 itens encerrados
+- A05/A07: publicar identificação da imagem, testar restauração/reinício em ambiente persistente isolado; a instalação publicada não foi substituída.
+- A09: implementar/validar atualização por eventos com reprocessamento durável; a sincronização comandada e a explicação das duas visões estão disponíveis.
+- A11: conferir a fila e revisar os registros reais sem normalização automática de bairros.
+- A13/A14/A15: atribuição de revisores, responsável de conexão e evidência do agendador externo ainda não concluídos; os estados atuais não simulam essas capacidades.
+- A17/A18: executar ciclos completos das interfaces consolidadas de Ótica e Construtora em ambiente fictício, mantendo receitas isoladas.
+- A19/A24: validar a jornada completa atendimento → documento e portal → pedido na interface atualizada.
+- A26: aceite de portal externo depende de contratação/configuração e retorno verificável; não é inferido do XML local.
+- A27: medir Web Vitals em dispositivo/conexão definidos; o build fornece pesos dos arquivos, sem nota de desempenho inventada.

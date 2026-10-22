@@ -1,5 +1,6 @@
 import { type Banco, comTenant } from "@plataforma/db";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
@@ -15,7 +16,16 @@ import {
   sites,
   sugestoes,
 } from "./schema.ts";
-import type { FiltrosBusca, Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
+import type {
+  AgendamentoVisita,
+  FiltrosBusca,
+  Imovel,
+  Lead,
+  SiteImobiliaria,
+  StatusImovel,
+  StatusLead,
+  TipoLead,
+} from "./tipos.ts";
 import type { RegistroAuditoria } from "./titular.ts";
 
 type LinhaImovel = typeof imoveis.$inferSelect;
@@ -298,6 +308,66 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         .returning(),
     );
     return linha ? leadDeLinha(linha) : null;
+  }
+
+  async agendarVisita(tenant: string, empresa: string, id: string, agenda: AgendamentoVisita, agora: Date) {
+    return comTenant(this.banco, tenant, async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`agenda:${tenant}:${empresa}:${agenda.responsavelId}`},0))`,
+      );
+      const [linha] = await tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
+        .for("update");
+      if (!linha || ["ganho", "perdido"].includes(linha.status)) return null;
+      const atuais = await tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa)));
+      if (conflitoDeAgenda(atuais.map(leadDeLinha), leadDeLinha(linha), agenda)) return null;
+      const [salvo] = await tx
+        .update(leads)
+        .set({
+          visita: visitaAgendada(agenda),
+          responsavelId: agenda.responsavelId,
+          status: "visita_agendada",
+          atualizadoEm: agora,
+        })
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
+        .returning();
+      return salvo ? leadDeLinha(salvo) : null;
+    });
+  }
+  async atualizarLead(
+    tenant: string,
+    empresa: string,
+    id: string,
+    campos: Partial<Pick<Lead, "status" | "observacoesInternas" | "responsavelId">>,
+    agora: Date,
+  ) {
+    return comTenant(this.banco, tenant, async (tx) => {
+      const [linha] = await tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
+        .for("update");
+      if (!linha) return null;
+      const atual = leadDeLinha(linha);
+      if (campos.status === "visita_agendada" && !atual.visita?.agendamento) return null;
+      if (
+        atual.visita?.agendamento &&
+        campos.responsavelId !== undefined &&
+        campos.responsavelId !== atual.responsavelId
+      )
+        return null;
+      const [salvo] = await tx
+        .update(leads)
+        .set({ ...campos, atualizadoEm: agora })
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
+        .returning();
+      return salvo ? leadDeLinha(salvo) : null;
+    });
   }
 
   async obterLead(tenantId: string, id: string) {

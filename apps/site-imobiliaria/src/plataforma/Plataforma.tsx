@@ -6,6 +6,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import {
   Bot,
+  Brain,
   Building2,
   CalendarDays,
   Contact,
@@ -235,6 +236,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <span className="rotulo">Ver o site</span>
         </a>
         <div className="plat-secao">Cérebro e documentos</div>
+        <Item para="/plataforma/cerebro" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
+          Cérebro e IA
+        </Item>
         <Item para="/plataforma/automacoes" icone={<Bot aria-hidden="true" />} recolhido={recolhido}>
           Automações e execuções
         </Item>
@@ -322,25 +326,27 @@ function Item(props: {
   recolhido: boolean;
 }) {
   const ambiente = useAmbiente();
-  const permissao = props.para.includes("/c360")
-    ? "c360.ler"
-    : props.para.includes("/usuarios")
-      ? "acesso.gerenciar"
-      : props.para.includes("/fiscal")
-        ? "fiscal.ler"
-        : props.para.includes("/integracoes")
-          ? "integracoes.ler"
-          : props.para.includes("/dados")
-            ? "dados.ler"
-            : props.para.includes("/automacoes")
-              ? "automacao.ler"
-              : props.para.includes("/otica")
-                ? "otica.ler"
-                : props.para.includes("/construtora")
-                  ? "construtora.ler"
-                  : props.para.includes("/portal-clientes")
-                    ? "portal.gerenciar"
-                    : "imobiliaria.ler";
+  const permissao = props.para.includes("/cerebro")
+    ? "ia.administrar"
+    : props.para.includes("/clientes-360")
+      ? "c360.ler"
+      : props.para.includes("/usuarios")
+        ? "acesso.gerenciar"
+        : props.para.includes("/fiscal")
+          ? "fiscal.ler"
+          : props.para.includes("/integracoes")
+            ? "integracoes.ler"
+            : props.para.includes("/dados")
+              ? "dados.ler"
+              : props.para.includes("/automacoes")
+                ? "automacao.ler"
+                : props.para.includes("/otica")
+                  ? "otica.ler"
+                  : props.para.includes("/construtora")
+                    ? "construtora.ler"
+                    : props.para.includes("/portal-clientes")
+                      ? "portal.gerenciar"
+                      : "imobiliaria.ler";
   if (ambiente && !temPermissao(ambiente, permissao)) return null;
   return (
     <NavLink

@@ -123,6 +123,15 @@ export type TipoLead = z.infer<typeof tipoLead>;
 export const statusLead = z.enum(["novo", "em_atendimento", "visita_agendada", "proposta", "ganho", "perdido"]);
 export type StatusLead = z.infer<typeof statusLead>;
 
+export interface AgendamentoVisita {
+  inicio: string;
+  fim: string;
+  responsavelId: string;
+  confirmacao: "equipe";
+  registradoPor: string;
+  registradoEm: string;
+}
+
 export interface Lead {
   id: string;
   protocolo: string;
@@ -137,7 +146,7 @@ export interface Lead {
   email: string | null;
   mensagem: string | null;
   /** Visita: data preferida (AAAA-MM-DD) e período. */
-  visita: { data: string; periodo: "manha" | "tarde" | "noite" } | null;
+  visita: { data: string; periodo: "manha" | "tarde" | "noite"; agendamento?: AgendamentoVisita } | null;
   /** Proposta: valor oferecido e forma de pagamento. */
   proposta: { valor: number; forma: "a_vista" | "financiamento" | "permuta" | "outro" } | null;
   /** Imóvel sob encomenda: o perfil procurado. */

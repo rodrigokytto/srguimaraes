@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => ({
       "/api/gestao-portal": api,
       "/painel/entrar": api,
       "/painel/sessao": api,
+      "/painel/ambiente": api,
+      "/painel/equipe": api,
       "/painel/usuarios": api,
       "/painel/minha-senha": api,
       "/sitemap.xml": api,

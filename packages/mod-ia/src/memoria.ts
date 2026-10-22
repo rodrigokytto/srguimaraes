@@ -26,7 +26,7 @@ export class MemoriaAprendizados {
   propor(tarefa: string, texto: string, origem: string): Aprendizado {
     const texto_ = texto.trim();
     if (texto_.length < 10) throw new Error("Aprendizado muito curto para ser útil.");
-    const id = `apr_${++this.seq}`;
+    const id = `apr_${Date.now().toString(36)}_${++this.seq}`;
     const item: Aprendizado = { id, tarefa, texto: texto_, origem, status: "proposto" };
     this.itens.set(id, item);
     return item;
@@ -45,6 +45,30 @@ export class MemoriaAprendizados {
       throw new Error("Aprendizado descartado não pode ser aprovado; proponha de novo.");
     }
     const atualizado = { ...item, status, decididoPor: quem, decididoEm: new Date() };
+    this.itens.set(id, atualizado);
+    return atualizado;
+  }
+
+  obter(id: string): Aprendizado | undefined {
+    return this.itens.get(id);
+  }
+
+  /** Recoloca um aprendizado conhecido pela fila de aprovações (ex.: após reiniciar o servidor). */
+  restaurar(item: Omit<Aprendizado, "status"> & { status?: StatusAprendizado }): Aprendizado {
+    const existente = this.itens.get(item.id);
+    if (existente) return existente;
+    const restaurado: Aprendizado = { ...item, status: item.status ?? "proposto" };
+    this.itens.set(item.id, restaurado);
+    return restaurado;
+  }
+
+  /** Aprova com o texto corrigido por quem revisou. */
+  revisar(id: string, texto: string, quem: string): Aprendizado {
+    const item = this.itens.get(id);
+    if (!item) throw new Error(`Aprendizado não encontrado: ${id}`);
+    const t = texto.trim();
+    if (t.length < 10) throw new Error("Aprendizado muito curto para ser útil.");
+    const atualizado = { ...item, texto: t, status: "aprovado" as const, decididoPor: quem, decididoEm: new Date() };
     this.itens.set(id, atualizado);
     return atualizado;
   }

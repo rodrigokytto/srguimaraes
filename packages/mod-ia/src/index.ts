@@ -1,29 +1,26 @@
-import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
-import { z } from "zod";
-import { CerebroIA, type PrecoModelo, type RegistroUso, type RotaTarefa } from "./cerebro.ts";
-import { MemoriaAprendizados } from "./memoria.ts";
-import { type ConfigProvedor, criarModelo, type LerSegredo } from "./provedores.ts";
-import { type ConfigServicosIA, ServicosIA, servicosPorAmbiente } from "./servicos.ts";
+import type { RotaTarefa } from "./cerebro.ts";
+import type { ConfigModuloIA } from "./modulo.ts";
+import type { ConfigProvedor } from "./provedores.ts";
+import { configSaudePorAmbiente } from "./saude.ts";
+import { servicosPorAmbiente } from "./servicos.ts";
 
+export * from "./aprovacoes.ts";
+export * from "./avaliacoes.ts";
 export * from "./cerebro.ts";
+export * from "./configuracao.ts";
+export * from "./dotprompt.ts";
 export * from "./grafo.ts";
+export * from "./mascara.ts";
 export * from "./memoria.ts";
+export * from "./moderacao.ts";
+export * from "./modulo.ts";
+export * from "./prometheus.ts";
 export * from "./provedores.ts";
 export * from "./rede.ts";
+export * from "./saude.ts";
 export * from "./servicos.ts";
-
-export const NOME_SERVICO_CEREBRO = "ia.cerebro";
-/** Busca semântica, transcrição e moderação auto-hospedadas (ServicosIA). */
-export const NOME_SERVICO_IA_LOCAL = "ia.servicos";
-
-export interface ConfigModuloIA {
-  provedores: ConfigProvedor[];
-  rotas: RotaTarefa[];
-  precos: Record<string, PrecoModelo>;
-  lerSegredo: LerSegredo;
-  /** Serviços auto-hospedados (embeddings, reranker, transcrição, moderação). Opcional. */
-  servicos?: ConfigServicosIA;
-}
+export * from "./telemetria.ts";
+export * from "./uso.ts";
 
 /**
  * Configuração inicial a partir das variáveis de ambiente — o jeito mais simples de ligar
@@ -164,94 +161,11 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
     provedores,
     rotas,
     servicos: servicosPorAmbiente(env),
+    saude: configSaudePorAmbiente(env),
     precos: {},
     lerSegredo: async (ref) => {
       const nome = ref.startsWith("env:") ? ref.slice(4) : ref;
       return env[nome] ?? "";
     },
   };
-}
-
-/** Cria o módulo de IA. A memória e o registro de uso ficam em memória nesta versão; a persistência vai para o schema "ia". */
-export function criarModuloIA(config: ConfigModuloIA) {
-  const memoria = new MemoriaAprendizados();
-  const usos: RegistroUso[] = [];
-  const mesAtual = () => new Date().toISOString().slice(0, 7);
-  const gastos = new Map<string, number>();
-
-  const servicosIA = new ServicosIA(config.servicos ?? {});
-
-  const cerebro = new CerebroIA({
-    provedores: config.provedores,
-    rotas: config.rotas,
-    memoria,
-    precos: config.precos,
-    resolverModelo: (p, m) => criarModelo(p, m, config.lerSegredo),
-    ...(servicosIA.disponiveis.guarda
-      ? { moderar: (papel, texto, cliente) => servicosIA.moderar(papel, texto, cliente) }
-      : {}),
-    gastoNoMes: async (tenantId, provedorId) => gastos.get(`${tenantId}:${provedorId}:${mesAtual()}`) ?? 0,
-    registrarUso: async (r) => {
-      usos.push(r);
-      const chave = `${r.tenantId}:${r.provedorId}:${mesAtual()}`;
-      gastos.set(chave, (gastos.get(chave) ?? 0) + r.custoCentavos);
-    },
-  });
-
-  const iaRouter = router({
-    provedores: procedimentoComPermissao("ia.administrar").query(() =>
-      config.provedores.map(({ segredoRef: _segredo, ...resto }) => resto),
-    ),
-    rotas: procedimentoComPermissao("ia.administrar").query(() => config.rotas),
-    /** Quais serviços auto-hospedados estão ligados (tela "Cérebro e IA"). */
-    servicos: procedimentoComPermissao("ia.administrar").query(() => servicosIA.disponiveis),
-    perguntar: procedimentoComPermissao("ia.usar")
-      .input(z.object({ tarefa: z.string(), prompt: z.string().min(1) }))
-      .mutation(({ ctx, input }) =>
-        cerebro.executar({ tenantId: ctx.tenantId, tarefa: input.tarefa, prompt: input.prompt }),
-      ),
-    aprendizados: router({
-      pendentes: procedimentoComPermissao("ia.administrar").query(() => memoria.pendentes()),
-      propor: procedimentoComPermissao("ia.usar")
-        .input(z.object({ tarefa: z.string(), texto: z.string(), origem: z.string() }))
-        .mutation(({ input }) => memoria.propor(input.tarefa, input.texto, input.origem)),
-      decidir: procedimentoComPermissao("ia.administrar")
-        .input(z.object({ id: z.string(), decisao: z.enum(["aprovado", "descartado", "desligado"]) }))
-        .mutation(({ ctx, input }) => memoria.decidir(input.id, input.decisao, ctx.usuarioId ?? "administrador")),
-    }),
-    uso: procedimentoComPermissao("ia.administrar").query(({ ctx }) =>
-      usos.filter((u) => u.tenantId === ctx.tenantId).slice(-200),
-    ),
-  });
-
-  const ferramentaProporAprendizado: FerramentaAgente = {
-    nome: "ia_propor_aprendizado",
-    descricao:
-      "Propõe um aprendizado quando um padrão se repete nas conversas ou um atendente corrige a resposta. Só passa a valer depois de aprovado por uma pessoa.",
-    entrada: z.object({ tarefa: z.string(), texto: z.string(), origem: z.string() }),
-    permissao: "ia.usar",
-    efeitoColateral: true,
-    async executar(_ctx, entrada) {
-      const e = entrada as { tarefa: string; texto: string; origem: string };
-      return memoria.propor(e.tarefa, e.texto, e.origem);
-    },
-  };
-
-  const modulo = definirModulo({
-    nome: "ia",
-    versao: "0.1.0",
-    descricao:
-      "Cérebro e IA: provedores de mercado por API, rotas por tarefa com reserva, aprendizados aprovados e custo",
-    dependeDe: ["core"],
-    permissoes: ["ia.usar", "ia.administrar"],
-    eventosPublicados: [],
-    router: iaRouter,
-    ferramentas: [ferramentaProporAprendizado],
-    iniciar({ servicos }) {
-      servicos.registrar(NOME_SERVICO_CEREBRO, cerebro);
-      servicos.registrar(NOME_SERVICO_IA_LOCAL, servicosIA);
-    },
-  });
-
-  return { modulo, cerebro, memoria, servicos: servicosIA };
 }

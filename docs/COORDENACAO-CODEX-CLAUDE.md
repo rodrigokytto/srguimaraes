@@ -133,3 +133,20 @@ Base isolada caf252f, sem alterar arquivos não comitados da frente portal. Pont
 Branch `plataforma-c360` (base `claude-integrado-v2` d927b0a). Novo pacote `mod-c360` com schema próprio `c360` (RLS, histórico só de inserção, evento particionado por mês), rota tRPC `c360`, ferramenta `c360_resumo_cliente` e tela `/plataforma/clientes-360` (busca, revisão de duplicados, segmentos e perfil com linha do tempo, consentimentos, família, conflitos e histórico com desfazer). Guia: CLIENTE-360.md; especificação: specs/008-cliente-360/spec.md.
 
 Arquivos compartilhados alterados: `apps/api/src/catalogo.ts` (módulo c360 e lista de empresas do grupo), `apps/api/src/servidor.ts` (MODULOS_HABILITADOS, migration c360, permissões por perfil), `Dockerfile` (cópia das migrations), `App.tsx` e `Plataforma.tsx` (rota e item de menu). Ao conciliar com a branch do Cérebro, juntar as listas em vez de escolher um lado. Receita oftalmológica não entra no C360 (CHECK no banco e validação na entrada). Dependências novas, todas MIT: libphonenumber-js, validator, mailchecker, json-logic-js.
+
+## Cérebro e IA — 21/10/2026
+
+Branch `plataforma-cerebro` (base `claude-integrado-v2` d927b0a). Tela `/plataforma/cerebro` com nove abas e
+backend em `packages/mod-ia` (rotas e instruções versionadas por tenant, uso agregado, playground, avaliações e
+arena, caixa de aprovações com serviço `ia.aprovacoes`, rastros OpenTelemetry GenAI, saúde dos modelos e
+moderação). Guia: `docs/CEREBRO-IA.md`; especificação: `specs/009-cerebro-ia/spec.md`.
+
+Pontos de integração: `packages/db` ganhou o tipo `SchemaRegistros` (com `ia`); `apps/api/src/catalogo.ts` cria o
+módulo de IA depois do `registros()` e passa o catálogo de `vendor/modelos.tsv`; o router exposto é `ia.router`
+(tipado). Migration nova `mod-ia/migrations` entra em `servidor.ts` e no Dockerfile; `.dockerignore` e
+`.gcloudignore` passam a incluir só `vendor/modelos.tsv`. Perfil administrador recebe `ia.administrar` e
+`ia.aprovar`. Procedimentos antigos do router `ia` continuam compatíveis. Nenhum provedor, preço ou credencial
+foi configurado.
+
+## Conciliação da auditoria — 22/10/2026
+A branch `codex/correcoes-auditoria-20261022` concilia as entregas consolidadas com `plataforma-c360` e `plataforma-cerebro`, preservando Portal, Construtora, Harvey e permissões. Trabalho isolado em `/private/tmp/imob-correcoes-auditoria-20261022`; as alterações não comitadas da Mesa de Crédito e do checkout compartilhado não foram incorporadas nem alteradas. Correções e pendências verificáveis estão em `specs/012-correcoes-auditoria/tasks.md`. Nenhum tráfego de produção ou provedor fiscal foi ativado nesta rodada.
