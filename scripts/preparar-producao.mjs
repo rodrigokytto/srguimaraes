@@ -92,9 +92,9 @@ export function planejar(c) {
     SITE_URL_PUBLICA: url.origin,
     PORTAL_ORIGENS_PERMITIDAS: url.origin,
     IMOB_NAO_INDEXAR: "1",
-    // Atendimento e crédito sobem sem integração ativa (WhatsApp "não configurado", bancos desconectados).
-    // A central de documentos só entra com bucket privado próprio (documentosGcs).
-    MODULOS_HABILITADOS: `core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,credito,leiloes${c.documentosGcs ? ",documentos" : ""}`,
+    // Atendimento sobe sem integração ativa (WhatsApp "não configurado"). A central de documentos só entra
+    // com bucket privado próprio (documentosGcs), e a mesa de crédito depende dela: as duas entram juntas.
+    MODULOS_HABILITADOS: `core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes${c.documentosGcs ? ",documentos,credito" : ""}`,
     ...(c.documentosGcs ? { DOCUMENTOS_GCS: c.documentosGcs } : {}),
     AUTOMACAO_AGENDADA: "0",
   };

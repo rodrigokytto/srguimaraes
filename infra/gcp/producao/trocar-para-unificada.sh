@@ -16,8 +16,9 @@ REGIAO=us-central1
 SERVICO=casanova-teste
 PAPEL_RUNTIME=casanova_runtime
 TAG=unificada
-# Atendimento e crédito sobem sem integração ativa; a central de documentos só entra com bucket privado.
-MODULOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,credito,leiloes
+# Atendimento sobe sem integração ativa. Crédito depende da central de documentos, que só entra com
+# bucket privado (DOCUMENTOS_GCS): os dois ficam desligados até o bucket existir.
+MODULOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes
 G=(--project="$PROJETO" --region="$REGIAO")
 
 exigir_imagem() {

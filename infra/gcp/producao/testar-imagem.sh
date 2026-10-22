@@ -47,7 +47,9 @@ docker run -d --name "$api" --network "$rede" \
   -e "DATABASE_URL=$url_runtime" -e AMBIENTE_IMPLANTACAO=producao -e MIGRACOES_MODO=verificar \
   -e IMOB_REPOSITORIO=postgres -e GRUPO_REPOSITORIO=postgres -e SITE_URL_PUBLICA=https://smoke.exemplo.invalid \
   -e PAINEL_SEGREDO=segredo-apenas-ficticio-do-teste-de-imagem-2026 -e AUTOMACAO_AGENDADA=0 \
-  -e LEILOES_CARGA_INICIAL=0 -e OTICA_EXEMPLO=0 "$imagem" >/dev/null
+  -e LEILOES_CARGA_INICIAL=0 -e OTICA_EXEMPLO=0 \
+  -e MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes \
+  "$imagem" >/dev/null
 pronto=0
 for tentativa in {1..45}; do
   if docker exec "$api" node -e 'fetch("http://localhost:8080/saude/pronto").then(async r=>{const j=await r.json();if(!r.ok||!j.persistente)process.exit(1)}).catch(()=>process.exit(1))' >/dev/null 2>&1; then pronto=1; break; fi
@@ -61,8 +63,8 @@ const login=await fetch(`${base}/painel/entrar`,{method:"POST",headers:{"content
 if(!login.ok)throw new Error("Falha no acesso da equipe na imagem");
 const {token}=await login.json();
 const headers={"content-type":"application/json","x-portal-request":"1",authorization:`Bearer ${token}`};
-for (const [rota,entrada] of [["ia.painel",{dias:30}],["c360.buscar",{termo:""}]]) {
- const r=await fetch(`${base}/trpc/${rota}`,{method:"POST",headers,body:JSON.stringify(entrada)});
+for (const rota of ["ia.painel.resumo","pessoas.clientes.resumo","canais.resumo"]) {
+ const r=await fetch(`${base}/trpc/${rota}`,{headers});
  const j=await r.json();
  if(!r.ok||j.error||!j.result)throw new Error(`Falha no acesso persistente a ${rota}`);
 }
@@ -83,4 +85,4 @@ console.log("Imagem validada: banco restrito, saúde, autenticação da equipe e
 docker stop --time 10 "$api" >/dev/null
 [ "$(docker inspect --format '{{.State.ExitCode}}' "$api")" = 0 ]
 mkdir -p /workspace/relatorios
-printf '{"ok":true,"modo":"production","runtimeSemDDL":true,"redeSemSaida":true,"autenticacaoEquipeCliente":true,"cookieSeguro":true,"encerramentoLimpo":true,"iaCliente360RuntimeRestrito":true}\n' > /workspace/relatorios/smoke-imagem.json
+printf '{"ok":true,"modo":"production","runtimeSemDDL":true,"redeSemSaida":true,"autenticacaoEquipeCliente":true,"cookieSeguro":true,"encerramentoLimpo":true,"iaCliente360RuntimeRestrito":true,"atendimentoRuntimeRestrito":true}\n' > /workspace/relatorios/smoke-imagem.json

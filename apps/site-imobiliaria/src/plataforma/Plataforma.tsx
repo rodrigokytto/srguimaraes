@@ -382,6 +382,9 @@ function Item(props: {
   // Item só aparece para quem tem a permissão de leitura da tela (o servidor confere de novo em cada chamada).
   const permissao = PERMISSAO_DA_TELA.find(([trecho]) => props.para.includes(trecho))?.[1] ?? "imobiliaria.ler";
   if (ambiente && !temPermissao(ambiente, permissao)) return null;
+  // Módulo desligado nesta instalação (MODULOS_HABILITADOS): a tela some do menu em vez de dar erro.
+  const modulo = permissao.split(".")[0] ?? "";
+  if (ambiente && modulo !== "acesso" && !ambiente.modulos.includes(modulo)) return null;
   return (
     <NavLink
       to={props.para}
