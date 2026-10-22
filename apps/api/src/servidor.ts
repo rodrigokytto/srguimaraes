@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { conectar } from "@plataforma/db";
+import { moduloCore } from "@plataforma/mod-core";
 import { BarramentoMemoria, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
@@ -14,6 +15,7 @@ import {
   type AppRouter,
   appRouter,
   automacao,
+  canais,
   catalogoModulos,
   conexaoPostgres,
   dadosIniciais,
@@ -28,7 +30,7 @@ import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } fro
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica,construtora"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica,construtora,canais"
 )
   .split(",")
   .map((m) => m.trim())
@@ -57,7 +59,7 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica", "construtora"].map((modulo) => ({
+    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica", "construtora", "canais"].map((modulo) => ({
       modulo,
       dir: process.env.GRUPO_MIGRATIONS_DIR
         ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
@@ -77,6 +79,8 @@ if (estadoPersistente) {
 }
 const plataforma = await montarPlataforma(catalogoModulos, habilitados, { db: banco, eventos, servicos });
 const ativos = new Set(plataforma.modulos.map((m) => m.nome));
+// O bot do atendimento só enxerga ferramentas dos módulos habilitados nesta instalação.
+canais.definirFerramentas(plataforma.ferramentas);
 
 const app = Fastify({ logger: true, maxParamLength: 5000 });
 
@@ -95,6 +99,63 @@ app.get("/agentes/ferramentas", async () =>
     efeitoColateral: f.efeitoColateral,
   })),
 );
+
+// ---------- Atendimento WhatsApp: webhook da Cloud API e descadastro ----------
+
+/**
+ * Descadastro ("parar"/"sair") vira revogação no core.consentimentos, pelo próprio procedimento do core
+ * (mesma regra e mesmo evento). Só ids trafegam; falha fica no log sem dado pessoal.
+ */
+eventos.assinar<{ pessoaId: string | null; finalidades: ("marketing_proprio" | "compartilhamento_grupo")[] }>(
+  "canais.contato.optout",
+  async (evento) => {
+    if (!ativos.has("core") || !evento.dados.pessoaId) return;
+    // O router do core é exposto com tipo genérico (RouterModulo); aqui só o procedimento usado.
+    type ProcedimentosCore = {
+      consentimentos: { revogar(e: { pessoaId: string; finalidade: string }): Promise<unknown> };
+    };
+    const core = moduloCore.router.createCaller({
+      tenantId: evento.tenantId,
+      usuarioId: "canais-descadastro",
+      permissoes: new Set(["core.consentimento.registrar"]),
+      db: banco,
+      eventos,
+      servicos,
+    }) as unknown as ProcedimentosCore;
+    for (const finalidade of evento.dados.finalidades)
+      await core.consentimentos
+        .revogar({ pessoaId: evento.dados.pessoaId, finalidade })
+        .catch((e: Error) => app.log.error({ evento: evento.id, erro: e.message }, "falha ao revogar consentimento"));
+  },
+);
+
+if (ativos.has("canais")) {
+  // Plugin isolado: o corpo chega bruto (Buffer) porque a assinatura X-Hub-Signature-256 é sobre os bytes recebidos.
+  // logLevel "warn": a URL da verificação traz o token de verificação e não deve ir para o log de requisições.
+  await app.register(async (rotas) => {
+    rotas.removeAllContentTypeParsers();
+    rotas.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 1024 * 1024 }, (_req, corpo, pronto) =>
+      pronto(null, corpo),
+    );
+    rotas.get("/canais/whatsapp/webhook", { logLevel: "warn" }, async (req, reply) => {
+      const r = canais.http.verificar(req.query as Record<string, unknown>);
+      return reply.code(r.status).type("text/plain").send(r.corpo);
+    });
+    rotas.post("/canais/whatsapp/webhook", { logLevel: "warn" }, async (req, reply) => {
+      const corpo = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      const assinatura = req.headers["x-hub-signature-256"];
+      try {
+        const r = await canais.http.receber(corpo, typeof assinatura === "string" ? assinatura : undefined);
+        if (r.status !== 200) req.log.warn({ status: r.status }, "webhook do WhatsApp recusado");
+        return reply.code(r.status).send(r.corpo);
+      } catch (e) {
+        // A Meta reenvia em caso de erro; o registro é idempotente por wamid.
+        req.log.error({ erro: (e as Error).name }, "falha ao processar webhook do WhatsApp");
+        return reply.code(500).send({ erro: "Falha temporária." });
+      }
+    });
+  });
+}
 
 // ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
 
@@ -135,10 +196,12 @@ const PERMISSOES_CONSTRUTORA = [
   "construtora.aprovar_medicao",
   "construtora.vender",
 ];
+const PERMISSOES_ATENDIMENTO = ["canais.ler", "canais.atender"];
 function permissoesUsuario(u: UsuarioPublico): string[] {
   if (u.perfil === "construtora_engenheiro") return PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender");
   if (u.perfil === "construtora_mestre") return ["construtora.ler", "construtora.diario", "construtora.medir"];
   if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender"];
+  if (u.perfil === "atendente") return PERMISSOES_ATENDIMENTO;
   if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler"];
   if (u.perfil === "otica_optometrista") return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar"];
   if (u.perfil === "administrador")
@@ -152,6 +215,9 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "automacao.administrar",
       ...PERMISSOES_OTICA_GESTAO,
       ...PERMISSOES_CONSTRUTORA,
+      ...PERMISSOES_ATENDIMENTO,
+      "canais.supervisionar",
+      "canais.configurar",
     ];
   const leitura = [
     "automacao.ler",
@@ -164,8 +230,18 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro") return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal."))];
-  return ["automacao.ler", ...PERMISSOES_EQUIPE.filter((p) => !p.startsWith("fiscal.") || p === "fiscal.ler")];
+  return [
+    "automacao.ler",
+    ...PERMISSOES_ATENDIMENTO,
+    ...PERMISSOES_EQUIPE.filter((p) => !p.startsWith("fiscal.") || p === "fiscal.ler"),
+  ];
 }
+/** Quem pode receber conversas na transferência: usuários ativos com canais.atender no site padrão. */
+canais.definirAtendentes(async (tenant) =>
+  (await usuarios.listar(tenant, process.env.IMOB_SITE_PADRAO ?? "casanova"))
+    .filter((u) => u.ativo && permissoesUsuario(u).includes("canais.atender"))
+    .map((u) => ({ id: u.id, nome: u.nome })),
+);
 automacao.motor.definirAutorizador((ctx) =>
   autorizarExecucao(ctx, {
     resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
@@ -283,6 +359,11 @@ app.post("/agentes/rodar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
+  if (ativos.has("canais")) {
+    // Retentativas pendentes da fila de saída do WhatsApp (o webhook também processa a cada chamada).
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    if (site) await canais.http.processarFila(site.tenantId).catch((e: Error) => app.log.error({ erro: e.name }));
+  }
   if (process.env.AUTOMACAO_AGENDADA === "1" && automacao.motor.modo === "postgres") {
     const chave = process.env.IMOB_SITE_PADRAO ?? "casanova";
     const site = await imobiliaria.repositorio.resolverSite(chave);

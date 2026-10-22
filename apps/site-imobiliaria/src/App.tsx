@@ -51,6 +51,7 @@ const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
 const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
+const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -162,6 +163,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <ConstrutoraGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="atendimento"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoWhatsApp />
             </Suspense>
           }
         />

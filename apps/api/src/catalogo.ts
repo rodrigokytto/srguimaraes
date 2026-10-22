@@ -1,10 +1,16 @@
-import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
   criarModuloConstrutora,
   empresaConstrutoraPadrao,
   SinapiMemoria,
   SinapiPostgres,
 } from "@plataforma/mod-construtora";
+  AGENTE_ATENDENTE,
+  ClienteCloudApi,
+  criarModuloCanais,
+  RoteamentoMemoria,
+  RoteamentoPostgres,
+} from "@plataforma/mod-canais";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
@@ -92,9 +98,8 @@ export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
   throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (
-  schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "construtora",
-) => (bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria());
+export const registros = (schema: SchemaRegistro) =>
+  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -197,6 +202,37 @@ export const construtora = criarModuloConstrutora({
   exemplo: process.env.CONSTRUTORA_EXEMPLO !== "0",
 });
 
+/**
+ * Atendimento WhatsApp (Cloud API oficial da Meta): schema `canais`. Tokens só por variável de ambiente
+ * (Secret Manager); sem token o canal fica "não configurado" e nada é enviado. Pessoa e limite de contato
+ * vêm das ferramentas declaradas de pessoas e CRM, chamadas com permissão mínima do agente atendente.
+ */
+const ferramentaDe = (nome: string) =>
+  [moduloPessoas, moduloCrm].flatMap((m) => m.ferramentas ?? []).find((f) => f.nome === nome);
+export const canais = criarModuloCanais({
+  repositorio: registros("canais"),
+  roteamento: bancoGrupo ? new RoteamentoPostgres(bancoGrupo) : new RoteamentoMemoria(),
+  adaptador: new ClienteCloudApi(),
+  cerebro: temIA ? { executar: (pedido) => ia.cerebro.executar(pedido) } : undefined,
+  transcrever: ia.servicos.disponiveis.transcricao
+    ? async (audio) => (await ia.servicos.transcrever(audio)).texto
+    : undefined,
+  async identificarPessoa(deps, tenantId, telefone) {
+    const f = ferramentaDe("pessoas_identificar_cliente");
+    if (!f || !deps.servicos.existe("pessoas.vinculos")) return null;
+    const ctx = { ...deps, tenantId, usuarioId: AGENTE_ATENDENTE, permissoes: new Set(["pessoas.ler"]) };
+    const achadas = (await f.executar(ctx, { termo: telefone })) as { id: string }[];
+    return achadas.length === 1 ? (achadas[0]?.id ?? null) : null;
+  },
+  async limiteContatoExterno(deps, tenantId, pessoaId) {
+    const f = ferramentaDe("crm_pode_contatar");
+    if (!f) return { permitido: true };
+    const ctx = { ...deps, tenantId, usuarioId: AGENTE_ATENDENTE, permissoes: new Set(["crm.ler"]) };
+    return (await f.executar(ctx, { pessoaId })) as { permitido: boolean; motivo?: string };
+  },
+  exemplo: process.env.CANAIS_EXEMPLO !== "0",
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const catalogoModulos = [
   moduloCore,
@@ -211,6 +247,7 @@ export const catalogoModulos = [
   oportunidades.modulo,
   otica.modulo,
   construtora.modulo,
+  canais.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
@@ -225,5 +262,6 @@ export const appRouter = router({
   oportunidades: oportunidades.router,
   otica: otica.router,
   construtora: construtora.router,
+  canais: canais.router,
 });
 export type AppRouter = typeof appRouter;
