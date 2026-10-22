@@ -53,6 +53,11 @@ const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
+const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
+const Documentos = lazy(() => import("./plataforma/Documentos"));
+const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
+const Cerebro = lazy(() => import("./plataforma/Cerebro"));
+const Clientes360 = lazy(() => import("./plataforma/Clientes360"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -176,10 +181,74 @@ export function App() {
           }
         />
         <Route
+          path="cerebro"
+          element={
+            <Suspense fallback={espera}>
+              <Cerebro />
+            </Suspense>
+          }
+        />
+        <Route
           path="otica"
           element={
             <Suspense fallback={espera}>
               <OticaGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="lista" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="documentos"
+          element={
+            <Suspense fallback={espera}>
+              <Documentos />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360/revisao"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="revisao" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="atendimento"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoWhatsApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360/segmentos"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="segmentos" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="credito"
+          element={
+            <Suspense fallback={espera}>
+              <MesaCredito />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360/:id"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="perfil" />
             </Suspense>
           }
         />

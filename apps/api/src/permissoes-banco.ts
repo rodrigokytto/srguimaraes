@@ -29,6 +29,10 @@ try {
     "otica",
     "construtora",
     "portal",
+    "canais",
+    "documentos",
+    "credito",
+    "ia",
   ]) {
     await pool.query(`GRANT USAGE ON SCHEMA ${schema} TO ${role}`);
     await pool.query(`GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA ${schema} TO ${role}`);

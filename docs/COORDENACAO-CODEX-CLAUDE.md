@@ -124,3 +124,120 @@ Integrados `025dd71` e `e50cc5f` por merge local sem tocar nas origens. A ótica
 ## Envio e imagem autorizados
 
 O usuário autorizou explicitamente GitHub e GCP e orientou deixar cadastro/validação para depois. PR #9 aberto como rascunho; nenhuma mesclagem no main. Build cbc156ee concluído com teste da imagem em PostgreSQL descartável, Trivy aprovado após remover npm vulnerável do runtime e SBOM gerado. Evidências e digest: `docs/LIBERACAO-IMAGEM-20261021.md` e `infra/gcp/producao/liberacao-20261021.json`. CI técnico, qualidade e segurança aprovados; revisor de IA falhou por credencial inválida, sem alterações no workflow/segredo. Não substituir banco, serviço ou tráfego do piloto com esta autorização de construção.
+
+## Construtora — Claude, 21/10/2026
+
+Base: commit `0c6c886` (plataforma com Ótica e Radar), trabalho na branch local `plataforma-obra` (sem push). Guia completo em `docs/CONSTRUTORA.md`.
+
+Criados: `packages/mod-construtora/` (migration `0001_construtora.sql` com schema `construtora`: `registro` e `sinapi_item`, ambas com RLS; `src/cpm.ts`, `src/evm.ts`, `src/financeiro.ts`, `src/sinapi.ts`, `src/tipos.ts`, `src/servico.ts`, `src/datas.ts`, `src/exemplo.ts`, `src/index.ts`, fixture sintética `src/fixtures/sinapi-universo-exemplo.csv` e cinco arquivos de teste), tela `apps/site-imobiliaria/src/plataforma/ConstrutoraGrupo.tsx` com `construtora.css`, e `docs/CONSTRUTORA.md`. Rotas tRPC sob `construtora.*` (resumo, painel, obras, sinapi, orcamento, cronograma, diario, medicoes, indicadores, compras, vendas) e rota de tela `/plataforma/construtora`; ferramentas de agente `construtora_status_obra`, `construtora_tarefas_atrasadas` e `construtora_simular_parcela`. CPM, curva S/EVM, BDI, INCC e SAC/Price em TypeScript puro, sem dependência nova (ideias de networkx, numpy-financial, precifica-obra-core e universo-sinapi, sem copiar código).
+
+Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `construtora`), `apps/api/src/servidor.ts` (`construtora` no padrão de `MODULOS_HABILITADOS`, migrations do schema no grupo, as sete permissões no administrador e três perfis novos), `apps/api/src/usuarios.ts` (perfis `construtora_engenheiro`, `construtora_mestre`, `construtora_comercial`), `apps/api/package.json`, `pnpm-lock.yaml` (só as entradas do novo workspace), `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Obras" na seção "Construtora", saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis). **Pacote compartilhado:** em `packages/db/src/registros.ts` só foi acrescentado `"construtora"` à lista de schemas aceitos por `RegistrosPostgres` (mesma mudança em `registros()` do catálogo).
+
+Eventos levam só ids e valores (o comprador e o cliente não saem do módulo). INCC é informado à mão; a leitura da série 192 do BCB pelo mod-dados é a próxima etapa. Sem BIM/IFC e sem integração com fornecedores ou bancos. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.
+
+## Atendimento WhatsApp — Claude, 21/10/2026
+
+Base: `0c6c886` (ótica), branch local `plataforma-whatsapp` (sem push). Guia: `docs/ATENDIMENTO-WHATSAPP.md`.
+
+Criado:
+- Pacote `packages/mod-canais` (schema `canais`, migration `0001_canais.sql`: `registro` com RLS e sem tipo `receita*`;
+  `roteamento` phone_number_id → tenant com RLS e política de leitura só para a transação do webhook). Webhook da
+  Cloud API com assinatura `X-Hub-Signature-256` sobre o corpo bruto, idempotência por `wamid`, status fora de ordem,
+  conversas/fila/responsável/transferência/protocolo/SLA, janela de 24 h e templates, mensagem ativa com
+  consentimento + descadastro + limite de contato do grupo, fila de saída com backoff e reprocesso rastreado, bot pela
+  rota `atendimento_whatsapp` com ferramentas só de leitura do "agente atendente", LGPD (auditoria de leitura,
+  retenção, receita fora da IA/eventos, opt-out). Adaptador de envio injetável (`ClienteCloudApi` por `fetch`, sem
+  SDK). 37 testes (Vitest; PGlite para persistência/RLS); nenhum teste chama a Meta.
+- Tela `apps/site-imobiliaria/src/plataforma/Atendimento.tsx` + `atendimento.css`, rota `/plataforma/atendimento`.
+
+Ligação (únicas alterações em arquivos existentes):
+- `packages/db/src/registros.ts`: só `"canais"` acrescentado aos schemas aceitos por `RegistrosPostgres` (pacote compartilhado).
+- `apps/api/src/catalogo.ts`: módulo `canais` (roteamento, `ClienteCloudApi`, Cérebro/transcrição quando houver IA,
+  pessoa pelo `pessoas_identificar_cliente` e limite pelo `crm_pode_contatar`, ambos ferramentas declaradas).
+- `apps/api/src/servidor.ts`: `canais` em `MODULOS_HABILITADOS` padrão e nas migrations do grupo; rotas
+  `GET/POST /canais/whatsapp/webhook` num plugin com corpo bruto e sem sessão; assinatura de
+  `canais.contato.optout` que chama `core.consentimentos.revogar` (procedimento do core, sem mudar o core); fila de
+  saída também na rodada `/agentes/rodar`; permissões `canais.*` (administrador todas; operação ler+atender; perfil
+  novo `atendente`); lista de atendentes para transferência.
+- `apps/api/src/usuarios.ts` (perfil `atendente`), `apps/api/package.json`, `pnpm-lock.yaml` (só o workspace novo;
+  linhas `libc:` preservadas), `Dockerfile` (migrations `canais`), `App.tsx` (rota), `Plataforma.tsx` (item
+  "Atendimento WhatsApp" na seção principal) e `Usuarios.tsx` (rótulo do perfil).
+
+Não foram alteradas regras de módulos existentes. Sem dependência nova de terceiros. Nenhuma credencial configurada,
+nenhuma chamada à Meta real. Pendências: tarifas/limites da Meta a confirmar, sincronização de templates, mídia de
+saída, processamento assíncrono do webhook para volume alto.
+
+## Crédito e documentos — Claude, 21/10/2026
+
+Base: `0c6c886` (ótica), branch local `plataforma-credito` (sem push). Guias: `docs/DOCUMENTOS.md` e `docs/CREDITO.md`.
+
+Criados:
+- `packages/mod-documentos` (schema `documentos`, migration `0001_documentos.sql` com RLS): upload privado por adaptador (memória; Cloud Storage privado em `apps/api/src/documentos-gcs.ts`), SHA-256 com duplicado, antivírus por adaptador (clamd INSTREAM; sem ele, "não verificado" e aprovação bloqueada), extração por adaptador com fonte/confiança (`criarExtratorCerebro` para a rota `leitura_documentos`, ainda não ligado), revisão humana com versão e trilha, acesso negado e auditado, retenção por tipo, recusa de dado de saúde e registro de pedido de assinatura. Serviço `documentos.situacao` (sem valores de campos).
+- `packages/mod-credito` (schema `credito`, migration `0001_credito.sql` com RLS): dossiês, checklist pela central de documentos, consultas só com `core.consentimentos`, indicadores (Price/SAC, comprometimento, LTV, renda ÷ aluguel), regras de alçada declarativas, parecer preliminar pela rota `parecer_credito`, decisão humana com motivo e alçada dupla, adaptadores de banco (todos desconectados) com estado só pela resposta do banco, eventos só com ids e duas ferramentas de agente.
+- Telas `Documentos.tsx` e `MesaCredito.tsx` com `credito-comum.tsx` e `credito.css`; rotas `/plataforma/documentos` e `/plataforma/credito`.
+
+Ligação (únicas alterações em arquivos existentes):
+- `packages/db/src/registros.ts` (pacote compartilhado): só acrescentados `"documentos"` e `"credito"` à lista de schemas aceitos por `RegistrosPostgres`. Se outra frente também acrescentou schemas, a união das listas resolve o conflito.
+- `apps/api/src/catalogo.ts` (módulos e routers `documentos` e `credito`; parecer pelo `ia.cerebro`), `apps/api/src/servidor.ts` (`documentos,credito` no padrão de `MODULOS_HABILITADOS`, migrations do grupo, perfil `analista_credito`, administrador com tudo de documentos/crédito, operação com `documentos.ler/enviar`, limite de corpo de 12 MB só para `documentos.enviar`), `apps/api/src/usuarios.ts` (perfil `analista_credito`), `apps/api/package.json`, `pnpm-lock.yaml` (só as entradas dos dois workspaces novos), `Dockerfile` (cópia das migrations).
+- `App.tsx` (rotas), `Plataforma.tsx` ("Documentos" em Cérebro e documentos; seção "Crédito" com "Mesa de crédito", saindo de "Próxima fase") e `Usuarios.tsx` (rótulo do perfil novo).
+
+Não foram alteradas regras de módulos existentes. Sem dependência nova de terceiros. Nenhuma chamada a banco, birô, SCR, Open Finance, antivírus, OCR ou provedor de assinatura reais; nada foi enviado ao GitHub.
+
+## Cérebro e IA — Claude, 21/10/2026
+
+Base: `0c6c886`, branch local `plataforma-cerebro` (sem push). Guia completo: `docs/CEREBRO-IA.md`.
+
+Evolução do `packages/mod-ia` (sem módulo concorrente): `CerebroIA` ganhou `executarAlvo` (um modelo, sem
+reserva e sem aprendizados — playground, avaliações e bateria), `resolverRota`, `limiteEmpresa` e `observar`
+(evento por chamada), todos opcionais; `PedidoCerebro` aceita `empresaId`, `origem` e `rastro`; `RegistroUso`
+ganhou `empresaId` e `custoExatoCentavos`. Contratos existentes preservados (os 35 testes antigos seguem
+iguais) e as rotas moderadas continuam moderadas. `MemoriaAprendizados` passou a aceitar tenant, edição e
+restauração. Novos arquivos: `governanca.ts` (chamadas, agregados, spans `gen_ai.*`, moderação, limites,
+retenção), `caixa.ts`, `instrucoes.ts`, `dotprompt.ts`, `diff.ts`, `avaliacoes.ts` (avaliadores, Elo),
+`bateria.ts`, `configuracao.ts`, `saude.ts`, `precos.ts`, `metricas.ts`, `mascara.ts`, `exemplo.ts`,
+`painel.ts` (rotas `ia.painel.*`) e a migration `0001_ia.sql` (schema `ia`, RLS).
+
+Ligação: `apps/api/src/catalogo.ts` (módulo com `registros("ia")` e dados de exemplo em memória; `ia.router`
+no `appRouter`), `servidor.ts` (migrations do schema `ia`, permissões `ia.*` do administrador sem
+`ia.ver_conteudo`, perfil `gestor_ia`), `usuarios.ts` (perfil), `automacao.ts` (fluxo “Avaliações de IA” com a
+ferramenta `processar_avaliacoes_ia`), `Dockerfile` (migrations), `packages/db/src/registros.ts` (schema `"ia"`
+aceito). Tela `apps/site-imobiliaria/src/plataforma/Cerebro.tsx` + `cerebro.css`, rota `/plataforma/cerebro`,
+item “Cérebro e IA” no menu, link a partir de `/plataforma/agentes` (que segue igual) e rótulo do perfil em
+`Usuarios.tsx`. Dependências do `mod-ia`: `@plataforma/db` e `@trpc/server` (já no monorepo); PGlite e
+drizzle-orm só em teste. Nenhuma biblioteca de terceiros nova; os 22 repositórios aprovados estão em
+`vendor/repos.tsv` (camada `cerebro`) com o tratamento de cada um.
+
+Não feito: leitura do Prometheus/dcgm pela tela, llama-swap instalado, jobs lm-eval/garak automatizados
+(documentados; resultados entram pela tela), spans nos agentes da imobiliária e nos fluxos do `mod-automacao`.
+
+## Cliente 360 — Claude, 21/10/2026
+
+Base: commit `0c6c886`, branch local `plataforma-c360` (sem push). Guia completo: `docs/CLIENTE-360.md`.
+
+Evoluído (sem módulo concorrente): `packages/mod-pessoas`.
+- Migrations novas `0001_pessoas.sql` (as tabelas originais `pessoa/contato/vinculo`, que não tinham migration) e
+  `0002_cliente360.sql` (`registro_fonte`, `identidade`, `vinculo_empresa`, `julgamento_par`, `evento_unificacao`,
+  `evento`, `consentimento`, `segmento`, `score`, `acesso_perfil`), todas com RLS por tenant; gatilhos de só-acrescentar,
+  evento imutável e pessoa fundida não reativável; `CHECK` contra texto de saúde.
+- TS puro: `texto.ts`, `fonetica.ts` (MetaphoneBR), `comparacao.ts`, `contatos.ts` (libphonenumber-js), `endereco.ts`,
+  `pontuacao.ts` (regras + Fellegi-Sunter com pesos documentados), `agrupamento.ts`, `jsonlogic.ts`, `scores.ts`, `lgpd.ts`;
+  `armazem.ts` (memória e Postgres), `cliente360.ts` (serviço), `modulo.ts` (`criarModuloPessoas`), `exemplo.ts`.
+- As rotas e a ferramenta originais foram movidas sem mudança para `legado.ts`; `moduloPessoas`, `unificarCadastros`,
+  `normalizarDocumento/Email/TelefoneBR` e `NOME_SERVICO_VINCULOS` continuam exportados. Rotas novas em `pessoas.clientes.*`.
+- 3 ferramentas de agente só leitura: `pessoas_resumo_atendimento`, `pessoas_segmentos_da_pessoa`, `pessoas_proximas_acoes`.
+- Consome `otica.venda.registrada` (só id e valor) para a linha do tempo. Usa `respeitaLimiteContato` do `mod-crm`.
+- Dependências novas: `libphonenumber-js` (MIT), `@trpc/server` e `@plataforma/mod-crm` (já do workspace).
+
+Ligação (únicas alterações fora do pacote):
+- `apps/api/src/catalogo.ts`: `criarModuloPessoas` com `ArmazemPessoasPostgres` (GRUPO_REPOSITORIO=postgres) ou memória
+  com exemplo identificado (`PESSOAS_EXEMPLO=0` desliga).
+- `apps/api/src/servidor.ts`: migrations do schema `pessoas` no grupo; permissões `pessoas.*` (administrador com dados
+  completos, LGPD e segmentos; operação com ler/gravar/revisar/consentimento; consulta, financeiro e perfis da ótica só ler).
+- `Dockerfile` (cópia das migrations), `App.tsx` (rotas `/plataforma/cliente-360`, `/revisao`, `/segmentos`, `/:id`),
+  `Plataforma.tsx` (item "Cliente 360"; o antigo "Clientes" virou "Contatos do site", mesma rota).
+- Tela nova `apps/site-imobiliaria/src/plataforma/Clientes360.tsx` + `cliente360.css`.
+- `vendor/repos.tsv`: 19 repositórios do pacote aprovado (C1–C14 + json-logic-js), com o tratamento de cada um.
+
+Não feito: splink e libpostal reais (documentados como serviços futuros), job pg_cron ligado, integração com os sistemas
+reais das empresas, sincronização com `core.consentimentos`, verificação visual no navegador (sem navegador na estação;
+API conferida por chamadas HTTP com os dados de exemplo).

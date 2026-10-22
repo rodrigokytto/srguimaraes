@@ -1,0 +1,372 @@
+import type { RepositorioRegistros } from "@plataforma/db";
+import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
+import { NOME_SERVICO_DOCUMENTOS, type ServicoSituacaoDocumentos } from "@plataforma/mod-documentos";
+import {
+  type ContextoPlataforma,
+  definirModulo,
+  type FerramentaAgente,
+  procedimentoComPermissao,
+  router,
+} from "@plataforma/modulo-sdk";
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, TIPOS_CONSULTA } from "./bancos.ts";
+import { calcularIndicadores, OPERACOES, ROTULO_OPERACAO } from "./calculos.ts";
+import { carregarExemploCredito } from "./exemplo.ts";
+import { regrasSchema } from "./regras.ts";
+import {
+  AVISO_CLIENTE,
+  type DocumentosDaPessoa,
+  type Dossie,
+  ErroCredito,
+  ETAPAS,
+  MENSAGEM_CLIENTE,
+  ServicoCredito,
+} from "./servico.ts";
+
+export * from "./bancos.ts";
+export * from "./calculos.ts";
+export * from "./checklist.ts";
+export * from "./regras.ts";
+export * from "./servico.ts";
+
+export const PERMISSOES_CREDITO = ["credito.ler", "credito.analisar", "credito.decidir", "credito.configurar"] as const;
+/** Eventos só com ids e estados — sem valores, renda ou dados pessoais. */
+export const EVENTOS_CREDITO = [
+  "credito.dossie.criado",
+  "credito.dossie.decidido",
+  "credito.pedido_banco.atualizado",
+] as const;
+
+export interface ConfigCredito {
+  repositorio: RepositorioRegistros;
+  /** Adaptadores de banco; padrão: todos desconectados. */
+  bancos?: AdaptadorBanco[];
+  /** Fontes de consulta (birô, SCR via IF, Open Finance via receptora). Padrão: nenhuma. */
+  fontes?: FonteConsulta[];
+  /** Parecer preliminar pelo CerebroIA (rota `parecer_credito`). Sem isso, a tela mostra "IA não configurada". */
+  redigirParecer?: (tenantId: string, prompt: string) => Promise<string>;
+  exemplo?: boolean;
+  agora?: () => Date;
+}
+
+const tem = (ctx: ContextoPlataforma, p: string) => ctx.permissoes.has(p) || ctx.permissoes.has("*");
+const autor = (ctx: ContextoPlataforma) => ctx.usuarioId ?? "equipe";
+async function regra<T>(executar: () => Promise<T>): Promise<T> {
+  try {
+    return await executar();
+  } catch (e) {
+    if (e instanceof ErroCredito) {
+      const code =
+        e.codigo === "negado"
+          ? "FORBIDDEN"
+          : e.codigo === "nao_encontrado"
+            ? "NOT_FOUND"
+            : e.codigo === "conflito"
+              ? "CONFLICT"
+              : "BAD_REQUEST";
+      throw new TRPCError({ code, message: e.message });
+    }
+    throw e;
+  }
+}
+
+const uuid = z.string().uuid();
+const centavos = z.number().int().nonnegative().max(10_000_000_000);
+const valoresSchema = z
+  .object({
+    valorBemCentavos: centavos,
+    entradaCentavos: centavos.default(0),
+    prazoMeses: z.number().int().min(1).max(420),
+    taxaAnualPercent: z.number().min(0).max(100).default(0),
+    sistema: z.enum(["SAC", "PRICE"]).default("PRICE"),
+    aluguelCentavos: centavos.default(0),
+    compromissosMensaisCentavos: centavos.default(0),
+  })
+  .strict()
+  .refine((v) => v.entradaCentavos <= v.valorBemCentavos, "Entrada maior que o valor do bem.");
+const participanteSchema = z
+  .object({
+    pessoaId: uuid,
+    papel: z.enum(["titular", "conjuge", "coobrigado", "fiador"]),
+    rendaMensalCentavos: centavos,
+    tipoRenda: z.enum(["formal", "autonomo", "aposentadoria", "informal"]),
+  })
+  .strict();
+const numeroDossie = z.string().regex(/^CR-\d{4}-\d{6}$/);
+
+export function criarModuloCredito(config: ConfigCredito) {
+  const agora = config.agora ?? (() => new Date());
+  const servico = new ServicoCredito(config.repositorio, agora);
+  const bancos = config.bancos ?? bancosPadrao();
+  const fontes = config.fontes ?? [];
+  const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
+  const carregados = new Map<string, Promise<void>>();
+  const preparar = async (tenant: string) => {
+    if (!exemplo) return;
+    let p = carregados.get(tenant);
+    if (!p) {
+      p = servico.listar(tenant).then((l) => (l.length ? undefined : carregarExemploCredito(servico, tenant)));
+      carregados.set(tenant, p);
+    }
+    await p;
+  };
+  /** Situação dos documentos pela central de documentos (serviço declarado); sem ela, checklist fica pendente. */
+  const documentos = (ctx: ContextoPlataforma & { tenantId: string }): DocumentosDaPessoa => {
+    if (!ctx.servicos.existe(NOME_SERVICO_DOCUMENTOS)) return null;
+    const s = ctx.servicos.obter<ServicoSituacaoDocumentos>(NOME_SERVICO_DOCUMENTOS);
+    return (pessoaId) => s.daPessoa(ctx.tenantId, pessoaId);
+  };
+  const banco = (codigo: string) => {
+    const b = bancos.find((x) => x.codigo === codigo);
+    if (!b) throw new TRPCError({ code: "NOT_FOUND", message: "Banco não cadastrado." });
+    return b;
+  };
+  const detalhe = async (ctx: ContextoPlataforma & { tenantId: string }, d: Dossie) => ({
+    dossie: d,
+    analise: await servico.analise(ctx.tenantId, d, documentos(ctx)),
+  });
+
+  const creditoRouter = router({
+    resumo: procedimentoComPermissao("credito.ler").query(async ({ ctx }) => {
+      await preparar(ctx.tenantId);
+      return {
+        modo: config.repositorio.modo,
+        exemplo,
+        etapas: ETAPAS,
+        operacoes: OPERACOES.map((o) => ({ operacao: o, rotulo: ROTULO_OPERACAO[o] })),
+        iaParecer: !!config.redigirParecer,
+        documentosDisponiveis: ctx.servicos.existe(NOME_SERVICO_DOCUMENTOS),
+        bancos: bancos.map((b) => ({
+          codigo: b.codigo,
+          nome: b.nome,
+          ...b.situacao(),
+          // Só se há referência; o nome do segredo não vai à tela.
+          credencialReferenciada: !!b.credencialRef,
+        })),
+        fontes: TIPOS_CONSULTA.map((t) => ({ tipo: t, nome: fontes.find((f) => f.tipo === t)?.nome ?? null })),
+        permissoes: {
+          analisar: tem(ctx, "credito.analisar"),
+          decidir: tem(ctx, "credito.decidir"),
+          configurar: tem(ctx, "credito.configurar"),
+        },
+      };
+    }),
+    dossies: router({
+      listar: procedimentoComPermissao("credito.ler")
+        .input(z.object({ etapa: z.enum(ETAPAS).optional(), pessoaId: uuid.optional() }).optional())
+        .query(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          return servico.listar(ctx.tenantId, input ?? {});
+        }),
+      detalhar: procedimentoComPermissao("credito.ler")
+        .input(z.object({ id: uuid }))
+        .query(async ({ ctx, input }) => detalhe(ctx, await regra(() => servico.obter(ctx.tenantId, input.id)))),
+      simular: procedimentoComPermissao("credito.ler")
+        .input(
+          z.object({
+            operacao: z.enum(OPERACOES),
+            valores: valoresSchema,
+            participantes: z.array(participanteSchema).max(6),
+          }),
+        )
+        .query(({ input }) => calcularIndicadores(input.operacao, input.valores, input.participantes)),
+      criar: procedimentoComPermissao("credito.analisar")
+        .input(
+          z
+            .object({
+              operacao: z.enum(OPERACOES),
+              empresaId: uuid.nullable().optional(),
+              participantes: z.array(participanteSchema).min(1).max(6),
+              valores: valoresSchema,
+            })
+            .strict(),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const d = await regra(() => servico.criar(ctx.tenantId, autor(ctx), input));
+          await ctx.eventos.publicar("credito.dossie.criado", ctx.tenantId, { dossieId: d.id });
+          return d;
+        }),
+      atualizar: procedimentoComPermissao("credito.analisar")
+        .input(
+          z
+            .object({
+              id: uuid,
+              versaoRegistro: z.number().int().nonnegative(),
+              valores: valoresSchema.optional(),
+              participantes: z.array(participanteSchema).min(1).max(6).optional(),
+            })
+            .strict(),
+        )
+        .mutation(({ ctx, input }) => regra(() => servico.atualizar(ctx.tenantId, autor(ctx), input))),
+      enviarParaAnalise: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ id: uuid }))
+        .mutation(({ ctx, input }) =>
+          regra(() => servico.enviarParaAnalise(ctx.tenantId, autor(ctx), input.id, documentos(ctx))),
+        ),
+      consultar: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ id: uuid, tipo: z.enum(TIPOS_CONSULTA), pessoaId: uuid }).strict())
+        .mutation(({ ctx, input }) => {
+          const consentimentos = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+            ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            : null;
+          return regra(() =>
+            servico.consultar(
+              ctx.tenantId,
+              autor(ctx),
+              input,
+              consentimentos
+                ? (pessoaId, finalidade) => consentimentos.possuiBase(ctx.tenantId, pessoaId, finalidade)
+                : null,
+              fontes.find((f) => f.tipo === input.tipo) ?? null,
+            ),
+          );
+        }),
+      parecer: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ id: uuid }))
+        .mutation(({ ctx, input }) =>
+          regra(() =>
+            servico.gerarParecer(ctx.tenantId, autor(ctx), input.id, config.redigirParecer ?? null, documentos(ctx)),
+          ),
+        ),
+      decidir: procedimentoComPermissao("credito.decidir")
+        .input(
+          z
+            .object({
+              id: uuid,
+              versaoRegistro: z.number().int().nonnegative(),
+              resultado: z.enum(["aprovar", "recusar", "devolver"]),
+              motivo: z.string().trim().min(10).max(1000),
+            })
+            .strict(),
+        )
+        .mutation(async ({ ctx, input }) => {
+          // Decisão é sempre de uma pessoa identificada (nunca de agente ou chamada anônima).
+          if (!ctx.usuarioId)
+            throw new TRPCError({ code: "FORBIDDEN", message: "Decisão de crédito exige usuário identificado." });
+          const d = await regra(() => servico.decidir(ctx.tenantId, ctx.usuarioId as string, input, documentos(ctx)));
+          if (d.decisao && d.votos.length === 0)
+            await ctx.eventos.publicar("credito.dossie.decidido", ctx.tenantId, {
+              dossieId: d.id,
+              resultado: d.decisao.resultado,
+            });
+          return d;
+        }),
+      enviarAoBanco: procedimentoComPermissao("credito.decidir")
+        .input(z.object({ id: uuid, banco: z.string().min(2).max(30) }))
+        .mutation(async ({ ctx, input }) => {
+          const b = banco(input.banco);
+          const atual = await regra(() => servico.obter(ctx.tenantId, input.id));
+          const renda = calcularIndicadores(atual.operacao, atual.valores, atual.participantes).rendaCompostaCentavos;
+          const d = await regra(() => servico.enviarAoBanco(ctx.tenantId, autor(ctx), input.id, b, renda));
+          const p = d.pedidosBanco[d.pedidosBanco.length - 1];
+          if (p)
+            await ctx.eventos.publicar("credito.pedido_banco.atualizado", ctx.tenantId, {
+              dossieId: d.id,
+              pedidoId: p.id,
+              banco: p.banco,
+              estado: p.estado,
+            });
+          return d;
+        }),
+      atualizarPedido: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ id: uuid, pedidoId: uuid }))
+        .mutation(async ({ ctx, input }) => {
+          const atual = await regra(() => servico.obter(ctx.tenantId, input.id));
+          const p = atual.pedidosBanco.find((x) => x.id === input.pedidoId);
+          if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
+          const d = await regra(() => servico.atualizarPedido(ctx.tenantId, input.id, input.pedidoId, banco(p.banco)));
+          const novo = d.pedidosBanco.find((x) => x.id === input.pedidoId);
+          if (novo && novo.estado !== p.estado)
+            await ctx.eventos.publicar("credito.pedido_banco.atualizado", ctx.tenantId, {
+              dossieId: d.id,
+              pedidoId: novo.id,
+              banco: novo.banco,
+              estado: novo.estado,
+            });
+          return d;
+        }),
+      cancelar: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ id: uuid, motivo: z.string().trim().min(5).max(500) }))
+        .mutation(({ ctx, input }) => regra(() => servico.cancelar(ctx.tenantId, autor(ctx), input.id, input.motivo))),
+    }),
+    regras: router({
+      obter: procedimentoComPermissao("credito.ler").query(({ ctx }) => servico.regras(ctx.tenantId)),
+      salvar: procedimentoComPermissao("credito.configurar")
+        .input(z.object({ regras: regrasSchema.nullable() }))
+        .mutation(({ ctx, input }) => servico.salvarRegras(ctx.tenantId, autor(ctx), input.regras)),
+    }),
+  });
+
+  /** Situação para o cliente: só etapa em linguagem neutra; nunca score, regra, valor interno ou promessa. */
+  const statusCliente = async (ctx: ContextoPlataforma & { tenantId: string }, numero: string, pessoaId: string) => {
+    await preparar(ctx.tenantId);
+    const d = await servico.porNumero(ctx.tenantId, numero);
+    if (!d || d.titularId !== pessoaId) return null;
+    return d;
+  };
+  const entradaFerramenta = z.object({ numero: numeroDossie, pessoaId: uuid });
+  const ferramentaStatus: FerramentaAgente = {
+    nome: "credito_status_dossie",
+    descricao:
+      "Informa ao cliente, em linguagem neutra, em que etapa está o dossiê de crédito dele (número CR-AAAA-NNNNNN e o id da pessoa titular da conversa). Não revela indicadores, regras, consultas, parecer nem decisão interna, e nunca promete aprovação.",
+    entrada: entradaFerramenta,
+    permissao: "credito.ler",
+    efeitoColateral: false,
+    async executar(ctx, entrada) {
+      if (!tem(ctx, "credito.ler"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Permissão necessária: credito.ler" });
+      const { numero, pessoaId } = entradaFerramenta.parse(entrada);
+      const d = await statusCliente(ctx, numero, pessoaId);
+      if (!d) return { encontrado: false };
+      const a = await servico.analise(ctx.tenantId, d, documentos(ctx));
+      return {
+        encontrado: true,
+        numero: d.numero,
+        operacao: ROTULO_OPERACAO[d.operacao],
+        mensagem: MENSAGEM_CLIENTE[d.etapa],
+        documentosPendentes: a.checklist.filter((i) => i.obrigatorio && i.situacao === "pendente").length,
+        aviso: AVISO_CLIENTE,
+      };
+    },
+  };
+  const ferramentaPendentes: FerramentaAgente = {
+    nome: "credito_documentos_pendentes",
+    descricao:
+      "Lista os documentos que o cliente ainda precisa enviar (ou que estão em conferência) no dossiê de crédito dele. Só a descrição do documento — sem conteúdo, valores ou análise.",
+    entrada: entradaFerramenta,
+    permissao: "credito.ler",
+    efeitoColateral: false,
+    async executar(ctx, entrada) {
+      if (!tem(ctx, "credito.ler"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Permissão necessária: credito.ler" });
+      const { numero, pessoaId } = entradaFerramenta.parse(entrada);
+      const d = await statusCliente(ctx, numero, pessoaId);
+      if (!d) return { encontrado: false };
+      const a = await servico.analise(ctx.tenantId, d, documentos(ctx));
+      return {
+        encontrado: true,
+        pendentes: a.checklist
+          .filter((i) => i.situacao === "pendente")
+          .map((i) => ({ descricao: i.descricao, obrigatorio: i.obrigatorio })),
+        emConferencia: a.checklist.filter((i) => i.situacao === "recebido").map((i) => i.descricao),
+      };
+    },
+  };
+
+  return {
+    servico,
+    router: creditoRouter,
+    modulo: definirModulo({
+      nome: "credito",
+      versao: "0.1.0",
+      descricao:
+        "Mesa de crédito: dossiês, checklist de documentos, consentimentos, indicadores, alçadas, parecer preliminar por IA, decisão humana e pedidos aos bancos",
+      dependeDe: ["core", "documentos"],
+      permissoes: [...PERMISSOES_CREDITO],
+      eventosPublicados: [...EVENTOS_CREDITO],
+      router: creditoRouter,
+      ferramentas: [ferramentaStatus, ferramentaPendentes],
+    }),
+  };
+}

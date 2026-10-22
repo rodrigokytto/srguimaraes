@@ -54,6 +54,10 @@ try {
     "oportunidades",
     "otica",
     "construtora",
+    "canais",
+    "documentos",
+    "credito",
+    "ia",
     "acesso",
   ]) {
     const origem =
@@ -131,7 +135,7 @@ try {
       PORT: "3198",
       SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
       MODULOS_HABILITADOS:
-        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora",
+        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,canais,documentos,credito",
       IMOB_ESTADO_GCS: "",
       IMOB_ACERVO: "",
       AUTOMACAO_AGENDADA: "0",

@@ -1,377 +1,598 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
-import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import {
+  type ContextoPlataforma,
+  definirModulo,
+  type FerramentaAgente,
+  procedimentoComPermissao,
+  router,
+} from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { carregarExemplo } from "./exemplo.ts";
+import { ServicoConstrutora } from "./servico.ts";
+import type { RepositorioSinapi } from "./sinapi.ts";
+import {
+  CLIMAS,
+  compraEntrada,
+  condicoesEntrada,
+  data,
+  diarioEntrada,
+  documentoEntrada,
+  ErroConstrutora,
+  inccEntrada,
+  medicaoEntrada,
+  mes,
+  motivo,
+  obraEntrada,
+  progressoEntrada,
+  propostaEntrada,
+  rascunhoEntrada,
+  STATUS_OBRA,
+  TIPOS_DOCUMENTO,
+  TIPOS_OBRA,
+  tarefaEntrada,
+  UFS,
+  uf,
+  unidadeEntrada,
+} from "./tipos.ts";
 
-/** Identidade operacional estável, distinta da imobiliária e da ótica. Cadastro legal é separado. */
+export { calcularCpm, ErroCronograma } from "./cpm.ts";
+export { calcularEvm, curvaS } from "./evm.ts";
+export {
+  calcularBdi,
+  corrigirIncc,
+  prestacaoPrice,
+  simularFinanciamento,
+  taxaMensalEquivalente,
+} from "./financeiro.ts";
+export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
+export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
+export * from "./tipos.ts";
+
+export const PERMISSOES_CONSTRUTORA = [
+  "construtora.ler",
+  "construtora.orcar",
+  "construtora.planejar",
+  "construtora.diario",
+  "construtora.medir",
+  "construtora.aprovar_medicao",
+  "construtora.vender",
+] as const;
+
+/** Eventos levam só ids, números e valores da obra — nenhum dado de cliente ou comprador. */
+export const EVENTOS_CONSTRUTORA = [
+  "construtora.obra.status_alterado",
+  "construtora.orcamento.aprovado",
+  "construtora.medicao.aprovada",
+  "construtora.medicao.paga",
+  "construtora.custo.lancado",
+  "construtora.venda.fechada",
+] as const;
+
+/** Empresa construtora padrão do tenant quando a instalação não informa CONSTRUTORA_EMPRESA_ID. */
 export function empresaConstrutoraPadrao(tenant: string): string {
   const h = createHash("sha256").update(`construtora:${tenant}`).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
-export type StatusObra =
-  | "planejamento"
-  | "orcamento"
-  | "em_obra"
-  | "pronta_venda"
-  | "vendida"
-  | "entregue"
-  | "garantia";
-export type TipoObra = "casa_venda" | "encomenda" | "reforma";
-export type StatusMedicao = "rascunho" | "enviada" | "aprovada" | "rejeitada";
-export interface Obra {
-  id: string;
-  nome: string;
-  tipo: TipoObra;
-  bairro?: string;
-  lote?: string;
-  areaM2?: number;
-  valorContrato?: number;
-  custoPrevisto: number;
-  custoRealizado: number;
-  status: StatusObra;
-  previsaoEntrega?: string;
-  publicadaEm?: string;
-  criadaEm: string;
+
+const tem = (ctx: ContextoPlataforma, permissao: string) => ctx.permissoes.has(permissao) || ctx.permissoes.has("*");
+function exigir(ctx: ContextoPlataforma, permissao: string) {
+  if (!tem(ctx, permissao)) throw new TRPCError({ code: "FORBIDDEN", message: `Permissão necessária: ${permissao}` });
 }
-export interface EtapaObra {
-  id: string;
-  obraId: string;
-  nome: string;
-  ordem: number;
-  previsto: number;
-  realizado: number;
-  status: "aberta" | "em_execucao" | "concluida";
+async function regra<T>(executar: () => Promise<T>): Promise<T> {
+  try {
+    return await executar();
+  } catch (e) {
+    if (e instanceof ErroConstrutora) throw new TRPCError({ code: "BAD_REQUEST", message: e.message });
+    throw e;
+  }
 }
-export interface CompraObra {
-  id: string;
-  obraId: string;
-  fornecedor: string;
-  descricao: string;
-  valor: number;
-  documentoRef?: string;
-  status: "solicitada" | "aprovada" | "recebida" | "cancelada";
-  criadaEm: string;
-}
-export interface MedicaoObra {
-  id: string;
-  obraId: string;
-  etapaId: string;
-  percentual: number;
-  valor: number;
-  documentoRef?: string;
-  status: StatusMedicao;
-  criadaEm: string;
-  aprovadaEm?: string;
-  aprovadaPor?: string;
-}
-interface Config {
+
+export interface ConfigConstrutora {
   repositorio: RepositorioRegistros;
-  resolverEmpresa: (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
+  sinapi: RepositorioSinapi;
+  /** Empresa construtora do tenant da sessão. */
+  resolverEmpresa: (tenant: string) => Promise<{ id: string; nome: string } | null>;
+  /** Carrega dados de exemplo identificados no primeiro acesso (só no modo em memória). */
+  exemplo?: boolean;
   agora?: () => Date;
 }
-const siteEntrada = z.object({ site: z.string().min(2).max(120) });
-const permissao = (p: string) => procedimentoComPermissao(p);
-export function criarModuloConstrutora(config: Config) {
-  const agora = config.agora ?? (() => new Date());
-  const empresa = async (tenant: string, site: string) => {
-    const e = await config.resolverEmpresa(tenant, site);
-    if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Empresa não disponível para esta sessão." });
+
+/** Tamanho máximo de cada lote do CSV do SINAPI (a tela divide o arquivo em lotes). */
+export const LIMITE_LOTE_SINAPI = 800_000;
+
+export function criarModuloConstrutora(config: ConfigConstrutora) {
+  const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
+  const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
+  const carregando = new Map<string, Promise<void>>();
+  const empresa = async (tenant: string) => {
+    const e = await config.resolverEmpresa(tenant);
+    if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Construtora não configurada para esta sessão." });
+    if (exemplo) {
+      let p = carregando.get(tenant);
+      if (!p) {
+        p = servico
+          .listarObras(tenant, e.id)
+          .then((obras) => (obras.length ? undefined : carregarExemplo(servico, tenant, e.id)));
+        carregando.set(tenant, p);
+      }
+      await p;
+    }
     return e;
   };
-  const resumo = async (tenant: string, empresaId: string) =>
-    config.repositorio.transacao(tenant, async (tx) => ({
-      obras: await tx.listar<Obra>("obra", empresaId),
-      etapas: await tx.listar<EtapaObra>("etapa", empresaId),
-      compras: await tx.listar<CompraObra>("compra", empresaId),
-      medicoes: await tx.listar<MedicaoObra>("medicao", empresaId),
-    }));
-  const obrasRouter = router({
-    resumo: permissao("construtora.ler")
-      .input(siteEntrada)
-      .query(async ({ ctx, input }) => {
-        const e = await empresa(ctx.tenantId, input.site);
-        const dados = await resumo(ctx.tenantId, e.id);
-        const emObra = dados.obras.filter((o) => o.status === "em_obra").length;
-        const pendentes = dados.medicoes.filter((m) => m.status === "enviada").length;
-        return {
-          empresa: e,
-          modo: config.repositorio.modo,
-          ...dados,
-          emObra,
-          medicoesPendentes: pendentes,
-          custoPrevisto: dados.obras.reduce((s, o) => s + o.custoPrevisto, 0),
-          custoRealizado: dados.obras.reduce((s, o) => s + o.custoRealizado, 0),
-        };
-      }),
-    criar: permissao("construtora.obra.gravar")
-      .input(
-        siteEntrada.extend({
-          nome: z.string().min(2).max(160),
-          tipo: z.enum(["casa_venda", "encomenda", "reforma"]),
-          bairro: z.string().max(120).optional(),
-          lote: z.string().max(80).optional(),
-          areaM2: z.number().positive().max(1_000_000).optional(),
-          valorContrato: z.number().nonnegative().optional(),
-          custoPrevisto: z.number().nonnegative(),
-          previsaoEntrega: z.string().date().optional(),
+  const autor = (ctx: ContextoPlataforma) => ctx.usuarioId ?? "equipe";
+  const id = z.object({ id: z.string().uuid() });
+  const obraId = z.object({ obraId: z.string().uuid() });
+  const filtroObra = z.object({ obraId: z.string().uuid().optional() }).optional();
+  const sinapiRef = z.object({ uf, mes, desoneracao: z.enum(["desonerado", "nao_desonerado"]) });
+
+  const r = router({
+    resumo: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+      const e = await empresa(ctx.tenantId);
+      return {
+        modo: config.repositorio.modo,
+        exemplo,
+        empresa: e,
+        hoje: servico.hoje(),
+        obras: await servico.listarObras(ctx.tenantId, e.id),
+        ufs: UFS,
+        climas: CLIMAS,
+        statusObra: STATUS_OBRA,
+        tiposObra: TIPOS_OBRA,
+        tiposDocumento: TIPOS_DOCUMENTO,
+        permissoes: {
+          orcar: tem(ctx, "construtora.orcar"),
+          planejar: tem(ctx, "construtora.planejar"),
+          diario: tem(ctx, "construtora.diario"),
+          medir: tem(ctx, "construtora.medir"),
+          aprovarMedicao: tem(ctx, "construtora.aprovar_medicao"),
+          vender: tem(ctx, "construtora.vender"),
+        },
+      };
+    }),
+    painel: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+      const e = await empresa(ctx.tenantId);
+      return servico.painel(ctx.tenantId, e.id);
+    }),
+    obras: router({
+      salvar: procedimentoComPermissao("construtora.planejar")
+        .input(obraEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.salvarObra(ctx.tenantId, e.id, autor(ctx), input));
         }),
-      )
-      .mutation(async ({ ctx, input }) => {
-        const e = await empresa(ctx.tenantId, input.site);
-        const obra: Obra = {
-          id: randomUUID(),
-          nome: input.nome,
-          tipo: input.tipo,
-          bairro: input.bairro,
-          lote: input.lote,
-          areaM2: input.areaM2,
-          valorContrato: input.valorContrato,
-          custoPrevisto: input.custoPrevisto,
-          custoRealizado: 0,
-          status: "planejamento",
-          previsaoEntrega: input.previsaoEntrega,
-          criadaEm: agora().toISOString(),
-        };
-        await config.repositorio.transacao(ctx.tenantId, (tx) => tx.salvar("obra", obra.id, e.id, obra));
-        await ctx.eventos.publicar("construtora.obra.criada", ctx.tenantId, {
-          empresaId: e.id,
-          obraId: obra.id,
-          nome: obra.nome,
-          tipo: obra.tipo,
-          bairro: obra.bairro,
-          valorContrato: obra.valorContrato,
-          ocorridoEm: obra.criadaEm,
-        });
-        return obra;
-      }),
-    publicarUnidade: permissao("construtora.unidade.publicar")
-      .input(
-        siteEntrada.extend({
-          obraId: z.string().min(1),
-          precoVenda: z.number().positive(),
-          codigoImovel: z.string().min(2).max(80),
+      status: procedimentoComPermissao("construtora.planejar")
+        .input(id.extend({ para: z.enum(STATUS_OBRA), motivo: motivo.optional() }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const res = await regra(() =>
+            servico.alterarStatusObra(ctx.tenantId, e.id, autor(ctx), input.id, input.para, input.motivo),
+          );
+          if (res.mudou)
+            await ctx.eventos.publicar("construtora.obra.status_alterado", ctx.tenantId, {
+              obraId: res.obra.id,
+              status: res.obra.status,
+            });
+          return res.obra;
         }),
-      )
-      .mutation(async ({ ctx, input }) => {
-        const e = await empresa(ctx.tenantId, input.site);
-        const obra = await config.repositorio.transacao(ctx.tenantId, async (tx) =>
-          (await tx.listar<Obra>("obra", e.id)).find((x) => x.id === input.obraId),
-        );
-        if (!obra) throw new TRPCError({ code: "NOT_FOUND", message: "Obra não encontrada." });
-        if (!["pronta_venda", "em_obra"].includes(obra.status))
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Só obras em execução ou prontas podem ser publicadas.",
-          });
-        const em = agora().toISOString();
-        const atual = { ...obra, publicadaEm: em };
-        await config.repositorio.transacao(ctx.tenantId, (tx) => tx.salvar("obra", obra.id, e.id, atual));
-        await ctx.eventos.publicar("construtora.unidade.publicada", ctx.tenantId, {
-          empresaId: e.id,
-          obraId: obra.id,
-          codigoImovel: input.codigoImovel,
-          nome: obra.nome,
-          bairro: obra.bairro,
-          precoVenda: input.precoVenda,
-          ocorridoEm: em,
-        });
-        return atual;
+    }),
+    sinapi: router({
+      referencias: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        await empresa(ctx.tenantId);
+        return config.sinapi.referencias(ctx.tenantId);
       }),
-  });
-  const etapasRouter = router({
-    criar: permissao("construtora.etapa.gravar")
-      .input(
-        siteEntrada.extend({
-          obraId: z.string().min(1),
-          nome: z.string().min(2).max(160),
-          ordem: z.number().int().nonnegative(),
-          previsto: z.number().nonnegative(),
+      buscar: procedimentoComPermissao("construtora.ler")
+        .input(
+          sinapiRef.extend({
+            termo: z.string().trim().max(100).optional(),
+            limite: z.number().int().min(1).max(100).default(30),
+          }),
+        )
+        .query(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return config.sinapi.buscar(ctx.tenantId, input);
         }),
-      )
-      .mutation(async ({ ctx, input }) => {
-        const e = await empresa(ctx.tenantId, input.site);
-        const obra = await config.repositorio.transacao(ctx.tenantId, async (tx) =>
-          (await tx.listar<Obra>("obra", e.id)).find((x) => x.id === input.obraId),
-        );
-        if (!obra) throw new TRPCError({ code: "NOT_FOUND", message: "Obra não encontrada." });
-        const etapa: EtapaObra = {
-          id: randomUUID(),
-          obraId: obra.id,
-          nome: input.nome,
-          ordem: input.ordem,
-          previsto: input.previsto,
-          realizado: 0,
-          status: "aberta",
-        };
-        await config.repositorio.transacao(ctx.tenantId, (tx) => tx.salvar("etapa", etapa.id, e.id, etapa));
-        await ctx.eventos.publicar("construtora.etapa.criada", ctx.tenantId, {
-          empresaId: e.id,
-          obraId: etapa.obraId,
-          etapaId: etapa.id,
-          nome: etapa.nome,
-          previsto: etapa.previsto,
-          ocorridoEm: agora().toISOString(),
-        });
-        return etapa;
-      }),
-  });
-  const comprasRouter = router({
-    registrar: permissao("construtora.compra.gravar")
-      .input(
-        siteEntrada.extend({
-          obraId: z.string().min(1),
-          fornecedor: z.string().min(2).max(160),
-          descricao: z.string().min(2).max(300),
-          valor: z.number().nonnegative(),
-          documentoRef: z.string().max(160).optional(),
+      importar: procedimentoComPermissao("construtora.orcar")
+        .input(
+          sinapiRef.extend({
+            tipoPadrao: z.enum(["insumo", "composicao"]).default("insumo"),
+            conteudo: z
+              .string()
+              .min(10)
+              .max(LIMITE_LOTE_SINAPI, "Lote grande demais: a tela divide o arquivo em partes."),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          const { conteudo, ...opcoes } = input;
+          return servico.importarSinapi(ctx.tenantId, conteudo, opcoes);
         }),
-      )
-      .mutation(async ({ ctx, input }) => {
-        const e = await empresa(ctx.tenantId, input.site);
-        const obra = await config.repositorio.transacao(ctx.tenantId, async (tx) =>
-          (await tx.listar<Obra>("obra", e.id)).find((x) => x.id === input.obraId),
-        );
-        if (!obra) throw new TRPCError({ code: "NOT_FOUND", message: "Obra não encontrada." });
-        const compra: CompraObra = {
-          id: randomUUID(),
-          obraId: obra.id,
-          fornecedor: input.fornecedor,
-          descricao: input.descricao,
-          valor: input.valor,
-          documentoRef: input.documentoRef,
-          status: "solicitada",
-          criadaEm: agora().toISOString(),
-        };
-        await config.repositorio.transacao(ctx.tenantId, (tx) => tx.salvar("compra", compra.id, e.id, compra));
-        await ctx.eventos.publicar("construtora.compra.registrada", ctx.tenantId, {
-          empresaId: e.id,
-          obraId: compra.obraId,
-          compraId: compra.id,
-          fornecedor: compra.fornecedor,
-          valor: compra.valor,
-          documentoRef: compra.documentoRef,
-          ocorridoEm: compra.criadaEm,
-        });
-        return compra;
-      }),
-  });
-  const medicoesRouter = router({
-    enviar: permissao("construtora.medicao.gravar")
-      .input(
-        siteEntrada.extend({
-          obraId: z.string().min(1),
-          etapaId: z.string().min(1),
-          percentual: z.number().min(0).max(100),
-          valor: z.number().nonnegative(),
-          documentoRef: z.string().max(160).optional(),
+    }),
+    orcamento: router({
+      listar: procedimentoComPermissao("construtora.ler")
+        .input(obraId)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.orcamentos(ctx.tenantId, e.id, input.obraId));
         }),
-      )
-      .mutation(async ({ ctx, input }) => {
-        const e = await empresa(ctx.tenantId, input.site);
-        const valida = await config.repositorio.transacao(ctx.tenantId, async (tx) => ({
-          obra: await (await tx.listar<Obra>("obra", e.id)).find((x) => x.id === input.obraId),
-          etapa: await (await tx.listar<EtapaObra>("etapa", e.id)).find((x) => x.id === input.etapaId),
-        }));
-        if (!valida.obra || !valida.etapa || valida.etapa.obraId !== valida.obra.id)
-          throw new TRPCError({ code: "NOT_FOUND", message: "Obra ou etapa não encontrada." });
-        const medicao: MedicaoObra = {
-          id: randomUUID(),
-          obraId: input.obraId,
-          etapaId: input.etapaId,
-          percentual: input.percentual,
-          valor: input.valor,
-          documentoRef: input.documentoRef,
-          status: "enviada",
-          criadaEm: agora().toISOString(),
-        };
-        await config.repositorio.transacao(ctx.tenantId, (tx) => tx.salvar("medicao", medicao.id, e.id, medicao));
-        await ctx.eventos.publicar("construtora.medicao.enviada", ctx.tenantId, {
-          empresaId: e.id,
-          obraId: medicao.obraId,
-          etapaId: medicao.etapaId,
-          medicaoId: medicao.id,
-          valor: medicao.valor,
-          ocorridoEm: medicao.criadaEm,
-        });
-        return medicao;
-      }),
-    aprovar: permissao("construtora.medicao.aprovar")
-      .input(siteEntrada.extend({ medicaoId: z.string().min(1) }))
-      .mutation(async ({ ctx, input }) => {
-        const e = await empresa(ctx.tenantId, input.site);
-        const resultado = await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-          const medicao = await (await tx.listar<MedicaoObra>("medicao", e.id)).find((x) => x.id === input.medicaoId);
-          if (!medicao) throw new TRPCError({ code: "NOT_FOUND", message: "Medição não encontrada." });
-          if (medicao.status === "aprovada") return { medicao, nova: false };
-          if (medicao.status !== "enviada")
-            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Só medições enviadas podem ser aprovadas." });
-          const etapa = await (await tx.listar<EtapaObra>("etapa", e.id)).find((x) => x.id === medicao.etapaId);
-          const obra = await (await tx.listar<Obra>("obra", e.id)).find((x) => x.id === medicao.obraId);
-          if (!etapa || !obra) throw new TRPCError({ code: "NOT_FOUND", message: "Etapa ou obra não encontrada." });
-          const em = agora().toISOString();
-          const aprovada: MedicaoObra = {
-            ...medicao,
-            status: "aprovada",
-            aprovadaEm: em,
-            aprovadaPor: ctx.usuarioId ?? "equipe",
-          };
-          await tx.salvar("medicao", medicao.id, e.id, aprovada);
-          await tx.salvar("etapa", etapa.id, e.id, {
-            ...etapa,
-            realizado: Math.round((etapa.realizado + medicao.valor) * 100) / 100,
-            status: medicao.percentual >= 100 ? "concluida" : "em_execucao",
-          });
-          await tx.salvar("obra", obra.id, e.id, {
-            ...obra,
-            custoRealizado: Math.round((obra.custoRealizado + medicao.valor) * 100) / 100,
-            status: obra.status === "planejamento" || obra.status === "orcamento" ? "em_obra" : obra.status,
-          });
-          return { medicao: aprovada, nova: true };
-        });
-        const aprovada = resultado.medicao;
-        if (resultado.nova)
+      novaVersao: procedimentoComPermissao("construtora.orcar")
+        .input(obraId)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return (await regra(() => servico.novaVersaoOrcamento(ctx.tenantId, e.id, autor(ctx), input.obraId)))
+            .orcamento;
+        }),
+      salvar: procedimentoComPermissao("construtora.orcar")
+        .input(rascunhoEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.salvarRascunho(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      aprovar: procedimentoComPermissao("construtora.orcar")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const res = await regra(() => servico.aprovarOrcamento(ctx.tenantId, e.id, autor(ctx), input.id));
+          if (res.mudou)
+            await ctx.eventos.publicar("construtora.orcamento.aprovado", ctx.tenantId, {
+              obraId: res.orcamento.obraId,
+              orcamentoId: res.orcamento.id,
+              versao: res.orcamento.versao,
+              custoDiretoCentavos: res.orcamento.custoDiretoCentavos,
+              precoVendaCentavos: res.orcamento.precoVendaCentavos,
+            });
+          return res.orcamento;
+        }),
+    }),
+    cronograma: router({
+      ver: procedimentoComPermissao("construtora.ler")
+        .input(obraId)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.cronograma(ctx.tenantId, e.id, input.obraId));
+        }),
+      salvarTarefa: procedimentoComPermissao("construtora.planejar")
+        .input(tarefaEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.salvarTarefa(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      removerTarefa: procedimentoComPermissao("construtora.planejar")
+        .input(obraId.extend({ tarefaId: z.string().uuid(), motivo: motivo.optional() }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() =>
+            servico.removerTarefa(ctx.tenantId, e.id, autor(ctx), input.obraId, input.tarefaId, input.motivo),
+          );
+        }),
+      linhaBase: procedimentoComPermissao("construtora.planejar")
+        .input(obraId.extend({ motivo: motivo.optional() }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.definirLinhaBase(ctx.tenantId, e.id, autor(ctx), input.obraId, input.motivo));
+        }),
+      progresso: procedimentoComPermissao("construtora.planejar")
+        .input(progressoEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.atualizarProgresso(ctx.tenantId, e.id, input));
+        }),
+    }),
+    diario: router({
+      listar: procedimentoComPermissao("construtora.ler")
+        .input(obraId)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.diarios(ctx.tenantId, e.id, input.obraId));
+        }),
+      registrar: procedimentoComPermissao("construtora.diario")
+        .input(diarioEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.registrarDiario(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      assinar: procedimentoComPermissao("construtora.aprovar_medicao")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.assinarDiario(ctx.tenantId, e.id, autor(ctx), input.id));
+        }),
+    }),
+    medicoes: router({
+      listar: procedimentoComPermissao("construtora.ler")
+        .input(obraId)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.medicoes(ctx.tenantId, e.id, input.obraId));
+        }),
+      salvar: procedimentoComPermissao("construtora.medir")
+        .input(medicaoEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.salvarMedicao(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      enviar: procedimentoComPermissao("construtora.medir")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return (await regra(() => servico.enviarMedicao(ctx.tenantId, e.id, autor(ctx), input.id))).medicao;
+        }),
+      aprovar: procedimentoComPermissao("construtora.aprovar_medicao")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const m = await regra(() => servico.aprovarMedicao(ctx.tenantId, e.id, ctx.usuarioId, input.id));
           await ctx.eventos.publicar("construtora.medicao.aprovada", ctx.tenantId, {
-            empresaId: e.id,
-            medicaoId: aprovada.id,
-            obraId: aprovada.obraId,
-            etapaId: aprovada.etapaId,
-            valor: aprovada.valor,
-            aprovadoPor: aprovada.aprovadaPor,
-            ocorridoEm: aprovada.aprovadaEm ?? agora().toISOString(),
+            obraId: m.obraId,
+            medicaoId: m.id,
+            numero: m.numero,
+            valorCentavos: m.valorCentavos,
+            valorComBdiCentavos: m.valorComBdiCentavos,
           });
-        return aprovada;
+          return m;
+        }),
+      devolver: procedimentoComPermissao("construtora.aprovar_medicao")
+        .input(id.extend({ motivo }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.devolverMedicao(ctx.tenantId, e.id, autor(ctx), input.id, input.motivo));
+        }),
+      pagar: procedimentoComPermissao("construtora.aprovar_medicao")
+        .input(id.extend({ referencia: z.string().trim().min(3).max(120) }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const res = await regra(() =>
+            servico.pagarMedicao(ctx.tenantId, e.id, autor(ctx), input.id, input.referencia),
+          );
+          if (res.mudou)
+            await ctx.eventos.publicar("construtora.medicao.paga", ctx.tenantId, {
+              obraId: res.medicao.obraId,
+              medicaoId: res.medicao.id,
+              valorComBdiCentavos: res.medicao.valorComBdiCentavos,
+            });
+          return res.medicao;
+        }),
+    }),
+    indicadores: procedimentoComPermissao("construtora.ler")
+      .input(obraId.extend({ dataStatus: data.optional() }))
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId);
+        return regra(() => servico.indicadores(ctx.tenantId, e.id, input.obraId, input.dataStatus));
       }),
+    compras: router({
+      listar: procedimentoComPermissao("construtora.ler")
+        .input(obraId)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.compras(ctx.tenantId, e.id, input.obraId));
+        }),
+      registrar: procedimentoComPermissao("construtora.orcar")
+        .input(compraEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const res = await regra(() => servico.registrarCompra(ctx.tenantId, e.id, autor(ctx), input));
+          if (res.nova && res.compra.status === "recebido")
+            await ctx.eventos.publicar("construtora.custo.lancado", ctx.tenantId, {
+              obraId: res.compra.obraId,
+              etapaId: res.compra.etapaId,
+              compraId: res.compra.id,
+              valorCentavos: res.compra.valorCentavos,
+            });
+          return res.compra;
+        }),
+      receber: procedimentoComPermissao("construtora.orcar")
+        .input(id.extend({ documento: documentoEntrada, data: data.optional() }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const res = await regra(() =>
+            servico.receberCompra(ctx.tenantId, e.id, input.id, input.documento, input.data),
+          );
+          if (res.mudou)
+            await ctx.eventos.publicar("construtora.custo.lancado", ctx.tenantId, {
+              obraId: res.compra.obraId,
+              etapaId: res.compra.etapaId,
+              compraId: res.compra.id,
+              valorCentavos: res.compra.valorCentavos,
+            });
+          return res.compra;
+        }),
+      cancelar: procedimentoComPermissao("construtora.orcar")
+        .input(id.extend({ motivo }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.cancelarCompra(ctx.tenantId, e.id, input.id, input.motivo));
+        }),
+    }),
+    vendas: router({
+      unidades: procedimentoComPermissao("construtora.ler")
+        .input(filtroObra)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return servico.unidades(ctx.tenantId, e.id, input?.obraId);
+        }),
+      salvarUnidade: procedimentoComPermissao("construtora.vender")
+        .input(unidadeEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.salvarUnidade(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      incc: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return servico.inccs(ctx.tenantId, e.id);
+      }),
+      informarIncc: procedimentoComPermissao("construtora.vender")
+        .input(inccEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.informarIncc(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      simular: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ unidadeId: z.string().uuid(), condicoes: condicoesEntrada }))
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.simular(ctx.tenantId, e.id, input.unidadeId, input.condicoes));
+        }),
+      propostas: procedimentoComPermissao("construtora.vender")
+        .input(filtroObra)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return servico.propostas(ctx.tenantId, e.id, input?.obraId);
+        }),
+      criarProposta: procedimentoComPermissao("construtora.vender")
+        .input(propostaEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return (await regra(() => servico.criarProposta(ctx.tenantId, e.id, autor(ctx), input))).proposta;
+        }),
+      aprovarProposta: procedimentoComPermissao("construtora.vender")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const res = await regra(() => servico.aprovarProposta(ctx.tenantId, e.id, autor(ctx), input.id));
+          if (res.mudou)
+            await ctx.eventos.publicar("construtora.venda.fechada", ctx.tenantId, {
+              obraId: res.proposta.obraId,
+              unidadeId: res.proposta.unidadeId,
+              propostaId: res.proposta.id,
+              valorCentavos: res.proposta.condicoes.valorCentavos,
+              recebiveis: res.recebiveis.length,
+            });
+          return res.proposta;
+        }),
+      recusarProposta: procedimentoComPermissao("construtora.vender")
+        .input(id.extend({ motivo }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.recusarProposta(ctx.tenantId, e.id, autor(ctx), input.id, input.motivo));
+        }),
+      recebiveis: procedimentoComPermissao("construtora.ler")
+        .input(filtroObra)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return servico.recebiveis(ctx.tenantId, e.id, input?.obraId);
+        }),
+    }),
   });
-  const construtoraRouter = router({
-    obras: obrasRouter,
-    etapas: etapasRouter,
-    compras: comprasRouter,
-    medicoes: medicoesRouter,
+
+  const entradaStatus = z.object({
+    codigo: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{2,20}$/),
+    pessoaId: z.string().uuid(),
   });
-  const modulo = definirModulo({
-    nome: "construtora",
-    versao: "0.1.0",
-    descricao: "Obras, etapas, compras, medições aprovadas e publicação de unidades para a imobiliária",
-    dependeDe: ["core"],
-    permissoes: [
-      "construtora.ler",
-      "construtora.obra.gravar",
-      "construtora.unidade.publicar",
-      "construtora.etapa.gravar",
-      "construtora.compra.gravar",
-      "construtora.medicao.gravar",
-      "construtora.medicao.aprovar",
-    ],
-    eventosPublicados: [
-      "construtora.obra.criada",
-      "construtora.etapa.criada",
-      "construtora.compra.registrada",
-      "construtora.medicao.enviada",
-      "construtora.medicao.aprovada",
-      "construtora.unidade.publicada",
-    ],
-    router: construtoraRouter,
+  const ferramentaStatus: FerramentaAgente = {
+    nome: "construtora_status_obra",
+    descricao:
+      "Andamento de uma obra para o próprio cliente (contratante da obra ou comprador de unidade): status, % concluído, previsão de entrega e etapas em andamento. Exige o pessoaId do cliente atendido; para outra pessoa responde como não encontrada. Não revela valores, custos, medições nem dados de terceiros.",
+    entrada: entradaStatus,
+    permissao: "construtora.ler",
+    efeitoColateral: false,
+    async executar(ctx, entrada) {
+      exigir(ctx, "construtora.ler");
+      const d = entradaStatus.parse(entrada);
+      const e = await empresa(ctx.tenantId);
+      return servico.statusParaCliente(ctx.tenantId, e.id, d.codigo, d.pessoaId);
+    },
+  };
+  const entradaAtrasadas = z.object({
+    obraCodigo: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{2,20}$/)
+      .optional(),
+    diasAFrente: z.number().int().min(0).max(60).default(7),
   });
-  return { modulo, router: construtoraRouter };
+  const ferramentaAtrasadas: FerramentaAgente = {
+    nome: "construtora_tarefas_atrasadas",
+    descricao:
+      "Lista as tarefas atrasadas (fim ou início vencido) e as que começam nos próximos N dias nas obras ativas, com dias de atraso e se estão no caminho crítico. Uso interno da equipe de obra.",
+    entrada: entradaAtrasadas,
+    permissao: "construtora.ler",
+    efeitoColateral: false,
+    async executar(ctx, entrada) {
+      exigir(ctx, "construtora.ler");
+      const d = entradaAtrasadas.parse(entrada);
+      const e = await empresa(ctx.tenantId);
+      const obra = d.obraCodigo
+        ? (await servico.listarObras(ctx.tenantId, e.id)).find(
+            (o) => o.codigo.toUpperCase() === d.obraCodigo?.toUpperCase(),
+          )
+        : undefined;
+      if (d.obraCodigo && !obra) return { encontrada: false, itens: [] };
+      return {
+        encontrada: true,
+        itens: await servico.tarefasAtrasadas(ctx.tenantId, e.id, { obraId: obra?.id, diasAFrente: d.diasAFrente }),
+      };
+    },
+  };
+  const entradaSimulacao = z.object({
+    obraCodigo: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{2,20}$/),
+    unidadeCodigo: z.string().trim().min(1).max(20),
+    condicoes: condicoesEntrada.omit({ valorCentavos: true }),
+  });
+  const ferramentaSimulacao: FerramentaAgente = {
+    nome: "construtora_simular_parcela",
+    descricao:
+      "Simula o plano de pagamento de uma unidade à venda pelo preço de tabela: entrada, parcelas mensais corrigidas pelo INCC informado e saldo nas chaves com financiamento SAC ou Price. Só unidades disponíveis. É simulação, não proposta nem aprovação de crédito.",
+    entrada: entradaSimulacao,
+    permissao: "construtora.ler",
+    efeitoColateral: false,
+    async executar(ctx, entrada) {
+      exigir(ctx, "construtora.ler");
+      const d = entradaSimulacao.parse(entrada);
+      const e = await empresa(ctx.tenantId);
+      const obra = (await servico.listarObras(ctx.tenantId, e.id)).find(
+        (o) => o.codigo.toUpperCase() === d.obraCodigo.toUpperCase(),
+      );
+      const unidade = obra
+        ? (await servico.unidades(ctx.tenantId, e.id, obra.id)).find(
+            (u) => u.codigo.toUpperCase() === d.unidadeCodigo.toUpperCase(),
+          )
+        : undefined;
+      if (unidade?.status !== "disponivel") return { disponivel: false };
+      const s = await regra(() =>
+        servico.simular(ctx.tenantId, e.id, unidade.id, { ...d.condicoes, valorCentavos: unidade.precoTabelaCentavos }),
+      );
+      return {
+        disponivel: true,
+        unidade: {
+          codigo: unidade.codigo,
+          descricao: unidade.descricao,
+          areaM2: unidade.areaM2,
+          precoTabelaCentavos: unidade.precoTabelaCentavos,
+        },
+        parcelas: s.parcelas,
+        saldoChavesCentavos: s.saldoChavesCentavos,
+        financiamento: s.financiamento && {
+          sistema: s.financiamento.sistema,
+          prazoMeses: s.financiamento.prazoMeses,
+          primeiraParcelaCentavos: s.financiamento.primeiraParcelaCentavos,
+          ultimaParcelaCentavos: s.financiamento.ultimaParcelaCentavos,
+          totalJurosCentavos: s.financiamento.totalJurosCentavos,
+        },
+        aviso: "Simulação sem valor de proposta; correção pelo INCC informado e taxa sujeita à aprovação do banco.",
+      };
+    },
+  };
+
+  return {
+    servico,
+    router: r,
+    modulo: definirModulo({
+      nome: "construtora",
+      versao: "0.1.0",
+      descricao:
+        "Construtora do grupo: obras, orçamento com SINAPI e BDI, cronograma com caminho crítico, diário, medições com curva S/EVM, compras e vendas na planta com INCC",
+      dependeDe: ["core", "pessoas"],
+      permissoes: [...PERMISSOES_CONSTRUTORA],
+      eventosPublicados: [...EVENTOS_CONSTRUTORA],
+      router: r,
+      ferramentas: [ferramentaStatus, ferramentaAtrasadas, ferramentaSimulacao],
+    }),
+  };
 }

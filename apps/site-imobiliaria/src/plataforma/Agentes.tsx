@@ -1,5 +1,6 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { CartaoSugestao, Carregando, Erro, quando, type Plataforma } from "./comum";
@@ -19,7 +20,7 @@ export function Agentes() {
           <h1>Agentes e processos</h1>
           <p>
             Cada agente faz uma tarefa, usa só as ferramentas da imobiliária e para onde a regra pede uma pessoa. Os processos mostram quem faz cada etapa e onde os
-            pedidos estão parados.
+            pedidos estão parados. Custo, rastros, instruções e avaliações dos modelos ficam em <Link to="/plataforma/cerebro">Cérebro e IA</Link>.
           </p>
         </div>
         <div className="plat-abas" role="tablist" aria-label="Seções">

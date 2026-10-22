@@ -52,16 +52,28 @@ export class RegistrosMemoria implements RepositorioRegistros {
   }
 }
 
+/** Schemas que guardam registros genéricos (um por módulo). Acrescente aqui ao criar um módulo novo. */
+export type SchemaRegistro =
+  | "dados"
+  | "fiscal"
+  | "integracoes"
+  | "acesso"
+  | "automacao"
+  | "portal"
+  | "otica"
+  | "construtora"
+  | "canais"
+  | "documentos"
+  | "credito"
+  | "ia";
+
 /** Cada módulo possui seu schema e suas políticas RLS. Não lê tabelas de outro módulo. */
 export class RegistrosPostgres implements RepositorioRegistros {
   readonly modo = "postgres" as const;
   private tabela;
   private banco: Banco;
-  private schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "portal" | "otica" | "construtora";
-  constructor(
-    banco: Banco,
-    schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "portal" | "otica" | "construtora",
-  ) {
+  private schema: SchemaRegistro;
+  constructor(banco: Banco, schema: SchemaRegistro) {
     this.banco = banco;
     this.schema = schema;
     this.tabela = sql.identifier(schema);
