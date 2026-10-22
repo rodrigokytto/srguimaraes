@@ -3,6 +3,7 @@ import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
 import {
   type AdaptadorCobranca,
   AsaasConsulta,
+  analisarCredito,
   type ConexaoBancaria,
   ConexoesBancarias,
   comandoCredito,
@@ -11,6 +12,7 @@ import {
   EmissoesCobranca,
   ErroPortal,
   type EscopoPortal,
+  entradaAnaliseCredito,
   entradaChamado,
   entradaCliente,
   entradaCobranca,
@@ -23,6 +25,8 @@ import {
   entradaProposta,
   instituicoes,
   MesaCredito,
+  planoDossie,
+  premissasCredito,
   type ServicoPortal,
   type SessaoCliente,
 } from "@plataforma/mod-portal";
@@ -294,6 +298,27 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/credito/:id", async (req) =>
       mesaCredito.comandar(await escopoCredito(req), id(req), corpo(comandoCredito, req)),
     );
+    rotas.post("/api/gestao-portal/credito/analisar", async (req) => {
+      await escopoCredito(req);
+      return analisarCredito(corpo(entradaAnaliseCredito, req));
+    });
+    rotas.post("/api/gestao-portal/credito/:id/analisar", async (req) => {
+      const e = await escopoCredito(req);
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      const premissas = corpo(premissasCredito, req);
+      return {
+        ...analisarCredito({
+          ...premissas,
+          valorBemCentavos: d.valorBemCentavos,
+          entradaCentavos: d.entradaCentavos,
+          rendaCentavos: d.rendaCentavos,
+          compromissosCentavos: d.compromissosCentavos,
+          limiteComprometimento: d.limiteComprometimento,
+        }),
+        dossie: { versao: d.versao, plano: planoDossie(d, new Date().toISOString().slice(0, 10)) },
+      };
+    });
     rotas.post("/api/gestao-portal/credito/:id/simular", async (req) => {
       const e = await escopoCredito(req);
       const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));

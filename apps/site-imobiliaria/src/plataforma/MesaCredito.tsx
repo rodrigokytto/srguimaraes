@@ -4,6 +4,7 @@ import { centavos, dia, moeda, requisicao } from "../portal/api";
 import { type Campo, Formulario, Mensagem } from "../portal/comum";
 import "../portal/portal.css";
 import "./credito.css";
+import InteligenciaCredito from "./InteligenciaCredito";
 
 const rotulos: Record<string, string> = {
   documentacao: "Documentação",
@@ -158,6 +159,7 @@ export default function MesaCredito() {
               </article>
             ))}
           </div>
+          <InteligenciaCredito />
           <details className="portal-cartao">
             <summary>Novo dossiê</summary>
             <Formulario
@@ -298,6 +300,7 @@ export default function MesaCredito() {
                 </article>
               </div>
               {d.situacao === "documentacao" && <EditarDossie d={d} enviar={comandar} />}
+              <InteligenciaCredito key={`analise-${d.id}-${d.versao}`} dossie={d} />
               <SimulacaoCredito d={d} />
               <h3>Documentação e conferência</h3>
               <p>
