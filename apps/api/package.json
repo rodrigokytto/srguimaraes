@@ -7,7 +7,7 @@
     "dev": "node --experimental-strip-types --watch src/servidor.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
+    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
   },
   "dependencies": {
     "@plataforma/db": "workspace:*",

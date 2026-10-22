@@ -13,7 +13,13 @@
       "entry": ["scripts/**/*.ts"]
     },
     "apps/api": {
-      "entry": ["src/migrar.ts", "src/bootstrap.ts", "src/permissoes-banco.ts", "src/inspecionar-producao.ts"]
+      "entry": [
+        "src/migrar.ts",
+        "src/bootstrap.ts",
+        "src/permissoes-banco.ts",
+        "src/inspecionar-producao.ts",
+        "src/rotacionar-acesso.ts"
+      ]
     }
   }
 }
