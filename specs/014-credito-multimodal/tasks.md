@@ -7,6 +7,6 @@
 - [x] T005 [US3] Testar/implementar consulta Mercado Pago em packages/mod-portal/src/mercado-pago.ts
 - [x] T006 [US1] Implementar UI em apps/site-imobiliaria/src/plataforma/EmprestimosCredito.tsx
 - [x] T007 Testar HTTP, E2E e rodar pnpm verificar
-- [ ] T008 Publicar branch/PR e validar imagem integrada sem sobrescrever trabalho paralelo
+- [x] T008 Publicar branch/PR e validar imagem integrada sem sobrescrever trabalho paralelo
 
 Dependências: T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008. Entregas incrementais US1/US2/US3 verificáveis separadamente. Sem delegação necessária.
