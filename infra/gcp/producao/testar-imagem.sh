@@ -61,6 +61,11 @@ const login=await fetch(`${base}/painel/entrar`,{method:"POST",headers:{"content
 if(!login.ok)throw new Error("Falha no acesso da equipe na imagem");
 const {token}=await login.json();
 const headers={"content-type":"application/json","x-portal-request":"1",authorization:`Bearer ${token}`};
+for (const [rota,entrada] of [["ia.painel",{dias:30}],["c360.buscar",{termo:""}]]) {
+ const r=await fetch(`${base}/trpc/${rota}`,{method:"POST",headers,body:JSON.stringify(entrada)});
+ const j=await r.json();
+ if(!r.ok||j.error||!j.result)throw new Error(`Falha no acesso persistente a ${rota}`);
+}
 const convite=await fetch(`${base}/api/gestao-portal/clientes?site=casanova`,{method:"POST",headers,body:JSON.stringify({nome:"Cliente fictício da imagem",login:"imagem-ficticia",papel:"comprador"})});
 if(!convite.ok)throw new Error("Falha ao cadastrar cliente fictício na imagem");
 const j=await convite.json();
@@ -78,4 +83,4 @@ console.log("Imagem validada: banco restrito, saúde, autenticação da equipe e
 docker stop --time 10 "$api" >/dev/null
 [ "$(docker inspect --format '{{.State.ExitCode}}' "$api")" = 0 ]
 mkdir -p /workspace/relatorios
-printf '{"ok":true,"modo":"production","runtimeSemDDL":true,"redeSemSaida":true,"autenticacaoEquipeCliente":true,"cookieSeguro":true,"encerramentoLimpo":true}\n' > /workspace/relatorios/smoke-imagem.json
+printf '{"ok":true,"modo":"production","runtimeSemDDL":true,"redeSemSaida":true,"autenticacaoEquipeCliente":true,"cookieSeguro":true,"encerramentoLimpo":true,"iaCliente360RuntimeRestrito":true}\n' > /workspace/relatorios/smoke-imagem.json

@@ -1,5 +1,7 @@
 # Produção consolidada — 22/10/2026
 
+**Decisão posterior do usuário:** manter a mesma base, com cuidados. Não criar instância adicional. A atualização seguirá na base `casanova-pg`, com backup prévio e candidata sem tráfego no serviço atual, preservando os domínios. O bloqueio de cópia descrito abaixo é histórico, não uma autorização pendente atual.
+
 O usuário solicitou colocar a plataforma em produção. A candidata reúne a main `0c66040` (Mesa de Crédito, leilões, portal do proprietário e assistente público) com as correções da auditoria, Cliente 360, Cérebro e Harvey. Checkout paralelo preservado; nenhum merge do próprio PR foi executado.
 
 ## Imagem verificada
@@ -21,3 +23,9 @@ O destino observado continua sendo `casanova-teste`, revisão `casanova-teste-me
 Nenhuma cópia, migração de base real, implantação de serviço, troca de domínio ou promoção de tráfego foi feita nesta rodada. A imagem está pronta para prosseguir após a autorização do banco. As próximas etapas são recuperação em destino isolado, conferência dos dados, migrations e permissões, candidata autenticada e validação antes da promoção da revisão exata. A configuração e o tráfego devem ser relidos imediatamente antes da mudança para detectar trabalho de outra frente.
 
 Provedores fiscais, certificados e canais externos dependentes de configuração continuam sem ativação presumida, conforme orientação do usuário. A implantação do código não transforma conectores planejados em conexões homologadas.
+
+## Preparação sobre a mesma base
+
+Backup sob demanda `1792691697326` concluído com `SUCCESSFUL` em 22/10/2026 17:55:58 UTC, antes de qualquer migração. Nenhuma nova instância criada. A referência atual de migração é `casanova-database-url:2`; a antiga versão está desabilitada e não foi reativada. Inspeção operacional por job somente leitura, sem exibir valores de conexão ou dados de clientes.
+
+A revisão final identificou que o concedente de permissões não incluía IA e Cliente 360. A concessão passa a usar a lista de módulos migrados, incluindo sequências e preservando a restrição de SUPERUSER/BYPASSRLS e ausência de DDL. Sete testes de PostgreSQL real passaram. O teste da imagem passa também a consultar IA e Cliente 360 com o usuário restrito; uma nova imagem deve passar antes da implantação.

@@ -6,6 +6,7 @@ import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-po
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
+import { concederPermissoesRuntime } from "./permissoes-runtime.ts";
 import { prontidao, validarPapelBanco } from "./producao.ts";
 
 const url = process.env.POSTGRES_TESTE_URL;
@@ -45,26 +46,7 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     expect(lista.rowCount).toBeGreaterThan(0);
     expect(new Set(lista.rows.map((r) => r.nome)).size).toBe(lista.rowCount);
     const role = new URL(app.pool.options.connectionString!).username;
-    for (const schema of [
-      "core",
-      "pessoas",
-      "crm",
-      "imobiliaria",
-      "dados",
-      "fiscal",
-      "integracoes",
-      "automacao",
-      "oportunidades",
-      "otica",
-      "construtora",
-      "leiloes",
-      "portal",
-      "acesso",
-    ])
-      await admin.pool.query(
-        `GRANT USAGE ON SCHEMA ${schema} TO ${role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA ${schema} TO ${role}`,
-      );
-    await admin.pool.query(`GRANT SELECT ON public.migracao_aplicada TO ${role}`);
+    await concederPermissoesRuntime(admin.pool, role);
   });
   it("verifica migrations com runtime sem DDL nem bypass de RLS", async () => {
     expect(await verificarMigracoes(app.pool, pastasMigracoes())).toBeGreaterThan(0);
@@ -72,6 +54,12 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await expect(validarPapelBanco(app.pool)).resolves.toBeUndefined();
     await expect(app.pool.query("create table portal.proibida(id int)")).rejects.toThrow();
     expect(await prontidao([app.pool])).toBe(true);
+  });
+  it("runtime consulta os schemas IA e Cliente 360 sem receber DDL", async () => {
+    await expect(app.pool.query("select count(*) from ia.registro")).resolves.toBeDefined();
+    await expect(app.pool.query("select count(*) from c360.registro_fonte")).resolves.toBeDefined();
+    await expect(app.pool.query("create table ia.nao_permitida(id int)")).rejects.toThrow();
+    await expect(app.pool.query("create table c360.nao_permitida(id int)")).rejects.toThrow();
   });
   it("persiste mesa de crédito com RLS e atualização concorrente entre conexões", async () => {
     const e = { tenant, empresa, ator: "analista-ficticio" };
