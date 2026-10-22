@@ -300,7 +300,7 @@ app.post("/agentes/rodar", async (req, reply) => {
   return r;
 });
 
-// Radar de leilões: o Cloud Scheduler chama uma vez por dia (lista nova da Caixa sai de madrugada).
+// Radar de leilões: o Cloud Scheduler chama uma vez por dia (Caixa e União; a lista da Caixa sai de madrugada).
 app.post("/leiloes/radar", async (req, reply) => {
   const esperado = process.env.AGENDADOR_TOKEN;
   const recebido = req.headers["x-agendador-token"];
@@ -308,7 +308,7 @@ app.post("/leiloes/radar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
-  return leiloes.http.radarDiario(site.tenantId);
+  return leiloes.http.radarTodasFontes(site.tenantId);
 });
 
 app.get("/sitemap.xml", async (req, reply) => {
@@ -434,8 +434,8 @@ if (ativos.has("leiloes") && process.env.LEILOES_CARGA_INICIAL !== "0") {
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (site && !(await leiloes.repositorio.listarOportunidades(site.tenantId)).length) {
     leiloes.http
-      .radarDiario(site.tenantId)
-      .then((r) => app.log.info({ importacao: r.importacao }, "Leilões: carga inicial da lista da Caixa"))
+      .radarTodasFontes(site.tenantId)
+      .then((r) => app.log.info({ resultados: r.resultados }, "Leilões: carga inicial das fontes oficiais"))
       .catch((e) =>
         app.log.warn(`Leilões: carga inicial falhou (${(e as Error).message}); dá para enviar o arquivo pela tela.`),
       );

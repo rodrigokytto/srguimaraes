@@ -46,6 +46,7 @@ const MODALIDADES = [
   ["leilao_sfi", "Leilão SFI"],
   ["leilao_judicial", "Leilão judicial"],
   ["leilao_extrajudicial", "Leilão extrajudicial"],
+  ["leilao_publico", "Leilão público (União)"],
 ] as const;
 const REGIOES = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
 const ORDENS = [
@@ -156,14 +157,20 @@ export function Leiloes() {
     setAba("buscar");
   };
 
-  const atualizarCaixa = async () => {
-    setOcupado("Baixando a lista oficial da Caixa e conferindo o que mudou…");
+  const atualizarTodas = async () => {
+    setOcupado("Consultando as fontes oficiais (Caixa e União) e conferindo o que mudou…");
     setAviso(null);
     try {
-      const r = await api.leiloes.admin.importarCaixa.mutate({});
-      const i = r.importacao;
+      const r = await api.leiloes.admin.atualizarTodas.mutate();
+      const nomes: Record<string, string> = { caixa: "Caixa", uniao: "União (SPU)" };
       setAviso(
-        `Lista da Caixa de ${i.dataGeracaoFonte ?? "hoje"}: ${numero(i.lidos)} imóveis lidos, ${numero(i.novos)} novos, ${numero(i.baixaramPreco)} baixaram de preço e ${numero(i.sairam)} saíram da lista.`,
+        r.resultados
+          .map((x) =>
+            x.ok && x.importacao
+              ? `${nomes[x.fonte] ?? x.fonte}${x.importacao.dataGeracaoFonte ? ` (lista de ${x.importacao.dataGeracaoFonte})` : ""}: ${numero(x.importacao.lidos)} lidos, ${numero(x.importacao.novos)} novos, ${numero(x.importacao.baixaramPreco)} baixaram de preço, ${numero(x.importacao.sairam)} saíram.`
+              : `${nomes[x.fonte] ?? x.fonte}: não respondeu agora (${x.erro}).`,
+          )
+          .join(" "),
       );
       painel.recarregar();
     } catch (e) {
@@ -207,8 +214,8 @@ export function Leiloes() {
             <Gavel aria-hidden="true" /> Radar de leilões e vendas de banco
           </h1>
           <p>
-            Imóveis da lista oficial da Caixa (venda direta, licitação e leilão) e de leiloeiros, com o município do
-            IBGE, custo total de arrematação, riscos e nota.{" "}
+            Imóveis da lista oficial da Caixa, da União (SPU) e de leiloeiros, com o município do IBGE, custo total de
+            arrematação, riscos e nota.{" "}
             {ultima ? (
               <>
                 Última atualização {quando(ultima.fim)}
@@ -220,8 +227,8 @@ export function Leiloes() {
           </p>
         </div>
         <div className="plat-acoes">
-          <button type="button" className="plat-botao" onClick={atualizarCaixa} disabled={!!ocupado}>
-            <RefreshCw aria-hidden="true" /> Atualizar da Caixa
+          <button type="button" className="plat-botao" onClick={atualizarTodas} disabled={!!ocupado}>
+            <RefreshCw aria-hidden="true" /> Atualizar todas as fontes
           </button>
           <button type="button" className="plat-botao sec" onClick={exportar} disabled={!!ocupado}>
             <Download aria-hidden="true" /> Planilha
@@ -279,8 +286,8 @@ export function Leiloes() {
 
       {!d.totalAtivas && (
         <div className="plat-aviso-topo">
-          Ainda não há oportunidades. Clique em <strong>Atualizar da Caixa</strong> para baixar a lista oficial do
-          Brasil todo, ou envie o arquivo em{" "}
+          Ainda não há oportunidades. Clique em <strong>Atualizar todas as fontes</strong> para baixar a lista oficial
+          do Brasil todo, ou envie o arquivo em{" "}
           <button type="button" className="plat-link" onClick={() => setAba("fontes")}>
             Fontes e importação
           </button>
@@ -1012,7 +1019,7 @@ function Detalhe(props: {
                   {[titulo(o.bairro), titulo(o.endereco)].filter(Boolean).join(" · ")}
                   <br />
                   {o.nomeModalidade} · código {o.codigoFonte} · fonte{" "}
-                  {o.fonte === "caixa" ? "Caixa (lista oficial)" : o.fonte}
+                  {o.fonte === "caixa" ? "Caixa (lista oficial)" : o.fonte === "uniao" ? "União (SPU)" : o.fonte}
                   {o.dataLeilao && <> · leilão em {new Date(o.dataLeilao).toLocaleDateString("pt-BR")}</>}
                 </p>
                 <p className="lei-nota">
@@ -1037,6 +1044,7 @@ function Detalhe(props: {
                 Saiu da lista da fonte {quando(o.saiuEm)}: provavelmente vendido ou retirado.
               </div>
             )}
+            <DadosOficiais id={o.id} preco={o.preco} aceitaFinanciamento={o.aceitaFinanciamento} />
 
             <section className="lei-secao">
               <h3>Conta da arrematação</h3>
@@ -1219,6 +1227,74 @@ function Linha({ n, v }: { n: string; v: number }) {
       <td>{dinheiro(v)}</td>
     </tr>
   );
+}
+
+/** Dados que só a página oficial tem (Caixa) e o custo de financiar com os juros do Banco Central. */
+function DadosOficiais(props: { id: string; preco: number; aceitaFinanciamento: boolean | null }) {
+  const det = useCarregar(() => api.leiloes.admin.detalheFonte.query({ id: props.id }), [props.id]);
+  const juros = useCarregar(() => api.leiloes.admin.juros.query(), []);
+  const d = det.dados?.detalhe;
+  const sfh = juros.dados?.juros?.modalidades.find((m) => m.regime === "reguladas" && m.indexador === "TR");
+  const taxa = sfh?.caixaAoAno ?? sfh?.menorAoAno ?? null;
+  const financiado = Math.round(props.preco * 0.8);
+  const data = (x: string | Date | null) =>
+    x ? new Date(x).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "a confirmar";
+  return (
+    <section className="lei-secao">
+      <h3>Dados oficiais da fonte</h3>
+      {det.dados?.erro && <p className="lei-nota">{det.dados.erro}</p>}
+      {det.dados?.disponivel === false && (
+        <p className="lei-nota">
+          Esta fonte não publica página de detalhe legível; confira o edital pelo link oficial.
+        </p>
+      )}
+      {d && (
+        <div className="lei-fatos">
+          {d.leiloes.map((l) => (
+            <Fato
+              key={l.ordem}
+              n={`${l.ordem}º leilão`}
+              v={data(l.data)}
+              extra={l.valorMinimo !== null ? `mínimo ${dinheiro(l.valorMinimo)}` : undefined}
+            />
+          ))}
+          {d.matriculas.length > 0 && (
+            <Fato
+              n="Matrícula"
+              v={d.matriculas.join(", ")}
+              extra={[d.comarca, d.oficio && `${d.oficio}º ofício`].filter(Boolean).join(" · ") || undefined}
+            />
+          )}
+          {d.inscricaoImobiliaria && <Fato n="Inscrição imobiliária" v={d.inscricaoImobiliaria} />}
+          {d.averbacaoLeiloesNegativos && <Fato n="Leilões negativos" v={d.averbacaoLeiloesNegativos} />}
+          {d.edital && <Fato n="Edital" v={d.edital} extra={d.leiloeiro ?? undefined} />}
+          {d.regraCondominio && <Fato n="Condomínio" v={d.regraCondominio} />}
+          {d.regraTributos && <Fato n="Tributos (IPTU)" v={d.regraTributos} />}
+          {d.aceitaFgts !== null && <Fato n="FGTS" v={d.aceitaFgts ? "Aceita" : "Não aceita"} />}
+        </div>
+      )}
+      {d?.linkMatricula && (
+        <a className="plat-botao sec peq" href={d.linkMatricula} target="_blank" rel="noreferrer">
+          <ExternalLink aria-hidden="true" /> Baixar matrícula
+        </a>
+      )}
+      {taxa !== null && props.aceitaFinanciamento !== false && (
+        <p className="lei-nota">
+          Financiando 80% ({dinheiro(financiado)}) em 30 anos a {taxa.toLocaleString("pt-BR")}% a.a. + TR (SFH, Banco
+          Central, {juros.dados?.juros?.anoMes}), a parcela inicial fica perto de{" "}
+          <strong>{dinheiro(parcelaPrice(financiado, taxa, 360))}</strong>. Estimativa pela tabela Price, sem seguros e
+          tarifas; não é proposta de crédito.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Parcela pela tabela Price (taxa anual efetiva → mensal); mesma conta do módulo de leilões. */
+function parcelaPrice(valor: number, taxaAoAno: number, meses: number): number {
+  const i = (1 + taxaAoAno / 100) ** (1 / 12) - 1;
+  if (i <= 0) return Math.round(valor / meses);
+  return Math.round((valor * i) / (1 - (1 + i) ** -meses));
 }
 
 function Fato({ n, v, extra }: { n: string; v: string; extra?: string }) {

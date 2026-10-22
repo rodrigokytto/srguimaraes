@@ -37,7 +37,7 @@ export const precoM2 = (o: Oportunidade) => {
 
 /** Leilão tem comissão do leiloeiro (em geral 5%); venda direta e licitação da Caixa, não. */
 export function temComissao(o: Pick<Oportunidade, "modalidade">) {
-  return ["leilao_sfi", "leilao_judicial", "leilao_extrajudicial"].includes(o.modalidade);
+  return ["leilao_sfi", "leilao_judicial", "leilao_extrajudicial", "leilao_publico"].includes(o.modalidade);
 }
 
 export interface Custos {

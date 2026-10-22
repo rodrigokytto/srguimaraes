@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** De onde veio a oportunidade. "caixa" é automático; os demais entram por cadastro ou planilha do leiloeiro. */
-export const fonteLeilao = z.enum(["caixa", "judicial", "banco", "extrajudicial", "manual"]);
+export const fonteLeilao = z.enum(["caixa", "uniao", "judicial", "banco", "extrajudicial", "manual"]);
 export type FonteLeilao = z.infer<typeof fonteLeilao>;
 
 export const tipoBem = z.enum(["casa", "apartamento", "terreno", "comercial", "rural", "galpao", "outro"]);
@@ -15,6 +15,7 @@ export const modalidade = z.enum([
   "leilao_sfi",
   "leilao_judicial",
   "leilao_extrajudicial",
+  "leilao_publico",
   "outra",
 ]);
 export type Modalidade = z.infer<typeof modalidade>;
@@ -26,6 +27,7 @@ export const NOME_MODALIDADE: Record<Modalidade, string> = {
   leilao_sfi: "Leilão SFI (1º e 2º leilão)",
   leilao_judicial: "Leilão judicial",
   leilao_extrajudicial: "Leilão extrajudicial (Lei 9.514/97)",
+  leilao_publico: "Leilão público (imóvel da União)",
   outra: "Outra",
 };
 

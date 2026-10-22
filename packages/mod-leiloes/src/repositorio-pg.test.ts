@@ -19,6 +19,7 @@ describe("repositório Postgres de leilões", () => {
   beforeAll(async () => {
     const pg = new PGlite();
     await pg.exec(readFileSync(new URL("../migrations/0001_leiloes.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0002_fonte_uniao.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgresLeiloes(drizzle(pg) as unknown as Banco);
   });
 
@@ -76,5 +77,19 @@ describe("repositório Postgres de leilões", () => {
     const lista = await repo.listarAcompanhamentos(TENANT);
     expect(lista).toHaveLength(1);
     expect(lista[0]).toMatchObject({ situacao: "proposta", nota: "Proposta enviada" });
+  });
+});
+
+describe("migration 0002", () => {
+  it("aceita a fonte União na restrição da tabela", async () => {
+    const pg = new PGlite();
+    await pg.exec(readFileSync(new URL("../migrations/0001_leiloes.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0002_fonte_uniao.sql", import.meta.url), "utf8"));
+    const r = await pg.query<{ def: string }>(
+      "select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'oportunidade_fonte_check'",
+    );
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]!.def).toContain("uniao");
+    await pg.close();
   });
 });
