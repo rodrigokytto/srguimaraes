@@ -261,3 +261,48 @@ it("vincula solicitação do mesmo cliente uma única vez", async () => {
   await expect(mesa.criar(e, dados)).rejects.toThrow("já possui");
   await expect(mesa.criar({ ...e, empresa: "00000000-0000-4000-8000-000000000099" }, dados)).rejects.toThrow("Cliente");
 });
+
+describe("Modalidades sem garantia", () => {
+  it.each(["emprestimo_pessoal", "capital_giro", "consignado"] as const)(
+    "cria %s com checklist apropriado e evidência de dispensa",
+    async (produto) => {
+      const { mesa, cliente } = await preparar();
+      const d = await mesa.criar(e, {
+        clienteId: cliente.id,
+        produto,
+        referencia: "Operação fictícia",
+        responsavel: "Equipe financeira",
+        prazo: "2026-11-10",
+        valorBemCentavos: 1200000,
+        entradaCentavos: 0,
+        rendaCentavos: 500000,
+        compromissosCentavos: 0,
+        limiteComprometimento: 30,
+      });
+      expect(d.documentos.find((x) => x.tipo === "imovel")?.situacao).toBe("dispensado");
+      expect(d.documentos.find((x) => x.tipo === "imovel")?.evidencia).toContain("sem garantia");
+      expect(d.situacao).toBe("documentacao");
+      await expect(
+        mesa.comandar(e, d.id, { versao: d.versao, acao: "parecer", evidencia: "Análise fictícia sem documentação" }),
+      ).rejects.toThrow();
+    },
+  );
+});
+
+it("empréstimo sem garantia não aceita entrada fictícia", async () => {
+  const { mesa, cliente } = await preparar();
+  await expect(
+    mesa.criar(e, {
+      clienteId: cliente.id,
+      produto: "emprestimo_pessoal",
+      referencia: "Operação fictícia",
+      responsavel: "Equipe fictícia",
+      prazo: "2026-12-01",
+      valorBemCentavos: 1200000,
+      entradaCentavos: 10000,
+      rendaCentavos: 500000,
+      compromissosCentavos: 0,
+      limiteComprometimento: 30,
+    }),
+  ).rejects.toThrow("entrada");
+});

@@ -1,0 +1,104 @@
+{
+  "data": "2026-10-22",
+  "commitCodigo": "d457bcebd4eaa222dc081ca726bee5be3c85c0c6",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/18",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "estado": "publicada",
+  "cloudBuild": {
+    "id": "a2017f21-90b5-4a2b-982c-53d27b9fa3bc",
+    "status": "SUCCESS"
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:d38a757b715597f1451bb9f7ba3e8950ab17f315ed9ca1d0ad0d7772638a4a69",
+  "validacaoImagem": {
+    "altasCriticasComCorrecao": 0,
+    "componentesSbom": 81,
+    "testeImagem": {
+      "ok": true,
+      "radarMercadoRuntimeRestrito": true,
+      "autenticacaoEquipeCliente": true,
+      "cookieSeguro": true,
+      "emprestimos": true,
+      "inteligenciaCredito": true,
+      "iaCliente360RuntimeRestrito": true,
+      "acessoSemSessaoNegado": true
+    },
+    "hashesRelatorios": {
+      "sbom.cdx.json": "615c1dab7c1a682faac8bd5872a27ef478e36609ede30cd9561a0e71d5bdd0fa",
+      "trivy.json": "0f6d16f530c85c721f0af1cd95629375a37fb912a75c46c6b2d665672c189f8d",
+      "smoke-imagem.json": "1b6f28a89c4aeb56d0518c98894a73a1b22601c2c62fa89ab24d4c37b2dee7ad"
+    }
+  },
+  "reversaoAplicacao": "casanova-teste-reaisf224f16",
+  "base": "casanova-pg",
+  "migracoesNovas": 0,
+  "agendamento": {
+    "job": "casanova-leiloes",
+    "horario": "06:20",
+    "zona": "America/Cuiaba",
+    "endpoint": "/leiloes/radar",
+    "novoJobCriado": false
+  },
+  "fontes": ["acervo", "caixa", "kcf", "olx", "denilson"],
+  "dependenciasExternas": [
+    "Marketplace: usuário confirmou ausência de acesso Meta; conexão preparada e importação autorizada disponível.",
+    "OLX automatizado: 403 observado no robots; falha explícita, sem contorno.",
+    "Parceiros: feeds ainda não disponibilizados pelo usuário."
+  ],
+  "provedorIAAdicionado": false,
+  "credenciaisAlteradas": false,
+  "dadosFicticiosProducao": false,
+  "observacoes": [
+    "Código de crédito multimodal 9018588 conciliado integralmente antes da candidata.",
+    "Preserva todos os critérios e evidências das especificações anteriores.",
+    "Não afirma cobertura de todos os anúncios nem preços de negócios efetivados.",
+    "Concilia f224f16 de crédito/reais publicado pela frente paralela durante a atualização.",
+    "Primeira versão a852e20 publicada antes dos controles; substituída pela consolidação d457bce sem perda do acervo.",
+    "Regra v2 reduziu sinais preliminares de 8 para 6; não são avaliações nem negócios confirmados."
+  ],
+  "publicacao": {
+    "revisao": "casanova-teste-cold457bce",
+    "trafegoPercentual": 100,
+    "ambienteESegredosIguais": true,
+    "mesmaContaECloudSQL": true,
+    "modulos": 15,
+    "ferramentasAgente": 15,
+    "prontidaoPersistente": true,
+    "tagsPreservadas": 12,
+    "promocaoComEtag": true,
+    "confirmadaProntidaoNoDominioPrincipal": true
+  },
+  "ciCodigo": {
+    "CI": {
+      "run": 39861372153,
+      "resultado": "success"
+    },
+    "Qualidade": {
+      "run": 39861372142,
+      "resultado": "success"
+    },
+    "Seguranca": {
+      "run": 39861372587,
+      "resultado": "success"
+    },
+    "revisorIA": "Credencial Gemini adiada pelo usuário; não desativado."
+  },
+  "controleColetas": {
+    "total": 9,
+    "habilitados": 9,
+    "confirmacaoObrigatoria": true,
+    "permissao": "automacao.administrar",
+    "auditoriaAlteracoes": true,
+    "isolamentoPorEmpresa": true,
+    "rotinaCargaInicialESentinelaRespeitamConfiguracao": true,
+    "historicoPreservado": true
+  },
+  "coletaReal": {
+    "anuncios": 524,
+    "externos": 183,
+    "kcf": 178,
+    "denilson": 5,
+    "sinaisRevisaoHumana": 6,
+    "metodo": "mediana_acervo_v2",
+    "ficticios": 0
+  }
+}

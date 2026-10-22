@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { MODO_ESTATICO, SITE } from "../lib/api";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
-import { type CobrancaExterna, dia, moeda, nomes, type PainelCliente, requisicao } from "./api";
+import { type CobrancaExterna, centavos, dia, moeda, nomes, type PainelCliente, requisicao } from "./api";
 import { Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import "./portal.css";
 
@@ -542,8 +542,8 @@ export default function PortalCliente() {
                     botao="Comparar cenários"
                     enviar={async (f) => {
                       const b = {
-                        valorImovelCentavos: Math.round(Number(f.get("valor")) * 100),
-                        entradaCentavos: Math.round(Number(f.get("entrada")) * 100),
+                        valorImovelCentavos: centavos(f.get("valor")),
+                        entradaCentavos: centavos(f.get("entrada")),
                         prazoMeses: Number(f.get("prazo")),
                         sistema: f.get("sistema") as "sac" | "price",
                       };

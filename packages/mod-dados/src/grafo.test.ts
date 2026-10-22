@@ -125,3 +125,39 @@ it("consultar grafo não confunde horário da consulta com atualização da proj
   expect(consultado.atualizadoEm).toBe(agora.toISOString());
   expect(consultado.consultadoEm).toBe(momento.toISOString());
 });
+
+describe("Análise regional no grafo", () => {
+  it("preserva análise estruturada e relação com evidências sem aceitar propriedades livres", async () => {
+    const c = criar();
+    const analise = {
+      ...entrada("analise_mercado", "analise-1"),
+      propriedades: {
+        mercado: {
+          cidade: "Tangará da Serra",
+          bairro: "Centro",
+          operacao: "venda",
+          tipo: "casa",
+          baseArea: "construida",
+          area: 100,
+          precoM2: 1500,
+          medianaM2: 2000,
+          amostra: 3,
+          diferencaPct: -25,
+          metodo: "mediana_acervo_v1",
+        },
+      },
+    };
+    expect((await c.importar(T, E, "radar-teste", [entrada(), analise])).aceitos).toBe(2);
+    await c.ligar(T, E, {
+      de: id("analise_mercado", "analise-1"),
+      para: id("imovel", "imovel-1"),
+      tipo: "BASEIA_SE",
+      fonte: "radar",
+      observadoEm: agora.toISOString(),
+    });
+    const g = await c.consultar(T, E);
+    expect(g.totalArestas).toBe(1);
+    expect(g.nos.find((n) => n.tipo === "analise_mercado")?.propriedades.mercado?.amostra).toBe(3);
+    expect(JSON.stringify(exportarJsonLd(g.nos, g.arestas))).toContain("mediana_acervo_v1");
+  });
+});

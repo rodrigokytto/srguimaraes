@@ -80,9 +80,10 @@ export const instituicoes = [
   {
     id: "mercadopago",
     nome: "Mercado Pago",
-    fonte: "https://www.mercadopago.com.br/developers/pt/docs",
+    fonte:
+      "https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api-payments/get-payment/get",
     interesse: ["cobranca", "pix"],
-    adaptador: "planejado",
+    adaptador: "consulta_conciliacao",
   },
   {
     id: "pagarme",

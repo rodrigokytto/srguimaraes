@@ -1,0 +1,195 @@
+import { createHash } from "node:crypto";
+import { type CerebroDados, type EntradaEntidade, identidadeEntidade } from "@plataforma/mod-dados";
+import type { Imovel } from "@plataforma/mod-imobiliaria";
+import type { AnaliseMercado, AnuncioMercado, FonteMercado } from "@plataforma/mod-integracoes";
+import { lerListaCaixa } from "@plataforma/mod-oportunidades";
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+export const classificarTipoMercado = (s: string): AnuncioMercado["tipo"] =>
+  /terreno|lote/i.test(s)
+    ? "terreno"
+    : /casa|sobrado/i.test(s)
+      ? "casa"
+      : /apartamento/i.test(s)
+        ? "apartamento"
+        : /fazenda|sitio|sítio|chacara|chácara|rural/i.test(s)
+          ? "rural"
+          : /galpao|galpão|barracao|barracão/i.test(s)
+            ? "galpao"
+            : /comercial|sala/i.test(s)
+              ? "comercial"
+              : "outro";
+export function anunciosAcervo(imoveis: Imovel[], origem: string, agora: Date): AnuncioMercado[] {
+  return imoveis
+    .filter((i) => i.status === "publicado")
+    .flatMap((i) =>
+      i.finalidades.flatMap((f) => {
+        const preco = f === "venda" ? i.precoVenda : i.precoAluguel;
+        if (!preco || i.uf !== "MT") return [];
+        const t = classificarTipoMercado(i.tipo),
+          base = t === "terreno" || t === "rural" ? "terreno" : "construida";
+        return [
+          {
+            id: i.id,
+            fonte: "acervo",
+            referencia: `${i.id}:${f}`,
+            titulo: i.titulo,
+            url: `${origem.replace(/\/$/, "")}/imovel/${i.slug}`,
+            cidade: i.cidade,
+            uf: "MT" as const,
+            bairro: i.bairro,
+            tipo: t,
+            operacao: f === "venda" ? ("venda" as const) : ("locacao" as const),
+            preco,
+            area: (base === "terreno" ? i.areaTerreno : i.areaConstruida) || null,
+            baseArea: base,
+            observadoEm: agora.toISOString(),
+          },
+        ];
+      }),
+    );
+}
+/** Destino fixo e sem credenciais/cookies; bloqueio anti-robô é falha visível, sem contorno. */
+export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercado {
+  return {
+    id: "caixa",
+    nome: "Caixa · lista pública MT (venda especial/leilão)",
+    async coletar() {
+      const r = await requisitar("https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_MT.csv", {
+        redirect: "error",
+        signal: AbortSignal.timeout(25_000),
+        headers: { accept: "text/csv", "user-agent": "CasaNovaRadar/1.0" },
+      });
+      if (!r.ok) throw Error("Fonte Caixa indisponível.");
+      const limite = 2_000_000;
+      let tamanho = 0;
+      const partes: Uint8Array[] = [];
+      if (!r.body) throw Error("Arquivo vazio.");
+      const leitor = r.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await leitor.read();
+          if (done) break;
+          tamanho += value.length;
+          if (tamanho > limite) {
+            await leitor.cancel();
+            throw Error("Arquivo excede limite.");
+          }
+          partes.push(value);
+        }
+      } finally {
+        leitor.releaseLock();
+      }
+      const lista = lerListaCaixa(Buffer.concat(partes), "Lista_imoveis_MT.csv");
+      if (lista.falhaGeral || lista.erros.length || !lista.dataGeracao)
+        throw Error("Contrato Caixa inválido ou sem referência temporal.");
+      const observadoEm = `${lista.dataGeracao}T12:00:00Z`;
+      return lista.itens.flatMap((i) => {
+        if (!i.preco || !i.link || i.uf !== "MT") return [];
+        const t = classificarTipoMercado(i.tipo ?? ""),
+          base = t === "terreno" || t === "rural" ? "terreno" : "privativa";
+        const u = new URL(i.link);
+        if (u.hostname !== "venda-imoveis.caixa.gov.br") return [];
+        // Link canônico sem parâmetros; referência permite localizar no site oficial.
+        u.search = "";
+        u.hash = "";
+        return [
+          {
+            id: i.chave,
+            fonte: "caixa",
+            referencia: i.chave,
+            titulo: `${i.tipo ?? "Imóvel"} · Caixa ${i.chave}`,
+            url: u.href,
+            cidade: i.cidade,
+            uf: "MT" as const,
+            bairro: i.bairro,
+            tipo: t,
+            operacao: "leilao" as const,
+            preco: i.preco,
+            area: (base === "terreno" ? i.areaTerreno : i.areaPrivativa) || null,
+            baseArea: base,
+            observadoEm,
+          },
+        ];
+      });
+    },
+  };
+}
+const registroAnalise = (a: AnaliseMercado) =>
+  sha(JSON.stringify(["mediana_acervo_v2", a.anuncio, a.versaoComparaveis, a.precoM2, a.medianaM2, a.comparaveis]));
+export const identidadeAnaliseMercado = (tenant: string, empresa: string, a: AnaliseMercado) =>
+  identidadeEntidade(tenant, empresa, "analise_mercado", "radar_mercado", registroAnalise(a));
+export async function projetarMercado(
+  cerebro: CerebroDados,
+  tenant: string,
+  empresa: string,
+  analises: AnaliseMercado[],
+) {
+  const entidades: EntradaEntidade[] = [];
+  const porReferencia = new Map<string, string>();
+  for (const a of analises) {
+    const i = a.anuncio,
+      k = `${i.fonte}:${i.referencia}`,
+      registro = sha(JSON.stringify([k, i.observadoEm, i.preco, i.area, i.baseArea]));
+    porReferencia.set(k, registro);
+    entidades.push({
+      tipo: "imovel",
+      rotulo: i.titulo,
+      fonte: {
+        sistema: "radar_mercado",
+        registroId: registro,
+        observadoEm: i.observadoEm,
+        confianca: i.fonte === "acervo" ? 1 : 0.8,
+      },
+      propriedades: { codigo: i.referencia, valorCentavos: Math.round(i.preco * 100), situacao: "preco_anunciado" },
+    });
+  }
+  const evidencias = analises.map((a) => {
+    const registro = registroAnalise(a);
+    entidades.push({
+      tipo: "analise_mercado",
+      rotulo: `Análise · ${a.anuncio.titulo}`.slice(0, 160),
+      fonte: { sistema: "radar_mercado", registroId: registro, observadoEm: a.anuncio.observadoEm, confianca: 1 },
+      propriedades: {
+        situacao: a.oportunidade ? "revisao_humana" : "referencia",
+        mercado: {
+          cidade: a.anuncio.cidade,
+          bairro: a.anuncio.bairro,
+          operacao: a.anuncio.operacao,
+          tipo: a.anuncio.tipo,
+          baseArea: a.anuncio.baseArea,
+          area: a.anuncio.area,
+          precoM2: a.precoM2,
+          medianaM2: a.medianaM2,
+          amostra: a.amostra,
+          diferencaPct: a.diferencaPct,
+          metodo: "mediana_acervo_v2",
+        },
+      },
+    });
+    return { a, registro };
+  });
+  for (let n = 0; n < entidades.length; n += 500) {
+    const lote = entidades.slice(n, n + 500);
+    const r = await cerebro.importar(tenant, empresa, `radar-${sha(JSON.stringify(lote))}`, lote);
+    if (r.rejeitados) throw Error("Projeção incompleta.");
+  }
+  for (const { a, registro } of evidencias) {
+    const de = identidadeEntidade(tenant, empresa, "analise_mercado", "radar_mercado", registro);
+    for (const [relacao, refs] of [
+      ["ANALISA", [`${a.anuncio.fonte}:${a.anuncio.referencia}`]],
+      ["BASEIA_SE", a.comparaveis],
+    ] as const)
+      for (const ref of refs) {
+        const reg = porReferencia.get(ref);
+        if (reg)
+          await cerebro.ligar(tenant, empresa, {
+            de,
+            para: identidadeEntidade(tenant, empresa, "imovel", "radar_mercado", reg),
+            tipo: relacao,
+            fonte: "radar_mercado",
+            observadoEm: a.anuncio.observadoEm,
+          });
+      }
+  }
+}

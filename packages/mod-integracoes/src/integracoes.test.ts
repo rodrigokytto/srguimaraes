@@ -152,3 +152,24 @@ it("não reapresenta cache legado de data futura como validado nem dispara rede 
     "validada",
   );
 });
+it("radar e ferramenta exigem permissão e consulta não executa rede", async () => {
+  const fetcher = vi.fn<typeof fetch>(),
+    m = criar(fetcher);
+  const leitura = m.router.createCaller(contexto(["integracoes.ler"]));
+  expect((await leitura.mercado.consultar({ site: "teste" })).anuncios).toEqual([]);
+  await expect(leitura.mercado.coletar({ site: "teste" })).rejects.toThrow();
+  await expect(m.router.createCaller(contexto([])).mercado.consultar({ site: "teste" })).rejects.toThrow();
+  const f = m.modulo.ferramentas!.find((f) => f.nome === "mercado_consultar_radar")!;
+  expect(f.efeitoColateral).toBe(false);
+  await expect(f.executar(contexto([]), { site: "teste" })).rejects.toThrow();
+  await f.executar(contexto(["integracoes.ler"]), { site: "teste" });
+  expect(fetcher).not.toHaveBeenCalled();
+});
+it("controle dos coletores exige administração, confirmação e empresa da sessão", async () => {
+  const m = criar(vi.fn());
+  const operador = m.router.createCaller(contexto(["integracoes.ler", "integracoes.verificar"]));
+  await expect(
+    operador.coletas.alterar({ site: "teste", id: "kcf", habilitado: false, confirmado: true }),
+  ).rejects.toThrow();
+  await expect(operador.coletas.executar({ site: "teste", confirmado: true })).rejects.toThrow();
+});
