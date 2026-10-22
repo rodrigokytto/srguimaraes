@@ -74,6 +74,12 @@ importers:
       '@plataforma/mod-integracoes':
         specifier: workspace:*
         version: link:../../packages/mod-integracoes
+      '@plataforma/mod-oportunidades':
+        specifier: workspace:*
+        version: link:../../packages/mod-oportunidades
+      '@plataforma/mod-otica':
+        specifier: workspace:*
+        version: link:../../packages/mod-otica
       '@plataforma/mod-pessoas':
         specifier: workspace:*
         version: link:../../packages/mod-pessoas
@@ -366,6 +372,56 @@ importers:
       zod:
         specifier: ^4.1.0
         version: 4.6.7
+
+  packages/mod-oportunidades:
+    dependencies:
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
+      '@plataforma/modulo-sdk':
+        specifier: workspace:*
+        version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+
+  packages/mod-otica:
+    dependencies:
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
+      '@plataforma/mod-core':
+        specifier: workspace:*
+        version: link:../mod-core
+      '@plataforma/modulo-sdk':
+        specifier: workspace:*
+        version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
 
   packages/mod-pessoas:
     dependencies:
