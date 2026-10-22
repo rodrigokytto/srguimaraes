@@ -1,7 +1,7 @@
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
-import type { RegistroAuditoria } from "./titular.ts";
 import type { Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
+import type { RegistroAuditoria } from "./titular.ts";
 
 export interface FiltroSugestoes {
   status?: SugestaoAgente["status"][];
@@ -25,6 +25,14 @@ export interface RepositorioImobiliaria {
   proximoSequencial(tenantId: string, empresaId: string): Promise<number>;
   registrarVisualizacao(tenantId: string, imovelId: string): Promise<void>;
   salvarLead(lead: Lead): Promise<Lead>;
+  salvarProximaAcao(
+    tenant: string,
+    empresa: string,
+    pedidoId: string,
+    acao: NonNullable<Lead["proximaAcao"]>,
+    agora: Date,
+    substituirId?: string,
+  ): Promise<Lead | null>;
   obterLead(tenantId: string, id: string): Promise<Lead | null>;
   listarLeads(
     tenantId: string,
@@ -69,7 +77,8 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     for (const s of inicial?.sites ?? []) this.sites.set(s.chave, s);
     for (const i of inicial?.imoveis ?? []) this.imoveis.set(i.id, i);
     if (inicial?.sequencialInicial) {
-      for (const s of inicial.sites ?? []) this.sequenciais.set(`${s.tenantId}:${s.empresaId}`, inicial.sequencialInicial);
+      for (const s of inicial.sites ?? [])
+        this.sequenciais.set(`${s.tenantId}:${s.empresaId}`, inicial.sequencialInicial);
     }
   }
 
@@ -120,7 +129,9 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
   }
 
   private async maiorCodigo(tenantId: string, empresaId: string) {
-    const numeros = (await this.listarImoveis(tenantId, empresaId)).map((i) => Number(i.codigo.replace(/\D/g, "")) || 0);
+    const numeros = (await this.listarImoveis(tenantId, empresaId)).map(
+      (i) => Number(i.codigo.replace(/\D/g, "")) || 0,
+    );
     return Math.max(0, ...numeros);
   }
 
@@ -134,12 +145,37 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     return lead;
   }
 
+  async salvarProximaAcao(
+    tenant: string,
+    empresa: string,
+    pedidoId: string,
+    acao: NonNullable<Lead["proximaAcao"]>,
+    agora: Date,
+    substituirId?: string,
+  ) {
+    const atual = this.leads.get(pedidoId);
+    if (!atual || atual.tenantId !== tenant || atual.empresaId !== empresa) return null;
+    if (
+      substituirId
+        ? atual.proximaAcao?.id !== substituirId || !!atual.proximaAcao.concluidaEm
+        : ["ganho", "perdido"].includes(atual.status)
+    )
+      return null;
+    const novo = { ...atual, proximaAcao: acao, atualizadoEm: agora };
+    this.leads.set(pedidoId, novo);
+    return novo;
+  }
+
   async obterLead(tenantId: string, id: string) {
     const l = this.leads.get(id);
     return l && l.tenantId === tenantId ? l : null;
   }
 
-  async listarLeads(tenantId: string, empresaId: string, filtro?: { status?: StatusLead[]; tipo?: TipoLead[]; desde?: Date }) {
+  async listarLeads(
+    tenantId: string,
+    empresaId: string,
+    filtro?: { status?: StatusLead[]; tipo?: TipoLead[]; desde?: Date },
+  ) {
     return [...this.leads.values()]
       .filter((l) => l.tenantId === tenantId && l.empresaId === empresaId)
       .filter((l) => !filtro?.status?.length || filtro.status.includes(l.status))

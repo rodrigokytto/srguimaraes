@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { priorizarPedidos } from "./decisoes.ts";
 import type { Lead } from "./tipos.ts";
+import { anonimizarPedido } from "./titular.ts";
 
 const agora = new Date("2026-10-21T15:00:00Z");
 function pedido(id: string, horas: number, campos: Partial<Lead> = {}): Lead {
@@ -34,6 +35,26 @@ function pedido(id: string, horas: number, campos: Partial<Lead> = {}): Lead {
 }
 const calcular = (leads: Lead[]) => priorizarPedidos(leads, { tenantId: "t", empresaId: "e", agora });
 describe("prioridades operacionais", () => {
+  it("usa prazo explícito, respeita o dia de Cuiabá e deixa ações concluídas fora do alarme", () => {
+    const base = pedido("a", 1, { status: "em_atendimento", responsavelId: "equipe" });
+    const tarefa = {
+      id: "t",
+      descricao: "Conferir opções",
+      prazo: new Date("2026-10-21T16:00:00Z"),
+      concluidaEm: null,
+    };
+    expect(anonimizarPedido({ ...base, proximaAcao: tarefa }, agora).proximaAcao).toBeNull();
+    expect(calcular([{ ...base, proximaAcao: tarefa }]).itens[0]?.regra).toBe("acao_hoje");
+    expect(
+      calcular([{ ...base, proximaAcao: { ...tarefa, prazo: new Date("2026-10-21T14:00:00Z") } }]).itens[0]?.regra,
+    ).toBe("acao_vencida");
+    expect(calcular([{ ...base, proximaAcao: { ...tarefa, concluidaEm: agora } }]).total).toBe(0);
+    // 02h UTC do dia seguinte ainda é hoje em Cuiabá.
+    expect(
+      calcular([{ ...base, proximaAcao: { ...tarefa, prazo: new Date("2026-10-22T02:00:00Z") } }]).itens[0]?.regra,
+    ).toBe("acao_hoje");
+    expect(calcular([{ ...base, proximaAcao: { ...tarefa, prazo: new Date("2026-10-22T05:00:00Z") } }]).total).toBe(0);
+  });
   it("ordena pela urgência e depois pelo pedido mais antigo, sem pontuação preditiva", () => {
     const r = calcular([pedido("recente", 1), pedido("antigo", 8), pedido("atrasado", 3)]);
     expect(r.itens.map((x) => x.pedidoId)).toEqual(["antigo", "atrasado", "recente"]);

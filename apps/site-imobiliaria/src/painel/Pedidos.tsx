@@ -6,6 +6,7 @@ import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/forma
 import { useCarregar, useSite } from "../lib/marca";
 import { filtrarOperacao } from "./gestao/operacao";
 import { useRaizGestao } from "./gestao/rotas";
+import { ProximaAcao } from "./ProximaAcao";
 import { ErroPainel } from "./Resumo";
 
 const TIPO: Record<string, string> = {
@@ -246,6 +247,11 @@ function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMuda
           Salvar
         </button>
       </div>
+      <ProximaAcao
+        key={`${p.id}-${p.proximaAcao?.id ?? "sem"}-${String(p.proximaAcao?.concluidaEm ?? "pendente")}`}
+        pedido={p}
+        aoMudar={aoMudar}
+      />
       {aviso && (
         <p role="status" className="nota">
           {aviso}

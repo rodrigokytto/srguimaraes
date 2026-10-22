@@ -226,6 +226,35 @@ describe("plataforma da imobiliária", () => {
     expect((await equipe.admin.plataforma.hoje({ site: "casanova" })).decisoes?.total).toBe(0);
   });
 
+  it("agenda próxima ação, prioriza vencimento e recusa conclusão de versão substituída", async () => {
+    const { visitante, equipe, leitor, outro, repo, avancar } = montar();
+    const criado = await visitante.publico.enviarPedido({ ...pedido, tipo: "contato" });
+    const lead = [...repo.leads.values()].find((l) => l.protocolo === criado.protocolo)!;
+    const entrada = {
+      site: "casanova",
+      id: lead.id,
+      descricao: "Conferir opções com a equipe",
+      prazo: "2026-10-21T13:00:00Z",
+    };
+    await expect(leitor.admin.pedidos.agendarAcao(entrada)).rejects.toThrow();
+    await expect(outro.admin.pedidos.agendarAcao(entrada)).rejects.toThrow();
+    await expect(equipe.admin.pedidos.agendarAcao({ ...entrada, prazo: "2026-10-20T13:00:00Z" })).rejects.toThrow(
+      /futuro/,
+    );
+    const a = await equipe.admin.pedidos.agendarAcao(entrada);
+    avancar(2 * 3_600_000);
+    expect((await equipe.admin.plataforma.hoje({ site: "casanova" })).decisoes?.itens[0]?.regra).toBe("acao_vencida");
+    const b = await equipe.admin.pedidos.agendarAcao({ ...entrada, prazo: "2026-10-22T14:00:00Z" });
+    await expect(
+      equipe.admin.pedidos.concluirAcao({ site: "casanova", id: lead.id, acaoId: a.proximaAcao!.id }),
+    ).rejects.toThrow(/substituída/);
+    const c = await equipe.admin.pedidos.concluirAcao({ site: "casanova", id: lead.id, acaoId: b.proximaAcao!.id });
+    expect(c.proximaAcao?.concluidaEm).toEqual(new Date("2026-10-21T14:00:00Z"));
+    expect(c.status).toBe("novo");
+    await equipe.admin.pedidos.atualizar({ site: "casanova", id: lead.id, status: "ganho" });
+    await expect(equipe.admin.pedidos.agendarAcao(entrada)).rejects.toThrow(/encerrado/);
+  });
+
   it("não repete sugestão na rodada seguinte", async () => {
     const { equipe } = montar();
     const primeira = await equipe.admin.plataforma.agentes.executar({ site: "casanova" });

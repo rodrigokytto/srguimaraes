@@ -20,8 +20,17 @@ export interface ArmazemEstado {
 }
 
 const ESCRITAS = [
-  "salvarSite", "salvarImovel", "proximoSequencial", "registrarVisualizacao", "salvarLead", "registrarBusca",
-  "salvarSugestao", "salvarExecucao", "salvarConfigAgentes", "registrarAuditoria",
+  "salvarSite",
+  "salvarImovel",
+  "proximoSequencial",
+  "registrarVisualizacao",
+  "salvarLead",
+  "salvarProximaAcao",
+  "registrarBusca",
+  "salvarSugestao",
+  "salvarExecucao",
+  "salvarConfigAgentes",
+  "registrarAuditoria",
 ] as const;
 
 export class RepositorioArquivo extends RepositorioMemoria {
@@ -85,7 +94,9 @@ export class RepositorioArquivo extends RepositorioMemoria {
     this.sujo = false;
     this.gravando = this.armazem
       .gravar(this.exportar())
-      .then(() => void (this.ultimaGravacao = Date.now()))
+      .then(() => {
+        this.ultimaGravacao = Date.now();
+      })
       .catch((erro) => {
         this.sujo = true;
         throw erro;
