@@ -301,9 +301,11 @@ export const appRouter = router({
 export type AppRouter = typeof appRouter;
 
 export type {
+  AnaliseCredito,
   CobrancaExterna,
   ConexaoBancaria,
   DossieCredito,
   PainelCliente,
+  PlanoDossie,
   ResumoPortal,
 } from "@plataforma/mod-portal";

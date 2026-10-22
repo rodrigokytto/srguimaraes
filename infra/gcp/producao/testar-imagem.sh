@@ -61,6 +61,12 @@ const login=await fetch(`${base}/painel/entrar`,{method:"POST",headers:{"content
 if(!login.ok)throw new Error("Falha no acesso da equipe na imagem");
 const {token}=await login.json();
 const headers={"content-type":"application/json","x-portal-request":"1",authorization:`Bearer ${token}`};
+const analise=await fetch(`${base}/api/gestao-portal/credito/analisar?site=casanova`,{method:"POST",headers,body:JSON.stringify({valorBemCentavos:30000000,entradaCentavos:6000000,rendaCentavos:1000000,compromissosCentavos:100000,limiteComprometimento:30,taxaAnual:0,prazoMeses:360})});
+if(!analise.ok)throw new Error("Falha na análise explicável na imagem");
+const calculo=await analise.json();
+if(calculo.alternativas.length!==2||calculo.cenarios.length!==3||calculo.alternativas[0].primeiraParcelaCentavos!==66667)throw new Error("Cálculo divergente na imagem");
+const bloqueada=await fetch(`${base}/api/gestao-portal/credito/analisar?site=casanova`,{method:"POST",headers:{"content-type":"application/json","x-portal-request":"1"},body:"{}"});
+if(bloqueada.status!==401)throw new Error("Análise permite acesso sem sessão");
 const convite=await fetch(`${base}/api/gestao-portal/clientes?site=casanova`,{method:"POST",headers,body:JSON.stringify({nome:"Cliente fictício da imagem",login:"imagem-ficticia",papel:"comprador"})});
 if(!convite.ok)throw new Error("Falha ao cadastrar cliente fictício na imagem");
 const j=await convite.json();
@@ -78,4 +84,4 @@ console.log("Imagem validada: banco restrito, saúde, autenticação da equipe e
 docker stop --time 10 "$api" >/dev/null
 [ "$(docker inspect --format '{{.State.ExitCode}}' "$api")" = 0 ]
 mkdir -p /workspace/relatorios
-printf '{"ok":true,"modo":"production","runtimeSemDDL":true,"redeSemSaida":true,"autenticacaoEquipeCliente":true,"cookieSeguro":true,"encerramentoLimpo":true}\n' > /workspace/relatorios/smoke-imagem.json
+printf '{"ok":true,"modo":"production","runtimeSemDDL":true,"redeSemSaida":true,"autenticacaoEquipeCliente":true,"cookieSeguro":true,"inteligenciaCredito":true,"encerramentoLimpo":true}\n' > /workspace/relatorios/smoke-imagem.json

@@ -1,5 +1,5 @@
 import { RegistrosMemoria } from "@plataforma/db";
-import { type CobrancaExterna, ServicoPortal } from "@plataforma/mod-portal";
+import { type CobrancaExterna, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { celulaCsv, registrarPortal } from "./portal.ts";
@@ -28,12 +28,12 @@ async function preparar(emissao = false) {
     habilitado: () => true,
     resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
     sessaoEquipe: async (h) =>
-      h === "Bearer equipe"
+      h === "Bearer equipe" || h === "Bearer consulta"
         ? {
             tenantId: tenant,
             usuarioId: "admin",
             site: "casanova",
-            permissoes: ["portal.gerenciar", "portal.financeiro"],
+            permissoes: h === "Bearer equipe" ? ["portal.gerenciar", "portal.financeiro"] : ["portal.gerenciar"],
             expiraEm: Date.now() + 3600000,
           }
         : null,
@@ -396,4 +396,124 @@ it("mesa de crédito exige sessão, origem e permissão financeira e controla ve
     ).statusCode,
   ).toBe(409);
   await app.close();
+});
+
+describe("HTTP da inteligência de crédito", () => {
+  it("exige sessão financeira, valida entrada estrita e não grava pré-análise", async () => {
+    const { app, cookie, portal } = await preparar();
+    try {
+      const url = "/api/gestao-portal/credito/analisar?site=casanova";
+      const payload = {
+        valorBemCentavos: 30000000,
+        entradaCentavos: 6000000,
+        rendaCentavos: 1000000,
+        compromissosCentavos: 100000,
+        limiteComprometimento: 30,
+        taxaAnual: 10,
+        prazoMeses: 360,
+      };
+      expect(
+        (await app.inject({ method: "POST", url, headers: { "x-portal-request": "1", cookie }, payload })).statusCode,
+      ).toBe(401);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            headers: { ...cabecalhos, authorization: "Bearer consulta" },
+            payload,
+          })
+        ).statusCode,
+      ).toBe(403);
+      const r = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().alternativas).toHaveLength(2);
+      expect(r.json().cenarios).toHaveLength(3);
+      expect(
+        (await app.inject({ method: "POST", url, headers: cabecalhos, payload: { ...payload, cpf: "nao-permitido" } }))
+          .statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await app.inject({ method: "GET", url: "/api/gestao-portal/credito?site=casanova", headers: cabecalhos })
+        ).json(),
+      ).toEqual([]);
+      expect((await portal.resumo(escopo)).clientes).toHaveLength(1);
+    } finally {
+      await app.close();
+    }
+  });
+  it("usa valores canônicos do dossiê e recusa outro tenant/empresa ou sobrescrita", async () => {
+    const { app, c, portal } = await preparar();
+    try {
+      const criado = await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/credito?site=casanova",
+        headers: cabecalhos,
+        payload: {
+          clienteId: c.cliente.id,
+          produto: "imobiliario",
+          referencia: "Bem fictício",
+          responsavel: "Equipe de teste",
+          prazo: "2026-12-01",
+          valorBemCentavos: 30000000,
+          entradaCentavos: 6000000,
+          rendaCentavos: 1000000,
+          compromissosCentavos: 100000,
+          limiteComprometimento: 30,
+        },
+      });
+      expect(criado.statusCode).toBe(200);
+      const url = `/api/gestao-portal/credito/${criado.json().id}/analisar?site=casanova`;
+      const payload = { taxaAnual: 10, prazoMeses: 360 };
+      const r = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().principalCentavos).toBe(24000000);
+      expect(r.json().dossie.versao).toBe(1);
+      expect(r.json().dossie.plano.prontidaoDocumental).toBe(0);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            headers: cabecalhos,
+            payload: { ...payload, rendaCentavos: 99999999 },
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url: "/api/gestao-portal/credito/00000000-0000-4000-8000-000000009999/analisar?site=casanova",
+            headers: cabecalhos,
+            payload,
+          })
+        ).statusCode,
+      ).toBe(404);
+      for (const outroEscopo of [
+        { ...escopo, empresa: "00000000-0000-4000-8000-000000000012" },
+        { ...escopo, tenant: "00000000-0000-4000-8000-000000000002" },
+      ]) {
+        const { cliente } = await portal.convidar(outroEscopo, {
+          nome: "Cliente fictício isolado",
+          login: "isolado-credito",
+          papel: "comprador",
+        });
+        const outro = await new MesaCredito(portal.repositorio, false).criar(outroEscopo, {
+          ...criado.json(),
+          clienteId: cliente.id,
+        });
+        const recusado = await app.inject({
+          method: "POST",
+          url: `/api/gestao-portal/credito/${outro.id}/analisar?site=casanova`,
+          headers: cabecalhos,
+          payload,
+        });
+        expect(recusado.statusCode).toBe(404);
+      }
+    } finally {
+      await app.close();
+    }
+  });
 });
