@@ -53,6 +53,7 @@ const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
+const Cliente360 = lazy(() => import("./plataforma/Cliente360"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -172,6 +173,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Oportunidades />
+            </Suspense>
+          }
+        />
+        <Route
+          path="clientes-360"
+          element={
+            <Suspense fallback={espera}>
+              <Cliente360 />
+            </Suspense>
+          }
+        />
+        <Route
+          path="clientes-360/:id"
+          element={
+            <Suspense fallback={espera}>
+              <Cliente360 />
             </Suspense>
           }
         />

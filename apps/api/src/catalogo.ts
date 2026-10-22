@@ -1,4 +1,5 @@
 import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import { C360Memoria, C360Postgres, criarModuloC360, type EmpresaGrupo } from "@plataforma/mod-c360";
 import { criarModuloConstrutora, empresaConstrutoraPadrao } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
@@ -190,6 +191,32 @@ export const construtora = criarModuloConstrutora({
       : null,
 });
 
+/**
+ * Cliente 360: schema `c360` no banco do grupo (GRUPO_REPOSITORIO=postgres); sem ele, memória com
+ * dados de exemplo fictícios (C360_EXEMPLO=0 desliga). As empresas vêm dos sites da imobiliária
+ * do tenant, da ótica e da construtora (CONSTRUTORA_EMPRESA_ID, ou id estável por tenant).
+ */
+const empresasDoGrupo = async (tenant: string): Promise<EmpresaGrupo[]> => [
+  ...dadosIniciais()
+    .sites.filter((s) => s.tenantId === tenant)
+    .map((s) => ({ id: s.empresaId, nome: s.marca.nome, tipo: "imobiliaria" as const })),
+  {
+    id: process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),
+    nome: process.env.OTICA_EMPRESA_NOME ?? "Óticas do grupo",
+    tipo: "otica",
+  },
+  {
+    id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
+    nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
+    tipo: "construtora",
+  },
+];
+export const c360 = criarModuloC360({
+  repositorio: bancoGrupo ? new C360Postgres(bancoGrupo) : new C360Memoria(),
+  empresas: empresasDoGrupo,
+  exemplo: process.env.NODE_ENV !== "production" && process.env.C360_EXEMPLO === "1",
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
 export const catalogoModulos = [
@@ -206,6 +233,7 @@ export const catalogoModulos = [
   automacao.modulo,
   oportunidades.modulo,
   otica.modulo,
+  c360.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
@@ -220,6 +248,7 @@ export const appRouter = router({
   oportunidades: oportunidades.router,
   construtora: construtora.router,
   otica: otica.router,
+  c360: c360.router,
 });
 export type AppRouter = typeof appRouter;
 

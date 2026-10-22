@@ -8,6 +8,7 @@ import {
   Bot,
   Building2,
   CalendarDays,
+  Contact,
   ExternalLink,
   FileInput,
   FileText,
@@ -186,6 +187,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         >
           Agentes e processos
         </Item>
+        <Item para="/plataforma/clientes-360" icone={<Contact aria-hidden="true" />} recolhido={recolhido}>
+          Cliente 360
+        </Item>
         <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
           Grafo
         </Item>
@@ -318,23 +322,25 @@ function Item(props: {
   recolhido: boolean;
 }) {
   const ambiente = useAmbiente();
-  const permissao = props.para.includes("/usuarios")
-    ? "acesso.gerenciar"
-    : props.para.includes("/fiscal")
-      ? "fiscal.ler"
-      : props.para.includes("/integracoes")
-        ? "integracoes.ler"
-        : props.para.includes("/dados")
-          ? "dados.ler"
-          : props.para.includes("/automacoes")
-            ? "automacao.ler"
-            : props.para.includes("/otica")
-              ? "otica.ler"
-              : props.para.includes("/construtora")
-                ? "construtora.ler"
-                : props.para.includes("/portal-clientes")
-                  ? "portal.gerenciar"
-                  : "imobiliaria.ler";
+  const permissao = props.para.includes("/c360")
+    ? "c360.ler"
+    : props.para.includes("/usuarios")
+      ? "acesso.gerenciar"
+      : props.para.includes("/fiscal")
+        ? "fiscal.ler"
+        : props.para.includes("/integracoes")
+          ? "integracoes.ler"
+          : props.para.includes("/dados")
+            ? "dados.ler"
+            : props.para.includes("/automacoes")
+              ? "automacao.ler"
+              : props.para.includes("/otica")
+                ? "otica.ler"
+                : props.para.includes("/construtora")
+                  ? "construtora.ler"
+                  : props.para.includes("/portal-clientes")
+                    ? "portal.gerenciar"
+                    : "imobiliaria.ler";
   if (ambiente && !temPermissao(ambiente, permissao)) return null;
   return (
     <NavLink

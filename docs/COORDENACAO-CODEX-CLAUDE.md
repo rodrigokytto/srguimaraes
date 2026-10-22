@@ -127,3 +127,9 @@ O usuário autorizou explicitamente GitHub e GCP e orientou deixar cadastro/vali
 ## 22/10 — Harvey comercial
 
 Base isolada caf252f, sem alterar arquivos não comitados da frente portal. Ponte de dados e revisão no mod-automacao e painel HarveyComercial dentro de Automacoes. Não muda CRM/pedidos, mod-ia, fontes fiscais nem ótica. Não instala daemon Python nem ativa canais externos. Detalhes e contrato em docs/HARVEY-COMERCIAL.md; especificação 010. Preservar revisões e permissões ao integrar a outra frente.
+
+## Cliente 360 — 21/10/2026
+
+Branch `plataforma-c360` (base `claude-integrado-v2` d927b0a). Novo pacote `mod-c360` com schema próprio `c360` (RLS, histórico só de inserção, evento particionado por mês), rota tRPC `c360`, ferramenta `c360_resumo_cliente` e tela `/plataforma/clientes-360` (busca, revisão de duplicados, segmentos e perfil com linha do tempo, consentimentos, família, conflitos e histórico com desfazer). Guia: CLIENTE-360.md; especificação: specs/008-cliente-360/spec.md.
+
+Arquivos compartilhados alterados: `apps/api/src/catalogo.ts` (módulo c360 e lista de empresas do grupo), `apps/api/src/servidor.ts` (MODULOS_HABILITADOS, migration c360, permissões por perfil), `Dockerfile` (cópia das migrations), `App.tsx` e `Plataforma.tsx` (rota e item de menu). Ao conciliar com a branch do Cérebro, juntar as listas em vez de escolher um lado. Receita oftalmológica não entra no C360 (CHECK no banco e validação na entrada). Dependências novas, todas MIT: libphonenumber-js, validator, mailchecker, json-logic-js.

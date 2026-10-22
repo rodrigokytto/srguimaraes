@@ -34,7 +34,7 @@ const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,c360"
 )
   .split(",")
   .map((m) => m.trim())
@@ -141,9 +141,18 @@ if (senhaInicial && !producaoEstrita) {
 }
 /** Receita oftalmológica só nos perfis da ótica; o administrador do grupo não recebe acesso a ela. */
 const PERMISSOES_OTICA_GESTAO = ["otica.ler", "otica.vender", "otica.estoque", "otica.os"];
+/** Cliente 360: CPF, telefone e e-mail sem máscara (c360.identidade.ver) só para o administrador. */
+const PERMISSOES_C360_EQUIPE = ["c360.ler", "c360.importar", "c360.revisar", "c360.consentimento.gravar"];
+const PERMISSOES_C360_ADMIN = [
+  ...PERMISSOES_C360_EQUIPE,
+  "c360.identidade.ver",
+  "c360.unificar",
+  "c360.segmento.gravar",
+];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler"];
-  if (u.perfil === "otica_optometrista") return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar"];
+  if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler", "c360.ler"];
+  if (u.perfil === "otica_optometrista")
+    return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar", "c360.ler"];
   if (u.perfil === "administrador")
     return [
       ...PERMISSOES_EQUIPE,
@@ -155,6 +164,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "automacao.aprovar",
       "automacao.administrar",
       ...PERMISSOES_OTICA_GESTAO,
+      ...PERMISSOES_C360_ADMIN,
       "construtora.ler",
       "construtora.obra.gravar",
       "construtora.etapa.gravar",
@@ -172,12 +182,14 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "integracoes.ler",
     "oportunidades.ler",
     "construtora.ler",
+    "c360.ler",
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro")
     return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal.") || p === "portal.financeiro")];
   return [
     "automacao.ler",
+    ...PERMISSOES_C360_EQUIPE,
     ...PERMISSOES_EQUIPE.filter((p) => p !== "portal.financeiro" && (!p.startsWith("fiscal.") || p === "fiscal.ler")),
   ];
 }

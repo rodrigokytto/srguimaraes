@@ -27,7 +27,8 @@
     "@plataforma/mod-portal": "workspace:*",
     "@plataforma/mod-oportunidades": "workspace:*",
     "@plataforma/mod-otica": "workspace:*",
-    "@plataforma/mod-construtora": "workspace:*"
+    "@plataforma/mod-construtora": "workspace:*",
+    "@plataforma/mod-c360": "workspace:*"
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts"
