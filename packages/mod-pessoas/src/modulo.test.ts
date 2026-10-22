@@ -129,7 +129,9 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
     for (const f of m.modulo.ferramentas!.slice(1)) {
       const saida = JSON.stringify(await f.executar(ctx, { pessoaId: mariana.id }));
       expect(saida).not.toMatch(/receita|esferic|dioptria|olho/i);
-      expect(saida).not.toMatch(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
+      // Ids (UUID) são aleatórios e podem ter 11 dígitos seguidos: saem antes de procurar CPF.
+      const semIds = saida.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>");
+      expect(semIds).not.toMatch(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
     }
     // O serviço "pessoas.vinculos" usado por CRM e ótica responde pelo Cliente 360.
     await m.modulo.iniciar?.({ db: null, eventos, servicos });
