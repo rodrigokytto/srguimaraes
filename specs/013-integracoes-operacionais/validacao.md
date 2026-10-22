@@ -24,3 +24,9 @@ Imagem da primeira onda 292e37c validada no Cloud Build `757a907e-788e-4808-a2ad
 
 ## O que não está sendo declarado concluído
 Esta onda conclui os fluxos descritos na especificação 013; não encerra todos os critérios dos demais módulos. Laboratório/receitas da ótica, documentação/responsáveis de obras, fluxos completos atendimento → fiscal/portal, reprocessamento durável do grafo e medição de desempenho permanecem com os critérios abertos da especificação 012. Homologação de banco, WhatsApp, prefeitura e fontes dos outros negócios depende das configurações que o usuário adiou. A ponte Harvey comercial é uma importação/revisão de dados, sem runtime nem campanhas conectados.
+
+## Publicação final confirmada
+
+Código final `1ed9c469a0dccf4f69411024615ae7d6d198f892`. CI `39838581298`, Qualidade `39838581264` e Segurança `39838581965` concluídos com success. Cloud Build `667459d4-ab7b-4ef3-a297-26069ab50df9` aprovado; digest `sha256:ab0c18c17b42af0fd5566da71134fcd32f9bbfdd9ab2fc02b377666da0768779`, zero HIGH/CRITICAL corrigíveis e 81 componentes. Revisão `casanova-teste-ux1ed9c46` validada sem tráfego e depois promovida a 100%. Prontidão persistente, 15 módulos e 14 ferramentas conferidos no domínio principal. Comparação das duas revisões confirmou todas as variáveis e referências de segredos iguais, mesma conta de serviço e agendamentos novos desligados. Nenhuma migration adicional. Reversão de aplicação para `casanova-teste-prd87b5f99`.
+
+Sessão de produção existente permaneceu válida. Cliente 360 exibiu cadastro guiado e nenhuma pessoa fictícia. Tags paralelas preservadas, inclusive a nova prévia `credito-inteligente` observada durante a publicação; não foi promovida nem integrada sem revisão. Manifesto final: `infra/gcp/producao/liberacao-20261022-ux.json`.

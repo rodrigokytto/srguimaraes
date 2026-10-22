@@ -38,6 +38,7 @@ import { moduloPessoas } from "@plataforma/mod-pessoas";
 import { moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
+import { requisitadorPublico } from "./conector-publico.ts";
 import { armazemGcs } from "./estado.ts";
 
 /**
@@ -139,6 +140,8 @@ export const fiscal = criarModuloFiscal({
   },
 });
 export const integracoes = criarModuloIntegracoes({
+  requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
+  prazoConsultaMs: process.env.IBGE_GATEWAY_URL ? 30_000 : 10_000,
   repositorio: registros("integracoes"),
   resolverEmpresa,
   iaConfigurada: temIA,
