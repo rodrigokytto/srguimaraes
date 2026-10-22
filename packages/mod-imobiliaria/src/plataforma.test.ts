@@ -211,6 +211,9 @@ describe("plataforma da imobiliária", () => {
     const criado = await visitante.publico.enviarPedido({ ...pedido, tipo: "contato" });
     const salvo = [...repo.leads.values()].find((l) => l.protocolo === criado.protocolo)!;
     avancar(3 * 3_600_000);
+    const contexto = await equipe.admin.plataforma.contextoPedido({ site: "casanova", id: salvo.id });
+    expect(contexto.pedido.protocolo).toBe(criado.protocolo);
+    await expect(leitor.admin.plataforma.contextoPedido({ site: "casanova", id: salvo.id })).rejects.toThrow();
     const hoje = await equipe.admin.plataforma.hoje({ site: "casanova" });
     expect(hoje.decisoes?.itens[0]).toMatchObject({ pedidoId: salvo.id, urgencia: "alta" });
     expect((await leitor.admin.plataforma.hoje({ site: "casanova" })).decisoes).toBeNull();

@@ -15,6 +15,7 @@ import {
   type SugestaoAgente,
   textoSeguroParaPublicar,
 } from "./agentes.ts";
+import { prepararAtendimento } from "./atendimento-contextual.ts";
 import { priorizarPedidos } from "./decisoes.ts";
 import { montarGrafo } from "./grafo.ts";
 import {
@@ -262,6 +263,20 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
   };
 
   const rotas = router({
+    contextoPedido: procedimentoComPermissao("imobiliaria.lead.ler")
+      .input(entradaSite.extend({ id: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId);
+        const pedido = await d.repo.obterLead(s.tenantId, input.id);
+        if (!pedido || pedido.empresaId !== s.empresaId)
+          throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
+        const [leads, imoveis] = await Promise.all([
+          d.repo.listarLeads(s.tenantId, s.empresaId),
+          d.repo.listarImoveis(s.tenantId, s.empresaId),
+        ]);
+        return prepararAtendimento(pedido, leads, imoveis, d.agora());
+      }),
+
     hoje: procedimentoComPermissao("imobiliaria.ler")
       .input(entradaSite)
       .query(async ({ ctx, input }) => {

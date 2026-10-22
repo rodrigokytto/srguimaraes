@@ -1058,3 +1058,50 @@ a.plat-numero:hover {
     justify-content: center;
   }
 }
+.plat-decisoes-lista > li {
+  flex-wrap: wrap;
+}
+.plat-decisao-contexto {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.plat-contexto {
+  margin-top: 12px;
+  border-top: 1px solid #dce4df;
+  padding-top: 20px;
+}
+.plat-contexto-colunas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.plat-contexto-colunas ul,
+.plat-contexto-colunas ol {
+  padding-left: 20px;
+}
+.plat-contexto-colunas li {
+  display: list-item;
+  border: 0;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.plat-contexto-colunas li li {
+  font-size: 13px;
+}
+.plat-contexto textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #bdccc4;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+@media (max-width: 680px) {
+  .plat-contexto-colunas {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

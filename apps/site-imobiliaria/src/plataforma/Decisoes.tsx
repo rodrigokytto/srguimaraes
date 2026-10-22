@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ContextoAtendimento } from "./ContextoAtendimento";
 import type { Plataforma } from "./comum";
 
 type DecisoesHoje = Plataforma["hoje"]["decisoes"];
 
 export function Decisoes({ dados }: { dados: DecisoesHoje }) {
+  const [aberto, setAberto] = useState<string | null>(null);
   const [urgencia, setUrgencia] = useState("todas");
   const [atribuicao, setAtribuicao] = useState("todas");
   if (!dados)
@@ -74,6 +76,20 @@ export function Decisoes({ dados }: { dados: DecisoesHoje }) {
               >
                 {i.acao} →
               </Link>
+              <button
+                type="button"
+                className="plat-botao sec"
+                aria-expanded={aberto === i.pedidoId}
+                aria-controls={`contexto-${i.pedidoId}`}
+                onClick={() => setAberto(aberto === i.pedidoId ? null : i.pedidoId)}
+              >
+                {aberto === i.pedidoId ? "Fechar contexto" : "Preparar atendimento"}
+              </button>
+              {aberto === i.pedidoId && (
+                <div id={`contexto-${i.pedidoId}`} className="plat-decisao-contexto">
+                  <ContextoAtendimento key={i.pedidoId} pedidoId={i.pedidoId} />
+                </div>
+              )}
             </li>
           ))}
         </ol>

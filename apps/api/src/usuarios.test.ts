@@ -1,5 +1,5 @@
 import { RegistrosMemoria } from "@plataforma/db";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const tenant = "00000000-0000-4000-8000-000000000001";
@@ -11,8 +11,12 @@ async function preparar() {
   return s;
 }
 describe("Usuários individuais", () => {
+  let s: ServicoUsuarios;
+  // O hash inicial usa os parâmetros reais de produção; preparação isolada das asserções.
+  beforeEach(async () => {
+    s = await preparar();
+  }, 30_000);
   it("inicia admin uma vez e nunca expõe o hash", async () => {
-    const s = await preparar();
     await s.inicializar(tenant, site, "admin", "outra-senha-ficticia");
     expect(await s.autenticar(tenant, site, "admin", "outra-senha-ficticia")).toBeNull();
     const u = await s.autenticar(tenant, site, "ADMIN", "senha-local-ficticia");
@@ -20,12 +24,10 @@ describe("Usuários individuais", () => {
     expect(JSON.stringify(await s.listar(tenant, site))).not.toContain("senhaHash");
   });
   it("isola tenant e site", async () => {
-    const s = await preparar();
     expect(await s.autenticar(outro, site, "admin", "senha-local-ficticia")).toBeNull();
     expect(await s.autenticar(tenant, "outro", "admin", "senha-local-ficticia")).toBeNull();
   });
   it("não permite usuário duplicado nem remover o último administrador", async () => {
-    const s = await preparar();
     const [a] = await s.listar(tenant, site);
     await expect(
       s.criar(tenant, site, a!.id, {
@@ -38,7 +40,6 @@ describe("Usuários individuais", () => {
     await expect(s.alterar(tenant, site, a!.id, a!.id, { ativo: false })).rejects.toThrow("último");
   });
   it("revoga sessão ao bloquear e trocar senha", async () => {
-    const s = await preparar();
     const [a] = await s.listar(tenant, site);
     const u = await s.criar(tenant, site, a!.id, {
       login: "teste",
@@ -55,7 +56,6 @@ describe("Usuários individuais", () => {
     expect(await s.autenticar(tenant, site, "teste", "senha-nova-ficticia")).toBeNull();
   });
   it("exige administrador para gerenciar e permite senha própria com verificação", async () => {
-    const s = await preparar();
     const [a] = await s.listar(tenant, site);
     const u = await s.criar(tenant, site, a!.id, {
       login: "consulta",
