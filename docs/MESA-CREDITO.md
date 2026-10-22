@@ -44,3 +44,11 @@ Sessão da equipe, empresa do site, permissão financeira, cabeçalho de proteç
 - Jornada da mesa testa cadastro, cálculo, conferência, impedimento da autoaprovação, revisão por outro usuário e sequência de retornos externos até liberação registrada. Usuário de consulta recebe 403.
 - Testes do domínio verificam documento de outro cliente, conflito de versão, nova conferência após edição, vínculo único com solicitação e resumo do cliente sem notas internas.
 - Pesquisa e manual registram explicitamente os limites das integrações e da simulação. Não houve concessão real de crédito nem uso de dados de clientes reais.
+
+## Imagem e verificações remotas
+
+Imagem do código `680ad7d` construída com sucesso no Cloud Build `964e13ad-43e7-4270-b296-b9221df70bce`, testada com banco restrito e publicada por digest. Inventário SBOM com 81 componentes; scanner da imagem não encontrou vulnerabilidades HIGH/CRITICAL com correção disponível. O manifesto completo está em [MESA-CREDITO-VALIDACAO.json](MESA-CREDITO-VALIDACAO.json).
+
+O CI funcional e Qualidade do PR #12 passaram no GitHub, incluindo navegador e produção local. OSV e licenças também passaram. **O conjunto de verificações ainda tem duas pendências**: a revisão por IA falhou com `API_KEY_INVALID`; o scanner do histórico remoto encontrou uma ocorrência em `docs/PRD-ROLLOUT-SEGURO.md`, linha 29, commit `8f3273e`, pertencente à outra branch `codex/prd-safe-rollout-20261022`. O mesmo scanner no histórico local da mesa, antes de buscar todas as branches, passou. O achado remoto não foi silenciado, e a outra branch não foi alterada.
+
+O PR permanece em rascunho para revisão humana. A imagem publicada no registro não significa serviço implantado: não houve mudança de tráfego, banco ou URL de produção.
