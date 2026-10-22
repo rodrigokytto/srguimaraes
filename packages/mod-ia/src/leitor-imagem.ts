@@ -1,0 +1,85 @@
+/**
+ * Leitor de imagem por modelo de visão, para módulos que precisam transcrever um documento sem passar
+ * pelo Cérebro (ex.: receita da ótica, dado de saúde que não pode entrar em rastros, memória ou avaliações).
+ * A imagem vai só ao modelo configurado; nada é guardado aqui.
+ *
+ * Configuração em texto (variável de ambiente):
+ *   "vertex:<projeto>/<região>:<modelo>"            → Vertex AI do próprio GCP (conta de serviço, sem chave)
+ *   "compativel:<https://servidor/v1>:<modelo>"      → servidor compatível com a API da OpenAI (ex.: vLLM com Qwen3-VL)
+ */
+import { generateText, type LanguageModel } from "ai";
+import { criarModelo } from "./provedores.ts";
+
+export interface ConfigLeitorImagem {
+  tipo: "vertex" | "compativel";
+  /** vertex: "projeto/região"; compativel: endereço base da API. */
+  destino: string;
+  modelo: string;
+  /** Chave do servidor compatível, quando houver (vem do Secret Manager). */
+  chave?: string;
+}
+
+export function lerConfigLeitorImagem(texto: string | undefined, chave?: string): ConfigLeitorImagem | null {
+  if (!texto?.trim()) return null;
+  const t = texto.trim();
+  const i = t.indexOf(":");
+  const j = t.lastIndexOf(":");
+  const tipo = t.slice(0, i);
+  if ((tipo !== "vertex" && tipo !== "compativel") || j <= i)
+    throw new Error(
+      `Leitor de imagem mal configurado: use "vertex:projeto/região:modelo" ou "compativel:https://servidor/v1:modelo".`,
+    );
+  const destino = t.slice(i + 1, j);
+  const modelo = t.slice(j + 1);
+  if (!destino || !modelo) throw new Error("Leitor de imagem sem destino ou sem modelo.");
+  if (tipo === "compativel" && !/^https?:\/\//.test(destino))
+    throw new Error("Leitor compatível precisa do endereço http(s) da API.");
+  return { tipo, destino, modelo, ...(chave ? { chave } : {}) };
+}
+
+export interface LeitorImagem {
+  readonly descricao: string;
+  ler(instrucao: string, dados: Uint8Array, mime: string): Promise<string>;
+}
+
+export function criarLeitorImagem(
+  cfg: ConfigLeitorImagem,
+  resolver: (cfg: ConfigLeitorImagem) => Promise<LanguageModel> = (c) =>
+    criarModelo(
+      {
+        id: "leitor-imagem",
+        tipo: c.tipo,
+        nome: "Leitor de imagem",
+        segredoRef: c.tipo === "vertex" ? c.destino : "chave",
+        ativo: true,
+        ...(c.tipo === "compativel" ? { baseURL: c.destino } : {}),
+      },
+      c.modelo,
+      async () => c.chave ?? "sem-chave",
+    ),
+): LeitorImagem {
+  let modelo: Promise<LanguageModel> | null = null;
+  return {
+    descricao: `${cfg.modelo} (${cfg.tipo === "vertex" ? "Vertex AI do GCP" : "servidor próprio"})`,
+    async ler(instrucao, dados, mime) {
+      modelo ??= resolver(cfg);
+      const r = await generateText({
+        model: await modelo,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: instrucao },
+              { type: "image", image: dados, mediaType: mime },
+            ],
+          },
+        ],
+        temperature: 0,
+        maxOutputTokens: 1200,
+        maxRetries: 1,
+        abortSignal: AbortSignal.timeout(90_000),
+      });
+      return r.text;
+    },
+  };
+}

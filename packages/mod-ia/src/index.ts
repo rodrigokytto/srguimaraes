@@ -25,6 +25,7 @@ export * from "./dotprompt.ts";
 export * from "./governanca.ts";
 export * from "./grafo.ts";
 export * from "./instrucoes.ts";
+export * from "./leitor-imagem.ts";
 export * from "./mascara.ts";
 export * from "./memoria.ts";
 export * from "./metricas.ts";
