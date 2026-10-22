@@ -63,8 +63,10 @@ export type AnaliseMercado = {
   possiveisDuplicados: string[];
 };
 export class ErroFonteMercado extends Error {
-  constructor(readonly motivo: "acesso_negado" | "robots" | "limite" | "contrato") {
+  readonly motivo: "acesso_negado" | "robots" | "limite" | "contrato";
+  constructor(motivo: "acesso_negado" | "robots" | "limite" | "contrato") {
     super("Falha normalizada da fonte pública.");
+    this.motivo = motivo;
   }
 }
 export interface FonteMercado {

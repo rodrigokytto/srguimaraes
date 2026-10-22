@@ -18,3 +18,6 @@ OLX: leitura pública de locação acessível no diagnóstico retornou três car
 Denilson: robots e feed público recente validados; cinco referências com preço, quatro venda/uma locação; bairro/área ausentes mantidos ausentes. KCF permanece com 178 referências no teste. Novos sinais incluem queda de preço observada no histórico, separada de oportunidade por comparáveis; ordenação por prioridade, preço ou referência recente. Nenhum contato automático com vendedores.
 
 Fontes: https://www.olx.com.br/robots.txt; https://www.olx.com.br/imoveis/venda/estado-mt/regiao-de-cuiaba/outras-cidades/tangara-da-serra; https://www.denilsonimobiliaria.com.br/robots.txt; https://www.denilsonimobiliaria.com.br/.
+
+## Compatibilidade de execução remota
+CI do código eef7e26 detectou ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX ao iniciar o servidor do portal com Node 22 em strip-only: parâmetro readonly no construtor de ErroFonteMercado. Corrigido para campo declarado e atribuição explícita. Nenhum teste desativado. A imagem e os checks desse código não autorizam promover sem validar a correção posterior.
