@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { diasEntre, hojeCuiaba, somarDias } from "./datas.ts";
-import type { EtapaOs, Historico } from "./dominio.ts";
+import type { EtapaOs, Historico } from "./etapas.ts";
 import type { TipoLente } from "./optica.ts";
 
 // ---------- Laboratórios ----------

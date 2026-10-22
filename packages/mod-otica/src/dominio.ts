@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { diasEntre, hojeCuiaba, somarDias, somarMeses } from "./datas.ts";
+import { ETAPAS_OS, type EtapaOs, type Historico } from "./etapas.ts";
 import { atributosArmacao } from "./inteligencia.ts";
 import {
   type Laboratorio,
@@ -12,6 +13,9 @@ import {
   type SituacaoEtapa,
   situacaoDaEtapa,
 } from "./laboratorio.ts";
+
+export { ETAPAS_OS, type EtapaOs, type Historico };
+
 import type { TipoLente } from "./optica.ts";
 
 /** Erro de regra da ótica: a mensagem é segura para mostrar na tela (sem dado pessoal). */
@@ -158,12 +162,6 @@ export interface ItemVenda {
   quantidade: number;
   precoUnitarioCentavos: number;
 }
-export interface Historico {
-  acao: string;
-  autor: string;
-  em: string;
-  motivo?: string;
-}
 export interface Venda {
   id: string;
   empresaId: string;
@@ -186,8 +184,6 @@ export interface Venda {
 
 // ---------- Ordem de serviço de laboratório ----------
 
-export const ETAPAS_OS = ["aberta", "enviada_laboratorio", "recebida", "conferida", "entregue"] as const;
-export type EtapaOs = (typeof ETAPAS_OS)[number];
 export const osEntrada = z
   .object({
     chave,

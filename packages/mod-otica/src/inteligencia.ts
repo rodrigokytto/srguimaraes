@@ -380,6 +380,9 @@ export interface Recomendacao {
   pontos: number;
   motivos: string[];
   imagemUrl: string | null;
+  /** Para o provador desenhar a armação quando não há foto. */
+  formato: AtributosArmacao["formato"];
+  cor: string;
 }
 
 export const pedidoRecomendacao = z
@@ -459,6 +462,8 @@ export function recomendarArmacoes(
       pontos,
       motivos,
       imagemUrl: at.imagemUrl ?? null,
+      formato: at.formato,
+      cor: at.cor,
     });
   }
   return saida.sort((x, y) => y.pontos - x.pontos || x.precoVendaCentavos - y.precoVendaCentavos).slice(0, limite);
@@ -508,6 +513,8 @@ export function armacoesParecidas(base: ArmacaoCatalogo, catalogo: ArmacaoCatalo
         pontos,
         motivos,
         imagemUrl: at.imagemUrl ?? null,
+        formato: at.formato,
+        cor: at.cor,
       };
     })
     .filter((r) => r.pontos >= 3)

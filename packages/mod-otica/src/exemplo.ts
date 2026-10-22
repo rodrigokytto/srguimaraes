@@ -191,7 +191,7 @@ export async function carregarExemplo(servico: ServicoOtica, tenant: string, emp
 
   // Estoque inicial: a Loja Centro com pouco do ARM-001 (que vende muito), a Loja Bairro com sobra dele.
   const inicial: Record<string, number[]> = {
-    "ARM-001": [14, 6, 5, 14],
+    "ARM-001": [12, 6, 5, 14],
     "ARM-002": [6, 5, 4, 3],
     "ARM-003": [5, 4, 4, 6],
     "ARM-004": [6, 6, 4, 3],
@@ -279,7 +279,9 @@ export async function carregarExemplo(servico: ServicoOtica, tenant: string, emp
 
   const medidas = { aroHorizontalMm: 52, aroVerticalMm: 38, ponteMm: 18, diagonalMaiorMm: 55 };
   const hoje = servico.hoje();
-  const [regional] = await servico.listarLaboratorios(tenant, empresa);
+  const regional = (await servico.listarLaboratorios(tenant, empresa)).find((l) =>
+    l.nome.startsWith("Laboratório Regional"),
+  );
   const v1 = await vender(
     l1.id,
     [
@@ -326,9 +328,16 @@ export async function carregarExemplo(servico: ServicoOtica, tenant: string, emp
       await tx.salvar("venda", v.id, empresa, { ...v, criadaEm: em, pagaEm: v.pagaEm ? em : null });
     }
     const quando = new Map(datadas.map((d) => [`venda:${d.vendaId}`, new Date(d.quando).toISOString()]));
+    // Estoque inicial há 320 dias (antes do histórico de vendas); a armação infantil e a multifocal nunca venderam
+    // nas lojas do exemplo e aparecem como paradas. As demais lojas receberam reposição recente.
     const antigo = new Date(agora.getTime() - 320 * dia).toISOString();
+    const recente = new Date(agora.getTime() - 40 * dia).toISOString();
+    const codigoDe = new Map(produtos.map((x) => [x.id, x.codigo]));
     for (const m of await tx.listar<Movimento>("movimento", empresa)) {
-      const em = quando.get(m.referencia) ?? (m.tipo === "entrada" ? antigo : null);
+      const antigoParado = ["ARM-003", "LEN-002"].includes(codigoDe.get(m.produtoId) ?? "") || m.lojaId === l4.id;
+      const em =
+        quando.get(m.referencia) ??
+        (m.tipo === "entrada" ? (antigoParado || m.lojaId === l1.id ? antigo : recente) : null);
       if (em) await tx.salvar("movimento", m.id, empresa, { ...m, em });
     }
     const os = await tx.obter<OrdemServico>("os", os2.os.id);
