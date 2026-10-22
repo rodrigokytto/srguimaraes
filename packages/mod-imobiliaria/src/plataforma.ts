@@ -16,6 +16,7 @@ import {
   textoSeguroParaPublicar,
 } from "./agentes.ts";
 import { prepararAtendimento } from "./atendimento-contextual.ts";
+import { type AlteracaoSugestao, assinaturaImovel } from "./decisao-atomica.ts";
 import { priorizarPedidos } from "./decisoes.ts";
 import { montarGrafo } from "./grafo.ts";
 import {
@@ -26,7 +27,6 @@ import {
   resumoAcervo,
   situacaoPortais,
 } from "./inteligencia.ts";
-import { precoReferencia } from "./regras.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
 import { type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS } from "./tipos.ts";
 import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitular, pseudonimo } from "./titular.ts";
@@ -63,7 +63,6 @@ const NOMES: Record<AgenteId, string> = Object.fromEntries(CATALOGO_AGENTES.map(
 
 /** Telas "Hoje", "Site e portais" e "Agentes e processos" da plataforma, com dados reais da imobiliária. */
 export function criarRouterPlataforma(d: DepsPlataforma) {
-  const intervalo = d.intervaloAgentesMs ?? 6 * 3_600_000;
   const rodando = new Map<string, Promise<ExecucaoAgente[]>>();
 
   async function config(s: SiteImobiliaria): Promise<ConfigAgentes> {
@@ -121,6 +120,12 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           for (const r of rascunhos) {
             const sug: SugestaoAgente = {
               ...r,
+              proposta: {
+                ...r.proposta,
+                ...(r.imovelId
+                  ? { assinaturaOrigem: assinaturaImovel(imoveis.find((i) => i.id === r.imovelId)!) }
+                  : {}),
+              },
               id: d.gerarId(),
               tenantId: s.tenantId,
               empresaId: s.empresaId,
@@ -130,26 +135,15 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
               decididoPor: null,
             };
             for (const c of r.chave.split("|")) jaSugeridas.add(c);
+            await d.repo.salvarSugestao(sug);
             if (podeAplicarSozinho(cfg, sug)) {
               try {
-                const efeito = await aplicar(s, sug, {}, `automático (${NOMES[agente]})`);
-                sug.status = "aprovada";
-                sug.decididoEm = d.agora();
-                sug.decididoPor = `automático (${NOMES[agente]})`;
-                if (efeito.anterior !== undefined) sug.proposta = { ...sug.proposta, anterior: efeito.anterior };
+                await decidirSugestao(s, sug, "aprovar", {}, `automático (${NOMES[agente]})`, false, true);
                 automaticas++;
-                await auditar(
-                  s,
-                  "agente.automatico",
-                  sug.imovelCodigo ?? sug.id,
-                  `${NOMES[agente]} aplicou: ${sug.titulo}`,
-                  sug.decididoPor,
-                );
               } catch {
-                // Se não deu para aplicar (ex.: imóvel mudou), fica pendente para uma pessoa.
+                // Conflito ou validação mantém a sugestão pendente para revisão.
               }
             }
-            await d.repo.salvarSugestao(sug);
           }
           novas = rascunhos.length;
         } catch (e) {
@@ -179,57 +173,89 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
     return tarefa;
   }
 
-  /** Rodada automática quando a equipe abre a plataforma e a última tem mais de 6 horas. */
-  async function rodarSePreciso(s: SiteImobiliaria) {
-    const [ultima] = await d.repo.listarExecucoes(s.tenantId, s.empresaId, 1);
-    if (!ultima || d.agora().getTime() - ultima.inicio.getTime() > intervalo) await executar(s);
-  }
-
-  async function aplicar(
+  async function decidirSugestao(
     s: SiteImobiliaria,
     sug: SugestaoAgente,
+    decisao: "aprovar" | "recusar",
     edicao: { descricao?: string; precoVenda?: number },
     usuario: string,
-  ): Promise<{ anterior?: string }> {
+    desfazer = false,
+    automatica = false,
+  ): Promise<SugestaoAgente> {
     const momento = d.agora();
-    let anterior: string | undefined;
-    if (sug.tipo === "descricao" || sug.tipo === "preco") {
+    let mudanca: AlteracaoSugestao | undefined;
+    const proposta = { ...sug.proposta };
+    if (desfazer || (decisao === "aprovar" && (sug.tipo === "descricao" || sug.tipo === "preco"))) {
       const imovel = sug.imovelId ? await d.repo.obterImovel(s.tenantId, sug.imovelId) : null;
       if (!imovel || imovel.empresaId !== s.empresaId)
-        throw new TRPCError({ code: "NOT_FOUND", message: "O imóvel desta sugestão não existe mais." });
+        throw new TRPCError({ code: "NOT_FOUND", message: "O imóvel não está disponível." });
+      const assinatura = desfazer ? proposta.assinaturaAplicada : proposta.assinaturaOrigem;
+      if (!assinatura || assinatura !== assinaturaImovel(imovel))
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "O anúncio mudou ou a sugestão é de uma versão antiga. Gere uma nova revisão antes de publicar.",
+        });
+      mudanca = { id: imovel.id, assinatura };
       if (sug.tipo === "descricao") {
-        const texto = (edicao.descricao ?? sug.proposta.descricao ?? "").trim();
+        const texto = (desfazer ? proposta.anterior : (edicao.descricao ?? proposta.descricao))?.trim() ?? "";
         if (texto.length < 60)
           throw new TRPCError({ code: "BAD_REQUEST", message: "A descrição precisa de pelo menos 60 caracteres." });
-        anterior = imovel.descricao;
-        await d.gravarImovel(s, { ...imovel, descricao: texto.slice(0, 6000), atualizadoEm: momento });
+        mudanca.descricao = texto.slice(0, 6000);
+        if (!desfazer) proposta.descricao = mudanca.descricao;
       } else {
-        const preco = edicao.precoVenda ?? sug.proposta.precoVenda;
+        const preco = edicao.precoVenda ?? proposta.precoVenda;
         if (!preco || preco <= 0) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o novo preço." });
-        if (precoReferencia(imovel, "venda") !== sug.proposta.precoAtual) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message: "O preço mudou depois da sugestão. Rode o avaliador de novo.",
-          });
-        }
-        await d.gravarImovel(s, { ...imovel, precoVenda: preco, atualizadoEm: momento });
+        mudanca.precoVenda = preco;
+        proposta.precoVenda = preco;
       }
     }
-    if ((sug.tipo === "responder" || sug.tipo === "encomenda") && sug.leadId) {
-      const lead = await d.repo.obterLead(s.tenantId, sug.leadId);
-      if (lead && lead.empresaId === s.empresaId) {
-        const nota = `[${momento.toLocaleDateString("pt-BR")}] ${NOMES[sug.agente]}: ${sug.tipo === "encomenda" ? `opções enviadas (${sug.proposta.codigos?.join(", ")})` : "primeira resposta enviada"} — aprovado por ${usuario}.`;
-        await d.repo.salvarLead({
-          ...lead,
-          status: lead.status === "novo" ? "em_atendimento" : lead.status,
-          observacoesInternas: [lead.observacoesInternas, nota].filter(Boolean).join("\n"),
-          atualizadoEm: momento,
-        });
-      }
-    }
-    if (sug.tipo === "alerta")
-      await auditar(s, "pld.comunicar", sug.leadId ?? sug.chave, `Decidido comunicar ao COAF: ${sug.titulo}`, usuario);
-    return { anterior };
+    const decidida = await d.repo.confirmarDecisao(
+      {
+        ...sug,
+        proposta,
+        status: decisao === "aprovar" ? "aprovada" : "recusada",
+        decididoEm: momento,
+        decididoPor: usuario,
+      },
+      desfazer ? "aprovada" : "pendente",
+      mudanca,
+    );
+    if (!decidida)
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "Esta sugestão já foi decidida ou o anúncio mudou. Atualize a lista.",
+      });
+    if (decisao === "aprovar" && (sug.tipo === "responder" || sug.tipo === "encomenda"))
+      await auditar(
+        s,
+        "mensagem.rascunho_aprovado",
+        sug.id,
+        "Texto revisado pela equipe; envio não confirmado.",
+        usuario,
+      );
+    else if (sug.tipo === "alerta" && sug.leadId)
+      await auditar(
+        s,
+        decisao === "aprovar" ? "pld.comunicar" : "pld.sem_indicio",
+        sug.leadId,
+        decisao === "aprovar"
+          ? "Decisão humana de comunicação registrada; transmissão não confirmada."
+          : "Análise humana sem indício registrada.",
+        usuario,
+      );
+    else
+      await auditar(
+        s,
+        automatica
+          ? "agente.automatico"
+          : desfazer
+            ? "agente.desfeito"
+            : `agente.${decisao === "aprovar" ? "aprovado" : "recusado"}`,
+        sug.id,
+        "Revisão da sugestão registrada.",
+        usuario,
+      );
+    return decidida;
   }
 
   const resumoPedidos = (leads: Lead[], agora: Date) => {
@@ -281,7 +307,6 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
       .input(entradaSite)
       .query(async ({ ctx, input }) => {
         const s = await d.siteDoTenant(input.site, ctx.tenantId);
-        await rodarSePreciso(s);
         const agora = d.agora();
         const imoveis = await d.repo.listarImoveis(s.tenantId, s.empresaId);
         const leads = await d.repo.listarLeads(s.tenantId, s.empresaId);
@@ -406,7 +431,6 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         .input(entradaSite)
         .query(async ({ ctx, input }) => {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
-          await rodarSePreciso(s);
           return {
             agentes: await fichaAgentes(s),
             processos: processosImobiliaria(await d.repo.listarLeads(s.tenantId, s.empresaId), d.agora()),
@@ -486,30 +510,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
             throw new TRPCError({ code: "NOT_FOUND", message: "Sugestão não encontrada." });
           if (sug.status !== "pendente")
             throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Esta sugestão já foi decidida." });
-          const usuario = ctx.usuarioId ?? "equipe";
-          let anterior: string | undefined;
-          if (input.decisao === "aprovar") anterior = (await aplicar(s, sug, input, usuario)).anterior;
-          if (input.decisao === "recusar" && sug.tipo === "alerta")
-            await auditar(
-              s,
-              "pld.sem_indicio",
-              sug.leadId ?? sug.chave,
-              `Analisado sem indício: ${sug.titulo}`,
-              usuario,
-            );
-          const decidida: SugestaoAgente = {
-            ...sug,
-            status: input.decisao === "aprovar" ? "aprovada" : "recusada",
-            proposta: {
-              ...sug.proposta,
-              ...(input.descricao ? { descricao: input.descricao } : {}),
-              ...(input.precoVenda ? { precoVenda: input.precoVenda } : {}),
-              ...(anterior !== undefined ? { anterior } : {}),
-            },
-            decididoEm: d.agora(),
-            decididoPor: usuario,
-          };
-          return d.repo.salvarSugestao(decidida);
+          return decidirSugestao(s, sug, input.decisao, input, ctx.usuarioId ?? "equipe");
         }),
 
       /** Volta o texto anterior de uma descrição aprovada (inclusive as aplicadas sozinho). */
@@ -531,17 +532,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
               message: "Só dá para desfazer uma descrição aprovada.",
             });
           }
-          const imovel = await d.repo.obterImovel(s.tenantId, sug.imovelId);
-          if (!imovel) throw new TRPCError({ code: "NOT_FOUND", message: "O imóvel não existe mais." });
-          await d.gravarImovel(s, { ...imovel, descricao: sug.proposta.anterior, atualizadoEm: d.agora() });
-          const usuario = ctx.usuarioId ?? "equipe";
-          await auditar(s, "agente.desfeito", sug.imovelCodigo ?? sug.id, `Desfeito: ${sug.titulo}`, usuario);
-          return d.repo.salvarSugestao({
-            ...sug,
-            status: "recusada",
-            decididoEm: d.agora(),
-            decididoPor: `desfeito por ${usuario}`,
-          });
+          return decidirSugestao(s, sug, "recusar", {}, ctx.usuarioId ?? "equipe", true);
         }),
     }),
 
@@ -577,7 +568,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
     titular: router({
       consultar: procedimentoComPermissao("imobiliaria.lead.ler")
         .input(entradaSite.extend({ telefone: z.string().max(30).optional(), email: z.string().max(120).optional() }))
-        .query(async ({ ctx, input }) => {
+        .mutation(async ({ ctx, input }) => {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
           const telefone = input.telefone?.trim() ? normalizarTelefoneBR(input.telefone) : null;
           const email = input.email?.trim() ? normalizarEmail(input.email) : null;

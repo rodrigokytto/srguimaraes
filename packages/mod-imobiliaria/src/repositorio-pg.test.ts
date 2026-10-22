@@ -183,4 +183,42 @@ describe("repositório Postgres", () => {
     await repo.salvarConfigAgentes(DEMO_TENANT, e, { ...CONFIG_PADRAO, redator: { ligado: false, modo: "sugerir" } });
     expect((await repo.obterConfigAgentes(DEMO_TENANT, e)).redator?.ligado).toBe(false);
   });
+  it("decide anúncio e sugestão na mesma transação; recusa versão e empresa incorretas", async () => {
+    const { assinaturaImovel } = await import("./decisao-atomica.ts");
+    const i = (await repo.listarImoveis(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA)).find((i) => i.status === "publicado")!;
+    const s = {
+      id: "00000000-0000-4000-a000-000000099001",
+      tenantId: DEMO_TENANT,
+      empresaId: i.empresaId,
+      agente: "redator" as const,
+      tipo: "descricao" as const,
+      chave: "cas-postgres",
+      imovelId: i.id,
+      imovelCodigo: i.codigo,
+      leadId: null,
+      titulo: "Revisão",
+      detalhe: "Teste",
+      proposta: {},
+      origem: "regra" as const,
+      status: "pendente" as const,
+      criadoEm: agora,
+      decididoEm: null,
+      decididoPor: null,
+    };
+    await repo.salvarSugestao(s);
+    const nova = { ...s, status: "aprovada" as const, decididoEm: agora, decididoPor: "teste" };
+    const mudanca = {
+      id: i.id,
+      assinatura: assinaturaImovel(i),
+      descricao: "Descrição revisada a partir do cadastro. ".repeat(4),
+    };
+    expect(
+      await repo.confirmarDecisao({ ...nova, empresaId: "00000000-0000-4000-8000-000000000099" }, "pendente", mudanca),
+    ).toBeNull();
+    expect(await repo.confirmarDecisao(nova, "pendente", { ...mudanca, assinatura: "versao-incorreta" })).toBeNull();
+    expect((await repo.obterSugestao(DEMO_TENANT, s.id))?.status).toBe("pendente");
+    expect((await repo.confirmarDecisao(nova, "pendente", mudanca))?.proposta.anterior).toBe(i.descricao);
+    expect(await repo.confirmarDecisao(nova, "pendente", mudanca)).toBeNull();
+    expect((await repo.obterImovel(DEMO_TENANT, i.id))?.descricao).toBe(mudanca.descricao);
+  });
 });

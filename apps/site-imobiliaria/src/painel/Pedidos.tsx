@@ -4,8 +4,10 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { api, mensagemErro, type Pedido, SITE } from "../lib/api";
 import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
+import { useBuscaPrivada } from "../lib/useBuscaPrivada";
 import { filtrarOperacao } from "./gestao/operacao";
 import { useRaizGestao } from "./gestao/rotas";
+import { NovoPedido } from "./NovoPedido";
 import { ProximaAcao } from "./ProximaAcao";
 import { ErroPainel } from "./Resumo";
 
@@ -36,17 +38,18 @@ export function Pedidos() {
   const [params, setParams] = useSearchParams();
   const statusParametro = params.get("status") ?? "";
   const status = Object.hasOwn(SITUACAO, statusParametro) ? (statusParametro as Pedido["status"]) : "";
-  const termo = params.get("q") ?? "";
+  const { termo, pesquisar, filtros } = useBuscaPrivada(params, setParams);
   const id = params.get("id");
   const r = useCarregar(
     () => api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: status ? [status] : undefined }),
     [status],
   );
   if (r.erro) return <ErroPainel mensagem={r.erro} aoTentar={r.recarregar} />;
-  const visiveis = filtrarOperacao(r.dados ?? [], params).filter((p) => !id || p.id === id);
+  const visiveis = filtrarOperacao(r.dados ?? [], filtros).filter((p) => !id || p.id === id);
   return (
     <div className="painel-pagina">
       <h1>{id ? "Detalhes do pedido" : "Pedidos"}</h1>
+      {!id && <NovoPedido aoSalvar={r.recarregar} />}
       {id ? (
         <Link to={retorno}>← Voltar para o atendimento</Link>
       ) : (
@@ -55,11 +58,7 @@ export function Pedidos() {
           <input
             placeholder="Nome, telefone, protocolo ou imóvel"
             value={termo}
-            onChange={(e) => {
-              const proximo = new URLSearchParams(params);
-              e.target.value ? proximo.set("q", e.target.value) : proximo.delete("q");
-              setParams(proximo, { replace: true });
-            }}
+            onChange={(e) => pesquisar(e.target.value)}
           />
         </label>
       )}

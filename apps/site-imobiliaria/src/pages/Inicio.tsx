@@ -25,17 +25,42 @@ export function Inicio() {
       name: site.marca.nome,
       telephone: site.contatos.telefoneFixo,
       email: site.contatos.email,
-      address: { "@type": "PostalAddress", streetAddress: site.contatos.endereco, addressLocality: site.contatos.cidade, addressRegion: site.contatos.uf, addressCountry: "BR" },
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: site.contatos.endereco,
+        addressLocality: site.contatos.cidade,
+        addressRegion: site.contatos.uf,
+        addressCountry: "BR",
+      },
       url: site.urlPublica,
     },
   });
   const desde = useMemo(() => ultimaVisita(), []);
-  const destaques = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { finalidade: "venda", porPagina: 9 } }), []);
-  const recentes = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { ordem: "recentes", porPagina: 4 } }), []);
+  const destaques = useCarregar(
+    () => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { finalidade: "venda", porPagina: 9 } }),
+    [],
+  );
+  const recentes = useCarregar(
+    () => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { ordem: "recentes", porPagina: 4 } }),
+    [],
+  );
   const todos = useCarregar(() => api.imobiliaria.publico.buscar.query({ site: SITE, filtros: { porPagina: 1 } }), []);
-  const novidades = useCarregar(() => (desde ? api.imobiliaria.publico.novidades.query({ site: SITE, desde }) : Promise.resolve({ total: 0 })), [desde]);
+  const novidades = useCarregar(
+    () => (desde ? api.imobiliaria.publico.novidades.query({ site: SITE, desde }) : Promise.resolve({ total: 0 })),
+    [desde],
+  );
 
-  const bairros = todos.dados?.facetas.bairros.filter((b) => b.nome !== "Não informado") ?? [];
+  const bairros =
+    todos.dados?.facetas.bairros.filter(
+      (b) =>
+        !["nao informado", "nao informada", "nao cadastrado", "sem bairro", ""].includes(
+          b.nome
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim()
+            .toLowerCase(),
+        ),
+    ) ?? [];
   const capa = (destaques.dados?.itens ?? []).filter((i) => i.fotos.length).slice(0, 3);
   const lista = (destaques.dados?.itens ?? []).filter((i) => !capa.slice(0, 1).some((c) => c.id === i.id)).slice(0, 6);
 
@@ -49,7 +74,8 @@ export function Inicio() {
             {novidades.dados && novidades.dados.total > 0 && (
               <Link to="/imoveis?ordem=recentes" className="novidades">
                 <BellRing aria-hidden="true" />
-                {novidades.dados.total} {novidades.dados.total === 1 ? "imóvel novo" : "imóveis novos"} desde a sua última visita
+                {novidades.dados.total} {novidades.dados.total === 1 ? "imóvel novo" : "imóveis novos"} desde a sua
+                última visita
               </Link>
             )}
             <p className="abertura-total">
@@ -58,7 +84,12 @@ export function Inicio() {
           </div>
           <div className="mosaico" aria-hidden={capa.length === 0}>
             {capa.map((i, n) => (
-              <Link key={i.id} to={`/imovel/${i.slug}`} className={`mosaico-item mosaico-${n}`} tabIndex={n === 0 ? 0 : -1}>
+              <Link
+                key={i.id}
+                to={`/imovel/${i.slug}`}
+                className={`mosaico-item mosaico-${n}`}
+                tabIndex={n === 0 ? 0 : -1}
+              >
                 <Foto src={i.fotos[0]?.url} alt={i.titulo} prioridade={n === 0} />
                 {n === 0 && (
                   <span className="mosaico-legenda">
@@ -80,11 +111,13 @@ export function Inicio() {
       <section className="secao conteudo">
         <div className="secao-topo">
           <h2>Destaques da {site.marca.nomeCurto}</h2>
-          <Link to="/imoveis?finalidade=venda" className="link-forte">Ver todos à venda <ArrowUpRight aria-hidden="true" /></Link>
+          <Link to="/imoveis?finalidade=venda" className="link-forte">
+            Ver todos à venda <ArrowUpRight aria-hidden="true" />
+          </Link>
         </div>
         <div className="grade-cartoes">
           {destaques.carregando
-            ? Array.from({ length: 6 }, (_, n) => <CartaoEsqueleto key={n} />)
+            ? Array.from({ length: 6 }, (_, n) => <CartaoEsqueleto key={`esqueleto-${n.toString()}`} />)
             : lista.map((i, n) => <CartaoImovel key={i.id} imovel={i} finalidade="venda" prioridade={n < 3} />)}
         </div>
         {destaques.erro && <p className="erro">{destaques.erro}</p>}
@@ -95,7 +128,8 @@ export function Inicio() {
           <div>
             <h2>Quanto cabe no seu bolso?</h2>
             <p>
-              Diga a renda da família e quanto tem de entrada. Em cada anúncio você passa a ver a parcela estimada e se ela cabe no seu orçamento.
+              Diga a renda da família e quanto tem de entrada. Em cada anúncio você passa a ver a parcela estimada e se
+              ela cabe no seu orçamento.
             </p>
           </div>
           <Bolso aoAplicar={(max) => navegar(`/imoveis?finalidade=venda&precoMax=${max}`)} />
@@ -105,11 +139,13 @@ export function Inicio() {
       <section className="secao conteudo">
         <div className="secao-topo">
           <h2>Acabaram de chegar</h2>
-          <Link to="/imoveis?ordem=recentes" className="link-forte">Ver os mais novos <ArrowUpRight aria-hidden="true" /></Link>
+          <Link to="/imoveis?ordem=recentes" className="link-forte">
+            Ver os mais novos <ArrowUpRight aria-hidden="true" />
+          </Link>
         </div>
         <div className="grade-cartoes grade-4">
           {recentes.carregando
-            ? Array.from({ length: 4 }, (_, n) => <CartaoEsqueleto key={n} />)
+            ? Array.from({ length: 4 }, (_, n) => <CartaoEsqueleto key={`esqueleto-${n.toString()}`} />)
             : recentes.dados?.itens.map((i) => <CartaoImovel key={i.id} imovel={i} />)}
         </div>
       </section>
@@ -127,7 +163,11 @@ export function Inicio() {
               </li>
             ))}
           </ul>
-          {bairros.length > 36 && <Link to="/imoveis" className="link-forte">Todos os {bairros.length} bairros na busca</Link>}
+          {bairros.length > 36 && (
+            <Link to="/imoveis" className="link-forte">
+              Todos os {bairros.length} bairros na busca
+            </Link>
+          )}
         </section>
       )}
 

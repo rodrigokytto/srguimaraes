@@ -1,0 +1,30 @@
+# Acompanhamento
+- [x] Base consolidada sem perder Portal, Construtora e Harvey
+- [ ] A01 registro honesto de envio
+- [ ] A02 leitura sem execução
+- [ ] A03 contato fora das URLs e logs
+- [ ] A04 aprovação e desfazer atômicos
+- [ ] A05 versão publicada rastreável
+- [ ] A06 menu móvel acessível
+- [ ] A07 armazenamento real
+- [ ] A08 cadastro manual de demanda
+- [ ] A09 grafos e projeção explicados
+- [ ] A10 métricas comparáveis
+- [ ] A11 bairros ausentes fora da vitrine
+- [ ] A12 central com prioridades operacionais
+- [ ] A13 fila e revisão de sugestões
+- [ ] A14 central de conexões distinta das referências
+- [ ] A15 estado de execução verificável
+- [ ] A16 texto operacional sem arquitetura no fluxo
+- [ ] A17 validar interface de Ótica consolidada
+- [ ] A18 validar interface de Construtora consolidada
+- [ ] A19 fiscal conectado ao atendimento sem ativação real
+- [ ] A20 agenda com responsável e acompanhamento
+- [ ] A21 cartões móveis de imóveis
+- [ ] A22 navegação por trabalho/permissão
+- [ ] A23 hipóteses não apresentadas como fatos
+- [ ] A24 transferência com origem e contexto
+- [ ] A25 identidade revisável por empresa
+- [ ] A26 prévia de importação e estados de feed
+- [ ] A27 desempenho medido e regressões
+- [ ] Verificação consolidada e Git/PR

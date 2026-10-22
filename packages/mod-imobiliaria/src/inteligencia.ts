@@ -1,6 +1,6 @@
 import { indicadoresMercado } from "./mercado.ts";
 import { atendeFiltros, buscarImoveis, normalizarTexto, precoReferencia, validarPublicacao } from "./regras.ts";
-import { STATUS_VISIVEIS, TIPOS_IMOVEL, type FiltrosBusca, type Imovel, type Lead, type StatusLead } from "./tipos.ts";
+import { type FiltrosBusca, type Imovel, type Lead, STATUS_VISIVEIS, type StatusLead, TIPOS_IMOVEL } from "./tipos.ts";
 
 /**
  * Inteligência do site e do acervo: o que as pessoas procuram, o que falta no acervo,
@@ -47,12 +47,48 @@ export function problemasAcervo(imoveis: Imovel[], agora: Date): ProblemaAcervo[
   const visiveis = imoveis.filter((i) => STATUS_VISIVEIS.includes(i.status));
   const limiteParado = agora.getTime() - DIAS_PARADO * DIA;
   const regras: Array<Omit<ProblemaAcervo, "quantidade" | "exemplos"> & { filtro: (i: Imovel) => boolean }> = [
-    { chave: "poucas_fotos", nome: "Menos de 5 fotos", porque: "Anúncio com poucas fotos recebe menos contatos nos portais.", agente: "Redator de anúncios pede as fotos ao corretor", filtro: (i) => i.fotos.length < 5 },
-    { chave: "descricao_curta", nome: "Descrição curta", porque: `Texto com menos de ${DESCRICAO_MINIMA} caracteres quase não aparece nas buscas.`, agente: "Redator de anúncios propõe o texto para você aprovar", filtro: (i) => i.descricao.trim().length < DESCRICAO_MINIMA },
-    { chave: "sem_quartos", nome: "Sem número de quartos", porque: "Fica fora de quem filtra por quartos.", agente: "Redator de anúncios pede o dado ao corretor", filtro: (i) => TIPOS_COM_QUARTO.has(i.tipo) && i.quartos === 0 },
-    { chave: "parados", nome: `Publicados há mais de ${DIAS_PARADO / 365 === 1 ? "1 ano" : `${DIAS_PARADO} dias`}`, porque: "Muito tempo sem vender costuma ser preço acima do bairro.", agente: "Avaliador de preço compara com o bairro", filtro: (i) => (i.publicadoEm ?? i.criadoEm).getTime() < limiteParado },
-    { chave: "sem_preco", nome: "Sem preço", porque: "Aparece como \"sob consulta\" e alguns portais recusam.", agente: "Redator de anúncios pede o valor ao corretor", filtro: (i) => precoReferencia(i) === null },
-    { chave: "sem_area", nome: "Sem área", porque: "Sem área não dá para comparar o preço do m².", agente: "Redator de anúncios pede a medida ao corretor", filtro: (i) => !(["terreno", "chacara", "sitio", "fazenda"].includes(i.tipo) ? i.areaTerreno : i.areaConstruida) },
+    {
+      chave: "poucas_fotos",
+      nome: "Menos de 5 fotos",
+      porque: "Anúncio com poucas fotos recebe menos contatos nos portais.",
+      agente: "Redator de anúncios pede as fotos ao corretor",
+      filtro: (i) => i.fotos.length < 5,
+    },
+    {
+      chave: "descricao_curta",
+      nome: "Descrição curta",
+      porque: `Descrição com menos de ${DESCRICAO_MINIMA} caracteres: confira se faltam informações úteis do cadastro.`,
+      agente: "Redator de anúncios propõe o texto para você aprovar",
+      filtro: (i) => i.descricao.trim().length < DESCRICAO_MINIMA,
+    },
+    {
+      chave: "sem_quartos",
+      nome: "Sem número de quartos",
+      porque: "Fica fora de quem filtra por quartos.",
+      agente: "Redator de anúncios pede o dado ao corretor",
+      filtro: (i) => TIPOS_COM_QUARTO.has(i.tipo) && i.quartos === 0,
+    },
+    {
+      chave: "parados",
+      nome: `Publicados há mais de ${DIAS_PARADO / 365 === 1 ? "1 ano" : `${DIAS_PARADO} dias`}`,
+      porque: "Anúncio antigo: confirme disponibilidade, atualização do cadastro e condições com o proprietário.",
+      agente: "Avaliador de preço compara com o bairro",
+      filtro: (i) => (i.publicadoEm ?? i.criadoEm).getTime() < limiteParado,
+    },
+    {
+      chave: "sem_preco",
+      nome: "Sem preço",
+      porque: 'Aparece como "sob consulta" e alguns portais recusam.',
+      agente: "Redator de anúncios pede o valor ao corretor",
+      filtro: (i) => precoReferencia(i) === null,
+    },
+    {
+      chave: "sem_area",
+      nome: "Sem área",
+      porque: "Sem área não dá para comparar o preço do m².",
+      agente: "Redator de anúncios pede a medida ao corretor",
+      filtro: (i) => !(["terreno", "chacara", "sitio", "fazenda"].includes(i.tipo) ? i.areaTerreno : i.areaConstruida),
+    },
   ];
   return regras.map(({ filtro, ...r }) => {
     const lista = visiveis.filter(filtro);
@@ -82,7 +118,9 @@ export function resumoAcervo(imoveis: Imovel[]): ResumoAcervo {
     for (const k of chaves) m.set(k, (m.get(k) ?? 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   };
-  const precosVenda = visiveis.filter((i) => i.finalidades.includes("venda")).map((i) => precoReferencia(i, "venda") ?? 0);
+  const precosVenda = visiveis
+    .filter((i) => i.finalidades.includes("venda"))
+    .map((i) => precoReferencia(i, "venda") ?? 0);
   const valores = [...mercado.values()];
   return {
     total: visiveis.length,
@@ -94,8 +132,14 @@ export function resumoAcervo(imoveis: Imovel[]): ResumoAcervo {
     abaixoDoBairro: valores.filter((v) => v.diferencaPct <= -10).length,
     acimaDoBairro: valores.filter((v) => v.diferencaPct >= 20).length,
     comComparacao: valores.length,
-    tipos: contar(visiveis.map((i) => i.tipo)).map(([tipo, quantidade]) => ({ tipo, nome: TIPOS_IMOVEL[tipo].nome, quantidade })),
-    itens: contar(visiveis.flatMap((i) => i.caracteristicas)).slice(0, 8).map(([nome, quantidade]) => ({ nome, quantidade })),
+    tipos: contar(visiveis.map((i) => i.tipo)).map(([tipo, quantidade]) => ({
+      tipo,
+      nome: TIPOS_IMOVEL[tipo].nome,
+      quantidade,
+    })),
+    itens: contar(visiveis.flatMap((i) => i.caracteristicas))
+      .slice(0, 8)
+      .map(([nome, quantidade]) => ({ nome, quantidade })),
   };
 }
 
@@ -113,7 +157,13 @@ export interface LinhaProcura {
 function chaveBusca(b: RegistroBusca): string {
   if (b.texto?.trim()) return normalizarTexto(b.texto).replace(/\s+/g, " ").trim();
   const { pagina: _p, porPagina: _pp, ordem: _o, ...f } = b.filtros as Record<string, unknown>;
-  return JSON.stringify(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined).sort()));
+  return JSON.stringify(
+    Object.fromEntries(
+      Object.entries(f)
+        .filter(([, v]) => v !== undefined)
+        .sort(),
+    ),
+  );
 }
 
 function descreverFiltros(f: FiltrosBusca): string {
@@ -144,12 +194,23 @@ export function procuraOferta(buscas: RegistroBusca[], imoveis: Imovel[], limite
     .map((lista) => {
       const ultima = lista.reduce((a, b) => (a.criadoEm > b.criadoEm ? a : b));
       const oferta = buscarImoveis(visiveis, { ...ultima.filtros, pagina: 1, porPagina: 1 }).total;
-      const situacao: LinhaProcura["situacao"] = oferta === 0 ? "falta" : oferta < Math.max(3, lista.length / 3) ? "pouca" : "boa";
+      const situacao: LinhaProcura["situacao"] =
+        oferta === 0 ? "falta" : oferta < Math.max(3, lista.length / 3) ? "pouca" : "boa";
       const acao =
-        situacao === "falta" ? "Nenhum imóvel atende: pedir captação aos corretores" :
-        situacao === "pouca" ? "Pouca oferta: captar e avisar quem encomendou" :
-        "Boa oferta: destacar na página inicial e nos portais";
-      return { frase: ultima.texto?.trim() || descreverFiltros(ultima.filtros), buscas: lista.length, oferta, ultimaEm: ultima.criadoEm, situacao, acao, filtros: ultima.filtros };
+        situacao === "falta"
+          ? "Nenhum imóvel atende: pedir captação aos corretores"
+          : situacao === "pouca"
+            ? "Pouca oferta: captar e avisar quem encomendou"
+            : "Boa oferta: destacar na página inicial e nos portais";
+      return {
+        frase: ultima.texto?.trim() || descreverFiltros(ultima.filtros),
+        buscas: lista.length,
+        oferta,
+        ultimaEm: ultima.criadoEm,
+        situacao,
+        acao,
+        filtros: ultima.filtros,
+      };
     });
 }
 
@@ -165,7 +226,9 @@ const ETAPAS_DEPOIS_DA_VISITA: StatusLead[] = ["visita_agendada", "proposta", "g
 export function funilSite(buscas: RegistroBusca[], visualizacoes: number, leads: Lead[]): EtapaFunil[] {
   const pedidos = leads.filter((l) => l.tipo !== "anunciar");
   const visitas = pedidos.filter((l) => ETAPAS_DEPOIS_DA_VISITA.includes(l.status)).length;
-  const propostas = pedidos.filter((l) => l.tipo === "proposta" || l.status === "proposta" || l.status === "ganho").length;
+  const propostas = pedidos.filter(
+    (l) => l.tipo === "proposta" || l.status === "proposta" || l.status === "ganho",
+  ).length;
   const ganhos = pedidos.filter((l) => l.status === "ganho").length;
   const etapas: [string, number][] = [
     ["Buscas no site", buscas.length],
@@ -177,7 +240,11 @@ export function funilSite(buscas: RegistroBusca[], visualizacoes: number, leads:
   ];
   return etapas.map(([etapa, quantidade], n) => {
     const anterior = n > 0 ? etapas[n - 1]![1] : 0;
-    return { etapa, quantidade, taxa: n === 0 || anterior === 0 ? null : `${Math.round((quantidade / anterior) * 100)}% da etapa anterior` };
+    return {
+      etapa,
+      quantidade,
+      taxa: n < 3 || anterior === 0 ? null : `${Math.round((quantidade / anterior) * 100)}% da etapa anterior`,
+    };
   });
 }
 
@@ -229,24 +296,138 @@ export function processosImobiliaria(leads: Lead[], agora: Date): Processo[] {
   const venda = leads.filter((l) => ["interesse", "visita", "proposta", "contato", "simulacao"].includes(l.tipo));
   return [
     montar("venda", "Venda e locação pelo site", venda, [
-      { chave: "novo", nome: "Pedido recebido", quem: "agente", responsavel: "Atendente do site", status: ["novo"], horas: 2, prazo: "responder em 2 h" },
-      { chave: "atendimento", nome: "Em atendimento", quem: "pessoa", responsavel: "Corretor", status: ["em_atendimento"], horas: 72, prazo: "marcar visita em 3 dias" },
-      { chave: "visita", nome: "Visita agendada", quem: "pessoa", responsavel: "Corretor", status: ["visita_agendada"], horas: 168, prazo: "retorno em 7 dias" },
-      { chave: "proposta", nome: "Proposta", quem: "pessoa", responsavel: "Proprietário e jurídico", status: ["proposta"], horas: 120, prazo: "resposta em 5 dias" },
-      { chave: "ganho", nome: "Negócio fechado", quem: "sistema", responsavel: "Contrato e assinatura", status: ["ganho"], horas: Infinity, prazo: "—" },
+      {
+        chave: "novo",
+        nome: "Pedido recebido",
+        quem: "agente",
+        responsavel: "Atendente do site",
+        status: ["novo"],
+        horas: 2,
+        prazo: "responder em 2 h",
+      },
+      {
+        chave: "atendimento",
+        nome: "Em atendimento",
+        quem: "pessoa",
+        responsavel: "Corretor",
+        status: ["em_atendimento"],
+        horas: 72,
+        prazo: "marcar visita em 3 dias",
+      },
+      {
+        chave: "visita",
+        nome: "Visita agendada",
+        quem: "pessoa",
+        responsavel: "Corretor",
+        status: ["visita_agendada"],
+        horas: 168,
+        prazo: "retorno em 7 dias",
+      },
+      {
+        chave: "proposta",
+        nome: "Proposta",
+        quem: "pessoa",
+        responsavel: "Proprietário e jurídico",
+        status: ["proposta"],
+        horas: 120,
+        prazo: "resposta em 5 dias",
+      },
+      {
+        chave: "ganho",
+        nome: "Negócio fechado",
+        quem: "sistema",
+        responsavel: "Contrato e assinatura",
+        status: ["ganho"],
+        horas: Infinity,
+        prazo: "—",
+      },
     ]),
-    montar("encomenda", "Imóvel sob encomenda", leads.filter((l) => l.tipo === "encomenda"), [
-      { chave: "novo", nome: "Encomenda recebida", quem: "agente", responsavel: "Corretor de encomendas", status: ["novo"], horas: 24, prazo: "confirmar em 1 dia" },
-      { chave: "procurando", nome: "Procurando imóvel", quem: "agente", responsavel: "Corretor de encomendas", status: ["em_atendimento"], horas: 720, prazo: "achar em 30 dias" },
-      { chave: "visita", nome: "Visita", quem: "pessoa", responsavel: "Corretor", status: ["visita_agendada", "proposta"], horas: 168, prazo: "retorno em 7 dias" },
-      { chave: "ganho", nome: "Negócio fechado", quem: "sistema", responsavel: "Contrato", status: ["ganho"], horas: Infinity, prazo: "—" },
-    ]),
-    montar("captacao", "Captação (quem quer anunciar)", leads.filter((l) => l.tipo === "anunciar"), [
-      { chave: "novo", nome: "Pedido para anunciar", quem: "agente", responsavel: "Atendente do site", status: ["novo"], horas: 24, prazo: "ligar em 1 dia" },
-      { chave: "avaliacao", nome: "Avaliação do imóvel", quem: "pessoa", responsavel: "Corretor", status: ["em_atendimento", "visita_agendada"], horas: 168, prazo: "avaliar em 7 dias" },
-      { chave: "contrato", nome: "Autorização de venda", quem: "pessoa", responsavel: "Proprietário", status: ["proposta"], horas: 168, prazo: "assinar em 7 dias" },
-      { chave: "ganho", nome: "Imóvel publicado", quem: "agente", responsavel: "Redator de anúncios", status: ["ganho"], horas: Infinity, prazo: "—" },
-    ]),
+    montar(
+      "encomenda",
+      "Imóvel sob encomenda",
+      leads.filter((l) => l.tipo === "encomenda"),
+      [
+        {
+          chave: "novo",
+          nome: "Encomenda recebida",
+          quem: "agente",
+          responsavel: "Corretor de encomendas",
+          status: ["novo"],
+          horas: 24,
+          prazo: "confirmar em 1 dia",
+        },
+        {
+          chave: "procurando",
+          nome: "Procurando imóvel",
+          quem: "agente",
+          responsavel: "Corretor de encomendas",
+          status: ["em_atendimento"],
+          horas: 720,
+          prazo: "achar em 30 dias",
+        },
+        {
+          chave: "visita",
+          nome: "Visita",
+          quem: "pessoa",
+          responsavel: "Corretor",
+          status: ["visita_agendada", "proposta"],
+          horas: 168,
+          prazo: "retorno em 7 dias",
+        },
+        {
+          chave: "ganho",
+          nome: "Negócio fechado",
+          quem: "sistema",
+          responsavel: "Contrato",
+          status: ["ganho"],
+          horas: Infinity,
+          prazo: "—",
+        },
+      ],
+    ),
+    montar(
+      "captacao",
+      "Captação (quem quer anunciar)",
+      leads.filter((l) => l.tipo === "anunciar"),
+      [
+        {
+          chave: "novo",
+          nome: "Pedido para anunciar",
+          quem: "agente",
+          responsavel: "Atendente do site",
+          status: ["novo"],
+          horas: 24,
+          prazo: "ligar em 1 dia",
+        },
+        {
+          chave: "avaliacao",
+          nome: "Avaliação do imóvel",
+          quem: "pessoa",
+          responsavel: "Corretor",
+          status: ["em_atendimento", "visita_agendada"],
+          horas: 168,
+          prazo: "avaliar em 7 dias",
+        },
+        {
+          chave: "contrato",
+          nome: "Autorização de venda",
+          quem: "pessoa",
+          responsavel: "Proprietário",
+          status: ["proposta"],
+          horas: 168,
+          prazo: "assinar em 7 dias",
+        },
+        {
+          chave: "ganho",
+          nome: "Imóvel publicado",
+          quem: "agente",
+          responsavel: "Redator de anúncios",
+          status: ["ganho"],
+          horas: Infinity,
+          prazo: "—",
+        },
+      ],
+    ),
   ];
 }
 

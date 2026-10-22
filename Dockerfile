@@ -20,6 +20,7 @@ RUN pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataform
 FROM mirror.gcr.io/library/node:26-slim
 ARG REVISAO=desconhecida
 LABEL org.opencontainers.image.revision=$REVISAO
+ENV RELEASE_SHA=$REVISAO
 # O runtime usa somente os executáveis empacotados; remove o npm e suas dependências vulneráveis.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app

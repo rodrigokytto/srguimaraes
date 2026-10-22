@@ -1,12 +1,14 @@
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, MessageCircle, Pencil, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, guardarTokenPainel, mensagemErro, SITE, type Saidas } from "../lib/api";
+import { useAmbiente } from "../lib/ambiente";
+import { api, guardarTokenPainel, mensagemErro, type Saidas, SITE } from "../lib/api";
 
 export type Plataforma = Saidas["admin"]["plataforma"];
 export type Sugestao = Plataforma["sugestoes"]["listar"][number];
 
-export const dinheiro = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+export const dinheiro = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 export const milhoes = (v: number) =>
   v >= 1_000_000 ? `R$ ${(v / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : dinheiro(v);
 export const numero = (v: number) => v.toLocaleString("pt-BR");
@@ -19,7 +21,11 @@ export function quando(valor: string | Date | null | undefined): string {
   if (diff < 60_000) return "agora";
   if (diff < 3_600_000) return `há ${Math.round(diff / 60_000)} min`;
   if (diff < 86_400_000) return `há ${Math.round(diff / 3_600_000)} h`;
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return (
+    d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) +
+    " " +
+    d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+  );
 }
 
 function lerGuardado(chave: string): Record<string, boolean> {
@@ -79,7 +85,13 @@ export function Painel(props: {
         </div>
         <div className="plat-acoes">
           {aberto && props.acoes}
-          <button type="button" className="plat-botao sec peq" aria-expanded={aberto} aria-controls={corpo} onClick={() => props.paineis.alternar(props.id)}>
+          <button
+            type="button"
+            className="plat-botao sec peq"
+            aria-expanded={aberto}
+            aria-controls={corpo}
+            onClick={() => props.paineis.alternar(props.id)}
+          >
             {aberto ? "Recolher" : "Expandir"}
           </button>
         </div>
@@ -107,10 +119,23 @@ export function Erro({ mensagem, tentar }: { mensagem: string; tentar?: () => vo
   return (
     <div className="plat-erro" role="alert">
       {sessao ? "Sua sessão expirou. Entre novamente para continuar." : mensagem}{" "}
-      {sessao ? <button type="button" className="plat-botao sec peq" onClick={() => { guardarTokenPainel(null); window.location.reload(); }}>Entrar novamente</button> : tentar && (
-        <button type="button" className="plat-botao sec peq" onClick={tentar}>
-          Tentar de novo
+      {sessao ? (
+        <button
+          type="button"
+          className="plat-botao sec peq"
+          onClick={() => {
+            guardarTokenPainel(null);
+            window.location.reload();
+          }}
+        >
+          Entrar novamente
         </button>
+      ) : (
+        tentar && (
+          <button type="button" className="plat-botao sec peq" onClick={tentar}>
+            Tentar de novo
+          </button>
+        )
       )}
     </div>
   );
@@ -142,7 +167,8 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
         site: SITE,
         id: s.id,
         decisao,
-        descricao: decisao === "aprovar" && s.tipo === "descricao" && texto !== s.proposta.descricao ? texto : undefined,
+        descricao:
+          decisao === "aprovar" && s.tipo === "descricao" && texto !== s.proposta.descricao ? texto : undefined,
         precoVenda: decisao === "aprovar" && s.tipo === "preco" && preco !== s.proposta.precoVenda ? preco : undefined,
       });
       aoDecidir();
@@ -154,7 +180,6 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
 
   const abrirWhatsApp = () => {
     if (s.proposta.whatsapp) window.open(s.proposta.whatsapp, "_blank", "noopener");
-    void decidir("aprovar");
   };
 
   const copiar = async () => {
@@ -164,7 +189,6 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
     } catch {
       setCopiado(false);
     }
-    void decidir("aprovar");
   };
 
   return (
@@ -182,13 +206,20 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
             )}
           </p>
         </div>
-        <span className={`plat-etiqueta ${s.tipo === "alerta" ? "alerta" : s.origem === "ia" ? "" : "neutra"}`}>{s.tipo === "alerta" ? "Compliance" : s.origem === "ia" ? "Escrito com IA" : "Regra do sistema"}</span>
+        <span className={`plat-etiqueta ${s.tipo === "alerta" ? "alerta" : s.origem === "ia" ? "" : "neutra"}`}>
+          {s.tipo === "alerta" ? "Compliance" : s.origem === "ia" ? "Escrito com IA" : "Regra do sistema"}
+        </span>
       </div>
       <p>{s.detalhe}</p>
 
       {s.tipo === "descricao" &&
         (editando ? (
-          <textarea aria-label="Descrição do anúncio" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={6000} />
+          <textarea
+            aria-label="Descrição do anúncio"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            maxLength={6000}
+          />
         ) : (
           <div className="texto-proposto">{texto}</div>
         ))}
@@ -197,24 +228,47 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
           <span>
             Preço atual <strong className="num">{dinheiro(s.proposta.precoAtual ?? 0)}</strong> → sugerido
           </span>
-          <label className="so-leitor" htmlFor={`preco-${s.id}`}>Novo preço</label>
-          <input id={`preco-${s.id}`} type="number" min={1000} step={5000} value={preco} onChange={(e) => setPreco(Number(e.target.value))} />
+          <label className="so-leitor" htmlFor={`preco-${s.id}`}>
+            Novo preço
+          </label>
+          <input
+            id={`preco-${s.id}`}
+            type="number"
+            min={1000}
+            step={5000}
+            value={preco}
+            onChange={(e) => setPreco(Number(e.target.value))}
+          />
           <strong className="num">{dinheiro(preco || 0)}</strong>
         </div>
       )}
-      {(s.tipo === "responder" || s.tipo === "encomenda" || s.tipo === "tarefa" || s.tipo === "alerta") && s.proposta.mensagem && <pre>{s.proposta.mensagem}</pre>}
-      {s.proposta.fundamento && <p><strong>Base legal:</strong> {s.proposta.fundamento}</p>}
+      {(s.tipo === "responder" || s.tipo === "encomenda" || s.tipo === "tarefa" || s.tipo === "alerta") &&
+        s.proposta.mensagem && <pre>{s.proposta.mensagem}</pre>}
+      {s.proposta.fundamento && (
+        <p>
+          <strong>Base legal:</strong> {s.proposta.fundamento}
+        </p>
+      )}
 
-      {erro && <p className="erro" role="alert">{erro}</p>}
+      {erro && (
+        <p className="erro" role="alert">
+          {erro}
+        </p>
+      )}
       <div className="acoes">
         {(s.tipo === "responder" || s.tipo === "encomenda") && (
           <button type="button" className="plat-botao peq" disabled={enviando} onClick={abrirWhatsApp}>
-            <MessageCircle aria-hidden="true" /> Abrir WhatsApp e aprovar
+            <MessageCircle aria-hidden="true" /> Abrir texto no WhatsApp
+          </button>
+        )}
+        {(s.tipo === "responder" || s.tipo === "encomenda" || s.tipo === "tarefa") && (
+          <button type="button" className="plat-botao sec peq" disabled={enviando} onClick={() => decidir("aprovar")}>
+            {s.tipo === "tarefa" ? "Concluir revisão da lista" : "Aprovar somente o texto"}
           </button>
         )}
         {s.tipo === "tarefa" && (
           <button type="button" className="plat-botao peq" disabled={enviando} onClick={copiar}>
-            <Copy aria-hidden="true" /> {copiado ? "Lista copiada" : "Copiar lista e aprovar"}
+            <Copy aria-hidden="true" /> {copiado ? "Lista copiada" : "Copiar lista"}
           </button>
         )}
         {(s.tipo === "descricao" || s.tipo === "preco") && (
@@ -223,7 +277,12 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
           </button>
         )}
         {s.tipo === "descricao" && (
-          <button type="button" className="plat-botao sec peq" disabled={enviando} onClick={() => setEditando(!editando)}>
+          <button
+            type="button"
+            className="plat-botao sec peq"
+            disabled={enviando}
+            onClick={() => setEditando(!editando)}
+          >
             <Pencil aria-hidden="true" /> {editando ? "Ver texto" : "Editar"}
           </button>
         )}
@@ -233,7 +292,8 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
           </button>
         )}
         <button type="button" className="plat-botao sec peq" disabled={enviando} onClick={() => decidir("recusar")}>
-          <X aria-hidden="true" /> {s.tipo === "alerta" ? (s.leadId ? "Analisado: sem indício" : "Não se aplica") : "Recusar"}
+          <X aria-hidden="true" />{" "}
+          {s.tipo === "alerta" ? (s.leadId ? "Analisado: sem indício" : "Não se aplica") : "Recusar"}
         </button>
       </div>
     </article>
@@ -241,12 +301,18 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
 }
 
 export function AvisoTeste() {
+  const ambiente = useAmbiente();
   return (
     <div className="plat-aviso-topo" role="note">
       <AlertTriangle aria-hidden="true" />
       <span>
-        Ambiente de teste: o acervo é o do site atual da Casa Nova. Buscas, pedidos e decisões ficam guardados até o servidor reiniciar; com o banco
-        Postgres ligado, passam a ficar para sempre.
+        {!ambiente
+          ? "Conferindo o armazenamento deste ambiente…"
+          : ambiente.armazenamento.imobiliaria === "postgres"
+            ? "Registros da imobiliária armazenados no banco de dados. Retenção e recuperação dependem da política operacional deste ambiente."
+            : ambiente.armazenamento.imobiliaria === "arquivo"
+              ? "Piloto com estado salvo em arquivo. A recuperação depende da última gravação bem-sucedida."
+              : "Piloto temporário: os registros da imobiliária se perdem ao reiniciar. Não use para operação definitiva."}
       </span>
     </div>
   );

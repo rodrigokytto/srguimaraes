@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { normalizarEmail, normalizarTelefoneBR } from "@plataforma/mod-pessoas";
 import {
   type BarramentoEventos,
@@ -233,6 +233,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     s: SiteImobiliaria,
     entrada: z.infer<typeof entradaLead>,
     origem: Lead["origem"],
+    manual?: { id: string; responsavelId: string | null; proximaAcao: Lead["proximaAcao"] },
   ): Promise<Lead> {
     if (entrada.website) throw new TRPCError({ code: "BAD_REQUEST", message: "Pedido inválido." });
     const telefone = normalizarTelefoneBR(entrada.telefone);
@@ -262,7 +263,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     }
     const momento = agora();
     const lead: Lead = {
-      id: gerarId(),
+      id: manual?.id ?? gerarId(),
       // Iniciais da marca (Casa Nova → CN), para não confundir com o prefixo dos códigos de imóvel.
       protocolo: gerarProtocolo(
         s.marca.nomeCurto
@@ -292,12 +293,20 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       consentimentoGrupo: entrada.consentimentoGrupo,
       origem,
       utm: entrada.utm ?? null,
-      responsavelId: null,
+      responsavelId: manual?.responsavelId ?? null,
+      proximaAcao: manual?.proximaAcao ?? null,
       observacoesInternas: null,
       criadoEm: momento,
       atualizadoEm: momento,
     };
-    await repo.salvarLead(lead);
+    if (manual) {
+      const salvo = await repo.criarLeadSeAusente(lead);
+      if (!salvo.novo) {
+        if (salvo.lead.telefone !== lead.telefone || salvo.lead.nome !== lead.nome || salvo.lead.tipo !== lead.tipo)
+          throw new TRPCError({ code: "CONFLICT", message: "Esta chave já foi usada para outro atendimento." });
+        return salvo.lead;
+      }
+    } else await repo.salvarLead(lead);
     // Pessoas e CRM escutam este evento para unificar o cliente e abrir a oportunidade.
     await publicar(EVENTOS_IMOBILIARIA.leadRecebido, s.tenantId, {
       leadId: lead.id,
@@ -578,6 +587,36 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     }),
 
     pedidos: router({
+      criar: procedimentoComPermissao("imobiliaria.lead.gravar")
+        .input(
+          entradaLead.extend({
+            chave: z.string().uuid(),
+            origem: z.enum(["painel", "whatsapp", "portal"]),
+            responsavelId: z.string().trim().min(1).max(100).nullable().default(null),
+            proximaAcao: z
+              .object({ descricao: z.string().trim().min(3).max(200), prazo: z.string().datetime({ offset: true }) })
+              .optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          const prazo = input.proximaAcao ? new Date(input.proximaAcao.prazo) : null;
+          if (prazo && prazo <= agora())
+            throw new TRPCError({ code: "BAD_REQUEST", message: "A próxima ação precisa de um prazo futuro." });
+          const h = createHash("sha256")
+            .update(JSON.stringify([s.tenantId, s.empresaId, input.chave]))
+            .digest("hex");
+          const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+          const lead = await registrarLead(s, input, input.origem, {
+            id,
+            responsavelId: input.responsavelId,
+            proximaAcao:
+              input.proximaAcao && prazo
+                ? { id: gerarId(), descricao: input.proximaAcao.descricao, prazo, concluidaEm: null }
+                : null,
+          });
+          return { id: lead.id, protocolo: lead.protocolo };
+        }),
       agendarAcao: procedimentoComPermissao("imobiliaria.lead.gravar")
         .input(
           entradaSite.extend({
