@@ -17,23 +17,14 @@ steps:
     args: [-p, /workspace/relatorios]
   - id: vulnerabilidades
     name: ghcr.io/aquasecurity/trivy:0.76.0
+    entrypoint: sh
     args:
-      [
-        image,
-        --input,
-        /workspace/imagem.tar,
-        --scanners,
-        vuln,
-        --severity,
-        "HIGH,CRITICAL",
-        --ignore-unfixed,
-        --exit-code,
-        "1",
-        --format,
-        json,
-        --output,
-        /workspace/relatorios/trivy.json,
-      ]
+      - -c
+      - |
+        resultado=0
+        trivy image --input /workspace/imagem.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format json --output /workspace/relatorios/trivy.json || resultado=$$?
+        if [ -f /workspace/relatorios/trivy.json ]; then cat /workspace/relatorios/trivy.json; fi
+        exit "$$resultado"
   - id: inventario
     name: ghcr.io/aquasecurity/trivy:0.76.0
     args: [image, --input, /workspace/imagem.tar, --format, cyclonedx, --output, /workspace/relatorios/sbom.cdx.json]
