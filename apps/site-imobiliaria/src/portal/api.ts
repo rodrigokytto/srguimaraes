@@ -1,4 +1,5 @@
 import { lerTokenPainel, SITE } from "../lib/api";
+import { formatarReais, lerReais } from "./moeda";
 
 export type { CobrancaExterna, ConexaoBancaria, PainelCliente, ResumoPortal } from "@plataforma/api/catalogo";
 
@@ -26,7 +27,7 @@ export async function requisicao<T>(
     throw Object.assign(new Error(corpo.erro ?? "Não foi possível concluir."), { status: resposta.status });
   return corpo as T;
 }
-export const moeda = (v: number) => (v / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export const moeda = formatarReais;
 export const dia = (v: string) => new Date(`${v.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
 export const nomes: Record<string, string> = {
   receber: "Cobrança",
@@ -55,6 +56,7 @@ export const nomes: Record<string, string> = {
   aprovada_banco: "Aprovação bancária registrada",
   recusada_banco: "Recusa bancária registrada",
   planejado: "Integração planejada",
+  consulta_conciliacao: "Consulta e conciliação implementadas; sem emissão, ativação depende de homologação",
   cobrancas_emissao_consulta: "Emissão e consulta implementadas; ativação depende de homologação",
 };
-export const centavos = (v: FormDataEntryValue | null) => Math.round(Number(v) * 100);
+export const centavos = (v: FormDataEntryValue | null) => lerReais(typeof v === "string" ? v : "");

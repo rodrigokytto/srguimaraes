@@ -73,6 +73,12 @@ const ia = criarModuloIA({
   exemplo: process.env.NODE_ENV !== "production" && process.env.IA_EXEMPLO !== "0",
 });
 
+import { requisitadorPublico } from "./conector-publico.ts";
+import { fonteDenilson } from "./fonte-denilson.ts";
+import { fonteKcf } from "./fonte-kcf.ts";
+import { fonteOlx } from "./fonte-olx.ts";
+import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
+
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
  * sem isso roda em memória com o acervo real da Casa Nova coletado do site atual
@@ -146,6 +152,55 @@ export const fiscal = criarModuloFiscal({
   },
 });
 export const integracoes = criarModuloIntegracoes({
+  coletoresAdicionais: [
+    {
+      id: "leiloes_caixa",
+      nome: "Caixa · radar nacional de leilões",
+      grupo: "leiloes",
+      async executar(t: string): Promise<number> {
+        return (await leiloes.http.radarCaixa(t)).importacao.lidos;
+      },
+    },
+    {
+      id: "leiloes_uniao",
+      nome: "União/SPU · oportunidades públicas",
+      grupo: "leiloes",
+      async executar(t: string): Promise<number> {
+        return (await leiloes.http.radarUniao(t)).importacao.lidos;
+      },
+    },
+    ...(["ibge", "bcb"] as const).map((id) => ({
+      id,
+      nome: id === "ibge" ? "IBGE · municípios MT" : "Banco Central · referência Selic",
+      grupo: "publica" as const,
+      async executar(t: string, e: string): Promise<number> {
+        const v = await integracoes.verificarPublica(t, e, id, true);
+        if (v.estado !== "validada") throw Error("Fonte não validada.");
+        return Array.isArray(v.dados) ? v.dados.length : 0;
+      },
+    })),
+  ],
+  identidadeAnalise: identidadeAnaliseMercado,
+  fontesMercado: [
+    {
+      id: "acervo",
+      nome: "Casa Nova · acervo publicado",
+      async coletar(tenant, empresa) {
+        return anunciosAcervo(
+          await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
+          process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+          new Date(),
+        );
+      },
+    },
+    fonteCaixaMercado(),
+    fonteKcf(),
+    fonteOlx(),
+    fonteDenilson(),
+  ],
+  projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),
+  requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
+  prazoConsultaMs: process.env.IBGE_GATEWAY_URL ? 30_000 : 10_000,
   repositorio: registros("integracoes"),
   resolverEmpresa,
   iaConfigurada: temIA,
@@ -405,10 +460,14 @@ export const appRouter = router({
 });
 export type AppRouter = typeof appRouter;
 
+export type { ReferenciaCreditoPessoal } from "@plataforma/mod-integracoes";
 export type {
+  AnaliseCredito,
+  AnaliseEmprestimo,
   CobrancaExterna,
   ConexaoBancaria,
   DossieCredito,
   PainelCliente,
+  PlanoDossie,
   ResumoPortal,
 } from "@plataforma/mod-portal";

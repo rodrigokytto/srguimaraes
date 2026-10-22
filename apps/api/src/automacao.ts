@@ -67,6 +67,13 @@ export function montarAutomacao(config: {
     sintetizar,
     avaliarIA,
     {
+      id: "diagnosticar_integracoes",
+      permissao: "integracoes.ler",
+      risco: "leitura",
+      idempotente: true,
+      executar: (ctx) => config.integracoes.diagnosticar(ctx.tenantId, ctx.site),
+    },
+    {
       id: "projetar_acervo",
       permissao: "dados.importar",
       risco: "interna",
@@ -108,10 +115,7 @@ export function montarAutomacao(config: {
       risco: "leitura",
       idempotente: true,
       executar: async (ctx) => {
-        await Promise.all([
-          config.integracoes.verificarPublica(ctx.tenantId, ctx.empresaId, "ibge"),
-          config.integracoes.verificarPublica(ctx.tenantId, ctx.empresaId, "bcb"),
-        ]);
+        await config.integracoes.coletas.executarAdicionais(ctx.tenantId, ctx.empresaId, ["ibge", "bcb"]);
         return (await config.integracoes.listar(ctx.tenantId, ctx.site)).map((i) => ({
           id: i.id,
           estado: i.estado,
@@ -156,16 +160,16 @@ export function montarAutomacao(config: {
     fluxos: [
       {
         id: "analista_diretoria",
-        versao: 1,
+        versao: 2,
         nome: "Analista da diretoria",
         descricao:
-          "Coleta indicadores do grafo, integrações e documentos e pede ao modelo configurado uma análise com fontes. Não executa as recomendações.",
+          "Consulta indicadores e evidências salvas de grafo, integrações e documentos e pede ao modelo configurado uma análise com fontes. Não testa conexões nem executa recomendações.",
         ...(!config.analista
           ? { pendencia: "Configurar e validar o modelo de IA do grupo para habilitar a análise." }
           : {}),
         passos: [
           { id: "baseline", ferramenta: "avaliar_qualidade" },
-          { id: "conexoes", ferramenta: "verificar_integracoes" },
+          { id: "conexoes", ferramenta: "diagnosticar_integracoes" },
           { id: "conferencia", ferramenta: "conferir_documentos" },
           { id: "sintese", ferramenta: "sintetizar_diretoria" },
         ],

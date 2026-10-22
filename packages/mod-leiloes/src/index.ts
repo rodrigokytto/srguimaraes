@@ -1326,6 +1326,8 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
 
   /** Rotas fora do tRPC, chamadas pelo agendador com token (ver apps/api). */
   const http = {
+    radarCaixa: (tenantId: string) => importarCaixa(tenantId),
+    radarUniao: (tenantId: string) => importarUniao(tenantId),
     /** Radar diário: todas as fontes automáticas, juros do BCB, páginas dos acompanhados e alertas. */
     async radarDiario(tenantId: string) {
       return radarCompleto(tenantId);

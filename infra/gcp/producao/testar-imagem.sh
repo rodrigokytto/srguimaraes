@@ -57,16 +57,27 @@ for tentativa in {1..45}; do
 done
 [ "$pronto" -eq 1 ]
 docker exec "$api" node -e 'if(require("node:fs").existsSync("/usr/local/lib/node_modules/npm"))process.exit(1);console.log(JSON.stringify({node:process.version,undici:process.versions.undici,runtimeSemNpm:true}))'
-docker exec "$api" node --input-type=module -e '
+resultado_validacao="$(docker exec "$api" node --input-type=module -e '
 const base="http://localhost:8080";
 const login=await fetch(`${base}/painel/entrar`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({site:"casanova",usuario:"admin",senha:"senha-equipe-apenas-ficticia"})});
 if(!login.ok)throw new Error("Falha no acesso da equipe na imagem");
 const {token}=await login.json();
 const headers={"content-type":"application/json","x-portal-request":"1",authorization:`Bearer ${token}`};
+const analise=await fetch(`${base}/api/gestao-portal/credito/analisar?site=casanova`,{method:"POST",headers,body:JSON.stringify({valorBemCentavos:30000000,entradaCentavos:6000000,rendaCentavos:1000000,compromissosCentavos:100000,limiteComprometimento:30,taxaAnual:0,prazoMeses:360})});
+if(!analise.ok)throw new Error("Falha na análise explicável na imagem");
+const calculo=await analise.json();
+if(calculo.alternativas.length!==2||calculo.cenarios.length!==3||calculo.alternativas[0].primeiraParcelaCentavos!==66667)throw new Error("Cálculo divergente na imagem");
+const bloqueada=await fetch(`${base}/api/gestao-portal/credito/analisar?site=casanova`,{method:"POST",headers:{"content-type":"application/json","x-portal-request":"1"},body:"{}"});
+if(bloqueada.status!==401)throw new Error("Análise permite acesso sem sessão");
+const emprestimo=await fetch(`${base}/api/gestao-portal/credito/emprestimos/analisar?site=casanova`,{method:"POST",headers,body:JSON.stringify({modalidade:"emprestimo_pessoal",solicitadoCentavos:1200000,custosFinanciadosCentavos:0,taxaMensal:0,prazoMeses:12,rendaCentavos:500000,compromissosCentavos:0,limiteComprometimento:30})});
+const resultadoEmprestimo=await emprestimo.json();
+if(!emprestimo.ok||resultadoEmprestimo.parcelaCentavos!==100000||resultadoEmprestimo.concessaoAutomatica!==false)throw new Error("Falha na simulação de empréstimos na imagem");
+const rotasValidadas=[];
 for (const rota of ["ia.painel.resumo","pessoas.clientes.resumo","canais.resumo"]) {
  const r=await fetch(`${base}/trpc/${rota}`,{headers});
  const j=await r.json();
  if(!r.ok||j.error||!j.result)throw new Error(`Falha no acesso persistente a ${rota}`);
+ rotasValidadas.push(rota);
 }
 const convite=await fetch(`${base}/api/gestao-portal/clientes?site=casanova`,{method:"POST",headers,body:JSON.stringify({nome:"Cliente fictício da imagem",login:"imagem-ficticia",papel:"comprador"})});
 if(!convite.ok)throw new Error("Falha ao cadastrar cliente fictício na imagem");
@@ -80,9 +91,12 @@ const painel=await fetch(`${base}/api/cliente/resumo`,{headers:{cookie:cookie.sp
 if(!painel.ok)throw new Error("Falha na persistência do portal na imagem");
 const semSessao=await fetch(`${base}/api/cliente/resumo`);
 if(semSessao.status!==401)throw new Error("Portal permite acesso sem sessão");
-console.log("Imagem validada: banco restrito, saúde, autenticação da equipe e portal com cookie de produção.");
-'
+const verificacoes={radarMercadoRuntimeRestrito:rotasValidadas.includes("integracoes.mercado.consultar"),autenticacaoEquipeCliente:login.ok&&ativar.ok&&cliente.ok&&painel.ok,cookieSeguro:cookie.includes("Secure")&&cookie.includes("HttpOnly"),emprestimos:emprestimo.ok&&resultadoEmprestimo.parcelaCentavos===100000,inteligenciaCredito:analise.ok&&calculo.alternativas.length===2&&calculo.cenarios.length===3&&calculo.alternativas[0].primeiraParcelaCentavos===66667&&bloqueada.status===401,iaCliente360RuntimeRestrito:rotasValidadas.includes("ia.painel.resumo")&&rotasValidadas.includes("pessoas.clientes.resumo"),acessoSemSessaoNegado:semSessao.status===401};
+if(!Object.values(verificacoes).every(Boolean))throw new Error("Validação incompleta da imagem");
+console.log(JSON.stringify({ok:Object.values(verificacoes).every(Boolean),...verificacoes}));
+')"
 docker stop --time 10 "$api" >/dev/null
 [ "$(docker inspect --format '{{.State.ExitCode}}' "$api")" = 0 ]
 mkdir -p /workspace/relatorios
-printf '{"ok":true,"modo":"production","runtimeSemDDL":true,"redeSemSaida":true,"autenticacaoEquipeCliente":true,"cookieSeguro":true,"encerramentoLimpo":true,"iaCliente360RuntimeRestrito":true,"atendimentoRuntimeRestrito":true}\n' > /workspace/relatorios/smoke-imagem.json
+# A atribuição propaga o código de saída do docker exec; set -e interrompe qualquer falha.
+printf '%s\n' "$resultado_validacao" > /workspace/relatorios/smoke-imagem.json

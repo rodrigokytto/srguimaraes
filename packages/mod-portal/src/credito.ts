@@ -12,7 +12,15 @@ export const entradaDossie = z
   .object({
     clienteId: z.string().uuid(),
     propostaOrigemId: z.string().uuid().optional(),
-    produto: z.enum(["imobiliario", "home_equity", "construcao", "credito_proprio"]),
+    produto: z.enum([
+      "imobiliario",
+      "home_equity",
+      "construcao",
+      "credito_proprio",
+      "emprestimo_pessoal",
+      "capital_giro",
+      "consignado",
+    ]),
     referencia: texto,
     responsavel: texto,
     prazo: z.string().date(),
@@ -22,7 +30,23 @@ export const entradaDossie = z
     compromissosCentavos: valor,
     limiteComprometimento: z.number().min(1).max(100),
   })
-  .refine((d) => d.entradaCentavos < d.valorBemCentavos, "Entrada deve ser menor que o valor do bem.");
+  .refine((d) => d.entradaCentavos < d.valorBemCentavos, "Entrada deve ser menor que o valor do bem.")
+  .refine(
+    (d) => !["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) || d.entradaCentavos === 0,
+    "Empréstimo sem garantia exige entrada zero; informe o valor líquido solicitado.",
+  );
+function documentosDoProduto(produto: string): DossieCredito["documentos"] {
+  const semGarantia = ["emprestimo_pessoal", "capital_giro", "consignado"].includes(produto);
+  return tiposDocumento.options.map((tipo) =>
+    tipo === "imovel" && semGarantia
+      ? {
+          tipo,
+          situacao: "dispensado",
+          evidencia: "Modalidade sem garantia de bem; dispensa automática apenas da documentação do imóvel.",
+        }
+      : { tipo, situacao: "pendente" },
+  );
+}
 const base = { versao: z.number().int().positive(), evidencia };
 export const comandoCredito = z.discriminatedUnion("acao", [
   z.object({
@@ -115,7 +139,7 @@ export class MesaCredito {
         atualizadoEm: em,
         versao: 1,
         situacao: "documentacao",
-        documentos: tiposDocumento.options.map((tipo) => ({ tipo, situacao: "pendente" })),
+        documentos: documentosDoProduto(d.produto),
         instituicoes: [],
         historico: [{ ator: e.ator, acao: "criar", evidencia: "Dossiê criado pela equipe financeira.", em, versao: 1 }],
       };
@@ -138,7 +162,7 @@ export class MesaCredito {
         if (c.dados.propostaOrigemId !== d.propostaOrigemId)
           throw new ErroPortal("A origem do dossiê não pode ser trocada.");
         Object.assign(d, c.dados);
-        d.documentos = tiposDocumento.options.map((tipo) => ({ tipo, situacao: "pendente" }));
+        d.documentos = documentosDoProduto(c.dados.produto);
         delete d.parecer;
       } else if (c.acao === "documento") {
         if (d.situacao !== "documentacao")

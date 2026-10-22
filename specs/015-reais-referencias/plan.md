@@ -1,0 +1,3 @@
+# Plano
+Formulário compartilhado identifica campos monetários por tipo/rotulo R$, usa parser e formatação pt-BR, valida limites antes de enviar. Sem dependência nova. Serviço de referência no módulo de integrações, consumido pela API protegida; domínio fixo BCB, timeout e validação da data. UI de empréstimos consulta somente dados públicos e compara taxa mensal com mensal, sem preencher automaticamente taxas fictícias. Testes de parser, HTTP e E2E antes da entrega. Banco e credenciais inalterados.
+Constituição: limites entre módulos respeitados, nenhum dado pessoal, tenant/permissão na API, testes antes, licença existente, sem migração. Revisão do desenho aprovada.

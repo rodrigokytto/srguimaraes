@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Aresta, Entidade } from "./grafo.ts";
 
 const tipos: Record<Entidade["tipo"], string> = {
+  analise_mercado: "grupo:AnaliseMercado",
   empresa: "schema:Organization",
   pessoa: "schema:Person",
   imovel: "schema:Place",
@@ -49,6 +50,7 @@ export function exportarJsonLd(nos: Entidade[], arestas: Aresta[]) {
         ? { "grupo:valorCentavos": n.propriedades.valorCentavos, "grupo:moeda": "BRL" }
         : {}),
       ...(n.propriedades.quantidade != null ? { "grupo:quantidade": n.propriedades.quantidade } : {}),
+      ...(n.propriedades.mercado ? { "grupo:analiseMercado": n.propriedades.mercado } : {}),
       ...relacoes,
     };
   });
