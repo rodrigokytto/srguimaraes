@@ -291,11 +291,16 @@ function Pessoas({ resumo }: { resumo: Resumo }) {
           </div>
         )}
       </div>
+      {resumo.permissoes.importar && <CadastroInicial resumo={resumo} salvo={lista.recarregar} />}
       {acao.avisos}
       {lista.erro && <Erro mensagem={lista.erro} tentar={lista.recarregar} />}
       {!lista.dados && !lista.erro && <Carregando texto="Buscando…" />}
       {lista.dados && lista.dados.length === 0 && (
-        <Vazio>{busca ? "Ninguém encontrado com esse termo." : "Nenhuma pessoa cadastrada ainda."}</Vazio>
+        <Vazio>
+          {busca
+            ? "Ninguém encontrado com esse termo."
+            : "Nenhuma pessoa consolidada ainda. Adicione um cadastro de origem e execute Rodar unificação para formar os perfis. As bases de outros sistemas podem ser conectadas depois."}
+        </Vazio>
       )}
       {lista.dados && lista.dados.length > 0 && (
         <ul className="c360-lista">
@@ -326,6 +331,94 @@ function Pessoas({ resumo }: { resumo: Resumo }) {
         </ul>
       )}
     </div>
+  );
+}
+
+function CadastroInicial({ resumo, salvo }: { resumo: Resumo; salvo: () => void }) {
+  const acao = useAcao();
+  const [referencia, setReferencia] = useState<string>(() => crypto.randomUUID());
+  const salvar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget,
+      dados = new FormData(form);
+    const valor = (nome: string) => String(dados.get(nome) ?? "").trim();
+    const ok = await acao.executar(
+      () =>
+        api.c360.fontes.importar.mutate({
+          registros: [
+            {
+              empresaId: valor("empresa"),
+              sistema: "cadastro_manual",
+              idExterno: referencia,
+              tipoFonte: "importacao",
+              nome: valor("nome"),
+              documento: valor("documento") || undefined,
+              emails: valor("email") ? [valor("email")] : [],
+              telefones: valor("telefone") ? [valor("telefone")] : [],
+            },
+          ],
+        }),
+      "Cadastro de origem salvo. Execute Rodar unificação para atualizar as pessoas e revisar possíveis duplicados. Nenhum consentimento foi concedido automaticamente.",
+    );
+    if (ok) {
+      form.reset();
+      setReferencia(crypto.randomUUID());
+      salvo();
+    }
+  };
+  return (
+    <details className="c360-cadastro-inicial">
+      <summary>Adicionar cadastro de origem</summary>
+      <p className="grupo-ajuda">
+        Comece por uma empresa. Salvar não une pessoas nem autoriza contato ou compartilhamento no grupo.
+      </p>
+      <form className="grupo-form" onSubmit={salvar}>
+        <label>
+          Empresa
+          <select name="empresa" required disabled={acao.ocupado}>
+            <option value="">Selecione a empresa</option>
+            {resumo.empresas.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Nome
+          <input name="nome" required minLength={2} maxLength={200} autoComplete="off" disabled={acao.ocupado} />
+        </label>
+        <label>
+          CPF ou CNPJ (opcional)
+          <input name="documento" maxLength={30} autoComplete="off" disabled={acao.ocupado} />
+        </label>
+        <label>
+          E-mail (opcional)
+          <input name="email" type="email" maxLength={200} autoComplete="off" disabled={acao.ocupado} />
+        </label>
+        <label>
+          Telefone (opcional)
+          <input name="telefone" type="tel" maxLength={30} autoComplete="off" disabled={acao.ocupado} />
+        </label>
+        <label>
+          Referência deste cadastro
+          <input
+            value={referencia}
+            onChange={(e) => setReferencia(e.target.value)}
+            required
+            maxLength={120}
+            disabled={acao.ocupado}
+          />
+          <span className="grupo-ajuda">
+            A mesma referência na mesma empresa atualiza a origem existente; preserve-a em caso de nova tentativa.
+          </span>
+        </label>
+        <button type="submit" className="plat-botao" disabled={acao.ocupado || !resumo.empresas.length}>
+          {acao.ocupado ? "Salvando…" : "Salvar cadastro de origem"}
+        </button>
+      </form>
+      {acao.avisos}
+    </details>
   );
 }
 

@@ -34,7 +34,13 @@ function configurar(analista?: Config["analista"]): Config {
       },
     } as unknown as Config["fiscal"],
     integracoes: {
-      verificarPublica: async () => ({ estado: "validada" }),
+      verificarPublica: vi.fn(async () => ({ estado: "validada" })),
+      diagnosticar: async () => ({
+        origem: "configuracoes_e_verificacoes",
+        consultaExternaExecutada: false,
+        resumo: { total: 1, falhas: 0, pendentes: 0, semResponsavel: 1 },
+        prioridades: [{ id: "ibge", estado: "configurada", motivos: ["Verificação pendente"] }],
+      }),
       listar: async () => [{ id: "ibge", estado: "validada", verificadaEm: "2026-10-21T12:00:00Z", pendencias: [] }],
     } as unknown as Config["integracoes"],
     imobiliaria: {} as Config["imobiliaria"],
@@ -45,7 +51,7 @@ const ctx = {
   empresaId,
   site: "teste",
   ator: "teste",
-  permissoes: ["dados.ler", "integracoes.verificar", "fiscal.ler", "ia.usar"],
+  permissoes: ["dados.ler", "integracoes.verificar", "integracoes.ler", "fiscal.ler", "ia.usar"],
 };
 describe("Analista verificável", () => {
   it("usa somente indicadores agregados, cita as fontes e não executa recomendações", async () => {
@@ -54,12 +60,18 @@ describe("Analista verificável", () => {
       modeloId: "modelo-teste",
       provedorId: "proprio",
     }));
-    const a = montarAutomacao(configurar(analisar));
+    const config = configurar(analisar);
+    const a = montarAutomacao(config);
     const j = await a.motor.enfileirar(ctx, "analista_diretoria", "teste-analise");
     for (let i = 0; i < 4; i++) await a.motor.processarUma(tenantId, empresaId);
     const final = await a.motor.obter(tenantId, empresaId, j.id);
     expect(final?.estado).toBe("concluida");
     expect(analisar).toHaveBeenCalledTimes(1);
+    expect(config.integracoes.verificarPublica).not.toHaveBeenCalled();
+    expect(final?.resultados.conexoes).toMatchObject({
+      origem: "configuracoes_e_verificacoes",
+      consultaExternaExecutada: false,
+    });
     const prompt = analisar.mock.calls[0]?.[1];
     expect(prompt).toContain('"entidades":1');
     expect(prompt).not.toContain("Nome privado de teste");

@@ -425,3 +425,15 @@
 .c360-painel .otica-tabela-rolagem {
   position: relative;
 }
+
+.c360-cadastro-inicial {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #dfe5df;
+  border-radius: 10px;
+}
+.c360-cadastro-inicial summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 28px;
+}

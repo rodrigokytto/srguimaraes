@@ -1,12 +1,17 @@
 import { RegistrosMemoria } from "@plataforma/db";
+import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { criarModuloIntegracoes, FONTES_PUBLICAS } from "./index.ts";
 
 const T = "00000000-0000-4000-8000-000000000001";
 const E = "00000000-0000-4000-8000-000000000011";
-function criar(requisitar: typeof fetch, agora = () => new Date("2026-10-21T14:00:00Z")) {
+function criar(
+  requisitar: typeof fetch,
+  agora = () => new Date("2026-10-21T14:00:00Z"),
+  repositorio = new RegistrosMemoria(),
+) {
   return criarModuloIntegracoes({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
     pendenciasFiscal: () => ["Sem credencial"],
     feedValido: async () => true,
@@ -58,4 +63,92 @@ describe("Integrações com estado verificável", () => {
     expect(JSON.stringify(dados)).not.toContain("authorization");
     expect(dados.find((i) => i.id === "otica")?.estado).toBe("pendente");
   });
+});
+
+function contexto(permissoes = ["*"]) {
+  return {
+    tenantId: T,
+    usuarioId: "operador-teste",
+    permissoes: new Set(permissoes),
+    db: null,
+    eventos: new BarramentoMemoria(),
+    servicos: new RegistroServicos(),
+  };
+}
+it("consulta de fonte é somente leitura e não dispara conexão externa", async () => {
+  const fetcher = vi.fn<typeof fetch>();
+  const m = criar(fetcher);
+  expect(await m.router.createCaller(contexto()).fonte({ site: "teste", id: "ibge" })).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+});
+it("verificação explícita de uma fonte ignora cache e preserva as outras", async () => {
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => new Response(JSON.stringify([{ id: 1, nome: "Teste" }])));
+  const m = criar(fetcher),
+    api = m.router.createCaller(contexto());
+  await api.verificar({ site: "teste", id: "ibge" });
+  await api.verificar({ site: "teste", id: "ibge" });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(fetcher.mock.calls.every(([url]) => url === FONTES_PUBLICAS.ibge.url)).toBe(true);
+});
+it("atribui responsável por empresa e recusa conexão desconhecida e usuário sem permissão", async () => {
+  const m = criar(vi.fn()),
+    api = m.router.createCaller(contexto());
+  await api.responsavel({ site: "teste", id: "ibge", nome: "Equipe de operações" });
+  expect((await api.listar({ site: "teste" })).find((i) => i.id === "ibge")?.responsavel).toBe("Equipe de operações");
+  const outra = m.router.createCaller({ ...contexto(), tenantId: "00000000-0000-4000-8000-000000000002" });
+  expect((await outra.listar({ site: "teste" })).find((i) => i.id === "ibge")?.responsavel).toBeNull();
+  await expect(api.responsavel({ site: "teste", id: "desconhecida", nome: "Equipe" })).rejects.toThrow();
+  await expect(
+    m.router.createCaller(contexto(["integracoes.ler"])).responsavel({ site: "teste", id: "ibge", nome: "Equipe" }),
+  ).rejects.toThrow();
+});
+it("diagnóstico para agente é rastreável, sem responsáveis, rede ou gravações", async () => {
+  const fetcher = vi.fn<typeof fetch>(),
+    m = criar(fetcher);
+  const api = m.router.createCaller(contexto());
+  await api.responsavel({ site: "teste", id: "nfse", nome: "Pessoa Privada" });
+  const ferramenta = m.modulo.ferramentas?.find((f) => f.nome === "integracoes_diagnosticar");
+  expect(ferramenta?.efeitoColateral).toBe(false);
+  const d = await ferramenta!.executar(contexto(), { site: "teste" });
+  expect(JSON.stringify(d)).not.toContain("Pessoa Privada");
+  expect(d).toMatchObject({ origem: "configuracoes_e_verificacoes", consultaExternaExecutada: false });
+  expect(fetcher).not.toHaveBeenCalled();
+  await expect(ferramenta!.executar(contexto([]), { site: "teste" })).rejects.toThrow();
+});
+
+it.each([
+  ["04/11/2026", "data posterior"],
+  ["31/02/2026", "data inválida"],
+  ["01/10/2026", "mais de sete dias"],
+])("recusa referência temporal inconsistente do Banco Central: %s", async (data, motivo) => {
+  const m = criar(vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify([{ data, valor: "13.75" }]))));
+  const r = await m.verificarPublica(T, E, "bcb");
+  expect(r.estado).toBe("falha");
+  expect(r.dados).toBeNull();
+  expect(r.detalhe).toContain(motivo);
+});
+
+it("não reapresenta cache legado de data futura como validado nem dispara rede ao consultar", async () => {
+  const repo = new RegistrosMemoria(),
+    fetcher = vi.fn<typeof fetch>();
+  await repo.transacao(T, (tx) =>
+    tx.salvar("verificacao", `${E}:bcb`, E, {
+      id: "bcb",
+      verificadaEm: "2026-10-21T14:00:00Z",
+      estado: "validada",
+      dados: [{ data: "04/11/2026", valor: "13.75" }],
+      detalhe: "Consulta legada validada",
+    }),
+  );
+  const m = criar(fetcher, () => new Date("2026-10-21T14:00:00Z"), repo);
+  const cache = await m.router.createCaller(contexto()).fonte({ site: "teste", id: "bcb" });
+  expect(cache).toMatchObject({ estado: "falha", dados: null });
+  expect((await m.listar(T, "teste")).find((i) => i.id === "bcb")?.estado).toBe("falha");
+  expect((await m.verificarPublica(T, E, "bcb")).estado).toBe("falha");
+  expect(fetcher).not.toHaveBeenCalled();
+  expect((await repo.transacao(T, (tx) => tx.obter<{ estado: string }>("verificacao", `${E}:bcb`)))?.estado).toBe(
+    "validada",
+  );
 });

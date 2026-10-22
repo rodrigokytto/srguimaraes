@@ -1,0 +1,18 @@
+# Acompanhamento
+- [x] Diagnosticar falhas remotas do PR com logs, sem desativar checks.
+- [x] Isolar fixture e cronologia da reversão do Cliente 360.
+- [x] Testar leitura sem execução, verificação individual e autorização/isolamento de responsáveis.
+- [x] Implementar responsável persistente e resultado salvo.
+- [x] Publicar diagnóstico seguro no catálogo de ferramentas de agentes.
+- [x] Implementar busca, filtros, responsáveis, resultados e atalhos por conexão.
+- [x] Validar tipos, testes, arquitetura, licenças e build finais.
+- [x] Validar cadastro guiado local, consolidação separada e origem rastreável.
+- [x] Testar rejeição de empresa fora do catálogo e lote sem gravação parcial.
+- [x] Testar datas futuras, inválidas e vencidas no BCB.
+- [x] Analista da diretoria consome diagnóstico sem testar rede.
+- [x] Conferir código morto final.
+- [x] Conferir interface desktop/móvel e gravação fictícia local em memória.
+- [x] Conferir checks remotos da primeira onda 292e37c: CI, Qualidade e Segurança aprovados.
+- [x] Revalidar cache legado sem rede ou escrita; impedir reapresentação de valor futuro.
+- [ ] Conferir checks remotos e imagem final do reforço de cache antes da promoção.
+- [ ] Adiado pelo usuário: resolver credencial inválida do revisor Gemini pelo cofre do GitHub; não ler nem publicar o valor.

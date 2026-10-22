@@ -1,5 +1,5 @@
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { C360Memoria, criarModuloC360, type EmpresaGrupo } from "./index.ts";
 
 const T = "00000000-0000-4000-8000-0000000000c1";
@@ -10,19 +10,23 @@ const EMPRESAS: EmpresaGrupo[] = [
 ];
 
 describe("módulo c360 com dados de exemplo", () => {
-  const m = criarModuloC360({
-    repositorio: new C360Memoria(),
-    empresas: async () => EMPRESAS,
-    exemplo: true,
-    agora: () => new Date("2026-10-21T12:00:00Z"),
-  });
-  const api = m.router.createCaller({
-    tenantId: T,
-    usuarioId: "teste",
-    permissoes: new Set(["*"]),
-    db: null,
-    eventos: new BarramentoMemoria(),
-    servicos: new RegistroServicos(),
+  let api: ReturnType<ReturnType<typeof criarModuloC360>["router"]["createCaller"]>;
+  beforeEach(() => {
+    let instante = Date.parse("2026-10-21T12:00:00Z");
+    const m = criarModuloC360({
+      repositorio: new C360Memoria(),
+      empresas: async () => EMPRESAS,
+      exemplo: true,
+      agora: () => new Date(instante++),
+    });
+    api = m.router.createCaller({
+      tenantId: T,
+      usuarioId: "teste",
+      permissoes: new Set(["*"]),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    });
   });
 
   it("mostra os casos que a tela ensina", async () => {
@@ -44,7 +48,7 @@ describe("módulo c360 com dados de exemplo", () => {
     expect(JSON.stringify(perfil)).not.toMatch(/receita|esferico|olho_/i);
   });
 
-  it("julgar pela fila une e o desfazer volta a separar", async () => {
+  it("julgar pela fila une e desfazer a última união volta a separar", async () => {
     const [par] = await api.revisao.fila();
     if (!par) throw new Error("fila vazia");
     const [a, b] = par.lados;

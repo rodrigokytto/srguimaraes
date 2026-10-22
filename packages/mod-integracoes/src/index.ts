@@ -1,9 +1,10 @@
 import type { RepositorioRegistros } from "@plataforma/db";
-import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 export interface Integracao {
+  responsavel?: string | null;
   id: string;
   nome: string;
   categoria: string;
@@ -55,6 +56,28 @@ export function criarModuloIntegracoes(config: Config) {
     if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Empresa não disponível para esta sessão." });
     return e;
   };
+  /** Revalida também o legado sem regravar nem executar rede durante uma leitura. */
+  function avaliarVerificacao(v: Verificacao): Verificacao {
+    if (v.id !== "bcb" || v.estado !== "validada") return v;
+    const parsed = taxas.safeParse(v.dados);
+    let falha = parsed.success ? "" : "Banco Central retornou dados incompatíveis. Resultado não utilizado.";
+    const hoje = Date.parse(`${agora().toISOString().slice(0, 10)}T00:00:00Z`);
+    for (const item of parsed.success ? parsed.data : []) {
+      const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(item.data);
+      const dia = Number(partes?.[1]),
+        mes = Number(partes?.[2]),
+        ano = Number(partes?.[3]);
+      const data = new Date(Date.UTC(ano, mes - 1, dia));
+      if (!partes || data.getUTCFullYear() !== ano || data.getUTCMonth() !== mes - 1 || data.getUTCDate() !== dia)
+        falha = "Banco Central retornou uma data inválida. Resultado não utilizado.";
+      else if (data.getTime() > hoje)
+        falha = "Banco Central retornou uma data posterior à data da consulta. Resultado não utilizado.";
+      else if (hoje - data.getTime() > 7 * 86_400_000)
+        falha = "A referência do Banco Central tem mais de sete dias. Verifique a atualização da fonte.";
+      if (falha) break;
+    }
+    return falha ? { ...v, estado: "falha", dados: null, detalhe: falha } : v;
+  }
   async function verificarPublica(
     tenant: string,
     empresaId: string,
@@ -63,8 +86,10 @@ export function criarModuloIntegracoes(config: Config) {
   ): Promise<Verificacao> {
     const chave = `${empresaId}:${id}`;
     const cache = await config.repositorio.transacao(tenant, (tx) => tx.obter<Verificacao>("verificacao", chave));
-    if (!forcar && cache && Date.parse(cache.verificadaEm) > agora().getTime() - 15 * 60_000) return cache;
+    if (!forcar && cache && Date.parse(cache.verificadaEm) > agora().getTime() - 15 * 60_000)
+      return avaliarVerificacao(cache);
     let resultado: Verificacao;
+
     try {
       const r = await fetcher(FONTES_PUBLICAS[id].url, {
         signal: AbortSignal.timeout(10_000),
@@ -91,6 +116,7 @@ export function criarModuloIntegracoes(config: Config) {
         detalhe: "A fonte não respondeu com o contrato esperado. Nenhum dado foi inventado.",
       };
     }
+    resultado = avaliarVerificacao(resultado);
     await config.repositorio.transacao(tenant, (tx) => tx.salvar("verificacao", chave, empresaId, resultado));
     return resultado;
   }
@@ -98,7 +124,8 @@ export function criarModuloIntegracoes(config: Config) {
     const e = await empresa(tenant, site);
     const checks = await config.repositorio.transacao(tenant, (tx) => tx.listar<Verificacao>("verificacao", e.id));
     const lista: Integracao[] = (Object.keys(FONTES_PUBLICAS) as Array<keyof typeof FONTES_PUBLICAS>).map((id) => {
-      const check = checks.find((c) => c.id === id);
+      const original = checks.find((c) => c.id === id);
+      const check = original ? avaliarVerificacao(original) : undefined;
       const recente = check && Date.parse(check.verificadaEm) > agora().getTime() - 15 * 60_000;
       return {
         id,
@@ -199,27 +226,91 @@ export function criarModuloIntegracoes(config: Config) {
         verificadaEm: null,
         detalhe: "Não conectado.",
       });
-    return lista;
+    const responsaveis = await config.repositorio.transacao(tenant, (tx) =>
+      tx.listar<{ id: string; nome: string }>("responsavel", e.id),
+    );
+    return lista.map((i) => ({ ...i, responsavel: responsaveis.find((r) => r.id === i.id)?.nome || null }));
   }
   const entrada = z.object({ site: z.string().min(2).max(120) });
+  const diagnosticar = async (tenant: string, site: string) => {
+    const conexoes = await listar(tenant, site);
+    return {
+      origem: "configuracoes_e_verificacoes" as const,
+      consultaExternaExecutada: false,
+      calculadoEm: agora().toISOString(),
+      resumo: {
+        total: conexoes.length,
+        falhas: conexoes.filter((i) => i.estado === "falha").length,
+        pendentes: conexoes.filter((i) => i.estado === "pendente").length,
+        semResponsavel: conexoes.filter((i) => !i.responsavel).length,
+      },
+      prioridades: conexoes
+        .filter((i) => i.estado !== "validada" || i.pendencias.length > 0)
+        .sort((a, b) => Number(b.estado === "falha") - Number(a.estado === "falha"))
+        .map((i) => ({
+          id: i.id,
+          nome: i.nome,
+          estado: i.estado,
+          verificadaEm: i.verificadaEm,
+          temResponsavel: !!i.responsavel,
+          motivos: i.pendencias.length ? i.pendencias : [i.detalhe],
+        })),
+    };
+  };
   const integracoesRouter = router({
     listar: procedimentoComPermissao("integracoes.ler")
       .input(entrada)
       .query(({ ctx, input }) => listar(ctx.tenantId, input.site)),
     verificar: procedimentoComPermissao("integracoes.verificar")
-      .input(entrada)
+      .input(entrada.extend({ id: z.enum(["ibge", "bcb"]).optional() }))
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        await Promise.all([verificarPublica(ctx.tenantId, e.id, "ibge"), verificarPublica(ctx.tenantId, e.id, "bcb")]);
+        const fontes = input.id ? [input.id] : (["ibge", "bcb"] as const);
+        await Promise.all(fontes.map((id) => verificarPublica(ctx.tenantId, e.id, id, true)));
         return listar(ctx.tenantId, input.site);
       }),
     fonte: procedimentoComPermissao("integracoes.ler")
       .input(entrada.extend({ id: z.enum(["ibge", "bcb"]) }))
       .query(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        return verificarPublica(ctx.tenantId, e.id, input.id);
+        const cache = await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.obter<Verificacao>("verificacao", `${e.id}:${input.id}`),
+        );
+        return cache ? avaliarVerificacao(cache) : null;
+      }),
+    diagnostico: procedimentoComPermissao("integracoes.ler")
+      .input(entrada)
+      .query(({ ctx, input }) => diagnosticar(ctx.tenantId, input.site)),
+    responsavel: procedimentoComPermissao("integracoes.verificar")
+      .input(entrada.extend({ id: z.string().min(2).max(40), nome: z.string().trim().max(80) }))
+      .mutation(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        if (!(await listar(ctx.tenantId, input.site)).some((i) => i.id === input.id))
+          throw new TRPCError({ code: "NOT_FOUND", message: "Conexão não encontrada." });
+        await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.salvar("responsavel", `${e.id}:${input.id}`, e.id, {
+            id: input.id,
+            nome: input.nome,
+            atualizadoEm: agora().toISOString(),
+            autor: ctx.usuarioId,
+          }),
+        );
+        return { ok: true };
       }),
   });
+  const ferramenta: FerramentaAgente = {
+    nome: "integracoes_diagnosticar",
+    descricao:
+      "Diagnóstico somente leitura de conexões: estado, evidências, pendências e prioridades. Não testa rede, não configura credenciais e não devolve nomes de responsáveis nem dados de clientes. Não comprova integração ativa além da capacidade descrita.",
+    entrada,
+    permissao: "integracoes.ler",
+    efeitoColateral: false,
+    async executar(ctx, dados) {
+      if (!ctx.permissoes.has("integracoes.ler") && !ctx.permissoes.has("*"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para consultar integrações." });
+      return diagnosticar(ctx.tenantId, entrada.parse(dados).site);
+    },
+  };
   return {
     modulo: definirModulo({
       nome: "integracoes",
@@ -228,10 +319,12 @@ export function criarModuloIntegracoes(config: Config) {
       dependeDe: ["core", "imobiliaria", "fiscal"],
       permissoes: ["integracoes.ler", "integracoes.verificar"],
       eventosPublicados: [],
+      ferramentas: [ferramenta],
       router: integracoesRouter,
     }),
     router: integracoesRouter,
     verificarPublica,
+    diagnosticar,
     listar,
   };
 }
