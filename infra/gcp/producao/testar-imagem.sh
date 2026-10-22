@@ -22,7 +22,7 @@ docker run -d --name "$banco" --network "$rede" --network-alias postgres \
   mirror.gcr.io/library/postgres:16-alpine >/dev/null
 pronto=0
 for tentativa in {1..45}; do
-  if docker exec "$banco" pg_isready -U postgres -d smoke >/dev/null 2>&1; then pronto=1; break; fi
+  if docker exec "$banco" pg_isready -h localhost -U postgres -d smoke >/dev/null 2>&1; then pronto=1; break; fi
   sleep 1
 done
 [ "$pronto" -eq 1 ]
@@ -53,6 +53,7 @@ for tentativa in {1..45}; do
   sleep 1
 done
 [ "$pronto" -eq 1 ]
+docker exec "$api" node -e 'if(require("node:fs").existsSync("/usr/local/lib/node_modules/npm"))process.exit(1);console.log(JSON.stringify({node:process.version,undici:process.versions.undici,runtimeSemNpm:true}))'
 docker exec "$api" node --input-type=module -e '
 const base="http://localhost:8080";
 const login=await fetch(`${base}/painel/entrar`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({site:"casanova",usuario:"admin",senha:"senha-equipe-apenas-ficticia"})});
