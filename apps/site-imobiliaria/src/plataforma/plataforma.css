@@ -1008,7 +1008,7 @@ a.plat-numero:hover {
   display: grid;
   gap: 12px;
 }
-.plat-decisoes-lista li {
+.plat-decisoes-lista > li {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -1043,7 +1043,7 @@ a.plat-numero:hover {
   .plat-decisoes {
     padding: 16px;
   }
-  .plat-decisoes-lista li {
+  .plat-decisoes-lista > li {
     flex-wrap: wrap;
     gap: 12px;
   }
