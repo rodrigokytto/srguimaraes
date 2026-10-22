@@ -32,3 +32,19 @@
 - [ ] Atualizar migrations, catálogo de módulos, permissões e `manus-routes.json`.
 - [ ] Rodar typecheck/testes/build; corrigir diagnósticos reais.
 - [ ] Publicar somente após confirmar a versão e manter secrets fora do navegador e do Git.
+
+## Onda de autonomia técnica — pesquisa GitHub 21/10/2026
+
+- [ ] **Busca:** habilitar `pgvector`/`pgvector-node` em POC, com projeção pesquisável, busca lexical + vetorial, reranking medido, RLS, replay e exclusão de embeddings.
+- [ ] **Eventos:** fechar envelope `eventId/eventType/version/tenantId/aggregateId/correlationId/causationId/provenance`, tabela outbox e worker `pg-boss`; testar crash, duplicata, DLQ, retry e replay.
+- [ ] **Mapas:** criar spike MapLibre/Turf com dados sintéticos e job `geobr` para um município de MT; decidir PostGIS somente após revisão GPL/provedor e teste point-in-polygon.
+- [ ] **Meta:** encapsular Cloud API/Lead Ads com raw body, assinatura, token no cofre, outbox, dedupe, janela de atendimento e App Review; não usar sample arquivado ou n8n como core.
+- [ ] **Financeiro:** abrir sandbox Efí para Pix/boleto/extrato; modelar charge/settlement/conciliation e reconciliar webhooks, estorno e timeout antes da baixa.
+- [ ] **Fiscal:** fixar @brasil-fiscal/nfe em ambiente isolado e homologar NF-e/NFC-e em MT; comparar NFS-e/nfse-js com Swagger oficial sem executar POST em produção.
+- [ ] **CDC:** testar `pg-logical-replication` exclusivamente sobre outbox append-only, com slot dedicado, checkpoint após persistência e alarme de WAL/lag.
+- [ ] **Flags/IA:** adicionar OpenFeature com provider in-memory/defaults seguros; montar Promptfoo com dois tenants fictícios e testes negativos de BOLA/cross-tenant em CI.
+- [ ] **Documentos:** comparar Docling e PaddleOCR em corpus anonimizado de imobiliária, ótica e construtora; guardar evidência por página/caixa e exigir revisão humana.
+- [ ] **BIM:** spike ThatOpen/web-ifc com IFCs reais autorizados; separar quantity takeoff de medição contratual e auditar MPL/dependências antes de distribuir.
+- [ ] **Observabilidade:** avaliar OpenTelemetry/Langfuse com redaction e tenant pseudonimizado; não enviar receitas, documentos pessoais ou leads reais para traces/datasets.
+- [ ] **Licenças:** gerar SBOM/NOTICE por versão lockada e revisar GPL/MPL/AGPL/SSPL/ELv2, ODbL, CC BY-NC, pesos de IA, tiles e termos dos provedores antes de produção.
+- [ ] **Relatório:** revisar o [mapa GitHub de autonomia](docs/pesquisa/mapa-github-autonomia-2026-10-21.md) a cada mudança de versão, licença, release ou contrato.

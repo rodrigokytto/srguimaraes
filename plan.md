@@ -13,6 +13,9 @@ Entregar na linha do produto uma central de integrações que diferencie fontes 
 - **Construtora:** módulo com obras, etapas, compras, medições e publicação de unidade para a imobiliária via evento; custos e documentos ficam no domínio da construtora.
 - **Grafo:** projeções dos eventos criam nós de empresa, produto, venda, obra, compra, medição e contrato, com origem e confiança. O grafo não é fonte de verdade operacional.
 - **Referências Git:** preferir MIT, Apache-2.0, BSD, ISC ou PostgreSQL; usar `FinOpenPOS`, `brasil-fiscal/nfe`, `dhtmlx/gantt`, `frappe/gantt`, `qdrant`, `dedupe`, `docling`, `nats` e `temporal` como referências/adaptadores quando fizer sentido. Não incorporar GPL/AGPL/ELv2, clientes WhatsApp não oficiais ou cópia de dados de concorrentes sem permissão.
+- **Nova onda de autonomia:** iniciar POCs controladas com `pgvector`/`pgvector-node`, `pg-boss`, `MapLibre`/`Turf`, `meta-cloud-api`, Efí, `@brasil-fiscal/nfe`, `pg-logical-replication`, OpenFeature e Promptfoo. Todos entram como pendentes até passar benchmark, revisão de licença, credencial, RLS, LGPD e homologação; nenhum SDK instalado será tratado como integração ativa.
+- **Componentes isolados:** manter Docling/PaddleOCR, ThatOpen/web-ifc, Temporal, Debezium, Qdrant/Meilisearch, Chatwoot, Langfuse/Flagsmith e NFS-e como workers, serviços ou estudos independentes. Só promover após provar qualidade/custo e preservar o Postgres como autoridade.
+- **Recusas atuais:** não incorporar NFeWizard (GPL), Unleash (AGPL), Inngest server (SSPL), Nango (ELv2), Airbyte no core, OpenAVMKit/CCAO, POS Prime, código sem licença resolvida ou binários CAD2DATA sem autorização comercial de SaaS.
 
 ## Estrutura
 
@@ -22,7 +25,7 @@ Entregar na linha do produto uma central de integrações que diferencie fontes 
 - `packages/mod-dados`: projeções event-driven no grafo.
 - `apps/api`: catálogo de módulos, permissões, migrations e rotas tRPC.
 - `apps/site-imobiliaria`: central de integrações, dashboards de ótica/construtora e navegação.
-- `docs/pesquisa`: inventário de APIs, referências Git, limites de automação e plano 30/60/90.
+- `docs/pesquisa`: inventário de APIs, referências Git, mapa de autonomia, limites de automação e plano 30/60/90.
 
 ## Validação
 

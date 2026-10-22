@@ -58,4 +58,13 @@ describe("Integrações com estado verificável", () => {
     expect(JSON.stringify(dados)).not.toContain("authorization");
     expect(dados.find((i) => i.id === "otica")?.estado).toBe("pendente");
   });
+  it("mantém a primeira onda GitHub como POC pendente, não como integração ativa", async () => {
+    const dados = await criar(vi.fn()).listar(T, "teste");
+    for (const id of ["pgvector", "pg-boss", "efi", "nfe-brasil-fiscal", "openfeature", "promptfoo"]) {
+      const item = dados.find((i) => i.id === id);
+      expect(item?.estado).toBe("pendente");
+      expect(item?.referenciasGit.length).toBeGreaterThan(0);
+      expect(item?.pendencias.length).toBeGreaterThan(0);
+    }
+  });
 });
