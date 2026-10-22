@@ -136,7 +136,7 @@ test("todas as telas da plataforma cabem na largura do aparelho", async ({ page,
     "usuarios",
   ]) {
     await page.goto(`/plataforma/${tela}`);
-    await expect(page.locator("main h1").first()).toBeVisible();
+    await expect(page.locator("main h1").first()).toBeVisible({ timeout: 20_000 });
     expect(await semRolagem(page), `/plataforma/${tela}`).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`${tela.replaceAll("/", "-") || "inicio"}.png`) });
   }

@@ -64,7 +64,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [abertoCelular, setAbertoCelular] = useState(false);
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a cada troca de tela fecha o menu do celular e recarrega os selos.
+  // A cada troca de tela fecha o menu do celular e recarrega os selos.
   useEffect(() => {
     if (!local.pathname.startsWith("/plataforma")) return;
     setAbertoCelular(false);
