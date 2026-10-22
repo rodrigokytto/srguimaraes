@@ -18,6 +18,12 @@ import {
 } from "@plataforma/mod-imobiliaria";
 import { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
 import {
+  criarModuloLeiloes,
+  type RepositorioLeiloes,
+  RepositorioMemoriaLeiloes,
+  RepositorioPostgresLeiloes,
+} from "@plataforma/mod-leiloes";
+import {
   type ConsultaMercado,
   criarModuloOportunidades,
   RepositorioOportunidadesMemoria,
@@ -39,6 +45,7 @@ const ia = criarModuloIA(configPorAmbiente());
  */
 /** Pool do Postgres quando IMOB_REPOSITORIO=postgres (servidor.ts aplica as migrations e a carga inicial). */
 export let conexaoPostgres: import("@plataforma/db").Pool | null = null;
+let bancoPostgres: import("@plataforma/db").Banco | null = null;
 
 /** Site e acervo iniciais (carga do Postgres vazio e base do modo em memória). */
 export function dadosIniciais() {
@@ -55,6 +62,7 @@ function repositorioImobiliaria(): RepositorioImobiliaria {
   if (process.env.IMOB_REPOSITORIO === "postgres") {
     const c = conectar(process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma");
     conexaoPostgres = c.pool;
+    bancoPostgres = c.banco;
     return new RepositorioPostgres(c.banco);
   }
   const inicial = dadosIniciais();
@@ -132,6 +140,73 @@ export const automacao = montarAutomacao({
   integracoes,
   imobiliaria,
 });
+/**
+ * Radar de leilões (lista oficial da Caixa + planilhas de leiloeiros). Grava no mesmo Postgres
+ * (schema "leiloes") quando a imobiliária usa o banco. O m² de referência e as encomendas vêm do
+ * repositório da imobiliária, por aqui, sem um módulo ler as tabelas do outro.
+ */
+const repositorioLeiloes: RepositorioLeiloes = bancoPostgres
+  ? new RepositorioPostgresLeiloes(bancoPostgres)
+  : new RepositorioMemoriaLeiloes();
+const TIPOS_LEILAO: Record<string, string> = {
+  casa: "casa",
+  casa_condominio: "casa",
+  sobrado: "casa",
+  apartamento: "apartamento",
+  terreno: "terreno",
+  chacara: "rural",
+  sitio: "rural",
+  fazenda: "rural",
+  barracao: "galpao",
+  sala_comercial: "comercial",
+  predio_comercial: "comercial",
+};
+async function sitesDoTenant(tenantId: string) {
+  return (await Promise.all(dadosIniciais().sites.map((s) => repositorio.resolverSite(s.chave)))).filter(
+    (s) => s?.tenantId === tenantId,
+  );
+}
+export const leiloes = criarModuloLeiloes({
+  repositorio: repositorioLeiloes,
+  async referenciaMercado(tenantId) {
+    const grupos = new Map<string, number[]>();
+    for (const s of await sitesDoTenant(tenantId)) {
+      for (const i of await repositorio.listarImoveis(tenantId, s!.empresaId, ["publicado"])) {
+        const area = i.areaConstruida ?? i.areaTerreno;
+        const tipo = TIPOS_LEILAO[i.tipo];
+        if (!i.precoVenda || !area || !tipo) continue;
+        const k = `${i.uf}|${i.cidade.toUpperCase()}|${tipo}`;
+        grupos.set(k, [...(grupos.get(k) ?? []), i.precoVenda / area]);
+      }
+    }
+    const ref = new Map<string, { m2: number; amostra: number }>();
+    for (const [k, v] of grupos)
+      if (v.length >= 5)
+        ref.set(k, { m2: Math.round(v.sort((a, b) => a - b)[Math.floor(v.length / 2)]!), amostra: v.length });
+    if (!ref.size) return null;
+    return (cidade, uf, tipo) => {
+      const r = ref.get(`${uf}|${cidade.toUpperCase()}|${tipo}`);
+      return r ? { ...r, fonte: "acervo da imobiliária (mediana do m² anunciado)" } : null;
+    };
+  },
+  async encomendas(tenantId) {
+    const lista = [];
+    for (const s of await sitesDoTenant(tenantId)) {
+      for (const l of await repositorio.listarLeads(tenantId, s!.empresaId, { tipo: ["encomenda"] })) {
+        if (!l.encomenda || l.status === "perdido" || l.status === "ganho") continue;
+        lista.push({
+          id: l.id,
+          rotulo: `Encomenda ${l.protocolo}`,
+          cidades: [l.encomenda.cidade ?? s!.contatos.cidade],
+          tipos: (l.encomenda.tipos ?? []).map((t) => TIPOS_LEILAO[t] ?? t),
+          precoMax: l.encomenda.precoMax,
+          quartosMin: l.encomenda.quartosMin,
+        });
+      }
+    }
+    return lista;
+  },
+});
 
 /**
  * Radar de oportunidades: a comparação com o bairro usa a função pura `indicadoresMercado`
@@ -189,6 +264,7 @@ export const catalogoModulos = [
   automacao.modulo,
   oportunidades.modulo,
   otica.modulo,
+  leiloes.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
@@ -202,5 +278,6 @@ export const appRouter = router({
   automacao: automacao.router,
   oportunidades: oportunidades.router,
   otica: otica.router,
+  leiloes: leiloes.router,
 });
 export type AppRouter = typeof appRouter;

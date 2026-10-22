@@ -19,6 +19,7 @@ import {
   dadosIniciais,
   estadoPersistente,
   imobiliaria,
+  leiloes,
   poolGrupo,
   registros,
 } from "./catalogo.ts";
@@ -28,7 +29,7 @@ import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } fro
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica,leiloes"
 )
   .split(",")
   .map((m) => m.trim())
@@ -42,7 +43,13 @@ if (conexaoPostgres) {
   const dir =
     process.env.IMOB_MIGRATIONS_DIR ??
     fileURLToPath(new URL("../../../packages/mod-imobiliaria/migrations", import.meta.url));
-  await aplicarMigracoes(conexaoPostgres, [{ modulo: "imobiliaria", dir }]);
+  const dirLeiloes =
+    process.env.LEILOES_MIGRATIONS_DIR ??
+    fileURLToPath(new URL("../../../packages/mod-leiloes/migrations", import.meta.url));
+  await aplicarMigracoes(conexaoPostgres, [
+    { modulo: "imobiliaria", dir },
+    { modulo: "leiloes", dir: dirLeiloes },
+  ]);
   const inicial = dadosIniciais();
   for (const site of inicial.sites) {
     const existente = await imobiliaria.repositorio.resolverSite(site.chave);
@@ -78,7 +85,8 @@ if (estadoPersistente) {
 const plataforma = await montarPlataforma(catalogoModulos, habilitados, { db: banco, eventos, servicos });
 const ativos = new Set(plataforma.modulos.map((m) => m.nome));
 
-const app = Fastify({ logger: true, maxParamLength: 5000 });
+// 20 MB: a lista nacional da Caixa (8 MB) pode ser enviada pela tela de leilões em base64.
+const app = Fastify({ logger: true, maxParamLength: 5000, bodyLimit: 20 * 1024 * 1024 });
 
 app.get("/saude", async () => ({
   ok: true,
@@ -116,6 +124,8 @@ const PERMISSOES_EQUIPE = [
   "oportunidades.ler",
   "oportunidades.importar",
   "oportunidades.analisar",
+  "leiloes.ler",
+  "leiloes.gravar",
 ];
 const usuarios = new ServicoUsuarios(registros("acesso"));
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
@@ -290,6 +300,17 @@ app.post("/agentes/rodar", async (req, reply) => {
   return r;
 });
 
+// Radar de leilões: o Cloud Scheduler chama uma vez por dia (lista nova da Caixa sai de madrugada).
+app.post("/leiloes/radar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
+    return reply.code(401).send({ erro: "Não autorizado." });
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
+  return leiloes.http.radarDiario(site.tenantId);
+});
+
 app.get("/sitemap.xml", async (req, reply) => {
   // No ambiente de teste o domínio é o do Cloud Run: cai no site padrão.
   const xml =
@@ -407,3 +428,16 @@ if (persistente) {
   });
 }
 await app.listen({ port: porta, host: "0.0.0.0" });
+
+// Primeira subida sem oportunidades: já busca a lista da Caixa em segundo plano (o radar diário mantém).
+if (ativos.has("leiloes") && process.env.LEILOES_CARGA_INICIAL !== "0") {
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (site && !(await leiloes.repositorio.listarOportunidades(site.tenantId)).length) {
+    leiloes.http
+      .radarDiario(site.tenantId)
+      .then((r) => app.log.info({ importacao: r.importacao }, "Leilões: carga inicial da lista da Caixa"))
+      .catch((e) =>
+        app.log.warn(`Leilões: carga inicial falhou (${(e as Error).message}); dá para enviar o arquivo pela tela.`),
+      );
+  }
+}

@@ -62,7 +62,7 @@ Hoje (copiloto com painéis recolhíveis, processos e agentes) · Agentes e proc
 
 ## 4c. Piloto da plataforma (imobiliária)
 
-Em `nossacasa.kytto.com.br/plataforma` (mesmo login do painel). Dados reais do acervo e do site.
+Em `casanova.kytto.com.br/plataforma` (mesmo login do painel). Dados reais do acervo e do site.
 
 - **Hoje:** pedidos esperando resposta, sugestões dos agentes para aprovar (prioridade para quem tem cliente esperando), processos com gargalo, o que o site pode vender melhor e o que mudou em 24 h. Painéis recolhíveis, escolha guardada no navegador.
 - **Site e portais:** procura × oferta a partir das buscas reais do site (escritas e por filtro, sem dado pessoal), qualidade do acervo, preço do m² por bairro, funil, feed dos portais e mais vistos.
@@ -73,7 +73,8 @@ Em `nossacasa.kytto.com.br/plataforma` (mesmo login do painel). Dados reais do a
 - **Guardião PLD/COAF** (Res. COFECI 1.336/2014) e **Privacidade** (LGPD art. 18: consulta, exportação e eliminação com guarda legal de 5 anos).
 - **Lei do Inquilinato:** reajuste por IGP-M/IPCA do Banco Central e multa proporcional. **CNPJ alfanumérico.**
 - Banco: migrations `0002_inteligencia.sql` e `0003_auditoria.sql` com RLS, prontas para o Postgres. No piloto, Postgres 16 no Cloud SQL: o servidor aplica as migrations pendentes e, no banco vazio, carrega o acervo. Reserva sem banco: arquivo privado no Cloud Storage (`IMOB_ESTADO_GCS`). IA do redator: Gemini pela Vertex AI (conta de serviço, sem chave).
-- Ótica, construtora, crédito e leilões aparecem no menu como próxima fase.
+- **Radar de leilões** (/plataforma/leiloes, módulo `mod-leiloes`, schema `leiloes` com RLS): lista oficial diária da Caixa (≈23 mil imóveis, venda direta, licitação e leilão SFI) com cada município ligado ao IBGE (região, UF, região intermediária e imediata, mesorregião e microrregião). Filtros por todos esses níveis, cidade, bairro, tipo, preço, área, quartos, desconto, modalidade, financiamento/FGTS, novos e baixou de preço. Custo total de arrematação (ITBI, registro, comissão só em leilão, reforma, débitos e desocupação editáveis), margem até a avaliação ou até o m² do acervo da imobiliária, riscos, nota de 0 a 100, checklist do edital, acompanhamento da equipe, encomendas de clientes compatíveis, mapa por estado, comparação regional, buscas salvas com alerta, exportação em CSV, envio de planilha de leiloeiro e cadastro de edital judicial. Radar diário pelo Cloud Scheduler (`casanova-leiloes`, 6h20) em `/leiloes/radar`; na primeira subida sem dados o servidor já baixa a lista.
+- Ótica, construtora e crédito aparecem no menu como próxima fase.
 
 ## 5. Repositórios do GitHub
 
@@ -108,7 +109,7 @@ Feed de anúncios VRSync (ZAP/Viva Real) · monitor de leilões judiciais e moto
 
 ## 9. Próximos passos sugeridos
 
-0. Ambiente de teste no Cloud Run (projeto avd-uisa-sistema-vision, serviço casanova-teste, fotos no bucket próprio); CNAME nossacasa → ghs.googlehosted.com criado no registro.br em 21/10/2026. Depois: mostrar ao Eduardo e pedir o logo em vetor.
+0. Ambiente de teste no Cloud Run (projeto avd-uisa-sistema-vision, serviço casanova-teste, fotos no bucket próprio); CNAME casanova → ghs.googlehosted.com no registro.br (o endereço provisório nossacasa sai depois). Depois: mostrar ao Eduardo e pedir o logo em vetor.
 1. Validar o protótipo com o Eduardo e levantar a lista completa dos negócios dele.
 2. Subir o banco (migrations dos módulos `core`, `pessoas`, `crm`, `ia`) e a primeira tela real.
 3. Importar as bases atuais (dlt) e medir a duplicidade de clientes.

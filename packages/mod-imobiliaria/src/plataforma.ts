@@ -88,7 +88,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
     if (cfg[sug.agente].modo !== "automatico" || !FICHAS_AUTONOMIA[sug.agente].permitido) return false;
     if (sug.agente === "redator")
       return sug.tipo === "descricao" && textoSeguroParaPublicar(sug.proposta.descricao ?? "");
-    if (sug.agente === "revisor") return sug.tipo === "tarefa";
+    if (sug.agente === "revisor" || sug.agente === "captador") return sug.tipo === "tarefa";
     return false;
   }
 
@@ -103,6 +103,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
       const imoveis = await d.repo.listarImoveis(s.tenantId, s.empresaId);
       const leads = await d.repo.listarLeads(s.tenantId, s.empresaId);
       const jaSugeridas = await d.repo.chavesSugeridas(s.tenantId, s.empresaId);
+      const buscas = await d.repo.listarBuscas(s.tenantId, s.empresaId, new Date(d.agora().getTime() - 30 * DIA));
       const execucoes: ExecucaoAgente[] = [];
       for (const agente of alvos) {
         const inicio = d.agora();
@@ -116,6 +117,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
             leads,
             agora: inicio,
             jaSugeridas,
+            buscas,
             redigir: d.redigir ? (prompt) => d.redigir!(s.tenantId, prompt) : undefined,
           });
           for (const r of rascunhos) {
