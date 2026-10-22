@@ -38,8 +38,9 @@ COPY --from=build /app/packages/mod-integracoes/migrations ./migrations/integrac
 COPY --from=build /app/packages/mod-oportunidades/migrations ./migrations/oportunidades
 COPY --from=build /app/packages/mod-otica/migrations ./migrations/otica
 COPY --from=build /app/apps/api/migrations/acesso ./migrations/acesso
+COPY --from=build /app/packages/mod-leiloes/migrations ./migrations/leiloes
 COPY --from=build /app/apps/site-imobiliaria/dist ./site
-ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations
+ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations LEILOES_MIGRATIONS_DIR=/app/migrations/leiloes
 EXPOSE 8080
 USER node
 CMD ["node", "dist/servidor.mjs"]

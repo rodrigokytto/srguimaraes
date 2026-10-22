@@ -18,6 +18,7 @@ import {
   dadosIniciais,
   estadoPersistente,
   imobiliaria,
+  leiloes,
   poolGrupo,
   portal,
   registros,
@@ -33,7 +34,7 @@ const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,leiloes"
 )
   .split(",")
   .map((m) => m.trim())
@@ -85,6 +86,7 @@ const app = Fastify({
     ],
   },
   routerOptions: { maxParamLength: 5000 },
+  bodyLimit: 20 * 1024 * 1024,
 });
 app.get("/saude/pronto", async (_req, reply) => {
   const ok = await prontidao([...(conexaoPostgres ? [conexaoPostgres] : []), ...(poolGrupo ? [poolGrupo] : [])]);
@@ -128,6 +130,8 @@ const PERMISSOES_EQUIPE = [
   "oportunidades.ler",
   "oportunidades.importar",
   "oportunidades.analisar",
+  "leiloes.ler",
+  "leiloes.gravar",
 ];
 const usuarios = new ServicoUsuarios(registros("acesso"));
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
@@ -327,6 +331,17 @@ app.post("/agentes/rodar", async (req, reply) => {
   return r;
 });
 
+// Radar de leilões: o Cloud Scheduler chama uma vez por dia (Caixa e União; a lista da Caixa sai de madrugada).
+app.post("/leiloes/radar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
+    return reply.code(401).send({ erro: "Não autorizado." });
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
+  return leiloes.http.radarTodasFontes(site.tenantId);
+});
+
 app.get("/sitemap.xml", async (req, reply) => {
   // No ambiente de teste o domínio é o do Cloud Run: cai no site padrão.
   const xml =
@@ -460,3 +475,16 @@ for (const sinal of ["SIGTERM", "SIGINT"] as const)
       });
   });
 await app.listen({ port: porta, host: "0.0.0.0" });
+
+// Primeira subida sem oportunidades: já busca a lista da Caixa em segundo plano (o radar diário mantém).
+if (ativos.has("leiloes") && process.env.LEILOES_CARGA_INICIAL !== "0") {
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (site && !(await leiloes.repositorio.listarOportunidades(site.tenantId)).length) {
+    leiloes.http
+      .radarTodasFontes(site.tenantId)
+      .then((r) => app.log.info({ resultados: r.resultados }, "Leilões: carga inicial das fontes oficiais"))
+      .catch((e) =>
+        app.log.warn(`Leilões: carga inicial falhou (${(e as Error).message}); dá para enviar o arquivo pela tela.`),
+      );
+  }
+}

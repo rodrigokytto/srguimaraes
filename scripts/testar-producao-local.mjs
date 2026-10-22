@@ -54,6 +54,7 @@ try {
     "oportunidades",
     "otica",
     "construtora",
+    "leiloes",
     "acesso",
   ]) {
     const origem =

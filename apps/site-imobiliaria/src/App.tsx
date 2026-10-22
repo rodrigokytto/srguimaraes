@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
+import { Assistente } from "./components/Assistente";
 import { AvisoLgpd } from "./components/AvisoLgpd";
 import { Cabecalho } from "./components/Cabecalho";
 import { Rodape } from "./components/Rodape";
@@ -16,6 +17,8 @@ import { Financiamento } from "./pages/Financiamento";
 import { Inicio } from "./pages/Inicio";
 import { NaoEncontrado } from "./pages/NaoEncontrado";
 import { Privacidade } from "./pages/Privacidade";
+import { Proprietario } from "./pages/Proprietario";
+import { QuantoVale } from "./pages/QuantoVale";
 
 const EditarImovel = lazy(() => import("./painel/EditarImovel").then((m) => ({ default: m.EditarImovel })));
 const Imoveis = lazy(() => import("./painel/Imoveis").then((m) => ({ default: m.Imoveis })));
@@ -42,6 +45,7 @@ const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Ho
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
+const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
 const Automacoes = lazy(() => import("./plataforma/Automacoes"));
 const Usuarios = lazy(() => import("./plataforma/Usuarios"));
@@ -80,6 +84,7 @@ function SitePublico() {
           <MessageCircle aria-hidden="true" />
         </a>
       )}
+      <Assistente />
       <AvisoLgpd />
     </>
   );
@@ -109,6 +114,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Hoje />
+            </Suspense>
+          }
+        />
+        <Route
+          path="leiloes"
+          element={
+            <Suspense fallback={espera}>
+              <Leiloes />
             </Suspense>
           }
         />
@@ -295,6 +308,8 @@ export function App() {
         <Route path="financiamento" element={<Financiamento />} />
         <Route path="anunciar" element={<Anunciar />} />
         <Route path="encomendar" element={<Encomendar />} />
+        <Route path="quanto-vale" element={<QuantoVale />} />
+        <Route path="proprietario/:token" element={<Proprietario />} />
         <Route path="a-imobiliaria" element={<Empresa />} />
         <Route path="privacidade" element={<Privacidade />} />
         <Route path="*" element={<NaoEncontrado />} />

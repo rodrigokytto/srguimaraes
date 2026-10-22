@@ -128,3 +128,11 @@ O usuário autorizou explicitamente GitHub e GCP e orientou deixar cadastro/vali
 ## 22/10/2026 — Mesa de crédito
 
 Desenvolvimento na cópia `entregas/portal-prd-20261021`, branch `codex/mesa-credito-20261022`, derivada da branch do PR #9. Não alterou o checkout compartilhado, a infraestrutura ativa, o banco de produção ou o tráfego. Novo fluxo no schema portal existente; sem migração SQL nova. Arquivos de entrada compartilhados alterados: App.tsx, Plataforma.tsx, catalogo.ts, portal.ts e exportação do módulo portal. Revisar esses pontos na integração com trabalho paralelo. Manual em docs/MESA-CREDITO.md e pesquisa em docs/pesquisa/MESA-CREDITO-OSS.md.
+
+## Integração claude-integrado-v2 — 22/10/2026
+
+Branch `claude-integrado-v2` = `codex/cerebro-fiscal-automacao-20261021` (025dd71, já com onda1/radar da Caixa/ótica) + `correcao-ci` + release 0.2.0 + `claude-leiloes` (portal com valor agregado e mod-leiloes). O radar de oportunidades (mod-oportunidades) e o radar de leilões por região (mod-leiloes) convivem no menu "Oportunidades"; unificar os dois é decisão pendente.
+
+`codex/integracoes-otica-construtora-20261021` (a50a066) **não** entrou: cria outro mod-otica em conflito com o da onda1. Escolher uma das duas implementações antes de juntar.
+
+Fontes novas no mod-leiloes: União/SPU (API pública do vendasgov), juros do financiamento imobiliário do BCB (Olinda taxaJuros) e página de detalhe da Caixa. Migration `leiloes/0002_fonte_uniao.sql`. O POST `/leiloes/radar` do agendador passa a rodar Caixa + União. Validação: 301 testes, tipos, arquitetura e builds de site/API.

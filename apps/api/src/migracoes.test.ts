@@ -15,7 +15,8 @@ function poolFalso(db: PGlite) {
   return { query: (q: string) => db.query(q), connect: async () => cliente } as never;
 }
 
-describe("migrations", () => {
+// O PGlite (Postgres em WebAssembly) demora a iniciar quando o CI roda os pacotes em paralelo.
+describe("migrations", { timeout: 30_000 }, () => {
   it("aplica uma vez, em ordem, e não repete", async () => {
     const dir = mkdtempSync(join(tmpdir(), "mig-"));
     writeFileSync(join(dir, "0001_a.sql"), "create table t (id int); create policy p on t using (true);");

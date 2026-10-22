@@ -59,6 +59,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [abertoCelular, setAbertoCelular] = useState(false);
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a cada troca de tela fecha o menu do celular e recarrega os selos.
   useEffect(() => {
     if (!local.pathname.startsWith("/plataforma")) return;
     setAbertoCelular(false);
@@ -160,8 +161,12 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/importar" icone={<FileInput aria-hidden="true" />} recolhido={recolhido}>
           Feed e importação
         </Item>
+        <div className="plat-secao">Oportunidades</div>
         <Item para="/plataforma/oportunidades" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
           Radar de oportunidades
+        </Item>
+        <Item para="/plataforma/leiloes" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
+          Leilões e vendas de banco
         </Item>
         <a href="/" target="_blank" rel="noreferrer" title={recolhido ? "Ver o site" : undefined}>
           <ExternalLink aria-hidden="true" />
