@@ -27,6 +27,9 @@ import {
   templateEntrada,
 } from "./tipos.ts";
 
+/** Serviço de avisos de serviço para outros módulos (ver ServicoCanais.avisar). */
+export const NOME_SERVICO_AVISOS = "canais.avisos";
+
 export { CentralAtendimento, MENSAGEM_OPTOUT, MENSAGEM_TRANSFERENCIA } from "./atendimento.ts";
 export {
   AGENTE_ATENDENTE,
@@ -454,6 +457,10 @@ export function criarModuloCanais(config: ConfigCanais) {
       ferramentas: [ferramentaEnviar, ferramentaProtocolo],
       iniciar(deps: DependenciasModulo) {
         central.deps = deps;
+        // Avisos de serviço pedidos por outros módulos (ótica, construtora...), sempre por template aprovado.
+        deps.servicos.registrar(NOME_SERVICO_AVISOS, {
+          avisar: (tenantId: string, p: Parameters<ServicoCanais["avisar"]>[1]) => servico.avisar(tenantId, p),
+        });
       },
     }),
     /** Lista de ferramentas da plataforma, quando o chamador não informa `ferramentas` na configuração. */
