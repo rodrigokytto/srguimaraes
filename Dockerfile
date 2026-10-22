@@ -33,6 +33,7 @@ COPY --from=build /app/packages/mod-canais/migrations ./migrations/canais
 COPY --from=build /app/packages/mod-documentos/migrations ./migrations/documentos
 COPY --from=build /app/packages/mod-credito/migrations ./migrations/credito
 COPY --from=build /app/packages/mod-ia/migrations ./migrations/ia
+COPY --from=build /app/packages/mod-pessoas/migrations ./migrations/pessoas
 COPY --from=build /app/apps/api/migrations/acesso ./migrations/acesso
 COPY --from=build /app/apps/site-imobiliaria/dist ./site
 ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations

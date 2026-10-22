@@ -188,3 +188,35 @@ drizzle-orm só em teste. Nenhuma biblioteca de terceiros nova; os 22 repositór
 
 Não feito: leitura do Prometheus/dcgm pela tela, llama-swap instalado, jobs lm-eval/garak automatizados
 (documentados; resultados entram pela tela), spans nos agentes da imobiliária e nos fluxos do `mod-automacao`.
+
+## Cliente 360 — Claude, 21/10/2026
+
+Base: commit `0c6c886`, branch local `plataforma-c360` (sem push). Guia completo: `docs/CLIENTE-360.md`.
+
+Evoluído (sem módulo concorrente): `packages/mod-pessoas`.
+- Migrations novas `0001_pessoas.sql` (as tabelas originais `pessoa/contato/vinculo`, que não tinham migration) e
+  `0002_cliente360.sql` (`registro_fonte`, `identidade`, `vinculo_empresa`, `julgamento_par`, `evento_unificacao`,
+  `evento`, `consentimento`, `segmento`, `score`, `acesso_perfil`), todas com RLS por tenant; gatilhos de só-acrescentar,
+  evento imutável e pessoa fundida não reativável; `CHECK` contra texto de saúde.
+- TS puro: `texto.ts`, `fonetica.ts` (MetaphoneBR), `comparacao.ts`, `contatos.ts` (libphonenumber-js), `endereco.ts`,
+  `pontuacao.ts` (regras + Fellegi-Sunter com pesos documentados), `agrupamento.ts`, `jsonlogic.ts`, `scores.ts`, `lgpd.ts`;
+  `armazem.ts` (memória e Postgres), `cliente360.ts` (serviço), `modulo.ts` (`criarModuloPessoas`), `exemplo.ts`.
+- As rotas e a ferramenta originais foram movidas sem mudança para `legado.ts`; `moduloPessoas`, `unificarCadastros`,
+  `normalizarDocumento/Email/TelefoneBR` e `NOME_SERVICO_VINCULOS` continuam exportados. Rotas novas em `pessoas.clientes.*`.
+- 3 ferramentas de agente só leitura: `pessoas_resumo_atendimento`, `pessoas_segmentos_da_pessoa`, `pessoas_proximas_acoes`.
+- Consome `otica.venda.registrada` (só id e valor) para a linha do tempo. Usa `respeitaLimiteContato` do `mod-crm`.
+- Dependências novas: `libphonenumber-js` (MIT), `@trpc/server` e `@plataforma/mod-crm` (já do workspace).
+
+Ligação (únicas alterações fora do pacote):
+- `apps/api/src/catalogo.ts`: `criarModuloPessoas` com `ArmazemPessoasPostgres` (GRUPO_REPOSITORIO=postgres) ou memória
+  com exemplo identificado (`PESSOAS_EXEMPLO=0` desliga).
+- `apps/api/src/servidor.ts`: migrations do schema `pessoas` no grupo; permissões `pessoas.*` (administrador com dados
+  completos, LGPD e segmentos; operação com ler/gravar/revisar/consentimento; consulta, financeiro e perfis da ótica só ler).
+- `Dockerfile` (cópia das migrations), `App.tsx` (rotas `/plataforma/cliente-360`, `/revisao`, `/segmentos`, `/:id`),
+  `Plataforma.tsx` (item "Cliente 360"; o antigo "Clientes" virou "Contatos do site", mesma rota).
+- Tela nova `apps/site-imobiliaria/src/plataforma/Clientes360.tsx` + `cliente360.css`.
+- `vendor/repos.tsv`: 19 repositórios do pacote aprovado (C1–C14 + json-logic-js), com o tratamento de cada um.
+
+Não feito: splink e libpostal reais (documentados como serviços futuros), job pg_cron ligado, integração com os sistemas
+reais das empresas, sincronização com `core.consentimentos`, verificação visual no navegador (sem navegador na estação;
+API conferida por chamadas HTTP com os dados de exemplo).
