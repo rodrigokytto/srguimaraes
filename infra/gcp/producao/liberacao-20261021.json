@@ -1,0 +1,59 @@
+{
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:99a68736d4213c1fc29869968c20b7c97272f9fe826df7c92f7587f16f326473",
+  "commitImagem": "2a01641f480d87ed2a8659bee1a048b5219869cc",
+  "fontesImagemSha256": "c4b1c746b2480a04eea2187fc54370c391bdfed99ad9d48e4fd1b8198c4b6f7b",
+  "buildId": "cbc156ee-6650-4498-a281-321ac6e083ea",
+  "statusBuild": "SUCCESS",
+  "pr": "https://github.com/rrodrigogon-byte/Imob_facil/pull/9",
+  "politicaTrivy": {
+    "gravidades": ["HIGH", "CRITICAL"],
+    "ignorarSemCorrecao": true,
+    "encontradas": 0
+  },
+  "sbom": {
+    "formato": "CycloneDX",
+    "componentes": 81
+  },
+  "smokeImagem": {
+    "ok": true,
+    "modo": "production",
+    "runtimeSemDDL": true,
+    "redeSemSaida": true,
+    "autenticacaoEquipeCliente": true,
+    "cookieSeguro": true,
+    "encerramentoLimpo": true
+  },
+  "ciValidado": {
+    "commit": "fc32173d2f2eda19ec3f7010fd7a2c73cfa067d7",
+    "ci": 39710422230,
+    "qualidade": 39710422274,
+    "seguranca": 39710422617,
+    "resultado": "success",
+    "testesGerais": 307,
+    "testesPgDedicados": 5,
+    "navegador": {
+      "site": 6,
+      "portalDesenvolvimento": 6,
+      "portalProducao": 6
+    }
+  },
+  "autorizacao": "Usuário autorizou GitHub e GCP; cadastro e homologação serão feitos posteriormente.",
+  "alterouBancoExistente": false,
+  "alterouServicosOuTrafego": false,
+  "mergeRealizado": false,
+  "revisaoIa": "Falhou por credencial GEMINI_API_KEY inválida; workflow preservado. Revisão humana pendente.",
+  "relatorios": {
+    "trivy.json": {
+      "sha256": "94378d28e3b2908ae6e253a06bb5530979d999c2d913e99a381ddfaf49fe55bd",
+      "origem": "gs://avd-uisa-sistema-vision_cloudbuild/producao/cbc156ee-6650-4498-a281-321ac6e083ea/trivy.json"
+    },
+    "sbom.cdx.json": {
+      "sha256": "e29cb8ee1f6fa201ba66c2f45839e40ea29a0c321a2cb7c148c6da7344ae153c",
+      "origem": "gs://avd-uisa-sistema-vision_cloudbuild/producao/cbc156ee-6650-4498-a281-321ac6e083ea/sbom.cdx.json"
+    },
+    "smoke-imagem.json": {
+      "sha256": "5cd40d425d2aadf596a8fa45c8467da521ddba87a0da9558ef05d27e165cbcbf",
+      "origem": "gs://avd-uisa-sistema-vision_cloudbuild/producao/cbc156ee-6650-4498-a281-321ac6e083ea/smoke-imagem.json"
+    }
+  }
+}

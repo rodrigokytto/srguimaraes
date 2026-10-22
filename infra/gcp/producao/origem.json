@@ -1,0 +1,25 @@
+{
+  "base": "cecc8f2ca13a51878895118d76b8773573ba14d7",
+  "patchSha256": "a8555453e183227d6a8af1827567cba4fd17dbdada9dd3c7a99314acb4cd9d85",
+  "origem": "/Users/rodrigoribeirogoncalves/Documents/ChatGPT/NossaCasa-Eduardo/Imob_facil",
+  "isolado": "/Users/rodrigoribeirogoncalves/Documents/ChatGPT/NossaCasa-Eduardo/entregas/portal-prd-20261021",
+  "incluidos": [
+    "apps/api/src/portal.test.ts",
+    "apps/api/src/portal.ts",
+    "apps/site-imobiliaria/src/portal",
+    "docs/PORTAL-CLIENTE-E-BANCOS.md",
+    "docs/VALIDACAO-PORTAL-CLIENTE.md",
+    "docs/pesquisa/CONCORRENTES-PORTAL-E-BANCOS.md",
+    "docs/pesquisa/portal-github-evidencias.json",
+    "docs/telas-portal",
+    "e2e/portal",
+    "packages/mod-portal",
+    "playwright.portal.config.ts",
+    "specs/008-portal-cliente-bancos"
+  ],
+  "verificacaoFinal": {
+    "head": "cecc8f2ca13a51878895118d76b8773573ba14d7",
+    "patchSha256": "a8555453e183227d6a8af1827567cba4fd17dbdada9dd3c7a99314acb4cd9d85"
+  },
+  "origemPreservada": true
+}

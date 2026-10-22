@@ -1,0 +1,206 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+
+test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado e crédito", async ({
+  page,
+  request,
+}, testInfo) => {
+  const login = `ficticio-${randomUUID().slice(0, 8)}`;
+  const resposta = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(resposta.ok()).toBeTruthy();
+  const equipe = (await resposta.json()).token;
+  const headers = { authorization: `Bearer ${equipe}`, "x-portal-request": "1" };
+  async function admin(caminho: string, data: unknown) {
+    const r = await request.post(`/api/gestao-portal${caminho}?site=casanova`, { headers, data });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    return r.json();
+  }
+  const c = await admin("/clientes", { nome: "Cliente fictício do portal", login, papel: "locatario" });
+  const contrato = await admin("/contratos", {
+    clienteId: c.cliente.id,
+    referencia: `LOC-${login}`,
+    titulo: "Locação fictícia E2E",
+    inicio: "2026-10-01",
+    fim: "2027-09-30",
+    texto: "Condições de contrato fictício para teste de ponta a ponta.",
+  });
+  await admin("/documentos", {
+    clienteId: c.cliente.id,
+    contratoId: contrato.id,
+    nome: "documento-ficticio-e2e.pdf",
+    base64: Buffer.from("%PDF-1.4\n% Documento ficticio E2E\n%%EOF").toString("base64"),
+  });
+  const cobranca = await admin("/cobrancas", {
+    clienteId: c.cliente.id,
+    contratoId: contrato.id,
+    descricao: "Aluguel fictício de novembro",
+    valorCentavos: 150000,
+    vencimento: "2026-11-01",
+    natureza: "receber",
+  });
+  await admin(`/cobrancas/${cobranca.id}/conciliar`, {
+    tipo: "liquidacao",
+    valorCentavos: 150000,
+    data: "2026-10-21",
+    referencia: `E2E-${login}`,
+    evidencia: "Conferência bancária fictícia do teste de ponta a ponta",
+  });
+  await page.goto("/cliente");
+  await expect(page.getByRole("heading", { name: "Acesse sua conta" })).toBeVisible();
+  await page.getByRole("button", { name: "Primeiro acesso ou código de recuperação" }).click();
+  await page.getByLabel("Código de ativação").fill(c.codigo);
+  await page.getByLabel("Crie sua senha").fill("Senha-cliente-ficticia-E2E");
+  await page.getByRole("button", { name: "Ativar meu acesso", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Acesse sua conta" })).toBeVisible();
+  await page.getByLabel("Login", { exact: true }).fill(login);
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-cliente-ficticia-E2E");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Seu portal", exact: true })).toBeVisible();
+  await expect(page.getByText("Aluguel fictício de novembro")).toBeVisible();
+  await expect(page.getByText("Liquidada", { exact: true })).toBeVisible();
+  await page.screenshot({ path: `/tmp/nossacasa-resumo-${testInfo.project.name}.png`, fullPage: false });
+  await page.getByRole("button", { name: "Extrato", exact: true }).click();
+  await expect(page.getByRole("cell", { name: "Liquidação", exact: true })).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Baixar CSV" }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe("extrato-cliente.csv");
+  await page.getByRole("button", { name: "Contratos", exact: true }).click();
+  await page.getByText(`LOC-${login} · Locação fictícia E2E`).click();
+  await expect(page.getByText("Condições de contrato fictício para teste de ponta a ponta.")).toBeVisible();
+  const pdfPromise = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Baixar PDF", exact: true }).click();
+  expect((await pdfPromise).suggestedFilename()).toBe("documento-ficticio-e2e.pdf");
+
+  await page.getByRole("button", { name: "Atendimento", exact: true }).click();
+  await page.getByLabel("Assunto", { exact: true }).fill("Reparo fictício na torneira");
+  await page.getByLabel("Categoria").selectOption("manutencao");
+  await page
+    .getByLabel("Descreva sua solicitação")
+    .fill("Solicito análise de um reparo fictício para validar o atendimento.");
+  await page.getByRole("button", { name: "Enviar solicitação", exact: true }).click();
+  await expect(page.getByText("Reparo fictício na torneira · Aberto")).toBeVisible();
+  const resumo = await request.get("/api/gestao-portal/resumo?site=casanova", { headers });
+  const ch = (await resumo.json()).chamados.find((x: { clienteId: string }) => x.clienteId === c.cliente.id);
+  await admin(`/chamados/${ch.id}/responder`, {
+    mensagem: "Recebemos sua solicitação fictícia e vamos acompanhar.",
+    encerrar: false,
+  });
+  await page.getByRole("button", { name: "Atualizar informações" }).click();
+  await expect(page.getByText("Reparo fictício na torneira · Respondido")).toBeVisible();
+  await page.getByRole("button", { name: "Financiamento", exact: true }).click();
+  await page.getByLabel("Valor do imóvel (R$)").fill("300000");
+  await page.getByLabel("Entrada (R$)").fill("60000");
+  await page.getByLabel("Prazo em meses").fill("360");
+  await page.getByLabel("Amortização").selectOption("sac");
+  await page.getByLabel("Instituição 1", { exact: true }).fill("Instituição fictícia");
+  await page.getByLabel("Taxa efetiva anual 1 (%)", { exact: true }).fill("10");
+  await page.getByRole("button", { name: "Comparar cenários" }).click();
+  await expect(page.getByRole("heading", { name: "Instituição fictícia", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Solicitar atendimento deste cenário" }).click();
+  await expect(page.getByText("Instituição fictícia · Solicitada")).toBeVisible();
+  await page.screenshot({ path: `/tmp/nossacasa-portal-${testInfo.project.name}.png`, fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Acesse sua conta" })).toBeVisible();
+});
+
+test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ativo", async ({
+  page,
+  request,
+}, testInfo) => {
+  const resposta = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(resposta.ok()).toBeTruthy();
+  const sessao = await resposta.json();
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    sessao,
+  );
+  const chave = randomUUID().slice(0, 8);
+  const nome = `Cliente fictício gestão ${chave}`;
+  await page.goto("/plataforma/portal-clientes");
+  await expect(page.getByRole("heading", { name: "Portal dos clientes" })).toBeVisible();
+  await page.getByLabel("Nome", { exact: true }).fill(nome);
+  await page.getByLabel("Login", { exact: true }).fill(`gestao-${chave}`);
+  await page.getByLabel("Relacionamento", { exact: true }).selectOption("proprietario");
+  await page.getByRole("button", { name: "Gerar convite" }).click();
+  await expect(page.getByRole("heading", { name: "Código pessoal de ativação" })).toBeVisible();
+  await page.getByRole("button", { name: "Ocultar código" }).click();
+  const nav = page.getByRole("navigation", { name: "Gestão do portal" });
+  await nav.getByRole("button", { name: "Contratos", exact: true }).click();
+  await page
+    .getByRole("form", { name: "Publicar para o cliente", exact: true })
+    .getByLabel("Cliente", { exact: true })
+    .selectOption({ label: `${nome} · gestao-${chave}` });
+  await page.getByLabel("Referência", { exact: true }).fill(`PROP-${chave}`);
+  await page.getByLabel("Título", { exact: true }).fill("Administração fictícia");
+  await page.getByLabel("Início", { exact: true }).fill("2026-10-01");
+  await page
+    .getByLabel("Conteúdo do contrato/documento")
+    .fill("Condições fictícias de administração para teste de gestão.");
+  await page.getByRole("button", { name: "Publicar para o cliente" }).click();
+  await expect(page.getByText(`PROP-${chave} · Administração fictícia`)).toBeVisible();
+  await nav.getByRole("button", { name: "Cobranças", exact: true }).click();
+  await page.getByLabel("Cliente", { exact: true }).selectOption({ label: `${nome} · gestao-${chave}` });
+  await page.getByLabel("Contrato (confira o cliente)").selectOption({ label: `PROP-${chave}` });
+  await page.getByLabel("Descrição", { exact: true }).fill(`Repasse fictício ${chave}`);
+  await page.getByLabel("Valor (R$)", { exact: true }).fill("1200");
+  await page.getByLabel("Vencimento", { exact: true }).fill("2026-11-01");
+  await page.getByLabel("Natureza", { exact: true }).selectOption("repasse");
+  await page.getByLabel("Referência única da cobrança").fill(`repasse-${chave}`);
+  await page.getByRole("button", { name: "Publicar registro" }).click();
+  await expect(page.getByRole("heading", { name: `Repasse fictício ${chave}` })).toBeVisible();
+  await nav.getByRole("button", { name: "Bancos", exact: true }).click();
+  await page.getByLabel("Nome da conexão").fill(`Conta fictícia ${chave}`);
+  await page.getByLabel("Instituição", { exact: true }).selectOption("inter");
+  await page.getByLabel("Ambiente", { exact: true }).selectOption("homologacao");
+  await page.getByLabel("Referência da credencial").fill(`PORTAL_BANCO_TESTE_${chave.toUpperCase()}_TOKEN`);
+  await page.getByRole("button", { name: "Cadastrar conexão" }).click();
+  await expect(page.getByRole("heading", { name: `Conta fictícia ${chave}` })).toBeVisible();
+  await expect(page.getByText("Aguardando adaptador/credencial vinculada à empresa").last()).toBeVisible();
+  await page.screenshot({ path: `/tmp/nossacasa-gestao-${testInfo.project.name}.png`, fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("construtora opera obra, etapa e medição sem repetir custo", async ({ page, request }, testInfo) => {
+  const resposta = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(resposta.ok()).toBeTruthy();
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    await resposta.json(),
+  );
+  await page.goto("/plataforma/construtora");
+  await expect(page.getByRole("heading", { name: "Construtora", exact: true })).toBeVisible();
+  const nome = `Obra fictícia ${randomUUID().slice(0, 8)}`,
+    obra = page.getByRole("form", { name: "Cadastrar obra" });
+  await obra.getByLabel("Nome da obra").fill(nome);
+  await obra.getByLabel("Tipo de obra").selectOption("encomenda");
+  await obra.getByLabel("Custo previsto (R$)").fill("10000");
+  await obra.getByRole("button", { name: "Cadastrar obra" }).click();
+  await expect(page.getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  const etapa = page.getByRole("form", { name: "Cadastrar etapa" });
+  await etapa.getByLabel("Obra", { exact: true }).selectOption({ label: nome });
+  await etapa.getByLabel("Nome da etapa").fill("Fundação fictícia");
+  await etapa.getByLabel("Ordem", { exact: true }).fill("1");
+  await etapa.getByLabel("Orçamento da etapa (R$)").fill("10000");
+  await etapa.getByRole("button", { name: "Cadastrar etapa" }).click();
+  const medicao = page.getByRole("form", { name: "Enviar medição" });
+  await medicao.getByLabel("Obra", { exact: true }).selectOption({ label: nome });
+  await medicao.getByLabel("Etapa da medição (confira a obra)").selectOption({ label: `${nome} · Fundação fictícia` });
+  await medicao.getByLabel("Execução acumulada (%)").fill("50");
+  await medicao.getByLabel("Valor (R$)").fill("5000");
+  await medicao.getByRole("button", { name: "Enviar medição" }).click();
+  const card = page
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: "Fundação fictícia · 50%", exact: true }) });
+  await card.getByRole("button", { name: "Aprovar medição de 50%" }).click();
+  await expect(card.getByText(/aprovada/)).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `/tmp/nossacasa-construtora-${testInfo.project.name}.png`, fullPage: true });
+});

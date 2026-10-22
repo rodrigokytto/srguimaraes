@@ -1,0 +1,22 @@
+{
+  "name": "@plataforma/mod-portal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@plataforma/db": "workspace:*",
+    "@plataforma/modulo-sdk": "workspace:*",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "~0.3.16",
+    "drizzle-orm": "^0.44.0",
+    "@testcontainers/postgresql": "^12.2.1"
+  }
+}

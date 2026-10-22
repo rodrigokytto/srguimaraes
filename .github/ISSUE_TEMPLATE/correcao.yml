@@ -1,0 +1,30 @@
+name: Correção completa
+description: Registre a falha e o comportamento esperado para investigar a causa e validar a correção.
+body:
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir
+      description: Informe passos, ambiente e versão; use dados fictícios.
+    validations:
+      required: true
+  - type: textarea
+    id: comportamento
+    attributes:
+      label: Resultado atual e resultado esperado
+    validations:
+      required: true
+  - type: textarea
+    id: impacto
+    attributes:
+      label: Impacto e evidências
+      description: Quais fluxos são afetados? Remova dados pessoais e credenciais de capturas e registros.
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios para confirmar a correção
+      description: Inclua o cenário original e fluxos próximos que precisam continuar funcionando.
+    validations:
+      required: true

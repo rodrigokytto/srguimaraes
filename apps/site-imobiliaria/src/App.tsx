@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
+import { Assistente } from "./components/Assistente";
 import { AvisoLgpd } from "./components/AvisoLgpd";
 import { Cabecalho } from "./components/Cabecalho";
 import { Rodape } from "./components/Rodape";
@@ -16,17 +17,26 @@ import { Financiamento } from "./pages/Financiamento";
 import { Inicio } from "./pages/Inicio";
 import { NaoEncontrado } from "./pages/NaoEncontrado";
 import { Privacidade } from "./pages/Privacidade";
+import { Proprietario } from "./pages/Proprietario";
+import { QuantoVale } from "./pages/QuantoVale";
+
 const EditarImovel = lazy(() => import("./painel/EditarImovel").then((m) => ({ default: m.EditarImovel })));
 const Imoveis = lazy(() => import("./painel/Imoveis").then((m) => ({ default: m.Imoveis })));
+
 import { Importar } from "./painel/Importar";
 import { Painel } from "./painel/Painel";
 import { Pedidos } from "./painel/Pedidos";
 import { Resumo } from "./painel/Resumo";
+
 const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
 const Central = lazy(() => import("./painel/gestao/Central"));
 
 function TelaGestao({ modo }: { modo: "funil" | "clientes" | "agenda" }) {
-  return <Suspense fallback={<p role="status">Abrindo gestão…</p>}><Atendimento key={modo} modo={modo} /></Suspense>;
+  return (
+    <Suspense fallback={<p role="status">Abrindo gestão…</p>}>
+      <Atendimento key={modo} modo={modo} />
+    </Suspense>
+  );
 }
 
 // A plataforma carrega à parte: quem só visita o site não baixa as telas da equipe.
@@ -35,7 +45,19 @@ const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Ho
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
+const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
+const Automacoes = lazy(() => import("./plataforma/Automacoes"));
+const Usuarios = lazy(() => import("./plataforma/Usuarios"));
+const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
+const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
+const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
+const PortalCliente = lazy(() => import("./portal/PortalCliente"));
+const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
+const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
+const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
+const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
+const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -43,17 +65,26 @@ function SitePublico() {
   const whats = linkWhatsApp(site.contatos.whatsappPlantao, `Olá! Vim pelo site da ${site.marca.nome}.`);
   return (
     <>
-      <a href="#conteudo" className="pular">Ir para o conteúdo</a>
+      <a href="#conteudo" className="pular">
+        Ir para o conteúdo
+      </a>
       <Cabecalho />
       <main id="conteudo">
         <Outlet />
       </main>
       <Rodape />
       {whats && (
-        <a className="whats-flutuante so-celular" href={whats} target="_blank" rel="noreferrer" aria-label="Conversar no WhatsApp">
+        <a
+          className="whats-flutuante so-celular"
+          href={whats}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Conversar no WhatsApp"
+        >
           <MessageCircle aria-hidden="true" />
         </a>
       )}
+      <Assistente />
       <AvisoLgpd />
     </>
   );
@@ -62,31 +93,210 @@ function SitePublico() {
 export function App() {
   return (
     <Routes>
-      <Route path="/plataforma" element={<Suspense fallback={espera}><Plataforma /></Suspense>}>
-        <Route index element={<Suspense fallback={espera}><Hoje /></Suspense>} />
-        <Route path="site" element={<Suspense fallback={espera}><SitePortais /></Suspense>} />
-        <Route path="agentes" element={<Suspense fallback={espera}><Agentes /></Suspense>} />
-        <Route path="grafo" element={<Suspense fallback={espera}><Grafo /></Suspense>} />
-        <Route path="privacidade" element={<Suspense fallback={espera}><PrivacidadePlataforma /></Suspense>} />
-        <Route element={<div className="gestao-operacao"><Outlet /></div>}>
+      <Route
+        path="/cliente"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/plataforma"
+        element={
+          <Suspense fallback={espera}>
+            <Plataforma />
+          </Suspense>
+        }
+      >
+        <Route
+          index
+          element={
+            <Suspense fallback={espera}>
+              <Hoje />
+            </Suspense>
+          }
+        />
+        <Route
+          path="leiloes"
+          element={
+            <Suspense fallback={espera}>
+              <Leiloes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="site"
+          element={
+            <Suspense fallback={espera}>
+              <SitePortais />
+            </Suspense>
+          }
+        />
+        <Route
+          path="automacoes"
+          element={
+            <Suspense fallback={espera}>
+              <Automacoes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="credito"
+          element={
+            <Suspense fallback={espera}>
+              <MesaCredito />
+            </Suspense>
+          }
+        />
+        <Route
+          path="portal-clientes"
+          element={
+            <Suspense fallback={espera}>
+              <GestaoPortal />
+            </Suspense>
+          }
+        />
+        <Route
+          path="usuarios"
+          element={
+            <Suspense fallback={espera}>
+              <Usuarios />
+            </Suspense>
+          }
+        />
+        <Route
+          path="dados"
+          element={
+            <Suspense fallback={espera}>
+              <DadosGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="fiscal"
+          element={
+            <Suspense fallback={espera}>
+              <FiscalGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora"
+          element={
+            <Suspense fallback={espera}>
+              <ConstrutoraGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="oportunidades"
+          element={
+            <Suspense fallback={espera}>
+              <Oportunidades />
+            </Suspense>
+          }
+        />
+        <Route
+          path="otica"
+          element={
+            <Suspense fallback={espera}>
+              <OticaGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="integracoes"
+          element={
+            <Suspense fallback={espera}>
+              <IntegracoesGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="agentes"
+          element={
+            <Suspense fallback={espera}>
+              <Agentes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="grafo"
+          element={
+            <Suspense fallback={espera}>
+              <Grafo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="privacidade"
+          element={
+            <Suspense fallback={espera}>
+              <PrivacidadePlataforma />
+            </Suspense>
+          }
+        />
+        <Route
+          element={
+            <div className="gestao-operacao">
+              <Outlet />
+            </div>
+          }
+        >
           <Route path="funil" element={<TelaGestao modo="funil" />} />
           <Route path="agenda" element={<TelaGestao modo="agenda" />} />
           <Route path="clientes" element={<TelaGestao modo="clientes" />} />
           <Route path="pedidos" element={<Pedidos />} />
-          <Route path="imoveis" element={<Suspense fallback={espera}><Imoveis /></Suspense>} />
-          <Route path="imoveis/:id" element={<Suspense fallback={espera}><EditarImovel /></Suspense>} />
+          <Route
+            path="imoveis"
+            element={
+              <Suspense fallback={espera}>
+                <Imoveis />
+              </Suspense>
+            }
+          />
+          <Route
+            path="imoveis/:id"
+            element={
+              <Suspense fallback={espera}>
+                <EditarImovel />
+              </Suspense>
+            }
+          />
           <Route path="importar" element={<Importar />} />
           <Route path="indicadores" element={<Resumo />} />
         </Route>
       </Route>
       <Route path="/painel" element={<Painel />}>
-        <Route index element={<Suspense fallback={<p role="status">Abrindo central…</p>}><Central /></Suspense>} />
+        <Route
+          index
+          element={
+            <Suspense fallback={<p role="status">Abrindo central…</p>}>
+              <Central />
+            </Suspense>
+          }
+        />
         <Route path="indicadores" element={<Resumo />} />
         <Route path="funil" element={<TelaGestao modo="funil" />} />
         <Route path="clientes" element={<TelaGestao modo="clientes" />} />
         <Route path="agenda" element={<TelaGestao modo="agenda" />} />
-        <Route path="imoveis" element={<Suspense fallback={<p role="status">Carregando imóveis…</p>}><Imoveis /></Suspense>} />
-        <Route path="imoveis/:id" element={<Suspense fallback={<p role="status">Carregando editor…</p>}><EditarImovel /></Suspense>} />
+        <Route
+          path="imoveis"
+          element={
+            <Suspense fallback={<p role="status">Carregando imóveis…</p>}>
+              <Imoveis />
+            </Suspense>
+          }
+        />
+        <Route
+          path="imoveis/:id"
+          element={
+            <Suspense fallback={<p role="status">Carregando editor…</p>}>
+              <EditarImovel />
+            </Suspense>
+          }
+        />
         <Route path="pedidos" element={<Pedidos />} />
         <Route path="importar" element={<Importar />} />
       </Route>
@@ -98,6 +308,8 @@ export function App() {
         <Route path="financiamento" element={<Financiamento />} />
         <Route path="anunciar" element={<Anunciar />} />
         <Route path="encomendar" element={<Encomendar />} />
+        <Route path="quanto-vale" element={<QuantoVale />} />
+        <Route path="proprietario/:token" element={<Proprietario />} />
         <Route path="a-imobiliaria" element={<Empresa />} />
         <Route path="privacidade" element={<Privacidade />} />
         <Route path="*" element={<NaoEncontrado />} />

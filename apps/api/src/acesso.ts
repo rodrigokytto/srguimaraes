@@ -11,6 +11,7 @@ export interface Sessao {
   permissoes: string[];
   site: string;
   expiraEm: number;
+  versaoUsuario?: number;
 }
 
 const segredo = process.env.PAINEL_SEGREDO ?? randomBytes(32).toString("hex");

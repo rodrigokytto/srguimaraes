@@ -1,0 +1,20 @@
+CREATE SCHEMA IF NOT EXISTS core;
+DO $$ BEGIN CREATE TYPE core.tipo_empresa AS ENUM ('imobiliaria','otica','empreiteira','construtora','loteadora','varejo','servicos','agro','holding','outra'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE core.finalidade_tratamento AS ENUM ('atendimento','marketing_proprio','compartilhamento_grupo','analise_credito','open_finance'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE core.base_legal AS ENUM ('consentimento','execucao_contrato','legitimo_interesse','obrigacao_legal','protecao_credito'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+CREATE TABLE IF NOT EXISTS core.tenants(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),nome text NOT NULL,criado_em timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS core.empresas(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid NOT NULL REFERENCES core.tenants(id),tipo core.tipo_empresa NOT NULL,razao_social text NOT NULL,nome_fantasia text,cnpj text NOT NULL,criado_em timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS core.consentimentos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid NOT NULL,pessoa_id uuid NOT NULL,finalidade core.finalidade_tratamento NOT NULL,base_legal core.base_legal NOT NULL,canal text NOT NULL,texto_apresentado text NOT NULL,concedido_em timestamptz NOT NULL DEFAULT now(),revogado_em timestamptz);
+CREATE TABLE IF NOT EXISTS core.auditoria(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid NOT NULL,ator text NOT NULL,tipo_ator text NOT NULL,acao text NOT NULL,alvo text,detalhes jsonb,ocorrido_em timestamptz NOT NULL DEFAULT now());
+ALTER TABLE core.tenants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core.tenants FORCE ROW LEVEL SECURITY;
+CREATE POLICY isolamento_tenant ON core.tenants USING(id=nullif(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK(id=nullif(current_setting('app.tenant_id',true),'')::uuid);
+CREATE POLICY barreira_tenant ON core.tenants AS RESTRICTIVE USING(id=nullif(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK(id=nullif(current_setting('app.tenant_id',true),'')::uuid);
+DO $$ DECLARE tabela text; BEGIN FOREACH tabela IN ARRAY ARRAY['empresas','consentimentos','auditoria'] LOOP
+ EXECUTE format('ALTER TABLE core.%I ENABLE ROW LEVEL SECURITY',tabela);
+ EXECUTE format('ALTER TABLE core.%I FORCE ROW LEVEL SECURITY',tabela);
+ EXECUTE format('CREATE POLICY isolamento_tenant ON core.%I USING(tenant_id=nullif(current_setting(''app.tenant_id'',true),'''')::uuid) WITH CHECK(tenant_id=nullif(current_setting(''app.tenant_id'',true),'''')::uuid)',tabela);
+ EXECUTE format('CREATE POLICY barreira_tenant ON core.%I AS RESTRICTIVE USING(tenant_id=nullif(current_setting(''app.tenant_id'',true),'''')::uuid) WITH CHECK(tenant_id=nullif(current_setting(''app.tenant_id'',true),'''')::uuid)',tabela);
+END LOOP; END $$;
+CREATE INDEX IF NOT EXISTS empresas_tenant ON core.empresas(tenant_id);
+CREATE INDEX IF NOT EXISTS consentimentos_pessoa ON core.consentimentos(tenant_id,pessoa_id,finalidade);

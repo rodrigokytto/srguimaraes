@@ -9,8 +9,15 @@ import { siteCasaNova } from "../../../../packages/mod-imobiliaria/src/casanova.
 import { simularFinanciamento } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
 import { interpretarBusca } from "../../../../packages/mod-imobiliaria/src/linguagem.ts";
 import { indicadoresMercado } from "../../../../packages/mod-imobiliaria/src/mercado.ts";
-import { buscarImoveis, gerarProtocolo, gerarSlug, paraPublico, similares } from "../../../../packages/mod-imobiliaria/src/regras.ts";
+import {
+  buscarImoveis,
+  gerarProtocolo,
+  gerarSlug,
+  paraPublico,
+  similares,
+} from "../../../../packages/mod-imobiliaria/src/regras.ts";
 import type { Imovel } from "../../../../packages/mod-imobiliaria/src/tipos.ts";
+import { estimarValor, responderAssistente } from "../../../../packages/mod-imobiliaria/src/valor.ts";
 
 type Cliente = ReturnType<typeof createTRPCClient<AppRouter>>;
 
@@ -22,24 +29,79 @@ class ErroEstatico extends Error {
 }
 
 const COLECOES = [
-  { chave: "primeiro", titulo: "Primeiro imóvel", descricao: "Casas e apartamentos até R$ 400 mil", filtros: { finalidade: "venda", tipos: ["casa", "casa_condominio", "sobrado", "apartamento"], precoMax: 400_000 } },
-  { chave: "piscina", titulo: "Com piscina", descricao: "Para os dias de calor de Tangará", filtros: { finalidade: "venda", caracteristicas: ["Piscina"] } },
-  { chave: "terrenos", titulo: "Terrenos para construir", descricao: "Lotes na cidade e em loteamentos novos", filtros: { finalidade: "venda", tipos: ["terreno"] } },
-  { chave: "rural", titulo: "Chácaras e sítios", descricao: "Perto da cidade, com espaço de sobra", filtros: { finalidade: "venda", tipos: ["chacara", "sitio", "fazenda"] } },
-  { chave: "alto-padrao", titulo: "Alto padrão", descricao: "Acima de R$ 1 milhão", filtros: { finalidade: "venda", precoMin: 1_000_000 } },
-  { chave: "alugar", titulo: "Para alugar", descricao: "Casas, apartamentos e pontos comerciais", filtros: { finalidade: "aluguel" } },
-  { chave: "comercial", titulo: "Comercial", descricao: "Salas, barracões e prédios", filtros: { tipos: ["sala_comercial", "barracao", "predio_comercial"] } },
+  {
+    chave: "primeiro",
+    titulo: "Primeiro imóvel",
+    descricao: "Casas e apartamentos até R$ 400 mil",
+    filtros: { finalidade: "venda", tipos: ["casa", "casa_condominio", "sobrado", "apartamento"], precoMax: 400_000 },
+  },
+  {
+    chave: "piscina",
+    titulo: "Com piscina",
+    descricao: "Para os dias de calor de Tangará",
+    filtros: { finalidade: "venda", caracteristicas: ["Piscina"] },
+  },
+  {
+    chave: "terrenos",
+    titulo: "Terrenos para construir",
+    descricao: "Lotes na cidade e em loteamentos novos",
+    filtros: { finalidade: "venda", tipos: ["terreno"] },
+  },
+  {
+    chave: "rural",
+    titulo: "Chácaras e sítios",
+    descricao: "Perto da cidade, com espaço de sobra",
+    filtros: { finalidade: "venda", tipos: ["chacara", "sitio", "fazenda"] },
+  },
+  {
+    chave: "alto-padrao",
+    titulo: "Alto padrão",
+    descricao: "Acima de R$ 1 milhão",
+    filtros: { finalidade: "venda", precoMin: 1_000_000 },
+  },
+  {
+    chave: "alugar",
+    titulo: "Para alugar",
+    descricao: "Casas, apartamentos e pontos comerciais",
+    filtros: { finalidade: "aluguel" },
+  },
+  {
+    chave: "comercial",
+    titulo: "Comercial",
+    descricao: "Salas, barracões e prédios",
+    filtros: { tipos: ["sala_comercial", "barracao", "predio_comercial"] },
+  },
 ] as const;
 
 interface Arquivo {
-  imoveis: { codigo: string; publicadoEm: string | null; dados: Omit<Imovel, "id" | "tenantId" | "empresaId" | "codigo" | "slug" | "status" | "visualizacoes" | "criadoEm" | "atualizadoEm" | "publicadoEm"> }[];
+  imoveis: {
+    codigo: string;
+    publicadoEm: string | null;
+    dados: Omit<
+      Imovel,
+      | "id"
+      | "tenantId"
+      | "empresaId"
+      | "codigo"
+      | "slug"
+      | "status"
+      | "visualizacoes"
+      | "criadoEm"
+      | "atualizadoEm"
+      | "publicadoEm"
+    >;
+  }[];
 }
 
 const site = siteCasaNova("");
 site.marca.logoUrl = "marcas/casanova/logo.png";
 site.marca.logoClaroUrl = "marcas/casanova/logo-branco.png";
 
-let acervo: Promise<{ imoveis: Imovel[]; mercado: ReturnType<typeof indicadoresMercado>; galeria: Record<string, string> }> | null = null;
+let acervo: Promise<{
+  imoveis: Imovel[];
+  mercado: ReturnType<typeof indicadoresMercado>;
+  galeria: Record<string, string>;
+}> | null = null;
 function carregar() {
   acervo ??= Promise.all([
     fetch("dados/acervo.json").then((r) => r.json() as Promise<Arquivo>),
@@ -51,7 +113,10 @@ function carregar() {
       const imovel: Imovel = {
         ...i.dados,
         // Capa leve no cartão; as demais fotos chegam ao abrir o imóvel.
-        fotos: Array.from({ length: n }, (_, ordem) => ({ url: ordem === 0 ? `capas/${i.codigo}.webp` : `capas/${i.codigo}.webp#${ordem}`, ordem })),
+        fotos: Array.from({ length: n }, (_, ordem) => ({
+          url: ordem === 0 ? `capas/${i.codigo}.webp` : `capas/${i.codigo}.webp#${ordem}`,
+          ordem,
+        })),
         id: i.codigo,
         tenantId: site.tenantId,
         empresaId: site.empresaId,
@@ -74,12 +139,16 @@ function carregar() {
 const lotes = new Map<string, Promise<Record<string, string[]>>>();
 async function fotosDoImovel(codigo: string, lote: string | undefined): Promise<string[]> {
   if (!lote) return [];
-  if (!lotes.has(lote)) lotes.set(lote, fetch(`galeria/${lote}.json`).then((r) => r.json()));
+  if (!lotes.has(lote))
+    lotes.set(
+      lote,
+      fetch(`galeria/${lote}.json`).then((r) => r.json()),
+    );
   return (await lotes.get(lote)!)[codigo] ?? [];
 }
 
 // Datas viajam como texto, igual à API real (sem transformer no tRPC).
-const comoApi = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
+const comoApi = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const consulta = <E, S>(fn: (e: E) => Promise<S> | S) => ({ query: async (e: E) => comoApi(await fn(e)) });
 
 export function criarTransporte(_lerToken: () => string | null): Cliente {
@@ -119,7 +188,10 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
       const imovel = a.imoveis.find((i) => i.slug === chave || i.codigo === chave.toUpperCase());
       if (!imovel) throw new ErroEstatico("Imóvel não encontrado ou já negociado.");
       const fotos = await fotosDoImovel(imovel.codigo, a.galeria[imovel.codigo]);
-      const completo = { ...imovel, fotos: fotos.length ? fotos.map((url, ordem) => ({ url, ordem })) : imovel.fotos.slice(0, 1) };
+      const completo = {
+        ...imovel,
+        fotos: fotos.length ? fotos.map((url, ordem) => ({ url, ordem })) : imovel.fotos.slice(0, 1),
+      };
       return {
         imovel: { ...paraPublico(completo), mercado: a.mercado.get(imovel.id) ?? null },
         similares: similares(imovel, a.imoveis).map((i) => ({ ...i, mercado: a.mercado.get(i.id) ?? null })),
@@ -128,7 +200,9 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     porCodigos: consulta(async (e: { codigos: string[] }) => {
       const a = await carregar();
       const c = new Set(e.codigos.map((x) => x.toUpperCase()));
-      return a.imoveis.filter((i) => c.has(i.codigo)).map((i) => ({ ...paraPublico(i), mercado: a.mercado.get(i.id) ?? null }));
+      return a.imoveis
+        .filter((i) => c.has(i.codigo))
+        .map((i) => ({ ...paraPublico(i), mercado: a.mercado.get(i.id) ?? null }));
     }),
     simularFinanciamento: consulta((e: Parameters<typeof simularFinanciamento>[0]) => {
       try {
@@ -138,6 +212,31 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
       }
     }),
     registrarBusca: { mutate: async () => ({ ok: true }) },
+    avaliar: consulta(async (e: { tipo: never; bairro: string; area: number; quartos?: number }) =>
+      estimarValor(e, (await carregar()).imoveis),
+    ),
+    assistente: {
+      mutate: async (e: { mensagem: string; historico?: { papel: "pessoa" | "assistente"; texto: string }[] }) => {
+        const a = await carregar();
+        const r = await responderAssistente({
+          mensagem: e.mensagem,
+          historico: e.historico ?? [],
+          imoveis: a.imoveis,
+          site,
+        });
+        const porCodigo = new Map(a.imoveis.map((i) => [i.codigo, i]));
+        return {
+          ...r,
+          cartoes: r.imoveis.map((c) => ({
+            ...paraPublico(porCodigo.get(c)!),
+            mercado: a.mercado.get(porCodigo.get(c)!.id) ?? null,
+          })),
+        };
+      },
+    },
+    proprietario: consulta(async () => {
+      throw new ErroEstatico("O link do proprietário funciona no ambiente de teste, não neste protótipo.");
+    }),
     enviarPedido: {
       mutate: async (e: { tipo: string; consentimentoContato: boolean; telefone: string }) => {
         if (!e.consentimentoContato) throw new ErroEstatico("É preciso autorizar o contato para enviar o pedido.");
@@ -147,6 +246,11 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     },
   };
   // admin.qualquer.coisa.query() → mensagem de indisponível.
-  const admin: object = new Proxy({}, { get: (_alvo, prop) => (prop === "query" || prop === "mutate" ? indisponivel : admin) });
-  return { imobiliaria: { publico, admin } } as unknown as Cliente;
+  const admin: object = new Proxy(
+    {},
+    { get: (_alvo, prop) => (prop === "query" || prop === "mutate" ? indisponivel : admin) },
+  );
+  // Leilões só no ambiente de teste: qualquer chamada responde com o aviso do protótipo.
+  const semServidor = (): unknown => new Proxy(indisponivel, { get: () => semServidor() });
+  return { imobiliaria: { publico, admin }, leiloes: semServidor() } as unknown as Cliente;
 }

@@ -7,7 +7,7 @@
     "dev": "node --experimental-strip-types --watch src/servidor.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "build": "esbuild src/servidor.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/servidor.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
+    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
   },
   "dependencies": {
     "@plataforma/db": "workspace:*",
@@ -15,11 +15,20 @@
     "@plataforma/mod-crm": "workspace:*",
     "@plataforma/mod-ia": "workspace:*",
     "@plataforma/mod-imobiliaria": "workspace:*",
+    "@plataforma/mod-leiloes": "workspace:*",
     "@plataforma/mod-pessoas": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
     "@trpc/server": "^11.4.0",
     "fastify": "^5.4.0",
-    "zod": "^4.1.0"
+    "zod": "^4.1.0",
+    "@plataforma/mod-dados": "workspace:*",
+    "@plataforma/mod-fiscal": "workspace:*",
+    "@plataforma/mod-integracoes": "workspace:*",
+    "@plataforma/mod-automacao": "workspace:*",
+    "@plataforma/mod-portal": "workspace:*",
+    "@plataforma/mod-oportunidades": "workspace:*",
+    "@plataforma/mod-otica": "workspace:*",
+    "@plataforma/mod-construtora": "workspace:*"
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts"

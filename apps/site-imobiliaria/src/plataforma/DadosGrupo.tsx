@@ -1,0 +1,219 @@
+import { Database, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { api, mensagemErro, SITE } from "../lib/api";
+import { useCarregar } from "../lib/marca";
+import { Carregando, Erro } from "./comum";
+import "./grupo.css";
+
+export default function DadosGrupo() {
+  const [raiz, setRaiz] = useState<string>();
+  const [termo, setTermo] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const r = useCarregar(() => api.dados.grafo.query({ site: SITE, raiz, profundidade: 1 }), [raiz]);
+  const exportar = async () => {
+    setOcupado(true);
+    setErro("");
+    try {
+      const documento = await api.dados.exportar.query({ site: SITE, raiz });
+      const url = URL.createObjectURL(new Blob([JSON.stringify(documento, null, 2)], { type: "application/ld+json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "grafo-grupo-v1.jsonld";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const sincronizar = async () => {
+    setOcupado(true);
+    setErro("");
+    try {
+      await api.dados.sincronizarImobiliaria.mutate({ site: SITE });
+      setRaiz(undefined);
+      r.recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando texto="Consultando o grafo e a qualidade das fontes…" />;
+  const d = r.dados;
+  const centro = d.nos.find((n) => n.id === raiz) ?? d.nos.find((n) => n.tipo === "empresa") ?? d.nos[0];
+  const ligados = new Set(
+    d.arestas.filter((a) => a.de === centro?.id || a.para === centro?.id).flatMap((a) => [a.de, a.para]),
+  );
+  const vizinhos = d.nos.filter((n) => n.id !== centro?.id && ligados.has(n.id)).slice(0, 16);
+  const filtrados = d.nos.filter((n) =>
+    `${n.rotulo} ${n.tipo} ${n.propriedades.codigo ?? ""}`
+      .toLocaleLowerCase("pt-BR")
+      .includes(termo.toLocaleLowerCase("pt-BR")),
+  );
+  return (
+    <div className="grupo-pagina">
+      <header className="plat-topo">
+        <div>
+          <span className="grupo-eyebrow">Cérebro da empresa · ontologia grupo-v1</span>
+          <h1>Dados e grafo do grupo</h1>
+          <p>
+            Entidades padronizadas, relações verificáveis e origem de cada informação. As bases dos outros negócios
+            serão conectadas depois.
+          </p>
+        </div>
+        <button type="button" className="plat-botao" disabled={ocupado} onClick={sincronizar}>
+          <RefreshCw size={16} aria-hidden="true" />
+          {ocupado ? "Atualizando…" : "Atualizar a partir da imobiliária"}
+        </button>
+      </header>
+      {erro && (
+        <p className="grupo-erro" role="alert">
+          {erro}
+        </p>
+      )}
+      <p className="grupo-aviso">
+        {d.modo === "memoria"
+          ? "Repositório temporário: a projeção pode ser reconstruída, mas será perdida ao reiniciar. Banco persistente ainda não configurado."
+          : "Repositório Postgres: dados separados por tenant e empresa."}{" "}
+        O grafo não recebe receitas oftalmológicas, dados de saúde ou propriedades fora do padrão.
+      </p>
+      <section className="plat-numeros" aria-label="Qualidade do grafo">
+        {[
+          [d.totalNos, "Entidades"],
+          [d.totalArestas, "Relações"],
+          [d.qualidade.baixaConfianca, "Com baixa confiança"],
+          [d.qualidade.rejeitados, "Entradas rejeitadas"],
+          [d.qualidade.isolados, "Entidades sem relação"],
+        ].map(([v, t]) => (
+          <div className="plat-numero" key={t}>
+            <span>{t}</span>
+            <strong>{v}</strong>
+          </div>
+        ))}
+      </section>
+      <section className="grupo-fontes" aria-label="Cobertura das fontes">
+        <article>
+          <Database aria-hidden="true" />
+          <h2>Imobiliária</h2>
+          <p>Acervo disponível para projeção. Atualização manual com procedência.</p>
+        </article>
+        <article>
+          <h2>Óticas</h2>
+          <p>Aguardando a fonte do sistema de gestão. Nenhum dado fictício carregado.</p>
+        </article>
+        <article>
+          <h2>Construtora</h2>
+          <p>Aguardando a fonte de obras, contratos e medições.</p>
+        </article>
+      </section>
+      {!centro ? (
+        <section className="grupo-cartao">
+          <h2>O grafo está pronto para receber dados</h2>
+          <p>
+            Atualize a partir da imobiliária para criar as primeiras entidades e relações. Fontes futuras passam pelo
+            mesmo padrão e controle de qualidade.
+          </p>
+        </section>
+      ) : (
+        <section className="grupo-cartao">
+          <div className="grupo-topo">
+            <h2>Relações da empresa</h2>
+            <button type="button" className="plat-botao sec peq" disabled={ocupado} onClick={exportar}>
+              Exportar JSON-LD / PROV
+            </button>
+            {raiz && (
+              <button type="button" className="plat-botao sec peq" onClick={() => setRaiz(undefined)}>
+                Ver todas as entidades
+              </button>
+            )}
+          </div>
+          <p className="grupo-ajuda">
+            Visão resumida de até 16 entidades. Use a lista para consultar qualquer entidade disponível.
+          </p>
+          <svg
+            className="grupo-grafo"
+            viewBox="0 0 840 380"
+            role="img"
+            aria-label={`Grafo de ${centro.rotulo}, com ${vizinhos.length} entidades nesta visualização`}
+          >
+            {vizinhos.map((n, i) => {
+              const a = (i / Math.max(1, vizinhos.length)) * Math.PI * 2;
+              const x = 420 + Math.cos(a) * 310;
+              const y = 190 + Math.sin(a) * 135;
+              return (
+                <g key={n.id}>
+                  <line x1="420" y1="190" x2={x} y2={y} stroke="#ccd9d2" />
+                  <circle cx={x} cy={y} r="8" fill="#4c9d87" />
+                  <text x={x} y={y + 23} textAnchor="middle" fontSize="10">
+                    {n.propriedades.codigo ?? n.rotulo.slice(0, 20)}
+                  </text>
+                </g>
+              );
+            })}
+            <circle cx="420" cy="190" r="33" fill="#0e6b57" />
+            <text x="420" y="194" fill="white" textAnchor="middle" fontSize="10">
+              {centro.tipo}
+            </text>
+            <text x="420" y="244" textAnchor="middle" fontSize="12">
+              {centro.rotulo.slice(0, 44)}
+            </text>
+          </svg>
+          <p className="grupo-ajuda">
+            Origem: {centro.fonte.sistema} · atualização da fonte:{" "}
+            {new Date(centro.fonte.observadoEm).toLocaleString("pt-BR")} · confiança da origem:{" "}
+            {Math.round(centro.fonte.confianca * 100)}%. Confiança informada pela fonte; não é probabilidade de venda.
+          </p>
+        </section>
+      )}
+      <section className="grupo-cartao">
+        <div className="grupo-topo">
+          <h2>Catálogo de entidades</h2>
+          <label>
+            Buscar por nome, tipo ou código
+            <input value={termo} onChange={(e) => setTermo(e.target.value)} />
+          </label>
+        </div>
+        <p className="grupo-ajuda">
+          {d.truncado
+            ? "A resposta foi limitada a 1.000 entidades. Refine pela raiz para consultar uma vizinhança."
+            : `${filtrados.length} entidades nesta consulta.`}
+        </p>
+        <div className="tabela-rolagem">
+          <table className="tabela">
+            <caption className="so-leitor">Entidades e sua procedência</caption>
+            <thead>
+              <tr>
+                <th>Entidade</th>
+                <th>Tipo</th>
+                <th>Fonte</th>
+                <th>Qualidade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtrados.slice(0, 100).map((n) => (
+                <tr key={n.id}>
+                  <td>
+                    <button type="button" className="grupo-link" onClick={() => setRaiz(n.id)}>
+                      {n.propriedades.codigo ? `${n.propriedades.codigo} · ` : ""}
+                      {n.rotulo}
+                    </button>
+                  </td>
+                  <td>{n.tipo}</td>
+                  <td>
+                    {n.fonte.sistema} · v{n.fonte.versao}
+                  </td>
+                  <td>{n.fonte.confianca < 0.8 ? "Revisar confiança" : "Origem declarada"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {filtrados.length > 100 && <p>Mostrando os primeiros 100 resultados. Refine a busca.</p>}
+      </section>
+    </div>
+  );
+}

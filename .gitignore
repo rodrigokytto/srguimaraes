@@ -13,3 +13,7 @@ playwright-report/
 __pycache__/
 *.pyc
 .venv/
+
+# Evidências locais de produção
+output/producao/
+test-results-prd/

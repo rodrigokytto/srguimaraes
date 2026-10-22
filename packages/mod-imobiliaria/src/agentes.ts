@@ -1,15 +1,38 @@
 import { createHash } from "node:crypto";
-import { compativeisComEncomenda, DESCRICAO_MINIMA, DIAS_PARADO } from "./inteligencia.ts";
+import {
+  compativeisComEncomenda,
+  DESCRICAO_MINIMA,
+  DIAS_PARADO,
+  procuraOferta,
+  type RegistroBusca,
+} from "./inteligencia.ts";
 import { indicadoresMercado } from "./mercado.ts";
-import { noBairro, precoReferencia } from "./regras.ts";
-import { STATUS_VISIVEIS, TIPOS_IMOVEL, type Imovel, type Lead, type SiteImobiliaria } from "./tipos.ts";
+import { atendeFiltros, noBairro, precoReferencia } from "./regras.ts";
+import {
+  type FiltrosBusca,
+  type Imovel,
+  type Lead,
+  type SiteImobiliaria,
+  STATUS_VISIVEIS,
+  TIPOS_IMOVEL,
+} from "./tipos.ts";
 
 /**
  * Agentes da imobiliária. Cada agente olha o acervo e os pedidos e devolve sugestões;
  * nada muda no site sem uma pessoa aprovar no painel.
  */
 
-export const AGENTES = ["atendente", "redator", "avaliador", "encomendas", "revisor", "compliance"] as const;
+export const AGENTES = [
+  "atendente",
+  "redator",
+  "avaliador",
+  "encomendas",
+  "revisor",
+  "compliance",
+  "captador",
+  "reativador",
+  "posvisita",
+] as const;
 export type AgenteId = (typeof AGENTES)[number];
 
 export type TipoSugestao = "responder" | "descricao" | "preco" | "encomenda" | "tarefa" | "alerta";
@@ -64,7 +87,9 @@ export interface ExecucaoAgente {
 /** "sugerir": tudo passa por uma pessoa. "automatico": o agente aplica sozinho o que estiver dentro da alçada dele. */
 export type ModoAgente = "sugerir" | "automatico";
 export type ConfigAgentes = Record<AgenteId, { ligado: boolean; modo: ModoAgente }>;
-export const CONFIG_PADRAO: ConfigAgentes = Object.fromEntries(AGENTES.map((a) => [a, { ligado: true, modo: "sugerir" }])) as ConfigAgentes;
+export const CONFIG_PADRAO: ConfigAgentes = Object.fromEntries(
+  AGENTES.map((a) => [a, { ligado: true, modo: "sugerir" }]),
+) as ConfigAgentes;
 
 /** Aceita a configuração antiga (só liga/desliga) e completa o que faltar. */
 export function normalizarConfig(bruto: Record<string, unknown> | null | undefined): ConfigAgentes {
@@ -83,12 +108,35 @@ export function normalizarConfig(bruto: Record<string, unknown> | null | undefin
 
 /** O que cada agente pode fazer sozinho no modo automático. */
 export const FICHAS_AUTONOMIA: Record<AgenteId, { permitido: boolean; regra: string }> = {
-  atendente: { permitido: false, regra: "Envio automático só com o WhatsApp oficial da Meta ligado (próxima fase). Até lá, o corretor envia." },
-  redator: { permitido: true, regra: "Publica sozinho textos de 200 a 6.000 caracteres sem telefone, e-mail, CPF ou CEP. Cada texto fica na lista de aprovados e pode ser desfeito." },
+  atendente: {
+    permitido: false,
+    regra: "Envio automático só com o WhatsApp oficial da Meta ligado (próxima fase). Até lá, o corretor envia.",
+  },
+  redator: {
+    permitido: true,
+    regra:
+      "Publica sozinho textos de 200 a 6.000 caracteres sem telefone, e-mail, CPF ou CEP. Cada texto fica na lista de aprovados e pode ser desfeito.",
+  },
   avaliador: { permitido: false, regra: "Preço nunca muda sozinho: depende do aceite do proprietário." },
   encomendas: { permitido: false, regra: "Envio automático só com o WhatsApp oficial da Meta ligado (próxima fase)." },
   revisor: { permitido: true, regra: "Aprova sozinho a lista semanal e a deixa pronta para a equipe." },
-  compliance: { permitido: false, regra: "Comunicação ao COAF é decisão do responsável por PLD; o agente só aponta e registra." },
+  compliance: {
+    permitido: false,
+    regra: "Comunicação ao COAF é decisão do responsável por PLD; o agente só aponta e registra.",
+  },
+  captador: {
+    permitido: true,
+    regra:
+      'Aprova sozinho a lista de captação e o texto da campanha "procuramos imóvel assim"; nada é enviado a clientes.',
+  },
+  reativador: {
+    permitido: false,
+    regra: "Mensagem a cliente só com o WhatsApp oficial ligado; até lá, o corretor envia.",
+  },
+  posvisita: {
+    permitido: false,
+    regra: "Mensagem a cliente só com o WhatsApp oficial ligado; até lá, o corretor envia.",
+  },
 };
 
 /** Barreira do modo automático do redator: nada de dado de contato ou documento no texto. */
@@ -148,7 +196,8 @@ export const CATALOGO_AGENTES: FichaAgente[] = [
     faz: "Pega os anúncios com descrição curta (os mais vistos primeiro) e propõe um texto completo, sem inventar item que não está na ficha e sem endereço.",
     gatilho: `Descrição com menos de ${DESCRICAO_MINIMA} caracteres`,
     aprovacao: "Sim: você aprova ou edita antes de ir para o site e os portais",
-    modelo: "Gemini pela Vertex AI do GCP (rota \"redacao_anuncio\"); alternativa: modelo aberto via Ollama; sem modelo ligado, texto montado pela ficha",
+    modelo:
+      'Gemini pela Vertex AI do GCP (rota "redacao_anuncio"); alternativa: modelo aberto via Ollama; sem modelo ligado, texto montado pela ficha',
     limites: "Até 6 textos por rodada; nunca publica o endereço",
     ferramentas: ["imobiliaria_listar_imoveis", "imobiliaria_salvar_imovel"],
     repos: [
@@ -212,6 +261,42 @@ export const CATALOGO_AGENTES: FichaAgente[] = [
     ferramentas: ["imobiliaria_listar_pedidos"],
     repos: [{ nome: "CacheControl/json-rules-engine", papel: "Regras de PLD versionadas", licenca: "ISC" }],
   },
+  {
+    id: "captador",
+    nome: "Captador",
+    resumo: "Transforma o que as pessoas procuram e não acham em pedido de captação para os corretores.",
+    faz: 'Junta as buscas do site com pouca ou nenhuma oferta, monta a lista do que captar e escreve o texto da campanha "procuramos imóvel assim" para redes sociais e indicações.',
+    gatilho: "Uma vez por semana, com as buscas dos últimos 30 dias",
+    aprovacao: "Não no modo automático (é só lista e texto interno); sim no modo sugerir",
+    modelo: "Regras do módulo",
+    limites: "Usa só texto e filtros das buscas, sem dado pessoal",
+    ferramentas: ["imobiliaria_procura_oferta"],
+    repos: [{ nome: "gorse-io/gorse", papel: "Recomendação por perfil (próxima fase)", licenca: "Apache-2.0" }],
+  },
+  {
+    id: "reativador",
+    nome: "Reativador de clientes",
+    resumo: "Retoma quem parou no meio do caminho, com imóveis novos no mesmo perfil.",
+    faz: "Acha pedidos em atendimento sem movimento há mais de 15 dias, procura imóveis publicados depois que o cliente pediu e prepara a mensagem de retomada.",
+    gatilho: "Todo dia",
+    aprovacao: "Sim: o corretor envia",
+    modelo: "Regras do módulo",
+    limites: "Só quem autorizou o contato; uma retomada por pedido a cada 30 dias",
+    ferramentas: ["imobiliaria_listar_pedidos", "imobiliaria_buscar_imoveis"],
+    repos: [{ nome: "taskforcesh/bullmq", papel: "Filas de tarefas", licenca: "MIT" }],
+  },
+  {
+    id: "posvisita",
+    nome: "Pós-visita",
+    resumo: "Depois da visita, pede o retorno do cliente e puxa a proposta.",
+    faz: "Quando a data da visita passou, prepara a mensagem pedindo a opinião do cliente, com a simulação da parcela e o convite para a proposta.",
+    gatilho: "Um dia depois da data da visita",
+    aprovacao: "Sim: o corretor envia",
+    modelo: "Regras do módulo",
+    limites: "Uma mensagem por visita",
+    ferramentas: ["imobiliaria_listar_pedidos", "imobiliaria_simular_financiamento"],
+    repos: [{ nome: "statelyai/xstate", papel: "Etapas do atendimento", licenca: "MIT" }],
+  },
 ];
 
 /** Repositórios do GitHub que sustentam os agentes e os processos, por camada. */
@@ -219,20 +304,60 @@ export const BASE_TECNICA: { camada: string; repos: (RepoGithub & { usadoPor: st
   {
     camada: "IA e orquestração",
     repos: [
-      { nome: "vercel/ai", papel: "Chamada aos modelos por API", licenca: "Apache-2.0", usadoPor: "Redator de anúncios, Cérebro e IA" },
-      { nome: "modelcontextprotocol/typescript-sdk", papel: "Ferramentas dos módulos para os agentes", licenca: "MIT", usadoPor: "Todos os agentes" },
-      { nome: "BerriAI/litellm", papel: "Roteador de modelos com limite de gasto", licenca: "MIT", usadoPor: "Cérebro e IA (próxima fase)" },
-      { nome: "langfuse/langfuse", papel: "Rastro, custo e avaliação das respostas", licenca: "MIT", usadoPor: "Redator de anúncios" },
-      { nome: "promptfoo/promptfoo", papel: "Testes dos agentes antes de mudar", licenca: "MIT", usadoPor: "Redator de anúncios" },
-      { nome: "temporalio/temporal", papel: "Processos longos com retomada", licenca: "MIT", usadoPor: "Venda, locação e captação (próxima fase)" },
+      {
+        nome: "vercel/ai",
+        papel: "Chamada aos modelos por API",
+        licenca: "Apache-2.0",
+        usadoPor: "Redator de anúncios, Cérebro e IA",
+      },
+      {
+        nome: "modelcontextprotocol/typescript-sdk",
+        papel: "Ferramentas dos módulos para os agentes",
+        licenca: "MIT",
+        usadoPor: "Todos os agentes",
+      },
+      {
+        nome: "BerriAI/litellm",
+        papel: "Roteador de modelos com limite de gasto",
+        licenca: "MIT",
+        usadoPor: "Cérebro e IA (próxima fase)",
+      },
+      {
+        nome: "langfuse/langfuse",
+        papel: "Rastro, custo e avaliação das respostas",
+        licenca: "MIT",
+        usadoPor: "Redator de anúncios",
+      },
+      {
+        nome: "promptfoo/promptfoo",
+        papel: "Testes dos agentes antes de mudar",
+        licenca: "MIT",
+        usadoPor: "Redator de anúncios",
+      },
+      {
+        nome: "temporalio/temporal",
+        papel: "Processos longos com retomada",
+        licenca: "MIT",
+        usadoPor: "Venda, locação e captação (próxima fase)",
+      },
       { nome: "statelyai/xstate", papel: "Etapas e aprovações dos processos", licenca: "MIT", usadoPor: "Processos" },
-      { nome: "CacheControl/json-rules-engine", papel: "Regras e alçadas", licenca: "ISC", usadoPor: "Revisor do acervo" },
+      {
+        nome: "CacheControl/json-rules-engine",
+        papel: "Regras e alçadas",
+        licenca: "ISC",
+        usadoPor: "Revisor do acervo",
+      },
     ],
   },
   {
     camada: "Canais",
     repos: [
-      { nome: "Secreto31126/whatsapp-api-js", papel: "WhatsApp Cloud API oficial", licenca: "MIT", usadoPor: "Atendente do site" },
+      {
+        nome: "Secreto31126/whatsapp-api-js",
+        papel: "WhatsApp Cloud API oficial",
+        licenca: "MIT",
+        usadoPor: "Atendente do site",
+      },
       { nome: "chatwoot/chatwoot", papel: "Caixa de atendimento", licenca: "MIT", usadoPor: "Atendente do site" },
     ],
   },
@@ -248,18 +373,53 @@ export const BASE_TECNICA: { camada: string; repos: (RepoGithub & { usadoPor: st
   {
     camada: "Eventos e filas",
     repos: [
-      { nome: "nats-io/nats-server", papel: "Eventos entre módulos", licenca: "Apache-2.0", usadoPor: "Corretor de encomendas" },
-      { nome: "taskforcesh/bullmq", papel: "Filas de tarefas curtas", licenca: "MIT", usadoPor: "Corretor de encomendas" },
+      {
+        nome: "nats-io/nats-server",
+        papel: "Eventos entre módulos",
+        licenca: "Apache-2.0",
+        usadoPor: "Corretor de encomendas",
+      },
+      {
+        nome: "taskforcesh/bullmq",
+        papel: "Filas de tarefas curtas",
+        licenca: "MIT",
+        usadoPor: "Corretor de encomendas",
+      },
     ],
   },
   {
     camada: "Leilões e documentos (próxima fase)",
     repos: [
-      { nome: "luigibreda/caixa-sniper", papel: "Lista diária de imóveis da Caixa", licenca: "MIT", usadoPor: "Radar de leilões" },
-      { nome: "okfn-brasil/querido-diario", papel: "Editais nos diários oficiais", licenca: "MIT", usadoPor: "Radar de leilões" },
-      { nome: "jsvine/pdfplumber", papel: "Tabelas e texto de editais e matrículas", licenca: "MIT", usadoPor: "Leitor de documentos" },
-      { nome: "docling-project/docling", papel: "Leitura de PDF e imagem", licenca: "MIT", usadoPor: "Leitor de documentos" },
-      { nome: "microsoft/presidio", papel: "Esconde dados pessoais antes do modelo", licenca: "MIT", usadoPor: "Todos os agentes com IA" },
+      {
+        nome: "luigibreda/caixa-sniper",
+        papel: "Lista diária de imóveis da Caixa",
+        licenca: "MIT",
+        usadoPor: "Radar de leilões",
+      },
+      {
+        nome: "okfn-brasil/querido-diario",
+        papel: "Editais nos diários oficiais",
+        licenca: "MIT",
+        usadoPor: "Radar de leilões",
+      },
+      {
+        nome: "jsvine/pdfplumber",
+        papel: "Tabelas e texto de editais e matrículas",
+        licenca: "MIT",
+        usadoPor: "Leitor de documentos",
+      },
+      {
+        nome: "docling-project/docling",
+        papel: "Leitura de PDF e imagem",
+        licenca: "MIT",
+        usadoPor: "Leitor de documentos",
+      },
+      {
+        nome: "microsoft/presidio",
+        papel: "Esconde dados pessoais antes do modelo",
+        licenca: "MIT",
+        usadoPor: "Todos os agentes com IA",
+      },
     ],
   },
 ];
@@ -269,12 +429,17 @@ const DIA = 24 * HORA;
 const PERIODO = { manha: "manhã", tarde: "tarde", noite: "noite" } as const;
 
 const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
-const dinheiro = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const dinheiro = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
-const linkWhats = (telefone: string, texto: string) => `https://wa.me/${telefone.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
+const linkWhats = (telefone: string, texto: string) =>
+  `https://wa.me/${telefone.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
 export const hashCurto = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 
-type Rascunho = Omit<SugestaoAgente, "id" | "tenantId" | "empresaId" | "status" | "criadoEm" | "decididoEm" | "decididoPor">;
+type Rascunho = Omit<
+  SugestaoAgente,
+  "id" | "tenantId" | "empresaId" | "status" | "criadoEm" | "decididoEm" | "decididoPor"
+>;
 
 export interface ContextoAgente {
   site: SiteImobiliaria;
@@ -283,6 +448,8 @@ export interface ContextoAgente {
   agora: Date;
   /** Chaves já sugeridas (pendentes ou decididas): o agente não repete. */
   jaSugeridas: Set<string>;
+  /** Buscas do site (para o captador). */
+  buscas?: RegistroBusca[];
   /** Redação com IA; quando ausente ou com erro, o texto é montado pela ficha. */
   redigir?: (prompt: string) => Promise<string>;
 }
@@ -316,7 +483,10 @@ export function agenteAtendente(ctx: ContextoAgente): Rascunho[] {
         imovelCodigo: imovel?.codigo ?? null,
         leadId: l.id,
         titulo: `Responder ${primeiroNome(l.nome)} (${l.protocolo})`,
-        detalhe: espera >= 2 ? `Esperando há ${espera} h. Aprovar abre o WhatsApp com a mensagem e passa o pedido para "em atendimento".` : `Aprovar abre o WhatsApp com a mensagem e passa o pedido para "em atendimento".`,
+        detalhe:
+          espera >= 2
+            ? `Esperando há ${espera} h. Aprovar abre o WhatsApp com a mensagem e passa o pedido para "em atendimento".`
+            : `Aprovar abre o WhatsApp com a mensagem e passa o pedido para "em atendimento".`,
         proposta: { mensagem, whatsapp: linkWhats(l.telefone, mensagem) },
         origem: "regra" as const,
       };
@@ -326,7 +496,11 @@ export function agenteAtendente(ctx: ContextoAgente): Rascunho[] {
 /** Texto do anúncio montado só com o que está na ficha (sem IA). */
 export function descricaoPelaFicha(i: Imovel, site: SiteImobiliaria): string {
   const tipo = TIPOS_IMOVEL[i.tipo].nome;
-  const fin = i.finalidades.includes("venda") ? (i.finalidades.includes("aluguel") ? "à venda ou para alugar" : "à venda") : "para alugar";
+  const fin = i.finalidades.includes("venda")
+    ? i.finalidades.includes("aluguel")
+      ? "à venda ou para alugar"
+      : "à venda"
+    : "para alugar";
   const partes: string[] = [];
   // Descrição antiga em lista ("3- quartos; 1- sala;"): vira uma frase no fim, sem repetir o que a ficha já diz.
   const antiga = i.descricao.trim();
@@ -334,15 +508,25 @@ export function descricaoPelaFicha(i: Imovel, site: SiteImobiliaria): string {
   const itensAntigos = emLista
     ? antiga
         .split(/[;\n]+/)
-        .map((x) => x.replace(/^[\s\-–•*\d]+[-–.)]?\s*/, "").replace(/[.;:]+$/, "").trim())
+        .map((x) =>
+          x
+            .replace(/^[\s\-–•*\d]+[-–.)]?\s*/, "")
+            .replace(/[.;:]+$/, "")
+            .trim(),
+        )
         .filter((x) => x.length > 2 && !/^(quartos?|sala|cozinha|banheiros?|suítes?|vagas?)\b/i.test(x))
         .filter((x) => !i.caracteristicas.some((c) => c.toLowerCase() === x.toLowerCase()))
         .filter((x, n, todos) => todos.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === n)
     : [];
   if (antiga && !emLista) partes.push(antiga.replace(/\.?$/, "."));
-  partes.push(`${tipo} ${fin} ${noBairro(i.bairro)}, em ${i.cidade}${i.nomeCondominio ? `, no ${i.nomeCondominio}` : ""}.`);
+  partes.push(
+    `${tipo} ${fin} ${noBairro(i.bairro)}, em ${i.cidade}${i.nomeCondominio ? `, no ${i.nomeCondominio}` : ""}.`,
+  );
   const comodos: string[] = [];
-  if (i.quartos) comodos.push(`${i.quartos} ${i.quartos === 1 ? "quarto" : "quartos"}${i.suites ? ` (${i.suites === 1 ? "1 suíte" : `${i.suites} suítes`})` : ""}`);
+  if (i.quartos)
+    comodos.push(
+      `${i.quartos} ${i.quartos === 1 ? "quarto" : "quartos"}${i.suites ? ` (${i.suites === 1 ? "1 suíte" : `${i.suites} suítes`})` : ""}`,
+    );
   if (i.banheiros) comodos.push(`${i.banheiros} ${i.banheiros === 1 ? "banheiro" : "banheiros"}`);
   if (i.vagas) comodos.push(`${i.vagas} ${i.vagas === 1 ? "vaga de garagem" : "vagas de garagem"}`);
   if (comodos.length) partes.push(`São ${comodos.join(", ").replace(/, ([^,]*)$/, " e $1")}.`);
@@ -363,10 +547,24 @@ export function descricaoPelaFicha(i: Imovel, site: SiteImobiliaria): string {
 
 function promptRedacao(i: Imovel, site: SiteImobiliaria): string {
   const ficha = {
-    codigo: i.codigo, tipo: TIPOS_IMOVEL[i.tipo].nome, finalidades: i.finalidades, bairro: i.bairro, cidade: i.cidade,
-    condominio: i.nomeCondominio ?? null, quartos: i.quartos, suites: i.suites, banheiros: i.banheiros, vagas: i.vagas,
-    areaConstruida: i.areaConstruida ?? null, areaTerreno: i.areaTerreno ?? null, preco: precoReferencia(i), caracteristicas: i.caracteristicas,
-    aceitaFinanciamento: i.aceitaFinanciamento, aceitaPermuta: i.aceitaPermuta, mcmv: i.mcmv, descricaoAtual: i.descricao,
+    codigo: i.codigo,
+    tipo: TIPOS_IMOVEL[i.tipo].nome,
+    finalidades: i.finalidades,
+    bairro: i.bairro,
+    cidade: i.cidade,
+    condominio: i.nomeCondominio ?? null,
+    quartos: i.quartos,
+    suites: i.suites,
+    banheiros: i.banheiros,
+    vagas: i.vagas,
+    areaConstruida: i.areaConstruida ?? null,
+    areaTerreno: i.areaTerreno ?? null,
+    preco: precoReferencia(i),
+    caracteristicas: i.caracteristicas,
+    aceitaFinanciamento: i.aceitaFinanciamento,
+    aceitaPermuta: i.aceitaPermuta,
+    mcmv: i.mcmv,
+    descricaoAtual: i.descricao,
   };
   return [
     `Escreva a descrição do anúncio deste imóvel para o site da imobiliária ${site.marca.nome}, em português do Brasil.`,
@@ -445,7 +643,9 @@ export function agenteAvaliador(ctx: ContextoAgente): Rascunho[] {
       origem: "regra",
     });
   }
-  return saida.sort((a, b) => (b.proposta.precoAtual! - b.proposta.precoVenda!) - (a.proposta.precoAtual! - a.proposta.precoVenda!)).slice(0, 10);
+  return saida
+    .sort((a, b) => b.proposta.precoAtual! - b.proposta.precoVenda! - (a.proposta.precoAtual! - a.proposta.precoVenda!))
+    .slice(0, 10);
 }
 
 /** Encomendas: imóveis que atendem quem encomendou, com a mensagem pronta. */
@@ -454,7 +654,9 @@ export function agenteEncomendas(ctx: ContextoAgente): Rascunho[] {
   const saida: Rascunho[] = [];
   for (const l of ctx.leads) {
     if (l.tipo !== "encomenda" || !["novo", "em_atendimento"].includes(l.status)) continue;
-    const novos = compativeisComEncomenda(l, ctx.imoveis).filter((i) => !ctx.jaSugeridas.has(`encomenda:${l.id}:${i.id}`)).slice(0, 3);
+    const novos = compativeisComEncomenda(l, ctx.imoveis)
+      .filter((i) => !ctx.jaSugeridas.has(`encomenda:${l.id}:${i.id}`))
+      .slice(0, 3);
     if (!novos.length) continue;
     const lista = novos.map((i) => `• ${i.codigo} – ${i.titulo}: ${base}/imovel/${i.slug}`).join("\n");
     const mensagem = `Olá, ${primeiroNome(l.nome)}! Aqui é da ${ctx.site.marca.nome}. Separei ${novos.length === 1 ? "um imóvel" : `${novos.length} imóveis`} no perfil que você encomendou:\n${lista}\nQuer marcar uma visita?`;
@@ -487,7 +689,8 @@ export function agenteRevisor(ctx: ContextoAgente): Rascunho[] {
     .map((i) => {
       const f: string[] = [];
       if (i.fotos.length < 5) f.push(`${5 - i.fotos.length} ${5 - i.fotos.length === 1 ? "foto" : "fotos"}`);
-      if (["casa", "casa_condominio", "sobrado", "apartamento", "kitnet"].includes(i.tipo) && !i.quartos) f.push("nº de quartos");
+      if (["casa", "casa_condominio", "sobrado", "apartamento", "kitnet"].includes(i.tipo) && !i.quartos)
+        f.push("nº de quartos");
       if (precoReferencia(i) === null) f.push("preço");
       if ((i.publicadoEm ?? i.criadoEm).getTime() < limiteParado) f.push("revisar se ainda está à venda");
       return { i, f };
@@ -506,7 +709,8 @@ export function agenteRevisor(ctx: ContextoAgente): Rascunho[] {
       imovelCodigo: null,
       leadId: null,
       titulo: `Completar ${faltas.length} anúncios esta semana`,
-      detalhe: "Fotos e dados que faltam, dos anúncios mais vistos para os menos vistos. Aprovar copia a lista para mandar à equipe.",
+      detalhe:
+        "Fotos e dados que faltam, dos anúncios mais vistos para os menos vistos. Aprovar copia a lista para mandar à equipe.",
       proposta: { mensagem, codigos: faltas.map((x) => x.i.codigo) },
       origem: "regra",
     },
@@ -525,11 +729,19 @@ export function agenteCompliance(ctx: ContextoAgente): Rascunho[] {
     const imovel = l.imovelId ? imoveis.get(l.imovelId) : undefined;
     const anunciado = imovel ? precoReferencia(imovel, "venda") : null;
     const sinais: string[] = [];
-    if (l.proposta.valor >= LIMITE_PLD) sinais.push(`proposta de ${dinheiro(l.proposta.valor)}: exige cadastro completo do comprador, beneficiário final e enquadramento PEP (art. 5º) e registro da transação com a forma de pagamento (art. 7º)`);
+    if (l.proposta.valor >= LIMITE_PLD)
+      sinais.push(
+        `proposta de ${dinheiro(l.proposta.valor)}: exige cadastro completo do comprador, beneficiário final e enquadramento PEP (art. 5º) e registro da transação com a forma de pagamento (art. 7º)`,
+      );
     if (anunciado && (l.proposta.valor < anunciado * 0.7 || l.proposta.valor > anunciado * 1.3)) {
-      sinais.push(`valor ${Math.round((l.proposta.valor / anunciado - 1) * 100)}% diferente do anunciado (${dinheiro(anunciado)}): analisar como possível variação injustificada (art. 9º)`);
+      sinais.push(
+        `valor ${Math.round((l.proposta.valor / anunciado - 1) * 100)}% diferente do anunciado (${dinheiro(anunciado)}): analisar como possível variação injustificada (art. 9º)`,
+      );
     }
-    if (l.proposta.forma === "outro") sinais.push("forma de pagamento \"outro\": confirmar se há dinheiro em espécie (comunicação obrigatória a partir de R$ 100 mil, art. 8º, I) ou pagamento por terceiros (art. 9º)");
+    if (l.proposta.forma === "outro")
+      sinais.push(
+        'forma de pagamento "outro": confirmar se há dinheiro em espécie (comunicação obrigatória a partir de R$ 100 mil, art. 8º, I) ou pagamento por terceiros (art. 9º)',
+      );
     if (!sinais.length) continue;
     const chave = `pld:${l.id}`;
     if (ctx.jaSugeridas.has(chave)) continue;
@@ -559,11 +771,125 @@ export function agenteCompliance(ctx: ContextoAgente): Rascunho[] {
         imovelCodigo: null,
         leadId: null,
         titulo: `Declaração de não ocorrência de ${ano} (até 31/01)`,
-        detalhe: "Se não houve comunicação ao COAF no ano passado, a declaração de não ocorrência vai ao COFECI/CRECI até 31 de janeiro.",
+        detalhe:
+          "Se não houve comunicação ao COAF no ano passado, a declaração de não ocorrência vai ao COFECI/CRECI até 31 de janeiro.",
         proposta: { fundamento: "Resolução COFECI 1.336/2014, art. 12" },
         origem: "regra",
       });
     }
+  }
+  return saida;
+}
+
+/** Captador: lista semanal do que captar, a partir das buscas sem oferta. */
+export function agenteCaptador(ctx: ContextoAgente): Rascunho[] {
+  const inicio = new Date(ctx.agora);
+  inicio.setUTCDate(inicio.getUTCDate() - inicio.getUTCDay());
+  const chave = `captacao:${inicio.toISOString().slice(0, 10)}`;
+  if (ctx.jaSugeridas.has(chave)) return [];
+  const faltas = procuraOferta(ctx.buscas ?? [], ctx.imoveis, 30)
+    .filter((p) => p.situacao !== "boa")
+    .slice(0, 10);
+  if (!faltas.length) return [];
+  const lista = faltas
+    .map((p) => `• ${p.frase} — ${p.buscas}× buscado, ${p.oferta === 0 ? "nenhum imóvel" : `só ${p.oferta}`} hoje`)
+    .join("\n");
+  const campanha = `Procuramos imóveis em ${ctx.site.contatos.cidade} para clientes da ${ctx.site.marca.nome}: ${faltas
+    .slice(0, 4)
+    .map((p) => p.frase)
+    .join("; ")}. Tem um assim ou conhece quem tenha? Fale com a gente e anuncie sem custo de cadastro.`;
+  return [
+    {
+      agente: "captador",
+      tipo: "tarefa",
+      chave,
+      imovelId: null,
+      imovelCodigo: null,
+      leadId: null,
+      titulo: `Captar ${faltas.length} ${faltas.length === 1 ? "perfil procurado" : "perfis procurados"} esta semana`,
+      detalhe: "O que as pessoas buscaram no site e não encontraram. Aprovar copia a lista e o texto da campanha.",
+      proposta: { mensagem: `${lista}\n\nTexto para redes e indicações:\n${campanha}` },
+      origem: "regra",
+    },
+  ];
+}
+
+/** Reativador: pedidos parados há mais de 15 dias com imóvel novo no mesmo perfil. */
+export function agenteReativador(ctx: ContextoAgente): Rascunho[] {
+  const base = ctx.site.urlPublica.replace(/\/$/, "");
+  const limite = ctx.agora.getTime() - 15 * DIA;
+  const mes = ctx.agora.toISOString().slice(0, 7);
+  const imoveis = new Map(ctx.imoveis.map((i) => [i.id, i]));
+  const saida: Rascunho[] = [];
+  for (const l of ctx.leads) {
+    if (!["em_atendimento", "visita_agendada"].includes(l.status) || l.atualizadoEm.getTime() > limite) continue;
+    const chave = `reativar:${l.id}:${mes}`;
+    if (ctx.jaSugeridas.has(chave)) continue;
+    const ref = l.imovelId ? imoveis.get(l.imovelId) : undefined;
+    const perfil: FiltrosBusca | null =
+      l.encomenda ?? (ref ? { tipos: [ref.tipo], bairros: [ref.bairro], finalidade: ref.finalidades[0] } : null);
+    const novos = perfil
+      ? ctx.imoveis
+          .filter(
+            (i) =>
+              STATUS_VISIVEIS.includes(i.status) &&
+              i.id !== l.imovelId &&
+              (i.publicadoEm?.getTime() ?? 0) > l.criadoEm.getTime() &&
+              atendeFiltros(i, perfil),
+          )
+          .slice(0, 3)
+      : [];
+    const dias = Math.round((ctx.agora.getTime() - l.atualizadoEm.getTime()) / DIA);
+    const opcoes = novos.length
+      ? `\nEntraram imóveis no seu perfil:\n${novos.map((i) => `• ${i.codigo} – ${i.titulo}: ${base}/imovel/${i.slug}`).join("\n")}`
+      : "";
+    const mensagem = `Olá, ${primeiroNome(l.nome)}! Aqui é da ${ctx.site.marca.nome}. Ainda está procurando imóvel?${opcoes}\nPosso ajudar com uma visita ou a simulação da parcela.`;
+    saida.push({
+      agente: "reativador",
+      tipo: "responder",
+      chave,
+      imovelId: novos[0]?.id ?? ref?.id ?? null,
+      imovelCodigo: novos[0]?.codigo ?? ref?.codigo ?? null,
+      leadId: l.id,
+      titulo: `Retomar ${primeiroNome(l.nome)} (${l.protocolo}), parado há ${dias} dias`,
+      detalhe: novos.length
+        ? `${novos.length} ${novos.length === 1 ? "imóvel novo" : "imóveis novos"} no perfil dele desde o pedido.`
+        : "Sem imóvel novo no perfil: retomada simples.",
+      proposta: { mensagem, whatsapp: linkWhats(l.telefone, mensagem), codigos: novos.map((i) => i.codigo) },
+      origem: "regra",
+    });
+  }
+  return saida.slice(0, 15);
+}
+
+/** Pós-visita: um dia depois da data da visita, pede retorno e convida para a proposta. */
+export function agentePosVisita(ctx: ContextoAgente): Rascunho[] {
+  const base = ctx.site.urlPublica.replace(/\/$/, "");
+  const hoje = ctx.agora.toISOString().slice(0, 10);
+  const imoveis = new Map(ctx.imoveis.map((i) => [i.id, i]));
+  const saida: Rascunho[] = [];
+  for (const l of ctx.leads) {
+    if (!l.visita || !["visita_agendada", "em_atendimento"].includes(l.status) || l.visita.data >= hoje) continue;
+    const chave = `posvisita:${l.id}`;
+    if (ctx.jaSugeridas.has(chave)) continue;
+    const imovel = l.imovelId ? imoveis.get(l.imovelId) : undefined;
+    const sobre = imovel ? ` ao ${imovel.codigo} (${imovel.titulo})` : "";
+    const simulacao = imovel
+      ? `\nSe quiser, veja quanto fica a parcela: ${base}/financiamento?valor=${precoReferencia(imovel) ?? ""}`
+      : "";
+    const mensagem = `Olá, ${primeiroNome(l.nome)}! Aqui é da ${ctx.site.marca.nome}. O que você achou da visita${sobre}? Se gostou, posso te ajudar a montar uma proposta.${simulacao}`;
+    saida.push({
+      agente: "posvisita",
+      tipo: "responder",
+      chave,
+      imovelId: imovel?.id ?? null,
+      imovelCodigo: imovel?.codigo ?? null,
+      leadId: l.id,
+      titulo: `Retorno da visita de ${primeiroNome(l.nome)} (${dataBR(l.visita.data)})`,
+      detalhe: "Aprovar abre o WhatsApp com a mensagem.",
+      proposta: { mensagem, whatsapp: linkWhats(l.telefone, mensagem) },
+      origem: "regra",
+    });
   }
   return saida;
 }
@@ -582,5 +908,11 @@ export async function rodarAgente(agente: AgenteId, ctx: ContextoAgente): Promis
       return agenteRevisor(ctx);
     case "compliance":
       return agenteCompliance(ctx);
+    case "captador":
+      return agenteCaptador(ctx);
+    case "reativador":
+      return agenteReativador(ctx);
+    case "posvisita":
+      return agentePosVisita(ctx);
   }
 }

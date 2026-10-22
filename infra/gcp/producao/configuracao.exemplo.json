@@ -1,0 +1,17 @@
+{
+  "projeto": "PREENCHER",
+  "regiao": "us-central1",
+  "servico": "casanova-producao",
+  "imagem": "PREENCHER_COM_DIGEST_SHA256",
+  "commit": "PREENCHER_COM_COMMIT_REVISADO",
+  "servicoExistente": false,
+  "backupRestauradoEm": null,
+  "dadosRevisados": false,
+  "papelRuntime": "casanova_app",
+  "contaRuntime": "PREENCHER",
+  "contaMigracao": "PREENCHER",
+  "cloudSql": "PREENCHER_BANCO_PROPRIO_DE_PRODUCAO",
+  "urlPublica": "https://PREENCHER.invalid",
+  "segredos": { "bancoRuntime": "PREENCHER:1", "bancoMigracao": "PREENCHER:1", "painel": "PREENCHER:1" },
+  "trafegoAnterior": []
+}

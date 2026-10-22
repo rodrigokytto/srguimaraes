@@ -1,5 +1,7 @@
-import react from "@vitejs/plugin-react";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 // Em desenvolvimento a API roda em :3000 (pnpm dev:api); o Vite repassa as chamadas.
@@ -7,19 +9,31 @@ const api = process.env.API_URL ?? "http://localhost:3000";
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  publicDir: process.env.VITE_E2E_DEMO === "1" ? join(tmpdir(), "imob-facil-e2e-public") : "public",
   // Protótipo estático (mode "estatico"): sem servidor, caminhos relativos.
   base: mode === "estatico" ? "./" : "/",
   define: mode === "estatico" ? { "import.meta.env.VITE_MODO": JSON.stringify("estatico") } : {},
   resolve: {
     alias: {
-      "@transporte": fileURLToPath(new URL(mode === "estatico" ? "./src/lib/transporte-estatico.ts" : "./src/lib/transporte-trpc.ts", import.meta.url)),
+      "@transporte": fileURLToPath(
+        new URL(
+          mode === "estatico" ? "./src/lib/transporte-estatico.ts" : "./src/lib/transporte-trpc.ts",
+          import.meta.url,
+        ),
+      ),
     },
   },
   server: {
     port: 5173,
     proxy: {
       "/trpc": api,
+      "/saude": api,
+      "/api/cliente": api,
+      "/api/gestao-portal": api,
       "/painel/entrar": api,
+      "/painel/sessao": api,
+      "/painel/usuarios": api,
+      "/painel/minha-senha": api,
       "/sitemap.xml": api,
       "/robots.txt": api,
       "/imobiliaria": api,

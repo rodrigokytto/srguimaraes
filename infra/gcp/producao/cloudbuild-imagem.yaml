@@ -1,0 +1,38 @@
+# Só constrói, examina e guarda imagem/relatórios. Não implanta serviços.
+steps:
+  - id: compilar
+    name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args: [build, --build-arg, "REVISAO=${_COMMIT}", --build-arg, VITE_SITE=casanova, -t, "${_IMAGEM}", .]
+  - id: validar-imagem
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args: [infra/gcp/producao/testar-imagem.sh, "${_IMAGEM}", "${_COMMIT}"]
+  - id: salvar-imagem
+    name: gcr.io/cloud-builders/docker
+    args: [save, -o, /workspace/imagem.tar, "${_IMAGEM}"]
+  - id: pasta-relatorios
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: mkdir
+    args: [-p, /workspace/relatorios]
+  - id: vulnerabilidades
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    entrypoint: sh
+    args:
+      - -c
+      - |
+        resultado=0
+        trivy image --input /workspace/imagem.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format json --output /workspace/relatorios/trivy.json || resultado=$$?
+        if [ -f /workspace/relatorios/trivy.json ]; then cat /workspace/relatorios/trivy.json; fi
+        exit "$$resultado"
+  - id: inventario
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    args: [image, --input, /workspace/imagem.tar, --format, cyclonedx, --output, /workspace/relatorios/sbom.cdx.json]
+images: ["${_IMAGEM}"]
+artifacts:
+  objects:
+    location: "gs://avd-uisa-sistema-vision_cloudbuild/producao/${BUILD_ID}/"
+    paths: [relatorios/trivy.json, relatorios/sbom.cdx.json, relatorios/smoke-imagem.json]
+timeout: 1200s
+options:
+  logging: CLOUD_LOGGING_ONLY

@@ -1,0 +1,2 @@
+# Plano
+Motor puro no módulo imobiliário, filtro explícito tenant/empresa, testes antes da implementação. Integração ao retorno Hoje com autorização específica para leads; componente React separado com filtros locais acessíveis, sem nova dependência. Preservar todos os painéis existentes. Validar tipos, testes, arquitetura, licenças, build e navegação no navegador. Sem migração ou configuração fiscal. Fontes: https://help.followupboss.com/hc/en-us/articles/1500008539982-Action-Plans-Overview e https://www.palantir.com/docs/foundry/platform-overview/overview .

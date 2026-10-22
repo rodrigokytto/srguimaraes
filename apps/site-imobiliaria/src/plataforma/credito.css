@@ -1,0 +1,105 @@
+.mesa-credito {
+  max-width: 1400px;
+  margin: auto;
+}
+.credito-filtros {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.credito-filtros label {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 200px;
+}
+.credito-filtros input,
+.credito-filtros select {
+  font: inherit;
+  padding: 12px;
+  border: 1px solid #cbd5d1;
+  border-radius: 8px;
+  background: white;
+  color: #152c24;
+}
+.credito-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.credito-operacao {
+  font: inherit;
+  text-align: left;
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid #cbd5d1;
+  border-radius: 12px;
+  background: white;
+  color: #152c24;
+  cursor: pointer;
+}
+.credito-operacao.selecionada {
+  border: 2px solid #235c46;
+  background: #f0f8f3;
+}
+.credito-operacao:focus-visible {
+  outline: 3px solid #b36b13;
+  outline-offset: 3px;
+}
+.credito-dossie {
+  margin-top: 32px;
+  border-top: 2px solid #cbd5d1;
+  padding-top: 20px;
+}
+.mesa-credito details {
+  margin: 16px 0;
+  padding: 20px;
+  border: 1px solid #d4dfd8;
+  border-radius: 12px;
+  background: white;
+}
+.mesa-credito summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+}
+.credito-historico {
+  padding-left: 24px;
+}
+.credito-historico li {
+  padding: 12px 0;
+  border-bottom: 1px solid #d4dfd8;
+}
+.credito-historico p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.credito-dossie h4 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .mesa-credito details {
+    padding: 14px;
+  }
+  .credito-filtros {
+    display: grid;
+  }
+  .credito-fila {
+    grid-template-columns: 1fr;
+  }
+}
+.mesa-credito .portal-indicadores {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1000px) {
+  .mesa-credito .portal-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .mesa-credito .portal-indicadores {
+    grid-template-columns: 1fr;
+  }
+}

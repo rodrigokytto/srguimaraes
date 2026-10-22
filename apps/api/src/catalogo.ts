@@ -1,20 +1,41 @@
+import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import { criarModuloConstrutora, empresaConstrutoraPadrao } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
-import { conectar } from "@plataforma/db";
+import { criarModuloDados } from "@plataforma/mod-dados";
+import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
+import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
   criarModuloImobiliaria,
   imoveisDemonstracao,
+  indicadoresMercado,
+  normalizarTexto,
   RepositorioArquivo,
+  type RepositorioImobiliaria,
   RepositorioMemoria,
   RepositorioPostgres,
   siteCasaNova,
-  type RepositorioImobiliaria,
 } from "@plataforma/mod-imobiliaria";
-import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
+import { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
+import {
+  criarModuloLeiloes,
+  type RepositorioLeiloes,
+  RepositorioMemoriaLeiloes,
+  RepositorioPostgresLeiloes,
+} from "@plataforma/mod-leiloes";
+import {
+  type ConsultaMercado,
+  criarModuloOportunidades,
+  RepositorioOportunidadesMemoria,
+  RepositorioOportunidadesPostgres,
+} from "@plataforma/mod-oportunidades";
+import { criarModuloOtica, empresaOticaPadrao, ReceitasMemoria, ReceitasPostgres } from "@plataforma/mod-otica";
 import { moduloPessoas } from "@plataforma/mod-pessoas";
-import { armazemGcs } from "./estado.ts";
+import { moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { router } from "@plataforma/modulo-sdk";
+import { montarAutomacao } from "./automacao.ts";
+import { armazemGcs } from "./estado.ts";
 
 /** Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). */
 const ia = criarModuloIA(configPorAmbiente());
@@ -26,12 +47,16 @@ const ia = criarModuloIA(configPorAmbiente());
  */
 /** Pool do Postgres quando IMOB_REPOSITORIO=postgres (servidor.ts aplica as migrations e a carga inicial). */
 export let conexaoPostgres: import("@plataforma/db").Pool | null = null;
+let bancoPostgres: import("@plataforma/db").Banco | null = null;
 
 /** Site e acervo iniciais (carga do Postgres vazio e base do modo em memória). */
 export function dadosIniciais() {
   return {
     sites: [siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173")],
-    imoveis: process.env.IMOB_ACERVO === "demonstracao" ? imoveisDemonstracao() : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
+    imoveis:
+      process.env.IMOB_ACERVO === "demonstracao"
+        ? imoveisDemonstracao()
+        : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
   };
 }
 
@@ -39,6 +64,7 @@ function repositorioImobiliaria(): RepositorioImobiliaria {
   if (process.env.IMOB_REPOSITORIO === "postgres") {
     const c = conectar(process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma");
     conexaoPostgres = c.pool;
+    bancoPostgres = c.banco;
     return new RepositorioPostgres(c.banco);
   }
   const inicial = dadosIniciais();
@@ -59,19 +85,225 @@ export const imobiliaria = criarModuloImobiliaria({
     : undefined,
 });
 
-/** Todos os módulos que esta build conhece. Quais rodam é decidido por MODULOS_HABILITADOS. */
-export const catalogoModulos = [moduloCore, moduloPessoas, moduloCrm, ia.modulo, imobiliaria.modulo];
+/** Adaptadores do catálogo: fontes fornecidas pelos módulos, sem acesso cruzado a tabelas. */
+const resolverEmpresa = async (tenant: string, chave: string) => {
+  const s = await imobiliaria.repositorio.resolverSite(chave);
+  return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
+};
+const conexaoGrupo =
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
+export const poolGrupo = conexaoGrupo?.pool ?? null;
+const bancoGrupo = conexaoGrupo?.banco ?? null;
+if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
+  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
+export const registros = (
+  schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "portal" | "otica" | "construtora",
+) => (bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria());
+const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
+export const dados = criarModuloDados({
+  repositorio: registros("dados"),
+  resolverEmpresa,
+  fonteImobiliaria: { listar: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa) },
+});
+export const fiscal = criarModuloFiscal({
+  repositorio: registros("fiscal"),
+  resolverEmpresa,
+  producao: process.env.NODE_ENV === "production",
+  nfse: {
+    ambiente: ambienteFiscal,
+    empresaId: process.env.FOCUS_EMPRESA_ID,
+    tenantId: process.env.FOCUS_TENANT_ID,
+    cnpj: process.env.FOCUS_CNPJ?.replace(/\D/g, ""),
+    provedor: process.env.FOCUS_NFSE_TOKEN ? new FocusNfse(process.env.FOCUS_NFSE_TOKEN, ambienteFiscal) : undefined,
+    padraoMunicipalValidado: process.env.FISCAL_PADRAO_MUNICIPAL_VALIDADO === "1",
+    producaoLiberada: process.env.FISCAL_PRODUCAO_LIBERADA === "1",
+  },
+});
+export const integracoes = criarModuloIntegracoes({
+  repositorio: registros("integracoes"),
+  resolverEmpresa,
+  iaConfigurada: temIA,
+  pendenciasFiscal: (tenant, empresa) => fiscal.notas.pendencias(tenant, empresa),
+  feedValido: async (tenant, chave) => {
+    const s = await imobiliaria.repositorio.resolverSite(chave);
+    if (!s || s.tenantId !== tenant) return false;
+    const xml = await imobiliaria.http.feedVrsync(s.chave, s.tokenFeed ?? undefined);
+    return !!xml && xml.includes("ListingDataFeed");
+  },
+});
+
+export const automacao = montarAutomacao({
+  repositorio: registros("automacao"),
+  analista: temIA
+    ? (tenant, prompt) => ia.cerebro.executar({ tenantId: tenant, tarefa: "copiloto", prompt })
+    : undefined,
+  resolverEmpresa,
+  dados,
+  fiscal,
+  integracoes,
+  imobiliaria,
+});
+/**
+ * Radar de leilões (lista oficial da Caixa + planilhas de leiloeiros). Grava no mesmo Postgres
+ * (schema "leiloes") quando a imobiliária usa o banco. O m² de referência e as encomendas vêm do
+ * repositório da imobiliária, por aqui, sem um módulo ler as tabelas do outro.
+ */
+const repositorioLeiloes: RepositorioLeiloes = bancoPostgres
+  ? new RepositorioPostgresLeiloes(bancoPostgres)
+  : new RepositorioMemoriaLeiloes();
+const TIPOS_LEILAO: Record<string, string> = {
+  casa: "casa",
+  casa_condominio: "casa",
+  sobrado: "casa",
+  apartamento: "apartamento",
+  terreno: "terreno",
+  chacara: "rural",
+  sitio: "rural",
+  fazenda: "rural",
+  barracao: "galpao",
+  sala_comercial: "comercial",
+  predio_comercial: "comercial",
+};
+async function sitesDoTenant(tenantId: string) {
+  return (await Promise.all(dadosIniciais().sites.map((s) => repositorio.resolverSite(s.chave)))).filter(
+    (s) => s?.tenantId === tenantId,
+  );
+}
+export const leiloes = criarModuloLeiloes({
+  repositorio: repositorioLeiloes,
+  async referenciaMercado(tenantId) {
+    const grupos = new Map<string, number[]>();
+    for (const s of await sitesDoTenant(tenantId)) {
+      for (const i of await repositorio.listarImoveis(tenantId, s!.empresaId, ["publicado"])) {
+        const area = i.areaConstruida ?? i.areaTerreno;
+        const tipo = TIPOS_LEILAO[i.tipo];
+        if (!i.precoVenda || !area || !tipo) continue;
+        const k = `${i.uf}|${i.cidade.toUpperCase()}|${tipo}`;
+        grupos.set(k, [...(grupos.get(k) ?? []), i.precoVenda / area]);
+      }
+    }
+    const ref = new Map<string, { m2: number; amostra: number }>();
+    for (const [k, v] of grupos)
+      if (v.length >= 5)
+        ref.set(k, { m2: Math.round(v.sort((a, b) => a - b)[Math.floor(v.length / 2)]!), amostra: v.length });
+    if (!ref.size) return null;
+    return (cidade, uf, tipo) => {
+      const r = ref.get(`${uf}|${cidade.toUpperCase()}|${tipo}`);
+      return r ? { ...r, fonte: "acervo da imobiliária (mediana do m² anunciado)" } : null;
+    };
+  },
+  async encomendas(tenantId) {
+    const lista = [];
+    for (const s of await sitesDoTenant(tenantId)) {
+      for (const l of await repositorio.listarLeads(tenantId, s!.empresaId, { tipo: ["encomenda"] })) {
+        if (!l.encomenda || l.status === "perdido" || l.status === "ganho") continue;
+        lista.push({
+          id: l.id,
+          rotulo: `Encomenda ${l.protocolo}`,
+          cidades: [l.encomenda.cidade ?? s!.contatos.cidade],
+          tipos: (l.encomenda.tipos ?? []).map((t) => TIPOS_LEILAO[t] ?? t),
+          precoMax: l.encomenda.precoMax,
+          quartosMin: l.encomenda.quartosMin,
+        });
+      }
+    }
+    return lista;
+  },
+});
 
 /**
- * Router completo, tipado para o front. Módulos desabilitados continuam no tipo
- * mas são bloqueados em tempo de execução (ver servidor.ts).
+ * Radar de oportunidades: a comparação com o bairro usa a função pura `indicadoresMercado`
+ * sobre o acervo entregue pelo repositório da imobiliária (sem ler tabelas de outro módulo).
  */
+const referenciaMercadoAcervo = async (tenant: string, empresa: string) => {
+  const imoveis = await imobiliaria.repositorio.listarImoveis(tenant, empresa);
+  const indicadores = indicadoresMercado(imoveis);
+  const chave = (uf: string, cidade: string, bairro: string, grupo: string) =>
+    [uf, cidade, bairro, grupo].map(normalizarTexto).join("|");
+  const porBairro = new Map<string, number[]>();
+  for (const i of imoveis) {
+    const ind = indicadores.get(i.id);
+    if (!ind) continue;
+    const k = chave(i.uf, i.cidade, i.bairro, ind.grupo);
+    porBairro.set(k, [...(porBairro.get(k) ?? []), ind.precoM2]);
+  }
+  return (c: ConsultaMercado) => {
+    const v = [...(porBairro.get(chave(c.uf, c.cidade, c.bairro, c.grupo)) ?? [])].sort((a, b) => a - b);
+    if (v.length < 5) return null;
+    const m = Math.floor(v.length / 2);
+    return { medianaM2: Math.round(v.length % 2 ? v[m]! : (v[m - 1]! + v[m]!) / 2), amostra: v.length };
+  };
+};
+export const oportunidades = criarModuloOportunidades({
+  repositorio: bancoGrupo ? new RepositorioOportunidadesPostgres(bancoGrupo) : new RepositorioOportunidadesMemoria(),
+  resolverEmpresa,
+  referenciaMercado: referenciaMercadoAcervo,
+});
+
+/**
+ * Ótica: schema `otica` (registro operacional + receita isolada). A empresa ótica do grupo vem de
+ * OTICA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
+ */
+export const otica = criarModuloOtica({
+  repositorio: registros("otica"),
+  receitas: bancoGrupo ? new ReceitasPostgres(bancoGrupo) : new ReceitasMemoria(),
+  resolverEmpresa: async (tenant) => ({
+    id: process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),
+    nome: process.env.OTICA_EMPRESA_NOME ?? "Óticas do grupo",
+  }),
+  exemplo: process.env.NODE_ENV !== "production" && process.env.OTICA_EXEMPLO !== "0",
+});
+
+export const construtora = criarModuloConstrutora({
+  repositorio: registros("construtora"),
+  resolverEmpresa: async (tenant, chave) =>
+    (await resolverEmpresa(tenant, chave))
+      ? {
+          id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
+          nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
+        }
+      : null,
+});
+
+/** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
+export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
+export const catalogoModulos = [
+  moduloPortal,
+  construtora.modulo,
+  moduloCore,
+  moduloPessoas,
+  moduloCrm,
+  ia.modulo,
+  imobiliaria.modulo,
+  dados.modulo,
+  fiscal.modulo,
+  integracoes.modulo,
+  automacao.modulo,
+  oportunidades.modulo,
+  otica.modulo,
+  leiloes.modulo,
+];
 export const appRouter = router({
   core: moduloCore.router,
   pessoas: moduloPessoas.router,
   crm: moduloCrm.router,
   ia: ia.modulo.router,
   imobiliaria: imobiliaria.router,
+  dados: dados.router,
+  fiscal: fiscal.router,
+  integracoes: integracoes.router,
+  automacao: automacao.router,
+  oportunidades: oportunidades.router,
+  construtora: construtora.router,
+  otica: otica.router,
+  leiloes: leiloes.router,
 });
-
 export type AppRouter = typeof appRouter;
+
+export type {
+  CobrancaExterna,
+  ConexaoBancaria,
+  DossieCredito,
+  PainelCliente,
+  ResumoPortal,
+} from "@plataforma/mod-portal";

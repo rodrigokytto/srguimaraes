@@ -1,0 +1,186 @@
+import { execFileSync, spawn } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { setTimeout as esperar } from "node:timers/promises";
+
+const raiz = resolve(import.meta.dirname, "..");
+let bindir = process.env.PG_BINDIR;
+if (!bindir) {
+  try {
+    bindir = execFileSync("pg_config", ["--bindir"], { encoding: "utf8" }).trim();
+  } catch {
+    throw new Error("Postgres local não encontrado. Instale os binários ou configure PG_BINDIR.");
+  }
+}
+const dir = mkdtempSync("/tmp/nossacasa-prd-"),
+  dados = join(dir, "dados"),
+  socket = join(dir, "socket");
+mkdirSync(socket, { mode: 0o700 });
+let ligado = false,
+  servidor;
+const logApp = [];
+const rodar = (bin, args, env = {}) =>
+  execFileSync(bin, args, { cwd: raiz, env: { ...process.env, ...env }, stdio: "inherit" });
+const pg = (bin, args) => rodar(join(bindir, bin), args);
+const banco = `nossacasa_teste_${process.pid}`;
+const url = `postgresql://postgres@localhost:54582/${banco}?host=${socket}`;
+const envBase = {
+  MIGRACAO_DATABASE_URL: url,
+  IMOB_MIGRATIONS_DIR: join(raiz, "packages/mod-imobiliaria/migrations"),
+  GRUPO_MIGRATIONS_DIR: join(dir, "migrations"),
+};
+try {
+  pg("initdb", ["-D", dados, "--username=postgres", "--auth-local=trust", "--auth-host=reject", "--no-instructions"]);
+  pg("pg_ctl", ["-D", dados, "-l", join(dir, "postgres.log"), "-o", `-k ${socket} -h '' -p 54582`, "start"]);
+  ligado = true;
+  pg("createdb", ["-h", socket, "-p", "54582", "-U", "postgres", banco]);
+  rodar("pnpm", ["--filter", "@plataforma/api", "exec", "vitest", "run", "src/producao.integracao.test.ts"], {
+    POSTGRES_TESTE_URL: url,
+  });
+  rodar("pnpm", ["build"]);
+  const imagem = join(dir, "imagem");
+  cpSync(join(raiz, "apps/api/dist"), join(imagem, "dist"), { recursive: true });
+  cpSync(join(raiz, "packages/mod-imobiliaria/dados"), join(imagem, "dados"), { recursive: true });
+  // Imita a estrutura de migrations da imagem final sem mudar os arquivos do projeto.
+  for (const modulo of [
+    "core",
+    "pessoas",
+    "crm",
+    "dados",
+    "fiscal",
+    "integracoes",
+    "automacao",
+    "portal",
+    "oportunidades",
+    "otica",
+    "construtora",
+    "leiloes",
+    "acesso",
+  ]) {
+    const origem =
+      modulo === "acesso" ? join(raiz, "apps/api/migrations/acesso") : join(raiz, `packages/mod-${modulo}/migrations`);
+    cpSync(origem, join(envBase.GRUPO_MIGRATIONS_DIR, modulo), { recursive: true });
+  }
+  rodar(process.execPath, [join(imagem, "dist/migrar.mjs")], envBase);
+  pg("psql", [
+    "-h",
+    socket,
+    "-p",
+    "54582",
+    "-U",
+    "postgres",
+    "-d",
+    banco,
+    "-c",
+    "CREATE ROLE plataforma_app LOGIN NOSUPERUSER NOBYPASSRLS",
+  ]);
+  rodar(process.execPath, [join(imagem, "dist/permissoes-banco.mjs")], {
+    ...envBase,
+    RUNTIME_DB_ROLE: "plataforma_app",
+  });
+  rodar(process.execPath, [join(imagem, "dist/bootstrap.mjs")], {
+    ...envBase,
+    BOOTSTRAP_CONFIRMADO: "1",
+    SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
+    IMOB_SENHA_PAINEL: "Senha-equipe-ficticia-E2E",
+    IMOB_USUARIO_PAINEL: "admin",
+  });
+  // Segunda inicialização deve preservar marca/acervo/usuários, mesmo com nova configuração.
+  const assinatura = () =>
+    execFileSync(
+      join(bindir, "psql"),
+      [
+        "-h",
+        socket,
+        "-p",
+        "54582",
+        "-U",
+        "postgres",
+        "-d",
+        banco,
+        "-At",
+        "-c",
+        "select md5(config::text) from imobiliaria.site order by chave",
+      ],
+      { encoding: "utf8" },
+    );
+  const antes = assinatura();
+  rodar(process.execPath, [join(imagem, "dist/bootstrap.mjs")], {
+    ...envBase,
+    BOOTSTRAP_CONFIRMADO: "1",
+    SITE_URL_PUBLICA: "https://outra-url-ficticia.invalid",
+    IMOB_SENHA_PAINEL: "Senha-nova-nao-deve-substituir",
+    IMOB_USUARIO_PAINEL: "admin",
+  });
+  if (assinatura() !== antes) throw new Error("Bootstrap alterou configuração existente.");
+  const runtime = url.replace("postgres@", "plataforma_app@"),
+    endereco = "http://localhost:3198";
+  servidor = spawn(process.execPath, [join(imagem, "dist/servidor.mjs")], {
+    cwd: raiz,
+    env: {
+      ...process.env,
+      ...envBase,
+      DATABASE_URL: runtime,
+      MIGRACAO_DATABASE_URL: "",
+      AMBIENTE_IMPLANTACAO: "producao",
+      NODE_ENV: "production",
+      MIGRACOES_MODO: "verificar",
+      IMOB_REPOSITORIO: "postgres",
+      GRUPO_REPOSITORIO: "postgres",
+      SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
+      PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
+      PORT: "3198",
+      SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
+      MODULOS_HABILITADOS:
+        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,leiloes",
+      IMOB_ESTADO_GCS: "",
+      IMOB_ACERVO: "",
+      AUTOMACAO_AGENDADA: "0",
+      LEILOES_CARGA_INICIAL: "0",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  servidor.stdout.on("data", (b) => logApp.push(b));
+  servidor.stderr.on("data", (b) => logApp.push(b));
+  let pronto = false;
+  for (let i = 0; i < 100; i++) {
+    if (servidor.exitCode !== null) throw new Error("Servidor de produção encerrou antes da prontidão.");
+    try {
+      const r = await fetch(`${endereco}/saude/pronto`);
+      const j = await r.json();
+      if (r.ok && j.persistente) {
+        pronto = true;
+        break;
+      }
+    } catch {}
+    await esperar(200);
+  }
+  if (!pronto) throw new Error("Servidor de produção não ficou pronto.");
+  rodar("pnpm", ["exec", "playwright", "test", "--config", "playwright.prd.config.ts"], {
+    E2E_PRD_URL: endereco,
+    E2E_PRD_LOCAL_CONFIRMADO: "1",
+  });
+  const registro = {
+    ok: true,
+    postgresReal: true,
+    runtimeRestrito: true,
+    imagemEstruturaValidada: true,
+    bootstrapPreservaConfiguracao: true,
+    modo: "production",
+    portalDesktopCelular: true,
+    em: new Date().toISOString(),
+  };
+  mkdirSync(join(raiz, "output/producao"), { recursive: true });
+  writeFileSync(join(raiz, "output/producao/smoke-local.json"), `${JSON.stringify(registro, null, 2)}\n`);
+  console.log(JSON.stringify(registro));
+} finally {
+  if (servidor && servidor.exitCode === null) {
+    servidor.kill("SIGTERM");
+    for (let i = 0; i < 40 && servidor.exitCode === null; i++) await esperar(100);
+    if (servidor.exitCode === null) servidor.kill("SIGKILL");
+  }
+  mkdirSync(join(raiz, "output/producao"), { recursive: true });
+  writeFileSync(join(raiz, "output/producao/smoke-local-app.log"), Buffer.concat(logApp));
+  if (ligado) pg("pg_ctl", ["-D", dados, "-m", "fast", "stop"]);
+  rmSync(dir, { recursive: true, force: true });
+}

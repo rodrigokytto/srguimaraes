@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Imagem única: API (Fastify + tRPC, empacotada num arquivo) servindo também o site compilado.
-FROM mirror.gcr.io/library/node:22-slim AS build
+FROM mirror.gcr.io/library/node:26-slim AS build
 WORKDIR /app
 # O certificado extra (opcional) só existe em builds atrás de proxy corporativo.
 RUN --mount=type=secret,id=ca,required=false \
@@ -17,13 +17,30 @@ ARG VITE_SITE=casanova
 ENV VITE_SITE=$VITE_SITE
 RUN pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build
 
-FROM mirror.gcr.io/library/node:22-slim
+FROM mirror.gcr.io/library/node:26-slim
+ARG REVISAO=desconhecida
+LABEL org.opencontainers.image.revision=$REVISAO
+# O runtime usa somente os executáveis empacotados; remove o npm e suas dependências vulneráveis.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
+COPY --from=build /app/packages/mod-core/migrations ./migrations/core
+COPY --from=build /app/packages/mod-pessoas/migrations ./migrations/pessoas
+COPY --from=build /app/packages/mod-crm/migrations ./migrations/crm
 COPY --from=build /app/packages/mod-imobiliaria/migrations ./migrations/imobiliaria
+COPY --from=build /app/packages/mod-automacao/migrations ./migrations/automacao
+COPY --from=build /app/packages/mod-dados/migrations ./migrations/dados
+COPY --from=build /app/packages/mod-construtora/migrations ./migrations/construtora
+COPY --from=build /app/packages/mod-portal/migrations ./migrations/portal
+COPY --from=build /app/packages/mod-fiscal/migrations ./migrations/fiscal
+COPY --from=build /app/packages/mod-integracoes/migrations ./migrations/integracoes
+COPY --from=build /app/packages/mod-oportunidades/migrations ./migrations/oportunidades
+COPY --from=build /app/packages/mod-otica/migrations ./migrations/otica
+COPY --from=build /app/apps/api/migrations/acesso ./migrations/acesso
+COPY --from=build /app/packages/mod-leiloes/migrations ./migrations/leiloes
 COPY --from=build /app/apps/site-imobiliaria/dist ./site
-ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria
+ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=casanova IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations LEILOES_MIGRATIONS_DIR=/app/migrations/leiloes
 EXPOSE 8080
 USER node
 CMD ["node", "dist/servidor.mjs"]

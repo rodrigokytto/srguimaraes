@@ -3,7 +3,21 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
-import { AvisoTeste, BotaoTodos, Carregando, CartaoSugestao, Erro, milhoes, numero, Painel, quando, usePaineis, type Plataforma } from "./comum";
+import {
+  AvisoTeste,
+  BotaoTodos,
+  Carregando,
+  CartaoSugestao,
+  Erro,
+  milhoes,
+  numero,
+  Painel,
+  type Plataforma,
+  quando,
+  usePaineis,
+} from "./comum";
+
+import { Decisoes } from "./Decisoes";
 
 export type Processo = Plataforma["hoje"]["processos"][number];
 
@@ -40,11 +54,14 @@ export function Hoje() {
         <div>
           <h1>{saudacao}. Isto é o que pede atenção hoje.</h1>
           <p>
-            {d.empresa}: pedidos que esperam resposta, sugestões dos agentes para aprovar e o andamento de cada processo. Última rodada dos agentes{" "}
-            {quando(d.agentes.ultimaRodada)}.
+            {d.empresa}: pedidos que esperam resposta, sugestões dos agentes para aprovar e o andamento de cada
+            processo. Última rodada dos agentes {quando(d.agentes.ultimaRodada)}.
           </p>
         </div>
         <div className="plat-acoes">
+          <button type="button" className="plat-botao sec" onClick={r.recarregar}>
+            Atualizar dados
+          </button>
           <button type="button" className="plat-botao" onClick={rodar} disabled={rodando}>
             <Play aria-hidden="true" /> {rodando ? "Rodando…" : "Rodar agentes agora"}
           </button>
@@ -55,18 +72,30 @@ export function Hoje() {
       <AvisoTeste />
 
       <section aria-label="Pulso da imobiliária" className="plat-numeros">
-        <Link to="/plataforma/pedidos?status=novo" className={`plat-numero ${d.pedidos.esperandoMaisDe2h ? "alerta" : ""}`}>
+        <Link
+          to="/plataforma/pedidos?status=novo"
+          className={`plat-numero ${d.pedidos.esperandoMaisDe2h ? "alerta" : ""}`}
+        >
           <span>Pedidos esperando resposta</span>
           <strong>{d.pedidos.novos}</strong>
-          <small>{d.pedidos.esperandoMaisDe2h ? `${d.pedidos.esperandoMaisDe2h} há mais de 2 horas` : "nenhum atrasado"}</small>
+          <small>
+            {d.pedidos.esperandoMaisDe2h ? `${d.pedidos.esperandoMaisDe2h} há mais de 2 horas` : "nenhum atrasado"}
+          </small>
         </Link>
-        <a href="#painel-fila" className="plat-numero" onClick={() => !paineis.aberto("fila") && paineis.alternar("fila")}>
+        <button
+          type="button"
+          className="plat-numero"
+          onClick={() => {
+            if (!paineis.aberto("fila")) paineis.alternar("fila");
+            document.getElementById("painel-fila")?.scrollIntoView({ behavior: "smooth" });
+          }}
+        >
           <span>Sugestões para aprovar</span>
           <strong>{d.agentes.pendentes}</strong>
           <small>
             {d.agentes.ligados} de {d.agentes.total} agentes ligados
           </small>
-        </a>
+        </button>
         <Link to="/plataforma/imoveis" className="plat-numero">
           <span>Imóveis no site</span>
           <strong>{numero(d.acervo.total)}</strong>
@@ -86,9 +115,21 @@ export function Hoje() {
         </div>
       </section>
 
+      <Decisoes dados={d.decisoes} />
+
       <div className="plat-colunas">
         <div className="plat-pilha">
-          <Painel id="fila" titulo="Para você aprovar" sub="Nada vai para o site ou para o cliente sem a sua aprovação." paineis={paineis} acoes={<Link to="/plataforma/agentes" className="plat-botao sec peq">Ver todas</Link>}>
+          <Painel
+            id="fila"
+            titulo="Para você aprovar"
+            sub="Nada vai para o site ou para o cliente sem a sua aprovação."
+            paineis={paineis}
+            acoes={
+              <Link to="/plataforma/agentes" className="plat-botao sec peq">
+                Ver todas
+              </Link>
+            }
+          >
             {d.fila.length ? (
               <div className="plat-fila">
                 {d.fila.map((s) => (
@@ -96,17 +137,35 @@ export function Hoje() {
                 ))}
               </div>
             ) : (
-              <p className="plat-vazio">Nenhuma sugestão pendente. Os agentes rodam sozinhos a cada 6 horas, ou pelo botão "Rodar agentes agora".</p>
+              <p className="plat-vazio">
+                Nenhuma sugestão pendente. Os agentes rodam sozinhos a cada 6 horas, ou pelo botão "Rodar agentes
+                agora".
+              </p>
             )}
           </Painel>
 
-          <Painel id="processos" titulo="Processos em andamento" sub="Cada etapa mostra quem faz e quantos pedidos estão parados além do prazo." paineis={paineis}>
+          <Painel
+            id="processos"
+            titulo="Processos em andamento"
+            sub="Cada etapa mostra quem faz e quantos pedidos estão parados além do prazo."
+            paineis={paineis}
+          >
             <Processos processos={d.processos} />
           </Painel>
         </div>
 
         <div className="plat-pilha">
-          <Painel id="acervo" titulo="O que o site pode vender melhor" sub="Anúncios incompletos e buscas sem oferta." paineis={paineis} acoes={<Link to="/plataforma/site" className="plat-botao sec peq"><Globe aria-hidden="true" /> Site e portais</Link>}>
+          <Painel
+            id="acervo"
+            titulo="O que o site pode vender melhor"
+            sub="Anúncios incompletos e buscas sem oferta."
+            paineis={paineis}
+            acoes={
+              <Link to="/plataforma/site" className="plat-botao sec peq">
+                <Globe aria-hidden="true" /> Site e portais
+              </Link>
+            }
+          >
             <div className="plat-linhas">
               {d.problemas.map((p) => (
                 <div className="plat-linha" key={p.chave}>
@@ -115,7 +174,9 @@ export function Hoje() {
                     <br />
                     <small style={{ color: "var(--p-texto3)" }}>{p.agente}</small>
                   </span>
-                  <strong className="num" style={{ fontSize: 20 }}>{p.quantidade}</strong>
+                  <strong className="num" style={{ fontSize: 20 }}>
+                    {p.quantidade}
+                  </strong>
                 </div>
               ))}
               {d.faltaOferta.map((f) => (
@@ -123,7 +184,9 @@ export function Hoje() {
                   <span style={{ flex: "1 1 180px" }}>
                     Procuram “{f.frase}”
                     <br />
-                    <small style={{ color: "var(--p-alerta)" }}>{f.oferta === 0 ? "nenhum imóvel atende" : `só ${f.oferta} atendem`}</small>
+                    <small style={{ color: "var(--p-alerta)" }}>
+                      {f.oferta === 0 ? "nenhum imóvel atende" : `só ${f.oferta} atendem`}
+                    </small>
                   </span>
                   <span className="plat-etiqueta aviso">{f.buscas}× buscado</span>
                 </div>
@@ -134,10 +197,10 @@ export function Hoje() {
           <Painel id="mudou" titulo="O que mudou nas últimas 24 horas" paineis={paineis}>
             {d.mudou.length ? (
               <ul className="plat-linhas" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                {d.mudou.map((m, n) => {
+                {d.mudou.map((m) => {
                   const Icone = ICONE_MUDOU[m.tipo];
                   return (
-                    <li className="plat-linha" key={n}>
+                    <li className="plat-linha" key={`${m.tipo}-${String(m.quando)}-${m.texto}`}>
                       <Icone aria-hidden="true" style={{ width: 16, height: 16, color: "var(--p-verde)" }} />
                       <span style={{ flex: 1, minWidth: 0 }}>{m.texto}</span>
                       <small style={{ color: "var(--p-texto3)" }}>{quando(m.quando)}</small>
@@ -159,10 +222,22 @@ export function Processos({ processos }: { processos: Processo[] }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div className="plat-legenda">
-        <span><i style={{ background: "#17201B" }} />Agente</span>
-        <span><i style={{ background: "#fff", border: "2px solid #0E6B57" }} />Pessoa da equipe</span>
-        <span><i style={{ background: "#E6E9E3" }} />Sistema</span>
-        <span><i style={{ boxShadow: "0 0 0 3px #e98a5c" }} />Gargalo</span>
+        <span>
+          <i style={{ background: "#17201B" }} />
+          Agente
+        </span>
+        <span>
+          <i style={{ background: "#fff", border: "2px solid #0E6B57" }} />
+          Pessoa da equipe
+        </span>
+        <span>
+          <i style={{ background: "#E6E9E3" }} />
+          Sistema
+        </span>
+        <span>
+          <i style={{ boxShadow: "0 0 0 3px #e98a5c" }} />
+          Gargalo
+        </span>
       </div>
       {processos.map((p) => (
         <div key={p.chave} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -176,7 +251,11 @@ export function Processos({ processos }: { processos: Processo[] }) {
                 <span className="quem">{e.responsavel}</span>
                 <span className="nome">{e.nome}</span>
                 <span className="qtd">{e.quantidade}</span>
-                {e.atrasados > 0 ? <span className="atraso">{e.atrasados} além do prazo</span> : <span className="prazo">{e.prazo}</span>}
+                {e.atrasados > 0 ? (
+                  <span className="atraso">{e.atrasados} além do prazo</span>
+                ) : (
+                  <span className="prazo">{e.prazo}</span>
+                )}
               </li>
             ))}
           </ol>

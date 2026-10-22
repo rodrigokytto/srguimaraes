@@ -1,0 +1,515 @@
+import { createHash } from "node:crypto";
+import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
+import {
+  type AdaptadorCobranca,
+  AsaasConsulta,
+  type ConexaoBancaria,
+  ConexoesBancarias,
+  comandoCredito,
+  decisaoPagamento,
+  decisaoProposta,
+  EmissoesCobranca,
+  ErroPortal,
+  type EscopoPortal,
+  entradaChamado,
+  entradaCliente,
+  entradaCobranca,
+  entradaConciliacao,
+  entradaConexao,
+  entradaContrato,
+  entradaDocumento,
+  entradaDossie,
+  entradaPagamento,
+  entradaProposta,
+  instituicoes,
+  MesaCredito,
+  type ServicoPortal,
+  type SessaoCliente,
+} from "@plataforma/mod-portal";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { type Sessao, senhaConfere } from "./acesso.ts";
+
+const COOK = "nossacasa_cliente";
+const siteEntrada = z.string().min(2).max(120);
+const idEntrada = z.string().uuid();
+const cookie = (req: FastifyRequest) =>
+  req.headers.cookie
+    ?.split(";")
+    .map((p) => p.trim())
+    .find((p) => p.startsWith(`${COOK}=`))
+    ?.slice(COOK.length + 1);
+const tokenCookie = (token: string, producao: boolean, maxAge = 7200) =>
+  `${COOK}=${token}; Path=/api/cliente; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${producao ? "; Secure" : ""}`;
+export function celulaCsv(valor: unknown) {
+  const s = String(valor ?? "");
+  return `"${(/^[\s]*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""')}"`;
+}
+export function adaptadorPorAmbiente(
+  c: ConexaoBancaria,
+  tenant: string,
+  empresa: string,
+): AdaptadorCobranca | undefined {
+  const prefixo = c.credencialRef.replace(/_TOKEN$/, "");
+  if (
+    process.env[`${prefixo}_TENANT_ID`] !== tenant ||
+    process.env[`${prefixo}_EMPRESA_ID`] !== empresa ||
+    process.env[`${prefixo}_AMBIENTE`] !== c.ambiente
+  )
+    return undefined;
+  const token = process.env[c.credencialRef];
+  return c.instituicao === "asaas" && token ? new AsaasConsulta(token, c.ambiente) : undefined;
+}
+export async function registrarPortal(
+  app: FastifyInstance,
+  config: {
+    portal: ServicoPortal;
+    origensPermitidas?: string[];
+    producao: boolean;
+    habilitado: () => boolean;
+    resolverSite: (chave: string) => Promise<{ tenantId: string; empresaId: string; chave: string } | null>;
+    sessaoEquipe: (cabecalho: string | undefined) => Promise<Sessao | null>;
+    adaptador?: (c: ConexaoBancaria, tenant: string, empresa: string) => AdaptadorCobranca | undefined;
+    webhookToken?: (c: ConexaoBancaria, tenant: string, empresa: string) => string | undefined;
+  },
+) {
+  const { portal } = config;
+  const mesaCredito = new MesaCredito(portal.repositorio, config.producao);
+  const conexoes = new ConexoesBancarias(portal.repositorio, config.producao);
+  const adaptador = config.adaptador ?? adaptadorPorAmbiente;
+  await app.register(async (rotas) => {
+    rotas.addHook("onRequest", async (req, reply) => {
+      reply.header("cache-control", "no-store").header("x-robots-tag", "noindex, nofollow");
+      if (!config.habilitado()) throw new ErroPortal("Portal não habilitado.", 404);
+      if (req.method !== "GET" && req.method !== "HEAD" && !req.url.startsWith("/api/bancos/")) {
+        if (req.headers["x-portal-request"] !== "1") throw new ErroPortal("Origem da solicitação não autorizada.", 403);
+        const origem = req.headers.origin;
+        if (origem) {
+          let host = "";
+          try {
+            host = new URL(origem).host;
+          } catch {}
+          if (host !== req.headers.host && !config.origensPermitidas?.includes(origem))
+            throw new ErroPortal("Origem da solicitação não autorizada.", 403);
+        }
+      }
+    });
+    rotas.setErrorHandler((erro, _req, reply) => {
+      if (erro instanceof ErroPortal) return reply.code(erro.status).send({ erro: erro.message });
+      if (erro instanceof z.ZodError)
+        return reply.code(400).send({ erro: erro.issues[0]?.message ?? "Confira os dados." });
+      // Não devolve mensagens de banco, payloads externos nem credenciais ao navegador.
+      app.log.error(
+        { codigo: "portal.operacao.falhou", tipo: erro instanceof Error ? erro.name : "erro" },
+        "Falha no portal",
+      );
+      return reply.code(500).send({ erro: "Não foi possível concluir. Confira os dados e tente novamente." });
+    });
+    const sessao = async (req: FastifyRequest) => {
+      const s = await portal.validar(cookie(req));
+      if (!s) throw new ErroPortal("Entre novamente.", 401);
+      return s;
+    };
+    const escopo = async (req: FastifyRequest, financeiro = false): Promise<EscopoPortal> => {
+      const s = await config.sessaoEquipe(req.headers.authorization);
+      if (!s) throw new ErroPortal("Entre no painel da equipe.", 401);
+      if (!s.permissoes.includes("portal.gerenciar") && !(financeiro && s.permissoes.includes("portal.financeiro")))
+        throw new ErroPortal("Acesso não autorizado.", 403);
+      const chave = siteEntrada.parse((req.query as { site?: string }).site);
+      const site = await config.resolverSite(chave);
+      if (!site || site.tenantId !== s.tenantId || site.chave !== s.site)
+        throw new ErroPortal("Empresa não disponível.", 404);
+      return { tenant: s.tenantId, empresa: site.empresaId, ator: s.usuarioId };
+    };
+    const corpo = <T extends z.ZodType>(schema: T, req: FastifyRequest) => schema.parse(req.body);
+    const id = (req: FastifyRequest) => idEntrada.parse((req.params as { id: string }).id);
+    const limitar = async (req: FastifyRequest, tenant: string) => {
+      const chave = createHash("sha256").update(`portal-login:${req.ip}`).digest("hex");
+      const agora = Date.now();
+      const liberado = await portal.repositorio.transacao(tenant, async (tx) => {
+        const anterior = await tx.obter<{ tentativas: number; ate: number }>("limite_login", chave);
+        const r = anterior && anterior.ate > agora ? anterior : { tentativas: 0, ate: agora + 15 * 60000 };
+        if (r.tentativas >= 10) return false;
+        r.tentativas++;
+        await tx.salvar("limite_login", chave, null, r);
+        return true;
+      });
+      if (!liberado) throw new ErroPortal("Muitas tentativas. Aguarde 15 minutos.", 429);
+    };
+    rotas.post("/api/cliente/entrar", async (req, reply) => {
+      const d = corpo(
+        z.object({ site: siteEntrada, login: z.string().min(3).max(100), senha: z.string().min(1).max(200) }),
+        req,
+      );
+      const site = await config.resolverSite(d.site);
+      if (!site) throw new ErroPortal("Login ou senha incorretos.", 401);
+      await limitar(req, site.tenantId);
+      const s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
+      if (!s) throw new ErroPortal("Login ou senha incorretos.", 401);
+      reply.header("set-cookie", tokenCookie(s.token, config.producao));
+      return { cliente: s.cliente, expiraEm: s.expiraEm };
+    });
+    rotas.post("/api/cliente/ativar", async (req) => {
+      const d = corpo(
+        z.object({ site: siteEntrada, codigo: z.string().min(20).max(100), senha: z.string().min(12).max(200) }),
+        req,
+      );
+      const site = await config.resolverSite(d.site);
+      if (!site) throw new ErroPortal("Código inválido ou vencido.");
+      await limitar(req, site.tenantId);
+      return portal.ativar(site.tenantId, site.empresaId, d.codigo, d.senha);
+    });
+    rotas.post("/api/cliente/sair", async (req, reply) => {
+      const s = await sessao(req);
+      await portal.sair(s);
+      reply.header("set-cookie", tokenCookie("", config.producao, 0));
+      return { ok: true };
+    });
+    rotas.post("/api/cliente/senha", async (req, reply) => {
+      const s = await sessao(req);
+      const d = corpo(z.object({ atual: z.string().max(200), nova: z.string().min(12).max(200) }), req);
+      await portal.trocarSenha(s, d.atual, d.nova);
+      reply.header("set-cookie", tokenCookie("", config.producao, 0));
+      return { ok: true };
+    });
+    rotas.get("/api/cliente/documentos/:id", async (req, reply) => {
+      const doc = await portal.baixarDocumento(await sessao(req), id(req));
+      return reply
+        .header("content-disposition", `attachment; filename*=UTF-8''${encodeURIComponent(doc.nome)}`)
+        .header("x-content-type-options", "nosniff")
+        .header("content-security-policy", "sandbox; default-src 'none'")
+        .type("application/pdf")
+        .send(Buffer.from(doc.base64, "base64"));
+    });
+    rotas.post("/api/gestao-portal/documentos", { bodyLimit: 3 * 1024 * 1024 }, async (req) =>
+      portal.publicarDocumento(await escopo(req), corpo(entradaDocumento, req)),
+    );
+    rotas.get("/api/cliente/resumo", async (req) => portal.painel(await sessao(req)));
+    rotas.get("/api/cliente/extrato.csv", async (req, reply) => {
+      const s = await sessao(req);
+      const q = z
+        .object({
+          inicio: z.string().date().optional(),
+          fim: z.string().date().optional(),
+          contratoId: z.string().uuid().optional(),
+        })
+        .parse(req.query);
+      if (q.inicio && q.fim && q.inicio > q.fim) throw new ErroPortal("Período inválido.");
+      const p = await portal.painel(s);
+      const permitidas = new Map(
+        p.cobrancas.filter((c) => !q.contratoId || c.contratoId === q.contratoId).map((c) => [c.id, c]),
+      );
+      const linhas = p.movimentos
+        .filter((m) => permitidas.has(m.cobrancaId) && (!q.inicio || m.data >= q.inicio) && (!q.fim || m.data <= q.fim))
+        .map((m) =>
+          [
+            m.data,
+            permitidas.get(m.cobrancaId)!.descricao,
+            permitidas.get(m.cobrancaId)!.natureza,
+            m.tipo,
+            (m.valorCentavos / 100).toFixed(2),
+            m.referencia,
+          ]
+            .map(celulaCsv)
+            .join(";"),
+        );
+      return reply
+        .header("content-disposition", 'attachment; filename="extrato-cliente.csv"')
+        .type("text/csv; charset=utf-8")
+        .send(`\uFEFFData;Descrição;Natureza;Tipo;Valor BRL;Referência\r\n${linhas.join("\r\n")}`);
+    });
+    rotas.post("/api/cliente/chamados", async (req) => portal.chamado(await sessao(req), corpo(entradaChamado, req)));
+    rotas.post("/api/cliente/chamados/:id/responder", async (req) => {
+      const s = await sessao(req);
+      return portal.responder(
+        { tenant: s.tenant, empresa: s.empresa, ator: s.clienteId },
+        id(req),
+        corpo(z.object({ mensagem: z.string().min(2).max(5000) }), req).mensagem,
+        false,
+        s.clienteId,
+      );
+    });
+    rotas.post("/api/cliente/propostas", async (req) =>
+      portal.proposta(await sessao(req), corpo(entradaProposta, req)),
+    );
+    rotas.post("/api/cliente/simular", async (req) => {
+      await sessao(req);
+      const d = corpo(
+        z.object({
+          valorImovelCentavos: z.number().int().positive(),
+          entradaCentavos: z.number().int().nonnegative(),
+          prazoMeses: z.number().int().min(12).max(420),
+          sistema: z.enum(["sac", "price"]),
+          cenarios: z
+            .array(z.object({ instituicao: z.string().min(2).max(100), taxaAnual: z.number().min(0).max(40) }))
+            .min(1)
+            .max(12),
+        }),
+        req,
+      );
+      if (d.entradaCentavos >= d.valorImovelCentavos) throw new ErroPortal("A entrada deve ser menor que o imóvel.");
+      return d.cenarios.map((c) => ({
+        instituicao: c.instituicao,
+        taxaAnual: c.taxaAnual,
+        ...simularFinanciamento({
+          valorImovel: d.valorImovelCentavos / 100,
+          entrada: d.entradaCentavos / 100,
+          prazoMeses: d.prazoMeses,
+          sistema: d.sistema,
+          taxaAnual: c.taxaAnual,
+        }),
+        aviso:
+          "Estimativa com taxa informada. Não inclui seguros, tarifas, indexadores nem representa CET ou aprovação.",
+      }));
+    });
+    async function instrumento(s: SessaoCliente, cobrancaId: string) {
+      const c = await portal.buscarCobranca({ tenant: s.tenant, empresa: s.empresa, ator: s.clienteId }, cobrancaId);
+      if (c.clienteId !== s.clienteId) throw new ErroPortal("Cobrança não disponível.", 404);
+      if (!c.externa || c.cancelada) throw new ErroPortal("Boleto/Pix ainda não disponível. Fale com a equipe.", 409);
+      const conexao = await conexoes.obter(s.tenant, s.empresa, c.externa.conexaoId);
+      const a = adaptador(conexao, s.tenant, s.empresa);
+      if (!a) throw new ErroPortal("Conexão bancária ainda não configurada.", 503);
+      const p = await a.consultar(c.externa.id);
+      if (
+        p.cliente !== c.externa.clienteExterno ||
+        p.valorCentavos !== c.valorCentavos ||
+        p.vencimento !== c.vencimento
+      )
+        throw new ErroPortal("Dados divergentes. Solicite conferência à equipe.", 409);
+      if (p.situacao !== "aberta")
+        throw new ErroPortal("Cobrança não está disponível para pagamento. Atualize o extrato.", 409);
+      return p;
+    }
+    rotas.get("/api/cliente/cobrancas/:id/instrumento", async (req) => instrumento(await sessao(req), id(req)));
+    const escopoCredito = async (req: FastifyRequest) => {
+      const e = await escopo(req, true);
+      const s = await config.sessaoEquipe(req.headers.authorization);
+      if (!s?.permissoes.includes("portal.financeiro")) throw new ErroPortal("Permissão financeira necessária.", 403);
+      return e;
+    };
+    rotas.get("/api/gestao-portal/credito", async (req) => mesaCredito.listar(await escopoCredito(req)));
+    rotas.post("/api/gestao-portal/credito", async (req) =>
+      mesaCredito.criar(await escopoCredito(req), corpo(entradaDossie, req)),
+    );
+    rotas.post("/api/gestao-portal/credito/:id", async (req) =>
+      mesaCredito.comandar(await escopoCredito(req), id(req), corpo(comandoCredito, req)),
+    );
+    rotas.post("/api/gestao-portal/credito/:id/simular", async (req) => {
+      const e = await escopoCredito(req);
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      const c = corpo(
+        z.object({
+          taxaAnual: z.number().min(0).max(40),
+          prazoMeses: z.number().int().min(12).max(420),
+          sistema: z.enum(["sac", "price"]),
+        }),
+        req,
+      );
+      const simulacao = simularFinanciamento({
+        ...c,
+        valorImovel: d.valorBemCentavos / 100,
+        entrada: d.entradaCentavos / 100,
+        rendaMensal: d.rendaCentavos / 100,
+      });
+      const comprometimentoTotal = ((simulacao.primeiraParcela * 100 + d.compromissosCentavos) / d.rendaCentavos) * 100;
+      return {
+        simulacao,
+        comprometimentoTotal,
+        limiteInterno: d.limiteComprometimento,
+        acimaLimiteInterno: comprometimentoTotal > d.limiteComprometimento,
+      };
+    });
+    rotas.get("/api/gestao-portal/resumo", async (req) => portal.resumo(await escopo(req, true)));
+    rotas.post("/api/gestao-portal/clientes", async (req) =>
+      portal.convidar(await escopo(req), corpo(entradaCliente, req)),
+    );
+    rotas.post("/api/gestao-portal/clientes/:id/recuperar", async (req) =>
+      portal.recuperar(await escopo(req), id(req)),
+    );
+    rotas.post("/api/gestao-portal/clientes/:id/desativar", async (req) =>
+      portal.desativar(await escopo(req), id(req)),
+    );
+    rotas.post("/api/gestao-portal/contratos", async (req) =>
+      portal.contrato(await escopo(req), corpo(entradaContrato, req)),
+    );
+    rotas.post("/api/gestao-portal/cobrancas", async (req) =>
+      portal.cobrar(await escopo(req, true), corpo(entradaCobranca, req)),
+    );
+    rotas.post("/api/gestao-portal/cobrancas/:id/cancelar", async (req) =>
+      portal.cancelarCobranca(
+        await escopo(req, true),
+        id(req),
+        corpo(z.object({ motivo: z.string().min(10).max(500) }), req).motivo,
+      ),
+    );
+    rotas.post("/api/gestao-portal/cobrancas/:id/conciliar", async (req) =>
+      portal.conciliar(await escopo(req, true), id(req), corpo(entradaConciliacao, req)),
+    );
+    rotas.post("/api/gestao-portal/chamados/:id/responder", async (req) => {
+      const e = await escopo(req);
+      const d = corpo(z.object({ mensagem: z.string().min(2).max(5000), encerrar: z.boolean().default(false) }), req);
+      return portal.responder(e, id(req), d.mensagem, d.encerrar);
+    });
+    rotas.get("/api/gestao-portal/bancos", async (req) => {
+      const e = await escopo(req, true);
+      const cs = await conexoes.listar(e.tenant, e.empresa);
+      return { instituicoes, conexoes: cs.map((c) => ({ ...c, configurada: !!adaptador(c, e.tenant, e.empresa) })) };
+    });
+    rotas.post("/api/gestao-portal/bancos", async (req) => {
+      const e = await escopo(req, true);
+      return conexoes.salvar(e.tenant, e.empresa, e.ator, corpo(entradaConexao, req));
+    });
+    rotas.post("/api/gestao-portal/cobrancas/:id/emitir", async (req) => {
+      const e = await escopo(req, true);
+      const d = corpo(
+        z.object({
+          conexaoId: z.string().uuid(),
+          clienteExterno: z.string().regex(/^cus_[a-zA-Z0-9_]{3,100}$/),
+          forma: z.enum(["BOLETO", "PIX"]),
+        }),
+        req,
+      );
+      const c = await portal.buscarCobranca(e, id(req));
+      const conexao = await conexoes.obter(e.tenant, e.empresa, d.conexaoId);
+      const a = adaptador(conexao, e.tenant, e.empresa);
+      const prefixo = conexao.credencialRef.replace(/_TOKEN$/, "");
+      if (!a?.emissor || (config.producao && process.env[`${prefixo}_EMISSAO_LIBERADA`] !== "1"))
+        throw new ErroPortal("Emissão ainda não homologada/liberada nesta conexão.", 503);
+      if (c.externa)
+        return { situacao: "emitida", aviso: "Cobrança já vinculada. Consulte o provedor para atualizar o pagamento." };
+      const r = await new EmissoesCobranca(portal.repositorio, config.producao).executar(
+        e,
+        { ...d, cobrancaId: c.id, valorCentavos: c.valorCentavos, vencimento: c.vencimento, descricao: c.descricao },
+        a.emissor,
+      );
+      return {
+        ...r,
+        aviso:
+          r.situacao === "emitida"
+            ? "Cobrança oficial emitida e vinculada. A emissão não confirma pagamento."
+            : "Resultado em conferência. Repita esta consulta com os mesmos dados; nenhum novo pedido de emissão será enviado. Não crie outra cobrança para substituir esta antes da conferência.",
+      };
+    });
+    rotas.post("/api/gestao-portal/cobrancas/:id/vincular", async (req) => {
+      const e = await escopo(req, true);
+      const d = corpo(
+        z.object({
+          conexaoId: z.string().uuid(),
+          id: z.string().regex(/^pay_[\w]{3,100}$/),
+          clienteExterno: z.string().min(3).max(100),
+        }),
+        req,
+      );
+      const c = await portal.buscarCobranca(e, id(req));
+      const conexao = await conexoes.obter(e.tenant, e.empresa, d.conexaoId);
+      const a = adaptador(conexao, e.tenant, e.empresa);
+      if (!a) throw new ErroPortal("Adaptador/credenciais ainda não configurados.", 503);
+      const p = await a.consultar(d.id);
+      if (
+        p.situacao === "cancelada" ||
+        p.situacao === "estornada" ||
+        p.cliente !== d.clienteExterno ||
+        p.valorCentavos !== c.valorCentavos ||
+        p.vencimento !== c.vencimento
+      )
+        throw new ErroPortal("Pagamento não corresponde à cobrança.", 409);
+      return portal.vincularExterna(e, c.id, d);
+    });
+    async function sincronizar(e: EscopoPortal, cobrancaId: string) {
+      const c = await portal.buscarCobranca(e, cobrancaId);
+      if (!c.externa) throw new ErroPortal("Cobrança sem vínculo externo.");
+      const conexao = await conexoes.obter(e.tenant, e.empresa, c.externa.conexaoId);
+      const a = adaptador(conexao, e.tenant, e.empresa);
+      if (!a) throw new ErroPortal("Conexão indisponível.", 503);
+      const p = await a.consultar(c.externa.id);
+      if (
+        p.cliente !== c.externa.clienteExterno ||
+        p.valorCentavos !== c.valorCentavos ||
+        p.vencimento !== c.vencimento
+      )
+        throw new ErroPortal("Divergência no provedor.", 409);
+      if (p.situacao === "paga") {
+        if (!p.pagoEm) throw new ErroPortal("Data de liquidação ausente no provedor.", 409);
+        await portal.conciliar(
+          e,
+          c.id,
+          {
+            tipo: "liquidacao",
+            referencia: `${conexao.id}:${p.id}:recebido`,
+            valorCentavos: p.valorCentavos,
+            data: p.pagoEm,
+            evidencia: "Liquidação consultada na API do provedor.",
+          },
+          "provedor",
+        );
+      }
+      if (p.situacao === "estornada" || p.situacao === "cancelada") {
+        const resumo = await portal.resumo(e);
+        const atual = resumo.cobrancas.find((v) => v.id === c.id)!;
+        if (atual.liquidadoCentavos > 0)
+          await portal.conciliar(
+            e,
+            c.id,
+            {
+              tipo: "estorno",
+              referencia: `${conexao.id}:${p.id}:estornado`,
+              valorCentavos: atual.liquidadoCentavos,
+              data: new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" }),
+              evidencia:
+                "Estorno reconhecido na data da consulta ao provedor; confira a data bancária no extrato da instituição.",
+            },
+            "provedor",
+          );
+        await portal.cancelarCobranca(
+          e,
+          c.id,
+          "Cancelamento ou estorno integral confirmado por consulta ao provedor.",
+          true,
+        );
+      }
+      return { situacao: p.situacao };
+    }
+    rotas.post("/api/gestao-portal/cobrancas/:id/sincronizar", async (req) =>
+      sincronizar(await escopo(req, true), id(req)),
+    );
+    rotas.post("/api/bancos/:tenant/:conexaoId/asaas", async (req) => {
+      const params = z.object({ tenant: z.string().uuid(), conexaoId: z.string().uuid() }).parse(req.params);
+      const c = await portal.repositorio.transacao(params.tenant, (tx) =>
+        tx.obter<ConexaoBancaria>("conexao", params.conexaoId),
+      );
+      if (!c?.ativo || c.instituicao !== "asaas") throw new ErroPortal("Webhook não autorizado.", 401);
+      const prefixo = c.credencialRef.replace(/_TOKEN$/, "");
+      const esperado =
+        config.webhookToken?.(c, params.tenant, c.empresa) ??
+        (adaptador(c, params.tenant, c.empresa) ? process.env[`${prefixo}_WEBHOOK_TOKEN`] : undefined);
+      const recebido = req.headers["asaas-access-token"];
+      if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
+        throw new ErroPortal("Webhook não autorizado.", 401);
+      const evento = z
+        .object({
+          id: z.string().min(3).max(150),
+          event: z.string().max(100),
+          payment: z.object({ id: z.string().regex(/^pay_[\w]{3,100}$/) }),
+        })
+        .parse(req.body);
+      // O callback apenas aciona consulta autenticada ao provedor. Não confia no valor/status do payload.
+      const resumo = await portal.resumo({ tenant: params.tenant, empresa: c.empresa, ator: "webhook-asaas" });
+      const cobranca = resumo.cobrancas.find(
+        (v) => v.externa?.conexaoId === c.id && v.externa.id === evento.payment.id,
+      );
+      if (!cobranca) return { recebido: true, ignorado: true };
+      await sincronizar({ tenant: params.tenant, empresa: c.empresa, ator: "webhook-asaas" }, cobranca.id);
+      return { recebido: true };
+    });
+    rotas.post("/api/gestao-portal/pagamentos", async (req) =>
+      portal.solicitarPagamento(await escopo(req, true), corpo(entradaPagamento, req)),
+    );
+    rotas.post("/api/gestao-portal/pagamentos/:id/decidir", async (req) =>
+      portal.decidirPagamento(await escopo(req, true), id(req), corpo(decisaoPagamento, req)),
+    );
+    rotas.post("/api/gestao-portal/propostas/:id/decidir", async (req) =>
+      portal.decidirProposta(await escopo(req, true), id(req), corpo(decisaoProposta, req)),
+    );
+  });
+}
