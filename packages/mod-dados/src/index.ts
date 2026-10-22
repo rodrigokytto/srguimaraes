@@ -28,7 +28,7 @@ export interface FonteImobiliaria {
     }>
   >;
 }
-type EventoProjecao = { tenantId: string; ocorridoEm: string; dados: Record<string, unknown> };
+type EventoProjecao = { id?: string; tenantId: string; ocorridoEm: string; dados: Record<string, unknown> };
 export function criarModuloDados(config: {
   repositorio: RepositorioRegistros;
   resolverEmpresa: ResolverEmpresa;
@@ -47,25 +47,40 @@ export function criarModuloDados(config: {
   ) => {
     const d = evento.dados;
     const empresaId = String(d.empresaId ?? "");
-    const registroId = String(d[`${tipo}Id`] ?? d.produtoId ?? d.vendaId ?? d.ordemId ?? d.codigoImovel ?? "");
+    const registroId = String(
+      d[`${tipo}Id`] ??
+        (tipo === "ordem" ? d.osId : undefined) ??
+        d.produtoId ??
+        d.vendaId ??
+        d.ordemId ??
+        d.codigoImovel ??
+        "",
+    );
     if (!empresaId || !registroId) return;
-    const rotulo = String(d.nome ?? d.descricao ?? `${tipo} ${registroId.slice(0, 8)}`);
-    await cerebro.importar(evento.tenantId, empresaId, `evento-${evento.ocorridoEm}-${tipo}-${registroId}`, [
-      {
-        tipo,
-        rotulo,
-        fonte: { sistema: "eventos-internos", registroId, observadoEm: evento.ocorridoEm, confianca: 1 },
-        propriedades: {
-          ...(d.codigoImovel ? { codigo: String(d.codigoImovel) } : {}),
-          ...(d.etapa || d.status ? { situacao: String(d.etapa ?? d.status) } : {}),
-          ...(typeof d.valor === "number" ? { valorCentavos: Math.round(d.valor * 100) } : {}),
-          ...(typeof d.total === "number" ? { valorCentavos: Math.round(d.total * 100) } : {}),
-          ...(typeof d.precoVenda === "number" ? { valorCentavos: Math.round(d.precoVenda * 100) } : {}),
-          ...(typeof d.quantidade === "number" ? { quantidade: d.quantidade } : {}),
-          data: evento.ocorridoEm.slice(0, 10),
+    const rotulo = `${tipo} ${registroId.slice(0, 8)}`;
+    await cerebro.importar(
+      evento.tenantId,
+      empresaId,
+      `evento-${evento.id ?? evento.ocorridoEm}-${tipo}-${registroId}`,
+      [
+        {
+          tipo,
+          rotulo,
+          fonte: { sistema: "eventos-internos", registroId, observadoEm: evento.ocorridoEm, confianca: 1 },
+          propriedades: {
+            ...(d.codigoImovel ? { codigo: String(d.codigoImovel) } : {}),
+            ...(d.etapa || d.status ? { situacao: String(d.etapa ?? d.status) } : {}),
+            ...(Number.isSafeInteger(d.totalCentavos) ? { valorCentavos: d.totalCentavos as number } : {}),
+            ...(Number.isSafeInteger(d.valorCentavos) ? { valorCentavos: d.valorCentavos as number } : {}),
+            ...(typeof d.valor === "number" ? { valorCentavos: Math.round(d.valor * 100) } : {}),
+            ...(typeof d.total === "number" ? { valorCentavos: Math.round(d.total * 100) } : {}),
+            ...(typeof d.precoVenda === "number" ? { valorCentavos: Math.round(d.precoVenda * 100) } : {}),
+            ...(typeof d.quantidade === "number" ? { quantidade: d.quantidade } : {}),
+            data: evento.ocorridoEm.slice(0, 10),
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
   const dadosRouter = router({
     exportar: procedimentoComPermissao("dados.ler")
@@ -211,13 +226,20 @@ export function criarModuloDados(config: {
     router: dadosRouter,
     ferramentas: [ferramenta],
     eventosConsumidos: {
-      "otica.produto.salvo": (e) => projetar(e as EventoProjecao, "produto"),
+      // Compatibilidade com eventos persistidos pelas revisões anteriores.
       "otica.venda.confirmada": (e) => projetar(e as EventoProjecao, "venda"),
       "otica.ordem.criada": (e) => projetar(e as EventoProjecao, "ordem"),
       "construtora.obra.criada": (e) => projetar(e as EventoProjecao, "obra"),
       "construtora.compra.registrada": (e) => projetar(e as EventoProjecao, "compra"),
-      "construtora.medicao.aprovada": (e) => projetar(e as EventoProjecao, "medicao"),
       "construtora.unidade.publicada": (e) => projetar(e as EventoProjecao, "imovel"),
+      "otica.produto.salvo": (e) => projetar(e as EventoProjecao, "produto"),
+      "otica.venda.registrada": (e) => projetar(e as EventoProjecao, "venda"),
+      "otica.os.pronta": (e) => projetar(e as EventoProjecao, "ordem"),
+      "otica.os.atualizada": (e) => projetar(e as EventoProjecao, "ordem"),
+      "construtora.obra.salva": (e) => projetar(e as EventoProjecao, "obra"),
+      "construtora.custo.lancado": (e) => projetar(e as EventoProjecao, "compra"),
+      "construtora.medicao.aprovada": (e) => projetar(e as EventoProjecao, "medicao"),
+      "construtora.unidade.salva": (e) => projetar(e as EventoProjecao, "imovel"),
     },
   });
   return { modulo, router: dadosRouter, cerebro };

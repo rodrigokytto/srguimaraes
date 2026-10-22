@@ -18,8 +18,8 @@ import type { Roteamento } from "./roteamento.ts";
 import type { ServicoCanais } from "./servico.ts";
 import { type Canal, type Conversa, ErroCanais } from "./tipos.ts";
 
-export const SEGREDO_APP = "WHATSAPP_APP_SECRET";
-export const SEGREDO_VERIFICACAO = "WHATSAPP_VERIFY_TOKEN";
+const SEGREDO_APP = "WHATSAPP_APP_SECRET";
+const SEGREDO_VERIFICACAO = "WHATSAPP_VERIFY_TOKEN";
 const SERVICO_VINCULOS = "pessoas.vinculos";
 interface ServicoVinculos {
   empresasDaPessoa(tenantId: string, pessoaId: string): Promise<string[]>;

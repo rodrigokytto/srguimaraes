@@ -1,6 +1,6 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { describe, expect, it, vi } from "vitest";
-import { type AnuncioMercado, analisarAnuncios, RadarMercado } from "./radar.ts";
+import { type AnuncioMercado, analisarAnuncios, RadarMercado } from "./mercado.ts";
 
 const T = "00000000-0000-4000-8000-000000000001";
 const E = "00000000-0000-4000-8000-000000000011";

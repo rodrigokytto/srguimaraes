@@ -543,6 +543,16 @@ describe("outras fontes", () => {
     expect(r.dados[0]!.dataLeilao?.toISOString().slice(0, 10)).toBe("2026-11-11");
   });
 
+  it("coletores complementares respeitam a seleção da central sem executar outras fontes", async () => {
+    const m = montar();
+    expect(await m.leiloes.http.radarComplementar(TENANT, "parceiros")).toBe(0);
+    expect(await m.leiloes.http.radarComplementar(TENANT, "detalhes")).toBe(0);
+    expect(m.urls).toEqual([]);
+    expect(await m.leiloes.http.radarComplementar(TENANT, "bcb")).toBeGreaterThan(0);
+    expect(m.urls.length).toBeGreaterThan(0);
+    expect(m.urls.every((url) => url.includes("bcb.gov.br"))).toBe(true);
+  });
+
   it("radar diário junta Caixa, União, parceiros e Banco Central; o detalhe lê a página da fonte", async () => {
     const m = montar();
     const csv =

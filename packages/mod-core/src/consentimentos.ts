@@ -59,7 +59,69 @@ export function possuiBaseVigente(
 
 /** Serviço exposto aos outros módulos como "core.consentimentos". */
 export interface ServicoConsentimentos {
-  possuiBase(tenantId: string, pessoaId: string, finalidade: Finalidade): Promise<boolean>;
+  possuiBase(tenantId: string, pessoaId: string, finalidade: Finalidade, empresaId?: string): Promise<boolean>;
 }
 
 export const NOME_SERVICO_CONSENTIMENTOS = "core.consentimentos";
+
+export const NOME_SERVICO_CONSENTIMENTOS_PESSOAS = "pessoas.consentimentos";
+export interface EvidenciaConsentimentoPessoa {
+  empresaId: string;
+  finalidade: string;
+  situacao: "concedido" | "negado" | "revogado";
+  em: string;
+  baseLegal: string;
+}
+export interface FonteConsentimentosPessoas {
+  consultar(tenant: string, pessoa: string, finalidade: Finalidade): Promise<EvidenciaConsentimentoPessoa[]>;
+}
+/** Uma decisão para os módulos; as fontes conservam a prova e nunca se somam para ampliar acesso. */
+export function resolverConsentimentos(
+  core: (RegistroConsentimento & { empresaId?: string | null })[],
+  pessoas: EvidenciaConsentimentoPessoa[],
+  pessoa: string,
+  finalidade: Finalidade,
+  empresa?: string,
+  agora = new Date(),
+) {
+  if (finalidade === "marketing_proprio" && !empresa)
+    return { permitido: false, motivo: "Marketing exige escopo de empresa.", fontes: ["core", "pessoas"] };
+  const global = finalidade === "compartilhamento_grupo";
+  const linhas = core.filter(
+    (r) =>
+      r.pessoaId === pessoa &&
+      r.finalidade === finalidade &&
+      r.concedidoEm <= agora &&
+      (global || finalidade !== "marketing_proprio" || r.empresaId === empresa || (!r.empresaId && r.revogadoEm)),
+  );
+  const provas = pessoas.filter(
+    (r) =>
+      r.finalidade === finalidade &&
+      Date.parse(r.em) <= agora.getTime() &&
+      (global || !empresa || r.empresaId === empresa),
+  );
+  const ultimaRevogacao = Math.max(
+    0,
+    ...linhas.map((r) => (r.revogadoEm && r.revogadoEm <= agora ? r.revogadoEm.getTime() : 0)),
+  );
+  const ultimaConcessao = Math.max(
+    0,
+    ...linhas
+      .filter((r) => !r.revogadoEm && baseLegalAceita(finalidade, r.baseLegal))
+      .map((r) => r.concedidoEm.getTime()),
+  );
+  const negativa =
+    provas.some((r) => r.situacao !== "concedido") || (ultimaRevogacao > 0 && ultimaRevogacao >= ultimaConcessao);
+  const permitido =
+    !negativa &&
+    (ultimaConcessao > 0 || provas.some((r) => r.situacao === "concedido" && r.baseLegal === "consentimento"));
+  return {
+    permitido,
+    motivo: negativa
+      ? "Revogação ou negativa prevalece entre as fontes."
+      : permitido
+        ? "Base vigente conferida no escopo solicitado."
+        : "Sem base vigente para a finalidade e empresa.",
+    fontes: ["core", "pessoas"],
+  };
+}

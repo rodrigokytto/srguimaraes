@@ -17,6 +17,7 @@ import {
   canais,
   catalogoModulos,
   conexaoPostgres,
+  credito,
   dadosIniciais,
   estadoPersistente,
   imobiliaria,
@@ -27,6 +28,7 @@ import {
   registros,
   usuarios,
 } from "./catalogo.ts";
+import { politicaIndexacao } from "./indexacao.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
@@ -363,6 +365,12 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
 }
 await registrarPortal(app, {
+  creditoIntegrado: {
+    ativo: () => ativos.has("credito") && ativos.has("documentos"),
+    receber: (t, e, d) => credito.entradaPortal.receber(t, e, d),
+    listar: (t, e) => credito.entradaPortal.listar(t, e),
+    filaNativa: async (t, e) => (await credito.servico.listar(t)).filter((d) => d.empresaId === e || !d.empresaId),
+  },
   origensPermitidas: (
     process.env.PORTAL_ORIGENS_PERMITIDAS ?? (producaoEstrita ? new URL(process.env.SITE_URL_PUBLICA!).origin : "")
   )
@@ -500,6 +508,11 @@ app.post("/agentes/rodar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
+  const siteEventos = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (siteEventos) {
+    await imobiliaria.http.reconciliarLeads(siteEventos.tenantId, siteEventos.empresaId);
+    await eventos.reprocessar(siteEventos.tenantId, 50);
+  }
   if (ativos.has("canais")) {
     // Retentativas pendentes da fila de saída do WhatsApp (o webhook também processa a cada chamada).
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
@@ -554,29 +567,36 @@ app.post("/leiloes/radar", async (req, reply) => {
 app.get("/sitemap.xml", async (req, reply) => {
   // No ambiente de teste o domínio é o do Cloud Run: cai no site padrão.
   const xml =
-    (await imobiliaria.http.sitemap(req.hostname.split(":")[0] ?? "")) ??
-    (process.env.IMOB_SITE_PADRAO ? await imobiliaria.http.sitemap(process.env.IMOB_SITE_PADRAO) : null);
+    (await imobiliaria.http.sitemap(
+      req.hostname.split(":")[0] ?? "",
+      politicaIndexacao(req.hostname, req.url, false).origemCanonica,
+    )) ??
+    (process.env.IMOB_SITE_PADRAO
+      ? await imobiliaria.http.sitemap(
+          process.env.IMOB_SITE_PADRAO,
+          politicaIndexacao(req.hostname, req.url, false).origemCanonica,
+        )
+      : null);
   if (!xml) return reply.code(404).send("Sitemap não encontrado.");
   return reply.type("application/xml; charset=utf-8").send(xml);
 });
 
 // Ambiente de teste: o Google não deve indexar uma cópia do site da imobiliária.
 const naoIndexar = process.env.IMOB_NAO_INDEXAR === "1";
-if (naoIndexar) {
-  app.addHook("onSend", async (_req, reply) => {
-    reply.header("x-robots-tag", "noindex, nofollow");
-  });
-}
-
-app.get("/robots.txt", async (req, reply) =>
-  reply
+app.addHook("onSend", async (req, reply) => {
+  const p = politicaIndexacao(req.hostname, req.url, naoIndexar);
+  if (!p.indexavel) reply.header("x-robots-tag", "noindex, nofollow");
+});
+app.get("/robots.txt", async (req, reply) => {
+  const p = politicaIndexacao(req.hostname, "/", naoIndexar);
+  return reply
     .type("text/plain")
     .send(
-      naoIndexar
-        ? "User-agent: *\nDisallow: /\n"
-        : `User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api/cliente\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`,
-    ),
-);
+      p.indexavel
+        ? `User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api\nDisallow: /trpc\nDisallow: /proprietario\nSitemap: ${p.origemCanonica}/sitemap.xml\n`
+        : "User-agent: *\nDisallow: /\n",
+    );
+});
 
 // Bloqueia chamadas a módulos que o tenant/instalação não contratou.
 app.addHook("onRequest", async (req, reply) => {

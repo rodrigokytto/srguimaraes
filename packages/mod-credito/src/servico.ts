@@ -191,6 +191,7 @@ export class ServicoCredito {
       .map((d) => ({
         id: d.id,
         numero: d.numero,
+        empresaId: d.empresaId,
         operacao: d.operacao,
         titularId: d.titularId,
         etapa: d.etapa,
@@ -204,9 +205,13 @@ export class ServicoCredito {
       }));
   }
 
-  async criar(tenant: string, autor: string, e: EntradaDossie, exemplo = false) {
+  async criar(tenant: string, autor: string, e: EntradaDossie, exemplo = false, chaveOrigem?: string) {
     validarParticipantes(e.operacao, e.participantes);
     return this.repo.transacao(tenant, async (tx) => {
+      const origem = chaveOrigem ? `${e.empresaId}:${chaveOrigem}` : null;
+      const anterior = origem ? await tx.obter<{ dossieId: string }>("vinculo_entrada_portal", origem) : null;
+      if (anterior) return this.obterTx(tx, anterior.dossieId);
+
       const agora = this.iso();
       const ano = agora.slice(0, 4);
       const contador = (await tx.obter<{ ultimo: number }>("contador", ano))?.ultimo ?? 0;
@@ -233,6 +238,7 @@ export class ServicoCredito {
         atualizadoEm: agora,
       };
       await this.gravarTx(tx, d);
+      if (origem) await tx.salvar("vinculo_entrada_portal", origem, e.empresaId ?? null, { dossieId: d.id });
       return d;
     });
   }

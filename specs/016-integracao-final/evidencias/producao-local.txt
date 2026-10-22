@@ -1,0 +1,239 @@
+
+> plataforma-grupo@0.2.0 test:prd /private/tmp/imob-integracao-final-20261022
+> node scripts/testar-producao-local.mjs
+
+The files belonging to this database system will be owned by user "rodrigoribeirogoncalves".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C.UTF-8".
+The default database encoding has accordingly been set to "UTF8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /tmp/nossacasa-prd-nE1bXu/dados ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default max_connections ... 100
+selecting default shared_buffers ... 128MB
+selecting default time zone ... America/Cuiaba
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+waiting for server to start.... done
+server started
+
+ RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/apps/api
+
+(node:82831) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ src/producao.integracao.test.ts (7 tests) 168ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  19:02:53
+   Duration  753ms (transform 84ms, setup 0ms, collect 372ms, tests 168ms, environment 0ms, prepare 41ms)
+
+
+> plataforma-grupo@0.2.0 build /private/tmp/imob-integracao-final-20261022
+> turbo run build
+
+
+   • turbo 2.11.10
+   • Packages in scope: @plataforma/api, @plataforma/db, @plataforma/mod-automacao, @plataforma/mod-canais, @plataforma/mod-construtora, @plataforma/mod-core, @plataforma/mod-credito, @plataforma/mod-crm, @plataforma/mod-dados, @plataforma/mod-documentos, @plataforma/mod-fiscal, @plataforma/mod-ia, @plataforma/mod-imobiliaria, @plataforma/mod-integracoes, @plataforma/mod-leiloes, @plataforma/mod-otica, @plataforma/mod-pessoas, @plataforma/mod-portal, @plataforma/modulo-sdk, @plataforma/site-imobiliaria
+   • Running build in 20 packages
+   • Remote caching disabled
+
+@plataforma/api:build: cache miss, executing 9555e5f260afcbd7
+@plataforma/api:build: 
+@plataforma/api:build: > @plataforma/api@0.1.0 build /private/tmp/imob-integracao-final-20261022/apps/api
+@plataforma/api:build: > esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts src/atualizar-url-publica.ts src/fontes-publicas-servidor.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);"
+@plataforma/api:build: 
+@plataforma/site-imobiliaria:build: cache miss, executing 8876fc3caefcf6f0
+@plataforma/site-imobiliaria:build: 
+@plataforma/site-imobiliaria:build: > @plataforma/site-imobiliaria@0.1.0 build /private/tmp/imob-integracao-final-20261022/apps/site-imobiliaria
+@plataforma/site-imobiliaria:build: > vite build
+@plataforma/site-imobiliaria:build: 
+@plataforma/site-imobiliaria:build: vite v6.4.5 building for production...
+@plataforma/site-imobiliaria:build: transforming...
+@plataforma/site-imobiliaria:build: ✓ 1831 modules transformed.
+@plataforma/site-imobiliaria:build: rendering chunks...
+@plataforma/site-imobiliaria:build: computing gzip size...
+@plataforma/site-imobiliaria:build: dist/index.html                                                             0.68 kB │ gzip:     0.41 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-vietnamese-500-normal-C8zxqsMH.woff               5.62 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-cyrillic-ext-500-normal-BIfNGwUT.woff             5.77 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-vietnamese-500-normal-DZ4AoWbu.woff2              6.04 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-vietnamese-400-normal-fK1oJ5dG.woff               6.39 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-vietnamese-600-normal-DgdngZtN.woff               6.58 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-vietnamese-500-normal-BEb3_waV.woff               6.59 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-cyrillic-ext-500-normal-BqneJy0T.woff2            6.97 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-cyrillic-500-normal-Ael50iVv.woff                 7.21 kB
+@plataforma/site-imobiliaria:build: dist/assets/public-sans-vietnamese-wght-normal-CtlIRbEm.woff2               7.72 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-vietnamese-400-normal-DG4YqDda.woff2              8.20 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-vietnamese-500-normal-e4dixQRQ.woff2              8.42 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-cyrillic-500-normal-Bq9vWWag.woff2                8.46 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-vietnamese-600-normal-DpPYBSTl.woff2              8.46 kB
+@plataforma/site-imobiliaria:build: dist/assets/bricolage-grotesque-vietnamese-wght-normal-BUzh504Q.woff2       8.61 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-greek-400-normal-D9ESIMu3.woff                    8.76 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-greek-500-normal-CuWXN6rf.woff                    9.15 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-greek-600-normal-D-CqTdkO.woff                    9.22 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-greek-400-normal-_efipK4i.woff2                   9.94 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-Dsrv2Tcn.woff            10.29 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-greek-600-normal-DzTrcv_p.woff2                  10.37 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-greek-500-normal-JMMifIXV.woff2                  10.38 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-DB5PtV2g.woff            10.59 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-Bz0x94Yp.woff            10.62 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-latin-ext-500-normal-CZ70TYgx.woff               11.77 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-g30qAdWV.woff2           12.15 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-DUMzJB7m.woff2           12.30 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-Cs5J6C77.woff2           12.31 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-latin-500-normal-CB9ihrfo.woff                   13.16 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-latin-ext-500-normal-CAhNIIs5.woff2              13.43 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-400-normal-BTotfTJu.woff                13.51 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-500-normal-ByOcLdNv.woff                13.86 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-600-normal-BGq0mW3O.woff                13.89 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-ext-400-normal-RBey6euL.woff               14.36 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-ext-500-normal-D0aIdm-b.woff               14.74 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-ext-600-normal-DIrixKbi.woff               14.77 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-400-normal-DZqxrq2p.woff2               14.80 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2                  14.89 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-500-normal-CocWQlwt.woff2               15.00 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2               15.04 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2              15.98 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2              16.45 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2              16.46 kB
+@plataforma/site-imobiliaria:build: dist/assets/public-sans-latin-ext-wght-normal-MQgHevqp.woff2               18.47 kB
+@plataforma/site-imobiliaria:build: dist/assets/bricolage-grotesque-latin-ext-wght-normal-CcLUaPy7.woff2       18.67 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff                   22.10 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2                  22.59 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff                   23.88 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff                   23.92 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2                  24.18 kB
+@plataforma/site-imobiliaria:build: dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2                  24.25 kB
+@plataforma/site-imobiliaria:build: dist/assets/public-sans-latin-wght-normal-DdeTHZLK.woff2                   26.83 kB
+@plataforma/site-imobiliaria:build: dist/assets/bricolage-grotesque-latin-wght-normal-DLoelf7F.woff2           41.34 kB
+@plataforma/site-imobiliaria:build: dist/assets/vision_wasm_internal-ll12pikl.js                              334.13 kB
+@plataforma/site-imobiliaria:build: dist/assets/vision_wasm_internal-DInyi4w7.wasm                         13,519.92 kB │ gzip: 3,947.79 kB
+@plataforma/site-imobiliaria:build: dist/assets/IntegracoesGrupo-tLWKPYrF.css                                   1.55 kB │ gzip:     0.67 kB
+@plataforma/site-imobiliaria:build: dist/assets/analise-credito-ClGeDYxF.css                                    2.90 kB │ gzip:     1.04 kB
+@plataforma/site-imobiliaria:build: dist/assets/Cerebro-BkUF1sid.css                                            3.07 kB │ gzip:     1.11 kB
+@plataforma/site-imobiliaria:build: dist/assets/MesaCredito-BMtw4Lpp.css                                        3.14 kB │ gzip:     0.97 kB
+@plataforma/site-imobiliaria:build: dist/assets/ConstrutoraGrupo-DnO7NVvV.css                                   3.60 kB │ gzip:     1.23 kB
+@plataforma/site-imobiliaria:build: dist/assets/Atendimento-XLnCj2WV.css                                        3.76 kB │ gzip:     1.23 kB
+@plataforma/site-imobiliaria:build: dist/assets/otica-k5J0Fi_Y.css                                              5.18 kB │ gzip:     1.56 kB
+@plataforma/site-imobiliaria:build: dist/assets/grupo-Vg5SnLYB.css                                              6.09 kB │ gzip:     1.68 kB
+@plataforma/site-imobiliaria:build: dist/assets/Clientes360-FqLqDaGR.css                                        7.18 kB │ gzip:     1.87 kB
+@plataforma/site-imobiliaria:build: dist/assets/portal-BnKIElOm.css                                             8.18 kB │ gzip:     2.28 kB
+@plataforma/site-imobiliaria:build: dist/assets/Leiloes-DXKAbfBr.css                                           14.02 kB │ gzip:     3.11 kB
+@plataforma/site-imobiliaria:build: dist/assets/Plataforma-Cf2mF2w8.css                                        26.50 kB │ gzip:     5.30 kB
+@plataforma/site-imobiliaria:build: dist/assets/index-HsEOI6ni.css                                             59.11 kB │ gzip:    12.50 kB
+@plataforma/site-imobiliaria:build: dist/assets/plus-_msD36vo.js                                                0.37 kB │ gzip:     0.29 kB │ map:     0.95 kB
+@plataforma/site-imobiliaria:build: dist/assets/arrow-right-yOgrsrWG.js                                         0.39 kB │ gzip:     0.30 kB │ map:     1.01 kB
+@plataforma/site-imobiliaria:build: dist/assets/play-KRCUhvRW.js                                                0.41 kB │ gzip:     0.32 kB │ map:     0.96 kB
+@plataforma/site-imobiliaria:build: dist/assets/download-fjxzmO7n.js                                            0.45 kB │ gzip:     0.33 kB │ map:     1.12 kB
+@plataforma/site-imobiliaria:build: dist/assets/globe-CMH3Utus.js                                               0.45 kB │ gzip:     0.32 kB │ map:     1.13 kB
+@plataforma/site-imobiliaria:build: dist/assets/plug-BbF-JebS.js                                                0.47 kB │ gzip:     0.33 kB │ map:     1.18 kB
+@plataforma/site-imobiliaria:build: dist/assets/gavel-Uxn2CxD5.js                                               0.53 kB │ gzip:     0.36 kB │ map:     1.31 kB
+@plataforma/site-imobiliaria:build: dist/assets/hard-hat-B0DEJm_8.js                                            0.54 kB │ gzip:     0.37 kB │ map:     1.33 kB
+@plataforma/site-imobiliaria:build: dist/assets/shield-check-Bw-WIjG0.js                                        0.54 kB │ gzip:     0.39 kB │ map:     1.20 kB
+@plataforma/site-imobiliaria:build: dist/assets/refresh-cw-BGKBuNRt.js                                          0.54 kB │ gzip:     0.36 kB │ map:     1.28 kB
+@plataforma/site-imobiliaria:build: dist/assets/trash-2-DOVP-pxp.js                                             0.55 kB │ gzip:     0.35 kB │ map:     1.33 kB
+@plataforma/site-imobiliaria:build: dist/assets/file-search-CzIgpCLV.js                                         0.55 kB │ gzip:     0.38 kB │ map:     1.34 kB
+@plataforma/site-imobiliaria:build: dist/assets/file-text-D4KGizrZ.js                                           0.55 kB │ gzip:     0.35 kB │ map:     1.35 kB
+@plataforma/site-imobiliaria:build: dist/assets/glasses-DPYuIvpZ.js                                             0.57 kB │ gzip:     0.37 kB │ map:     1.41 kB
+@plataforma/site-imobiliaria:build: dist/assets/moeda-DsJ-X4QA.js                                               0.60 kB │ gzip:     0.40 kB │ map:     1.75 kB
+@plataforma/site-imobiliaria:build: dist/assets/landmark-CJJrXIgs.js                                            0.62 kB │ gzip:     0.41 kB │ map:     1.51 kB
+@plataforma/site-imobiliaria:build: dist/assets/analise-credito-Cli6P8yF.js                                     1.67 kB │ gzip:     0.94 kB │ map:     5.51 kB
+@plataforma/site-imobiliaria:build: dist/assets/portal-DWhGxjIH.js                                              4.66 kB │ gzip:     2.10 kB │ map:    13.33 kB
+@plataforma/site-imobiliaria:build: dist/assets/Central-F_49ussJ.js                                             5.84 kB │ gzip:     2.17 kB │ map:    11.94 kB
+@plataforma/site-imobiliaria:build: dist/assets/Usuarios-CKEKCSI6.js                                            6.15 kB │ gzip:     2.39 kB │ map:    17.29 kB
+@plataforma/site-imobiliaria:build: dist/assets/Privacidade-DhdhwnQ9.js                                         7.41 kB │ gzip:     2.91 kB │ map:    18.27 kB
+@plataforma/site-imobiliaria:build: dist/assets/comum-iIzYXlMY.js                                               9.19 kB │ gzip:     3.38 kB │ map:    24.61 kB
+@plataforma/site-imobiliaria:build: dist/assets/Agentes-B9sdISVc.js                                             9.58 kB │ gzip:     3.40 kB │ map:    25.78 kB
+@plataforma/site-imobiliaria:build: dist/assets/DadosGrupo-oK_fpUSK.js                                          9.83 kB │ gzip:     3.83 kB │ map:    22.48 kB
+@plataforma/site-imobiliaria:build: dist/assets/SitePortais-CAQHQgdd.js                                        10.49 kB │ gzip:     3.34 kB │ map:    24.56 kB
+@plataforma/site-imobiliaria:build: dist/assets/Atendimento-BvWTyBvH.js                                        10.65 kB │ gzip:     3.69 kB │ map:    29.77 kB
+@plataforma/site-imobiliaria:build: dist/assets/Automacoes-ByfhIoE1.js                                         13.40 kB │ gzip:     4.82 kB │ map:    32.59 kB
+@plataforma/site-imobiliaria:build: dist/assets/Plataforma-GQGoTxMu.js                                         13.63 kB │ gzip:     4.24 kB │ map:    36.19 kB
+@plataforma/site-imobiliaria:build: dist/assets/EditarImovel-BMe0RkXf.js                                       13.75 kB │ gzip:     4.29 kB │ map:    40.08 kB
+@plataforma/site-imobiliaria:build: dist/assets/Hoje-CTtlQzHT.js                                               14.35 kB │ gzip:     4.87 kB │ map:    33.52 kB
+@plataforma/site-imobiliaria:build: dist/assets/FiscalGrupo-BHTwCiPk.js                                        14.41 kB │ gzip:     4.79 kB │ map:    36.18 kB
+@plataforma/site-imobiliaria:build: dist/assets/PortalCliente-DCeZechh.js                                      16.89 kB │ gzip:     5.37 kB │ map:    48.50 kB
+@plataforma/site-imobiliaria:build: dist/assets/GestaoPortal-DuUlx_DB.js                                       18.63 kB │ gzip:     5.34 kB │ map:    53.33 kB
+@plataforma/site-imobiliaria:build: dist/assets/Documentos-xbYlr4ne.js                                         18.86 kB │ gzip:     6.14 kB │ map:    48.29 kB
+@plataforma/site-imobiliaria:build: dist/assets/AnaliseCredito-gBeSdtHm.js                                     22.89 kB │ gzip:     7.13 kB │ map:    58.79 kB
+@plataforma/site-imobiliaria:build: dist/assets/IntegracoesGrupo-GoMD9quH.js                                   27.03 kB │ gzip:     8.20 kB │ map:    66.64 kB
+@plataforma/site-imobiliaria:build: dist/assets/Atendimento-1JDwpyJM.js                                        29.20 kB │ gzip:     8.50 kB │ map:    77.08 kB
+@plataforma/site-imobiliaria:build: dist/assets/MesaCredito-CpaqaUJa.js                                        33.81 kB │ gzip:     9.86 kB │ map:    85.54 kB
+@plataforma/site-imobiliaria:build: dist/assets/Clientes360-CPA3yrOO.js                                        34.51 kB │ gzip:    10.59 kB │ map:    93.65 kB
+@plataforma/site-imobiliaria:build: dist/assets/Cerebro-brpDuBW2.js                                            53.31 kB │ gzip:    14.11 kB │ map:   154.66 kB
+@plataforma/site-imobiliaria:build: dist/assets/Imoveis-CoERX-Dt.js                                            57.85 kB │ gzip:    16.05 kB │ map:   237.41 kB
+@plataforma/site-imobiliaria:build: dist/assets/OticaGrupo-cQ-NaeVU.js                                         64.71 kB │ gzip:    16.71 kB │ map:   158.85 kB
+@plataforma/site-imobiliaria:build: dist/assets/Leiloes-C-FF_R2M.js                                            64.90 kB │ gzip:    17.70 kB │ map:   172.71 kB
+@plataforma/site-imobiliaria:build: dist/assets/ConstrutoraGrupo-CIyNMhnA.js                                   71.23 kB │ gzip:    17.97 kB │ map:   191.28 kB
+@plataforma/site-imobiliaria:build: dist/assets/ProvadorVirtual-CetLpPxc.js                                   149.52 kB │ gzip:    46.14 kB │ map:   403.42 kB
+@plataforma/site-imobiliaria:build: dist/assets/Grafo-CqAgvQWJ.js                                             179.81 kB │ gzip:    44.79 kB │ map:   703.72 kB
+@plataforma/site-imobiliaria:build: dist/assets/index-CZwAqIxO.js                                             338.59 kB │ gzip:   102.14 kB │ map: 1,243.25 kB
+@plataforma/site-imobiliaria:build: ✓ built in 1.92s
+
+ Tasks:    2 successful, 2 total
+Cached:    0 cached, 2 total
+  Time:    2.851s 
+
+{"ok":true,"migrationsAplicadas":0}
+CREATE ROLE
+{"ok":true,"runtimeSemDDL":true}
+{"ok":true,"siteExistentePreservado":false}
+{"ok":true,"siteExistentePreservado":true}
+
+Running 38 tests using 1 worker
+
+(node:82967) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [prd-desktop] › e2e/portal/cliente.spec.ts:4:5 › jornada real do portal: ativação, contrato, pagamento, extrato, chamado e crédito (1.4s)
+  ✓   2 [prd-desktop] › e2e/portal/cliente.spec.ts:109:5 › gestão cria cliente, contrato, cobrança e conexão sem simular banco ativo (907ms)
+  ✓   3 [prd-desktop] › e2e/portal/cliente.spec.ts:168:5 › construtora: orçamento aprovado, medição de um e aprovação única de outro (1.5s)
+  ✓   4 [prd-desktop] › e2e/portal/credito.spec.ts:4:5 › mesa: cadastro, simulação, documentos, revisão independente e liberação registrada (2.1s)
+  ✓   5 [prd-desktop] › e2e/portal/inteligencia.spec.ts:29:5 › inteligência: pré-análise mesmo sem dossiê, cenários e resultado invalidado ao editar (827ms)
+  ✓   6 [prd-desktop] › e2e/portal/inteligencia.spec.ts:55:5 › inteligência: dados canônicos e plano documental vinculados sem alterar dossiê (587ms)
+  ✓   7 [prd-desktop] › e2e/portal/inteligencia.spec.ts:95:5 › inteligência: resposta atrasada não reaparece após mudar as premissas (471ms)
+  ✓   8 [prd-desktop] › e2e/portal/inteligencia.spec.ts:114:5 › empréstimos: parcelas, cenários, consignado e invalidação sem criar operação (525ms)
+  ✓   9 [prd-desktop] › e2e/portal/inteligencia.spec.ts:129:5 › empréstimo vinculado: valores canônicos, documentos próprios e diagnóstico automático (632ms)
+  ✓  10 [prd-desktop] › e2e/portal/inteligencia.spec.ts:173:5 › reais e referência: colagem brasileira, conversão correta e origem explícita (615ms)
+  ✓  11 [prd-desktop] › e2e/portal/plataforma.spec.ts:40:5 › construtora: cadastra obra e percorre orçamento, cronograma, diário, medições e vendas (747ms)
+  ✓  12 [prd-desktop] › e2e/portal/plataforma.spec.ts:76:7 › atendimento: abre e percorre as abas (445ms)
+  ✓  13 [prd-desktop] › e2e/portal/plataforma.spec.ts:76:7 › documentos: abre e percorre as abas (302ms)
+  ✓  14 [prd-desktop] › e2e/portal/plataforma.spec.ts:76:7 › analise-credito: abre e percorre as abas (280ms)
+  ✓  15 [prd-desktop] › e2e/portal/plataforma.spec.ts:76:7 › cerebro: abre e percorre as abas (622ms)
+  -  16 [prd-desktop] › e2e/portal/plataforma.spec.ts:90:5 › crédito: abre um dossiê e mostra parecer como preliminar e decisão humana
+  -  17 [prd-desktop] › e2e/portal/plataforma.spec.ts:101:5 › Cliente 360: lista clientes, abre perfil sem dado de saúde
+  ✓  18 [prd-desktop] › e2e/portal/plataforma.spec.ts:122:5 › todas as telas da plataforma cabem na largura do aparelho (1.7s)
+  ✓  19 [prd-desktop] › e2e/portal/preservacao-claude.spec.ts:3:5 › preserva radar de leilões, avaliação pública e portal da entrega paralela (398ms)
+(node:83126) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [prd-celular] › e2e/portal/cliente.spec.ts:4:5 › jornada real do portal: ativação, contrato, pagamento, extrato, chamado e crédito (1.3s)
+  ✓  21 [prd-celular] › e2e/portal/cliente.spec.ts:109:5 › gestão cria cliente, contrato, cobrança e conexão sem simular banco ativo (988ms)
+  ✓  22 [prd-celular] › e2e/portal/cliente.spec.ts:168:5 › construtora: orçamento aprovado, medição de um e aprovação única de outro (1.6s)
+  ✓  23 [prd-celular] › e2e/portal/credito.spec.ts:4:5 › mesa: cadastro, simulação, documentos, revisão independente e liberação registrada (2.2s)
+  ✓  24 [prd-celular] › e2e/portal/inteligencia.spec.ts:29:5 › inteligência: pré-análise mesmo sem dossiê, cenários e resultado invalidado ao editar (1.7s)
+  ✓  25 [prd-celular] › e2e/portal/inteligencia.spec.ts:55:5 › inteligência: dados canônicos e plano documental vinculados sem alterar dossiê (802ms)
+  ✓  26 [prd-celular] › e2e/portal/inteligencia.spec.ts:95:5 › inteligência: resposta atrasada não reaparece após mudar as premissas (635ms)
+  ✓  27 [prd-celular] › e2e/portal/inteligencia.spec.ts:114:5 › empréstimos: parcelas, cenários, consignado e invalidação sem criar operação (854ms)
+  ✓  28 [prd-celular] › e2e/portal/inteligencia.spec.ts:129:5 › empréstimo vinculado: valores canônicos, documentos próprios e diagnóstico automático (891ms)
+  ✓  29 [prd-celular] › e2e/portal/inteligencia.spec.ts:173:5 › reais e referência: colagem brasileira, conversão correta e origem explícita (918ms)
+  ✓  30 [prd-celular] › e2e/portal/plataforma.spec.ts:40:5 › construtora: cadastra obra e percorre orçamento, cronograma, diário, medições e vendas (842ms)
+  ✓  31 [prd-celular] › e2e/portal/plataforma.spec.ts:76:7 › atendimento: abre e percorre as abas (546ms)
+  ✓  32 [prd-celular] › e2e/portal/plataforma.spec.ts:76:7 › documentos: abre e percorre as abas (331ms)
+  ✓  33 [prd-celular] › e2e/portal/plataforma.spec.ts:76:7 › analise-credito: abre e percorre as abas (329ms)
+  ✓  34 [prd-celular] › e2e/portal/plataforma.spec.ts:76:7 › cerebro: abre e percorre as abas (652ms)
+  -  35 [prd-celular] › e2e/portal/plataforma.spec.ts:90:5 › crédito: abre um dossiê e mostra parecer como preliminar e decisão humana
+  -  36 [prd-celular] › e2e/portal/plataforma.spec.ts:101:5 › Cliente 360: lista clientes, abre perfil sem dado de saúde
+  ✓  37 [prd-celular] › e2e/portal/plataforma.spec.ts:122:5 › todas as telas da plataforma cabem na largura do aparelho (2.0s)
+  ✓  38 [prd-celular] › e2e/portal/preservacao-claude.spec.ts:3:5 › preserva radar de leilões, avaliação pública e portal da entrega paralela (364ms)
+
+  4 skipped
+  34 passed (32.2s)
+{"ok":true,"postgresReal":true,"runtimeRestrito":true,"imagemEstruturaValidada":true,"bootstrapPreservaConfiguracao":true,"modo":"production","portalDesktopCelular":true,"em":"2026-10-22T23:03:31.174Z"}
+waiting for server to shut down.... done
+server stopped

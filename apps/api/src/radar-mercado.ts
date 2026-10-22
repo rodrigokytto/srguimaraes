@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { type CerebroDados, type EntradaEntidade, identidadeEntidade } from "@plataforma/mod-dados";
 import type { Imovel } from "@plataforma/mod-imobiliaria";
 import type { AnaliseMercado, AnuncioMercado, FonteMercado } from "@plataforma/mod-integracoes";
-import { lerListaCaixaMercado as lerListaCaixa } from "@plataforma/mod-integracoes";
+import { lerListaCaixa, tipoDaDescricao } from "@plataforma/mod-leiloes";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const classificarTipoMercado = (s: string): AnuncioMercado["tipo"] =>
@@ -80,13 +80,15 @@ export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercad
       } finally {
         leitor.releaseLock();
       }
-      const lista = lerListaCaixa(Buffer.concat(partes), "Lista_imoveis_MT.csv");
-      if (lista.falhaGeral || lista.erros.length || !lista.dataGeracao)
+      const lista = lerListaCaixa(Buffer.concat(partes));
+      if (lista.erros.length || !lista.dataGeracao || !lista.linhas.length)
         throw Error("Contrato Caixa inválido ou sem referência temporal.");
-      const observadoEm = `${lista.dataGeracao}T12:00:00Z`;
-      return lista.itens.flatMap((i) => {
+      const data = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(lista.dataGeracao);
+      if (!data) throw Error("Data Caixa inválida.");
+      const observadoEm = `${data[3]}-${data[2]}-${data[1]}T12:00:00Z`;
+      return lista.linhas.flatMap((i) => {
         if (!i.preco || !i.link || i.uf !== "MT") return [];
-        const t = classificarTipoMercado(i.tipo ?? ""),
+        const t = tipoDaDescricao(i.descricao),
           base = t === "terreno" || t === "rural" ? "terreno" : "privativa";
         const u = new URL(i.link);
         if (u.hostname !== "venda-imoveis.caixa.gov.br") return [];
@@ -95,18 +97,23 @@ export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercad
         u.hash = "";
         return [
           {
-            id: i.chave,
+            id: i.codigoFonte,
             fonte: "caixa",
-            referencia: i.chave,
-            titulo: `${i.tipo ?? "Imóvel"} · Caixa ${i.chave}`,
+            referencia: i.codigoFonte,
+            titulo: `${t} · Caixa ${i.codigoFonte}`,
             url: u.href,
-            cidade: i.cidade,
+            cidade: i.cidadeFonte,
             uf: "MT" as const,
             bairro: i.bairro,
             tipo: t,
             operacao: "leilao" as const,
             preco: i.preco,
-            area: (base === "terreno" ? i.areaTerreno : i.areaPrivativa) || null,
+            area: (() => {
+              const m = (
+                base === "terreno" ? /([\d.,]+)\s*de [aá]rea do terreno/i : /([\d.,]+)\s*de [aá]rea privativa/i
+              ).exec(i.descricao);
+              return m ? Number(m[1]!.replace(",", ".")) || null : null;
+            })(),
             baseArea: base,
             observadoEm,
           },

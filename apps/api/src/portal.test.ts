@@ -1,4 +1,5 @@
 import { RegistrosMemoria } from "@plataforma/db";
+import { EntradaCreditoPortal } from "@plataforma/mod-credito";
 import { type CobrancaExterna, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
@@ -9,7 +10,8 @@ const tenant = "00000000-0000-4000-8000-000000000001",
 const escopo = { tenant, empresa, ator: "admin" };
 const senha = "Senha-ficticia-http-2026";
 const cabecalhos = { "x-portal-request": "1", authorization: "Bearer equipe" };
-async function preparar(emissao = false, referenciaFalha = false) {
+async function preparar(emissao = false, referenciaFalha = false, creditoAtivo = false) {
+  const creditoEntrada = new EntradaCreditoPortal(new RegistrosMemoria());
   let consultasReferencia = 0;
   let consultasMercado = 0;
   let emitidos = 0;
@@ -26,6 +28,12 @@ async function preparar(emissao = false, referenciaFalha = false) {
   };
   await registrarPortal(app, {
     portal,
+    creditoIntegrado: {
+      ativo: () => creditoAtivo,
+      receber: (t, e, d) => creditoEntrada.receber(t, e, d),
+      listar: (t, e) => creditoEntrada.listar(t, e),
+      filaNativa: async () => [],
+    },
     consultarMercado: async (modalidade) => {
       consultasMercado++;
       if (referenciaFalha) throw new Error("Falha externa fictícia");
@@ -92,6 +100,7 @@ async function preparar(emissao = false, referenciaFalha = false) {
   });
   const cookie = login.headers["set-cookie"]!.toString().split(";")[0]!;
   return {
+    creditoEntrada,
     app,
     portal,
     c,
@@ -706,6 +715,64 @@ describe("Referências de mercado", () => {
       await app.close();
     }
   });
+});
+
+it("proposta entra automaticamente no dossiê integrado e a fila exige permissão financeira", async () => {
+  const { app, c, creditoEntrada } = await preparar(false, false, true);
+  const r = await app.inject({
+    method: "POST",
+    url: "/api/gestao-portal/credito?site=casanova",
+    headers: cabecalhos,
+    payload: {
+      clienteId: c.cliente.id,
+      produto: "imobiliario",
+      referencia: "Proposta fictícia integração",
+      responsavel: "Equipe fictícia",
+      prazo: "2026-12-01",
+      valorBemCentavos: 30000000,
+      entradaCentavos: 6000000,
+      rendaCentavos: 900000,
+      compromissosCentavos: 100000,
+      limiteComprometimento: 30,
+    },
+  });
+  expect(r.statusCode).toBe(200);
+  expect(await creditoEntrada.listar(tenant, empresa)).toHaveLength(1);
+  const fila = await app.inject({
+    url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+    headers: cabecalhos,
+  });
+  expect(fila.statusCode).toBe(200);
+  expect(fila.json().entradas[0]).toMatchObject({ sincronizado: true, situacao: "aguardando_vinculo_pessoa" });
+  const sync = await app.inject({
+    method: "POST",
+    url: "/api/gestao-portal/credito/sincronizar-fila?site=casanova",
+    headers: cabecalhos,
+    payload: {},
+  });
+  expect(sync.statusCode).toBe(200);
+  expect(await creditoEntrada.listar(tenant, empresa)).toHaveLength(1);
+  expect(
+    (
+      await app.inject({
+        url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+        headers: { authorization: "Bearer consulta" },
+      })
+    ).statusCode,
+  ).toBe(403);
+  await app.close();
+});
+it("sem módulo documental ativo, a fila preserva propostas e declara a dependência sem criar dossiê falso", async () => {
+  const { app, creditoEntrada } = await preparar();
+  const fila = await app.inject({
+    url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+    headers: cabecalhos,
+  });
+  expect(fila.statusCode).toBe(200);
+  expect(fila.json()).toMatchObject({ integrado: false });
+  expect(fila.json().motivo).toContain("armazenamento privado");
+  expect(await creditoEntrada.listar(tenant, empresa)).toHaveLength(0);
+  await app.close();
 });
 
 describe("Taxas públicas por instituição", () => {

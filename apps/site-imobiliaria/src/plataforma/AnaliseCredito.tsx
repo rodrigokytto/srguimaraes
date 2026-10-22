@@ -3,8 +3,10 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { lerReais } from "../portal/moeda";
 import { Carregando, Erro } from "./comum";
 import { Abas, dataHora, pct, pessoa, reais, useAcao, Vazio } from "./credito-comum";
+import VincularEntradaCredito from "./VincularEntradaCredito";
 import "./grupo.css";
 import "./analise-credito.css";
 
@@ -43,17 +45,14 @@ const PAPEL: Record<string, string> = {
 };
 const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
-function centavos(valor: string) {
-  const v = valor.trim();
-  if (!v) return 0;
-  if (!/^\d{1,3}(\.?\d{3})*(,\d{1,2})?$/.test(v)) throw new Error("Informe valores em reais, por exemplo 1.250,50.");
-  return Math.round(Number(v.replace(/\./g, "").replace(",", ".")) * 100);
-}
+const centavos = (valor: string) => (valor.trim() ? lerReais(valor) : 0);
 
 export default function AnaliseCredito() {
   const r = useCarregar(async () => api.credito.resumo.query(), []);
   const [aba, setAba] = useState<Aba>("fila");
-  const [selecionado, setSelecionado] = useState<string | null>(null);
+  const [selecionado, setSelecionado] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get("dossie"),
+  );
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Carregando a análise de crédito…" />;
   const resumo = r.dados;
@@ -92,6 +91,7 @@ export default function AnaliseCredito() {
           Central de documentos desligada nesta instalação: o checklist fica pendente.
         </p>
       )}
+      <VincularEntradaCredito selecionar={setSelecionado} />
       <Abas id="credito" rotulo="Seções da análise de crédito" abas={abas} atual={aba} mudar={setAba} />
       <section
         role="tabpanel"

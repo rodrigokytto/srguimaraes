@@ -61,8 +61,8 @@ export const BDI_PADRAO: ComponentesBdi = {
   lucro: 7.4,
 };
 
-export type Semaforo = "verde" | "amarelo" | "vermelho" | "sem_dados";
-export type SituacaoTarefa = "concluida" | "em_andamento" | "a_iniciar" | "atrasada" | "inicio_atrasado";
+type Semaforo = "verde" | "amarelo" | "vermelho" | "sem_dados";
+type SituacaoTarefa = "concluida" | "em_andamento" | "a_iniciar" | "atrasada" | "inicio_atrasado";
 
 const arred4 = (v: number) => Math.round(v * 10_000) / 10_000;
 const ativa = (s: StatusObra) => s !== "concluida" && s !== "entregue";
@@ -146,7 +146,7 @@ export function visaoCronograma(obra: Obra, c: Cronograma, hoje: string) {
     historico: [...c.historico].reverse(),
   };
 }
-export type VisaoCronograma = ReturnType<typeof visaoCronograma>;
+type VisaoCronograma = ReturnType<typeof visaoCronograma>;
 
 // ---------- Vendas (função pura) ----------
 

@@ -64,7 +64,7 @@ const data = z.preprocess(
   (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : null),
   z.string().nullable(),
 );
-export const leituraBruta = z
+const leituraBruta = z
   .object({
     legivel: z.boolean().optional(),
     dataExame: data.optional(),

@@ -345,7 +345,23 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         >
           <Menu aria-hidden="true" /> Menu
         </button>
-        <Outlet />
+        {!ambiente && (local.pathname.includes("/documentos") || local.pathname.includes("/analise-credito")) ? (
+          <p role="status">Consultando módulos disponíveis…</p>
+        ) : ambiente &&
+          ((local.pathname.includes("/documentos") && !ambiente.modulos.includes("documentos")) ||
+            (local.pathname.includes("/analise-credito") && !ambiente.modulos.includes("credito"))) ? (
+          <section className="grupo-cartao" aria-label="Módulo aguardando ativação">
+            <h1>{local.pathname.includes("/documentos") ? "Central de documentos" : "Análise de crédito"}</h1>
+            <p>
+              Ativação pendente: armazenamento privado de documentos e módulos Documentos/Crédito devem ser configurados
+              juntos.
+            </p>
+            <p>A mesa de crédito do portal e suas propostas continuam disponíveis.</p>
+            <Link to="/plataforma/credito">Abrir mesa de crédito</Link>
+          </section>
+        ) : (
+          <Outlet />
+        )}
       </main>
     </div>
   );

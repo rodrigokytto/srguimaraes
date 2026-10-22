@@ -27,7 +27,7 @@ it("agente extra respeita desativação, roda uma vez no dia mesmo com solicita�
   expect((await c.listar(T, E))[0]?.ultimaExecucao?.estado).toBe("concluida");
 });
 it("radar de mercado usa o mesmo controle persistido e reabilita sem apagar histórico", async () => {
-  const { RadarMercado } = await import("./radar.ts");
+  const { RadarMercado } = await import("@plataforma/mod-leiloes");
   const repo = new RegistrosMemoria(),
     buscar = vi.fn().mockResolvedValue([]),
     controle = new ControleColetas(repo, [{ id: "kcf", nome: "KCF", grupo: "mercado" }]);

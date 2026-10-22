@@ -5,7 +5,14 @@ test("preserva radar de leilões, avaliação pública e portal da entrega paral
   expect(saude.ok()).toBeTruthy();
   const modulos = (await saude.json()).modulos;
   // O radar de oportunidades foi unido ao módulo leiloes (não há mais módulo "oportunidades").
-  for (const modulo of ["leiloes", "otica", "portal", "construtora", "credito"]) expect(modulos).toContain(modulo);
+  for (const modulo of ["leiloes", "otica", "portal", "construtora"]) expect(modulos).toContain(modulo);
+  if (process.env.E2E_PRD_URL) {
+    expect(modulos).not.toContain("documentos");
+    expect(modulos).not.toContain("credito");
+  } else {
+    expect(modulos).toContain("documentos");
+    expect(modulos).toContain("credito");
+  }
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });

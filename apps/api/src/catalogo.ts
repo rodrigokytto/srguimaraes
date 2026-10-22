@@ -151,6 +151,7 @@ export const fiscal = criarModuloFiscal({
   },
 });
 export const integracoes = criarModuloIntegracoes({
+  repositorioMercado: registros("leiloes"),
   coletoresAdicionais: [
     {
       id: "leiloes_caixa",
@@ -168,6 +169,17 @@ export const integracoes = criarModuloIntegracoes({
         return (await leiloes.http.radarUniao(t)).importacao.lidos;
       },
     },
+    ...(["parceiros", "bcb", "detalhes"] as const).map((parte) => ({
+      id: `leiloes_${parte}`,
+      nome:
+        parte === "parceiros"
+          ? "Leilões · feeds parceiros autorizados e ativos"
+          : parte === "bcb"
+            ? "Banco Central · taxas de financiamento e por banco"
+            : "Leilões · páginas dos imóveis acompanhados",
+      grupo: "leiloes" as const,
+      executar: (t: string) => leiloes.http.radarComplementar(t, parte),
+    })),
     ...(["ibge", "bcb"] as const).map((id) => ({
       id,
       nome: id === "ibge" ? "IBGE · municípios MT" : "Banco Central · referência Selic",
@@ -321,6 +333,8 @@ async function sitesDoTenant(tenantId: string) {
 export const usuarios = new ServicoUsuarios(registros("acesso"));
 
 export const leiloes = criarModuloLeiloes({
+  mercado: integracoes.radar,
+  resolverEmpresaMercado: resolverEmpresa,
   repositorio: repositorioLeiloes,
   nomeUsuario: (tenantId, id) => usuarios.nome(tenantId, id),
   async referenciaMercado(tenantId) {
@@ -470,6 +484,7 @@ if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
  * CREDITO_<BANCO>_CREDENCIAL_REF, nunca o segredo). Parecer preliminar pela rota `parecer_credito` quando há IA.
  */
 export const credito = criarModuloCredito({
+  pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   repositorio: registros("credito"),
   bancos: bancosPadrao(process.env),
   redigirParecer: temIA

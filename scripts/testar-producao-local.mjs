@@ -136,12 +136,12 @@ try {
       SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
       IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
       MODULOS_HABILITADOS:
-        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes",
+        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes",
       IMOB_ESTADO_GCS: "",
       IMOB_ACERVO: "",
       AUTOMACAO_AGENDADA: "0",
-      // Ensaio sem nuvem: o bucket é fictício e nenhum arquivo é enviado (os testes só navegam pela central).
-      DOCUMENTOS_GCS: "gs://ensaio-local-sem-acesso/documentos",
+      // Lista efetiva de produção sem bucket: Documentos e Crédito aguardam ativação conjunta.
+      DOCUMENTOS_GCS: "",
       LEILOES_CARGA_INICIAL: "0",
     },
     stdio: ["ignore", "pipe", "pipe"],

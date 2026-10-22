@@ -1082,6 +1082,28 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
 
   /** Rotas fora do tRPC: feed dos portais e sitemap. */
   const http = {
+    async reconciliarLeads(tenantId: string, empresaId: string) {
+      let recebidos = 0;
+      for (const lead of await repo.listarLeads(tenantId, empresaId)) {
+        if (!eventos) throw new Error("Barramento não inicializado.");
+        const dados = {
+          leadId: lead.id,
+          empresaId: lead.empresaId,
+          tipo: lead.tipo,
+          imovelId: lead.imovelId,
+          imovelCodigo: lead.imovelCodigo,
+          nome: lead.nome,
+          telefone: lead.telefone,
+          email: lead.email,
+          consentimentoGrupo: lead.consentimentoGrupo,
+          origem: lead.origem,
+        };
+        const idEvento = `reconciliar-lead-${lead.id}-${lead.atualizadoEm.toISOString()}`;
+        await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, tenantId, dados, { id: idEvento });
+        recebidos++;
+      }
+      return { recebidos, contatosEnviados: 0 };
+    },
     async feedVrsync(chaveSite: string, token: string | undefined): Promise<string | null> {
       const s = await repo.resolverSite(chaveSite);
       if (!s?.tokenFeed || token !== s.tokenFeed) return null;
@@ -1092,10 +1114,10 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       const s = await repo.resolverSite(chaveSite);
       return s ? plataforma.executarAgendado(s) : null;
     },
-    async sitemap(chaveOuHost: string): Promise<string | null> {
+    async sitemap(chaveOuHost: string, origemCanonica?: string): Promise<string | null> {
       const s = await repo.resolverSite(chaveOuHost);
       if (!s) return null;
-      const base = s.urlPublica.replace(/\/$/, "");
+      const base = (origemCanonica ?? s.urlPublica).replace(/\/$/, "");
       const imoveis = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
       const urls = [
         `${base}/`,

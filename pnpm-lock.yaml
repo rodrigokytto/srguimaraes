@@ -114,6 +114,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ~0.3.16
         version: 0.3.16
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       esbuild:
         specifier: ^0.25.0
         version: 0.25.12
@@ -505,6 +508,9 @@ importers:
       '@plataforma/db':
         specifier: workspace:*
         version: link:../db
+      '@plataforma/mod-leiloes':
+        specifier: workspace:*
+        version: link:../mod-leiloes
       '@plataforma/modulo-sdk':
         specifier: workspace:*
         version: link:../modulo-sdk
@@ -573,6 +579,9 @@ importers:
       '@plataforma/db':
         specifier: workspace:*
         version: link:../db
+      '@plataforma/mod-core':
+        specifier: workspace:*
+        version: link:../mod-core
       '@plataforma/mod-crm':
         specifier: workspace:*
         version: link:../mod-crm

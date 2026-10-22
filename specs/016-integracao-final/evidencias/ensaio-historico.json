@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "postgres": "postgres (PostgreSQL) 16.15 (Homebrew)",
+  "historicoReal": 31,
+  "legadasSemChecksum": ["otica/0001_registros.sql"],
+  "aplicadasHistoricas": 30,
+  "pendentesAplicadas": 2,
+  "migracoesVerificadas": 29,
+  "novas": [
+    "Migration aplicada: core/0003_consentimento_empresa.sql",
+    "Migration aplicada: leiloes/0005_mercado_regional.sql"
+  ],
+  "checksumsHistoricosPreservados": true,
+  "mercadoCopiadoSemApagarOrigem": true,
+  "rlsIsolaTenant": true,
+  "rlsForcado": true,
+  "segundaExecucao": 0
+}

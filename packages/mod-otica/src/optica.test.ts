@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { arquivoOma, diasUteisEntre, prazoSugerido, situacaoDaEtapa, somarDiasUteis } from "./laboratorio.ts";
+import type { OlhoRascunho } from "./leitura-receita.ts";
 import { conferirArquivo, extrairJson, normalizarLeitura } from "./leitura-receita.ts";
 import {
   centragem,
@@ -81,7 +82,8 @@ describe("leitura de receita por IA", () => {
       ilegiveis: [],
     })}\n\`\`\``;
     const r = normalizarLeitura(saida, hoje);
-    expect(r.olhoDireito).toMatchObject({ esferico: -2.25, cilindrico: -0.5, eixo: 180, adicao: 2.5, dnp: 31.5 });
+    const olhoLido: OlhoRascunho = r.olhoDireito;
+    expect(olhoLido).toMatchObject({ esferico: -2.25, cilindrico: -0.5, eixo: 180, adicao: 2.5, dnp: 31.5 });
     expect(r.olhoEsquerdo).toMatchObject({ esferico: 0, cilindrico: 0, eixo: 0, adicao: 2.5, dnp: 31.5 });
     expect(r.ajustes.some((a) => a.includes("DP total 63 mm dividida"))).toBe(true);
     expect(r.ajustes.some((a) => a.includes("adição 2.50 calculada"))).toBe(true);

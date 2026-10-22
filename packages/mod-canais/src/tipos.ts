@@ -2,9 +2,9 @@ import { z } from "zod";
 import type { TipoMensagem } from "./meta.ts";
 import type { EstadoConversa, EstadoEnvio } from "./regras.ts";
 
-export const TIPOS_EMPRESA = ["imobiliaria", "otica", "construtora", "outra"] as const;
-export const CATEGORIAS_TEMPLATE = ["marketing", "utilidade", "autenticacao"] as const;
-export const SITUACOES_TEMPLATE = ["aprovado", "pendente", "rejeitado"] as const;
+const TIPOS_EMPRESA = ["imobiliaria", "otica", "construtora", "outra"] as const;
+const CATEGORIAS_TEMPLATE = ["marketing", "utilidade", "autenticacao"] as const;
+const SITUACOES_TEMPLATE = ["aprovado", "pendente", "rejeitado"] as const;
 
 /** Número de WhatsApp de uma empresa do grupo. O token fica fora do banco: só o nome da variável. */
 export interface Canal {
@@ -121,7 +121,7 @@ export interface Conversa {
   exemplo?: boolean;
 }
 
-export type DirecaoMensagem = "entrada" | "saida" | "nota" | "sugestao";
+type DirecaoMensagem = "entrada" | "saida" | "nota" | "sugestao";
 export interface Mensagem {
   id: string;
   conversaId: string;

@@ -7,7 +7,7 @@ export interface ColetorDefinido {
   executar?: (tenant: string, empresa: string) => Promise<number>;
 }
 type Configuracao = { habilitado: boolean; alteradoEm: string; alteradoPor: string };
-type ExecucaoColeta = {
+export type ExecucaoColeta = {
   id: string;
   fonte: string;
   estado: "executando" | "concluida" | "falha";
@@ -21,10 +21,17 @@ export class ControleColetas {
   private repo: RepositorioRegistros;
   private catalogo: ColetorDefinido[];
   private agora: () => Date;
-  constructor(repo: RepositorioRegistros, catalogo: ColetorDefinido[], agora = () => new Date()) {
+  private execucoesMercado?: (t: string, e: string) => Promise<ExecucaoColeta[]>;
+  constructor(
+    repo: RepositorioRegistros,
+    catalogo: ColetorDefinido[],
+    agora = () => new Date(),
+    execucoesMercado?: (t: string, e: string) => Promise<ExecucaoColeta[]>,
+  ) {
     this.repo = repo;
     this.catalogo = catalogo;
     this.agora = agora;
+    this.execucoesMercado = execucoesMercado;
   }
   private exigir(id: string) {
     const c = this.catalogo.find((c) => c.id === id);
@@ -57,8 +64,10 @@ export class ControleColetas {
     });
   }
   async listar(tenant: string, empresa: string) {
+    const mercado = (await this.execucoesMercado?.(tenant, empresa)) ?? [];
     return this.repo.transacao(tenant, async (tx) => {
       const execucoes = [
+        ...mercado,
         ...(await tx.listar<ExecucaoColeta>("radar_execucao", empresa)),
         ...(await tx.listar<ExecucaoColeta>("coletor_execucao", empresa)),
       ];

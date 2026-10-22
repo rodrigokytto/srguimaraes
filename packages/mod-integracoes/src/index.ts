@@ -7,9 +7,16 @@ import { IndicadoresEconomicos } from "./economia.ts";
 
 export * from "./coletas.ts";
 
-import { type AnaliseMercado, type FonteMercado, RadarMercado } from "./radar.ts";
+import { type AnaliseMercado, type FonteMercado, RadarMercado } from "@plataforma/mod-leiloes";
 
-export * from "./radar.ts";
+export {
+  type AnaliseMercado,
+  type AnuncioMercado,
+  analisarAnuncios,
+  ErroFonteMercado,
+  type FonteMercado,
+  RadarMercado,
+} from "@plataforma/mod-leiloes";
 
 export type EstadoIntegracao = "pendente" | "configurada" | "validada" | "falha";
 export interface Integracao {
@@ -626,22 +633,25 @@ interface Config {
   prazoConsultaMs?: number;
   agora?: () => Date;
   fontesMercado?: FonteMercado[];
+  repositorioMercado?: RepositorioRegistros;
   coletoresAdicionais?: ColetorDefinido[];
   identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
   projetarMercado?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
 }
 export function criarModuloIntegracoes(config: Config) {
-  const coletas = new ControleColetas(
+  const coletas: ControleColetas = new ControleColetas(
     config.repositorio,
     [
       ...(config.fontesMercado ?? []).map((f) => ({ id: f.id, nome: f.nome, grupo: "mercado" as const })),
       ...(config.coletoresAdicionais ?? []),
     ],
     config.agora,
+    async (t, e) => (await radar.consultar(t, e)).execucoes,
   );
   const economia = new IndicadoresEconomicos(config.repositorio, config.requisitarEconomia ?? fetch, config.agora);
-  const radar = new RadarMercado({
-    repositorio: config.repositorio,
+  const radar: RadarMercado = new RadarMercado({
+    repositorio: config.repositorioMercado ?? config.repositorio,
+    habilitado: (t, e, id) => coletas.habilitado(t, e, id),
     fontes: config.fontesMercado ?? [],
     agora: config.agora,
     projetar: config.projetarMercado,
@@ -993,9 +1003,9 @@ export function criarModuloIntegracoes(config: Config) {
     radar,
     modulo: definirModulo({
       nome: "integracoes",
-      versao: "0.1.0",
+      versao: "0.3.0",
       descricao: "Catálogo de capacidades e verificação real de fontes e conectores",
-      dependeDe: ["core", "imobiliaria", "fiscal"],
+      dependeDe: ["core", "imobiliaria", "fiscal", "leiloes"],
       permissoes: ["integracoes.ler", "integracoes.verificar"],
       eventosPublicados: ["integracoes.fontes_publicas.sincronizadas"],
       ferramentas: [ferramenta, ferramentaMercado],
@@ -1008,7 +1018,6 @@ export function criarModuloIntegracoes(config: Config) {
   };
 }
 
-export { lerListaCaixa as lerListaCaixaMercado } from "./caixa-mercado.ts";
 export { IndicadoresEconomicos, interpretarSerieEconomica } from "./economia.ts";
 export {
   consultarMercadoCredito,

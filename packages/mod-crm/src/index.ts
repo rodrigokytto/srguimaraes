@@ -1,11 +1,13 @@
-import { comTenant, type Banco } from "@plataforma/db";
+import { createHash } from "node:crypto";
+import { type Banco, comTenant } from "@plataforma/db";
 import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
 import {
+  type ContextoPlataforma,
+  type DependenciasModulo,
   definirModulo,
+  type FerramentaAgente,
   procedimentoComPermissao,
   router,
-  type ContextoPlataforma,
-  type FerramentaAgente,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
@@ -34,7 +36,8 @@ async function validarOfertaCruzada(ctx: Ctx, pessoaId: string, empresaId: strin
   if (!ok) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "Oferta cruzada bloqueada: a pessoa não consentiu com o compartilhamento de dados entre as empresas do grupo.",
+      message:
+        "Oferta cruzada bloqueada: a pessoa não consentiu com o compartilhamento de dados entre as empresas do grupo.",
     });
   }
 }
@@ -101,7 +104,10 @@ const crmRouter = router({
       )
       .mutation(({ ctx, input }) =>
         comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
-          tx.insert(funis).values({ ...input, tenantId: ctx.tenantId }).returning(),
+          tx
+            .insert(funis)
+            .values({ ...input, tenantId: ctx.tenantId })
+            .returning(),
         ),
       ),
   }),
@@ -187,13 +193,80 @@ const ferramentaRegistrarInteresse: FerramentaAgente = {
   },
 };
 
-export const moduloCrm = definirModulo({
-  nome: "crm",
-  versao: "0.1.0",
-  descricao: "Funis, oportunidades e histórico de contatos do grupo, com limite de contato e regra de oferta cruzada",
-  dependeDe: ["core", "pessoas"],
-  permissoes: ["crm.ler", "crm.configurar", "crm.oportunidade.gravar"],
-  eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
-  router: crmRouter,
-  ferramentas: [ferramentaPodeContatar, ferramentaRegistrarInteresse],
-});
+export function criarModuloCrm() {
+  let deps: DependenciasModulo | undefined;
+  const identidade = (valor: string) => {
+    const h = createHash("sha256").update(valor).digest("hex");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  };
+  return definirModulo({
+    nome: "crm",
+    versao: "0.1.0",
+    descricao: "Funis, oportunidades e histórico de contatos do grupo, com limite de contato e regra de oferta cruzada",
+    dependeDe: ["core", "pessoas"],
+    permissoes: ["crm.ler", "crm.configurar", "crm.oportunidade.gravar"],
+    eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
+    router: crmRouter,
+    ferramentas: [ferramentaPodeContatar, ferramentaRegistrarInteresse],
+    iniciar(d) {
+      deps = d;
+    },
+    eventosConsumidos: {
+      "pessoas.lead.vinculado": async (evento) => {
+        if (!deps) throw Error("CRM não inicializado.");
+        const d = z
+          .object({
+            leadId: z.string().uuid(),
+            pessoaId: z.string().uuid(),
+            empresaId: z.string().uuid(),
+            tipo: z.string().max(40),
+            imovelId: z.string().uuid().nullable(),
+            origem: z.string().max(40),
+          })
+          .parse(evento.dados);
+        const funilId = identidade(`${evento.tenantId}:${d.empresaId}:imobiliaria:entrada`),
+          oportunidadeId = identidade(`${evento.tenantId}:${d.empresaId}:lead:${d.leadId}`);
+        await comTenant(deps.db as Banco, evento.tenantId, async (tx) => {
+          await tx
+            .insert(funis)
+            .values({
+              id: funilId,
+              tenantId: evento.tenantId,
+              empresaId: d.empresaId,
+              nome: "Atendimento imobiliário",
+              etapas: [
+                { chave: "novo", nome: "Novo interesse", tipo: "aberta" },
+                { chave: "atendimento", nome: "Em atendimento", tipo: "aberta" },
+                { chave: "ganho", nome: "Concluído", tipo: "ganha" },
+                { chave: "perdido", nome: "Encerrado", tipo: "perdida" },
+              ],
+            })
+            .onConflictDoNothing();
+          await tx
+            .insert(oportunidades)
+            .values({
+              id: oportunidadeId,
+              tenantId: evento.tenantId,
+              empresaId: d.empresaId,
+              funilId,
+              pessoaId: d.pessoaId,
+              etapa: "novo",
+              titulo: `Pedido de ${d.tipo}`,
+              origem: d.origem === "site" ? "site" : "carteira",
+              itemRef: d.imovelId ?? `lead:${d.leadId}`,
+              proximaAcao: "Responder ao pedido recebido",
+              proximaAcaoEm: new Date(),
+            })
+            .onConflictDoNothing();
+        });
+        await deps.eventos.publicar("crm.oportunidade.criada", evento.tenantId, {
+          oportunidadeId,
+          pessoaId: d.pessoaId,
+          empresaId: d.empresaId,
+          origem: d.origem,
+        });
+      },
+    },
+  });
+}
+export const moduloCrm = criarModuloCrm();

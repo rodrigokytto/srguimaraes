@@ -144,7 +144,7 @@ export function Erro({ mensagem, tentar }: { mensagem: string; tentar?: () => vo
   );
 }
 
-export const NOME_AGENTE: Record<string, string> = {
+const NOME_AGENTE: Record<string, string> = {
   atendente: "Atendente do site",
   redator: "Redator de anúncios",
   avaliador: "Avaliador de preço",

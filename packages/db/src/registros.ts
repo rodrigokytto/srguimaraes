@@ -74,7 +74,8 @@ export type SchemaRegistro =
   | "canais"
   | "documentos"
   | "credito"
-  | "ia";
+  | "ia"
+  | "leiloes";
 
 /** Cada módulo possui seu schema e suas políticas RLS. Não lê tabelas de outro módulo. */
 export class RegistrosPostgres implements RepositorioRegistros {

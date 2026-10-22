@@ -79,9 +79,10 @@ for (const rota of ["ia.painel.resumo","pessoas.clientes.resumo","canais.resumo"
  if(!r.ok||j.error||!j.result)throw new Error(`Falha no acesso persistente a ${rota}`);
  rotasValidadas.push(rota);
 }
-const radar=await fetch(`${base}/trpc/integracoes.mercado.consultar?input=${encodeURIComponent(JSON.stringify({site:"casanova"}))}`,{headers});
-const radarJson=await radar.json();
-if(!radar.ok||radarJson.error||!radarJson.result)throw new Error("Falha no radar de mercado com runtime restrito");
+for (const rota of ["integracoes.mercado.consultar","leiloes.mercado.consultar","integracoes.coletas.listar"]) {
+ const r=await fetch(`${base}/trpc/${rota}`,{method:"POST",headers,body:JSON.stringify({site:"casanova"})});const j=await r.json();
+ if(!r.ok||j.error||!j.result)throw new Error(`Falha no radar/controles persistentes: ${rota}`);rotasValidadas.push(rota);
+}
 const convite=await fetch(`${base}/api/gestao-portal/clientes?site=casanova`,{method:"POST",headers,body:JSON.stringify({nome:"Cliente fictício da imagem",login:"imagem-ficticia",papel:"comprador"})});
 if(!convite.ok)throw new Error("Falha ao cadastrar cliente fictício na imagem");
 const j=await convite.json();
@@ -94,7 +95,7 @@ const painel=await fetch(`${base}/api/cliente/resumo`,{headers:{cookie:cookie.sp
 if(!painel.ok)throw new Error("Falha na persistência do portal na imagem");
 const semSessao=await fetch(`${base}/api/cliente/resumo`);
 if(semSessao.status!==401)throw new Error("Portal permite acesso sem sessão");
-const verificacoes={radarMercadoRuntimeRestrito:radar.ok,atendimentoRuntimeRestrito:rotasValidadas.includes("canais.resumo"),autenticacaoEquipeCliente:login.ok&&ativar.ok&&cliente.ok&&painel.ok,cookieSeguro:cookie.includes("Secure")&&cookie.includes("HttpOnly"),emprestimos:emprestimo.ok&&resultadoEmprestimo.parcelaCentavos===100000,inteligenciaCredito:analise.ok&&calculo.alternativas.length===2&&calculo.cenarios.length===3&&calculo.alternativas[0].primeiraParcelaCentavos===66667&&bloqueada.status===401,iaCliente360RuntimeRestrito:rotasValidadas.includes("ia.painel.resumo")&&rotasValidadas.includes("pessoas.clientes.resumo"),acessoSemSessaoNegado:semSessao.status===401};
+const verificacoes={radarMercadoRuntimeRestrito:rotasValidadas.includes("integracoes.mercado.consultar"),autenticacaoEquipeCliente:login.ok&&ativar.ok&&cliente.ok&&painel.ok,cookieSeguro:cookie.includes("Secure")&&cookie.includes("HttpOnly"),emprestimos:emprestimo.ok&&resultadoEmprestimo.parcelaCentavos===100000,inteligenciaCredito:analise.ok&&calculo.alternativas.length===2&&calculo.cenarios.length===3&&calculo.alternativas[0].primeiraParcelaCentavos===66667&&bloqueada.status===401,iaCliente360RuntimeRestrito:rotasValidadas.includes("ia.painel.resumo")&&rotasValidadas.includes("pessoas.clientes.resumo"),acessoSemSessaoNegado:semSessao.status===401};
 if(!Object.values(verificacoes).every(Boolean))throw new Error("Validação incompleta da imagem");
 console.log(JSON.stringify({ok:Object.values(verificacoes).every(Boolean),...verificacoes}));
 ')"

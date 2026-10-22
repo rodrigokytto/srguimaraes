@@ -48,12 +48,12 @@ case "${1:-}" in
   conferir)
     gcloud run services describe "$SERVICO" "${G[@]}" \
       --format='table(status.traffic[].revisionName,status.traffic[].percent,status.traffic[].tag)'
-    echo "Antes de seguir: tráfego 100% deve estar na revisão em uso (conferir a revisão ativa, sem presumir versão antiga) e há backup recente?"
+    echo "Antes de seguir: tráfego 100% deve estar na revisão em uso (referência observada: casanova-teste-cold457bce) e há backup recente?"
     gcloud sql backups list --instance=casanova-pg --project="$PROJETO" --limit=3
     ;;
   migrar)
     exigir_imagem "${2:-}"; exigir_segredo "${3:-}"; config_servico
-    # Só acrescenta: ia/0001_ia, ia/0002_legado_cerebro, leiloes/0003 e 0004 (as demais já estão aplicadas).
+    # Só acrescenta arquivos pendentes e verifica os checksums do histórico aplicado.
     job casanova-unificada-migrar "$2" "$3" --args=/app/dist/migrar.mjs
     ;;
   permissoes)
@@ -65,7 +65,7 @@ case "${1:-}" in
     exigir_imagem "${2:-}"
     # Mesma configuração, segredos e domínio do serviço; muda a imagem e a lista de módulos. Sem tráfego.
     gcloud run deploy "$SERVICO" "${G[@]}" --image="$2" --no-traffic --tag="$TAG" \
-      --update-env-vars="^|^MODULOS_HABILITADOS=${MODULOS}" --quiet
+      --update-env-vars="^|^MODULOS_HABILITADOS=${MODULOS}|IMOB_NAO_INDEXAR=0|SITE_URL_PUBLICA=https://nossacasa.kytto.com.br" --quiet
     URL=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
       jq -r --arg t "$TAG" '.status.traffic[] | select(.tag == $t) | .url')
     REV=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
@@ -75,10 +75,15 @@ case "${1:-}" in
     curl -fsS "$URL/saude/pronto"; echo
     curl -fsS "$URL/saude"; echo
     ;;
+  dominio)
+    exigir_imagem "${2:-}"; exigir_segredo "${3:-}"; config_servico
+    job casanova-unificada-dominio "$2" "$3" --args=/app/dist/atualizar-url-publica.mjs \
+      --set-env-vars="CONFIRMAR_URL_PUBLICA=https://nossacasa.kytto.com.br"
+    ;;
   promover)
     [[ "${2:-}" =~ ^${SERVICO}-[0-9]{5}-[a-z0-9]{3}$ ]] || { echo "Informe a revisão candidata exata." >&2; exit 2; }
-    [[ "${3:-}" =~ ^${SERVICO}-[a-z0-9-]+$ ]] || { echo "Informe também a revisão de origem conferida." >&2; exit 2; }
-    node scripts/promover-revisao-exata.mjs --origem="$3" --destino="$2" --executar
+    [[ "${REVISAO_ANTERIOR:-}" =~ ^${SERVICO}-[a-z0-9-]+$ ]] || { echo "Informe REVISAO_ANTERIOR exata anotada na conferência." >&2; exit 2; }
+    node scripts/promover-revisao-exata.mjs --origem="$REVISAO_ANTERIOR" --destino="$2" --executar
     ;;
   voltar)
     [[ "${2:-}" =~ ^${SERVICO}-[a-z0-9-]+$ ]] || { echo "Informe a revisão anterior exata." >&2; exit 2; }
