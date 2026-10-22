@@ -1,0 +1,549 @@
+/* Tela Cérebro e IA: complementa grupo.css e otica.css. */
+.cer-abas-rolagem {
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+.cer-abas {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.cer-vazio {
+  border: 1px dashed #c9cfc6;
+  background: #fafbf8;
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--p-texto2);
+}
+.cer-vazio strong {
+  color: var(--p-tinta);
+}
+.cer-vazio code,
+.grupo-cartao code {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+  background: #eef1ec;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.cer-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--p-verde-escuro);
+  background: var(--p-verde-claro);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0;
+}
+.cer-ok svg {
+  width: 16px;
+  height: 16px;
+}
+.cer-selos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.cer-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border: 1px solid var(--p-borda);
+  background: #f4f5f2;
+  color: var(--p-texto2);
+}
+.cer-selo.ok {
+  background: var(--p-verde-claro);
+  border-color: #b9dccf;
+  color: var(--p-verde-escuro);
+}
+.cer-selo.aviso {
+  background: var(--p-aviso-fundo);
+  border-color: #ecd49c;
+  color: var(--p-aviso);
+}
+.cer-selo.alerta {
+  background: var(--p-alerta-fundo);
+  border-color: #e7b9a1;
+  color: var(--p-alerta);
+}
+.cer-lista {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 10px;
+}
+.cer-lista > li {
+  border-bottom: 1px solid var(--p-borda2);
+  padding-bottom: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cer-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: none;
+}
+.cer-check input {
+  width: auto !important;
+  min-height: 0 !important;
+}
+.cer-alvo {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+.cer-alvo legend {
+  font-size: 13px !important;
+  font-weight: 600;
+  margin: 0 !important;
+  padding: 0 4px;
+}
+.cer-alvo label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.cer-alvo :is(input, select) {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px;
+  border: 1px solid #c9d3ca;
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+}
+.cer-alvos {
+  display: grid;
+  gap: 10px;
+}
+.cer-alvo-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.cer-alvo-item .cer-alvo {
+  flex: 1;
+}
+.cer-editor {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cer-campo {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.cer-campo :is(input, textarea) {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #c9d3ca;
+  border-radius: 8px;
+  font: inherit;
+}
+.cer-resposta {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f7f8f5;
+  border: 1px solid var(--p-borda2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.cer-lado {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+.cer-lado h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.cer-lado .inteiro {
+  grid-column: 1 / -1;
+}
+.cer-duelo {
+  border-top: 1px solid var(--p-borda);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.cer-resultados {
+  display: grid;
+  gap: 14px;
+  padding-left: 18px;
+}
+.cer-nota {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.cer-versoes {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.cer-versoes > li {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+/* Diff: sinal + e − além da cor. */
+.cer-diff {
+  margin: 14px 0 0;
+}
+.cer-diff figcaption {
+  font-size: 12px;
+  margin-bottom: 6px;
+  display: flex;
+  gap: 12px;
+}
+.cer-diff pre {
+  margin: 0;
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: #fbfcfa;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cer-diff span {
+  display: block;
+  padding: 0 10px;
+}
+.cer-diff .add {
+  background: #e3f1ec;
+  color: #0a4f40;
+}
+.cer-diff .rem {
+  background: #fbede3;
+  color: #8a3510;
+}
+
+/* Medidor de gasto: marca de 80% e texto no alerta. */
+.cer-medidores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.cer-medidor-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.cer-medidor-barra {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #e6e9e3;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.cer-medidor-barra span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--p-verde);
+}
+.cer-medidor.atencao .cer-medidor-barra span {
+  background: #b07a12;
+}
+.cer-medidor.estourado .cer-medidor-barra span {
+  background: var(--p-alerta);
+}
+.cer-medidor-barra i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+}
+.cer-medidor-alerta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  margin: 6px 0 0 !important;
+  color: var(--p-alerta);
+}
+.cer-medidor-alerta svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* Gráfico de barras diário. */
+.cer-grafico {
+  margin: 0;
+}
+.cer-grafico figcaption {
+  font-size: 13px;
+  color: var(--p-texto3);
+  margin-bottom: 6px;
+}
+.cer-leitura {
+  font-size: 13px;
+  color: var(--p-texto2);
+  margin: 4px 0 0;
+}
+.cer-mini {
+  width: 120px;
+  height: 24px;
+  display: block;
+}
+.cer-mini rect {
+  fill: var(--p-verde);
+}
+
+/* Aprovações. */
+.cer-aprovacao {
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  min-width: 0;
+}
+.cer-aprovacao h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.cer-evidencias {
+  font-size: 13px;
+  color: var(--p-texto2);
+  padding-left: 18px;
+}
+
+/* Rastros: lista + árvore. */
+.cer-rastros {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  align-items: start;
+}
+.cer-execucoes {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cer-execucoes button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 12px;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+.cer-execucoes button[aria-pressed="true"] {
+  border-color: var(--p-verde);
+  box-shadow: inset 3px 0 0 var(--p-verde);
+}
+.cer-arvore {
+  list-style: none;
+  margin: 0;
+  padding-left: 18px;
+  border-left: 1px solid var(--p-borda);
+}
+.cer-arvore.raiz {
+  padding-left: 0;
+  border-left: 0;
+}
+.cer-no {
+  margin: 6px 0;
+}
+.cer-no-cabeca {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--p-borda2);
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.cer-no.erro > .cer-no-cabeca {
+  border-color: #e7b9a1;
+}
+.cer-no-cabeca svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.cer-no-cabeca .seta {
+  transition: transform 0.15s;
+}
+.cer-no-cabeca[aria-expanded="true"] .seta {
+  transform: rotate(90deg);
+}
+.cer-no-nome {
+  flex: 1;
+  min-width: 140px;
+  overflow-wrap: anywhere;
+}
+.cer-no-corpo {
+  padding: 6px 10px 6px 28px;
+}
+.cer-no-corpo h4 {
+  font-size: 12px;
+  margin: 8px 0 4px;
+  color: var(--p-texto3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.cer-no-corpo pre {
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Saúde. */
+.cer-gpus {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.cer-gpu {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.cer-gpu h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.cer-gpu dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.cer-gpu dt {
+  color: var(--p-texto3);
+}
+.cer-gpu dd {
+  margin: 0;
+}
+.cer-falha {
+  color: var(--p-alerta);
+}
+
+@media (max-width: 900px) {
+  .cer-rastros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cer-alvo {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cer-no-cabeca .seta {
+    transition: none;
+  }
+}
+fieldset.cer-grupo {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.cer-barras {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 140px;
+  border-bottom: 1px solid var(--p-borda);
+}
+.cer-barras button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+.cer-barras button:focus-visible {
+  outline: 2px solid var(--p-verde);
+  outline-offset: 1px;
+  background: rgba(14, 107, 87, 0.06);
+}
+.cer-barras span {
+  display: block;
+  width: 100%;
+  background: var(--p-verde);
+  border-radius: 4px 4px 0 0;
+}
+.cer-barras button.ativa span {
+  background: var(--p-verde-escuro);
+}
+.cer-barras-eixo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--p-texto3);
+  margin-top: 4px;
+}
+.grupo-cartao h2 > svg {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+.cer-painel summary svg,
+.cer-painel h2 > svg,
+.cer-painel h3 > svg {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 4px;
+}

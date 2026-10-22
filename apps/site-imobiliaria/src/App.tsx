@@ -44,6 +44,7 @@ const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
 const Automacoes = lazy(() => import("./plataforma/Automacoes"));
+const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Usuarios = lazy(() => import("./plataforma/Usuarios"));
 const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
 const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
@@ -105,6 +106,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <SitePortais />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cerebro"
+          element={
+            <Suspense fallback={espera}>
+              <Cerebro />
             </Suspense>
           }
         />

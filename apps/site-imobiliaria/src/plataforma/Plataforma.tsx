@@ -5,6 +5,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import {
   Bot,
+  Brain,
   Building2,
   CalendarDays,
   ExternalLink,
@@ -165,6 +166,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <span className="rotulo">Ver o site</span>
         </a>
         <div className="plat-secao">Cérebro e documentos</div>
+        <Item para="/plataforma/cerebro" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
+          Cérebro e IA
+        </Item>
         <Item para="/plataforma/automacoes" icone={<Bot aria-hidden="true" />} recolhido={recolhido}>
           Automações e execuções
         </Item>
