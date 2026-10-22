@@ -46,7 +46,7 @@ Marcações indicam correção e validação locais; não significam publicaçã
 - A09: implementar/validar atualização por eventos com reprocessamento durável; a sincronização comandada e a explicação das duas visões estão disponíveis.
 - A11: conferir a fila e revisar os registros reais sem normalização automática de bairros.
 - A13/A14/A15: atribuição de revisores, responsável de conexão e evidência do agendador externo ainda não concluídos; os estados atuais não simulam essas capacidades.
-- A17/A18: executar ciclos completos das interfaces consolidadas de Ótica e Construtora em ambiente fictício, mantendo receitas isoladas.
+- A17/A18: venda/baixa de estoque e obra/compra/medição/aprovação validadas pela interface. Ainda faltam laboratório, documentos, responsável e demais critérios; ver validacao-otica-construtora.md.
 - A19/A24: validar a jornada completa atendimento → documento e portal → pedido na interface atualizada.
 - A26: aceite de portal externo depende de contratação/configuração e retorno verificável; não é inferido do XML local.
 - A27: medir Web Vitals em dispositivo/conexão definidos; o build fornece pesos dos arquivos, sem nota de desempenho inventada.
@@ -57,4 +57,4 @@ Marcações indicam correção e validação locais; não significam publicaçã
 - Grafo distingue consulta de atualização efetiva; conferência mostra imóveis novos, versões diferentes e registros da projeção ausentes na fonte.
 - Entrada dos perfis especializados segue para seu módulo, evitando consultas imobiliárias desnecessárias.
 - Nova regressão fiscal verifica vínculo de outra empresa antes de gravar. Fixture fiscal explicitamente bloqueia produção/homologação municipal não validada.
-- Ciclos de escrita da Ótica/Construtora aguardam autorização específica solicitada após bloqueio da revisão automática; não foram executados por outro mecanismo.
+- Autorização específica recebida e cenários fictícios executados na interface local. Venda de R$ 320: estoque 7 → 6, pagamento pendente, sem nova baixa ao recarregar. Obra de R$ 100 mil: compra solicitada de R$ 5 mil e medição aprovada de R$ 20 mil; realizado permaneceu R$ 20 mil após recarregar. Relatório: validacao-otica-construtora.md.
