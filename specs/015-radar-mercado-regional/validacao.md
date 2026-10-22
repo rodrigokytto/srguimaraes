@@ -31,3 +31,6 @@ Código a852e20 publicado com CI/Qualidade/Segurança aprovados (39857400415/398
 - Testes cobrem confirmação obrigatória, isolamento entre empresas, rejeição de agente desconhecido, permissão administrativa, bloqueio de coleta desabilitada e execução diária concorrente/idempotente.
 - `pnpm verificar`, builds API/site e Knip obrigatório aprovados. Testes do módulo integrações: 27 aprovados.
 - Duplicatas conservadoras e projeção v2 reduzem falsos sinais; os oito sinais da primeira coleta não constituem homologação final.
+
+- A sentinela horária também passa pelo controle central para IBGE/BCB; teste reproduziu o desvio antes da correção e comprova que não há chamada direta ignorando configurações. A tentativa de viewport móvel manteve 1280px no navegador; a evidência nova é desktop, sem alegar homologação móvel dos controles.
+- Conciliação integral da entrega de crédito/reais `f224f16`, já em produção durante esta atualização.

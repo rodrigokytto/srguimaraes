@@ -34,6 +34,7 @@ function configurar(analista?: Config["analista"]): Config {
       },
     } as unknown as Config["fiscal"],
     integracoes: {
+      coletas: { executarAdicionais: vi.fn(async () => []) },
       verificarPublica: vi.fn(async () => ({ estado: "validada" })),
       diagnosticar: async () => ({
         origem: "configuracoes_e_verificacoes",
@@ -87,4 +88,14 @@ describe("Analista verificável", () => {
     expect(a.motor.catalogo().find((f) => f.id === "analista_diretoria")?.pendencia).toContain("modelo");
     await expect(a.motor.enfileirar(ctx, "analista_diretoria", "teste-sem-modelo")).rejects.toThrow("modelo");
   });
+});
+
+it("sentinela consulta fontes pelo controle central sem contornar desabilitação ou rotina diária", async () => {
+  const config = configurar();
+  const a = montarAutomacao(config);
+  const j = await a.motor.enfileirar(ctx, "sentinela_integracoes", "teste-controle-coletas");
+  for (let i = 0; i < 3; i++) await a.motor.processarUma(tenantId, empresaId);
+  expect((await a.motor.obter(tenantId, empresaId, j.id))?.estado).toBe("concluida");
+  expect(config.integracoes.coletas.executarAdicionais).toHaveBeenCalledWith(tenantId, empresaId, ["ibge", "bcb"]);
+  expect(config.integracoes.verificarPublica).not.toHaveBeenCalled();
 });

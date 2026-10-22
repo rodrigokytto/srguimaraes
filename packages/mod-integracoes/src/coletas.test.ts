@@ -15,7 +15,7 @@ it("alteração exige confirmação, persiste por empresa e registra auditoria",
   expect(await c.historico(T, E)).toHaveLength(1);
   await expect(c.alterar(T, E, "inexistente", true, "equipe", true)).rejects.toThrow();
 });
-it("agente extra respeita desativação, roda uma vez no dia e permite retentar falha", async () => {
+it("agente extra respeita desativação, roda uma vez no dia mesmo com solicitações concorrentes", async () => {
   const executar = vi.fn().mockResolvedValue(142);
   const c = new ControleColetas(new RegistrosMemoria(), [{ id: "ibge", nome: "IBGE", grupo: "publica", executar }]);
   await c.alterar(T, E, "ibge", false, "equipe", true);
@@ -39,4 +39,17 @@ it("radar de mercado usa o mesmo controle persistido e reabilita sem apagar hist
   await radar.coletar(T, E);
   expect(buscar).toHaveBeenCalledTimes(1);
   expect(await controle.historico(T, E)).toHaveLength(2);
+});
+
+it("falha permite nova tentativa no mesmo dia e a conclusão impede uma terceira coleta", async () => {
+  const executar = vi.fn().mockRejectedValueOnce(Error("falha privada")).mockResolvedValueOnce(142);
+  const c = new ControleColetas(new RegistrosMemoria(), [{ id: "ibge", nome: "IBGE", grupo: "publica", executar }]);
+  await c.executarAdicionais(T, E);
+  const falha = (await c.listar(T, E))[0]?.ultimaExecucao;
+  expect(falha?.estado).toBe("falha");
+  expect(falha?.detalhe).not.toContain("privada");
+  await c.executarAdicionais(T, E);
+  await c.executarAdicionais(T, E);
+  expect(executar).toHaveBeenCalledTimes(2);
+  expect((await c.listar(T, E))[0]?.ultimaExecucao?.recebidos).toBe(142);
 });
