@@ -344,3 +344,9 @@ O usuário fixou `https://nossacasa.kytto.com.br/plataforma?locale=pt-BR` como e
 
 ### Publicação concluída — 22/10/2026
 Usuário aprovou explicitamente DML para casanova_runtime. Permissões aplicadas sem DDL. Imagem do código 87b5f994c8aedb99c74351a38436a48a029ff6a8 promovida na revisão casanova-teste-prd87b5f99, 100% do tráfego. Sempre usar https://nossacasa.kytto.com.br/plataforma?locale=pt-BR. Mesma base casanova-pg, segredos e contas preservados; backup 1792691697326. Migrações adicionais IA/C360 apenas, histórico verificado. Candidata e domínio principal com prontidão persistente, acesso existente e 355 imóveis conferidos. Tags paralelas preservadas. Não apontar o domínio à etiqueta completa, que foi observada com falha de início anterior à publicação. Nenhum merge do próprio PR; detalhes no manifesto infra/gcp/producao/liberacao-20261022.json.
+
+## Plataforma unificada — Claude, 22/10/2026
+
+A pedido do responsável, a branch `plataforma-unificada` junta a `plataforma-completa` com a linha que está no ar (`codex/correcoes-auditoria-20261022`, revisão `casanova-teste-prd87b5f99`). Ficam um Cliente 360 (`mod-pessoas`) e um Cérebro (`mod-ia`); o `mod-c360` e o Cérebro da outra sessão saem do código, e os schemas `c360` e `oportunidades` ficam no banco sem uso (não foram apagados; o Cliente 360 publicado estava vazio).
+
+Simulação em Postgres 16 com o histórico real de produção (migrations da linha do Codex + as 5 aplicadas pelo job que falhou): a unificada aplica só `ia/0001_ia.sql`, `ia/0002_legado_cerebro.sql`, `leiloes/0003` e `leiloes/0004`; a verificação do runtime confere 26 migrations; registros do Cérebro anterior viram `legado_<tipo>`. Troca no site: `infra/gcp/producao/trocar-para-unificada.sh` (etapas separadas, candidata sem tráfego, promoção manual).
