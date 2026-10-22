@@ -125,6 +125,10 @@ Integrados `025dd71` e `e50cc5f` por merge local sem tocar nas origens. A ótica
 
 O usuário autorizou explicitamente GitHub e GCP e orientou deixar cadastro/validação para depois. PR #9 aberto como rascunho; nenhuma mesclagem no main. Build cbc156ee concluído com teste da imagem em PostgreSQL descartável, Trivy aprovado após remover npm vulnerável do runtime e SBOM gerado. Evidências e digest: `docs/LIBERACAO-IMAGEM-20261021.md` e `infra/gcp/producao/liberacao-20261021.json`. CI técnico, qualidade e segurança aprovados; revisor de IA falhou por credencial inválida, sem alterações no workflow/segredo. Não substituir banco, serviço ou tráfego do piloto com esta autorização de construção.
 
+## 22/10/2026 — Mesa de crédito
+
+Desenvolvimento na cópia `entregas/portal-prd-20261021`, branch `codex/mesa-credito-20261022`, derivada da branch do PR #9. Não alterou o checkout compartilhado, a infraestrutura ativa, o banco de produção ou o tráfego. Novo fluxo no schema portal existente; sem migração SQL nova. Arquivos de entrada compartilhados alterados: App.tsx, Plataforma.tsx, catalogo.ts, portal.ts e exportação do módulo portal. Revisar esses pontos na integração com trabalho paralelo. Manual em docs/MESA-CREDITO.md e pesquisa em docs/pesquisa/MESA-CREDITO-OSS.md.
+
 ## Integração claude-integrado-v2 — 22/10/2026
 
 Branch `claude-integrado-v2` = `codex/cerebro-fiscal-automacao-20261021` (025dd71, já com onda1/radar da Caixa/ótica) + `correcao-ci` + release 0.2.0 + `claude-leiloes` (portal com valor agregado e mod-leiloes). O radar de oportunidades (mod-oportunidades) e o radar de leilões por região (mod-leiloes) convivem no menu "Oportunidades"; unificar os dois é decisão pendente.
@@ -299,3 +303,16 @@ finalidade `lembrete_saude_visual`, migration `core/0002`, só `ALTER TYPE ... A
 `mod-canais` (serviço `canais.avisos`), `mod-ia` (leitor de imagem), `apps/api` (variáveis `OTICA_*`, perfis da
 ótica) e a tela da ótica. Nenhuma migration existente foi alterada. Para produção, o job de migrations do Codex
 precisa rodar antes da troca de imagem, por causa da `core/0002`. Guia: `docs/OTICA.md`.
+## Merge do main na plataforma-completa (Claude, 22/10/2026)
+
+O `main` (0c66040, mesa de crédito do portal e validação de publicação) entrou na `plataforma-completa` para o PR #15
+deixar de ter conflito. Decisões:
+- **Duas telas de crédito convivem.** A mesa do portal (Codex, `mod-portal`, `MesaCredito.tsx`) fica em
+  `/plataforma/credito`, que é a que está no ar. A análise do `mod-credito` (Claude) passou para
+  `/plataforma/analise-credito` (`AnaliseCredito.tsx`, `analise-credito.css`), com o título "Análise de crédito". As duas
+  se sobrepõem em parte (dossiê, revisão, instituição): unificar é uma decisão de produto pendente.
+- **Radar:** vale o `mod-leiloes` unificado (v3 + oportunidades). A versão v2 do `main` saiu, incluindo a
+  `fontes.test.ts` e o download da Caixa "como navegador" (cookies e repetição após página anti-robô): segue a
+  versão sem disfarce, com diagnóstico (`3ed3ffb`). Liberar o disfarce é decisão pendente do responsável.
+- `e2e/portal/preservacao-claude.spec.ts` passou a esperar o radar unificado (sem o módulo `oportunidades`) e o
+  `credito`; o e2e do site segue a configuração do `main` (servidor real em memória).

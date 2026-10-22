@@ -5,7 +5,7 @@ import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import { Abas, data, dataHora, pessoa, useAcao, Vazio } from "./credito-comum";
 import "./grupo.css";
-import "./credito.css";
+import "./analise-credito.css";
 
 type Resumo = Awaited<ReturnType<typeof api.documentos.resumo.query>>;
 type Item = Awaited<ReturnType<typeof api.documentos.listar.query>>[number];

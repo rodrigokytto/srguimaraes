@@ -1,805 +1,630 @@
-import { AlertTriangle, Bot, Landmark, Plug } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { Link } from "react-router-dom";
-import { api } from "../lib/api";
-import { useCarregar } from "../lib/marca";
-import { Carregando, Erro } from "./comum";
-import { Abas, dataHora, pct, pessoa, reais, useAcao, Vazio } from "./credito-comum";
-import "./grupo.css";
+import type { DossieCredito, ResumoPortal } from "@plataforma/api/catalogo";
+import { useCallback, useEffect, useState } from "react";
+import { centavos, dia, moeda, requisicao } from "../portal/api";
+import { type Campo, Formulario, Mensagem } from "../portal/comum";
+import "../portal/portal.css";
 import "./credito.css";
 
-type Resumo = Awaited<ReturnType<typeof api.credito.resumo.query>>;
-type ItemFila = Awaited<ReturnType<typeof api.credito.dossies.listar.query>>[number];
-type Detalhe = Awaited<ReturnType<typeof api.credito.dossies.detalhar.query>>;
-type Etapa = Resumo["etapas"][number];
-type Aba = "fila" | "novo" | "configuracao";
-
-const ETAPA: Record<Etapa, string> = {
-  documentos: "Documentos",
-  analise: "Em análise",
-  decisao: "Aguardando 2º voto",
-  banco: "No banco",
-  encerrado: "Encerrados",
+const rotulos: Record<string, string> = {
+  documentacao: "Documentação",
+  revisao: "Revisão independente",
+  aprovada_internamente: "Aprovada internamente",
+  recusada_internamente: "Recusada internamente",
+  cancelada: "Cancelada",
+  imobiliario: "Financiamento imobiliário",
+  home_equity: "Crédito com garantia de imóvel",
+  construcao: "Construção e repasse",
+  credito_proprio: "Crédito próprio",
+  identificacao: "Identificação",
+  renda: "Comprovação de renda",
+  imovel: "Documentação do bem",
+  autorizacao: "Autorização para encaminhamento",
+  pendente: "Pendente",
+  conferido: "Conferido",
+  dispensado: "Dispensado",
+  enviada: "Envio externo registrado",
+  aprovada: "Aprovação externa registrada",
+  recusada: "Recusa externa registrada",
+  contratada: "Contratação externa registrada",
+  liberada: "Liberação externa registrada",
+  criar: "Cadastro",
+  parecer: "Parecer",
+  revisar: "Revisão",
+  documento: "Documento",
+  instituicao: "Instituição",
+  anotar: "Anotação",
+  editar: "Atualização cadastral",
+  cancelar: "Cancelamento",
 };
-const ESTADO_BANCO: Record<string, [string, "ok" | "atencao" | "ruim" | ""]> = {
-  enviado: ["Enviado", ""],
-  em_analise_banco: ["Em análise no banco", "atencao"],
-  aprovado_banco: ["Aprovado pelo banco", "ok"],
-  recusado_banco: ["Recusado pelo banco", "ruim"],
-  pendencia_banco: ["Pendência do banco", "atencao"],
+const opcoes = (itens: string[]) => itens.map((valor) => ({ valor, rotulo: rotulos[valor] ?? valor }));
+const justificativa: Campo = {
+  nome: "evidencia",
+  rotulo: "Justificativa e evidência",
+  tipo: "textarea",
+  min: 10,
+  max: 2000,
+  ajuda: "Descreva a conferência e a referência da evidência. Não inclua senhas ou dados de saúde.",
 };
-const CONSULTA: Record<string, string> = {
-  bloqueada_sem_consentimento: "Bloqueada: sem consentimento",
-  bloqueada_fonte_desconectada: "Bloqueada: fonte desconectada",
-  realizada: "Realizada",
-  erro: "Falhou",
-};
-const NOME_CONSULTA = { scr: "SCR (Banco Central)", biro: "Birô de crédito", open_finance: "Open Finance" } as const;
-const PAPEL: Record<string, string> = {
-  titular: "Titular",
-  conjuge: "Cônjuge",
-  coobrigado: "Coobrigado",
-  fiador: "Fiador",
-};
-const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-
-function centavos(valor: string) {
-  const v = valor.trim();
-  if (!v) return 0;
-  if (!/^\d{1,3}(\.?\d{3})*(,\d{1,2})?$/.test(v)) throw new Error("Informe valores em reais, por exemplo 1.250,50.");
-  return Math.round(Number(v.replace(/\./g, "").replace(",", ".")) * 100);
-}
-
+const numero = (nome: string, rotulo: string, valor?: string): Campo => ({
+  nome,
+  rotulo,
+  tipo: "number",
+  min: 0,
+  passo: "0.01",
+  valor,
+});
 export default function MesaCredito() {
-  const r = useCarregar(async () => api.credito.resumo.query(), []);
-  const [aba, setAba] = useState<Aba>("fila");
-  const [selecionado, setSelecionado] = useState<string | null>(null);
-  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
-  if (!r.dados) return <Carregando texto="Carregando a mesa de crédito…" />;
-  const resumo = r.dados;
-  const abas: [Aba, string][] = [
-    ["fila", "Fila de dossiês"],
-    ...(resumo.permissoes.analisar ? ([["novo", "Novo dossiê"]] as [Aba, string][]) : []),
-    ["configuracao", "Bancos e regras"],
-  ];
-  const conectados = resumo.bancos.filter((b) => b.conectado).length;
-  return (
-    <div className="grupo-pagina">
-      <header className="plat-topo">
-        <div>
-          <span className="grupo-eyebrow">Crédito</span>
-          <h1>Mesa de crédito</h1>
-          <p>
-            Dossiês por pessoa e operação, documentos exigidos, consentimentos, indicadores, alçadas e decisão humana.
-            Nunca prometa aprovação ao cliente.
-          </p>
-        </div>
-      </header>
-      {resumo.exemplo && (
-        <p className="grupo-aviso" role="note">
-          <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, a
-          mesa mostra dossiês fictícios, guardados só até o servidor reiniciar.
-        </p>
-      )}
-      {conectados === 0 && (
-        <p className="grupo-aviso" role="note">
-          <Plug size={16} aria-hidden="true" /> Nenhum banco conectado nesta versão: o envio a bancos e correspondentes
-          fica bloqueado até haver contrato, ambiente e credencial.
-        </p>
-      )}
-      {!resumo.documentosDisponiveis && (
-        <p className="grupo-aviso" role="note">
-          Central de documentos desligada nesta instalação: o checklist fica pendente.
-        </p>
-      )}
-      <Abas id="credito" rotulo="Seções da mesa de crédito" abas={abas} atual={aba} mudar={setAba} />
-      <section
-        role="tabpanel"
-        id={`painel-credito-${aba}`}
-        aria-labelledby={`aba-credito-${aba}`}
-        className="cred-painel"
-      >
-        {aba === "fila" && <Fila resumo={resumo} selecionado={selecionado} selecionar={setSelecionado} />}
-        {aba === "novo" && (
-          <NovoDossie
-            resumo={resumo}
-            aoCriar={(id) => {
-              setSelecionado(id);
-              setAba("fila");
-            }}
-          />
-        )}
-        {aba === "configuracao" && <Configuracao resumo={resumo} />}
-      </section>
-    </div>
-  );
-}
-
-function rotuloOperacao(resumo: Resumo, op: string) {
-  return resumo.operacoes.find((o) => o.operacao === op)?.rotulo ?? op;
-}
-
-function Fila(props: { resumo: Resumo; selecionado: string | null; selecionar: (id: string | null) => void }) {
-  const lista = useCarregar(async () => api.credito.dossies.listar.query(), []);
-  if (lista.erro) return <Erro mensagem={lista.erro} tentar={lista.recarregar} />;
-  if (!lista.dados) return <Carregando texto="Carregando dossiês…" />;
-  const porEtapa = (e: Etapa) => lista.dados?.filter((d) => d.etapa === e) ?? [];
-  return (
-    <>
-      {lista.dados.length === 0 ? (
-        <div className="grupo-cartao">
-          <Vazio>
-            Nenhum dossiê de crédito ainda.{" "}
-            {props.resumo.permissoes.analisar
-              ? "Abra o primeiro na aba Novo dossiê."
-              : "Peça a um analista para abrir."}
-          </Vazio>
-        </div>
-      ) : (
-        <div className="cred-fila">
-          {props.resumo.etapas.map((e) => (
-            <section key={e} className="cred-coluna" aria-label={ETAPA[e]}>
-              <h3>
-                {ETAPA[e]} <span>{porEtapa(e).length}</span>
-              </h3>
-              {porEtapa(e).map((d: ItemFila) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  className="cred-cartao"
-                  aria-pressed={props.selecionado === d.id}
-                  onClick={() => props.selecionar(props.selecionado === d.id ? null : d.id)}
-                >
-                  <strong>{d.numero}</strong>
-                  <div>{rotuloOperacao(props.resumo, d.operacao)}</div>
-                  <div className="grupo-ajuda">
-                    {pessoa(d.titularId)} ·{" "}
-                    {d.operacao === "locacao_fiador"
-                      ? `aluguel ${reais(d.aluguelCentavos)}`
-                      : reais(d.valorBemCentavos)}
-                    {d.exemplo ? " · exemplo" : ""}
-                  </div>
-                </button>
-              ))}
-            </section>
-          ))}
-        </div>
-      )}
-      {props.selecionado && (
-        <DossieDetalhe
-          key={props.selecionado}
-          id={props.selecionado}
-          resumo={props.resumo}
-          aoMudar={lista.recarregar}
-        />
-      )}
-    </>
-  );
-}
-
-function DossieDetalhe({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar: () => void }) {
-  const det = useCarregar(async () => api.credito.dossies.detalhar.query({ id }), [id]);
-  const acao = useAcao();
-  const [resultado, setResultado] = useState<"aprovar" | "recusar" | "devolver">("aprovar");
-  const [motivo, setMotivo] = useState("");
-  const [banco, setBanco] = useState("");
-  if (det.erro) return <Erro mensagem={det.erro} tentar={det.recarregar} />;
-  if (!det.dados) return <Carregando texto="Abrindo dossiê…" />;
-  const { dossie: d, analise: a }: Detalhe = det.dados;
-  const p = resumo.permissoes;
-  const fazer = (f: () => Promise<unknown>, ok: string) =>
-    void acao.executar(f, ok).then((certo) => {
-      if (certo) {
-        det.recarregar();
-        aoMudar();
+  const [dossies, setDossies] = useState<DossieCredito[]>([]),
+    [resumo, setResumo] = useState<ResumoPortal | null>(null),
+    [selecionado, setSelecionado] = useState(""),
+    [busca, setBusca] = useState(""),
+    [filtro, setFiltro] = useState(""),
+    [erro, setErro] = useState(""),
+    [aviso, setAviso] = useState(""),
+    [carregando, setCarregando] = useState(true);
+  const carregar = useCallback(async (signal?: AbortSignal) => {
+    const [d, r] = await Promise.all([
+      requisicao<DossieCredito[]>("/credito", undefined, true, signal),
+      requisicao<ResumoPortal>("/resumo", undefined, true, signal),
+    ]);
+    if (!signal?.aborted) {
+      setDossies(d);
+      setResumo(r);
+      setCarregando(false);
+      setErro("");
+    }
+  }, []);
+  useEffect(() => {
+    const c = new AbortController();
+    carregar(c.signal).catch((e) => {
+      if (!c.signal.aborted) {
+        setErro(e.message);
+        setCarregando(false);
       }
     });
-  const ind = a.indicadores;
-  const decidir = (e: FormEvent) => {
-    e.preventDefault();
-    fazer(
-      () => api.credito.dossies.decidir.mutate({ id: d.id, versaoRegistro: d.versaoRegistro, resultado, motivo }),
-      "Decisão registrada.",
-    );
-    setMotivo("");
-  };
-  const conectados = resumo.bancos.filter((b) => b.conectado);
+    return () => c.abort();
+  }, [carregar]);
+  const d = dossies.find((x) => x.id === selecionado);
+  const clientes = new Map(resumo?.clientes.map((c) => [c.id, c.nome]) ?? []);
+  const visiveis = dossies
+    .filter(
+      (x) =>
+        (!filtro || x.situacao === filtro) &&
+        `${x.referencia} ${clientes.get(x.clienteId) ?? ""} ${x.responsavel}`
+          .toLocaleLowerCase("pt-BR")
+          .includes(busca.toLocaleLowerCase("pt-BR")),
+    )
+    .sort((a, b) => a.prazo.localeCompare(b.prazo));
+  async function comandar(dados: Record<string, unknown>) {
+    if (!d) return;
+    try {
+      await requisicao(`/credito/${d.id}`, { ...dados, versao: d.versao }, true);
+      await carregar();
+      setAviso("Dossiê atualizado com histórico.");
+    } catch (e) {
+      if ((e as { status?: number }).status === 409) await carregar();
+      throw e;
+    }
+  }
+  const vencidos = dossies.filter(
+    (x) =>
+      !["cancelada", "recusada_internamente"].includes(x.situacao) &&
+      !x.instituicoes.some((i) => i.situacao === "liberada") &&
+      x.prazo < new Date().toISOString().slice(0, 10),
+  );
   return (
-    <section className="grupo-cartao" aria-labelledby="titulo-dossie">
-      <div className="grupo-topo">
+    <div className="portal-gestao mesa-credito">
+      <header className="portal-boas-vindas">
         <div>
-          <h2 id="titulo-dossie">
-            {d.numero} · {rotuloOperacao(resumo, d.operacao)}
-          </h2>
-          <p className="grupo-ajuda">
-            Etapa: <strong>{ETAPA[d.etapa]}</strong> · aberto em {dataHora(d.criadoEm)}
-            {d.exemplo ? " · exemplo" : ""}
-            {d.cancelamento ? ` · cancelado: ${d.cancelamento.motivo}` : ""}
-          </p>
+          <span className="portal-sobrancelha">Operação financeira · propostas e dossiês</span>
+          <h1>Mesa de crédito</h1>
+          <p>Do cadastro ao registro da liberação: documentos, análise, revisão e acompanhamento por instituição.</p>
         </div>
-        <div className="grupo-acoes">
-          {p.analisar && d.etapa === "documentos" && (
-            <button
-              type="button"
-              className="plat-botao peq"
-              disabled={acao.ocupado || !a.checklistCompleto}
-              onClick={() =>
-                fazer(() => api.credito.dossies.enviarParaAnalise.mutate({ id: d.id }), "Dossiê enviado para análise.")
-              }
-            >
-              Enviar para análise
-            </button>
-          )}
-          {p.analisar && d.etapa !== "encerrado" && (
-            <button
-              type="button"
-              className="plat-botao sec peq"
-              disabled={acao.ocupado}
-              onClick={() => {
-                const m = window.prompt("Motivo do cancelamento");
-                if (m) fazer(() => api.credito.dossies.cancelar.mutate({ id: d.id, motivo: m }), "Dossiê cancelado.");
-              }}
-            >
-              Cancelar dossiê
-            </button>
-          )}
-        </div>
-      </div>
-      {acao.avisos}
-
-      <h3>Participantes e renda informada</h3>
-      <div className="cred-rolagem">
-        <table className="cred-tabela">
-          <caption className="so-leitor">Participantes do dossiê</caption>
-          <thead>
-            <tr>
-              <th scope="col">Pessoa</th>
-              <th scope="col">Papel</th>
-              <th scope="col">Renda mensal</th>
-              <th scope="col">Tipo de renda</th>
-              {p.analisar && <th scope="col">Consultas (exigem consentimento)</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {d.participantes.map((x) => (
-              <tr key={x.pessoaId}>
-                <td title={x.pessoaId}>{pessoa(x.pessoaId)}</td>
-                <td>{PAPEL[x.papel]}</td>
-                <td className="num">{reais(x.rendaMensalCentavos)}</td>
-                <td>{x.tipoRenda}</td>
-                {p.analisar && (
-                  <td>
-                    <div className="grupo-acoes">
-                      {(["scr", "biro", "open_finance"] as const).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          className="plat-botao sec peq"
-                          disabled={acao.ocupado || d.etapa === "encerrado"}
-                          onClick={() =>
-                            fazer(
-                              () => api.credito.dossies.consultar.mutate({ id: d.id, tipo: t, pessoaId: x.pessoaId }),
-                              "Consulta registrada (veja o resultado abaixo).",
-                            )
-                          }
-                        >
-                          {NOME_CONSULTA[t]}
-                        </button>
-                      ))}
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {d.consultas.length > 0 && (
-        <ul className="cred-lista-simples">
-          {d.consultas.map((c) => (
-            <li key={c.id}>
-              {dataHora(c.em)} · {NOME_CONSULTA[c.tipo]} de {pessoa(c.pessoaId)}:{" "}
-              <span className={`cred-selo ${c.situacao === "realizada" ? "ok" : "atencao"}`}>
-                {CONSULTA[c.situacao]}
-              </span>
-              {c.resumo
-                ? ` · ${Object.entries(c.resumo)
-                    .map(([k, v]) => `${k}: ${v}`)
-                    .join(", ")}`
-                : ""}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h3>Documentos exigidos</h3>
-      <ul className="cred-lista-simples">
-        {a.checklist.map((i) => (
-          <li key={i.chave}>
-            <span
-              className={`cred-selo ${i.situacao === "aprovado" ? "ok" : i.situacao === "recebido" ? "atencao" : "ruim"}`}
-            >
-              {i.situacao === "aprovado"
-                ? "Aprovado"
-                : i.situacao === "recebido"
-                  ? "Recebido · em revisão"
-                  : "Pendente"}
-            </span>{" "}
-            {i.descricao} {i.papel !== "titular" ? `(${PAPEL[i.papel]})` : ""}
-            {!i.obrigatorio ? " · opcional" : ""}
-          </li>
-        ))}
-      </ul>
-      <p className="grupo-ajuda">
-        Só documento aprovado na revisão humana e verificado pelo antivírus conta como aprovado.{" "}
-        <Link to="/plataforma/documentos">Abrir a central de documentos</Link>
-      </p>
-
-      <h3>Indicadores</h3>
-      <dl className="cred-indicadores">
-        <div>
-          <dt>Renda composta</dt>
-          <dd>{reais(ind.rendaCompostaCentavos)}</dd>
-        </div>
-        <div>
-          <dt>{d.operacao === "locacao_fiador" ? "Aluguel + encargos" : `Parcela inicial (${d.valores.sistema})`}</dt>
-          <dd>{reais(ind.parcelaInicialCentavos)}</dd>
-        </div>
-        <div>
-          <dt>Comprometimento de renda</dt>
-          <dd>{pct(ind.comprometimentoRenda)}</dd>
-        </div>
-        <div>
-          <dt>{d.operacao === "locacao_fiador" ? "Renda ÷ aluguel" : "LTV (financiado ÷ bem)"}</dt>
-          <dd>
-            {d.operacao === "locacao_fiador"
-              ? ind.rendaSobreAluguel === null
-                ? "—"
-                : `${ind.rendaSobreAluguel.toLocaleString("pt-BR")}×`
-              : pct(ind.ltv)}
-          </dd>
-        </div>
-      </dl>
-      {d.operacao !== "locacao_fiador" && (
-        <p className="grupo-ajuda">
-          Financiado {reais(ind.valorFinanciadoCentavos)} em {ind.prazoMeses} meses a{" "}
-          {d.valores.taxaAnualPercent.toLocaleString("pt-BR")}% a.a. · última parcela {reais(ind.parcelaFinalCentavos)}{" "}
-          · juros totais {reais(ind.totalJurosCentavos)}.
+        <a className="portal-botao secundario" href="/plataforma/portal-clientes">
+          Clientes e documentos
+        </a>
+      </header>
+      <Mensagem texto={aviso} />
+      {erro && (
+        <p role="alert" className="portal-erro">
+          {erro}
         </p>
       )}
-      <p>
-        Alçada: <strong>{a.regras.alcada === "dupla" ? "dupla aprovação (duas pessoas)" : "simples"}</strong>
-      </p>
-      {(a.regras.disparadas.length > 0 || a.regras.semDados.length > 0) && (
-        <ul className="cred-lista-simples">
-          {a.regras.disparadas.map((r) => (
-            <li key={r.id}>
-              <span className={`cred-selo ${r.efeito === "impede_aprovacao" ? "ruim" : "atencao"}`}>
-                {r.efeito === "impede_aprovacao"
-                  ? "Impede aprovação"
-                  : r.efeito === "alcada_dupla"
-                    ? "Dupla aprovação"
-                    : "Alerta"}
-              </span>{" "}
-              {r.descricao}
-            </li>
-          ))}
-          {a.regras.semDados.map((s) => (
-            <li key={s}>
-              <span className="cred-selo atencao">Sem dado</span> indicador {s} não calculado (exige dupla aprovação)
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h3>Parecer preliminar da IA</h3>
-      {d.parecer ? (
-        <>
-          <p className="grupo-ajuda">
-            <Bot size={14} aria-hidden="true" /> Preliminar, gerado por IA em {dataHora(d.parecer.em)}. Não é decisão: a
-            decisão abaixo é humana.
-          </p>
-          <div className="cred-parecer">{d.parecer.texto}</div>
-        </>
-      ) : (
-        <Vazio>Nenhum parecer gerado.</Vazio>
-      )}
-      {p.analisar && d.etapa !== "encerrado" && (
-        <button
-          type="button"
-          className="plat-botao sec peq"
-          disabled={acao.ocupado || !resumo.iaParecer}
-          title={resumo.iaParecer ? undefined : "IA não configurada nesta instalação"}
-          onClick={() => fazer(() => api.credito.dossies.parecer.mutate({ id: d.id }), "Parecer preliminar gerado.")}
-        >
-          {resumo.iaParecer ? "Gerar parecer preliminar" : "IA de parecer não configurada"}
+      {carregando ? (
+        <p role="status">Carregando mesa de crédito…</p>
+      ) : !resumo ? (
+        <button type="button" onClick={() => carregar().catch((e) => setErro(e.message))}>
+          Tentar novamente
         </button>
-      )}
-
-      <h3>Decisão humana</h3>
-      {d.decisao ? (
-        <p>
-          <span className={`cred-selo ${d.decisao.resultado === "aprovar" ? "ok" : "ruim"}`}>
-            {d.decisao.resultado === "aprovar" ? "Aprovado internamente" : "Recusado"}
-          </span>{" "}
-          por {d.decisao.decisores.join(" e ")} em {dataHora(d.decisao.em)} · motivo: {d.decisao.motivo}
-        </p>
-      ) : d.votos.length > 0 ? (
-        <p>
-          Primeiro voto de {d.votos.map((v) => v.por).join(", ")} ({d.votos[0]?.motivo}). Falta o voto de outra pessoa.
-        </p>
       ) : (
-        <Vazio>Sem decisão.</Vazio>
-      )}
-      {p.decidir && (d.etapa === "analise" || d.etapa === "decisao") && (
-        <form className="grupo-form" onSubmit={decidir}>
-          <label>
-            Resultado
-            <select value={resultado} onChange={(e) => setResultado(e.target.value as typeof resultado)}>
-              <option value="aprovar">Aprovar</option>
-              <option value="recusar">Recusar</option>
-              <option value="devolver">Devolver para documentos</option>
-            </select>
-          </label>
-          <label>
-            Motivo (obrigatório)
-            <input
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              minLength={10}
-              maxLength={1000}
-              required
-            />
-          </label>
-          <div className="inteiro">
-            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
-              Registrar decisão
-            </button>
-          </div>
-        </form>
-      )}
-
-      {d.etapa === "banco" || d.pedidosBanco.length > 0 ? (
         <>
-          <h3>Banco</h3>
-          {d.pedidosBanco.length === 0 ? (
-            <Vazio>Nenhum pedido enviado.</Vazio>
-          ) : (
-            <ul className="cred-lista-simples">
-              {d.pedidosBanco.map((pb) => {
-                const [rot, cls] = ESTADO_BANCO[pb.estado] ?? [pb.estado, ""];
-                return (
-                  <li key={pb.id}>
-                    {resumo.bancos.find((b) => b.codigo === pb.banco)?.nome ?? pb.banco} · protocolo {pb.protocolo} ·{" "}
-                    <span className={`cred-selo ${cls}`}>{rot}</span> (resposta do banco em{" "}
-                    {dataHora(pb.respostas[pb.respostas.length - 1]?.em ?? pb.em)})
-                    {pb.falhas.length > 0 && (
-                      <span className="grupo-ajuda"> · {pb.falhas.length} falha(s) de comunicação</span>
-                    )}{" "}
-                    {p.analisar && (
-                      <button
-                        type="button"
-                        className="plat-botao sec peq"
-                        disabled={acao.ocupado}
-                        onClick={() =>
-                          fazer(
-                            () => api.credito.dossies.atualizarPedido.mutate({ id: d.id, pedidoId: pb.id }),
-                            "Consulta ao banco feita.",
-                          )
-                        }
-                      >
-                        Consultar o banco
-                      </button>
-                    )}
-                  </li>
+          <div className="portal-indicadores">
+            {[
+              ["Dossiês", dossies.length],
+              ["Aguardando revisão", dossies.filter((x) => x.situacao === "revisao").length],
+              ["Prazo vencido", vencidos.length],
+              [
+                "Valor solicitado",
+                moeda(
+                  dossies
+                    .filter((x) => !["cancelada", "recusada_internamente"].includes(x.situacao))
+                    .reduce((v, x) => v + x.valorBemCentavos - x.entradaCentavos, 0),
+                ),
+              ],
+            ].map(([nome, valor]) => (
+              <article key={nome}>
+                <span>{nome}</span>
+                <strong>{valor}</strong>
+              </article>
+            ))}
+          </div>
+          <details className="portal-cartao">
+            <summary>Novo dossiê</summary>
+            <Formulario
+              botao="Criar dossiê"
+              campos={[
+                {
+                  nome: "clienteId",
+                  rotulo: "Cliente",
+                  tipo: "select",
+                  opcoes: resumo.clientes.filter((c) => c.ativo).map((c) => ({ valor: c.id, rotulo: c.nome })),
+                },
+                {
+                  nome: "propostaOrigemId",
+                  rotulo: "Solicitação do portal (opcional)",
+                  tipo: "select",
+                  opcional: true,
+                  opcoes: resumo.propostas
+                    .filter((p) => !dossies.some((d) => d.propostaOrigemId === p.id))
+                    .map((p) => ({
+                      valor: p.id,
+                      rotulo: `${clientes.get(p.clienteId) ?? "Cliente"} · ${p.instituicao}`,
+                    })),
+                },
+                {
+                  nome: "produto",
+                  rotulo: "Produto",
+                  tipo: "select",
+                  opcoes: opcoes(["imobiliario", "home_equity", "construcao", "credito_proprio"]),
+                },
+                { nome: "referencia", rotulo: "Referência do imóvel ou operação", max: 200 },
+                { nome: "responsavel", rotulo: "Responsável pela operação", max: 200 },
+                { nome: "prazo", rotulo: "Prazo de acompanhamento", tipo: "date" },
+                numero("valorBem", "Valor do bem (R$)"),
+                numero("entrada", "Entrada (R$)"),
+                numero("renda", "Renda mensal comprovada (R$)"),
+                numero("compromissos", "Compromissos mensais existentes (R$)"),
+                {
+                  nome: "limiteComprometimento",
+                  rotulo: "Limite interno de comprometimento (%)",
+                  tipo: "number",
+                  min: 1,
+                  max: 100,
+                  valor: "30",
+                  ajuda: "Premissa interna para análise. Não substitui a política de cada instituição.",
+                },
+              ]}
+              enviar={async (f) => {
+                const novo = await requisicao<DossieCredito>(
+                  "/credito",
+                  {
+                    clienteId: f.get("clienteId"),
+                    propostaOrigemId: f.get("propostaOrigemId") || undefined,
+                    produto: f.get("produto"),
+                    referencia: f.get("referencia"),
+                    responsavel: f.get("responsavel"),
+                    prazo: f.get("prazo"),
+                    valorBemCentavos: centavos(f.get("valorBem")),
+                    entradaCentavos: centavos(f.get("entrada")),
+                    rendaCentavos: centavos(f.get("renda")),
+                    compromissosCentavos: centavos(f.get("compromissos")),
+                    limiteComprometimento: Number(f.get("limiteComprometimento")),
+                  },
+                  true,
                 );
-              })}
-            </ul>
-          )}
-          {p.decidir && d.etapa === "banco" && (
-            <div className="grupo-acoes">
+                await carregar();
+                setSelecionado(novo.id);
+                setAviso("Dossiê criado. Confira a documentação antes de emitir parecer.");
+              }}
+            />
+          </details>
+          <section aria-label="Fila de crédito">
+            <h2>Fila de operações</h2>
+            <div className="credito-filtros">
               <label>
-                Banco
-                <select value={banco} onChange={(e) => setBanco(e.target.value)}>
-                  <option value="">Escolha</option>
-                  {resumo.bancos.map((b) => (
-                    <option key={b.codigo} value={b.codigo} disabled={!b.conectado}>
-                      {b.nome}
-                      {b.conectado ? "" : " (desconectado)"}
+                Buscar cliente, referência ou responsável
+                <input value={busca} onChange={(e) => setBusca(e.target.value)} />
+              </label>
+              <label>
+                Etapa
+                <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+                  <option value="">Todas</option>
+                  {opcoes([
+                    "documentacao",
+                    "revisao",
+                    "aprovada_internamente",
+                    "recusada_internamente",
+                    "cancelada",
+                  ]).map((o) => (
+                    <option key={o.valor} value={o.valor}>
+                      {o.rotulo}
                     </option>
                   ))}
                 </select>
               </label>
-              <button
-                type="button"
-                className="plat-botao peq"
-                disabled={acao.ocupado || !banco || conectados.length === 0}
-                onClick={() =>
-                  fazer(() => api.credito.dossies.enviarAoBanco.mutate({ id: d.id, banco }), "Pedido enviado ao banco.")
-                }
-              >
-                <Landmark aria-hidden="true" /> Enviar ao banco
-              </button>
-              {conectados.length === 0 && <span className="grupo-ajuda">Nenhum banco conectado.</span>}
             </div>
+            <div className="credito-fila">
+              {visiveis.length === 0 ? (
+                <p>Nenhum dossiê nesta seleção.</p>
+              ) : (
+                visiveis.map((x) => (
+                  <button
+                    type="button"
+                    className={`credito-operacao ${d?.id === x.id ? "selecionada" : ""}`}
+                    key={x.id}
+                    onClick={() => setSelecionado(x.id)}
+                    aria-pressed={d?.id === x.id}
+                  >
+                    <strong>{clientes.get(x.clienteId) ?? "Cliente"}</strong>
+                    <span>{x.referencia}</span>
+                    <span>{rotulos[x.situacao]}</span>
+                    <span>
+                      {moeda(x.valorBemCentavos - x.entradaCentavos)} · Prazo {dia(x.prazo)}
+                    </span>
+                    <small>{x.responsavel}</small>
+                  </button>
+                ))
+              )}
+            </div>
+          </section>
+          {d && (
+            <section className="credito-dossie" aria-label="Dossiê selecionado" key={d.id}>
+              <h2>{d.referencia}</h2>
+              <p>
+                {clientes.get(d.clienteId)} · {rotulos[d.produto]} · {rotulos[d.situacao]} · Versão {d.versao}
+              </p>
+              <div className="portal-indicadores">
+                <article>
+                  <span>Valor solicitado</span>
+                  <strong>{moeda(d.valorBemCentavos - d.entradaCentavos)}</strong>
+                </article>
+                <article>
+                  <span>Renda mensal</span>
+                  <strong>{moeda(d.rendaCentavos)}</strong>
+                </article>
+                <article>
+                  <span>Compromissos existentes</span>
+                  <strong>{moeda(d.compromissosCentavos)}</strong>
+                </article>
+              </div>
+              {d.situacao === "documentacao" && <EditarDossie d={d} enviar={comandar} />}
+              <SimulacaoCredito d={d} />
+              <h3>Documentação e conferência</h3>
+              <p>
+                Os documentos privados são publicados em Clientes e documentos. A dispensa exige justificativa; a
+                conferência pode registrar evidência de documento mantido no sistema autorizado da instituição.
+              </p>
+              {d.documentos.map((item) => (
+                <details className="portal-cartao" key={item.tipo}>
+                  <summary>
+                    {rotulos[item.tipo]} · {rotulos[item.situacao]}
+                  </summary>
+                  {item.evidencia && <p>{item.evidencia}</p>}
+                  {d.situacao === "documentacao" && (
+                    <Formulario
+                      key={`${d.versao}-${item.tipo}`}
+                      botao={`Atualizar ${rotulos[item.tipo]}`}
+                      campos={[
+                        {
+                          nome: "situacao",
+                          rotulo: "Conferência",
+                          tipo: "select",
+                          opcoes: opcoes(["pendente", "conferido", "dispensado"]),
+                          valor: item.situacao,
+                        },
+                        {
+                          nome: "documentoId",
+                          rotulo: "Documento privado do cliente",
+                          tipo: "select",
+                          opcional: true,
+                          opcoes: resumo.documentos
+                            .filter((doc) => doc.clienteId === d.clienteId)
+                            .map((doc) => ({ valor: doc.id, rotulo: doc.nome })),
+                        },
+                        justificativa,
+                      ]}
+                      enviar={(f) =>
+                        comandar({
+                          acao: "documento",
+                          item: item.tipo,
+                          situacao: f.get("situacao"),
+                          documentoId: f.get("documentoId") || undefined,
+                          evidencia: f.get("evidencia"),
+                        })
+                      }
+                    />
+                  )}
+                </details>
+              ))}
+              {d.parecer && (
+                <article className="portal-cartao">
+                  <h3>Parecer do analista</h3>
+                  <p>{d.parecer.evidencia}</p>
+                  <small>Responsável: {d.parecer.ator}</small>
+                </article>
+              )}
+              {d.situacao === "documentacao" && (
+                <Formulario
+                  botao="Encaminhar parecer para revisão"
+                  campos={[justificativa]}
+                  enviar={(f) => comandar({ acao: "parecer", evidencia: f.get("evidencia") })}
+                />
+              )}
+              {["revisao", "aprovada_internamente"].includes(d.situacao) && (
+                <details className="portal-cartao">
+                  <summary>Revisão independente</summary>
+                  <p>
+                    Uma pessoa diferente do criador e do analista deve registrar a decisão. Aprovação interna autoriza o
+                    encaminhamento; a instituição decide a concessão.
+                  </p>
+                  <Formulario
+                    botao="Registrar revisão"
+                    campos={[
+                      {
+                        nome: "resultado",
+                        rotulo: "Decisão interna",
+                        tipo: "select",
+                        opcoes: opcoes(
+                          d.situacao === "revisao" ? ["aprovar", "devolver", "recusar"] : ["devolver"],
+                        ).map((o) => ({
+                          ...o,
+                          rotulo: (
+                            {
+                              aprovar: "Aprovar encaminhamento",
+                              devolver: "Devolver para documentação",
+                              recusar: "Recusar internamente",
+                            } as Record<string, string>
+                          )[o.valor]!,
+                        })),
+                      },
+                      justificativa,
+                    ]}
+                    enviar={(f) =>
+                      comandar({ acao: "revisar", resultado: f.get("resultado"), evidencia: f.get("evidencia") })
+                    }
+                  />
+                </details>
+              )}
+              <h3>Instituições e condições</h3>
+              <p>Registros manuais de operações externas. O sistema não envia propostas nem libera recursos por API.</p>
+              {d.instituicoes.length === 0 ? (
+                <p>Nenhuma instituição com envio registrado.</p>
+              ) : (
+                d.instituicoes.map((i) => (
+                  <article className="portal-cartao" key={i.instituicao}>
+                    <h4>
+                      {i.instituicao} · {rotulos[i.situacao]}
+                    </h4>
+                    <p>
+                      Protocolo {i.protocolo}
+                      {i.validade ? ` · Validade ${dia(i.validade)}` : ""}
+                    </p>
+                    {i.valorAprovadoCentavos && (
+                      <p>
+                        Valor aprovado {moeda(i.valorAprovadoCentavos)} · Parcela {moeda(i.parcelaCentavos ?? 0)} ·{" "}
+                        {i.prazoMeses} meses · Taxa efetiva {i.taxaAnual}% a.a. · CET informado {i.cetAnual}% a.a.
+                      </p>
+                    )}
+                    <p>{i.evidencia}</p>
+                  </article>
+                ))
+              )}
+              {d.situacao === "aprovada_internamente" && <RetornoInstituicao enviar={comandar} />}
+              {!["cancelada", "recusada_internamente"].includes(d.situacao) && (
+                <details className="portal-cartao">
+                  <summary>Anotações e encerramento</summary>
+                  <Formulario
+                    botao="Salvar acompanhamento"
+                    campos={[
+                      {
+                        nome: "acao",
+                        rotulo: "Ação",
+                        tipo: "select",
+                        opcoes: [
+                          { valor: "anotar", rotulo: "Registrar anotação" },
+                          { valor: "cancelar", rotulo: "Cancelar dossiê" },
+                        ],
+                      },
+                      justificativa,
+                    ]}
+                    enviar={(f) => comandar({ acao: f.get("acao"), evidencia: f.get("evidencia") })}
+                  />
+                </details>
+              )}
+              <h3>Histórico auditável</h3>
+              <ol className="credito-historico">
+                {[...d.historico].reverse().map((h) => (
+                  <li key={h.versao}>
+                    <strong>
+                      {rotulos[h.acao]} · v{h.versao}
+                    </strong>
+                    <p>{h.evidencia}</p>
+                    <small>
+                      {new Date(h.em).toLocaleString("pt-BR")} · {h.ator}
+                    </small>
+                  </li>
+                ))}
+              </ol>
+            </section>
           )}
         </>
-      ) : null}
-
-      <details>
-        <summary>Trilha do dossiê</summary>
-        <ol className="cred-lista-simples">
-          {d.trilha.map((t) => (
-            <li key={`${t.em}-${t.acao}-${t.detalhe ?? ""}-${t.autor}`}>
-              {dataHora(t.em)} · {t.autor} · {t.acao.replace(/_/g, " ")}
-              {t.detalhe ? ` (${t.detalhe})` : ""}
-            </li>
-          ))}
-        </ol>
-      </details>
-    </section>
+      )}
+    </div>
   );
 }
-
-function NovoDossie({ resumo, aoCriar }: { resumo: Resumo; aoCriar: (id: string) => void }) {
-  const acao = useAcao();
-  const [operacao, setOperacao] = useState<Resumo["operacoes"][number]["operacao"]>("financiamento_imobiliario");
-  const locacao = operacao === "locacao_fiador";
-  const enviar = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const t = (n: string) => String(f.get(n) ?? "").trim();
-    let id = "";
-    const ok = await acao.executar(async () => {
-      const participantes: Parameters<typeof api.credito.dossies.criar.mutate>[0]["participantes"] = [
-        {
-          pessoaId: t("titular"),
-          papel: "titular",
-          rendaMensalCentavos: centavos(t("rendaTitular")),
-          tipoRenda: "formal",
-        },
-      ];
-      if (t("segundo"))
-        participantes.push({
-          pessoaId: t("segundo"),
-          papel: locacao ? "fiador" : "conjuge",
-          rendaMensalCentavos: centavos(t("rendaSegundo")),
-          tipoRenda: "formal",
-        });
-      const d = await api.credito.dossies.criar.mutate({
-        operacao,
-        participantes,
-        valores: {
-          valorBemCentavos: locacao ? 0 : centavos(t("valorBem")),
-          entradaCentavos: locacao ? 0 : centavos(t("entrada")),
-          prazoMeses: Number(t("prazo")),
-          taxaAnualPercent: Number(t("taxa").replace(",", ".") || 0),
-          sistema: (t("sistema") || "PRICE") as "SAC" | "PRICE",
-          aluguelCentavos: locacao ? centavos(t("aluguel")) : 0,
-          compromissosMensaisCentavos: centavos(t("compromissos")),
-        },
-      });
-      id = d.id;
-    }, "Dossiê aberto.");
-    if (ok && id) aoCriar(id);
-  };
+function RetornoInstituicao({ enviar }: { enviar: (dados: Record<string, unknown>) => Promise<void> }) {
   return (
-    <div className="grupo-cartao">
-      <h2>Novo dossiê</h2>
-      <p className="grupo-ajuda">
-        Renda e valores informados pelo cliente; a comprovação vem dos documentos revisados. Pessoas pelo id do cadastro
-        único.
+    <details className="portal-cartao">
+      <summary>Registrar envio ou retorno externo</summary>
+      <Formulario
+        botao="Registrar operação externa"
+        campos={[
+          {
+            nome: "instituicao",
+            rotulo: "Instituição ou parceiro",
+            max: 200,
+            ajuda: "Use o mesmo nome em cada atualização da proposta.",
+          },
+          {
+            nome: "situacao",
+            rotulo: "Situação externa",
+            tipo: "select",
+            opcoes: opcoes(["enviada", "pendente", "aprovada", "recusada", "contratada", "liberada", "cancelada"]),
+          },
+          { nome: "protocolo", rotulo: "Protocolo ou contrato da instituição", min: 3, max: 150 },
+          { nome: "validade", rotulo: "Validade da aprovação", tipo: "date", opcional: true },
+          ...[
+            numero("valorAprovado", "Valor aprovado (R$)"),
+            numero("parcela", "Parcela informada (R$)"),
+            numero("taxaAnual", "Taxa efetiva anual (%)"),
+            numero("cetAnual", "CET anual informado (%)"),
+            { nome: "prazoMeses", rotulo: "Prazo aprovado (meses)", tipo: "number", min: 1, max: 600 } as Campo,
+          ].map((c) => ({ ...c, opcional: true })),
+          justificativa,
+        ]}
+        enviar={(f) =>
+          enviar({
+            acao: "instituicao",
+            instituicao: f.get("instituicao"),
+            situacao: f.get("situacao"),
+            protocolo: f.get("protocolo"),
+            validade: f.get("validade") || undefined,
+            valorAprovadoCentavos: f.get("valorAprovado") ? centavos(f.get("valorAprovado")) : undefined,
+            parcelaCentavos: f.get("parcela") ? centavos(f.get("parcela")) : undefined,
+            taxaAnual: f.get("taxaAnual") !== "" ? Number(f.get("taxaAnual")) : undefined,
+            cetAnual: f.get("cetAnual") !== "" ? Number(f.get("cetAnual")) : undefined,
+            prazoMeses: f.get("prazoMeses") ? Number(f.get("prazoMeses")) : undefined,
+            evidencia: f.get("evidencia"),
+          })
+        }
+      />
+    </details>
+  );
+}
+type Resultado = {
+  simulacao: { primeiraParcela: number; ultimaParcela: number; totalJuros: number; avisos: string[] };
+  comprometimentoTotal: number;
+  limiteInterno: number;
+  acimaLimiteInterno: boolean;
+};
+function SimulacaoCredito({ d }: { d: DossieCredito }) {
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+  return (
+    <details className="portal-cartao">
+      <summary>Simulação e capacidade de pagamento</summary>
+      <p>
+        Estimativa SAC/Price sem seguros, tarifas, correção ou CET. Taxas são informadas pela equipe. A análise não
+        decide a concessão.
       </p>
-      {acao.avisos}
-      <form className="grupo-form" onSubmit={(e) => void enviar(e)}>
-        <label className="inteiro">
-          Operação
-          <select value={operacao} onChange={(e) => setOperacao(e.target.value as typeof operacao)}>
-            {resumo.operacoes.map((o) => (
-              <option key={o.operacao} value={o.operacao}>
-                {o.rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Titular (id)
-          <input name="titular" required pattern={UUID} />
-        </label>
-        <label>
-          Renda mensal do titular (R$)
-          <input name="rendaTitular" required inputMode="decimal" placeholder="8.500,00" />
-        </label>
-        <label>
-          {locacao ? "Fiador (id, opcional)" : "Cônjuge ou coobrigado (id, opcional)"}
-          <input name="segundo" pattern={UUID} />
-        </label>
-        <label>
-          Renda mensal ({locacao ? "fiador" : "cônjuge"}) (R$)
-          <input name="rendaSegundo" inputMode="decimal" />
-        </label>
-        {locacao ? (
-          <label>
-            Aluguel + encargos (R$)
-            <input name="aluguel" required inputMode="decimal" />
-          </label>
-        ) : (
-          <>
-            <label>
-              Valor do bem / venda (R$)
-              <input name="valorBem" required inputMode="decimal" />
-            </label>
-            <label>
-              Entrada (R$)
-              <input name="entrada" inputMode="decimal" />
-            </label>
-            <label>
-              Taxa efetiva anual (%)
-              <input name="taxa" inputMode="decimal" placeholder="10,5" />
-            </label>
-            <label>
-              Sistema
-              <select name="sistema" defaultValue={operacao === "crediario_otica" ? "PRICE" : "SAC"}>
-                <option value="SAC">SAC</option>
-                <option value="PRICE">Price</option>
-              </select>
-            </label>
-          </>
-        )}
-        <label>
-          Prazo (meses)
-          <input name="prazo" required type="number" min={1} max={420} defaultValue={locacao ? 30 : 360} />
-        </label>
-        <label>
-          Outras parcelas mensais (R$)
-          <input name="compromissos" inputMode="decimal" />
-        </label>
-        <div className="inteiro">
-          <button type="submit" className="plat-botao" disabled={acao.ocupado}>
-            Abrir dossiê
-          </button>
+      <Formulario
+        botao="Calcular capacidade"
+        limparAoEnviar={false}
+        campos={[
+          { ...numero("taxaAnual", "Taxa efetiva anual (%)"), max: 40 },
+          { nome: "prazoMeses", rotulo: "Prazo da simulação (meses)", tipo: "number", min: 12, max: 420, valor: "360" },
+          {
+            nome: "sistema",
+            rotulo: "Sistema de amortização",
+            tipo: "select",
+            opcoes: [
+              { valor: "sac", rotulo: "SAC" },
+              { valor: "price", rotulo: "Price" },
+            ],
+            valor: "sac",
+          },
+        ]}
+        enviar={async (f) => {
+          setResultado(
+            await requisicao<Resultado>(
+              `/credito/${d.id}/simular`,
+              {
+                taxaAnual: Number(f.get("taxaAnual")),
+                prazoMeses: Number(f.get("prazoMeses")),
+                sistema: f.get("sistema"),
+              },
+              true,
+            ),
+          );
+        }}
+      />
+      {resultado && (
+        <div role="status">
+          <p>
+            Primeira parcela {moeda(Math.round(resultado.simulacao.primeiraParcela * 100))} · Última{" "}
+            {moeda(Math.round(resultado.simulacao.ultimaParcela * 100))} · Juros totais{" "}
+            {moeda(Math.round(resultado.simulacao.totalJuros * 100))}
+          </p>
+          <p>
+            Comprometimento total {resultado.comprometimentoTotal.toFixed(2)}% · Limite interno{" "}
+            {resultado.limiteInterno}% ·{" "}
+            {resultado.acimaLimiteInterno
+              ? "Acima da premissa interna: avaliar alternativas."
+              : "Dentro da premissa interna informada."}
+          </p>
+          {resultado.simulacao.avisos.map((a) => (
+            <p key={a}>{a}</p>
+          ))}
         </div>
-      </form>
-    </div>
+      )}
+    </details>
   );
 }
 
-function Configuracao({ resumo }: { resumo: Resumo }) {
-  const regras = useCarregar(async () => api.credito.regras.obter.query(), []);
-  const acao = useAcao();
-  const [texto, setTexto] = useState<string | null>(null);
+function EditarDossie({ d, enviar }: { d: DossieCredito; enviar: (dados: Record<string, unknown>) => Promise<void> }) {
   return (
-    <div className="cred-painel">
-      <div className="grupo-cartao">
-        <h2>Bancos e correspondentes</h2>
-        <p className="grupo-ajuda">
-          O estado de cada pedido vem só da resposta do banco. Credenciais ficam no cofre de segredos; aqui aparece
-          apenas se há referência configurada.
-        </p>
-        <div className="cred-rolagem">
-          <table className="cred-tabela">
-            <caption className="so-leitor">Bancos</caption>
-            <thead>
-              <tr>
-                <th scope="col">Banco</th>
-                <th scope="col">Situação</th>
-                <th scope="col">Credencial</th>
-              </tr>
-            </thead>
-            <tbody>
-              {resumo.bancos.map((b) => (
-                <tr key={b.codigo}>
-                  <td>{b.nome}</td>
-                  <td>
-                    <span className={`cred-selo ${b.conectado ? "ok" : ""}`}>
-                      {b.conectado ? "Conectado" : "Desconectado"}
-                    </span>
-                    {b.motivo && <div className="grupo-ajuda">{b.motivo}</div>}
-                  </td>
-                  <td>{b.credencialReferenciada ? "Referência configurada" : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <h3>Fontes de consulta</h3>
-        <ul className="cred-lista-simples">
-          {resumo.fontes.map((f) => (
-            <li key={f.tipo}>
-              {NOME_CONSULTA[f.tipo]}: {f.nome ?? "desconectada"} · exige consentimento em Privacidade
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="grupo-cartao">
-        <h2>Regras de alçada</h2>
-        {regras.erro ? (
-          <Erro mensagem={regras.erro} tentar={regras.recarregar} />
-        ) : !regras.dados ? (
-          <Carregando />
-        ) : (
-          <>
-            <p className="grupo-ajuda">
-              {regras.dados.padrao ? "Usando as regras padrão." : "Regras próprias deste grupo."}
-            </p>
-            <ul className="cred-lista-simples">
-              {regras.dados.regras.map((r) => (
-                <li key={r.id}>
-                  {r.descricao} — {r.indicador} {r.operador} {r.valor} →{" "}
-                  {r.efeito === "impede_aprovacao"
-                    ? "impede aprovação"
-                    : r.efeito === "alcada_dupla"
-                      ? "dupla aprovação"
-                      : "alerta"}
-                  {r.operacoes ? ` (${r.operacoes.map((o) => rotuloOperacao(resumo, o)).join(", ")})` : ""}
-                </li>
-              ))}
-            </ul>
-            {resumo.permissoes.configurar && (
-              <>
-                {acao.avisos}
-                <label className="grupo-form" style={{ gridTemplateColumns: "1fr" }}>
-                  Editar regras (JSON)
-                  <textarea
-                    rows={10}
-                    value={texto ?? JSON.stringify(regras.dados.regras, null, 2)}
-                    onChange={(e) => setTexto(e.target.value)}
-                  />
-                </label>
-                <div className="grupo-acoes" style={{ marginTop: 12 }}>
-                  <button
-                    type="button"
-                    className="plat-botao peq"
-                    disabled={acao.ocupado || texto === null}
-                    onClick={() =>
-                      void acao
-                        .executar(async () => {
-                          let lista: unknown;
-                          try {
-                            lista = JSON.parse(texto ?? "[]");
-                          } catch {
-                            throw new Error("JSON inválido.");
-                          }
-                          await api.credito.regras.salvar.mutate({
-                            regras: lista as Parameters<typeof api.credito.regras.salvar.mutate>[0]["regras"],
-                          });
-                        }, "Regras salvas.")
-                        .then((ok) => {
-                          if (ok) {
-                            setTexto(null);
-                            regras.recarregar();
-                          }
-                        })
-                    }
-                  >
-                    Salvar regras
-                  </button>
-                  <button
-                    type="button"
-                    className="plat-botao sec peq"
-                    disabled={acao.ocupado}
-                    onClick={() =>
-                      void acao
-                        .executar(
-                          () => api.credito.regras.salvar.mutate({ regras: null }),
-                          "Regras padrão restauradas.",
-                        )
-                        .then((ok) => {
-                          if (ok) {
-                            setTexto(null);
-                            regras.recarregar();
-                          }
-                        })
-                    }
-                  >
-                    Voltar ao padrão
-                  </button>
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+    <details className="portal-cartao">
+      <summary>Atualizar dados e acompanhamento</summary>
+      <Formulario
+        key={d.versao}
+        botao="Salvar dados do dossiê"
+        campos={[
+          { nome: "referencia", rotulo: "Referência da operação", valor: d.referencia },
+          { nome: "responsavel", rotulo: "Responsável", valor: d.responsavel },
+          { nome: "prazo", rotulo: "Prazo de acompanhamento", tipo: "date", valor: d.prazo },
+          numero("valorBem", "Valor do bem atualizado (R$)", String(d.valorBemCentavos / 100)),
+          numero("entrada", "Entrada atualizada (R$)", String(d.entradaCentavos / 100)),
+          numero("renda", "Renda mensal atualizada (R$)", String(d.rendaCentavos / 100)),
+          numero("compromissos", "Compromissos atualizados (R$)", String(d.compromissosCentavos / 100)),
+          {
+            nome: "limiteComprometimento",
+            rotulo: "Limite interno atualizado (%)",
+            tipo: "number",
+            min: 1,
+            max: 100,
+            valor: String(d.limiteComprometimento),
+          },
+          justificativa,
+        ]}
+        enviar={(f) =>
+          enviar({
+            acao: "editar",
+            evidencia: f.get("evidencia"),
+            dados: {
+              clienteId: d.clienteId,
+              propostaOrigemId: d.propostaOrigemId,
+              produto: d.produto,
+              referencia: f.get("referencia"),
+              responsavel: f.get("responsavel"),
+              prazo: f.get("prazo"),
+              valorBemCentavos: centavos(f.get("valorBem")),
+              entradaCentavos: centavos(f.get("entrada")),
+              rendaCentavos: centavos(f.get("renda")),
+              compromissosCentavos: centavos(f.get("compromissos")),
+              limiteComprometimento: Number(f.get("limiteComprometimento")),
+            },
+          })
+        }
+      />
+    </details>
   );
 }

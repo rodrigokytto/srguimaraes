@@ -1,7 +1,7 @@
 # Ótica
 
 Módulo `packages/mod-otica` (nome `otica`, versão 0.2), tela `/plataforma/otica`. Especificação:
-`specs/011-otica-inteligente`. Plano de produto: documento "Plano da Ótica com IA" (22/10/2026).
+`specs/012-otica-inteligente`. Plano de produto: documento "Plano da Ótica com IA" (22/10/2026).
 
 ## Ótica inteligente (versão 0.2)
 

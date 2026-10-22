@@ -10,7 +10,7 @@ Branch `producao-integrada`: a preparação de produção do Codex (`codex/porta
 | Ótica e Radar de oportunidades | `mod-otica`, `mod-oportunidades` | `/plataforma/otica`, `/plataforma/oportunidades` | `OTICA.md`, `OPORTUNIDADES.md` |
 | Construtora | `mod-construtora` | `/plataforma/construtora` | `CONSTRUTORA.md` |
 | Atendimento WhatsApp (Cloud API oficial) | `mod-canais` | `/plataforma/atendimento` | `ATENDIMENTO-WHATSAPP.md` |
-| Central de documentos e Mesa de crédito | `mod-documentos`, `mod-credito` | `/plataforma/documentos`, `/plataforma/credito` | `DOCUMENTOS.md`, `CREDITO.md` |
+| Central de documentos e Análise de crédito | `mod-documentos`, `mod-credito` | `/plataforma/documentos`, `/plataforma/analise-credito` | `DOCUMENTOS.md`, `CREDITO.md` |
 | Cliente 360 do grupo | `mod-pessoas` | `/plataforma/cliente-360` | `CLIENTE-360.md` |
 | Cérebro e IA | `mod-ia` | `/plataforma/cerebro` | `CEREBRO-IA.md` |
 

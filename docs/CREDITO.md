@@ -1,6 +1,6 @@
 # Mesa de crédito — primeira versão
 
-Módulo `packages/mod-credito` (nome `credito`), tela `/plataforma/credito` e ligação na API. Atende a linha "Mesa de crédito" de `docs/PLANO-PRODUTO-UX.md`: estado reflete a resposta do banco; sem credenciais fica desconectado; decisão sensível permanece humana. Base de pesquisa: `docs/pesquisa/credito_bancos_documentos.md`.
+Módulo `packages/mod-credito` (nome `credito`), tela `/plataforma/analise-credito` ("Análise de crédito"; a rota `/plataforma/credito` é a mesa de crédito do portal, ver `MESA-CREDITO.md`) e ligação na API. Atende a linha "Mesa de crédito" de `docs/PLANO-PRODUTO-UX.md`: estado reflete a resposta do banco; sem credenciais fica desconectado; decisão sensível permanece humana. Base de pesquisa: `docs/pesquisa/credito_bancos_documentos.md`.
 
 ## O que existe
 
