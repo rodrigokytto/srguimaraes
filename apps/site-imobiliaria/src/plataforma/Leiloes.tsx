@@ -46,8 +46,29 @@ const MODALIDADES = [
   ["leilao_sfi", "Leilão SFI"],
   ["leilao_judicial", "Leilão judicial"],
   ["leilao_extrajudicial", "Leilão extrajudicial"],
-  ["leilao_publico", "Leilão público (União)"],
 ] as const;
+const FONTES = [
+  ["caixa", "Caixa"],
+  ["uniao", "União (SPU)"],
+  ["judicial", "Judicial"],
+  ["extrajudicial", "Extrajudicial"],
+  ["banco", "Outros bancos"],
+  ["parceiro", "Parceiros"],
+  ["manual", "Indicação"],
+] as const;
+const NOME_FONTE_TELA = Object.fromEntries(FONTES) as Record<string, string>;
+const dataCurta = (v: string | Date | null | undefined) =>
+  v ? new Date(v).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—";
+const dataHora = (v: string | Date | null | undefined) =>
+  v
+    ? new Date(v).toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "—";
 const REGIOES = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
 const ORDENS = [
   ["pontuacao", "Melhor nota"],
@@ -157,20 +178,18 @@ export function Leiloes() {
     setAba("buscar");
   };
 
-  const atualizarTodas = async () => {
-    setOcupado("Consultando as fontes oficiais (Caixa e União) e conferindo o que mudou…");
+  const atualizarTudo = async () => {
+    setOcupado("Coletando Caixa, União, parceiros e Banco Central e conferindo o que mudou…");
     setAviso(null);
     try {
-      const r = await api.leiloes.admin.atualizarTodas.mutate();
-      const nomes: Record<string, string> = { caixa: "Caixa", uniao: "União (SPU)" };
+      const r = await api.leiloes.admin.importarFonte.mutate({ fonte: "todas" });
       setAviso(
         r.resultados
-          .map((x) =>
-            x.ok && x.importacao
-              ? `${nomes[x.fonte] ?? x.fonte}${x.importacao.dataGeracaoFonte ? ` (lista de ${x.importacao.dataGeracaoFonte})` : ""}: ${numero(x.importacao.lidos)} lidos, ${numero(x.importacao.novos)} novos, ${numero(x.importacao.baixaramPreco)} baixaram de preço, ${numero(x.importacao.sairam)} saíram.`
-              : `${nomes[x.fonte] ?? x.fonte}: não respondeu agora (${x.erro}).`,
+          .map(
+            (x) =>
+              `${NOME_FONTE_TELA[x.fonte] ?? x.fonte.replace(/^parceiro: /, "")}: ${x.ok ? x.mensagem : `falhou (${x.mensagem})`}`,
           )
-          .join(" "),
+          .join(" · "),
       );
       painel.recarregar();
     } catch (e) {
@@ -214,8 +233,8 @@ export function Leiloes() {
             <Gavel aria-hidden="true" /> Radar de leilões e vendas de banco
           </h1>
           <p>
-            Imóveis da lista oficial da Caixa, da União (SPU) e de leiloeiros, com o município do IBGE, custo total de
-            arrematação, riscos e nota.{" "}
+            Caixa, União, leiloeiros e bancos parceiros num lugar só, com o município e a população do IBGE, os juros do
+            Banco Central, o custo total de arrematação, os riscos e a nota.{" "}
             {ultima ? (
               <>
                 Última atualização {quando(ultima.fim)}
@@ -227,7 +246,7 @@ export function Leiloes() {
           </p>
         </div>
         <div className="plat-acoes">
-          <button type="button" className="plat-botao" onClick={atualizarTodas} disabled={!!ocupado}>
+          <button type="button" className="plat-botao" onClick={atualizarTudo} disabled={!!ocupado}>
             <RefreshCw aria-hidden="true" /> Atualizar todas as fontes
           </button>
           <button type="button" className="plat-botao sec" onClick={exportar} disabled={!!ocupado}>
@@ -317,7 +336,7 @@ export function Leiloes() {
       )}
       {aba === "acompanhando" && <Acompanhando abrir={setDetalhe} />}
       {aba === "alertas" && <Alertas verNaBusca={verNaBusca} abrir={setDetalhe} aoMudar={painel.recarregar} />}
-      {aba === "fontes" && <Fontes fontes={d.fontes} aoImportar={painel.recarregar} />}
+      {aba === "fontes" && <Fontes fontes={d.fontes} taxas={d.taxas} aoImportar={painel.recarregar} />}
 
       {detalhe && (
         <Detalhe
@@ -476,6 +495,34 @@ function Buscar(props: {
           </label>
         </Grupo>
 
+        <Grupo titulo="Fonte">
+          <div className="plat-filtros">
+            {FONTES.map(([v, n]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={!!filtros.fontes?.includes(v)}
+                onClick={() => mudar({ fontes: alternar(filtros.fontes, v) })}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <label className="plat-rotulo">
+            Tamanho da cidade (IBGE)
+            <select
+              className="plat-campo"
+              value={filtros.populacaoMin ?? ""}
+              onChange={(e) => mudar({ populacaoMin: e.target.value ? Number(e.target.value) : undefined })}
+            >
+              <option value="">Qualquer tamanho</option>
+              <option value="30000">Acima de 30 mil habitantes</option>
+              <option value="100000">Acima de 100 mil habitantes</option>
+              <option value="500000">Acima de 500 mil habitantes</option>
+            </select>
+          </label>
+        </Grupo>
+
         <Grupo titulo="Imóvel">
           <div className="plat-filtros">
             {TIPOS.map(([v, n]) => (
@@ -548,6 +595,19 @@ function Buscar(props: {
             marcado={!!filtros.aceitaFgts}
             aoMudar={(m) => mudar({ aceitaFgts: m || undefined })}
           />
+          <label className="plat-rotulo">
+            Leilão ou sessão marcada
+            <select
+              className="plat-campo"
+              value={filtros.leilaoEmDias ?? ""}
+              onChange={(e) => mudar({ leilaoEmDias: e.target.value ? Number(e.target.value) : undefined })}
+            >
+              <option value="">Com ou sem data</option>
+              <option value="7">Nos próximos 7 dias</option>
+              <option value="30">Nos próximos 30 dias</option>
+              <option value="90">Nos próximos 90 dias</option>
+            </select>
+          </label>
           <Marcar
             rotulo="Baixou de preço"
             marcado={!!filtros.baixouPreco}
@@ -909,7 +969,9 @@ function Cartao({ i, abrir }: { i: Item; abrir: () => void }) {
           </div>
         </div>
         <div className="lei-cartao-rodape">
+          {i.fonte !== "caixa" && <span className="lei-fonte">{i.nomeFonte}</span>}
           <span>{i.nomeModalidade}</span>
+          {i.dataLeilao && <span className="lei-data">leilão {dataCurta(i.dataLeilao)}</span>}
           {area && (
             <span>
               {numero(area)} m²{i.precoM2 ? ` · ${dinheiro(i.precoM2)}/m²` : ""}
@@ -986,6 +1048,19 @@ function Detalhe(props: {
     }
   };
 
+  const [relendo, setRelendo] = useState(false);
+  const reler = async () => {
+    setRelendo(true);
+    try {
+      await api.leiloes.admin.detalharFonte.mutate({ id: props.id });
+      r.recarregar();
+    } catch (e) {
+      setMsg(mensagemErro(e));
+    } finally {
+      setRelendo(false);
+    }
+  };
+
   const o = r.dados?.oportunidade;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc e pelo botão Fechar.
@@ -1019,7 +1094,7 @@ function Detalhe(props: {
                   {[titulo(o.bairro), titulo(o.endereco)].filter(Boolean).join(" · ")}
                   <br />
                   {o.nomeModalidade} · código {o.codigoFonte} · fonte{" "}
-                  {o.fonte === "caixa" ? "Caixa (lista oficial)" : o.fonte === "uniao" ? "União (SPU)" : o.fonte}
+                  {o.fonte === "caixa" ? "Caixa (lista oficial)" : o.nomeFonte}
                   {o.dataLeilao && <> · leilão em {new Date(o.dataLeilao).toLocaleDateString("pt-BR")}</>}
                 </p>
                 <p className="lei-nota">
@@ -1044,7 +1119,8 @@ function Detalhe(props: {
                 Saiu da lista da fonte {quando(o.saiuEm)}: provavelmente vendido ou retirado.
               </div>
             )}
-            <DadosOficiais id={o.id} preco={o.preco} aceitaFinanciamento={o.aceitaFinanciamento} />
+            {r.dados.aviso && <div className="plat-aviso-topo">{r.dados.aviso}</div>}
+            {o.detalhes && <DadosDaFonte d={o.detalhes} fonte={o.nomeFonte} reler={reler} relendo={relendo} />}
 
             <section className="lei-secao">
               <h3>Conta da arrematação</h3>
@@ -1119,6 +1195,11 @@ function Detalhe(props: {
               />
               <Fato n="Quartos / vagas" v={`${o.quartos ?? "—"} / ${o.vagas ?? "—"}`} />
               <Fato
+                n="População da cidade (IBGE)"
+                v={o.populacao ? `${numero(o.populacao)} hab.` : "—"}
+                extra={o.populacao && o.populacao >= 100_000 ? "mercado com mais liquidez" : undefined}
+              />
+              <Fato
                 n="Financiamento"
                 v={o.aceitaFinanciamento ? "Aceita" : o.aceitaFinanciamento === false ? "Não aceita" : "Não informado"}
               />
@@ -1127,6 +1208,7 @@ function Detalhe(props: {
               <Fato n="Preços" v={o.historicoPreco.map((h) => dinheiro(h.preco)).join(" → ")} />
             </section>
             {o.descricao && <p className="lei-descricao">{o.descricao}</p>}
+            {r.dados.financiamento && <Financiamento f={r.dados.financiamento} />}
 
             <section className="lei-secao">
               <h3>Riscos e pontos de atenção</h3>
@@ -1220,6 +1302,131 @@ function Detalhe(props: {
   );
 }
 
+type Detalhes = NonNullable<S["detalhe"]["oportunidade"]["detalhes"]>;
+
+function DadosDaFonte({
+  d,
+  fonte,
+  reler,
+  relendo,
+}: {
+  d: Detalhes;
+  fonte: string;
+  reler: () => void;
+  relendo: boolean;
+}) {
+  const linhas: [string, ReactNode][] = [
+    ["Matrícula", d.matriculas.length ? d.matriculas.join(", ") : null],
+    [
+      "Comarca / ofício",
+      [d.comarca, d.oficio && `${Number(d.oficio) || d.oficio}º ofício`].filter(Boolean).join(" · ") || null,
+    ],
+    ["Inscrição imobiliária", d.inscricaoImobiliaria],
+    ["FGTS", d.aceitaFgts === null ? null : d.aceitaFgts ? "Permite usar o FGTS" : "Não permite FGTS"],
+    ["Financiamento", d.financiamento],
+    ["Condomínio atrasado", d.despesasCondominio],
+    ["Tributos atrasados", d.despesasTributos],
+    [
+      "Edital",
+      [d.edital, d.editalPublicadoEm && `publicado em ${d.editalPublicadoEm}`].filter(Boolean).join(" · ") || null,
+    ],
+    ["Leiloeiro(a)", d.leiloeiro],
+    ["1º leilão / sessão", d.primeiroLeilao ? dataHora(d.primeiroLeilao) : null],
+    [
+      "2º leilão",
+      d.segundoLeilao
+        ? `${dataHora(d.segundoLeilao)}${d.precoSegundoLeilao ? ` · lance mínimo ${dinheiro(d.precoSegundoLeilao)}` : ""}`
+        : null,
+    ],
+  ];
+  return (
+    <section className="lei-secao">
+      <div className="lei-secao-topo">
+        <h3>Na página do imóvel ({fonte})</h3>
+        <button type="button" className="plat-botao sec peq" onClick={reler} disabled={relendo}>
+          <RefreshCw aria-hidden="true" /> {relendo ? "Lendo…" : "Ler de novo"}
+        </button>
+      </div>
+      <dl className="lei-dados-fonte">
+        {linhas
+          .filter(([, v]) => v)
+          .map(([n, v]) => (
+            <div key={n}>
+              <dt>{n}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+      </dl>
+      {d.observacoes.length > 0 && (
+        <ul className="lei-similares">
+          {d.observacoes.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      )}
+      <div className="plat-acoes">
+        {d.linkEdital && (
+          <a className="plat-botao sec peq" href={d.linkEdital} target="_blank" rel="noreferrer">
+            <ExternalLink aria-hidden="true" /> Edital (PDF)
+          </a>
+        )}
+        {d.linkMatricula && (
+          <a className="plat-botao sec peq" href={d.linkMatricula} target="_blank" rel="noreferrer">
+            <ExternalLink aria-hidden="true" /> Matrícula (PDF)
+          </a>
+        )}
+      </div>
+      <p className="lei-nota">Lido na fonte em {dataHora(d.consultadoEm)}.</p>
+    </section>
+  );
+}
+
+function Financiamento({ f }: { f: NonNullable<S["detalhe"]["financiamento"]> }) {
+  const linha = (rotulo: string, s: typeof f.simulacao) => (
+    <tr>
+      <th scope="row">{rotulo}</th>
+      <td>{dinheiro(s.entrada)}</td>
+      <td>{dinheiro(s.sacPrimeira)}</td>
+      <td>{dinheiro(s.price)}</td>
+      <td>{dinheiro(s.rendaMinima)}</td>
+    </tr>
+  );
+  return (
+    <section className="lei-secao">
+      <h3>Se for financiado</h3>
+      <p className="lei-nota">
+        Taxa média de mercado do financiamento imobiliário (Banco Central, série 20772):{" "}
+        {f.taxas.mercadoAa.toLocaleString("pt-BR")}% ao ano ({f.simulacao.taxaAm.toLocaleString("pt-BR")}% ao mês),
+        referência {f.taxas.referencia}
+        {f.taxas.reguladasAa
+          ? `; taxas reguladas (SFH/FGTS) ${f.taxas.reguladasAa.toLocaleString("pt-BR")}% ao ano`
+          : ""}
+        .
+      </p>
+      <div className="lei-tabela-rolagem">
+        <table className="lei-tabela">
+          <thead>
+            <tr>
+              <th scope="col">Cenário</th>
+              <th scope="col">Entrada</th>
+              <th scope="col">1ª parcela SAC</th>
+              <th scope="col">Parcela Price</th>
+              <th scope="col">Renda mínima</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linha("20% de entrada, 35 anos", f.simulacao)}
+            {linha("30% de entrada, 30 anos", f.simulacao30)}
+          </tbody>
+        </table>
+      </div>
+      <p className="lei-nota">
+        Sem seguros e taxa de administração; a renda mínima considera a parcela em até 30% da renda.
+      </p>
+    </section>
+  );
+}
+
 function Linha({ n, v }: { n: string; v: number }) {
   return (
     <tr>
@@ -1227,74 +1434,6 @@ function Linha({ n, v }: { n: string; v: number }) {
       <td>{dinheiro(v)}</td>
     </tr>
   );
-}
-
-/** Dados que só a página oficial tem (Caixa) e o custo de financiar com os juros do Banco Central. */
-function DadosOficiais(props: { id: string; preco: number; aceitaFinanciamento: boolean | null }) {
-  const det = useCarregar(() => api.leiloes.admin.detalheFonte.query({ id: props.id }), [props.id]);
-  const juros = useCarregar(() => api.leiloes.admin.juros.query(), []);
-  const d = det.dados?.detalhe;
-  const sfh = juros.dados?.juros?.modalidades.find((m) => m.regime === "reguladas" && m.indexador === "TR");
-  const taxa = sfh?.caixaAoAno ?? sfh?.menorAoAno ?? null;
-  const financiado = Math.round(props.preco * 0.8);
-  const data = (x: string | Date | null) =>
-    x ? new Date(x).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "a confirmar";
-  return (
-    <section className="lei-secao">
-      <h3>Dados oficiais da fonte</h3>
-      {det.dados?.erro && <p className="lei-nota">{det.dados.erro}</p>}
-      {det.dados?.disponivel === false && (
-        <p className="lei-nota">
-          Esta fonte não publica página de detalhe legível; confira o edital pelo link oficial.
-        </p>
-      )}
-      {d && (
-        <div className="lei-fatos">
-          {d.leiloes.map((l) => (
-            <Fato
-              key={l.ordem}
-              n={`${l.ordem}º leilão`}
-              v={data(l.data)}
-              extra={l.valorMinimo !== null ? `mínimo ${dinheiro(l.valorMinimo)}` : undefined}
-            />
-          ))}
-          {d.matriculas.length > 0 && (
-            <Fato
-              n="Matrícula"
-              v={d.matriculas.join(", ")}
-              extra={[d.comarca, d.oficio && `${d.oficio}º ofício`].filter(Boolean).join(" · ") || undefined}
-            />
-          )}
-          {d.inscricaoImobiliaria && <Fato n="Inscrição imobiliária" v={d.inscricaoImobiliaria} />}
-          {d.averbacaoLeiloesNegativos && <Fato n="Leilões negativos" v={d.averbacaoLeiloesNegativos} />}
-          {d.edital && <Fato n="Edital" v={d.edital} extra={d.leiloeiro ?? undefined} />}
-          {d.regraCondominio && <Fato n="Condomínio" v={d.regraCondominio} />}
-          {d.regraTributos && <Fato n="Tributos (IPTU)" v={d.regraTributos} />}
-          {d.aceitaFgts !== null && <Fato n="FGTS" v={d.aceitaFgts ? "Aceita" : "Não aceita"} />}
-        </div>
-      )}
-      {d?.linkMatricula && (
-        <a className="plat-botao sec peq" href={d.linkMatricula} target="_blank" rel="noreferrer">
-          <ExternalLink aria-hidden="true" /> Baixar matrícula
-        </a>
-      )}
-      {taxa !== null && props.aceitaFinanciamento !== false && (
-        <p className="lei-nota">
-          Financiando 80% ({dinheiro(financiado)}) em 30 anos a {taxa.toLocaleString("pt-BR")}% a.a. + TR (SFH, Banco
-          Central, {juros.dados?.juros?.anoMes}), a parcela inicial fica perto de{" "}
-          <strong>{dinheiro(parcelaPrice(financiado, taxa, 360))}</strong>. Estimativa pela tabela Price, sem seguros e
-          tarifas; não é proposta de crédito.
-        </p>
-      )}
-    </section>
-  );
-}
-
-/** Parcela pela tabela Price (taxa anual efetiva → mensal); mesma conta do módulo de leilões. */
-function parcelaPrice(valor: number, taxaAoAno: number, meses: number): number {
-  const i = (1 + taxaAoAno / 100) ** (1 / 12) - 1;
-  if (i <= 0) return Math.round(valor / meses);
-  return Math.round((valor * i) / (1 - (1 + i) ** -meses));
 }
 
 function Fato({ n, v, extra }: { n: string; v: string; extra?: string }) {
@@ -1410,6 +1549,8 @@ function Regional({
                 <th scope="col">m² mediano</th>
                 <th scope="col">Financiam.</th>
                 <th scope="col">Melhor nota</th>
+                {nivel === "cidade" && <th scope="col">População</th>}
+                {nivel === "cidade" && <th scope="col">Por 100 mil hab.</th>}
               </tr>
             </thead>
             <tbody>
@@ -1431,6 +1572,8 @@ function Regional({
                   <td>{g.medianaM2 ? dinheiro(g.medianaM2) : "—"}</td>
                   <td>{pct((g.comFinanciamento / g.total) * 100)}</td>
                   <td>{g.melhorPontuacao}</td>
+                  {nivel === "cidade" && <td>{g.populacao ? numero(g.populacao) : "—"}</td>}
+                  {nivel === "cidade" && <td>{g.por100MilHab ?? "—"}</td>}
                 </tr>
               ))}
             </tbody>
@@ -1586,12 +1729,37 @@ function Alertas({
 
 /* ---------------------------------------------------------------- Fontes */
 
-function Fontes({ fontes, aoImportar }: { fontes: S["painel"]["fontes"]; aoImportar: () => void }) {
+function Fontes({
+  fontes,
+  taxas,
+  aoImportar,
+}: {
+  fontes: S["painel"]["fontes"];
+  taxas: S["painel"]["taxas"];
+  aoImportar: () => void;
+}) {
   const r = useCarregar(() => api.leiloes.admin.importacoes.query(), []);
   const [formato, setFormato] = useState<"caixa" | "planilha">("caixa");
   const [fonte, setFonte] = useState<"judicial" | "banco" | "extrajudicial" | "manual">("judicial");
   const [msg, setMsg] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [coletando, setColetando] = useState<string | null>(null);
+  const ultimaDe = (fonte: string) => r.dados?.find((i) => i.fonte === fonte) ?? null;
+
+  const coletarUniao = async () => {
+    setColetando("uniao");
+    setMsg(null);
+    try {
+      const res = await api.leiloes.admin.importarFonte.mutate({ fonte: "uniao" });
+      setMsg(`União: ${res.resultados[0]?.mensagem ?? "coletado"}.`);
+      r.recarregar();
+      aoImportar();
+    } catch (e) {
+      setMsg(mensagemErro(e));
+    } finally {
+      setColetando(null);
+    }
+  };
 
   const enviar = async (arquivo: File | undefined) => {
     if (!arquivo) return;
@@ -1624,86 +1792,130 @@ function Fontes({ fontes, aoImportar }: { fontes: S["painel"]["fontes"]; aoImpor
 
   return (
     <div className="lei-fontes-grade">
-      <div className="plat-pilha">
-        <section className="plat-painel">
-          <div className="plat-painel-topo">
-            <div>
-              <h2>Fontes de dados</h2>
-              <p>Só fontes oficiais e públicas, ou arquivos que o leiloeiro manda para a equipe.</p>
-            </div>
+      <section className="plat-painel lei-largo">
+        <div className="plat-painel-topo">
+          <div>
+            <h2>Fontes de dados</h2>
+            <p>
+              Só fontes oficiais e públicas, ou o que o leiloeiro ou banco parceiro publica para a equipe. Nada é
+              copiado de site sem autorização.
+            </p>
           </div>
-          <div className="plat-painel-corpo">
-            <ul className="lei-fontes">
-              {fontes.map((f) => (
-                <li key={f.fonte}>
-                  <strong>{f.nome}</strong>
-                  <span>{f.automatica ? "Automática (radar diário)" : "Por envio de planilha ou cadastro"}</span>
-                  {f.url && (
-                    <a href={f.url} target="_blank" rel="noreferrer">
-                      {f.url.replace(/^https:\/\//, "")}
-                    </a>
+          {msg && (
+            <p className="lei-nota" role="status">
+              {msg}
+            </p>
+          )}
+        </div>
+        <div className="plat-painel-corpo">
+          <ul className="lei-catalogo">
+            {fontes.map((f) => {
+              const u = f.id === "caixa" || f.id === "uniao" ? ultimaDe(f.id) : null;
+              return (
+                <li key={f.id} className={`lei-fonte-cartao ${f.tipo}`}>
+                  <div className="lei-fonte-topo">
+                    <strong>{f.nome}</strong>
+                    <span className={`plat-etiqueta ${f.automatica ? "" : "neutra"}`}>
+                      {f.tipo === "apoio" ? "Dados de apoio" : f.automatica ? "Automática" : "Por arquivo"}
+                    </span>
+                  </div>
+                  <p>{f.descricao}</p>
+                  {f.total !== null && <p className="lei-fonte-numero">{numero(f.total)} oportunidades ativas</p>}
+                  {u && (
+                    <p className="lei-nota">
+                      Última coleta {quando(u.fim)}: {numero(u.novos)} novos, {numero(u.baixaramPreco)} baixaram,{" "}
+                      {numero(u.sairam)} saíram{u.erros.length ? ` · ${u.erros.length} avisos` : ""}.
+                    </p>
                   )}
+                  {f.id === "bcb" && taxas && (
+                    <p className="lei-nota">
+                      Agora: {taxas.mercadoAa.toLocaleString("pt-BR")}% a.a. (mercado)
+                      {taxas.reguladasAa ? ` e ${taxas.reguladasAa.toLocaleString("pt-BR")}% a.a. (reguladas)` : ""},
+                      referência {taxas.referencia}.
+                    </p>
+                  )}
+                  <div className="plat-acoes">
+                    {f.url && (
+                      <a href={f.url} target="_blank" rel="noreferrer" className="plat-link">
+                        Ver a fonte
+                      </a>
+                    )}
+                    {f.id === "uniao" && (
+                      <button
+                        type="button"
+                        className="plat-botao sec peq"
+                        onClick={coletarUniao}
+                        disabled={!!coletando}
+                      >
+                        <RefreshCw aria-hidden="true" /> {coletando === "uniao" ? "Coletando…" : "Coletar agora"}
+                      </button>
+                    )}
+                  </div>
                 </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
 
-        <section className="plat-painel">
-          <div className="plat-painel-topo">
-            <div>
-              <h2>Enviar arquivo</h2>
-              <p>A lista da Caixa baixada à mão (CSV de uma UF ou do Brasil) ou a planilha de um leiloeiro.</p>
-            </div>
+      <Parceiros
+        aoColetar={() => {
+          r.recarregar();
+          aoImportar();
+        }}
+      />
+
+      <section className="plat-painel">
+        <div className="plat-painel-topo">
+          <div>
+            <h2>Enviar arquivo</h2>
+            <p>
+              A lista da Caixa baixada à mão (CSV de uma UF ou do Brasil) ou a planilha de um leiloeiro (.csv ou .xlsx).
+            </p>
           </div>
-          <div className="plat-painel-corpo plat-pilha">
-            <div className="plat-filtros" role="radiogroup" aria-label="Formato">
-              <button type="button" aria-pressed={formato === "caixa"} onClick={() => setFormato("caixa")}>
-                Lista da Caixa (.csv)
-              </button>
-              <button type="button" aria-pressed={formato === "planilha"} onClick={() => setFormato("planilha")}>
-                Planilha de leiloeiro (.csv)
-              </button>
-            </div>
-            {formato === "planilha" && (
-              <>
-                <label className="plat-rotulo">
-                  Origem
-                  <select
-                    className="plat-campo"
-                    value={fonte}
-                    onChange={(e) => setFonte(e.target.value as typeof fonte)}
-                  >
-                    <option value="judicial">Leilão judicial</option>
-                    <option value="extrajudicial">Leilão extrajudicial (Lei 9.514/97)</option>
-                    <option value="banco">Outro banco</option>
-                    <option value="manual">Outra / indicação</option>
-                  </select>
-                </label>
-                <p className="lei-nota">
-                  Colunas reconhecidas pelo cabeçalho (com ";" ou ","): codigo, uf, cidade, bairro, endereco, tipo,
-                  preco (ou lance_minimo), avaliacao, modalidade, data_leilao, financiamento, area, area_terreno,
-                  quartos, vagas, ocupado, link, descricao. Obrigatórias: uf, cidade e preco.
-                </p>
-              </>
-            )}
-            <label className="plat-botao sec lei-arquivo">
-              <Upload aria-hidden="true" /> {enviando ? "Enviando…" : "Escolher arquivo"}
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                disabled={enviando}
-                onChange={(e) => enviar(e.target.files?.[0])}
-              />
-            </label>
-            {msg && (
-              <p className="lei-nota" role="status">
-                {msg}
+        </div>
+        <div className="plat-painel-corpo plat-pilha">
+          <div className="plat-filtros" role="radiogroup" aria-label="Formato">
+            <button type="button" aria-pressed={formato === "caixa"} onClick={() => setFormato("caixa")}>
+              Lista da Caixa (.csv)
+            </button>
+            <button type="button" aria-pressed={formato === "planilha"} onClick={() => setFormato("planilha")}>
+              Planilha de leiloeiro (.csv ou .xlsx)
+            </button>
+          </div>
+          {formato === "planilha" && (
+            <>
+              <label className="plat-rotulo">
+                Origem
+                <select className="plat-campo" value={fonte} onChange={(e) => setFonte(e.target.value as typeof fonte)}>
+                  <option value="judicial">Leilão judicial</option>
+                  <option value="extrajudicial">Leilão extrajudicial (Lei 9.514/97)</option>
+                  <option value="banco">Outro banco</option>
+                  <option value="manual">Outra / indicação</option>
+                </select>
+              </label>
+              <p className="lei-nota">
+                Colunas reconhecidas pelo cabeçalho: codigo, uf, cidade, bairro, endereco, tipo, preco (ou
+                lance_minimo), avaliacao, modalidade, data_leilao, financiamento, area, area_terreno, quartos, vagas,
+                ocupado, link, descricao. Obrigatórias: uf, cidade e preco.
               </p>
-            )}
-          </div>
-        </section>
-      </div>
+            </>
+          )}
+          <label className="plat-botao sec lei-arquivo">
+            <Upload aria-hidden="true" /> {enviando ? "Enviando…" : "Escolher arquivo"}
+            <input
+              type="file"
+              accept={
+                formato === "caixa"
+                  ? ".csv,text/csv"
+                  : ".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              }
+              disabled={enviando}
+              onChange={(e) => enviar(e.target.files?.[0])}
+            />
+          </label>
+        </div>
+      </section>
       <Cadastro aoSalvar={aoImportar} />
 
       <section className="plat-painel lei-largo">
@@ -1727,6 +1939,7 @@ function Fontes({ fontes, aoImportar }: { fontes: S["painel"]["fontes"]; aoImpor
                   <th scope="col">Mudaram</th>
                   <th scope="col">Baixaram</th>
                   <th scope="col">Saíram</th>
+                  <th scope="col">Avisos</th>
                 </tr>
               </thead>
               <tbody>
@@ -1736,12 +1949,16 @@ function Fontes({ fontes, aoImportar }: { fontes: S["painel"]["fontes"]; aoImpor
                       {quando(i.fim)}
                       {i.dataGeracaoFonte && <small> · lista de {i.dataGeracaoFonte}</small>}
                     </th>
-                    <td>{i.fonte}</td>
+                    <td>
+                      {NOME_FONTE_TELA[i.fonte] ?? i.fonte}
+                      {i.rotulo ? ` · ${i.rotulo}` : ""}
+                    </td>
                     <td>{numero(i.lidos)}</td>
                     <td>{numero(i.novos)}</td>
                     <td>{numero(i.atualizados)}</td>
                     <td>{numero(i.baixaramPreco)}</td>
                     <td>{numero(i.sairam)}</td>
+                    <td title={i.erros.slice(0, 5).join("\n")}>{i.erros.length || "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1750,6 +1967,155 @@ function Fontes({ fontes, aoImportar }: { fontes: S["painel"]["fontes"]; aoImpor
         </div>
       </section>
     </div>
+  );
+}
+
+/** Feeds de leiloeiros e bancos conveniados, coletados no radar diário. */
+function Parceiros({ aoColetar }: { aoColetar: () => void }) {
+  const r = useCarregar(() => api.leiloes.admin.fontesExternas.listar.query(), []);
+  const vazio = { nome: "", origem: "judicial", url: "", formato: "csv" };
+  const [f, setF] = useState(vazio);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const acao = async (id: string, fn: () => Promise<unknown>, ok: string) => {
+    setOcupado(id);
+    setMsg(null);
+    try {
+      await fn();
+      setMsg(ok);
+      r.recarregar();
+      aoColetar();
+    } catch (e) {
+      setMsg(mensagemErro(e));
+      r.recarregar();
+    } finally {
+      setOcupado(null);
+    }
+  };
+  const salvar = () =>
+    acao(
+      "novo",
+      async () => {
+        await api.leiloes.admin.fontesExternas.salvar.mutate({
+          nome: f.nome,
+          origem: f.origem as never,
+          url: f.url.trim(),
+          formato: f.formato as never,
+        });
+        setF(vazio);
+      },
+      "Feed cadastrado. Ele entra no radar diário; use Coletar para trazer agora.",
+    );
+  return (
+    <section className="plat-painel">
+      <div className="plat-painel-topo">
+        <div>
+          <h2>Feeds de parceiros</h2>
+          <p>
+            Leiloeiro ou banco que publica a lista de imóveis num endereço fixo (CSV, XLSX ou JSON), com autorização.
+          </p>
+        </div>
+      </div>
+      <div className="plat-painel-corpo plat-pilha">
+        {r.erro && <Erro mensagem={r.erro} tentar={r.recarregar} />}
+        {r.dados && !r.dados.length && (
+          <div className="plat-vazio">
+            Nenhum feed ainda. Peça ao leiloeiro o endereço da planilha atualizada e cadastre abaixo.
+          </div>
+        )}
+        {!!r.dados?.length && (
+          <ul className="lei-parceiros">
+            {r.dados.map((p) => (
+              <li key={p.id}>
+                <div>
+                  <strong>{p.nome}</strong>
+                  <span>
+                    {NOME_FONTE_TELA[p.origem] ?? p.origem} · {p.formato.toUpperCase()} ·{" "}
+                    {p.url.replace(/^https:\/\//, "")}
+                  </span>
+                  <span className={p.ultimoResultado?.startsWith("Falhou") ? "lei-negativo" : ""}>
+                    {p.ultimaColeta ? `${quando(p.ultimaColeta)}: ${p.ultimoResultado}` : "Ainda não coletado"}
+                  </span>
+                </div>
+                <div className="plat-acoes">
+                  <button
+                    type="button"
+                    className="plat-botao sec peq"
+                    disabled={!!ocupado}
+                    onClick={() =>
+                      acao(
+                        p.id,
+                        () => api.leiloes.admin.fontesExternas.coletar.mutate({ id: p.id }),
+                        `${p.nome}: coletado.`,
+                      )
+                    }
+                  >
+                    <RefreshCw aria-hidden="true" /> {ocupado === p.id ? "Coletando…" : "Coletar"}
+                  </button>
+                  <button
+                    type="button"
+                    className="plat-botao sec peq"
+                    disabled={!!ocupado}
+                    aria-label={`Remover ${p.nome}`}
+                    onClick={() =>
+                      acao(p.id, () => api.leiloes.admin.fontesExternas.remover.mutate({ id: p.id }), "Feed removido.")
+                    }
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="lei-cadastro">
+          <label className="plat-rotulo">
+            Nome
+            <input className="plat-campo" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} />
+          </label>
+          <label className="plat-rotulo">
+            Origem
+            <select className="plat-campo" value={f.origem} onChange={(e) => setF({ ...f, origem: e.target.value })}>
+              <option value="judicial">Leilão judicial</option>
+              <option value="extrajudicial">Leilão extrajudicial</option>
+              <option value="banco">Outro banco</option>
+              <option value="parceiro">Outro parceiro</option>
+            </select>
+          </label>
+          <label className="plat-rotulo">
+            Formato
+            <select className="plat-campo" value={f.formato} onChange={(e) => setF({ ...f, formato: e.target.value })}>
+              <option value="csv">CSV ou XLSX</option>
+              <option value="json">JSON</option>
+            </select>
+          </label>
+          <label className="plat-rotulo lei-largo">
+            Endereço do feed (https://)
+            <input
+              className="plat-campo"
+              type="url"
+              value={f.url}
+              onChange={(e) => setF({ ...f, url: e.target.value })}
+            />
+          </label>
+          <div className="lei-largo">
+            <button
+              type="button"
+              className="plat-botao"
+              onClick={salvar}
+              disabled={!!ocupado || f.nome.trim().length < 2 || !f.url}
+            >
+              <Save aria-hidden="true" /> Cadastrar feed
+            </button>
+            {msg && (
+              <p className="lei-nota" role="status">
+                {msg}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -13,16 +13,20 @@ import {
   type OportunidadeAnalisada,
   type ReferenciaMercado,
 } from "./analise.ts";
-import { type JurosImobiliario, lerJurosBcb, URL_JUROS_BCB } from "./bcb.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
-import { type DetalheCaixa, lerDetalheCaixa, URL_DETALHE_CAIXA } from "./caixa-detalhe.ts";
-import { conciliar, type DadosFonte, dadosDaListaCaixa, dadosDaPlanilha } from "./importador.ts";
+import { buscarTaxas, simularParcela, type TaxasFinanciamento } from "./fontes/bcb.ts";
+import { lerDetalheCaixa, URL_DETALHE_CAIXA } from "./fontes/caixa-detalhe.ts";
+import { coletarUniao, type ImovelUniao, normalizarUniao, URL_IMOVEL_UNIAO } from "./fontes/uniao.ts";
+import { conciliar, type DadosFonte, dadosDaListaCaixa, dadosDaPlanilha, dadosDeJson } from "./importador.ts";
 import { Localidades, normalizarNome } from "./localidades.ts";
+import { ANO_POPULACAO } from "./populacao.ts";
 import type { RepositorioLeiloes } from "./repositorio.ts";
 import {
   type Acompanhamento,
   type BuscaSalva,
   type FiltrosOportunidade,
+  type FonteExterna,
+  type FonteLeilao,
   filtrosOportunidade,
   fonteLeilao,
   type Importacao,
@@ -33,19 +37,21 @@ import {
   parametrosCusto,
   tipoBem,
 } from "./tipos.ts";
-import { lerImoveisUniao } from "./uniao.ts";
+import { ehXlsx, xlsxParaTexto } from "./xlsx.ts";
 
 export * from "./analise.ts";
-export * from "./bcb.ts";
 export * from "./caixa.ts";
-export * from "./caixa-detalhe.ts";
+export * from "./fontes/bcb.ts";
+export * from "./fontes/caixa-detalhe.ts";
+export * from "./fontes/uniao.ts";
 export * from "./importador.ts";
 export * from "./localidades.ts";
+export * from "./populacao.ts";
 export * from "./repositorio.ts";
 export * from "./repositorio-pg.ts";
 export * as schemaLeiloes from "./schema.ts";
 export * from "./tipos.ts";
-export * from "./uniao.ts";
+export * from "./xlsx.ts";
 
 export const EVENTOS_LEILOES = {
   importacaoConcluida: "leiloes.importacao.concluida",
@@ -73,6 +79,12 @@ export interface OpcoesModuloLeiloes {
   referenciaMercado?: (tenantId: string) => Promise<ReferenciaMercado | null>;
   /** Encomendas de clientes da imobiliária, por tenant (serviço declarado, sem dado pessoal). */
   encomendas?: (tenantId: string) => Promise<EncomendaResumo[]>;
+}
+
+/** CSV de planilha: UTF-8 quando válido, senão Latin-1 (Excel brasileiro). */
+function decodificar(bruto: Uint8Array): string {
+  const utf8 = new TextDecoder("utf-8").decode(bruto);
+  return utf8.includes("\uFFFD") ? new TextDecoder("latin1").decode(bruto) : utf8;
 }
 
 async function baixarPadrao(url: string): Promise<Uint8Array> {
@@ -114,6 +126,92 @@ const entradaCadastro = z.object({
 
 const NIVEIS = ["regiao", "uf", "regiaoIntermediaria", "mesorregiao", "cidade"] as const;
 
+/** Fontes de dados do radar: o que entra sozinho todo dia e o que vem por arquivo ou parceiro. */
+export const CATALOGO_FONTES = [
+  {
+    id: "caixa",
+    nome: "Caixa — lista oficial diária de imóveis à venda",
+    descricao:
+      "Venda direta, venda online, licitação e leilão SFI do Brasil todo (cerca de 23 mil imóveis), CSV publicado todo dia.",
+    url: "https://venda-imoveis.caixa.gov.br/sistema/download-lista.asp",
+    automatica: true,
+    tipo: "oportunidades",
+  },
+  {
+    id: "caixa-detalhe",
+    nome: "Caixa — página de cada imóvel",
+    descricao:
+      "Matrícula, comarca, FGTS, regras de condomínio e tributos, edital, leiloeiro e datas do 1º e 2º leilão. Lida quando a equipe abre ou acompanha o imóvel.",
+    url: "https://venda-imoveis.caixa.gov.br/sistema/busca-imovel.asp",
+    automatica: true,
+    tipo: "detalhe",
+  },
+  {
+    id: "uniao",
+    nome: "União (SPU) — imóveis da União à venda",
+    descricao:
+      "Venda direta, concorrência e leilão de imóveis federais, com matrícula, área, edital e data da sessão. API pública do portal, sem documentação oficial.",
+    url: "https://imoveis.economia.gov.br/",
+    automatica: true,
+    tipo: "oportunidades",
+  },
+  {
+    id: "ibge",
+    nome: "IBGE — municípios, divisões regionais e população",
+    descricao: `Região, UF, região intermediária e imediata, mesorregião e microrregião de cada município; população estimada ${ANO_POPULACAO} (agregado 6579).`,
+    url: "https://servicodados.ibge.gov.br/api/docs/localidades",
+    automatica: true,
+    tipo: "apoio",
+  },
+  {
+    id: "bcb",
+    nome: "Banco Central — juros do financiamento imobiliário",
+    descricao:
+      "Taxa média de mercado (série 20772) e regulada (20773) para estimar a parcela de quem compra financiado.",
+    url: "https://dadosabertos.bcb.gov.br/dataset/20772-taxa-media-de-juros-das-operacoes-de-credito-com-recursos-direcionados---pessoas-fisicas---fi",
+    automatica: true,
+    tipo: "apoio",
+  },
+  {
+    id: "acervo",
+    nome: "Acervo da imobiliária — m² anunciado",
+    descricao: "Mediana do m² dos imóveis publicados na mesma cidade e tipo, como referência de mercado para a margem.",
+    url: null,
+    automatica: true,
+    tipo: "apoio",
+  },
+  {
+    id: "parceiros",
+    nome: "Leiloeiros e bancos conveniados — feed por URL",
+    descricao:
+      "CSV, XLSX ou JSON publicado pelo parceiro (judicial, extrajudicial, outros bancos), coletado no radar diário.",
+    url: null,
+    automatica: true,
+    tipo: "oportunidades",
+  },
+  {
+    id: "planilha",
+    nome: "Planilhas e cadastro manual",
+    descricao: "Planilha .csv ou .xlsx que o leiloeiro manda e editais cadastrados pela equipe.",
+    url: null,
+    automatica: false,
+    tipo: "oportunidades",
+  },
+] as const;
+
+const entradaFonteExterna = z.object({
+  id: z.string().uuid().optional(),
+  nome: z.string().trim().min(2).max(80),
+  origem: z.enum(["judicial", "extrajudicial", "banco", "parceiro"]),
+  url: z
+    .string()
+    .url()
+    .max(500)
+    .refine((u) => u.startsWith("https://"), "Use um endereço https://"),
+  formato: z.enum(["csv", "json"]),
+  ativa: z.boolean().default(true),
+});
+
 export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
   const repo = opcoes.repositorio;
   const agora = opcoes.agora ?? (() => new Date());
@@ -122,6 +220,24 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
   let localidadesCache = opcoes.localidades ?? null;
   const localidades = () => (localidadesCache ??= Localidades.doArquivo());
   let publicarEvento: ((tipo: string, tenantId: string, dados: Record<string, unknown>) => Promise<void>) | null = null;
+
+  /** JSON de uma fonte pública (204 ou corpo vazio = nada). */
+  async function baixarJson(url: string): Promise<unknown> {
+    const t = new TextDecoder("utf-8").decode(await baixar(url)).trim();
+    return t ? JSON.parse(t) : null;
+  }
+
+  /** Juros do Banco Central: guardados por 12 h; se o BCB não responder, segue com a última taxa conhecida. */
+  let taxas: TaxasFinanciamento | null = null;
+  async function taxasAtuais(forcar = false): Promise<TaxasFinanciamento | null> {
+    if (!forcar && taxas && agora().getTime() - taxas.consultadoEm.getTime() < 12 * 3_600_000) return taxas;
+    try {
+      taxas = await buscarTaxas(baixarJson, agora());
+    } catch {
+      /* mantém a última taxa conhecida */
+    }
+    return taxas;
+  }
 
   /** As análises de todas as oportunidades ficam em cache por tenant até a próxima gravação. */
   const cache = new Map<
@@ -166,7 +282,14 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     tenantId: string,
     fonte: z.infer<typeof fonteLeilao>,
     dados: DadosFonte[],
-    extra: { completa: boolean; erros: string[]; dataGeracaoFonte: string | null; ufs?: string[] },
+    extra: {
+      completa: boolean;
+      erros: string[];
+      dataGeracaoFonte: string | null;
+      ufs?: string[];
+      escopo?: (o: Oportunidade) => boolean;
+      rotulo?: string | null;
+    },
   ) {
     const { todas } = await carregar(tenantId);
     const r = conciliar(todas, dados, { tenantId, fonte, agora: agora(), gerarId, ...extra });
@@ -205,75 +328,159 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     });
   }
 
-  /** Decodifica a resposta: UTF-8, e Latin-1 quando o UTF-8 não fecha (páginas antigas da Caixa). */
-  const texto = (b: Uint8Array) => {
-    const u = new TextDecoder("utf-8").decode(b);
-    return u.includes("\uFFFD") ? new TextDecoder("latin1").decode(b) : u;
-  };
-
   async function importarUniao(tenantId: string) {
-    const lida = await lerImoveisUniao(async (url) => texto(await baixar(url)), localidades());
-    if (!lida.dados.length && lida.erros.length) throw new Error(lida.erros[0]);
-    return aplicarImportacao(tenantId, "uniao", lida.dados, {
-      completa: !lida.erros.length,
-      erros: lida.erros,
+    const r = await coletarUniao(baixarJson, localidades(), agora());
+    if (!r.dados.length && r.erros.length) throw new Error(r.erros[0]);
+    return aplicarImportacao(tenantId, "uniao", r.dados, {
+      completa: r.completa,
+      erros: r.erros,
       dataGeracaoFonte: null,
     });
   }
 
-  /** Roda todas as fontes automáticas; a falha de uma não impede as outras. */
-  async function atualizarTodas(tenantId: string) {
-    const fontes = [
-      { fonte: "caixa" as const, rodar: () => importarCaixa(tenantId) },
-      { fonte: "uniao" as const, rodar: () => importarUniao(tenantId) },
-    ];
-    const resultados = [];
-    for (const f of fontes) {
-      try {
-        const r = await f.rodar();
-        resultados.push({
-          fonte: f.fonte,
-          ok: true as const,
-          importacao: r.importacao,
-          alertas: r.alertas,
-          erro: null,
-        });
-      } catch (e) {
-        resultados.push({
-          fonte: f.fonte,
-          ok: false as const,
-          importacao: null,
-          alertas: [],
-          erro: (e as Error).message,
-        });
+  /** Feed de um parceiro: o código ganha o prefixo do feed para não colidir com outro parceiro. */
+  async function coletarParceiro(f: FonteExterna) {
+    const prefixo = `${f.id.slice(0, 8)}:`;
+    const fonte: FonteLeilao = f.origem;
+    try {
+      const bruto = await baixar(f.url);
+      const lida =
+        f.formato === "json"
+          ? dadosDeJson(JSON.parse(new TextDecoder("utf-8").decode(bruto)), fonte, localidades())
+          : dadosDaPlanilha(ehXlsx(bruto) ? xlsxParaTexto(bruto) : decodificar(bruto), fonte, localidades());
+      if (!lida.dados.length) throw new Error(lida.erros[0] ?? "o feed veio sem imóveis");
+      const r = await aplicarImportacao(
+        f.tenantId,
+        fonte,
+        lida.dados.map((d) => ({ ...d, codigoFonte: prefixo + d.codigoFonte })),
+        {
+          completa: true,
+          erros: lida.erros,
+          dataGeracaoFonte: null,
+          escopo: (o) => o.codigoFonte.startsWith(prefixo),
+          rotulo: f.nome,
+        },
+      );
+      await repo.salvarFonteExterna({
+        ...f,
+        ultimaColeta: agora(),
+        ultimoResultado: `${r.importacao.lidos} lidos, ${r.importacao.novos} novos, ${r.importacao.sairam} saíram`,
+      });
+      return r;
+    } catch (e) {
+      await repo.salvarFonteExterna({
+        ...f,
+        ultimaColeta: agora(),
+        ultimoResultado: `Falhou: ${(e as Error).message}`.slice(0, 300),
+      });
+      throw e;
+    }
+  }
+
+  /** Página da fonte (Caixa ou União) com edital, matrícula, FGTS e datas; grava junto da oportunidade. */
+  async function detalharFonte(tenantId: string, id: string) {
+    const { todas } = await carregar(tenantId);
+    const o = todas.find((x) => x.id === id);
+    if (!o || (o.fonte !== "caixa" && o.fonte !== "uniao")) return o ?? null;
+    let detalhes = o.detalhes ?? null;
+    let extra: Partial<Oportunidade> = {};
+    if (o.fonte === "caixa") {
+      const html = new TextDecoder("utf-8").decode(await baixar(URL_DETALHE_CAIXA(o.codigoFonte)));
+      const lido = lerDetalheCaixa(html, agora());
+      // Página de aviso, fila ou bloqueio: não guarda nada (tenta de novo na próxima abertura).
+      if (!lido.matriculas.length && !lido.comarca && !lido.despesasCondominio)
+        throw new Error("a página veio sem os dados do imóvel; tente de novo em instantes");
+      detalhes = lido;
+      extra = {
+        aceitaFgts: detalhes.aceitaFgts ?? o.aceitaFgts,
+        dataLeilao: detalhes.primeiroLeilao ?? o.dataLeilao,
+        aceitaFinanciamento: detalhes.financiamento
+          ? !/n[aã]o permite/i.test(detalhes.financiamento)
+          : o.aceitaFinanciamento,
+      };
+    } else {
+      const ultimo = Number(o.link.split("/").at(-1));
+      const item = ultimo !== Number(o.codigoFonte) && Number.isFinite(ultimo) ? ultimo : null;
+      const det = (await baixarJson(URL_IMOVEL_UNIAO(Number(o.codigoFonte), item))) as ImovelUniao | null;
+      const n = det
+        ? normalizarUniao(
+            { id: Number(o.codigoFonte), idItemEdital: item, valor: o.preco, sala: null, endereco: det.endereco },
+            det,
+            localidades(),
+            agora(),
+          )
+        : null;
+      if (n) {
+        detalhes = n.detalhes;
+        extra = {
+          areaPrivativa: n.areaPrivativa ?? o.areaPrivativa,
+          areaTerreno: n.areaTerreno ?? o.areaTerreno,
+          ocupado: n.ocupado ?? o.ocupado,
+          dataLeilao: n.dataLeilao ?? o.dataLeilao,
+        };
       }
     }
-    return { resultados };
+    const nova: Oportunidade = { ...o, ...extra, detalhes };
+    await gravar(tenantId, [nova]);
+    return nova;
   }
 
-  /** Juros do BCB mudam uma vez por mês: guardamos por 12 horas. */
-  let jurosCache: { em: number; valor: JurosImobiliario | null } | null = null;
-  async function juros(): Promise<JurosImobiliario | null> {
-    if (jurosCache && agora().getTime() - jurosCache.em < 12 * 3_600_000) return jurosCache.valor;
-    const bruto = texto(await baixar(URL_JUROS_BCB()));
-    const recente = lerJurosBcb(bruto);
-    const valor = recente ? (lerJurosBcb(texto(await baixar(URL_JUROS_BCB(recente.anoMes)))) ?? recente) : null;
-    jurosCache = { em: agora().getTime(), valor };
-    return valor;
-  }
-
-  /** Detalhe da Caixa por código, guardado por 6 horas (a página muda pouco e é lenta). */
-  const detalhes = new Map<string, { em: number; valor: DetalheCaixa }>();
-  async function detalheCaixa(codigo: string): Promise<DetalheCaixa> {
-    const c = detalhes.get(codigo);
-    if (c && agora().getTime() - c.em < 6 * 3_600_000) return c.valor;
-    const valor = lerDetalheCaixa(texto(await baixar(URL_DETALHE_CAIXA(codigo))));
-    if (detalhes.size > 2000) detalhes.clear();
-    detalhes.set(codigo, { em: agora().getTime(), valor });
-    return valor;
+  /**
+   * Radar diário: todas as fontes automáticas, cada uma isolada (uma falha não para as outras),
+   * juros do BCB e a página da fonte dos imóveis que a equipe acompanha.
+   */
+  async function radarCompleto(tenantId: string) {
+    const resultados: { fonte: string; ok: boolean; mensagem: string; importacao?: Importacao }[] = [];
+    const rodar = async (fonte: string, fn: () => Promise<{ importacao: Importacao }>) => {
+      try {
+        const r = await fn();
+        const i = r.importacao;
+        resultados.push({
+          fonte,
+          ok: true,
+          importacao: i,
+          mensagem: `${i.lidos} lidos, ${i.novos} novos, ${i.baixaramPreco} baixaram, ${i.sairam} saíram`,
+        });
+      } catch (e) {
+        resultados.push({ fonte, ok: false, mensagem: (e as Error).message });
+      }
+    };
+    await rodar("caixa", () => importarCaixa(tenantId));
+    await rodar("uniao", () => importarUniao(tenantId));
+    for (const f of (await repo.listarFontesExternas(tenantId)).filter((x) => x.ativa)) {
+      await rodar(`parceiro: ${f.nome}`, () => coletarParceiro(f));
+    }
+    const t = await taxasAtuais(true);
+    resultados.push({
+      fonte: "bcb",
+      ok: !!t,
+      mensagem: t ? `financiamento a ${t.mercadoAa}% a.a. (${t.referencia})` : "o Banco Central não respondeu",
+    });
+    let detalhados = 0;
+    const acompanhados = (await repo.listarAcompanhamentos(tenantId)).filter(
+      (x) => !["descartado", "arrematado"].includes(x.situacao),
+    );
+    for (const a of acompanhados.slice(0, 40)) {
+      try {
+        if ((await detalharFonte(tenantId, a.oportunidadeId))?.detalhes) detalhados++;
+      } catch {
+        /* a página de um imóvel fora do ar não para o radar */
+      }
+    }
+    resultados.push({
+      fonte: "detalhes",
+      ok: true,
+      mensagem: `${detalhados} imóveis acompanhados conferidos na fonte`,
+    });
+    const al = await alertas(tenantId);
+    return {
+      resultados,
+      alertas: al.filter((x) => x.novidades > 0).map((a) => ({ busca: a.busca.nome, novidades: a.novidades })),
+    };
   }
 
   /** Novidades de cada busca salva desde a última vez que a equipe olhou. */
+
   async function alertas(tenantId: string) {
     const [{ analisadas }, buscas] = await Promise.all([carregar(tenantId), repo.listarBuscas(tenantId)]);
     const t = agora();
@@ -319,6 +526,9 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     margemPct: o.custos.margemPct,
     riscosAltos: o.riscos.filter((r) => r.nivel === "alto").length,
     link: o.link,
+    nomeFonte: o.nomeFonte,
+    dataLeilao: o.dataLeilao ?? o.detalhes?.primeiroLeilao ?? null,
+    populacao: o.populacao,
   });
 
   function compativeis(o: OportunidadeAnalisada, encomendas: EncomendaResumo[]) {
@@ -361,38 +571,12 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
         importacoes,
         alertas: al.map((a) => ({ id: a.busca.id, nome: a.busca.nome, novidades: a.novidades, exemplos: a.exemplos })),
         acompanhando: acompanhamentos.filter((a) => a.situacao !== "descartado").length,
-        fontes: [
-          {
-            fonte: "caixa",
-            nome: "Caixa — lista oficial diária de imóveis à venda",
-            url: "https://venda-imoveis.caixa.gov.br/sistema/download-lista.asp",
-            automatica: true,
-          },
-          {
-            fonte: "uniao",
-            nome: "União (SPU) — imóveis à venda, leilão e concorrência no portal vendasgov",
-            url: "https://imoveis.vendasgov.serpro.gov.br/venda",
-            automatica: true,
-          },
-          {
-            fonte: "bcb",
-            nome: "Banco Central — juros do financiamento imobiliário por banco (API Olinda)",
-            url: "https://olinda.bcb.gov.br/olinda/servico/taxaJuros/versao/v2/aplicacao",
-            automatica: true,
-          },
-          {
-            fonte: "ibge",
-            nome: "IBGE — municípios e divisões regionais (API de Localidades)",
-            url: "https://servicodados.ibge.gov.br/api/docs/localidades",
-            automatica: true,
-          },
-          {
-            fonte: "planilha",
-            nome: "Leiloeiros, judiciais e outros bancos — por planilha ou cadastro",
-            url: null,
-            automatica: false,
-          },
-        ],
+        fontes: CATALOGO_FONTES.map((f) => ({
+          ...f,
+          total: f.id === "caixa" || f.id === "uniao" ? ativas.filter((o) => o.fonte === f.id).length : null,
+        })),
+        porFonte: r.facetas.fontes,
+        taxas: await taxasAtuais(),
       };
     }),
 
@@ -408,9 +592,20 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     detalhe: ler
       .input(z.object({ id: z.string().uuid(), parametros: parametrosCusto.partial().optional() }))
       .query(async ({ ctx, input }) => {
+        let aviso: string | null = null;
+        const antes = (await carregar(ctx.tenantId)).porId.get(input.id);
+        if (!antes) throw new TRPCError({ code: "NOT_FOUND", message: "Oportunidade não encontrada." });
+        // Página da fonte: na primeira abertura e de novo após 3 dias (datas de leilão mudam).
+        const velho = !antes.detalhes || agora().getTime() - antes.detalhes.consultadoEm.getTime() > 3 * 86_400_000;
+        if (velho && (antes.fonte === "caixa" || antes.fonte === "uniao") && antes.ativo) {
+          try {
+            await detalharFonte(ctx.tenantId, input.id);
+          } catch (e) {
+            aviso = `Não foi possível ler a página do imóvel na fonte agora (${(e as Error).message}).`;
+          }
+        }
         const { todas, analisadas, porId, mercado } = await carregar(ctx.tenantId);
-        const base = porId.get(input.id);
-        if (!base) throw new TRPCError({ code: "NOT_FOUND", message: "Oportunidade não encontrada." });
+        const base = porId.get(input.id)!;
         const acomp =
           (await repo.listarAcompanhamentos(ctx.tenantId)).find((a) => a.oportunidadeId === input.id) ?? null;
         const parametros = input.parametros ?? acomp?.parametros;
@@ -424,7 +619,16 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           .sort((a, b) => a - b);
         const encomendas = (await opcoes.encomendas?.(ctx.tenantId)) ?? [];
         const comparavel = m2.length >= 5;
+        const t = o.aceitaFinanciamento ? await taxasAtuais() : null;
         return {
+          aviso,
+          financiamento: t
+            ? {
+                taxas: t,
+                simulacao: simularParcela(o.custos.preco, 20, 420, t.mercadoAa),
+                simulacao30: simularParcela(o.custos.preco, 30, 360, t.mercadoAa),
+              }
+            : null,
           oportunidade: { ...o, resumo: resumo(o) },
           acompanhamento: acomp,
           checklist: CHECKLIST,
@@ -589,48 +793,77 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
         }
       }),
 
-    /** Baixa agora os imóveis da União (SPU) e concilia. */
-    importarUniao: escrever.mutation(async ({ ctx }) => {
+    /** Coleta agora a União ou todas as fontes (igual ao radar diário). */
+    importarFonte: escrever.input(z.object({ fonte: z.enum(["uniao", "todas"]) })).mutation(async ({ ctx, input }) => {
+      if (input.fonte === "todas") return radarCompleto(ctx.tenantId);
       try {
-        return await importarUniao(ctx.tenantId);
+        const r = await importarUniao(ctx.tenantId);
+        const i = r.importacao;
+        return {
+          resultados: [{ fonte: "uniao", ok: true, importacao: i, mensagem: `${i.lidos} lidos, ${i.novos} novos` }],
+          alertas: r.alertas,
+        };
       } catch (e) {
         throw new TRPCError({
           code: "BAD_GATEWAY",
-          message: `Não foi possível consultar o portal de imóveis da União agora: ${(e as Error).message}.`,
+          message: `O portal de imóveis da União não respondeu: ${(e as Error).message}`,
         });
       }
     }),
 
-    /** Atualiza todas as fontes automáticas (Caixa e União) de uma vez. */
-    atualizarTodas: escrever.mutation(({ ctx }) => atualizarTodas(ctx.tenantId)),
-
-    /** Juros atuais do financiamento imobiliário (BCB), para estimar a parcela de quem compra financiado. */
-    juros: ler.query(async () => {
+    /** Relê a página do imóvel na fonte (Caixa ou União). */
+    detalharFonte: escrever.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
       try {
-        return { juros: await juros(), erro: null };
+        const o = await detalharFonte(ctx.tenantId, input.id);
+        return { ok: !!o?.detalhes, consultadoEm: o?.detalhes?.consultadoEm ?? null };
       } catch (e) {
-        return { juros: null, erro: `Banco Central indisponível agora: ${(e as Error).message}` };
+        throw new TRPCError({
+          code: "BAD_GATEWAY",
+          message: `A página do imóvel na fonte não respondeu: ${(e as Error).message}`,
+        });
       }
     }),
 
-    /** Detalhe oficial de um imóvel da Caixa: matrícula, comarca, datas do leilão, regras de despesas. */
-    detalheFonte: ler.input(z.object({ id: z.string().uuid() })).query(async ({ ctx, input }) => {
-      const { todas } = await carregar(ctx.tenantId);
-      const o = todas.find((x) => x.id === input.id);
-      if (!o) throw new TRPCError({ code: "NOT_FOUND", message: "Oportunidade não encontrada." });
-      if (o.fonte !== "caixa") return { disponivel: false as const, detalhe: null, erro: null };
-      try {
-        return { disponivel: true as const, detalhe: await detalheCaixa(o.codigoFonte), erro: null };
-      } catch (e) {
-        return {
-          disponivel: true as const,
-          detalhe: null,
-          erro: `A página da Caixa não respondeu agora (${(e as Error).message}). Abra o link oficial.`,
-        };
-      }
+    /** Feeds de leiloeiros e bancos conveniados. */
+    fontesExternas: router({
+      listar: ler.query(({ ctx }) => repo.listarFontesExternas(ctx.tenantId)),
+      salvar: escrever.input(entradaFonteExterna).mutation(async ({ ctx, input }) => {
+        const atual = input.id
+          ? (await repo.listarFontesExternas(ctx.tenantId)).find((f) => f.id === input.id)
+          : undefined;
+        return repo.salvarFonteExterna({
+          id: atual?.id ?? gerarId(),
+          tenantId: ctx.tenantId,
+          nome: input.nome,
+          origem: input.origem,
+          url: input.url,
+          formato: input.formato,
+          ativa: input.ativa,
+          criadoEm: atual?.criadoEm ?? agora(),
+          ultimaColeta: atual?.ultimaColeta ?? null,
+          ultimoResultado: atual?.ultimoResultado ?? null,
+        });
+      }),
+      remover: escrever.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
+        await repo.removerFonteExterna(ctx.tenantId, input.id);
+        return { ok: true };
+      }),
+      coletar: escrever.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
+        const f = (await repo.listarFontesExternas(ctx.tenantId)).find((x) => x.id === input.id);
+        if (!f) throw new TRPCError({ code: "NOT_FOUND", message: "Feed não encontrado." });
+        try {
+          return await coletarParceiro(f);
+        } catch (e) {
+          throw new TRPCError({
+            code: "BAD_GATEWAY",
+            message: `Não foi possível coletar o feed: ${(e as Error).message}`,
+          });
+        }
+      }),
     }),
 
     /** Envio de arquivo: a lista da Caixa baixada à mão ou a planilha de um leiloeiro. */
+
     importarArquivo: escrever
       .input(
         z.object({
@@ -653,9 +886,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
             ufs: ufs.length > 20 ? undefined : ufs,
           });
         }
-        const texto = new TextDecoder(/�/.test(new TextDecoder("utf-8").decode(bruto)) ? "latin1" : "utf-8").decode(
-          bruto,
-        );
+        const texto = ehXlsx(bruto) ? xlsxParaTexto(bruto) : decodificar(bruto);
         const lida = dadosDaPlanilha(texto, input.fonte, localidades());
         if (!lida.dados.length)
           throw new TRPCError({ code: "BAD_REQUEST", message: lida.erros[0] ?? "A planilha não tem linhas válidas." });
@@ -814,14 +1045,10 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
 
   /** Rotas fora do tRPC, chamadas pelo agendador com token (ver apps/api). */
   const http = {
-    /** Radar diário: baixa a lista nacional da Caixa, concilia e calcula os alertas das buscas salvas. */
-    async radarDiario(
-      tenantId: string,
-    ): Promise<{ importacao: Importacao; alertas: { busca: string; novidades: number }[] }> {
-      return importarCaixa(tenantId);
+    /** Radar diário: todas as fontes automáticas, juros do BCB, páginas dos acompanhados e alertas. */
+    async radarDiario(tenantId: string) {
+      return radarCompleto(tenantId);
     },
-    /** Radar diário completo: todas as fontes automáticas, cada uma isolada da falha das outras. */
-    radarTodasFontes: (tenantId: string) => atualizarTodas(tenantId),
   };
 
   return { modulo, router: routerLeiloes, http, repositorio: repo };

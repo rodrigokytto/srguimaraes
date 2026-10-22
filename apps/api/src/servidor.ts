@@ -308,7 +308,7 @@ app.post("/leiloes/radar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
-  return leiloes.http.radarTodasFontes(site.tenantId);
+  return leiloes.http.radarDiario(site.tenantId);
 });
 
 app.get("/sitemap.xml", async (req, reply) => {
@@ -434,7 +434,7 @@ if (ativos.has("leiloes") && process.env.LEILOES_CARGA_INICIAL !== "0") {
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (site && !(await leiloes.repositorio.listarOportunidades(site.tenantId)).length) {
     leiloes.http
-      .radarTodasFontes(site.tenantId)
+      .radarDiario(site.tenantId)
       .then((r) => app.log.info({ resultados: r.resultados }, "Leilões: carga inicial das fontes oficiais"))
       .catch((e) =>
         app.log.warn(`Leilões: carga inicial falhou (${(e as Error).message}); dá para enviar o arquivo pela tela.`),

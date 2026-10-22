@@ -1,8 +1,8 @@
 import { type Banco, comTenant } from "@plataforma/db";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { RepositorioLeiloes } from "./repositorio.ts";
-import { acompanhamentos, buscasSalvas, importacoes, oportunidades } from "./schema.ts";
-import type { Acompanhamento, BuscaSalva, FonteLeilao, Importacao, Oportunidade } from "./tipos.ts";
+import { acompanhamentos, buscasSalvas, fontesExternas, importacoes, oportunidades } from "./schema.ts";
+import type { Acompanhamento, BuscaSalva, FonteExterna, FonteLeilao, Importacao, Oportunidade } from "./tipos.ts";
 
 type Json = Record<string, unknown>;
 const LOTE = 500;
@@ -34,6 +34,17 @@ function deJson(id: string, tenantId: string, d: Json): Oportunidade {
       em: new Date(h.em),
       preco: h.preco,
     })),
+    detalhes: d.detalhes
+      ? (() => {
+          const x = d.detalhes as Record<string, unknown>;
+          return {
+            ...(x as unknown as NonNullable<Oportunidade["detalhes"]>),
+            consultadoEm: new Date(x.consultadoEm as string),
+            primeiroLeilao: data(x.primeiroLeilao),
+            segundoLeilao: data(x.segundoLeilao),
+          };
+        })()
+      : null,
   };
 }
 
@@ -166,5 +177,43 @@ export class RepositorioPostgresLeiloes implements RepositorioLeiloes {
 
   async salvarImportacao(i: Importacao) {
     await comTenant(this.banco, i.tenantId, (tx) => tx.insert(importacoes).values(i));
+  }
+
+  async listarFontesExternas(tenantId: string) {
+    const linhas = await comTenant(this.banco, tenantId, (tx) =>
+      tx.select().from(fontesExternas).where(eq(fontesExternas.tenantId, tenantId)).orderBy(fontesExternas.nome),
+    );
+    return linhas.map((l) => ({
+      ...l,
+      origem: l.origem as FonteExterna["origem"],
+      formato: l.formato as FonteExterna["formato"],
+    }));
+  }
+
+  async salvarFonteExterna(f: FonteExterna) {
+    await comTenant(this.banco, f.tenantId, (tx) =>
+      tx
+        .insert(fontesExternas)
+        .values(f)
+        .onConflictDoUpdate({
+          target: fontesExternas.id,
+          set: {
+            nome: f.nome,
+            origem: f.origem,
+            url: f.url,
+            formato: f.formato,
+            ativa: f.ativa,
+            ultimaColeta: f.ultimaColeta,
+            ultimoResultado: f.ultimoResultado,
+          },
+        }),
+    );
+    return f;
+  }
+
+  async removerFonteExterna(tenantId: string, id: string) {
+    await comTenant(this.banco, tenantId, (tx) =>
+      tx.delete(fontesExternas).where(and(eq(fontesExternas.tenantId, tenantId), eq(fontesExternas.id, id))),
+    );
   }
 }

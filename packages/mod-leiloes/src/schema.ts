@@ -50,4 +50,18 @@ export const importacoes = leiloes.table("importacao", {
   sairam: integer("sairam").notNull(),
   erros: jsonb("erros").notNull(),
   dataGeracaoFonte: text("data_geracao_fonte"),
+  rotulo: text("rotulo"),
+});
+
+export const fontesExternas = leiloes.table("fonte_externa", {
+  id: uuid("id").primaryKey(),
+  tenantId: uuid("tenant_id").notNull(),
+  nome: text("nome").notNull(),
+  origem: text("origem").notNull(),
+  url: text("url").notNull(),
+  formato: text("formato").notNull(),
+  ativa: boolean("ativa").notNull(),
+  criadoEm: timestamp("criado_em", { withTimezone: true }).notNull(),
+  ultimaColeta: timestamp("ultima_coleta", { withTimezone: true }),
+  ultimoResultado: text("ultimo_resultado"),
 });

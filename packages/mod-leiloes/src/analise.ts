@@ -1,6 +1,8 @@
 import { normalizarNome } from "./localidades.ts";
+import { populacaoDe } from "./populacao.ts";
 import {
   type FiltrosOportunidade,
+  NOME_FONTE,
   NOME_MODALIDADE,
   NOME_TIPO,
   type Oportunidade,
@@ -37,7 +39,7 @@ export const precoM2 = (o: Oportunidade) => {
 
 /** Leilão tem comissão do leiloeiro (em geral 5%); venda direta e licitação da Caixa, não. */
 export function temComissao(o: Pick<Oportunidade, "modalidade">) {
-  return ["leilao_sfi", "leilao_judicial", "leilao_extrajudicial", "leilao_publico"].includes(o.modalidade);
+  return ["leilao_sfi", "leilao_judicial", "leilao_extrajudicial"].includes(o.modalidade);
 }
 
 export interface Custos {
@@ -105,7 +107,7 @@ export interface Risco {
 export function riscos(o: Oportunidade): Risco[] {
   const r: Risco[] = [];
   const d = o.descricao.toLowerCase();
-  if (o.ocupado === true || /ocupad/.test(d))
+  if (o.ocupado === true || (o.ocupado !== false && /(?<!des)ocupad/.test(d)))
     r.push({ nivel: "alto", texto: "Imóvel ocupado: a desocupação é por conta do comprador (prazo e custo de ação)." });
   else if (o.ocupado === null)
     r.push({ nivel: "medio", texto: "Ocupação não informada na lista: confirmar no edital ou na página da fonte." });
@@ -126,7 +128,31 @@ export function riscos(o: Oportunidade): Risco[] {
   if ((o.descontoPct ?? 0) === 0) r.push({ nivel: "baixo", texto: "Sem desconto sobre a avaliação." });
   if (!areaReferencia(o)) r.push({ nivel: "baixo", texto: "Área não informada: não dá para comparar o preço do m²." });
   if (!o.codigoIbge) r.push({ nivel: "baixo", texto: "Município não identificado no IBGE: confira a cidade." });
-  r.push({ nivel: "medio", texto: "Débitos de IPTU e condomínio: conferir no edital quem paga e o valor atualizado." });
+  if (o.modalidade === "leilao_publico")
+    r.push({
+      nivel: "medio",
+      texto: "Leilão da União: regras, caução e pagamento pelo edital; o ocupante pode ter direito de preferência.",
+    });
+  const det = o.detalhes;
+  const semLimite = (t: string | null | undefined) => !!t && /responsabilidade do comprador\.?$/i.test(t.trim());
+  if (det && (semLimite(det.despesasCondominio) || semLimite(det.despesasTributos)))
+    r.push({
+      nivel: "medio",
+      texto: "Condomínio e tributos atrasados ficam com o comprador, sem limite: levante os valores antes da proposta.",
+    });
+  else if (det && /10%/.test(`${det.despesasCondominio ?? ""} ${det.despesasTributos ?? ""}`))
+    r.push({
+      nivel: "baixo",
+      texto:
+        "Débitos de condomínio e tributos: o comprador paga até 10% da avaliação; a Caixa paga o que passar disso.",
+    });
+  else
+    r.push({
+      nivel: "medio",
+      texto: "Débitos de IPTU e condomínio: conferir no edital quem paga e o valor atualizado.",
+    });
+  for (const obs of det?.observacoes ?? [])
+    if (/pend[eê]ncia|d[eé]bito/i.test(obs)) r.push({ nivel: "alto", texto: `A fonte registra: ${obs}` });
   return r;
 }
 
@@ -144,7 +170,10 @@ export function pontuar(o: Oportunidade, custos: Custos, rs: Risco[]): number {
   else if (o.tipo === "terreno") n += 6;
   else n += 3;
   if (areaReferencia(o)) n += 4;
-  n += 3; // base
+  // Liquidez: cidade maior vende e aluga mais rápido.
+  const pop = populacaoDe(o.codigoIbge);
+  if (pop !== null) n += pop >= 500_000 ? 5 : pop >= 100_000 ? 4 : pop >= 30_000 ? 2 : 0;
+  n += 1; // base
   for (const r of rs) n -= r.nivel === "alto" ? 10 : r.nivel === "medio" ? 2 : 0;
   return Math.max(0, Math.min(100, Math.round(n)));
 }
@@ -158,6 +187,8 @@ export interface OportunidadeAnalisada extends Oportunidade {
   precoAnterior: number | null;
   nomeTipo: string;
   nomeModalidade: string;
+  nomeFonte: string;
+  populacao: number | null;
 }
 
 export function analisar(
@@ -178,27 +209,36 @@ export function analisar(
     precoAnterior: anterior,
     nomeTipo: NOME_TIPO[o.tipo],
     nomeModalidade: NOME_MODALIDADE[o.modalidade],
+    nomeFonte: NOME_FONTE[o.fonte],
+    populacao: populacaoDe(o.codigoIbge),
   };
 }
 
 const contem = (lista: string[] | undefined, valor: string | null) =>
   !lista?.length || (valor !== null && lista.some((x) => normalizarNome(x) === normalizarNome(valor)));
 
-/** Data da primeira carga: o que veio nela não conta como "novo" (senão tudo seria novo no primeiro dia). */
-export function dataPrimeiraCarga(todas: Oportunidade[]): number {
-  let m = Number.POSITIVE_INFINITY;
-  for (const o of todas) if (o.primeiraVezEm.getTime() < m) m = o.primeiraVezEm.getTime();
+/**
+ * Data da primeira carga de cada fonte: o que veio nela não conta como "novo"
+ * (senão, no dia em que uma fonte entra no radar, tudo dela seria novidade).
+ */
+export function dataPrimeiraCarga(todas: Oportunidade[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const o of todas) {
+    const t = o.primeiraVezEm.getTime();
+    if (t < (m.get(o.fonte) ?? Number.POSITIVE_INFINITY)) m.set(o.fonte, t);
+  }
   return m;
 }
 
-const ehNovo = (o: Oportunidade, desde: number, primeiraCarga: number) =>
-  o.primeiraVezEm.getTime() >= desde && o.primeiraVezEm.getTime() > primeiraCarga;
+const ehNovo = (o: Oportunidade, desde: number, primeiraCarga?: Map<string, number>) =>
+  o.primeiraVezEm.getTime() >= desde &&
+  o.primeiraVezEm.getTime() > (primeiraCarga?.get(o.fonte) ?? Number.NEGATIVE_INFINITY);
 
 export function atende(
   o: OportunidadeAnalisada,
   f: FiltrosOportunidade,
   agora: Date,
-  primeiraCarga = Number.NEGATIVE_INFINITY,
+  primeiraCarga?: Map<string, number>,
 ): boolean {
   if (!o.ativo) return false;
   if (f.ufs?.length && !f.ufs.includes(o.uf)) return false;
@@ -223,6 +263,11 @@ export function atende(
     const limite = agora.getTime() - f.novosDias * DIA;
     const mudouPreco = o.historicoPreco.length > 1 && (o.historicoPreco.at(-1)?.em.getTime() ?? 0) >= limite;
     if (!ehNovo(o, limite, primeiraCarga) && !mudouPreco) return false;
+  }
+  if (f.populacaoMin !== undefined && (o.populacao ?? 0) < f.populacaoMin) return false;
+  if (f.leilaoEmDias) {
+    const d = o.dataLeilao?.getTime() ?? o.detalhes?.primeiroLeilao?.getTime();
+    if (!d || d < agora.getTime() - DIA || d > agora.getTime() + f.leilaoEmDias * DIA) return false;
   }
   if (f.texto) {
     const t = normalizarNome(f.texto);
@@ -259,6 +304,7 @@ export interface ResultadoBusca {
     cidades: { valor: string; total: number }[];
     tipos: { valor: string; total: number }[];
     modalidades: { valor: string; total: number }[];
+    fontes: { valor: string; total: number }[];
   };
   porCidade: {
     cidade: string;
@@ -317,6 +363,7 @@ export function buscar(todas: OportunidadeAnalisada[], entrada: FiltrosOportunid
       cidades: contar(sel.map((o) => o.cidade)).slice(0, 60),
       tipos: contar(sel.map((o) => o.tipo)),
       modalidades: contar(sel.map((o) => o.modalidade)),
+      fontes: contar(sel.map((o) => o.fonte)),
     },
     porCidade: [...cidades.values()]
       .map((l) => ({
@@ -361,6 +408,9 @@ export interface GrupoRegional {
   comFinanciamento: number;
   melhorPontuacao: number;
   porTipo: Record<string, number>;
+  /** Só no nível cidade: população do IBGE e oportunidades por 100 mil habitantes. */
+  populacao: number | null;
+  por100MilHab: number | null;
 }
 
 /** Agrega as oportunidades por região, UF, região intermediária, mesorregião ou cidade (IBGE). */
@@ -389,6 +439,9 @@ export function agrupar(sel: OportunidadeAnalisada[], nivel: NivelRegional): Gru
         comFinanciamento: l.filter((o) => o.aceitaFinanciamento).length,
         melhorPontuacao: Math.max(...l.map((o) => o.pontuacao)),
         porTipo,
+        populacao: nivel === "cidade" ? l[0]!.populacao : null,
+        por100MilHab:
+          nivel === "cidade" && l[0]!.populacao ? Math.round((l.length / l[0]!.populacao) * 1_000_000) / 10 : null,
       };
     })
     .sort((a, b) => b.total - a.total);

@@ -18,8 +18,9 @@ describe("repositório Postgres de leilões", () => {
 
   beforeAll(async () => {
     const pg = new PGlite();
-    await pg.exec(readFileSync(new URL("../migrations/0001_leiloes.sql", import.meta.url), "utf8"));
-    await pg.exec(readFileSync(new URL("../migrations/0002_fonte_uniao.sql", import.meta.url), "utf8"));
+    // Todas as migrations, na ordem em que o servidor aplica.
+    for (const m of ["0001_leiloes.sql", "0002_fonte_uniao.sql", "0003_fontes_parceiros.sql"])
+      await pg.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), "utf8"));
     repo = new RepositorioPostgresLeiloes(drizzle(pg) as unknown as Banco);
   });
 
@@ -78,18 +79,53 @@ describe("repositório Postgres de leilões", () => {
     expect(lista).toHaveLength(1);
     expect(lista[0]).toMatchObject({ situacao: "proposta", nota: "Proposta enviada" });
   });
-});
 
-describe("migration 0002", () => {
-  it("aceita a fonte União na restrição da tabela", async () => {
-    const pg = new PGlite();
-    await pg.exec(readFileSync(new URL("../migrations/0001_leiloes.sql", import.meta.url), "utf8"));
-    await pg.exec(readFileSync(new URL("../migrations/0002_fonte_uniao.sql", import.meta.url), "utf8"));
-    const r = await pg.query<{ def: string }>(
-      "select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'oportunidade_fonte_check'",
-    );
-    expect(r.rows).toHaveLength(1);
-    expect(r.rows[0]!.def).toContain("uniao");
-    await pg.close();
+  it("guarda detalhes da fonte com datas e os feeds de parceiros", async () => {
+    const [o] = await repo.listarOportunidades(TENANT);
+    const detalhes = {
+      consultadoEm: agora,
+      matriculas: ["123"],
+      comarca: "CUIABA-MT",
+      oficio: "05",
+      inscricaoImobiliaria: null,
+      aceitaFgts: true,
+      financiamento: "Permite financiamento - somente SBPE.",
+      despesasCondominio: null,
+      despesasTributos: null,
+      edital: "0001/2026",
+      editalPublicadoEm: "01/10/2026",
+      leiloeiro: null,
+      primeiroLeilao: new Date("2026-11-30T13:00:00Z"),
+      segundoLeilao: null,
+      precoSegundoLeilao: 100000,
+      linkMatricula: null,
+      linkEdital: null,
+      foto: null,
+      latitude: null,
+      longitude: null,
+      observacoes: [],
+    };
+    await repo.salvarOportunidades(TENANT, [{ ...o!, detalhes }]);
+    const relida = (await repo.listarOportunidades(TENANT)).find((x) => x.id === o!.id)!;
+    expect(relida.detalhes?.primeiroLeilao).toEqual(detalhes.primeiroLeilao);
+    expect(relida.detalhes?.consultadoEm).toEqual(agora);
+
+    const f = {
+      id: gerarId(),
+      tenantId: TENANT,
+      nome: "Leiloeiro",
+      origem: "judicial" as const,
+      url: "https://x.exemplo/feed.csv",
+      formato: "csv" as const,
+      ativa: true,
+      criadoEm: agora,
+      ultimaColeta: null,
+      ultimoResultado: null,
+    };
+    await repo.salvarFonteExterna(f);
+    await repo.salvarFonteExterna({ ...f, ultimoResultado: "3 lidos" });
+    expect(await repo.listarFontesExternas(TENANT)).toMatchObject([{ nome: "Leiloeiro", ultimoResultado: "3 lidos" }]);
+    await repo.removerFonteExterna(TENANT, f.id);
+    expect(await repo.listarFontesExternas(TENANT)).toEqual([]);
   });
 });

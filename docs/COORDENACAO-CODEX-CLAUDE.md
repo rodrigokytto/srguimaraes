@@ -112,3 +112,12 @@ Branch `claude-integrado-v2` = `codex/cerebro-fiscal-automacao-20261021` (025dd7
 `codex/integracoes-otica-construtora-20261021` (a50a066) **não** entrou: cria outro mod-otica em conflito com o da onda1. Escolher uma das duas implementações antes de juntar.
 
 Fontes novas no mod-leiloes: União/SPU (API pública do vendasgov), juros do financiamento imobiliário do BCB (Olinda taxaJuros) e página de detalhe da Caixa. Migration `leiloes/0002_fonte_uniao.sql`. O POST `/leiloes/radar` do agendador passa a rodar Caixa + União. Validação: 301 testes, tipos, arquitetura e builds de site/API.
+
+
+## Integração claude-integrado-v3 — 22/10/2026
+
+Branch `claude-integrado-v3` = `claude-integrado-v2` (21e2b1f, a versão que está no ar) + o mod-leiloes completo da branch `claude-leiloes` (f7b7666). Fontes: Caixa (lista diária e página de cada imóvel, agora **gravada** junto da oportunidade e relida a cada 3 dias), União/SPU (`/api/public/imoveis`, sem copiar dados de comprador), Banco Central SGS 20772/20773 (simulação SAC e Price), IBGE com população (filtro, nota e mapa regional), feeds de leiloeiros e bancos parceiros por URL (CSV, XLSX ou JSON) e envio de planilha .xlsx. O radar diário (`POST /leiloes/radar`) roda todas as fontes isoladas e relê a página dos imóveis acompanhados.
+
+Migrations: 0001 e 0002 (da v2) intactas; nova `0003_fontes_parceiros.sql` (fonte `parceiro`, `importacao.rotulo` e tabela `fonte_externa` com RLS). Saíram os arquivos `bcb.ts`, `caixa-detalhe.ts`, `uniao.ts` e `fontes.test.ts` da v2, substituídos por `src/fontes/*` (a v2 consultava a taxa por banco na API Olinda; a v3 usa a média SGS). As rotas tRPC `atualizarTodas`, `importarUniao`, `juros` e `detalheFonte` deram lugar a `importarFonte`, `detalharFonte` e `fontesExternas`; o detalhe já traz `financiamento` e `aviso`.
+
+Pendente de decisão: unificar mod-oportunidades e mod-leiloes; branch `codex/portal-producao-isolado-20261021` ainda não tem o mod-leiloes da v2/v3 (um deploy dela tira o radar do ar). Validação: `pnpm verificar` (32 tarefas, arquitetura e licenças) e telas conferidas no navegador com dados reais.
