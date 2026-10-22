@@ -392,3 +392,25 @@ it("telefone e nome semelhantes geram candidato para revisão, sem provar identi
     decidirPar(reg({ nome: "Ana Teste", telefones: [tel] }), reg({ nome: "Ana Teste", telefones: [tel] }))?.decisao,
   ).toBe("incerto");
 });
+
+it("recusa lote e evento de empresa fora do catálogo do tenant antes de gravar", async () => {
+  const { s } = servico();
+  const outra = "00000000-0000-4000-8000-0000000000ff";
+  await expect(
+    s.importar(T, "teste", [
+      { empresaId: IMOB, sistema: "cadastro", idExterno: "permitido", tipoFonte: "importacao", nome: "Teste Local" },
+      { empresaId: outra, sistema: "cadastro", idExterno: "fora", tipoFonte: "importacao", nome: "Teste Local" },
+    ]),
+  ).rejects.toThrow("Empresa não disponível");
+  await expect(
+    s.registrarEvento(T, "teste", {
+      contrato: "track",
+      empresaId: outra,
+      sistema: "site",
+      idExterno: "fora",
+      tipo: "pagina",
+      titulo: "Evento fictício",
+    }),
+  ).rejects.toThrow("Empresa não disponível");
+  expect(await s.repo.transacao(T, (tx) => tx.listarRegistros())).toHaveLength(0);
+});

@@ -53,6 +53,13 @@ export function montarAutomacao(config: {
   const ferramentas: FerramentaOperacional[] = [
     sintetizar,
     {
+      id: "diagnosticar_integracoes",
+      permissao: "integracoes.ler",
+      risco: "leitura",
+      idempotente: true,
+      executar: (ctx) => config.integracoes.diagnosticar(ctx.tenantId, ctx.site),
+    },
+    {
       id: "projetar_acervo",
       permissao: "dados.importar",
       risco: "interna",
@@ -142,16 +149,16 @@ export function montarAutomacao(config: {
     fluxos: [
       {
         id: "analista_diretoria",
-        versao: 1,
+        versao: 2,
         nome: "Analista da diretoria",
         descricao:
-          "Coleta indicadores do grafo, integrações e documentos e pede ao modelo configurado uma análise com fontes. Não executa as recomendações.",
+          "Consulta indicadores e evidências salvas de grafo, integrações e documentos e pede ao modelo configurado uma análise com fontes. Não testa conexões nem executa recomendações.",
         ...(!config.analista
           ? { pendencia: "Configurar e validar o modelo de IA do grupo para habilitar a análise." }
           : {}),
         passos: [
           { id: "baseline", ferramenta: "avaliar_qualidade" },
-          { id: "conexoes", ferramenta: "verificar_integracoes" },
+          { id: "conexoes", ferramenta: "diagnosticar_integracoes" },
           { id: "conferencia", ferramenta: "conferir_documentos" },
           { id: "sintese", ferramenta: "sintetizar_diretoria" },
         ],

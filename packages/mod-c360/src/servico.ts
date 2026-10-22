@@ -232,9 +232,18 @@ export class ServicoC360 {
     };
   }
 
+  private async validarEmpresas(tenantId: string, ids: string[]) {
+    const permitidas = new Set((await this.empresas(tenantId)).map((e) => e.id));
+    if (ids.some((id) => !permitidas.has(id))) throw new ErroC360("Empresa não disponível para este tenant.");
+  }
+
   /** Importa cadastros brutos (upsert pela chave externa). Não unifica: rode `unificar` em seguida. */
   async importar(tenantId: string, autor: string, entradas: EntradaRegistro[]) {
     const lista = entradas.map((e) => registroEntrada.parse(e));
+    await this.validarEmpresas(
+      tenantId,
+      lista.map((e) => e.empresaId),
+    );
     const em = this.agoraIso();
     return this.repo.transacao(tenantId, async (tx) => {
       let novos = 0;
@@ -251,6 +260,7 @@ export class ServicoC360 {
   /** Contrato identify/track/alias (mesmo formato do analytics dos sites). */
   async registrarEvento(tenantId: string, autor: string, entrada: EntradaEvento) {
     const e = eventoEntrada.parse(entrada);
+    await this.validarEmpresas(tenantId, [e.empresaId]);
     const em = e.em ? new Date(e.em).toISOString() : this.agoraIso();
     return this.repo.transacao(tenantId, async (tx) => {
       const garantirVisitante = async (idExterno: string) => {

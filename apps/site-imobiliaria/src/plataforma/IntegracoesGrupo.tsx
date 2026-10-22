@@ -1,5 +1,6 @@
-import { Plug, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { ExternalLink, Plug, RefreshCw, Search } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -8,59 +9,177 @@ import "./grupo.css";
 
 const ESTADO = {
   pendente: "Aguardando configuração",
-  configurada: "Configurada · falta verificar",
+  configurada: "Falta verificar",
   validada: "Capacidade verificada",
   falha: "Falha na verificação",
 };
+const DESTINO: Record<string, { url: string; texto: string }> = {
+  nfse: { url: "/plataforma/fiscal", texto: "Abrir NFS-e e recibos" },
+  nfe: { url: "/plataforma/fiscal", texto: "Conferir documentos fiscais" },
+  ia: { url: "/plataforma/cerebro", texto: "Abrir Cérebro e IA" },
+  vrsync: { url: "/plataforma/importar", texto: "Conferir feed e importação" },
+  otica: { url: "/plataforma/otica", texto: "Abrir Ótica" },
+  construtora: { url: "/plataforma/construtora", texto: "Abrir Construtora" },
+  whatsapp: { url: "/plataforma/automacoes", texto: "Conferir canais e automações" },
+  persistencia: { url: "/plataforma/dados", texto: "Conferir dados do grupo" },
+};
+type Integracao = Awaited<ReturnType<typeof api.integracoes.listar.query>>[number];
+type Fonte = Awaited<ReturnType<typeof api.integracoes.fonte.query>>;
 export default function IntegracoesGrupo() {
   const ambiente = useAmbiente();
-  const [ocupado, setOcupado] = useState(false);
+  const podeVerificar = temPermissao(ambiente, "integracoes.verificar");
+  const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [busca, setBusca] = useState("");
+  const [estado, setEstado] = useState("");
+  const [fonte, setFonte] = useState<{ id: string; resultado: Fonte } | null>(null);
   const r = useCarregar(() => api.integracoes.listar.query({ site: SITE }), []);
-  const verificar = async () => {
-    setOcupado(true);
+  const verificar = async (id?: "ibge" | "bcb") => {
+    setOcupado(id ?? "todas");
     setErro("");
+    setAviso("");
     try {
-      await api.integracoes.verificar.mutate({ site: SITE });
+      const lista = await api.integracoes.verificar.mutate({ site: SITE, id });
+      const verificadas = lista.filter((i) => (id ? i.id === id : ["ibge", "bcb"].includes(i.id)));
+      const falhas = verificadas.filter((i) => i.estado === "falha").length;
+      setAviso(
+        falhas
+          ? `${falhas} fonte(s) com falha. Confira o resultado e tente novamente.`
+          : "Verificação concluída com as fontes oficiais.",
+      );
+      if (id) setFonte({ id, resultado: await api.integracoes.fonte.query({ site: SITE, id }) });
       r.recarregar();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
-      setOcupado(false);
+      setOcupado(null);
+    }
+  };
+  const consultar = async (id: "ibge" | "bcb") => {
+    setOcupado(id);
+    setErro("");
+    try {
+      setFonte({ id, resultado: await api.integracoes.fonte.query({ site: SITE, id }) });
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(null);
     }
   };
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
-  if (!r.dados) return <Carregando texto="Consultando capacidades e configurações…" />;
+  if (!r.dados) return <Carregando texto="Consultando conexões e responsáveis…" />;
+  const normalizar = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase();
+  const visiveis = r.dados.filter(
+    (i) =>
+      (!estado || (estado === "sem-responsavel" ? !i.responsavel : i.estado === estado)) &&
+      normalizar(`${i.nome} ${i.categoria} ${i.responsavel ?? ""}`).includes(normalizar(busca)),
+  );
   return (
     <div className="grupo-pagina">
       <header className="plat-topo">
         <div>
-          <span className="grupo-eyebrow">Conectores e saúde operacional</span>
+          <span className="grupo-eyebrow">Conexões da empresa</span>
           <h1>Central de integrações</h1>
-          <p>Cada conexão informa o que foi validado, quando e quais etapas faltam para operar.</p>
+          <p>Encontre o que precisa de atenção, defina quem acompanha e confira a evidência de cada conexão.</p>
         </div>
-        <button
-          type="button"
-          className="plat-botao"
-          disabled={ocupado || !temPermissao(ambiente, "integracoes.verificar")}
-          onClick={verificar}
-        >
+        <button type="button" className="plat-botao" disabled={!!ocupado || !podeVerificar} onClick={() => verificar()}>
           <RefreshCw size={16} aria-hidden="true" />
-          {ocupado ? "Verificando…" : "Verificar conexões públicas"}
+          {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
         </button>
       </header>
-      <p className="grupo-aviso">
-        A verificação consulta IBGE e Banco Central, sem enviar dados de clientes. Configuração de credencial, feed
-        gerado ou biblioteca instalada não significa emissão fiscal, atendimento WhatsApp ou publicação em portal
-        concluída.
+      <section className="conexoes-resumo" aria-label="Situação das conexões">
+        <div>
+          <strong>{r.dados.filter((i) => i.estado === "falha").length}</strong>
+          <span>Com falha</span>
+        </div>
+        <div>
+          <strong>{r.dados.filter((i) => i.estado === "pendente").length}</strong>
+          <span>Aguardando configuração</span>
+        </div>
+        <div>
+          <strong>{r.dados.filter((i) => !i.responsavel).length}</strong>
+          <span>Sem responsável</span>
+        </div>
+      </section>
+      <div className="conexoes-filtros">
+        <label>
+          <Search size={16} aria-hidden="true" /> Buscar conexão
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Nome, categoria ou responsável"
+          />
+        </label>
+        <label>
+          Situação
+          <select value={estado} onChange={(e) => setEstado(e.target.value)}>
+            <option value="">Todas</option>
+            {Object.entries(ESTADO).map(([valor, texto]) => (
+              <option key={valor} value={valor}>
+                {texto}
+              </option>
+            ))}
+            <option value="sem-responsavel">Sem responsável</option>
+          </select>
+        </label>
+      </div>
+      <p className="grupo-ajuda">
+        As verificações consultam IBGE e Banco Central sem enviar dados de clientes. Abrir um resultado mostra a última
+        consulta salva; não executa uma nova verificação.
       </p>
       {erro && (
         <p role="alert" className="grupo-erro">
           {erro}
         </p>
       )}
-      <section className="grupo-integracoes">
-        {r.dados.map((i) => (
+      <p role="status" className="grupo-ajuda">
+        {aviso || `${visiveis.length} de ${r.dados.length} conexões nesta seleção.`}
+      </p>
+      {fonte && (
+        <section className="grupo-cartao conexoes-resultado" aria-label="Resultado da fonte pública">
+          <div className="grupo-topo">
+            <h2>Último resultado · {fonte.id === "ibge" ? "IBGE" : "Banco Central"}</h2>
+            <button type="button" className="plat-botao" onClick={() => setFonte(null)}>
+              Fechar resultado
+            </button>
+          </div>
+          {!fonte.resultado ? (
+            <p>Nenhuma consulta salva. Use Verificar para buscar os dados oficiais.</p>
+          ) : (
+            <>
+              <p>{fonte.resultado.detalhe}</p>
+              <p className="grupo-ajuda">
+                Consultado em {new Date(fonte.resultado.verificadaEm).toLocaleString("pt-BR")}. Resultado histórico;
+                pode estar desatualizado.
+              </p>
+              <ResultadoFonte id={fonte.id} dados={fonte.resultado.dados} />
+            </>
+          )}
+        </section>
+      )}
+      {visiveis.length === 0 && (
+        <div className="grupo-cartao">
+          <p>Nenhuma conexão com esses filtros.</p>
+          <button
+            type="button"
+            className="plat-botao"
+            onClick={() => {
+              setBusca("");
+              setEstado("");
+            }}
+          >
+            Limpar filtros
+          </button>
+        </div>
+      )}
+      <section className="grupo-integracoes" aria-label="Conexões" aria-busy={r.carregando}>
+        {visiveis.map((i) => (
           <article className="grupo-cartao" key={i.id}>
             <div className="grupo-topo">
               <Plug size={20} aria-hidden="true" />
@@ -76,15 +195,138 @@ export default function IntegracoesGrupo() {
               <p className="grupo-ajuda">Última verificação: {new Date(i.verificadaEm).toLocaleString("pt-BR")}</p>
             )}
             {i.pendencias.length > 0 && (
-              <ul>
-                {i.pendencias.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
+              <details>
+                <summary>Próximos passos ({i.pendencias.length})</summary>
+                <ul>
+                  {i.pendencias.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </details>
             )}
+            <Responsavel
+              key={`${i.id}:${i.responsavel ?? ""}`}
+              integracao={i}
+              podeSalvar={podeVerificar}
+              salvo={() => {
+                setAviso("Responsável pelo acompanhamento atualizado.");
+                r.recarregar();
+              }}
+            />
+            <div className="conexoes-acoes">
+              {(i.id === "ibge" || i.id === "bcb") && (
+                <>
+                  <button
+                    type="button"
+                    className="plat-botao"
+                    disabled={!!ocupado || !podeVerificar}
+                    onClick={() => verificar(i.id as "ibge" | "bcb")}
+                  >
+                    {ocupado === i.id ? "Consultando…" : "Verificar agora"}
+                  </button>
+                  <button
+                    type="button"
+                    className="plat-botao"
+                    disabled={!!ocupado}
+                    onClick={() => consultar(i.id as "ibge" | "bcb")}
+                  >
+                    Ver resultado salvo
+                  </button>
+                </>
+              )}
+              {DESTINO[i.id] && (
+                <Link className="plat-botao" to={DESTINO[i.id]!.url}>
+                  <ExternalLink size={14} aria-hidden="true" />
+                  {DESTINO[i.id]!.texto}
+                </Link>
+              )}
+            </div>
           </article>
         ))}
       </section>
     </div>
+  );
+}
+function Responsavel({
+  integracao: i,
+  podeSalvar,
+  salvo,
+}: {
+  integracao: Integracao;
+  podeSalvar: boolean;
+  salvo: () => void;
+}) {
+  const [nome, setNome] = useState(i.responsavel ?? ""),
+    [ocupado, setOcupado] = useState(false),
+    [mensagem, setMensagem] = useState("");
+  const salvar = async (e: FormEvent) => {
+    e.preventDefault();
+    setOcupado(true);
+    setMensagem("");
+    try {
+      await api.integracoes.responsavel.mutate({ site: SITE, id: i.id, nome });
+      setMensagem("Responsável salvo.");
+      salvo();
+    } catch (e) {
+      setMensagem(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <form onSubmit={salvar} className="conexoes-responsavel">
+      <label htmlFor={`responsavel-${i.id}`}>Responsável pelo acompanhamento</label>
+      <div>
+        <input
+          id={`responsavel-${i.id}`}
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          maxLength={80}
+          placeholder="Nome da pessoa ou equipe"
+          disabled={!podeSalvar || ocupado}
+        />
+        {podeSalvar && (
+          <button
+            type="submit"
+            className="plat-botao"
+            disabled={ocupado || nome.trim() === (i.responsavel ?? "")}
+            aria-label={`Salvar responsável de ${i.nome}`}
+          >
+            {ocupado ? "Salvando…" : "Salvar"}
+          </button>
+        )}
+      </div>
+      <span role="status" className="grupo-ajuda">
+        {mensagem}
+      </span>
+    </form>
+  );
+}
+function ResultadoFonte({ id, dados }: { id: string; dados: unknown }) {
+  if (!Array.isArray(dados) || !dados.length) return null;
+  if (id === "bcb")
+    return (
+      <ul>
+        {dados
+          .filter((d) => d && typeof d === "object" && typeof d.data === "string" && typeof d.valor === "string")
+          .map((d) => (
+            <li key={d.data}>
+              Meta Selic em {d.data}: {d.valor}% ao ano. Fonte: Banco Central.
+            </li>
+          ))}
+      </ul>
+    );
+  return (
+    <>
+      <p>{dados.length} municípios recebidos. Amostra dos primeiros cinco:</p>
+      <ul>
+        {dados
+          .slice(0, 5)
+          .filter((d) => d && typeof d === "object" && typeof d.nome === "string")
+          .map((d) => (
+            <li key={d.id}>{d.nome}</li>
+          ))}
+      </ul>
+    </>
   );
 }
