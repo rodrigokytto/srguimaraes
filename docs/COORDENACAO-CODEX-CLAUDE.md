@@ -241,3 +241,7 @@ Ligação (únicas alterações fora do pacote):
 Não feito: splink e libpostal reais (documentados como serviços futuros), job pg_cron ligado, integração com os sistemas
 reais das empresas, sincronização com `core.consentimentos`, verificação visual no navegador (sem navegador na estação;
 API conferida por chamadas HTTP com os dados de exemplo).
+
+## Integração para produção — Claude, 22/10/2026
+
+Branch `producao-integrada` = `codex/portal-producao-isolado-20261021` (PR #9) + ondas 2 a 4 do Claude, a pedido do responsável ("PR #9 do Codex + ondas", duplicatas resolvidas pela versão mais completa). Detalhes, decisões e evidências em `docs/LIBERACAO-PLATAFORMA-COMPLETA-20261022.md`. Pacotes compartilhados alterados: `packages/db/src/registros.ts` (tipo `SchemaRegistro`), `apps/api/src/{pastas-migracoes,permissoes-banco,producao}.ts`, `scripts/{preparar-producao,testar-producao-local}.mjs`, `Dockerfile`, `estilo.css`/`plataforma.css` (largura no celular).
