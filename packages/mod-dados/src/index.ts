@@ -43,11 +43,11 @@ export function criarModuloDados(config: {
   const entradaSite = z.object({ site: z.string().min(2).max(120) });
   const projetar = async (
     evento: EventoProjecao,
-    tipo: "obra" | "compra" | "medicao" | "venda" | "produto" | "ordem",
+    tipo: "obra" | "imovel" | "compra" | "medicao" | "venda" | "produto" | "ordem",
   ) => {
     const d = evento.dados;
     const empresaId = String(d.empresaId ?? "");
-    const registroId = String(d[`${tipo}Id`] ?? d.produtoId ?? d.vendaId ?? d.ordemId ?? "");
+    const registroId = String(d[`${tipo}Id`] ?? d.produtoId ?? d.vendaId ?? d.ordemId ?? d.codigoImovel ?? "");
     if (!empresaId || !registroId) return;
     const rotulo = String(d.nome ?? d.descricao ?? `${tipo} ${registroId.slice(0, 8)}`);
     await cerebro.importar(evento.tenantId, empresaId, `evento-${evento.ocorridoEm}-${tipo}-${registroId}`, [
@@ -60,6 +60,7 @@ export function criarModuloDados(config: {
           ...(d.etapa || d.status ? { situacao: String(d.etapa ?? d.status) } : {}),
           ...(typeof d.valor === "number" ? { valorCentavos: Math.round(d.valor * 100) } : {}),
           ...(typeof d.total === "number" ? { valorCentavos: Math.round(d.total * 100) } : {}),
+          ...(typeof d.precoVenda === "number" ? { valorCentavos: Math.round(d.precoVenda * 100) } : {}),
           ...(typeof d.quantidade === "number" ? { quantidade: d.quantidade } : {}),
           data: evento.ocorridoEm.slice(0, 10),
         },
@@ -189,7 +190,7 @@ export function criarModuloDados(config: {
       "construtora.obra.criada": (e) => projetar(e as EventoProjecao, "obra"),
       "construtora.compra.registrada": (e) => projetar(e as EventoProjecao, "compra"),
       "construtora.medicao.aprovada": (e) => projetar(e as EventoProjecao, "medicao"),
-      "construtora.unidade.publicada": (e) => projetar(e as EventoProjecao, "obra"),
+      "construtora.unidade.publicada": (e) => projetar(e as EventoProjecao, "imovel"),
     },
   });
   return { modulo, router: dadosRouter, cerebro };

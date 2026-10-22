@@ -38,3 +38,11 @@ Typecheck e testes dos pacotes alterados, teste de isolamento por tenant, teste 
 - Console de conectores (0,03): tabelas filtráveis, origem, frequência, licença e contrato visíveis.
 
 Escolha: **continuidade editorial do painel atual**, porque integra a nova operação sem criar uma segunda linguagem visual.
+
+## Onda implementada em 21/10/2026
+
+- O barramento ganhou envelope versionado (`id`, tipo, versão, tenant, aggregate/correlation/causation e proveniência) e `BarramentoOutbox`, persistido no registro do módulo de integrações, com estados pendente/processando/entregue/falhou, deduplicação por id, retry e endpoint interno protegido por `AGENDADOR_TOKEN`.
+- O repositório genérico agora permite leitura com filtro de empresa e leitura do metadado `empresaId`. Ótica e construtora usam esse filtro nas mutações sensíveis; estoque exige referência estável, confirmações/aprovações são idempotentes e limites de orçamento são verificados.
+- O grafo passou a projetar unidade publicada como `imovel` e a carregar `precoVenda` em `valorCentavos`, mantendo proveniência e sem misturar receita oftalmológica.
+- O detalhe imobiliário passou a expor `recomendacoes`, ranking determinístico e explicável por tipo, bairro, finalidade, preço, área, quartos e características; não usa dados pessoais nem SDK de embedding.
+- Foram adicionados testes de outbox, replay/deduplicação, isolamento entre empresas, eventos únicos e ranking explicável. POCs externas continuam pendentes e não são tratadas como conectores ativos.

@@ -150,13 +150,16 @@ export function criarModuloConstrutora(config: Config) {
       )
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        const obra = await config.repositorio.transacao(ctx.tenantId, (tx) => tx.obter<Obra>("obra", input.obraId));
+        const obra = await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.obter<Obra>("obra", input.obraId, e.id),
+        );
         if (!obra) throw new TRPCError({ code: "NOT_FOUND", message: "Obra não encontrada." });
         if (!["pronta_venda", "em_obra"].includes(obra.status))
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
             message: "Só obras em execução ou prontas podem ser publicadas.",
           });
+        if (obra.publicadaEm) return obra;
         const em = agora().toISOString();
         const atual = { ...obra, publicadaEm: em };
         await config.repositorio.transacao(ctx.tenantId, (tx) => tx.salvar("obra", obra.id, e.id, atual));
@@ -184,7 +187,9 @@ export function criarModuloConstrutora(config: Config) {
       )
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        const obra = await config.repositorio.transacao(ctx.tenantId, (tx) => tx.obter<Obra>("obra", input.obraId));
+        const obra = await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.obter<Obra>("obra", input.obraId, e.id),
+        );
         if (!obra) throw new TRPCError({ code: "NOT_FOUND", message: "Obra não encontrada." });
         const etapa: EtapaObra = {
           id: randomUUID(),
@@ -220,7 +225,9 @@ export function criarModuloConstrutora(config: Config) {
       )
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        const obra = await config.repositorio.transacao(ctx.tenantId, (tx) => tx.obter<Obra>("obra", input.obraId));
+        const obra = await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.obter<Obra>("obra", input.obraId, e.id),
+        );
         if (!obra) throw new TRPCError({ code: "NOT_FOUND", message: "Obra não encontrada." });
         const compra: CompraObra = {
           id: randomUUID(),
@@ -259,8 +266,8 @@ export function criarModuloConstrutora(config: Config) {
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
         const valida = await config.repositorio.transacao(ctx.tenantId, async (tx) => ({
-          obra: await tx.obter<Obra>("obra", input.obraId),
-          etapa: await tx.obter<EtapaObra>("etapa", input.etapaId),
+          obra: await tx.obter<Obra>("obra", input.obraId, e.id),
+          etapa: await tx.obter<EtapaObra>("etapa", input.etapaId, e.id),
         }));
         if (!valida.obra || !valida.etapa || valida.etapa.obraId !== valida.obra.id)
           throw new TRPCError({ code: "NOT_FOUND", message: "Obra ou etapa não encontrada." });
@@ -290,14 +297,19 @@ export function criarModuloConstrutora(config: Config) {
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
         const resultado = await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-          const medicao = await tx.obter<MedicaoObra>("medicao", input.medicaoId);
+          const medicao = await tx.obter<MedicaoObra>("medicao", input.medicaoId, e.id);
           if (!medicao) throw new TRPCError({ code: "NOT_FOUND", message: "Medição não encontrada." });
-          if (medicao.status === "aprovada") return medicao;
+          if (medicao.status === "aprovada") return { medicao, aprovou: false };
           if (medicao.status !== "enviada")
             throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Só medições enviadas podem ser aprovadas." });
-          const etapa = await tx.obter<EtapaObra>("etapa", medicao.etapaId);
-          const obra = await tx.obter<Obra>("obra", medicao.obraId);
-          if (!etapa || !obra) throw new TRPCError({ code: "NOT_FOUND", message: "Etapa ou obra não encontrada." });
+          const etapa = await tx.obter<EtapaObra>("etapa", medicao.etapaId, e.id);
+          const obra = await tx.obter<Obra>("obra", medicao.obraId, e.id);
+          if (!etapa || !obra || etapa.obraId !== obra.id)
+            throw new TRPCError({ code: "NOT_FOUND", message: "Etapa ou obra não encontrada." });
+          if (medicao.valor > Math.max(0, etapa.previsto - etapa.realizado))
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Medição acima do saldo previsto da etapa." });
+          if (obra.custoRealizado + medicao.valor > obra.custoPrevisto)
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Medição acima do custo previsto da obra." });
           const em = agora().toISOString();
           const aprovada: MedicaoObra = {
             ...medicao,
@@ -316,18 +328,23 @@ export function criarModuloConstrutora(config: Config) {
             custoRealizado: obra.custoRealizado + medicao.valor,
             status: obra.status === "planejamento" || obra.status === "orcamento" ? "em_obra" : obra.status,
           });
-          return aprovada;
+          return { medicao: aprovada, aprovou: true };
         });
-        await ctx.eventos.publicar("construtora.medicao.aprovada", ctx.tenantId, {
-          empresaId: e.id,
-          medicaoId: resultado.id,
-          obraId: resultado.obraId,
-          etapaId: resultado.etapaId,
-          valor: resultado.valor,
-          aprovadoPor: resultado.aprovadaPor,
-          ocorridoEm: resultado.aprovadaEm ?? agora().toISOString(),
-        });
-        return resultado;
+        await ctx.eventos.publicar(
+          "construtora.medicao.aprovada",
+          ctx.tenantId,
+          {
+            empresaId: e.id,
+            medicaoId: resultado.medicao.id,
+            obraId: resultado.medicao.obraId,
+            etapaId: resultado.medicao.etapaId,
+            valor: resultado.medicao.valor,
+            aprovadoPor: resultado.medicao.aprovadaPor,
+            ocorridoEm: resultado.medicao.aprovadaEm ?? agora().toISOString(),
+          },
+          { id: `construtora:medicao:aprovada:${resultado.medicao.id}`, aggregateId: resultado.medicao.id },
+        );
+        return resultado.medicao;
       }),
   });
   const construtoraRouter = router({

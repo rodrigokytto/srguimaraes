@@ -48,3 +48,12 @@
 - [ ] **Observabilidade:** avaliar OpenTelemetry/Langfuse com redaction e tenant pseudonimizado; não enviar receitas, documentos pessoais ou leads reais para traces/datasets.
 - [ ] **Licenças:** gerar SBOM/NOTICE por versão lockada e revisar GPL/MPL/AGPL/SSPL/ELv2, ODbL, CC BY-NC, pesos de IA, tiles e termos dos provedores antes de produção.
 - [ ] **Relatório:** revisar o [mapa GitHub de autonomia](docs/pesquisa/mapa-github-autonomia-2026-10-21.md) a cada mudança de versão, licença, release ou contrato.
+
+## Concluído nesta rodada — sem promover integrações externas
+
+- [x] Envelope de evento versionado e proveniência; outbox com persistência no registro de integrações, estados de falha, replay protegido, deduplicação e testes.
+- [x] Filtro de empresa nas leituras transacionais de ótica/construtora; estoque com referência idempotente; venda e medição publicam evento único mesmo em repetição.
+- [x] Limites de saldo de etapa/custo previsto na aprovação de medição e isolamento de tentativa de acesso entre empresas do mesmo tenant.
+- [x] Grafo corrige unidade publicada para entidade `imovel` e projeta preço de venda.
+- [x] Recomendação imobiliária explicável por sinais estruturados, com teste de ausência de dados privados.
+- [ ] Ainda pendentes: credenciais, App Review, homologação fiscal/financeira, fornecedores/caixa/laboratórios, OCR/BIM, pgvector/pg-boss, mapas/provedor, observabilidade e SBOM de produção.

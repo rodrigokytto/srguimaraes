@@ -125,9 +125,12 @@ export function criarModuloOtica(config: Config) {
           const e = await empresa(ctx.tenantId, input.site);
           const em = agora().toISOString();
           const anterior = input.dados.id
-            ? await config.repositorio.transacao(ctx.tenantId, (tx) =>
-                tx.obter<ProdutoOtica>("produto", input.dados.id!),
-              )
+            ? await config.repositorio.transacao(ctx.tenantId, async (tx) => {
+                const registro = await tx.obterRegistro<ProdutoOtica>("produto", input.dados.id!);
+                if (registro && registro.empresaId !== e.id)
+                  throw new TRPCError({ code: "FORBIDDEN", message: "Produto pertence a outra empresa." });
+                return registro?.valor ?? null;
+              })
             : null;
           const produto: ProdutoOtica = {
             ...input.dados,
@@ -160,20 +163,23 @@ export function criarModuloOtica(config: Config) {
               .number()
               .int()
               .refine((v) => v !== 0 && Math.abs(v) <= 1_000_000),
-            referencia: z.string().max(160).optional(),
+            referencia: z.string().min(1).max(160),
           }),
         )
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
-          const id = `${input.produtoId}:${input.tipo}:${input.referencia ?? randomUUID()}`;
-          const atual = await config.repositorio.transacao(ctx.tenantId, (tx) =>
-            tx.obter<ProdutoOtica>("produto", input.produtoId),
-          );
-          if (!atual) throw new TRPCError({ code: "NOT_FOUND", message: "Produto não encontrado." });
-          const novaQuantidade = atual.estoque + input.quantidade;
-          if (novaQuantidade < 0)
-            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Estoque insuficiente." });
-          await config.repositorio.transacao(ctx.tenantId, async (tx) => {
+          const em = agora().toISOString();
+          const id = `${input.produtoId}:${input.tipo}:${input.referencia}`;
+          const resultado = await config.repositorio.transacao(ctx.tenantId, async (tx) => {
+            const atual = await tx.obter<ProdutoOtica>("produto", input.produtoId, e.id);
+            if (!atual) throw new TRPCError({ code: "NOT_FOUND", message: "Produto não encontrado." });
+            if (atual.lojaId !== input.lojaId)
+              throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Produto não pertence à loja informada." });
+            if (await tx.obter("movimento", id, e.id))
+              return { produtoId: atual.id, estoque: atual.estoque, movimentado: false };
+            const novaQuantidade = atual.estoque + input.quantidade;
+            if (novaQuantidade < 0)
+              throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Estoque insuficiente." });
             const movimento = {
               id,
               produtoId: atual.id,
@@ -181,25 +187,30 @@ export function criarModuloOtica(config: Config) {
               tipo: input.tipo,
               quantidade: input.quantidade,
               referencia: input.referencia,
-              ocorridoEm: agora().toISOString(),
+              ocorridoEm: em,
             };
-            if (await tx.obter("movimento", id)) return;
             await tx.salvar("movimento", id, e.id, movimento);
             await tx.salvar("produto", atual.id, e.id, {
               ...atual,
               estoque: novaQuantidade,
-              atualizadoEm: agora().toISOString(),
+              atualizadoEm: em,
             });
+            return { produtoId: atual.id, estoque: novaQuantidade, movimentado: true };
           });
-          await ctx.eventos.publicar("otica.estoque.movimentado", ctx.tenantId, {
-            empresaId: e.id,
-            produtoId: atual.id,
-            lojaId: input.lojaId,
-            tipo: input.tipo,
-            quantidade: input.quantidade,
-            ocorridoEm: agora().toISOString(),
-          });
-          return { produtoId: atual.id, estoque: novaQuantidade };
+          await ctx.eventos.publicar(
+            "otica.estoque.movimentado",
+            ctx.tenantId,
+            {
+              empresaId: e.id,
+              produtoId: resultado.produtoId,
+              lojaId: input.lojaId,
+              tipo: input.tipo,
+              quantidade: input.quantidade,
+              ocorridoEm: em,
+            },
+            { id: `otica:estoque:${id}`, aggregateId: resultado.produtoId },
+          );
+          return { produtoId: resultado.produtoId, estoque: resultado.estoque };
         }),
     }),
     vendas: router({
@@ -245,14 +256,14 @@ export function criarModuloOtica(config: Config) {
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
           const resultado = await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-            const venda = await tx.obter<VendaOtica>("venda", input.vendaId);
+            const venda = await tx.obter<VendaOtica>("venda", input.vendaId, e.id);
             if (!venda) throw new TRPCError({ code: "NOT_FOUND", message: "Venda não encontrada." });
-            if (venda.status === "confirmada") return venda;
+            if (venda.status === "confirmada") return { venda, confirmou: false };
             if (venda.status === "cancelada")
               throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Venda cancelada." });
             const produtos = new Map<string, ProdutoOtica>();
             for (const item of venda.itens) {
-              const p = await tx.obter<ProdutoOtica>("produto", item.produtoId);
+              const p = await tx.obter<ProdutoOtica>("produto", item.produtoId, e.id);
               if (!p || p.lojaId !== venda.lojaId)
                 throw new TRPCError({ code: "NOT_FOUND", message: "Produto da venda não encontrado na loja." });
               if (p.estoque < item.quantidade)
@@ -262,7 +273,7 @@ export function criarModuloOtica(config: Config) {
             for (const item of venda.itens) {
               const p = produtos.get(item.produtoId)!;
               const movimentoId = `venda:${venda.id}:${p.id}`;
-              if (!(await tx.obter("movimento", movimentoId))) {
+              if (!(await tx.obter("movimento", movimentoId, e.id))) {
                 await tx.salvar("movimento", movimentoId, e.id, {
                   id: movimentoId,
                   produtoId: p.id,
@@ -285,18 +296,23 @@ export function criarModuloOtica(config: Config) {
               confirmadoEm: venda.confirmadoEm ?? agora().toISOString(),
             };
             await tx.salvar("venda", venda.id, e.id, confirmada);
-            return confirmada;
+            return { venda: confirmada, confirmou: true };
           });
-          await ctx.eventos.publicar("otica.venda.confirmada", ctx.tenantId, {
-            empresaId: e.id,
-            vendaId: resultado.id,
-            lojaId: resultado.lojaId,
-            pessoaId: resultado.pessoaId,
-            total: resultado.total,
-            itens: resultado.itens,
-            ocorridoEm: resultado.confirmadoEm ?? agora().toISOString(),
-          });
-          return resultado;
+          await ctx.eventos.publicar(
+            "otica.venda.confirmada",
+            ctx.tenantId,
+            {
+              empresaId: e.id,
+              vendaId: resultado.venda.id,
+              lojaId: resultado.venda.lojaId,
+              pessoaId: resultado.venda.pessoaId,
+              total: resultado.venda.total,
+              itens: resultado.venda.itens,
+              ocorridoEm: resultado.venda.confirmadoEm ?? agora().toISOString(),
+            },
+            { id: `otica:venda:confirmada:${resultado.venda.id}`, aggregateId: resultado.venda.id },
+          );
+          return resultado.venda;
         }),
     }),
     ordens: router({
@@ -354,7 +370,7 @@ export function criarModuloOtica(config: Config) {
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
           return config.repositorio.transacao(ctx.tenantId, async (tx) => {
-            const atual = await tx.obter<OrdemOtica>("ordem", input.ordemId);
+            const atual = await tx.obter<OrdemOtica>("ordem", input.ordemId, e.id);
             if (!atual) throw new TRPCError({ code: "NOT_FOUND", message: "Ordem não encontrada." });
             const nova = { ...atual, etapa: input.etapa, atualizadaEm: agora().toISOString() };
             await tx.salvar("ordem", atual.id, e.id, nova);
@@ -413,7 +429,7 @@ export function criarModuloOtica(config: Config) {
         .query(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
           const receita = await config.repositorio.transacao(ctx.tenantId, (tx) =>
-            tx.obter<ReceitaOtica>("receita", input.receitaId),
+            tx.obter<ReceitaOtica>("receita", input.receitaId, e.id),
           );
           if (!receita) throw new TRPCError({ code: "NOT_FOUND", message: "Receita não encontrada." });
           await ctx.eventos.publicar("otica.receita.acessada", ctx.tenantId, {
