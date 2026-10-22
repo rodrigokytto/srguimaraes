@@ -71,7 +71,7 @@ const emprestimo=await fetch(`${base}/api/gestao-portal/credito/emprestimos/anal
 const resultadoEmprestimo=await emprestimo.json();
 if(!emprestimo.ok||resultadoEmprestimo.parcelaCentavos!==100000||resultadoEmprestimo.concessaoAutomatica!==false)throw new Error("Falha na simulação de empréstimos na imagem");
 const rotasValidadas=[];
-for (const [rota,entrada] of [["ia.painel",{dias:30}],["c360.buscar",{termo:""}]]) {
+for (const [rota,entrada] of [["ia.painel",{dias:30}],["c360.buscar",{termo:""}],["integracoes.mercado.consultar",{site:"casanova"}]]) {
  const r=await fetch(`${base}/trpc/${rota}`,{method:"POST",headers,body:JSON.stringify(entrada)});
  const j=await r.json();
  if(!r.ok||j.error||!j.result)throw new Error(`Falha no acesso persistente a ${rota}`);
@@ -89,7 +89,7 @@ const painel=await fetch(`${base}/api/cliente/resumo`,{headers:{cookie:cookie.sp
 if(!painel.ok)throw new Error("Falha na persistência do portal na imagem");
 const semSessao=await fetch(`${base}/api/cliente/resumo`);
 if(semSessao.status!==401)throw new Error("Portal permite acesso sem sessão");
-const verificacoes={autenticacaoEquipeCliente:login.ok&&ativar.ok&&cliente.ok&&painel.ok,cookieSeguro:cookie.includes("Secure")&&cookie.includes("HttpOnly"),emprestimos:emprestimo.ok&&resultadoEmprestimo.parcelaCentavos===100000,inteligenciaCredito:analise.ok&&calculo.alternativas.length===2&&calculo.cenarios.length===3&&calculo.alternativas[0].primeiraParcelaCentavos===66667&&bloqueada.status===401,iaCliente360RuntimeRestrito:rotasValidadas.includes("ia.painel")&&rotasValidadas.includes("c360.buscar"),acessoSemSessaoNegado:semSessao.status===401};
+const verificacoes={radarMercadoRuntimeRestrito:rotasValidadas.includes("integracoes.mercado.consultar"),autenticacaoEquipeCliente:login.ok&&ativar.ok&&cliente.ok&&painel.ok,cookieSeguro:cookie.includes("Secure")&&cookie.includes("HttpOnly"),emprestimos:emprestimo.ok&&resultadoEmprestimo.parcelaCentavos===100000,inteligenciaCredito:analise.ok&&calculo.alternativas.length===2&&calculo.cenarios.length===3&&calculo.alternativas[0].primeiraParcelaCentavos===66667&&bloqueada.status===401,iaCliente360RuntimeRestrito:rotasValidadas.includes("ia.painel")&&rotasValidadas.includes("c360.buscar"),acessoSemSessaoNegado:semSessao.status===401};
 if(!Object.values(verificacoes).every(Boolean))throw new Error("Validação incompleta da imagem");
 console.log(JSON.stringify({ok:Object.values(verificacoes).every(Boolean),...verificacoes}));
 ')"

@@ -1,0 +1,69 @@
+{
+  "data": "2026-10-22",
+  "commitCodigo": "fed9f9f43dd33cfbbf89b864bda92e738a35ab5a",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/13",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "cloudBuild": {
+    "id": "d6375587-e864-475c-ac3e-bcc0feb95fba",
+    "status": "SUCCESS"
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:10c165db9485f1e4c0f810dff8bf76b854c2649bbf0032d1ab24f5d88936fa08",
+  "ciCodigo": {
+    "CI": 39843585476,
+    "Qualidade": 39843585477,
+    "Seguranca": 39843585977,
+    "conclusao": "success",
+    "revisorIA": "Credencial Gemini adiada pelo usuário; check não desativado."
+  },
+  "validacaoImagem": {
+    "altasCriticasComCorrecao": 0,
+    "componentesSbom": 81,
+    "testeImagem": {
+      "ok": true,
+      "autenticacaoEquipeCliente": true,
+      "cookieSeguro": true,
+      "inteligenciaCredito": true,
+      "iaCliente360RuntimeRestrito": true,
+      "acessoSemSessaoNegado": true
+    },
+    "hashesRelatorios": {
+      "trivy.json": "fd9dd939bc3d69e5906a9e734de83f63c9866086ce9773f27dae44dfcf40f38b",
+      "sbom.cdx.json": "2cd6386305831e2daf9293328855e7d605dcd8d8352c7ab7308420c146166b92",
+      "smoke-imagem.json": "b914ca211d973c99e98dd0d7e204829eb31688dc8ebdbdfd45436d8e3dc4298d"
+    }
+  },
+  "publicacao": {
+    "servico": "casanova-teste",
+    "revisao": "casanova-teste-intfed9f9f",
+    "trafegoPercentual": 100,
+    "reversaoAplicacao": "casanova-teste-cred-fb98d6b",
+    "base": "casanova-pg",
+    "migracoesNovas": 0,
+    "segredosPreservados": true,
+    "unicaVariavelAlterada": "IBGE_GATEWAY_URL",
+    "tagsPreservadas": true,
+    "promocaoProtegidaPorEtag": true,
+    "modulos": 15,
+    "ferramentasAgente": 14
+  },
+  "conectorRegional": {
+    "servico": "casanova-fontes-publicas",
+    "regiao": "southamerica-east1",
+    "url": "https://casanova-fontes-publicas-108835006988.southamerica-east1.run.app",
+    "semIdentidade": 403,
+    "comIdentidade": 200,
+    "municipiosObservados": 142,
+    "iamPrivado": true,
+    "bancoOuSegredosMontados": false,
+    "permissoesChamadorAmpliadas": false,
+    "validadoPelaTelaProducao": true,
+    "resultadoPersistiuAposRecarga": true,
+    "limiteOperacional": "Escala mínima zero: primeira consulta observada retornou 429 por falta de instância; nova tentativa retornou 200."
+  },
+  "limites": [
+    "Nenhum provedor fiscal, WhatsApp ou novo provedor IA ativado.",
+    "Não declara todos os critérios dos demais módulos concluídos.",
+    "Dados fictícios somente no ambiente local isolado.",
+    "Publicação conjunta preserva a Mesa de Crédito da frente paralela."
+  ]
+}

@@ -18,6 +18,7 @@ import {
   dadosIniciais,
   estadoPersistente,
   imobiliaria,
+  integracoes,
   leiloes,
   poolGrupo,
   portal,
@@ -386,7 +387,21 @@ app.post("/leiloes/radar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
-  return leiloes.http.radarTodasFontes(site.tenantId);
+  const [resultadoLeiloes, resultadoMercado] = await Promise.allSettled([
+    leiloes.http.radarTodasFontes(site.tenantId),
+    integracoes.radar.coletar(site.tenantId, site.empresaId),
+  ]);
+  return {
+    leiloes: resultadoLeiloes.status === "fulfilled" ? resultadoLeiloes.value : { erro: "Falha no radar de leilões." },
+    mercado:
+      resultadoMercado.status === "fulfilled"
+        ? {
+            total: resultadoMercado.value.anuncios.length,
+            execucoes: resultadoMercado.value.execucoes.slice(-4),
+            grafo: resultadoMercado.value.grafo,
+          }
+        : { erro: "Falha no radar regional; resultados anteriores preservados." },
+  };
 });
 
 app.get("/sitemap.xml", async (req, reply) => {

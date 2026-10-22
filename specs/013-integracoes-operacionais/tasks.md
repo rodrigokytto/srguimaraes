@@ -20,5 +20,5 @@
 - [x] Diagnosticar timeout IBGE em produção e confirmar sucesso regional por consultas sem dados privados.
 - [x] Testar conector fixo, falha de fonte, bloqueio de destinos arbitrários e não vazamento de token ao provedor.
 - [x] Tipos, testes, arquitetura, licenças, build e Knip do conector regional.
-- [ ] Publicar conector privado com identidade sem acesso a dados privados, sem novas permissões do chamador.
-- [ ] Validar consulta autenticada e integrar à candidata principal antes da promoção.
+- [x] Publicar conector privado com identidade sem acesso a dados privados, sem novas permissões do chamador.
+- [x] Validar consulta autenticada e integrar à candidata principal antes da promoção.

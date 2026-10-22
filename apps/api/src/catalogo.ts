@@ -40,6 +40,10 @@ import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazemGcs } from "./estado.ts";
+import { fonteDenilson } from "./fonte-denilson.ts";
+import { fonteKcf } from "./fonte-kcf.ts";
+import { fonteOlx } from "./fonte-olx.ts";
+import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
@@ -140,6 +144,25 @@ export const fiscal = criarModuloFiscal({
   },
 });
 export const integracoes = criarModuloIntegracoes({
+  identidadeAnalise: identidadeAnaliseMercado,
+  fontesMercado: [
+    {
+      id: "acervo",
+      nome: "Casa Nova · acervo publicado",
+      async coletar(tenant, empresa) {
+        return anunciosAcervo(
+          await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
+          process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+          new Date(),
+        );
+      },
+    },
+    fonteCaixaMercado(),
+    fonteKcf(),
+    fonteOlx(),
+    fonteDenilson(),
+  ],
+  projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
   prazoConsultaMs: process.env.IBGE_GATEWAY_URL ? 30_000 : 10_000,
   repositorio: registros("integracoes"),
