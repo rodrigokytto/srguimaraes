@@ -1002,4 +1002,10 @@ export function criarModuloIntegracoes(config: Config) {
   };
 }
 
+export {
+  consultarMercadoCredito,
+  type MercadoCredito,
+  type ModalidadeMercado,
+  modalidadesMercado,
+} from "./mercado-credito.ts";
 export { consultarReferenciaPessoal, type ReferenciaCreditoPessoal } from "./referencia-credito.ts";

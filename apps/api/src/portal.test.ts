@@ -13,6 +13,7 @@ const cabecalhos = { "x-portal-request": "1", authorization: "Bearer equipe" };
 async function preparar(emissao = false, referenciaFalha = false, creditoAtivo = false) {
   const creditoEntrada = new EntradaCreditoPortal(new RegistrosMemoria());
   let consultasReferencia = 0;
+  let consultasMercado = 0;
   let emitidos = 0;
   const portal = new ServicoPortal(new RegistrosMemoria(), false);
   const app = Fastify();
@@ -32,6 +33,21 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
       receber: (t, e, d) => creditoEntrada.receber(t, e, d),
       listar: (t, e) => creditoEntrada.listar(t, e),
       filaNativa: async () => [],
+    },
+    consultarMercado: async (modalidade) => {
+      consultasMercado++;
+      if (referenciaFalha) throw new Error("Falha externa fictícia");
+      return {
+        modalidade,
+        descricao: "Crédito pessoal não consignado - Prefixado",
+        inicio: "2026-10-01",
+        fim: "2026-10-07",
+        consultadaEm: "2026-10-22T12:00:00Z",
+        fonte: "https://olinda.bcb.gov.br/",
+        instituicoes: [],
+        limiteConsulta: 500,
+        aviso: "Teste",
+      };
     },
     consultarReferencia: async () => {
       consultasReferencia++;
@@ -91,6 +107,7 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
     cookie,
     pagamento,
     emitidos: () => emitidos,
+    consultasMercado: () => consultasMercado,
     consultasReferencia: () => consultasReferencia,
   };
 }
@@ -756,4 +773,41 @@ it("sem módulo documental ativo, a fila preserva propostas e declara a dependê
   expect(fila.json().motivo).toContain("armazenamento privado");
   expect(await creditoEntrada.listar(tenant, empresa)).toHaveLength(0);
   await app.close();
+});
+
+describe("Taxas públicas por instituição", () => {
+  it("protege a fonte e separa cache por modalidade", async () => {
+    const { app, consultasMercado } = await preparar();
+    try {
+      const url = "/api/gestao-portal/credito/mercado/pessoal?site=casanova";
+      expect((await app.inject({ url })).statusCode).toBe(401);
+      expect((await app.inject({ url, headers: { ...cabecalhos, authorization: "Bearer consulta" } })).statusCode).toBe(
+        403,
+      );
+      expect(consultasMercado()).toBe(0);
+      expect((await app.inject({ url, headers: cabecalhos })).statusCode).toBe(200);
+      expect((await app.inject({ url, headers: cabecalhos })).statusCode).toBe(200);
+      expect(consultasMercado()).toBe(1);
+      expect(
+        (await app.inject({ url: url.replace("pessoal", "imobiliario_tr"), headers: cabecalhos })).statusCode,
+      ).toBe(200);
+      expect(consultasMercado()).toBe(2);
+      expect((await app.inject({ url: url.replace("pessoal", "garantia"), headers: cabecalhos })).statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
+  it("não inventa taxa diante de falha da fonte", async () => {
+    const { app } = await preparar(false, true);
+    try {
+      const r = await app.inject({
+        url: "/api/gestao-portal/credito/mercado/pessoal?site=casanova",
+        headers: cabecalhos,
+      });
+      expect(r.statusCode).toBe(503);
+      expect(r.body).not.toContain("Falha externa fictícia");
+    } finally {
+      await app.close();
+    }
+  });
 });

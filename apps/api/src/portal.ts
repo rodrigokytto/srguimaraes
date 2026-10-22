@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
 import type { DossieEntradaPortal, PropostaEntradaPortal } from "@plataforma/mod-credito";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
-import { consultarReferenciaPessoal, type ReferenciaCreditoPessoal } from "@plataforma/mod-integracoes";
+import {
+  consultarMercadoCredito,
+  consultarReferenciaPessoal,
+  type MercadoCredito,
+  type ModalidadeMercado,
+  modalidadesMercado,
+  type ReferenciaCreditoPessoal,
+} from "@plataforma/mod-integracoes";
 import {
   type AdaptadorCobranca,
   AsaasConsulta,
@@ -92,6 +99,7 @@ export async function registrarPortal(
     resolverSite: (chave: string) => Promise<{ tenantId: string; empresaId: string; chave: string } | null>;
     sessaoEquipe: (cabecalho: string | undefined) => Promise<Sessao | null>;
     adaptador?: (c: ConexaoBancaria, tenant: string, empresa: string) => AdaptadorCobranca | undefined;
+    consultarMercado?: (modalidade: ModalidadeMercado) => Promise<MercadoCredito>;
     consultarReferencia?: () => Promise<ReferenciaCreditoPessoal>;
     webhookToken?: (c: ConexaoBancaria, tenant: string, empresa: string) => string | undefined;
   },
@@ -403,6 +411,23 @@ export async function registrarPortal(
         d = await mesaCredito.comandar(e, id(req), corpo(comandoCredito, req));
       await sincronizarCredito(e);
       return d;
+    });
+    const mercadoCache = new Map<ModalidadeMercado, { em: number; dados: MercadoCredito }>();
+    rotas.get("/api/gestao-portal/credito/mercado/:modalidade", async (req) => {
+      await escopoCredito(req);
+      const modalidade = (req.params as { modalidade?: string }).modalidade;
+      if (!modalidade || !Object.hasOwn(modalidadesMercado, modalidade))
+        throw new ErroPortal("Modalidade pública não disponível.", 400);
+      const chave = modalidade as ModalidadeMercado;
+      const cache = mercadoCache.get(chave);
+      if (cache && Date.now() - cache.em < 15 * 60_000) return cache.dados;
+      try {
+        const dados = await (config.consultarMercado ?? consultarMercadoCredito)(chave);
+        mercadoCache.set(chave, { em: Date.now(), dados });
+        return dados;
+      } catch {
+        throw new ErroPortal("Taxas públicas indisponíveis ou incompatíveis. Nenhuma oferta foi criada.", 503);
+      }
     });
     let referenciaCache: { em: number; dados: ReferenciaCreditoPessoal } | undefined;
     rotas.get("/api/gestao-portal/credito/referencias/pessoal", async (req) => {
