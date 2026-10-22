@@ -46,3 +46,9 @@ Escolha: **continuidade editorial do painel atual**, porque integra a nova opera
 - O grafo passou a projetar unidade publicada como `imovel` e a carregar `precoVenda` em `valorCentavos`, mantendo proveniência e sem misturar receita oftalmológica.
 - O detalhe imobiliário passou a expor `recomendacoes`, ranking determinístico e explicável por tipo, bairro, finalidade, preço, área, quartos e características; não usa dados pessoais nem SDK de embedding.
 - Foram adicionados testes de outbox, replay/deduplicação, isolamento entre empresas, eventos únicos e ranking explicável. POCs externas continuam pendentes e não são tratadas como conectores ativos.
+
+## Preparação PRD — 22/10/2026
+
+- O fluxo existente de teste permanece intacto; o PRD usa manifests separados para publicar canário com `--no-traffic`, executar smoke na URL da revisão e promover/voltar por nome exato de revisão, nunca por `LATEST`.
+- Migrations passaram a usar lock advisory distribuído por conexão e checksum SHA-256. Registros legados sem checksum são preenchidos sem repetir SQL; drift de migration já aplicada bloqueia o boot para evitar alteração silenciosa do schema.
+- A publicação PRD continua bloqueada até confirmar projeto, serviço, região, domínio, banco, secrets, backup restaurável e revisão atual. Nenhum tráfego ou banco PRD foi alterado nesta preparação.

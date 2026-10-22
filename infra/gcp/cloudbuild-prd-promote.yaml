@@ -1,0 +1,24 @@
+# Promoção/rollback PRD governado: recebe uma revisão imutável e não apaga versões.
+# Use a mesma configuração para promover a revisão canário ou voltar à revisão anterior.
+substitutions:
+  _REGIAO: ""
+  _SERVICO: ""
+  _REVISAO: ""
+steps:
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test -n "${_REGIAO}" && test -n "${_SERVICO}" && test -n "${_REVISAO}"
+        [[ "${_REGIAO}" =~ ^[a-z0-9-]+$ ]]
+        [[ "${_SERVICO}" =~ ^[a-z0-9-]+$ ]]
+        [[ "${_REVISAO}" =~ ^[a-z0-9-]+$ ]]
+        pronto="$(gcloud run revisions describe "${_REVISAO}" --region="${_REGIAO}" --format='value(status.conditions[?type="Ready"].status)')"
+        test "${pronto}" = "True"
+        gcloud run services update-traffic "${_SERVICO}" \
+          --region="${_REGIAO}" \
+          --to-revisions="${_REVISAO}=100" \
+          --quiet
+options:
+  logging: CLOUD_LOGGING_ONLY

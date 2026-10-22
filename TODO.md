@@ -33,6 +33,15 @@
 - [ ] Rodar typecheck/testes/build; corrigir diagnósticos reais.
 - [ ] Publicar somente após confirmar a versão e manter secrets fora do navegador e do Git.
 
+## PRD sem interrupção — gates de rollout
+
+- [ ] Confirmar o alvo canônico de PRD: projeto, serviço, região, Artifact Registry, domínio, banco, conta de serviço, secrets e revisão que recebe tráfego.
+- [x] Publicar canário separado sem tráfego e executar smoke na revisão marcada.
+- [x] Promover ou fazer rollback somente por nome exato de revisão `Ready`, sem `LATEST` e sem apagar revisões.
+- [x] Proteger migrations com lock advisory e checksum; bloquear drift silencioso.
+- [ ] Ensaiar backup/restore e duas inicializações concorrentes em Postgres compatível com Cloud SQL.
+- [ ] Executar validação de PRD com login, leitura transacional, RLS, sitemap/robots/feed, logs e métricas antes de qualquer promoção.
+
 ## Onda de autonomia técnica — pesquisa GitHub 21/10/2026
 
 - [ ] **Busca:** habilitar `pgvector`/`pgvector-node` em POC, com projeção pesquisável, busca lexical + vetorial, reranking medido, RLS, replay e exclusão de embeddings.

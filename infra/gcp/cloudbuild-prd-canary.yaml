@@ -1,0 +1,49 @@
+# PRD seguro: publica uma revisão sem tráfego, verifica o revision URL e para.
+# Preencha as substitutions no gatilho/manualmente. Não altera secrets, banco ou tráfego.
+substitutions:
+  _REGIAO: ""
+  _SERVICO: ""
+  _REPOSITORIO_AR: "imob-facil"
+  _HEALTH_PATH: "/saude"
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args:
+      - build
+      - -t
+      - ${_REGIAO}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORIO_AR}/${_SERVICO}:$COMMIT_SHA
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGIAO}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORIO_AR}/${_SERVICO}:$COMMIT_SHA
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICO}
+      - --image=${_REGIAO}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORIO_AR}/${_SERVICO}:$COMMIT_SHA
+      - --region=${_REGIAO}
+      - --platform=managed
+      - --no-traffic
+      - --tag=canario-$SHORT_SHA
+      - --quiet
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test -n "${_REGIAO}" && test -n "${_SERVICO}"
+        service_url="$(gcloud run services describe "${_SERVICO}" --region="${_REGIAO}" --format='value(status.url)')"
+        test -n "${service_url}"
+        service_host="${service_url#https://}"
+        canary_url="https://canario-${SHORT_SHA}---${service_host}${_HEALTH_PATH}"
+        echo "Smoke do canário: ${canary_url}"
+        body="$(curl -fsS --retry 5 --retry-delay 3 --max-time 30 "${canary_url}")"
+        echo "${body}"
+        echo "${body}" | grep -q '"ok":true'
+images:
+  - ${_REGIAO}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORIO_AR}/${_SERVICO}:$COMMIT_SHA
+options:
+  logging: CLOUD_LOGGING_ONLY
