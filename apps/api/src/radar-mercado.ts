@@ -116,7 +116,7 @@ export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercad
   };
 }
 const registroAnalise = (a: AnaliseMercado) =>
-  sha(JSON.stringify([a.anuncio, a.versaoComparaveis, a.precoM2, a.medianaM2, a.comparaveis]));
+  sha(JSON.stringify(["mediana_acervo_v2", a.anuncio, a.versaoComparaveis, a.precoM2, a.medianaM2, a.comparaveis]));
 export const identidadeAnaliseMercado = (tenant: string, empresa: string, a: AnaliseMercado) =>
   identidadeEntidade(tenant, empresa, "analise_mercado", "radar_mercado", registroAnalise(a));
 export async function projetarMercado(
@@ -163,7 +163,7 @@ export async function projetarMercado(
           medianaM2: a.medianaM2,
           amostra: a.amostra,
           diferencaPct: a.diferencaPct,
-          metodo: "mediana_acervo_v1",
+          metodo: "mediana_acervo_v2",
         },
       },
     });

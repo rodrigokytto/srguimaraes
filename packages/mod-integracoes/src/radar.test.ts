@@ -43,7 +43,7 @@ describe("Radar regional", () => {
   });
   it("não transforma amostra insuficiente em estimativa nem inclui o próprio anúncio", () => {
     expect(
-      analisarAnuncios([item("x", 100000, "parceiro"), item("a"), item("a"), item("b")], agora())[0],
+      analisarAnuncios([item("x", 100000, "parceiro"), item("a"), item("a"), item("b", 210000)], agora())[0],
     ).toMatchObject({ amostra: 2, medianaM2: null, oportunidade: false });
   });
   it("não apresenta anúncio antigo como oportunidade", () => {
@@ -131,4 +131,15 @@ it("distingue queda observada de oportunidade por comparação", async () => {
   const a = (await r.consultar(T, E)).analises[0];
   expect(a?.quedaPrecoPct).toBe(-10);
   expect(a?.oportunidade).toBe(false);
+});
+it("sinaliza possíveis republicações da mesma fonte e não infla amostra com assinaturas iguais", () => {
+  const externos = [item("ex1", 100000, "parceiro"), item("ex2", 100000, "parceiro")];
+  const analises = analisarAnuncios([...externos, item("a", 200000), item("b", 210000), item("c", 220000)], agora());
+  expect(analises[0]?.possiveisDuplicados).toContain("parceiro:ex2");
+  expect(analises[0]?.oportunidade).toBe(false);
+  const repetidos = analisarAnuncios(
+    [item("externo", 100000, "parceiro"), item("a", 200000), item("b", 200000), item("c", 200000)],
+    agora(),
+  );
+  expect(repetidos[0]).toMatchObject({ amostra: 1, medianaM2: null, oportunidade: false });
 });

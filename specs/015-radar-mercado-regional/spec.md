@@ -9,3 +9,10 @@ Pedido: central com robô diário de anúncios de venda/locação, terrenos e ou
 - Histórico de preço, sinal de possível duplicidade entre fontes sem fundir indevidamente, ausência da fonte não significa vendido, oportunidade exige revisão humana.
 - Persistir análise e relações ao acervo via serviço do módulo dados, sem acesso cruzado a tabelas. Agente de leitura com permissão, sem envio a modelo externo.
 - Interface integrada à Central: filtros, coleta, histórico, oportunidades, cobertura e importação JSON validada. Sem dados fictícios em produção.
+
+## Controle central de coleta (22/10/2026)
+Todos os nove coletores existentes devem aparecer na Central de Integrações, com estado habilitado/desabilitado persistido por empresa, horário diário às 06:20 America/Cuiaba, última execução e falhas explícitas. Alterar estado ou solicitar a execução global exige `automacao.administrar` e confirmação explícita na interface e no servidor. Cancelar não grava. Mudanças registram usuário, data e estado anterior. Agentes desabilitados não iniciam na rotina diária nem na carga inicial; trabalhos já iniciados podem concluir. Histórico e anúncios não são apagados. Fontes concluídas no dia não repetem; falhas podem ser tentadas novamente.
+
+Coletores: acervo, Caixa/MT, KCF, OLX, Denilson, Caixa nacional, União/SPU, IBGE e Banco Central. Facebook e parceiros permanecem pendentes de acesso autorizado; importação manual disponível. Não apresentar habilitação como prova de conectividade.
+
+A comparação v2 colapsa assinaturas preço/área iguais entre referências próprias e sinaliza possíveis duplicatas inclusive dentro da mesma fonte externa. Não mescla registros brutos e não transforma duplicatas incertas em oportunidades. Evidências v1 permanecem consultáveis.

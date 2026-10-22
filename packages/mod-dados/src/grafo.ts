@@ -40,7 +40,7 @@ export const entidadeEntrada = z
             medianaM2: z.number().nonnegative().nullable(),
             amostra: z.number().int().nonnegative(),
             diferencaPct: z.number().finite().nullable(),
-            metodo: z.literal("mediana_acervo_v1"),
+            metodo: z.enum(["mediana_acervo_v1", "mediana_acervo_v2"]),
           })
           .strict()
           .optional(),

@@ -1,0 +1,82 @@
+{
+  "data": "2026-10-22",
+  "commitCodigo": "a852e2089b520d8a350fea55c7ad6f2f4755ca28",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/18",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "estado": "publicada",
+  "cloudBuild": {
+    "id": "7d0c20b7-82f8-4dd4-b626-94c060858f13",
+    "status": "SUCCESS"
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:b0a0b54e55848aea83f7ace5a327e65eaf1f29f98ecbb5b34741ce75d0b5fd8e",
+  "validacaoImagem": {
+    "altasCriticasComCorrecao": 0,
+    "componentesSbom": 81,
+    "testeImagem": {
+      "ok": true,
+      "radarMercadoRuntimeRestrito": true,
+      "autenticacaoEquipeCliente": true,
+      "cookieSeguro": true,
+      "emprestimos": true,
+      "inteligenciaCredito": true,
+      "iaCliente360RuntimeRestrito": true,
+      "acessoSemSessaoNegado": true
+    },
+    "hashesRelatorios": {
+      "trivy.json": "5e474b150af2f98a2e210d87e61d645ba0e1b6e5423c4a0a61bcfa791e5421d7",
+      "sbom.cdx.json": "096c7b9006fc72962a9f2f529ffdbbacdd1d3b5b41422393b847652aafafbfbb",
+      "smoke-imagem.json": "1b6f28a89c4aeb56d0518c98894a73a1b22601c2c62fa89ab24d4c37b2dee7ad"
+    }
+  },
+  "reversaoAplicacao": "casanova-teste-cred8e8c36d",
+  "base": "casanova-pg",
+  "migracoesNovas": 0,
+  "agendamento": {
+    "job": "casanova-leiloes",
+    "horario": "06:20",
+    "zona": "America/Cuiaba",
+    "endpoint": "/leiloes/radar",
+    "novoJobCriado": false
+  },
+  "fontes": ["acervo", "caixa", "kcf", "olx", "denilson"],
+  "dependenciasExternas": [
+    "Marketplace: usuário confirmou ausência de acesso Meta; conexão preparada e importação autorizada disponível.",
+    "OLX automatizado: 403 observado no robots; falha explícita, sem contorno.",
+    "Parceiros: feeds ainda não disponibilizados pelo usuário."
+  ],
+  "provedorIAAdicionado": false,
+  "credenciaisAlteradas": false,
+  "dadosFicticiosProducao": false,
+  "observacoes": [
+    "Código de crédito multimodal 9018588 conciliado integralmente antes da candidata.",
+    "Preserva todos os critérios e evidências das especificações anteriores.",
+    "Não afirma cobertura de todos os anúncios nem preços de negócios efetivados."
+  ],
+  "publicacao": {
+    "revisao": "casanova-teste-rada852e20",
+    "trafegoPercentual": 100,
+    "ambienteESegredosIguais": true,
+    "mesmaContaECloudSQL": true,
+    "modulos": 15,
+    "ferramentasAgente": 15,
+    "prontidaoPersistente": true,
+    "tagsPreservadas": 11,
+    "promocaoComEtag": true,
+    "confirmadaProntidaoNoDominioPrincipal": true
+  },
+  "ciCodigo": {
+    "CI": {
+      "run": 39857400415,
+      "resultado": "success"
+    },
+    "Qualidade": {
+      "run": 39857400718,
+      "resultado": "success"
+    },
+    "Seguranca": {
+      "run": 39857401251,
+      "resultado": "success"
+    },
+    "revisorIA": "Credencial Gemini adiada pelo usuário; não desativado."
+  }
+}

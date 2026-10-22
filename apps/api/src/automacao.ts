@@ -101,10 +101,7 @@ export function montarAutomacao(config: {
       risco: "leitura",
       idempotente: true,
       executar: async (ctx) => {
-        await Promise.all([
-          config.integracoes.verificarPublica(ctx.tenantId, ctx.empresaId, "ibge"),
-          config.integracoes.verificarPublica(ctx.tenantId, ctx.empresaId, "bcb"),
-        ]);
+        await config.integracoes.coletas.executarAdicionais(ctx.tenantId, ctx.empresaId, ["ibge", "bcb"]);
         return (await config.integracoes.listar(ctx.tenantId, ctx.site)).map((i) => ({
           id: i.id,
           estado: i.estado,
