@@ -28,7 +28,7 @@ import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } fro
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica,construtora"
 )
   .split(",")
   .map((m) => m.trim())
@@ -57,7 +57,7 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica"].map((modulo) => ({
+    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica", "construtora"].map((modulo) => ({
       modulo,
       dir: process.env.GRUPO_MIGRATIONS_DIR
         ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
@@ -125,7 +125,20 @@ if (senhaInicial) {
 }
 /** Receita oftalmológica só nos perfis da ótica; o administrador do grupo não recebe acesso a ela. */
 const PERMISSOES_OTICA_GESTAO = ["otica.ler", "otica.vender", "otica.estoque", "otica.os"];
+/** Construtora: engenheiro mede e aprova (nunca a própria medição), mestre registra, comercial vende. */
+const PERMISSOES_CONSTRUTORA = [
+  "construtora.ler",
+  "construtora.orcar",
+  "construtora.planejar",
+  "construtora.diario",
+  "construtora.medir",
+  "construtora.aprovar_medicao",
+  "construtora.vender",
+];
 function permissoesUsuario(u: UsuarioPublico): string[] {
+  if (u.perfil === "construtora_engenheiro") return PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender");
+  if (u.perfil === "construtora_mestre") return ["construtora.ler", "construtora.diario", "construtora.medir"];
+  if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender"];
   if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler"];
   if (u.perfil === "otica_optometrista") return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar"];
   if (u.perfil === "administrador")
@@ -138,6 +151,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "automacao.aprovar",
       "automacao.administrar",
       ...PERMISSOES_OTICA_GESTAO,
+      ...PERMISSOES_CONSTRUTORA,
     ];
   const leitura = [
     "automacao.ler",

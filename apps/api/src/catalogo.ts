@@ -1,4 +1,10 @@
 import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import {
+  criarModuloConstrutora,
+  empresaConstrutoraPadrao,
+  SinapiMemoria,
+  SinapiPostgres,
+} from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
@@ -86,8 +92,9 @@ export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
   throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica") =>
-  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+export const registros = (
+  schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "construtora",
+) => (bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria());
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -176,6 +183,20 @@ export const otica = criarModuloOtica({
   exemplo: process.env.OTICA_EXEMPLO !== "0",
 });
 
+/**
+ * Construtora: schema `construtora` (registro operacional + catálogo SINAPI). A empresa construtora vem de
+ * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
+ */
+export const construtora = criarModuloConstrutora({
+  repositorio: registros("construtora"),
+  sinapi: bancoGrupo ? new SinapiPostgres(bancoGrupo) : new SinapiMemoria(),
+  resolverEmpresa: async (tenant) => ({
+    id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
+    nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
+  }),
+  exemplo: process.env.CONSTRUTORA_EXEMPLO !== "0",
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const catalogoModulos = [
   moduloCore,
@@ -189,6 +210,7 @@ export const catalogoModulos = [
   automacao.modulo,
   oportunidades.modulo,
   otica.modulo,
+  construtora.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
@@ -202,5 +224,6 @@ export const appRouter = router({
   automacao: automacao.router,
   oportunidades: oportunidades.router,
   otica: otica.router,
+  construtora: construtora.router,
 });
 export type AppRouter = typeof appRouter;

@@ -2,7 +2,16 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { guardarTokenPainel, lerTokenPainel } from "../lib/api";
 import "./grupo.css";
 
-type Perfil = "administrador" | "operacao" | "financeiro" | "consulta" | "otica_atendente" | "otica_optometrista";
+type Perfil =
+  | "administrador"
+  | "operacao"
+  | "financeiro"
+  | "consulta"
+  | "otica_atendente"
+  | "otica_optometrista"
+  | "construtora_engenheiro"
+  | "construtora_mestre"
+  | "construtora_comercial";
 type Usuario = { id: string; nome: string; login: string; perfil: Perfil; ativo: boolean };
 const perfis: Record<Perfil, string> = {
   administrador: "Administrador",
@@ -11,6 +20,9 @@ const perfis: Record<Perfil, string> = {
   consulta: "Consulta",
   otica_atendente: "Ótica · atendente",
   otica_optometrista: "Ótica · optometrista",
+  construtora_engenheiro: "Construtora · engenheiro",
+  construtora_mestre: "Construtora · mestre de obras",
+  construtora_comercial: "Construtora · comercial",
 };
 async function requisitar<T>(url: string, method = "GET", dados?: unknown): Promise<T> {
   const r = await fetch(url, {
