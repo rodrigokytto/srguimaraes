@@ -19,10 +19,12 @@ export type Emissao = {
 };
 /** Reserva durável: falha ou timeout nunca autorizam repetir um POST bancário. */
 export class EmissoesCobranca {
-  constructor(
-    private repo: RepositorioRegistros,
-    private producao: boolean,
-  ) {}
+  private repo: RepositorioRegistros;
+  private producao: boolean;
+  constructor(repo: RepositorioRegistros, producao: boolean) {
+    this.repo = repo;
+    this.producao = producao;
+  }
   async executar(e: EscopoPortal, entrada: PedidoEmissao, a: EmissorCobranca): Promise<Emissao> {
     if (this.producao && this.repo.modo !== "postgres") throw new Error("Emissão exige Postgres em produção.");
     const d = entradaEmissao.parse(entrada),

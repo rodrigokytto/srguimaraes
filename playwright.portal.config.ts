@@ -27,7 +27,8 @@ export default defineConfig({
         IMOB_SENHA_PAINEL: "Senha-equipe-ficticia-E2E",
         IMOB_USUARIO_PAINEL: "admin",
         AUTOMACAO_AGENDADA: "0",
-        MODULOS_HABILITADOS: "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal",
+        MODULOS_HABILITADOS:
+          "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora",
       },
     },
     {
