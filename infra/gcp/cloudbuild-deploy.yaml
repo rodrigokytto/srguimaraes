@@ -1,5 +1,5 @@
 # Builda e publica uma revisão do Imob_facil no serviço de teste Casa Nova.
-# O deploy preserva as variáveis, secrets, banco e scheduler já configurados no serviço.
+# O deploy preserva variáveis, secrets, banco e scheduler; também fixa o catálogo operacional completo.
 steps:
   - name: gcr.io/cloud-builders/docker
     env: ["DOCKER_BUILDKIT=1"]
@@ -21,6 +21,7 @@ steps:
       - --image=southamerica-east1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
       - --region=southamerica-east1
       - --platform=managed
+      - --update-env-vars=MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,otica,construtora,automacao
       - --quiet
 images:
   - southamerica-east1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
