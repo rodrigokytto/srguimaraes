@@ -1,0 +1,143 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+
+// Telas das ondas 2 a 4 (construtora, atendimento, documentos, crédito, Cliente 360 e Cérebro):
+// abrem com a sessão da equipe, percorrem as abas sem erro de console e sem rolagem horizontal.
+async function entrar(page: Page, request: import("@playwright/test").APIRequestContext) {
+  const r = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(r.ok()).toBeTruthy();
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    await r.json(),
+  );
+  const erros: string[] = [];
+  page.on("pageerror", (e) => erros.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") erros.push(m.text());
+  });
+  return erros;
+}
+// No celular, conteúdo largo amplia a janela de layout (innerWidth); por isso compara com a largura do aparelho.
+const semRolagem = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth && window.innerWidth <= screen.width,
+  );
+async function percorrerAbas(page: Page) {
+  const abas = page.getByRole("tab");
+  const total = await abas.count();
+  for (let i = 0; i < total; i++) {
+    await abas.nth(i).click();
+    await expect(abas.nth(i)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("alert").filter({ hasText: /erro|falh/i })).toHaveCount(0);
+    expect(await semRolagem(page)).toBe(true);
+  }
+  return total;
+}
+
+test("construtora: cadastra obra e percorre orçamento, cronograma, diário, medições e vendas", async ({
+  page,
+  request,
+}, testInfo) => {
+  const erros = await entrar(page, request);
+  await page.goto("/plataforma/construtora");
+  await expect(page.getByRole("heading", { name: "Construtora", exact: true })).toBeVisible();
+  const codigo = `OB-${randomUUID().slice(0, 4).toUpperCase()}`;
+  await page.getByText("Nova obra").click();
+  const f = page.locator("form").filter({ has: page.locator('input[name="codigo"]') });
+  await f.locator('input[name="codigo"]').fill(codigo);
+  await f.locator('input[name="nome"]').fill("Casa fictícia do teste");
+  await f.locator("select").first().selectOption("casa_venda");
+  await f.locator('input[name="logradouro"]').fill("Rua Fictícia");
+  await f.locator('input[name="numero"]').fill("100");
+  await f.locator('input[name="bairro"]').fill("Centro");
+  await f.locator('input[name="inicio"]').fill("2026-11-01");
+  await f.locator('input[name="fim"]').fill("2027-05-30");
+  await f.locator('input[name="responsavel"]').fill("Engenheira fictícia");
+  await f.locator('input[name="registro"]').fill("CREA-MT 000001");
+  await f.locator('button[type="submit"]').click();
+  await expect(page.getByText("Obra cadastrada.")).toBeVisible();
+  await expect(page.getByRole("cell", { name: new RegExp(`${codigo} ·`) })).toBeVisible();
+  await page.getByRole("button", { name: `Abrir ${codigo}` }).click();
+  await expect(page.getByRole("heading", { level: 2, name: /Casa fictícia do teste/ })).toBeVisible();
+  expect(await percorrerAbas(page)).toBeGreaterThanOrEqual(5);
+  await page.screenshot({ path: testInfo.outputPath("construtora.png"), fullPage: true });
+  expect(erros).toEqual([]);
+});
+
+for (const [tela, titulo, minimoAbas] of [
+  ["atendimento", "Atendimento", 3],
+  ["documentos", "Central de documentos", 4],
+  ["credito", "Mesa de crédito", 3],
+  ["cerebro", "Cérebro e IA", 9],
+] as const) {
+  test(`${tela}: abre e percorre as abas`, async ({ page, request }, testInfo) => {
+    const erros = await entrar(page, request);
+    await page.goto(`/plataforma/${tela}`);
+    await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+    expect(await percorrerAbas(page)).toBeGreaterThanOrEqual(minimoAbas);
+    await page.screenshot({ path: testInfo.outputPath(`${tela}.png`), fullPage: true });
+    expect(erros).toEqual([]);
+  });
+}
+
+test("crédito: abre um dossiê e mostra parecer como preliminar e decisão humana", async ({ page, request }) => {
+  test.skip(!!process.env.E2E_PRD_URL, "usa os dados de exemplo, que não existem em produção");
+  const erros = await entrar(page, request);
+  await page.goto("/plataforma/credito");
+  await page.getByRole("button", { name: /CR-2026-000001/ }).click();
+  await expect(page.getByText(/preliminar/i).first()).toBeVisible();
+  await expect(page.getByText(/decisão/i).first()).toBeVisible();
+  expect(await semRolagem(page)).toBe(true);
+  expect(erros).toEqual([]);
+});
+
+test("Cliente 360: lista clientes, abre perfil sem dado de saúde", async ({ page, request }, testInfo) => {
+  test.skip(!!process.env.E2E_PRD_URL, "usa os dados de exemplo, que não existem em produção");
+  const erros = await entrar(page, request);
+  await page.goto("/plataforma/cliente-360");
+  await expect(page.getByRole("heading", { level: 1, name: "Cliente 360 do grupo" })).toBeVisible();
+  const perfil = page
+    .locator('a[href^="/plataforma/cliente-360/"]')
+    .filter({ hasNotText: /revis|segment/i })
+    .first();
+  await perfil.click();
+  await expect(page).toHaveURL(/\/plataforma\/cliente-360\/[0-9a-f-]{8,}/);
+  await expect(page.locator("main")).not.toContainText(/dioptria|esf[ée]rico|cil[ií]ndrico|\bDNP\b|\bOD\b.*\bOE\b/i);
+  expect(await semRolagem(page)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("cliente-360-perfil.png"), fullPage: true });
+  await page.goto("/plataforma/cliente-360/revisao");
+  await expect(page.locator("main h1, main h2").first()).toBeVisible();
+  await page.goto("/plataforma/cliente-360/segmentos");
+  await expect(page.locator("main h1, main h2").first()).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test("todas as telas da plataforma cabem na largura do aparelho", async ({ page, request }, testInfo) => {
+  const erros = await entrar(page, request);
+  for (const tela of [
+    "",
+    "otica",
+    "portal-clientes",
+    "oportunidades",
+    "construtora",
+    "atendimento",
+    "documentos",
+    "credito",
+    "cliente-360",
+    "cliente-360/revisao",
+    "cliente-360/segmentos",
+    "cerebro",
+    "agentes",
+    "dados",
+    "usuarios",
+  ]) {
+    await page.goto(`/plataforma/${tela}`);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    expect(await semRolagem(page), `/plataforma/${tela}`).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`${tela.replaceAll("/", "-") || "inicio"}.png`) });
+  }
+  expect(erros).toEqual([]);
+});

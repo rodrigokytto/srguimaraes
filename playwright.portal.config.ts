@@ -28,7 +28,7 @@ export default defineConfig({
         IMOB_USUARIO_PAINEL: "admin",
         AUTOMACAO_AGENDADA: "0",
         MODULOS_HABILITADOS:
-          "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora",
+          "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,canais,documentos,credito",
       },
     },
     {

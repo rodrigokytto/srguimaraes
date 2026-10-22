@@ -103,8 +103,14 @@ textarea {
 
 .so-leitor {
   position: absolute;
+  /* Fixa a posição: sem isto o texto escondido herdava a posição de tabelas largas e alargava a página no celular. */
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -174,7 +180,9 @@ textarea {
   font-weight: 650;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .botao:hover {
@@ -1586,7 +1594,12 @@ fieldset legend {
   position: relative;
   height: 10px;
   border-radius: 999px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--sucesso) 55%, var(--branco)), var(--linha) 50%, color-mix(in srgb, var(--sol) 70%, var(--branco)));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sucesso) 55%, var(--branco)),
+    var(--linha) 50%,
+    color-mix(in srgb, var(--sol) 70%, var(--branco))
+  );
 }
 
 .mercado-media {
