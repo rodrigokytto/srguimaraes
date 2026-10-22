@@ -33,3 +33,9 @@ Após liberar o envio, acompanhar o build, corrigir qualquer falha da varredura,
 O código de emissão está testado com respostas controladas e persistência real, não homologado no Asaas do cliente. A habilitação depende de conta contratada, identidade da empresa/pagador, credenciais no cofre e homologação. Os outros onze itens do catálogo bancário continuam como cobertura planejada, sem conectores implementados. Transferência de dinheiro e aprovação bancária de crédito não foram implementadas nem executadas. A simulação de financiamento e o acompanhamento interno não substituem decisão da instituição.
 
 Foi solicitada ao responsável a identificação da empresa titular e das contas/convênios já contratados para orientar as integrações reais. Não enviar segredos pela conversa. O desenvolvimento restante desses conectores e demais lacunas comerciais não deve ser tratado como simples configuração de tokens nem como funcionalidade já concluída.
+
+## Proposta no GitHub
+
+A tentativa de enviar a branch isolada para `https://github.com/rrodrigogon-byte/Imob_facil.git` também foi bloqueada pela revisão automática antes da execução, por ausência de autorização explícita de envio do código privado a esse destino. Não houve push nem criação de PR. O texto pronto está em `docs/PROPOSTA-PORTAL-PRODUCAO.md`. A autorização solicitada permite somente branch própria/proposta; não inclui aprovação ou merge automático no main.
+
+Verificação final local: 303 testes gerais, cinco de PostgreSQL real e doze jornadas de navegador aprovados; dois testes do plano aprovados. Tipos, arquitetura, licenças, estilo e Knip aprovados. O pacote inclui código, histórico de integração e evidências; imagem e homologação continuam pendentes.
