@@ -9,7 +9,8 @@ const tenant = "00000000-0000-4000-8000-000000000001",
 const escopo = { tenant, empresa, ator: "admin" };
 const senha = "Senha-ficticia-http-2026";
 const cabecalhos = { "x-portal-request": "1", authorization: "Bearer equipe" };
-async function preparar() {
+async function preparar(emissao = false) {
+  let emitidos = 0;
   const portal = new ServicoPortal(new RegistrosMemoria(), false);
   const app = Fastify();
   const pagamento: CobrancaExterna = {
@@ -36,7 +37,18 @@ async function preparar() {
             expiraEm: Date.now() + 3600000,
           }
         : null,
-    adaptador: () => ({ consultar: async () => pagamento }),
+    adaptador: () => ({
+      consultar: async () => pagamento,
+      emissor: emissao
+        ? {
+            emitir: async () => {
+              emitidos++;
+              return pagamento;
+            },
+            recuperar: async () => null,
+          }
+        : undefined,
+    }),
     webhookToken: () => "webhook-ficticio-teste",
   });
   const c = await portal.convidar(escopo, { nome: "Cliente fictício HTTP", login: "cliente-http", papel: "locatario" });
@@ -48,9 +60,52 @@ async function preparar() {
     payload: { site: "casanova", login: "cliente-http", senha },
   });
   const cookie = login.headers["set-cookie"]!.toString().split(";")[0]!;
-  return { app, portal, c, cookie, pagamento };
+  return { app, portal, c, cookie, pagamento, emitidos: () => emitidos };
 }
 describe("HTTP do portal", () => {
+  it("emite cobrança oficial com valor canônico, vincula e não repete emissão", async () => {
+    const { app, portal, c, cookie, emitidos } = await preparar(true);
+    const cob = await portal.cobrar(escopo, {
+      clienteId: c.cliente.id,
+      descricao: "Cobrança fictícia emitida",
+      valorCentavos: 10000,
+      vencimento: "2026-11-01",
+      natureza: "receber",
+    });
+    const conexao = (
+      await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/bancos?site=casanova",
+        headers: cabecalhos,
+        payload: {
+          nome: "Asaas fictício",
+          instituicao: "asaas",
+          ambiente: "homologacao",
+          credencialRef: "PORTAL_BANCO_EMISSAO_TOKEN",
+        },
+      })
+    ).json();
+    const url = `/api/gestao-portal/cobrancas/${cob.id}/emitir?site=casanova`,
+      payload = { conexaoId: conexao.id, clienteExterno: "cus_teste", forma: "PIX" };
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url,
+          headers: { ...cabecalhos, authorization: "Bearer invalido", cookie },
+          payload,
+        })
+      ).statusCode,
+    ).toBe(401);
+    for (let i = 0; i < 2; i++) {
+      const r = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
+      expect(r.statusCode, r.body).toBe(200);
+      expect(r.json().situacao).toBe("emitida");
+    }
+    expect(emitidos()).toBe(1);
+    expect((await portal.buscarCobranca(escopo, cob.id)).externa?.id).toBe("pay_teste123");
+    await app.close();
+  });
   it("usa cookie HttpOnly, bloqueia acesso sem sessão e origem externa", async () => {
     const { app, cookie } = await preparar();
     expect((await app.inject({ url: "/api/cliente/resumo" })).statusCode).toBe(401);

@@ -1,0 +1,53 @@
+.construtora-operacao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 24px;
+}
+.construtora-operacao > .plat-topo,
+.construtora-operacao > .portal-grade,
+.construtora-operacao > .portal-aviso {
+  grid-column: 1 / -1;
+}
+.construtora-operacao .portal-grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.construtora-operacao .portal-cartao {
+  min-width: 0;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #d6e2e5;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px #163e4905;
+}
+.construtora-operacao .portal-cartao h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+.construtora-operacao .portal-cartao p {
+  color: #53717b;
+  line-height: 1.6;
+}
+.construtora-operacao .portal-grade strong {
+  font-size: 24px;
+}
+.construtora-operacao .portal-documento {
+  padding: 16px 0;
+  border-top: 1px solid #d6e2e5;
+}
+@media (max-width: 800px) {
+  .construtora-operacao {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 16px;
+  }
+  .construtora-operacao .portal-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .construtora-operacao .portal-cartao {
+    padding: 20px;
+  }
+}

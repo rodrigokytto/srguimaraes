@@ -5,6 +5,7 @@ import { moeda } from "../portal/api";
 import { type Campo, Formulario } from "../portal/comum";
 import { Carregando, Erro } from "./comum";
 import "../portal/portal.css";
+import "./construtora.css";
 export default function ConstrutoraGrupo() {
   const r = useCarregar(() => api.construtora.obras.resumo.query({ site: SITE }), []),
     [aviso, setAviso] = useState("");
@@ -26,7 +27,7 @@ export default function ConstrutoraGrupo() {
     setAviso("Registro salvo. Informações atualizadas.");
   };
   return (
-    <div className="portal-gestao">
+    <div className="portal-gestao construtora-operacao">
       <header className="plat-topo">
         <div>
           <h1>Construtora</h1>

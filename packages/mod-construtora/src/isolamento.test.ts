@@ -1,7 +1,7 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
-import { criarModuloConstrutora } from "./index.ts";
+import { criarModuloConstrutora, empresaConstrutoraPadrao } from "./index.ts";
 
 const T = "00000000-0000-4000-8000-000000000001",
   A = "00000000-0000-4000-8000-000000000011",
@@ -23,6 +23,12 @@ function preparar() {
   return { chamar, eventos };
 }
 describe("Correções da integração da construtora", () => {
+  it("mantém a construtora separada por tenant e da empresa imobiliária", () => {
+    expect(empresaConstrutoraPadrao(T)).toBe(empresaConstrutoraPadrao(T));
+    expect(empresaConstrutoraPadrao(T)).not.toBe(A);
+    expect(empresaConstrutoraPadrao(T)).not.toBe(empresaConstrutoraPadrao(B));
+    expect(empresaConstrutoraPadrao(T)).toMatch(/^[0-9a-f-]{36}$/);
+  });
   it("impede vincular etapa e compra de outra empresa no mesmo tenant", async () => {
     const { chamar } = preparar();
     const obra = await chamar.obras.criar({

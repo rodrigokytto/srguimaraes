@@ -1,5 +1,5 @@
 import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
-import { criarModuloConstrutora } from "@plataforma/mod-construtora";
+import { criarModuloConstrutora, empresaConstrutoraPadrao } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
@@ -179,7 +179,16 @@ export const otica = criarModuloOtica({
   exemplo: process.env.NODE_ENV !== "production" && process.env.OTICA_EXEMPLO !== "0",
 });
 
-export const construtora = criarModuloConstrutora({ repositorio: registros("construtora"), resolverEmpresa });
+export const construtora = criarModuloConstrutora({
+  repositorio: registros("construtora"),
+  resolverEmpresa: async (tenant, chave) =>
+    (await resolverEmpresa(tenant, chave))
+      ? {
+          id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
+          nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
+        }
+      : null,
+});
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");

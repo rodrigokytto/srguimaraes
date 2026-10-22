@@ -55,6 +55,6 @@ export const nomes: Record<string, string> = {
   aprovada_banco: "Aprovação bancária registrada",
   recusada_banco: "Recusa bancária registrada",
   planejado: "Integração planejada",
-  consulta_cobrancas: "Consulta de cobranças implementada",
+  cobrancas_emissao_consulta: "Emissão e consulta implementadas; ativação depende de homologação",
 };
 export const centavos = (v: FormDataEntryValue | null) => Math.round(Number(v) * 100);

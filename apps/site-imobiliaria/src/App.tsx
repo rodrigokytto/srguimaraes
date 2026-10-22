@@ -161,7 +161,11 @@ export function App() {
         />
         <Route
           path="construtora"
-          element={<Suspense fallback={espera}><ConstrutoraGrupo /></Suspense>}
+          element={
+            <Suspense fallback={espera}>
+              <ConstrutoraGrupo />
+            </Suspense>
+          }
         />
         <Route
           path="oportunidades"

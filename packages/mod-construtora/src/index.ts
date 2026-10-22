@@ -1,9 +1,14 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+/** Identidade operacional estável, distinta da imobiliária e da ótica. Cadastro legal é separado. */
+export function empresaConstrutoraPadrao(tenant: string): string {
+  const h = createHash("sha256").update(`construtora:${tenant}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
 export type StatusObra =
   | "planejamento"
   | "orcamento"
