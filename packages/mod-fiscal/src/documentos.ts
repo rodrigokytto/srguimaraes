@@ -12,9 +12,11 @@ export const emitenteSchema = z
       .refine(cnpjValido, "CNPJ inválido."),
   })
   .strict();
+export const origemDocumento = z.object({ tipo: z.literal("pedido"), id: z.string().uuid() }).strict();
 export const reciboEntrada = z
   .object({
     chave: z.string().regex(/^[a-zA-Z0-9_-]{8,100}$/),
+    origem: origemDocumento.optional(),
     emitente: emitenteSchema,
     pagador: z
       .object({
@@ -175,6 +177,7 @@ export class ServicoRecibos {
 export const nfseEntrada = z
   .object({
     chave: z.string().regex(/^[a-zA-Z0-9_-]{8,100}$/),
+    origem: origemDocumento.optional(),
     emitente: emitenteSchema,
     inscricaoMunicipal: z.string().min(1).max(30),
     codigoMunicipio: z.string().regex(/^\d{7}$/),

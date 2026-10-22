@@ -48,6 +48,7 @@ const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then
 const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
 const Automacoes = lazy(() => import("./plataforma/Automacoes"));
+const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Usuarios = lazy(() => import("./plataforma/Usuarios"));
 const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
 const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
@@ -58,6 +59,7 @@ const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
+const Cliente360 = lazy(() => import("./plataforma/Cliente360"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -134,6 +136,14 @@ export function App() {
           }
         />
         <Route
+          path="cerebro"
+          element={
+            <Suspense fallback={espera}>
+              <Cerebro />
+            </Suspense>
+          }
+        />
+        <Route
           path="automacoes"
           element={
             <Suspense fallback={espera}>
@@ -194,6 +204,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Oportunidades />
+            </Suspense>
+          }
+        />
+        <Route
+          path="clientes-360"
+          element={
+            <Suspense fallback={espera}>
+              <Cliente360 />
+            </Suspense>
+          }
+        />
+        <Route
+          path="clientes-360/:id"
+          element={
+            <Suspense fallback={espera}>
+              <Cliente360 />
             </Suspense>
           }
         />

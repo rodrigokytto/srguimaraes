@@ -201,7 +201,15 @@ export class CerebroDados {
       tipos: tiposEntidade.map((tipo) => ({ tipo, total: dados.nos.filter((n) => n.tipo === tipo).length })),
       modo: this.repo.modo,
       ontologia: "grupo-v1",
-      atualizadoEm: this.agora().toISOString(),
+      atualizadoEm:
+        [
+          ...dados.nos.map((n) => n.registradoEm),
+          ...dados.lotes.map((l) => l.registradoEm),
+          ...dados.arestas.map((a) => a.observadoEm),
+        ]
+          .sort()
+          .at(-1) ?? null,
+      consultadoEm: this.agora().toISOString(),
     };
   }
 }

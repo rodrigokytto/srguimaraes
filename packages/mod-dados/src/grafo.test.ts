@@ -114,3 +114,14 @@ describe("Grafo canônico do grupo", () => {
     ).rejects.toThrow("Empresa");
   });
 });
+
+it("consultar grafo não confunde horário da consulta com atualização da projeção", async () => {
+  let momento = agora;
+  const c = new CerebroDados(new RegistrosMemoria(), () => momento);
+  expect((await c.consultar(T, E)).atualizadoEm).toBeNull();
+  await c.importar(T, E, "horario-001", [entrada()]);
+  momento = new Date("2026-10-22T14:00:00Z");
+  const consultado = await c.consultar(T, E);
+  expect(consultado.atualizadoEm).toBe(agora.toISOString());
+  expect(consultado.consultadoEm).toBe(momento.toISOString());
+});

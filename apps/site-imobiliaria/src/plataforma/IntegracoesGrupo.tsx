@@ -1,5 +1,6 @@
 import { Plug, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -12,6 +13,7 @@ const ESTADO = {
   falha: "Falha na verificação",
 };
 export default function IntegracoesGrupo() {
+  const ambiente = useAmbiente();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const r = useCarregar(() => api.integracoes.listar.query({ site: SITE }), []);
@@ -37,7 +39,12 @@ export default function IntegracoesGrupo() {
           <h1>Central de integrações</h1>
           <p>Cada conexão informa o que foi validado, quando e quais etapas faltam para operar.</p>
         </div>
-        <button type="button" className="plat-botao" disabled={ocupado} onClick={verificar}>
+        <button
+          type="button"
+          className="plat-botao"
+          disabled={ocupado || !temPermissao(ambiente, "integracoes.verificar")}
+          onClick={verificar}
+        >
           <RefreshCw size={16} aria-hidden="true" />
           {ocupado ? "Verificando…" : "Verificar conexões públicas"}
         </button>
@@ -57,8 +64,11 @@ export default function IntegracoesGrupo() {
           <article className="grupo-cartao" key={i.id}>
             <div className="grupo-topo">
               <Plug size={20} aria-hidden="true" />
-              <span className={`grupo-status ${i.estado}`}>{ESTADO[i.estado]}</span>
+              <span className={`grupo-status ${i.estado}`}>
+                {i.id === "vrsync" && i.estado === "validada" ? "XML local disponível" : ESTADO[i.estado]}
+              </span>
             </div>
+            <p className="grupo-eyebrow">{i.categoria}</p>
             <h2>{i.nome}</h2>
             <p>{i.capacidade}</p>
             <p className="grupo-ajuda">{i.detalhe}</p>

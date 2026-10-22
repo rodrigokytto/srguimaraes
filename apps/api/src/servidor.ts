@@ -26,6 +26,7 @@ import {
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
+import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } from "./usuarios.ts";
 
@@ -34,7 +35,7 @@ const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,leiloes"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,c360,leiloes"
 )
   .split(",")
   .map((m) => m.trim())
@@ -78,6 +79,9 @@ const ativos = new Set(plataforma.modulos.map((m) => m.nome));
 
 const app = Fastify({
   logger: {
+    serializers: {
+      req: serializarRequisicao,
+    },
     redact: [
       "req.headers.authorization",
       "req.headers.cookie",
@@ -134,6 +138,11 @@ const PERMISSOES_EQUIPE = [
   "leiloes.gravar",
 ];
 const usuarios = new ServicoUsuarios(registros("acesso"));
+imobiliaria.definirValidadorResponsavel(async (site, id) =>
+  (await usuarios.listar(site.tenantId, site.chave)).some(
+    (u) => u.id === id && u.ativo && ["administrador", "operacao"].includes(u.perfil),
+  ),
+);
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
@@ -141,20 +150,33 @@ if (senhaInicial && !producaoEstrita) {
 }
 /** Receita oftalmológica só nos perfis da ótica; o administrador do grupo não recebe acesso a ela. */
 const PERMISSOES_OTICA_GESTAO = ["otica.ler", "otica.vender", "otica.estoque", "otica.os"];
+/** Cliente 360: CPF, telefone e e-mail sem máscara (c360.identidade.ver) só para o administrador. */
+const PERMISSOES_C360_EQUIPE = ["c360.ler", "c360.importar", "c360.revisar", "c360.consentimento.gravar"];
+const PERMISSOES_C360_ADMIN = [
+  ...PERMISSOES_C360_EQUIPE,
+  "c360.identidade.ver",
+  "c360.unificar",
+  "c360.segmento.gravar",
+];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler"];
-  if (u.perfil === "otica_optometrista") return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar"];
+  if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler", "c360.ler"];
+  if (u.perfil === "otica_optometrista")
+    return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar", "c360.ler"];
   if (u.perfil === "administrador")
     return [
       ...PERMISSOES_EQUIPE,
       "acesso.gerenciar",
       "portal.gerenciar",
       "ia.usar",
+      // Cérebro e IA: rotas, instruções, avaliações, rastros e caixa de aprovações.
+      "ia.administrar",
+      "ia.aprovar",
       "automacao.ler",
       "automacao.executar",
       "automacao.aprovar",
       "automacao.administrar",
       ...PERMISSOES_OTICA_GESTAO,
+      ...PERMISSOES_C360_ADMIN,
       "construtora.ler",
       "construtora.obra.gravar",
       "construtora.etapa.gravar",
@@ -172,12 +194,14 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "integracoes.ler",
     "oportunidades.ler",
     "construtora.ler",
+    "c360.ler",
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro")
     return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal.") || p === "portal.financeiro")];
   return [
     "automacao.ler",
+    ...PERMISSOES_C360_EQUIPE,
     ...PERMISSOES_EQUIPE.filter((p) => p !== "portal.financeiro" && (!p.startsWith("fiscal.") || p === "fiscal.ler")),
   ];
 }
@@ -249,6 +273,29 @@ app.get("/painel/sessao", async (req, reply) => {
     gerenciar: s.permissoes.includes("acesso.gerenciar"),
     persistente: usuarios.persistente,
   };
+});
+app.get("/painel/ambiente", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  return {
+    revisao: process.env.K_REVISION ?? "local",
+    commit: process.env.RELEASE_SHA ?? "nao-informado",
+    armazenamento: {
+      imobiliaria: conexaoPostgres ? "postgres" : estadoPersistente ? "arquivo" : "memoria",
+      grupo: poolGrupo ? "postgres" : "memoria",
+    },
+    modulos: [...ativos],
+    permissoes: s.permissoes,
+    agendamentoSolicitado: process.env.AUTOMACAO_AGENDADA === "1",
+  };
+});
+app.get("/painel/equipe", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s?.permissoes.includes("imobiliaria.lead.gravar"))
+    return reply.code(403).send({ erro: "Sem permissão para atribuir atendimento." });
+  return (await usuarios.listar(s.tenantId, s.site))
+    .filter((u) => u.ativo && ["administrador", "operacao"].includes(u.perfil))
+    .map((u) => ({ id: u.id, nome: u.nome }));
 });
 app.get("/painel/usuarios", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
@@ -383,6 +430,7 @@ app.addHook("onRequest", async (req, reply) => {
 await app.register(fastifyTRPCPlugin, {
   prefix: "/trpc",
   trpcOptions: {
+    allowMethodOverride: true,
     router: appRouter,
     async createContext({ req }): Promise<ContextoPlataforma> {
       const sessao = await sessaoVigente(req.headers.authorization);
@@ -405,7 +453,7 @@ await app.register(fastifyTRPCPlugin, {
       return { tenantId, usuarioId: null, permissoes, db: banco, eventos, servicos };
     },
     onError({ path, error }) {
-      app.log.error({ path, erro: error.message });
+      app.log.error({ path, codigo: error.code });
     },
   } satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
 });

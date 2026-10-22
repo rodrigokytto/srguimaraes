@@ -1,11 +1,15 @@
 import { MessageCircle } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { api, mensagemErro, type Pedido, SITE } from "../lib/api";
+import { temPermissao, useAmbiente } from "../lib/ambiente";
+import { api, lerTokenPainel, mensagemErro, type Pedido, SITE } from "../lib/api";
 import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
+import { useBuscaPrivada } from "../lib/useBuscaPrivada";
+import { AgendarVisita } from "./AgendarVisita";
 import { filtrarOperacao } from "./gestao/operacao";
 import { useRaizGestao } from "./gestao/rotas";
+import { NovoPedido } from "./NovoPedido";
 import { ProximaAcao } from "./ProximaAcao";
 import { ErroPainel } from "./Resumo";
 
@@ -28,7 +32,21 @@ const SITUACAO: Record<string, string> = {
 };
 const PERIODO: Record<string, string> = { manha: "manhã", tarde: "tarde", noite: "fim de tarde" };
 
+type PessoaEquipe = { id: string; nome: string };
 export function Pedidos() {
+  const [equipe, setEquipe] = useState<PessoaEquipe[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    fetch("/painel/equipe", { headers: { authorization: `Bearer ${lerTokenPainel() ?? ""}` } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((p) => {
+        if (vivo) setEquipe(p);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, []);
   const raiz = useRaizGestao();
   const local = useLocation();
   const voltar = (local.state as { voltar?: unknown } | null)?.voltar;
@@ -36,17 +54,18 @@ export function Pedidos() {
   const [params, setParams] = useSearchParams();
   const statusParametro = params.get("status") ?? "";
   const status = Object.hasOwn(SITUACAO, statusParametro) ? (statusParametro as Pedido["status"]) : "";
-  const termo = params.get("q") ?? "";
+  const { termo, pesquisar, filtros } = useBuscaPrivada(params, setParams);
   const id = params.get("id");
   const r = useCarregar(
     () => api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: status ? [status] : undefined }),
     [status],
   );
   if (r.erro) return <ErroPainel mensagem={r.erro} aoTentar={r.recarregar} />;
-  const visiveis = filtrarOperacao(r.dados ?? [], params).filter((p) => !id || p.id === id);
+  const visiveis = filtrarOperacao(r.dados ?? [], filtros).filter((p) => !id || p.id === id);
   return (
     <div className="painel-pagina">
       <h1>{id ? "Detalhes do pedido" : "Pedidos"}</h1>
+      {!id && <NovoPedido aoSalvar={r.recarregar} />}
       {id ? (
         <Link to={retorno}>← Voltar para o atendimento</Link>
       ) : (
@@ -55,11 +74,7 @@ export function Pedidos() {
           <input
             placeholder="Nome, telefone, protocolo ou imóvel"
             value={termo}
-            onChange={(e) => {
-              const proximo = new URLSearchParams(params);
-              e.target.value ? proximo.set("q", e.target.value) : proximo.delete("q");
-              setParams(proximo, { replace: true });
-            }}
+            onChange={(e) => pesquisar(e.target.value)}
           />
         </label>
       )}
@@ -101,7 +116,13 @@ export function Pedidos() {
       ) : (
         <ul className="pedidos">
           {visiveis.map((p) => (
-            <CartaoPedido key={p.id} pedido={p} aoMudar={r.recarregar} destaque={params.get("id") === p.id} />
+            <CartaoPedido
+              equipe={equipe}
+              key={p.id}
+              pedido={p}
+              aoMudar={r.recarregar}
+              destaque={params.get("id") === p.id}
+            />
           ))}
         </ul>
       )}
@@ -109,10 +130,22 @@ export function Pedidos() {
   );
 }
 
-function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMudar: () => void; destaque: boolean }) {
+function CartaoPedido({
+  pedido: p,
+  aoMudar,
+  destaque,
+  equipe,
+}: {
+  pedido: Pedido;
+  aoMudar: () => void;
+  destaque: boolean;
+  equipe: PessoaEquipe[];
+}) {
   const raiz = useRaizGestao();
   const site = useSite();
+  const ambiente = useAmbiente();
   const [responsavel, setResponsavel] = useState(p.responsavelId ?? "");
+  useEffect(() => setResponsavel(p.responsavelId ?? ""), [p.responsavelId]);
   const [obs, setObs] = useState(p.observacoesInternas ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -211,18 +244,26 @@ function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMuda
       </div>
       <div className="linha-acao">
         <label htmlFor={`responsavel-${p.id}`}>Responsável pelo atendimento</label>
-        <input
+        <select
           id={`responsavel-${p.id}`}
-          placeholder="Identificação da pessoa da equipe"
-          maxLength={80}
           value={responsavel}
-          disabled={salvando}
+          disabled={salvando || !!p.visita?.agendamento}
           onChange={(e) => setResponsavel(e.target.value)}
-        />
+        >
+          <option value="">Sem responsável</option>
+          {responsavel && !equipe.some((u) => u.id === responsavel) && (
+            <option value={responsavel}>Responsável anterior; escolha uma pessoa ativa</option>
+          )}
+          {equipe.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.nome}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           className="botao botao-contorno botao-pequeno"
-          disabled={salvando || responsavel.trim() === (p.responsavelId ?? "")}
+          disabled={salvando || !!p.visita?.agendamento || responsavel.trim() === (p.responsavelId ?? "")}
           onClick={() => atualizar({ responsavelId: responsavel.trim() || null })}
         >
           Salvar responsável
@@ -247,6 +288,10 @@ function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMuda
           Salvar
         </button>
       </div>
+      {temPermissao(ambiente, "fiscal.rascunho.gravar") && (
+        <Link to={`/plataforma/fiscal?pedido=${p.id}&novo=1`}>Preparar documento deste atendimento</Link>
+      )}
+      <AgendarVisita pedido={p} aoMudar={aoMudar} />
       <ProximaAcao
         key={`${p.id}-${p.proximaAcao?.id ?? "sem"}-${String(p.proximaAcao?.concluidaEm ?? "pendente")}`}
         pedido={p}

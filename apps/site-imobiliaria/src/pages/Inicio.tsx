@@ -50,7 +50,17 @@ export function Inicio() {
     [desde],
   );
 
-  const bairros = todos.dados?.facetas.bairros.filter((b) => b.nome !== "Não informado") ?? [];
+  const bairros =
+    todos.dados?.facetas.bairros.filter(
+      (b) =>
+        !["nao informado", "nao informada", "nao cadastrado", "sem bairro", ""].includes(
+          b.nome
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim()
+            .toLowerCase(),
+        ),
+    ) ?? [];
   const capa = (destaques.dados?.itens ?? []).filter((i) => i.fotos.length).slice(0, 3);
   const lista = (destaques.dados?.itens ?? []).filter((i) => !capa.slice(0, 1).some((c) => c.id === i.id)).slice(0, 6);
 
@@ -107,10 +117,7 @@ export function Inicio() {
         </div>
         <div className="grade-cartoes">
           {destaques.carregando
-            ? Array.from({ length: 6 }, (_, n) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: esqueleto de carregamento, lista fixa
-                <CartaoEsqueleto key={n} />
-              ))
+            ? Array.from({ length: 6 }, (_, n) => <CartaoEsqueleto key={`esqueleto-${n.toString()}`} />)
             : lista.map((i, n) => <CartaoImovel key={i.id} imovel={i} finalidade="venda" prioridade={n < 3} />)}
         </div>
         {destaques.erro && <p className="erro">{destaques.erro}</p>}
@@ -138,10 +145,7 @@ export function Inicio() {
         </div>
         <div className="grade-cartoes grade-4">
           {recentes.carregando
-            ? Array.from({ length: 4 }, (_, n) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: esqueleto de carregamento, lista fixa
-                <CartaoEsqueleto key={n} />
-              ))
+            ? Array.from({ length: 4 }, (_, n) => <CartaoEsqueleto key={`esqueleto-${n.toString()}`} />)
             : recentes.dados?.itens.map((i) => <CartaoImovel key={i.id} imovel={i} />)}
         </div>
       </section>

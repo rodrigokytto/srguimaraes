@@ -1,10 +1,13 @@
-import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistros } from "@plataforma/db";
+import { C360Memoria, C360Postgres, criarModuloC360, type EmpresaGrupo } from "@plataforma/mod-c360";
 import { criarModuloConstrutora, empresaConstrutoraPadrao } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
-import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
+import { configPorAmbiente, criarModuloIA, lerCatalogoModelos } from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
   criarModuloImobiliaria,
@@ -36,9 +39,6 @@ import { moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { armazemGcs } from "./estado.ts";
-
-/** Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). */
-const ia = criarModuloIA(configPorAmbiente());
 
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
@@ -76,6 +76,32 @@ const repositorio = repositorioImobiliaria();
 /** Quando o estado é gravado em arquivo: carrega antes de abrir a porta (servidor.ts espera). */
 export const estadoPersistente = repositorio instanceof RepositorioArquivo ? repositorio : null;
 
+const conexaoGrupo =
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
+export const poolGrupo = conexaoGrupo?.pool ?? null;
+const bancoGrupo = conexaoGrupo?.banco ?? null;
+if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
+  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
+export const registros = (schema: SchemaRegistros) =>
+  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+
+/**
+ * Cérebro e IA: provedores pelas variáveis de ambiente (ver configPorAmbiente); rotas por tenant,
+ * versões de instrução, avaliações e aprovações no schema `ia` quando GRUPO_REPOSITORIO=postgres.
+ * O catálogo de modelos aprovados vem de vendor/modelos.tsv (IA_CATALOGO_MODELOS na imagem).
+ */
+function catalogoModelos() {
+  const caminho =
+    process.env.IA_CATALOGO_MODELOS ?? fileURLToPath(new URL("../../../vendor/modelos.tsv", import.meta.url));
+  try {
+    return lerCatalogoModelos(readFileSync(caminho, "utf8"));
+  } catch {
+    console.warn(`Catálogo de modelos não encontrado em ${caminho}: a aba Modelos e saúde fica sem a lista.`);
+    return [];
+  }
+}
+const ia = criarModuloIA({ ...configPorAmbiente(), repositorio: registros("ia"), catalogoModelos: catalogoModelos() });
+
 /** O redator de anúncios usa o Cérebro quando há um provedor de IA ligado (chave no cofre). */
 const temIA = configPorAmbiente().provedores.length > 0;
 export const imobiliaria = criarModuloImobiliaria({
@@ -90,15 +116,6 @@ const resolverEmpresa = async (tenant: string, chave: string) => {
   const s = await imobiliaria.repositorio.resolverSite(chave);
   return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
 };
-const conexaoGrupo =
-  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
-export const poolGrupo = conexaoGrupo?.pool ?? null;
-const bancoGrupo = conexaoGrupo?.banco ?? null;
-if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
-  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (
-  schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "portal" | "otica" | "construtora",
-) => (bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria());
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -106,6 +123,8 @@ export const dados = criarModuloDados({
   fonteImobiliaria: { listar: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa) },
 });
 export const fiscal = criarModuloFiscal({
+  validarPedido: async (tenant, empresa, id) =>
+    (await imobiliaria.repositorio.obterLead(tenant, id))?.empresaId === empresa,
   repositorio: registros("fiscal"),
   resolverEmpresa,
   producao: process.env.NODE_ENV === "production",
@@ -265,6 +284,32 @@ export const construtora = criarModuloConstrutora({
       : null,
 });
 
+/**
+ * Cliente 360: schema `c360` no banco do grupo (GRUPO_REPOSITORIO=postgres); sem ele, memória com
+ * dados de exemplo fictícios (C360_EXEMPLO=0 desliga). As empresas vêm dos sites da imobiliária
+ * do tenant, da ótica e da construtora (CONSTRUTORA_EMPRESA_ID, ou id estável por tenant).
+ */
+const empresasDoGrupo = async (tenant: string): Promise<EmpresaGrupo[]> => [
+  ...dadosIniciais()
+    .sites.filter((s) => s.tenantId === tenant)
+    .map((s) => ({ id: s.empresaId, nome: s.marca.nome, tipo: "imobiliaria" as const })),
+  {
+    id: process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),
+    nome: process.env.OTICA_EMPRESA_NOME ?? "Óticas do grupo",
+    tipo: "otica",
+  },
+  {
+    id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
+    nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
+    tipo: "construtora",
+  },
+];
+export const c360 = criarModuloC360({
+  repositorio: bancoGrupo ? new C360Postgres(bancoGrupo) : new C360Memoria(),
+  empresas: empresasDoGrupo,
+  exemplo: process.env.NODE_ENV !== "production" && process.env.C360_EXEMPLO === "1",
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
 export const catalogoModulos = [
@@ -281,13 +326,14 @@ export const catalogoModulos = [
   automacao.modulo,
   oportunidades.modulo,
   otica.modulo,
+  c360.modulo,
   leiloes.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
   pessoas: moduloPessoas.router,
   crm: moduloCrm.router,
-  ia: ia.modulo.router,
+  ia: ia.router,
   imobiliaria: imobiliaria.router,
   dados: dados.router,
   fiscal: fiscal.router,
@@ -296,6 +342,7 @@ export const appRouter = router({
   oportunidades: oportunidades.router,
   construtora: construtora.router,
   otica: otica.router,
+  c360: c360.router,
   leiloes: leiloes.router,
 });
 export type AppRouter = typeof appRouter;

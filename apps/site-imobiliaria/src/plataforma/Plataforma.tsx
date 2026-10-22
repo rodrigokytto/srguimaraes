@@ -1,3 +1,4 @@
+import { ProvedorAmbiente, temPermissao, useAmbiente } from "../lib/ambiente";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
@@ -5,8 +6,10 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import {
   Bot,
+  Brain,
   Building2,
   CalendarDays,
+  Contact,
   ExternalLink,
   FileInput,
   FileText,
@@ -47,7 +50,11 @@ export function Plataforma() {
   const [logado, setLogado] = useSessaoPainel();
   useSeo({ titulo: "Plataforma do grupo" });
   if (!logado) return <Entrar titulo="Plataforma do grupo" aoEntrar={() => setLogado(true)} />;
-  return <Moldura aoSair={() => setLogado(false)} />;
+  return (
+    <ProvedorAmbiente>
+      <Moldura aoSair={() => setLogado(false)} />
+    </ProvedorAmbiente>
+  );
 }
 
 function Moldura({ aoSair }: { aoSair: () => void }) {
@@ -55,15 +62,39 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const navegar = useNavigate();
   const local = useLocation();
   const conteudo = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLElement>(null);
+  const botaoMenu = useRef<HTMLButtonElement>(null);
+  const ambiente = useAmbiente();
+  const [celular, setCelular] = useState(() => window.matchMedia("(max-width: 760px)").matches);
   const [recolhido, setRecolhido] = useState(lerMenu);
   const [abertoCelular, setAbertoCelular] = useState(false);
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a cada troca de tela fecha o menu do celular e recarrega os selos.
+  useEffect(() => {
+    if (
+      !ambiente ||
+      temPermissao(ambiente, "imobiliaria.ler") ||
+      !["/plataforma", "/plataforma/"].includes(local.pathname)
+    )
+      return;
+    const destinos = [
+      ["otica.ler", "/plataforma/otica"],
+      ["construtora.ler", "/plataforma/construtora"],
+      ["fiscal.ler", "/plataforma/fiscal"],
+      ["c360.ler", "/plataforma/clientes-360"],
+    ] as const;
+    const destino = destinos.find(([permissao]) => temPermissao(ambiente, permissao));
+    if (destino) navegar(destino[1], { replace: true });
+  }, [ambiente, local.pathname, navegar]);
+
   useEffect(() => {
     if (!local.pathname.startsWith("/plataforma")) return;
     setAbertoCelular(false);
     conteudo.current?.focus();
+    if (!ambiente || !temPermissao(ambiente, "imobiliaria.lead.ler") || !temPermissao(ambiente, "imobiliaria.ler")) {
+      setContagem(null);
+      return;
+    }
     let vivo = true;
     Promise.all([
       api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, status: ["pendente"] }),
@@ -74,7 +105,54 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     return () => {
       vivo = false;
     };
-  }, [local.pathname]);
+  }, [local.pathname, ambiente]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const mudar = () => {
+      setCelular(media.matches);
+      setAbertoCelular(false);
+    };
+    media.addEventListener("change", mudar);
+    return () => media.removeEventListener("change", mudar);
+  }, []);
+  useEffect(() => {
+    const nav = menu.current,
+      main = conteudo.current;
+    if (!nav || !main) return;
+    nav.inert = celular && !abertoCelular;
+    main.inert = celular && abertoCelular;
+    if (!celular || !abertoCelular) return;
+    const focaveis = () =>
+      [...nav.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),[tabindex="0"]')].filter(
+        (e) => e.getClientRects().length > 0,
+      );
+    focaveis()[0]?.focus();
+    const teclado = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setAbertoCelular(false);
+      }
+      if (e.key !== "Tab") return;
+      const lista = focaveis(),
+        primeiro = lista[0],
+        ultimo = lista.at(-1);
+      if (e.shiftKey && document.activeElement === primeiro) {
+        e.preventDefault();
+        ultimo?.focus();
+      } else if (!e.shiftKey && document.activeElement === ultimo) {
+        e.preventDefault();
+        primeiro?.focus();
+      }
+    };
+    document.addEventListener("keydown", teclado);
+    return () => {
+      document.removeEventListener("keydown", teclado);
+      main.inert = false;
+      nav.inert = false;
+      botaoMenu.current?.focus();
+    };
+  }, [celular, abertoCelular]);
 
   const alternarMenu = () => {
     const novo = !recolhido;
@@ -98,12 +176,19 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
       </a>
       <nav
         id="menu-plataforma"
+        ref={menu}
+        aria-hidden={celular && !abertoCelular ? true : undefined}
         aria-label="Menu da plataforma"
         onKeyDown={(e) => {
           if (e.key === "Escape") setAbertoCelular(false);
         }}
         className={`plat-menu ${recolhido ? "recolhido" : ""} ${abertoCelular ? "aberto-celular" : ""}`}
       >
+        {celular && (
+          <button type="button" className="plat-botao sec" onClick={() => setAbertoCelular(false)}>
+            Fechar menu
+          </button>
+        )}
         <Link to="/plataforma" className="plat-marca" title={site.marca.nome}>
           <span className="plat-marca-icone">
             <img src="/marcas/casanova/icone.png" alt="" />
@@ -123,6 +208,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           recolhido={recolhido}
         >
           Agentes e processos
+        </Item>
+        <Item para="/plataforma/clientes-360" icone={<Contact aria-hidden="true" />} recolhido={recolhido}>
+          Cliente 360
         </Item>
         <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
           Grafo
@@ -173,6 +261,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <span className="rotulo">Ver o site</span>
         </a>
         <div className="plat-secao">Cérebro e documentos</div>
+        <Item para="/plataforma/cerebro" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
+          Cérebro e IA
+        </Item>
         <Item para="/plataforma/automacoes" icone={<Bot aria-hidden="true" />} recolhido={recolhido}>
           Automações e execuções
         </Item>
@@ -200,6 +291,15 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           Mesa de crédito
         </Item>
         <div className="plat-rodape">
+          {ambiente && (
+            <small className="plat-versao" title={ambiente.revisao}>
+              Versão{" "}
+              {ambiente.commit === "nao-informado" || ambiente.commit === "desconhecida"
+                ? "sem identificação do commit"
+                : ambiente.commit.slice(0, 8)}{" "}
+              · {ambiente.revisao}
+            </small>
+          )}
           <button
             type="button"
             className="plat-item"
@@ -215,10 +315,20 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           </button>
         </div>
       </nav>
+      {celular && abertoCelular && (
+        <button
+          type="button"
+          className="plat-fundo-menu"
+          tabIndex={-1}
+          aria-label="Fechar menu"
+          onClick={() => setAbertoCelular(false)}
+        />
+      )}
       <main className="plat-conteudo" id="conteudo-plataforma" tabIndex={-1} ref={conteudo}>
         <button
           type="button"
           className="plat-botao sec peq plat-botao-menu"
+          ref={botaoMenu}
           onClick={() => setAbertoCelular(!abertoCelular)}
           aria-controls="menu-plataforma"
           aria-expanded={abertoCelular}
@@ -240,6 +350,29 @@ function Item(props: {
   seloVerde?: boolean;
   recolhido: boolean;
 }) {
+  const ambiente = useAmbiente();
+  const permissao = props.para.includes("/cerebro")
+    ? "ia.administrar"
+    : props.para.includes("/clientes-360")
+      ? "c360.ler"
+      : props.para.includes("/usuarios")
+        ? "acesso.gerenciar"
+        : props.para.includes("/fiscal")
+          ? "fiscal.ler"
+          : props.para.includes("/integracoes")
+            ? "integracoes.ler"
+            : props.para.includes("/dados")
+              ? "dados.ler"
+              : props.para.includes("/automacoes")
+                ? "automacao.ler"
+                : props.para.includes("/otica")
+                  ? "otica.ler"
+                  : props.para.includes("/construtora")
+                    ? "construtora.ler"
+                    : props.para.includes("/portal-clientes")
+                      ? "portal.gerenciar"
+                      : "imobiliaria.ler";
+  if (ambiente && !temPermissao(ambiente, permissao)) return null;
   return (
     <NavLink
       to={props.para}

@@ -267,3 +267,5 @@ negocio	roboflow/supervision	96e036e2680f1979fa671003c90ab7fb7416e264	MIT	Constr
 negocio	networkx/networkx	abf2feda2252ee4e0d5a66964addf179225dfe76	BSD-3-Clause	Construtora: caminho crítico do cronograma	-
 negocio	numpy/numpy-financial	189ab7eba529884fd7dbb55cdecfe8ff3c3af20f	BSD-3-Clause	Simulador de financiamento e vendas na planta	SAC/MCMV/INCC codificados à parte
 negocio	huggingface/setfit	d70dad84de757d30f03465d120e0d3fad2c725b0	Apache-2.0	Intenção e sentimento das conversas com poucos exemplos	-
+
+agentes	ethanplusai/harvey	55866a1830ea73b7d96127b10dc7ad38b838a663	MIT	Ponte comercial: projeção do JSON de prospects e revisão humana	Runtime Python e canais não instalados; adapter próprio; docs/HARVEY-COMERCIAL.md

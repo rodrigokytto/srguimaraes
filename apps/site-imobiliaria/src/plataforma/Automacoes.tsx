@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import "./grupo.css";
+import HarveyComercial from "./HarveyComercial";
 
 type Resumo = Awaited<ReturnType<typeof api.automacao.resumo.query>>;
 const nomesEtapas: Record<string, string> = {
@@ -23,6 +25,7 @@ const estados: Record<string, string> = {
   incerta: "Resultado incerto — conferir antes de repetir",
 };
 export default function Automacoes() {
+  const ambiente = useAmbiente();
   const [dados, setDados] = useState<Resumo | null>(null),
     [erro, setErro] = useState(""),
     [ocupado, setOcupado] = useState(false),
@@ -64,6 +67,7 @@ export default function Automacoes() {
           Atualizar
         </button>
       </header>
+      <HarveyComercial />
       {erro && (
         <p className="grupo-erro" role="alert">
           {erro}
@@ -75,10 +79,39 @@ export default function Automacoes() {
           <p className="grupo-aviso">
             {dados.modo === "memoria"
               ? "Piloto temporário: fila e histórico são perdidos ao reiniciar. A execução agendada depende de banco persistente e agendador configurado."
-              : "Fila e checkpoints persistidos em Postgres. O agendamento depende da configuração do executor."}{" "}
+              : "Fila e progresso das etapas gravados no banco. O agendamento depende da configuração do executor."}{" "}
             Estes planos usam regras e ferramentas dos módulos; isso não significa que novos modelos de IA ou canais
             externos estejam conectados.
           </p>
+          <section className="grupo-cartao" aria-label="Estado do executor">
+            <h2>Execução da fila</h2>
+            <p>
+              {ambiente?.agendamentoSolicitado && dados.modo === "postgres"
+                ? "Servidor preparado para receber chamadas do agendador."
+                : "Agendamento automático não habilitado neste ambiente."}{" "}
+              A agenda externa e o próximo disparo não foram verificados por esta tela.
+            </p>
+            <p>
+              Última atualização registrada:{" "}
+              {dados.execucoes.length
+                ? new Date(Math.max(...dados.execucoes.map((e) => Date.parse(e.atualizadaEm)))).toLocaleString("pt-BR")
+                : "nenhuma execução registrada"}
+              .
+            </p>
+            <p>
+              {dados.execucoes.filter((e) => e.estado === "executando").length} em execução ·{" "}
+              {dados.execucoes.filter((e) => e.estado === "aguardando_aprovacao").length} aguardando aprovação ·{" "}
+              {dados.execucoes.filter((e) => e.estado === "aguardando_tentativa").length} aguardando nova tentativa.
+            </p>
+            {dados.execucoes
+              .filter((e) => e.estado === "aguardando_tentativa")
+              .map((e) => (
+                <p key={e.id}>
+                  Nova tentativa de {e.fluxoId} elegível a partir de {new Date(e.proximaEm).toLocaleString("pt-BR")}.
+                  depende de uma chamada do executor.
+                </p>
+              ))}
+          </section>
           <div className="grupo-acoes">
             <button
               type="button"
