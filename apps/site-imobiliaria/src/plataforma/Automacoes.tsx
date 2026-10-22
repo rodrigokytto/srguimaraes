@@ -79,7 +79,7 @@ export default function Automacoes() {
           <p className="grupo-aviso">
             {dados.modo === "memoria"
               ? "Piloto temporário: fila e histórico são perdidos ao reiniciar. A execução agendada depende de banco persistente e agendador configurado."
-              : "Fila e checkpoints persistidos em Postgres. O agendamento depende da configuração do executor."}{" "}
+              : "Fila e progresso das etapas gravados no banco. O agendamento depende da configuração do executor."}{" "}
             Estes planos usam regras e ferramentas dos módulos; isso não significa que novos modelos de IA ou canais
             externos estejam conectados.
           </p>

@@ -14,6 +14,7 @@ export default function DadosGrupo() {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const r = useCarregar(() => api.dados.grafo.query({ site: SITE, raiz, profundidade: 1 }), [raiz]);
+  const situacao = useCarregar(() => api.dados.situacaoImobiliaria.query({ site: SITE }), []);
   const exportar = async () => {
     setOcupado(true);
     setErro("");
@@ -38,6 +39,7 @@ export default function DadosGrupo() {
       await api.dados.sincronizarImobiliaria.mutate({ site: SITE });
       setRaiz(undefined);
       r.recarregar();
+      situacao.recarregar();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -88,10 +90,39 @@ export default function DadosGrupo() {
         <Link to="/plataforma/grafo">mapa operacional da imobiliária</Link>, montado na consulta. Zero entidades
         significa que a projeção ainda não foi carregada, não que o acervo esteja vazio.
       </p>
+      <section className="grupo-cartao" aria-label="Atualização da projeção imobiliária">
+        <h2>Atualização do acervo na base do grupo</h2>
+        {situacao.erro && <Erro mensagem={situacao.erro} tentar={situacao.recarregar} />}
+        {situacao.dados && (
+          <>
+            <p>
+              {situacao.dados.acervo} imóveis na origem · {situacao.dados.projetados} projetados ·{" "}
+              {situacao.dados.novos} ainda não carregados · {situacao.dados.alterados} com versão diferente.
+            </p>
+            <p>
+              Última observação da imobiliária:{" "}
+              {situacao.dados.ultimaObservacao
+                ? new Date(situacao.dados.ultimaObservacao).toLocaleString("pt-BR")
+                : "nenhuma projeção carregada"}
+              .
+            </p>
+            {situacao.dados.semRegistroNaFonte > 0 && (
+              <p>
+                {situacao.dados.semRegistroNaFonte} registros da projeção não estão mais na origem. A remoção exige
+                revisão; o histórico é preservado.
+              </p>
+            )}
+            <p>
+              Atualização por comando da equipe ou fluxo de automação configurado. A consulta desta tela não importa
+              dados.
+            </p>
+          </>
+        )}
+      </section>
       <p className="grupo-aviso">
         {d.modo === "memoria"
           ? "Repositório temporário: a projeção pode ser reconstruída, mas será perdida ao reiniciar. Banco persistente ainda não configurado."
-          : "Repositório Postgres: dados separados por tenant e empresa."}{" "}
+          : "Banco persistente: dados separados por grupo e empresa."}{" "}
         O grafo não recebe receitas oftalmológicas, dados de saúde ou propriedades fora do padrão.
       </p>
       <section className="plat-numeros" aria-label="Qualidade do grafo">

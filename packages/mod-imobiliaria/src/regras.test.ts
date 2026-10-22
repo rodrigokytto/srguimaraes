@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imoveisDemonstracao } from "./demo.ts";
+import { imoveisDemonstracao, siteCasaNova } from "./demo.ts";
 import { simularFinanciamento } from "./financiamento.ts";
 import {
   atendeFiltros,
@@ -13,7 +13,6 @@ import {
   validarPublicacao,
 } from "./regras.ts";
 import { gerarFeedVrsync, lerFeedVrsync } from "./vrsync.ts";
-import { siteCasaNova } from "./demo.ts";
 
 const agora = new Date("2026-10-21T12:00:00Z");
 const acervo = imoveisDemonstracao(agora);
@@ -47,16 +46,23 @@ describe("busca do site", () => {
   });
 
   it("filtra por finalidade, tipo, bairro (sem acento) e quartos", () => {
-    const r = buscarImoveis(acervo, { finalidade: "venda", tipos: ["casa"], bairros: ["parque do bosque"], quartosMin: 3 });
+    const r = buscarImoveis(acervo, {
+      finalidade: "venda",
+      tipos: ["casa"],
+      bairros: ["parque do bosque"],
+      quartosMin: 3,
+    });
     expect(r.itens.map((i) => i.codigo).sort()).toEqual(["CA2615", "CA2623"]);
   });
 
-  it("faixa de preço usa o valor da finalidade e ignora \"sob consulta\"", () => {
+  it('faixa de preço usa o valor da finalidade e ignora "sob consulta"', () => {
     const aluguel = buscarImoveis(acervo, { finalidade: "aluguel", precoMax: 2000, porPagina: 48 });
     expect(aluguel.itens.every((i) => (i.precoAluguel ?? 0) <= 2000 && (i.precoAluguel ?? 0) > 0)).toBe(true);
     expect(aluguel.itens.some((i) => i.codigo === "SA2705")).toBe(false); // sala sem valor
     // Barracão está à venda e para alugar: entra pelo aluguel de 4 mil, não pela venda de 850 mil.
-    expect(buscarImoveis(acervo, { finalidade: "aluguel", precoMin: 3500 }).itens.map((i) => i.codigo)).toContain("BA2699");
+    expect(buscarImoveis(acervo, { finalidade: "aluguel", precoMin: 3500 }).itens.map((i) => i.codigo)).toContain(
+      "BA2699",
+    );
   });
 
   it("código digitado vai direto ao topo", () => {
@@ -69,7 +75,9 @@ describe("busca do site", () => {
     const precos = r.itens.map((i) => precoReferencia(i, "venda")!);
     expect(precos).toEqual([...precos].sort((a, b) => a - b));
     expect(r.paginas).toBe(Math.ceil(r.total / 3));
-    expect(buscarImoveis(acervo, { finalidade: "venda", ordem: "menor_preco", porPagina: 3, pagina: 2 }).itens[0]?.codigo).not.toBe(r.itens[0]?.codigo);
+    expect(
+      buscarImoveis(acervo, { finalidade: "venda", ordem: "menor_preco", porPagina: 3, pagina: 2 }).itens[0]?.codigo,
+    ).not.toBe(r.itens[0]?.codigo);
   });
 
   it("facetas de bairro ignoram o próprio filtro de bairro", () => {
@@ -89,7 +97,9 @@ describe("busca do site", () => {
   });
 
   it("encomenda casa com imóvel novo pelo mesmo filtro", () => {
-    expect(atendeFiltros(porCodigo("CA2672"), { finalidade: "venda", precoMax: 400000, aceitaFinanciamento: true })).toBe(true);
+    expect(
+      atendeFiltros(porCodigo("CA2672"), { finalidade: "venda", precoMax: 400000, aceitaFinanciamento: true }),
+    ).toBe(true);
     expect(atendeFiltros(porCodigo("CA2672"), { finalidade: "aluguel" })).toBe(false);
   });
 
@@ -110,7 +120,7 @@ describe("publicação", () => {
     expect(v.erros).toHaveLength(2);
     const ok = validarPublicacao(porCodigo("CA2615"));
     expect(ok.ok).toBe(true);
-    expect(ok.avisos).toContain("Anúncios com 5 fotos ou mais recebem mais contatos.");
+    expect(ok.avisos).toContain("Confira se as fotos mostram os ambientes e características principais.");
   });
 });
 
@@ -131,7 +141,13 @@ describe("financiamento", () => {
   });
 
   it("avisa entrada baixa e parcela acima de 30% da renda", () => {
-    const r = simularFinanciamento({ valorImovel: 400000, entrada: 20000, prazoMeses: 360, taxaAnual: 11.5, rendaMensal: 8000 });
+    const r = simularFinanciamento({
+      valorImovel: 400000,
+      entrada: 20000,
+      prazoMeses: 360,
+      taxaAnual: 11.5,
+      rendaMensal: 8000,
+    });
     expect(r.avisos).toHaveLength(2);
     expect(r.rendaMinima).toBeCloseTo(r.primeiraParcela / 0.3, 1);
     expect(() => simularFinanciamento({ valorImovel: 100, entrada: 100, prazoMeses: 120, taxaAnual: 10 })).toThrow();
@@ -149,7 +165,9 @@ describe("feed VRSync para os portais", () => {
     expect(xml).not.toContain("Rua Secreta");
     expect(xml).toContain('displayAddress="Neighborhood"');
     expect(xml).toContain("<TransactionType>Sale/Rent</TransactionType>");
-    expect(xml).toContain("https://casanovaimoveistga.com.br/imovel/casa-venda-parque-do-bosque-tangara-da-serra-ca2615");
+    expect(xml).toContain(
+      "https://casanovaimoveistga.com.br/imovel/casa-venda-parque-do-bosque-tangara-da-serra-ca2615",
+    );
   });
 
   it("lê de volta o próprio feed (migração do sistema atual)", () => {
@@ -157,7 +175,14 @@ describe("feed VRSync para os portais", () => {
     const { imoveis, erros } = lerFeedVrsync(xml);
     expect(erros).toEqual([]);
     const casa = imoveis.find((i) => i.codigoOrigem === "CA2615")!;
-    expect(casa.dados).toMatchObject({ tipo: "casa", finalidades: ["venda"], precoVenda: 700000, quartos: 3, suites: 1, bairro: "Parque do Bosque" });
+    expect(casa.dados).toMatchObject({
+      tipo: "casa",
+      finalidades: ["venda"],
+      precoVenda: 700000,
+      quartos: 3,
+      suites: 1,
+      bairro: "Parque do Bosque",
+    });
     expect(casa.dados.fotos).toHaveLength(4);
     const barracao = imoveis.find((i) => i.codigoOrigem === "BA2699")!;
     expect(barracao.dados.finalidades).toEqual(["venda", "aluguel"]);

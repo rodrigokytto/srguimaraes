@@ -1,5 +1,12 @@
 import { indicadoresMercado } from "./mercado.ts";
-import { atendeFiltros, buscarImoveis, normalizarTexto, precoReferencia, validarPublicacao } from "./regras.ts";
+import {
+  atendeFiltros,
+  bairroInformado,
+  buscarImoveis,
+  normalizarTexto,
+  precoReferencia,
+  validarPublicacao,
+} from "./regras.ts";
 import { type FiltrosBusca, type Imovel, type Lead, STATUS_VISIVEIS, type StatusLead, TIPOS_IMOVEL } from "./tipos.ts";
 
 /**
@@ -30,7 +37,7 @@ export interface ItemLista {
 const item = (i: Imovel): ItemLista => ({ id: i.id, codigo: i.codigo, titulo: i.titulo, bairro: i.bairro });
 
 export interface ProblemaAcervo {
-  chave: "poucas_fotos" | "descricao_curta" | "sem_quartos" | "parados" | "sem_preco" | "sem_area";
+  chave: "poucas_fotos" | "descricao_curta" | "sem_quartos" | "parados" | "sem_preco" | "sem_area" | "sem_bairro";
   nome: string;
   porque: string;
   agente: string;
@@ -38,7 +45,7 @@ export interface ProblemaAcervo {
   exemplos: ItemLista[];
 }
 
-/** Limite de texto abaixo do qual a descrição não ajuda nas buscas do Google e dos portais. */
+/** Limite editorial para pedir conferência de informações; não mede posicionamento em buscas. */
 export const DESCRICAO_MINIMA = 300;
 /** Imóvel publicado há mais tempo que isso, sem vender, entra como "parado". */
 export const DIAS_PARADO = 365;
@@ -48,9 +55,17 @@ export function problemasAcervo(imoveis: Imovel[], agora: Date): ProblemaAcervo[
   const limiteParado = agora.getTime() - DIAS_PARADO * DIA;
   const regras: Array<Omit<ProblemaAcervo, "quantidade" | "exemplos"> & { filtro: (i: Imovel) => boolean }> = [
     {
+      chave: "sem_bairro",
+      nome: "Bairro para conferir",
+      porque:
+        "Localidade ausente no cadastro. Confirme a localização com a equipe; nenhum bairro será atribuído automaticamente.",
+      agente: "Revisão do cadastro pela equipe",
+      filtro: (i) => !bairroInformado(i.bairro),
+    },
+    {
       chave: "poucas_fotos",
       nome: "Menos de 5 fotos",
-      porque: "Anúncio com poucas fotos recebe menos contatos nos portais.",
+      porque: "Confira se as fotos cobrem os ambientes e características; a quantidade sozinha não mede o resultado.",
       agente: "Redator de anúncios pede as fotos ao corretor",
       filtro: (i) => i.fotos.length < 5,
     },
@@ -238,12 +253,11 @@ export function funilSite(buscas: RegistroBusca[], visualizacoes: number, leads:
     ["Propostas", propostas],
     ["Negócios fechados", ganhos],
   ];
-  return etapas.map(([etapa, quantidade], n) => {
-    const anterior = n > 0 ? etapas[n - 1]![1] : 0;
+  return etapas.map(([etapa, quantidade]) => {
     return {
       etapa,
       quantidade,
-      taxa: n < 3 || anterior === 0 ? null : `${Math.round((quantidade / anterior) * 100)}% da etapa anterior`,
+      taxa: null,
     };
   });
 }

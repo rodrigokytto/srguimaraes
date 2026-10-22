@@ -50,3 +50,11 @@ Marcações indicam correção e validação locais; não significam publicaçã
 - A19/A24: validar a jornada completa atendimento → documento e portal → pedido na interface atualizada.
 - A26: aceite de portal externo depende de contratação/configuração e retorno verificável; não é inferido do XML local.
 - A27: medir Web Vitals em dispositivo/conexão definidos; o build fornece pesos dos arquivos, sem nota de desempenho inventada.
+
+## Complemento após o primeiro envio ao Git
+- Filtros públicos e revisão de qualidade usam a mesma regra de bairro ausente; dados originais são preservados.
+- As contagens do painel não exibem percentuais entre eventos sem jornada/coorte comum.
+- Grafo distingue consulta de atualização efetiva; conferência mostra imóveis novos, versões diferentes e registros da projeção ausentes na fonte.
+- Entrada dos perfis especializados segue para seu módulo, evitando consultas imobiliárias desnecessárias.
+- Nova regressão fiscal verifica vínculo de outra empresa antes de gravar. Fixture fiscal explicitamente bloqueia produção/homologação municipal não validada.
+- Ciclos de escrita da Ótica/Construtora aguardam autorização específica solicitada após bloqueio da revisão automática; não foram executados por outro mecanismo.

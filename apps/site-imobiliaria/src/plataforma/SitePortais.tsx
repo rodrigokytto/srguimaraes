@@ -242,7 +242,7 @@ export function SitePortais() {
       <Painel
         id="funil"
         titulo="Funil do site"
-        sub={`Pedidos dos últimos ${d.dias} dias. Visualizações são acumuladas; buscas e visualizações são contagens independentes. As razões entre estados são descritivas, não conversão de pessoas.`}
+        sub={`Pedidos dos últimos ${d.dias} dias. Visualizações são acumuladas; buscas e visualizações são contagens independentes. Pedidos representam o estado atual, incluindo etapas posteriores. Não há taxa de conversão de pessoas sem uma jornada comum de eventos.`}
         paineis={paineis}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

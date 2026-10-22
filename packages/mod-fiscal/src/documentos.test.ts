@@ -198,7 +198,7 @@ it("a API fiscal recusa vínculo de outra empresa antes de gravar", async () => 
     repositorio,
     resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
     producao: false,
-    nfse: { ambiente: "homologacao" },
+    nfse: { ambiente: "homologacao", producaoLiberada: false, padraoMunicipalValidado: false },
     validarPedido,
   });
   const api = modulo.router.createCaller({

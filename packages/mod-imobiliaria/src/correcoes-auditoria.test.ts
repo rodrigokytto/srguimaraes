@@ -124,3 +124,34 @@ it("prévia de importação não grava e confirmação rejeita arquivo alterado"
   ).rejects.toThrow(/arquivo mudou/i);
   expect(repo.imoveis.size).toBe(tamanho);
 });
+
+it("bairro ausente não vira opção pública e entra na revisão sem renomear o cadastro", async () => {
+  const { buscarImoveis } = await import("./regras.ts");
+  const { problemasAcervo } = await import("./inteligencia.ts");
+  const imoveis = imoveisDemonstracao(agora);
+  const exemplo = { ...imoveis[0]!, bairro: "NÃO INFORMADO" };
+  const lista = [exemplo, ...imoveis.slice(1)];
+  expect(buscarImoveis(lista, {}).facetas.bairros.some((b) => b.nome.toLowerCase().includes("informado"))).toBe(false);
+  expect(
+    problemasAcervo(lista, agora)
+      .find((p) => p.chave === "sem_bairro")
+      ?.exemplos.map((p) => p.id),
+  ).toContain(exemplo.id);
+  expect(exemplo.bairro).toBe("NÃO INFORMADO");
+});
+
+it("indicadores independentes não apresentam taxa de conversão", async () => {
+  const { funilSite } = await import("./inteligencia.ts");
+  const { repo, equipe } = montar();
+  await equipe.admin.pedidos.criar({
+    site: "casanova",
+    chave: crypto.randomUUID(),
+    tipo: "proposta",
+    nome: "Cliente Teste",
+    telefone: "(65) 99999-0000",
+    consentimentoContato: true,
+    origem: "painel",
+    proposta: { valor: 500000, forma: "a_vista" },
+  });
+  expect(funilSite([], 500, [...repo.leads.values()]).every((e) => e.taxa === null)).toBe(true);
+});

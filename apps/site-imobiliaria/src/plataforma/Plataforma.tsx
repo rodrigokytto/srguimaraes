@@ -71,9 +71,30 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
   useEffect(() => {
+    if (
+      !ambiente ||
+      temPermissao(ambiente, "imobiliaria.ler") ||
+      !["/plataforma", "/plataforma/"].includes(local.pathname)
+    )
+      return;
+    const destinos = [
+      ["otica.ler", "/plataforma/otica"],
+      ["construtora.ler", "/plataforma/construtora"],
+      ["fiscal.ler", "/plataforma/fiscal"],
+      ["c360.ler", "/plataforma/clientes-360"],
+    ] as const;
+    const destino = destinos.find(([permissao]) => temPermissao(ambiente, permissao));
+    if (destino) navegar(destino[1], { replace: true });
+  }, [ambiente, local.pathname, navegar]);
+
+  useEffect(() => {
     if (!local.pathname.startsWith("/plataforma")) return;
     setAbertoCelular(false);
     conteudo.current?.focus();
+    if (!ambiente || !temPermissao(ambiente, "imobiliaria.lead.ler") || !temPermissao(ambiente, "imobiliaria.ler")) {
+      setContagem(null);
+      return;
+    }
     let vivo = true;
     Promise.all([
       api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, status: ["pendente"] }),
@@ -84,7 +105,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     return () => {
       vivo = false;
     };
-  }, [local.pathname]);
+  }, [local.pathname, ambiente]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 760px)");

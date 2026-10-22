@@ -84,7 +84,7 @@ export default function FiscalGrupo() {
       <p className="grupo-aviso">
         {d.modo === "memoria"
           ? "Ambiente temporário: rascunhos desaparecem ao reiniciar. A transmissão de NFS-e exige banco persistente."
-          : "Documentos armazenados em Postgres com isolamento por empresa e tenant."}{" "}
+          : "Documentos gravados no banco e separados por grupo e empresa."}{" "}
         Ambiente fiscal: <strong>{d.ambienteFiscal}</strong>. Recibo não substitui nota fiscal.
       </p>
       <fieldset className="grupo-modo" aria-label="Tipo de documento">
