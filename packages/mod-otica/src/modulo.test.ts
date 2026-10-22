@@ -23,7 +23,7 @@ function montar() {
     eventos,
     servicos: new RegistroServicos(),
   };
-  return { chamar: () => chamar(ctx), eventos };
+  return { chamar: () => chamar(ctx), eventos, modulo };
 }
 describe("Módulo de ótica", () => {
   it("baixa estoque uma vez quando a venda é confirmada duas vezes", async () => {
@@ -90,7 +90,7 @@ describe("Módulo de ótica", () => {
     );
   });
   it("não expõe o payload da receita no resumo operacional", async () => {
-    const { chamar } = montar();
+    const { chamar, modulo } = montar();
     const criada = await chamar().receitas.registrar({
       site: "teste",
       lojaId: "loja-1",
@@ -102,5 +102,6 @@ describe("Módulo de ótica", () => {
     expect(resumo[0]).not.toHaveProperty("dadosProtegidos");
     const detalhe = await chamar().receitas.detalhe({ site: "teste", receitaId: criada.id });
     expect(detalhe.dadosProtegidos).toBe("grau-restrito");
+    expect(modulo.modulo.ferramentas?.map((f) => f.nome)).toEqual(["otica_buscar_catalogo", "otica_status_os"]);
   });
 });

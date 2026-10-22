@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
-import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
@@ -443,6 +443,67 @@ export function criarModuloOtica(config: Config) {
     }),
   });
 
+  const ferramentaBuscarCatalogoEntrada = z.object({
+    site: z.string().min(2).max(120),
+    lojaId: z.string().max(80).optional(),
+    texto: z.string().max(160).optional(),
+    categoria: z.enum(["armacao", "lente", "lente_contato", "acessorio", "servico"]).optional(),
+    estoqueBaixo: z.boolean().default(false),
+  });
+  const ferramentaBuscarCatalogo: FerramentaAgente<typeof ferramentaBuscarCatalogoEntrada> = {
+    nome: "otica_buscar_catalogo",
+    descricao:
+      "Busca produtos ativos da própria ótica por loja, SKU, nome, categoria ou estoque baixo. Não devolve receita nem dados de cliente.",
+    entrada: ferramentaBuscarCatalogoEntrada,
+    permissao: "otica.ler",
+    efeitoColateral: false,
+    executar: async (ctx, entrada) => {
+      const e = await empresa(ctx.tenantId, entrada.site);
+      const produtos = await listarProdutos(ctx.tenantId, e.id);
+      const texto = entrada.texto?.trim().toLocaleLowerCase("pt-BR");
+      return produtos
+        .filter((p) => p.ativo)
+        .filter((p) => !entrada.lojaId || p.lojaId === entrada.lojaId)
+        .filter((p) => !entrada.categoria || p.categoria === entrada.categoria)
+        .filter((p) => !entrada.estoqueBaixo || p.estoque <= p.estoqueMinimo)
+        .filter((p) => !texto || `${p.sku} ${p.nome} ${p.marca ?? ""}`.toLocaleLowerCase("pt-BR").includes(texto))
+        .map(({ id, lojaId, sku, nome, categoria, marca, estoque, estoqueMinimo, precoVenda }) => ({
+          id,
+          lojaId,
+          sku,
+          nome,
+          categoria,
+          marca,
+          estoque,
+          estoqueMinimo,
+          precoVenda,
+        }));
+    },
+  };
+
+  const ferramentaStatusOsEntrada = z.object({ site: z.string().min(2).max(120), ordemId: z.string().min(1).max(160) });
+  const ferramentaStatusOs: FerramentaAgente<typeof ferramentaStatusOsEntrada> = {
+    nome: "otica_status_os",
+    descricao:
+      "Consulta o andamento de uma ordem de laboratório da ótica por identificador, prazo e etapa. Não revela receita, grau ou dados do cliente.",
+    entrada: ferramentaStatusOsEntrada,
+    permissao: "otica.ler",
+    efeitoColateral: false,
+    executar: async (ctx, entrada) => {
+      const e = await empresa(ctx.tenantId, entrada.site);
+      const ordem = (await listarOrdens(ctx.tenantId, e.id)).find((item) => item.id === entrada.ordemId);
+      if (!ordem) throw new TRPCError({ code: "NOT_FOUND", message: "Ordem de serviço não encontrada." });
+      return {
+        protocolo: ordem.id,
+        lojaId: ordem.lojaId,
+        etapa: ordem.etapa,
+        prazoPrevisto: ordem.prazoPrevisto ?? null,
+        descricao: ordem.descricao,
+        atualizadaEm: ordem.atualizadaEm,
+      };
+    },
+  };
+
   const modulo = definirModulo({
     nome: "otica",
     versao: "0.1.0",
@@ -467,6 +528,7 @@ export function criarModuloOtica(config: Config) {
       "otica.receita.acessada",
     ],
     router: oticaRouter,
+    ferramentas: [ferramentaBuscarCatalogo, ferramentaStatusOs],
   });
   return { modulo, router: oticaRouter };
 }

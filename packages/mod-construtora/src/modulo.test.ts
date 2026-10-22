@@ -59,6 +59,10 @@ describe("Módulo de construtora", () => {
     expect(publicada.publicadaEm).toBe("2026-10-21T15:00:00.000Z");
     expect(eventos.historico.filter((e) => e.tipo === "construtora.medicao.aprovada")).toHaveLength(1);
     expect(eventos.historico.some((e) => e.tipo === "construtora.unidade.publicada")).toBe(true);
+    expect(modulo.modulo.ferramentas?.map((f) => f.nome)).toEqual([
+      "construtora_status_obra",
+      "construtora_listar_unidades_venda",
+    ]);
     await expect(
       chamar.obras.publicarUnidade({ site: "outra", obraId: obra.id, codigoImovel: "CASA-2", precoVenda: 180000 }),
     ).rejects.toThrow(/Obra não encontrada/);

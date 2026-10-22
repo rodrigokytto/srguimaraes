@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
-import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
@@ -353,6 +353,70 @@ export function criarModuloConstrutora(config: Config) {
     compras: comprasRouter,
     medicoes: medicoesRouter,
   });
+
+  const ferramentaStatusObraEntrada = z.object({
+    site: z.string().min(2).max(120),
+    obraId: z.string().min(1).max(160),
+  });
+  const ferramentaStatusObra: FerramentaAgente<typeof ferramentaStatusObraEntrada> = {
+    nome: "construtora_status_obra",
+    descricao:
+      "Consulta obra, etapas, custo realizado versus previsto e medições pendentes da própria construtora, com origem explícita.",
+    entrada: ferramentaStatusObraEntrada,
+    permissao: "construtora.ler",
+    efeitoColateral: false,
+    executar: async (ctx, entrada) => {
+      const e = await empresa(ctx.tenantId, entrada.site);
+      const dados = await resumo(ctx.tenantId, e.id);
+      const obra = dados.obras.find((item) => item.id === entrada.obraId);
+      if (!obra) throw new TRPCError({ code: "NOT_FOUND", message: "Obra não encontrada." });
+      return {
+        obra: {
+          id: obra.id,
+          nome: obra.nome,
+          tipo: obra.tipo,
+          bairro: obra.bairro ?? null,
+          status: obra.status,
+          previsaoEntrega: obra.previsaoEntrega ?? null,
+          custoPrevisto: obra.custoPrevisto,
+          custoRealizado: obra.custoRealizado,
+        },
+        etapas: dados.etapas.filter((item) => item.obraId === obra.id),
+        medicoesPendentes: dados.medicoes.filter((item) => item.obraId === obra.id && item.status === "enviada").length,
+      };
+    },
+  };
+
+  const ferramentaUnidadesVendaEntrada = z.object({
+    site: z.string().min(2).max(120),
+    bairro: z.string().max(120).optional(),
+  });
+  const ferramentaUnidadesVenda: FerramentaAgente<typeof ferramentaUnidadesVendaEntrada> = {
+    nome: "construtora_listar_unidades_venda",
+    descricao:
+      "Lista unidades/obras da construtora marcadas como prontas para venda, com bairro, preço contratual quando informado e previsão de entrega.",
+    entrada: ferramentaUnidadesVendaEntrada,
+    permissao: "construtora.ler",
+    efeitoColateral: false,
+    executar: async (ctx, entrada) => {
+      const e = await empresa(ctx.tenantId, entrada.site);
+      const dados = await resumo(ctx.tenantId, e.id);
+      const bairro = entrada.bairro?.toLocaleLowerCase("pt-BR");
+      return dados.obras
+        .filter((obra) => obra.status === "pronta_venda")
+        .filter((obra) => !bairro || obra.bairro?.toLocaleLowerCase("pt-BR") === bairro)
+        .map((obra) => ({
+          id: obra.id,
+          nome: obra.nome,
+          tipo: obra.tipo,
+          bairro: obra.bairro ?? null,
+          valorContrato: obra.valorContrato ?? null,
+          previsaoEntrega: obra.previsaoEntrega ?? null,
+          status: obra.status,
+        }));
+    },
+  };
+
   const modulo = definirModulo({
     nome: "construtora",
     versao: "0.1.0",
@@ -376,6 +440,7 @@ export function criarModuloConstrutora(config: Config) {
       "construtora.unidade.publicada",
     ],
     router: construtoraRouter,
+    ferramentas: [ferramentaStatusObra, ferramentaUnidadesVenda],
   });
   return { modulo, router: construtoraRouter };
 }
