@@ -13,6 +13,7 @@ import {
   type OportunidadeAnalisada,
   type ReferenciaMercado,
 } from "./analise.ts";
+import { baixarPadrao, previaResposta } from "./baixar.ts";
 import { type JurosImobiliario, lerJurosBcb, URL_JUROS_BCB } from "./bcb.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
 import { type DetalheCaixa, lerDetalheCaixa, URL_DETALHE_CAIXA } from "./caixa-detalhe.ts";
@@ -36,6 +37,7 @@ import {
 import { lerImoveisUniao } from "./uniao.ts";
 
 export * from "./analise.ts";
+export * from "./baixar.ts";
 export * from "./bcb.ts";
 export * from "./caixa.ts";
 export * from "./caixa-detalhe.ts";
@@ -73,19 +75,6 @@ export interface OpcoesModuloLeiloes {
   referenciaMercado?: (tenantId: string) => Promise<ReferenciaMercado | null>;
   /** Encomendas de clientes da imobiliária, por tenant (serviço declarado, sem dado pessoal). */
   encomendas?: (tenantId: string) => Promise<EncomendaResumo[]>;
-}
-
-async function baixarPadrao(url: string): Promise<Uint8Array> {
-  const r = await fetch(url, {
-    headers: {
-      "user-agent": "Mozilla/5.0 (radar de leilões; download da lista pública)",
-      accept: "text/csv,application/json,text/html,*/*",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(120_000),
-  });
-  if (!r.ok) throw new Error(`A fonte respondeu ${r.status} para ${url}`);
-  return new Uint8Array(await r.arrayBuffer());
 }
 
 const entradaBusca = filtrosOportunidade.extend({ parametros: parametrosCusto.partial().optional() });
@@ -196,7 +185,8 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     const alvo = uf ? uf.toUpperCase() : "geral";
     const bruto = await baixar(URL_LISTA_CAIXA(alvo));
     const lida = dadosDaListaCaixa(bruto, localidades());
-    if (!lida.dados.length) throw new Error("A lista da Caixa veio vazia ou num formato desconhecido.");
+    if (!lida.dados.length)
+      throw new Error(`A lista da Caixa veio vazia ou num formato desconhecido: ${previaResposta(bruto)}`);
     return aplicarImportacao(tenantId, "caixa", lida.dados, {
       completa: true,
       erros: lida.erros,

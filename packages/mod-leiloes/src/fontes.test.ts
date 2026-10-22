@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { BarramentoMemoria, type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { baixarPadrao } from "./baixar.ts";
 import { lerJurosBcb, parcelaPrice, URL_JUROS_BCB } from "./bcb.ts";
 import { lerDetalheCaixa, URL_DETALHE_CAIXA } from "./caixa-detalhe.ts";
 import { criarModuloLeiloes } from "./index.ts";
@@ -153,5 +154,46 @@ describe("atualizar todas as fontes", () => {
     expect(det.detalhe?.comarca).toBe("AGUA BOA-MT");
     const uniao = await api.admin.buscar({ fontes: ["uniao"] });
     expect((await api.admin.detalheFonte({ id: uniao.itens[0]!.id })).disponivel).toBe(false);
+  });
+});
+
+describe("download da lista da Caixa", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const URL_LISTA = "https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_geral.csv";
+  const bloqueio = (cookie: string) =>
+    new Response("<html><body><script>x()</script>Request unsuccessful. Incapsula incident</body></html>", {
+      headers: { "content-type": "text/html", "set-cookie": `${cookie}; path=/` },
+    });
+
+  it("visita a página de download, guarda os cookies e tenta de novo quando vem página anti-robô", async () => {
+    const chamadas: { url: string; cookie: string | null; referer: string | null }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const h = new Headers(init.headers);
+      chamadas.push({ url, cookie: h.get("cookie"), referer: h.get("referer") });
+      if (url.includes("download-lista"))
+        return new Response("<html>ok</html>", { headers: { "set-cookie": "ASPSESSION=abc; path=/" } });
+      return chamadas.length === 1 ? bloqueio("visid=1") : new Response("\n Lista de Imóveis da Caixa;;");
+    });
+    const corpo = await baixarPadrao(URL_LISTA);
+    expect(new TextDecoder().decode(corpo)).toContain("Lista de Im");
+    expect(chamadas).toHaveLength(3);
+    expect(chamadas[2]).toEqual({
+      url: URL_LISTA,
+      cookie: "visid=1; ASPSESSION=abc",
+      referer: "https://venda-imoveis.caixa.gov.br/sistema/download-lista.asp",
+    });
+  });
+
+  it("explica o bloqueio com o começo da resposta quando a segunda tentativa também falha", async () => {
+    vi.stubGlobal("fetch", async () => bloqueio("visid=2"));
+    await expect(baixarPadrao(URL_LISTA)).rejects.toThrow(/anti-robô.*Request unsuccessful/);
+  });
+
+  it("mostra código e tipo quando a fonte responde erro", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () => new Response("Forbidden", { status: 403, headers: { "content-type": "text/plain" } }),
+    );
+    await expect(baixarPadrao("https://olinda.bcb.gov.br/x")).rejects.toThrow("respondeu 403 (text/plain)");
   });
 });
