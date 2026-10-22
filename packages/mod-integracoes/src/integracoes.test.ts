@@ -5,9 +5,13 @@ import { criarModuloIntegracoes, FONTES_PUBLICAS } from "./index.ts";
 
 const T = "00000000-0000-4000-8000-000000000001";
 const E = "00000000-0000-4000-8000-000000000011";
-function criar(requisitar: typeof fetch, agora = () => new Date("2026-10-21T14:00:00Z")) {
+function criar(
+  requisitar: typeof fetch,
+  agora = () => new Date("2026-10-21T14:00:00Z"),
+  repositorio = new RegistrosMemoria(),
+) {
   return criarModuloIntegracoes({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
     pendenciasFiscal: () => ["Sem credencial"],
     feedValido: async () => true,
@@ -124,4 +128,27 @@ it.each([
   expect(r.estado).toBe("falha");
   expect(r.dados).toBeNull();
   expect(r.detalhe).toContain(motivo);
+});
+
+it("não reapresenta cache legado de data futura como validado nem dispara rede ao consultar", async () => {
+  const repo = new RegistrosMemoria(),
+    fetcher = vi.fn<typeof fetch>();
+  await repo.transacao(T, (tx) =>
+    tx.salvar("verificacao", `${E}:bcb`, E, {
+      id: "bcb",
+      verificadaEm: "2026-10-21T14:00:00Z",
+      estado: "validada",
+      dados: [{ data: "04/11/2026", valor: "13.75" }],
+      detalhe: "Consulta legada validada",
+    }),
+  );
+  const m = criar(fetcher, () => new Date("2026-10-21T14:00:00Z"), repo);
+  const cache = await m.router.createCaller(contexto()).fonte({ site: "teste", id: "bcb" });
+  expect(cache).toMatchObject({ estado: "falha", dados: null });
+  expect((await m.listar(T, "teste")).find((i) => i.id === "bcb")?.estado).toBe("falha");
+  expect((await m.verificarPublica(T, E, "bcb")).estado).toBe("falha");
+  expect(fetcher).not.toHaveBeenCalled();
+  expect((await repo.transacao(T, (tx) => tx.obter<{ estado: string }>("verificacao", `${E}:bcb`)))?.estado).toBe(
+    "validada",
+  );
 });

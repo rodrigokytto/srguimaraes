@@ -56,6 +56,28 @@ export function criarModuloIntegracoes(config: Config) {
     if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Empresa não disponível para esta sessão." });
     return e;
   };
+  /** Revalida também o legado sem regravar nem executar rede durante uma leitura. */
+  function avaliarVerificacao(v: Verificacao): Verificacao {
+    if (v.id !== "bcb" || v.estado !== "validada") return v;
+    const parsed = taxas.safeParse(v.dados);
+    let falha = parsed.success ? "" : "Banco Central retornou dados incompatíveis. Resultado não utilizado.";
+    const hoje = Date.parse(`${agora().toISOString().slice(0, 10)}T00:00:00Z`);
+    for (const item of parsed.success ? parsed.data : []) {
+      const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(item.data);
+      const dia = Number(partes?.[1]),
+        mes = Number(partes?.[2]),
+        ano = Number(partes?.[3]);
+      const data = new Date(Date.UTC(ano, mes - 1, dia));
+      if (!partes || data.getUTCFullYear() !== ano || data.getUTCMonth() !== mes - 1 || data.getUTCDate() !== dia)
+        falha = "Banco Central retornou uma data inválida. Resultado não utilizado.";
+      else if (data.getTime() > hoje)
+        falha = "Banco Central retornou uma data posterior à data da consulta. Resultado não utilizado.";
+      else if (hoje - data.getTime() > 7 * 86_400_000)
+        falha = "A referência do Banco Central tem mais de sete dias. Verifique a atualização da fonte.";
+      if (falha) break;
+    }
+    return falha ? { ...v, estado: "falha", dados: null, detalhe: falha } : v;
+  }
   async function verificarPublica(
     tenant: string,
     empresaId: string,
@@ -64,9 +86,10 @@ export function criarModuloIntegracoes(config: Config) {
   ): Promise<Verificacao> {
     const chave = `${empresaId}:${id}`;
     const cache = await config.repositorio.transacao(tenant, (tx) => tx.obter<Verificacao>("verificacao", chave));
-    if (!forcar && cache && Date.parse(cache.verificadaEm) > agora().getTime() - 15 * 60_000) return cache;
+    if (!forcar && cache && Date.parse(cache.verificadaEm) > agora().getTime() - 15 * 60_000)
+      return avaliarVerificacao(cache);
     let resultado: Verificacao;
-    let falha = "A fonte não respondeu com o contrato esperado. Nenhum dado foi inventado.";
+
     try {
       const r = await fetcher(FONTES_PUBLICAS[id].url, {
         signal: AbortSignal.timeout(10_000),
@@ -77,24 +100,6 @@ export function criarModuloIntegracoes(config: Config) {
       const texto = await r.text();
       if (texto.length > 1_000_000) throw new Error("Resposta fora do limite.");
       const dados = id === "ibge" ? municipios.parse(JSON.parse(texto)) : taxas.parse(JSON.parse(texto));
-      if (id === "bcb") {
-        const hoje = Date.parse(`${agora().toISOString().slice(0, 10)}T00:00:00Z`);
-        for (const item of taxas.parse(dados)) {
-          const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(item.data);
-          const dia = Number(partes?.[1]),
-            mes = Number(partes?.[2]),
-            ano = Number(partes?.[3]);
-          const data = new Date(Date.UTC(ano, mes - 1, dia));
-          if (!partes || data.getUTCFullYear() !== ano || data.getUTCMonth() !== mes - 1 || data.getUTCDate() !== dia)
-            falha = "Banco Central retornou uma data inválida. Resultado não utilizado.";
-          else if (data.getTime() > hoje)
-            falha = "Banco Central retornou uma data posterior à data da consulta. Resultado não utilizado.";
-          else if (hoje - data.getTime() > 7 * 86_400_000)
-            falha = "A referência do Banco Central tem mais de sete dias. Verifique a atualização da fonte.";
-          else continue;
-          throw new Error("Referência temporal recusada.");
-        }
-      }
       resultado = {
         id,
         verificadaEm: agora().toISOString(),
@@ -108,9 +113,10 @@ export function criarModuloIntegracoes(config: Config) {
         verificadaEm: agora().toISOString(),
         estado: "falha",
         dados: null,
-        detalhe: falha,
+        detalhe: "A fonte não respondeu com o contrato esperado. Nenhum dado foi inventado.",
       };
     }
+    resultado = avaliarVerificacao(resultado);
     await config.repositorio.transacao(tenant, (tx) => tx.salvar("verificacao", chave, empresaId, resultado));
     return resultado;
   }
@@ -118,7 +124,8 @@ export function criarModuloIntegracoes(config: Config) {
     const e = await empresa(tenant, site);
     const checks = await config.repositorio.transacao(tenant, (tx) => tx.listar<Verificacao>("verificacao", e.id));
     const lista: Integracao[] = (Object.keys(FONTES_PUBLICAS) as Array<keyof typeof FONTES_PUBLICAS>).map((id) => {
-      const check = checks.find((c) => c.id === id);
+      const original = checks.find((c) => c.id === id);
+      const check = original ? avaliarVerificacao(original) : undefined;
       const recente = check && Date.parse(check.verificadaEm) > agora().getTime() - 15 * 60_000;
       return {
         id,
@@ -266,9 +273,10 @@ export function criarModuloIntegracoes(config: Config) {
       .input(entrada.extend({ id: z.enum(["ibge", "bcb"]) }))
       .query(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        return config.repositorio.transacao(ctx.tenantId, (tx) =>
+        const cache = await config.repositorio.transacao(ctx.tenantId, (tx) =>
           tx.obter<Verificacao>("verificacao", `${e.id}:${input.id}`),
         );
+        return cache ? avaliarVerificacao(cache) : null;
       }),
     diagnostico: procedimentoComPermissao("integracoes.ler")
       .input(entrada)

@@ -12,5 +12,7 @@
 - [x] Analista da diretoria consome diagnóstico sem testar rede.
 - [x] Conferir código morto final.
 - [x] Conferir interface desktop/móvel e gravação fictícia local em memória.
-- [ ] Atualizar PR e conferir execução remota dos checks do novo commit.
+- [x] Conferir checks remotos da primeira onda 292e37c: CI, Qualidade e Segurança aprovados.
+- [x] Revalidar cache legado sem rede ou escrita; impedir reapresentação de valor futuro.
+- [ ] Conferir checks remotos e imagem final do reforço de cache antes da promoção.
 - [ ] Adiado pelo usuário: resolver credencial inválida do revisor Gemini pelo cofre do GitHub; não ler nem publicar o valor.
