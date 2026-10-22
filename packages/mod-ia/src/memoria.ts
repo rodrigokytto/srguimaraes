@@ -5,6 +5,8 @@
  * Só aprendizados aprovados entram nas instruções dos modelos, e valem para qualquer provedor.
  */
 
+import { randomUUID } from "node:crypto";
+
 export type StatusAprendizado = "proposto" | "aprovado" | "descartado" | "desligado";
 
 export interface Aprendizado {
@@ -17,17 +19,25 @@ export interface Aprendizado {
   status: StatusAprendizado;
   decididoPor?: string;
   decididoEm?: Date;
+  /** Tenant que propôs; sem tenant, vale para todos (regras da instalação). */
+  tenantId?: string;
 }
 
 export class MemoriaAprendizados {
   private readonly itens = new Map<string, Aprendizado>();
-  private seq = 0;
 
-  propor(tarefa: string, texto: string, origem: string): Aprendizado {
+  propor(tarefa: string, texto: string, origem: string, tenantId?: string): Aprendizado {
     const texto_ = texto.trim();
     if (texto_.length < 10) throw new Error("Aprendizado muito curto para ser útil.");
-    const id = `apr_${++this.seq}`;
-    const item: Aprendizado = { id, tarefa, texto: texto_, origem, status: "proposto" };
+    const id = `apr_${randomUUID()}`;
+    const item: Aprendizado = {
+      id,
+      tarefa,
+      texto: texto_,
+      origem,
+      status: "proposto",
+      ...(tenantId ? { tenantId } : {}),
+    };
     this.itens.set(id, item);
     return item;
   }
@@ -36,6 +46,25 @@ export class MemoriaAprendizados {
   regra(tarefa: string, texto: string, quem: string): Aprendizado {
     const item = this.propor(tarefa, texto, "regra da diretoria");
     return this.decidir(item.id, "aprovado", quem);
+  }
+
+  /** Recoloca um aprendizado já decidido e gravado no banco (depois de reiniciar o servidor). */
+  restaurar(item: Aprendizado): void {
+    if (!this.itens.has(item.id)) this.itens.set(item.id, item);
+  }
+
+  obter(id: string): Aprendizado | undefined {
+    return this.itens.get(id);
+  }
+
+  /** Troca o texto de um aprendizado ainda proposto (decisão "Editar" da caixa de aprovação). */
+  editar(id: string, texto: string): Aprendizado {
+    const item = this.itens.get(id);
+    if (item?.status !== "proposto") throw new Error("Só aprendizado proposto pode ser editado.");
+    if (texto.trim().length < 10) throw new Error("Aprendizado muito curto para ser útil.");
+    const atualizado: Aprendizado = { ...item, texto: texto.trim() };
+    this.itens.set(id, atualizado);
+    return atualizado;
   }
 
   decidir(id: string, status: Exclude<StatusAprendizado, "proposto">, quem: string): Aprendizado {
@@ -49,12 +78,20 @@ export class MemoriaAprendizados {
     return atualizado;
   }
 
-  pendentes(): Aprendizado[] {
-    return [...this.itens.values()].filter((i) => i.status === "proposto");
+  /** Pendentes; com tenant, só os daquele tenant e os da instalação. */
+  pendentes(tenantId?: string): Aprendizado[] {
+    return [...this.itens.values()].filter(
+      (i) => i.status === "proposto" && (!tenantId || !i.tenantId || i.tenantId === tenantId),
+    );
   }
 
-  ativosPara(tarefa: string): Aprendizado[] {
-    return [...this.itens.values()].filter((i) => i.status === "aprovado" && (i.tarefa === tarefa || i.tarefa === "*"));
+  ativosPara(tarefa: string, tenantId?: string): Aprendizado[] {
+    return [...this.itens.values()].filter(
+      (i) =>
+        i.status === "aprovado" &&
+        (i.tarefa === tarefa || i.tarefa === "*") &&
+        (!i.tenantId || !tenantId || i.tenantId === tenantId),
+    );
   }
 }
 

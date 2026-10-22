@@ -29,8 +29,26 @@ import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { armazemGcs } from "./estado.ts";
 
-/** Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). */
-const ia = criarModuloIA(configPorAmbiente());
+
+const conexaoGrupo =
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
+export const poolGrupo = conexaoGrupo?.pool ?? null;
+const bancoGrupo = conexaoGrupo?.banco ?? null;
+if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
+  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
+export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "ia") =>
+  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+
+/**
+ * Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). Uso, rastros,
+ * instruções, avaliações e caixa de aprovação no schema "ia"; em memória mostra dados de exemplo
+ * identificados (IA_EXEMPLO=0 desliga).
+ */
+const ia = criarModuloIA({
+  ...configPorAmbiente(),
+  repositorio: registros("ia"),
+  exemplo: process.env.IA_EXEMPLO !== "0",
+});
 
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
@@ -80,14 +98,6 @@ const resolverEmpresa = async (tenant: string, chave: string) => {
   const s = await imobiliaria.repositorio.resolverSite(chave);
   return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
 };
-const conexaoGrupo =
-  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
-export const poolGrupo = conexaoGrupo?.pool ?? null;
-const bancoGrupo = conexaoGrupo?.banco ?? null;
-if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
-  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica") =>
-  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -123,6 +133,7 @@ export const integracoes = criarModuloIntegracoes({
 
 export const automacao = montarAutomacao({
   repositorio: registros("automacao"),
+  avaliacoesIA: (tenant) => ia.avaliacoes.processarPendentes(tenant),
   analista: temIA
     ? (tenant, prompt) => ia.cerebro.executar({ tenantId: tenant, tarefa: "copiloto", prompt })
     : undefined,
@@ -194,7 +205,7 @@ export const appRouter = router({
   core: moduloCore.router,
   pessoas: moduloPessoas.router,
   crm: moduloCrm.router,
-  ia: ia.modulo.router,
+  ia: ia.router,
   imobiliaria: imobiliaria.router,
   dados: dados.router,
   fiscal: fiscal.router,

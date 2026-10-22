@@ -103,3 +103,30 @@ Criados: `packages/mod-otica/` (migration `0001_otica.sql` com schema `otica`: `
 Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `otica`), `apps/api/src/servidor.ts` (`otica` no padrão de `MODULOS_HABILITADOS`, migrations do schema `otica` no grupo, permissões da ótica no administrador sem receita e dois perfis novos), `apps/api/src/usuarios.ts` (perfis `otica_atendente` e `otica_optometrista`), `apps/api/package.json`, `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Ótica" no menu, saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis novos). Em `packages/db/src/registros.ts` só foi acrescentado `"otica"` à lista de schemas aceitos por `RegistrosPostgres`.
 
 A receita oftalmológica não sai do módulo: sem evento, sem ferramenta, fora do registro genérico (constraint) e com trilha de acesso. Administrador do grupo não recebe permissão de receita. NFC-e, laboratórios reais e sistemas atuais das óticas não foram integrados. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.
+
+## Cérebro e IA — Claude, 21/10/2026
+
+Base: `0c6c886`, branch local `plataforma-cerebro` (sem push). Guia completo: `docs/CEREBRO-IA.md`.
+
+Evolução do `packages/mod-ia` (sem módulo concorrente): `CerebroIA` ganhou `executarAlvo` (um modelo, sem
+reserva e sem aprendizados — playground, avaliações e bateria), `resolverRota`, `limiteEmpresa` e `observar`
+(evento por chamada), todos opcionais; `PedidoCerebro` aceita `empresaId`, `origem` e `rastro`; `RegistroUso`
+ganhou `empresaId` e `custoExatoCentavos`. Contratos existentes preservados (os 35 testes antigos seguem
+iguais) e as rotas moderadas continuam moderadas. `MemoriaAprendizados` passou a aceitar tenant, edição e
+restauração. Novos arquivos: `governanca.ts` (chamadas, agregados, spans `gen_ai.*`, moderação, limites,
+retenção), `caixa.ts`, `instrucoes.ts`, `dotprompt.ts`, `diff.ts`, `avaliacoes.ts` (avaliadores, Elo),
+`bateria.ts`, `configuracao.ts`, `saude.ts`, `precos.ts`, `metricas.ts`, `mascara.ts`, `exemplo.ts`,
+`painel.ts` (rotas `ia.painel.*`) e a migration `0001_ia.sql` (schema `ia`, RLS).
+
+Ligação: `apps/api/src/catalogo.ts` (módulo com `registros("ia")` e dados de exemplo em memória; `ia.router`
+no `appRouter`), `servidor.ts` (migrations do schema `ia`, permissões `ia.*` do administrador sem
+`ia.ver_conteudo`, perfil `gestor_ia`), `usuarios.ts` (perfil), `automacao.ts` (fluxo “Avaliações de IA” com a
+ferramenta `processar_avaliacoes_ia`), `Dockerfile` (migrations), `packages/db/src/registros.ts` (schema `"ia"`
+aceito). Tela `apps/site-imobiliaria/src/plataforma/Cerebro.tsx` + `cerebro.css`, rota `/plataforma/cerebro`,
+item “Cérebro e IA” no menu, link a partir de `/plataforma/agentes` (que segue igual) e rótulo do perfil em
+`Usuarios.tsx`. Dependências do `mod-ia`: `@plataforma/db` e `@trpc/server` (já no monorepo); PGlite e
+drizzle-orm só em teste. Nenhuma biblioteca de terceiros nova; os 22 repositórios aprovados estão em
+`vendor/repos.tsv` (camada `cerebro`) com o tratamento de cada um.
+
+Não feito: leitura do Prometheus/dcgm pela tela, llama-swap instalado, jobs lm-eval/garak automatizados
+(documentados; resultados entram pela tela), spans nos agentes da imobiliária e nos fluxos do `mod-automacao`.
