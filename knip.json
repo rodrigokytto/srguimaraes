@@ -4,7 +4,7 @@
     ".": {
       "entry": ["e2e/**/*.spec.ts", "scripts/*.mjs", "playwright.prd.config.ts"],
       "ignoreDependencies": ["license-checker-rseidelsohn"],
-      "ignoreBinaries": ["pg_config"]
+      "ignoreBinaries": ["pg_config", "gcloud"]
     },
     "apps/site-imobiliaria": {
       "ignore": ["src/lib/transporte-estatico.ts"]
