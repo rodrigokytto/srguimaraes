@@ -49,3 +49,16 @@ describe("mercado público de crédito", () => {
     expect(chamadas).toBe(0);
   });
 });
+
+it("não usa taxas anômalas de períodos antigos na comparação atual", async () => {
+  const f = (async () =>
+    new Response(
+      JSON.stringify({
+        value: [
+          registro,
+          { ...registro, InicioPeriodo: "2020-01-01", FimPeriodo: "2020-01-07", TaxaJurosAoAno: 999999999 },
+        ],
+      }),
+    )) as typeof fetch;
+  expect((await consultarMercadoCredito("pessoal", f, agora)).instituicoes).toHaveLength(1);
+});

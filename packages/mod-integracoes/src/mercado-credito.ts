@@ -35,7 +35,7 @@ export const modalidadesMercado = {
 } as const;
 export type ModalidadeMercado = keyof typeof modalidadesMercado;
 const base = "https://olinda.bcb.gov.br/olinda/servico/taxaJuros/versao/v2/odata/";
-const taxa = z.number().finite().min(0).max(10000);
+const taxa = z.number().finite();
 const linha = z.object({
   Modalidade: z.string().min(1).max(250),
   InstituicaoFinanceira: z.string().min(1).max(200),
@@ -101,6 +101,8 @@ export async function consultarMercadoCredito(
   const instituicoes = registros
     .filter((d) => d.inicio === recente.inicio && d.fim === recente.fim)
     .sort((a, b) => a.taxaMensal - b.taxaMensal || a.instituicao.localeCompare(b.instituicao));
+  if (instituicoes.some((d) => d.taxaMensal < 0 || d.taxaMensal > 100 || d.taxaAnual < 0 || d.taxaAnual > 10000))
+    throw new Error("Taxa fora dos limites de comparação.");
   if (new Set(instituicoes.map((d) => d.cnpjBase)).size !== instituicoes.length)
     throw new Error("Instituição duplicada.");
   return {

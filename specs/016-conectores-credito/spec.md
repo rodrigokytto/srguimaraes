@@ -15,3 +15,6 @@ Onboarding confirma hosts, certificados/IP, perfil de autenticação, produtos e
 
 ## Segurança e escopo
 Implementação é cliente técnico testável; não ativa originação real nem expõe assinatura/desembolso automáticos. Sem retry de POST bancário. Não coleta CPF nem envia dados reais em testes. Estados de aprovação externa não derivam de cálculo local.
+
+## Mudança de direção pelo titular
+Em 22/10/2026, o titular informou que não possui contratos e pediu APIs abertas. Pesquisa preservada; os clientes experimentais ficam fora do pacote publicado. Execução comercial adiada, sem solicitação pendente ao titular. A entrega ativa segue na spec017.
