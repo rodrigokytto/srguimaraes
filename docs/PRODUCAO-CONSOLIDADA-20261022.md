@@ -10,7 +10,7 @@ Backup sob demanda `1792691697326` concluído com `SUCCESSFUL` em 22/10/2026 17:
 
 A primeira tentativa de migração foi interrompida pelo checksum de `otica/0001_otica.sql`. Restaurados os bytes históricos originais (`452060b1b8555c052d247b076f14811043ac138a708dc5f723f0e46816cd1136`), sem forçar o histórico do banco. Inspeção somente leitura confirmou a mesma assinatura em produção. Em 18:17:32 UTC, o runner aplicou exatamente duas migrações novas: `c360/0001_c360.sql` e `ia/0001_registros.sql`. Não foi executado bootstrap nem recarga do acervo.
 
-O concedente corrigido usa a lista dos módulos migrados, inclui sequências e mantém runtime sem SUPERUSER/BYPASSRLS e sem DDL. **Sua execução no banco real foi bloqueada pela revisão automática por exigir aprovação explícita do destinatário e do alcance de DML.** Solicitação encaminhada ao usuário; não contornar nem promover uma candidata que dependa dessas permissões antes da resposta.
+O concedente corrigido usa a lista dos módulos migrados, inclui sequências e mantém runtime sem SUPERUSER/BYPASSRLS e sem DDL. A revisão automática solicitou aprovação explícita do destinatário e alcance; o usuário autorizou o acesso interno descrito. Job `casanova-auditoria-permissoes-b9c9x` concluído com sucesso em 18:34:11 UTC, preservando RLS. Nenhum valor de credencial foi lido ou impresso.
 
 ## Endereço público
 
@@ -22,10 +22,18 @@ A revisão candidata deve receber `SITE_URL_PUBLICA` e `PORTAL_ORIGENS_PERMITIDA
 
 `pnpm verificar` passou após a correção do domínio: tipos, testes, arquitetura (349 módulos e 1.205 dependências) e licenças. Knip passou. Sete testes adicionais com PostgreSQL real passaram no runner local, executado com `--sem-navegador`; isso não equivale a testes de navegador. A imagem anterior `2020967` passou por execução com banco restrito, acesso IA/Cliente 360, login de equipe/cliente, cookie seguro e encerramento limpo; scanner com zero HIGH/CRITICAL corrigíveis sob a política vigente. A imagem final do commit `87b5f994c8aedb99c74351a38436a48a029ff6a8` passou pelos mesmos controles no Cloud Build `559b898b-35ff-4fa9-ba56-f007919188df`. Digest final: `sha256:1a041db765ab32568b3bba0c1f592eea976014b61845c3d445b1ca4745816f3c`. Scanner: zero HIGH/CRITICAL corrigíveis; inventário: 81 componentes.
 
-Antes da promoção: confirmar imagem final, autorização de permissões, endereço persistido, saúde da candidata sem tráfego, estado de main e tráfego concorrente. Só então promover a revisão exata no mesmo serviço. Reversão de aplicação: retornar 100% à revisão `casanova-teste-mesa-20261022`, preservando os schemas adicionais. Não restaurar backup sobre operações posteriores sem avaliação específica.
+A candidata `casanova-teste-prd87b5f99` foi validada sem tráfego: prontidão persistente, 15 módulos ativos, páginas públicas e respostas 401 nas áreas protegidas sem sessão. Main e tráfego foram conferidos novamente antes da publicação, preservando as etiquetas paralelas. A revisão exata foi então promovida para 100% no mesmo serviço. Reversão de aplicação: retornar 100% à revisão `casanova-teste-mesa-20261022`, preservando os schemas adicionais. Não restaurar backup sobre operações posteriores sem avaliação específica.
 
 CI remoto ainda não confirmado. Provedores fiscais, certificados e canais externos dependentes de configuração permanecem sem ativação presumida, conforme orientação do usuário. Publicar código não equivale a homologar conectores nem concluir todos os itens da auditoria.
 
 ### Endereço principal confirmado
 
-Job `casanova-auditoria-url-gkjjp` concluído com sucesso em 18:20:52 UTC: somente `urlPublica` alterada. API pública confirmou `https://nossacasa.kytto.com.br`; sessão existente em Site e portais exibiu o feed no mesmo domínio e 355 anúncios. Link de entrada `https://nossacasa.kytto.com.br/plataforma?locale=pt-BR` preservado. DNS e certificados existentes mantidos, sem mudanças de credenciais ou tráfego. Nova versão completa ainda não promovida por depender da aprovação das permissões.
+Job `casanova-auditoria-url-gkjjp` concluído com sucesso em 18:20:52 UTC: somente `urlPublica` alterada. API pública confirmou `https://nossacasa.kytto.com.br`; sessão existente em Site e portais exibiu o feed no mesmo domínio e 355 anúncios. Link de entrada `https://nossacasa.kytto.com.br/plataforma?locale=pt-BR` preservado. DNS e certificados existentes mantidos, sem mudanças de credenciais ou tráfego. Nova versão promovida após aprovação das permissões e validação da candidata.
+
+## Publicação concluída
+
+Revisão `casanova-teste-prd87b5f99` com 100% do tráfego. URL principal preservada, referências de segredos e base `casanova-pg` mantidas. Saúde e prontidão verificadas no domínio real após promoção. Sessão preexistente continuou funcionando; painel Hoje exibiu a versão `87b5f994`, 355 imóveis e armazenamento no banco; Cliente 360 abriu vazio, sem dados fictícios ou erro de permissão. Nenhuma gravação operacional fictícia em produção. Novos agendamentos continuam desligados. Nenhum erro de severidade ERROR observado na consulta de logs imediata após a promoção; isso não constitui monitoramento contínuo nem garantia de disponibilidade futura.
+
+As etiquetas de Cérebro, Harvey, integrado, integrado2, Mesa e a prévia paralela `completa` foram preservadas. A prévia `completa` já estava sem tráfego e com falha de inicialização antes desta publicação; não foi removida nem promovida. A versão consolidada em uso inclui as funcionalidades de portal, documentos e Mesa através do módulo portal, conforme o catálogo efetivo da aplicação.
+
+Conferência autenticada adicional: Cérebro abriu visão geral persistente sem erro de acesso; Mesa de Crédito exibiu a fila real vazia e os documentos associados ao portal. Nenhuma avaliação financeira, execução de IA paga, envio, dossiê ou cliente fictício criado nessa conferência.

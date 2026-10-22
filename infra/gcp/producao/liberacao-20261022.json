@@ -34,18 +34,16 @@
     "knip": "aprovado",
     "navegadorLocal": "Navegação anterior preservada; conferência do domínio principal em sessão existente, sem gravações reais.",
     "ciRemoto": "não confirmado para este commit",
-    "verificar": "aprovado: tipos, testes, arquitetura e licenças"
+    "verificar": "aprovado: tipos, testes, arquitetura e licenças",
+    "navegadorProducao": "Sessão existente preservada; Hoje, Cliente 360, Cérebro e Mesa de Crédito conferidos no domínio principal, sem gravações reais."
   },
-  "deployRealizado": false,
+  "deployRealizado": true,
   "bancoRealAlterado": true,
-  "trafegoAlterado": false,
-  "pendencias": [
-    "Aprovação explícita do usuário interno casanova_runtime e alcance das permissões de DML, exigida pela revisão automática.",
-    "Conceder permissões somente após aprovação; validar candidata sem tráfego e promover a revisão exata."
-  ],
+  "trafegoAlterado": true,
+  "pendencias": [],
   "destinoAtualObservado": {
     "servico": "casanova-teste",
-    "revisao": "casanova-teste-mesa-20261022",
+    "revisao": "casanova-teste-prd87b5f99",
     "dominios": ["nossacasa.kytto.com.br", "casanova.kytto.com.br"],
     "aviso": "Estado observado durante a preparação; conferir novamente antes da promoção."
   },
@@ -68,5 +66,27 @@
     "confirmadoViaApiPublica": true,
     "confirmadoNoFeedDaGestao": true,
     "demaisConfiguracoesPreservadas": true
+  },
+  "permissoes": {
+    "autorizacao": "Usuário autorizou explicitamente acesso interno de leitura e gravação para casanova_runtime nos módulos, incluindo IA/C360, sem DDL e preservando RLS.",
+    "execucao": "casanova-auditoria-permissoes-b9c9x",
+    "ok": true,
+    "runtimeSemDDL": true
+  },
+  "publicacao": {
+    "servico": "casanova-teste",
+    "revisao": "casanova-teste-prd87b5f99",
+    "trafegoPercentual": 100,
+    "dominioPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+    "base": "casanova-pg",
+    "baseSegredoRuntimePreservado": "casanova-runtime-mesa-url:1",
+    "candidataValidadaSemTrafego": true,
+    "prontidaoPersistente": true,
+    "modulosAtivos": 15,
+    "sessaoExistentePreservada": true,
+    "imoveisVisiveis": 355,
+    "gravacoesFicticiasProducao": false,
+    "agendamentoNovoHabilitado": false,
+    "revisaoReversao": "casanova-teste-mesa-20261022"
   }
 }
