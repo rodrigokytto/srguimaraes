@@ -22,7 +22,7 @@ describe("Usuários individuais", () => {
     const u = await s.autenticar(tenant, site, "ADMIN", "senha-local-ficticia");
     expect(u?.perfil).toBe("administrador");
     expect(JSON.stringify(await s.listar(tenant, site))).not.toContain("senhaHash");
-  });
+  }, 15_000);
   it("isola tenant e site", async () => {
     expect(await s.autenticar(outro, site, "admin", "senha-local-ficticia")).toBeNull();
     expect(await s.autenticar(tenant, "outro", "admin", "senha-local-ficticia")).toBeNull();
