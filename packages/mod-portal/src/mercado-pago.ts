@@ -15,11 +15,14 @@ const respostaPagamento = z.object({
 });
 /** Apenas consulta. Não emite, captura, reembolsa ou libera recursos. */
 export class MercadoPagoConsulta implements AdaptadorCobranca {
-  constructor(
-    private token: string,
-    private ambiente: "homologacao" | "producao",
-    private chamar: typeof fetch = fetch,
-  ) {}
+  private token: string;
+  private ambiente: "homologacao" | "producao";
+  private chamar: typeof fetch;
+  constructor(token: string, ambiente: "homologacao" | "producao", chamar: typeof fetch = fetch) {
+    this.token = token;
+    this.ambiente = ambiente;
+    this.chamar = chamar;
+  }
   async consultar(id: string): Promise<CobrancaExterna> {
     z.string()
       .regex(/^[1-9][0-9]{0,14}$/)
