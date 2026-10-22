@@ -373,7 +373,7 @@ export const appRouter = router({
 });
 export type AppRouter = typeof appRouter;
 
-export type { ReferenciaCreditoPessoal } from "@plataforma/mod-integracoes";
+export type { MercadoCredito, ReferenciaCreditoPessoal } from "@plataforma/mod-integracoes";
 export type {
   AnaliseCredito,
   AnaliseEmprestimo,

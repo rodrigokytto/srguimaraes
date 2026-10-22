@@ -7,6 +7,7 @@ import "./credito.css";
 import DiagnosticoCredito from "./DiagnosticoCredito";
 import EmprestimosCredito from "./EmprestimosCredito";
 import InteligenciaCredito from "./InteligenciaCredito";
+import MercadoCreditoPublico from "./MercadoCreditoPublico";
 
 const rotulos: Record<string, string> = {
   documentacao: "Documentação",
@@ -164,6 +165,7 @@ export default function MesaCredito() {
               </article>
             ))}
           </div>
+          <MercadoCreditoPublico />
           <InteligenciaCredito />
           <EmprestimosCredito />
           <details className="portal-cartao">

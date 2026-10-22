@@ -208,3 +208,35 @@ test("reais e referência: colagem brasileira, conversão correta e origem expl�
   await expect(ref.getByRole("alert")).toContainText("indisponível");
   await expect(ref.getByText("6,39% ao mês", { exact: true })).toHaveCount(0);
 });
+
+test("mercado público: consulta por modalidade, apresenta período e invalida comparação ao mudar", async ({
+  page,
+  request,
+}, info) => {
+  await entrar(page, request);
+  await page.route("**/api/gestao-portal/credito/mercado/**", async (rota) => {
+    expect(new URL(rota.request().url()).pathname).toBe("/api/gestao-portal/credito/mercado/pessoal");
+    expect(new URL(rota.request().url()).searchParams.get("site")).toBeTruthy();
+    await rota.fulfill({
+      json: {
+        modalidade: "pessoal",
+        descricao: "Crédito pessoal não consignado - Prefixado",
+        inicio: "2026-10-01",
+        fim: "2026-10-07",
+        consultadaEm: "2026-10-22T12:00:00Z",
+        fonte: "https://olinda.bcb.gov.br/",
+        instituicoes: [{ instituicao: "Instituição fictícia", cnpjBase: "00000000", taxaMensal: 2, taxaAnual: 26.82 }],
+        aviso: "Dados agregados; não são oferta ou aprovação.",
+      },
+    });
+  });
+  const painel = page.getByRole("region", { name: "Taxas públicas por instituição" });
+  await painel.getByRole("button", { name: "Consultar taxas por instituição", exact: true }).click();
+  await expect(painel.getByRole("table")).toContainText("2,00%");
+  await expect(painel).toContainText("01/10/2026 a 07/10/2026");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("mercado-publico.png"), fullPage: true });
+  await painel.getByLabel("Modalidade e indexador").selectOption("imobiliario_tr");
+  await expect(painel.getByRole("table")).toHaveCount(0);
+  await expect(painel).toContainText("não publica uma modalidade específica de home equity");
+});
