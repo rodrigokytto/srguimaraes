@@ -10,7 +10,11 @@ const tipos: Record<Entidade["tipo"], string> = {
   oportunidade: "grupo:Oportunidade",
   contrato: "grupo:Contrato",
   obra: "grupo:Obra",
+  etapa: "grupo:EtapaObra",
+  compra: "schema:Order",
+  medicao: "grupo:MedicaoObra",
   venda: "grupo:Venda",
+  ordem: "grupo:OrdemServico",
 };
 /** JSON-LD 1.1 + PROV-O; o vocabulário de domínio usa namespace próprio versionado. */
 export function exportarJsonLd(nos: Entidade[], arestas: Aresta[]) {
@@ -44,6 +48,7 @@ export function exportarJsonLd(nos: Entidade[], arestas: Aresta[]) {
       ...(n.propriedades.valorCentavos != null
         ? { "grupo:valorCentavos": n.propriedades.valorCentavos, "grupo:moeda": "BRL" }
         : {}),
+      ...(n.propriedades.quantidade != null ? { "grupo:quantidade": n.propriedades.quantidade } : {}),
       ...relacoes,
     };
   });

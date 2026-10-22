@@ -1,24 +1,84 @@
 import { randomUUID } from "node:crypto";
 
+/**
+ * Proveniência mínima de um evento externo ou de uma projeção interna.
+ * Dados pessoais, tokens e payloads brutos não devem ser colocados aqui.
+ */
+export interface ProvenienciaEvento {
+  sistema: string;
+  registroId: string;
+  versao?: string;
+}
+
 /** Evento de domínio trocado entre módulos. Módulos nunca leem tabelas uns dos outros. */
 export interface EventoDominio<T = unknown> {
   id: string;
+  eventId: string;
   tipo: string;
+  eventType: string;
+  versao: number;
   tenantId: string;
+  aggregateId?: string;
+  correlationId?: string;
+  causationId?: string;
+  proveniencia?: ProvenienciaEvento;
   dados: T;
   ocorridoEm: string;
 }
 
+export interface OpcoesEvento {
+  id?: string;
+  versao?: number;
+  aggregateId?: string;
+  correlationId?: string;
+  causationId?: string;
+  proveniencia?: ProvenienciaEvento;
+  ocorridoEm?: string;
+}
+
 export type TratadorEvento<T = unknown> = (evento: EventoDominio<T>) => Promise<void> | void;
 
-/** Contrato do barramento. Em produção a implementação usa NATS JetStream; aqui fica a versão em memória. */
 export interface BarramentoEventos {
-  publicar<T>(tipo: string, tenantId: string, dados: T): Promise<EventoDominio<T>>;
+  publicar<T>(tipo: string, tenantId: string, dados: T, opcoes?: OpcoesEvento): Promise<EventoDominio<T>>;
   assinar<T>(tipo: string, tratador: TratadorEvento<T>): void;
 }
 
-export function novoEvento<T>(tipo: string, tenantId: string, dados: T): EventoDominio<T> {
-  return { id: randomUUID(), tipo, tenantId, dados, ocorridoEm: new Date().toISOString() };
+export function novoEvento<T>(tipo: string, tenantId: string, dados: T, opcoes: OpcoesEvento = {}): EventoDominio<T> {
+  const eventId = opcoes.id ?? randomUUID();
+  return {
+    id: eventId,
+    eventId,
+    tipo,
+    eventType: tipo,
+    versao: opcoes.versao ?? 1,
+    tenantId,
+    ...(opcoes.aggregateId ? { aggregateId: opcoes.aggregateId } : {}),
+    ...(opcoes.correlationId ? { correlationId: opcoes.correlationId } : {}),
+    ...(opcoes.causationId ? { causationId: opcoes.causationId } : {}),
+    ...(opcoes.proveniencia ? { proveniencia: opcoes.proveniencia } : {}),
+    dados,
+    ocorridoEm: opcoes.ocorridoEm ?? new Date().toISOString(),
+  };
+}
+
+/** Registro durável do evento antes e depois da entrega aos consumidores. */
+export interface RegistroOutbox<T = unknown> {
+  evento: EventoDominio<T>;
+  estado: "pendente" | "processando" | "entregue" | "falhou";
+  tentativas: number;
+  erro: string | null;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export interface TransacaoDiarioEventos {
+  obter<V>(tipo: string, id: string): Promise<V | null>;
+  listar<V>(tipo: string, empresaId?: string): Promise<V[]>;
+  salvar<V>(tipo: string, id: string, empresaId: string | null, valor: V): Promise<void>;
+}
+
+export interface DiarioEventos {
+  transacao<T>(tenantId: string, executar: (tx: TransacaoDiarioEventos) => Promise<T>): Promise<T>;
 }
 
 /** Barramento em memória — para testes e desenvolvimento local. */
@@ -26,12 +86,20 @@ export class BarramentoMemoria implements BarramentoEventos {
   private readonly tratadores = new Map<string, TratadorEvento[]>();
   readonly historico: EventoDominio[] = [];
 
-  async publicar<T>(tipo: string, tenantId: string, dados: T): Promise<EventoDominio<T>> {
-    const evento = novoEvento(tipo, tenantId, dados);
-    this.historico.push(evento);
-    for (const tratador of this.tratadores.get(tipo) ?? []) {
-      await tratador(evento);
+  async publicar<T>(tipo: string, tenantId: string, dados: T, opcoes?: OpcoesEvento): Promise<EventoDominio<T>> {
+    const evento = novoEvento(tipo, tenantId, dados, opcoes);
+    const anterior = this.historico.find((item) => item.id === evento.id);
+    if (anterior) {
+      if (
+        anterior.tipo !== evento.tipo ||
+        anterior.tenantId !== evento.tenantId ||
+        JSON.stringify(anterior.dados) !== JSON.stringify(evento.dados)
+      )
+        throw new Error("Id de evento já usado com outro conteúdo.");
+      return anterior as EventoDominio<T>;
     }
+    this.historico.push(evento);
+    await this.entregar(evento);
     return evento;
   }
 
@@ -39,5 +107,139 @@ export class BarramentoMemoria implements BarramentoEventos {
     const lista = this.tratadores.get(tipo) ?? [];
     lista.push(tratador as TratadorEvento);
     this.tratadores.set(tipo, lista);
+  }
+
+  async entregar(evento: EventoDominio): Promise<void> {
+    for (const tratador of this.tratadores.get(evento.tipo) ?? []) await tratador(evento);
+  }
+}
+
+/**
+ * Barramento durável sobre qualquer repositório de registros.
+ * A gravação no outbox acontece antes do consumidor; uma falha pode ser reprocessada sem
+ * duplicar o evento lógico. A transação do repositório já fornece serialização por tenant.
+ */
+export class BarramentoOutbox implements BarramentoEventos {
+  private readonly dispatcher = new BarramentoMemoria();
+  constructor(
+    private readonly diario: DiarioEventos,
+    private readonly agora = () => new Date(),
+  ) {}
+
+  get historico(): EventoDominio[] {
+    return this.dispatcher.historico;
+  }
+
+  assinar<T>(tipo: string, tratador: TratadorEvento<T>): void {
+    this.dispatcher.assinar(tipo, tratador);
+  }
+
+  async publicar<T>(tipo: string, tenantId: string, dados: T, opcoes?: OpcoesEvento): Promise<EventoDominio<T>> {
+    const eventoNovo = novoEvento(tipo, tenantId, dados, opcoes);
+    const em = this.agora().toISOString();
+    const reservado = await this.diario.transacao(tenantId, async (tx) => {
+      const anterior = await tx.obter<RegistroOutbox<T>>("outbox", eventoNovo.id);
+      if (anterior) {
+        if (
+          JSON.stringify(anterior.evento.dados) !== JSON.stringify(eventoNovo.dados) ||
+          anterior.evento.tipo !== eventoNovo.tipo
+        )
+          throw new Error("Id de evento já usado com outro conteúdo.");
+        return { evento: anterior.evento, entregar: anterior.estado !== "entregue" };
+      }
+      await tx.salvar("outbox", eventoNovo.id, null, {
+        evento: eventoNovo,
+        estado: "pendente",
+        tentativas: 0,
+        erro: null,
+        criadoEm: em,
+        atualizadoEm: em,
+      } satisfies RegistroOutbox<T>);
+      return { evento: eventoNovo, entregar: true };
+    });
+    const evento = reservado.evento;
+    if (!reservado.entregar) return evento;
+    try {
+      await this.dispatcher.entregar(evento);
+    } catch (erro) {
+      await this.atualizar(tenantId, evento.id, (registro) => ({
+        ...registro,
+        estado: "falhou",
+        erro: erro instanceof Error ? erro.message.slice(0, 500) : "Falha desconhecida no consumidor.",
+        atualizadoEm: this.agora().toISOString(),
+      }));
+      throw erro;
+    }
+    await this.atualizar(tenantId, evento.id, (registro) => ({
+      ...registro,
+      estado: "entregue",
+      erro: null,
+      atualizadoEm: this.agora().toISOString(),
+    }));
+    return evento;
+  }
+
+  async pendentes(tenantId: string, limite = 100): Promise<RegistroOutbox[]> {
+    const quantidade = Math.max(1, Math.min(500, Math.floor(limite)));
+    return this.diario.transacao(tenantId, async (tx) =>
+      (await tx.listar<RegistroOutbox>("outbox"))
+        .filter((r) => r.estado === "pendente" || r.estado === "falhou")
+        .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
+        .slice(0, quantidade),
+    );
+  }
+
+  async reprocessar(
+    tenantId: string,
+    limite = 50,
+  ): Promise<{ selecionados: number; entregues: number; falhas: number }> {
+    const itens = await this.pendentes(tenantId, limite);
+    let entregues = 0;
+    let falhas = 0;
+    for (const item of itens) {
+      const reservado = await this.diario.transacao(tenantId, async (tx) => {
+        const atual = await tx.obter<RegistroOutbox>("outbox", item.evento.id);
+        if (!atual || (atual.estado !== "pendente" && atual.estado !== "falhou")) return null;
+        const processamento: RegistroOutbox = {
+          ...atual,
+          estado: "processando",
+          tentativas: atual.tentativas + 1,
+          atualizadoEm: this.agora().toISOString(),
+        };
+        await tx.salvar("outbox", atual.evento.id, null, processamento);
+        return processamento;
+      });
+      if (!reservado) continue;
+      try {
+        await this.dispatcher.entregar(reservado.evento);
+        await this.atualizar(tenantId, reservado.evento.id, (registro) => ({
+          ...registro,
+          estado: "entregue",
+          erro: null,
+          atualizadoEm: this.agora().toISOString(),
+        }));
+        entregues++;
+      } catch (erro) {
+        await this.atualizar(tenantId, reservado.evento.id, (registro) => ({
+          ...registro,
+          estado: "falhou",
+          erro: erro instanceof Error ? erro.message.slice(0, 500) : "Falha desconhecida no consumidor.",
+          atualizadoEm: this.agora().toISOString(),
+        }));
+        falhas++;
+      }
+    }
+    return { selecionados: itens.length, entregues, falhas };
+  }
+
+  private async atualizar(
+    tenantId: string,
+    id: string,
+    transformar: (registro: RegistroOutbox) => RegistroOutbox,
+  ): Promise<void> {
+    await this.diario.transacao(tenantId, async (tx) => {
+      const atual = await tx.obter<RegistroOutbox>("outbox", id);
+      if (atual) await tx.salvar("outbox", id, null, transformar(atual));
+    });
   }
 }

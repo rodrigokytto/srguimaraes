@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore } from "@plataforma/mod-core";
-import { BarramentoMemoria, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import { BarramentoOutbox, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
 import { z } from "zod";
@@ -42,8 +42,9 @@ const habilitados = (
   .map((m) => m.trim())
   .filter(Boolean);
 
+// Eventos com outbox no schema integracoes: o que falhar num consumidor pode ser reprocessado.
 const { banco, pool: poolBase } = conectar(urlBanco);
-const eventos = new BarramentoMemoria();
+const eventos = new BarramentoOutbox(registros("integracoes"));
 const servicos = new RegistroServicos();
 if (conexaoPostgres) {
   // O radar de leilões grava no mesmo banco da imobiliária (ver catalogo.ts).
@@ -182,6 +183,18 @@ if (ativos.has("canais")) {
   });
 }
 
+/** Replay operacional protegido: scheduler/worker pode recuperar consumidores que falharam. */
+app.post("/interno/eventos/reprocessar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
+    return reply.code(404).send({ erro: "Não encontrado." });
+  const corpo = z
+    .object({ tenantId: z.string().uuid(), limite: z.number().int().min(1).max(100).default(50) })
+    .safeParse(req.body ?? {});
+  if (!corpo.success) return reply.code(400).send({ erro: "Informe tenantId e um limite entre 1 e 100." });
+  return eventos.reprocessar(corpo.data.tenantId, corpo.data.limite);
+});
 // ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
 
 const PERMISSOES_EQUIPE = [

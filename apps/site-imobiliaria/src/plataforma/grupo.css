@@ -264,3 +264,44 @@
   background: #fce9e3;
   color: #89311c;
 }
+.grupo-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.grupo-filtros button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--p-borda);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--p-tinta);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.grupo-filtros button.ativo {
+  background: #17201b;
+  color: #fff;
+  border-color: #17201b;
+}
+.grupo-tags,
+.grupo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.grupo-tags span {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f2ef;
+  color: #3b4540;
+  font-size: 12px;
+}
+.grupo-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}

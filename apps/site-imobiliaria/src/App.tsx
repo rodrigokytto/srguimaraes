@@ -274,6 +274,22 @@ export function App() {
           }
         />
         <Route
+          path="otica"
+          element={
+            <Suspense fallback={espera}>
+              <OticaGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora"
+          element={
+            <Suspense fallback={espera}>
+              <ConstrutoraGrupo />
+            </Suspense>
+          }
+        />
+        <Route
           path="agentes"
           element={
             <Suspense fallback={espera}>
