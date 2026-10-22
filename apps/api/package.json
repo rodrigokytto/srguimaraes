@@ -25,7 +25,8 @@
     "@plataforma/mod-integracoes": "workspace:*",
     "@plataforma/mod-automacao": "workspace:*",
     "@plataforma/mod-oportunidades": "workspace:*",
-    "@plataforma/mod-otica": "workspace:*"
+    "@plataforma/mod-otica": "workspace:*",
+    "@plataforma/mod-canais": "workspace:*"
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts"

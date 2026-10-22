@@ -53,6 +53,9 @@ importers:
       '@plataforma/mod-automacao':
         specifier: workspace:*
         version: link:../../packages/mod-automacao
+      '@plataforma/mod-canais':
+        specifier: workspace:*
+        version: link:../../packages/mod-canais
       '@plataforma/mod-core':
         specifier: workspace:*
         version: link:../../packages/mod-core
@@ -213,6 +216,37 @@ importers:
       drizzle-orm:
         specifier: ^0.44.0
         version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
+
+  packages/mod-canais:
+    dependencies:
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
+      '@plataforma/mod-core':
+        specifier: workspace:*
+        version: link:../mod-core
+      '@plataforma/mod-crm':
+        specifier: workspace:*
+        version: link:../mod-crm
+      '@plataforma/modulo-sdk':
+        specifier: workspace:*
+        version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
 
   packages/mod-core:
     dependencies:

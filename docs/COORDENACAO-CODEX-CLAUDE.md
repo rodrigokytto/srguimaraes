@@ -103,3 +103,35 @@ Criados: `packages/mod-otica/` (migration `0001_otica.sql` com schema `otica`: `
 Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `otica`), `apps/api/src/servidor.ts` (`otica` no padrão de `MODULOS_HABILITADOS`, migrations do schema `otica` no grupo, permissões da ótica no administrador sem receita e dois perfis novos), `apps/api/src/usuarios.ts` (perfis `otica_atendente` e `otica_optometrista`), `apps/api/package.json`, `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Ótica" no menu, saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis novos). Em `packages/db/src/registros.ts` só foi acrescentado `"otica"` à lista de schemas aceitos por `RegistrosPostgres`.
 
 A receita oftalmológica não sai do módulo: sem evento, sem ferramenta, fora do registro genérico (constraint) e com trilha de acesso. Administrador do grupo não recebe permissão de receita. NFC-e, laboratórios reais e sistemas atuais das óticas não foram integrados. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.
+
+## Atendimento WhatsApp — Claude, 21/10/2026
+
+Base: `0c6c886` (ótica), branch local `plataforma-whatsapp` (sem push). Guia: `docs/ATENDIMENTO-WHATSAPP.md`.
+
+Criado:
+- Pacote `packages/mod-canais` (schema `canais`, migration `0001_canais.sql`: `registro` com RLS e sem tipo `receita*`;
+  `roteamento` phone_number_id → tenant com RLS e política de leitura só para a transação do webhook). Webhook da
+  Cloud API com assinatura `X-Hub-Signature-256` sobre o corpo bruto, idempotência por `wamid`, status fora de ordem,
+  conversas/fila/responsável/transferência/protocolo/SLA, janela de 24 h e templates, mensagem ativa com
+  consentimento + descadastro + limite de contato do grupo, fila de saída com backoff e reprocesso rastreado, bot pela
+  rota `atendimento_whatsapp` com ferramentas só de leitura do "agente atendente", LGPD (auditoria de leitura,
+  retenção, receita fora da IA/eventos, opt-out). Adaptador de envio injetável (`ClienteCloudApi` por `fetch`, sem
+  SDK). 37 testes (Vitest; PGlite para persistência/RLS); nenhum teste chama a Meta.
+- Tela `apps/site-imobiliaria/src/plataforma/Atendimento.tsx` + `atendimento.css`, rota `/plataforma/atendimento`.
+
+Ligação (únicas alterações em arquivos existentes):
+- `packages/db/src/registros.ts`: só `"canais"` acrescentado aos schemas aceitos por `RegistrosPostgres` (pacote compartilhado).
+- `apps/api/src/catalogo.ts`: módulo `canais` (roteamento, `ClienteCloudApi`, Cérebro/transcrição quando houver IA,
+  pessoa pelo `pessoas_identificar_cliente` e limite pelo `crm_pode_contatar`, ambos ferramentas declaradas).
+- `apps/api/src/servidor.ts`: `canais` em `MODULOS_HABILITADOS` padrão e nas migrations do grupo; rotas
+  `GET/POST /canais/whatsapp/webhook` num plugin com corpo bruto e sem sessão; assinatura de
+  `canais.contato.optout` que chama `core.consentimentos.revogar` (procedimento do core, sem mudar o core); fila de
+  saída também na rodada `/agentes/rodar`; permissões `canais.*` (administrador todas; operação ler+atender; perfil
+  novo `atendente`); lista de atendentes para transferência.
+- `apps/api/src/usuarios.ts` (perfil `atendente`), `apps/api/package.json`, `pnpm-lock.yaml` (só o workspace novo;
+  linhas `libc:` preservadas), `Dockerfile` (migrations `canais`), `App.tsx` (rota), `Plataforma.tsx` (item
+  "Atendimento WhatsApp" na seção principal) e `Usuarios.tsx` (rótulo do perfil).
+
+Não foram alteradas regras de módulos existentes. Sem dependência nova de terceiros. Nenhuma credencial configurada,
+nenhuma chamada à Meta real. Pendências: tarifas/limites da Meta a confirmar, sincronização de templates, mídia de
+saída, processamento assíncrono do webhook para volume alto.
