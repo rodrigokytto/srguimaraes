@@ -7,6 +7,7 @@ import {
   Bot,
   Building2,
   CalendarDays,
+  Contact,
   ExternalLink,
   FileInput,
   FileText,
@@ -122,6 +123,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           recolhido={recolhido}
         >
           Agentes e processos
+        </Item>
+        <Item para="/plataforma/clientes-360" icone={<Contact aria-hidden="true" />} recolhido={recolhido}>
+          Cliente 360
         </Item>
         <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
           Grafo

@@ -103,3 +103,10 @@ Criados: `packages/mod-otica/` (migration `0001_otica.sql` com schema `otica`: `
 Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `otica`), `apps/api/src/servidor.ts` (`otica` no padrão de `MODULOS_HABILITADOS`, migrations do schema `otica` no grupo, permissões da ótica no administrador sem receita e dois perfis novos), `apps/api/src/usuarios.ts` (perfis `otica_atendente` e `otica_optometrista`), `apps/api/package.json`, `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Ótica" no menu, saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis novos). Em `packages/db/src/registros.ts` só foi acrescentado `"otica"` à lista de schemas aceitos por `RegistrosPostgres`.
 
 A receita oftalmológica não sai do módulo: sem evento, sem ferramenta, fora do registro genérico (constraint) e com trilha de acesso. Administrador do grupo não recebe permissão de receita. NFC-e, laboratórios reais e sistemas atuais das óticas não foram integrados. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.
+
+
+## Cliente 360 — 21/10/2026
+
+Branch `plataforma-c360` (base `claude-integrado-v2` d927b0a). Novo pacote `mod-c360` com schema próprio `c360` (RLS, histórico só de inserção, evento particionado por mês), rota tRPC `c360`, ferramenta `c360_resumo_cliente` e tela `/plataforma/clientes-360` (busca, revisão de duplicados, segmentos e perfil com linha do tempo, consentimentos, família, conflitos e histórico com desfazer). Guia: CLIENTE-360.md; especificação: specs/008-cliente-360/spec.md.
+
+Arquivos compartilhados alterados: `apps/api/src/catalogo.ts` (módulo c360 e lista de empresas do grupo), `apps/api/src/servidor.ts` (MODULOS_HABILITADOS, migration c360, permissões por perfil), `Dockerfile` (cópia das migrations), `App.tsx` e `Plataforma.tsx` (rota e item de menu). Ao conciliar com a branch do Cérebro, juntar as listas em vez de escolher um lado. Receita oftalmológica não entra no C360 (CHECK no banco e validação na entrada). Dependências novas, todas MIT: libphonenumber-js, validator, mailchecker, json-logic-js.
