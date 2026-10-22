@@ -21,7 +21,7 @@ steps:
       - --image=southamerica-east1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
       - --region=southamerica-east1
       - --platform=managed
-      - --update-env-vars=MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,otica,construtora,automacao
+      - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,otica,construtora,automacao
       - --quiet
 images:
   - southamerica-east1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
