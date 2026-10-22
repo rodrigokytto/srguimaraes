@@ -1,0 +1,23 @@
+# Produção consolidada — 22/10/2026
+
+O usuário solicitou colocar a plataforma em produção. A candidata reúne a main `0c66040` (Mesa de Crédito, leilões, portal do proprietário e assistente público) com as correções da auditoria, Cliente 360, Cérebro e Harvey. Checkout paralelo preservado; nenhum merge do próprio PR foi executado.
+
+## Imagem verificada
+
+Commit da aplicação: `7e41532958301d79c04f0c15ad537971692f5dcd`.
+
+Imagem: `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:2fd2a83d0a75167d21512e540f23ad3bc3f1d4c5c30552e66b4d5efe3fb74664`.
+
+[Cloud Build aprovado](https://console.cloud.google.com/cloud-build/builds/91fe2f23-d7bd-4763-9ffd-0517212b8f7d?project=avd-uisa-sistema-vision). Compilação, execução da própria imagem e scanner concluídos. A execução usa PostgreSQL descartável, rede Docker sem saída e papel sem DDL; verifica prontidão, acesso da equipe/cliente, cookie de produção e encerramento limpo. Scanner Trivy: zero HIGH/CRITICAL com correção disponível sob a política existente; não significa ausência de toda vulnerabilidade. SBOM: 81 componentes.
+
+Tipos, 437 testes locais, arquitetura, licenças em 19 workspaces e Knip passaram. Seis testes adicionais com PostgreSQL real passaram, incluindo persistência e migrações. Dois testes do gerador de plano passaram. Testes condicionais dependentes de infraestrutura não foram contados como aprovados. O runner local foi executado com `--sem-navegador`; jornadas de navegador não foram anunciadas como executadas por esse comando. Mesa e Cérebro foram conferidos na prévia local por navegação, sem gravações reais. CI remoto deste commit não foi confirmado.
+
+Manifesto com hashes dos relatórios: [liberacao-20261022.json](../infra/gcp/producao/liberacao-20261022.json).
+
+## Banco e promoção pendentes
+
+O destino observado continua sendo `casanova-teste`, revisão `casanova-teste-mesa-20261022`, com os dois domínios apontando para esse serviço. A criação de `casanova-pg-producao` por cópia de `casanova-pg` foi bloqueada pela revisão automática antes de executar: ela provisiona recurso persistente cobrado e duplica dados potencialmente sensíveis. Foi solicitada autorização específica ao usuário; a solicitação permanece pendente.
+
+Nenhuma cópia, migração de base real, implantação de serviço, troca de domínio ou promoção de tráfego foi feita nesta rodada. A imagem está pronta para prosseguir após a autorização do banco. As próximas etapas são recuperação em destino isolado, conferência dos dados, migrations e permissões, candidata autenticada e validação antes da promoção da revisão exata. A configuração e o tráfego devem ser relidos imediatamente antes da mudança para detectar trabalho de outra frente.
+
+Provedores fiscais, certificados e canais externos dependentes de configuração continuam sem ativação presumida, conforme orientação do usuário. A implantação do código não transforma conectores planejados em conexões homologadas.
