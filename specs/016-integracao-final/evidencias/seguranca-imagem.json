@@ -1,0 +1,7 @@
+{
+  "cloudBuild": "cef50b7b-06ec-4271-a660-e0e951be469a",
+  "commit": "5f1a2f243be429e25e52fcd215aabfdb4706fbf8",
+  "altasCriticasCorrigiveis": 0,
+  "relatorio": "gs://avd-uisa-sistema-vision_cloudbuild/producao/cef50b7b-06ec-4271-a660-e0e951be469a/trivy.json",
+  "inventario": "gs://avd-uisa-sistema-vision_cloudbuild/producao/cef50b7b-06ec-4271-a660-e0e951be469a/sbom.cdx.json"
+}

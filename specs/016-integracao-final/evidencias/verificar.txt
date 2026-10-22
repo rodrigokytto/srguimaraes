@@ -9,226 +9,123 @@
    • Remote caching disabled
 
 @plataforma/modulo-sdk:typecheck: cache hit, replaying logs 08ef63bb6fa1956d
-@plataforma/db:typecheck: cache hit, replaying logs a5780c95f5fea4e9
 @plataforma/db:test: cache hit, replaying logs 1300ee83dedaf534
+@plataforma/db:typecheck: cache hit, replaying logs a5780c95f5fea4e9
 @plataforma/modulo-sdk:test: cache hit, replaying logs fd0a8ac547c6d99c
-@plataforma/db:typecheck: 
+@plataforma/db:typecheck:
 @plataforma/db:typecheck: > @plataforma/db@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/db
 @plataforma/db:typecheck: > tsc --noEmit
-@plataforma/db:typecheck: 
-@plataforma/modulo-sdk:typecheck: 
+@plataforma/db:typecheck:
+@plataforma/modulo-sdk:typecheck:
 @plataforma/modulo-sdk:typecheck: > @plataforma/modulo-sdk@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/modulo-sdk
 @plataforma/modulo-sdk:typecheck: > tsc --noEmit
-@plataforma/modulo-sdk:typecheck: 
-@plataforma/db:test: 
-@plataforma/db:test: > @plataforma/db@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/db
-@plataforma/db:test: > vitest run
-@plataforma/db:test: 
-@plataforma/db:test: 
-@plataforma/db:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/db
-@plataforma/db:test: 
-@plataforma/db:test:  ↓ src/rls.integracao.test.ts (3 tests | 3 skipped)
-@plataforma/db:test: 
-@plataforma/db:test:  Test Files  1 skipped (1)
-@plataforma/db:test:       Tests  3 skipped (3)
-@plataforma/db:test:    Start at  18:35:58
-@plataforma/db:test:    Duration  2.50s (transform 227ms, setup 0ms, collect 1.22s, tests 0ms, environment 0ms, prepare 333ms)
-@plataforma/db:test: 
-@plataforma/modulo-sdk:test: 
+@plataforma/modulo-sdk:typecheck:
+@plataforma/modulo-sdk:test:
 @plataforma/modulo-sdk:test: > @plataforma/modulo-sdk@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/modulo-sdk
 @plataforma/modulo-sdk:test: > vitest run
-@plataforma/modulo-sdk:test: 
-@plataforma/modulo-sdk:test: 
+@plataforma/modulo-sdk:test:
+@plataforma/modulo-sdk:test:
 @plataforma/modulo-sdk:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/modulo-sdk
-@plataforma/modulo-sdk:test: 
+@plataforma/modulo-sdk:test:
 @plataforma/modulo-sdk:test:  ✓ src/eventos.test.ts (3 tests) 6ms
 @plataforma/modulo-sdk:test:  ✓ src/registro.test.ts (4 tests) 48ms
-@plataforma/modulo-sdk:test: 
+@plataforma/modulo-sdk:test:
 @plataforma/modulo-sdk:test:  Test Files  2 passed (2)
 @plataforma/modulo-sdk:test:       Tests  7 passed (7)
 @plataforma/modulo-sdk:test:    Start at  18:15:12
 @plataforma/modulo-sdk:test:    Duration  3.06s (transform 1.04s, setup 0ms, collect 1.05s, tests 54ms, environment 0ms, prepare 666ms)
-@plataforma/modulo-sdk:test: 
+@plataforma/modulo-sdk:test:
+@plataforma/db:test:
+@plataforma/db:test: > @plataforma/db@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/db
+@plataforma/db:test: > vitest run
+@plataforma/db:test:
+@plataforma/db:test:
+@plataforma/db:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/db
+@plataforma/db:test:
+@plataforma/db:test:  ↓ src/rls.integracao.test.ts (3 tests | 3 skipped)
+@plataforma/db:test:
+@plataforma/db:test:  Test Files  1 skipped (1)
+@plataforma/db:test:       Tests  3 skipped (3)
+@plataforma/db:test:    Start at  18:35:58
+@plataforma/db:test:    Duration  2.50s (transform 227ms, setup 0ms, collect 1.22s, tests 0ms, environment 0ms, prepare 333ms)
+@plataforma/db:test:
 @plataforma/mod-documentos:test: cache hit, replaying logs 9af079dac38e1358
-@plataforma/mod-leiloes:typecheck: cache hit, replaying logs a86c5192631f183c
-@plataforma/mod-dados:typecheck: cache hit, replaying logs 78215b2792067378
-@plataforma/mod-core:typecheck: cache hit, replaying logs f329c05d89191323
-@plataforma/mod-documentos:test: 
-@plataforma/mod-documentos:test: > @plataforma/mod-documentos@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-documentos
-@plataforma/mod-documentos:test: > vitest run
-@plataforma/mod-documentos:test: 
-@plataforma/mod-documentos:test: 
-@plataforma/mod-documentos:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-documentos
-@plataforma/mod-documentos:test: 
-@plataforma/mod-documentos:test:  ✓ src/validacao.test.ts (3 tests) 15ms
-@plataforma/mod-documentos:test:  ✓ src/clamd.test.ts (1 test) 37ms
-@plataforma/mod-documentos:test:  ✓ src/modulo.test.ts (12 tests) 47ms
-@plataforma/mod-documentos:test:  ✓ src/persistencia.test.ts (1 test) 2175ms
-@plataforma/mod-documentos:test: 
-@plataforma/mod-documentos:test:  Test Files  4 passed (4)
-@plataforma/mod-documentos:test:       Tests  17 passed (17)
-@plataforma/mod-documentos:test:    Start at  18:35:55
-@plataforma/mod-documentos:test:    Duration  6.68s (transform 478ms, setup 0ms, collect 5.19s, tests 2.27s, environment 0ms, prepare 1.49s)
-@plataforma/mod-documentos:test: 
-@plataforma/mod-ia:typecheck: cache hit, replaying logs c33513eb7f77df23
-@plataforma/mod-construtora:typecheck: cache hit, replaying logs bd6b16fda6c45b6e
-@plataforma/mod-leiloes:test: cache hit, replaying logs 1f14d75f1512be33
-@plataforma/mod-construtora:test: cache hit, replaying logs 81e1f553d69e454d
-@plataforma/mod-documentos:typecheck: cache hit, replaying logs 3bc107c79718ad19
-@plataforma/mod-automacao:test: cache hit, replaying logs 8cee7bd3e7f1a6ad
-@plataforma/mod-ia:typecheck: 
-@plataforma/mod-ia:typecheck: > @plataforma/mod-ia@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-ia
-@plataforma/mod-ia:typecheck: > tsc --noEmit
-@plataforma/mod-ia:typecheck: 
-@plataforma/mod-leiloes:typecheck: 
-@plataforma/mod-leiloes:typecheck: > @plataforma/mod-leiloes@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-leiloes
-@plataforma/mod-leiloes:typecheck: > tsc --noEmit
-@plataforma/mod-leiloes:typecheck: 
-@plataforma/mod-dados:typecheck: 
-@plataforma/mod-dados:typecheck: > @plataforma/mod-dados@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-dados
-@plataforma/mod-dados:typecheck: > tsc --noEmit
-@plataforma/mod-dados:typecheck: 
-@plataforma/mod-leiloes:test: 
-@plataforma/mod-leiloes:test: > @plataforma/mod-leiloes@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-leiloes
-@plataforma/mod-leiloes:test: > vitest run
-@plataforma/mod-leiloes:test: 
-@plataforma/mod-leiloes:test: 
-@plataforma/mod-leiloes:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-leiloes
-@plataforma/mod-leiloes:test: 
-@plataforma/mod-leiloes:test:  ✓ src/baixar.test.ts (5 tests) 8ms
-@plataforma/mod-leiloes:test:  ✓ src/mercado.test.ts (9 tests) 120ms
-@plataforma/mod-leiloes:test:  ✓ src/modulo.test.ts (23 tests) 282ms
-@plataforma/mod-leiloes:test:  ✓ src/repositorio-pg.test.ts (3 tests) 1206ms
-@plataforma/mod-leiloes:test: 
-@plataforma/mod-leiloes:test:  Test Files  4 passed (4)
-@plataforma/mod-leiloes:test:       Tests  40 passed (40)
-@plataforma/mod-leiloes:test:    Start at  18:59:39
-@plataforma/mod-leiloes:test:    Duration  2.92s (transform 606ms, setup 0ms, collect 3.70s, tests 1.62s, environment 0ms, prepare 636ms)
-@plataforma/mod-leiloes:test: 
-@plataforma/mod-construtora:typecheck: 
-@plataforma/mod-construtora:typecheck: > @plataforma/mod-construtora@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-construtora
-@plataforma/mod-construtora:typecheck: > tsc --noEmit
-@plataforma/mod-construtora:typecheck: 
-@plataforma/mod-documentos:typecheck: 
-@plataforma/mod-documentos:typecheck: > @plataforma/mod-documentos@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-documentos
-@plataforma/mod-documentos:typecheck: > tsc --noEmit
-@plataforma/mod-documentos:typecheck: 
-@plataforma/mod-core:typecheck: 
-@plataforma/mod-core:typecheck: > @plataforma/mod-core@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-core
-@plataforma/mod-core:typecheck: > tsc --noEmit
-@plataforma/mod-core:typecheck: 
-@plataforma/mod-automacao:test: 
-@plataforma/mod-automacao:test: > @plataforma/mod-automacao@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-automacao
-@plataforma/mod-automacao:test: > vitest run
-@plataforma/mod-automacao:test: 
-@plataforma/mod-automacao:test: 
-@plataforma/mod-automacao:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-automacao
-@plataforma/mod-automacao:test: 
-@plataforma/mod-automacao:test:  ✓ src/harvey.test.ts (4 tests) 11ms
-@plataforma/mod-automacao:test:  ✓ src/motor.test.ts (10 tests) 25ms
-@plataforma/mod-automacao:test:  ✓ src/harvey-router.test.ts (1 test) 6ms
-@plataforma/mod-automacao:test:  ✓ src/persistencia.test.ts (2 tests) 1297ms
-@plataforma/mod-automacao:test:    ✓ ponte Harvey retoma registros em outra instância Postgres  318ms
-@plataforma/mod-automacao:test: 
-@plataforma/mod-automacao:test:  Test Files  4 passed (4)
-@plataforma/mod-automacao:test:       Tests  17 passed (17)
-@plataforma/mod-automacao:test:    Start at  18:41:30
-@plataforma/mod-automacao:test:    Duration  3.24s (transform 165ms, setup 0ms, collect 3.13s, tests 1.34s, environment 1ms, prepare 712ms)
-@plataforma/mod-automacao:test: 
-@plataforma/mod-construtora:test: 
-@plataforma/mod-construtora:test: > @plataforma/mod-construtora@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-construtora
-@plataforma/mod-construtora:test: > vitest run
-@plataforma/mod-construtora:test: 
-@plataforma/mod-construtora:test: 
-@plataforma/mod-construtora:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-construtora
-@plataforma/mod-construtora:test: 
-@plataforma/mod-construtora:test:  ✓ src/calculos.test.ts (11 tests) 11ms
-@plataforma/mod-construtora:test:  ✓ src/sinapi.test.ts (5 tests) 4ms
-@plataforma/mod-construtora:test:  ✓ src/servico.test.ts (7 tests) 60ms
-@plataforma/mod-construtora:test:  ✓ src/modulo.test.ts (5 tests) 76ms
-@plataforma/mod-construtora:test:  ✓ src/persistencia.test.ts (1 test) 963ms
-@plataforma/mod-construtora:test: 
-@plataforma/mod-construtora:test:  Test Files  5 passed (5)
-@plataforma/mod-construtora:test:       Tests  29 passed (29)
-@plataforma/mod-construtora:test:    Start at  18:41:30
-@plataforma/mod-construtora:test:    Duration  2.99s (transform 396ms, setup 0ms, collect 3.41s, tests 1.11s, environment 0ms, prepare 740ms)
-@plataforma/mod-construtora:test: 
-@plataforma/mod-core:test: cache hit, replaying logs ce11afc90e53afce
-@plataforma/mod-core:test: 
-@plataforma/mod-core:test: > @plataforma/mod-core@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-core
-@plataforma/mod-core:test: > vitest run
-@plataforma/mod-core:test: 
-@plataforma/mod-core:test: 
-@plataforma/mod-core:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-core
-@plataforma/mod-core:test: 
-@plataforma/mod-core:test:  ✓ src/consolidacao.test.ts (3 tests) 4ms
-@plataforma/mod-core:test:  ✓ src/consentimentos.test.ts (4 tests) 1ms
-@plataforma/mod-core:test: 
-@plataforma/mod-core:test:  Test Files  2 passed (2)
-@plataforma/mod-core:test:       Tests  7 passed (7)
-@plataforma/mod-core:test:    Start at  18:49:18
-@plataforma/mod-core:test:    Duration  838ms (transform 99ms, setup 0ms, collect 141ms, tests 5ms, environment 0ms, prepare 141ms)
-@plataforma/mod-core:test: 
-@plataforma/mod-portal:test: cache hit, replaying logs 0909893ceb5eda1c
 @plataforma/mod-portal:typecheck: cache hit, replaying logs 05749ec8ad31e4f1
+@plataforma/mod-dados:typecheck: cache hit, replaying logs 78215b2792067378
 @plataforma/mod-dados:test: cache hit, replaying logs 9dc3b14de7b373b3
+@plataforma/mod-core:typecheck: cache hit, replaying logs f329c05d89191323
 @plataforma/mod-automacao:typecheck: cache hit, replaying logs 3ac41611546d453a
-@plataforma/mod-portal:test: 
-@plataforma/mod-portal:test: > @plataforma/mod-portal@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-portal
-@plataforma/mod-portal:test: > vitest run
-@plataforma/mod-portal:test: 
-@plataforma/mod-portal:test: 
-@plataforma/mod-portal:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-portal
-@plataforma/mod-portal:test: 
-@plataforma/mod-portal:test:  ✓ src/emprestimos.test.ts (11 tests) 4ms
-@plataforma/mod-portal:test:  ✓ src/bancos.test.ts (4 tests) 89ms
-@plataforma/mod-portal:test:  ✓ src/inteligencia-credito.test.ts (16 tests) 30ms
-@plataforma/mod-portal:test:  ✓ src/mercado-pago.test.ts (12 tests) 101ms
-@plataforma/mod-portal:test:  ✓ src/emissao.test.ts (3 tests) 37ms
-@plataforma/mod-portal:test:  ✓ src/credito.test.ts (13 tests) 96ms
-@plataforma/mod-portal:test:  ↓ src/postgres.integracao.test.ts (1 test | 1 skipped)
-@plataforma/mod-portal:test:  ✓ src/portal.test.ts (5 tests) 738ms
-@plataforma/mod-portal:test:  ✓ src/persistencia.test.ts (2 tests) 2423ms
-@plataforma/mod-portal:test: 
-@plataforma/mod-portal:test:  Test Files  8 passed | 1 skipped (9)
-@plataforma/mod-portal:test:       Tests  66 passed | 1 skipped (67)
-@plataforma/mod-portal:test:    Start at  18:35:55
-@plataforma/mod-portal:test:    Duration  6.72s (transform 1.24s, setup 0ms, collect 12.62s, tests 3.52s, environment 4ms, prepare 2.63s)
-@plataforma/mod-portal:test: 
-@plataforma/mod-portal:typecheck: 
-@plataforma/mod-portal:typecheck: > @plataforma/mod-portal@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-portal
-@plataforma/mod-portal:typecheck: > tsc --noEmit
-@plataforma/mod-portal:typecheck: 
-@plataforma/mod-ia:test: cache hit, replaying logs 049b356ee02eb9ad
-@plataforma/mod-otica:test: cache hit, replaying logs 0fbfa5f81d64ed4b
-@plataforma/mod-integracoes:test: cache miss, executing d70a7284ef096668
-@plataforma/mod-integracoes:typecheck: cache miss, executing 5900b6aa8e9646e0
-@plataforma/mod-otica:typecheck: cache hit, replaying logs eaf99c0ca04bbaea
-@plataforma/mod-automacao:typecheck: 
+@plataforma/mod-documentos:typecheck: cache hit, replaying logs 3bc107c79718ad19
+@plataforma/mod-leiloes:typecheck: cache hit, replaying logs a86c5192631f183c
+@plataforma/mod-automacao:typecheck:
 @plataforma/mod-automacao:typecheck: > @plataforma/mod-automacao@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-automacao
 @plataforma/mod-automacao:typecheck: > tsc --noEmit
-@plataforma/mod-automacao:typecheck: 
-@plataforma/mod-dados:test: 
+@plataforma/mod-automacao:typecheck:
+@plataforma/mod-leiloes:typecheck:
+@plataforma/mod-leiloes:typecheck: > @plataforma/mod-leiloes@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-leiloes
+@plataforma/mod-leiloes:typecheck: > tsc --noEmit
+@plataforma/mod-leiloes:typecheck:
+@plataforma/mod-dados:test:
 @plataforma/mod-dados:test: > @plataforma/mod-dados@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-dados
 @plataforma/mod-dados:test: > vitest run
-@plataforma/mod-dados:test: 
-@plataforma/mod-dados:test: 
+@plataforma/mod-dados:test:
+@plataforma/mod-dados:test:
 @plataforma/mod-dados:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-dados
-@plataforma/mod-dados:test: 
+@plataforma/mod-dados:test:
 @plataforma/mod-dados:test:  ✓ src/grafo.test.ts (11 tests) 13ms
-@plataforma/mod-dados:test: 
+@plataforma/mod-dados:test:
 @plataforma/mod-dados:test:  Test Files  1 passed (1)
 @plataforma/mod-dados:test:       Tests  11 passed (11)
 @plataforma/mod-dados:test:    Start at  18:49:18
 @plataforma/mod-dados:test:    Duration  1.50s (transform 167ms, setup 0ms, collect 751ms, tests 13ms, environment 0ms, prepare 136ms)
-@plataforma/mod-dados:test: 
-@plataforma/mod-ia:test: 
+@plataforma/mod-dados:test:
+@plataforma/mod-core:typecheck:
+@plataforma/mod-core:typecheck: > @plataforma/mod-core@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-core
+@plataforma/mod-core:typecheck: > tsc --noEmit
+@plataforma/mod-core:typecheck:
+@plataforma/mod-documentos:test:
+@plataforma/mod-documentos:test: > @plataforma/mod-documentos@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-documentos
+@plataforma/mod-documentos:test: > vitest run
+@plataforma/mod-documentos:test:
+@plataforma/mod-documentos:test:
+@plataforma/mod-documentos:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-documentos
+@plataforma/mod-documentos:test:
+@plataforma/mod-documentos:test:  ✓ src/validacao.test.ts (3 tests) 15ms
+@plataforma/mod-documentos:test:  ✓ src/clamd.test.ts (1 test) 37ms
+@plataforma/mod-documentos:test:  ✓ src/modulo.test.ts (12 tests) 47ms
+@plataforma/mod-documentos:test:  ✓ src/persistencia.test.ts (1 test) 2175ms
+@plataforma/mod-documentos:test:
+@plataforma/mod-documentos:test:  Test Files  4 passed (4)
+@plataforma/mod-documentos:test:       Tests  17 passed (17)
+@plataforma/mod-documentos:test:    Start at  18:35:55
+@plataforma/mod-documentos:test:    Duration  6.68s (transform 478ms, setup 0ms, collect 5.19s, tests 2.27s, environment 0ms, prepare 1.49s)
+@plataforma/mod-documentos:test:
+@plataforma/mod-dados:typecheck:
+@plataforma/mod-dados:typecheck: > @plataforma/mod-dados@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-dados
+@plataforma/mod-dados:typecheck: > tsc --noEmit
+@plataforma/mod-dados:typecheck:
+@plataforma/mod-portal:typecheck:
+@plataforma/mod-portal:typecheck: > @plataforma/mod-portal@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-portal
+@plataforma/mod-portal:typecheck: > tsc --noEmit
+@plataforma/mod-portal:typecheck:
+@plataforma/mod-documentos:typecheck:
+@plataforma/mod-documentos:typecheck: > @plataforma/mod-documentos@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-documentos
+@plataforma/mod-documentos:typecheck: > tsc --noEmit
+@plataforma/mod-documentos:typecheck:
+@plataforma/mod-ia:test: cache hit, replaying logs 049b356ee02eb9ad
+@plataforma/mod-construtora:typecheck: cache hit, replaying logs bd6b16fda6c45b6e
+@plataforma/mod-ia:typecheck: cache hit, replaying logs c33513eb7f77df23
+@plataforma/mod-ia:typecheck:
+@plataforma/mod-ia:typecheck: > @plataforma/mod-ia@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-ia
+@plataforma/mod-ia:typecheck: > tsc --noEmit
+@plataforma/mod-ia:typecheck:
+@plataforma/mod-ia:test:
 @plataforma/mod-ia:test: > @plataforma/mod-ia@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-ia
 @plataforma/mod-ia:test: > vitest run
-@plataforma/mod-ia:test: 
-@plataforma/mod-ia:test: 
+@plataforma/mod-ia:test:
+@plataforma/mod-ia:test:
 @plataforma/mod-ia:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-ia
-@plataforma/mod-ia:test: 
+@plataforma/mod-ia:test:
 @plataforma/mod-ia:test:  ✓ src/rede.test.ts (8 tests) 3ms
 @plataforma/mod-ia:test: (node:72104) Warning: AI SDK Warning System: To turn off warning logging, set the AI_SDK_LOG_WARNINGS global to false.
 @plataforma/mod-ia:test: (Use `node --trace-warnings ...` to show where the warning was created)
@@ -239,111 +136,175 @@
 @plataforma/mod-ia:test:  ✓ src/servicos.test.ts (14 tests) 6ms
 @plataforma/mod-ia:test:  ✓ src/painel.test.ts (16 tests) 337ms
 @plataforma/mod-ia:test:  ✓ src/persistencia.test.ts (1 test) 1803ms
-@plataforma/mod-ia:test: 
+@plataforma/mod-ia:test:
 @plataforma/mod-ia:test:  Test Files  7 passed (7)
 @plataforma/mod-ia:test:       Tests  67 passed (67)
 @plataforma/mod-ia:test:    Start at  18:37:47
 @plataforma/mod-ia:test:    Duration  5.63s (transform 2.00s, setup 0ms, collect 12.72s, tests 2.39s, environment 1ms, prepare 2.23s)
-@plataforma/mod-ia:test: 
-@plataforma/mod-otica:test: 
+@plataforma/mod-ia:test:
+@plataforma/mod-construtora:typecheck:
+@plataforma/mod-construtora:typecheck: > @plataforma/mod-construtora@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-construtora
+@plataforma/mod-construtora:typecheck: > tsc --noEmit
+@plataforma/mod-construtora:typecheck:
+@plataforma/mod-portal:test: cache hit, replaying logs 0909893ceb5eda1c
+@plataforma/mod-core:test: cache hit, replaying logs ce11afc90e53afce
+@plataforma/mod-construtora:test: cache hit, replaying logs 81e1f553d69e454d
+@plataforma/mod-automacao:test: cache hit, replaying logs 8cee7bd3e7f1a6ad
+@plataforma/mod-integracoes:test: cache miss, executing 1b3ec4b1c282ceba
+@plataforma/mod-integracoes:typecheck: cache miss, executing 9df04a800e4c6670
+@plataforma/mod-leiloes:test: cache hit, replaying logs 1f14d75f1512be33
+@plataforma/mod-crm:typecheck: cache hit, replaying logs eb5395687bfd31a9
+@plataforma/mod-crm:test: cache hit, replaying logs a4b0c7c55e8d9b61
+@plataforma/mod-otica:test: cache hit, replaying logs 0fbfa5f81d64ed4b
+@plataforma/mod-automacao:test:
+@plataforma/mod-automacao:test: > @plataforma/mod-automacao@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-automacao
+@plataforma/mod-automacao:test: > vitest run
+@plataforma/mod-automacao:test:
+@plataforma/mod-automacao:test:
+@plataforma/mod-automacao:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-automacao
+@plataforma/mod-automacao:test:
+@plataforma/mod-automacao:test:  ✓ src/harvey.test.ts (4 tests) 11ms
+@plataforma/mod-automacao:test:  ✓ src/motor.test.ts (10 tests) 25ms
+@plataforma/mod-automacao:test:  ✓ src/harvey-router.test.ts (1 test) 6ms
+@plataforma/mod-automacao:test:  ✓ src/persistencia.test.ts (2 tests) 1297ms
+@plataforma/mod-automacao:test:    ✓ ponte Harvey retoma registros em outra instância Postgres  318ms
+@plataforma/mod-automacao:test:
+@plataforma/mod-automacao:test:  Test Files  4 passed (4)
+@plataforma/mod-automacao:test:       Tests  17 passed (17)
+@plataforma/mod-automacao:test:    Start at  18:41:30
+@plataforma/mod-automacao:test:    Duration  3.24s (transform 165ms, setup 0ms, collect 3.13s, tests 1.34s, environment 1ms, prepare 712ms)
+@plataforma/mod-automacao:test:
+@plataforma/mod-leiloes:test:
+@plataforma/mod-leiloes:test: > @plataforma/mod-leiloes@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-leiloes
+@plataforma/mod-leiloes:test: > vitest run
+@plataforma/mod-leiloes:test:
+@plataforma/mod-leiloes:test:
+@plataforma/mod-leiloes:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-leiloes
+@plataforma/mod-leiloes:test:
+@plataforma/mod-leiloes:test:  ✓ src/baixar.test.ts (5 tests) 8ms
+@plataforma/mod-leiloes:test:  ✓ src/mercado.test.ts (9 tests) 120ms
+@plataforma/mod-leiloes:test:  ✓ src/modulo.test.ts (23 tests) 282ms
+@plataforma/mod-leiloes:test:  ✓ src/repositorio-pg.test.ts (3 tests) 1206ms
+@plataforma/mod-leiloes:test:
+@plataforma/mod-leiloes:test:  Test Files  4 passed (4)
+@plataforma/mod-leiloes:test:       Tests  40 passed (40)
+@plataforma/mod-leiloes:test:    Start at  18:59:39
+@plataforma/mod-leiloes:test:    Duration  2.92s (transform 606ms, setup 0ms, collect 3.70s, tests 1.62s, environment 0ms, prepare 636ms)
+@plataforma/mod-leiloes:test:
+@plataforma/mod-construtora:test:
+@plataforma/mod-construtora:test: > @plataforma/mod-construtora@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-construtora
+@plataforma/mod-construtora:test: > vitest run
+@plataforma/mod-construtora:test:
+@plataforma/mod-construtora:test:
+@plataforma/mod-construtora:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-construtora
+@plataforma/mod-construtora:test:
+@plataforma/mod-construtora:test:  ✓ src/calculos.test.ts (11 tests) 11ms
+@plataforma/mod-construtora:test:  ✓ src/sinapi.test.ts (5 tests) 4ms
+@plataforma/mod-construtora:test:  ✓ src/servico.test.ts (7 tests) 60ms
+@plataforma/mod-construtora:test:  ✓ src/modulo.test.ts (5 tests) 76ms
+@plataforma/mod-construtora:test:  ✓ src/persistencia.test.ts (1 test) 963ms
+@plataforma/mod-construtora:test:
+@plataforma/mod-construtora:test:  Test Files  5 passed (5)
+@plataforma/mod-construtora:test:       Tests  29 passed (29)
+@plataforma/mod-construtora:test:    Start at  18:41:30
+@plataforma/mod-construtora:test:    Duration  2.99s (transform 396ms, setup 0ms, collect 3.41s, tests 1.11s, environment 0ms, prepare 740ms)
+@plataforma/mod-construtora:test:
+@plataforma/mod-core:test:
+@plataforma/mod-core:test: > @plataforma/mod-core@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-core
+@plataforma/mod-core:test: > vitest run
+@plataforma/mod-core:test:
+@plataforma/mod-core:test:
+@plataforma/mod-core:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-core
+@plataforma/mod-core:test:
+@plataforma/mod-core:test:  ✓ src/consolidacao.test.ts (3 tests) 4ms
+@plataforma/mod-core:test:  ✓ src/consentimentos.test.ts (4 tests) 1ms
+@plataforma/mod-core:test:
+@plataforma/mod-core:test:  Test Files  2 passed (2)
+@plataforma/mod-core:test:       Tests  7 passed (7)
+@plataforma/mod-core:test:    Start at  18:49:18
+@plataforma/mod-core:test:    Duration  838ms (transform 99ms, setup 0ms, collect 141ms, tests 5ms, environment 0ms, prepare 141ms)
+@plataforma/mod-core:test:
+@plataforma/mod-portal:test:
+@plataforma/mod-portal:test: > @plataforma/mod-portal@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-portal
+@plataforma/mod-portal:test: > vitest run
+@plataforma/mod-portal:test:
+@plataforma/mod-portal:test:
+@plataforma/mod-portal:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-portal
+@plataforma/mod-portal:test:
+@plataforma/mod-portal:test:  ✓ src/emprestimos.test.ts (11 tests) 4ms
+@plataforma/mod-portal:test:  ✓ src/bancos.test.ts (4 tests) 89ms
+@plataforma/mod-portal:test:  ✓ src/inteligencia-credito.test.ts (16 tests) 30ms
+@plataforma/mod-portal:test:  ✓ src/mercado-pago.test.ts (12 tests) 101ms
+@plataforma/mod-portal:test:  ✓ src/emissao.test.ts (3 tests) 37ms
+@plataforma/mod-portal:test:  ✓ src/credito.test.ts (13 tests) 96ms
+@plataforma/mod-portal:test:  ↓ src/postgres.integracao.test.ts (1 test | 1 skipped)
+@plataforma/mod-portal:test:  ✓ src/portal.test.ts (5 tests) 738ms
+@plataforma/mod-portal:test:  ✓ src/persistencia.test.ts (2 tests) 2423ms
+@plataforma/mod-portal:test:
+@plataforma/mod-portal:test:  Test Files  8 passed | 1 skipped (9)
+@plataforma/mod-portal:test:       Tests  66 passed | 1 skipped (67)
+@plataforma/mod-portal:test:    Start at  18:35:55
+@plataforma/mod-portal:test:    Duration  6.72s (transform 1.24s, setup 0ms, collect 12.62s, tests 3.52s, environment 4ms, prepare 2.63s)
+@plataforma/mod-portal:test:
+@plataforma/mod-otica:test:
 @plataforma/mod-otica:test: > @plataforma/mod-otica@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-otica
 @plataforma/mod-otica:test: > vitest run
-@plataforma/mod-otica:test: 
-@plataforma/mod-otica:test: 
+@plataforma/mod-otica:test:
+@plataforma/mod-otica:test:
 @plataforma/mod-otica:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-otica
-@plataforma/mod-otica:test: 
+@plataforma/mod-otica:test:
 @plataforma/mod-otica:test:  ✓ src/inteligencia.test.ts (7 tests) 31ms
 @plataforma/mod-otica:test:  ✓ src/optica.test.ts (10 tests) 21ms
 @plataforma/mod-otica:test:  ✓ src/dominio.test.ts (8 tests) 26ms
 @plataforma/mod-otica:test:  ✓ src/fluxo.test.ts (9 tests) 63ms
 @plataforma/mod-otica:test:  ✓ src/modulo.test.ts (5 tests) 70ms
 @plataforma/mod-otica:test:  ✓ src/persistencia.test.ts (1 test) 773ms
-@plataforma/mod-otica:test: 
+@plataforma/mod-otica:test:
 @plataforma/mod-otica:test:  Test Files  6 passed (6)
 @plataforma/mod-otica:test:       Tests  40 passed (40)
 @plataforma/mod-otica:test:    Start at  18:49:20
 @plataforma/mod-otica:test:    Duration  2.39s (transform 341ms, setup 0ms, collect 3.65s, tests 983ms, environment 1ms, prepare 928ms)
-@plataforma/mod-otica:test: 
-@plataforma/mod-credito:typecheck: cache hit, replaying logs b47229ee07d6b394
-@plataforma/mod-otica:typecheck: 
-@plataforma/mod-otica:typecheck: > @plataforma/mod-otica@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-otica
-@plataforma/mod-otica:typecheck: > tsc --noEmit
-@plataforma/mod-otica:typecheck: 
-@plataforma/mod-credito:test: cache hit, replaying logs fa6e682788267811
-@plataforma/mod-credito:typecheck: 
-@plataforma/mod-credito:typecheck: > @plataforma/mod-credito@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-credito
-@plataforma/mod-credito:typecheck: > tsc --noEmit
-@plataforma/mod-credito:typecheck: 
-@plataforma/mod-crm:typecheck: cache hit, replaying logs eb5395687bfd31a9
-@plataforma/mod-crm:test: cache hit, replaying logs a4b0c7c55e8d9b61
-@plataforma/mod-crm:typecheck: 
+@plataforma/mod-otica:test:
+@plataforma/mod-crm:typecheck:
 @plataforma/mod-crm:typecheck: > @plataforma/mod-crm@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-crm
 @plataforma/mod-crm:typecheck: > tsc --noEmit
-@plataforma/mod-crm:typecheck: 
-@plataforma/mod-credito:test: 
-@plataforma/mod-credito:test: > @plataforma/mod-credito@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-credito
-@plataforma/mod-credito:test: > vitest run
-@plataforma/mod-credito:test: 
-@plataforma/mod-credito:test: 
-@plataforma/mod-credito:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-credito
-@plataforma/mod-credito:test: 
-@plataforma/mod-credito:test:  ✓ src/calculos.test.ts (8 tests) 3ms
-@plataforma/mod-credito:test:  ✓ src/entrada-portal.test.ts (3 tests) 45ms
-@plataforma/mod-credito:test:  ✓ src/modulo.test.ts (9 tests) 58ms
-@plataforma/mod-credito:test:  ✓ src/persistencia.test.ts (1 test) 753ms
-@plataforma/mod-credito:test: 
-@plataforma/mod-credito:test:  Test Files  4 passed (4)
-@plataforma/mod-credito:test:       Tests  21 passed (21)
-@plataforma/mod-credito:test:    Start at  18:49:20
-@plataforma/mod-credito:test:    Duration  2.38s (transform 386ms, setup 0ms, collect 3.02s, tests 859ms, environment 0ms, prepare 531ms)
-@plataforma/mod-credito:test: 
-@plataforma/mod-crm:test: 
+@plataforma/mod-crm:typecheck:
+@plataforma/mod-crm:test:
 @plataforma/mod-crm:test: > @plataforma/mod-crm@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-crm
 @plataforma/mod-crm:test: > vitest run
-@plataforma/mod-crm:test: 
-@plataforma/mod-crm:test: 
+@plataforma/mod-crm:test:
+@plataforma/mod-crm:test:
 @plataforma/mod-crm:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-crm
-@plataforma/mod-crm:test: 
+@plataforma/mod-crm:test:
 @plataforma/mod-crm:test:  ✓ src/regras.test.ts (5 tests) 2ms
-@plataforma/mod-crm:test: 
+@plataforma/mod-crm:test:
 @plataforma/mod-crm:test:  Test Files  1 passed (1)
 @plataforma/mod-crm:test:       Tests  5 passed (5)
 @plataforma/mod-crm:test:    Start at  18:49:20
 @plataforma/mod-crm:test:    Duration  930ms (transform 73ms, setup 0ms, collect 61ms, tests 2ms, environment 0ms, prepare 95ms)
-@plataforma/mod-crm:test: 
+@plataforma/mod-crm:test:
+@plataforma/mod-otica:typecheck: cache hit, replaying logs eaf99c0ca04bbaea
+@plataforma/mod-otica:typecheck:
+@plataforma/mod-otica:typecheck: > @plataforma/mod-otica@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-otica
+@plataforma/mod-otica:typecheck: > tsc --noEmit
+@plataforma/mod-otica:typecheck:
+@plataforma/mod-credito:typecheck: cache hit, replaying logs b47229ee07d6b394
+@plataforma/mod-credito:test: cache hit, replaying logs fa6e682788267811
 @plataforma/mod-pessoas:typecheck: cache hit, replaying logs c29c2a227ea4e895
 @plataforma/mod-canais:typecheck: cache hit, replaying logs e11ef3e6608a8171
-@plataforma/mod-pessoas:typecheck: 
-@plataforma/mod-pessoas:typecheck: > @plataforma/mod-pessoas@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-pessoas
-@plataforma/mod-pessoas:typecheck: > tsc --noEmit
-@plataforma/mod-pessoas:typecheck: 
-@plataforma/mod-canais:test: cache hit, replaying logs 57813941ed7fce14
 @plataforma/mod-pessoas:test: cache hit, replaying logs 482e5060d07cebb3
-@plataforma/mod-canais:test: 
-@plataforma/mod-canais:test: > @plataforma/mod-canais@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-canais
-@plataforma/mod-canais:test: > vitest run
-@plataforma/mod-canais:test: 
-@plataforma/mod-canais:test: 
-@plataforma/mod-canais:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-canais
-@plataforma/mod-canais:test: 
-@plataforma/mod-canais:test:  ✓ src/regras.test.ts (9 tests) 12ms
-@plataforma/mod-canais:test:  ✓ src/avisos.test.ts (1 test) 5ms
-@plataforma/mod-canais:test:  ✓ src/modulo.test.ts (27 tests) 70ms
-@plataforma/mod-canais:test:  ✓ src/persistencia.test.ts (1 test) 655ms
-@plataforma/mod-canais:test: 
-@plataforma/mod-canais:test:  Test Files  4 passed (4)
-@plataforma/mod-canais:test:       Tests  38 passed (38)
-@plataforma/mod-canais:test:    Start at  18:49:23
-@plataforma/mod-canais:test:    Duration  1.75s (transform 326ms, setup 0ms, collect 2.23s, tests 742ms, environment 4ms, prepare 336ms)
-@plataforma/mod-canais:test: 
-@plataforma/mod-fiscal:typecheck: cache hit, replaying logs 442158ccd864e378
-@plataforma/mod-pessoas:test: 
+@plataforma/mod-credito:typecheck:
+@plataforma/mod-credito:typecheck: > @plataforma/mod-credito@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-credito
+@plataforma/mod-credito:typecheck: > tsc --noEmit
+@plataforma/mod-credito:typecheck:
+@plataforma/mod-canais:test: cache hit, replaying logs 57813941ed7fce14
+@plataforma/mod-pessoas:test:
 @plataforma/mod-pessoas:test: > @plataforma/mod-pessoas@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-pessoas
 @plataforma/mod-pessoas:test: > vitest run
-@plataforma/mod-pessoas:test: 
-@plataforma/mod-pessoas:test: 
+@plataforma/mod-pessoas:test:
+@plataforma/mod-pessoas:test:
 @plataforma/mod-pessoas:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-pessoas
-@plataforma/mod-pessoas:test: 
+@plataforma/mod-pessoas:test:
 @plataforma/mod-pessoas:test:  ✓ src/documentos.test.ts (6 tests) 3ms
 @plataforma/mod-pessoas:test:  ✓ src/unificacao.test.ts (5 tests) 3ms
 @plataforma/mod-pessoas:test:  ✓ src/normalizacao.test.ts (22 tests) 10ms
@@ -352,49 +313,84 @@
 @plataforma/mod-pessoas:test:  ✓ src/cliente360.test.ts (12 tests) 42ms
 @plataforma/mod-pessoas:test:  ✓ src/modulo.test.ts (5 tests) 56ms
 @plataforma/mod-pessoas:test:  ✓ src/persistencia.test.ts (1 test) 732ms
-@plataforma/mod-pessoas:test: 
+@plataforma/mod-pessoas:test:
 @plataforma/mod-pessoas:test:  Test Files  8 passed (8)
 @plataforma/mod-pessoas:test:       Tests  76 passed (76)
 @plataforma/mod-pessoas:test:    Start at  18:49:23
 @plataforma/mod-pessoas:test:    Duration  1.78s (transform 454ms, setup 0ms, collect 2.80s, tests 882ms, environment 1ms, prepare 599ms)
-@plataforma/mod-pessoas:test: 
-@plataforma/mod-fiscal:typecheck: 
-@plataforma/mod-fiscal:typecheck: > @plataforma/mod-fiscal@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-fiscal
-@plataforma/mod-fiscal:typecheck: > tsc --noEmit
-@plataforma/mod-fiscal:typecheck: 
-@plataforma/mod-canais:typecheck: 
+@plataforma/mod-pessoas:test:
+@plataforma/mod-credito:test:
+@plataforma/mod-credito:test: > @plataforma/mod-credito@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-credito
+@plataforma/mod-credito:test: > vitest run
+@plataforma/mod-credito:test:
+@plataforma/mod-credito:test:
+@plataforma/mod-credito:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-credito
+@plataforma/mod-credito:test:
+@plataforma/mod-credito:test:  ✓ src/calculos.test.ts (8 tests) 3ms
+@plataforma/mod-credito:test:  ✓ src/entrada-portal.test.ts (3 tests) 45ms
+@plataforma/mod-credito:test:  ✓ src/modulo.test.ts (9 tests) 58ms
+@plataforma/mod-credito:test:  ✓ src/persistencia.test.ts (1 test) 753ms
+@plataforma/mod-credito:test:
+@plataforma/mod-credito:test:  Test Files  4 passed (4)
+@plataforma/mod-credito:test:       Tests  21 passed (21)
+@plataforma/mod-credito:test:    Start at  18:49:20
+@plataforma/mod-credito:test:    Duration  2.38s (transform 386ms, setup 0ms, collect 3.02s, tests 859ms, environment 0ms, prepare 531ms)
+@plataforma/mod-credito:test:
+@plataforma/mod-pessoas:typecheck:
+@plataforma/mod-pessoas:typecheck: > @plataforma/mod-pessoas@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-pessoas
+@plataforma/mod-pessoas:typecheck: > tsc --noEmit
+@plataforma/mod-pessoas:typecheck:
+@plataforma/mod-canais:test:
+@plataforma/mod-canais:test: > @plataforma/mod-canais@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-canais
+@plataforma/mod-canais:test: > vitest run
+@plataforma/mod-canais:test:
+@plataforma/mod-canais:test:
+@plataforma/mod-canais:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-canais
+@plataforma/mod-canais:test:
+@plataforma/mod-canais:test:  ✓ src/regras.test.ts (9 tests) 12ms
+@plataforma/mod-canais:test:  ✓ src/avisos.test.ts (1 test) 5ms
+@plataforma/mod-canais:test:  ✓ src/modulo.test.ts (27 tests) 70ms
+@plataforma/mod-canais:test:  ✓ src/persistencia.test.ts (1 test) 655ms
+@plataforma/mod-canais:test:
+@plataforma/mod-canais:test:  Test Files  4 passed (4)
+@plataforma/mod-canais:test:       Tests  38 passed (38)
+@plataforma/mod-canais:test:    Start at  18:49:23
+@plataforma/mod-canais:test:    Duration  1.75s (transform 326ms, setup 0ms, collect 2.23s, tests 742ms, environment 4ms, prepare 336ms)
+@plataforma/mod-canais:test:
+@plataforma/mod-canais:typecheck:
 @plataforma/mod-canais:typecheck: > @plataforma/mod-canais@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-canais
 @plataforma/mod-canais:typecheck: > tsc --noEmit
-@plataforma/mod-canais:typecheck: 
+@plataforma/mod-canais:typecheck:
+@plataforma/mod-fiscal:typecheck: cache hit, replaying logs 442158ccd864e378
+@plataforma/mod-imobiliaria:test: cache hit, replaying logs 09f7ba5394f7d7ed
+@plataforma/mod-imobiliaria:typecheck: cache hit, replaying logs 2091b1710ec68592
 @plataforma/mod-fiscal:test: cache hit, replaying logs a44a7bd158f3ee69
-@plataforma/mod-fiscal:test: 
+@plataforma/mod-fiscal:test:
 @plataforma/mod-fiscal:test: > @plataforma/mod-fiscal@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-fiscal
 @plataforma/mod-fiscal:test: > vitest run
-@plataforma/mod-fiscal:test: 
-@plataforma/mod-fiscal:test: 
+@plataforma/mod-fiscal:test:
+@plataforma/mod-fiscal:test:
 @plataforma/mod-fiscal:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-fiscal
-@plataforma/mod-fiscal:test: 
+@plataforma/mod-fiscal:test:
 @plataforma/mod-fiscal:test:  ✓ src/documentos.test.ts (14 tests) 73ms
 @plataforma/mod-fiscal:test:  ✓ src/persistencia.test.ts (5 tests) 709ms
-@plataforma/mod-fiscal:test: 
+@plataforma/mod-fiscal:test:
 @plataforma/mod-fiscal:test:  Test Files  2 passed (2)
 @plataforma/mod-fiscal:test:       Tests  19 passed (19)
 @plataforma/mod-fiscal:test:    Start at  18:49:25
 @plataforma/mod-fiscal:test:    Duration  2.12s (transform 281ms, setup 0ms, collect 1.84s, tests 782ms, environment 0ms, prepare 156ms)
-@plataforma/mod-fiscal:test: 
-@plataforma/mod-imobiliaria:typecheck: cache hit, replaying logs 2091b1710ec68592
-@plataforma/mod-imobiliaria:test: cache hit, replaying logs 09f7ba5394f7d7ed
-@plataforma/mod-imobiliaria:typecheck: 
+@plataforma/mod-fiscal:test:
+@plataforma/mod-imobiliaria:typecheck:
 @plataforma/mod-imobiliaria:typecheck: > @plataforma/mod-imobiliaria@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-imobiliaria
 @plataforma/mod-imobiliaria:typecheck: > tsc --noEmit
-@plataforma/mod-imobiliaria:typecheck: 
-@plataforma/mod-imobiliaria:test: 
+@plataforma/mod-imobiliaria:typecheck:
+@plataforma/mod-imobiliaria:test:
 @plataforma/mod-imobiliaria:test: > @plataforma/mod-imobiliaria@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-imobiliaria
 @plataforma/mod-imobiliaria:test: > vitest run
-@plataforma/mod-imobiliaria:test: 
-@plataforma/mod-imobiliaria:test: 
+@plataforma/mod-imobiliaria:test:
+@plataforma/mod-imobiliaria:test:
 @plataforma/mod-imobiliaria:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-imobiliaria
-@plataforma/mod-imobiliaria:test: 
+@plataforma/mod-imobiliaria:test:
 @plataforma/mod-imobiliaria:test:  ✓ src/decisoes.test.ts (7 tests) 17ms
 @plataforma/mod-imobiliaria:test:  ✓ src/linguagem.test.ts (7 tests) 30ms
 @plataforma/mod-imobiliaria:test:  ✓ src/decisao-atomica.test.ts (3 tests) 15ms
@@ -409,112 +405,115 @@
 @plataforma/mod-imobiliaria:test:  ✓ src/modulo.test.ts (13 tests) 76ms
 @plataforma/mod-imobiliaria:test:  ✓ src/plataforma.test.ts (16 tests) 61ms
 @plataforma/mod-imobiliaria:test:  ✓ src/repositorio-pg.test.ts (8 tests) 767ms
-@plataforma/mod-imobiliaria:test: 
+@plataforma/mod-imobiliaria:test:
 @plataforma/mod-imobiliaria:test:  Test Files  14 passed (14)
 @plataforma/mod-imobiliaria:test:       Tests  115 passed (115)
 @plataforma/mod-imobiliaria:test:    Start at  19:05:04
 @plataforma/mod-imobiliaria:test:    Duration  2.05s (transform 1.28s, setup 0ms, collect 9.72s, tests 1.26s, environment 1ms, prepare 1.04s)
-@plataforma/mod-imobiliaria:test: 
-@plataforma/mod-integracoes:test: 
+@plataforma/mod-imobiliaria:test:
+@plataforma/mod-fiscal:typecheck:
+@plataforma/mod-fiscal:typecheck: > @plataforma/mod-fiscal@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-fiscal
+@plataforma/mod-fiscal:typecheck: > tsc --noEmit
+@plataforma/mod-fiscal:typecheck:
+@plataforma/mod-integracoes:test:
 @plataforma/mod-integracoes:test: > @plataforma/mod-integracoes@0.1.0 test /private/tmp/imob-integracao-final-20261022/packages/mod-integracoes
 @plataforma/mod-integracoes:test: > vitest run
-@plataforma/mod-integracoes:test: 
-@plataforma/mod-integracoes:typecheck: 
+@plataforma/mod-integracoes:test:
+@plataforma/mod-integracoes:typecheck:
 @plataforma/mod-integracoes:typecheck: > @plataforma/mod-integracoes@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/packages/mod-integracoes
 @plataforma/mod-integracoes:typecheck: > tsc --noEmit
-@plataforma/mod-integracoes:typecheck: 
-@plataforma/mod-integracoes:test: 
+@plataforma/mod-integracoes:typecheck:
+@plataforma/mod-integracoes:test:
 @plataforma/mod-integracoes:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/packages/mod-integracoes
-@plataforma/mod-integracoes:test: 
-@plataforma/mod-integracoes:test:  ✓ src/caixa-mercado.test.ts (12 tests) 3ms
-@plataforma/mod-integracoes:test:  ✓ src/referencia-credito.test.ts (7 tests) 8ms
-@plataforma/mod-integracoes:test:  ✓ src/mercado-credito.test.ts (8 tests) 8ms
-@plataforma/mod-integracoes:test:  ✓ src/coletas.test.ts (4 tests) 171ms
-@plataforma/mod-integracoes:test:  ✓ src/integracoes.test.ts (16 tests) 25ms
-@plataforma/mod-integracoes:test: 
-@plataforma/mod-integracoes:test:  Test Files  5 passed (5)
-@plataforma/mod-integracoes:test:       Tests  47 passed (47)
-@plataforma/mod-integracoes:test:    Start at  19:06:02
-@plataforma/mod-integracoes:test:    Duration  952ms (transform 284ms, setup 0ms, collect 1.16s, tests 215ms, environment 1ms, prepare 339ms)
-@plataforma/mod-integracoes:test: 
-@plataforma/api:typecheck: cache miss, executing 0b52227e0e6b4a75
-@plataforma/api:test: cache miss, executing d6459fdbfbcb4f38
-@plataforma/api:typecheck: 
+@plataforma/mod-integracoes:test:
+@plataforma/mod-integracoes:test:  ✓ src/referencia-credito.test.ts (7 tests) 7ms
+@plataforma/mod-integracoes:test:  ✓ src/mercado-credito.test.ts (8 tests) 6ms
+@plataforma/mod-integracoes:test:  ✓ src/coletas.test.ts (4 tests) 148ms
+@plataforma/mod-integracoes:test:  ✓ src/integracoes.test.ts (16 tests) 17ms
+@plataforma/mod-integracoes:test:
+@plataforma/mod-integracoes:test:  Test Files  4 passed (4)
+@plataforma/mod-integracoes:test:       Tests  35 passed (35)
+@plataforma/mod-integracoes:test:    Start at  19:07:26
+@plataforma/mod-integracoes:test:    Duration  683ms (transform 217ms, setup 0ms, collect 904ms, tests 178ms, environment 0ms, prepare 147ms)
+@plataforma/mod-integracoes:test:
+@plataforma/api:typecheck: cache miss, executing da29e05adb918f8c
+@plataforma/api:test: cache miss, executing 025905e2f25cc06a
+@plataforma/api:typecheck:
 @plataforma/api:typecheck: > @plataforma/api@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/apps/api
 @plataforma/api:typecheck: > tsc --noEmit
-@plataforma/api:typecheck: 
-@plataforma/api:test: 
+@plataforma/api:typecheck:
+@plataforma/api:test:
 @plataforma/api:test: > @plataforma/api@0.1.0 test /private/tmp/imob-integracao-final-20261022/apps/api
 @plataforma/api:test: > vitest run --passWithNoTests
-@plataforma/api:test: 
-@plataforma/api:test: 
+@plataforma/api:test:
+@plataforma/api:test:
 @plataforma/api:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/apps/api
-@plataforma/api:test: 
-@plataforma/api:test:  ✓ src/producao.test.ts (9 tests) 3ms
-@plataforma/api:test:  ✓ src/documentos-gcs.test.ts (1 test) 7ms
-@plataforma/api:test:  ✓ src/automacao.test.ts (3 tests) 12ms
-@plataforma/api:test:  ✓ src/privacidade-http.test.ts (1 test) 2ms
-@plataforma/api:test:  ✓ src/fonte-kcf.test.ts (3 tests) 15ms
-@plataforma/api:test:  ✓ src/fonte-olx.test.ts (2 tests) 8ms
-@plataforma/api:test:  ✓ src/robots-publicos.test.ts (1 test) 32ms
-@plataforma/api:test:  ✓ src/otica-bootstrap.test.ts (2 tests) 1614ms
-@plataforma/api:test:    ✓ runner da ótica aplica o histórico uma vez e preserva as três políticas de tenant  1613ms
-@plataforma/api:test:  ✓ src/fontes-publicas.test.ts (10 tests) 96ms
-@plataforma/api:test:  ✓ src/url-publica.test.ts (1 test) 1638ms
-@plataforma/api:test:    ✓ troca somente o endereço autorizado, preserva configuração e aceita repetição  1637ms
-@plataforma/api:test:  ✓ src/autorizacao-agentes.test.ts (3 tests) 10ms
-@plataforma/api:test:  ✓ src/radar-mercado.test.ts (3 tests) 24ms
-@plataforma/api:test:  ✓ src/indexacao.test.ts (1 test) 1ms
+@plataforma/api:test:
+@plataforma/api:test:  ✓ src/robots-publicos.test.ts (1 test) 1ms
+@plataforma/api:test:  ✓ src/autorizacao-agentes.test.ts (3 tests) 2ms
+@plataforma/api:test:  ✓ src/documentos-gcs.test.ts (1 test) 33ms
+@plataforma/api:test:  ✓ src/automacao.test.ts (3 tests) 102ms
+@plataforma/api:test:  ✓ src/fonte-kcf.test.ts (3 tests) 37ms
+@plataforma/api:test:  ✓ src/url-publica.test.ts (1 test) 1258ms
+@plataforma/api:test:    ✓ troca somente o endereço autorizado, preserva configuração e aceita repetição  1258ms
+@plataforma/api:test:  ✓ src/fonte-olx.test.ts (2 tests) 16ms
+@plataforma/api:test:  ✓ src/fontes-publicas.test.ts (10 tests) 130ms
+@plataforma/api:test:  ✓ src/otica-bootstrap.test.ts (2 tests) 1498ms
+@plataforma/api:test:    ✓ runner da ótica aplica o histórico uma vez e preserva as três políticas de tenant  1493ms
 @plataforma/api:test:  ✓ src/fonte-denilson.test.ts (1 test) 4ms
-@plataforma/api:test:  ✓ src/integracao-lead.test.ts (1 test) 1166ms
-@plataforma/api:test:    ✓ lead recebido chega a Pessoas e CRM uma única vez, com evento downstream sem contatos  1165ms
-@plataforma/api:test:  ↓ src/producao.integracao.test.ts (7 tests | 7 skipped)
-@plataforma/api:test:  ✓ src/consentimento-integrado.test.ts (1 test) 1199ms
-@plataforma/api:test:    ✓ Core e Cliente 360 tomam a mesma decisão após descadastro sem autorização antiga no Core  1198ms
+@plataforma/api:test:  ✓ src/producao.test.ts (9 tests) 17ms
+@plataforma/api:test:  ✓ src/radar-mercado.test.ts (3 tests) 61ms
+@plataforma/api:test:  ✓ src/privacidade-http.test.ts (1 test) 9ms
+@plataforma/api:test:  ✓ src/indexacao.test.ts (1 test) 3ms
 @plataforma/api:test:  ✓ src/portal-conectores.test.ts (1 test) 3ms
-@plataforma/api:test:  ✓ src/migracoes.test.ts (3 tests) 2761ms
-@plataforma/api:test:    ✓ migrations > aplica uma vez, em ordem, e não repete  1501ms
-@plataforma/api:test:    ✓ migrations > migration com erro não fica marcada  869ms
-@plataforma/api:test:    ✓ recusa migration alterada e verifica sem DDL  383ms
-@plataforma/api:test:  ✓ src/portal.test.ts (18 tests) 1642ms
-@plataforma/api:test:    ✓ HTTP do portal > limita tentativas de login e não aceita acesso da equipe como cliente  336ms
-@plataforma/site-imobiliaria:test: cache miss, executing 8693a7323ec101ac
-@plataforma/site-imobiliaria:typecheck: cache miss, executing f0ce4d3054d16c60
-@plataforma/api:test:  ✓ src/usuarios.test.ts (5 tests) 4137ms
-@plataforma/api:test:    ✓ Usuários individuais > inicia admin uma vez e nunca expõe o hash  1171ms
-@plataforma/api:test:    ✓ Usuários individuais > isola tenant e site  641ms
-@plataforma/api:test:    ✓ Usuários individuais > não permite usuário duplicado nem remover o último administrador  341ms
-@plataforma/api:test:    ✓ Usuários individuais > revoga sessão ao bloquear e trocar senha  759ms
-@plataforma/api:test:    ✓ Usuários individuais > exige administrador para gerenciar e permite senha própria com verificação  1224ms
-@plataforma/api:test: 
-@plataforma/api:test:  Test Files  20 passed | 1 skipped (21)
-@plataforma/api:test:       Tests  70 passed | 7 skipped (77)
-@plataforma/api:test:    Start at  19:06:04
-@plataforma/api:test:    Duration  5.41s (transform 1.72s, setup 0ms, collect 16.25s, tests 14.38s, environment 3ms, prepare 1.73s)
-@plataforma/api:test: 
-@plataforma/site-imobiliaria:typecheck: 
-@plataforma/site-imobiliaria:typecheck: > @plataforma/site-imobiliaria@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/apps/site-imobiliaria
-@plataforma/site-imobiliaria:typecheck: > tsc --noEmit
-@plataforma/site-imobiliaria:typecheck: 
-@plataforma/site-imobiliaria:test: 
+@plataforma/api:test:  ✓ src/consentimento-integrado.test.ts (1 test) 1363ms
+@plataforma/api:test:    ✓ Core e Cliente 360 tomam a mesma decisão após descadastro sem autorização antiga no Core  1362ms
+@plataforma/api:test:  ↓ src/producao.integracao.test.ts (7 tests | 7 skipped)
+@plataforma/api:test:  ✓ src/integracao-lead.test.ts (1 test) 1426ms
+@plataforma/api:test:    ✓ lead recebido chega a Pessoas e CRM uma única vez, com evento downstream sem contatos  1425ms
+@plataforma/api:test:  ✓ src/migracoes.test.ts (3 tests) 2919ms
+@plataforma/api:test:    ✓ migrations > aplica uma vez, em ordem, e não repete  1401ms
+@plataforma/api:test:    ✓ migrations > migration com erro não fica marcada  846ms
+@plataforma/api:test:    ✓ recusa migration alterada e verifica sem DDL  671ms
+@plataforma/api:test:  ✓ src/portal.test.ts (18 tests) 2196ms
+@plataforma/api:test:    ✓ HTTP do portal > limita tentativas de login e não aceita acesso da equipe como cliente  419ms
+@plataforma/site-imobiliaria:test: cache miss, executing 048201c90e539828
+@plataforma/site-imobiliaria:typecheck: cache miss, executing 98c7cf28622df80e
+@plataforma/site-imobiliaria:test:
 @plataforma/site-imobiliaria:test: > @plataforma/site-imobiliaria@0.1.0 test /private/tmp/imob-integracao-final-20261022/apps/site-imobiliaria
 @plataforma/site-imobiliaria:test: > vitest run src/painel/gestao/operacao.test.ts src/portal/moeda.test.ts
-@plataforma/site-imobiliaria:test: 
-@plataforma/site-imobiliaria:test: 
+@plataforma/site-imobiliaria:test:
+@plataforma/site-imobiliaria:typecheck:
+@plataforma/site-imobiliaria:typecheck: > @plataforma/site-imobiliaria@0.1.0 typecheck /private/tmp/imob-integracao-final-20261022/apps/site-imobiliaria
+@plataforma/site-imobiliaria:typecheck: > tsc --noEmit
+@plataforma/site-imobiliaria:typecheck:
+@plataforma/api:test:  ✓ src/usuarios.test.ts (5 tests) 4891ms
+@plataforma/api:test:    ✓ Usuários individuais > inicia admin uma vez e nunca expõe o hash  1289ms
+@plataforma/api:test:    ✓ Usuários individuais > isola tenant e site  828ms
+@plataforma/api:test:    ✓ Usuários individuais > não permite usuário duplicado nem remover o último administrador  453ms
+@plataforma/api:test:    ✓ Usuários individuais > revoga sessão ao bloquear e trocar senha  935ms
+@plataforma/api:test:    ✓ Usuários individuais > exige administrador para gerenciar e permite senha própria com verificação  1384ms
+@plataforma/api:test:
+@plataforma/api:test:  Test Files  20 passed | 1 skipped (21)
+@plataforma/api:test:       Tests  70 passed | 7 skipped (77)
+@plataforma/api:test:    Start at  19:07:28
+@plataforma/api:test:    Duration  5.80s (transform 1.84s, setup 0ms, collect 13.87s, tests 15.97s, environment 2ms, prepare 1.38s)
+@plataforma/api:test:
+@plataforma/site-imobiliaria:test:
 @plataforma/site-imobiliaria:test:  RUN  v3.2.7 /private/tmp/imob-integracao-final-20261022/apps/site-imobiliaria
-@plataforma/site-imobiliaria:test: 
-@plataforma/site-imobiliaria:test:  ✓ src/portal/moeda.test.ts (17 tests) 11ms
-@plataforma/site-imobiliaria:test:  ✓ src/painel/gestao/operacao.test.ts (13 tests) 12ms
-@plataforma/site-imobiliaria:test: 
+@plataforma/site-imobiliaria:test:
+@plataforma/site-imobiliaria:test:  ✓ src/portal/moeda.test.ts (17 tests) 14ms
+@plataforma/site-imobiliaria:test:  ✓ src/painel/gestao/operacao.test.ts (13 tests) 16ms
+@plataforma/site-imobiliaria:test:
 @plataforma/site-imobiliaria:test:  Test Files  2 passed (2)
 @plataforma/site-imobiliaria:test:       Tests  30 passed (30)
-@plataforma/site-imobiliaria:test:    Start at  19:06:10
-@plataforma/site-imobiliaria:test:    Duration  290ms (transform 35ms, setup 0ms, collect 68ms, tests 23ms, environment 0ms, prepare 72ms)
-@plataforma/site-imobiliaria:test: 
+@plataforma/site-imobiliaria:test:    Start at  19:07:33
+@plataforma/site-imobiliaria:test:    Duration  330ms (transform 40ms, setup 0ms, collect 73ms, tests 30ms, environment 0ms, prepare 87ms)
+@plataforma/site-imobiliaria:test:
 
  Tasks:    40 successful, 40 total
 Cached:    34 cached, 40 total
-  Time:    14.916s 
+  Time:    14.271s
 
 
 > plataforma-grupo@0.2.0 arquitetura /private/tmp/imob-integracao-final-20261022
