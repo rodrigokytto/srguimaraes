@@ -1,0 +1,2 @@
+# Validação
+Rodar pnpm verificar e pnpm test:prd. Entrar pelo link principal e menu Mesa de crédito. Simular empréstimo de R$ 12 mil, 12 meses, taxa zero: R$ 1 mil por parcela. Alterar taxa invalida resultado. Criar dossiê fictício em teste para modalidade sem garantia e conferir checklist e revisão independente. Testar conector com respostas falsas válidas e inválidas, nunca transacionar em conta real durante a validação.

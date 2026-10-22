@@ -757,3 +757,6 @@ export const moduloPortal = definirModulo({
 });
 export type PainelCliente = Awaited<ReturnType<ServicoPortal["painel"]>>;
 export type ResumoPortal = Awaited<ReturnType<ServicoPortal["resumo"]>>;
+
+export * from "./emprestimos.ts";
+export * from "./mercado-pago.ts";

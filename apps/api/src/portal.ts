@@ -4,6 +4,7 @@ import {
   type AdaptadorCobranca,
   AsaasConsulta,
   analisarCredito,
+  analisarEmprestimo,
   type ConexaoBancaria,
   ConexoesBancarias,
   comandoCredito,
@@ -21,9 +22,11 @@ import {
   entradaContrato,
   entradaDocumento,
   entradaDossie,
+  entradaEmprestimo,
   entradaPagamento,
   entradaProposta,
   instituicoes,
+  MercadoPagoConsulta,
   MesaCredito,
   planoDossie,
   premissasCredito,
@@ -62,7 +65,10 @@ export function adaptadorPorAmbiente(
   )
     return undefined;
   const token = process.env[c.credencialRef];
-  return c.instituicao === "asaas" && token ? new AsaasConsulta(token, c.ambiente) : undefined;
+  if (!token) return undefined;
+  if (c.instituicao === "asaas") return new AsaasConsulta(token, c.ambiente);
+  if (c.instituicao === "mercadopago") return new MercadoPagoConsulta(token, c.ambiente);
+  return undefined;
 }
 export async function registrarPortal(
   app: FastifyInstance,
@@ -298,6 +304,20 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/credito/:id", async (req) =>
       mesaCredito.comandar(await escopoCredito(req), id(req), corpo(comandoCredito, req)),
     );
+    rotas.post("/api/gestao-portal/credito/emprestimos/analisar", async (req) => {
+      await escopoCredito(req);
+      return analisarEmprestimo(corpo(entradaEmprestimo, req));
+    });
+    rotas.get("/api/gestao-portal/credito/:id/diagnostico", async (req) => {
+      const e = await escopoCredito(req);
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      return {
+        versao: d.versao,
+        plano: planoDossie(d, new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" })),
+        concessaoAutomatica: false,
+      };
+    });
     rotas.post("/api/gestao-portal/credito/analisar", async (req) => {
       await escopoCredito(req);
       return analisarCredito(corpo(entradaAnaliseCredito, req));

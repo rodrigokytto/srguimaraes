@@ -78,6 +78,9 @@ test("inteligência: dados canônicos e plano documental vinculados sem alterar 
   const d = await criado.json();
   await page.reload();
   await page.getByRole("button", { name: new RegExp(`Análise fictícia ${chave}`) }).click();
+  const automatico = page.getByRole("region", { name: "Preparação automática do dossiê", exact: true });
+  await expect(automatico.getByText("Conferir renda", { exact: true })).toBeVisible();
+  await expect(automatico).toContainText("Versão 1");
   const lab = page.getByRole("region", { name: "Inteligência do dossiê", exact: true });
   await lab.getByRole("button", { name: "Analisar este dossiê", exact: true }).click();
   await expect(lab.getByRole("heading", { name: "Próximas ações explicadas" })).toBeVisible();
@@ -104,4 +107,19 @@ test("inteligência: resposta atrasada não reaparece após mudar as premissas",
   liberar();
   await expect(lab.getByRole("button", { name: "Analisar viabilidade", exact: true })).toBeEnabled();
   await expect(lab.getByRole("heading", { name: "Análise calculada", exact: true })).toHaveCount(0);
+});
+
+test("empréstimos: parcelas, cenários, consignado e invalidação sem criar operação", async ({ page, request }) => {
+  await entrar(page, request);
+  const lab = page.getByRole("region", { name: "Empréstimos e capital de giro", exact: true });
+  await lab.getByLabel("Juros mensais do empréstimo (%)", { exact: true }).fill("0");
+  await lab.getByRole("button", { name: "Calcular empréstimo", exact: true }).click();
+  await expect(lab.getByRole("heading", { name: "Empréstimo calculado", exact: true })).toBeVisible();
+  await expect(lab).toContainText("1.000,00");
+  await expect(lab.getByRole("table").getByRole("row")).toHaveCount(4);
+  await lab.getByLabel("Modalidade do empréstimo", { exact: true }).selectOption("consignado");
+  await expect(lab.getByRole("heading", { name: "Empréstimo calculado", exact: true })).toHaveCount(0);
+  await lab.getByRole("button", { name: "Calcular empréstimo", exact: true }).click();
+  await expect(lab).toContainText("Exige margem consignável confirmada");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
