@@ -103,3 +103,18 @@ Criados: `packages/mod-otica/` (migration `0001_otica.sql` com schema `otica`: `
 Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `otica`), `apps/api/src/servidor.ts` (`otica` no padrão de `MODULOS_HABILITADOS`, migrations do schema `otica` no grupo, permissões da ótica no administrador sem receita e dois perfis novos), `apps/api/src/usuarios.ts` (perfis `otica_atendente` e `otica_optometrista`), `apps/api/package.json`, `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Ótica" no menu, saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis novos). Em `packages/db/src/registros.ts` só foi acrescentado `"otica"` à lista de schemas aceitos por `RegistrosPostgres`.
 
 A receita oftalmológica não sai do módulo: sem evento, sem ferramenta, fora do registro genérico (constraint) e com trilha de acesso. Administrador do grupo não recebe permissão de receita. NFC-e, laboratórios reais e sistemas atuais das óticas não foram integrados. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.
+
+
+## Cérebro e IA — 21/10/2026
+
+Branch `plataforma-cerebro` (base `claude-integrado-v2` d927b0a). Tela `/plataforma/cerebro` com nove abas e
+backend em `packages/mod-ia` (rotas e instruções versionadas por tenant, uso agregado, playground, avaliações e
+arena, caixa de aprovações com serviço `ia.aprovacoes`, rastros OpenTelemetry GenAI, saúde dos modelos e
+moderação). Guia: `docs/CEREBRO-IA.md`; especificação: `specs/009-cerebro-ia/spec.md`.
+
+Pontos de integração: `packages/db` ganhou o tipo `SchemaRegistros` (com `ia`); `apps/api/src/catalogo.ts` cria o
+módulo de IA depois do `registros()` e passa o catálogo de `vendor/modelos.tsv`; o router exposto é `ia.router`
+(tipado). Migration nova `mod-ia/migrations` entra em `servidor.ts` e no Dockerfile; `.dockerignore` e
+`.gcloudignore` passam a incluir só `vendor/modelos.tsv`. Perfil administrador recebe `ia.administrar` e
+`ia.aprovar`. Procedimentos antigos do router `ia` continuam compatíveis. Nenhum provedor, preço ou credencial
+foi configurado.
