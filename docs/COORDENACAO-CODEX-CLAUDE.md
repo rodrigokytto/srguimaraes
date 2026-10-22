@@ -291,3 +291,11 @@ que produção possa já ter aplicado. Nenhuma migration existente do Codex foi 
 
 Conferido: `pnpm verificar` (40 tarefas); `node scripts/testar-producao-local.mjs` (Postgres real 5/5 e e2e de
 produção 18/18 em computador e celular); `pnpm e2e:portal` 22/22; `pnpm e2e` 6/6; radar no navegador com Postgres local.
+
+## Ótica inteligente (22/10, Claude)
+
+Branch `otica-inteligente`, sobre `plataforma-completa` (`423722d`). Toca: `mod-otica` (0.2), `mod-core` (nova
+finalidade `lembrete_saude_visual`, migration `core/0002`, só `ALTER TYPE ... ADD VALUE IF NOT EXISTS`),
+`mod-canais` (serviço `canais.avisos`), `mod-ia` (leitor de imagem), `apps/api` (variáveis `OTICA_*`, perfis da
+ótica) e a tela da ótica. Nenhuma migration existente foi alterada. Para produção, o job de migrations do Codex
+precisa rodar antes da troca de imagem, por causa da `core/0002`. Guia: `docs/OTICA.md`.
