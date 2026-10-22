@@ -37,7 +37,7 @@ jobs:
         run: pnpm typecheck
 
       - name: Testes (unidade e integração com Postgres via testcontainers)
-        run: pnpm test
+        run: pnpm exec turbo run test --concurrency=2
         env:
           TESTES_INTEGRACAO: "1"
 

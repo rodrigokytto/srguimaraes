@@ -32,6 +32,7 @@ jobs:
       - name: Verificar tipos
         run: pnpm typecheck
       - name: Executar testes
-        run: pnpm test
+        # PGlite inicializa WASM: limitar pacotes concorrentes evita saturar o runner.
+        run: pnpm exec turbo run test --concurrency=2
       - name: Compilar API e site
         run: pnpm build
