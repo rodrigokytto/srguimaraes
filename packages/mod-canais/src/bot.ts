@@ -7,7 +7,7 @@ import type { ContextoPlataforma, FerramentaAgente } from "@plataforma/modulo-sd
 import { z } from "zod";
 import type { Canal, Conversa, Mensagem } from "./tipos.ts";
 
-export const TAREFA_ATENDIMENTO = "atendimento_whatsapp";
+const TAREFA_ATENDIMENTO = "atendimento_whatsapp";
 export const AGENTE_ATENDENTE = "agente-atendente";
 
 /** Ferramentas que o bot pode consultar sozinho — todas sem efeito colateral. */
@@ -47,7 +47,7 @@ function esquema(f: FerramentaAgente): string {
   }
 }
 
-export function instrucoesContexto(canal: Canal, conversa: Conversa, ferramentas: FerramentaAgente[]): string {
+function instrucoesContexto(canal: Canal, conversa: Conversa, ferramentas: FerramentaAgente[]): string {
   return [
     `Você atende pelo WhatsApp da empresa "${canal.empresaNome}" (${canal.empresaTipo}), número "${canal.nome}".`,
     `Protocolo deste atendimento: ${conversa.protocolo}.`,
@@ -64,7 +64,7 @@ export function instrucoesContexto(canal: Canal, conversa: Conversa, ferramentas
 }
 
 /** Histórico enviado ao modelo: só texto, sem notas internas e sem nada marcado como dado de saúde. */
-export function historicoModelo(mensagens: Mensagem[], limite = 12): MensagemModelo[] {
+function historicoModelo(mensagens: Mensagem[], limite = 12): MensagemModelo[] {
   return mensagens
     .filter((m) => (m.direcao === "entrada" || m.direcao === "saida") && m.texto && !m.sensivel && !m.expurgada)
     .slice(-limite)

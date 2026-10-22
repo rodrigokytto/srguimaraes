@@ -161,3 +161,37 @@ describe("Análise regional no grafo", () => {
     expect(JSON.stringify(exportarJsonLd(g.nos, g.arestas))).toContain("mediana_acervo_v1");
   });
 });
+
+it("projeta os eventos operacionais publicados com centavos, empresa e sem saúde", async () => {
+  const m = criarModuloDados({
+    repositorio: new RegistrosMemoria(),
+    resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+    fonteImobiliaria: { listar: async () => [] },
+  });
+  const receber = m.modulo.eventosConsumidos?.["otica.venda.registrada"];
+  expect(receber).toBeTypeOf("function");
+  await receber!({
+    id: "evento-venda",
+    eventId: "evento-venda",
+    eventType: "otica.venda.registrada",
+    versao: 1,
+    tipo: "otica.venda.registrada",
+    tenantId: T,
+    ocorridoEm: agora.toISOString(),
+    dados: { empresaId: E, vendaId: "venda-1", totalCentavos: 125050, pessoaId: "nao-projetar" },
+  });
+  await receber!({
+    id: "evento-venda",
+    eventId: "evento-venda",
+    eventType: "otica.venda.registrada",
+    versao: 1,
+    tipo: "otica.venda.registrada",
+    tenantId: T,
+    ocorridoEm: agora.toISOString(),
+    dados: { empresaId: E, vendaId: "venda-1", totalCentavos: 125050, pessoaId: "nao-projetar" },
+  });
+  const g = await m.cerebro.consultar(T, E);
+  expect(g.totalNos).toBe(1);
+  expect(g.nos[0]?.propriedades.valorCentavos).toBe(125050);
+  expect(JSON.stringify(g)).not.toContain("nao-projetar");
+});

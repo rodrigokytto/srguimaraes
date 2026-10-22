@@ -19,7 +19,7 @@ const normalizar = (s: string) =>
 export default function RadarMercado() {
   const ambiente = useAmbiente(),
     pode = temPermissao(ambiente, "integracoes.verificar");
-  const r = useCarregar(() => api.integracoes.mercado.consultar.query({ site: SITE }), []);
+  const r = useCarregar(() => api.leiloes.mercado.consultar.query({ site: SITE }), []);
   const [ocupado, setOcupado] = useState(false),
     [erro, setErro] = useState(""),
     [aviso, setAviso] = useState("");
@@ -61,7 +61,7 @@ export default function RadarMercado() {
     }
     void executar(
       () =>
-        api.integracoes.mercado.importar.mutate({
+        api.leiloes.mercado.importar.mutate({
           site: SITE,
           fonte: origem,
           autorizado: true,
@@ -112,7 +112,7 @@ export default function RadarMercado() {
           disabled={!pode || ocupado}
           onClick={() =>
             executar(
-              () => api.integracoes.mercado.coletar.mutate({ site: SITE }),
+              () => api.leiloes.mercado.coletar.mutate({ site: SITE }),
               "Consulta diária concluída. Confira as falhas por fonte e a projeção no grafo abaixo.",
             )
           }
@@ -173,7 +173,7 @@ export default function RadarMercado() {
             disabled={ocupado}
             onClick={() =>
               executar(
-                () => api.integracoes.mercado.sincronizarGrafo.mutate({ site: SITE }),
+                () => api.leiloes.mercado.sincronizarGrafo.mutate({ site: SITE }),
                 "Projeção solicitada; confira o estado do grafo.",
               )
             }

@@ -11,14 +11,14 @@ import { diasEntre, maiorData, menorData, somarDias } from "./datas.ts";
  * - IDC = VA / CR · IDP = VA / VP · EAC (estimativa no término) = ONT / IDC.
  */
 
-export interface TarefaBase {
+interface TarefaBase {
   etapaId: string;
   /** Primeiro dia da tarefa na linha de base (AAAA-MM-DD). */
   inicio: string;
   duracao: number;
 }
 
-export interface Lancamento {
+interface Lancamento {
   /** Data de corte da medição ou data do documento do custo. */
   data: string;
   valorCentavos: number;

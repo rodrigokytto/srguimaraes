@@ -1,3 +1,4 @@
+import { type FonteConsentimentosPessoas, NOME_SERVICO_CONSENTIMENTOS_PESSOAS } from "@plataforma/mod-core";
 /**
  * Módulo pessoas com o Cliente 360 do grupo: as rotas originais (legado.ts) continuam iguais e as novas
  * ficam em `pessoas.clientes.*`. Permissões, auditoria e mascaramento são decididos aqui, no servidor.
@@ -47,6 +48,7 @@ export const EVENTOS_PESSOAS = [
   "pessoas.pessoa.unificada",
   "pessoas.pessoa.separada",
   "pessoas.pessoa.anonimizada",
+  "pessoas.lead.vinculado",
 ] as const;
 
 export interface ConfigPessoas {
@@ -74,6 +76,7 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 export function criarModuloPessoas(config: ConfigPessoas) {
+  let emitir: ((tipo: string, tenant: string, dados: Record<string, unknown>) => Promise<unknown>) | undefined;
   const servico = new ServicoCliente360({ armazem: config.armazem, agora: config.agora });
   const exemplos = new Map<string, Promise<void>>();
   const preparar = (tenantId: string) => {
@@ -303,6 +306,81 @@ export function criarModuloPessoas(config: ConfigPessoas) {
     permissoes: [...PERMISSOES_PESSOAS],
     eventosPublicados: [...EVENTOS_PESSOAS],
     eventosConsumidos: {
+      "core.consentimento.registrado": async (e) => {
+        const d = z
+          .object({
+            pessoaId: z.string().uuid(),
+            finalidade: z.string(),
+            empresaId: z.string().uuid().nullable().optional(),
+            baseLegal: z.string().optional(),
+          })
+          .parse(e.dados);
+        await servico.espelharConsentimentoCore(
+          e.tenantId,
+          d.pessoaId,
+          d.finalidade,
+          "concedido",
+          d.empresaId,
+          d.baseLegal,
+        );
+      },
+      "core.consentimento.revogado": async (e) => {
+        const d = z.object({ pessoaId: z.string().uuid(), finalidade: z.string() }).parse(e.dados);
+        await servico.espelharConsentimentoCore(e.tenantId, d.pessoaId, d.finalidade, "revogado");
+      },
+      "imobiliaria.lead.recebido": async (evento) => {
+        const d = z
+          .object({
+            leadId: z.string().uuid(),
+            empresaId: z.string().uuid(),
+            nome: z.string().min(2).max(200),
+            telefone: z.string().max(30),
+            email: z.string().email().nullable(),
+            tipo: z.string().max(40),
+            imovelId: z.string().uuid().nullable(),
+            origem: z.string().max(40),
+            consentimentoGrupo: z.boolean(),
+          })
+          .parse(evento.dados);
+        const recebido = await servico.identificar(
+          evento.tenantId,
+          {
+            empresaId: d.empresaId,
+            empresaTipo: "imobiliaria",
+            empresaNome: "Imobiliária",
+            sistema: "imobiliaria",
+            idExterno: d.leadId,
+            nome: d.nome,
+            telefones: [d.telefone],
+            emails: d.email ? [d.email] : [],
+            vinculos: ["cliente"],
+            consentimentos: [
+              { finalidade: "atendimento", situacao: "concedido", baseLegal: "consentimento", canal: "site" },
+              ...(d.consentimentoGrupo
+                ? [
+                    {
+                      finalidade: "compartilhamento_grupo" as const,
+                      situacao: "concedido" as const,
+                      baseLegal: "consentimento",
+                      canal: "site",
+                    },
+                  ]
+                : []),
+            ],
+          },
+          "integracao:imobiliaria",
+          true,
+        );
+        for (const e of recebido.eventos) await emitir?.(e.tipo, evento.tenantId, e.dados);
+        await emitir?.("pessoas.lead.vinculado", evento.tenantId, {
+          leadId: d.leadId,
+          pessoaId: recebido.pessoaId,
+          empresaId: d.empresaId,
+          tipo: d.tipo,
+          imovelId: d.imovelId,
+          origem: d.origem,
+        });
+      },
       "otica.venda.registrada": async (evento) => {
         const d = evento.dados as { vendaId?: string; pessoaId?: string; totalCentavos?: number };
         if (!d.vendaId || !d.pessoaId || typeof d.totalCentavos !== "number") return;
@@ -319,9 +397,14 @@ export function criarModuloPessoas(config: ConfigPessoas) {
     },
     router: routerPessoas,
     ferramentas,
-    iniciar({ servicos }) {
+    iniciar({ servicos, eventos }) {
+      emitir = (tipo, tenant, dados) => eventos.publicar(tipo, tenant, dados);
       const vinculos: ServicoVinculos = { empresasDaPessoa: (t, p) => servico.empresasDaPessoa(t, p) };
       servicos.registrar(NOME_SERVICO_VINCULOS, vinculos);
+      const consentimentos: FonteConsentimentosPessoas = {
+        consultar: (t, p, f) => servico.evidenciasConsentimento(t, p, f),
+      };
+      servicos.registrar(NOME_SERVICO_CONSENTIMENTOS_PESSOAS, consentimentos);
     },
   });
   return { modulo, router: routerPessoas, servico };

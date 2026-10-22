@@ -1,6 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { lazy, Suspense } from "react";
-import { Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
 import { Assistente } from "./components/Assistente";
 import { AvisoLgpd } from "./components/AvisoLgpd";
 import { Cabecalho } from "./components/Cabecalho";
@@ -19,6 +19,11 @@ import { NaoEncontrado } from "./pages/NaoEncontrado";
 import { Privacidade } from "./pages/Privacidade";
 import { Proprietario } from "./pages/Proprietario";
 import { QuantoVale } from "./pages/QuantoVale";
+
+function Cliente360Legado() {
+  const { id } = useParams();
+  return <Navigate to={`/plataforma/cliente-360/${encodeURIComponent(id ?? "")}`} replace />;
+}
 
 const EditarImovel = lazy(() => import("./painel/EditarImovel").then((m) => ({ default: m.EditarImovel })));
 const Imoveis = lazy(() => import("./painel/Imoveis").then((m) => ({ default: m.Imoveis })));
@@ -153,6 +158,8 @@ export function App() {
             </Suspense>
           }
         />
+        <Route path="clientes-360/:id" element={<Cliente360Legado />} />
+        <Route path="clientes-360" element={<Navigate to="/plataforma/cliente-360" replace />} />
         <Route
           path="credito"
           element={

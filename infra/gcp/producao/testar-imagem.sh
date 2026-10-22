@@ -79,6 +79,10 @@ for (const rota of ["ia.painel.resumo","pessoas.clientes.resumo","canais.resumo"
  if(!r.ok||j.error||!j.result)throw new Error(`Falha no acesso persistente a ${rota}`);
  rotasValidadas.push(rota);
 }
+for (const rota of ["integracoes.mercado.consultar","leiloes.mercado.consultar","integracoes.coletas.listar"]) {
+ const r=await fetch(`${base}/trpc/${rota}`,{method:"POST",headers,body:JSON.stringify({site:"casanova"})});const j=await r.json();
+ if(!r.ok||j.error||!j.result)throw new Error(`Falha no radar/controles persistentes: ${rota}`);rotasValidadas.push(rota);
+}
 const convite=await fetch(`${base}/api/gestao-portal/clientes?site=casanova`,{method:"POST",headers,body:JSON.stringify({nome:"Cliente fictício da imagem",login:"imagem-ficticia",papel:"comprador"})});
 if(!convite.ok)throw new Error("Falha ao cadastrar cliente fictício na imagem");
 const j=await convite.json();

@@ -1,3 +1,7 @@
+import type { RadarMercado } from "./mercado.ts";
+
+export * from "./mercado.ts";
+
 import { createHash, randomUUID } from "node:crypto";
 import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
@@ -87,6 +91,8 @@ export interface EncomendaResumo {
 
 export interface OpcoesModuloLeiloes {
   repositorio: RepositorioLeiloes;
+  mercado?: RadarMercado;
+  resolverEmpresaMercado?: (tenant: string, site: string) => Promise<{ id: string } | null>;
   agora?: () => Date;
   gerarId?: () => string;
   localidades?: Localidades;
@@ -503,7 +509,9 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
    * Radar diário: todas as fontes automáticas, cada uma isolada (uma falha não para as outras),
    * juros do BCB e a página da fonte dos imóveis que a equipe acompanha.
    */
-  async function radarCompleto(tenantId: string) {
+  async function radarCompleto(tenantId: string, partes?: Set<string>) {
+    const habilitada = (id: string) => !partes || partes.has(id);
+    let recebidos = 0;
     const resultados: { fonte: string; ok: boolean; mensagem: string; importacao?: Importacao }[] = [];
     const rodar = async (fonte: string, fn: () => Promise<{ importacao: Importacao }>) => {
       try {
@@ -519,43 +527,53 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
         resultados.push({ fonte, ok: false, mensagem: (e as Error).message });
       }
     };
-    await rodar("caixa", () => importarCaixa(tenantId));
-    await rodar("uniao", () => importarUniao(tenantId));
-    for (const f of (await repo.listarFontesExternas(tenantId)).filter((x) => x.ativa)) {
-      await rodar(`parceiro: ${f.nome}`, () => coletarParceiro(f));
+    if (habilitada("caixa")) await rodar("caixa", () => importarCaixa(tenantId));
+    if (habilitada("uniao")) await rodar("uniao", () => importarUniao(tenantId));
+    if (habilitada("parceiros"))
+      for (const f of (await repo.listarFontesExternas(tenantId)).filter((x) => x.ativa)) {
+        await rodar(`parceiro: ${f.nome}`, () => coletarParceiro(f));
+      }
+    if (habilitada("bcb")) {
+      const t = await taxasAtuais(true);
+      const b = await jurosPorBanco(true);
+      resultados.push({
+        fonte: "bcb-bancos",
+        ok: !!b,
+        mensagem: b
+          ? `juros de ${b.modalidades.length} modalidades por banco (${b.anoMes})`
+          : "a API Olinda do Banco Central não respondeu",
+      });
+      resultados.push({
+        fonte: "bcb",
+        ok: !!t,
+        mensagem: t ? `financiamento a ${t.mercadoAa}% a.a. (${t.referencia})` : "o Banco Central não respondeu",
+      });
+      recebidos += (t ? 1 : 0) + (b?.modalidades.length ?? 0);
     }
-    const t = await taxasAtuais(true);
-    const b = await jurosPorBanco(true);
-    resultados.push({
-      fonte: "bcb-bancos",
-      ok: !!b,
-      mensagem: b
-        ? `juros de ${b.modalidades.length} modalidades por banco (${b.anoMes})`
-        : "a API Olinda do Banco Central não respondeu",
-    });
-    resultados.push({
-      fonte: "bcb",
-      ok: !!t,
-      mensagem: t ? `financiamento a ${t.mercadoAa}% a.a. (${t.referencia})` : "o Banco Central não respondeu",
-    });
     let detalhados = 0;
+    let falhasDetalhes = 0;
     const acompanhados = (await repo.listarAcompanhamentos(tenantId)).filter(
       (x) => !["descartado", "arrematado"].includes(x.situacao),
     );
-    for (const a of acompanhados.slice(0, 40)) {
-      try {
-        if ((await detalharFonte(tenantId, a.oportunidadeId))?.detalhes) detalhados++;
-      } catch {
-        /* a página de um imóvel fora do ar não para o radar */
+    if (habilitada("detalhes"))
+      for (const a of acompanhados.slice(0, 40)) {
+        try {
+          if ((await detalharFonte(tenantId, a.oportunidadeId))?.detalhes) detalhados++;
+          else falhasDetalhes++;
+        } catch {
+          falhasDetalhes++; // Uma página indisponível não interrompe as demais.
+        }
       }
-    }
-    resultados.push({
-      fonte: "detalhes",
-      ok: true,
-      mensagem: `${detalhados} imóveis acompanhados conferidos na fonte`,
-    });
+    if (habilitada("detalhes"))
+      resultados.push({
+        fonte: "detalhes",
+        ok: falhasDetalhes === 0,
+        mensagem: `${detalhados} imóveis acompanhados conferidos na fonte; ${falhasDetalhes} indisponíveis`,
+      });
+    recebidos += detalhados + resultados.reduce((s, r) => s + (r.importacao?.lidos ?? 0), 0);
     const al = await alertas(tenantId);
     return {
+      recebidos,
       resultados,
       alertas: al.filter((x) => x.novidades > 0).map((a) => ({ busca: a.busca.nome, novidades: a.novidades })),
     };
@@ -1236,7 +1254,50 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     }),
   });
 
-  const routerLeiloes = router({ admin });
+  const entradaMercado = z.object({ site: z.string().min(2).max(120) });
+  async function mercadoEmpresa(tenant: string, site: string) {
+    const e = await opcoes.resolverEmpresaMercado?.(tenant, site);
+    if (!e || !opcoes.mercado)
+      throw new TRPCError({ code: "NOT_FOUND", message: "Radar indisponível para esta empresa." });
+    return e.id;
+  }
+  const mercado = router({
+    consultar: procedimentoComPermissao("integracoes.ler")
+      .input(entradaMercado)
+      .query(async ({ ctx, input }) =>
+        opcoes.mercado!.consultar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)),
+      ),
+    coletar: procedimentoComPermissao("integracoes.verificar")
+      .input(entradaMercado)
+      .mutation(async ({ ctx, input }) =>
+        opcoes.mercado!.coletar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)),
+      ),
+    importar: procedimentoComPermissao("integracoes.verificar")
+      .input(
+        entradaMercado.extend({
+          fonte: z.enum(["parceiro", "facebook"]),
+          autorizado: z.literal(true),
+          anuncios: z.array(z.unknown()).max(1000),
+        }),
+      )
+      .mutation(async ({ ctx, input }) =>
+        opcoes.mercado!.importar(
+          ctx.tenantId,
+          await mercadoEmpresa(ctx.tenantId, input.site),
+          input.fonte,
+          input.anuncios,
+          ctx.usuarioId ?? "equipe",
+        ),
+      ),
+    sincronizarGrafo: procedimentoComPermissao("dados.importar")
+      .input(entradaMercado)
+      .mutation(async ({ ctx, input }) => {
+        if (!ctx.permissoes.has("integracoes.verificar") && !ctx.permissoes.has("*"))
+          throw new TRPCError({ code: "FORBIDDEN" });
+        return opcoes.mercado!.projetar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site));
+      }),
+  });
+  const routerLeiloes = router({ admin, mercado });
 
   const modulo = definirModulo({
     nome: "leiloes",
@@ -1326,6 +1387,11 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
 
   /** Rotas fora do tRPC, chamadas pelo agendador com token (ver apps/api). */
   const http = {
+    async radarComplementar(tenantId: string, parte: "parceiros" | "bcb" | "detalhes") {
+      const r = await radarCompleto(tenantId, new Set([parte]));
+      if (r.resultados.some((f) => !f.ok)) throw Error("Uma ou mais fontes do grupo não foram validadas.");
+      return r.recebidos;
+    },
     radarCaixa: (tenantId: string) => importarCaixa(tenantId),
     radarUniao: (tenantId: string) => importarUniao(tenantId),
     /** Radar diário: todas as fontes automáticas, juros do BCB, páginas dos acompanhados e alertas. */

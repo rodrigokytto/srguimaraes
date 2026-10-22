@@ -11,7 +11,7 @@ export interface TarefaCpm {
   predecessoras: string[];
 }
 
-export interface ResultadoTarefaCpm {
+interface ResultadoTarefaCpm {
   id: string;
   /** Início cedo (dia, a partir de 0). */
   ic: number;

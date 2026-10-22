@@ -1,0 +1,57 @@
+
+> plataforma-grupo@0.2.0 e2e:portal /private/tmp/imob-integracao-final-20261022
+> playwright test --config playwright.portal.config.ts
+
+[WebServer] (node:74539) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74610) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:74612) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 38 tests using 1 worker
+
+(node:74633) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [portal-desktop] › e2e/portal/cliente.spec.ts:4:5 › jornada real do portal: ativação, contrato, pagamento, extrato, chamado e crédito (1.5s)
+  ✓   2 [portal-desktop] › e2e/portal/cliente.spec.ts:109:5 › gestão cria cliente, contrato, cobrança e conexão sem simular banco ativo (970ms)
+  ✓   3 [portal-desktop] › e2e/portal/cliente.spec.ts:168:5 › construtora: orçamento aprovado, medição de um e aprovação única de outro (1.9s)
+  ✓   4 [portal-desktop] › e2e/portal/credito.spec.ts:4:5 › mesa: cadastro, simulação, documentos, revisão independente e liberação registrada (2.4s)
+  ✓   5 [portal-desktop] › e2e/portal/inteligencia.spec.ts:29:5 › inteligência: pré-análise mesmo sem dossiê, cenários e resultado invalidado ao editar (912ms)
+  ✓   6 [portal-desktop] › e2e/portal/inteligencia.spec.ts:55:5 › inteligência: dados canônicos e plano documental vinculados sem alterar dossiê (705ms)
+  ✓   7 [portal-desktop] › e2e/portal/inteligencia.spec.ts:95:5 › inteligência: resposta atrasada não reaparece após mudar as premissas (527ms)
+  ✓   8 [portal-desktop] › e2e/portal/inteligencia.spec.ts:114:5 › empréstimos: parcelas, cenários, consignado e invalidação sem criar operação (625ms)
+  ✓   9 [portal-desktop] › e2e/portal/inteligencia.spec.ts:129:5 › empréstimo vinculado: valores canônicos, documentos próprios e diagnóstico automático (741ms)
+  ✓  10 [portal-desktop] › e2e/portal/inteligencia.spec.ts:173:5 › reais e referência: colagem brasileira, conversão correta e origem explícita (679ms)
+  ✓  11 [portal-desktop] › e2e/portal/plataforma.spec.ts:40:5 › construtora: cadastra obra e percorre orçamento, cronograma, diário, medições e vendas (876ms)
+  ✓  12 [portal-desktop] › e2e/portal/plataforma.spec.ts:76:7 › atendimento: abre e percorre as abas (564ms)
+  ✓  13 [portal-desktop] › e2e/portal/plataforma.spec.ts:76:7 › documentos: abre e percorre as abas (556ms)
+  ✓  14 [portal-desktop] › e2e/portal/plataforma.spec.ts:76:7 › analise-credito: abre e percorre as abas (557ms)
+  ✓  15 [portal-desktop] › e2e/portal/plataforma.spec.ts:76:7 › cerebro: abre e percorre as abas (744ms)
+  ✓  16 [portal-desktop] › e2e/portal/plataforma.spec.ts:86:5 › crédito: abre um dossiê e mostra parecer como preliminar e decisão humana (468ms)
+  ✓  17 [portal-desktop] › e2e/portal/plataforma.spec.ts:97:5 › Cliente 360: lista clientes, abre perfil sem dado de saúde (676ms)
+  ✓  18 [portal-desktop] › e2e/portal/plataforma.spec.ts:118:5 › todas as telas da plataforma cabem na largura do aparelho (3.4s)
+  ✓  19 [portal-desktop] › e2e/portal/preservacao-claude.spec.ts:3:5 › preserva radar de leilões, avaliação pública e portal da entrega paralela (701ms)
+(node:74977) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [portal-celular] › e2e/portal/cliente.spec.ts:4:5 › jornada real do portal: ativação, contrato, pagamento, extrato, chamado e crédito (1.4s)
+  ✓  21 [portal-celular] › e2e/portal/cliente.spec.ts:109:5 › gestão cria cliente, contrato, cobrança e conexão sem simular banco ativo (1.1s)
+  ✓  22 [portal-celular] › e2e/portal/cliente.spec.ts:168:5 › construtora: orçamento aprovado, medição de um e aprovação única de outro (1.8s)
+  ✓  23 [portal-celular] › e2e/portal/credito.spec.ts:4:5 › mesa: cadastro, simulação, documentos, revisão independente e liberação registrada (2.5s)
+  ✓  24 [portal-celular] › e2e/portal/inteligencia.spec.ts:29:5 › inteligência: pré-análise mesmo sem dossiê, cenários e resultado invalidado ao editar (1.8s)
+  ✓  25 [portal-celular] › e2e/portal/inteligencia.spec.ts:55:5 › inteligência: dados canônicos e plano documental vinculados sem alterar dossiê (943ms)
+  ✓  26 [portal-celular] › e2e/portal/inteligencia.spec.ts:95:5 › inteligência: resposta atrasada não reaparece após mudar as premissas (732ms)
+  ✓  27 [portal-celular] › e2e/portal/inteligencia.spec.ts:114:5 › empréstimos: parcelas, cenários, consignado e invalidação sem criar operação (823ms)
+  ✓  28 [portal-celular] › e2e/portal/inteligencia.spec.ts:129:5 › empréstimo vinculado: valores canônicos, documentos próprios e diagnóstico automático (1.1s)
+  ✓  29 [portal-celular] › e2e/portal/inteligencia.spec.ts:173:5 › reais e referência: colagem brasileira, conversão correta e origem explícita (997ms)
+  ✓  30 [portal-celular] › e2e/portal/plataforma.spec.ts:40:5 › construtora: cadastra obra e percorre orçamento, cronograma, diário, medições e vendas (975ms)
+  ✓  31 [portal-celular] › e2e/portal/plataforma.spec.ts:76:7 › atendimento: abre e percorre as abas (633ms)
+  ✓  32 [portal-celular] › e2e/portal/plataforma.spec.ts:76:7 › documentos: abre e percorre as abas (554ms)
+  ✓  33 [portal-celular] › e2e/portal/plataforma.spec.ts:76:7 › analise-credito: abre e percorre as abas (556ms)
+  ✓  34 [portal-celular] › e2e/portal/plataforma.spec.ts:76:7 › cerebro: abre e percorre as abas (715ms)
+  ✓  35 [portal-celular] › e2e/portal/plataforma.spec.ts:86:5 › crédito: abre um dossiê e mostra parecer como preliminar e decisão humana (483ms)
+  ✓  36 [portal-celular] › e2e/portal/plataforma.spec.ts:97:5 › Cliente 360: lista clientes, abre perfil sem dado de saúde (713ms)
+  ✓  37 [portal-celular] › e2e/portal/plataforma.spec.ts:118:5 › todas as telas da plataforma cabem na largura do aparelho (3.1s)
+  ✓  38 [portal-celular] › e2e/portal/preservacao-claude.spec.ts:3:5 › preserva radar de leilões, avaliação pública e portal da entrega paralela (714ms)
+
+  38 passed (45.3s)

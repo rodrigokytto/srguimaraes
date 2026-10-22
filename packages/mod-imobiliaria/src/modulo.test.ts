@@ -247,3 +247,15 @@ describe("rotas HTTP e ferramentas de agente", () => {
     expect([...repo.leads.values()][0]?.origem).toBe("whatsapp");
   });
 });
+
+it("reconcilia pedidos anteriores para os consumidores novos sem contatos ou duplicação de evento", async () => {
+  const { imob, repo, visitante, recebidos } = montar();
+  await visitante.publico.enviarPedido({ ...pedidoBase, nome: "Cliente fictício histórico", tipo: "contato" });
+  const site = (await repo.resolverSite("casanova"))!;
+  expect(await imob.http.reconciliarLeads(site.tenantId, site.empresaId)).toEqual({
+    recebidos: 1,
+    contatosEnviados: 0,
+  });
+  await imob.http.reconciliarLeads(site.tenantId, site.empresaId);
+  expect(recebidos.filter((e) => e.tipo === EVENTOS_IMOBILIARIA.leadRecebido)).toHaveLength(2);
+});

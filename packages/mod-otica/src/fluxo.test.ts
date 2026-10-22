@@ -177,7 +177,13 @@ describe("OS inteligente", () => {
       },
     ]);
     const evento = eventos.historico.find((e) => e.tipo === "otica.os.pronta")!;
-    expect(Object.keys(evento.dados as object).sort()).toEqual(["lojaId", "osId", "pessoaId", "protocolo"]);
+    expect(Object.keys(evento.dados as object).sort()).toEqual([
+      "empresaId",
+      "lojaId",
+      "osId",
+      "pessoaId",
+      "protocolo",
+    ]);
     expect(JSON.stringify(eventos.historico)).not.toMatch(/esferico|adicao|dnp|altura|cilindrico/);
     expect((await c.os.listar())[0]!.historico.map((h) => h.acao)).toContain("aviso_enviado");
   });

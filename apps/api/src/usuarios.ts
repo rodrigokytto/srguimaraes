@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
-export const perfilUsuario = z.enum([
+
+const perfilUsuario = z.enum([
   "administrador",
   "operacao",
   "financeiro",

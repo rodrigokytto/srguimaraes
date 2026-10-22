@@ -132,6 +132,7 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     ];
     const textoEventos = JSON.stringify(eventos.historico);
     expect(eventos.historico.map((e) => e.tipo)).toEqual([
+      "otica.produto.salvo",
       "otica.venda.registrada",
       "otica.os.atualizada",
       "otica.os.atualizada",

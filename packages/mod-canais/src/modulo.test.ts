@@ -20,6 +20,7 @@ import {
   RoteamentoMemoria,
   type SaidaMeta,
 } from "./index.ts";
+import type { EventoConversa } from "./tipos.ts";
 
 const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
@@ -236,6 +237,7 @@ describe("webhook da Cloud API", () => {
     const lista = await chamar().conversas.listar();
     expect(lista).toHaveLength(1);
     const aberta = await chamar().conversas.abrir({ id: lista[0]?.id ?? "" });
+    expect(aberta.conversa.historico.every((e: EventoConversa) => !!e.em && !!e.acao)).toBe(true);
     expect(aberta.mensagens.filter((x) => x.direcao === "entrada")).toHaveLength(1);
     expect(recebidas(eventos)).toHaveLength(1);
     // Evento só com ids: nada de texto ou telefone.

@@ -35,7 +35,7 @@ export const MODO_ESTATICO = import.meta.env.VITE_MODO === "estatico";
 export type Saidas = inferRouterOutputs<AppRouter>["imobiliaria"];
 export type Entradas = inferRouterInputs<AppRouter>["imobiliaria"];
 export type SitePublico = Saidas["publico"]["site"];
-export type ResultadoBusca = Saidas["publico"]["buscar"];
+type ResultadoBusca = Saidas["publico"]["buscar"];
 export type ImovelPublico = ResultadoBusca["itens"][number];
 export type Filtros = NonNullable<Entradas["publico"]["buscar"]["filtros"]>;
 export type ImovelAdmin = Saidas["admin"]["imoveis"]["listar"][number];

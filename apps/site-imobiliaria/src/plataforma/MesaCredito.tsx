@@ -2,6 +2,7 @@ import type { DossieCredito, ResumoPortal } from "@plataforma/api/catalogo";
 import { useCallback, useEffect, useState } from "react";
 import { centavos, dia, moeda, requisicao } from "../portal/api";
 import { type Campo, Formulario, Mensagem } from "../portal/comum";
+import FilaCreditoUnificada from "./FilaCreditoUnificada";
 import "../portal/portal.css";
 import "./credito.css";
 import DiagnosticoCredito from "./DiagnosticoCredito";
@@ -130,6 +131,7 @@ export default function MesaCredito() {
           Clientes e documentos
         </a>
       </header>
+      <FilaCreditoUnificada selecionar={setSelecionado} versao={dossies.map((d) => `${d.id}:${d.versao}`).join("|")} />
       <Mensagem texto={aviso} />
       {erro && (
         <p role="alert" className="portal-erro">

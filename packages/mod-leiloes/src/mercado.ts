@@ -173,6 +173,7 @@ export class RadarMercado {
   constructor(config: {
     repositorio: RepositorioRegistros;
     fontes: FonteMercado[];
+    habilitado?: (tenant: string, empresa: string, id: string) => Promise<boolean>;
     agora?: () => Date;
     identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
     projetar?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
@@ -287,6 +288,7 @@ export class RadarMercado {
       day: "2-digit",
     }).format(this.agora());
     for (const fonte of this.config.fontes) {
+      if (this.config.habilitado && !(await this.config.habilitado(tenant, empresa, fonte.id))) continue;
       const id = `${empresa}:${dia}:${fonte.id}`,
         posse = randomUUID();
       const liberada = await this.config.repositorio.transacao(tenant, async (tx) => {

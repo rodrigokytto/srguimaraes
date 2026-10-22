@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { Diagnostico, ReferenciaSinapi } from "./sinapi.ts";
 import { lerCsv, lerNumero, lerTabelaSinapi, SinapiMemoria } from "./sinapi.ts";
 
 const universo = readFileSync(new URL("./fixtures/sinapi-universo-exemplo.csv", import.meta.url), "utf8");
@@ -19,7 +20,7 @@ describe("leitura do SINAPI", () => {
     expect(porCodigo["1379"]?.precoCentavos).toBe(87); // não desonerado (ISD), não o ICD
     expect(porCodigo["94965"]).toMatchObject({ tipo: "composicao", precoCentavos: 51240 });
     expect(porCodigo["94965"]?.descricao).toContain("TRACO 1:2,3:2,7");
-    const motivos = r.diagnosticos.map((d) => d.motivo).join(" | ");
+    const motivos = r.diagnosticos.map((d: Diagnostico) => d.motivo).join(" | ");
     expect(motivos).toContain("Sem preço para MT"); // pedreiro só tem AC
     expect(motivos).toContain("Código ausente");
     expect(motivos).toContain("repetido");
@@ -94,9 +95,8 @@ describe("leitura do SINAPI", () => {
     const filtro = { uf: "MT", mes: "2026-09", desoneracao: "nao_desonerado" as const, limite: 10 };
     expect((await repo.buscar(T, { ...filtro, termo: "cimento" })).map((i) => i.codigo)).toEqual(["1379"]);
     expect((await repo.buscar(T, { ...filtro, termo: "94965" })).map((i) => i.codigo)).toEqual(["94965"]);
-    expect(await repo.referencias(T)).toEqual([
-      { uf: "MT", mes: "2026-09", desoneracao: "nao_desonerado", quantidade: 3 },
-    ]);
+    const referencias: ReferenciaSinapi[] = await repo.referencias(T);
+    expect(referencias).toEqual([{ uf: "MT", mes: "2026-09", desoneracao: "nao_desonerado", quantidade: 3 }]);
     expect(await repo.referencias("00000000-0000-4000-8000-000000000002")).toEqual([]);
   });
 });

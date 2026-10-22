@@ -97,7 +97,7 @@ function somarMes(mes: string, n: number): string {
 
 export type SistemaAmortizacao = "sac" | "price";
 
-export interface ParcelaFinanciamento {
+interface ParcelaFinanciamento {
   numero: number;
   parcelaCentavos: number;
   jurosCentavos: number;

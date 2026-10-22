@@ -63,6 +63,8 @@ export const PERMISSOES_CONSTRUTORA = [
 /** Eventos levam só ids, números e valores da obra — nenhum dado de cliente ou comprador. */
 export const EVENTOS_CONSTRUTORA = [
   "construtora.obra.status_alterado",
+  "construtora.obra.salva",
+  "construtora.unidade.salva",
   "construtora.orcamento.aprovado",
   "construtora.medicao.aprovada",
   "construtora.medicao.paga",
@@ -160,7 +162,13 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .input(obraEntrada)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          return regra(() => servico.salvarObra(ctx.tenantId, e.id, autor(ctx), input));
+          const obra = await regra(() => servico.salvarObra(ctx.tenantId, e.id, autor(ctx), input));
+          await ctx.eventos.publicar("construtora.obra.salva", ctx.tenantId, {
+            empresaId: e.id,
+            obraId: obra.id,
+            status: obra.status,
+          });
+          return obra;
         }),
       status: procedimentoComPermissao("construtora.planejar")
         .input(id.extend({ para: z.enum(STATUS_OBRA), motivo: motivo.optional() }))
@@ -171,6 +179,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           );
           if (res.mudou)
             await ctx.eventos.publicar("construtora.obra.status_alterado", ctx.tenantId, {
+              empresaId: e.id,
               obraId: res.obra.id,
               status: res.obra.status,
             });
@@ -236,6 +245,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const res = await regra(() => servico.aprovarOrcamento(ctx.tenantId, e.id, autor(ctx), input.id));
           if (res.mudou)
             await ctx.eventos.publicar("construtora.orcamento.aprovado", ctx.tenantId, {
+              empresaId: e.id,
               obraId: res.orcamento.obraId,
               orcamentoId: res.orcamento.id,
               versao: res.orcamento.versao,
@@ -324,6 +334,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           const m = await regra(() => servico.aprovarMedicao(ctx.tenantId, e.id, ctx.usuarioId, input.id));
           await ctx.eventos.publicar("construtora.medicao.aprovada", ctx.tenantId, {
+            empresaId: e.id,
             obraId: m.obraId,
             medicaoId: m.id,
             numero: m.numero,
@@ -347,6 +358,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           );
           if (res.mudou)
             await ctx.eventos.publicar("construtora.medicao.paga", ctx.tenantId, {
+              empresaId: e.id,
               obraId: res.medicao.obraId,
               medicaoId: res.medicao.id,
               valorComBdiCentavos: res.medicao.valorComBdiCentavos,
@@ -374,6 +386,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const res = await regra(() => servico.registrarCompra(ctx.tenantId, e.id, autor(ctx), input));
           if (res.nova && res.compra.status === "recebido")
             await ctx.eventos.publicar("construtora.custo.lancado", ctx.tenantId, {
+              empresaId: e.id,
               obraId: res.compra.obraId,
               etapaId: res.compra.etapaId,
               compraId: res.compra.id,
@@ -390,6 +403,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           );
           if (res.mudou)
             await ctx.eventos.publicar("construtora.custo.lancado", ctx.tenantId, {
+              empresaId: e.id,
               obraId: res.compra.obraId,
               etapaId: res.compra.etapaId,
               compraId: res.compra.id,
@@ -415,7 +429,13 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .input(unidadeEntrada)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          return regra(() => servico.salvarUnidade(ctx.tenantId, e.id, autor(ctx), input));
+          const unidade = await regra(() => servico.salvarUnidade(ctx.tenantId, e.id, autor(ctx), input));
+          await ctx.eventos.publicar("construtora.unidade.salva", ctx.tenantId, {
+            empresaId: e.id,
+            imovelId: unidade.id,
+            obraId: unidade.obraId,
+          });
+          return unidade;
         }),
       incc: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
         const e = await empresa(ctx.tenantId);
@@ -452,6 +472,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const res = await regra(() => servico.aprovarProposta(ctx.tenantId, e.id, autor(ctx), input.id));
           if (res.mudou)
             await ctx.eventos.publicar("construtora.venda.fechada", ctx.tenantId, {
+              empresaId: e.id,
               obraId: res.proposta.obraId,
               unidadeId: res.proposta.unidadeId,
               propostaId: res.proposta.id,

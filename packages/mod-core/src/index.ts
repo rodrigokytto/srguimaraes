@@ -5,8 +5,10 @@ import { z } from "zod";
 import {
   baseLegalAceita,
   type Finalidade,
+  type FonteConsentimentosPessoas,
   NOME_SERVICO_CONSENTIMENTOS,
-  possuiBaseVigente,
+  NOME_SERVICO_CONSENTIMENTOS_PESSOAS,
+  resolverConsentimentos,
   type ServicoConsentimentos,
 } from "./consentimentos.ts";
 import { auditoria, consentimentos, empresas } from "./schema.ts";
@@ -70,6 +72,7 @@ const coreRouter = router({
       .input(
         z.object({
           pessoaId: z.string().uuid(),
+          empresaId: z.string().uuid().optional(),
           finalidade: finalidades,
           baseLegal: basesLegais,
           canal: z.string().min(2),
@@ -77,6 +80,8 @@ const coreRouter = router({
         }),
       )
       .mutation(async ({ ctx, input }) => {
+        if (input.finalidade === "marketing_proprio" && !input.empresaId)
+          throw new Error("Informe a empresa do consentimento de marketing.");
         if (!baseLegalAceita(input.finalidade, input.baseLegal)) {
           throw new Error(`A finalidade "${input.finalidade}" exige consentimento explícito.`);
         }
@@ -89,6 +94,8 @@ const coreRouter = router({
         await ctx.eventos.publicar("core.consentimento.registrado", ctx.tenantId, {
           pessoaId: input.pessoaId,
           finalidade: input.finalidade,
+          empresaId: input.empresaId ?? null,
+          baseLegal: input.baseLegal,
         });
         return registro;
       }),
@@ -107,6 +114,18 @@ const coreRouter = router({
               ),
             ),
         );
+        // Registra a negativa mesmo quando a autorização veio de Pessoas e não existia linha no Core.
+        await comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
+          tx.insert(consentimentos).values({
+            tenantId: ctx.tenantId,
+            pessoaId: input.pessoaId,
+            finalidade: input.finalidade,
+            baseLegal: "consentimento",
+            canal: "plataforma",
+            textoApresentado: "Revogação explícita pelo titular ou equipe autorizada.",
+            revogadoEm: new Date(),
+          }),
+        );
         await ctx.eventos.publicar("core.consentimento.revogado", ctx.tenantId, input);
         return { ok: true };
       }),
@@ -123,11 +142,16 @@ export const moduloCore = definirModulo({
   router: coreRouter,
   iniciar({ db, servicos, eventos }) {
     const servico: ServicoConsentimentos = {
-      async possuiBase(tenantId: string, pessoaId: string, finalidade: Finalidade) {
+      async possuiBase(tenantId: string, pessoaId: string, finalidade: Finalidade, empresaId?: string) {
         const registros = await comTenant(db as Banco, tenantId, (tx) =>
           tx.select().from(consentimentos).where(eq(consentimentos.pessoaId, pessoaId)),
         );
-        return possuiBaseVigente(registros, pessoaId, finalidade);
+        const pessoas = servicos.existe(NOME_SERVICO_CONSENTIMENTOS_PESSOAS)
+          ? await servicos
+              .obter<FonteConsentimentosPessoas>(NOME_SERVICO_CONSENTIMENTOS_PESSOAS)
+              .consultar(tenantId, pessoaId, finalidade)
+          : [];
+        return resolverConsentimentos(registros, pessoas, pessoaId, finalidade, empresaId).permitido;
       },
     };
     servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, servico);

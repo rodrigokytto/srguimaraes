@@ -176,7 +176,7 @@ export class ServicoCliente360 {
   // ------------------------------------------------------------ identify / track / alias
 
   /** Recebe (ou atualiza) o cadastro de um sistema, normaliza, compara com os candidatos e unifica. */
-  async identificar(tenantId: string, bruto: EntradaRegistro, autor: string) {
+  async identificar(tenantId: string, bruto: EntradaRegistro, autor: string, somenteNovo = false) {
     garantirSemSaude(bruto, "cadastro");
     const entrada = entradaRegistro.parse(bruto);
     const agora = this.agora().toISOString();
@@ -188,6 +188,14 @@ export class ServicoCliente360 {
           idExterno: entrada.idExterno,
         })
       )[0];
+      if (somenteNovo && existente?.pessoaId)
+        return {
+          registroId: existente.id,
+          pessoaId: existente.pessoaId,
+          novoCadastro: false,
+          julgamentos: 0,
+          eventos: [] as EventoDominioPessoas[],
+        };
       const doc = entrada.documento ? normalizarDocumento(entrada.documento) : null;
       const tipo = doc?.tipo ?? entrada.tipo ?? (pareceEmpresa(entrada.nome) ? "PJ" : "PF");
       const emails = entrada.emails.map(analisarEmail).filter((e) => e !== null);
@@ -404,6 +412,60 @@ export class ServicoCliente360 {
       };
       await tx.inserir("consentimento", linha);
       return linha;
+    });
+  }
+
+  async evidenciasConsentimento(tenantId: string, pessoaId: string, finalidade: string) {
+    if (!(FINALIDADES as readonly string[]).includes(finalidade)) return [];
+    return this.armazem.transacao(tenantId, async (tx) => {
+      if (!(await tx.listar<Pessoa360>("pessoa", { id: pessoaId.toLowerCase() })).length) return [];
+      const d = await this.dados(tx, await this.canonica(tx, pessoaId));
+      return efetivosPorEmpresa(d)
+        .filter((c) => c.finalidade === finalidade)
+        .map((c) => ({
+          empresaId: c.empresaId,
+          finalidade: c.finalidade,
+          situacao: c.situacao,
+          em: c.em,
+          baseLegal: d.consentimentos
+            .filter(
+              (p) =>
+                p.finalidade === finalidade &&
+                p.empresaId === c.empresaId &&
+                p.em === c.em &&
+                p.situacao === c.situacao,
+            )
+            .every((p) => p.baseLegal === "consentimento")
+            ? "consentimento"
+            : "base_divergente",
+        }));
+    });
+  }
+  async espelharConsentimentoCore(
+    tenantId: string,
+    pessoaId: string,
+    finalidade: string,
+    situacao: "concedido" | "revogado",
+    empresaId?: string | null,
+    baseLegal = "consentimento",
+  ) {
+    if (!(FINALIDADES as readonly string[]).includes(finalidade)) return;
+    return this.armazem.transacao(tenantId, async (tx) => {
+      if (!(await tx.listar<Pessoa360>("pessoa", { id: pessoaId.toLowerCase() })).length) return;
+      const regs = await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: await this.canonica(tx, pessoaId) });
+      for (const r of regs.filter((r) => !empresaId || r.empresaId === empresaId))
+        await tx.inserir<Consentimento360>("consentimento", {
+          id: this.novoId(),
+          tenantId,
+          registroId: r.id,
+          empresaId: r.empresaId,
+          finalidade: finalidade as (typeof FINALIDADES)[number],
+          situacao,
+          baseLegal,
+          canal: "core",
+          autor: "integracao:core",
+          em: this.agora().toISOString(),
+        });
     });
   }
 

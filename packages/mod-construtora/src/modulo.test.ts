@@ -161,6 +161,7 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
 
     const tipos = eventos.historico.map((e) => e.tipo);
     expect(tipos).toEqual([
+      "construtora.obra.salva",
       "construtora.orcamento.aprovado",
       "construtora.obra.status_alterado",
       "construtora.medicao.aprovada",
@@ -171,6 +172,7 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
       expect(texto).not.toContain(proibido);
     const ev = eventos.historico.find((e) => e.tipo === "construtora.medicao.aprovada");
     expect(ev?.dados).toEqual({
+      empresaId: E,
       obraId: obra.id,
       medicaoId: medicao.id,
       numero: 1,
@@ -263,6 +265,7 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
     const vendas = eventos.historico.filter((e) => e.tipo === "construtora.venda.fechada");
     expect(vendas).toHaveLength(1);
     expect(vendas[0]?.dados).toEqual({
+      empresaId: E,
       obraId: obra.id,
       unidadeId: casa1.id,
       propostaId: p.id,

@@ -1,6 +1,7 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { describe, expect, it } from "vitest";
+import type { ParcelaSimulada } from "./servico.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import { SinapiMemoria } from "./sinapi.ts";
 import { compraEntrada } from "./tipos.ts";
@@ -484,7 +485,9 @@ describe("vendas na planta", () => {
     };
     const sim = await s.simular(T, E, u.id, condicoes);
     expect(sim.saldoChavesCentavos).toBe(24_000_000);
-    expect(sim.parcelas.map((p) => [p.tipo, p.vencimento, p.valorCorrigidoCentavos, p.provisorio])).toEqual([
+    expect(
+      sim.parcelas.map((p: ParcelaSimulada) => [p.tipo, p.vencimento, p.valorCorrigidoCentavos, p.provisorio]),
+    ).toEqual([
       ["entrada", "2026-08-10", 3_000_000, false], // índice de julho = base
       ["parcela", "2026-09-10", 1_005_000, false], // agosto: 1005/1000
       ["parcela", "2026-10-10", 1_010_000, false], // setembro: 1010/1000

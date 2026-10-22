@@ -1,3 +1,7 @@
+import { EntradaCreditoPortal } from "./entrada-portal.ts";
+
+export * from "./entrada-portal.ts";
+
 import type { RepositorioRegistros } from "@plataforma/db";
 import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
 import { NOME_SERVICO_DOCUMENTOS, type ServicoSituacaoDocumentos } from "@plataforma/mod-documentos";
@@ -40,6 +44,7 @@ export const EVENTOS_CREDITO = [
 
 export interface ConfigCredito {
   repositorio: RepositorioRegistros;
+  pessoaNaEmpresa?: (tenant: string, pessoa: string, empresa: string) => Promise<boolean>;
   /** Adaptadores de banco; padrão: todos desconectados. */
   bancos?: AdaptadorBanco[];
   /** Fontes de consulta (birô, SCR via IF, Open Finance via receptora). Padrão: nenhuma. */
@@ -98,6 +103,7 @@ const numeroDossie = z.string().regex(/^CR-\d{4}-\d{6}$/);
 export function criarModuloCredito(config: ConfigCredito) {
   const agora = config.agora ?? (() => new Date());
   const servico = new ServicoCredito(config.repositorio, agora);
+  const entradaPortal = new EntradaCreditoPortal(config.repositorio);
   const bancos = config.bancos ?? bancosPadrao();
   const fontes = config.fontes ?? [];
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
@@ -128,6 +134,80 @@ export function criarModuloCredito(config: ConfigCredito) {
   });
 
   const creditoRouter = router({
+    portal: router({
+      entradas: procedimentoComPermissao("credito.ler")
+        .input(z.object({ empresaId: uuid }))
+        .query(({ ctx, input }) => entradaPortal.listar(ctx.tenantId, input.empresaId)),
+      vincular: procedimentoComPermissao("credito.analisar")
+        .input(
+          z.object({
+            empresaId: uuid,
+            entradaId: uuid,
+            pessoaId: uuid,
+            versaoOrigem: z.number().int().positive(),
+            operacao: z.enum(OPERACOES),
+            prazoMeses: z.number().int().min(1).max(420),
+            taxaAnualPercent: z.number().min(0).max(100),
+            sistema: z.enum(["SAC", "PRICE"]),
+            confirmado: z.literal(true),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const origem = (await entradaPortal.listar(ctx.tenantId, input.empresaId)).find(
+            (d) => d.id === input.entradaId,
+          );
+          if (!origem || origem.versao !== input.versaoOrigem)
+            throw new TRPCError({ code: "CONFLICT", message: "Entrada alterada ou indisponível. Recarregue." });
+          if (!(await config.pessoaNaEmpresa?.(ctx.tenantId, input.pessoaId, input.empresaId)))
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Titular não vinculado à empresa no Cliente 360." });
+          const operacaoEsperada =
+            origem.produto === "imobiliario" || origem.produto === "home_equity"
+              ? "financiamento_imobiliario"
+              : origem.produto === "construcao"
+                ? "venda_planta"
+                : null;
+          if (!operacaoEsperada || input.operacao !== operacaoEsperada)
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Modalidade continua na mesa do portal; não converter automaticamente para outra operação.",
+            });
+          if (!origem.rendaCentavos)
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Complete renda e identificação na mesa do portal antes de abrir a análise.",
+            });
+          const d = await servico.criar(
+            ctx.tenantId,
+            autor(ctx),
+            {
+              empresaId: input.empresaId,
+              operacao: input.operacao,
+              participantes: [
+                {
+                  pessoaId: input.pessoaId,
+                  papel: "titular",
+                  rendaMensalCentavos: origem.rendaCentavos,
+                  tipoRenda: "informal",
+                },
+              ],
+              valores: {
+                valorBemCentavos: origem.valorBemCentavos,
+                entradaCentavos: origem.entradaCentavos,
+                compromissosMensaisCentavos: origem.compromissosCentavos,
+                aluguelCentavos: 0,
+                prazoMeses: input.prazoMeses,
+                taxaAnualPercent: input.taxaAnualPercent,
+                sistema: input.sistema,
+              },
+            },
+            false,
+            `portal:${origem.id}`,
+          );
+          await entradaPortal.vincular(ctx.tenantId, input.empresaId, origem.id, d.id);
+          await ctx.eventos.publicar("credito.dossie.criado", ctx.tenantId, { dossieId: d.id });
+          return { dossieId: d.id, aprovacaoAutomatica: false };
+        }),
+    }),
     resumo: procedimentoComPermissao("credito.ler").query(async ({ ctx }) => {
       await preparar(ctx.tenantId);
       return {
@@ -355,6 +435,7 @@ export function criarModuloCredito(config: ConfigCredito) {
   };
 
   return {
+    entradaPortal,
     servico,
     router: creditoRouter,
     modulo: definirModulo({

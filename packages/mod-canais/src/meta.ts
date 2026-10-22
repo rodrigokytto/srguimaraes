@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type { StatusMeta } from "./regras.ts";
 
-export const VERSAO_GRAPH = "v23.0";
+const VERSAO_GRAPH = "v23.0";
 
 const mensagemMeta = z
   .object({
@@ -37,7 +37,7 @@ const statusMeta = z
   })
   .passthrough();
 
-export const corpoWebhook = z.object({
+const corpoWebhook = z.object({
   object: z.string(),
   entry: z.array(
     z.object({

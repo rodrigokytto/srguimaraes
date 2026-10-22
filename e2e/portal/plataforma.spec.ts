@@ -77,7 +77,11 @@ for (const [tela, titulo, minimoAbas] of [
     const erros = await entrar(page, request);
     await page.goto(`/plataforma/${tela}`);
     await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
-    expect(await percorrerAbas(page)).toBeGreaterThanOrEqual(minimoAbas);
+    if (process.env.E2E_PRD_URL && (tela === "documentos" || tela === "analise-credito")) {
+      await expect(page.getByRole("region", { name: "Módulo aguardando ativação" })).toBeVisible();
+      await expect(page.getByText(/Ativação pendente: armazenamento privado/)).toBeVisible();
+      expect(await semRolagem(page)).toBe(true);
+    } else expect(await percorrerAbas(page)).toBeGreaterThanOrEqual(minimoAbas);
     await page.screenshot({ path: testInfo.outputPath(`${tela}.png`), fullPage: true });
     expect(erros).toEqual([]);
   });

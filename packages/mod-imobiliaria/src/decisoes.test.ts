@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { priorizarPedidos } from "./decisoes.ts";
+import { type PrioridadePedido, priorizarPedidos } from "./decisoes.ts";
 import type { Lead } from "./tipos.ts";
 import { anonimizarPedido } from "./titular.ts";
 
@@ -57,7 +57,7 @@ describe("prioridades operacionais", () => {
   });
   it("ordena pela urgência e depois pelo pedido mais antigo, sem pontuação preditiva", () => {
     const r = calcular([pedido("recente", 1), pedido("antigo", 8), pedido("atrasado", 3)]);
-    expect(r.itens.map((x) => x.pedidoId)).toEqual(["antigo", "atrasado", "recente"]);
+    expect(r.itens.map((x: PrioridadePedido) => x.pedidoId)).toEqual(["antigo", "atrasado", "recente"]);
     expect(r.itens[0]).toMatchObject({
       regra: "primeira_resposta_atrasada",
       urgencia: "alta",

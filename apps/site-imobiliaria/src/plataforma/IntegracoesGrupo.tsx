@@ -208,6 +208,32 @@ export default function IntegracoesGrupo() {
                 </ul>
               </details>
             )}
+            <details>
+              <summary>Contrato, automação e referências técnicas</summary>
+              <p>
+                Conexão: {i.via} · Frequência: {i.frequencia}
+              </p>
+              <p>Base legal: {i.baseLegal}</p>
+              <p>Domínios: {i.dominios.join(", ")}</p>
+              <ul>
+                {i.documentacao.map((url) => (
+                  <li key={url}>
+                    <a href={url} target="_blank" rel="noreferrer">
+                      Documentação oficial
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <ul>
+                {i.referenciasGit.map((url) => (
+                  <li key={url}>
+                    <a href={url} target="_blank" rel="noreferrer">
+                      {url}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
             <Responsavel
               key={`${i.id}:${i.responsavel ?? ""}`}
               integracao={i}
