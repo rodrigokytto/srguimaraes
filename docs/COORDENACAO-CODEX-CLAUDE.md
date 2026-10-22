@@ -103,3 +103,12 @@ Criados: `packages/mod-otica/` (migration `0001_otica.sql` com schema `otica`: `
 Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `otica`), `apps/api/src/servidor.ts` (`otica` no padrão de `MODULOS_HABILITADOS`, migrations do schema `otica` no grupo, permissões da ótica no administrador sem receita e dois perfis novos), `apps/api/src/usuarios.ts` (perfis `otica_atendente` e `otica_optometrista`), `apps/api/package.json`, `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Ótica" no menu, saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis novos). Em `packages/db/src/registros.ts` só foi acrescentado `"otica"` à lista de schemas aceitos por `RegistrosPostgres`.
 
 A receita oftalmológica não sai do módulo: sem evento, sem ferramenta, fora do registro genérico (constraint) e com trilha de acesso. Administrador do grupo não recebe permissão de receita. NFC-e, laboratórios reais e sistemas atuais das óticas não foram integrados. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.
+
+
+## Integração claude-integrado-v2 — 22/10/2026
+
+Branch `claude-integrado-v2` = `codex/cerebro-fiscal-automacao-20261021` (025dd71, já com onda1/radar da Caixa/ótica) + `correcao-ci` + release 0.2.0 + `claude-leiloes` (portal com valor agregado e mod-leiloes). O radar de oportunidades (mod-oportunidades) e o radar de leilões por região (mod-leiloes) convivem no menu "Oportunidades"; unificar os dois é decisão pendente.
+
+`codex/integracoes-otica-construtora-20261021` (a50a066) **não** entrou: cria outro mod-otica em conflito com o da onda1. Escolher uma das duas implementações antes de juntar.
+
+Fontes novas no mod-leiloes: União/SPU (API pública do vendasgov), juros do financiamento imobiliário do BCB (Olinda taxaJuros) e página de detalhe da Caixa. Migration `leiloes/0002_fonte_uniao.sql`. O POST `/leiloes/radar` do agendador passa a rodar Caixa + União. Validação: 301 testes, tipos, arquitetura e builds de site/API.
