@@ -43,9 +43,11 @@ export function Formulario({
         if (c.tipo !== "number" || !c.rotulo.includes("R$")) continue;
         const texto = String(dados.get(c.nome) ?? "");
         if (!texto && c.opcional) continue;
-        const reais = lerReais(texto) / 100;
+        const centavos = lerReais(texto);
+        const reais = centavos / 100;
         if ((c.min !== undefined && reais < c.min) || (c.max !== undefined && reais > c.max))
           throw new Error(`${c.rotulo}: valor fora dos limites permitidos.`);
+        dados.set(c.nome, `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, "0")}`);
       }
       await enviar(dados);
       if (limparAoEnviar) form.reset();
