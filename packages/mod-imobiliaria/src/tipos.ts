@@ -152,6 +152,7 @@ export interface Lead {
   utm: Record<string, string> | null;
   responsavelId: string | null;
   observacoesInternas: string | null;
+  proximaAcao?: { id: string; descricao: string; prazo: Date; concluidaEm: Date | null } | null;
   criadoEm: Date;
   atualizadoEm: Date;
 }

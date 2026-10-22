@@ -103,10 +103,12 @@ export function Decisoes({ dados }: { dados: DecisoesHoje }) {
       <details className="plat-decisoes-nota">
         <summary>Como esta fila decide a ordem?</summary>
         <p>
-          Primeiro: pedidos novos com 2 horas corridas ou mais. Depois: propostas sem atualização há 48 horas, visitas
-          em atendimento sem confirmação, novos pedidos recentes, acompanhamentos sem atualização há 48 horas e pedidos
-          sem responsável. Empates seguem a criação mais antiga. Uma prioridade por pedido; encerrados ficam fora. Estas
-          regras não estimam chance de venda. Atualização de cadastro não comprova contato.
+          Primeiro: próximas ações com prazo vencido, definido pela equipe. Em seguida: pedidos novos com 2 horas
+          corridas ou mais. Ações com vencimento hoje são consideradas no fuso de Cuiabá. Depois: propostas sem
+          atualização há 48 horas, visitas em atendimento sem confirmação, novos pedidos recentes, acompanhamentos sem
+          atualização há 48 horas e pedidos sem responsável. Empates seguem a criação mais antiga. Uma prioridade por
+          pedido; encerrados ficam fora. Estas regras não estimam chance de venda. Atualização de cadastro não comprova
+          contato.
         </p>
       </details>
     </section>

@@ -1,11 +1,21 @@
-import { comTenant, type Banco } from "@plataforma/db";
+import { type Banco, comTenant } from "@plataforma/db";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
 import type { FiltroSugestoes, RepositorioImobiliaria } from "./repositorio.ts";
-import { auditoria, buscas, configAgentes, execucoesAgente, imoveis, leads, sequenciais, sites, sugestoes } from "./schema.ts";
-import type { RegistroAuditoria } from "./titular.ts";
+import {
+  auditoria,
+  buscas,
+  configAgentes,
+  execucoesAgente,
+  imoveis,
+  leads,
+  sequenciais,
+  sites,
+  sugestoes,
+} from "./schema.ts";
 import type { FiltrosBusca, Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
+import type { RegistroAuditoria } from "./titular.ts";
 
 type LinhaImovel = typeof imoveis.$inferSelect;
 type LinhaLead = typeof leads.$inferSelect;
@@ -109,6 +119,12 @@ function linhaDeImovel(i: Imovel): typeof imoveis.$inferInsert {
 function leadDeLinha(l: LinhaLead): Lead {
   return {
     ...l,
+    proximaAcao: l.proximaAcao
+      ? (() => {
+          const a = l.proximaAcao as NonNullable<Lead["proximaAcao"]>;
+          return { ...a, prazo: new Date(a.prazo), concluidaEm: a.concluidaEm ? new Date(a.concluidaEm) : null };
+        })()
+      : null,
     tipo: l.tipo as TipoLead,
     status: l.status as StatusLead,
     visita: l.visita as Lead["visita"],
@@ -147,7 +163,13 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
 
   async salvarSite(site: SiteImobiliaria) {
     const { chave, tenantId, empresaId, hosts, ...config } = site;
-    const valores = { chave, tenantId, empresaId, hosts: hosts.map((h) => h.toLowerCase().replace(/^www\./, "")), config };
+    const valores = {
+      chave,
+      tenantId,
+      empresaId,
+      hosts: hosts.map((h) => h.toLowerCase().replace(/^www\./, "")),
+      config,
+    };
     await this.banco
       .insert(sites)
       .values(valores)
@@ -172,7 +194,10 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
 
   async obterImovel(tenantId: string, id: string) {
     const [l] = await comTenant(this.banco, tenantId, (tx) =>
-      tx.select().from(imoveis).where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.id, id))),
+      tx
+        .select()
+        .from(imoveis)
+        .where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.id, id))),
     );
     return l ? imovelDeLinha(l) : null;
   }
@@ -204,7 +229,9 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
   async proximoSequencial(tenantId: string, empresaId: string) {
     return comTenant(this.banco, tenantId, async (tx) => {
       const [maior] = await tx
-        .select({ n: sql<number>`coalesce(max(nullif(regexp_replace(${imoveis.codigo}, '\\D', '', 'g'), '')::int), 0)` })
+        .select({
+          n: sql<number>`coalesce(max(nullif(regexp_replace(${imoveis.codigo}, '\\D', '', 'g'), '')::int), 0)`,
+        })
         .from(imoveis)
         .where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.empresaId, empresaId)));
       const [linha] = await tx
@@ -230,19 +257,50 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
 
   async salvarLead(lead: Lead) {
     await comTenant(this.banco, lead.tenantId, (tx) =>
-      tx.insert(leads).values(lead).onConflictDoUpdate({ target: leads.id, set: { ...lead } }),
+      tx
+        .insert(leads)
+        .values(lead)
+        .onConflictDoUpdate({ target: leads.id, set: { ...lead } }),
     );
     return lead;
   }
 
+  async salvarProximaAcao(
+    tenant: string,
+    empresa: string,
+    pedidoId: string,
+    acao: NonNullable<Lead["proximaAcao"]>,
+    agora: Date,
+    substituirId?: string,
+  ) {
+    const condicao = substituirId
+      ? sql`${leads.proximaAcao}->>'id' = ${substituirId} AND ${leads.proximaAcao}->>'concluidaEm' IS NULL`
+      : sql`${leads.status} NOT IN ('ganho', 'perdido')`;
+    const [linha] = await comTenant(this.banco, tenant, (tx) =>
+      tx
+        .update(leads)
+        .set({ proximaAcao: acao, atualizadoEm: agora })
+        .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, pedidoId), condicao))
+        .returning(),
+    );
+    return linha ? leadDeLinha(linha) : null;
+  }
+
   async obterLead(tenantId: string, id: string) {
     const [l] = await comTenant(this.banco, tenantId, (tx) =>
-      tx.select().from(leads).where(and(eq(leads.tenantId, tenantId), eq(leads.id, id))),
+      tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.tenantId, tenantId), eq(leads.id, id))),
     );
     return l ? leadDeLinha(l) : null;
   }
 
-  async listarLeads(tenantId: string, empresaId: string, filtro?: { status?: StatusLead[]; tipo?: TipoLead[]; desde?: Date }) {
+  async listarLeads(
+    tenantId: string,
+    empresaId: string,
+    filtro?: { status?: StatusLead[]; tipo?: TipoLead[]; desde?: Date },
+  ) {
     const linhas = await comTenant(this.banco, tenantId, (tx) =>
       tx
         .select()
@@ -279,14 +337,20 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
 
   async salvarSugestao(s: SugestaoAgente) {
     await comTenant(this.banco, s.tenantId, (tx) =>
-      tx.insert(sugestoes).values(s).onConflictDoUpdate({ target: sugestoes.id, set: { ...s } }),
+      tx
+        .insert(sugestoes)
+        .values(s)
+        .onConflictDoUpdate({ target: sugestoes.id, set: { ...s } }),
     );
     return s;
   }
 
   async obterSugestao(tenantId: string, id: string) {
     const [l] = await comTenant(this.banco, tenantId, (tx) =>
-      tx.select().from(sugestoes).where(and(eq(sugestoes.tenantId, tenantId), eq(sugestoes.id, id))),
+      tx
+        .select()
+        .from(sugestoes)
+        .where(and(eq(sugestoes.tenantId, tenantId), eq(sugestoes.id, id))),
     );
     return l ? sugestaoDeLinha(l) : null;
   }
@@ -351,7 +415,10 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
       tx
         .insert(configAgentes)
         .values({ tenantId, empresaId, config })
-        .onConflictDoUpdate({ target: [configAgentes.tenantId, configAgentes.empresaId], set: { config, atualizadoEm: new Date() } }),
+        .onConflictDoUpdate({
+          target: [configAgentes.tenantId, configAgentes.empresaId],
+          set: { config, atualizadoEm: new Date() },
+        }),
     );
   }
 

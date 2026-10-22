@@ -14,6 +14,12 @@ export interface PrioridadePedido {
 
 /** Regras operacionais explícitas. Não estima propensão nem comprova contato. */
 export function priorizarPedidos(leads: Lead[], escopo: { tenantId: string; empresaId: string; agora: Date }) {
+  const relogio = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Cuiaba",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+  const dia = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Cuiaba", dateStyle: "short" });
   const candidatos: { item: PrioridadePedido; ordem: number; instante: number }[] = [];
   for (const l of leads) {
     if (
@@ -35,7 +41,16 @@ export function priorizarPedidos(leads: Lead[], escopo: { tenantId: string; empr
     let acao: string;
     let ordem: number;
     let alta = false;
-    if (l.status === "novo") {
+    const tarefa = l.proximaAcao && !l.proximaAcao.concluidaEm ? l.proximaAcao : null;
+    const prazo = tarefa ? new Date(tarefa.prazo) : null;
+    if (tarefa && prazo && Number.isFinite(prazo.getTime()) && prazo <= escopo.agora) {
+      regra = "acao_vencida";
+      motivo = "Próxima ação com prazo vencido";
+      evidencia = `Prazo definido pela equipe: ${relogio.format(prazo)} (Cuiabá). A conclusão ainda não foi registrada.`;
+      acao = "Revisar próxima ação";
+      ordem = -1;
+      alta = true;
+    } else if (l.status === "novo") {
       alta = criacao !== null && criacao >= 2;
       regra = alta ? "primeira_resposta_atrasada" : "primeira_resposta";
       motivo = alta ? "Pedido novo além do prazo de primeira resposta" : "Primeiro atendimento pendente";
@@ -45,6 +60,12 @@ export function priorizarPedidos(leads: Lead[], escopo: { tenantId: string; empr
           : `Pedido novo há ${criacao} horas; referência operacional: 2 horas corridas.`;
       acao = "Atender pedido";
       ordem = alta ? 0 : 3;
+    } else if (tarefa && prazo && Number.isFinite(prazo.getTime()) && dia.format(prazo) === dia.format(escopo.agora)) {
+      regra = "acao_hoje";
+      motivo = "Próxima ação vence hoje";
+      evidencia = `Prazo definido pela equipe: ${relogio.format(prazo)} (Cuiabá).`;
+      acao = "Ver próxima ação";
+      ordem = 2;
     } else if (l.status === "proposta" && atualizacao !== null && atualizacao >= 48) {
       regra = "proposta_parada";
       motivo = "Proposta sem atualização no registro";

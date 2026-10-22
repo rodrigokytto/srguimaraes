@@ -1,4 +1,17 @@
-import { boolean, index, integer, jsonb, numeric, pgSchema, primaryKey, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgSchema,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const imobiliaria = pgSchema("imobiliaria");
 
@@ -104,10 +117,14 @@ export const leads = imobiliaria.table(
     utm: jsonb("utm"),
     responsavelId: text("responsavel_id"),
     observacoesInternas: text("observacoes_internas"),
+    proximaAcao: jsonb("proxima_acao"),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("lead_empresa_idx").on(t.tenantId, t.empresaId, t.criadoEm), index("lead_telefone_idx").on(t.tenantId, t.telefone)],
+  (t) => [
+    index("lead_empresa_idx").on(t.tenantId, t.empresaId, t.criadoEm),
+    index("lead_telefone_idx").on(t.tenantId, t.telefone),
+  ],
 );
 
 /** Buscas feitas no site: só texto e filtros, sem dado pessoal. Retenção de 180 dias. */

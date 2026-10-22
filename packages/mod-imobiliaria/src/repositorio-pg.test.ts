@@ -1,13 +1,13 @@
+import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Banco } from "@plataforma/db";
 import { drizzle } from "drizzle-orm/pglite";
-import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { CONFIG_PADRAO } from "./agentes.ts";
 import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
 import { buscarImoveis } from "./regras.ts";
 import { RepositorioPostgres } from "./repositorio-pg.ts";
-import { CONFIG_PADRAO } from "./agentes.ts";
-import { STATUS_VISIVEIS, type Lead } from "./tipos.ts";
+import { type Lead, STATUS_VISIVEIS } from "./tipos.ts";
 
 /** Postgres embutido (PGlite) rodando a migration real do módulo. */
 describe("repositório Postgres", () => {
@@ -19,6 +19,7 @@ describe("repositório Postgres", () => {
     await pg.exec(readFileSync(new URL("../migrations/0001_imobiliaria.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0002_inteligencia.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0003_auditoria.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0004_proxima_acao.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
     await repo.salvarSite(siteCasaNova());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
@@ -86,27 +87,96 @@ describe("repositório Postgres", () => {
     await repo.salvarLead({ ...lead, status: "visita_agendada" });
     expect(await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, { status: ["novo"] })).toHaveLength(0);
     const [lido] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, { tipo: ["visita"] });
-    expect(lido).toMatchObject({ status: "visita_agendada", visita: { periodo: "manha" }, utm: { utm_source: "instagram" } });
+    const tarefa = {
+      id: "00000000-0000-4000-b000-000000000090",
+      descricao: "Conferir disponibilidade",
+      prazo: new Date("2026-10-22T12:00:00Z"),
+      concluidaEm: null,
+    };
+    expect(
+      (await repo.salvarProximaAcao(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, lead.id, tarefa, agora))?.proximaAcao?.prazo,
+    ).toEqual(tarefa.prazo);
+    expect(
+      await repo.salvarProximaAcao(
+        DEMO_TENANT,
+        DEMO_EMPRESA_CASA_NOVA,
+        lead.id,
+        { ...tarefa, concluidaEm: agora },
+        agora,
+        "substituida",
+      ),
+    ).toBeNull();
+    const concluida = await repo.salvarProximaAcao(
+      DEMO_TENANT,
+      DEMO_EMPRESA_CASA_NOVA,
+      lead.id,
+      { ...tarefa, concluidaEm: agora },
+      agora,
+      tarefa.id,
+    );
+    expect(concluida?.proximaAcao?.concluidaEm).toEqual(agora);
+    expect(concluida?.status).toBe("visita_agendada");
+    expect(lido).toMatchObject({
+      status: "visita_agendada",
+      visita: { periodo: "manha" },
+      utm: { utm_source: "instagram" },
+    });
   });
 
   it("grava buscas, sugestões, execuções e a configuração dos agentes", async () => {
     const e = DEMO_EMPRESA_CASA_NOVA;
-    await repo.registrarBusca({ id: "00000000-0000-4000-b000-000000000001", tenantId: DEMO_TENANT, empresaId: e, texto: "casa com piscina", filtros: { tipos: ["casa"] }, total: 3, criadoEm: agora });
+    await repo.registrarBusca({
+      id: "00000000-0000-4000-b000-000000000001",
+      tenantId: DEMO_TENANT,
+      empresaId: e,
+      texto: "casa com piscina",
+      filtros: { tipos: ["casa"] },
+      total: 3,
+      criadoEm: agora,
+    });
     const buscas = await repo.listarBuscas(DEMO_TENANT, e, new Date(agora.getTime() - 1000));
     expect(buscas).toHaveLength(1);
     expect(buscas[0]!.filtros).toEqual({ tipos: ["casa"] });
 
     const imovel = (await repo.listarImoveis(DEMO_TENANT, e))[0]!;
     await repo.salvarSugestao({
-      id: "00000000-0000-4000-b000-000000000002", tenantId: DEMO_TENANT, empresaId: e, agente: "redator", tipo: "descricao",
-      chave: "descricao:a|descricao:b", imovelId: imovel.id, imovelCodigo: imovel.codigo, leadId: null, titulo: "T", detalhe: "D",
-      proposta: { descricao: "Texto" }, origem: "regra", status: "pendente", criadoEm: agora, decididoEm: null, decididoPor: null,
+      id: "00000000-0000-4000-b000-000000000002",
+      tenantId: DEMO_TENANT,
+      empresaId: e,
+      agente: "redator",
+      tipo: "descricao",
+      chave: "descricao:a|descricao:b",
+      imovelId: imovel.id,
+      imovelCodigo: imovel.codigo,
+      leadId: null,
+      titulo: "T",
+      detalhe: "D",
+      proposta: { descricao: "Texto" },
+      origem: "regra",
+      status: "pendente",
+      criadoEm: agora,
+      decididoEm: null,
+      decididoPor: null,
     });
-    expect((await repo.listarSugestoes(DEMO_TENANT, e, { status: ["pendente"] }))[0]!.proposta).toEqual({ descricao: "Texto" });
+    expect((await repo.listarSugestoes(DEMO_TENANT, e, { status: ["pendente"] }))[0]!.proposta).toEqual({
+      descricao: "Texto",
+    });
     expect([...(await repo.chavesSugeridas(DEMO_TENANT, e))].sort()).toEqual(["descricao:a", "descricao:b"]);
-    expect(await repo.obterSugestao("00000000-0000-4000-8000-000000000099", "00000000-0000-4000-b000-000000000002")).toBeNull();
+    expect(
+      await repo.obterSugestao("00000000-0000-4000-8000-000000000099", "00000000-0000-4000-b000-000000000002"),
+    ).toBeNull();
 
-    await repo.salvarExecucao({ id: "00000000-0000-4000-b000-000000000003", tenantId: DEMO_TENANT, empresaId: e, agente: "redator", inicio: agora, fim: agora, novas: 1, resumo: "1 sugestão nova", erro: null });
+    await repo.salvarExecucao({
+      id: "00000000-0000-4000-b000-000000000003",
+      tenantId: DEMO_TENANT,
+      empresaId: e,
+      agente: "redator",
+      inicio: agora,
+      fim: agora,
+      novas: 1,
+      resumo: "1 sugestão nova",
+      erro: null,
+    });
     expect((await repo.listarExecucoes(DEMO_TENANT, e, 5))[0]!.agente).toBe("redator");
 
     expect(await repo.obterConfigAgentes(DEMO_TENANT, e)).toEqual({});
