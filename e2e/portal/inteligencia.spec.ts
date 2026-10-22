@@ -14,12 +14,13 @@ async function entrar(page: import("@playwright/test").Page, request: import("@p
   await page.goto("/plataforma?locale=pt-BR");
   // O acesso começa pelo link principal e continua pelo menu.
   const menu = page.getByRole("button", { name: "Menu", exact: true });
-  await expect(page.getByRole("navigation", { name: "Menu da plataforma" })).toBeAttached();
+  await expect(page.locator("#menu-plataforma")).toBeAttached();
   if ((page.viewportSize()?.width ?? 1280) <= 760) {
     await expect(menu).toBeVisible();
     await menu.click();
     await expect(menu).toHaveAttribute("aria-expanded", "true");
   }
+  await expect(page.getByRole("navigation", { name: "Menu da plataforma" })).toBeVisible();
   await page.getByRole("link", { name: "Mesa de crédito", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Mesa de crédito", exact: true })).toBeVisible();
   return { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" };
