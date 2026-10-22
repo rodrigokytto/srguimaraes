@@ -42,7 +42,7 @@ try {
   cpSync(join(raiz, "apps/api/dist"), join(imagem, "dist"), { recursive: true });
   cpSync(join(raiz, "packages/mod-imobiliaria/dados"), join(imagem, "dados"), { recursive: true });
   // Imita a estrutura de migrations da imagem final sem mudar os arquivos do projeto.
-  for (const modulo of ["core", "pessoas", "crm", "dados", "fiscal", "integracoes", "automacao", "portal", "acesso"]) {
+  for (const modulo of ["core", "pessoas", "crm", "dados", "fiscal", "integracoes", "automacao", "portal", "oportunidades", "otica", "acesso"]) {
     const origem =
       modulo === "acesso" ? join(raiz, "apps/api/migrations/acesso") : join(raiz, `packages/mod-${modulo}/migrations`);
     cpSync(origem, join(envBase.GRUPO_MIGRATIONS_DIR, modulo), { recursive: true });
@@ -117,7 +117,7 @@ try {
       PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
       PORT: "3198",
       SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
-      MODULOS_HABILITADOS: "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal",
+      MODULOS_HABILITADOS: "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica",
       IMOB_ESTADO_GCS: "",
       IMOB_ACERVO: "",
       AUTOMACAO_AGENDADA: "0",

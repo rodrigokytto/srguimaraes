@@ -54,6 +54,8 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       "fiscal",
       "integracoes",
       "automacao",
+    "oportunidades",
+    "otica",
       "portal",
       "acesso",
     ])

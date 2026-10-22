@@ -24,7 +24,9 @@
     "@plataforma/mod-fiscal": "workspace:*",
     "@plataforma/mod-integracoes": "workspace:*",
     "@plataforma/mod-automacao": "workspace:*",
-    "@plataforma/mod-portal": "workspace:*"
+    "@plataforma/mod-portal": "workspace:*",
+    "@plataforma/mod-oportunidades": "workspace:*",
+    "@plataforma/mod-otica": "workspace:*"
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts"

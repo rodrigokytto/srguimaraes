@@ -1,0 +1,1238 @@
+import { AlertTriangle, ArrowRight, Glasses, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
+import { api, mensagemErro } from "../lib/api";
+import { useCarregar } from "../lib/marca";
+import { Carregando, Erro } from "./comum";
+import "./grupo.css";
+import "./otica.css";
+
+type Resumo = Awaited<ReturnType<typeof api.otica.resumo.query>>;
+type Venda = Awaited<ReturnType<typeof api.otica.vendas.listar.query>>[number];
+type Receita = Awaited<ReturnType<typeof api.otica.receitas.daPessoa.query>>[number];
+type Etapa = Resumo["etapasOs"][number];
+type Aba = "vendas" | "estoque" | "laboratorio" | "recompra" | "receitas";
+
+const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const data = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
+const cliente = (id: string) => `Cliente ${id.slice(0, 8)}`;
+const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+const STATUS_VENDA: Record<Venda["status"], string> = {
+  aberta: "Aberta · pagamento pendente",
+  paga: "Paga",
+  cancelada: "Cancelada",
+  devolvida: "Devolvida",
+};
+const ETAPA: Record<Etapa, string> = {
+  aberta: "Aberta",
+  enviada_laboratorio: "Enviada ao laboratório",
+  recebida: "Recebida do laboratório",
+  conferida: "Conferida",
+  entregue: "Entregue ao cliente",
+};
+const MOTIVO = {
+  receita_vencida: "Receita vencida",
+  receita_vencendo: "Receita vencendo",
+  sem_compra_recente: "Sem compra recente",
+} as const;
+const PAGAMENTO = {
+  pix: "Pix",
+  dinheiro: "Dinheiro",
+  cartao_debito: "Cartão de débito",
+  cartao_credito: "Cartão de crédito",
+  crediario: "Crediário",
+  convenio: "Convênio",
+} as const;
+
+function texto(f: FormData, nome: string) {
+  return String(f.get(nome) ?? "").trim();
+}
+function numero(f: FormData, nome: string) {
+  return Number(texto(f, nome).replace(",", "."));
+}
+function centavos(valor: string) {
+  if (!valor) return 0;
+  if (!/^\d{1,3}(\.?\d{3})*(,\d{1,2})?$/.test(valor))
+    throw new Error("Informe o valor em reais, por exemplo 1.250,50.");
+  return Math.round(Number(valor.replace(/\./g, "").replace(",", ".")) * 100);
+}
+
+/** Executa uma ação da tela com estado de ocupado, erro e mensagem de sucesso. */
+function useAcao() {
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const [mensagem, setMensagem] = useState("");
+  const executar = async (fazer: () => Promise<unknown>, sucesso: string) => {
+    setOcupado(true);
+    setErro("");
+    setMensagem("");
+    try {
+      await fazer();
+      setMensagem(sucesso);
+      return true;
+    } catch (e) {
+      // Erro de validação da própria tela (Error comum) mostra a mensagem; o resto passa pelo tradutor da API.
+      setErro(e instanceof Error && e.name === "Error" ? e.message : mensagemErro(e));
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const avisos = (
+    <>
+      {erro && (
+        <p role="alert" className="grupo-erro">
+          {erro}
+        </p>
+      )}
+      {mensagem && (
+        <p role="status" className="otica-ok">
+          {mensagem}
+        </p>
+      )}
+    </>
+  );
+  return { ocupado, executar, avisos };
+}
+
+function Vazio({ children }: { children: ReactNode }) {
+  return <p className="otica-vazio">{children}</p>;
+}
+
+export default function OticaGrupo() {
+  const r = useCarregar(async () => api.otica.resumo.query(), []);
+  const [aba, setAba] = useState<Aba>("vendas");
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando texto="Carregando lojas e catálogo da ótica…" />;
+  const resumo = r.dados;
+  const p = resumo.permissoes;
+  const abas: [Aba, string][] = [
+    ["vendas", "Vendas"],
+    ["estoque", "Estoque por loja"],
+    ["laboratorio", "Laboratório"],
+    ["recompra", "Recompra"],
+    ...(p.receitaLer || p.receitaGravar ? ([["receitas", "Receitas"]] as [Aba, string][]) : []),
+  ];
+  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = abas.findIndex(([v]) => v === aba);
+    const proxima = abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length];
+    if (proxima) {
+      setAba(proxima[0]);
+      document.getElementById(`aba-otica-${proxima[0]}`)?.focus();
+    }
+  };
+  return (
+    <div className="grupo-pagina">
+      <header className="plat-topo">
+        <div>
+          <span className="grupo-eyebrow">{resumo.empresa.nome}</span>
+          <h1>Ótica</h1>
+          <p>Vendas, estoque das lojas, ordens de serviço do laboratório e lembretes de recompra.</p>
+        </div>
+      </header>
+      {resumo.exemplo && (
+        <p className="grupo-aviso" role="note">
+          <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, esta
+          tela mostra lojas, produtos, vendas e OS fictícios, guardados só até o servidor reiniciar. Nada aqui veio dos
+          sistemas atuais das óticas.
+        </p>
+      )}
+      {resumo.lojas.length === 0 && !resumo.exemplo && (
+        <p className="grupo-aviso" role="note">
+          Nenhuma loja cadastrada ainda.{" "}
+          {p.estoque
+            ? "Cadastre as lojas e o catálogo na aba Estoque por loja."
+            : "Peça ao gestor da ótica para cadastrar as lojas."}
+        </p>
+      )}
+      <div className="plat-abas" role="tablist" aria-label="Seções da ótica" onKeyDown={teclado}>
+        {abas.map(([v, nome]) => (
+          <button
+            key={v}
+            id={`aba-otica-${v}`}
+            type="button"
+            role="tab"
+            aria-selected={aba === v}
+            aria-controls={`painel-otica-${v}`}
+            tabIndex={aba === v ? 0 : -1}
+            onClick={() => setAba(v)}
+          >
+            {nome}
+          </button>
+        ))}
+      </div>
+      <section role="tabpanel" id={`painel-otica-${aba}`} aria-labelledby={`aba-otica-${aba}`} className="otica-painel">
+        {aba === "vendas" && <Vendas resumo={resumo} />}
+        {aba === "estoque" && <Estoque resumo={resumo} aoCadastrar={r.recarregar} />}
+        {aba === "laboratorio" && <Laboratorio resumo={resumo} />}
+        {aba === "recompra" && <Recompra resumo={resumo} />}
+        {aba === "receitas" && <Receitas resumo={resumo} />}
+      </section>
+    </div>
+  );
+}
+
+function SeletorLoja(props: { resumo: Resumo; valor: string; mudar: (v: string) => void; todas?: boolean }) {
+  return (
+    <label>
+      Loja
+      <select value={props.valor} onChange={(e) => props.mudar(e.target.value)}>
+        {props.todas && <option value="">Todas as lojas</option>}
+        {props.resumo.lojas.map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.nome}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+// ---------- Vendas ----------
+
+function Vendas({ resumo }: { resumo: Resumo }) {
+  const [loja, setLoja] = useState("");
+  const vendas = useCarregar(async () => api.otica.vendas.listar.query({ lojaId: loja || undefined }), [loja]);
+  const acao = useAcao();
+  const nomeLoja = (id: string) => resumo.lojas.find((l) => l.id === id)?.nome ?? "—";
+  const estornar = (v: Venda, tipo: "cancelar" | "devolver") => {
+    const motivo = window.prompt(tipo === "cancelar" ? "Motivo do cancelamento" : "Motivo da devolução");
+    if (!motivo) return;
+    void acao
+      .executar(
+        () =>
+          (tipo === "cancelar" ? api.otica.vendas.cancelar : api.otica.vendas.devolver).mutate({ id: v.id, motivo }),
+        tipo === "cancelar"
+          ? `Venda ${v.numero} cancelada; itens voltaram ao estoque.`
+          : `Venda ${v.numero} devolvida; itens voltaram ao estoque.`,
+      )
+      .then((ok) => ok && vendas.recarregar());
+  };
+  return (
+    <div className="otica-grade">
+      {resumo.permissoes.vender && <NovaVenda resumo={resumo} aoRegistrar={vendas.recarregar} />}
+      <div className="grupo-cartao">
+        <div className="grupo-topo">
+          <h2>Vendas</h2>
+          <div className="grupo-acoes">
+            <SeletorLoja resumo={resumo} valor={loja} mudar={setLoja} todas />
+          </div>
+        </div>
+        {acao.avisos}
+        {vendas.erro ? (
+          <Erro mensagem={vendas.erro} tentar={vendas.recarregar} />
+        ) : !vendas.dados ? (
+          <Carregando texto="Carregando vendas…" />
+        ) : vendas.dados.length === 0 ? (
+          <Vazio>Nenhuma venda registrada {loja ? "nesta loja" : "ainda"}.</Vazio>
+        ) : (
+          <div className="otica-tabela-rolagem">
+            <table className="otica-tabela">
+              <caption className="so-leitor">Vendas da ótica</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Número</th>
+                  <th scope="col">Data</th>
+                  <th scope="col">Loja</th>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Itens</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Situação</th>
+                  {resumo.permissoes.vender && <th scope="col">Ações</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {vendas.dados.map((v) => (
+                  <tr key={v.id}>
+                    <td className="num">{v.numero}</td>
+                    <td>{data(v.criadaEm)}</td>
+                    <td>{nomeLoja(v.lojaId)}</td>
+                    <td title={v.pessoaId}>{cliente(v.pessoaId)}</td>
+                    <td>
+                      {v.itens.map((i) => (
+                        <div key={i.produtoId}>
+                          {i.quantidade}× {i.descricao}
+                        </div>
+                      ))}
+                    </td>
+                    <td className="num">
+                      {reais(v.totalCentavos)}
+                      <div className="grupo-ajuda">
+                        {PAGAMENTO[v.formaPagamento]}
+                        {v.parcelas > 1 ? ` em ${v.parcelas}x` : ""}
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`otica-status ${v.status}`}>{STATUS_VENDA[v.status]}</span>
+                    </td>
+                    {resumo.permissoes.vender && (
+                      <td>
+                        <div className="grupo-acoes">
+                          {v.status === "aberta" && (
+                            <>
+                              <button
+                                type="button"
+                                className="plat-botao peq"
+                                disabled={acao.ocupado}
+                                onClick={() =>
+                                  void acao
+                                    .executar(
+                                      () => api.otica.vendas.pagar.mutate({ id: v.id }),
+                                      `Pagamento da venda ${v.numero} confirmado.`,
+                                    )
+                                    .then((ok) => ok && vendas.recarregar())
+                                }
+                              >
+                                Confirmar pagamento
+                              </button>
+                              <button
+                                type="button"
+                                className="plat-botao sec peq"
+                                disabled={acao.ocupado}
+                                onClick={() => estornar(v, "cancelar")}
+                              >
+                                Cancelar
+                              </button>
+                            </>
+                          )}
+                          {v.status === "paga" && (
+                            <button
+                              type="button"
+                              className="plat-botao sec peq"
+                              disabled={acao.ocupado}
+                              onClick={() => estornar(v, "devolver")}
+                            >
+                              Registrar devolução
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NovaVenda({ resumo, aoRegistrar }: { resumo: Resumo; aoRegistrar: () => void }) {
+  // A chave fica a mesma até a venda ser aceita: um clique repetido não baixa o estoque duas vezes.
+  const [chave, setChave] = useState(() => crypto.randomUUID());
+  const [itens, setItens] = useState([{ chave: crypto.randomUUID(), produtoId: "", quantidade: 1 }]);
+  const acao = useAcao();
+  const ativos = resumo.produtos.filter((p) => p.ativo);
+  const enviar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const ok = await acao.executar(async () => {
+      const escolhidos = itens
+        .filter((i) => i.produtoId)
+        .map(({ produtoId, quantidade }) => ({ produtoId, quantidade }));
+      if (!escolhidos.length) throw new Error("Escolha pelo menos um produto.");
+      await api.otica.vendas.registrar.mutate({
+        chave,
+        lojaId: texto(f, "loja"),
+        pessoaId: texto(f, "pessoa"),
+        itens: escolhidos,
+        formaPagamento: texto(f, "pagamento") as keyof typeof PAGAMENTO,
+        parcelas: numero(f, "parcelas") || 1,
+        descontoCentavos: centavos(texto(f, "desconto")),
+      });
+    }, "Venda registrada e estoque baixado.");
+    if (ok) {
+      setChave(crypto.randomUUID());
+      setItens([{ chave: crypto.randomUUID(), produtoId: "", quantidade: 1 }]);
+      form.reset();
+      aoRegistrar();
+    }
+  };
+  return (
+    <form className="grupo-cartao grupo-form" onSubmit={enviar} aria-labelledby="titulo-nova-venda">
+      <h2 id="titulo-nova-venda" className="inteiro">
+        Nova venda
+      </h2>
+      <label>
+        Loja
+        <select name="loja" required>
+          {resumo.lojas
+            .filter((l) => l.ativa)
+            .map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.nome}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label>
+        Cliente (código do cadastro de pessoas)
+        <input
+          name="pessoa"
+          required
+          pattern={UUID}
+          autoComplete="off"
+          placeholder="00000000-0000-0000-0000-000000000000"
+        />
+      </label>
+      <fieldset>
+        <legend>Itens</legend>
+        {itens.map((item, i) => (
+          <div className="otica-item inteiro" key={item.chave}>
+            <label>
+              Produto {i + 1}
+              <select
+                value={item.produtoId}
+                onChange={(e) => setItens(itens.map((x, j) => (j === i ? { ...x, produtoId: e.target.value } : x)))}
+              >
+                <option value="">Escolha…</option>
+                {ativos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.codigo} · {p.descricao} · {reais(p.precoVendaCentavos)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Quantidade
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={item.quantidade}
+                onChange={(e) =>
+                  setItens(itens.map((x, j) => (j === i ? { ...x, quantidade: Number(e.target.value) } : x)))
+                }
+              />
+            </label>
+            {itens.length > 1 && (
+              <button
+                type="button"
+                className="plat-botao sec peq"
+                aria-label={`Remover produto ${i + 1}`}
+                onClick={() => setItens(itens.filter((_, j) => j !== i))}
+              >
+                <Trash2 aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ))}
+        {itens.length < 20 && (
+          <button
+            type="button"
+            className="plat-botao sec peq inteiro otica-auto"
+            onClick={() => setItens([...itens, { chave: crypto.randomUUID(), produtoId: "", quantidade: 1 }])}
+          >
+            <Plus aria-hidden="true" /> Adicionar produto
+          </button>
+        )}
+      </fieldset>
+      <label>
+        Forma de pagamento
+        <select name="pagamento" defaultValue="pix">
+          {Object.entries(PAGAMENTO).map(([v, n]) => (
+            <option key={v} value={v}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Parcelas
+        <input name="parcelas" type="number" min={1} max={12} defaultValue={1} />
+      </label>
+      <label>
+        Desconto (R$)
+        <input name="desconto" inputMode="decimal" placeholder="0,00" />
+      </label>
+      <div className="inteiro">
+        {acao.avisos}
+        <button type="submit" className="plat-botao" disabled={acao.ocupado || !resumo.lojas.length}>
+          {acao.ocupado ? "Registrando…" : "Registrar venda e baixar estoque"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ---------- Estoque ----------
+
+function Estoque({ resumo, aoCadastrar }: { resumo: Resumo; aoCadastrar: () => void }) {
+  const [loja, setLoja] = useState(resumo.lojas[0]?.id ?? "");
+  const saldos = useCarregar(async () => (loja ? api.otica.estoque.saldos.query({ lojaId: loja }) : []), [loja]);
+  const movimentos = useCarregar(
+    async () => (loja ? api.otica.estoque.movimentos.query({ lojaId: loja }) : []),
+    [loja],
+  );
+  const acao = useAcao();
+  const recarregar = () => {
+    saldos.recarregar();
+    movimentos.recarregar();
+  };
+  const itens = saldos.dados?.[0]?.itens ?? [];
+  const produto = (id: string) => resumo.produtos.find((p) => p.id === id);
+  const movimentar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const tipo = texto(f, "tipo");
+    const ok = await acao.executar(
+      () =>
+        tipo === "transferencia"
+          ? api.otica.estoque.transferir.mutate({
+              origemId: loja,
+              destinoId: texto(f, "destino"),
+              produtoId: texto(f, "produto"),
+              quantidade: numero(f, "quantidade"),
+              referencia: texto(f, "referencia"),
+            })
+          : api.otica.estoque.movimentar.mutate({
+              lojaId: loja,
+              produtoId: texto(f, "produto"),
+              tipo: tipo as "entrada" | "ajuste",
+              quantidade: numero(f, "quantidade"),
+              referencia: texto(f, "referencia"),
+            }),
+      "Movimento registrado.",
+    );
+    if (ok) {
+      form.reset();
+      recarregar();
+    }
+  };
+  return (
+    <div className="otica-grade">
+      <div className="grupo-cartao">
+        <div className="grupo-topo">
+          <h2>Saldo por loja</h2>
+          <div className="grupo-acoes">
+            {resumo.lojas.length > 0 && <SeletorLoja resumo={resumo} valor={loja} mudar={setLoja} />}
+          </div>
+        </div>
+        {!loja ? (
+          <Vazio>Nenhuma loja cadastrada.</Vazio>
+        ) : saldos.erro ? (
+          <Erro mensagem={saldos.erro} tentar={saldos.recarregar} />
+        ) : !saldos.dados ? (
+          <Carregando texto="Carregando saldos…" />
+        ) : itens.length === 0 ? (
+          <Vazio>Catálogo vazio: cadastre armações e lentes abaixo.</Vazio>
+        ) : (
+          <div className="otica-tabela-rolagem">
+            <table className="otica-tabela">
+              <caption className="so-leitor">Saldo de estoque da loja</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Produto</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Saldo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {itens.map((i) => (
+                  <tr key={i.produtoId}>
+                    <td className="num">{i.codigo}</td>
+                    <td>
+                      {i.descricao}
+                      <div className="grupo-ajuda">{i.marca}</div>
+                    </td>
+                    <td>{i.tipo === "lente" ? "Lente" : "Armação"}</td>
+                    <td className={`num ${i.quantidade === 0 ? "otica-zerado" : ""}`}>
+                      {i.quantidade}
+                      {i.quantidade === 0 && <span className="so-leitor"> (sem estoque)</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {resumo.permissoes.estoque && loja && itens.length > 0 && (
+        <form className="grupo-cartao grupo-form" onSubmit={movimentar} aria-labelledby="titulo-movimento">
+          <h2 id="titulo-movimento" className="inteiro">
+            Registrar movimento
+          </h2>
+          <label>
+            Tipo
+            <select name="tipo" defaultValue="entrada">
+              <option value="entrada">Entrada (compra/recebimento)</option>
+              <option value="ajuste">Ajuste de inventário (+/−)</option>
+              {resumo.lojas.length > 1 && <option value="transferencia">Transferência para outra loja</option>}
+            </select>
+          </label>
+          <label>
+            Produto
+            <select name="produto" required>
+              {itens.map((i) => (
+                <option key={i.produtoId} value={i.produtoId}>
+                  {i.codigo} · {i.descricao}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Quantidade (ajuste aceita negativo)
+            <input name="quantidade" type="number" required min={-10000} max={10000} step={1} />
+          </label>
+          <label>
+            Referência (nota, inventário, motivo)
+            <input name="referencia" required minLength={3} maxLength={120} />
+          </label>
+          {resumo.lojas.length > 1 && (
+            <label>
+              Loja de destino (só transferência)
+              <select name="destino">
+                {resumo.lojas
+                  .filter((l) => l.id !== loja)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.nome}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          <div className="inteiro">
+            {acao.avisos}
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Registrar
+            </button>
+          </div>
+        </form>
+      )}
+      <div className="grupo-cartao">
+        <h2>Últimos movimentos da loja</h2>
+        {movimentos.erro ? (
+          <Erro mensagem={movimentos.erro} tentar={movimentos.recarregar} />
+        ) : !movimentos.dados ? (
+          <Carregando texto="Carregando movimentos…" />
+        ) : movimentos.dados.length === 0 ? (
+          <Vazio>Sem movimentos nesta loja.</Vazio>
+        ) : (
+          <div className="otica-tabela-rolagem">
+            <table className="otica-tabela">
+              <caption className="so-leitor">Movimentos de estoque</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Quando</th>
+                  <th scope="col">Produto</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Quantidade</th>
+                  <th scope="col">Saldo após</th>
+                  <th scope="col">Referência</th>
+                  <th scope="col">Autor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {movimentos.dados.map((m) => (
+                  <tr key={m.id}>
+                    <td>{new Date(m.em).toLocaleString("pt-BR")}</td>
+                    <td>{produto(m.produtoId)?.codigo ?? "—"}</td>
+                    <td>{m.tipo}</td>
+                    <td className="num">{m.quantidade > 0 ? `+${m.quantidade}` : m.quantidade}</td>
+                    <td className="num">{m.saldoApos}</td>
+                    <td>{m.referencia}</td>
+                    <td>{m.autor}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {resumo.permissoes.estoque && <Cadastros aoCadastrar={aoCadastrar} />}
+    </div>
+  );
+}
+
+function Cadastros({ aoCadastrar }: { aoCadastrar: () => void }) {
+  const acao = useAcao();
+  const loja = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const ok = await acao.executar(
+      () =>
+        api.otica.lojas.salvar.mutate({
+          codigo: texto(f, "codigo"),
+          nome: texto(f, "nome"),
+          cidade: texto(f, "cidade"),
+        }),
+      "Loja cadastrada.",
+    );
+    if (ok) aoCadastrar();
+  };
+  const produto = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const ok = await acao.executar(
+      async () =>
+        api.otica.produtos.salvar.mutate({
+          codigo: texto(f, "codigo"),
+          descricao: texto(f, "descricao"),
+          marca: texto(f, "marca"),
+          tipo: texto(f, "tipo") as "armacao" | "lente",
+          categoria: texto(f, "categoria") || undefined,
+          precoVendaCentavos: centavos(texto(f, "preco")),
+          custoCentavos: centavos(texto(f, "custo")),
+        }),
+      "Produto cadastrado.",
+    );
+    if (ok) aoCadastrar();
+  };
+  return (
+    <div className="grupo-cartao">
+      <h2>Cadastros</h2>
+      {acao.avisos}
+      <details>
+        <summary>Cadastrar loja</summary>
+        <form className="grupo-form" onSubmit={loja}>
+          <label>
+            Código
+            <input name="codigo" required pattern="[A-Za-z0-9\-]{2,20}" placeholder="OT-05" />
+          </label>
+          <label>
+            Nome
+            <input name="nome" required minLength={2} maxLength={120} />
+          </label>
+          <label>
+            Cidade
+            <input name="cidade" required minLength={2} maxLength={80} />
+          </label>
+          <div className="inteiro">
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Salvar loja
+            </button>
+          </div>
+        </form>
+      </details>
+      <details>
+        <summary>Cadastrar armação ou lente</summary>
+        <form className="grupo-form" onSubmit={produto}>
+          <label>
+            Código
+            <input name="codigo" required pattern="[A-Za-z0-9._\-]{2,40}" />
+          </label>
+          <label>
+            Tipo
+            <select name="tipo">
+              <option value="armacao">Armação</option>
+              <option value="lente">Lente</option>
+            </select>
+          </label>
+          <label className="inteiro">
+            Descrição
+            <input name="descricao" required minLength={2} maxLength={200} />
+          </label>
+          <label>
+            Marca
+            <input name="marca" required maxLength={80} />
+          </label>
+          <label>
+            Categoria (opcional)
+            <input name="categoria" maxLength={60} placeholder="acetato, metal, monofocal…" />
+          </label>
+          <label>
+            Preço de venda (R$)
+            <input name="preco" required inputMode="decimal" placeholder="320,00" />
+          </label>
+          <label>
+            Custo (R$)
+            <input name="custo" required inputMode="decimal" placeholder="140,00" />
+          </label>
+          <div className="inteiro">
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Salvar produto
+            </button>
+          </div>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+// ---------- Laboratório ----------
+
+function Laboratorio({ resumo }: { resumo: Resumo }) {
+  const ordens = useCarregar(async () => api.otica.os.listar.query(), []);
+  const vendas = useCarregar(async () => (resumo.permissoes.os ? api.otica.vendas.listar.query() : []), []);
+  const acao = useAcao();
+  const [chave, setChave] = useState(() => crypto.randomUUID());
+  const nomeLoja = (id: string) => resumo.lojas.find((l) => l.id === id)?.nome ?? "—";
+  const proxima = (s: Etapa) => resumo.etapasOs[resumo.etapasOs.indexOf(s) + 1];
+  const elegiveis = (vendas.dados ?? []).filter(
+    (v) => (v.status === "aberta" || v.status === "paga") && v.itens.some((i) => i.tipo === "lente"),
+  );
+  const abrir = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const ok = await acao.executar(
+      () =>
+        api.otica.os.abrir.mutate({
+          chave,
+          vendaId: texto(f, "venda"),
+          laboratorio: texto(f, "laboratorio"),
+          prazoPrometido: texto(f, "prazo"),
+          receitaId: texto(f, "receita") || undefined,
+          medidas: {
+            aroHorizontalMm: numero(f, "aroH"),
+            aroVerticalMm: numero(f, "aroV"),
+            ponteMm: numero(f, "ponte"),
+            diagonalMaiorMm: numero(f, "diagonal"),
+          },
+          observacao: texto(f, "observacao") || undefined,
+        }),
+      "OS aberta.",
+    );
+    if (ok) {
+      setChave(crypto.randomUUID());
+      form.reset();
+      ordens.recarregar();
+    }
+  };
+  return (
+    <div className="otica-grade">
+      <div className="grupo-cartao">
+        <h2>Ordens de serviço</h2>
+        <p className="grupo-ajuda">Atrasadas primeiro. A OS avança uma etapa por vez, na ordem do laboratório.</p>
+        {acao.avisos}
+        {ordens.erro ? (
+          <Erro mensagem={ordens.erro} tentar={ordens.recarregar} />
+        ) : !ordens.dados ? (
+          <Carregando texto="Carregando ordens de serviço…" />
+        ) : ordens.dados.length === 0 ? (
+          <Vazio>Nenhuma OS aberta.</Vazio>
+        ) : (
+          <div className="otica-tabela-rolagem">
+            <table className="otica-tabela">
+              <caption className="so-leitor">Ordens de serviço de laboratório</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Protocolo</th>
+                  <th scope="col">Loja</th>
+                  <th scope="col">Laboratório</th>
+                  <th scope="col">Lentes</th>
+                  <th scope="col">Etapa</th>
+                  <th scope="col">Prazo prometido</th>
+                  {resumo.permissoes.os && <th scope="col">Ação</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {ordens.dados.map((o) => {
+                  const seguinte = proxima(o.status);
+                  return (
+                    <tr key={o.id} className={o.atrasada ? "otica-atrasada" : ""}>
+                      <td className="num">{o.protocolo}</td>
+                      <td>{nomeLoja(o.lojaId)}</td>
+                      <td>{o.laboratorio}</td>
+                      <td>
+                        {o.lentes.map((l) => (
+                          <div key={l.produtoId}>
+                            {l.quantidade}× {l.descricao}
+                          </div>
+                        ))}
+                      </td>
+                      <td>{ETAPA[o.status]}</td>
+                      <td>
+                        {data(o.prazoPrometido)}
+                        {o.atrasada && (
+                          <span className="otica-selo-atraso">
+                            <AlertTriangle aria-hidden="true" /> Atrasada há {o.diasAtraso}{" "}
+                            {o.diasAtraso === 1 ? "dia" : "dias"}
+                          </span>
+                        )}
+                      </td>
+                      {resumo.permissoes.os && (
+                        <td>
+                          {seguinte ? (
+                            <button
+                              type="button"
+                              className="plat-botao sec peq"
+                              disabled={acao.ocupado}
+                              onClick={() =>
+                                void acao
+                                  .executar(
+                                    () => api.otica.os.avancar.mutate({ id: o.id, para: seguinte }),
+                                    `${o.protocolo}: ${ETAPA[seguinte]}.`,
+                                  )
+                                  .then((ok) => ok && ordens.recarregar())
+                              }
+                            >
+                              <ArrowRight aria-hidden="true" /> {ETAPA[seguinte]}
+                            </button>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {resumo.permissoes.os && (
+        <form className="grupo-cartao grupo-form" onSubmit={abrir} aria-labelledby="titulo-nova-os">
+          <h2 id="titulo-nova-os" className="inteiro">
+            Abrir OS de laboratório
+          </h2>
+          {vendas.dados && elegiveis.length === 0 ? (
+            <Vazio>Nenhuma venda com lentes disponível para abrir OS.</Vazio>
+          ) : (
+            <>
+              <label className="inteiro">
+                Venda
+                <select name="venda" required>
+                  {elegiveis.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.numero} · {nomeLoja(v.lojaId)} · {cliente(v.pessoaId)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Laboratório
+                <input name="laboratorio" required minLength={2} maxLength={120} />
+              </label>
+              <label>
+                Prazo prometido ao cliente
+                <input name="prazo" type="date" required min={resumo.hoje} />
+              </label>
+              <label>
+                Aro horizontal (mm)
+                <input name="aroH" type="number" required min={30} max={80} step={0.5} />
+              </label>
+              <label>
+                Aro vertical (mm)
+                <input name="aroV" type="number" required min={15} max={70} step={0.5} />
+              </label>
+              <label>
+                Ponte (mm)
+                <input name="ponte" type="number" required min={10} max={30} step={0.5} />
+              </label>
+              <label>
+                Diagonal maior (mm)
+                <input name="diagonal" type="number" required min={30} max={90} step={0.5} />
+              </label>
+              {resumo.permissoes.receitaLer && (
+                <label className="inteiro">
+                  Código da receita (opcional, aba Receitas)
+                  <input name="receita" pattern={UUID} autoComplete="off" />
+                </label>
+              )}
+              <label className="inteiro">
+                Observação ao laboratório (não escreva a receita aqui)
+                <input name="observacao" maxLength={500} />
+              </label>
+              <div className="inteiro">
+                <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+                  Abrir OS
+                </button>
+              </div>
+            </>
+          )}
+        </form>
+      )}
+    </div>
+  );
+}
+
+// ---------- Recompra ----------
+
+function Recompra({ resumo }: { resumo: Resumo }) {
+  const [loja, setLoja] = useState("");
+  const [meses, setMeses] = useState(12);
+  const [dias, setDias] = useState(30);
+  const lista = useCarregar(
+    async () =>
+      api.otica.recompra.listar.query({
+        lojaId: loja || undefined,
+        mesesSemCompra: meses,
+        diasAntecedencia: dias,
+      }),
+    [loja, meses, dias],
+  );
+  const nomeLoja = (id: string) => resumo.lojas.find((l) => l.id === id)?.nome ?? "—";
+  return (
+    <div className="grupo-cartao">
+      <div className="grupo-topo">
+        <h2>Régua de recompra</h2>
+        <div className="grupo-acoes">
+          <SeletorLoja resumo={resumo} valor={loja} mudar={setLoja} todas />
+          <label>
+            Sem compra há (meses)
+            <input
+              type="number"
+              min={1}
+              max={60}
+              value={meses}
+              onChange={(e) => setMeses(Math.max(1, Number(e.target.value) || 1))}
+            />
+          </label>
+          <label>
+            Receita vencendo em (dias)
+            <input
+              type="number"
+              min={0}
+              max={365}
+              value={dias}
+              onChange={(e) => setDias(Math.max(0, Number(e.target.value) || 0))}
+            />
+          </label>
+        </div>
+      </div>
+      <p className="grupo-ajuda">
+        Lembretes da própria ótica. A lista não mostra valores de receita. Antes de contatar, respeite o limite de
+        contatos do grupo (4 em 30 dias, 48 h entre contatos); oferta de outra empresa do grupo só para quem consentiu.
+      </p>
+      {lista.erro ? (
+        <Erro mensagem={lista.erro} tentar={lista.recarregar} />
+      ) : !lista.dados ? (
+        <Carregando texto="Calculando lembretes…" />
+      ) : lista.dados.itens.length === 0 ? (
+        <Vazio>Nenhum cliente para lembrar com estes critérios.</Vazio>
+      ) : (
+        <div className="otica-tabela-rolagem">
+          <table className="otica-tabela">
+            <caption className="so-leitor">Clientes para lembrete de recompra</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Loja</th>
+                <th scope="col">Motivo</th>
+                <th scope="col">Vencimento</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.dados.itens.map((l) => (
+                <tr key={`${l.pessoaId}-${l.motivo}`}>
+                  <td title={l.pessoaId}>{cliente(l.pessoaId)}</td>
+                  <td>{nomeLoja(l.lojaId)}</td>
+                  <td>
+                    <span className={`otica-status ${l.motivo}`}>{MOTIVO[l.motivo]}</span>
+                  </td>
+                  <td>{data(l.dataVencimento)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- Receitas (só com permissão específica) ----------
+
+function Olho({ titulo, prefixo }: { titulo: string; prefixo: string }) {
+  return (
+    <fieldset>
+      <legend>{titulo}</legend>
+      <label>
+        Esférico
+        <input name={`${prefixo}-esferico`} type="number" required min={-30} max={30} step={0.25} />
+      </label>
+      <label>
+        Cilíndrico
+        <input name={`${prefixo}-cilindrico`} type="number" required min={-10} max={10} step={0.25} defaultValue={0} />
+      </label>
+      <label>
+        Eixo (°)
+        <input name={`${prefixo}-eixo`} type="number" required min={0} max={180} step={1} defaultValue={0} />
+      </label>
+      <label>
+        Adição (opcional)
+        <input name={`${prefixo}-adicao`} type="number" min={0} max={4} step={0.25} />
+      </label>
+      <label>
+        DNP (mm)
+        <input name={`${prefixo}-dnp`} type="number" required min={20} max={45} step={0.5} />
+      </label>
+      <label>
+        Altura (mm, opcional)
+        <input name={`${prefixo}-altura`} type="number" min={10} max={40} step={0.5} />
+      </label>
+    </fieldset>
+  );
+}
+function lerOlho(f: FormData, prefixo: string) {
+  const opcional = (n: string) => (texto(f, `${prefixo}-${n}`) ? numero(f, `${prefixo}-${n}`) : null);
+  return {
+    esferico: numero(f, `${prefixo}-esferico`),
+    cilindrico: numero(f, `${prefixo}-cilindrico`),
+    eixo: numero(f, `${prefixo}-eixo`),
+    adicao: opcional("adicao"),
+    dnp: numero(f, `${prefixo}-dnp`),
+    altura: opcional("altura"),
+  };
+}
+const grau = (v: number | null) => (v === null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(2).replace(".", ",")}`);
+
+function Receitas({ resumo }: { resumo: Resumo }) {
+  const [pessoa, setPessoa] = useState("");
+  const [receitas, setReceitas] = useState<Receita[] | null>(null);
+  const consulta = useAcao();
+  const gravacao = useAcao();
+  const consultar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await consulta.executar(
+      async () => setReceitas(await api.otica.receitas.daPessoa.query({ pessoaId: pessoa })),
+      "Consulta registrada na trilha de acesso.",
+    );
+  };
+  const gravar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const ok = await gravacao.executar(
+      () =>
+        api.otica.receitas.gravar.mutate({
+          pessoaId: texto(f, "pessoa"),
+          lojaId: texto(f, "loja"),
+          dataExame: texto(f, "exame"),
+          validade: texto(f, "validade") || undefined,
+          profissional: { nome: texto(f, "profissional"), registro: texto(f, "registro") },
+          olhoDireito: lerOlho(f, "od"),
+          olhoEsquerdo: lerOlho(f, "oe"),
+          observacao: texto(f, "observacao") || undefined,
+        }),
+      "Receita gravada. Validade padrão de um ano quando não informada.",
+    );
+    if (ok) form.reset();
+  };
+  return (
+    <div className="otica-grade">
+      <p className="grupo-aviso otica-saude" role="note">
+        <ShieldCheck size={16} aria-hidden="true" /> Receita é dado de saúde (LGPD art. 11). Fica só neste módulo, não
+        vai para o Cliente 360, o grafo nem os agentes de IA, e cada consulta ou gravação fica registrada com o seu
+        usuário.
+      </p>
+      {resumo.permissoes.receitaLer && (
+        <div className="grupo-cartao">
+          <h2>Consultar receitas de um cliente</h2>
+          <form className="grupo-acoes" onSubmit={consultar}>
+            <label>
+              Código do cliente
+              <input
+                value={pessoa}
+                onChange={(e) => setPessoa(e.target.value.trim())}
+                required
+                pattern={UUID}
+                autoComplete="off"
+              />
+            </label>
+            <button type="submit" className="plat-botao" disabled={consulta.ocupado}>
+              <Glasses aria-hidden="true" /> Consultar
+            </button>
+          </form>
+          {consulta.avisos}
+          {receitas && receitas.length === 0 && <Vazio>Nenhuma receita deste cliente nesta ótica.</Vazio>}
+          {receitas && receitas.length > 0 && (
+            <div className="otica-tabela-rolagem">
+              <table className="otica-tabela">
+                <caption className="so-leitor">Receitas do cliente</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Exame / validade</th>
+                    <th scope="col">Olho</th>
+                    <th scope="col">Esf.</th>
+                    <th scope="col">Cil.</th>
+                    <th scope="col">Eixo</th>
+                    <th scope="col">Adição</th>
+                    <th scope="col">DNP</th>
+                    <th scope="col">Altura</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {receitas.flatMap((r) =>
+                    (
+                      [
+                        ["OD", r.olhoDireito],
+                        ["OE", r.olhoEsquerdo],
+                      ] as const
+                    ).map(([lado, o], i) => (
+                      <tr key={`${r.id}-${lado}`}>
+                        {i === 0 && (
+                          <td rowSpan={2}>
+                            {data(r.dataExame)} → {data(r.validade)}
+                            <div className="grupo-ajuda">
+                              {r.profissional.nome} · {r.profissional.registro}
+                            </div>
+                            <div className="grupo-ajuda num">Código {r.id}</div>
+                          </td>
+                        )}
+                        <th scope="row">{lado}</th>
+                        <td className="num">{grau(o.esferico)}</td>
+                        <td className="num">{grau(o.cilindrico)}</td>
+                        <td className="num">{o.eixo}°</td>
+                        <td className="num">{grau(o.adicao)}</td>
+                        <td className="num">{o.dnp}</td>
+                        <td className="num">{o.altura ?? "—"}</td>
+                      </tr>
+                    )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+      {resumo.permissoes.receitaGravar && (
+        <form className="grupo-cartao grupo-form" onSubmit={gravar} aria-labelledby="titulo-receita">
+          <h2 id="titulo-receita" className="inteiro">
+            Registrar receita
+          </h2>
+          <label>
+            Código do cliente
+            <input name="pessoa" required pattern={UUID} autoComplete="off" />
+          </label>
+          <label>
+            Loja
+            <select name="loja" required>
+              {resumo.lojas.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Data do exame
+            <input name="exame" type="date" required max={resumo.hoje} />
+          </label>
+          <label>
+            Validade (padrão: 1 ano)
+            <input name="validade" type="date" />
+          </label>
+          <label>
+            Profissional
+            <input name="profissional" required minLength={3} maxLength={120} />
+          </label>
+          <label>
+            Registro profissional
+            <input name="registro" required minLength={3} maxLength={40} />
+          </label>
+          <Olho titulo="Olho direito (OD)" prefixo="od" />
+          <Olho titulo="Olho esquerdo (OE)" prefixo="oe" />
+          <label className="inteiro">
+            Observação (opcional)
+            <input name="observacao" maxLength={500} />
+          </label>
+          <div className="inteiro">
+            {gravacao.avisos}
+            <button type="submit" className="plat-botao" disabled={gravacao.ocupado}>
+              Gravar receita
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

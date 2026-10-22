@@ -25,6 +25,8 @@ try {
     "integracoes",
     "acesso",
     "automacao",
+    "oportunidades",
+    "otica",
     "portal",
   ]) {
     await pool.query(`GRANT USAGE ON SCHEMA ${schema} TO ${role}`);

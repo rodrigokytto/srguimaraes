@@ -79,3 +79,40 @@ Pesquisa e estado: `docs/pesquisa/CONCORRENTES-PORTAL-E-BANCOS.md`; operação: 
 Por pedido de preservar o trabalho do Claude, a continuação foi feita em clone independente `entregas/portal-prd-20261021`, base cecc8f2 e snapshot do portal. Não transportar node_modules, arquivos temporários, .env ou credenciais. Não houve escrita adicional em `Imob_facil`, push, merge nem mudança remota. Conciliar o código por revisão, especialmente servidor, catálogo, CI e Dockerfile, antes da liberação.
 
 Esta entrega acrescenta runner de migrations com lock/checksum, runtime restrito, readiness, bootstrap explícito, migrações de core/pessoas/CRM, teste local com PostgreSQL real, workflow manual de imagem e plano de liberação sem execução remota. Guia e limites: `docs/PRODUCAO-ENTREGA.md`. Preservar a revisão e tag do Cérebro e não reaproveitar silenciosamente serviço/banco de teste para produção.
+## Radar de oportunidades — Claude, 21/10/2026
+
+Base: `84c1d48` (branch do Codex), branch local `plataforma-radar`. Guia completo: `docs/OPORTUNIDADES.md`.
+
+Criado:
+- Pacote `packages/mod-oportunidades` (schema `oportunidades`, migration `0001_oportunidades.sql` com RLS por
+  tenant em `oportunidade`, `lote_importacao`, `criterio` e `auditoria`): contrato `FonteOportunidade`, leitor da
+  lista da Caixa (`caixa.ts`), análise explicada (`analise.ts`), critérios/alertas (`criterios.ts`), serviço com
+  deduplicação, histórico e "saiu da lista" (`servico.ts`), repositórios em memória e Postgres, resumo para
+  agentes, router tRPC e duas ferramentas de agente só leitura. Fixture sintética
+  `src/fixtures/Lista_imoveis_MT.csv` (Latin-1, sem dados reais). 38 testes (Vitest; PGlite para persistência/RLS).
+- Tela `apps/site-imobiliaria/src/plataforma/Oportunidades.tsx` + `oportunidades.css`, rota
+  `/plataforma/oportunidades` (abas lista, importar, critérios e alertas, importações; detalhe por `?id=`).
+- Documento `docs/OPORTUNIDADES.md`.
+
+Ligação (únicas alterações em arquivos existentes):
+- `apps/api/src/catalogo.ts`: módulo `oportunidades` no catálogo e no `appRouter`; serviço de referência de mercado
+  com `indicadoresMercado`/`normalizarTexto` (funções públicas de `mod-imobiliaria`) sobre
+  `imobiliaria.repositorio.listarImoveis`.
+- `apps/api/src/servidor.ts`: `oportunidades` em `MODULOS_HABILITADOS` padrão e na lista de migrations do grupo;
+  permissões `oportunidades.*` para administrador/equipe e `oportunidades.ler` para consulta/financeiro.
+- `apps/api/package.json`, `pnpm-lock.yaml` (só a entrada do novo workspace) e `Dockerfile` (cópia das migrations).
+- `apps/site-imobiliaria/src/App.tsx` (rota) e `src/plataforma/Plataforma.tsx` (item "Radar de oportunidades" na
+  seção Imobiliária; saiu o "Leilões — em breve").
+
+Não foram alteradas regras de nenhum módulo existente. Sem dependência nova de terceiros. Sem download automático
+da Caixa, sem leiloeiros/diários oficiais, sem matrícula ONR e sem automação diária ligada.
+
+## Ótica — Claude, 21/10/2026
+
+Base: commit `84c1d48` da branch `codex/cerebro-fiscal-automacao-20261021`, trabalho na branch local `plataforma-otica` (sem push). Guia completo em `docs/OTICA.md`.
+
+Criados: `packages/mod-otica/` (migration `0001_otica.sql` com schema `otica`: `registro`, `receita` e `receita_acesso`, todas com RLS; `src/dominio.ts`, `src/receitas.ts`, `src/datas.ts`, `src/exemplo.ts`, `src/index.ts` e três arquivos de teste), tela `apps/site-imobiliaria/src/plataforma/OticaGrupo.tsx` com `otica.css`, e `docs/OTICA.md`. Rotas tRPC sob `otica.*` (resumo, lojas, produtos, estoque, vendas, os, recompra, receitas) e rota de tela `/plataforma/otica`; ferramentas de agente `otica_status_os` e `otica_lembretes_recompra`.
+
+Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `otica`), `apps/api/src/servidor.ts` (`otica` no padrão de `MODULOS_HABILITADOS`, migrations do schema `otica` no grupo, permissões da ótica no administrador sem receita e dois perfis novos), `apps/api/src/usuarios.ts` (perfis `otica_atendente` e `otica_optometrista`), `apps/api/package.json`, `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Ótica" no menu, saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis novos). Em `packages/db/src/registros.ts` só foi acrescentado `"otica"` à lista de schemas aceitos por `RegistrosPostgres`.
+
+A receita oftalmológica não sai do módulo: sem evento, sem ferramenta, fora do registro genérico (constraint) e com trilha de acesso. Administrador do grupo não recebe permissão de receita. NFC-e, laboratórios reais e sistemas atuais das óticas não foram integrados. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.

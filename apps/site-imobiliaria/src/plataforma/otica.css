@@ -1,0 +1,118 @@
+.otica-painel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.otica-grade {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.otica-tabela-rolagem {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.otica-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.otica-tabela th,
+.otica-tabela td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--p-borda);
+}
+.otica-tabela thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--p-texto3);
+  font-weight: 600;
+}
+.otica-tabela .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.otica-tabela tr.otica-atrasada td {
+  background: #fff4ef;
+}
+.otica-selo-atraso {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-weight: 600;
+  color: #8f2e19;
+}
+.otica-selo-atraso svg {
+  width: 14px;
+  height: 14px;
+}
+.otica-zerado {
+  color: #8f2e19;
+  font-weight: 600;
+}
+.otica-status {
+  display: inline-flex;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: #edf0eb;
+  color: #3f5045;
+  white-space: nowrap;
+}
+.otica-status.paga {
+  background: #e0f1e7;
+  color: #155e43;
+}
+.otica-status.aberta,
+.otica-status.receita_vencendo {
+  background: #fcf2dc;
+  color: #78500d;
+}
+.otica-status.cancelada,
+.otica-status.devolvida,
+.otica-status.receita_vencida {
+  background: #fce9e3;
+  color: #89311c;
+}
+.otica-vazio {
+  color: var(--p-texto2);
+  padding: 16px 0;
+  margin: 0;
+}
+.otica-ok {
+  background: #e8f5ee;
+  color: #155e43;
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+.otica-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+  gap: 12px;
+  align-items: end;
+}
+.otica-auto {
+  justify-self: start;
+}
+.otica-saude {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.otica-painel .grupo-cartao details {
+  border-top: 1px solid var(--p-borda);
+  padding: 12px 0;
+}
+.otica-painel .grupo-cartao summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .otica-item {
+    grid-template-columns: 1fr;
+  }
+}
