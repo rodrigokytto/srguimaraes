@@ -1,0 +1,77 @@
+# Prepara e envia uma imagem; não altera Cloud Run, banco, domínio ou tráfego.
+# Configure o environment producao com revisão obrigatória e variáveis próprias.
+name: Preparar imagem de produção
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: preparar-producao
+  cancel-in-progress: false
+jobs:
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: producao
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJETO: ${{ vars.GCP_PROJETO }}
+      REGIAO: ${{ vars.GCP_REGIAO_PRODUCAO }}
+      REPOSITORIO: ${{ vars.GCP_REGISTRY_PRODUCAO }}
+      SERVICO: ${{ vars.GCP_SERVICO_PRODUCAO }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verificar
+      - run: node --test scripts/preparar-producao.test.mjs
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Instala PostgreSQL para o ensaio local
+        run: sudo apt-get update && sudo apt-get install -y postgresql
+      - run: pnpm test:prd
+      - name: Confere destino e fixa nome
+        run: |
+          [[ "$PROJETO" =~ ^[a-z][a-z0-9-]+$ ]]
+          [[ "$REGIAO" =~ ^[a-z]+-[a-z]+[0-9]$ ]]
+          [[ "$REPOSITORIO" =~ ^[a-z0-9-]+$ ]]
+          [[ "$SERVICO" =~ ^[a-z][a-z0-9-]+$ && "$SERVICO" != casanova-teste ]]
+          echo "IMAGEM=${REGIAO}-docker.pkg.dev/${PROJETO}/${REPOSITORIO}/${SERVICO}:${GITHUB_SHA}" >> "$GITHUB_ENV"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          project_id: ${{ vars.GCP_PROJETO }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVEDOR_PRODUCAO }}
+          service_account: ${{ vars.GCP_SA_PREPARACAO_PRODUCAO }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+      - name: Compila a imagem
+        run: docker build --build-arg VITE_SITE=casanova -t "$IMAGEM" .
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: ${{ env.IMAGEM }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c
+        with:
+          image: ${{ env.IMAGEM }}
+          format: spdx-json
+          artifact-name: producao-sbom.spdx.json
+      - name: Envia somente a imagem e registra o digest
+        run: |
+          gcloud auth configure-docker "${REGIAO}-docker.pkg.dev" --quiet
+          docker push "$IMAGEM"
+          docker inspect --format='{{index .RepoDigests 0}}' "$IMAGEM" > imagem-producao.txt
+          echo "$GITHUB_SHA" > commit-producao.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: imagem-producao
+          path: |
+            imagem-producao.txt
+            commit-producao.txt
+            output/producao/smoke-local.json
+          retention-days: 30

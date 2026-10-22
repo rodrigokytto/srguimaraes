@@ -64,3 +64,18 @@ A branch codex/cerebro-fiscal-automacao-20261021 incorporou main 0808cad (PR #3,
 Analista da diretoria usa a rota copiloto da fundação de IA, somente com dados agregados e sem executar recomendações; fica indisponível sem modelo. A correção E2E gera demonstração temporária, pois o acervo estático exportado não fazia parte do Git. Credenciais de desenvolvimento/produção não foram configuradas por esta consolidação.
 
 Validação consolidada: pnpm verificar com 203 testes, tipos/arquitetura/licenças; pnpm build; navegação do portal estático e ciclo da sentinela testados no navegador. Acompanhar a execução dos checks remotos na proposta de consolidação antes de integrar no main.
+
+
+## Portal do cliente e multibanco — 21/10/2026
+
+Nova especificação `specs/008-portal-cliente-bancos`, pacote `mod-portal` e schema `portal`; adaptador HTTP em `apps/api/src/portal.ts`. Rotas `/cliente` e `/plataforma/portal-clientes`, sem alterar atendimento contextual, Decisoes ou os agentes existentes. O catálogo, servidor, imagem e enum de schemas do repositório foram ampliados. Preservar essas inclusões ao conciliar alterações paralelas.
+
+Autenticação do cliente é separada da equipe e usa cookies/sessões revogáveis. Produção exige persistência. Nenhuma conta bancária, certificado, credencial ou infraestrutura de produção foi configurada. Catálogo de 12 instituições não significa 12 conectores ativos: só consulta Asaas está implementada, sem emissão/transferência. Crédito registra simulação e acompanhamento com evidências; não aprova nem envia propostas ao banco automaticamente. Documentos PDF são privados no schema do portal.
+
+Pesquisa e estado: `docs/pesquisa/CONCORRENTES-PORTAL-E-BANCOS.md`; operação: `docs/PORTAL-CLIENTE-E-BANCOS.md`. Novo `pnpm e2e:portal` usa API real com dados fictícios; testes foram separados do E2E estático. O CI inclui ambos. Sem deploy nem merge automático.
+
+## Preparação isolada de produção — 21/10/2026
+
+Por pedido de preservar o trabalho do Claude, a continuação foi feita em clone independente `entregas/portal-prd-20261021`, base cecc8f2 e snapshot do portal. Não transportar node_modules, arquivos temporários, .env ou credenciais. Não houve escrita adicional em `Imob_facil`, push, merge nem mudança remota. Conciliar o código por revisão, especialmente servidor, catálogo, CI e Dockerfile, antes da liberação.
+
+Esta entrega acrescenta runner de migrations com lock/checksum, runtime restrito, readiness, bootstrap explícito, migrações de core/pessoas/CRM, teste local com PostgreSQL real, workflow manual de imagem e plano de liberação sem execução remota. Guia e limites: `docs/PRODUCAO-ENTREGA.md`. Preservar a revisão e tag do Cérebro e não reaproveitar silenciosamente serviço/banco de teste para produção.

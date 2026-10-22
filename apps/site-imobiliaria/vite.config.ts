@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
     port: 5173,
     proxy: {
       "/trpc": api,
+      "/api/cliente": api,
+      "/api/gestao-portal": api,
       "/painel/entrar": api,
       "/painel/sessao": api,
       "/painel/usuarios": api,

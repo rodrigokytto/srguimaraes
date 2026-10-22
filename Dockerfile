@@ -21,9 +21,13 @@ FROM mirror.gcr.io/library/node:26-slim
 WORKDIR /app
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
+COPY --from=build /app/packages/mod-core/migrations ./migrations/core
+COPY --from=build /app/packages/mod-pessoas/migrations ./migrations/pessoas
+COPY --from=build /app/packages/mod-crm/migrations ./migrations/crm
 COPY --from=build /app/packages/mod-imobiliaria/migrations ./migrations/imobiliaria
 COPY --from=build /app/packages/mod-automacao/migrations ./migrations/automacao
 COPY --from=build /app/packages/mod-dados/migrations ./migrations/dados
+COPY --from=build /app/packages/mod-portal/migrations ./migrations/portal
 COPY --from=build /app/packages/mod-fiscal/migrations ./migrations/fiscal
 COPY --from=build /app/packages/mod-integracoes/migrations ./migrations/integracoes
 COPY --from=build /app/apps/api/migrations/acesso ./migrations/acesso

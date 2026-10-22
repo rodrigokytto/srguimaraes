@@ -1,0 +1,290 @@
+import { RegistrosMemoria } from "@plataforma/db";
+import { type CobrancaExterna, ServicoPortal } from "@plataforma/mod-portal";
+import Fastify from "fastify";
+import { describe, expect, it } from "vitest";
+import { celulaCsv, registrarPortal } from "./portal.ts";
+
+const tenant = "00000000-0000-4000-8000-000000000001",
+  empresa = "00000000-0000-4000-8000-000000000011";
+const escopo = { tenant, empresa, ator: "admin" };
+const senha = "Senha-ficticia-http-2026";
+const cabecalhos = { "x-portal-request": "1", authorization: "Bearer equipe" };
+async function preparar() {
+  const portal = new ServicoPortal(new RegistrosMemoria(), false);
+  const app = Fastify();
+  const pagamento: CobrancaExterna = {
+    id: "pay_teste123",
+    cliente: "cus_teste",
+    valorCentavos: 10000,
+    vencimento: "2026-11-01",
+    situacao: "aberta",
+    ambiente: "homologacao",
+    boletoUrl: "https://sandbox.asaas.com/boleto/teste",
+  };
+  await registrarPortal(app, {
+    portal,
+    producao: false,
+    habilitado: () => true,
+    resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
+    sessaoEquipe: async (h) =>
+      h === "Bearer equipe"
+        ? {
+            tenantId: tenant,
+            usuarioId: "admin",
+            site: "casanova",
+            permissoes: ["portal.gerenciar", "portal.financeiro"],
+            expiraEm: Date.now() + 3600000,
+          }
+        : null,
+    adaptador: () => ({ consultar: async () => pagamento }),
+    webhookToken: () => "webhook-ficticio-teste",
+  });
+  const c = await portal.convidar(escopo, { nome: "Cliente fictício HTTP", login: "cliente-http", papel: "locatario" });
+  await portal.ativar(tenant, empresa, c.codigo, senha);
+  const login = await app.inject({
+    method: "POST",
+    url: "/api/cliente/entrar",
+    headers: cabecalhos,
+    payload: { site: "casanova", login: "cliente-http", senha },
+  });
+  const cookie = login.headers["set-cookie"]!.toString().split(";")[0]!;
+  return { app, portal, c, cookie, pagamento };
+}
+describe("HTTP do portal", () => {
+  it("usa cookie HttpOnly, bloqueia acesso sem sessão e origem externa", async () => {
+    const { app, cookie } = await preparar();
+    expect((await app.inject({ url: "/api/cliente/resumo" })).statusCode).toBe(401);
+    expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).statusCode).toBe(200);
+    expect((await app.inject({ url: "/api/gestao-portal/resumo?site=casanova", headers: { cookie } })).statusCode).toBe(
+      401,
+    );
+    expect((await app.inject({ method: "POST", url: "/api/cliente/sair", headers: { cookie } })).statusCode).toBe(403);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/cliente/sair",
+          headers: { ...cabecalhos, cookie, origin: "https://outro.invalid" },
+        })
+      ).statusCode,
+    ).toBe(403);
+    const sair = await app.inject({ method: "POST", url: "/api/cliente/sair", headers: { ...cabecalhos, cookie } });
+    expect(sair.statusCode).toBe(200);
+    expect(sair.headers["set-cookie"]).toContain("HttpOnly");
+    expect(sair.headers["set-cookie"]).toContain("SameSite=Strict");
+    expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).statusCode).toBe(401);
+    await app.close();
+  });
+  it("não gera boleto fictício nem dá baixa ao consultar instrumento e impede outro cliente", async () => {
+    const { app, portal, c, cookie, pagamento } = await preparar();
+    const cobranca = await portal.cobrar(escopo, {
+      clienteId: c.cliente.id,
+      descricao: "Aluguel fictício HTTP",
+      valorCentavos: 10000,
+      vencimento: "2026-11-01",
+      natureza: "receber",
+    });
+    const url = `/api/cliente/cobrancas/${cobranca.id}/instrumento`;
+    expect((await app.inject({ url, headers: { cookie } })).statusCode).toBe(409);
+    const conexao = (
+      await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/bancos?site=casanova",
+        headers: cabecalhos,
+        payload: {
+          nome: "Conexão fictícia",
+          instituicao: "asaas",
+          ambiente: "homologacao",
+          credencialRef: "PORTAL_BANCO_TESTE_TOKEN",
+        },
+      })
+    ).json();
+    const v = await app.inject({
+      method: "POST",
+      url: `/api/gestao-portal/cobrancas/${cobranca.id}/vincular?site=casanova`,
+      headers: cabecalhos,
+      payload: { conexaoId: conexao.id, id: pagamento.id, clienteExterno: pagamento.cliente },
+    });
+    expect(v.statusCode).toBe(200);
+    expect((await app.inject({ url, headers: { cookie } })).json().boletoUrl).toBe(pagamento.boletoUrl);
+    expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).json().movimentos).toHaveLength(0);
+    pagamento.situacao = "paga";
+    pagamento.pagoEm = "2026-10-21";
+    for (let i = 0; i < 2; i++)
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url: `/api/gestao-portal/cobrancas/${cobranca.id}/sincronizar?site=casanova`,
+            headers: cabecalhos,
+            payload: {},
+          })
+        ).statusCode,
+      ).toBe(200);
+    expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).json().movimentos).toHaveLength(1);
+    expect((await app.inject({ url, headers: { cookie } })).statusCode).toBe(409);
+    const b = await portal.convidar(escopo, { nome: "Cliente fictício B", login: "outro-http", papel: "cliente" });
+    await portal.ativar(tenant, empresa, b.codigo, senha);
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/cliente/entrar",
+      headers: cabecalhos,
+      payload: { site: "casanova", login: "outro-http", senha },
+    });
+    const cookieB = login.headers["set-cookie"]!.toString().split(";")[0]!;
+    expect((await app.inject({ url, headers: { cookie: cookieB } })).statusCode).toBe(404);
+    await app.close();
+  });
+  it("callback autenticado consulta estado canônico e não aceita baixa do payload", async () => {
+    const { app, portal, c, pagamento, cookie } = await preparar();
+    const cob = await portal.cobrar(escopo, {
+      clienteId: c.cliente.id,
+      descricao: "Webhook fictício",
+      valorCentavos: 10000,
+      vencimento: "2026-11-01",
+      natureza: "receber",
+    });
+    const con = (
+      await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/bancos?site=casanova",
+        headers: cabecalhos,
+        payload: {
+          nome: "Webhook fictício",
+          instituicao: "asaas",
+          ambiente: "homologacao",
+          credencialRef: "PORTAL_BANCO_WEBHOOK_TOKEN",
+        },
+      })
+    ).json();
+    await portal.vincularExterna(escopo, cob.id, {
+      conexaoId: con.id,
+      id: pagamento.id,
+      clienteExterno: pagamento.cliente,
+    });
+    const url = `/api/bancos/${tenant}/${con.id}/asaas`;
+    const payload = {
+      id: "evt_ficticio",
+      event: "PAYMENT_RECEIVED",
+      payment: { id: pagamento.id, status: "RECEIVED", value: 100 },
+    };
+    expect((await app.inject({ method: "POST", url, payload })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ method: "POST", url, payload, headers: { "asaas-access-token": "webhook-ficticio-teste" } }))
+        .statusCode,
+    ).toBe(200);
+    expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).json().movimentos).toHaveLength(0);
+    pagamento.situacao = "paga";
+    pagamento.pagoEm = "2026-10-21";
+    for (let i = 0; i < 2; i++)
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            payload,
+            headers: { "asaas-access-token": "webhook-ficticio-teste" },
+          })
+        ).statusCode,
+      ).toBe(200);
+    expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).json().movimentos).toHaveLength(1);
+    pagamento.situacao = "estornada";
+    for (let i = 0; i < 2; i++)
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            payload,
+            headers: { "asaas-access-token": "webhook-ficticio-teste" },
+          })
+        ).statusCode,
+      ).toBe(200);
+    const resumo = (await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).json();
+    expect(resumo.movimentos).toHaveLength(2);
+    expect(resumo.cobrancas[0].situacao).toBe("cancelada");
+    await app.close();
+  });
+  it("PDF privado exige sessão e vínculo ao cliente e não aparece como base64 no resumo", async () => {
+    const { app, portal, c, cookie } = await preparar();
+    const base64 = Buffer.from("%PDF-1.4\n% PDF fictício para teste de acesso\n%%EOF").toString("base64");
+    const doc = await portal.publicarDocumento(escopo, {
+      clienteId: c.cliente.id,
+      nome: "documento-ficticio.pdf",
+      base64,
+    });
+    expect((await app.inject({ url: `/api/cliente/documentos/${doc.id}` })).statusCode).toBe(401);
+    const d = await app.inject({ url: `/api/cliente/documentos/${doc.id}`, headers: { cookie } });
+    expect(d.statusCode).toBe(200);
+    expect(d.headers["content-type"]).toContain("application/pdf");
+    expect(d.headers["content-disposition"]).toContain("attachment");
+    const resumo = (await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).json();
+    expect(resumo.documentos).toHaveLength(1);
+    expect(JSON.stringify(resumo)).not.toContain(base64);
+    await expect(
+      portal.publicarDocumento(escopo, {
+        clienteId: c.cliente.id,
+        nome: "falso.pdf",
+        base64: Buffer.from("<html>nao e PDF</html>").toString("base64"),
+      }),
+    ).rejects.toThrow();
+    const outro = await portal.convidar(escopo, {
+      nome: "Outro cliente fictício",
+      login: "outro-documento",
+      papel: "cliente",
+    });
+    await portal.ativar(tenant, empresa, outro.codigo, senha);
+    const sessao = (await portal.entrar(tenant, empresa, "outro-documento", senha))!;
+    await expect(portal.baixarDocumento((await portal.validar(sessao.token))!, doc.id)).rejects.toThrow();
+    await app.close();
+  });
+  it("exporta CSV autenticado e neutraliza fórmulas", async () => {
+    expect(celulaCsv("=2+2")).toBe('"\'=2+2"');
+    const { app, portal, c, cookie } = await preparar();
+    const cob = await portal.cobrar(escopo, {
+      clienteId: c.cliente.id,
+      descricao: '=HYPERLINK("ficticio")',
+      valorCentavos: 100,
+      vencimento: "2026-11-01",
+      natureza: "repasse",
+    });
+    await portal.conciliar(escopo, cob.id, {
+      tipo: "liquidacao",
+      valorCentavos: 100,
+      data: "2026-10-21",
+      referencia: "CSV-TESTE-1",
+      evidencia: "Conferência fictícia de repasse",
+    });
+    const csv = await app.inject({ url: "/api/cliente/extrato.csv", headers: { cookie } });
+    expect(csv.statusCode).toBe(200);
+    expect(csv.headers["cache-control"]).toBe("no-store");
+    expect(csv.body).toContain("'=HYPERLINK");
+    expect(
+      (await app.inject({ url: "/api/cliente/extrato.csv?inicio=2026-11-01&fim=2026-10-01", headers: { cookie } }))
+        .statusCode,
+    ).toBe(400);
+    await app.close();
+  });
+  it("limita tentativas de login e não aceita acesso da equipe como cliente", async () => {
+    const { app } = await preparar();
+    expect((await app.inject({ url: "/api/cliente/resumo", headers: cabecalhos })).statusCode).toBe(401);
+    for (let i = 0; i < 9; i++)
+      await app.inject({
+        method: "POST",
+        url: "/api/cliente/entrar",
+        headers: cabecalhos,
+        payload: { site: "casanova", login: "cliente-http", senha: "incorreta" },
+      });
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/cliente/entrar",
+          headers: cabecalhos,
+          payload: { site: "casanova", login: "cliente-http", senha },
+        })
+      ).statusCode,
+    ).toBe(429);
+    await app.close();
+  });
+});

@@ -16,6 +16,7 @@ import {
 } from "@plataforma/mod-imobiliaria";
 import { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
 import { moduloPessoas } from "@plataforma/mod-pessoas";
+import { moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { armazemGcs } from "./estado.ts";
@@ -77,7 +78,7 @@ export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
   throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao") =>
+export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "portal") =>
   bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
@@ -125,7 +126,9 @@ export const automacao = montarAutomacao({
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
+export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
 export const catalogoModulos = [
+  moduloPortal,
   moduloCore,
   moduloPessoas,
   moduloCrm,
@@ -148,3 +151,5 @@ export const appRouter = router({
   automacao: automacao.router,
 });
 export type AppRouter = typeof appRouter;
+
+export type { CobrancaExterna, ConexaoBancaria, PainelCliente, ResumoPortal } from "@plataforma/mod-portal";

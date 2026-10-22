@@ -67,3 +67,11 @@ A central da imobiliária em `/painel` reúne funil, agenda, clientes e acervo, 
 A etapa atual acrescenta `/plataforma/dados`, `/fiscal`, `/integracoes` e `/usuarios`. Configuração, perfis e limites: [guia de operação](docs/CEREBRO-FISCAL-ACESSOS.md). NFS-e permanece sem configuração de credenciais e sem transmissão real, conforme orientação do usuário. Pesquisa de código público: [dados e fiscal](docs/pesquisa/DADOS-FISCAL-GITHUB.md).
 
 Planos de agentes com etapas, retomada, fontes e histórico: `/plataforma/automacoes`. Veja [operação dos agentes](docs/AUTOMACOES-E-AGENTES.md), [pesquisa de automação consolidada](docs/pesquisa/AUTOMACAO-CONSOLIDADA.md) e [validação](docs/VALIDACAO-AGENTES.md). A ativação persistente/agendada depende da infraestrutura e não equivale a ligar sistemas ainda não conectados.
+
+## Portal do cliente e bancos
+
+Portal individual em `/cliente` e gestão em `/plataforma/portal-clientes`: contratos, PDFs privados, cobranças, repasses, extrato CSV, atendimento e acompanhamento de crédito. Conexões por empresa, consulta Asaas e conciliação autenticada; outros adaptadores bancários ainda planejados. [Operação e limites](docs/PORTAL-CLIENTE-E-BANCOS.md) · [Pesquisa de concorrentes e GitHub](docs/pesquisa/CONCORRENTES-PORTAL-E-BANCOS.md). Testes com API real: `pnpm e2e:portal`.
+
+## Preparação de produção
+
+Perfil de runtime restrito, migrations separadas, teste com PostgreSQL real e roteiro de liberação/retorno: [entrega e operação de produção](docs/PRODUCAO-ENTREGA.md). `pnpm test:prd` ensaia localmente a aplicação compilada. O workflow manual prepara a imagem; o gerador de plano não executa ações na nuvem.

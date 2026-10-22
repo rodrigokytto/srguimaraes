@@ -1,0 +1,41 @@
+import { defineConfig, devices } from "@playwright/test";
+export default defineConfig({
+  testDir: "e2e/portal",
+  fullyParallel: false,
+  workers: 1,
+  timeout: 60000,
+  use: { baseURL: "http://localhost:5188", locale: "pt-BR", trace: "retain-on-failure" },
+  projects: [
+    { name: "portal-desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "portal-celular", use: { ...devices["Pixel 7"] } },
+  ],
+  webServer: [
+    {
+      command: "node --experimental-strip-types apps/api/src/servidor.ts",
+      url: "http://localhost:3108/saude",
+      timeout: 60000,
+      reuseExistingServer: false,
+      env: {
+        PORT: "3108",
+        PORTAL_ORIGENS_PERMITIDAS: "http://localhost:5188",
+        NODE_ENV: "test",
+        IMOB_ACERVO: "demonstracao",
+        IMOB_SITE_PADRAO: "casanova",
+        IMOB_REPOSITORIO: "memoria",
+        GRUPO_REPOSITORIO: "memoria",
+        IMOB_ESTADO_GCS: "",
+        IMOB_SENHA_PAINEL: "Senha-equipe-ficticia-E2E",
+        IMOB_USUARIO_PAINEL: "admin",
+        AUTOMACAO_AGENDADA: "0",
+        MODULOS_HABILITADOS: "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal",
+      },
+    },
+    {
+      command: "pnpm --filter @plataforma/site-imobiliaria exec vite --host 127.0.0.1 --port 5188 --strictPort",
+      url: "http://localhost:5188",
+      timeout: 60000,
+      reuseExistingServer: false,
+      env: { API_URL: "http://localhost:3108", VITE_SITE: "casanova" },
+    },
+  ],
+});

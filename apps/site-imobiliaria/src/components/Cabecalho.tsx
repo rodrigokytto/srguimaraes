@@ -12,6 +12,7 @@ const LINKS = [
   { para: "/financiamento", texto: "Financiamento" },
   { para: "/anunciar", texto: "Anunciar meu imóvel" },
   { para: "/a-imobiliaria", texto: "A imobiliária" },
+  { para: "/cliente", texto: "Área do cliente" },
 ];
 
 export function Cabecalho() {
@@ -19,6 +20,7 @@ export function Cabecalho() {
   const { lista } = useFavoritos();
   const [aberto, setAberto] = useState(false);
   const local = useLocation();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fecha o menu quando a rota ou os filtros mudam.
   useEffect(() => setAberto(false), [local.pathname, local.search]);
   const whats = linkWhatsApp(site.contatos.whatsappPlantao, `Olá! Vim pelo site da ${site.marca.nome}.`);
   const ativo = (para: string) => {
@@ -40,7 +42,14 @@ export function Cabecalho() {
         <Link to="/" className="cabecalho-logo">
           <Logo />
         </Link>
-        <nav className={`menu ${aberto ? "aberto" : ""}`} aria-label="Principal" id="menu-publico" onKeyDown={(e) => { if (e.key === "Escape") setAberto(false); }}>
+        <nav
+          className={`menu ${aberto ? "aberto" : ""}`}
+          aria-label="Principal"
+          id="menu-publico"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setAberto(false);
+          }}
+        >
           {LINKS.map((l) => (
             <NavLink key={l.para} to={l.para} className={() => (ativo(l.para) ? "ativo" : "")}>
               {l.texto}
@@ -57,7 +66,14 @@ export function Cabecalho() {
               <MessageCircle aria-hidden="true" /> WhatsApp
             </a>
           )}
-          <button type="button" className="icone-botao so-celular" aria-controls="menu-publico" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>
+          <button
+            type="button"
+            className="icone-botao so-celular"
+            aria-controls="menu-publico"
+            aria-expanded={aberto}
+            aria-label={aberto ? "Fechar menu" : "Abrir menu"}
+            onClick={() => setAberto(!aberto)}
+          >
             {aberto ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>

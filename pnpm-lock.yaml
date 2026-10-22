@@ -74,6 +74,9 @@ importers:
       '@plataforma/mod-integracoes':
         specifier: workspace:*
         version: link:../../packages/mod-integracoes
+      '@plataforma/mod-portal':
+        specifier: workspace:*
+        version: link:../../packages/mod-portal
       '@plataforma/mod-pessoas':
         specifier: workspace:*
         version: link:../../packages/mod-pessoas
@@ -381,6 +384,28 @@ importers:
       zod:
         specifier: ^4.1.0
         version: 4.6.7
+
+  packages/mod-portal:
+    dependencies:
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
+      '@plataforma/modulo-sdk':
+        specifier: workspace:*
+        version: link:../modulo-sdk
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ~0.3.16
+        version: 0.3.16
+      '@testcontainers/postgresql':
+        specifier: ^12.2.1
+        version: 12.2.1
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
 
   packages/modulo-sdk:
     dependencies:

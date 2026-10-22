@@ -129,6 +129,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/privacidade" icone={<ShieldCheck aria-hidden="true" />} recolhido={recolhido}>
           Privacidade e PLD
         </Item>
+        <Item para="/plataforma/portal-clientes" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
+          Portal e financeiro
+        </Item>
         <div className="plat-secao">Imobiliária</div>
         <Item para="/plataforma/site" icone={<Globe aria-hidden="true" />} recolhido={recolhido}>
           Site e portais

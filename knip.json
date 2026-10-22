@@ -2,14 +2,18 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["e2e/**/*.spec.ts", "scripts/*.mjs"],
-      "ignoreDependencies": ["license-checker-rseidelsohn"]
+      "entry": ["e2e/**/*.spec.ts", "scripts/*.mjs", "playwright.prd.config.ts"],
+      "ignoreDependencies": ["license-checker-rseidelsohn"],
+      "ignoreBinaries": ["pg_config"]
     },
     "apps/site-imobiliaria": {
       "ignore": ["src/lib/transporte-estatico.ts"]
     },
     "packages/mod-imobiliaria": {
       "entry": ["scripts/**/*.ts"]
+    },
+    "apps/api": {
+      "entry": ["src/migrar.ts", "src/bootstrap.ts", "src/permissoes-banco.ts"]
     }
   }
 }

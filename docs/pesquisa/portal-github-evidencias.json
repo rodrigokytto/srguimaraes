@@ -1,0 +1,82 @@
+{
+  "consultadoEm": "2026-10-21",
+  "repositorios": [
+    {
+      "repo": "efipay/sdk-node-apis-efi",
+      "url": "https://github.com/efipay/sdk-node-apis-efi",
+      "branch": "master",
+      "arquivado": false,
+      "atualizado": "2026-07-31T15:37:27Z",
+      "licenca": "MIT",
+      "arquivoLicenca": {
+        "url": "https://github.com/efipay/sdk-node-apis-efi/blob/master/LICENSE",
+        "blob": "a8c9ac022bb2f8e3e20dcd7d121aec60e921bf08",
+        "identificacao": "MIT"
+      }
+    },
+    {
+      "repo": "eduardokum/laravel-boleto",
+      "url": "https://github.com/eduardokum/laravel-boleto",
+      "branch": "master",
+      "arquivado": false,
+      "atualizado": "2026-07-10T19:08:28Z",
+      "licenca": "MIT",
+      "arquivoLicenca": {
+        "url": "https://github.com/eduardokum/laravel-boleto/blob/master/LICENSE",
+        "blob": "7ebb5313a6126a1e2038f746689c4b3fbec30a04",
+        "identificacao": "MIT"
+      }
+    },
+    {
+      "repo": "andersondanilo/CnabPHP",
+      "url": "https://github.com/andersondanilo/CnabPHP",
+      "branch": "master",
+      "arquivado": false,
+      "atualizado": "2022-03-10T15:54:13Z",
+      "licenca": "MIT"
+    },
+    {
+      "repo": "blnkfinance/blnk",
+      "url": "https://github.com/blnkfinance/blnk",
+      "branch": "main",
+      "arquivado": false,
+      "atualizado": "2026-10-22T00:18:51Z",
+      "licenca": "Apache-2.0"
+    },
+    {
+      "repo": "bacen/pix-api",
+      "url": "https://github.com/bacen/pix-api",
+      "branch": "master",
+      "arquivado": false,
+      "atualizado": "2026-08-19T15:12:28Z",
+      "licenca": null
+    },
+    {
+      "repo": "mercadopago/sdk-nodejs",
+      "url": "https://github.com/mercadopago/sdk-nodejs",
+      "branch": "master",
+      "arquivado": false,
+      "atualizado": "2026-10-13T22:34:46Z",
+      "licenca": "MIT",
+      "arquivoLicenca": {
+        "url": "https://github.com/mercadopago/sdk-nodejs/blob/master/LICENSE",
+        "blob": "8bd259c39b0520b45e57c3dd9f91dd9e1d085790",
+        "identificacao": "MIT"
+      }
+    },
+    {
+      "repo": "pagarme/pagarme-nodejs-sdk",
+      "url": "https://github.com/pagarme/pagarme-nodejs-sdk",
+      "branch": "main",
+      "arquivado": false,
+      "atualizado": "2026-09-15T16:47:54Z",
+      "licenca": "NOASSERTION",
+      "arquivoLicenca": {
+        "url": "https://github.com/pagarme/pagarme-nodejs-sdk/blob/main/LICENSE",
+        "blob": "4771c25c77587c646a2b37e2e0d0f08417ee537b",
+        "identificacao": "MIT"
+      }
+    }
+  ],
+  "incorporacao": "Nenhum SDK novo incorporado; referências para próximos adaptadores. Metadados não substituem auditoria de dependências."
+}

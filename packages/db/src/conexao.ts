@@ -6,7 +6,7 @@ export type Banco = NodePgDatabase<Record<string, never>>;
 export type Pool = pg.Pool;
 
 export function conectar(urlConexao: string): { banco: Banco; pool: pg.Pool } {
-  const pool = new pg.Pool({ connectionString: urlConexao });
+  const pool = new pg.Pool({ connectionString: urlConexao, connectionTimeoutMillis: 5000 });
   return { banco: drizzle(pool), pool };
 }
 

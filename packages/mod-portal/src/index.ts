@@ -1,0 +1,736 @@
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import { definirModulo, router } from "@plataforma/modulo-sdk";
+import { z } from "zod";
+
+export * from "./bancos.ts";
+
+const derivar = promisify(scrypt);
+const hash = (v: string) => createHash("sha256").update(v).digest("hex");
+const dinheiro = z.number().int().positive().max(1_000_000_000_000);
+const texto = z.string().trim().min(2).max(200);
+const data = z.string().date();
+export const entradaCliente = z.object({
+  nome: texto,
+  login: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9._@+-]{3,100}$/),
+  papel: z.enum(["locatario", "proprietario", "comprador", "cliente"]),
+});
+export const entradaContrato = z
+  .object({
+    clienteId: z.string().uuid(),
+    referencia: texto,
+    titulo: texto,
+    inicio: data,
+    fim: data.optional(),
+    texto: z.string().trim().min(10).max(100000),
+  })
+  .refine((v) => !v.fim || v.fim >= v.inicio, "Fim anterior ao início.");
+export const entradaDocumento = z.object({
+  clienteId: z.string().uuid(),
+  contratoId: z.string().uuid().optional(),
+  nome: z
+    .string()
+    .trim()
+    .min(3)
+    .max(100)
+    .regex(/^[^/\\<>:]+\.pdf$/i),
+  base64: z.string().min(12).max(2800000),
+});
+export const entradaCobranca = z.object({
+  clienteId: z.string().uuid(),
+  contratoId: z.string().uuid().optional(),
+  descricao: texto,
+  valorCentavos: dinheiro,
+  vencimento: data,
+  natureza: z.enum(["receber", "repasse"]),
+  chave: z.string().min(3).max(100).optional(),
+});
+export const entradaConciliacao = z.object({
+  referencia: z.string().trim().min(3).max(150),
+  valorCentavos: dinheiro,
+  data,
+  evidencia: z.string().trim().min(10).max(500),
+  tipo: z.enum(["liquidacao", "estorno"]),
+});
+export const entradaChamado = z.object({
+  assunto: texto,
+  categoria: z.enum(["financeiro", "manutencao", "contrato", "cadastro", "outro"]),
+  mensagem: z.string().trim().min(10).max(5000),
+});
+export const entradaPagamento = z.object({
+  favorecido: texto,
+  valorCentavos: dinheiro,
+  vencimento: data,
+  instrucao: z.string().trim().min(10).max(1000),
+  conexaoId: z.string().uuid().optional(),
+});
+export const decisaoPagamento = z.object({
+  acao: z.enum(["aprovar", "rejeitar", "confirmar"]),
+  evidencia: z.string().trim().min(10).max(500),
+  protocolo: z.string().trim().min(3).max(150).optional(),
+});
+export const entradaProposta = z
+  .object({
+    instituicao: texto,
+    valorImovelCentavos: dinheiro,
+    entradaCentavos: z.number().int().nonnegative(),
+    prazoMeses: z.number().int().min(12).max(420),
+    taxaAnual: z.number().min(0).max(40),
+    sistema: z.enum(["sac", "price"]),
+  })
+  .refine((v) => v.entradaCentavos < v.valorImovelCentavos, "A entrada deve ser menor que o valor do imóvel.");
+export const decisaoProposta = z
+  .object({
+    situacao: z.enum(["documentacao", "enviada", "aprovada_banco", "recusada_banco", "cancelada"]),
+    protocolo: z.string().trim().min(3).max(150).optional(),
+    evidencia: z.string().trim().min(10).max(500),
+  })
+  .refine(
+    (v) => !["enviada", "aprovada_banco", "recusada_banco"].includes(v.situacao) || !!v.protocolo,
+    "Informe o protocolo da instituição.",
+  );
+export type EscopoPortal = { tenant: string; empresa: string; ator: string };
+type Cliente = z.infer<typeof entradaCliente> & {
+  id: string;
+  empresa: string;
+  ativo: boolean;
+  versao: number;
+  criadoEm: string;
+  senhaHash?: string;
+  conviteHash?: string;
+  conviteAte?: number;
+};
+export type ClientePublico = Omit<Cliente, "senhaHash" | "conviteHash" | "conviteAte">;
+export type SessaoCliente = {
+  tenant: string;
+  empresa: string;
+  clienteId: string;
+  versao: number;
+  expiraEm: number;
+  sessaoId: string;
+};
+type Contrato = z.infer<typeof entradaContrato> & { id: string; empresa: string; criadoEm: string };
+export type Cobranca = z.infer<typeof entradaCobranca> & {
+  id: string;
+  empresa: string;
+  criadoEm: string;
+  cancelada: boolean;
+  externa?: { conexaoId: string; id: string; clienteExterno: string };
+};
+type DocumentoPortal = z.infer<typeof entradaDocumento> & {
+  id: string;
+  empresa: string;
+  criadoEm: string;
+  tamanho: number;
+};
+type Movimento = z.infer<typeof entradaConciliacao> & {
+  id: string;
+  empresa: string;
+  clienteId: string;
+  cobrancaId: string;
+  origem: "equipe" | "provedor";
+  criadoEm: string;
+};
+type Chamado = z.infer<typeof entradaChamado> & {
+  id: string;
+  empresa: string;
+  clienteId: string;
+  situacao: "aberto" | "respondido" | "encerrado";
+  criadoEm: string;
+  mensagens: { id: string; autor: "cliente" | "equipe"; texto: string; em: string }[];
+};
+type Pagamento = z.infer<typeof entradaPagamento> & {
+  id: string;
+  empresa: string;
+  solicitante: string;
+  revisor?: string;
+  situacao: "solicitado" | "aprovado_internamente" | "rejeitado" | "executado_externamente";
+  criadoEm: string;
+  historico: { id: string; ator: string; acao: string; evidencia: string; protocolo?: string; em: string }[];
+};
+type Proposta = z.infer<typeof entradaProposta> & {
+  id: string;
+  empresa: string;
+  clienteId: string;
+  situacao: "solicitada" | z.infer<typeof decisaoProposta>["situacao"];
+  criadoEm: string;
+  historico: { id: string; situacao: string; protocolo?: string; evidencia: string; em: string }[];
+};
+const publico = (c: Cliente): ClientePublico => {
+  const { senhaHash, conviteHash, conviteAte, ...r } = c;
+  return r;
+};
+async function senhaHash(senha: string) {
+  z.string().min(12).max(200).parse(senha);
+  const sal = randomBytes(16).toString("hex");
+  return `${sal}:${((await derivar(senha, sal, 64)) as Buffer).toString("hex")}`;
+}
+async function conferir(senha: string, esperado?: string) {
+  if (senha.length > 200) return false;
+  const [sal, h] = (esperado ?? `00000000000000000000000000000000:${"00".repeat(64)}`).split(":");
+  const a = (await derivar(senha, sal!, 64)) as Buffer;
+  const b = Buffer.from(h!, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export class ErroPortal extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+export class ServicoPortal {
+  readonly repositorio: RepositorioRegistros;
+  private producao: boolean;
+  private agora: () => Date;
+  constructor(repositorio: RepositorioRegistros, producao: boolean, agora = () => new Date()) {
+    this.repositorio = repositorio;
+    this.producao = producao;
+    this.agora = agora;
+  }
+  get persistente() {
+    return this.repositorio.modo === "postgres";
+  }
+  private gravavel() {
+    if (this.producao && !this.persistente) throw new ErroPortal("Portal exige persistência em produção.", 503);
+  }
+  private async auditar(tx: TransacaoRegistros, e: EscopoPortal, acao: string, alvo: string) {
+    await tx.salvar("auditoria", randomUUID(), e.empresa, {
+      empresa: e.empresa,
+      ator: e.ator,
+      acao,
+      alvo,
+      em: this.agora().toISOString(),
+    });
+  }
+  private async cliente(tx: TransacaoRegistros, empresa: string, id: string) {
+    const c = await tx.obter<Cliente>("cliente", id);
+    if (!c || c.empresa !== empresa || !c.ativo) throw new ErroPortal("Cliente não disponível.", 404);
+    return c;
+  }
+  private async sessao(tx: TransacaoRegistros, s: SessaoCliente) {
+    const guardada = await tx.obter<SessaoCliente>("sessao", s.sessaoId);
+    const c = await this.cliente(tx, s.empresa, s.clienteId);
+    if (
+      !guardada ||
+      guardada.clienteId !== c.id ||
+      guardada.empresa !== s.empresa ||
+      guardada.expiraEm <= this.agora().getTime() ||
+      guardada.versao !== c.versao ||
+      s.versao !== c.versao
+    )
+      throw new ErroPortal("Entre novamente.", 401);
+    return c;
+  }
+  async convidar(e: EscopoPortal, entrada: z.input<typeof entradaCliente>) {
+    this.gravavel();
+    const d = entradaCliente.parse(entrada);
+    const codigo = randomBytes(24).toString("base64url");
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      if ((await tx.listar<Cliente>("cliente", e.empresa)).some((c) => c.login === d.login))
+        throw new ErroPortal("Login já cadastrado nesta empresa.");
+      const c: Cliente = {
+        ...d,
+        id: randomUUID(),
+        empresa: e.empresa,
+        ativo: true,
+        versao: 1,
+        criadoEm: this.agora().toISOString(),
+        conviteHash: hash(codigo),
+        conviteAte: this.agora().getTime() + 24 * 3600000,
+      };
+      await tx.salvar("cliente", c.id, e.empresa, c);
+      await this.auditar(tx, e, "cliente.convidado", c.id);
+      return { cliente: publico(c), codigo, expiraEm: c.conviteAte! };
+    });
+  }
+  async recuperar(e: EscopoPortal, id: string) {
+    this.gravavel();
+    const codigo = randomBytes(24).toString("base64url");
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await this.cliente(tx, e.empresa, id);
+      c.versao++;
+      delete c.senhaHash;
+      c.conviteHash = hash(codigo);
+      c.conviteAte = this.agora().getTime() + 24 * 3600000;
+      await tx.salvar("cliente", id, e.empresa, c);
+      await this.auditar(tx, e, "cliente.acesso.recuperado", id);
+      return { codigo, expiraEm: c.conviteAte };
+    });
+  }
+  async desativar(e: EscopoPortal, id: string) {
+    this.gravavel();
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await this.cliente(tx, e.empresa, id);
+      c.ativo = false;
+      c.versao++;
+      await tx.salvar("cliente", id, e.empresa, c);
+      await this.auditar(tx, e, "cliente.desativado", id);
+      return publico(c);
+    });
+  }
+  async ativar(tenant: string, empresa: string, codigo: string, senha: string) {
+    this.gravavel();
+    z.string().min(20).max(100).parse(codigo);
+    const derivada = await senhaHash(senha);
+    return this.repositorio.transacao(tenant, async (tx) => {
+      const c = (await tx.listar<Cliente>("cliente", empresa)).find(
+        (c) => c.ativo && c.conviteHash === hash(codigo) && (c.conviteAte ?? 0) > this.agora().getTime(),
+      );
+      if (!c) throw new ErroPortal("Código inválido ou vencido. Solicite novo acesso à equipe.");
+      c.senhaHash = derivada;
+      delete c.conviteHash;
+      delete c.conviteAte;
+      c.versao++;
+      await tx.salvar("cliente", c.id, empresa, c);
+      await this.auditar(tx, { tenant, empresa, ator: c.id }, "cliente.ativado", c.id);
+      return publico(c);
+    });
+  }
+  async entrar(tenant: string, empresa: string, login: string, senha: string) {
+    this.gravavel();
+    const c = await this.repositorio.transacao(
+      tenant,
+      async (tx) =>
+        (await tx.listar<Cliente>("cliente", empresa)).find((c) => c.login === login.trim().toLowerCase()) ?? null,
+    );
+    const ok = await conferir(senha, c?.senhaHash);
+    if (!ok || !c?.ativo || !c.senhaHash) return null;
+    const token = `${tenant}.${randomBytes(32).toString("base64url")}`;
+    return this.repositorio.transacao(tenant, async (tx) => {
+      const atual = await this.cliente(tx, empresa, c.id);
+      if (atual.versao !== c.versao) return null;
+      const s: SessaoCliente = {
+        tenant,
+        empresa,
+        clienteId: c.id,
+        versao: c.versao,
+        expiraEm: this.agora().getTime() + 2 * 3600000,
+        sessaoId: hash(token),
+      };
+      await tx.salvar("sessao", s.sessaoId, empresa, s);
+      await this.auditar(tx, { tenant, empresa, ator: c.id }, "cliente.login", c.id);
+      return { token, expiraEm: s.expiraEm, cliente: publico(c) };
+    });
+  }
+  async validar(token?: string): Promise<SessaoCliente | null> {
+    if (!token || !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.[\w-]{43}$/i.test(token)) return null;
+    try {
+      return await this.repositorio.transacao(token.slice(0, 36), async (tx) => {
+        const s = await tx.obter<SessaoCliente>("sessao", hash(token));
+        if (!s) return null;
+        await this.sessao(tx, s);
+        return s;
+      });
+    } catch (e) {
+      if (e instanceof ErroPortal) return null;
+      throw e;
+    }
+  }
+  async sair(s: SessaoCliente) {
+    this.gravavel();
+    return this.repositorio.transacao(s.tenant, async (tx) => {
+      await tx.salvar("sessao", s.sessaoId, s.empresa, { ...s, expiraEm: 0 });
+      return { ok: true };
+    });
+  }
+  async trocarSenha(s: SessaoCliente, atual: string, nova: string) {
+    this.gravavel();
+    const h = await senhaHash(nova);
+    return this.repositorio.transacao(s.tenant, async (tx) => {
+      const c = await this.sessao(tx, s);
+      if (!(await conferir(atual, c.senhaHash))) throw new ErroPortal("Senha atual incorreta.");
+      c.senhaHash = h;
+      c.versao++;
+      await tx.salvar("cliente", c.id, s.empresa, c);
+      await this.auditar(tx, { tenant: s.tenant, empresa: s.empresa, ator: c.id }, "cliente.senha.alterada", c.id);
+      return { ok: true };
+    });
+  }
+  async contrato(e: EscopoPortal, entrada: z.input<typeof entradaContrato>) {
+    this.gravavel();
+    const d = entradaContrato.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      await this.cliente(tx, e.empresa, d.clienteId);
+      if ((await tx.listar<Contrato>("contrato", e.empresa)).some((c) => c.referencia === d.referencia))
+        throw new ErroPortal("Referência de contrato já cadastrada.");
+      const c: Contrato = { ...d, id: randomUUID(), empresa: e.empresa, criadoEm: this.agora().toISOString() };
+      await tx.salvar("contrato", c.id, e.empresa, c);
+      await this.auditar(tx, e, "contrato.publicado", c.id);
+      return c;
+    });
+  }
+  async publicarDocumento(e: EscopoPortal, entrada: z.input<typeof entradaDocumento>) {
+    this.gravavel();
+    const d = entradaDocumento.parse(entrada);
+    const bytes = Buffer.from(d.base64, "base64");
+    if (
+      bytes.length > 2 * 1024 * 1024 ||
+      bytes.subarray(0, 5).toString() !== "%PDF-" ||
+      bytes.toString("base64") !== d.base64
+    )
+      throw new ErroPortal("Envie PDF válido com até 2 MB.");
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      await this.cliente(tx, e.empresa, d.clienteId);
+      if (d.contratoId) {
+        const c = await tx.obter<Contrato>("contrato", d.contratoId);
+        if (!c || c.empresa !== e.empresa || c.clienteId !== d.clienteId)
+          throw new ErroPortal("Contrato não disponível.", 404);
+      }
+      const doc: DocumentoPortal = {
+        ...d,
+        id: randomUUID(),
+        empresa: e.empresa,
+        criadoEm: this.agora().toISOString(),
+        tamanho: bytes.length,
+      };
+      await tx.salvar("documento", doc.id, e.empresa, doc);
+      await this.auditar(tx, e, "documento.publicado", doc.id);
+      const { base64, ...meta } = doc;
+      return meta;
+    });
+  }
+  async baixarDocumento(s: SessaoCliente, id: string) {
+    return this.repositorio.transacao(s.tenant, async (tx) => {
+      await this.sessao(tx, s);
+      const doc = await tx.obter<DocumentoPortal>("documento", id);
+      if (!doc || doc.empresa !== s.empresa || doc.clienteId !== s.clienteId)
+        throw new ErroPortal("Documento não disponível.", 404);
+      return doc;
+    });
+  }
+  async cobrar(e: EscopoPortal, entrada: z.input<typeof entradaCobranca>) {
+    this.gravavel();
+    const d = entradaCobranca.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      await this.cliente(tx, e.empresa, d.clienteId);
+      if (d.contratoId) {
+        const c = await tx.obter<Contrato>("contrato", d.contratoId);
+        if (!c || c.empresa !== e.empresa || c.clienteId !== d.clienteId)
+          throw new ErroPortal("Contrato não disponível.", 404);
+      }
+      if (d.chave) {
+        const anterior = (await tx.listar<Cobranca>("cobranca", e.empresa)).find((c) => c.chave === d.chave);
+        if (anterior) {
+          const { id, empresa, criadoEm, cancelada, externa, ...orig } = anterior;
+          if (JSON.stringify(orig) !== JSON.stringify(d))
+            throw new ErroPortal("Chave de cobrança já utilizada com outros dados.", 409);
+          return anterior;
+        }
+      }
+      const c: Cobranca = {
+        ...d,
+        id: randomUUID(),
+        empresa: e.empresa,
+        criadoEm: this.agora().toISOString(),
+        cancelada: false,
+      };
+      await tx.salvar("cobranca", c.id, e.empresa, c);
+      await this.auditar(tx, e, "cobranca.criada", c.id);
+      return c;
+    });
+  }
+  private async obterCobranca(tx: TransacaoRegistros, empresa: string, id: string) {
+    const c = await tx.obter<Cobranca>("cobranca", id);
+    if (!c || c.empresa !== empresa) throw new ErroPortal("Cobrança não disponível.", 404);
+    return c;
+  }
+  private async liquidado(tx: TransacaoRegistros, c: Cobranca) {
+    return (await tx.listar<Movimento>("movimento", c.empresa))
+      .filter((m) => m.cobrancaId === c.id)
+      .reduce((a, m) => a + (m.tipo === "liquidacao" ? m.valorCentavos : -m.valorCentavos), 0);
+  }
+  async cancelarCobranca(e: EscopoPortal, id: string, motivo: string, confirmadoProvedor = false) {
+    this.gravavel();
+    z.string().trim().min(10).max(500).parse(motivo);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await this.obterCobranca(tx, e.empresa, id);
+      if (c.externa && !confirmadoProvedor) throw new ErroPortal("Cancele primeiro no provedor e concilie a situação.");
+      if (await this.liquidado(tx, c))
+        throw new ErroPortal("Cobrança possui liquidação. Confira o estorno antes de cancelar.");
+      c.cancelada = true;
+      await tx.salvar("cobranca", id, e.empresa, c);
+      await this.auditar(tx, e, "cobranca.cancelada", id);
+      await tx.salvar("cancelamento", id, e.empresa, { id, motivo, ator: e.ator, em: this.agora().toISOString() });
+      return c;
+    });
+  }
+  async conciliar(
+    e: EscopoPortal,
+    id: string,
+    entrada: z.input<typeof entradaConciliacao>,
+    origem: "equipe" | "provedor" = "equipe",
+  ) {
+    this.gravavel();
+    const d = entradaConciliacao.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await this.obterCobranca(tx, e.empresa, id);
+      const chave = hash(`${e.empresa}:${d.referencia}`);
+      const antigo = await tx.obter<Movimento>("movimento", chave);
+      if (antigo) {
+        if (
+          antigo.cobrancaId !== id ||
+          antigo.valorCentavos !== d.valorCentavos ||
+          antigo.tipo !== d.tipo ||
+          antigo.data !== d.data ||
+          antigo.origem !== origem
+        )
+          throw new ErroPortal("Referência de conciliação conflitante.", 409);
+        return antigo;
+      }
+      if (c.externa && origem !== "provedor")
+        throw new ErroPortal("Cobrança integrada exige conciliação pelo provedor.");
+      if (c.cancelada) throw new ErroPortal("Cobrança cancelada.");
+      if (d.data > this.agora().toISOString().slice(0, 10))
+        throw new ErroPortal("Liquidação não pode estar no futuro.");
+      const liquidado = await this.liquidado(tx, c);
+      if (d.tipo === "liquidacao" && liquidado + d.valorCentavos > c.valorCentavos)
+        throw new ErroPortal("Valor excede o saldo da cobrança.");
+      if (d.tipo === "estorno" && d.valorCentavos > liquidado)
+        throw new ErroPortal("Estorno excede o valor liquidado.");
+      const m: Movimento = {
+        ...d,
+        id: chave,
+        empresa: e.empresa,
+        clienteId: c.clienteId,
+        cobrancaId: c.id,
+        origem,
+        criadoEm: this.agora().toISOString(),
+      };
+      await tx.salvar("movimento", chave, e.empresa, m);
+      await this.auditar(tx, e, `cobranca.${d.tipo}`, c.id);
+      return m;
+    });
+  }
+  async vincularExterna(e: EscopoPortal, id: string, externa: NonNullable<Cobranca["externa"]>) {
+    this.gravavel();
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await this.obterCobranca(tx, e.empresa, id);
+      if (c.cancelada || (await this.liquidado(tx, c)))
+        throw new ErroPortal("Vincule somente cobranças abertas sem liquidação.");
+      if (c.natureza !== "receber") throw new ErroPortal("Integração de cobrança só para recebimentos.");
+      if (
+        (await tx.listar<Cobranca>("cobranca", e.empresa)).some(
+          (v) => v.id !== id && v.externa?.conexaoId === externa.conexaoId && v.externa.id === externa.id,
+        )
+      )
+        throw new ErroPortal("Pagamento externo já vinculado.");
+      if (c.externa && JSON.stringify(c.externa) !== JSON.stringify(externa))
+        throw new ErroPortal("Não é possível substituir um vínculo externo.");
+      c.externa = externa;
+      await tx.salvar("cobranca", id, e.empresa, c);
+      await this.auditar(tx, e, "cobranca.vinculada", id);
+      return c;
+    });
+  }
+  async buscarCobranca(e: EscopoPortal, id: string) {
+    return this.repositorio.transacao(e.tenant, (tx) => this.obterCobranca(tx, e.empresa, id));
+  }
+  async chamado(s: SessaoCliente, entrada: z.input<typeof entradaChamado>) {
+    this.gravavel();
+    const d = entradaChamado.parse(entrada);
+    return this.repositorio.transacao(s.tenant, async (tx) => {
+      await this.sessao(tx, s);
+      const em = this.agora().toISOString();
+      const c: Chamado = {
+        ...d,
+        id: randomUUID(),
+        empresa: s.empresa,
+        clienteId: s.clienteId,
+        situacao: "aberto",
+        criadoEm: em,
+        mensagens: [{ id: randomUUID(), autor: "cliente", texto: d.mensagem, em }],
+      };
+      await tx.salvar("chamado", c.id, s.empresa, c);
+      await this.auditar(tx, { tenant: s.tenant, empresa: s.empresa, ator: s.clienteId }, "chamado.aberto", c.id);
+      return c;
+    });
+  }
+  async responder(e: EscopoPortal, id: string, mensagem: string, encerrar = false, clienteId?: string) {
+    this.gravavel();
+    z.string().trim().min(2).max(5000).parse(mensagem);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await tx.obter<Chamado>("chamado", id);
+      if (!c || c.empresa !== e.empresa || (clienteId && c.clienteId !== clienteId))
+        throw new ErroPortal("Chamado não disponível.", 404);
+      c.mensagens.push({
+        id: randomUUID(),
+        autor: clienteId ? "cliente" : "equipe",
+        texto: mensagem,
+        em: this.agora().toISOString(),
+      });
+      c.situacao = encerrar ? "encerrado" : clienteId ? "aberto" : "respondido";
+      await tx.salvar("chamado", id, e.empresa, c);
+      await this.auditar(tx, e, "chamado.respondido", id);
+      return c;
+    });
+  }
+  async solicitarPagamento(e: EscopoPortal, entrada: z.input<typeof entradaPagamento>) {
+    this.gravavel();
+    const d = entradaPagamento.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      if (d.conexaoId) {
+        const c = await tx.obter<{ empresa: string; ativo: boolean }>("conexao", d.conexaoId);
+        if (!c || c.empresa !== e.empresa || !c.ativo) throw new ErroPortal("Conexão não disponível.", 404);
+      }
+      const p: Pagamento = {
+        ...d,
+        id: randomUUID(),
+        empresa: e.empresa,
+        solicitante: e.ator,
+        situacao: "solicitado",
+        criadoEm: this.agora().toISOString(),
+        historico: [],
+      };
+      await tx.salvar("pagamento", p.id, e.empresa, p);
+      await this.auditar(tx, e, "pagamento.solicitado", p.id);
+      return p;
+    });
+  }
+  async decidirPagamento(e: EscopoPortal, id: string, entrada: z.input<typeof decisaoPagamento>) {
+    this.gravavel();
+    const d = decisaoPagamento.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const p = await tx.obter<Pagamento>("pagamento", id);
+      if (!p || p.empresa !== e.empresa) throw new ErroPortal("Pagamento não disponível.", 404);
+      if (d.acao === "aprovar") {
+        if (p.situacao !== "solicitado") throw new ErroPortal("Pagamento não está aguardando revisão.");
+        if (p.solicitante === e.ator) throw new ErroPortal("A aprovação exige outra pessoa.");
+        p.revisor = e.ator;
+        p.situacao = "aprovado_internamente";
+      }
+      if (d.acao === "rejeitar") {
+        if (!["solicitado", "aprovado_internamente"].includes(p.situacao))
+          throw new ErroPortal("Pagamento já finalizado.");
+        p.situacao = "rejeitado";
+      }
+      if (d.acao === "confirmar") {
+        if (p.situacao !== "aprovado_internamente" || !d.protocolo)
+          throw new ErroPortal("Exige aprovação independente e protocolo externo.");
+        p.situacao = "executado_externamente";
+      }
+      p.historico.push({ id: randomUUID(), ...d, ator: e.ator, em: this.agora().toISOString() });
+      await tx.salvar("pagamento", id, e.empresa, p);
+      await this.auditar(tx, e, `pagamento.${d.acao}`, id);
+      return p;
+    });
+  }
+  async proposta(s: SessaoCliente, entrada: z.input<typeof entradaProposta>) {
+    this.gravavel();
+    const d = entradaProposta.parse(entrada);
+    return this.repositorio.transacao(s.tenant, async (tx) => {
+      await this.sessao(tx, s);
+      const p: Proposta = {
+        ...d,
+        id: randomUUID(),
+        empresa: s.empresa,
+        clienteId: s.clienteId,
+        situacao: "solicitada",
+        criadoEm: this.agora().toISOString(),
+        historico: [],
+      };
+      await tx.salvar("proposta", p.id, s.empresa, p);
+      await this.auditar(tx, { tenant: s.tenant, empresa: s.empresa, ator: s.clienteId }, "credito.solicitado", p.id);
+      return p;
+    });
+  }
+  async decidirProposta(e: EscopoPortal, id: string, entrada: z.input<typeof decisaoProposta>) {
+    this.gravavel();
+    const d = decisaoProposta.parse(entrada);
+    const permitidas: Record<Proposta["situacao"], string[]> = {
+      solicitada: ["documentacao", "cancelada"],
+      documentacao: ["enviada", "cancelada"],
+      enviada: ["documentacao", "aprovada_banco", "recusada_banco", "cancelada"],
+      aprovada_banco: [],
+      recusada_banco: [],
+      cancelada: [],
+    };
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const p = await tx.obter<Proposta>("proposta", id);
+      if (!p || p.empresa !== e.empresa) throw new ErroPortal("Proposta não disponível.", 404);
+      if (!permitidas[p.situacao].includes(d.situacao)) throw new ErroPortal("Transição de proposta inválida.");
+      p.situacao = d.situacao;
+      p.historico.push({ id: randomUUID(), ...d, em: this.agora().toISOString() });
+      await tx.salvar("proposta", id, e.empresa, p);
+      await this.auditar(tx, e, `credito.${d.situacao}`, id);
+      return p;
+    });
+  }
+  private async dados(tx: TransacaoRegistros, empresa: string, clienteId?: string) {
+    const [contratos, cobrancas, movimentos, chamados, propostas] = await Promise.all([
+      tx.listar<Contrato>("contrato", empresa),
+      tx.listar<Cobranca>("cobranca", empresa),
+      tx.listar<Movimento>("movimento", empresa),
+      tx.listar<Chamado>("chamado", empresa),
+      tx.listar<Proposta>("proposta", empresa),
+    ]);
+    const filtrar = <T extends { clienteId: string }>(v: T[]) =>
+      v.filter((x) => !clienteId || x.clienteId === clienteId);
+    const ms = filtrar(movimentos).sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm));
+    const cs = filtrar(cobrancas).map((c) => {
+      const liquidadoCentavos = ms
+        .filter((m) => m.cobrancaId === c.id)
+        .reduce((a, m) => a + (m.tipo === "liquidacao" ? m.valorCentavos : -m.valorCentavos), 0);
+      const saldoCentavos = c.cancelada ? 0 : c.valorCentavos - liquidadoCentavos;
+      return {
+        ...c,
+        liquidadoCentavos,
+        saldoCentavos,
+        situacao: c.cancelada
+          ? "cancelada"
+          : !saldoCentavos
+            ? "paga"
+            : liquidadoCentavos
+              ? "parcial"
+              : c.vencimento < this.agora().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" })
+                ? "vencida"
+                : "aberta",
+      };
+    });
+    const documentos = filtrar(await tx.listar<DocumentoPortal>("documento", empresa)).map(
+      ({ base64, ...meta }) => meta,
+    );
+    return {
+      documentos,
+      contratos: filtrar(contratos),
+      cobrancas: cs,
+      movimentos: ms,
+      chamados: filtrar(chamados),
+      propostas: filtrar(propostas),
+      totais: {
+        aPagarCentavos: cs.filter((c) => c.natureza === "receber").reduce((a, c) => a + c.saldoCentavos, 0),
+        repassesPendentesCentavos: cs.filter((c) => c.natureza === "repasse").reduce((a, c) => a + c.saldoCentavos, 0),
+      },
+    };
+  }
+  async painel(s: SessaoCliente) {
+    return this.repositorio.transacao(s.tenant, async (tx) => {
+      const c = await this.sessao(tx, s);
+      return { cliente: publico(c), persistente: this.persistente, ...(await this.dados(tx, s.empresa, s.clienteId)) };
+    });
+  }
+  async resumo(e: EscopoPortal) {
+    return this.repositorio.transacao(e.tenant, async (tx) => ({
+      ...(await this.dados(tx, e.empresa)),
+      persistente: this.persistente,
+      clientes: (await tx.listar<Cliente>("cliente", e.empresa)).map(publico),
+      pagamentos: await tx.listar<Pagamento>("pagamento", e.empresa),
+    }));
+  }
+}
+export const moduloPortal = definirModulo({
+  nome: "portal",
+  versao: "0.1.0",
+  descricao: "Portal individual, cobranças, extratos, atendimento e crédito",
+  dependeDe: ["core", "imobiliaria"],
+  permissoes: ["portal.gerenciar", "portal.financeiro"],
+  eventosPublicados: [],
+  router: router({}),
+});
+export type PainelCliente = Awaited<ReturnType<ServicoPortal["painel"]>>;
+export type ResumoPortal = Awaited<ReturnType<ServicoPortal["resumo"]>>;

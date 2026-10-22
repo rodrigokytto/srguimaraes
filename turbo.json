@@ -18,5 +18,12 @@
       "persistent": true
     }
   },
-  "globalPassThroughEnv": ["E2E_URL", "VITE_E2E_DEMO"]
+  "globalPassThroughEnv": [
+    "E2E_URL",
+    "VITE_E2E_DEMO",
+    "E2E_PRD_URL",
+    "E2E_PRD_LOCAL_CONFIRMADO",
+    "PG_BINDIR",
+    "POSTGRES_TESTE_URL"
+  ]
 }

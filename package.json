@@ -20,7 +20,9 @@
     "licencas": "node scripts/licencas.mjs",
     "e2e": "playwright test",
     "verificar": "turbo run typecheck test && pnpm arquitetura && pnpm licencas",
-    "ia:subir": "docker compose -f infra/ia/docker-compose.yml up -d"
+    "ia:subir": "docker compose -f infra/ia/docker-compose.yml up -d",
+    "e2e:portal": "playwright test --config playwright.portal.config.ts",
+    "test:prd": "node scripts/testar-producao-local.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.2",

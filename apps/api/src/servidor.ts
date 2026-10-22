@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { conectar } from "@plataforma/db";
 import { BarramentoMemoria, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
@@ -20,55 +19,53 @@ import {
   estadoPersistente,
   imobiliaria,
   poolGrupo,
+  portal,
   registros,
 } from "./catalogo.ts";
-import { aplicarMigracoes } from "./migracoes.ts";
+import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
+import { pastasMigracoes } from "./pastas-migracoes.ts";
+import { registrarPortal } from "./portal.ts";
+import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } from "./usuarios.ts";
 
+validarProducao(process.env);
+const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
-  process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao"
+  process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal"
 )
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
 
-const { banco } = conectar(urlBanco);
+const { banco, pool: poolBase } = conectar(urlBanco);
 const eventos = new BarramentoMemoria();
 const servicos = new RegistroServicos();
 if (conexaoPostgres) {
-  // Cloud SQL: migrations pendentes e, no banco vazio, a carga do acervo da Casa Nova.
-  const dir =
-    process.env.IMOB_MIGRATIONS_DIR ??
-    fileURLToPath(new URL("../../../packages/mod-imobiliaria/migrations", import.meta.url));
-  await aplicarMigracoes(conexaoPostgres, [{ modulo: "imobiliaria", dir }]);
-  const inicial = dadosIniciais();
-  for (const site of inicial.sites) {
-    const existente = await imobiliaria.repositorio.resolverSite(site.chave);
-    await imobiliaria.repositorio.salvarSite(
-      existente ? { ...existente, urlPublica: site.urlPublica, marca: site.marca, contatos: site.contatos } : site,
-    );
-    if (!existente) {
-      for (const i of inicial.imoveis) await imobiliaria.repositorio.salvarImovel(i);
-      console.log(`Carga inicial: ${inicial.imoveis.length} imóveis gravados no Postgres.`);
+  const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria");
+  await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(conexaoPostgres, pastas);
+  if (producaoEstrita) {
+    await validarPapelBanco(conexaoPostgres);
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    if (!site) throw new Error("Site não inicializado. Execute o bootstrap explícito antes do runtime de produção.");
+  } else {
+    const inicial = dadosIniciais();
+    for (const site of inicial.sites) {
+      const existente = await imobiliaria.repositorio.resolverSite(site.chave);
+      await imobiliaria.repositorio.salvarSite(
+        existente ? { ...existente, urlPublica: site.urlPublica, marca: site.marca, contatos: site.contatos } : site,
+      );
+      if (!existente) {
+        for (const i of inicial.imoveis) await imobiliaria.repositorio.salvarImovel(i);
+        console.log(`Carga inicial: ${inicial.imoveis.length} imóveis gravados no Postgres.`);
+      }
     }
   }
 }
 if (poolGrupo) {
-  await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao"].map((modulo) => ({
-      modulo,
-      dir: process.env.GRUPO_MIGRATIONS_DIR
-        ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
-        : fileURLToPath(new URL(`../../../packages/mod-${modulo}/migrations`, import.meta.url)),
-    })),
-    {
-      modulo: "acesso",
-      dir: process.env.GRUPO_MIGRATIONS_DIR
-        ? join(process.env.GRUPO_MIGRATIONS_DIR, "acesso")
-        : fileURLToPath(new URL("../migrations/acesso", import.meta.url)),
-    },
-  ]);
+  const pastas = pastasMigracoes().filter((p) => p.modulo !== "imobiliaria");
+  await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(poolGrupo, pastas);
+  if (producaoEstrita) await validarPapelBanco(poolGrupo);
 }
 if (estadoPersistente) {
   const voltou = await estadoPersistente.carregar();
@@ -77,7 +74,21 @@ if (estadoPersistente) {
 const plataforma = await montarPlataforma(catalogoModulos, habilitados, { db: banco, eventos, servicos });
 const ativos = new Set(plataforma.modulos.map((m) => m.nome));
 
-const app = Fastify({ logger: true, maxParamLength: 5000 });
+const app = Fastify({
+  logger: {
+    redact: [
+      "req.headers.authorization",
+      "req.headers.cookie",
+      'req.headers["asaas-access-token"]',
+      'res.headers["set-cookie"]',
+    ],
+  },
+  routerOptions: { maxParamLength: 5000 },
+});
+app.get("/saude/pronto", async (_req, reply) => {
+  const ok = await prontidao([...(conexaoPostgres ? [conexaoPostgres] : []), ...(poolGrupo ? [poolGrupo] : [])]);
+  return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
+});
 
 app.get("/saude", async () => ({
   ok: true,
@@ -107,6 +118,7 @@ const PERMISSOES_EQUIPE = [
   "dados.importar",
   "integracoes.ler",
   "integracoes.verificar",
+  "portal.financeiro",
   "fiscal.ler",
   "fiscal.rascunho.gravar",
   "fiscal.recibo.confirmar",
@@ -115,7 +127,7 @@ const PERMISSOES_EQUIPE = [
 ];
 const usuarios = new ServicoUsuarios(registros("acesso"));
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
-if (senhaInicial) {
+if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
 }
@@ -124,6 +136,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     return [
       ...PERMISSOES_EQUIPE,
       "acesso.gerenciar",
+      "portal.gerenciar",
       "ia.usar",
       "automacao.ler",
       "automacao.executar",
@@ -139,8 +152,12 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "integracoes.ler",
   ];
   if (u.perfil === "consulta") return leitura;
-  if (u.perfil === "financeiro") return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal."))];
-  return ["automacao.ler", ...PERMISSOES_EQUIPE.filter((p) => !p.startsWith("fiscal.") || p === "fiscal.ler")];
+  if (u.perfil === "financeiro")
+    return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal.") || p === "portal.financeiro")];
+  return [
+    "automacao.ler",
+    ...PERMISSOES_EQUIPE.filter((p) => p !== "portal.financeiro" && (!p.startsWith("fiscal.") || p === "fiscal.ler")),
+  ];
 }
 automacao.motor.definirAutorizador((ctx) =>
   autorizarExecucao(ctx, {
@@ -156,6 +173,18 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, sessao.versaoUsuario);
   return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
 }
+await registrarPortal(app, {
+  origensPermitidas: (
+    process.env.PORTAL_ORIGENS_PERMITIDAS ?? (producaoEstrita ? new URL(process.env.SITE_URL_PUBLICA!).origin : "")
+  )
+    .split(",")
+    .filter(Boolean),
+  portal,
+  producao: process.env.NODE_ENV === "production",
+  habilitado: () => ativos.has("portal"),
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessaoEquipe: sessaoVigente,
+});
 const tentativasLogin = new Map<string, number[]>();
 app.post("/painel/entrar", async (req, reply) => {
   const corpo = z
@@ -303,7 +332,7 @@ app.get("/robots.txt", async (req, reply) =>
     .send(
       naoIndexar
         ? "User-agent: *\nDisallow: /\n"
-        : `User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`,
+        : `User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api/cliente\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`,
     ),
 );
 
@@ -364,7 +393,8 @@ if (pastaSite && existsSync(pastaSite)) {
     ".json": "application/json",
   };
   app.setNotFoundHandler(async (req, reply) => {
-    if (req.method !== "GET") return reply.code(404).send({ erro: "Rota não encontrada." });
+    if (req.method !== "GET" || req.url.startsWith("/api/"))
+      return reply.code(404).send({ erro: "Rota não encontrada." });
     const caminho = normalize(decodeURIComponent(req.url.split("?")[0] ?? "/")).replace(/^(\.\.[/\\])+/, "");
     const arquivo = join(pastaSite, caminho);
     if (arquivo.startsWith(pastaSite) && extname(arquivo) && existsSync(arquivo)) {
@@ -388,12 +418,27 @@ if (persistente) {
     await persistente.gravarSePreciso().catch((e) => req.log.error(e, "falha ao gravar o estado"));
     return payload;
   });
-  // Cloud Run manda SIGTERM antes de desligar a instância ociosa: última gravação.
-  process.on("SIGTERM", () => {
-    persistente
-      .gravarAgora()
-      .catch(() => {})
-      .finally(() => process.exit(0));
-  });
 }
+app.addHook("onClose", async () => {
+  if (persistente) await persistente.gravarAgora();
+  await Promise.all(
+    [...new Set([poolBase, ...(conexaoPostgres ? [conexaoPostgres] : []), ...(poolGrupo ? [poolGrupo] : [])])].map(
+      (p) => p.end(),
+    ),
+  );
+});
+let encerrando = false;
+for (const sinal of ["SIGTERM", "SIGINT"] as const)
+  process.on(sinal, () => {
+    if (encerrando) return;
+    encerrando = true;
+    app
+      .close()
+      .then(() => {
+        process.exitCode = 0;
+      })
+      .catch(() => {
+        process.exitCode = 1;
+      });
+  });
 await app.listen({ port: porta, host: "0.0.0.0" });
