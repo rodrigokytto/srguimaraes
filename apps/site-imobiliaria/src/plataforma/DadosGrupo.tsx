@@ -234,8 +234,8 @@ export default function DadosGrupo() {
                 .
               </p>
               <p>
-                Método: mediana_acervo_v1. As relações BASEIA_SE identificam os anúncios usados. Exige revisão humana;
-                não confirma venda nem retorno.
+                Método: {centro.propriedades.mercado.metodo}. As relações BASEIA_SE identificam os anúncios usados.
+                Exige revisão humana; não confirma venda nem retorno.
               </p>
             </section>
           )}

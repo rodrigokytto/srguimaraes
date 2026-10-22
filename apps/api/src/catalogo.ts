@@ -144,6 +144,34 @@ export const fiscal = criarModuloFiscal({
   },
 });
 export const integracoes = criarModuloIntegracoes({
+  coletoresAdicionais: [
+    {
+      id: "leiloes_caixa",
+      nome: "Caixa · radar nacional de leilões",
+      grupo: "leiloes",
+      async executar(t: string): Promise<number> {
+        return (await leiloes.http.radarDiario(t)).importacao.lidos;
+      },
+    },
+    {
+      id: "leiloes_uniao",
+      nome: "União/SPU · oportunidades públicas",
+      grupo: "leiloes",
+      async executar(t: string): Promise<number> {
+        return (await leiloes.http.radarUniao(t)).importacao.lidos;
+      },
+    },
+    ...(["ibge", "bcb"] as const).map((id) => ({
+      id,
+      nome: id === "ibge" ? "IBGE · municípios MT" : "Banco Central · referência Selic",
+      grupo: "publica" as const,
+      async executar(t: string, e: string): Promise<number> {
+        const v = await integracoes.verificarPublica(t, e, id, true);
+        if (v.estado !== "validada") throw Error("Fonte não validada.");
+        return Array.isArray(v.dados) ? v.dados.length : 0;
+      },
+    })),
+  ],
   identidadeAnalise: identidadeAnaliseMercado,
   fontesMercado: [
     {

@@ -2,6 +2,9 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { type ColetorDefinido, ControleColetas } from "./coletas.ts";
+
+export * from "./coletas.ts";
 
 import { type AnaliseMercado, type FonteMercado, RadarMercado } from "./radar.ts";
 
@@ -53,10 +56,19 @@ interface Config {
   prazoConsultaMs?: number;
   agora?: () => Date;
   fontesMercado?: FonteMercado[];
+  coletoresAdicionais?: ColetorDefinido[];
   identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
   projetarMercado?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
 }
 export function criarModuloIntegracoes(config: Config) {
+  const coletas = new ControleColetas(
+    config.repositorio,
+    [
+      ...(config.fontesMercado ?? []).map((f) => ({ id: f.id, nome: f.nome, grupo: "mercado" as const })),
+      ...(config.coletoresAdicionais ?? []),
+    ],
+    config.agora,
+  );
   const radar = new RadarMercado({
     repositorio: config.repositorio,
     fontes: config.fontesMercado ?? [],
@@ -273,6 +285,41 @@ export function criarModuloIntegracoes(config: Config) {
     };
   };
   const integracoesRouter = router({
+    coletas: router({
+      executar: procedimentoComPermissao("automacao.administrar")
+        .input(entrada.extend({ confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          const [mercado, adicionais] = await Promise.all([
+            radar.coletar(ctx.tenantId, e.id),
+            coletas.executarAdicionais(ctx.tenantId, e.id),
+          ]);
+          return { anuncios: mercado.anuncios.length, adicionais };
+        }),
+      listar: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => coletas.listar(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id)),
+      historico: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => coletas.historico(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id)),
+      alterar: procedimentoComPermissao("automacao.administrar")
+        .input(entrada.extend({ id: z.string().min(2).max(50), habilitado: z.boolean(), confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          try {
+            return await coletas.alterar(
+              ctx.tenantId,
+              e.id,
+              input.id,
+              input.habilitado,
+              ctx.usuarioId ?? "equipe",
+              input.confirmado,
+            );
+          } catch {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Agente não encontrado ou alteração não confirmada." });
+          }
+        }),
+    }),
     mercado: router({
       consultar: procedimentoComPermissao("integracoes.ler")
         .input(entrada)
@@ -383,6 +430,7 @@ export function criarModuloIntegracoes(config: Config) {
     },
   };
   return {
+    coletas,
     radar,
     modulo: definirModulo({
       nome: "integracoes",

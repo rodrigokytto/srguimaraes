@@ -94,7 +94,7 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
     return idade >= 0 && idade <= 30 * 86_400_000;
   };
   return unicos.map((a) => {
-    const pares = unicos.filter(
+    const candidatos = unicos.filter(
       (b) =>
         chaveAnuncio(b) !== chaveAnuncio(a) &&
         b.fonte === "acervo" &&
@@ -113,6 +113,7 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
         b.area <= a.area * 1.3 &&
         recente(b),
     );
+    const pares = [...new Map(candidatos.map((b) => [`${b.preco}|${b.area}`, b])).values()];
     const valores = pares.map((b) => b.preco / b.area!).sort((a, b) => a - b);
     const meio = Math.floor(valores.length / 2);
     const medianaM2 =
@@ -122,7 +123,8 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
     const possiveisDuplicados = unicos
       .filter(
         (b) =>
-          b.fonte !== a.fonte &&
+          chaveAnuncio(b) !== chaveAnuncio(a) &&
+          b.baseArea === a.baseArea &&
           b.tipo === a.tipo &&
           b.operacao === a.operacao &&
           normalizar(b.cidade) === normalizar(a.cidade) &&
@@ -154,13 +156,15 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
       possiveisDuplicados,
       motivo: !recente(a)
         ? "Referência com mais de 30 dias ou data futura; não sinaliza oportunidade."
-        : a.operacao === "leilao"
-          ? "Leilão exige análise própria; não misturar com venda convencional."
-          : pares.length < 3
-            ? "Amostra insuficiente: exige três anúncios comparáveis do acervo, mesmo bairro, operação, tipo e base de área (±30%)."
-            : oportunidade
-              ? "Preço por m² pelo menos 15% abaixo da mediana anunciada do acervo. Revisar documentação, estado e duplicidade antes de agir."
-              : "Comparação com preços anunciados do acervo; não comprova valor de venda efetivada.",
+        : possiveisDuplicados.length
+          ? "Possível republicação ou unidade com a mesma assinatura de preço e área; revisar antes de considerar oportunidade."
+          : a.operacao === "leilao"
+            ? "Leilão exige análise própria; não misturar com venda convencional."
+            : pares.length < 3
+              ? "Amostra insuficiente: exige três anúncios comparáveis do acervo, mesmo bairro, operação, tipo e base de área (±30%)."
+              : oportunidade
+                ? "Preço por m² pelo menos 15% abaixo da mediana anunciada do acervo. Revisar documentação, estado e duplicidade antes de agir."
+                : "Comparação com preços anunciados do acervo; não comprova valor de venda efetivada.",
     };
   });
 }
@@ -286,6 +290,8 @@ export class RadarMercado {
       const id = `${empresa}:${dia}:${fonte.id}`,
         posse = randomUUID();
       const liberada = await this.config.repositorio.transacao(tenant, async (tx) => {
+        if ((await tx.obter<{ habilitado: boolean }>("coletor_config", `${empresa}:${fonte.id}`))?.habilitado === false)
+          return false;
         const atual = await tx.obter<Execucao>("radar_execucao", id);
         if (
           atual?.estado === "concluida" ||

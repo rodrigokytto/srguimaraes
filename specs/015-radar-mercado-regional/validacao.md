@@ -21,3 +21,13 @@ Fontes: https://www.olx.com.br/robots.txt; https://www.olx.com.br/imoveis/venda/
 
 ## Compatibilidade de execução remota
 CI do código eef7e26 detectou ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX ao iniciar o servidor do portal com Node 22 em strip-only: parâmetro readonly no construtor de ErroFonteMercado. Corrigido para campo declarado e atribuição explícita. Nenhum teste desativado. A imagem e os checks desse código não autorizam promover sem validar a correção posterior.
+
+## Primeira publicação e revisão de qualidade
+Código a852e20 publicado com CI/Qualidade/Segurança aprovados (39857400415/39857400718/39857401251), imagem b0a0b54e, revisão rada852e20, mesma base/ambiente/segredos, 11 tags. Primeira coleta pela tela: 524 anúncios, 341 próprios e 183 externos (178 KCF/5 Denilson); grafo sincronizado. OLX falhou 401/403 sem contorno; Caixa falhou, demais fontes preservadas. Ao conferir os oito sinais iniciais, foram observadas duas referências com assinatura de preço/área/bairro/tipo idêntica na mesma fonte. Nova regra conservadora sinaliza possível republicação também na mesma fonte (sem fundir registros), exige amostra sem assinaturas repetidas e tira essas dúvidas da contagem de oportunidades. Método passa a mediana_acervo_v2, com identidade de análise versionada; v1 permanece aceito como histórico. Teste primeiro reproduziu ambos os problemas. Oito não é a contagem final homologada.
+
+## Controles por agente — validação local
+- Nove agentes listados na Central; rotina diária 06:20 America/Cuiaba.
+- Navegador: abrir desabilitação KCF e cancelar preserva habilitação. Confirmar desabilitação altera para 8/9; recarregar preserva configuração e auditoria com usuário/data. Reabilitar confirmado retorna a 9/9. Ambiente local isolado, sem alteração da configuração de produção.
+- Testes cobrem confirmação obrigatória, isolamento entre empresas, rejeição de agente desconhecido, permissão administrativa, bloqueio de coleta desabilitada e execução diária concorrente/idempotente.
+- `pnpm verificar`, builds API/site e Knip obrigatório aprovados. Testes do módulo integrações: 27 aprovados.
+- Duplicatas conservadoras e projeção v2 reduzem falsos sinais; os oito sinais da primeira coleta não constituem homologação final.

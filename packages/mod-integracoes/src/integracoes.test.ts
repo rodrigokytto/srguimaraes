@@ -165,3 +165,11 @@ it("radar e ferramenta exigem permissão e consulta não executa rede", async ()
   await f.executar(contexto(["integracoes.ler"]), { site: "teste" });
   expect(fetcher).not.toHaveBeenCalled();
 });
+it("controle dos coletores exige administração, confirmação e empresa da sessão", async () => {
+  const m = criar(vi.fn());
+  const operador = m.router.createCaller(contexto(["integracoes.ler", "integracoes.verificar"]));
+  await expect(
+    operador.coletas.alterar({ site: "teste", id: "kcf", habilitado: false, confirmado: true }),
+  ).rejects.toThrow();
+  await expect(operador.coletas.executar({ site: "teste", confirmado: true })).rejects.toThrow();
+});

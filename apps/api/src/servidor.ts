@@ -388,7 +388,7 @@ app.post("/leiloes/radar", async (req, reply) => {
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
   const [resultadoLeiloes, resultadoMercado] = await Promise.allSettled([
-    leiloes.http.radarTodasFontes(site.tenantId),
+    integracoes.coletas.executarAdicionais(site.tenantId, site.empresaId),
     integracoes.radar.coletar(site.tenantId, site.empresaId),
   ]);
   return {
@@ -543,9 +543,14 @@ await app.listen({ port: porta, host: "0.0.0.0" });
 if (ativos.has("leiloes") && process.env.LEILOES_CARGA_INICIAL !== "0") {
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (site && !(await leiloes.repositorio.listarOportunidades(site.tenantId)).length) {
-    leiloes.http
-      .radarTodasFontes(site.tenantId)
-      .then((r) => app.log.info({ resultados: r.resultados }, "Leilões: carga inicial das fontes oficiais"))
+    integracoes.coletas
+      .executarAdicionais(site.tenantId, site.empresaId, ["leiloes_caixa", "leiloes_uniao"])
+      .then((r) =>
+        app.log.info(
+          { fontes: r.map((f) => ({ id: f.id, executado: f.executado })) },
+          "Leilões: carga inicial controlada pela central",
+        ),
+      )
       .catch((e) =>
         app.log.warn(`Leilões: carga inicial falhou (${(e as Error).message}); dá para enviar o arquivo pela tela.`),
       );
