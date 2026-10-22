@@ -40,7 +40,9 @@ import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazemGcs } from "./estado.ts";
+import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
+import { fonteOlx } from "./fonte-olx.ts";
 import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 
 /**
@@ -157,6 +159,8 @@ export const integracoes = criarModuloIntegracoes({
     },
     fonteCaixaMercado(),
     fonteKcf(),
+    fonteOlx(),
+    fonteDenilson(),
   ],
   projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),

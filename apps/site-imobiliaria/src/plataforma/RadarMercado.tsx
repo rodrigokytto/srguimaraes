@@ -23,6 +23,7 @@ export default function RadarMercado() {
   const [ocupado, setOcupado] = useState(false),
     [erro, setErro] = useState(""),
     [aviso, setAviso] = useState("");
+  const [ordem, setOrdem] = useState("prioridade");
   const [tipo, setTipo] = useState("");
   const [cidade, setCidade] = useState(""),
     [operacao, setOperacao] = useState(""),
@@ -80,6 +81,16 @@ export default function RadarMercado() {
       (!fonte || a.anuncio.fonte === fonte) &&
       (!soOportunidades || a.oportunidade) &&
       normalizar(`${a.anuncio.titulo} ${a.anuncio.bairro} ${a.anuncio.referencia}`).includes(normalizar(busca)),
+  );
+  visiveis.sort((a, b) =>
+    ordem === "preco"
+      ? a.anuncio.preco - b.anuncio.preco
+      : ordem === "recentes"
+        ? b.anuncio.observadoEm.localeCompare(a.anuncio.observadoEm)
+        : Number(b.oportunidade) - Number(a.oportunidade) ||
+          (a.quedaPrecoPct ?? 0) - (b.quedaPrecoPct ?? 0) ||
+          Number(a.anuncio.fonte === "acervo") - Number(b.anuncio.fonte === "acervo") ||
+          (a.diferencaPct ?? 999) - (b.diferencaPct ?? 999),
   );
   const detalhe = d.analises.find((a) => `${a.anuncio.fonte}:${a.anuncio.referencia}` === selecionado);
   const historico = detalhe
@@ -247,6 +258,20 @@ export default function RadarMercado() {
           </select>
         </label>
         <label>
+          Ordenar
+          <select
+            value={ordem}
+            onChange={(e) => {
+              setOrdem(e.target.value);
+              setPagina(0);
+            }}
+          >
+            <option value="prioridade">Oportunidades e quedas de preço</option>
+            <option value="preco">Menor preço anunciado</option>
+            <option value="recentes">Referências recentes</option>
+          </select>
+        </label>
+        <label>
           Fonte
           <select
             value={fonte}
@@ -310,6 +335,11 @@ export default function RadarMercado() {
                 ? "Sem amostra suficiente"
                 : `${a.diferencaPct! > 0 ? "+" : ""}${a.diferencaPct}% versus acervo · ${a.amostra} comparáveis`}
             </p>
+            {a.quedaPrecoPct !== null && (
+              <p className="radar-sinal">
+                Queda observada de {Math.abs(a.quedaPrecoPct)}% no preço anunciado. Conferir fonte.
+              </p>
+            )}
             {a.oportunidade && <p className="radar-sinal">Possível oportunidade · revisar</p>}
             {a.possiveisDuplicados.length > 0 && (
               <p>Possível anúncio duplicado: {a.possiveisDuplicados.length}. Não fundido automaticamente.</p>

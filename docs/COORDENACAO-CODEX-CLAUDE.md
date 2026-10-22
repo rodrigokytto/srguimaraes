@@ -189,3 +189,6 @@ Branch codex/radar-mercado-tga-20261022 baseada na entrega conciliada cf85948. R
 
 ### Conciliação do radar com crédito multimodal
 Produção foi novamente conferida antes da candidata: revisão ativa casanova-teste-cred8e8c36d, código 8e8c36d, branch paralela credito-multimodal em 9018588. Merge integral sem conflitos, preservando simulação de empréstimos, diagnóstico documental e conector Mercado Pago somente consulta. Nenhuma alteração nessa frente foi descartada. Especificação do radar renumerada para 015, preservando a 014 de crédito multimodal. Imagem anterior 9e02cce não deve ser promovida porque não contém essa atualização paralela.
+
+### Ampliação pública do radar após novo pedido
+Radar 015 ganha fontes fixas OLX (venda/locação TGA) e Denilson (somente feed recente), parser de robots por grupo/caminho e sinais de queda histórica de preço separados da comparação de mercado. OLX automatizado respondeu 403 no robots e não foi contornado; manter falha visível. Denilson validou cinco anúncios recentes, KCF 178 com preço. Usuário confirmou ausência de feeds parceiros e acesso Meta, solicitou deixar conexão/importação preparadas. O código 559b0b8 passou CI/Qualidade/Segurança e imagem, mas não foi promovido porque a ampliação foi solicitada antes; próxima imagem deve conter tudo e preservar revisão paralela cred8e8c36d.

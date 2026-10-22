@@ -62,6 +62,11 @@ export type AnaliseMercado = {
   motivo: string;
   possiveisDuplicados: string[];
 };
+export class ErroFonteMercado extends Error {
+  constructor(readonly motivo: "acesso_negado" | "robots" | "limite" | "contrato") {
+    super("Falha normalizada da fonte pública.");
+  }
+}
 export interface FonteMercado {
   id: string;
   nome: string;
@@ -236,6 +241,12 @@ export class RadarMercado {
       analises: analisarAnuncios(ativos, this.agora()).map((a) => ({
         ...a,
         grafoId: this.config.identidadeAnalise?.(tenant, empresa, a) ?? null,
+        quedaPrecoPct: (() => {
+          const h = salvo.anuncios.find((i) => chaveAnuncio(i) === chaveAnuncio(a.anuncio))?.historico ?? [];
+          const anterior = h.at(-2)?.preco,
+            atual = h.at(-1)?.preco;
+          return anterior && atual && atual < anterior ? Math.round((atual / anterior - 1) * 1000) / 10 : null;
+        })(),
       })),
       cidades: CIDADES_RADAR,
       fontes: [
@@ -292,10 +303,21 @@ export class RadarMercado {
       if (!liberada) continue;
       let itens: AnuncioMercado[] = [];
       let falha = false;
+      let motivo = "Fonte indisponível ou contrato inválido; dados anteriores preservados.";
       try {
         itens = this.validar(await fonte.coletar(tenant, empresa), fonte.id);
-      } catch {
+      } catch (e) {
         falha = true;
+        if (e instanceof ErroFonteMercado)
+          motivo =
+            (
+              {
+                acesso_negado: "Fonte respondeu HTTP 401/403; coleta interrompida sem contorno.",
+                robots: "Robots impede esta coleta; conexão aguarda acesso permitido.",
+                limite: "Fonte excedeu o limite de cobertura; não foi aceita uma lista parcial.",
+                contrato: "Estrutura pública mudou; coletor aguarda revisão.",
+              } as const
+            )[e.motivo] + " Dados anteriores preservados.";
       }
       await this.config.repositorio.transacao(tenant, async (tx) => {
         const atual = await tx.obter<Execucao>("radar_execucao", id);
@@ -306,7 +328,7 @@ export class RadarMercado {
           estado: falha ? "falha" : "concluida",
           concluidaEm: this.agora().toISOString(),
           recebidos: falha ? 0 : itens.length,
-          detalhe: falha ? "Fonte indisponível ou contrato inválido; dados anteriores preservados." : undefined,
+          detalhe: falha ? motivo : undefined,
         });
       });
     }

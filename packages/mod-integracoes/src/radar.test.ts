@@ -124,3 +124,11 @@ it("data diária usa Cuiabá, preserva ausentes sem compará-los e recupera proj
   expect(dados.analises).toHaveLength(0);
   expect(dados.naoReobservados).toBe(1);
 });
+it("distingue queda observada de oportunidade por comparação", async () => {
+  const r = new RadarMercado({ repositorio: new RegistrosMemoria(), fontes: [], agora });
+  await r.importar(T, E, "parceiro", [item("queda", 200000, "parceiro")], "equipe");
+  await r.importar(T, E, "parceiro", [item("queda", 180000, "parceiro")], "equipe");
+  const a = (await r.consultar(T, E)).analises[0];
+  expect(a?.quedaPrecoPct).toBe(-10);
+  expect(a?.oportunidade).toBe(false);
+});

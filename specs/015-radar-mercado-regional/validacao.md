@@ -9,3 +9,12 @@ Navegador local isolado 3121, memória e acervo de demonstração: login fictíc
 Em 390×844, largura de conteúdo=390px, sem rolagem horizontal; captura em evidencias/radar-mobile-local.jpg. Override removido. A coleta Caixa falhou no ambiente local e o estado ficou explícito por fonte; não houve contorno de proteção. Coletor KCF real validou 178 anúncios de venda/locação com preço, 134 com área explícita em Tangará e Barra do Bugres (quantidades do momento).
 
 Scheduler existente casanova-leiloes conferido habilitado: 20 6 * * *, America/Cuiaba, endpoint /leiloes/radar. Nova rotina compartilha autenticação existente e executa independente do resultado de leilões. Marketplace ainda aguarda acesso autorizado; importação manual autorizada não é conexão automática. Usuário ainda não informou feeds parceiros ou acesso Meta. Não se afirma cobertura de todos os anúncios ou vendas efetivadas.
+
+## Ampliação solicitada durante a entrega
+Usuário confirmou que não há feeds parceiros nem autorização Meta e pediu coleta diária de sites públicos, OLX e outras fontes. Mantida a importação autorizada sem exigir credenciais agora. Acrescentados coletor OLX de páginas públicas de venda/locação em TGA, regras robots por grupo/caminho/curinga e fonte Denilson de anúncios públicos recentes (recorte, não catálogo inteiro).
+
+OLX: leitura pública de locação acessível no diagnóstico retornou três cards e parser extraiu os três fatos imobiliários. O cliente automatizado recebeu 403 no próprio robots.txt; parou sem cookies, login, troca de identidade ou contorno. A fonte fica em falha explícita e tenta novamente na próxima rotina, sem prometer conexão funcional. API oficial de anúncios OLX é para gerir inventário autorizado, não comprova permissão para ler todo o marketplace: https://developers.olx.com.br/anuncio/home.html.
+
+Denilson: robots e feed público recente validados; cinco referências com preço, quatro venda/uma locação; bairro/área ausentes mantidos ausentes. KCF permanece com 178 referências no teste. Novos sinais incluem queda de preço observada no histórico, separada de oportunidade por comparáveis; ordenação por prioridade, preço ou referência recente. Nenhum contato automático com vendedores.
+
+Fontes: https://www.olx.com.br/robots.txt; https://www.olx.com.br/imoveis/venda/estado-mt/regiao-de-cuiaba/outras-cidades/tangara-da-serra; https://www.denilsonimobiliaria.com.br/robots.txt; https://www.denilsonimobiliaria.com.br/.
