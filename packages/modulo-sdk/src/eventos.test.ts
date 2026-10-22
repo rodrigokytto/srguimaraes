@@ -37,7 +37,7 @@ describe("barramento com outbox", () => {
     expect(publicado.versao).toBe(1);
     expect(publicado.aggregateId).toBe("p1");
     expect(recebidos).toHaveLength(1);
-    const salvo = await diario.transacao(TENANT, (tx) => tx.obter<any>("outbox", publicado.id));
+    const salvo = await diario.transacao(TENANT, (tx) => tx.obter<Record<string, unknown>>("outbox", publicado.id));
     expect(salvo).toMatchObject({ estado: "entregue", tentativas: 0, evento: { tipo: "produto.salvo" } });
   });
 
@@ -55,7 +55,7 @@ describe("barramento com outbox", () => {
     expect(falho[0]!.estado).toBe("falhou");
     expect((await eventos.pendentes("00000000-0000-4000-8000-000000000099")).length).toBe(0);
     expect(await eventos.reprocessar(TENANT)).toEqual({ selecionados: 1, entregues: 1, falhas: 0 });
-    const registro = await diario.transacao(TENANT, (tx) => tx.listar<any>("outbox"));
+    const registro = await diario.transacao(TENANT, (tx) => tx.listar<Record<string, unknown>>("outbox"));
     expect(registro[0]).toMatchObject({ estado: "entregue", tentativas: 1 });
   });
 
