@@ -54,6 +54,7 @@ const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
 const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
+const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -149,6 +150,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Oportunidades />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cerebro"
+          element={
+            <Suspense fallback={espera}>
+              <Cerebro />
             </Suspense>
           }
         />

@@ -13,7 +13,8 @@ type Perfil =
   | "construtora_mestre"
   | "construtora_comercial"
   | "atendente"
-  | "analista_credito";
+  | "analista_credito"
+  | "gestor_ia";
 type Usuario = { id: string; nome: string; login: string; perfil: Perfil; ativo: boolean };
 const perfis: Record<Perfil, string> = {
   administrador: "Administrador",
@@ -27,6 +28,7 @@ const perfis: Record<Perfil, string> = {
   construtora_comercial: "Construtora · comercial",
   atendente: "Atendimento WhatsApp",
   analista_credito: "Analista de crédito",
+  gestor_ia: "Gestor de IA",
 };
 async function requisitar<T>(url: string, method = "GET", dados?: unknown): Promise<T> {
   const r = await fetch(url, {

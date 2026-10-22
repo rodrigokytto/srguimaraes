@@ -161,3 +161,30 @@ Ligação (únicas alterações em arquivos existentes):
 - `App.tsx` (rotas), `Plataforma.tsx` ("Documentos" em Cérebro e documentos; seção "Crédito" com "Mesa de crédito", saindo de "Próxima fase") e `Usuarios.tsx` (rótulo do perfil novo).
 
 Não foram alteradas regras de módulos existentes. Sem dependência nova de terceiros. Nenhuma chamada a banco, birô, SCR, Open Finance, antivírus, OCR ou provedor de assinatura reais; nada foi enviado ao GitHub.
+
+## Cérebro e IA — Claude, 21/10/2026
+
+Base: `0c6c886`, branch local `plataforma-cerebro` (sem push). Guia completo: `docs/CEREBRO-IA.md`.
+
+Evolução do `packages/mod-ia` (sem módulo concorrente): `CerebroIA` ganhou `executarAlvo` (um modelo, sem
+reserva e sem aprendizados — playground, avaliações e bateria), `resolverRota`, `limiteEmpresa` e `observar`
+(evento por chamada), todos opcionais; `PedidoCerebro` aceita `empresaId`, `origem` e `rastro`; `RegistroUso`
+ganhou `empresaId` e `custoExatoCentavos`. Contratos existentes preservados (os 35 testes antigos seguem
+iguais) e as rotas moderadas continuam moderadas. `MemoriaAprendizados` passou a aceitar tenant, edição e
+restauração. Novos arquivos: `governanca.ts` (chamadas, agregados, spans `gen_ai.*`, moderação, limites,
+retenção), `caixa.ts`, `instrucoes.ts`, `dotprompt.ts`, `diff.ts`, `avaliacoes.ts` (avaliadores, Elo),
+`bateria.ts`, `configuracao.ts`, `saude.ts`, `precos.ts`, `metricas.ts`, `mascara.ts`, `exemplo.ts`,
+`painel.ts` (rotas `ia.painel.*`) e a migration `0001_ia.sql` (schema `ia`, RLS).
+
+Ligação: `apps/api/src/catalogo.ts` (módulo com `registros("ia")` e dados de exemplo em memória; `ia.router`
+no `appRouter`), `servidor.ts` (migrations do schema `ia`, permissões `ia.*` do administrador sem
+`ia.ver_conteudo`, perfil `gestor_ia`), `usuarios.ts` (perfil), `automacao.ts` (fluxo “Avaliações de IA” com a
+ferramenta `processar_avaliacoes_ia`), `Dockerfile` (migrations), `packages/db/src/registros.ts` (schema `"ia"`
+aceito). Tela `apps/site-imobiliaria/src/plataforma/Cerebro.tsx` + `cerebro.css`, rota `/plataforma/cerebro`,
+item “Cérebro e IA” no menu, link a partir de `/plataforma/agentes` (que segue igual) e rótulo do perfil em
+`Usuarios.tsx`. Dependências do `mod-ia`: `@plataforma/db` e `@trpc/server` (já no monorepo); PGlite e
+drizzle-orm só em teste. Nenhuma biblioteca de terceiros nova; os 22 repositórios aprovados estão em
+`vendor/repos.tsv` (camada `cerebro`) com o tratamento de cada um.
+
+Não feito: leitura do Prometheus/dcgm pela tela, llama-swap instalado, jobs lm-eval/garak automatizados
+(documentados; resultados entram pela tela), spans nos agentes da imobiliária e nos fluxos do `mod-automacao`.

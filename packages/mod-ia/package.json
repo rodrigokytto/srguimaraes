@@ -15,11 +15,15 @@
     "@ai-sdk/google-vertex": "4.0.210",
     "@ai-sdk/openai": "^4.0.99",
     "@ai-sdk/openai-compatible": "^3.0.75",
+    "@plataforma/db": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
+    "@trpc/server": "^11.4.0",
     "ai": "^7.0.148",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "drizzle-orm": "^0.44.0",
     "vitest": "^3.2.7"
   }
 }
