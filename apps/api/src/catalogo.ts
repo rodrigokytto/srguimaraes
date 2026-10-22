@@ -8,6 +8,8 @@ import {
   acervoCasaNova,
   criarModuloImobiliaria,
   imoveisDemonstracao,
+  indicadoresMercado,
+  normalizarTexto,
   RepositorioArquivo,
   type RepositorioImobiliaria,
   RepositorioMemoria,
@@ -15,6 +17,12 @@ import {
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
 import { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
+import {
+  type ConsultaMercado,
+  criarModuloOportunidades,
+  RepositorioOportunidadesMemoria,
+  RepositorioOportunidadesPostgres,
+} from "@plataforma/mod-oportunidades";
 import { moduloPessoas } from "@plataforma/mod-pessoas";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
@@ -124,6 +132,35 @@ export const automacao = montarAutomacao({
   imobiliaria,
 });
 
+/**
+ * Radar de oportunidades: a comparação com o bairro usa a função pura `indicadoresMercado`
+ * sobre o acervo entregue pelo repositório da imobiliária (sem ler tabelas de outro módulo).
+ */
+const referenciaMercadoAcervo = async (tenant: string, empresa: string) => {
+  const imoveis = await imobiliaria.repositorio.listarImoveis(tenant, empresa);
+  const indicadores = indicadoresMercado(imoveis);
+  const chave = (uf: string, cidade: string, bairro: string, grupo: string) =>
+    [uf, cidade, bairro, grupo].map(normalizarTexto).join("|");
+  const porBairro = new Map<string, number[]>();
+  for (const i of imoveis) {
+    const ind = indicadores.get(i.id);
+    if (!ind) continue;
+    const k = chave(i.uf, i.cidade, i.bairro, ind.grupo);
+    porBairro.set(k, [...(porBairro.get(k) ?? []), ind.precoM2]);
+  }
+  return (c: ConsultaMercado) => {
+    const v = [...(porBairro.get(chave(c.uf, c.cidade, c.bairro, c.grupo)) ?? [])].sort((a, b) => a - b);
+    if (v.length < 5) return null;
+    const m = Math.floor(v.length / 2);
+    return { medianaM2: Math.round(v.length % 2 ? v[m]! : (v[m - 1]! + v[m]!) / 2), amostra: v.length };
+  };
+};
+export const oportunidades = criarModuloOportunidades({
+  repositorio: bancoGrupo ? new RepositorioOportunidadesPostgres(bancoGrupo) : new RepositorioOportunidadesMemoria(),
+  resolverEmpresa,
+  referenciaMercado: referenciaMercadoAcervo,
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const catalogoModulos = [
   moduloCore,
@@ -135,6 +172,7 @@ export const catalogoModulos = [
   fiscal.modulo,
   integracoes.modulo,
   automacao.modulo,
+  oportunidades.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
@@ -146,5 +184,6 @@ export const appRouter = router({
   fiscal: fiscal.router,
   integracoes: integracoes.router,
   automacao: automacao.router,
+  oportunidades: oportunidades.router,
 });
 export type AppRouter = typeof appRouter;

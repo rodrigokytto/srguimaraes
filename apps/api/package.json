@@ -23,7 +23,8 @@
     "@plataforma/mod-dados": "workspace:*",
     "@plataforma/mod-fiscal": "workspace:*",
     "@plataforma/mod-integracoes": "workspace:*",
-    "@plataforma/mod-automacao": "workspace:*"
+    "@plataforma/mod-automacao": "workspace:*",
+    "@plataforma/mod-oportunidades": "workspace:*"
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts"

@@ -48,6 +48,7 @@ const Usuarios = lazy(() => import("./plataforma/Usuarios"));
 const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
 const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
 const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
+const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -135,6 +136,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <FiscalGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="oportunidades"
+          element={
+            <Suspense fallback={espera}>
+              <Oportunidades />
             </Suspense>
           }
         />

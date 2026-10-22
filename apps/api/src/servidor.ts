@@ -27,7 +27,7 @@ import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } fro
 
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
-  process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao"
+  process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades"
 )
   .split(",")
   .map((m) => m.trim())
@@ -56,7 +56,7 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao"].map((modulo) => ({
+    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades"].map((modulo) => ({
       modulo,
       dir: process.env.GRUPO_MIGRATIONS_DIR
         ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
@@ -112,6 +112,9 @@ const PERMISSOES_EQUIPE = [
   "fiscal.recibo.confirmar",
   "fiscal.recibo.cancelar",
   "fiscal.nfse.homologacao",
+  "oportunidades.ler",
+  "oportunidades.importar",
+  "oportunidades.analisar",
 ];
 const usuarios = new ServicoUsuarios(registros("acesso"));
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
@@ -137,6 +140,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "dados.ler",
     "fiscal.ler",
     "integracoes.ler",
+    "oportunidades.ler",
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro") return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal."))];

@@ -64,3 +64,32 @@ A branch codex/cerebro-fiscal-automacao-20261021 incorporou main 0808cad (PR #3,
 Analista da diretoria usa a rota copiloto da fundação de IA, somente com dados agregados e sem executar recomendações; fica indisponível sem modelo. A correção E2E gera demonstração temporária, pois o acervo estático exportado não fazia parte do Git. Credenciais de desenvolvimento/produção não foram configuradas por esta consolidação.
 
 Validação consolidada: pnpm verificar com 203 testes, tipos/arquitetura/licenças; pnpm build; navegação do portal estático e ciclo da sentinela testados no navegador. Acompanhar a execução dos checks remotos na proposta de consolidação antes de integrar no main.
+
+
+## Radar de oportunidades — Claude, 21/10/2026
+
+Base: `84c1d48` (branch do Codex), branch local `plataforma-radar`. Guia completo: `docs/OPORTUNIDADES.md`.
+
+Criado:
+- Pacote `packages/mod-oportunidades` (schema `oportunidades`, migration `0001_oportunidades.sql` com RLS por
+  tenant em `oportunidade`, `lote_importacao`, `criterio` e `auditoria`): contrato `FonteOportunidade`, leitor da
+  lista da Caixa (`caixa.ts`), análise explicada (`analise.ts`), critérios/alertas (`criterios.ts`), serviço com
+  deduplicação, histórico e "saiu da lista" (`servico.ts`), repositórios em memória e Postgres, resumo para
+  agentes, router tRPC e duas ferramentas de agente só leitura. Fixture sintética
+  `src/fixtures/Lista_imoveis_MT.csv` (Latin-1, sem dados reais). 38 testes (Vitest; PGlite para persistência/RLS).
+- Tela `apps/site-imobiliaria/src/plataforma/Oportunidades.tsx` + `oportunidades.css`, rota
+  `/plataforma/oportunidades` (abas lista, importar, critérios e alertas, importações; detalhe por `?id=`).
+- Documento `docs/OPORTUNIDADES.md`.
+
+Ligação (únicas alterações em arquivos existentes):
+- `apps/api/src/catalogo.ts`: módulo `oportunidades` no catálogo e no `appRouter`; serviço de referência de mercado
+  com `indicadoresMercado`/`normalizarTexto` (funções públicas de `mod-imobiliaria`) sobre
+  `imobiliaria.repositorio.listarImoveis`.
+- `apps/api/src/servidor.ts`: `oportunidades` em `MODULOS_HABILITADOS` padrão e na lista de migrations do grupo;
+  permissões `oportunidades.*` para administrador/equipe e `oportunidades.ler` para consulta/financeiro.
+- `apps/api/package.json`, `pnpm-lock.yaml` (só a entrada do novo workspace) e `Dockerfile` (cópia das migrations).
+- `apps/site-imobiliaria/src/App.tsx` (rota) e `src/plataforma/Plataforma.tsx` (item "Radar de oportunidades" na
+  seção Imobiliária; saiu o "Leilões — em breve").
+
+Não foram alteradas regras de nenhum módulo existente. Sem dependência nova de terceiros. Sem download automático
+da Caixa, sem leiloeiros/diários oficiais, sem matrícula ONR e sem automação diária ligada.
