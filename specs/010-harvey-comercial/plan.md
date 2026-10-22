@@ -1,0 +1,2 @@
+# Plano
+Adaptador de projeção mínimo em mod-automacao; serviço transacional sobre repositório existente, sem migration. Subrouter protegido no módulo; painel carregado em Automações. Sem dependências novas e sem executar Python upstream. Regras próprias em português, referência e licença preservadas. Testar isolamento, idempotência, concorrência, invalidação e entrada não confiável antes de implementar.

@@ -124,3 +124,6 @@ Integrados `025dd71` e `e50cc5f` por merge local sem tocar nas origens. A ótica
 ## Envio e imagem autorizados
 
 O usuário autorizou explicitamente GitHub e GCP e orientou deixar cadastro/validação para depois. PR #9 aberto como rascunho; nenhuma mesclagem no main. Build cbc156ee concluído com teste da imagem em PostgreSQL descartável, Trivy aprovado após remover npm vulnerável do runtime e SBOM gerado. Evidências e digest: `docs/LIBERACAO-IMAGEM-20261021.md` e `infra/gcp/producao/liberacao-20261021.json`. CI técnico, qualidade e segurança aprovados; revisor de IA falhou por credencial inválida, sem alterações no workflow/segredo. Não substituir banco, serviço ou tráfego do piloto com esta autorização de construção.
+## 22/10 — Harvey comercial
+
+Base isolada caf252f, sem alterar arquivos não comitados da frente portal. Ponte de dados e revisão no mod-automacao e painel HarveyComercial dentro de Automacoes. Não muda CRM/pedidos, mod-ia, fontes fiscais nem ótica. Não instala daemon Python nem ativa canais externos. Detalhes e contrato em docs/HARVEY-COMERCIAL.md; especificação 010. Preservar revisões e permissões ao integrar a outra frente.

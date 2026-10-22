@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, mensagemErro, SITE } from "../lib/api";
 import "./grupo.css";
+import HarveyComercial from "./HarveyComercial";
 
 type Resumo = Awaited<ReturnType<typeof api.automacao.resumo.query>>;
 const nomesEtapas: Record<string, string> = {
@@ -64,6 +65,7 @@ export default function Automacoes() {
           Atualizar
         </button>
       </header>
+      <HarveyComercial />
       {erro && (
         <p className="grupo-erro" role="alert">
           {erro}

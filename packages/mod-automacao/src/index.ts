@@ -2,6 +2,7 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { ComercialHarvey, evidenciasHarvey, loteHarvey } from "./harvey.ts";
 import { type FerramentaOperacional, type FluxoOperacional, MotorAutomacao } from "./motor.ts";
 
 export * from "./motor.ts";
@@ -19,8 +20,49 @@ export function criarModuloAutomacao(config: Config) {
     if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Empresa não disponível." });
     return e;
   };
+  const comercial = new ComercialHarvey(config.repositorio);
   const entrada = z.object({ site: z.string().min(2).max(120) });
+  const registro = entrada.extend({ id: z.string().regex(/^[a-f0-9]{64}$/), versao: z.number().int().positive() });
   const automacaoRouter = router({
+    harvey: router({
+      listar: procedimentoComPermissao("automacao.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          return {
+            modo: config.repositorio.modo,
+            itens: await comercial.listar(ctx.tenantId, e.id),
+            podeExecutar: ctx.permissoes.has("*") || ctx.permissoes.has("automacao.executar"),
+            podeAprovar: ctx.permissoes.has("*") || ctx.permissoes.has("automacao.aprovar"),
+          };
+        }),
+      importar: procedimentoComPermissao("automacao.executar")
+        .input(entrada.extend({ itens: loteHarvey }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          return comercial.importar(ctx.tenantId, e.id, input.itens, ctx.usuarioId ?? "equipe");
+        }),
+      revisar: procedimentoComPermissao("automacao.executar")
+        .input(registro.extend({ evidencias: evidenciasHarvey, texto: z.string().trim().min(10).max(2000) }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          return comercial.revisar(
+            ctx.tenantId,
+            e.id,
+            input.id,
+            input.versao,
+            input.evidencias,
+            input.texto,
+            ctx.usuarioId ?? "equipe",
+          );
+        }),
+      aprovar: procedimentoComPermissao("automacao.aprovar")
+        .input(registro)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          return comercial.aprovar(ctx.tenantId, e.id, input.id, input.versao, ctx.usuarioId ?? "equipe");
+        }),
+    }),
     resumo: procedimentoComPermissao("automacao.ler")
       .input(entrada)
       .query(async ({ ctx, input }) => {

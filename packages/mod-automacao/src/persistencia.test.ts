@@ -67,3 +67,24 @@ describe("Checkpoints persistentes", () => {
     await pg.exec("RESET ROLE");
   });
 });
+
+it("ponte Harvey retoma registros em outra instância Postgres", async () => {
+  const { ComercialHarvey } = await import("./harvey.ts");
+  const pg = new PGlite();
+  try {
+    await pg.exec(readFileSync(new URL("../migrations/0001_registros.sql", import.meta.url), "utf8"));
+    const repo = () => new RegistrosPostgres(drizzle(pg) as unknown as Banco, "automacao");
+    await new ComercialHarvey(repo()).importar(
+      T,
+      E,
+      [{ id: "externo", company: "Empresa de Teste", source_url: "https://example.org" }],
+      "teste",
+    );
+    const registros = await new ComercialHarvey(repo()).listar(T, E);
+    expect(registros).toHaveLength(1);
+    expect(registros[0]?.nome).toBe("Empresa de Teste");
+    expect(await new ComercialHarvey(repo()).listar(OUTRO, E)).toEqual([]);
+  } finally {
+    await pg.close();
+  }
+}, 30_000);
