@@ -48,7 +48,6 @@ export class MercadoPagoConsulta implements AdaptadorCobranca {
     let situacao: CobrancaExterna["situacao"];
     if (p.status === "approved" && p.date_approved) situacao = "paga";
     else if (["pending", "in_process", "authorized"].includes(p.status)) situacao = "aberta";
-    else if (["cancelled", "rejected"].includes(p.status)) situacao = "cancelada";
     else if (p.status === "refunded" && estornado === valorCentavos) situacao = "estornada";
     else throw new Error("Situação do provedor exige revisão financeira.");
     return {

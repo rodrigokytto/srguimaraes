@@ -32,6 +32,8 @@ describe("Consulta Mercado Pago", () => {
     { transaction_amount_refunded: 10 },
     { currency_id: "USD" },
     { status: "chargeback" },
+    { status: "rejected" },
+    { status: "cancelled" },
     { date_approved: null },
     { payer: { id: null } },
   ])("recusa divergência ou situação que exige revisão %j", async (m) => {
