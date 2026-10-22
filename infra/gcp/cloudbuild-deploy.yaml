@@ -1,4 +1,4 @@
-# Builda e publica uma revisão do Imob_facil no serviço de teste Casa Nova.
+# Builda e publica uma revisão do Imob_facil no serviço de teste Casa Nova (us-central1).
 # O deploy preserva variáveis, secrets, banco e scheduler; também fixa o catálogo operacional completo.
 steps:
   - name: gcr.io/cloud-builders/docker
@@ -6,24 +6,24 @@ steps:
     args:
       - build
       - -t
-      - southamerica-east1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
+      - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
       - .
   - name: gcr.io/cloud-builders/docker
     args:
       - push
-      - southamerica-east1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
+      - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud
     args:
       - run
       - deploy
       - casanova-teste
-      - --image=southamerica-east1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
-      - --region=southamerica-east1
+      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
+      - --region=us-central1
       - --platform=managed
       - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,otica,construtora,automacao
       - --quiet
 images:
-  - southamerica-east1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
+  - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
 options:
   logging: CLOUD_LOGGING_ONLY
