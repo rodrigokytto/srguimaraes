@@ -432,6 +432,38 @@ describe("módulo de leilões", () => {
   });
 });
 
+describe("painel não espera fonte externa lenta", () => {
+  it("abre com a última taxa conhecida quando o Banco Central demora e atualiza depois", async () => {
+    let liberar: (() => void) | null = null;
+    const leiloes = criarModuloLeiloes({
+      repositorio: new RepositorioMemoriaLeiloes(),
+      agora: () => new Date("2026-10-21T09:00:00Z"),
+      localidades,
+      esperaFontesMs: 30,
+      baixar: (url) =>
+        url.includes("bcdata.sgs")
+          ? new Promise<Uint8Array>((ok) => {
+              liberar = () => ok(respostaDaFonte(url, amostra));
+            })
+          : Promise.resolve(respostaDaFonte(url, amostra)),
+    });
+    const ctx = {
+      tenantId: TENANT,
+      usuarioId: "u1",
+      permissoes: new Set(["leiloes.ler"]),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    } as unknown as ContextoPlataforma;
+    const chamar = criarChamador(leiloes.router)(ctx);
+    const inicio = Date.now();
+    const painel = await chamar.admin.painel();
+    expect(Date.now() - inicio).toBeLessThan(1_000);
+    expect(painel.taxas).toBeNull();
+    expect(liberar).not.toBeNull();
+  });
+});
+
 describe("outras fontes", () => {
   const agora = new Date("2026-10-21T09:00:00Z");
 
