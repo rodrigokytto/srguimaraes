@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REGIAO: southamerica-east1
+  REGIAO: us-central1
   REPO: imob-facil
   SERVICO: casanova-teste
 
