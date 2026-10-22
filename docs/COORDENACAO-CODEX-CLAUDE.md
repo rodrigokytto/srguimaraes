@@ -124,3 +124,7 @@ Integrados `025dd71` e `e50cc5f` por merge local sem tocar nas origens. A ótica
 ## Envio e imagem autorizados
 
 O usuário autorizou explicitamente GitHub e GCP e orientou deixar cadastro/validação para depois. PR #9 aberto como rascunho; nenhuma mesclagem no main. Build cbc156ee concluído com teste da imagem em PostgreSQL descartável, Trivy aprovado após remover npm vulnerável do runtime e SBOM gerado. Evidências e digest: `docs/LIBERACAO-IMAGEM-20261021.md` e `infra/gcp/producao/liberacao-20261021.json`. CI técnico, qualidade e segurança aprovados; revisor de IA falhou por credencial inválida, sem alterações no workflow/segredo. Não substituir banco, serviço ou tráfego do piloto com esta autorização de construção.
+
+## 22/10/2026 — Mesa de crédito
+
+Desenvolvimento na cópia `entregas/portal-prd-20261021`, branch `codex/mesa-credito-20261022`, derivada da branch do PR #9. Não alterou o checkout compartilhado, a infraestrutura ativa, o banco de produção ou o tráfego. Novo fluxo no schema portal existente; sem migração SQL nova. Arquivos de entrada compartilhados alterados: App.tsx, Plataforma.tsx, catalogo.ts, portal.ts e exportação do módulo portal. Revisar esses pontos na integração com trabalho paralelo. Manual em docs/MESA-CREDITO.md e pesquisa em docs/pesquisa/MESA-CREDITO-OSS.md.
