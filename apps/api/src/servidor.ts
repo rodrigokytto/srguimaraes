@@ -57,7 +57,7 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica"].map((modulo) => ({
+    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica", "ia"].map((modulo) => ({
       modulo,
       dir: process.env.GRUPO_MIGRATIONS_DIR
         ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
@@ -133,6 +133,9 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       ...PERMISSOES_EQUIPE,
       "acesso.gerenciar",
       "ia.usar",
+      // Cérebro e IA: rotas, instruções, avaliações, rastros e caixa de aprovações.
+      "ia.administrar",
+      "ia.aprovar",
       "automacao.ler",
       "automacao.executar",
       "automacao.aprovar",

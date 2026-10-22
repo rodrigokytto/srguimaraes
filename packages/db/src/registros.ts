@@ -52,13 +52,16 @@ export class RegistrosMemoria implements RepositorioRegistros {
   }
 }
 
+/** Schemas que guardam registros neste formato (um por módulo). */
+export type SchemaRegistros = "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "ia";
+
 /** Cada módulo possui seu schema e suas políticas RLS. Não lê tabelas de outro módulo. */
 export class RegistrosPostgres implements RepositorioRegistros {
   readonly modo = "postgres" as const;
   private tabela;
   private banco: Banco;
-  private schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica";
-  constructor(banco: Banco, schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica") {
+  private schema: SchemaRegistros;
+  constructor(banco: Banco, schema: SchemaRegistros) {
     this.banco = banco;
     this.schema = schema;
     this.tabela = sql.identifier(schema);

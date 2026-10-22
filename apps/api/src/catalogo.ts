@@ -1,9 +1,11 @@
-import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistros } from "@plataforma/db";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
-import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
+import { configPorAmbiente, criarModuloIA, lerCatalogoModelos } from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
   criarModuloImobiliaria,
@@ -28,9 +30,6 @@ import { moduloPessoas } from "@plataforma/mod-pessoas";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { armazemGcs } from "./estado.ts";
-
-/** Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). */
-const ia = criarModuloIA(configPorAmbiente());
 
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
@@ -66,6 +65,32 @@ const repositorio = repositorioImobiliaria();
 /** Quando o estado é gravado em arquivo: carrega antes de abrir a porta (servidor.ts espera). */
 export const estadoPersistente = repositorio instanceof RepositorioArquivo ? repositorio : null;
 
+const conexaoGrupo =
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
+export const poolGrupo = conexaoGrupo?.pool ?? null;
+const bancoGrupo = conexaoGrupo?.banco ?? null;
+if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
+  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
+export const registros = (schema: SchemaRegistros) =>
+  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+
+/**
+ * Cérebro e IA: provedores pelas variáveis de ambiente (ver configPorAmbiente); rotas por tenant,
+ * versões de instrução, avaliações e aprovações no schema `ia` quando GRUPO_REPOSITORIO=postgres.
+ * O catálogo de modelos aprovados vem de vendor/modelos.tsv (IA_CATALOGO_MODELOS na imagem).
+ */
+function catalogoModelos() {
+  const caminho =
+    process.env.IA_CATALOGO_MODELOS ?? fileURLToPath(new URL("../../../vendor/modelos.tsv", import.meta.url));
+  try {
+    return lerCatalogoModelos(readFileSync(caminho, "utf8"));
+  } catch {
+    console.warn(`Catálogo de modelos não encontrado em ${caminho}: a aba Modelos e saúde fica sem a lista.`);
+    return [];
+  }
+}
+const ia = criarModuloIA({ ...configPorAmbiente(), repositorio: registros("ia"), catalogoModelos: catalogoModelos() });
+
 /** O redator de anúncios usa o Cérebro quando há um provedor de IA ligado (chave no cofre). */
 const temIA = configPorAmbiente().provedores.length > 0;
 export const imobiliaria = criarModuloImobiliaria({
@@ -80,14 +105,6 @@ const resolverEmpresa = async (tenant: string, chave: string) => {
   const s = await imobiliaria.repositorio.resolverSite(chave);
   return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
 };
-const conexaoGrupo =
-  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
-export const poolGrupo = conexaoGrupo?.pool ?? null;
-const bancoGrupo = conexaoGrupo?.banco ?? null;
-if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
-  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica") =>
-  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -194,7 +211,7 @@ export const appRouter = router({
   core: moduloCore.router,
   pessoas: moduloPessoas.router,
   crm: moduloCrm.router,
-  ia: ia.modulo.router,
+  ia: ia.router,
   imobiliaria: imobiliaria.router,
   dados: dados.router,
   fiscal: fiscal.router,
