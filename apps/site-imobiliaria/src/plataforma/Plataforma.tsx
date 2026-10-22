@@ -180,10 +180,11 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/integracoes" icone={<Plug aria-hidden="true" />} recolhido={recolhido}>
           Integrações
         </Item>
-        <div className="plat-secao">Próxima fase</div>
-        <EmBreve icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
+        <div className="plat-secao">Ótica</div>
+        <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
           Ótica
-        </EmBreve>
+        </Item>
+        <div className="plat-secao">Próxima fase</div>
         <EmBreve icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
           Construtora
         </EmBreve>

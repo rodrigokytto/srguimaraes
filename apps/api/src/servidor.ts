@@ -27,7 +27,8 @@ import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } fro
 
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
-  process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades"
+  process.env.MODULOS_HABILITADOS ??
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica"
 )
   .split(",")
   .map((m) => m.trim())
@@ -56,7 +57,7 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades"].map((modulo) => ({
+    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica"].map((modulo) => ({
       modulo,
       dir: process.env.GRUPO_MIGRATIONS_DIR
         ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
@@ -122,7 +123,11 @@ if (senhaInicial) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
 }
+/** Receita oftalmológica só nos perfis da ótica; o administrador do grupo não recebe acesso a ela. */
+const PERMISSOES_OTICA_GESTAO = ["otica.ler", "otica.vender", "otica.estoque", "otica.os"];
 function permissoesUsuario(u: UsuarioPublico): string[] {
+  if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler"];
+  if (u.perfil === "otica_optometrista") return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar"];
   if (u.perfil === "administrador")
     return [
       ...PERMISSOES_EQUIPE,
@@ -132,6 +137,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "automacao.executar",
       "automacao.aprovar",
       "automacao.administrar",
+      ...PERMISSOES_OTICA_GESTAO,
     ];
   const leitura = [
     "automacao.ler",

@@ -23,6 +23,7 @@ import {
   RepositorioOportunidadesMemoria,
   RepositorioOportunidadesPostgres,
 } from "@plataforma/mod-oportunidades";
+import { criarModuloOtica, empresaOticaPadrao, ReceitasMemoria, ReceitasPostgres } from "@plataforma/mod-otica";
 import { moduloPessoas } from "@plataforma/mod-pessoas";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
@@ -85,7 +86,7 @@ export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
   throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao") =>
+export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica") =>
   bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
@@ -161,6 +162,20 @@ export const oportunidades = criarModuloOportunidades({
   referenciaMercado: referenciaMercadoAcervo,
 });
 
+/**
+ * Ótica: schema `otica` (registro operacional + receita isolada). A empresa ótica do grupo vem de
+ * OTICA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
+ */
+export const otica = criarModuloOtica({
+  repositorio: registros("otica"),
+  receitas: bancoGrupo ? new ReceitasPostgres(bancoGrupo) : new ReceitasMemoria(),
+  resolverEmpresa: async (tenant) => ({
+    id: process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),
+    nome: process.env.OTICA_EMPRESA_NOME ?? "Óticas do grupo",
+  }),
+  exemplo: process.env.OTICA_EXEMPLO !== "0",
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const catalogoModulos = [
   moduloCore,
@@ -173,6 +188,7 @@ export const catalogoModulos = [
   integracoes.modulo,
   automacao.modulo,
   oportunidades.modulo,
+  otica.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
@@ -185,5 +201,6 @@ export const appRouter = router({
   integracoes: integracoes.router,
   automacao: automacao.router,
   oportunidades: oportunidades.router,
+  otica: otica.router,
 });
 export type AppRouter = typeof appRouter;
