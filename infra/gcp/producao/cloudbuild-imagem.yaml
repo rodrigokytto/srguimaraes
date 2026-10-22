@@ -4,6 +4,10 @@ steps:
     name: gcr.io/cloud-builders/docker
     env: [DOCKER_BUILDKIT=1]
     args: [build, --build-arg, "REVISAO=${_COMMIT}", --build-arg, VITE_SITE=casanova, -t, "${_IMAGEM}", .]
+  - id: validar-imagem
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args: [infra/gcp/producao/testar-imagem.sh, "${_IMAGEM}", "${_COMMIT}"]
   - id: salvar-imagem
     name: gcr.io/cloud-builders/docker
     args: [save, -o, /workspace/imagem.tar, "${_IMAGEM}"]
@@ -37,7 +41,7 @@ images: ["${_IMAGEM}"]
 artifacts:
   objects:
     location: "gs://avd-uisa-sistema-vision_cloudbuild/producao/${BUILD_ID}/"
-    paths: [relatorios/trivy.json, relatorios/sbom.cdx.json]
+    paths: [relatorios/trivy.json, relatorios/sbom.cdx.json, relatorios/smoke-imagem.json]
 timeout: 1200s
 options:
   logging: CLOUD_LOGGING_ONLY
