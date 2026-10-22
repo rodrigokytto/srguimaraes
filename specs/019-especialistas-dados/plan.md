@@ -1,0 +1,9 @@
+# Plano técnico
+## Contexto e pesquisa
+TypeScript/Fastify/tRPC/React existentes, sem dependências novas. Pesquisa delegada somente leitura conforme speckit-plan: contratos BCB432/433 confirmados; resposta futura reproduzida, INCC192 sem variante comprovada fica fora. Nova fonte usa janela datada e valida todas as datas; não confiar em ultimos/1. Modelo reutiliza Cérebro/configuração atual e mantém limites/moderação/rastros. Não instalar modelos ou novos provedores.
+## Arquitetura
+IndicadoresEconomicos em mod-integracoes, persistência no registro existente por tenant/empresa, duas séries com falhas independentes e atribuição. Ferramentas/especialistas na camada apps/api conectam serviços dos módulos e devolvem somente campos agregados permitidos. Estoque da ótica sem métricas de receita/saúde. Obras com contagens de status e prazos, sem nomes/endereço/clientes. Financeiro com valores totais e estados, sem decisão sobre indivíduo. Mercado com contagens e qualidade das referências. Texto gerado identificado como interpretação, com citação das evidências e efeitosExecutados=false.
+## Constituição
+RLS/comTenant via repositórios existentes; sem migrations. Sem acesso cruzado a tabelas. Sem dado pessoal em prompts; testes com sentinelas privadas para detectar vazamento. Sem bibliotecas/modelos novos e sem API paga fora GCP. IA só por ferramentas auditadas com permissões de cada domínio. Mudanças de negócio e atuação externa não fazem parte do escopo. Gates atendidos.
+## Interface e validação
+Painel econômico com consulta e atualização explícita. Cartões dos especialistas nas automações existentes; análise legível com fontes em vez de exigir JSON. Testes primeiro de domínio, contratos, minimização e execução; pnpm verificar, jornadas desktop/celular e preservação; build/PR antes da candidata/promoção por etag se publicação seguir autorizada.

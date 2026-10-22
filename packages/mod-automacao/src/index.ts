@@ -74,7 +74,11 @@ export function criarModuloAutomacao(config: Config) {
           podeAdministrar: ctx.permissoes.has("automacao.administrar") || ctx.permissoes.has("*"),
           pausada: await motor.pausada(ctx.tenantId, e.id),
           fluxos: motor.catalogo(),
-          execucoes: await motor.listar(ctx.tenantId, e.id),
+          execucoes: (await motor.listar(ctx.tenantId, e.id)).filter((j) => {
+            if (ctx.permissoes.has("*")) return true;
+            const fluxo = motor.catalogo().find((f) => f.id === j.fluxoId);
+            return !!fluxo && fluxo.passos.every((p) => ctx.permissoes.has(p.permissao));
+          }),
         };
       }),
     enfileirar: procedimentoComPermissao("automacao.executar")
@@ -97,19 +101,22 @@ export function criarModuloAutomacao(config: Config) {
       .input(entrada)
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        return motor.processarUma(ctx.tenantId, e.id);
+        const trabalho = await motor.processarUma(ctx.tenantId, e.id);
+        return trabalho ? { id: trabalho.id, estado: trabalho.estado } : null;
       }),
     aprovar: procedimentoComPermissao("automacao.aprovar")
       .input(entrada.extend({ id: z.string().max(100) }))
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        return motor.aprovar(ctx.tenantId, e.id, input.id, ctx.usuarioId ?? "equipe");
+        const trabalho = await motor.aprovar(ctx.tenantId, e.id, input.id, ctx.usuarioId ?? "equipe");
+        return { id: trabalho.id, estado: trabalho.estado };
       }),
     cancelar: procedimentoComPermissao("automacao.executar")
       .input(entrada.extend({ id: z.string().max(100) }))
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        return motor.cancelar(ctx.tenantId, e.id, input.id, ctx.usuarioId ?? "equipe");
+        const trabalho = await motor.cancelar(ctx.tenantId, e.id, input.id, ctx.usuarioId ?? "equipe");
+        return { id: trabalho.id, estado: trabalho.estado };
       }),
     pausar: procedimentoComPermissao("automacao.administrar")
       .input(entrada.extend({ pausada: z.boolean() }))

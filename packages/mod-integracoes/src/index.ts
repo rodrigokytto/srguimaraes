@@ -3,6 +3,7 @@ import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router 
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { type ColetorDefinido, ControleColetas } from "./coletas.ts";
+import { IndicadoresEconomicos } from "./economia.ts";
 
 export * from "./coletas.ts";
 
@@ -621,6 +622,7 @@ interface Config {
   feedValido: (tenant: string, site: string) => Promise<boolean>;
   iaConfigurada: boolean;
   requisitar?: typeof fetch;
+  requisitarEconomia?: typeof fetch;
   prazoConsultaMs?: number;
   agora?: () => Date;
   fontesMercado?: FonteMercado[];
@@ -637,6 +639,7 @@ export function criarModuloIntegracoes(config: Config) {
     ],
     config.agora,
   );
+  const economia = new IndicadoresEconomicos(config.repositorio, config.requisitarEconomia ?? fetch, config.agora);
   const radar = new RadarMercado({
     repositorio: config.repositorio,
     fontes: config.fontesMercado ?? [],
@@ -823,6 +826,18 @@ export function criarModuloIntegracoes(config: Config) {
     };
   };
   const integracoesRouter = router({
+    economia: router({
+      consultar: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) =>
+          economia.consultar(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id),
+        ),
+      atualizar: procedimentoComPermissao("integracoes.verificar")
+        .input(entrada)
+        .mutation(async ({ ctx, input }) =>
+          economia.atualizar(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id, ctx.usuarioId ?? "equipe"),
+        ),
+    }),
     coletas: router({
       executar: procedimentoComPermissao("automacao.administrar")
         .input(entrada.extend({ confirmado: z.literal(true) }))
@@ -974,6 +989,7 @@ export function criarModuloIntegracoes(config: Config) {
   };
   return {
     coletas,
+    economia,
     radar,
     modulo: definirModulo({
       nome: "integracoes",
@@ -993,6 +1009,7 @@ export function criarModuloIntegracoes(config: Config) {
 }
 
 export { lerListaCaixa as lerListaCaixaMercado } from "./caixa-mercado.ts";
+export { IndicadoresEconomicos, interpretarSerieEconomica } from "./economia.ts";
 export {
   consultarMercadoCredito,
   type MercadoCredito,

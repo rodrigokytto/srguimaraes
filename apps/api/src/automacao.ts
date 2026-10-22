@@ -6,10 +6,16 @@ import type { criarModuloImobiliaria } from "@plataforma/mod-imobiliaria";
 import type { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
+import { type AreaEspecialista, type FonteEspecialista, montarEspecialistas } from "./especialistas.ts";
 /** Adaptadores no aplicativo: módulos recebem ferramentas, não consultam tabelas de outros domínios. */
 export function montarAutomacao(config: {
   repositorio: RepositorioRegistros;
-  analista?: (tenant: string, prompt: string) => Promise<{ texto: string; modeloId: string; provedorId: string }>;
+  fontesEspecialistas?: Partial<Record<AreaEspecialista, FonteEspecialista>>;
+  analista?: (
+    tenant: string,
+    prompt: string,
+    empresa?: string,
+  ) => Promise<{ texto: string; modeloId: string; provedorId: string }>;
   /** Experimentos de avaliação de IA pendentes (tela Cérebro e IA → Avaliações). */
   avaliacoesIA?: (tenant: string) => Promise<{ processados: number }>;
   resolverEmpresa: (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
@@ -41,6 +47,7 @@ export function montarAutomacao(config: {
       const resposta = await config.analista(
         ctx.tenantId,
         `Produza um resumo gerencial em português, baseado somente nos números e estados deste JSON. Cite grafo, integrações ou documentos em cada conclusão. Diferencie fatos, hipóteses e informações ausentes. Não invente vendas, previsões, confiança, dados pessoais ou conexões. Sugira no máximo três ações internas; não execute ações, não emita notas e não decida crédito. Dados: ${JSON.stringify(fontes)}`,
+        ctx.empresaId,
       );
       return {
         texto: resposta.texto.slice(0, 12000),
@@ -154,10 +161,12 @@ export function montarAutomacao(config: {
       },
     },
   ];
+  const especialistas = montarEspecialistas({ fontes: config.fontesEspecialistas ?? {}, analista: config.analista });
   return criarModuloAutomacao({
     ...config,
-    ferramentas,
+    ferramentas: [...ferramentas, ...especialistas.ferramentas],
     fluxos: [
+      ...especialistas.fluxos,
       {
         id: "analista_diretoria",
         versao: 2,
