@@ -257,3 +257,27 @@ Ligação (únicas alterações fora do pacote):
 Não feito: splink e libpostal reais (documentados como serviços futuros), job pg_cron ligado, integração com os sistemas
 reais das empresas, sincronização com `core.consentimentos`, verificação visual no navegador (sem navegador na estação;
 API conferida por chamadas HTTP com os dados de exemplo).
+
+## Integração geral: branch `plataforma-completa` (Claude, 22/10/2026)
+
+Junta as quatro linhas paralelas numa só, sem reescrever nenhuma delas:
+
+| Linha | O que entrou | Decisão quando havia duas versões |
+|---|---|---|
+| `codex/portal-producao-isolado-20261021` (Codex) | Base: portal, cobranças e bancos, migrar/verificar, papel de runtime, `pastasMigracoes` | É a base de produção |
+| `claude-integrado-v3` | Portal com valor, radar de leilões com todas as fontes | Merge `6894afa` |
+| `plataforma-ondas-2-3` (outra sessão Claude) | Construtora SINAPI/CPM/EVM, WhatsApp, documentos, crédito, Cliente 360, Cérebro | Construtora completa substitui a simples; merge `7a2ea11` |
+| `codex/integracoes-otica-construtora-20261021` (PR 6) | Barramento outbox, reprocessamento de eventos | Ótica e construtora completas mantidas; merge `78852da` |
+
+Depois dos merges (`5bc01e4`):
+- `mod-oportunidades` **saiu**: tudo o que ele tinha (regras de análise, checklist por item, auditoria, buscas
+  pessoais, hash do lote, ferramentas de agente) agora está no `mod-leiloes`. Guia: `docs/OPORTUNIDADES.md`.
+  O schema `oportunidades` não é mais migrado nem recebe grants.
+- `MODULOS_HABILITADOS` padrão: `core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,
+  construtora,canais,documentos,credito,leiloes`. `leiloes` roda no pool da imobiliária; os demais no do grupo.
+- `ServicoUsuarios` é uma instância só, exportada de `catalogo.ts` (o radar usa para mostrar nomes na trilha).
+- e2e da construtora (`e2e/portal/cliente.spec.ts`) refeito para o módulo completo; tabelas largas não alargam
+  mais a página no celular.
+
+Conferido: `pnpm verificar` (40 tarefas), `node scripts/testar-producao-local.mjs` (integração com Postgres real 5/5,
+e2e de produção 6/6 em desktop e celular) e o radar no navegador com Postgres local.
