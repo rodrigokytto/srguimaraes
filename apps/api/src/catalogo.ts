@@ -1,4 +1,5 @@
 import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import { criarModuloConstrutora } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
@@ -15,6 +16,7 @@ import {
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
 import { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
+import { criarModuloOtica } from "@plataforma/mod-otica";
 import { moduloPessoas } from "@plataforma/mod-pessoas";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
@@ -77,8 +79,9 @@ export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
   throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao") =>
-  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+export const registros = (
+  schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "construtora",
+) => (bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria());
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -112,6 +115,9 @@ export const integracoes = criarModuloIntegracoes({
   },
 });
 
+export const otica = criarModuloOtica({ repositorio: registros("otica"), resolverEmpresa });
+export const construtora = criarModuloConstrutora({ repositorio: registros("construtora"), resolverEmpresa });
+
 export const automacao = montarAutomacao({
   repositorio: registros("automacao"),
   analista: temIA
@@ -134,6 +140,8 @@ export const catalogoModulos = [
   dados.modulo,
   fiscal.modulo,
   integracoes.modulo,
+  otica.modulo,
+  construtora.modulo,
   automacao.modulo,
 ];
 export const appRouter = router({
@@ -145,6 +153,8 @@ export const appRouter = router({
   dados: dados.router,
   fiscal: fiscal.router,
   integracoes: integracoes.router,
+  otica: otica.router,
+  construtora: construtora.router,
   automacao: automacao.router,
 });
 export type AppRouter = typeof appRouter;

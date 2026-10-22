@@ -27,7 +27,8 @@ import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } fro
 
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
-  process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao"
+  process.env.MODULOS_HABILITADOS ??
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,otica,construtora,automacao"
 )
   .split(",")
   .map((m) => m.trim())
@@ -56,7 +57,7 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao"].map((modulo) => ({
+    ...["dados", "fiscal", "integracoes", "otica", "construtora", "automacao"].map((modulo) => ({
       modulo,
       dir: process.env.GRUPO_MIGRATIONS_DIR
         ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
@@ -107,6 +108,21 @@ const PERMISSOES_EQUIPE = [
   "dados.importar",
   "integracoes.ler",
   "integracoes.verificar",
+  "otica.ler",
+  "otica.catalogo.gravar",
+  "otica.estoque.gravar",
+  "otica.venda.gravar",
+  "otica.venda.confirmar",
+  "otica.ordem.gravar",
+  "otica.receita.gravar",
+  "otica.receita.ler",
+  "construtora.ler",
+  "construtora.obra.gravar",
+  "construtora.unidade.publicar",
+  "construtora.etapa.gravar",
+  "construtora.compra.gravar",
+  "construtora.medicao.gravar",
+  "construtora.medicao.aprovar",
   "fiscal.ler",
   "fiscal.rascunho.gravar",
   "fiscal.recibo.confirmar",
@@ -137,6 +153,8 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "dados.ler",
     "fiscal.ler",
     "integracoes.ler",
+    "otica.ler",
+    "construtora.ler",
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro") return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal."))];
