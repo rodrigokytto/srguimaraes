@@ -1,0 +1,21 @@
+{
+  "contaPreservada": true,
+  "cloudSqlPreservado": true,
+  "referenciasSegredosPreservadas": true,
+  "variaveisAlteradas": ["IMOB_NAO_INDEXAR"],
+  "tagsPreservadas": true,
+  "quantidadeTags": 14,
+  "trafego": [
+    {
+      "revisao": "casanova-teste-00066-bul",
+      "percentual": 100
+    }
+  ],
+  "candidata": [
+    {
+      "revisionName": "casanova-teste-00070-fen",
+      "tag": "unificada",
+      "url": "https://unificada---casanova-teste-nedqnqyahq-uc.a.run.app"
+    }
+  ]
+}

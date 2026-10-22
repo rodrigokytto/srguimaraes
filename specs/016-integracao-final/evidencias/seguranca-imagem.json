@@ -1,0 +1,7 @@
+{
+  "cloudBuild": "9dcd84a1-5e68-4273-9557-90d79a89c5f3",
+  "commit": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
+  "altasCriticasCorrigiveis": 0,
+  "relatorio": "gs://avd-uisa-sistema-vision_cloudbuild/producao/9dcd84a1-5e68-4273-9557-90d79a89c5f3/trivy.json",
+  "inventario": "gs://avd-uisa-sistema-vision_cloudbuild/producao/9dcd84a1-5e68-4273-9557-90d79a89c5f3/sbom.cdx.json"
+}

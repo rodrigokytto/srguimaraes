@@ -389,3 +389,8 @@ entra no job de migrations antes da troca de imagem. Especificação da ótica: 
 
 ### 22/10 — coletores centralizados, publicação final
 PR #18, código d457bce: nove coletores na Central de Integrações, habilitação por empresa, confirmação administrativa, auditoria, rotina diária e sentinela horária respeitando configuração. Inclui integralmente f224f16 da frente de crédito/reais encontrada em produção durante esta entrega. Revisão casanova-teste-cold457bce pronta, 100%, mesmo banco/segredos/conta e domínio principal; rollback casanova-teste-reaisf224f16. CI/Qualidade/Segurança aprovados, imagem sem altas/críticas corrigíveis. Manifesto infra/gcp/producao/liberacao-20261022-radar.json. Coleta real preserva 524 anúncios/183 externos e recalcula seis sinais conservadores; grafo v2 verificado no navegador. Facebook/parceiros dependem de autorização; OLX bloqueada explicitamente, sem contorno. Não fazer merge automático nem sobrescrever trabalhos paralelos.
+
+
+## Integração final em homologação — Codex, 22/10/2026
+
+PR #21, branch integracao-final-20261022. Código final 246e4d9; candidata casanova-teste-00070-fen (tag unificada), 0% de tráfego. Produção permanece em casanova-teste-00066-bul, incorporada à integração. Backup 1792710141853, três migrações aditivas concluídas, arquivos antigos intactos. Aguardando sessão normal da equipe para homologação interna em computador/celular; NÃO houve promoção. Até concluir, permanece a regra do pedido: somente este operador publica ou executa jobs no casanova-teste/casanova-pg. Não promover imagens antigas nem sobrescrever o tráfego. Consulte PRODUCAO-CONSOLIDADA-20261022.md e liberacao-20261022.json para o estado e o digest exatos.

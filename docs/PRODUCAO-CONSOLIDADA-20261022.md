@@ -37,3 +37,42 @@ Revisão `casanova-teste-prd87b5f99` com 100% do tráfego. URL principal preserv
 As etiquetas de Cérebro, Harvey, integrado, integrado2, Mesa e a prévia paralela `completa` foram preservadas. A prévia `completa` já estava sem tráfego e com falha de inicialização antes desta publicação; não foi removida nem promovida. A versão consolidada em uso inclui as funcionalidades de portal, documentos e Mesa através do módulo portal, conforme o catálogo efetivo da aplicação.
 
 Conferência autenticada adicional: Cérebro abriu visão geral persistente sem erro de acesso; Mesa de Crédito exibiu a fila real vazia e os documentos associados ao portal. Nenhuma avaliação financeira, execução de IA paga, envio, dossiê ou cliente fictício criado nessa conferência.
+
+
+## Integração final — candidata preparada, promoção pendente
+
+**Este é o estado mais recente desta entrega; as seções anteriores registram publicações históricas.** O PR único é [#21](https://github.com/rrodrigogon-byte/Imob_facil/pull/21), `integracao-final-20261022` → `main`. O PR #18 foi mesclado na base original conforme autorização expressa do usuário; a integração final permanece aberta para revisão humana.
+
+| Item | Evidência |
+|---|---|
+| Código da imagem final | `246e4d9621d8fb1ba830e3e501be875cfe8b5846` |
+| Cloud Build | `9dcd84a1-5e68-4273-9557-90d79a89c5f3`, SUCCESS |
+| Digest | `sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07` |
+| Backup | `1792710141853`, SUCCESSFUL, `casanova-pg` |
+| Candidata, sem tráfego | `casanova-teste-00070-fen`, tag `unificada` |
+| Revisão promovida por esta entrega | **Nenhuma** |
+| Produção atual e reversão | `casanova-teste-00066-bul`, 100% |
+
+A conferência encontrou uma publicação paralela b748895 (imagem 5d2f918…) já atendendo o domínio. Essa linha foi incorporada antes de prosseguir, preservando taxas públicas por instituição/modalidade e a comparação limitada ao período atual. As quatro branches do pedido foram incorporadas na ordem indicada; mesa, multimodal e reais já eram ancestrais após o primeiro merge. Plataforma completa e Ótica inteligente também estão contidas. A revisão antiga `cold457bce` não é mais a referência de reversão.
+
+Foram corrigidos: entrada idempotente de leads em Pessoas e CRM, reconciliação pela rotina horária existente, eventos do grafo alinhados aos publicados (empresa, IDs e centavos), decisão de consentimento combinando Core e Pessoas sem ampliar autorização, fila unificada do crédito por serviço declarado, mercado em Leilões e doze coletores na Central com controles por empresa. Receitas permanecem restritas à Ótica. Documentos e Crédito documental ficam desligados sem bucket privado; a mesa do portal permanece disponível.
+
+A origem dos dados do radar continua em `integracoes.registro`. A migration 0005 cria o destino e conserva a origem; a conta real respeita FORCE RLS, por isso a 0006 adicional declara explicitamente o tenant Casa Nova para completar a cópia e verifica chaves ausentes. Nenhuma migration aplicada foi alterada. Execuções `casanova-unificada-migrar-xkcxt` e `casanova-unificada-migrar-j2f5h` aplicaram somente os três arquivos novos listados no manifesto. Acesso interno foi conferido em `casanova-unificada-permissoes-7q9j6`, mantendo runtime sem DDL. O job `casanova-unificada-dominio-gzw25` confirmou somente a URL pública canônica, preservando as demais chaves.
+
+### Verificações e limites
+
+- `pnpm verificar`: 710 testes aprovados; tipos, arquitetura sem violações (451 módulos), licenças em 20 workspaces.
+- `KNIP_DISABLE_RAW_TRANSFER=1 pnpm codigo-morto`: aprovado; sintaxe dos dois roteiros e diff conferidos.
+- E2E site: 6/6, incluindo regressão de largura/menu; portal: 40/40, computador e celular.
+- `pnpm test:prd`: Postgres real, papel restrito, 14 módulos reais, 7 testes de API e 36 de navegador aprovados; quatro testes exclusivos de exemplos não executados.
+- Postgres 16: histórico real inicial de 31 entradas, 30 arquivos originais reproduzidos e um marcador legado sem checksum preservado. Os três novos arquivos são aplicados com papel de migração sem SUPERUSER/BYPASSRLS. Verificação de 30 arquivos atuais, cópia preservada, RLS forçado e segunda execução sem alterações. O conteúdo original do marcador legado nulo não foi atestado; o ensaio não é uma restauração do backup e não copia dados de clientes.
+- Imagem final: execução com banco restrito, autenticação, privacidade, mesa/parcelas, IA/Pessoas/Canais e radar aprovados; zero HIGH/CRITICAL corrigíveis no scanner. Relatórios no bucket do Cloud Build, com resumos em `specs/016-integracao-final/evidencias/`.
+- Candidata pronta e persistente; API privada retorna 401 sem sessão, candidatos permanecem sem indexação e 362 endereços do sitemap usam `nossacasa.kytto.com.br`. O cabeçalho público foi conferido visualmente em 1280 px e corrigido de 1331 px para 1280 px, sem erros de console. Não atribuir essa conferência pública às telas internas.
+
+**Falta concluir o item 5.7 do pedido:** entrar com o usuário normal da equipe na [candidata](https://unificada---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma) e conferir Hoje, Cliente 360, Cérebro, Construtora, Atendimento, Radar, Portal e Mesa em computador e celular. O pedido de login foi apresentado ao usuário; nenhuma senha foi solicitada na conversa nem autenticação contornada. Não houve criação fictícia de dados em produção. A indexação pública comercial só recebe a nova regra após promoção; áreas privadas permanecem bloqueadas.
+
+Depois da homologação e de conferir novamente a revisão atual, promover a revisão exata com o roteiro e `REVISAO_ANTERIOR=casanova-teste-00066-bul`. A promoção exige origem exata/etag e preserva tags; se outra sessão publicar, interromper e incorporar a nova entrega antes de continuar. Registrar a revisão promovida de volta neste documento e no manifesto. Não promover automaticamente nem mesclar este PR.
+
+As quatro propostas da onda A estão abertas como especificações, planos e tarefas em `specs/019-proxima-melhor-acao`, `020-cabe-no-meu-bolso`, `021-encomenda-compativel` e `022-recompra-otica`; não estão implementadas por esta entrega. Bucket privado, Meta/feeds, fiscal e bancos continuam sujeitos a configuração/homologação explícita. A credencial Gemini de revisão foi adiada pelo usuário.
+
+No commit exato da imagem (`246e4d9`), os três workflows remotos concluíram com sucesso: [CI](https://github.com/rrodrigogon-byte/Imob_facil/actions/runs/39871808477), [Qualidade](https://github.com/rrodrigogon-byte/Imob_facil/actions/runs/39871808397) e [Segurança](https://github.com/rrodrigogon-byte/Imob_facil/actions/runs/39871808654). O commit posterior contém somente relatório, manifesto e evidências; não altera o código ou o digest da candidata.

@@ -1,0 +1,40 @@
+{
+  "revisao": "casanova-teste-00070-fen",
+  "prontidao": {
+    "ok": true,
+    "persistente": true
+  },
+  "saude": {
+    "ok": true,
+    "modulos": [
+      "core",
+      "pessoas",
+      "crm",
+      "ia",
+      "imobiliaria",
+      "dados",
+      "fiscal",
+      "leiloes",
+      "integracoes",
+      "automacao",
+      "portal",
+      "otica",
+      "construtora",
+      "canais"
+    ],
+    "ferramentasAgente": 22
+  },
+  "loginHttp": 200,
+  "privadaSemSessaoHttp": 401,
+  "candidataNaoIndexavel": true,
+  "sitemapHttp": 200,
+  "sitemapQuantidade": 362,
+  "sitemapApenasDominioPrincipal": true,
+  "visualPublicoComputador": {
+    "largura": 1280,
+    "conteudo": 1280,
+    "errosConsole": 0
+  },
+  "homologacaoAutenticada": "pendente de sess\u00e3o da equipe; n\u00e3o realizada",
+  "homologacaoAutenticadaMobile": "n\u00e3o realizada"
+}

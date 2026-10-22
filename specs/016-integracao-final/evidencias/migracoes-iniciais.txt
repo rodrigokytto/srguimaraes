@@ -1,0 +1,3 @@
+Migration aplicada: core/0003_consentimento_empresa.sql
+Migration aplicada: leiloes/0005_mercado_regional.sql
+Container called exit(0).

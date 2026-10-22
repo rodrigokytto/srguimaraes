@@ -97,8 +97,28 @@ try {
       JSON.stringify({ historico: [{ em: "2026-10-22T12:00:00Z", preco: 100000 }], preco: 100000 }),
     ],
   );
+  // Imita o papel real: proprietário de estruturas, sem SUPERUSER/BYPASSRLS.
+  await pool.query("create role ensaio_migrador nosuperuser nobypassrls");
+  await pool.query("grant usage,create on schema core,leiloes,integracoes to ensaio_migrador");
+  await pool.query("grant all on core.consentimentos,integracoes.registro,public.migracao_aplicada to ensaio_migrador");
+  await pool.query("alter table core.consentimentos owner to ensaio_migrador");
+  await pool.query("alter table public.migracao_aplicada owner to ensaio_migrador");
+  await pool.query("grant create on schema public to ensaio_migrador");
+  await pool.query("grant create on database postgres to ensaio_migrador");
+  const scoped = await pool.connect();
+  await scoped.query("set role ensaio_migrador");
+  const papelMigrador = (await scoped.query("select rolsuper,rolbypassrls from pg_roles where rolname=current_user"))
+    .rows[0];
+  if (papelMigrador.rolsuper || papelMigrador.rolbypassrls) throw Error("Ensaio deve respeitar RLS como produção.");
+  const migrador = { connect: async () => ({ query: (...a) => scoped.query(...a), release: () => {} }) };
   const novas = [];
-  const aplicadas = await aplicarMigracoes(pool, pastasMigracoes(), (m) => novas.push(m));
+  let aplicadas;
+  try {
+    aplicadas = await aplicarMigracoes(migrador, pastasMigracoes(), (m) => novas.push(m));
+  } finally {
+    await scoped.query("reset role");
+    scoped.release();
+  }
   const verificadas = await verificarMigracoes(pool, pastasMigracoes());
   const depois = await pool.query("select nome,sha256 from public.migracao_aplicada order by nome");
   for (const r of antes.rows)
@@ -142,6 +162,7 @@ try {
         novas,
         checksumsHistoricosPreservados: true,
         mercadoCopiadoSemApagarOrigem: true,
+        migradorSemBypassRls: true,
         rlsIsolaTenant: rls,
         rlsForcado: true,
         segundaExecucao: await aplicarMigracoes(pool, pastasMigracoes(), () => {}),
