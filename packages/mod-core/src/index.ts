@@ -1,17 +1,12 @@
-import { comTenant, type Banco } from "@plataforma/db";
-import {
-  definirModulo,
-  procedimentoComPermissao,
-  procedimentoTenant,
-  router,
-} from "@plataforma/modulo-sdk";
+import { type Banco, comTenant } from "@plataforma/db";
+import { definirModulo, procedimentoComPermissao, procedimentoTenant, router } from "@plataforma/modulo-sdk";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
   baseLegalAceita,
+  type Finalidade,
   NOME_SERVICO_CONSENTIMENTOS,
   possuiBaseVigente,
-  type Finalidade,
   type ServicoConsentimentos,
 } from "./consentimentos.ts";
 import { auditoria, consentimentos, empresas } from "./schema.ts";
@@ -26,6 +21,7 @@ const finalidades = z.enum([
   "compartilhamento_grupo",
   "analise_credito",
   "open_finance",
+  "lembrete_saude_visual",
 ]);
 const basesLegais = z.enum([
   "consentimento",
@@ -43,7 +39,18 @@ const coreRouter = router({
     criar: procedimentoComPermissao("core.empresa.gerenciar")
       .input(
         z.object({
-          tipo: z.enum(["imobiliaria", "otica", "empreiteira", "construtora", "loteadora", "varejo", "servicos", "agro", "holding", "outra"]),
+          tipo: z.enum([
+            "imobiliaria",
+            "otica",
+            "empreiteira",
+            "construtora",
+            "loteadora",
+            "varejo",
+            "servicos",
+            "agro",
+            "holding",
+            "outra",
+          ]),
           razaoSocial: z.string().min(2),
           nomeFantasia: z.string().optional(),
           cnpj: z.string().regex(/^\d{14}$/, "CNPJ com 14 dígitos, sem pontuação"),
@@ -51,7 +58,10 @@ const coreRouter = router({
       )
       .mutation(({ ctx, input }) =>
         comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
-          tx.insert(empresas).values({ ...input, tenantId: ctx.tenantId }).returning(),
+          tx
+            .insert(empresas)
+            .values({ ...input, tenantId: ctx.tenantId })
+            .returning(),
         ),
       ),
   }),
@@ -71,7 +81,10 @@ const coreRouter = router({
           throw new Error(`A finalidade "${input.finalidade}" exige consentimento explícito.`);
         }
         const [registro] = await comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
-          tx.insert(consentimentos).values({ ...input, tenantId: ctx.tenantId }).returning(),
+          tx
+            .insert(consentimentos)
+            .values({ ...input, tenantId: ctx.tenantId })
+            .returning(),
         );
         await ctx.eventos.publicar("core.consentimento.registrado", ctx.tenantId, {
           pessoaId: input.pessoaId,

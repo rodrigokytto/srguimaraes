@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
-import { BarramentoMemoria, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import { moduloCore } from "@plataforma/mod-core";
+import { BarramentoOutbox, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
 import { z } from "zod";
@@ -13,6 +14,7 @@ import {
   type AppRouter,
   appRouter,
   automacao,
+  canais,
   catalogoModulos,
   conexaoPostgres,
   dadosIniciais,
@@ -23,30 +25,33 @@ import {
   poolGrupo,
   portal,
   registros,
+  usuarios,
 } from "./catalogo.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
-import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } from "./usuarios.ts";
+import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 
 validarProducao(process.env);
 const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,c360,leiloes"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes"
 )
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
 
+// Eventos com outbox no schema integracoes: o que falhar num consumidor pode ser reprocessado.
 const { banco, pool: poolBase } = conectar(urlBanco);
-const eventos = new BarramentoMemoria();
+const eventos = new BarramentoOutbox(registros("integracoes"));
 const servicos = new RegistroServicos();
 if (conexaoPostgres) {
-  const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria");
+  // O radar de leilões grava no mesmo banco da imobiliária (ver catalogo.ts).
+  const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria" || p.modulo === "leiloes");
   await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(conexaoPostgres, pastas);
   if (producaoEstrita) {
     await validarPapelBanco(conexaoPostgres);
@@ -67,7 +72,7 @@ if (conexaoPostgres) {
   }
 }
 if (poolGrupo) {
-  const pastas = pastasMigracoes().filter((p) => p.modulo !== "imobiliaria");
+  const pastas = pastasMigracoes().filter((p) => p.modulo !== "imobiliaria" && p.modulo !== "leiloes");
   await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(poolGrupo, pastas);
   if (producaoEstrita) await validarPapelBanco(poolGrupo);
 }
@@ -77,6 +82,8 @@ if (estadoPersistente) {
 }
 const plataforma = await montarPlataforma(catalogoModulos, habilitados, { db: banco, eventos, servicos });
 const ativos = new Set(plataforma.modulos.map((m) => m.nome));
+// O bot do atendimento só enxerga ferramentas dos módulos habilitados nesta instalação.
+canais.definirFerramentas(plataforma.ferramentas);
 
 const app = Fastify({
   logger: {
@@ -92,6 +99,23 @@ const app = Fastify({
   },
   routerOptions: { maxParamLength: 5000 },
   bodyLimit: 20 * 1024 * 1024,
+});
+// Corpo grande só onde precisa: upload de documento (até 8 MB em base64) e a lista nacional da Caixa
+// enviada pela tela do radar (8 MB, cerca de 11 MB em base64). O resto do tRPC fica no limite de 1 MB.
+const ROTAS_CORPO_GRANDE = new Set([
+  "/trpc/documentos.enviar",
+  "/trpc/leiloes.admin.importarArquivo",
+  // Foto da receita (até 8 MB em base64) para o leitor da ótica; a imagem não é guardada.
+  "/trpc/otica.receitas.ler",
+]);
+app.addHook("onRoute", (rota) => {
+  if (rota.url.startsWith("/trpc")) rota.bodyLimit = 20 * 1024 * 1024;
+});
+app.addHook("onRequest", async (req, reply) => {
+  const caminho = req.url.split("?")[0] ?? "";
+  if (!caminho.startsWith("/trpc/") || ROTAS_CORPO_GRANDE.has(caminho)) return;
+  if (Number(req.headers["content-length"] ?? 0) > 1024 * 1024)
+    return reply.code(413).send({ erro: "Requisição grande demais." });
 });
 app.get("/saude/pronto", async (_req, reply) => {
   const ok = await prontidao([...(conexaoPostgres ? [conexaoPostgres] : []), ...(poolGrupo ? [poolGrupo] : [])]);
@@ -114,6 +138,75 @@ app.get("/agentes/ferramentas", async () =>
   })),
 );
 
+// ---------- Atendimento WhatsApp: webhook da Cloud API e descadastro ----------
+
+/**
+ * Descadastro ("parar"/"sair") vira revogação no core.consentimentos, pelo próprio procedimento do core
+ * (mesma regra e mesmo evento). Só ids trafegam; falha fica no log sem dado pessoal.
+ */
+eventos.assinar<{ pessoaId: string | null; finalidades: ("marketing_proprio" | "compartilhamento_grupo")[] }>(
+  "canais.contato.optout",
+  async (evento) => {
+    if (!ativos.has("core") || !evento.dados.pessoaId) return;
+    // O router do core é exposto com tipo genérico (RouterModulo); aqui só o procedimento usado.
+    type ProcedimentosCore = {
+      consentimentos: { revogar(e: { pessoaId: string; finalidade: string }): Promise<unknown> };
+    };
+    const core = moduloCore.router.createCaller({
+      tenantId: evento.tenantId,
+      usuarioId: "canais-descadastro",
+      permissoes: new Set(["core.consentimento.registrar"]),
+      db: banco,
+      eventos,
+      servicos,
+    }) as unknown as ProcedimentosCore;
+    for (const finalidade of evento.dados.finalidades)
+      await core.consentimentos
+        .revogar({ pessoaId: evento.dados.pessoaId, finalidade })
+        .catch((e: Error) => app.log.error({ evento: evento.id, erro: e.message }, "falha ao revogar consentimento"));
+  },
+);
+
+if (ativos.has("canais")) {
+  // Plugin isolado: o corpo chega bruto (Buffer) porque a assinatura X-Hub-Signature-256 é sobre os bytes recebidos.
+  // logLevel "warn": a URL da verificação traz o token de verificação e não deve ir para o log de requisições.
+  await app.register(async (rotas) => {
+    rotas.removeAllContentTypeParsers();
+    rotas.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 1024 * 1024 }, (_req, corpo, pronto) =>
+      pronto(null, corpo),
+    );
+    rotas.get("/canais/whatsapp/webhook", { logLevel: "warn" }, async (req, reply) => {
+      const r = canais.http.verificar(req.query as Record<string, unknown>);
+      return reply.code(r.status).type("text/plain").send(r.corpo);
+    });
+    rotas.post("/canais/whatsapp/webhook", { logLevel: "warn" }, async (req, reply) => {
+      const corpo = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      const assinatura = req.headers["x-hub-signature-256"];
+      try {
+        const r = await canais.http.receber(corpo, typeof assinatura === "string" ? assinatura : undefined);
+        if (r.status !== 200) req.log.warn({ status: r.status }, "webhook do WhatsApp recusado");
+        return reply.code(r.status).send(r.corpo);
+      } catch (e) {
+        // A Meta reenvia em caso de erro; o registro é idempotente por wamid.
+        req.log.error({ erro: (e as Error).name }, "falha ao processar webhook do WhatsApp");
+        return reply.code(500).send({ erro: "Falha temporária." });
+      }
+    });
+  });
+}
+
+/** Replay operacional protegido: scheduler/worker pode recuperar consumidores que falharam. */
+app.post("/interno/eventos/reprocessar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
+    return reply.code(404).send({ erro: "Não encontrado." });
+  const corpo = z
+    .object({ tenantId: z.string().uuid(), limite: z.number().int().min(1).max(100).default(50) })
+    .safeParse(req.body ?? {});
+  if (!corpo.success) return reply.code(400).send({ erro: "Informe tenantId e um limite entre 1 e 100." });
+  return eventos.reprocessar(corpo.data.tenantId, corpo.data.limite);
+});
 // ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
 
 const PERMISSOES_EQUIPE = [
@@ -132,13 +225,9 @@ const PERMISSOES_EQUIPE = [
   "fiscal.recibo.confirmar",
   "fiscal.recibo.cancelar",
   "fiscal.nfse.homologacao",
-  "oportunidades.ler",
-  "oportunidades.importar",
-  "oportunidades.analisar",
   "leiloes.ler",
   "leiloes.gravar",
 ];
-const usuarios = new ServicoUsuarios(registros("acesso"));
 imobiliaria.definirValidadorResponsavel(async (site, id) =>
   (await usuarios.listar(site.tenantId, site.chave)).some(
     (u) => u.id === id && u.ativo && ["administrador", "operacao"].includes(u.perfil),
@@ -149,42 +238,86 @@ if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
 }
+/** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
+const PERMISSOES_IA_GESTAO = ["ia.ler", "ia.configurar", "ia.aprovar", "ia.avaliar"];
+/** Cliente 360: dados completos (sem máscara), LGPD do titular e segmentos ficam com o administrador. */
+const PERMISSOES_PESSOAS_EQUIPE = ["pessoas.ler", "pessoas.gravar", "pessoas.revisar", "pessoas.consentimento"];
+const PERMISSOES_PESSOAS_ADMIN = [
+  ...PERMISSOES_PESSOAS_EQUIPE,
+  "pessoas.segmentos",
+  "pessoas.lgpd",
+  "pessoas.ver_dados_completos",
+];
 /** Receita oftalmológica só nos perfis da ótica; o administrador do grupo não recebe acesso a ela. */
 const PERMISSOES_OTICA_GESTAO = ["otica.ler", "otica.vender", "otica.estoque", "otica.os"];
-/** Cliente 360: CPF, telefone e e-mail sem máscara (c360.identidade.ver) só para o administrador. */
-const PERMISSOES_C360_EQUIPE = ["c360.ler", "c360.importar", "c360.revisar", "c360.consentimento.gravar"];
-const PERMISSOES_C360_ADMIN = [
-  ...PERMISSOES_C360_EQUIPE,
-  "c360.identidade.ver",
-  "c360.unificar",
-  "c360.segmento.gravar",
+/** Construtora: engenheiro mede e aprova (nunca a própria medição), mestre registra, comercial vende. */
+const PERMISSOES_CONSTRUTORA = [
+  "construtora.ler",
+  "construtora.orcar",
+  "construtora.planejar",
+  "construtora.diario",
+  "construtora.medir",
+  "construtora.aprovar_medicao",
+  "construtora.vender",
+];
+const PERMISSOES_ATENDIMENTO = ["canais.ler", "canais.atender"];
+/** Mesa de crédito e documentos: o analista revisa e decide; configurar regras e retenção fica com o administrador. */
+const PERMISSOES_ANALISTA_CREDITO = [
+  "documentos.ler",
+  "documentos.enviar",
+  "documentos.revisar",
+  "credito.ler",
+  "credito.analisar",
+  "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler", "c360.ler"];
+  if (u.perfil === "construtora_engenheiro") return PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender");
+  if (u.perfil === "construtora_mestre") return ["construtora.ler", "construtora.diario", "construtora.medir"];
+  if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender"];
+  if (u.perfil === "atendente") return PERMISSOES_ATENDIMENTO;
+  if (u.perfil === "analista_credito") return PERMISSOES_ANALISTA_CREDITO;
+  // O balcão lança a receita trazida pelo cliente (digitada ou lida da foto, sempre conferida) e registra
+  // os consentimentos de lembrete; prescrever continua com o profissional, fora do sistema.
+  if (u.perfil === "otica_atendente")
+    return [
+      "otica.ler",
+      "otica.vender",
+      "otica.os",
+      "otica.receita.ler",
+      "otica.receita.gravar",
+      "pessoas.ler",
+      "core.consentimento.registrar",
+    ];
   if (u.perfil === "otica_optometrista")
-    return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar", "c360.ler"];
+    return [
+      "otica.ler",
+      "otica.os",
+      "otica.receita.ler",
+      "otica.receita.gravar",
+      "pessoas.ler",
+      "core.consentimento.registrar",
+    ];
+  if (u.perfil === "gestor_ia") return ["ia.usar", ...PERMISSOES_IA_GESTAO, "ia.ver_conteudo", "automacao.ler"];
   if (u.perfil === "administrador")
     return [
       ...PERMISSOES_EQUIPE,
       "acesso.gerenciar",
       "portal.gerenciar",
       "ia.usar",
-      // Cérebro e IA: rotas, instruções, avaliações, rastros e caixa de aprovações.
-      "ia.administrar",
-      "ia.aprovar",
+      ...PERMISSOES_IA_GESTAO,
       "automacao.ler",
       "automacao.executar",
       "automacao.aprovar",
       "automacao.administrar",
       ...PERMISSOES_OTICA_GESTAO,
-      ...PERMISSOES_C360_ADMIN,
-      "construtora.ler",
-      "construtora.obra.gravar",
-      "construtora.etapa.gravar",
-      "construtora.compra.gravar",
-      "construtora.medicao.gravar",
-      "construtora.medicao.aprovar",
-      "construtora.unidade.publicar",
+      ...PERMISSOES_CONSTRUTORA,
+      ...PERMISSOES_ATENDIMENTO,
+      "canais.supervisionar",
+      "canais.configurar",
+      ...PERMISSOES_ANALISTA_CREDITO,
+      "documentos.administrar",
+      "credito.configurar",
+      ...PERMISSOES_PESSOAS_ADMIN,
     ];
   const leitura = [
     "automacao.ler",
@@ -193,19 +326,28 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "dados.ler",
     "fiscal.ler",
     "integracoes.ler",
-    "oportunidades.ler",
+    "leiloes.ler",
     "construtora.ler",
-    "c360.ler",
+    "pessoas.ler",
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro")
     return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal.") || p === "portal.financeiro")];
   return [
     "automacao.ler",
-    ...PERMISSOES_C360_EQUIPE,
+    ...PERMISSOES_ATENDIMENTO,
+    "documentos.ler",
+    "documentos.enviar",
     ...PERMISSOES_EQUIPE.filter((p) => p !== "portal.financeiro" && (!p.startsWith("fiscal.") || p === "fiscal.ler")),
+    ...PERMISSOES_PESSOAS_EQUIPE,
   ];
 }
+/** Quem pode receber conversas na transferência: usuários ativos com canais.atender no site padrão. */
+canais.definirAtendentes(async (tenant) =>
+  (await usuarios.listar(tenant, process.env.IMOB_SITE_PADRAO ?? "casanova"))
+    .filter((u) => u.ativo && permissoesUsuario(u).includes("canais.atender"))
+    .map((u) => ({ id: u.id, nome: u.nome })),
+);
 automacao.motor.definirAutorizador((ctx) =>
   autorizarExecucao(ctx, {
     resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
@@ -358,6 +500,11 @@ app.post("/agentes/rodar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
+  if (ativos.has("canais")) {
+    // Retentativas pendentes da fila de saída do WhatsApp (o webhook também processa a cada chamada).
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    if (site) await canais.http.processarFila(site.tenantId).catch((e: Error) => app.log.error({ erro: e.name }));
+  }
   if (process.env.AUTOMACAO_AGENDADA === "1" && automacao.motor.modo === "postgres") {
     const chave = process.env.IMOB_SITE_PADRAO ?? "casanova";
     const site = await imobiliaria.repositorio.resolverSite(chave);

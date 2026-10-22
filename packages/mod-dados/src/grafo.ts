@@ -11,8 +11,12 @@ export const tiposEntidade = [
   "oportunidade",
   "contrato",
   "obra",
+  "etapa",
+  "compra",
+  "medicao",
   "venda",
   "produto",
+  "ordem",
   "documento",
 ] as const;
 export const entidadeEntrada = z
@@ -48,6 +52,7 @@ export const entidadeEntrada = z
         situacao: z.string().max(50).optional(),
         valorCentavos: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
         data: z.string().date().optional(),
+        quantidade: z.number().finite().optional(),
       })
       .strict()
       .default({}),

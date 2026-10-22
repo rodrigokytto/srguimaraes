@@ -3,6 +3,19 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "re
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import {
+  AcoesOs,
+  Balcao,
+  CalculosReceita,
+  ConferenciaRascunho,
+  ConsentimentoLembrete,
+  EstoqueInteligente,
+  Laboratorios,
+  LerReceita,
+  Metricas,
+  type Rascunho,
+  RecompraPreditiva,
+} from "./OticaInteligente";
 import "./grupo.css";
 import "./otica.css";
 
@@ -10,7 +23,7 @@ type Resumo = Awaited<ReturnType<typeof api.otica.resumo.query>>;
 type Venda = Awaited<ReturnType<typeof api.otica.vendas.listar.query>>[number];
 type Receita = Awaited<ReturnType<typeof api.otica.receitas.daPessoa.query>>[number];
 type Etapa = Resumo["etapasOs"][number];
-type Aba = "vendas" | "estoque" | "laboratorio" | "recompra" | "receitas";
+type Aba = "balcao" | "vendas" | "estoque" | "inteligencia" | "laboratorio" | "recompra" | "metricas" | "receitas";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
@@ -100,16 +113,19 @@ function Vazio({ children }: { children: ReactNode }) {
 
 export default function OticaGrupo() {
   const r = useCarregar(async () => api.otica.resumo.query(), []);
-  const [aba, setAba] = useState<Aba>("vendas");
+  const [aba, setAba] = useState<Aba>("balcao");
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Carregando lojas e catálogo da ótica…" />;
   const resumo = r.dados;
   const p = resumo.permissoes;
   const abas: [Aba, string][] = [
+    ["balcao", "Balcão"],
     ["vendas", "Vendas"],
     ["estoque", "Estoque por loja"],
+    ["inteligencia", "Estoque inteligente"],
     ["laboratorio", "Laboratório"],
     ["recompra", "Recompra"],
+    ["metricas", "Indicadores"],
     ...(p.receitaLer || p.receitaGravar ? ([["receitas", "Receitas"]] as [Aba, string][]) : []),
   ];
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -127,7 +143,10 @@ export default function OticaGrupo() {
         <div>
           <span className="grupo-eyebrow">{resumo.empresa.nome}</span>
           <h1>Ótica</h1>
-          <p>Vendas, estoque das lojas, ordens de serviço do laboratório e lembretes de recompra.</p>
+          <p>
+            Balcão com sugestão de armações, provador e crediário; receita lida pela foto; OS que avisa o cliente;
+            estoque que se equilibra entre as lojas; recompra no momento certo e indicadores.
+          </p>
         </div>
       </header>
       {resumo.exemplo && (
@@ -162,10 +181,13 @@ export default function OticaGrupo() {
         ))}
       </div>
       <section role="tabpanel" id={`painel-otica-${aba}`} aria-labelledby={`aba-otica-${aba}`} className="otica-painel">
+        {aba === "balcao" && <Balcao resumo={resumo} />}
         {aba === "vendas" && <Vendas resumo={resumo} />}
         {aba === "estoque" && <Estoque resumo={resumo} aoCadastrar={r.recarregar} />}
-        {aba === "laboratorio" && <Laboratorio resumo={resumo} />}
+        {aba === "inteligencia" && <EstoqueInteligente resumo={resumo} />}
+        {aba === "laboratorio" && <Laboratorio resumo={resumo} aoMudar={r.recarregar} />}
         {aba === "recompra" && <Recompra resumo={resumo} />}
+        {aba === "metricas" && <Metricas />}
         {aba === "receitas" && <Receitas resumo={resumo} />}
       </section>
     </div>
@@ -645,13 +667,15 @@ function Estoque({ resumo, aoCadastrar }: { resumo: Resumo; aoCadastrar: () => v
           </div>
         )}
       </div>
-      {resumo.permissoes.estoque && <Cadastros aoCadastrar={aoCadastrar} />}
+      {resumo.permissoes.estoque && <Cadastros resumo={resumo} aoCadastrar={aoCadastrar} />}
     </div>
   );
 }
 
-function Cadastros({ aoCadastrar }: { aoCadastrar: () => void }) {
+function Cadastros({ resumo, aoCadastrar }: { resumo: Resumo; aoCadastrar: () => void }) {
   const acao = useAcao();
+  const [tipo, setTipo] = useState<"armacao" | "lente">("armacao");
+  const L = resumo.listas;
   const loja = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -679,6 +703,19 @@ function Cadastros({ aoCadastrar }: { aoCadastrar: () => void }) {
           categoria: texto(f, "categoria") || undefined,
           precoVendaCentavos: centavos(texto(f, "preco")),
           custoCentavos: centavos(texto(f, "custo")),
+          atributos:
+            texto(f, "tipo") === "armacao" && texto(f, "formato")
+              ? {
+                  formato: texto(f, "formato") as never,
+                  material: texto(f, "material") as never,
+                  estilo: texto(f, "estilo") as never,
+                  publico: texto(f, "publico") as never,
+                  cor: texto(f, "cor"),
+                  larguraTotalMm: texto(f, "largura") ? numero(f, "largura") : undefined,
+                  aroVerticalMm: texto(f, "aroVertical") ? numero(f, "aroVertical") : undefined,
+                  imagemUrl: texto(f, "imagem") || undefined,
+                }
+              : undefined,
         }),
       "Produto cadastrado.",
     );
@@ -719,7 +756,7 @@ function Cadastros({ aoCadastrar }: { aoCadastrar: () => void }) {
           </label>
           <label>
             Tipo
-            <select name="tipo">
+            <select name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as "armacao" | "lente")}>
               <option value="armacao">Armação</option>
               <option value="lente">Lente</option>
             </select>
@@ -744,6 +781,68 @@ function Cadastros({ aoCadastrar }: { aoCadastrar: () => void }) {
             Custo (R$)
             <input name="custo" required inputMode="decimal" placeholder="140,00" />
           </label>
+          {tipo === "armacao" && (
+            <fieldset>
+              <legend>Atributos da armação (sugestão no balcão e provador)</legend>
+              <label>
+                Formato
+                <select name="formato" defaultValue="">
+                  <option value="">Sem atributos</option>
+                  {L.formatosArmacao.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Material
+                <select name="material">
+                  {L.materiais.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Estilo
+                <select name="estilo">
+                  {L.estilos.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Público
+                <select name="publico">
+                  {L.publicos.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Cor
+                <input name="cor" maxLength={40} placeholder="preto, tartaruga, dourado…" />
+              </label>
+              <label>
+                Largura total (mm)
+                <input name="largura" type="number" min={100} max={170} step={1} />
+              </label>
+              <label>
+                Altura do aro (mm)
+                <input name="aroVertical" type="number" min={15} max={70} step={0.5} />
+              </label>
+              <label className="inteiro">
+                Foto de frente, fundo transparente (endereço https, opcional)
+                <input name="imagem" type="url" pattern="https://.*" />
+              </label>
+            </fieldset>
+          )}
           <div className="inteiro">
             <button type="submit" className="plat-botao" disabled={acao.ocupado}>
               Salvar produto
@@ -757,7 +856,7 @@ function Cadastros({ aoCadastrar }: { aoCadastrar: () => void }) {
 
 // ---------- Laboratório ----------
 
-function Laboratorio({ resumo }: { resumo: Resumo }) {
+function Laboratorio({ resumo, aoMudar }: { resumo: Resumo; aoMudar: () => void }) {
   const ordens = useCarregar(async () => api.otica.os.listar.query(), []);
   const vendas = useCarregar(async () => (resumo.permissoes.os ? api.otica.vendas.listar.query() : []), []);
   const acao = useAcao();
@@ -766,6 +865,13 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
   const proxima = (s: Etapa) => resumo.etapasOs[resumo.etapasOs.indexOf(s) + 1];
   const elegiveis = (vendas.dados ?? []).filter(
     (v) => (v.status === "aberta" || v.status === "paga") && v.itens.some((i) => i.tipo === "lente"),
+  );
+  const [vendaSel, setVendaSel] = useState("");
+  const [labSel, setLabSel] = useState(resumo.laboratorios[0]?.id ?? "");
+  const venda = vendaSel || elegiveis[0]?.id || "";
+  const sugestao = useCarregar(
+    async () => (venda && labSel ? api.otica.os.sugerirPrazo.query({ vendaId: venda, laboratorioId: labSel }) : null),
+    [venda, labSel],
   );
   const abrir = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -776,8 +882,9 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
         api.otica.os.abrir.mutate({
           chave,
           vendaId: texto(f, "venda"),
-          laboratorio: texto(f, "laboratorio"),
-          prazoPrometido: texto(f, "prazo"),
+          laboratorioId: labSel || undefined,
+          laboratorio: labSel ? undefined : texto(f, "laboratorio"),
+          prazoPrometido: texto(f, "prazo") || undefined,
           receitaId: texto(f, "receita") || undefined,
           medidas: {
             aroHorizontalMm: numero(f, "aroH"),
@@ -819,6 +926,7 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
                   <th scope="col">Lentes</th>
                   <th scope="col">Etapa</th>
                   <th scope="col">Prazo prometido</th>
+                  <th scope="col">Tempo na etapa</th>
                   {resumo.permissoes.os && <th scope="col">Ação</th>}
                 </tr>
               </thead>
@@ -837,7 +945,13 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
                           </div>
                         ))}
                       </td>
-                      <td>{ETAPA[o.status]}</td>
+                      <td>
+                        {ETAPA[o.status]}
+                        {o.tipoLente === "multifocal" && <div className="grupo-ajuda">Multifocal</div>}
+                        {o.remontagem && (
+                          <div className="grupo-ajuda">Remontagem de {o.remontagem.protocoloOrigem}</div>
+                        )}
+                      </td>
                       <td>
                         {data(o.prazoPrometido)}
                         {o.atrasada && (
@@ -845,6 +959,14 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
                             <AlertTriangle aria-hidden="true" /> Atrasada há {o.diasAtraso}{" "}
                             {o.diasAtraso === 1 ? "dia" : "dias"}
                           </span>
+                        )}
+                      </td>
+                      <td className={o.etapa?.parada ? "otica-parada" : ""}>
+                        {o.etapa?.texto ?? "—"}
+                        {o.aviso && (
+                          <div className="grupo-ajuda">
+                            {o.aviso.enviado ? "Cliente avisado" : "Aviso pendente"}: {o.aviso.motivo}
+                          </div>
                         )}
                       </td>
                       {resumo.permissoes.os && (
@@ -868,6 +990,7 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
                           ) : (
                             "—"
                           )}
+                          <AcoesOs os={o} resumo={resumo} aoMudar={ordens.recarregar} />
                         </td>
                       )}
                     </tr>
@@ -889,7 +1012,7 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
             <>
               <label className="inteiro">
                 Venda
-                <select name="venda" required>
+                <select name="venda" required value={venda} onChange={(e) => setVendaSel(e.target.value)}>
                   {elegiveis.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.numero} · {nomeLoja(v.lojaId)} · {cliente(v.pessoaId)}
@@ -899,11 +1022,39 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
               </label>
               <label>
                 Laboratório
-                <input name="laboratorio" required minLength={2} maxLength={120} />
+                <select value={labSel} onChange={(e) => setLabSel(e.target.value)}>
+                  {resumo.laboratorios.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.nome}
+                    </option>
+                  ))}
+                  <option value="">Outro (digitar)</option>
+                </select>
               </label>
+              {!labSel && (
+                <label>
+                  Nome do laboratório
+                  <input name="laboratorio" required minLength={2} maxLength={120} />
+                </label>
+              )}
               <label>
                 Prazo prometido ao cliente
-                <input name="prazo" type="date" required min={resumo.hoje} />
+                <input
+                  name="prazo"
+                  type="date"
+                  required={!labSel}
+                  min={resumo.hoje}
+                  key={sugestao.dados?.data ?? "sem"}
+                />
+                {sugestao.dados && (
+                  <span className="grupo-ajuda">
+                    Vazio = {data(sugestao.dados.data)} ({sugestao.dados.diasUteis} dias úteis, lente{" "}
+                    {sugestao.dados.tipoLente === "multifocal"
+                      ? "multifocal: exige receita com adição, altura e DNP"
+                      : "monofocal"}
+                    ).
+                  </span>
+                )}
               </label>
               <label>
                 Aro horizontal (mm)
@@ -940,6 +1091,7 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
           )}
         </form>
       )}
+      <Laboratorios resumo={resumo} aoSalvar={aoMudar} />
     </div>
   );
 }
@@ -947,6 +1099,15 @@ function Laboratorio({ resumo }: { resumo: Resumo }) {
 // ---------- Recompra ----------
 
 function Recompra({ resumo }: { resumo: Resumo }) {
+  return (
+    <div className="otica-grade">
+      <RecompraPreditiva resumo={resumo} />
+      <ReguaRecompra resumo={resumo} />
+    </div>
+  );
+}
+
+function ReguaRecompra({ resumo }: { resumo: Resumo }) {
   const [loja, setLoja] = useState("");
   const [meses, setMeses] = useState(12);
   const [dias, setDias] = useState(30);
@@ -989,9 +1150,15 @@ function Recompra({ resumo }: { resumo: Resumo }) {
         </div>
       </div>
       <p className="grupo-ajuda">
-        Lembretes da própria ótica. A lista não mostra valores de receita. Antes de contatar, respeite o limite de
-        contatos do grupo (4 em 30 dias, 48 h entre contatos); oferta de outra empresa do grupo só para quem consentiu.
+        Lembretes da própria ótica. A lista não mostra valores de receita. Lembrete pela receita só para quem autorizou
+        (consentimento de lembrete de saúde visual); por tempo sem compra, só com base para ofertas da própria empresa.
+        Antes de contatar, respeite o limite de contatos do grupo (4 em 30 dias, 48 h entre contatos).
       </p>
+      {lista.dados && lista.dados.bloqueadosSemConsentimento > 0 && (
+        <p className="grupo-aviso" role="note">
+          {lista.dados.bloqueadosSemConsentimento} cliente(s) ficaram de fora por falta de consentimento registrado.
+        </p>
+      )}
       {lista.erro ? (
         <Erro mensagem={lista.erro} tentar={lista.recarregar} />
       ) : !lista.dados ? (
@@ -1031,33 +1198,51 @@ function Recompra({ resumo }: { resumo: Resumo }) {
 
 // ---------- Receitas (só com permissão específica) ----------
 
-function Olho({ titulo, prefixo }: { titulo: string; prefixo: string }) {
+type ValoresOlho = Partial<Record<"esferico" | "cilindrico" | "eixo" | "adicao" | "dnp" | "altura", number | null>>;
+function Olho({ titulo, prefixo, valores = {} }: { titulo: string; prefixo: string; valores?: ValoresOlho }) {
+  const v = (k: keyof ValoresOlho, padrao?: number) => valores[k] ?? padrao;
   return (
     <fieldset>
       <legend>{titulo}</legend>
       <label>
         Esférico
-        <input name={`${prefixo}-esferico`} type="number" required min={-30} max={30} step={0.25} />
+        <input
+          name={`${prefixo}-esferico`}
+          type="number"
+          required
+          min={-30}
+          max={30}
+          step={0.25}
+          defaultValue={v("esferico")}
+        />
       </label>
       <label>
         Cilíndrico
-        <input name={`${prefixo}-cilindrico`} type="number" required min={-10} max={10} step={0.25} defaultValue={0} />
+        <input
+          name={`${prefixo}-cilindrico`}
+          type="number"
+          required
+          min={-10}
+          max={10}
+          step={0.25}
+          defaultValue={v("cilindrico", 0)}
+        />
       </label>
       <label>
         Eixo (°)
-        <input name={`${prefixo}-eixo`} type="number" required min={0} max={180} step={1} defaultValue={0} />
+        <input name={`${prefixo}-eixo`} type="number" required min={0} max={180} step={1} defaultValue={v("eixo", 0)} />
       </label>
       <label>
         Adição (opcional)
-        <input name={`${prefixo}-adicao`} type="number" min={0} max={4} step={0.25} />
+        <input name={`${prefixo}-adicao`} type="number" min={0} max={4} step={0.25} defaultValue={v("adicao")} />
       </label>
       <label>
         DNP (mm)
-        <input name={`${prefixo}-dnp`} type="number" required min={20} max={45} step={0.5} />
+        <input name={`${prefixo}-dnp`} type="number" required min={20} max={45} step={0.5} defaultValue={v("dnp")} />
       </label>
       <label>
         Altura (mm, opcional)
-        <input name={`${prefixo}-altura`} type="number" min={10} max={40} step={0.5} />
+        <input name={`${prefixo}-altura`} type="number" min={10} max={40} step={0.5} defaultValue={v("altura")} />
       </label>
     </fieldset>
   );
@@ -1076,6 +1261,27 @@ function lerOlho(f: FormData, prefixo: string) {
 const grau = (v: number | null) => (v === null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(2).replace(".", ",")}`);
 
 function Receitas({ resumo }: { resumo: Resumo }) {
+  const [rascunho, setRascunho] = useState<{ r: Rascunho; pessoaId: string; vez: number } | null>(null);
+  const [pessoaForm, setPessoaForm] = useState("");
+  const [calculo, setCalculo] = useState<Parameters<typeof api.otica.calculos.receita.query>[0] | null>(null);
+  const recalcular = (form: HTMLFormElement) => {
+    const f = new FormData(form);
+    const ok = ["od", "oe"].every((o) => ["esferico", "cilindrico", "eixo"].every((c) => texto(f, `${o}-${c}`) !== ""));
+    if (!ok) return setCalculo(null);
+    const olho = (o: string) => {
+      const l = lerOlho(f, o);
+      return { ...l, dnp: texto(f, `${o}-dnp`) ? l.dnp : undefined };
+    };
+    const medidas =
+      texto(f, "m-aro") && texto(f, "m-ponte") && texto(f, "m-diagonal")
+        ? {
+            aroHorizontalMm: numero(f, "m-aro"),
+            ponteMm: numero(f, "m-ponte"),
+            diagonalMaiorMm: numero(f, "m-diagonal"),
+          }
+        : undefined;
+    setCalculo({ olhoDireito: olho("od"), olhoEsquerdo: olho("oe"), medidas });
+  };
   const [pessoa, setPessoa] = useState("");
   const [receitas, setReceitas] = useState<Receita[] | null>(null);
   const consulta = useAcao();
@@ -1105,7 +1311,11 @@ function Receitas({ resumo }: { resumo: Resumo }) {
         }),
       "Receita gravada. Validade padrão de um ano quando não informada.",
     );
-    if (ok) form.reset();
+    if (ok) {
+      form.reset();
+      setRascunho(null);
+      setCalculo(null);
+    }
   };
   return (
     <div className="otica-grade">
@@ -1185,13 +1395,33 @@ function Receitas({ resumo }: { resumo: Resumo }) {
         </div>
       )}
       {resumo.permissoes.receitaGravar && (
-        <form className="grupo-cartao grupo-form" onSubmit={gravar} aria-labelledby="titulo-receita">
+        <LerReceita
+          resumo={resumo}
+          aoLer={(r, pessoaId) => setRascunho((a) => ({ r, pessoaId, vez: (a?.vez ?? 0) + 1 }))}
+        />
+      )}
+      {resumo.permissoes.receitaGravar && (
+        <form
+          key={rascunho?.vez ?? 0}
+          className="grupo-cartao grupo-form"
+          onSubmit={gravar}
+          onChange={(e) => recalcular(e.currentTarget)}
+          aria-labelledby="titulo-receita"
+        >
           <h2 id="titulo-receita" className="inteiro">
-            Registrar receita
+            {rascunho ? "Conferir e gravar a receita lida" : "Registrar receita"}
           </h2>
+          {rascunho && <ConferenciaRascunho rascunho={rascunho.r} />}
           <label>
             Código do cliente
-            <input name="pessoa" required pattern={UUID} autoComplete="off" />
+            <input
+              name="pessoa"
+              required
+              pattern={UUID}
+              autoComplete="off"
+              defaultValue={rascunho?.pessoaId}
+              onChange={(e) => setPessoaForm(e.target.value.trim())}
+            />
           </label>
           <label>
             Loja
@@ -1205,22 +1435,57 @@ function Receitas({ resumo }: { resumo: Resumo }) {
           </label>
           <label>
             Data do exame
-            <input name="exame" type="date" required max={resumo.hoje} />
+            <input
+              name="exame"
+              type="date"
+              required
+              max={resumo.hoje}
+              defaultValue={rascunho?.r.dataExame ?? undefined}
+            />
           </label>
           <label>
             Validade (padrão: 1 ano)
-            <input name="validade" type="date" />
+            <input name="validade" type="date" defaultValue={rascunho?.r.validade ?? undefined} />
           </label>
           <label>
             Profissional
-            <input name="profissional" required minLength={3} maxLength={120} />
+            <input
+              name="profissional"
+              required
+              minLength={3}
+              maxLength={120}
+              defaultValue={rascunho?.r.profissional.nome ?? undefined}
+            />
           </label>
           <label>
             Registro profissional
-            <input name="registro" required minLength={3} maxLength={40} />
+            <input
+              name="registro"
+              required
+              minLength={3}
+              maxLength={40}
+              defaultValue={rascunho?.r.profissional.registro ?? undefined}
+            />
           </label>
-          <Olho titulo="Olho direito (OD)" prefixo="od" />
-          <Olho titulo="Olho esquerdo (OE)" prefixo="oe" />
+          <Olho titulo="Olho direito (OD)" prefixo="od" valores={rascunho?.r.olhoDireito} />
+          <Olho titulo="Olho esquerdo (OE)" prefixo="oe" valores={rascunho?.r.olhoEsquerdo} />
+          <fieldset>
+            <legend>Medidas da armação (só para os cálculos; não são gravadas)</legend>
+            <label>
+              Aro horizontal (mm)
+              <input name="m-aro" type="number" min={30} max={80} step={0.5} />
+            </label>
+            <label>
+              Ponte (mm)
+              <input name="m-ponte" type="number" min={10} max={30} step={0.5} />
+            </label>
+            <label>
+              Diagonal maior (mm)
+              <input name="m-diagonal" type="number" min={30} max={90} step={0.5} />
+            </label>
+          </fieldset>
+          <CalculosReceita entrada={calculo} />
+          <ConsentimentoLembrete pessoaId={pessoaForm || rascunho?.pessoaId || ""} />
           <label className="inteiro">
             Observação (opcional)
             <input name="observacao" maxLength={500} />

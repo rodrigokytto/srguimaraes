@@ -29,7 +29,7 @@ export default defineConfig({
         AUTOMACAO_AGENDADA: "0",
         LEILOES_CARGA_INICIAL: "0",
         MODULOS_HABILITADOS:
-          "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,leiloes",
+          "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes",
       },
     },
     {

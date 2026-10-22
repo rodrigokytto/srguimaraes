@@ -48,7 +48,6 @@ const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then
 const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
 const Automacoes = lazy(() => import("./plataforma/Automacoes"));
-const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Usuarios = lazy(() => import("./plataforma/Usuarios"));
 const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
 const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
@@ -56,10 +55,13 @@ const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
 const PortalCliente = lazy(() => import("./portal/PortalCliente"));
 const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
 const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
-const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
-const Cliente360 = lazy(() => import("./plataforma/Cliente360"));
+const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
+const Documentos = lazy(() => import("./plataforma/Documentos"));
+const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
+const Cerebro = lazy(() => import("./plataforma/Cerebro"));
+const Clientes360 = lazy(() => import("./plataforma/Clientes360"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -203,23 +205,7 @@ export function App() {
           path="oportunidades"
           element={
             <Suspense fallback={espera}>
-              <Oportunidades />
-            </Suspense>
-          }
-        />
-        <Route
-          path="clientes-360"
-          element={
-            <Suspense fallback={espera}>
-              <Cliente360 />
-            </Suspense>
-          }
-        />
-        <Route
-          path="clientes-360/:id"
-          element={
-            <Suspense fallback={espera}>
-              <Cliente360 />
+              <Leiloes />
             </Suspense>
           }
         />
@@ -228,6 +214,62 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <OticaGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="lista" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="documentos"
+          element={
+            <Suspense fallback={espera}>
+              <Documentos />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360/revisao"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="revisao" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="atendimento"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoWhatsApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360/segmentos"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="segmentos" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="analise-credito"
+          element={
+            <Suspense fallback={espera}>
+              <AnaliseCredito />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360/:id"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="perfil" />
             </Suspense>
           }
         />

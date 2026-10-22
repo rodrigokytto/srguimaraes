@@ -8,6 +8,12 @@ export const perfilUsuario = z.enum([
   "consulta",
   "otica_atendente",
   "otica_optometrista",
+  "construtora_engenheiro",
+  "construtora_mestre",
+  "construtora_comercial",
+  "atendente",
+  "analista_credito",
+  "gestor_ia",
 ]);
 export const novoUsuario = z
   .object({
@@ -111,6 +117,10 @@ export class ServicoUsuarios {
       const u = await tx.obter<Usuario>("usuario", id);
       return u && u.site === site && u.ativo && u.versao === versao ? publico(u) : null;
     });
+  }
+  /** Só o nome (para trilhas de auditoria de outros módulos); nada de login, papel ou senha. */
+  async nome(tenant: string, id: string): Promise<string | null> {
+    return this.repositorio.transacao(tenant, async (tx) => (await tx.obter<Usuario>("usuario", id))?.nome ?? null);
   }
   async listar(tenant: string, site: string) {
     return this.repositorio.transacao(tenant, async (tx) =>

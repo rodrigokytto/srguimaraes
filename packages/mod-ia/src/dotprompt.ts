@@ -1,105 +1,137 @@
 /**
- * Instruções no formato do Dotprompt (google/dotprompt, Apache-2.0): cabeçalho YAML entre "---"
- * com modelo, parâmetros e esquema da saída, seguido do texto. Escrito aqui, sem dependência,
- * cobrindo só os campos que o cérebro usa:
+ * Instruções no formato dotprompt (Google/Firebase): front-matter YAML com modelo, parâmetros e
+ * esquema, seguido do texto da instrução. O parser cobre o subconjunto que usamos — mapas por
+ * indentação de 2 espaços, listas com "- ", números, booleanos, texto entre aspas e JSON em linha.
  *
  *   ---
- *   model: proprio/qwen3.5-9b
+ *   model: proprio/qwen3.5
  *   config:
  *     temperature: 0.2
- *     maxOutputTokens: 800
+ *     maxOutputTokens: 400
  *   output:
  *     format: json
- *     schema: {"type":"object"}
- *   metadata:
- *     tarefa: atendimento_whatsapp
- *     versao: 3
+ *     schema: {"type":"object","required":["resposta"]}
  *   ---
- *   Você atende clientes…
+ *   Você atende clientes...
  */
 
-export interface ParametrosInstrucao {
+export type ValorYaml = string | number | boolean | null | ValorYaml[] | { [chave: string]: ValorYaml };
+
+export interface Dotprompt {
+  frontMatter: Record<string, ValorYaml>;
+  corpo: string;
+  modelo?: string;
   temperatura?: number;
-  maxTokensSaida?: number;
-  topP?: number;
+  maxTokens?: number;
+  formatoSaida?: string;
+  esquemaSaida?: Record<string, unknown>;
 }
 
-export interface DocumentoPrompt {
-  modelo?: string;
-  parametros: ParametrosInstrucao;
-  formatoSaida?: "texto" | "json";
-  /** Esquema JSON da saída, como texto. */
-  esquema?: string;
-  tarefa?: string;
-  versao?: number;
+function escalar(bruto: string, linha: number): ValorYaml {
+  const v = bruto.trim();
+  if (v === "" || v === "~" || v === "null") return null;
+  if (v === "true") return true;
+  if (v === "false") return false;
+  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+  if (v.startsWith("{") || v.startsWith("[")) {
+    try {
+      return JSON.parse(v) as ValorYaml;
+    } catch {
+      throw new Error(`Linha ${linha}: JSON inválido no front-matter.`);
+    }
+  }
+  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) return v.slice(1, -1);
+  return v.replace(/\s+#.*$/, "");
+}
+
+interface Linha {
+  n: number;
+  recuo: number;
   texto: string;
 }
 
-export function exportarDotprompt(d: DocumentoPrompt): string {
-  const linhas = ["---"];
-  if (d.modelo) linhas.push(`model: ${d.modelo}`);
-  const cfg: string[] = [];
-  if (d.parametros.temperatura !== undefined) cfg.push(`  temperature: ${d.parametros.temperatura}`);
-  if (d.parametros.maxTokensSaida !== undefined) cfg.push(`  maxOutputTokens: ${d.parametros.maxTokensSaida}`);
-  if (d.parametros.topP !== undefined) cfg.push(`  topP: ${d.parametros.topP}`);
-  if (cfg.length) linhas.push("config:", ...cfg);
-  if (d.formatoSaida || d.esquema) {
-    linhas.push("output:");
-    if (d.formatoSaida) linhas.push(`  format: ${d.formatoSaida === "json" ? "json" : "text"}`);
-    if (d.esquema) linhas.push(`  schema: ${JSON.stringify(JSON.parse(d.esquema))}`);
+function bloco(linhas: Linha[], inicio: number, recuo: number): [ValorYaml, number] {
+  const primeira = linhas[inicio];
+  if (!primeira || primeira.recuo < recuo) return [null, inicio];
+  if (primeira.texto.startsWith("- ")) {
+    const lista: ValorYaml[] = [];
+    let i = inicio;
+    while (i < linhas.length && linhas[i]!.recuo === recuo && linhas[i]!.texto.startsWith("- ")) {
+      lista.push(escalar(linhas[i]!.texto.slice(2), linhas[i]!.n));
+      i++;
+    }
+    return [lista, i];
   }
-  if (d.tarefa || d.versao !== undefined) {
-    linhas.push("metadata:");
-    if (d.tarefa) linhas.push(`  tarefa: ${d.tarefa}`);
-    if (d.versao !== undefined) linhas.push(`  versao: ${d.versao}`);
+  const mapa: Record<string, ValorYaml> = {};
+  let i = inicio;
+  while (i < linhas.length && linhas[i]!.recuo >= recuo) {
+    const l = linhas[i]!;
+    if (l.recuo > recuo) throw new Error(`Linha ${l.n}: indentação inesperada.`);
+    const m = /^([A-Za-z_][\w.-]*)\s*:(.*)$/.exec(l.texto);
+    if (!m) throw new Error(`Linha ${l.n}: esperado "chave: valor".`);
+    const [, chave, resto] = m;
+    if (resto!.trim() === "") {
+      const proxima = linhas[i + 1];
+      if (proxima && proxima.recuo > recuo) {
+        const [valor, fim] = bloco(linhas, i + 1, proxima.recuo);
+        mapa[chave!] = valor;
+        i = fim;
+        continue;
+      }
+      mapa[chave!] = null;
+    } else mapa[chave!] = escalar(resto!, l.n);
+    i++;
   }
-  linhas.push("---", d.texto.trim(), "");
-  return linhas.join("\n");
+  return [mapa, i];
 }
 
-export function importarDotprompt(conteudo: string): DocumentoPrompt {
-  const texto = conteudo.replace(/\r\n/g, "\n");
-  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(texto.trimStart());
-  if (!m) return { parametros: {}, texto: texto.trim() };
-  const valores = new Map<string, string>();
-  let secao = "";
-  for (const linha of m[1]!.split("\n")) {
-    if (!linha.trim() || linha.trim().startsWith("#")) continue;
-    const recuada = /^\s+/.test(linha);
-    const sep = linha.indexOf(":");
-    if (sep < 0) continue;
-    const k = linha.slice(0, sep).trim();
-    const v = linha.slice(sep + 1).trim();
-    if (!recuada) {
-      secao = v ? "" : k;
-      if (v) valores.set(k, v);
-    } else if (secao) valores.set(`${secao}.${k}`, v);
+export function lerYamlSimples(texto: string): Record<string, ValorYaml> {
+  const linhas: Linha[] = texto
+    .split("\n")
+    .map((t, i) => ({ n: i + 2, recuo: t.length - t.trimStart().length, texto: t.trim() }))
+    .filter((l) => l.texto !== "" && !l.texto.startsWith("#"));
+  if (linhas.some((l) => l.recuo % 2 !== 0)) throw new Error("Use indentação de 2 espaços no front-matter.");
+  if (!linhas.length) return {};
+  const [valor, fim] = bloco(linhas, 0, linhas[0]!.recuo);
+  if (fim < linhas.length) throw new Error(`Linha ${linhas[fim]!.n}: indentação inesperada.`);
+  if (!valor || Array.isArray(valor) || typeof valor !== "object") throw new Error("Front-matter precisa ser um mapa.");
+  return valor;
+}
+
+const numeroOu = (v: ValorYaml | undefined) => (typeof v === "number" ? v : undefined);
+
+export function lerDotprompt(fonte: string): Dotprompt {
+  const normalizada = fonte.replace(/\r\n/g, "\n");
+  let frontMatter: Record<string, ValorYaml> = {};
+  let corpo = normalizada;
+  if (normalizada.startsWith("---\n")) {
+    const fim = normalizada.indexOf("\n---", 4);
+    if (fim < 0) throw new Error('Front-matter sem o "---" de fechamento.');
+    frontMatter = lerYamlSimples(normalizada.slice(4, fim));
+    corpo = normalizada.slice(fim + 4).replace(/^[^\n]*\n/, "");
   }
-  const numero = (k: string) => {
-    const v = valores.get(k);
-    if (v === undefined) return undefined;
-    const n = Number(v);
-    if (!Number.isFinite(n)) throw new Error(`Valor inválido em ${k}: ${v}`);
-    return n;
-  };
-  const esquema = valores.get("output.schema");
-  if (esquema) JSON.parse(esquema);
-  const formato = valores.get("output.format");
-  const versao = numero("metadata.versao");
-  const parametros: ParametrosInstrucao = {};
-  const t = numero("config.temperature");
-  const mx = numero("config.maxOutputTokens");
-  const tp = numero("config.topP");
-  if (t !== undefined) parametros.temperatura = t;
-  if (mx !== undefined) parametros.maxTokensSaida = mx;
-  if (tp !== undefined) parametros.topP = tp;
+  corpo = corpo.trim();
+  if (corpo.length < 10) throw new Error("A instrução precisa de texto depois do front-matter.");
+  const config = (frontMatter.config ?? {}) as Record<string, ValorYaml>;
+  const output = (frontMatter.output ?? {}) as Record<string, ValorYaml>;
+  const temperatura = numeroOu(config.temperature);
+  if (temperatura !== undefined && (temperatura < 0 || temperatura > 2))
+    throw new Error("config.temperature deve ficar entre 0 e 2.");
+  const esquema = output.schema;
   return {
-    ...(valores.get("model") ? { modelo: valores.get("model") } : {}),
-    parametros,
-    ...(formato ? { formatoSaida: formato === "json" ? ("json" as const) : ("texto" as const) } : {}),
-    ...(esquema ? { esquema } : {}),
-    ...(valores.get("metadata.tarefa") ? { tarefa: valores.get("metadata.tarefa") } : {}),
-    ...(versao !== undefined ? { versao } : {}),
-    texto: m[2]!.trim(),
+    frontMatter,
+    corpo,
+    ...(typeof frontMatter.model === "string" ? { modelo: frontMatter.model } : {}),
+    ...(temperatura !== undefined ? { temperatura } : {}),
+    ...(numeroOu(config.maxOutputTokens) !== undefined ? { maxTokens: numeroOu(config.maxOutputTokens) } : {}),
+    ...(typeof output.format === "string" ? { formatoSaida: output.format } : {}),
+    ...(esquema && typeof esquema === "object" && !Array.isArray(esquema)
+      ? { esquemaSaida: esquema as Record<string, unknown> }
+      : {}),
   };
+}
+
+/** Monta a fonte dotprompt de uma instrução que ainda não tinha front-matter (rotas do ambiente). */
+export function dotpromptInicial(instrucoes: string, modelo: string): string {
+  return `---\nmodel: ${modelo}\nconfig:\n  temperature: 0.3\n---\n${instrucoes.trim()}\n`;
 }

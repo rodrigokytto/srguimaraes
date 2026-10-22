@@ -1,0 +1,471 @@
+import { randomUUID } from "node:crypto";
+import type { RepositorioRegistros } from "@plataforma/db";
+import {
+  type ContextoPlataforma,
+  type DependenciasModulo,
+  definirModulo,
+  type FerramentaAgente,
+  procedimentoComPermissao,
+  router,
+} from "@plataforma/modulo-sdk";
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { CentralAtendimento, type DependenciasCentral } from "./atendimento.ts";
+import type { CerebroAtendimento } from "./bot.ts";
+import { carregarExemplo } from "./exemplo.ts";
+import type { AdaptadorWhatsApp } from "./meta.ts";
+import { ESTADOS_CONVERSA, janelaAberta, janelaFechaEm, situacaoSla } from "./regras.ts";
+import type { Roteamento } from "./roteamento.ts";
+import { ServicoCanais } from "./servico.ts";
+import {
+  type ConteudoEnvio,
+  type Conversa,
+  canalEntrada,
+  configuracaoEntrada,
+  conteudoEnvio,
+  ErroCanais,
+  templateEntrada,
+} from "./tipos.ts";
+
+/** Serviço de avisos de serviço para outros módulos (ver ServicoCanais.avisar). */
+export const NOME_SERVICO_AVISOS = "canais.avisos";
+
+export { CentralAtendimento, MENSAGEM_OPTOUT, MENSAGEM_TRANSFERENCIA } from "./atendimento.ts";
+export {
+  AGENTE_ATENDENTE,
+  type CerebroAtendimento,
+  FERRAMENTAS_ATENDENTE,
+  type MensagemModelo,
+  PERMISSOES_AGENTE_ATENDENTE,
+} from "./bot.ts";
+export { type AdaptadorWhatsApp, ClienteCloudApi, type ResultadoEnvio, type SaidaMeta } from "./meta.ts";
+export * from "./regras.ts";
+export { type Roteamento, RoteamentoMemoria, RoteamentoPostgres } from "./roteamento.ts";
+export { ServicoCanais } from "./servico.ts";
+export type { Canal, Conversa, Envio, Mensagem, Template } from "./tipos.ts";
+
+export const PERMISSOES_CANAIS = ["canais.ler", "canais.atender", "canais.supervisionar", "canais.configurar"] as const;
+export const EVENTOS_CANAIS = [
+  "canais.mensagem.recebida",
+  "canais.atendimento.encerrado",
+  "canais.contato.optout",
+] as const;
+
+export interface ConfigCanais {
+  repositorio: RepositorioRegistros;
+  roteamento: Roteamento;
+  /** Envio pela Cloud API. Nos testes, um adaptador falso; nunca a Meta real. */
+  adaptador: AdaptadorWhatsApp;
+  /** Leitura de segredo por nome (padrão: variável de ambiente). */
+  segredo?: (nome: string) => string | undefined;
+  cerebro?: CerebroAtendimento;
+  transcrever?: (audio: Blob) => Promise<string>;
+  /** Ferramentas dos módulos habilitados (o bot usa só as de leitura da lista do atendente). */
+  ferramentas?: () => FerramentaAgente[];
+  identificarPessoa?: DependenciasCentral["identificarPessoa"];
+  limiteContatoExterno?: DependenciasCentral["limiteContatoExterno"];
+  /** Dados de exemplo identificados no primeiro acesso (só em memória). */
+  exemplo?: boolean;
+  agora?: () => Date;
+}
+
+type Ctx = ContextoPlataforma & { tenantId: string };
+const tem = (ctx: ContextoPlataforma, p: string) => ctx.permissoes.has(p) || ctx.permissoes.has("*");
+const autorDe = (ctx: ContextoPlataforma) => ctx.usuarioId ?? "equipe";
+
+async function regra<T>(executar: () => Promise<T>): Promise<T> {
+  try {
+    return await executar();
+  } catch (e) {
+    if (e instanceof ErroCanais) throw new TRPCError({ code: e.codigo, message: e.message });
+    if (e instanceof Error && e.message.includes("outra instalação"))
+      throw new TRPCError({ code: "CONFLICT", message: e.message });
+    throw e;
+  }
+}
+
+export function criarModuloCanais(config: ConfigCanais) {
+  const agora = config.agora ?? (() => new Date());
+  const servico = new ServicoCanais(config.repositorio, agora);
+  const segredo = config.segredo ?? ((nome: string) => process.env[nome] || undefined);
+  let ferramentasPlataforma: FerramentaAgente[] = [];
+  const central = new CentralAtendimento({
+    servico,
+    roteamento: config.roteamento,
+    adaptador: config.adaptador,
+    segredo,
+    cerebro: config.cerebro,
+    transcrever: config.transcrever,
+    ferramentas: config.ferramentas ?? (() => ferramentasPlataforma),
+    identificarPessoa: config.identificarPessoa,
+    limiteContatoExterno: config.limiteContatoExterno,
+    agora,
+  });
+  let listarAtendentes: (tenantId: string) => Promise<{ id: string; nome: string }[]> = async () => [];
+
+  const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
+  const carregando = new Map<string, Promise<void>>();
+  const preparar = async (t: string) => {
+    if (!exemplo) return;
+    let p = carregando.get(t);
+    if (!p) {
+      p = servico.listarCanais(t).then((c) => (c.length ? undefined : carregarExemplo(servico, t, agora())));
+      carregando.set(t, p);
+    }
+    await p;
+  };
+
+  const conversa = async (t: string, id: string) => {
+    const c = await servico.conversa(t, id);
+    if (!c) throw new TRPCError({ code: "NOT_FOUND", message: "Conversa não encontrada." });
+    return c;
+  };
+  /** Atendimento tem responsável: só ele (ou supervisão) age numa conversa já atribuída. */
+  const exigirResponsavel = (ctx: Ctx, c: Conversa) => {
+    if (c.responsavelId && c.responsavelId !== ctx.usuarioId && !tem(ctx, "canais.supervisionar"))
+      throw new TRPCError({ code: "FORBIDDEN", message: "Esta conversa está com outro responsável." });
+  };
+
+  /** Resposta da equipe (tela ou agente com permissão): fila de saída + responsável + estado. */
+  async function responder(ctx: Ctx, entrada: { id: string; chave: string; conteudo: ConteudoEnvio }) {
+    const c = await conversa(ctx.tenantId, entrada.id);
+    exigirResponsavel(ctx, c);
+    if (c.estado === "encerrada") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Conversa encerrada." });
+    let ativo = false;
+    if (entrada.conteudo.tipo === "template") {
+      const id = entrada.conteudo.templateId;
+      const tpl = (await servico.listarTemplates(ctx.tenantId)).find((x) => x.id === id);
+      if (tpl?.categoria === "marketing") {
+        const v = await central.verificarAtivo(ctx.tenantId, c);
+        if (!v.permitido)
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: `Mensagem ativa bloqueada: ${v.motivo}` });
+        ativo = true;
+      }
+    }
+    const autor = autorDe(ctx);
+    const r = await regra(() =>
+      servico.enfileirar(ctx.tenantId, {
+        conversaId: c.id,
+        chave: entrada.chave,
+        conteudo: entrada.conteudo,
+        autor,
+        ativo,
+      }),
+    );
+    if (r.novo)
+      await servico.alterar(ctx.tenantId, c.id, autor, "respondida", (x) => {
+        x.responsavelId ??= autor;
+        x.estado = "aguardando_cliente";
+        x.motivoFila = null;
+      });
+    const [enviado] = await central.processarFila(ctx.tenantId, r.envio.id);
+    return enviado ?? r.envio;
+  }
+
+  const idConversa = z.object({ id: z.string().uuid() });
+  const canaisRouter = router({
+    resumo: procedimentoComPermissao("canais.ler").query(async ({ ctx }) => {
+      await preparar(ctx.tenantId);
+      const canais = await servico.listarCanais(ctx.tenantId);
+      return {
+        modo: config.repositorio.modo,
+        exemplo,
+        usuarioId: ctx.usuarioId,
+        iaConfigurada: central.iaConfigurada,
+        transcricaoConfigurada: central.transcricaoConfigurada,
+        webhook: central.webhookConfigurado(),
+        // Só o nome da referência do token; o valor nunca sai do servidor.
+        canais: canais.map((c) => ({ ...c, configurado: central.canalConfigurado(c) })),
+        templates: await servico.listarTemplates(ctx.tenantId),
+        configuracao: await servico.configuracao(ctx.tenantId),
+        atendentes: await listarAtendentes(ctx.tenantId).catch(() => []),
+        estados: ESTADOS_CONVERSA,
+        permissoes: {
+          atender: tem(ctx, "canais.atender"),
+          supervisionar: tem(ctx, "canais.supervisionar"),
+          configurar: tem(ctx, "canais.configurar"),
+        },
+      };
+    }),
+    conversas: router({
+      listar: procedimentoComPermissao("canais.ler")
+        .input(
+          z
+            .object({
+              empresaId: z.string().uuid().optional(),
+              estado: z.enum([...ESTADOS_CONVERSA, "abertas"]).optional(),
+              responsavel: z.string().min(1).max(100).optional(),
+              sla: z.enum(["cumprido", "dentro", "vencendo", "estourado", "nao_se_aplica"]).optional(),
+            })
+            .optional(),
+        )
+        .query(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          // A lista mostra só o necessário para a fila: telefone mascarado, sem conteúdo de mensagem.
+          return (await servico.listarConversas(ctx.tenantId, input ?? {}, ctx.usuarioId)).map((c) => ({
+            id: c.id,
+            protocolo: c.protocolo,
+            canalId: c.canalId,
+            empresaId: c.empresaId,
+            nome: c.nomePerfil,
+            telefoneFinal: c.telefone ? c.telefone.slice(-4) : "",
+            estado: c.estado,
+            responsavelId: c.responsavelId,
+            motivoFila: c.motivoFila,
+            abertaEm: c.abertaEm,
+            ultimaMensagemEm: c.ultimaMensagemEm,
+            naoLidas: c.naoLidas,
+            sla: c.sla,
+            janelaAberta: c.janelaAberta,
+            pessoaVinculada: !!c.pessoaId,
+            exemplo: !!c.exemplo,
+          }));
+        }),
+      /** Abre a conversa: grava quem leu e quando (auditoria LGPD). */
+      abrir: procedimentoComPermissao("canais.ler")
+        .input(idConversa)
+        .mutation(async ({ ctx, input }) => {
+          const r = await regra(() => servico.abrir(ctx.tenantId, input.id, autorDe(ctx)));
+          const cfg = await servico.configuracao(ctx.tenantId);
+          const now = agora();
+          return {
+            ...r,
+            janela: {
+              aberta: janelaAberta(r.conversa.ultimaEntradaEm, now),
+              fechaEm: janelaFechaEm(r.conversa.ultimaEntradaEm),
+            },
+            sla: situacaoSla(r.conversa, cfg.slaPrimeiraRespostaMin, now),
+          };
+        }),
+      leituras: procedimentoComPermissao("canais.supervisionar")
+        .input(idConversa)
+        .query(({ ctx, input }) => servico.leituras(ctx.tenantId, input.id)),
+      assumir: procedimentoComPermissao("canais.atender")
+        .input(idConversa)
+        .mutation(async ({ ctx, input }) => {
+          const c = await conversa(ctx.tenantId, input.id);
+          exigirResponsavel(ctx, c);
+          if (c.estado === "encerrada")
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Conversa encerrada." });
+          return servico.alterar(ctx.tenantId, c.id, autorDe(ctx), "assumida", (x) => {
+            x.responsavelId = autorDe(ctx);
+            x.estado = "em_atendimento";
+            x.motivoFila = null;
+          });
+        }),
+      transferir: procedimentoComPermissao("canais.atender")
+        .input(
+          idConversa.extend({
+            paraUsuarioId: z.string().min(1).max(100).nullable(),
+            paraEmpresaId: z.string().uuid().optional(),
+            motivo: z.string().trim().min(3).max(300),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const c = await conversa(ctx.tenantId, input.id);
+          exigirResponsavel(ctx, c);
+          if (c.estado === "encerrada")
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Conversa encerrada." });
+          if (input.paraEmpresaId) {
+            const empresas = new Set((await servico.listarCanais(ctx.tenantId)).map((x) => x.empresaId));
+            if (!empresas.has(input.paraEmpresaId))
+              throw new TRPCError({ code: "BAD_REQUEST", message: "Empresa sem número de atendimento cadastrado." });
+          }
+          const destino = [
+            input.paraUsuarioId ? `responsável ${input.paraUsuarioId}` : "fila",
+            input.paraEmpresaId && input.paraEmpresaId !== c.empresaId ? "outra empresa" : "",
+          ]
+            .filter(Boolean)
+            .join(", ");
+          return servico.alterar(
+            ctx.tenantId,
+            c.id,
+            autorDe(ctx),
+            "transferida",
+            (x) => {
+              x.responsavelId = input.paraUsuarioId;
+              x.empresaId = input.paraEmpresaId ?? x.empresaId;
+              x.estado = input.paraUsuarioId ? "em_atendimento" : "na_fila";
+              x.motivoFila = input.paraUsuarioId ? null : input.motivo;
+            },
+            `${destino}: ${input.motivo}`,
+          );
+        }),
+      encerrar: procedimentoComPermissao("canais.atender")
+        .input(idConversa)
+        .mutation(async ({ ctx, input }) => {
+          const c = await conversa(ctx.tenantId, input.id);
+          exigirResponsavel(ctx, c);
+          if (c.estado === "encerrada") return c;
+          const r = await servico.alterar(ctx.tenantId, c.id, autorDe(ctx), "encerrada", (x) => {
+            x.estado = "encerrada";
+            x.responsavelId ??= autorDe(ctx);
+          });
+          await ctx.eventos.publicar("canais.atendimento.encerrado", ctx.tenantId, {
+            conversaId: r.id,
+            canalId: r.canalId,
+            empresaId: r.empresaId,
+          });
+          return r;
+        }),
+      nota: procedimentoComPermissao("canais.atender")
+        .input(idConversa.extend({ texto: z.string().trim().min(1).max(2000) }))
+        .mutation(async ({ ctx, input }) =>
+          regra(() =>
+            servico.anexarMensagem(ctx.tenantId, input.id, {
+              direcao: "nota",
+              tipo: "texto",
+              texto: input.texto,
+              midiaId: null,
+              sensivel: null,
+              wamid: null,
+              envioId: null,
+              autor: autorDe(ctx),
+              em: agora().toISOString(),
+            }),
+          ),
+        ),
+      responder: procedimentoComPermissao("canais.atender")
+        .input(idConversa.extend({ chave: z.string().min(8).max(100), conteudo: conteudoEnvio }))
+        .mutation(({ ctx, input }) => responder(ctx, input)),
+    }),
+    envios: router({
+      listar: procedimentoComPermissao("canais.ler")
+        .input(
+          z
+            .object({ estado: z.enum(["pendente", "enviando", "enviado", "entregue", "lido", "falhou"]).optional() })
+            .optional(),
+        )
+        .query(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          const conversas = new Map(
+            (await servico.listarConversas(ctx.tenantId, {}, ctx.usuarioId)).map((c) => [c.id, c.protocolo]),
+          );
+          return (await servico.listarEnvios(ctx.tenantId, input ?? {})).map((e) => ({
+            ...e,
+            protocolo: conversas.get(e.conversaId) ?? "",
+          }));
+        }),
+      reprocessar: procedimentoComPermissao("canais.supervisionar")
+        .input(z.object({ id: z.string().uuid() }))
+        .mutation(async ({ ctx, input }) => {
+          await regra(() => servico.reprocessar(ctx.tenantId, input.id, autorDe(ctx)));
+          const [r] = await central.processarFila(ctx.tenantId, input.id);
+          return r ?? (await servico.listarEnvios(ctx.tenantId)).find((e) => e.id === input.id);
+        }),
+      processar: procedimentoComPermissao("canais.supervisionar").mutation(async ({ ctx }) => ({
+        processados: (await central.processarFila(ctx.tenantId)).length,
+      })),
+    }),
+    configuracao: router({
+      salvarCanal: procedimentoComPermissao("canais.configurar")
+        .input(canalEntrada)
+        .mutation(({ ctx, input }) =>
+          regra(async () => {
+            const id = input.id ?? randomUUID();
+            const atual = input.id ? await servico.canal(ctx.tenantId, input.id) : null;
+            if (input.id && !atual) throw new ErroCanais("NOT_FOUND", "Canal não encontrado.");
+            if (atual?.exemplo) throw new ErroCanais("BAD_REQUEST", "Canal de exemplo não pode ser alterado.");
+            // Roteamento antes: número de outra instalação é recusado sem gravar o canal.
+            await config.roteamento.registrar(ctx.tenantId, input.phoneNumberId, id);
+            return servico.salvarCanal(ctx.tenantId, autorDe(ctx), input, id);
+          }),
+        ),
+      salvarTemplate: procedimentoComPermissao("canais.configurar")
+        .input(templateEntrada)
+        .mutation(({ ctx, input }) => regra(() => servico.salvarTemplate(ctx.tenantId, autorDe(ctx), input))),
+      salvar: procedimentoComPermissao("canais.configurar")
+        .input(configuracaoEntrada)
+        .mutation(({ ctx, input }) => servico.salvarConfiguracao(ctx.tenantId, autorDe(ctx), input)),
+      expurgar: procedimentoComPermissao("canais.configurar").mutation(({ ctx }) => servico.expurgar(ctx.tenantId)),
+    }),
+  });
+
+  const ferramentaEnviar: FerramentaAgente = {
+    nome: "canais_enviar_resposta",
+    descricao:
+      "Envia uma resposta de texto ao cliente numa conversa de WhatsApp aberta, só dentro da janela de 24 h desde a última mensagem dele. Fora da janela, recusa (exige template, escolhido por uma pessoa).",
+    entrada: z.object({
+      conversaId: z.string().uuid(),
+      chave: z.string().min(8).max(100),
+      texto: z.string().trim().min(1).max(4096),
+    }),
+    permissao: "canais.atender",
+    efeitoColateral: true,
+    async executar(ctx, bruto) {
+      if (!tem(ctx, "canais.atender"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Permissão necessária: canais.atender" });
+      const e = bruto as { conversaId: string; chave: string; texto: string };
+      const envio = await responder(ctx, {
+        id: e.conversaId,
+        chave: e.chave,
+        conteudo: { tipo: "texto", texto: e.texto },
+      });
+      await ctx.eventos.publicar("agente.acao.executada", ctx.tenantId, {
+        ator: ctx.usuarioId ?? "agente",
+        acao: "canais_enviar_resposta",
+        alvo: e.conversaId,
+      });
+      return { envioId: envio.id, estado: envio.estado };
+    },
+  };
+  const ferramentaProtocolo: FerramentaAgente = {
+    nome: "canais_status_protocolo",
+    descricao:
+      "Consulta a situação de um atendimento de WhatsApp pelo protocolo (ATD-AAAA-NNNNNN): estado, se tem responsável e datas. Não devolve mensagens nem telefone.",
+    entrada: z.object({ protocolo: z.string().regex(/^ATD-\d{4}-\d{6}$/) }),
+    permissao: "canais.ler",
+    efeitoColateral: false,
+    async executar(ctx, bruto) {
+      if (!tem(ctx, "canais.ler"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Permissão necessária: canais.ler" });
+      const c = await servico.conversaPorProtocolo(ctx.tenantId, (bruto as { protocolo: string }).protocolo);
+      if (!c) return { encontrado: false };
+      return {
+        encontrado: true,
+        protocolo: c.protocolo,
+        estado: c.estado,
+        comResponsavel: !!c.responsavelId,
+        abertaEm: c.abertaEm,
+        encerradaEm: c.encerradaEm,
+      };
+    },
+  };
+
+  return {
+    servico,
+    central,
+    router: canaisRouter,
+    /** Permite à API informar quem pode receber conversas (usuários com canais.atender). */
+    definirAtendentes(fn: (tenantId: string) => Promise<{ id: string; nome: string }[]>) {
+      listarAtendentes = fn;
+    },
+    http: {
+      verificar: (q: Record<string, unknown>) => central.verificar(q),
+      receber: (corpo: Buffer, assinatura: string | undefined) => central.receber(corpo, assinatura),
+      processarFila: (tenantId: string) => central.processarFila(tenantId),
+    },
+    modulo: definirModulo({
+      nome: "canais",
+      versao: "0.1.0",
+      descricao:
+        "Atendimento WhatsApp pela Cloud API oficial da Meta: webhook assinado, conversas e fila humana, templates, janela de 24 h e bot moderado",
+      dependeDe: ["core", "pessoas"],
+      permissoes: [...PERMISSOES_CANAIS],
+      eventosPublicados: [...EVENTOS_CANAIS],
+      router: canaisRouter,
+      ferramentas: [ferramentaEnviar, ferramentaProtocolo],
+      iniciar(deps: DependenciasModulo) {
+        central.deps = deps;
+        // Avisos de serviço pedidos por outros módulos (ótica, construtora...), sempre por template aprovado.
+        deps.servicos.registrar(NOME_SERVICO_AVISOS, {
+          avisar: (tenantId: string, p: Parameters<ServicoCanais["avisar"]>[1]) => servico.avisar(tenantId, p),
+        });
+      },
+    }),
+    /** Lista de ferramentas da plataforma, quando o chamador não informa `ferramentas` na configuração. */
+    definirFerramentas(lista: FerramentaAgente[]) {
+      ferramentasPlataforma = lista;
+    },
+  };
+}

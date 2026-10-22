@@ -264,6 +264,70 @@ export function similares(base: Imovel, imoveis: Imovel[], limite = 4): ImovelPu
     .map((x) => paraPublico(x.i));
 }
 
+export interface RecomendacaoImovel {
+  imovel: ImovelPublico;
+  pontuacao: number;
+  motivos: string[];
+  diferencaPrecoPct: number | null;
+}
+
+/**
+ * Ranking explicável para conversão: combina sinais estruturados (tipo, bairro,
+ * preço, quartos, área e características) sem perfil pessoal ou caixa-preta.
+ * Quando pgvector estiver homologado, este contrato poderá receber um sinal
+ * semântico adicional, mantendo os motivos e os guardrails atuais.
+ */
+export function recomendarImoveis(base: Imovel, imoveis: Imovel[], limite = 6): RecomendacaoImovel[] {
+  const precoBase = precoReferencia(base);
+  const caracteristicasBase = new Set(base.caracteristicas.map(normalizarTexto));
+  return imoveis
+    .filter((i) => i.id !== base.id && STATUS_VISIVEIS.includes(i.status))
+    .filter((i) => i.finalidades.some((f) => base.finalidades.includes(f)))
+    .map((i) => {
+      const motivos: string[] = [];
+      let pontuacao = 0;
+      if (i.tipo === base.tipo) {
+        pontuacao += 30;
+        motivos.push("mesmo tipo de imóvel");
+      }
+      if (normalizarTexto(i.bairro) === normalizarTexto(base.bairro)) {
+        pontuacao += 24;
+        motivos.push(`mesmo bairro: ${formatarBairro(i.bairro)}`);
+      }
+      if (i.finalidades.some((f) => base.finalidades.includes(f))) {
+        pontuacao += 18;
+        motivos.push("mesma finalidade");
+      }
+      const preco = precoReferencia(i);
+      const diferencaPrecoPct = precoBase && preco ? Math.round(((preco - precoBase) / precoBase) * 1000) / 10 : null;
+      if (diferencaPrecoPct !== null && Math.abs(diferencaPrecoPct) <= 50) {
+        pontuacao += Math.max(0, 18 - Math.abs(diferencaPrecoPct) / 4);
+        motivos.push(
+          `preço ${diferencaPrecoPct <= 0 ? "até" : "a"} ${Math.abs(diferencaPrecoPct)}% ${diferencaPrecoPct <= 0 ? "menor" : "maior"}`,
+        );
+      }
+      if (Math.abs(i.quartos - base.quartos) <= 1) {
+        pontuacao += 8;
+        motivos.push("quantidade de quartos próxima");
+      }
+      const areaBase = base.areaConstruida ?? base.areaTerreno;
+      const area = i.areaConstruida ?? i.areaTerreno;
+      if (areaBase && area && Math.abs(area - areaBase) / areaBase <= 0.35) {
+        pontuacao += 6;
+        motivos.push("área semelhante");
+      }
+      const comuns = i.caracteristicas.filter((c) => caracteristicasBase.has(normalizarTexto(c)));
+      if (comuns.length) {
+        pontuacao += Math.min(10, comuns.length * 2);
+        motivos.push(`também tem ${comuns.slice(0, 2).join(" e ")}`);
+      }
+      return { imovel: paraPublico(i), pontuacao: Math.round(pontuacao * 10) / 10, motivos, diferencaPrecoPct };
+    })
+    .filter((r) => r.pontuacao >= 25)
+    .sort((a, b) => b.pontuacao - a.pontuacao || a.imovel.codigo.localeCompare(b.imovel.codigo))
+    .slice(0, Math.max(1, Math.min(20, limite)));
+}
+
 export interface ValidacaoPublicacao {
   ok: boolean;
   erros: string[];

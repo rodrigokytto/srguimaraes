@@ -31,6 +31,8 @@ const CAMPOS_COMPARADOS: (keyof DadosFonte)[] = [
   "ocupado",
 ];
 
+const SO_COMPLETA = new Set<keyof DadosFonte>(["aceitaFgts", "ocupado", "dataLeilao"]);
+
 const igual = (a: unknown, b: unknown) =>
   a instanceof Date || b instanceof Date
     ? String(a && new Date(a as Date).getTime()) === String(b && new Date(b as Date).getTime())
@@ -60,15 +62,22 @@ export function conciliar(
     erros?: string[];
     dataGeracaoFonte?: string | null;
     ufs?: string[];
+    /** Parte da fonte que esta lista cobre (ex.: um parceiro só). Fora dela nada é encerrado. */
+    escopo?: (o: Oportunidade) => boolean;
+    rotulo?: string | null;
+    hash?: string | null;
   },
 ): ResultadoImportacao {
   const inicio = ctx.agora;
-  const porCodigo = new Map(existentes.filter((o) => o.fonte === ctx.fonte).map((o) => [o.codigoFonte, o]));
+  const porCodigo = new Map(
+    existentes.filter((o) => o.fonte === ctx.fonte && (ctx.escopo?.(o) ?? true)).map((o) => [o.codigoFonte, o]),
+  );
   const vistos = new Set<string>();
   const alteradas: Oportunidade[] = [];
   const novas: Oportunidade[] = [];
   let atualizados = 0;
   let baixaram = 0;
+  let voltaram = 0;
   for (const d of chegando) {
     if (vistos.has(d.codigoFonte)) continue;
     vistos.add(d.codigoFonte);
@@ -88,18 +97,23 @@ export function conciliar(
       alteradas.push(o);
       continue;
     }
-    const mudou = !atual.ativo || CAMPOS_COMPARADOS.some((c) => !igual(atual[c], d[c]));
+    // Campo que a fonte não informa (null) não apaga o que já se sabe (ex.: FGTS lido na página do imóvel).
+    const mudou =
+      !atual.ativo || CAMPOS_COMPARADOS.some((c) => !(SO_COMPLETA.has(c) && d[c] === null) && !igual(atual[c], d[c]));
     if (!mudou) continue;
     const historico =
       atual.preco !== d.preco
         ? [...atual.historicoPreco, { em: ctx.agora, preco: d.preco }].slice(-20)
         : atual.historicoPreco;
     if (d.preco < atual.preco) baixaram++;
+    if (!atual.ativo) voltaram++;
     // Volta a valer o que a fonte diz, mas sem perder o que a equipe já marcou (ocupação conferida, data do leilão).
     alteradas.push({
       ...atual,
       ...d,
       ocupado: d.ocupado ?? atual.ocupado,
+      aceitaFgts: d.aceitaFgts ?? atual.aceitaFgts,
+      detalhes: d.detalhes ?? atual.detalhes ?? null,
       dataLeilao: d.dataLeilao ?? atual.dataLeilao,
       ativo: true,
       saiuEm: null,
@@ -131,8 +145,11 @@ export function conciliar(
       atualizados,
       baixaramPreco: baixaram,
       sairam,
+      voltaram,
       erros: (ctx.erros ?? []).slice(0, 50),
       dataGeracaoFonte: ctx.dataGeracaoFonte ?? null,
+      rotulo: ctx.rotulo ?? null,
+      hash: ctx.hash ?? null,
     },
   };
 }
@@ -240,4 +257,25 @@ export function dadosDaPlanilha(texto: string, fonte: FonteLeilao, localidades: 
     });
   }
   return { dados, erros };
+}
+
+/** Feed JSON de parceiro: lista de objetos com as mesmas colunas da planilha (ou { itens: [...] }). */
+export function dadosDeJson(json: unknown, fonte: FonteLeilao, localidades: Localidades) {
+  const lista = Array.isArray(json)
+    ? json
+    : Array.isArray((json as { itens?: unknown })?.itens)
+      ? (json as { itens: unknown[] }).itens
+      : null;
+  if (!lista)
+    return { dados: [] as DadosFonte[], erros: ["O JSON precisa ser uma lista de imóveis (ou { itens: [...] })."] };
+  const chaves = [...new Set(lista.flatMap((o) => (o && typeof o === "object" ? Object.keys(o) : [])))];
+  const celula = (v: unknown) =>
+    v === null || v === undefined
+      ? ""
+      : String(typeof v === "boolean" ? (v ? "sim" : "não") : v).replace(/[;\r\n]+/g, " ");
+  const texto = [
+    chaves.join(";"),
+    ...lista.map((o) => chaves.map((k) => celula((o as Record<string, unknown>)?.[k])).join(";")),
+  ].join("\n");
+  return dadosDaPlanilha(texto, fonte, localidades);
 }

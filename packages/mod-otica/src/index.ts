@@ -24,9 +24,49 @@ import {
   vendaEntrada,
 } from "./dominio.ts";
 import { carregarExemplo } from "./exemplo.ts";
-import { type RepositorioReceitas, receitaEntrada, ServicoReceitas } from "./receitas.ts";
+import {
+  type ArmacaoCatalogo,
+  armacoesParecidas,
+  CONDICOES_PADRAO,
+  type CondicoesCrediario,
+  calcularMetricas,
+  ESTILOS_ARMACAO,
+  FORMATOS_ARMACAO,
+  FORMATOS_ROSTO,
+  inteligenciaEstoque,
+  MATERIAIS_ARMACAO,
+  PUBLICOS_ARMACAO,
+  pedidoRecomendacao,
+  pedidoSimulacao,
+  preverRecompra,
+  recomendarArmacoes,
+  simularCrediario,
+} from "./inteligencia.ts";
+import {
+  arquivoOma,
+  laboratorioEntrada,
+  MOTIVOS_REMONTAGEM,
+  NOME_MOTIVO_REMONTAGEM,
+  remontagemEntrada,
+} from "./laboratorio.ts";
+import { conferirArquivo, type LeitorReceita, normalizarLeitura } from "./leitura-receita.ts";
+import {
+  centragem,
+  compararMateriais,
+  conferirReceita,
+  equivalenteEsferico,
+  formaNegativa,
+  potenciaNoMeridiano,
+  prismaPrentice,
+  tipoDeLente,
+} from "./optica.ts";
+import { olhoSchema, type RepositorioReceitas, receitaEntrada, ServicoReceitas } from "./receitas.ts";
 
 export * from "./dominio.ts";
+export * from "./inteligencia.ts";
+export * from "./laboratorio.ts";
+export { extrairJson, INSTRUCAO_LEITURA_RECEITA, type LeitorReceita, normalizarLeitura } from "./leitura-receita.ts";
+export * from "./optica.ts";
 export { ReceitasMemoria, ReceitasPostgres, type RepositorioReceitas } from "./receitas.ts";
 
 export const PERMISSOES_OTICA = [
@@ -45,7 +85,20 @@ export const EVENTOS_OTICA = [
   "otica.venda.cancelada",
   "otica.venda.devolvida",
   "otica.os.atualizada",
+  /** OS conferida na loja: pronta para retirada. Só ids e protocolo. */
+  "otica.os.pronta",
 ] as const;
+
+/** Serviço de avisos do módulo de canais (WhatsApp oficial), pelo nome. */
+export const NOME_SERVICO_AVISOS = "canais.avisos";
+export interface ServicoAvisos {
+  avisar(
+    tenantId: string,
+    p: { pessoaId: string; empresaId: string; modelo: string; variaveis: string[]; referencia: string },
+  ): Promise<{ enviado: boolean; motivo: string }>;
+}
+/** Template de utilidade que a ótica usa para "seus óculos estão prontos" (sem grau nem receita). */
+export const MODELO_AVISO_PRONTO = "otica_oculos_prontos";
 
 /** Serviço de vínculos do módulo pessoas (pelo nome, como o mod-crm usa). */
 const SERVICO_VINCULOS = "pessoas.vinculos";
@@ -112,6 +165,40 @@ export interface ConfigOtica {
   /** Carrega dados de exemplo identificados no primeiro acesso (só no modo em memória). */
   exemplo?: boolean;
   agora?: () => Date;
+  /** Leitor de foto de receita (modelo de visão aberto). Sem ele, a receita é digitada. */
+  leitorReceita?: LeitorReceita;
+  /** Condições do crediário da ótica para a simulação no balcão. */
+  crediario?: CondicoesCrediario;
+  /** Prazo médio de reposição dos fornecedores, em dias corridos. */
+  prazoReposicaoDias?: number;
+}
+
+/** Consentimentos que liberam o contato: marketing próprio e, para usar a receita, lembrete de saúde visual. */
+async function comConsentimento<T extends { pessoaId: string }>(
+  ctx: Ctx,
+  itens: T[],
+  finalidade: "marketing_proprio" | "lembrete_saude_visual",
+) {
+  const servico = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+    ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+    : null;
+  const ok: T[] = [];
+  let bloqueados = 0;
+  const cache = new Map<string, boolean>();
+  for (const i of itens) {
+    let pode = cache.get(i.pessoaId);
+    if (pode === undefined) {
+      try {
+        pode = servico ? await servico.possuiBase(ctx.tenantId, i.pessoaId, finalidade as never) : false;
+      } catch {
+        pode = false;
+      }
+      cache.set(i.pessoaId, pode);
+    }
+    if (pode) ok.push(i);
+    else bloqueados++;
+  }
+  return { itens: ok, bloqueados };
 }
 
 export function criarModuloOtica(config: ConfigOtica) {
@@ -147,7 +234,7 @@ export function criarModuloOtica(config: ConfigOtica) {
     entrada: { lojaId?: string; mesesSemCompra: number; diasAntecedencia: number },
   ) => {
     const e = await empresa(ctx.tenantId);
-    return reguaRecompra({
+    const lista = reguaRecompra({
       hoje: otica.hoje(),
       mesesSemCompra: entrada.mesesSemCompra,
       diasAntecedencia: entrada.diasAntecedencia,
@@ -155,7 +242,71 @@ export function criarModuloOtica(config: ConfigOtica) {
       vendas: await otica.vendasParaRecompra(ctx.tenantId, e.id),
       vencimentos: await config.receitas.vencimentos(ctx.tenantId, e.id),
     });
+    // Lembrete pela receita usa dado de saúde: só com consentimento específico. Sem compra recente: marketing próprio.
+    const porReceita = await comConsentimento(
+      ctx,
+      lista.filter((l) => l.motivo !== "sem_compra_recente"),
+      "lembrete_saude_visual",
+    );
+    const porCompra = await comConsentimento(
+      ctx,
+      lista.filter((l) => l.motivo === "sem_compra_recente"),
+      "marketing_proprio",
+    );
+    return {
+      itens: [...porReceita.itens, ...porCompra.itens].sort(
+        (a, b) => a.dataVencimento.localeCompare(b.dataVencimento) || a.pessoaId.localeCompare(b.pessoaId),
+      ),
+      bloqueadosSemConsentimento: porReceita.bloqueados + porCompra.bloqueados,
+    };
   };
+  const infoReceita = (ctx: Ctx, empresaId: string) => (receitaId: string, pessoaId: string) =>
+    receitas.infoParaOs(ctx.tenantId, empresaId, autor(ctx), receitaId, pessoaId);
+  const avisarPronta = async (
+    ctx: Ctx,
+    empresaId: string,
+    os: { id: string; protocolo: string; lojaId: string; pessoaId: string },
+  ) => {
+    const loja = (await otica.listarLojas(ctx.tenantId, empresaId)).find((l) => l.id === os.lojaId);
+    let resultado = { enviado: false, motivo: "Atendimento WhatsApp não está ligado: avise o cliente por telefone." };
+    if (ctx.servicos.existe(NOME_SERVICO_AVISOS))
+      try {
+        resultado = await ctx.servicos.obter<ServicoAvisos>(NOME_SERVICO_AVISOS).avisar(ctx.tenantId, {
+          pessoaId: os.pessoaId,
+          empresaId,
+          modelo: MODELO_AVISO_PRONTO,
+          variaveis: [os.protocolo, loja?.nome ?? "nossa loja"],
+          referencia: `otica:os:${os.id}`,
+        });
+      } catch {
+        resultado = { enviado: false, motivo: "O envio pelo WhatsApp falhou: avise o cliente por telefone." };
+      }
+    await otica.registrarAviso(ctx.tenantId, empresaId, os.id, resultado);
+    return resultado;
+  };
+  const catalogoArmacoes = async (ctx: Ctx, empresaId: string, lojaId: string): Promise<ArmacaoCatalogo[]> => {
+    const saldos = await otica.saldosCrus(ctx.tenantId, empresaId);
+    return (await otica.listarProdutos(ctx.tenantId, empresaId))
+      .filter((p) => p.tipo === "armacao" && p.ativo && p.atributos)
+      .map((p) => ({
+        id: p.id,
+        codigo: p.codigo,
+        descricao: p.descricao,
+        marca: p.marca,
+        precoVendaCentavos: p.precoVendaCentavos,
+        atributos: p.atributos!,
+        saldoNaLoja: saldos.find((s) => s.lojaId === lojaId && s.produtoId === p.id)?.quantidade ?? 0,
+      }));
+  };
+  const estoqueInteligente = async (ctx: Ctx, empresaId: string) =>
+    inteligenciaEstoque({
+      hoje: otica.hoje(),
+      produtos: await otica.listarProdutos(ctx.tenantId, empresaId),
+      saldos: await otica.saldosCrus(ctx.tenantId, empresaId),
+      movimentos: await otica.todosMovimentos(ctx.tenantId, empresaId),
+      prazoReposicaoDias: config.prazoReposicaoDias,
+    });
+  const olhoCalculo = olhoSchema.partial({ adicao: true, dnp: true, altura: true });
   const entradaRecompra = z.object({
     lojaId: z.string().uuid().optional(),
     mesesSemCompra: z.number().int().min(1).max(60).default(12),
@@ -173,6 +324,19 @@ export function criarModuloOtica(config: ConfigOtica) {
         produtos: await otica.listarProdutos(ctx.tenantId, e.id),
         hoje: otica.hoje(),
         etapasOs: ETAPAS_OS,
+        laboratorios: await otica.listarLaboratorios(ctx.tenantId, e.id),
+        leitorReceita: config.leitorReceita
+          ? { disponivel: true, descricao: config.leitorReceita.descricao }
+          : { disponivel: false, descricao: null },
+        crediario: config.crediario ?? CONDICOES_PADRAO,
+        listas: {
+          formatosArmacao: FORMATOS_ARMACAO,
+          materiais: MATERIAIS_ARMACAO,
+          estilos: ESTILOS_ARMACAO,
+          publicos: PUBLICOS_ARMACAO,
+          formatosRosto: FORMATOS_ROSTO,
+          motivosRemontagem: MOTIVOS_REMONTAGEM.map((m) => ({ valor: m, nome: NOME_MOTIVO_REMONTAGEM[m] })),
+        },
         permissoes: {
           vender: tem(ctx, "otica.vender"),
           estoque: tem(ctx, "otica.estoque"),
@@ -188,6 +352,14 @@ export function criarModuloOtica(config: ConfigOtica) {
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           return regra(() => otica.salvarLoja(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+    }),
+    laboratorios: router({
+      salvar: procedimentoComPermissao("otica.os")
+        .input(laboratorioEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => otica.salvarLaboratorio(ctx.tenantId, e.id, autor(ctx), input));
         }),
     }),
     produtos: router({
@@ -281,15 +453,17 @@ export function criarModuloOtica(config: ConfigOtica) {
           const e = await empresa(ctx.tenantId);
           return otica.listarOs(ctx.tenantId, e.id, input?.lojaId);
         }),
+      sugerirPrazo: procedimentoComPermissao("otica.os")
+        .input(z.object({ vendaId: z.string().uuid(), laboratorioId: z.string().uuid() }))
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => otica.sugerirPrazo(ctx.tenantId, e.id, input.vendaId, input.laboratorioId));
+        }),
       abrir: procedimentoComPermissao("otica.os")
         .input(osEntrada)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          const r = await regra(() =>
-            otica.abrirOs(ctx.tenantId, e.id, autor(ctx), input, (receitaId, pessoaId) =>
-              config.receitas.existe(ctx.tenantId, e.id, receitaId, pessoaId),
-            ),
-          );
+          const r = await regra(() => otica.abrirOs(ctx.tenantId, e.id, autor(ctx), input, infoReceita(ctx, e.id)));
           if (r.nova)
             await ctx.eventos.publicar("otica.os.atualizada", ctx.tenantId, {
               osId: r.os.id,
@@ -303,7 +477,40 @@ export function criarModuloOtica(config: ConfigOtica) {
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           const r = await regra(() => otica.avancarOs(ctx.tenantId, e.id, autor(ctx), input.id, input.para));
-          if (r.mudou)
+          if (r.mudou) {
+            await ctx.eventos.publicar("otica.os.atualizada", ctx.tenantId, {
+              osId: r.os.id,
+              protocolo: r.os.protocolo,
+              status: r.os.status,
+            });
+            if (r.os.status === "conferida") {
+              await ctx.eventos.publicar("otica.os.pronta", ctx.tenantId, {
+                osId: r.os.id,
+                protocolo: r.os.protocolo,
+                lojaId: r.os.lojaId,
+                pessoaId: r.os.pessoaId,
+              });
+              const aviso = await avisarPronta(ctx, e.id, r.os);
+              return { ...r.os, aviso: { em: new Date().toISOString(), ...aviso } };
+            }
+          }
+          return r.os;
+        }),
+      avisarCliente: procedimentoComPermissao("otica.os")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const os = await regra(() => otica.obterOs(ctx.tenantId, e.id, input.id));
+          if (os.status !== "conferida")
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Só OS pronta para retirada gera aviso." });
+          return avisarPronta(ctx, e.id, os);
+        }),
+      remontar: procedimentoComPermissao("otica.os")
+        .input(remontagemEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const r = await regra(() => otica.remontar(ctx.tenantId, e.id, autor(ctx), input, infoReceita(ctx, e.id)));
+          if (r.nova)
             await ctx.eventos.publicar("otica.os.atualizada", ctx.tenantId, {
               osId: r.os.id,
               protocolo: r.os.protocolo,
@@ -311,16 +518,178 @@ export function criarModuloOtica(config: ConfigOtica) {
             });
           return r.os;
         }),
+      /** Pedido ao laboratório no padrão OMA/DCS. Leva grau e medidas: exige permissão de receita e deixa trilha. */
+      arquivoOma: procedimentoComPermissao("otica.os")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          exigir(ctx, "otica.receita.ler");
+          const e = await empresa(ctx.tenantId);
+          const os = await regra(() => otica.obterOs(ctx.tenantId, e.id, input.id));
+          if (!os.receitaId)
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Vincule a receita à OS para gerar o pedido." });
+          const r = await receitas.obter(ctx.tenantId, e.id, autor(ctx), os.receitaId, os.pessoaId);
+          if (!r) throw new TRPCError({ code: "NOT_FOUND", message: "Receita da OS não encontrada." });
+          if (!r.olhoDireito.dnp || !r.olhoEsquerdo.dnp)
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "A receita precisa da DNP de cada olho para o pedido.",
+            });
+          const olho = (o: typeof r.olhoDireito) => ({
+            ...formaNegativa(o),
+            adicao: o.adicao ?? null,
+            dnp: o.dnp,
+            altura: o.altura ?? null,
+          });
+          return {
+            nome: `${os.protocolo}.oma`,
+            conteudo: arquivoOma({
+              protocolo: os.protocolo,
+              od: olho(r.olhoDireito),
+              oe: olho(r.olhoEsquerdo),
+              medidas: os.medidas,
+              lentes: os.lentes,
+            }),
+          };
+        }),
+    }),
+    estoqueInteligente: procedimentoComPermissao("otica.ler")
+      .input(filtroLoja)
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId);
+        const r = await estoqueInteligente(ctx, e.id);
+        if (!input?.lojaId) return r;
+        return {
+          itens: r.itens.filter((i) => i.lojaId === input.lojaId),
+          transferencias: r.transferencias.filter((t) => t.origemId === input.lojaId || t.destinoId === input.lojaId),
+        };
+      }),
+    recomendacao: router({
+      armacoes: procedimentoComPermissao("otica.ler")
+        .input(pedidoRecomendacao)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return recomendarArmacoes(input, await catalogoArmacoes(ctx, e.id, input.lojaId));
+        }),
+      parecidas: procedimentoComPermissao("otica.ler")
+        .input(z.object({ lojaId: z.string().uuid(), produtoId: z.string().uuid() }))
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const catalogo = await catalogoArmacoes(ctx, e.id, input.lojaId);
+          const base = catalogo.find((a) => a.id === input.produtoId);
+          if (!base) throw new TRPCError({ code: "NOT_FOUND", message: "Armação sem atributos cadastrados." });
+          return armacoesParecidas(base, catalogo);
+        }),
+    }),
+    crediario: router({
+      simular: procedimentoComPermissao("otica.vender")
+        .input(pedidoSimulacao)
+        .query(({ input }) => {
+          try {
+            return simularCrediario(input, config.crediario ?? CONDICOES_PADRAO);
+          } catch (e) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: (e as Error).message });
+          }
+        }),
+    }),
+    metricas: procedimentoComPermissao("otica.ler")
+      .input(z.object({ periodoDias: z.number().int().min(7).max(730).default(90) }).optional())
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId);
+        const hoje = otica.hoje();
+        const vendas = await otica.listarVendas(ctx.tenantId, e.id);
+        const produtos = new Map((await otica.listarProdutos(ctx.tenantId, e.id)).map((p) => [p.id, p]));
+        const movimentos = await otica.todosMovimentos(ctx.tenantId, e.id);
+        const umAno = new Date(Date.parse(`${hoje}T12:00:00Z`) - 365 * 86_400_000).toISOString();
+        const custoVendido = movimentos
+          .filter((m) => m.tipo === "venda" && m.em >= umAno && produtos.get(m.produtoId)?.tipo === "armacao")
+          .reduce((s, m) => s + -m.quantidade * (produtos.get(m.produtoId)?.custoCentavos ?? 0), 0);
+        const valorEstoque = (await otica.saldosCrus(ctx.tenantId, e.id))
+          .filter((x) => produtos.get(x.produtoId)?.tipo === "armacao" && x.quantidade > 0)
+          .reduce((s, x) => s + x.quantidade * (produtos.get(x.produtoId)?.custoCentavos ?? 0), 0);
+        const gravadas = (await config.receitas.acessos(ctx.tenantId, e.id))
+          .filter((a) => a.acao === "gravar")
+          .map((a) => ({ pessoaId: a.pessoaId, em: a.em }));
+        return {
+          periodoDias: input?.periodoDias ?? 90,
+          metricas: calcularMetricas({
+            hoje,
+            periodoDias: input?.periodoDias ?? 90,
+            vendas,
+            vendasComLente: vendas.filter(
+              (v) => v.status !== "cancelada" && v.status !== "devolvida" && v.itens.some((i) => i.tipo === "lente"),
+            ),
+            receitasGravadas: gravadas,
+            os: await otica.listarOs(ctx.tenantId, e.id),
+            estoque: (await estoqueInteligente(ctx, e.id)).itens,
+            custoVendido12mArmacoesCentavos: custoVendido,
+            valorEstoqueArmacoesCentavos: valorEstoque,
+          }),
+        };
+      }),
+    calculos: router({
+      /** Conferência e cálculos de uma receita digitada ou lida (nada é gravado). */
+      receita: procedimentoComPermissao("otica.receita.ler")
+        .input(
+          z.object({
+            olhoDireito: olhoCalculo,
+            olhoEsquerdo: olhoCalculo,
+            medidas: z
+              .object({
+                aroHorizontalMm: z.number().min(30).max(80),
+                ponteMm: z.number().min(10).max(30),
+                diagonalMaiorMm: z.number().min(30).max(90),
+              })
+              .optional(),
+          }),
+        )
+        .query(({ input }) => {
+          const olho = (o: z.infer<typeof olhoCalculo>) => {
+            const neg = formaNegativa(o);
+            const c = input.medidas && o.dnp ? centragem({ ...input.medidas, dnpMm: o.dnp }) : null;
+            return {
+              formaNegativa: neg,
+              equivalenteEsferico: equivalenteEsferico(o),
+              centragem: c,
+              prismaHorizontal: c ? prismaPrentice(potenciaNoMeridiano(o, 180), c.descentracaoMm) : null,
+              materiais: input.medidas
+                ? compararMateriais(o, input.medidas.diagonalMaiorMm, c?.descentracaoMm ?? 0)
+                : null,
+            };
+          };
+          return {
+            tipoLente: tipoDeLente(input.olhoDireito, input.olhoEsquerdo),
+            olhoDireito: olho(input.olhoDireito),
+            olhoEsquerdo: olho(input.olhoEsquerdo),
+            alertas: conferirReceita({ olhoDireito: input.olhoDireito, olhoEsquerdo: input.olhoEsquerdo }),
+          };
+        }),
     }),
     recompra: router({
+      /** Previsão de recompra pelo ritmo de cada cliente. Só entra quem tem base para marketing próprio. */
+      previsao: procedimentoComPermissao("otica.ler")
+        .input(z.object({ lojaId: z.string().uuid().optional() }).optional())
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const previsao = preverRecompra({
+            hoje: otica.hoje(),
+            compras: await otica.listarVendas(ctx.tenantId, e.id),
+            lojaId: input?.lojaId,
+          });
+          const r = await comConsentimento(ctx, previsao, "marketing_proprio");
+          return { itens: r.itens, bloqueadosSemConsentimento: r.bloqueados };
+        }),
       listar: procedimentoComPermissao("otica.ler")
         .input(entradaRecompra.extend({ empresaOfertaId: z.string().uuid().optional() }))
         .query(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           const lista = await lembretes(ctx, input);
-          if (!input.empresaOfertaId || input.empresaOfertaId === e.id)
-            return { itens: lista, bloqueadosSemConsentimento: 0, ofertaDoGrupo: false };
-          return { ...(await filtrarPorConsentimento(ctx, lista, input.empresaOfertaId)), ofertaDoGrupo: true };
+          if (!input.empresaOfertaId || input.empresaOfertaId === e.id) return { ...lista, ofertaDoGrupo: false };
+          const r = await filtrarPorConsentimento(ctx, lista.itens, input.empresaOfertaId);
+          return {
+            ...r,
+            bloqueadosSemConsentimento: r.bloqueadosSemConsentimento + lista.bloqueadosSemConsentimento,
+            ofertaDoGrupo: true,
+          };
         }),
     }),
     receitas: router({
@@ -329,6 +698,40 @@ export function criarModuloOtica(config: ConfigOtica) {
         .query(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           return receitas.daPessoa(ctx.tenantId, e.id, autor(ctx), input.pessoaId);
+        }),
+      /** Foto da receita → rascunho para conferir. Não grava a receita nem guarda a imagem. */
+      ler: procedimentoComPermissao("otica.receita.gravar")
+        .input(
+          z.object({
+            pessoaId: z.string().uuid(),
+            mime: z.enum(["image/jpeg", "image/png", "image/webp"]),
+            arquivoBase64: z.string().min(100).max(12_000_000),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          if (!config.leitorReceita)
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "A leitura automática de receita não está ligada nesta instalação. Digite a receita.",
+            });
+          let arquivo: ReturnType<typeof conferirArquivo>;
+          try {
+            arquivo = conferirArquivo(new Uint8Array(Buffer.from(input.arquivoBase64, "base64")), input.mime);
+          } catch (erro) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: (erro as Error).message });
+          }
+          await receitas.registrarLeitura(ctx.tenantId, e.id, autor(ctx), input.pessoaId);
+          try {
+            const rascunho = normalizarLeitura(await config.leitorReceita.ler(arquivo), otica.hoje());
+            return { ...rascunho, leitor: config.leitorReceita.descricao };
+          } catch {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message:
+                "Não consegui ler esta foto. Tente outra mais nítida, de frente e com boa luz, ou digite a receita.",
+            });
+          }
         }),
       gravar: procedimentoComPermissao("otica.receita.gravar")
         .input(receitaEntrada)
@@ -357,7 +760,7 @@ export function criarModuloOtica(config: ConfigOtica) {
   const ferramentaRecompra: FerramentaAgente = {
     nome: "otica_lembretes_recompra",
     descricao:
-      "Lista clientes de uma loja da ótica com receita vencendo/vencida ou sem compra há N meses, para lembrete da própria ótica. Devolve só pessoaId, loja, data e motivo — nenhum valor de receita. Antes de contatar, confira o limite de contatos do grupo (crm_pode_contatar).",
+      "Lista clientes de uma loja da ótica com receita vencendo/vencida (só quem consentiu com lembrete de saúde visual) ou sem compra há N meses (só com base para marketing próprio), para lembrete da própria ótica. Devolve só pessoaId, loja, data e motivo — nenhum valor de receita — e quantos ficaram de fora por falta de consentimento. Antes de contatar, confira o limite de contatos do grupo (crm_pode_contatar).",
     entrada: entradaRecompra.extend({ lojaId: z.string().uuid() }),
     permissao: "otica.ler",
     efeitoColateral: false,
@@ -373,9 +776,9 @@ export function criarModuloOtica(config: ConfigOtica) {
     router: oticaRouter,
     modulo: definirModulo({
       nome: "otica",
-      versao: "0.1.0",
+      versao: "0.2.0",
       descricao:
-        "Óticas do grupo: lojas, catálogo, estoque por loja, vendas, OS de laboratório, receita isolada e régua de recompra",
+        "Óticas do grupo: balcão com leitura de receita por IA, recomendação e crediário; OS com laboratórios, prazos e aviso ao cliente; estoque inteligente entre lojas; recompra preditiva com consentimento; métricas",
       dependeDe: ["core", "pessoas"],
       permissoes: [...PERMISSOES_OTICA],
       eventosPublicados: [...EVENTOS_OTICA],

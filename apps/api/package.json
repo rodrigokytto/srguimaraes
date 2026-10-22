@@ -26,10 +26,11 @@
     "@plataforma/mod-integracoes": "workspace:*",
     "@plataforma/mod-automacao": "workspace:*",
     "@plataforma/mod-portal": "workspace:*",
-    "@plataforma/mod-oportunidades": "workspace:*",
     "@plataforma/mod-otica": "workspace:*",
     "@plataforma/mod-construtora": "workspace:*",
-    "@plataforma/mod-c360": "workspace:*"
+    "@plataforma/mod-canais": "workspace:*",
+    "@plataforma/mod-documentos": "workspace:*",
+    "@plataforma/mod-credito": "workspace:*"
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts"

@@ -190,6 +190,10 @@
   align-items: flex-end;
   gap: 16px;
 }
+.plat-topo > * {
+  min-width: 0;
+  max-width: 100%;
+}
 .plat-topo h1 {
   margin: 0;
   font-size: 28px;
@@ -563,6 +567,8 @@ a.plat-numero:hover {
 /* Abas */
 .plat-abas {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 4px;
   padding: 4px;
   border-radius: 999px;

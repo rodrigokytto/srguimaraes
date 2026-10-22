@@ -47,6 +47,10 @@ export function planejar(c) {
     exigir(/^[a-zA-Z0-9_-]+:[1-9]\d*$/.test(c.segredos?.[chave] ?? ""), `segredos.${chave} com versão numérica`);
   exigir(c.segredos.bancoRuntime !== c.segredos.bancoMigracao, "credenciais de banco distintas");
   exigir(
+    c.documentosGcs == null || /^gs:\/\/[a-z0-9][a-z0-9._-]{1,61}[a-z0-9](\/[A-Za-z0-9._/-]*)?$/.test(c.documentosGcs),
+    "documentosGcs (gs://bucket-privado/prefixo)",
+  );
+  exigir(
     Array.isArray(c.trafegoAnterior) &&
       c.trafegoAnterior.length > 0 &&
       c.trafegoAnterior.every(
@@ -88,8 +92,10 @@ export function planejar(c) {
     SITE_URL_PUBLICA: url.origin,
     PORTAL_ORIGENS_PERMITIDAS: url.origin,
     IMOB_NAO_INDEXAR: "1",
-    MODULOS_HABILITADOS:
-      "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,c360,leiloes",
+    // Atendimento sobe sem integração ativa (WhatsApp "não configurado"). A central de documentos só entra
+    // com bucket privado próprio (documentosGcs), e a mesa de crédito depende dela: as duas entram juntas.
+    MODULOS_HABILITADOS: `core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes${c.documentosGcs ? ",documentos,credito" : ""}`,
+    ...(c.documentosGcs ? { DOCUMENTOS_GCS: c.documentosGcs } : {}),
     AUTOMACAO_AGENDADA: "0",
   };
   return {

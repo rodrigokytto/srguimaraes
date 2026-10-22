@@ -1,323 +1,131 @@
 /**
- * Configuração do cérebro por tenant, gravada no schema `ia`:
- *  - alterações de rota (principal, reserva, aprovação, moderação) sobre as rotas do ambiente, com histórico;
- *  - versões de instrução por tarefa (versão → revisão → ambiente teste/produção), promover e reverter;
- *  - tabela de preços por modelo (centavos de real por milhão de tokens) e limites de gasto.
+ * Rotas efetivas por tenant: a rota do ambiente (configPorAmbiente) + as alterações feitas na tela
+ * (principal, reserva) + a instrução em produção. Toda alteração tem autor, motivo e histórico.
  */
-import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
-import type { AlvoModelo, PrecoModelo, RotaTarefa } from "./cerebro.ts";
-import type { ParametrosInstrucao } from "./dotprompt.ts";
-import type { LimiteGasto } from "./uso.ts";
-
-export class ErroConfiguracaoIA extends Error {}
+import type { AlvoModelo, RotaTarefa } from "./cerebro.ts";
+import { auditar, idOrdenado } from "./governanca.ts";
+import type { InstrucoesVersionadas } from "./instrucoes.ts";
+import type { ConfigProvedor } from "./provedores.ts";
 
 export interface AlteracaoRota {
-  principal?: AlvoModelo;
-  /** null remove a reserva. */
-  reserva?: AlvoModelo | null;
-  exigeAprovacao?: boolean;
-  moderada?: boolean;
-}
-
-interface RotaGravada extends AlteracaoRota {
   tarefa: string;
-  atualizadoEm: string;
-  atualizadoPor: string;
-}
-
-export interface ResumoRota {
-  principal: AlvoModelo;
-  reserva: AlvoModelo | null;
-  exigeAprovacao: boolean;
-  moderada: boolean;
+  principal?: AlvoModelo;
+  /** null tira a reserva. */
+  reserva?: AlvoModelo | null;
+  alteradoPor: string;
+  alteradoEm: string;
+  motivo: string;
 }
 
 export interface HistoricoRota {
-  id: string;
-  tarefa: string;
   em: string;
-  por: string;
-  motivo: string;
-  antes: ResumoRota;
-  depois: ResumoRota;
-}
-
-export type Ambiente = "teste" | "producao";
-
-export interface VersaoInstrucao {
-  id: string;
   tarefa: string;
-  numero: number;
-  texto: string;
-  parametros: ParametrosInstrucao;
-  /** Modelo sugerido ("provedor/modelo"), informativo. */
-  modelo?: string;
-  formatoSaida?: "texto" | "json";
-  esquema?: string;
-  nota: string;
   autor: string;
-  criadaEm: string;
+  motivo: string;
+  mudanca: string;
 }
 
-export interface AmbientesInstrucao {
-  tarefa: string;
-  teste?: string;
-  producao?: string;
-  historico: Array<{
-    em: string;
-    por: string;
-    ambiente: Ambiente;
-    acao: "promover" | "reverter";
-    de?: string;
-    para?: string;
-  }>;
-}
+const nome = (a?: AlvoModelo | null) => (a ? `${a.provedorId}/${a.modeloId}` : "sem reserva");
 
-export interface PrecoCadastrado extends PrecoModelo {
-  modeloId: string;
-  /** De onde veio o preço (ex.: "tabela do Vertex AI de 10/2026", "genai-prices"). */
-  fonte: string;
-  atualizadoEm: string;
-  por: string;
-}
-
-const resumo = (r: RotaTarefa): ResumoRota => ({
-  principal: r.principal,
-  reserva: r.reserva ?? null,
-  exigeAprovacao: r.exigeAprovacao,
-  moderada: r.moderada === true,
-});
-
-export class ConfiguracaoCerebro {
+export class ConfiguracaoRotas {
   private readonly repo: RepositorioRegistros;
-  private readonly agora: () => Date;
+  private readonly base: RotaTarefa[];
+  private readonly provedores: ConfigProvedor[];
+  private readonly instrucoes: InstrucoesVersionadas;
+  private readonly agora: () => number;
 
-  constructor(repo: RepositorioRegistros, agora: () => Date = () => new Date()) {
-    this.repo = repo;
-    this.agora = agora;
+  constructor(deps: {
+    repo: RepositorioRegistros;
+    rotas: RotaTarefa[];
+    provedores: ConfigProvedor[];
+    instrucoes: InstrucoesVersionadas;
+    agora?: () => number;
+  }) {
+    this.repo = deps.repo;
+    this.base = deps.rotas;
+    this.provedores = deps.provedores;
+    this.instrucoes = deps.instrucoes;
+    this.agora = deps.agora ?? Date.now;
   }
 
-  /** Aplica as alterações do tenant e a instrução em produção sobre a rota do ambiente. */
-  async rotaEfetiva(tenantId: string, base: RotaTarefa): Promise<RotaTarefa> {
-    return this.repo.transacao(tenantId, async (tx) => {
-      const alt = await tx.obter<RotaGravada>("rota", base.tarefa);
-      const amb = await tx.obter<AmbientesInstrucao>("instrucao_ambiente", base.tarefa);
-      const versao = amb?.producao ? await tx.obter<VersaoInstrucao>("instrucao", amb.producao) : null;
-      return aplicar(base, alt, versao);
-    });
+  tarefas() {
+    return this.base.map((r) => r.tarefa);
   }
 
-  async rotasEfetivas(tenantId: string, bases: RotaTarefa[]) {
-    return this.repo.transacao(tenantId, async (tx) => {
-      const lista = [];
-      for (const base of bases) {
-        const alt = await tx.obter<RotaGravada>("rota", base.tarefa);
-        const amb = await tx.obter<AmbientesInstrucao>("instrucao_ambiente", base.tarefa);
-        const versao = amb?.producao ? await tx.obter<VersaoInstrucao>("instrucao", amb.producao) : null;
-        lista.push({
-          ...aplicar(base, alt, versao),
-          alterada: !!alt,
-          alteradaEm: alt?.atualizadoEm ?? null,
-          alteradaPor: alt?.atualizadoPor ?? null,
-          ambienteTeste: amb?.teste ?? null,
-        });
-      }
-      return lista;
-    });
-  }
-
-  async alterarRota(tenantId: string, base: RotaTarefa, alteracao: AlteracaoRota, por: string, motivo: string) {
-    if (motivo.trim().length < 5) throw new ErroConfiguracaoIA("Informe o motivo da alteração.");
-    // Atendimento e copiloto são moderados por regra do projeto: a tela não desliga isso.
-    if (base.moderada && alteracao.moderada === false)
-      throw new ErroConfiguracaoIA("Esta tarefa é moderada por regra do grupo; a moderação não pode ser desligada.");
-    return this.repo.transacao(tenantId, async (tx) => {
-      const atual = await tx.obter<RotaGravada>("rota", base.tarefa);
-      const antes = aplicar(base, atual, null);
-      const gravada: RotaGravada = {
-        ...(atual ?? {}),
-        ...alteracao,
-        tarefa: base.tarefa,
-        atualizadoEm: this.agora().toISOString(),
-        atualizadoPor: por,
-      };
-      const depois = aplicar(base, gravada, null);
-      if (depois.reserva && sameAlvo(depois.reserva, depois.principal))
-        throw new ErroConfiguracaoIA("A reserva precisa ser diferente do modelo principal.");
-      await tx.salvar("rota", base.tarefa, null, gravada);
-      const h: HistoricoRota = {
-        id: `${this.agora().toISOString()}-${randomUUID().slice(0, 8)}`,
-        tarefa: base.tarefa,
-        em: this.agora().toISOString(),
-        por,
-        motivo: motivo.trim(),
-        antes: resumo(antes),
-        depois: resumo(depois),
-      };
-      await tx.salvar("rota_historico", h.id, null, h);
-      return h;
-    });
-  }
-
-  async historicoRotas(tenantId: string, tarefa?: string): Promise<HistoricoRota[]> {
-    const lista = await this.repo.transacao(tenantId, (tx) => tx.listar<HistoricoRota>("rota_historico"));
-    return lista.filter((h) => !tarefa || h.tarefa === tarefa).sort((a, b) => b.em.localeCompare(a.em));
-  }
-
-  // ---------- Instruções ----------
-
-  async versoes(tenantId: string, tarefa: string) {
-    return this.repo.transacao(tenantId, async (tx) => {
-      const versoes = (await tx.listar<VersaoInstrucao>("instrucao"))
-        .filter((v) => v.tarefa === tarefa)
-        .sort((a, b) => b.numero - a.numero);
-      const ambientes = (await tx.obter<AmbientesInstrucao>("instrucao_ambiente", tarefa)) ?? { tarefa, historico: [] };
-      return { versoes, ambientes };
-    });
-  }
-
-  async obterVersao(tenantId: string, id: string): Promise<VersaoInstrucao | null> {
-    return this.repo.transacao(tenantId, (tx) => tx.obter<VersaoInstrucao>("instrucao", id));
-  }
-
-  async criarVersao(
-    tenantId: string,
-    dados: Omit<VersaoInstrucao, "id" | "numero" | "criadaEm" | "autor">,
-    autor: string,
-  ): Promise<VersaoInstrucao> {
-    if (dados.texto.trim().length < 10) throw new ErroConfiguracaoIA("Instrução muito curta.");
-    if (dados.esquema) {
-      try {
-        JSON.parse(dados.esquema);
-      } catch {
-        throw new ErroConfiguracaoIA("O esquema da saída não é um JSON válido.");
-      }
+  /** Rota usada pelo Cérebro neste tenant. Sem tenant válido (testes antigos), devolve a do ambiente. */
+  async efetiva(tenantId: string, tarefa: string): Promise<RotaTarefa | undefined> {
+    const base = this.base.find((r) => r.tarefa === tarefa);
+    if (!base) return undefined;
+    let alteracao: AlteracaoRota | null = null;
+    try {
+      alteracao = await this.repo.transacao(tenantId, (tx) => tx.obter<AlteracaoRota>("rota", tarefa));
+    } catch {
+      return base;
     }
+    const producao = await this.instrucoes.emProducao(tenantId, tarefa);
+    const rota: RotaTarefa = { ...base };
+    if (alteracao?.principal) rota.principal = alteracao.principal;
+    if (alteracao && alteracao.reserva === null) delete rota.reserva;
+    else if (alteracao?.reserva) rota.reserva = alteracao.reserva;
+    if (producao) {
+      rota.instrucoes = producao.corpo;
+      rota.versaoInstrucaoId = producao.id;
+      if (producao.temperatura !== undefined) rota.temperatura = producao.temperatura;
+      if (producao.maxTokens !== undefined) rota.maxTokens = producao.maxTokens;
+    }
+    return rota;
+  }
+
+  private validarAlvo(a: AlvoModelo) {
+    if (!this.provedores.some((p) => p.id === a.provedorId))
+      throw new Error(`Provedor ${a.provedorId} não cadastrado.`);
+    if (!a.modeloId.trim()) throw new Error("Informe o modelo.");
+  }
+
+  async alterar(
+    tenantId: string,
+    entrada: { tarefa: string; principal?: AlvoModelo; reserva?: AlvoModelo | null; motivo: string },
+    por: string,
+  ) {
+    if (!this.base.some((r) => r.tarefa === entrada.tarefa)) throw new Error("Tarefa sem rota configurada.");
+    if (entrada.motivo.trim().length < 3) throw new Error("Informe o motivo da alteração.");
+    if (entrada.principal) this.validarAlvo(entrada.principal);
+    if (entrada.reserva) this.validarAlvo(entrada.reserva);
+    const antes = await this.efetiva(tenantId, entrada.tarefa);
+    const em = new Date(this.agora()).toISOString();
     return this.repo.transacao(tenantId, async (tx) => {
-      const existentes = (await tx.listar<VersaoInstrucao>("instrucao")).filter((v) => v.tarefa === dados.tarefa);
-      const v: VersaoInstrucao = {
-        ...dados,
-        texto: dados.texto.trim(),
-        id: randomUUID(),
-        numero: Math.max(0, ...existentes.map((e) => e.numero)) + 1,
-        autor,
-        criadaEm: this.agora().toISOString(),
+      const atual = await tx.obter<AlteracaoRota>("rota", entrada.tarefa);
+      const nova: AlteracaoRota = {
+        tarefa: entrada.tarefa,
+        ...(atual?.principal ? { principal: atual.principal } : {}),
+        ...(atual?.reserva !== undefined ? { reserva: atual.reserva } : {}),
+        ...(entrada.principal ? { principal: entrada.principal } : {}),
+        ...(entrada.reserva !== undefined ? { reserva: entrada.reserva } : {}),
+        alteradoPor: por,
+        alteradoEm: em,
+        motivo: entrada.motivo.trim(),
       };
-      await tx.salvar("instrucao", v.id, null, v);
-      // A versão nova vai direto para o ambiente de teste.
-      const amb = (await tx.obter<AmbientesInstrucao>("instrucao_ambiente", dados.tarefa)) ?? {
-        tarefa: dados.tarefa,
-        historico: [],
-      };
-      amb.historico.push({
-        em: v.criadaEm,
-        por: autor,
-        ambiente: "teste",
-        acao: "promover",
-        de: amb.teste,
-        para: v.id,
-      });
-      amb.teste = v.id;
-      await tx.salvar("instrucao_ambiente", dados.tarefa, null, amb);
-      return v;
+      await tx.salvar("rota", entrada.tarefa, null, nova);
+      const mudancas = [
+        entrada.principal ? `principal ${nome(antes?.principal)} → ${nome(entrada.principal)}` : "",
+        entrada.reserva !== undefined ? `reserva ${nome(antes?.reserva)} → ${nome(entrada.reserva)}` : "",
+      ].filter(Boolean);
+      await tx.salvar("rota_historico", idOrdenado(this.agora()), null, {
+        em,
+        tarefa: entrada.tarefa,
+        autor: por,
+        motivo: entrada.motivo.trim(),
+        mudanca: mudancas.join("; ") || "sem mudança",
+      } satisfies HistoricoRota);
+      await auditar(tx, por, "ia.rota.alterada", entrada.tarefa, entrada.motivo.trim());
+      return nova;
     });
   }
 
-  async promover(tenantId: string, tarefa: string, versaoId: string, ambiente: Ambiente, por: string) {
-    return this.repo.transacao(tenantId, async (tx) => {
-      const v = await tx.obter<VersaoInstrucao>("instrucao", versaoId);
-      if (!v || v.tarefa !== tarefa) throw new ErroConfiguracaoIA("Versão não encontrada para esta tarefa.");
-      const amb = (await tx.obter<AmbientesInstrucao>("instrucao_ambiente", tarefa)) ?? { tarefa, historico: [] };
-      if (amb[ambiente] === versaoId) return amb;
-      amb.historico.push({
-        em: this.agora().toISOString(),
-        por,
-        ambiente,
-        acao: "promover",
-        de: amb[ambiente],
-        para: versaoId,
-      });
-      amb[ambiente] = versaoId;
-      await tx.salvar("instrucao_ambiente", tarefa, null, amb);
-      return amb;
-    });
+  async historico(tenantId: string, limite = 50) {
+    return (await this.repo.transacao(tenantId, (tx) => tx.listar<HistoricoRota>("rota_historico")))
+      .sort((a, b) => b.em.localeCompare(a.em))
+      .slice(0, limite);
   }
-
-  /** Volta o ambiente para a versão que estava antes da última promoção. */
-  async reverter(tenantId: string, tarefa: string, ambiente: Ambiente, por: string) {
-    return this.repo.transacao(tenantId, async (tx) => {
-      const amb = await tx.obter<AmbientesInstrucao>("instrucao_ambiente", tarefa);
-      const atual = amb?.[ambiente];
-      if (!amb || !atual) throw new ErroConfiguracaoIA("Não há versão neste ambiente para reverter.");
-      const ultima = [...amb.historico]
-        .reverse()
-        .find((h) => h.ambiente === ambiente && h.para === atual && h.acao === "promover");
-      const anterior = ultima?.de;
-      amb.historico.push({
-        em: this.agora().toISOString(),
-        por,
-        ambiente,
-        acao: "reverter",
-        de: atual,
-        para: anterior,
-      });
-      if (anterior) amb[ambiente] = anterior;
-      else delete amb[ambiente];
-      await tx.salvar("instrucao_ambiente", tarefa, null, amb);
-      return amb;
-    });
-  }
-
-  // ---------- Preços e limites ----------
-
-  async precos(tenantId: string): Promise<PrecoCadastrado[]> {
-    const l = await this.repo.transacao(tenantId, (tx) => tx.listar<PrecoCadastrado>("preco"));
-    return l.sort((a, b) => a.modeloId.localeCompare(b.modeloId));
-  }
-
-  async preco(tenantId: string, modeloId: string): Promise<PrecoModelo | undefined> {
-    const p = await this.repo.transacao(tenantId, (tx) => tx.obter<PrecoCadastrado>("preco", modeloId));
-    return p ?? undefined;
-  }
-
-  async salvarPreco(tenantId: string, p: Omit<PrecoCadastrado, "atualizadoEm" | "por">, por: string) {
-    if (p.entradaPorMilhao < 0 || p.saidaPorMilhao < 0) throw new ErroConfiguracaoIA("Preço não pode ser negativo.");
-    if (p.fonte.trim().length < 3) throw new ErroConfiguracaoIA("Informe a fonte do preço.");
-    const gravado: PrecoCadastrado = { ...p, atualizadoEm: this.agora().toISOString(), por };
-    await this.repo.transacao(tenantId, (tx) => tx.salvar("preco", p.modeloId, null, gravado));
-    return gravado;
-  }
-
-  async limites(tenantId: string): Promise<LimiteGasto[]> {
-    return this.repo.transacao(tenantId, (tx) => tx.listar<LimiteGasto>("limite"));
-  }
-
-  async salvarLimite(tenantId: string, l: LimiteGasto) {
-    if (l.limiteMensalCentavos < 0) throw new ErroConfiguracaoIA("Limite não pode ser negativo.");
-    await this.repo.transacao(tenantId, (tx) => tx.salvar("limite", `${l.tipo}:${l.id}`, null, l));
-    return l;
-  }
-}
-
-function sameAlvo(a: AlvoModelo, b: AlvoModelo) {
-  return a.provedorId === b.provedorId && a.modeloId === b.modeloId;
-}
-
-function aplicar(base: RotaTarefa, alt: AlteracaoRota | null, versao: VersaoInstrucao | null): RotaTarefa {
-  const reserva = alt && "reserva" in alt && alt.reserva !== undefined ? alt.reserva : base.reserva;
-  const rota: RotaTarefa = {
-    ...base,
-    principal: alt?.principal ?? base.principal,
-    exigeAprovacao: alt?.exigeAprovacao ?? base.exigeAprovacao,
-    ...(alt?.moderada !== undefined || base.moderada !== undefined ? { moderada: alt?.moderada ?? base.moderada } : {}),
-  };
-  if (reserva) rota.reserva = reserva;
-  else delete rota.reserva;
-  if (versao) {
-    rota.instrucoes = versao.texto;
-    rota.parametros = versao.parametros;
-    rota.versaoInstrucao = { id: versao.id, numero: versao.numero };
-  }
-  return rota;
 }

@@ -1,53 +1,238 @@
-.construtora-operacao {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-  padding: 24px;
+/* Construtora: semáforos, Gantt e curva S. As cores sempre vêm com texto (não dependem só da cor). */
+.obra-semaforo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: #eef0ec;
+  color: var(--p-texto2);
 }
-.construtora-operacao > .plat-topo,
-.construtora-operacao > .portal-grade,
-.construtora-operacao > .portal-aviso {
+.obra-semaforo .ponto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.obra-semaforo.verde {
+  background: #e0f1e7;
+  color: #155e43;
+}
+.obra-semaforo.amarelo {
+  background: #fcf2dc;
+  color: #78500d;
+}
+.obra-semaforo.vermelho {
+  background: #fce9e3;
+  color: #89311c;
+}
+.obra-numeros {
+  margin: 12px 0 16px;
+}
+.obra-numeros strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.obra-abas {
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+.obra-recolhivel > summary {
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.obra-critica {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #89311c;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.obra-historico {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.obra-historico li {
+  border-left: 3px solid var(--p-borda);
+  padding: 4px 0 4px 12px;
+}
+.obra-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+.obra-check input {
+  width: auto !important;
+  min-height: 0 !important;
+}
+.obra-predecessoras {
+  display: grid !important;
   grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
 }
-.construtora-operacao .portal-grade {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+.obra-resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
 }
-.construtora-operacao .portal-cartao {
-  min-width: 0;
-  padding: 24px;
-  background: #fff;
-  border: 1px solid #d6e2e5;
-  border-radius: 16px;
-  box-shadow: 0 4px 16px #163e4905;
+.obra-resultados li {
+  padding: 2px 10px;
+  border-bottom: 1px solid var(--p-borda2);
 }
-.construtora-operacao .portal-cartao h2 {
-  margin: 0 0 16px;
-  font-size: 20px;
+.obra-resultados .escolhido {
+  font-weight: 700;
 }
-.construtora-operacao .portal-cartao p {
-  color: #53717b;
-  line-height: 1.6;
+.obra-pct {
+  max-width: 110px;
 }
-.construtora-operacao .portal-grade strong {
-  font-size: 24px;
+.obra-proposta {
+  margin-top: 16px;
 }
-.construtora-operacao .portal-documento {
-  padding: 16px 0;
-  border-top: 1px solid #d6e2e5;
+.obra-gantt-rolagem {
+  overflow-x: auto;
+  margin: 8px 0 12px;
 }
-@media (max-width: 800px) {
-  .construtora-operacao {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
-    gap: 16px;
-  }
-  .construtora-operacao .portal-grade {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .construtora-operacao .portal-cartao {
-    padding: 20px;
-  }
+.obra-gantt {
+  display: block;
+  font-family: inherit;
+}
+.obra-gantt .grade {
+  stroke: var(--p-borda2);
+}
+.obra-gantt .mes,
+.obra-curva .eixo {
+  font-size: 11px;
+  fill: var(--p-texto3);
+}
+.obra-gantt .nome {
+  font-size: 12px;
+  fill: var(--p-tinta);
+}
+.obra-gantt .barra,
+.obra-legenda .amostra.barra {
+  fill: #9cc7b8;
+  background: #9cc7b8;
+}
+.obra-gantt .barra.critica,
+.obra-legenda .amostra.critica {
+  fill: #d9826a;
+  background: #d9826a;
+}
+.obra-gantt .feito,
+.obra-legenda .amostra.feito {
+  fill: #0e6b57;
+  background: #0e6b57;
+  opacity: 0.85;
+}
+.obra-gantt .base,
+.obra-legenda .amostra.base {
+  fill: #6d756f;
+  background: #6d756f;
+}
+.obra-gantt .alerta {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #89311c;
+}
+.obra-gantt .hoje,
+.obra-curva .hoje {
+  stroke: #1d4ed8;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.obra-gantt .hoje-texto {
+  font-size: 11px;
+  fill: #1d4ed8;
+}
+.obra-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.obra-legenda .amostra {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
+}
+.obra-legenda .linha {
+  display: inline-block;
+  width: 22px;
+  border-top: 3px solid;
+}
+.obra-curva {
+  margin: 0;
+}
+.obra-curva svg {
+  width: 100%;
+  max-width: 820px;
+  height: auto;
+  display: block;
+}
+.obra-curva .grade {
+  stroke: var(--p-borda2);
+}
+.obra-curva path {
+  fill: none;
+  stroke-width: 2.5;
+}
+.obra-curva .previsto,
+.obra-legenda .linha.previsto {
+  stroke: #0a4f40;
+  border-color: #0a4f40;
+}
+.obra-curva .realizado,
+.obra-legenda .linha.realizado {
+  stroke: #c2410c;
+  border-color: #c2410c;
+}
+.obra-curva .custo {
+  stroke: #56605a;
+  stroke-dasharray: 6 4;
+}
+.obra-legenda .linha.custo {
+  border-top-style: dashed;
+  border-color: #56605a;
+}
+.otica-status.medicao-aprovada,
+.otica-status.medicao-paga,
+.otica-status.compra-recebido,
+.otica-status.unidade-disponivel,
+.otica-status.proposta-aprovada,
+.otica-status.obra-em_andamento,
+.otica-status.obra-entregue {
+  background: #e0f1e7;
+  color: #155e43;
+}
+.otica-status.medicao-enviada,
+.otica-status.compra-pedido,
+.otica-status.unidade-reservada,
+.otica-status.proposta-aberta,
+.otica-status.obra-paralisada {
+  background: #fcf2dc;
+  color: #78500d;
+}
+.otica-status.compra-cancelado,
+.otica-status.proposta-recusada {
+  background: #fce9e3;
+  color: #89311c;
 }

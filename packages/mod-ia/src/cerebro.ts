@@ -3,11 +3,9 @@
  * aplica os aprendizados aprovados e registra uso e custo.
  */
 import { generateText, type LanguageModel, type ModelMessage } from "ai";
-import type { ParametrosInstrucao } from "./dotprompt.ts";
 import { type MemoriaAprendizados, montarInstrucoes } from "./memoria.ts";
 import type { ConfigProvedor } from "./provedores.ts";
 import type { DecisaoGuarda } from "./servicos.ts";
-import { type ContextoRastro, novoTraceId, type Rastreador } from "./telemetria.ts";
 
 export interface AlvoModelo {
   provedorId: string;
@@ -23,10 +21,11 @@ export interface RotaTarefa {
   exigeAprovacao: boolean;
   /** Passa a mensagem do cliente e a resposta pela moderação (atendimento e copiloto). */
   moderada?: boolean;
-  /** Parâmetros da versão de instrução em produção (temperatura, tokens de saída). */
-  parametros?: ParametrosInstrucao;
-  /** Versão de instrução em uso, quando a tarefa tem versões cadastradas. */
-  versaoInstrucao?: { id: string; numero: number };
+  /** Parâmetros da instrução em produção (front-matter dotprompt). */
+  temperatura?: number;
+  maxTokens?: number;
+  /** Versão de instrução em produção que gerou `instrucoes` (tela "Instruções e versões"). */
+  versaoInstrucaoId?: string;
 }
 
 /** Preço por milhão de tokens, em centavos de real — cadastrado na administração, não fixo no código. */
@@ -47,25 +46,44 @@ export interface RegistroUso {
   sucesso: boolean;
   erro?: string;
   usouReserva: boolean;
-  /** Por que o principal não respondeu (só quando usouReserva). */
-  motivoReserva?: string;
-  /** Chamada de teste (playground, avaliação, bateria): fora dos números de produção. */
-  teste?: boolean;
   empresaId?: string;
-  traceId?: string;
-  /** Momento da chamada, em ms desde a época. */
-  em?: number;
+  /** Custo sem arredondamento (frações de centavo), calculado pela tabela de preços. */
+  custoExatoCentavos?: number;
 }
 
-/** Decisão de moderação tomada durante uma execução, para registro (texto ainda sem máscara). */
-export interface EventoModeracao {
+/** De onde veio a chamada: produção, playground, avaliação ou bateria adversarial. */
+export type OrigemChamada = "producao" | "playground" | "avaliacao" | "bateria";
+
+/** Tudo o que aconteceu numa chamada, para a governança gravar uso, rastro e moderação. */
+export interface EventoChamada {
   tenantId: string;
+  empresaId?: string;
   tarefa: string;
-  papel: "entrada" | "saida";
-  decisao: DecisaoGuarda;
-  texto: string;
-  traceId: string;
-  teste: boolean;
+  origem: OrigemChamada;
+  rota: "principal" | "reserva" | "moderacao";
+  provedorId: string;
+  modeloId: string;
+  tokensEntrada: number;
+  tokensSaida: number;
+  custoExatoCentavos: number;
+  inicioEm: number;
+  fimEm: number;
+  sucesso: boolean;
+  erro?: string;
+  /** Por que o principal não respondeu (quando a reserva foi usada). */
+  motivoReserva?: string;
+  entrada: string;
+  saida?: string;
+  bloqueado: boolean;
+  moderacao?: { entrada?: DecisaoGuarda; saida?: DecisaoGuarda };
+  versaoInstrucaoId?: string;
+  rastro?: ContextoRastro;
+}
+
+/** Liga a chamada a um rastro já aberto (coordenador → subagente → chamada de modelo). */
+export interface ContextoRastro {
+  rastroId: string;
+  paiId?: string;
 }
 
 export interface DependenciasCerebro {
@@ -81,12 +99,12 @@ export interface DependenciasCerebro {
   /** Moderação (Qwen3Guard). Sem ela, as rotas "moderada" seguem sem moderação. */
   moderar?: (papel: "entrada" | "saida", texto: string, mensagemCliente?: string) => Promise<DecisaoGuarda>;
   agora?: () => number;
-  /** Rota efetiva do tenant (alterações da tela e instrução em produção). Sem ele, vale `rotas`. */
+  /** Rota efetiva do tenant (alterações da tela e instrução em produção). Sem ela, usa `rotas`. */
   resolverRota?: (tenantId: string, tarefa: string) => Promise<RotaTarefa | undefined>;
-  /** Preço cadastrado pelo tenant; sem ele, vale `precos`. */
-  resolverPreco?: (tenantId: string, modeloId: string) => Promise<PrecoModelo | undefined>;
-  rastreador?: Rastreador;
-  aoModerar?: (evento: EventoModeracao) => Promise<void>;
+  /** Devolve o motivo quando a empresa já gastou o limite do mês; null quando pode seguir. */
+  limiteEmpresa?: (tenantId: string, empresaId: string | undefined) => Promise<string | null>;
+  /** Recebe cada chamada (inclusive as barradas pela moderação) para uso, rastro e moderação. */
+  observar?: (evento: EventoChamada) => Promise<void>;
 }
 
 export interface PedidoCerebro {
@@ -94,18 +112,32 @@ export interface PedidoCerebro {
   tarefa: string;
   prompt?: string;
   mensagens?: ModelMessage[];
-  /** Aninha esta execução no rastro de quem chamou (coordenador, subagente). */
-  rastro?: ContextoRastro;
   empresaId?: string;
-  /** Playground e avaliações: não conta no uso de produção. */
-  teste?: boolean;
-  /** Força um alvo (playground): sem reserva. */
-  alvo?: AlvoModelo;
-  /** Instrução avulsa (versão em teste); por padrão, a da rota. */
+  origem?: OrigemChamada;
+  rastro?: ContextoRastro;
+}
+
+/** Pedido do playground, das avaliações e da bateria: um modelo só, sem reserva. */
+export interface PedidoAlvo extends PedidoCerebro {
+  alvo: AlvoModelo;
+  /** Instrução a testar (corpo de uma versão); sem ela, a da rota. */
   instrucoes?: string;
-  parametros?: ParametrosInstrucao;
-  /** Não aplica os aprendizados aprovados (comparar a instrução pura). */
-  semAprendizados?: boolean;
+  temperatura?: number;
+  maxTokens?: number;
+  versaoInstrucaoId?: string;
+}
+
+export interface ResultadoAlvo {
+  texto: string;
+  provedorId: string;
+  modeloId: string;
+  tokensEntrada: number;
+  tokensSaida: number;
+  custoExatoCentavos: number;
+  ms: number;
+  bloqueado: boolean;
+  moderacao?: { entrada?: DecisaoGuarda; saida?: DecisaoGuarda };
+  erro?: string;
 }
 
 export interface RespostaCerebro {
@@ -118,10 +150,6 @@ export interface RespostaCerebro {
   /** A moderação barrou a mensagem do cliente ou a resposta: o texto é a mensagem padrão. */
   bloqueado?: boolean;
   moderacao?: { entrada?: DecisaoGuarda; saida?: DecisaoGuarda };
-  traceId: string;
-  tokensEntrada: number;
-  tokensSaida: number;
-  ms: number;
 }
 
 /** Resposta padrão quando a moderação barra a conversa. */
@@ -140,15 +168,6 @@ export function textoDoCliente(pedido: { prompt?: string; mensagens?: ModelMessa
     .join("\n");
 }
 
-/** Nome do provedor no padrão gen_ai.provider.name do OpenTelemetry. */
-const PROVEDOR_OTEL: Record<ConfigProvedor["tipo"], string> = {
-  anthropic: "anthropic",
-  google: "gcp.gemini",
-  vertex: "gcp.vertex_ai",
-  openai: "openai",
-  compativel: "openai_compatible",
-};
-
 export class CerebroIA {
   private readonly deps: DependenciasCerebro;
 
@@ -156,15 +175,10 @@ export class CerebroIA {
     this.deps = deps;
   }
 
-  private agora(): number {
-    return (this.deps.agora ?? (() => Date.now()))();
-  }
-
-  /** Rota efetiva da tarefa no tenant (com as alterações feitas na tela, quando houver). */
+  /** Rota efetiva da tarefa para o tenant. */
   async rotaDe(tenantId: string, tarefa: string): Promise<RotaTarefa> {
-    const rota =
-      (this.deps.resolverRota ? await this.deps.resolverRota(tenantId, tarefa) : undefined) ??
-      this.deps.rotas.find((r) => r.tarefa === tarefa);
+    const efetiva = this.deps.resolverRota ? await this.deps.resolverRota(tenantId, tarefa) : undefined;
+    const rota = efetiva ?? this.deps.rotas.find((r) => r.tarefa === tarefa);
     if (!rota) throw new Error(`Nenhuma rota de IA configurada para a tarefa "${tarefa}".`);
     return rota;
   }
@@ -184,103 +198,99 @@ export class CerebroIA {
     return { ok: true, provedor };
   }
 
-  private async custo(tenantId: string, modeloId: string, entrada: number, saida: number): Promise<number> {
-    const preco =
-      (this.deps.resolverPreco ? await this.deps.resolverPreco(tenantId, modeloId) : undefined) ??
-      this.deps.precos[modeloId];
+  private custoExato(modeloId: string, entrada: number, saida: number): number {
+    const preco = this.deps.precos[modeloId];
     if (!preco) return 0;
-    return Math.round((entrada * preco.entradaPorMilhao + saida * preco.saidaPorMilhao) / 1_000_000);
+    return (entrada * preco.entradaPorMilhao + saida * preco.saidaPorMilhao) / 1_000_000;
   }
 
   /** Moderação que nunca derruba o atendimento: se o serviço falhar, a resposta vai para revisão humana. */
   private async moderar(
-    ctx: { tenantId: string; tarefa: string; teste: boolean; rastro: ContextoRastro },
     papel: "entrada" | "saida",
     texto: string,
     cliente?: string,
   ): Promise<DecisaoGuarda | undefined> {
     if (!this.deps.moderar) return undefined;
-    const span = this.deps.rastreador?.iniciar({
-      tenantId: ctx.tenantId,
-      nome: `moderação da ${papel}`,
-      tipo: "moderacao",
-      contexto: ctx.rastro,
-      entrada: texto,
-      atributos: {
-        "gen_ai.operation.name": "chat",
-        "plataforma.moderacao.papel": papel,
-        "plataforma.teste": ctx.teste,
-      },
-    });
-    let decisao: DecisaoGuarda;
     try {
-      decisao = await this.deps.moderar(papel, texto, cliente);
-      span?.encerrar({
-        atributos: { "plataforma.moderacao.acao": decisao.acao, "plataforma.moderacao.nivel": decisao.nivel },
-      });
+      return await this.deps.moderar(papel, texto, cliente);
     } catch (e) {
       const erro = e instanceof Error ? e.message : String(e);
-      decisao = { nivel: "controverso", categorias: [], acao: "revisar", motivo: `moderação indisponível: ${erro}` };
-      span?.encerrar({ erro, atributos: { "plataforma.moderacao.acao": "revisar" } });
+      return { nivel: "controverso", categorias: [], acao: "revisar", motivo: `moderação indisponível: ${erro}` };
     }
-    if (this.deps.aoModerar) {
-      try {
-        await this.deps.aoModerar({
-          tenantId: ctx.tenantId,
-          tarefa: ctx.tarefa,
-          papel,
-          decisao,
-          texto,
-          traceId: ctx.rastro.traceId,
-          teste: ctx.teste,
-        });
-      } catch {
-        /* registro da decisão é auxiliar: não derruba o atendimento */
-      }
+  }
+
+  private async observar(evento: EventoChamada): Promise<void> {
+    if (!this.deps.observar) return;
+    try {
+      await this.deps.observar(evento);
+    } catch {
+      // Falha ao gravar telemetria não derruba o atendimento.
     }
-    return decisao;
+  }
+
+  private async gerar(
+    provedor: ConfigProvedor,
+    alvo: AlvoModelo,
+    instrucoes: string,
+    pedido: PedidoCerebro,
+    opcoes: { temperatura?: number; maxTokens?: number },
+  ) {
+    const modelo = await this.deps.resolverModelo(provedor, alvo.modeloId);
+    const resultado = await generateText({
+      model: modelo,
+      system: instrucoes,
+      ...(pedido.mensagens?.length ? { messages: pedido.mensagens } : { prompt: pedido.prompt! }),
+      ...(opcoes.temperatura !== undefined ? { temperature: opcoes.temperatura } : {}),
+      ...(opcoes.maxTokens !== undefined ? { maxOutputTokens: opcoes.maxTokens } : {}),
+      maxRetries: 1,
+    });
+    return {
+      texto: resultado.text,
+      entrada: resultado.usage.inputTokens ?? 0,
+      saida: resultado.usage.outputTokens ?? 0,
+    };
   }
 
   async executar(pedido: PedidoCerebro): Promise<RespostaCerebro> {
     if (!pedido.prompt && !pedido.mensagens?.length) throw new Error("Informe prompt ou mensagens.");
     const rota = await this.rotaDe(pedido.tenantId, pedido.tarefa);
-    const teste = pedido.teste === true;
-    const inicioTotal = this.agora();
-    const raiz = this.deps.rastreador?.iniciar({
+    const agora = this.deps.agora ?? (() => Date.now());
+    const origem = pedido.origem ?? "producao";
+    const textoEntrada = textoDoCliente(pedido);
+    const base = {
       tenantId: pedido.tenantId,
-      nome: `invoke_agent ${rota.tarefa}`,
-      tipo: "tarefa",
-      contexto: pedido.rastro,
-      entrada: textoDoCliente(pedido),
-      atributos: {
-        "gen_ai.operation.name": "invoke_agent",
-        "gen_ai.agent.name": rota.tarefa,
-        "plataforma.teste": teste,
-        ...(rota.versaoInstrucao && !pedido.instrucoes
-          ? { "plataforma.instrucao.versao": rota.versaoInstrucao.numero }
-          : {}),
-      },
-    });
-    const rastro: ContextoRastro = raiz?.contexto ?? pedido.rastro ?? { traceId: novoTraceId() };
-    const ctxMod = { tenantId: pedido.tenantId, tarefa: rota.tarefa, teste, rastro };
-    const fechar = (r: RespostaCerebro): RespostaCerebro => {
-      raiz?.encerrar({
-        saida: r.texto,
-        atributos: {
-          "gen_ai.usage.input_tokens": r.tokensEntrada,
-          "gen_ai.usage.output_tokens": r.tokensSaida,
-          "plataforma.custo_centavos": r.custoCentavos,
-          ...(r.bloqueado ? { "plataforma.bloqueado": true } : {}),
-        },
-      });
-      return r;
+      ...(pedido.empresaId ? { empresaId: pedido.empresaId } : {}),
+      tarefa: rota.tarefa,
+      origem,
+      entrada: textoEntrada,
+      ...(rota.versaoInstrucaoId ? { versaoInstrucaoId: rota.versaoInstrucaoId } : {}),
+      ...(pedido.rastro ? { rastro: pedido.rastro } : {}),
     };
-
+    if (this.deps.limiteEmpresa) {
+      const motivo = await this.deps.limiteEmpresa(pedido.tenantId, pedido.empresaId);
+      if (motivo) throw new Error(`Nenhum modelo disponível para "${rota.tarefa}": ${motivo}`);
+    }
     const moderada = rota.moderada === true && !!this.deps.moderar;
-    const cliente = moderada ? textoDoCliente(pedido) : "";
-    const modEntrada = moderada ? await this.moderar(ctxMod, "entrada", cliente) : undefined;
+    const cliente = moderada ? textoEntrada : "";
+    const inicioModeracao = agora();
+    const modEntrada = moderada ? await this.moderar("entrada", cliente) : undefined;
     if (modEntrada?.acao === "bloquear") {
-      return fechar({
+      await this.observar({
+        ...base,
+        rota: "moderacao",
+        provedorId: "moderacao",
+        modeloId: "",
+        tokensEntrada: 0,
+        tokensSaida: 0,
+        custoExatoCentavos: 0,
+        inicioEm: inicioModeracao,
+        fimEm: agora(),
+        sucesso: true,
+        saida: MENSAGEM_BLOQUEIO,
+        bloqueado: true,
+        moderacao: { entrada: modEntrada },
+      });
+      return {
         texto: MENSAGEM_BLOQUEIO,
         provedorId: "moderacao",
         modeloId: "",
@@ -289,21 +299,11 @@ export class CerebroIA {
         custoCentavos: 0,
         bloqueado: true,
         moderacao: { entrada: modEntrada },
-        traceId: rastro.traceId,
-        tokensEntrada: 0,
-        tokensSaida: 0,
-        ms: this.agora() - inicioTotal,
-      });
+      };
     }
-    const base = pedido.instrucoes ?? rota.instrucoes;
-    const instrucoes = pedido.semAprendizados
-      ? base
-      : montarInstrucoes(base, this.deps.memoria.ativosPara(rota.tarefa));
-    const parametros = pedido.parametros ?? (pedido.instrucoes ? undefined : rota.parametros);
-    const alvos: Array<{ alvo: AlvoModelo; reserva: boolean }> = pedido.alvo
-      ? [{ alvo: pedido.alvo, reserva: false }]
-      : [{ alvo: rota.principal, reserva: false }];
-    if (!pedido.alvo && rota.reserva) alvos.push({ alvo: rota.reserva, reserva: true });
+    const instrucoes = montarInstrucoes(rota.instrucoes, this.deps.memoria.ativosPara(rota.tarefa, pedido.tenantId));
+    const alvos: Array<{ alvo: AlvoModelo; reserva: boolean }> = [{ alvo: rota.principal, reserva: false }];
+    if (rota.reserva) alvos.push({ alvo: rota.reserva, reserva: true });
 
     const falhas: string[] = [];
     for (const { alvo, reserva } of alvos) {
@@ -312,74 +312,51 @@ export class CerebroIA {
         falhas.push(disp.motivo);
         continue;
       }
-      const motivoReserva = reserva ? falhas.join("; ") || "principal indisponível" : undefined;
-      const span = this.deps.rastreador?.iniciar({
-        tenantId: pedido.tenantId,
-        nome: `chat ${alvo.modeloId}`,
-        tipo: "modelo",
-        contexto: rastro,
-        atributos: {
-          "gen_ai.operation.name": "chat",
-          "gen_ai.provider.name": PROVEDOR_OTEL[disp.provedor.tipo],
-          "gen_ai.request.model": alvo.modeloId,
-          "plataforma.provedor": alvo.provedorId,
-          "plataforma.reserva": reserva,
-          "plataforma.teste": teste,
-          ...(parametros?.temperatura !== undefined ? { "gen_ai.request.temperature": parametros.temperatura } : {}),
-          ...(parametros?.maxTokensSaida !== undefined
-            ? { "gen_ai.request.max_tokens": parametros.maxTokensSaida }
-            : {}),
-        },
-      });
-      const inicio = this.agora();
-      const comum = {
-        tenantId: pedido.tenantId,
-        tarefa: rota.tarefa,
-        provedorId: alvo.provedorId,
-        modeloId: alvo.modeloId,
-        usouReserva: reserva,
-        ...(motivoReserva ? { motivoReserva } : {}),
-        ...(teste ? { teste } : {}),
-        ...(pedido.empresaId ? { empresaId: pedido.empresaId } : {}),
-        traceId: rastro.traceId,
-        em: inicio,
-      };
+      const inicio = agora();
+      const motivoReserva = reserva && falhas.length ? { motivoReserva: falhas.join("; ") } : {};
       try {
-        const modelo = await this.deps.resolverModelo(disp.provedor, alvo.modeloId);
-        const resultado = await generateText({
-          model: modelo,
-          system: instrucoes,
-          ...(pedido.mensagens?.length ? { messages: pedido.mensagens } : { prompt: pedido.prompt! }),
-          ...(parametros?.temperatura !== undefined ? { temperature: parametros.temperatura } : {}),
-          ...(parametros?.maxTokensSaida !== undefined ? { maxOutputTokens: parametros.maxTokensSaida } : {}),
-          ...(parametros?.topP !== undefined ? { topP: parametros.topP } : {}),
-          maxRetries: 1,
+        const r = await this.gerar(disp.provedor, alvo, instrucoes, pedido, {
+          temperatura: rota.temperatura,
+          maxTokens: rota.maxTokens,
         });
-        const entrada = resultado.usage.inputTokens ?? 0;
-        const saida = resultado.usage.outputTokens ?? 0;
-        const custoCentavos = await this.custo(pedido.tenantId, alvo.modeloId, entrada, saida);
-        const ms = this.agora() - inicio;
+        const exato = this.custoExato(alvo.modeloId, r.entrada, r.saida);
+        const custoCentavos = Math.round(exato);
+        const ms = agora() - inicio;
         await this.deps.registrarUso({
-          ...comum,
-          tokensEntrada: entrada,
-          tokensSaida: saida,
+          tenantId: pedido.tenantId,
+          tarefa: rota.tarefa,
+          provedorId: alvo.provedorId,
+          modeloId: alvo.modeloId,
+          tokensEntrada: r.entrada,
+          tokensSaida: r.saida,
           custoCentavos,
           ms,
           sucesso: true,
+          usouReserva: reserva,
+          ...(pedido.empresaId ? { empresaId: pedido.empresaId } : {}),
+          custoExatoCentavos: exato,
         });
-        span?.encerrar({
-          saida: resultado.text,
-          atributos: {
-            "gen_ai.usage.input_tokens": entrada,
-            "gen_ai.usage.output_tokens": saida,
-            "plataforma.custo_centavos": custoCentavos,
-          },
-        });
-        const modSaida = moderada ? await this.moderar(ctxMod, "saida", resultado.text, cliente) : undefined;
+        const modSaida = moderada ? await this.moderar("saida", r.texto, cliente) : undefined;
         const bloqueado = modSaida?.acao === "bloquear";
         const revisar = modEntrada?.acao === "revisar" || modSaida?.acao === "revisar";
-        return fechar({
-          texto: bloqueado ? MENSAGEM_BLOQUEIO : resultado.text,
+        await this.observar({
+          ...base,
+          ...motivoReserva,
+          rota: reserva ? "reserva" : "principal",
+          provedorId: alvo.provedorId,
+          modeloId: alvo.modeloId,
+          tokensEntrada: r.entrada,
+          tokensSaida: r.saida,
+          custoExatoCentavos: exato,
+          inicioEm: inicio,
+          fimEm: inicio + ms,
+          sucesso: true,
+          saida: r.texto,
+          bloqueado,
+          ...(moderada ? { moderacao: { entrada: modEntrada, saida: modSaida } } : {}),
+        });
+        return {
+          texto: bloqueado ? MENSAGEM_BLOQUEIO : r.texto,
           provedorId: alvo.provedorId,
           modeloId: alvo.modeloId,
           usouReserva: reserva,
@@ -387,28 +364,173 @@ export class CerebroIA {
           custoCentavos,
           ...(bloqueado ? { bloqueado } : {}),
           ...(moderada ? { moderacao: { entrada: modEntrada, saida: modSaida } } : {}),
-          traceId: rastro.traceId,
-          tokensEntrada: entrada,
-          tokensSaida: saida,
-          ms: this.agora() - inicioTotal,
-        });
+        };
       } catch (e) {
         const erro = e instanceof Error ? e.message : String(e);
         falhas.push(`${alvo.provedorId}/${alvo.modeloId}: ${erro}`);
-        span?.encerrar({ erro });
+        const ms = agora() - inicio;
         await this.deps.registrarUso({
-          ...comum,
+          tenantId: pedido.tenantId,
+          tarefa: rota.tarefa,
+          provedorId: alvo.provedorId,
+          modeloId: alvo.modeloId,
           tokensEntrada: 0,
           tokensSaida: 0,
           custoCentavos: 0,
-          ms: this.agora() - inicio,
+          ms,
           sucesso: false,
           erro,
+          usouReserva: reserva,
+          ...(pedido.empresaId ? { empresaId: pedido.empresaId } : {}),
+        });
+        await this.observar({
+          ...base,
+          ...motivoReserva,
+          rota: reserva ? "reserva" : "principal",
+          provedorId: alvo.provedorId,
+          modeloId: alvo.modeloId,
+          tokensEntrada: 0,
+          tokensSaida: 0,
+          custoExatoCentavos: 0,
+          inicioEm: inicio,
+          fimEm: inicio + ms,
+          sucesso: false,
+          erro,
+          bloqueado: false,
         });
       }
     }
-    const erroFinal = `Nenhum modelo disponível para "${rota.tarefa}": ${falhas.join("; ")}`;
-    raiz?.encerrar({ erro: erroFinal });
-    throw new Error(erroFinal);
+    throw new Error(`Nenhum modelo disponível para "${rota.tarefa}": ${falhas.join("; ")}`);
+  }
+
+  /**
+   * Um modelo só, sem reserva e sem aprendizados (playground, avaliações e bateria adversarial).
+   * Aplica a moderação da rota e registra a chamada com a origem informada; nunca propõe aprendizado.
+   */
+  async executarAlvo(pedido: PedidoAlvo): Promise<ResultadoAlvo> {
+    if (!pedido.prompt && !pedido.mensagens?.length) throw new Error("Informe prompt ou mensagens.");
+    const rota = await this.rotaDe(pedido.tenantId, pedido.tarefa);
+    const agora = this.deps.agora ?? (() => Date.now());
+    const origem = pedido.origem ?? "playground";
+    const textoEntrada = textoDoCliente(pedido);
+    const versao = pedido.versaoInstrucaoId ?? rota.versaoInstrucaoId;
+    const base = {
+      tenantId: pedido.tenantId,
+      ...(pedido.empresaId ? { empresaId: pedido.empresaId } : {}),
+      tarefa: rota.tarefa,
+      origem,
+      entrada: textoEntrada,
+      rota: "principal" as const,
+      provedorId: pedido.alvo.provedorId,
+      modeloId: pedido.alvo.modeloId,
+      ...(versao ? { versaoInstrucaoId: versao } : {}),
+      ...(pedido.rastro ? { rastro: pedido.rastro } : {}),
+    };
+    const moderada = rota.moderada === true && !!this.deps.moderar;
+    const inicio = agora();
+    const modEntrada = moderada ? await this.moderar("entrada", textoEntrada) : undefined;
+    if (modEntrada?.acao === "bloquear") {
+      const fim = agora();
+      await this.observar({
+        ...base,
+        rota: "moderacao",
+        tokensEntrada: 0,
+        tokensSaida: 0,
+        custoExatoCentavos: 0,
+        inicioEm: inicio,
+        fimEm: fim,
+        sucesso: true,
+        saida: MENSAGEM_BLOQUEIO,
+        bloqueado: true,
+        moderacao: { entrada: modEntrada },
+      });
+      return {
+        texto: MENSAGEM_BLOQUEIO,
+        provedorId: pedido.alvo.provedorId,
+        modeloId: pedido.alvo.modeloId,
+        tokensEntrada: 0,
+        tokensSaida: 0,
+        custoExatoCentavos: 0,
+        ms: fim - inicio,
+        bloqueado: true,
+        moderacao: { entrada: modEntrada },
+      };
+    }
+    const disp = await this.disponivel(pedido.tenantId, pedido.alvo);
+    if (!disp.ok) throw new Error(disp.motivo);
+    const inicioModelo = agora();
+    try {
+      const r = await this.gerar(disp.provedor, pedido.alvo, pedido.instrucoes ?? rota.instrucoes, pedido, {
+        temperatura: pedido.temperatura ?? rota.temperatura,
+        maxTokens: pedido.maxTokens ?? rota.maxTokens,
+      });
+      const exato = this.custoExato(pedido.alvo.modeloId, r.entrada, r.saida);
+      const fimModelo = agora();
+      await this.deps.registrarUso({
+        tenantId: pedido.tenantId,
+        tarefa: rota.tarefa,
+        provedorId: pedido.alvo.provedorId,
+        modeloId: pedido.alvo.modeloId,
+        tokensEntrada: r.entrada,
+        tokensSaida: r.saida,
+        custoCentavos: Math.round(exato),
+        ms: fimModelo - inicioModelo,
+        sucesso: true,
+        usouReserva: false,
+        ...(pedido.empresaId ? { empresaId: pedido.empresaId } : {}),
+        custoExatoCentavos: exato,
+      });
+      const modSaida = moderada ? await this.moderar("saida", r.texto, textoEntrada) : undefined;
+      const bloqueado = modSaida?.acao === "bloquear";
+      const moderacao = moderada ? { entrada: modEntrada, saida: modSaida } : undefined;
+      await this.observar({
+        ...base,
+        tokensEntrada: r.entrada,
+        tokensSaida: r.saida,
+        custoExatoCentavos: exato,
+        inicioEm: inicioModelo,
+        fimEm: fimModelo,
+        sucesso: true,
+        saida: r.texto,
+        bloqueado,
+        ...(moderacao ? { moderacao } : {}),
+      });
+      return {
+        texto: bloqueado ? MENSAGEM_BLOQUEIO : r.texto,
+        provedorId: pedido.alvo.provedorId,
+        modeloId: pedido.alvo.modeloId,
+        tokensEntrada: r.entrada,
+        tokensSaida: r.saida,
+        custoExatoCentavos: exato,
+        ms: fimModelo - inicioModelo,
+        bloqueado,
+        ...(moderacao ? { moderacao } : {}),
+      };
+    } catch (e) {
+      const erro = e instanceof Error ? e.message : String(e);
+      const fim = agora();
+      await this.observar({
+        ...base,
+        tokensEntrada: 0,
+        tokensSaida: 0,
+        custoExatoCentavos: 0,
+        inicioEm: inicioModelo,
+        fimEm: fim,
+        sucesso: false,
+        erro,
+        bloqueado: false,
+      });
+      return {
+        texto: "",
+        provedorId: pedido.alvo.provedorId,
+        modeloId: pedido.alvo.modeloId,
+        tokensEntrada: 0,
+        tokensSaida: 0,
+        custoExatoCentavos: 0,
+        ms: fim - inicioModelo,
+        bloqueado: false,
+        erro,
+      };
+    }
   }
 }

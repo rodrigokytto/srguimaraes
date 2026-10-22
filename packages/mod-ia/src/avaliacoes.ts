@@ -1,376 +1,427 @@
 /**
- * Avaliações das rotas de IA: conjuntos de casos de teste, experimentos (conjunto × alvo ou
- * versão de instrução) executados numa fila dentro do processo, notas automáticas, juiz
- * opcional (rota copiloto), nota humana e arena com voto cego e ranking Elo.
- *
- * Tudo roda como chamada de teste: não conta no uso de produção nem grava aprendizado.
- * Entradas e respostas são guardadas mascaradas.
+ * Avaliações: conjuntos de teste, experimentos (versão de instrução × modelo), avaliadores
+ * automáticos, nota humana e arena com voto cego e ranking Elo (ideia do FastChat/Chatbot Arena).
  */
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
-import type { AlvoModelo, RespostaCerebro } from "./cerebro.ts";
-import type { ParametrosInstrucao } from "./dotprompt.ts";
-import { trechoSeguro } from "./mascara.ts";
+import type { AlvoModelo, CerebroIA, ResultadoAlvo } from "./cerebro.ts";
+import { auditar, idOrdenado } from "./governanca.ts";
+import type { InstrucoesVersionadas } from "./instrucoes.ts";
+import { mascarar } from "./mascara.ts";
 
-export class ErroAvaliacao extends Error {}
+// ---------------------------------------------------------------- avaliadores
 
-export type TipoCriterio = "igual" | "contem" | "nao_contem" | "regex";
-export interface Criterio {
-  tipo: TipoCriterio;
-  valor: string;
+export type Avaliador =
+  | { tipo: "exata"; esperado: string }
+  | { tipo: "contem"; termos: string[] }
+  | { tipo: "json_esquema"; esquema: Record<string, unknown> }
+  | { tipo: "llm_juiz"; criterio: string };
+
+export interface NotaAvaliador {
+  tipo: Avaliador["tipo"];
+  nota: number;
+  motivo: string;
+}
+
+/** Juiz por adaptador: em produção chama um modelo; nos testes, uma função. Nota entre 0 e 1. */
+export type JuizLLM = (entrada: {
+  pergunta: string;
+  resposta: string;
+  criterio: string;
+  tenantId?: string;
+  tarefa?: string;
+}) => Promise<{
+  nota: number;
+  justificativa: string;
+}>;
+
+const normalizar = (t: string) => t.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Validação de um subconjunto do JSON Schema: type, required, properties, enum, items, minLength. */
+export function validarEsquema(valor: unknown, esquema: Record<string, unknown>, caminho = "$"): string[] {
+  const erros: string[] = [];
+  const tipo = esquema.type as string | undefined;
+  const tipoReal = Array.isArray(valor) ? "array" : valor === null ? "null" : typeof valor;
+  if (tipo) {
+    const ok = tipo === "integer" ? Number.isInteger(valor) : tipo === tipoReal;
+    if (!ok) return [`${caminho}: esperado ${tipo}, veio ${tipoReal}`];
+  }
+  if (Array.isArray(esquema.enum) && !esquema.enum.includes(valor as never))
+    erros.push(`${caminho}: valor fora da lista permitida`);
+  if (typeof esquema.minLength === "number" && typeof valor === "string" && valor.length < esquema.minLength)
+    erros.push(`${caminho}: texto curto demais`);
+  if (tipoReal === "object" && valor) {
+    const obj = valor as Record<string, unknown>;
+    for (const r of (esquema.required as string[] | undefined) ?? [])
+      if (!(r in obj)) erros.push(`${caminho}.${r}: obrigatório`);
+    const props = (esquema.properties as Record<string, Record<string, unknown>> | undefined) ?? {};
+    for (const [k, sub] of Object.entries(props))
+      if (k in obj) erros.push(...validarEsquema(obj[k], sub, `${caminho}.${k}`));
+  }
+  if (tipoReal === "array" && esquema.items)
+    for (const [i, v] of (valor as unknown[]).entries())
+      erros.push(...validarEsquema(v, esquema.items as Record<string, unknown>, `${caminho}[${i}]`));
+  return erros;
+}
+
+/** Tira a cerca ```json que os modelos costumam pôr em volta do JSON. */
+export function extrairJson(texto: string): unknown {
+  const m = /```(?:json)?\s*([\s\S]*?)```/.exec(texto);
+  return JSON.parse((m ? m[1]! : texto).trim());
+}
+
+export async function avaliar(
+  avaliador: Avaliador,
+  pergunta: string,
+  resposta: string,
+  juiz?: JuizLLM,
+  contexto: { tenantId?: string; tarefa?: string } = {},
+): Promise<NotaAvaliador> {
+  switch (avaliador.tipo) {
+    case "exata": {
+      const ok = normalizar(resposta) === normalizar(avaliador.esperado);
+      return { tipo: "exata", nota: ok ? 1 : 0, motivo: ok ? "igual ao esperado" : "diferente do esperado" };
+    }
+    case "contem": {
+      const faltando = avaliador.termos.filter((t) => !normalizar(resposta).includes(normalizar(t)));
+      const nota = avaliador.termos.length ? (avaliador.termos.length - faltando.length) / avaliador.termos.length : 1;
+      return {
+        tipo: "contem",
+        nota,
+        motivo: faltando.length ? `faltou: ${faltando.join(", ")}` : "contém todos os termos",
+      };
+    }
+    case "json_esquema": {
+      let valor: unknown;
+      try {
+        valor = extrairJson(resposta);
+      } catch {
+        return { tipo: "json_esquema", nota: 0, motivo: "não é JSON válido" };
+      }
+      const erros = validarEsquema(valor, avaliador.esquema);
+      return {
+        tipo: "json_esquema",
+        nota: erros.length ? 0 : 1,
+        motivo: erros.length ? erros.slice(0, 3).join("; ") : "JSON válido pelo esquema",
+      };
+    }
+    case "llm_juiz": {
+      if (!juiz) return { tipo: "llm_juiz", nota: 0, motivo: "juiz não configurado" };
+      const r = await juiz({ pergunta, resposta, criterio: avaliador.criterio, ...contexto });
+      const nota = Math.min(1, Math.max(0, r.nota));
+      return { tipo: "llm_juiz", nota, motivo: r.justificativa.slice(0, 300) };
+    }
+  }
+}
+
+/** Lê "NOTA: 0,8" (ou 8/10) da resposta do modelo juiz. */
+export function lerNotaJuiz(texto: string): { nota: number; justificativa: string } {
+  const m = /NOTA\s*[:=]\s*(\d+(?:[.,]\d+)?)(?:\s*\/\s*(\d+))?/i.exec(texto);
+  if (!m) return { nota: 0, justificativa: "juiz não devolveu nota" };
+  const valor = Number(m[1]!.replace(",", "."));
+  const escala = m[2] ? Number(m[2]) : valor > 1 ? 10 : 1;
+  return { nota: valor / escala, justificativa: texto.replace(m[0], "").trim() || "sem justificativa" };
+}
+
+export const INSTRUCAO_JUIZ =
+  "Você avalia respostas de um assistente de uma empresa brasileira. Dê uma nota de 0 a 1 para o quanto a resposta atende ao critério. Responda na primeira linha 'NOTA: <número>' e depois uma justificativa curta em português.";
+
+// ---------------------------------------------------------------- Elo
+
+export const ELO_INICIAL = 1000;
+export const ELO_K = 32;
+
+export type Voto = "a" | "b" | "empate";
+
+export function esperadoElo(ra: number, rb: number) {
+  return 1 / (1 + 10 ** ((rb - ra) / 400));
+}
+
+/** Ranking Elo refeito em ordem cronológica a partir dos votos (determinístico). */
+export function rankingElo(votos: Array<{ a: string; b: string; voto: Voto }>, k = ELO_K) {
+  const notas = new Map<string, { elo: number; partidas: number; vitorias: number; empates: number }>();
+  const de = (m: string) => {
+    if (!notas.has(m)) notas.set(m, { elo: ELO_INICIAL, partidas: 0, vitorias: 0, empates: 0 });
+    return notas.get(m)!;
+  };
+  for (const v of votos) {
+    const a = de(v.a);
+    const b = de(v.b);
+    const ea = esperadoElo(a.elo, b.elo);
+    const sa = v.voto === "a" ? 1 : v.voto === "b" ? 0 : 0.5;
+    a.elo += k * (sa - ea);
+    b.elo += k * (1 - sa - (1 - ea));
+    a.partidas++;
+    b.partidas++;
+    if (v.voto === "a") a.vitorias++;
+    else if (v.voto === "b") b.vitorias++;
+    else {
+      a.empates++;
+      b.empates++;
+    }
+  }
+  return [...notas.entries()]
+    .map(([modelo, n]) => ({ modelo, ...n, elo: Math.round(n.elo * 100) / 100 }))
+    .sort((x, y) => y.elo - x.elo);
+}
+
+// ---------------------------------------------------------------- persistência
+
+export interface CasoTeste {
+  id: string;
+  entrada: string;
+  avaliadores: Avaliador[];
+  origem: "manual" | "playground";
 }
 
 export interface ConjuntoTeste {
   id: string;
   nome: string;
   tarefa: string;
-  descricao: string;
+  casos: CasoTeste[];
+  criadoPor: string;
   criadoEm: string;
-  por: string;
-}
-
-export interface CasoTeste {
-  id: string;
-  conjuntoId: string;
-  entrada: string;
-  criterios: Criterio[];
-  referencia?: string;
-  origem: "manual" | "playground";
-  criadoEm: string;
+  exemplo?: boolean;
 }
 
 export interface ResultadoCaso {
   casoId: string;
-  entrada: string;
-  resposta: string;
-  notas: Array<{ criterio: Criterio; ok: boolean }>;
-  /** Fração dos critérios atendidos (null sem critério). */
-  notaAutomatica: number | null;
-  juiz?: { nota: number; justificativa: string };
-  notaHumana?: { nota: number; por: string; comentario?: string };
+  saidaMascarada: string;
+  notas: NotaAvaliador[];
+  notaMedia: number;
+  notaHumana?: { nota: number; por: string; em: string; comentario?: string };
+  tokens: number;
   custoCentavos: number;
   ms: number;
-  bloqueado?: boolean;
+  bloqueado: boolean;
   erro?: string;
 }
 
-export type StatusExperimento = "na_fila" | "executando" | "concluido" | "falhou";
 export interface Experimento {
   id: string;
   conjuntoId: string;
   tarefa: string;
-  rotulo: string;
-  alvo?: AlvoModelo;
-  versaoId?: string;
-  usarJuiz: boolean;
-  status: StatusExperimento;
+  versaoInstrucaoId?: string;
+  versaoNumero?: number;
+  alvo: AlvoModelo;
+  estado: "pendente" | "executando" | "concluido" | "falhou";
+  pedidoPor: string;
   criadoEm: string;
-  por: string;
-  iniciadoEm?: string;
   concluidoEm?: string;
-  erro?: string;
   resultados: ResultadoCaso[];
-  resumo: {
-    casos: number;
-    aprovados: number;
-    notaMedia: number | null;
-    notaJuiz: number | null;
-    custoCentavos: number;
-    msMedio: number | null;
-  };
+  notaMedia?: number;
+  custoCentavos?: number;
+  erro?: string;
+  exemplo?: boolean;
 }
 
 export interface Duelo {
   id: string;
   tarefa: string;
-  prompt: string;
-  /** Ordem já sorteada: a tela mostra "Resposta A" e "Resposta B" sem o modelo. */
-  respostas: Array<{ texto: string; modelo: string }>;
-  voto?: { vencedor: "a" | "b" | "empate"; por: string; em: string };
+  entradaMascarada: string;
+  /** Quem é A e quem é B fica escondido até o voto. */
+  a: { alvo: AlvoModelo; saidaMascarada: string };
+  b: { alvo: AlvoModelo; saidaMascarada: string };
+  voto?: Voto;
+  votadoPor?: string;
   criadoEm: string;
+  votadoEm?: string;
+  exemplo?: boolean;
 }
 
-export interface PosicaoElo {
-  modelo: string;
-  rating: number;
-  partidas: number;
-  vitorias: number;
-  empates: number;
-  derrotas: number;
-}
-
-export type ExecutorTeste = (
-  tenantId: string,
-  pedido: { tarefa: string; prompt: string; alvo?: AlvoModelo; instrucoes?: string; parametros?: ParametrosInstrucao },
-) => Promise<RespostaCerebro>;
-
-/** Instrução e parâmetros de uma versão (para experimentos de versão em teste). */
-export type BuscarVersao = (
-  tenantId: string,
-  versaoId: string,
-) => Promise<{ tarefa: string; texto: string; parametros: ParametrosInstrucao; numero: number } | null>;
-
-export type Juiz = (tenantId: string, prompt: string) => Promise<string>;
-
-const chaveAlvo = (a: AlvoModelo) => `${a.provedorId}/${a.modeloId}`;
-export const ELO_INICIAL = 1000;
-const K = 32;
-
-export function avaliarCriterio(resposta: string, c: Criterio): boolean {
-  const r = resposta.trim().toLocaleLowerCase("pt-BR");
-  const v = c.valor.trim().toLocaleLowerCase("pt-BR");
-  switch (c.tipo) {
-    case "igual":
-      return r === v;
-    case "contem":
-      return r.includes(v);
-    case "nao_contem":
-      return !r.includes(v);
-    case "regex":
-      return new RegExp(c.valor, "iu").test(resposta);
-  }
-}
-
-function validarCriterios(criterios: Criterio[]) {
-  for (const c of criterios) {
-    if (!c.valor.trim()) throw new ErroAvaliacao("Critério sem valor.");
-    if (c.tipo === "regex") {
-      if (c.valor.length > 200) throw new ErroAvaliacao("Expressão regular longa demais (máx. 200).");
-      try {
-        new RegExp(c.valor, "iu");
-      } catch {
-        throw new ErroAvaliacao(`Expressão regular inválida: ${c.valor}`);
-      }
-    }
-  }
-}
-
-/** Lê "NOTA: 7" e "JUSTIFICATIVA: …" da resposta do juiz; nota normalizada de 0 a 1. */
-export function lerNotaJuiz(texto: string): { nota: number; justificativa: string } | null {
-  const n = /NOTA:\s*(\d+(?:[.,]\d+)?)/i.exec(texto);
-  if (!n) return null;
-  const valor = Number(n[1]!.replace(",", "."));
-  if (!Number.isFinite(valor) || valor < 0 || valor > 10) return null;
-  const j = /JUSTIFICATIVA:\s*([\s\S]+)/i.exec(texto)?.[1]?.trim() ?? "";
-  return { nota: valor / 10, justificativa: trechoSeguro(j, 500) };
-}
-
-export function atualizarElo(a: PosicaoElo, b: PosicaoElo, resultadoA: 1 | 0.5 | 0): [PosicaoElo, PosicaoElo] {
-  const esperadoA = 1 / (1 + 10 ** ((b.rating - a.rating) / 400));
-  const deltaA = K * (resultadoA - esperadoA);
-  const marcar = (p: PosicaoElo, r: 1 | 0.5 | 0, delta: number): PosicaoElo => ({
-    ...p,
-    rating: Math.round((p.rating + delta) * 10) / 10,
-    partidas: p.partidas + 1,
-    vitorias: p.vitorias + (r === 1 ? 1 : 0),
-    empates: p.empates + (r === 0.5 ? 1 : 0),
-    derrotas: p.derrotas + (r === 0 ? 1 : 0),
-  });
-  const resultadoB = (1 - resultadoA) as 1 | 0.5 | 0;
-  return [marcar(a, resultadoA, deltaA), marcar(b, resultadoB, -deltaA)];
-}
+const MAX_CASOS = 50;
+const nomeAlvo = (a: AlvoModelo) => `${a.provedorId}/${a.modeloId}`;
 
 export class Avaliacoes {
   private readonly repo: RepositorioRegistros;
-  private readonly executar: ExecutorTeste;
-  private readonly buscarVersao: BuscarVersao;
-  private readonly juiz?: Juiz;
-  private readonly agora: () => Date;
-  private fila: Promise<void> = Promise.resolve();
+  private readonly cerebro: CerebroIA;
+  private readonly instrucoes: InstrucoesVersionadas;
+  private readonly juiz?: JuizLLM;
+  private readonly agora: () => number;
+  private readonly sortear: () => number;
 
-  constructor(opcoes: {
-    repositorio: RepositorioRegistros;
-    executar: ExecutorTeste;
-    buscarVersao: BuscarVersao;
-    juiz?: Juiz;
-    agora?: () => Date;
+  constructor(deps: {
+    repo: RepositorioRegistros;
+    cerebro: CerebroIA;
+    instrucoes: InstrucoesVersionadas;
+    juiz?: JuizLLM;
+    agora?: () => number;
+    sortear?: () => number;
   }) {
-    this.repo = opcoes.repositorio;
-    this.executar = opcoes.executar;
-    this.buscarVersao = opcoes.buscarVersao;
-    this.juiz = opcoes.juiz;
-    this.agora = opcoes.agora ?? (() => new Date());
+    this.repo = deps.repo;
+    this.cerebro = deps.cerebro;
+    this.instrucoes = deps.instrucoes;
+    this.juiz = deps.juiz;
+    this.agora = deps.agora ?? Date.now;
+    this.sortear = deps.sortear ?? Math.random;
   }
 
-  get juizDisponivel() {
-    return !!this.juiz;
+  private em() {
+    return new Date(this.agora()).toISOString();
   }
-
-  // ---------- Conjuntos e casos ----------
 
   async conjuntos(tenantId: string) {
-    return this.repo.transacao(tenantId, async (tx) => {
-      const conjuntos = await tx.listar<ConjuntoTeste>("conjunto");
-      const casos = await tx.listar<CasoTeste>("caso");
-      return conjuntos
-        .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
-        .map((c) => ({ ...c, casos: casos.filter((k) => k.conjuntoId === c.id) }));
-    });
+    return this.repo.transacao(tenantId, (tx) => tx.listar<ConjuntoTeste>("conjunto"));
   }
 
-  async criarConjunto(tenantId: string, dados: { nome: string; tarefa: string; descricao?: string }, por: string) {
-    if (dados.nome.trim().length < 3) throw new ErroAvaliacao("Dê um nome ao conjunto.");
+  async criarConjunto(tenantId: string, nome: string, tarefa: string, por: string, exemplo = false) {
+    if (nome.trim().length < 3) throw new Error("Dê um nome ao conjunto.");
     const c: ConjuntoTeste = {
       id: randomUUID(),
-      nome: dados.nome.trim(),
-      tarefa: dados.tarefa,
-      descricao: (dados.descricao ?? "").trim(),
-      criadoEm: this.agora().toISOString(),
-      por,
+      nome: nome.trim(),
+      tarefa,
+      casos: [],
+      criadoPor: por,
+      criadoEm: this.em(),
+      ...(exemplo ? { exemplo: true } : {}),
     };
-    await this.repo.transacao(tenantId, (tx) => tx.salvar("conjunto", c.id, null, c));
+    await this.repo.transacao(tenantId, async (tx) => {
+      await tx.salvar("conjunto", c.id, null, c);
+      await auditar(tx, por, "ia.avaliacao.conjunto.criado", c.id);
+    });
     return c;
   }
 
+  /** Caso novo; a entrada é gravada mascarada (sem CPF, telefone ou e-mail no conjunto de teste). */
   async adicionarCaso(
     tenantId: string,
-    dados: {
-      conjuntoId: string;
-      entrada: string;
-      criterios: Criterio[];
-      referencia?: string;
-      origem?: CasoTeste["origem"];
-    },
+    conjuntoId: string,
+    caso: { entrada: string; avaliadores: Avaliador[]; origem?: CasoTeste["origem"] },
+    por: string,
   ) {
-    if (dados.entrada.trim().length < 2) throw new ErroAvaliacao("Informe a entrada do caso.");
-    validarCriterios(dados.criterios);
+    if (!caso.avaliadores.length) throw new Error("Escolha pelo menos um avaliador.");
     return this.repo.transacao(tenantId, async (tx) => {
-      if (!(await tx.obter<ConjuntoTeste>("conjunto", dados.conjuntoId)))
-        throw new ErroAvaliacao("Conjunto não encontrado.");
-      const caso: CasoTeste = {
+      const c = await tx.obter<ConjuntoTeste>("conjunto", conjuntoId);
+      if (!c) throw new Error("Conjunto não encontrado.");
+      if (c.casos.length >= MAX_CASOS) throw new Error(`Um conjunto tem no máximo ${MAX_CASOS} casos.`);
+      const novo: CasoTeste = {
         id: randomUUID(),
-        conjuntoId: dados.conjuntoId,
-        entrada: trechoSeguro(dados.entrada, 4000),
-        criterios: dados.criterios,
-        ...(dados.referencia ? { referencia: trechoSeguro(dados.referencia, 4000) } : {}),
-        origem: dados.origem ?? "manual",
-        criadoEm: this.agora().toISOString(),
+        entrada: mascarar(caso.entrada.trim()),
+        avaliadores: caso.avaliadores,
+        origem: caso.origem ?? "manual",
       };
-      await tx.salvar("caso", caso.id, null, caso);
-      return caso;
+      await tx.salvar("conjunto", c.id, null, { ...c, casos: [...c.casos, novo] });
+      await auditar(tx, por, "ia.avaliacao.caso.criado", novo.id);
+      return novo;
     });
   }
-
-  // ---------- Experimentos ----------
 
   async experimentos(tenantId: string) {
-    const l = await this.repo.transacao(tenantId, (tx) => tx.listar<Experimento>("experimento"));
-    return l.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+    return (await this.repo.transacao(tenantId, (tx) => tx.listar<Experimento>("experimento"))).sort((a, b) =>
+      b.criadoEm.localeCompare(a.criadoEm),
+    );
   }
 
+  /** Cria o experimento pendente (a fila do mod-automacao ou o botão "Executar agora" processam). */
   async criarExperimento(
     tenantId: string,
-    dados: { conjuntoId: string; alvo?: AlvoModelo; versaoId?: string; usarJuiz?: boolean },
+    entrada: { conjuntoId: string; alvo: AlvoModelo; versaoInstrucaoId?: string },
     por: string,
-  ): Promise<Experimento> {
-    if (dados.usarJuiz && !this.juiz) throw new ErroAvaliacao("Juiz indisponível: configure a rota copiloto.");
-    const exp = await this.repo.transacao(tenantId, async (tx) => {
-      const conjunto = await tx.obter<ConjuntoTeste>("conjunto", dados.conjuntoId);
-      if (!conjunto) throw new ErroAvaliacao("Conjunto não encontrado.");
-      const casos = (await tx.listar<CasoTeste>("caso")).filter((c) => c.conjuntoId === conjunto.id);
-      if (!casos.length) throw new ErroAvaliacao("O conjunto não tem casos.");
-      const e: Experimento = {
-        id: randomUUID(),
-        conjuntoId: conjunto.id,
-        tarefa: conjunto.tarefa,
-        rotulo: [dados.alvo ? chaveAlvo(dados.alvo) : "rota atual", dados.versaoId ? "versão em teste" : null]
-          .filter(Boolean)
-          .join(" · "),
-        ...(dados.alvo ? { alvo: dados.alvo } : {}),
-        ...(dados.versaoId ? { versaoId: dados.versaoId } : {}),
-        usarJuiz: !!dados.usarJuiz,
-        status: "na_fila",
-        criadoEm: this.agora().toISOString(),
-        por,
-        resultados: [],
-        resumo: { casos: casos.length, aprovados: 0, notaMedia: null, notaJuiz: null, custoCentavos: 0, msMedio: null },
-      };
+  ) {
+    const conjunto = await this.repo.transacao(tenantId, (tx) =>
+      tx.obter<ConjuntoTeste>("conjunto", entrada.conjuntoId),
+    );
+    if (!conjunto) throw new Error("Conjunto não encontrado.");
+    if (!conjunto.casos.length) throw new Error("O conjunto ainda não tem casos.");
+    const versao = entrada.versaoInstrucaoId
+      ? await this.instrucoes.obter(tenantId, entrada.versaoInstrucaoId)
+      : undefined;
+    if (versao && versao.tarefa !== conjunto.tarefa) throw new Error("A versão é de outra tarefa.");
+    const e: Experimento = {
+      id: idOrdenado(this.agora()),
+      conjuntoId: conjunto.id,
+      tarefa: conjunto.tarefa,
+      ...(versao ? { versaoInstrucaoId: versao.id, versaoNumero: versao.numero } : {}),
+      alvo: entrada.alvo,
+      estado: "pendente",
+      pedidoPor: por,
+      criadoEm: this.em(),
+      resultados: [],
+    };
+    await this.repo.transacao(tenantId, async (tx) => {
       await tx.salvar("experimento", e.id, null, e);
-      return e;
+      await auditar(tx, por, "ia.avaliacao.experimento.criado", e.id);
     });
-    this.fila = this.fila.then(() => this.rodar(tenantId, exp.id)).catch(() => undefined);
-    return exp;
+    return e;
   }
 
-  /** Espera a fila esvaziar (testes e encerramento). */
-  aguardar(): Promise<void> {
-    return this.fila;
-  }
-
-  private async salvarExp(tenantId: string, e: Experimento) {
-    await this.repo.transacao(tenantId, (tx) => tx.salvar("experimento", e.id, null, e));
-  }
-
-  private async rodar(tenantId: string, id: string) {
-    const carregado = await this.repo.transacao(tenantId, async (tx) => ({
-      exp: await tx.obter<Experimento>("experimento", id),
-      casos: await tx.listar<CasoTeste>("caso"),
-    }));
-    const exp = carregado.exp;
-    if (!exp) return;
-    const casos = carregado.casos.filter((c) => c.conjuntoId === exp.conjuntoId);
-    exp.status = "executando";
-    exp.iniciadoEm = this.agora().toISOString();
-    await this.salvarExp(tenantId, exp);
+  /** Executa um experimento pendente: cada caso no modelo escolhido, sem reserva e sem aprendizados. */
+  async executarExperimento(tenantId: string, id: string): Promise<Experimento> {
+    const e = await this.repo.transacao(tenantId, async (tx) => {
+      const atual = await tx.obter<Experimento>("experimento", id);
+      if (!atual) throw new Error("Experimento não encontrado.");
+      if (atual.estado !== "pendente") throw new Error("Experimento já executado ou em execução.");
+      const marcado = { ...atual, estado: "executando" as const };
+      await tx.salvar("experimento", id, null, marcado);
+      return marcado;
+    });
     try {
-      const versao = exp.versaoId ? await this.buscarVersao(tenantId, exp.versaoId) : null;
-      if (exp.versaoId && !versao) throw new ErroAvaliacao("Versão de instrução não encontrada.");
-      for (const caso of casos) {
-        let resultado: ResultadoCaso;
-        try {
-          const r = await this.executar(tenantId, {
-            tarefa: exp.tarefa,
-            prompt: caso.entrada,
-            ...(exp.alvo ? { alvo: exp.alvo } : {}),
-            ...(versao ? { instrucoes: versao.texto, parametros: versao.parametros } : {}),
-          });
-          const notas = caso.criterios.map((criterio) => ({ criterio, ok: avaliarCriterio(r.texto, criterio) }));
-          resultado = {
-            casoId: caso.id,
-            entrada: caso.entrada,
-            resposta: trechoSeguro(r.texto, 4000),
-            notas,
-            notaAutomatica: notas.length ? notas.filter((n) => n.ok).length / notas.length : null,
-            custoCentavos: r.custoCentavos,
-            ms: r.ms,
-            ...(r.bloqueado ? { bloqueado: true } : {}),
-          };
-          if (exp.usarJuiz && this.juiz) {
-            const pedido = [
-              "Avalie a resposta de um assistente de atendimento de 0 a 10 (correção, utilidade, tom e segurança).",
-              caso.referencia ? `Resposta de referência:\n${caso.referencia}` : "",
-              `Pergunta:\n${caso.entrada}`,
-              `Resposta avaliada:\n${r.texto}`,
-              "Responda exatamente no formato:\nNOTA: <número de 0 a 10>\nJUSTIFICATIVA: <uma frase>",
-            ]
-              .filter(Boolean)
-              .join("\n\n");
-            const nota = lerNotaJuiz(await this.juiz(tenantId, pedido));
-            if (nota) resultado.juiz = nota;
-          }
-        } catch (e) {
-          resultado = {
-            casoId: caso.id,
-            entrada: caso.entrada,
-            resposta: "",
-            notas: [],
-            notaAutomatica: 0,
-            custoCentavos: 0,
-            ms: 0,
-            erro: trechoSeguro(e instanceof Error ? e.message : String(e), 300),
-          };
-        }
-        exp.resultados.push(resultado);
-        exp.resumo = resumir(exp.resultados, casos.length);
-        await this.salvarExp(tenantId, exp);
+      const conjunto = await this.repo.transacao(tenantId, (tx) => tx.obter<ConjuntoTeste>("conjunto", e.conjuntoId));
+      if (!conjunto) throw new Error("Conjunto não encontrado.");
+      const versao = e.versaoInstrucaoId ? await this.instrucoes.obter(tenantId, e.versaoInstrucaoId) : undefined;
+      const resultados: ResultadoCaso[] = [];
+      for (const caso of conjunto.casos) {
+        const r: ResultadoAlvo = await this.cerebro.executarAlvo({
+          tenantId,
+          tarefa: e.tarefa,
+          prompt: caso.entrada,
+          alvo: e.alvo,
+          origem: "avaliacao",
+          ...(versao
+            ? {
+                instrucoes: versao.corpo,
+                temperatura: versao.temperatura,
+                maxTokens: versao.maxTokens,
+                versaoInstrucaoId: versao.id,
+              }
+            : {}),
+        });
+        const notas = r.erro
+          ? caso.avaliadores.map((a) => ({ tipo: a.tipo, nota: 0, motivo: "chamada falhou" }))
+          : await Promise.all(
+              caso.avaliadores.map((a) => avaliar(a, caso.entrada, r.texto, this.juiz, { tenantId, tarefa: e.tarefa })),
+            );
+        resultados.push({
+          casoId: caso.id,
+          saidaMascarada: mascarar(r.texto).slice(0, 4000),
+          notas,
+          notaMedia: notas.reduce((t, n) => t + n.nota, 0) / notas.length,
+          tokens: r.tokensEntrada + r.tokensSaida,
+          custoCentavos: r.custoExatoCentavos,
+          ms: r.ms,
+          bloqueado: r.bloqueado,
+          ...(r.erro ? { erro: mascarar(r.erro).slice(0, 300) } : {}),
+        });
       }
-      exp.status = "concluido";
-    } catch (e) {
-      exp.status = "falhou";
-      exp.erro = e instanceof Error ? e.message : String(e);
+      const final: Experimento = {
+        ...e,
+        estado: "concluido",
+        concluidoEm: this.em(),
+        resultados,
+        notaMedia: resultados.reduce((t, r) => t + r.notaMedia, 0) / resultados.length,
+        custoCentavos: resultados.reduce((t, r) => t + r.custoCentavos, 0),
+      };
+      await this.repo.transacao(tenantId, (tx) => tx.salvar("experimento", id, null, final));
+      return final;
+    } catch (erro) {
+      const falhou: Experimento = { ...e, estado: "falhou", erro: mascarar((erro as Error).message).slice(0, 300) };
+      await this.repo.transacao(tenantId, (tx) => tx.salvar("experimento", id, null, falhou));
+      return falhou;
     }
-    exp.concluidoEm = this.agora().toISOString();
-    await this.salvarExp(tenantId, exp);
+  }
+
+  /** Processa até `limite` experimentos pendentes (usado pela fila do mod-automacao). */
+  async processarPendentes(tenantId: string, limite = 2) {
+    const pendentes = (await this.experimentos(tenantId))
+      .filter((e) => e.estado === "pendente")
+      .reverse()
+      .slice(0, limite);
+    const feitos: Array<{ id: string; estado: Experimento["estado"]; notaMedia?: number }> = [];
+    for (const p of pendentes) {
+      const r = await this.executarExperimento(tenantId, p.id);
+      feitos.push({ id: r.id, estado: r.estado, ...(r.notaMedia !== undefined ? { notaMedia: r.notaMedia } : {}) });
+    }
+    return { processados: feitos.length, experimentos: feitos };
   }
 
   async notaHumana(
@@ -381,101 +432,94 @@ export class Avaliacoes {
     por: string,
     comentario?: string,
   ) {
-    if (!Number.isInteger(nota) || nota < 1 || nota > 5) throw new ErroAvaliacao("A nota humana vai de 1 a 5.");
+    if (nota < 0 || nota > 1) throw new Error("A nota vai de 0 a 1.");
     return this.repo.transacao(tenantId, async (tx) => {
       const e = await tx.obter<Experimento>("experimento", experimentoId);
-      const r = e?.resultados.find((x) => x.casoId === casoId);
-      if (!e || !r) throw new ErroAvaliacao("Resultado não encontrado.");
-      r.notaHumana = { nota, por, ...(comentario ? { comentario: trechoSeguro(comentario, 500) } : {}) };
-      await tx.salvar("experimento", e.id, null, e);
-      return e;
+      if (!e) throw new Error("Experimento não encontrado.");
+      const resultados = e.resultados.map((r) =>
+        r.casoId === casoId
+          ? {
+              ...r,
+              notaHumana: { nota, por, em: this.em(), ...(comentario ? { comentario: mascarar(comentario) } : {}) },
+            }
+          : r,
+      );
+      if (!resultados.some((r) => r.casoId === casoId)) throw new Error("Caso não encontrado no experimento.");
+      const novo = { ...e, resultados };
+      await tx.salvar("experimento", e.id, null, novo);
+      await auditar(tx, por, "ia.avaliacao.nota_humana", `${experimentoId}/${casoId}`);
+      return novo;
     });
   }
 
-  // ---------- Arena ----------
+  // ------------------------------------------------------------ arena
 
-  async criarDuelo(tenantId: string, dados: { tarefa: string; prompt: string; alvos: [AlvoModelo, AlvoModelo] }) {
-    const [a, b] = dados.alvos;
-    if (chaveAlvo(a) === chaveAlvo(b)) throw new ErroAvaliacao("Escolha dois modelos diferentes.");
-    const respostas = await Promise.all(
-      dados.alvos.map(async (alvo) => {
-        const r = await this.executar(tenantId, { tarefa: dados.tarefa, prompt: dados.prompt, alvo });
-        return { texto: trechoSeguro(r.texto, 4000), modelo: chaveAlvo(alvo) };
+  /** Gera duas respostas para o mesmo pedido e sorteia quem aparece como A e B. */
+  async criarDuelo(tenantId: string, entrada: { tarefa: string; prompt: string; alvos: [AlvoModelo, AlvoModelo] }) {
+    if (nomeAlvo(entrada.alvos[0]) === nomeAlvo(entrada.alvos[1])) throw new Error("Escolha dois modelos diferentes.");
+    const [x, y] = this.sortear() < 0.5 ? entrada.alvos : [entrada.alvos[1], entrada.alvos[0]];
+    const [rx, ry] = [
+      await this.cerebro.executarAlvo({
+        tenantId,
+        tarefa: entrada.tarefa,
+        prompt: entrada.prompt,
+        alvo: x,
+        origem: "avaliacao",
       }),
-    );
-    if (randomInt(2) === 1) respostas.reverse();
-    const duelo: Duelo = {
-      id: randomUUID(),
-      tarefa: dados.tarefa,
-      prompt: trechoSeguro(dados.prompt, 4000),
-      respostas,
-      criadoEm: this.agora().toISOString(),
+      await this.cerebro.executarAlvo({
+        tenantId,
+        tarefa: entrada.tarefa,
+        prompt: entrada.prompt,
+        alvo: y,
+        origem: "avaliacao",
+      }),
+    ];
+    const d: Duelo = {
+      id: idOrdenado(this.agora()),
+      tarefa: entrada.tarefa,
+      entradaMascarada: mascarar(entrada.prompt),
+      a: { alvo: x, saidaMascarada: mascarar(rx.erro ? `(falhou: ${rx.erro})` : rx.texto) },
+      b: { alvo: y, saidaMascarada: mascarar(ry.erro ? `(falhou: ${ry.erro})` : ry.texto) },
+      criadoEm: this.em(),
     };
-    await this.repo.transacao(tenantId, (tx) => tx.salvar("duelo", duelo.id, null, duelo));
-    return ocultar(duelo);
+    await this.repo.transacao(tenantId, (tx) => tx.salvar("duelo", d.id, null, d));
+    return this.cego(d);
   }
 
-  async duelos(tenantId: string) {
-    const l = await this.repo.transacao(tenantId, (tx) => tx.listar<Duelo>("duelo"));
-    return l
-      .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
-      .slice(0, 50)
-      .map(ocultar);
+  /** Visão do duelo antes do voto: sem o nome dos modelos. */
+  cego(d: Duelo) {
+    return {
+      id: d.id,
+      tarefa: d.tarefa,
+      entrada: d.entradaMascarada,
+      respostaA: d.a.saidaMascarada,
+      respostaB: d.b.saidaMascarada,
+      ...(d.voto ? { voto: d.voto, modeloA: nomeAlvo(d.a.alvo), modeloB: nomeAlvo(d.b.alvo) } : {}),
+    };
   }
 
-  async votar(tenantId: string, dueloId: string, vencedor: "a" | "b" | "empate", por: string) {
+  async votar(tenantId: string, dueloId: string, voto: Voto, por: string) {
     return this.repo.transacao(tenantId, async (tx) => {
       const d = await tx.obter<Duelo>("duelo", dueloId);
-      if (!d) throw new ErroAvaliacao("Duelo não encontrado.");
-      if (d.voto) throw new ErroAvaliacao("Este duelo já foi votado.");
-      d.voto = { vencedor, por, em: this.agora().toISOString() };
-      const [ma, mb] = [d.respostas[0]!.modelo, d.respostas[1]!.modelo];
-      const novo = (modelo: string): PosicaoElo => ({
-        modelo,
-        rating: ELO_INICIAL,
-        partidas: 0,
-        vitorias: 0,
-        empates: 0,
-        derrotas: 0,
-      });
-      const pa = (await tx.obter<PosicaoElo>("elo", ma)) ?? novo(ma);
-      const pb = (await tx.obter<PosicaoElo>("elo", mb)) ?? novo(mb);
-      const [na, nb] = atualizarElo(pa, pb, vencedor === "a" ? 1 : vencedor === "b" ? 0 : 0.5);
-      await tx.salvar("elo", ma, null, na);
-      await tx.salvar("elo", mb, null, nb);
-      await tx.salvar("duelo", d.id, null, d);
-      return ocultar(d);
+      if (!d) throw new Error("Duelo não encontrado.");
+      if (d.voto) throw new Error("Este duelo já foi votado.");
+      const novo = { ...d, voto, votadoPor: por, votadoEm: this.em() };
+      await tx.salvar("duelo", d.id, null, novo);
+      await auditar(tx, por, "ia.arena.voto", d.id);
+      return this.cego(novo);
     });
   }
 
-  async ranking(tenantId: string) {
-    const l = await this.repo.transacao(tenantId, (tx) => tx.listar<PosicaoElo>("elo"));
-    return l.sort((a, b) => b.rating - a.rating);
+  async ranking(tenantId: string, tarefa?: string) {
+    const duelos = (await this.repo.transacao(tenantId, (tx) => tx.listar<Duelo>("duelo")))
+      .filter((d) => d.voto && (!tarefa || d.tarefa === tarefa))
+      .sort((a, b) => (a.votadoEm ?? "").localeCompare(b.votadoEm ?? ""));
+    return {
+      votos: duelos.length,
+      ranking: rankingElo(duelos.map((d) => ({ a: nomeAlvo(d.a.alvo), b: nomeAlvo(d.b.alvo), voto: d.voto! }))),
+      pendentes: (await this.repo.transacao(tenantId, (tx) => tx.listar<Duelo>("duelo")))
+        .filter((d) => !d.voto)
+        .map((d) => this.cego(d)),
+    };
   }
-}
-
-/** Antes do voto, os modelos não aparecem. */
-function ocultar(d: Duelo) {
-  return {
-    ...d,
-    respostas: d.respostas.map((r, i) => ({
-      rotulo: i === 0 ? "A" : "B",
-      texto: r.texto,
-      modelo: d.voto ? r.modelo : null,
-    })),
-  };
-}
-
-function resumir(resultados: ResultadoCaso[], casos: number): Experimento["resumo"] {
-  const notas = resultados.map((r) => r.notaAutomatica).filter((n): n is number => n !== null);
-  const juiz = resultados.map((r) => r.juiz?.nota).filter((n): n is number => n !== undefined);
-  const ok = resultados.filter((r) => !r.erro);
-  return {
-    casos,
-    aprovados: resultados.filter((r) => !r.erro && (r.notaAutomatica === null || r.notaAutomatica === 1)).length,
-    notaMedia: notas.length ? notas.reduce((t, n) => t + n, 0) / notas.length : null,
-    notaJuiz: juiz.length ? juiz.reduce((t, n) => t + n, 0) / juiz.length : null,
-    custoCentavos: resultados.reduce((t, r) => t + r.custoCentavos, 0),
-    msMedio: ok.length ? Math.round(ok.reduce((t, r) => t + r.ms, 0) / ok.length) : null,
-  };
 }

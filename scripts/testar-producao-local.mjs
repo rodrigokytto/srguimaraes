@@ -51,14 +51,14 @@ try {
     "integracoes",
     "automacao",
     "portal",
-    "oportunidades",
     "otica",
     "construtora",
-    "leiloes",
-    "acesso",
-    "c360",
+    "canais",
+    "documentos",
+    "credito",
     "ia",
     "leiloes",
+    "acesso",
   ]) {
     const origem =
       modulo === "acesso" ? join(raiz, "apps/api/migrations/acesso") : join(raiz, `packages/mod-${modulo}/migrations`);
@@ -136,10 +136,12 @@ try {
       SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
       IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
       MODULOS_HABILITADOS:
-        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,c360,leiloes",
+        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes",
       IMOB_ESTADO_GCS: "",
       IMOB_ACERVO: "",
       AUTOMACAO_AGENDADA: "0",
+      // Ensaio sem nuvem: o bucket é fictício e nenhum arquivo é enviado (os testes só navegam pela central).
+      DOCUMENTOS_GCS: "gs://ensaio-local-sem-acesso/documentos",
       LEILOES_CARGA_INICIAL: "0",
     },
     stdio: ["ignore", "pipe", "pipe"],

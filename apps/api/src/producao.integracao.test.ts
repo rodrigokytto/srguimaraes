@@ -57,9 +57,9 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
   });
   it("runtime consulta os schemas IA e Cliente 360 sem receber DDL", async () => {
     await expect(app.pool.query("select count(*) from ia.registro")).resolves.toBeDefined();
-    await expect(app.pool.query("select count(*) from c360.registro_fonte")).resolves.toBeDefined();
+    await expect(app.pool.query("select count(*) from pessoas.registro_fonte")).resolves.toBeDefined();
     await expect(app.pool.query("create table ia.nao_permitida(id int)")).rejects.toThrow();
-    await expect(app.pool.query("create table c360.nao_permitida(id int)")).rejects.toThrow();
+    await expect(app.pool.query("create table pessoas.nao_permitida(id int)")).rejects.toThrow();
   });
   it("persiste mesa de crédito com RLS e atualização concorrente entre conexões", async () => {
     const e = { tenant, empresa, ator: "analista-ficticio" };

@@ -165,42 +165,85 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("construtora opera obra, etapa e medição sem repetir custo", async ({ page, request }, testInfo) => {
-  const resposta = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+test("construtora: orçamento aprovado, medição de um e aprovação única de outro", async ({
+  page,
+  browser,
+  request,
+}, testInfo) => {
+  const entrar = async (usuario: string, senha: string) => {
+    const r = await request.post("/painel/entrar", { data: { site: "casanova", usuario, senha } });
+    expect(r.ok()).toBeTruthy();
+    return (await r.json()) as { token: string; expiraEm: number };
+  };
+  const comSessao = async (alvo: typeof page, sessao: { token: string; expiraEm: number }) =>
+    alvo.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), sessao);
+  const admin = await entrar("admin", "Senha-equipe-ficticia-E2E");
+  const sufixo = randomUUID().slice(0, 6);
+  const mestre = { login: `mestre.${sufixo}`, senha: `Senha-mestre-ficticia-${sufixo}` };
+  const criado = await request.post("/painel/usuarios", {
+    headers: { authorization: `Bearer ${admin.token}` },
+    data: { login: mestre.login, nome: `Mestre fictício ${sufixo}`, perfil: "construtora_mestre", senha: mestre.senha },
   });
-  expect(resposta.ok()).toBeTruthy();
-  await page.addInitScript(
-    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
-    await resposta.json(),
-  );
+  expect(criado.ok()).toBeTruthy();
+  page.on("dialog", (d) => void d.accept());
+
+  // Administrador cadastra a obra e aprova o orçamento.
+  await comSessao(page, admin);
   await page.goto("/plataforma/construtora");
   await expect(page.getByRole("heading", { name: "Construtora", exact: true })).toBeVisible();
-  const nome = `Obra fictícia ${randomUUID().slice(0, 8)}`,
-    obra = page.getByRole("form", { name: "Cadastrar obra" });
-  await obra.getByLabel("Nome da obra").fill(nome);
-  await obra.getByLabel("Tipo de obra").selectOption("encomenda");
-  await obra.getByLabel("Custo previsto (R$)").fill("10000");
-  await obra.getByRole("button", { name: "Cadastrar obra" }).click();
-  await expect(page.getByRole("heading", { name: nome, exact: true })).toBeVisible();
-  const etapa = page.getByRole("form", { name: "Cadastrar etapa" });
-  await etapa.getByLabel("Obra", { exact: true }).selectOption({ label: nome });
-  await etapa.getByLabel("Nome da etapa").fill("Fundação fictícia");
-  await etapa.getByLabel("Ordem", { exact: true }).fill("1");
-  await etapa.getByLabel("Orçamento da etapa (R$)").fill("10000");
-  await etapa.getByRole("button", { name: "Cadastrar etapa" }).click();
-  const medicao = page.getByRole("form", { name: "Enviar medição" });
-  await medicao.getByLabel("Obra", { exact: true }).selectOption({ label: nome });
-  await medicao.getByLabel("Etapa da medição (confira a obra)").selectOption({ label: `${nome} · Fundação fictícia` });
-  await medicao.getByLabel("Execução acumulada (%)").fill("50");
-  await medicao.getByLabel("Valor (R$)").fill("5000");
-  await medicao.getByRole("button", { name: "Enviar medição" }).click();
-  const card = page
-    .getByRole("article")
-    .filter({ has: page.getByRole("heading", { name: "Fundação fictícia · 50%", exact: true }) });
-  await card.getByRole("button", { name: "Aprovar medição de 50%" }).click();
-  await expect(card.getByText(/aprovada/)).toBeVisible();
-  await expect(card.getByRole("button")).toHaveCount(0);
+  const codigo = `OB-${sufixo.toUpperCase()}`;
+  const hoje = new Date();
+  const dia = (d: number) => new Date(hoje.getTime() + d * 86_400_000).toISOString().slice(0, 10);
+  const nova = page.locator("details", { has: page.getByText("Nova obra", { exact: true }) });
+  await nova.getByText("Nova obra", { exact: true }).click();
+  await nova.getByLabel("Código", { exact: true }).fill(codigo);
+  await nova.getByLabel("Nome", { exact: true }).fill(`Casa fictícia ${sufixo}`);
+  await nova.getByLabel("Tipo").selectOption("casa_venda");
+  await nova.getByLabel("Logradouro").fill("Rua Fictícia");
+  await nova.getByLabel("Número", { exact: true }).fill("100");
+  await nova.getByLabel("Bairro").fill("Centro");
+  await nova.getByLabel("Início previsto").fill(dia(-30));
+  await nova.getByLabel("Fim previsto (prazo contratual)").fill(dia(150));
+  await nova.getByLabel("Responsável técnico").fill("Engenheira fictícia");
+  await nova.getByLabel("Registro (CREA/CAU)").fill("CREA-MT 000000");
+  await nova.getByLabel("Registro (CREA/CAU)").press("Enter");
+  await page.getByRole("button", { name: `Abrir ${codigo}` }).click();
+  await expect(page.getByRole("heading", { name: new RegExp(codigo) })).toBeVisible();
+  await page.getByRole("button", { name: "Começar orçamento" }).click();
+  const item = page.getByRole("form", { name: "Incluir item no rascunho" });
+  await item.getByLabel("Origem do preço").selectOption("cotacao");
+  await item.getByLabel("Descrição", { exact: true }).fill("Concreto fictício");
+  await item.getByLabel("Unidade").fill("M3");
+  await item.getByLabel("Preço unitário (R$)").fill("500,00");
+  await item.getByLabel("Fornecedor da cotação").fill("Fornecedor fictício");
+  await item.getByLabel("Data da cotação").fill(dia(-10));
+  await item.getByLabel("Quantidade").fill("20");
+  await item.getByRole("button", { name: "Incluir item" }).click();
+  await expect(page.getByText("Concreto fictício").first()).toBeVisible();
+  await page.getByRole("button", { name: "Aprovar versão" }).click();
+  await expect(page.getByText(/Versão 1 aprovada/)).toBeVisible();
+
+  // Mestre de obras mede e envia; não pode aprovar.
+  const outra = await browser.newContext({ baseURL: testInfo.project.use.baseURL, locale: "pt-BR" });
+  const pMestre = await outra.newPage();
+  await comSessao(pMestre, await entrar(mestre.login, mestre.senha));
+  await pMestre.goto("/plataforma/construtora");
+  await pMestre.getByRole("button", { name: `Abrir ${codigo}` }).click();
+  await pMestre.getByRole("tab", { name: "Medições" }).click();
+  await pMestre.getByLabel("Início do período").fill(dia(-30));
+  await pMestre.getByLabel("Acumulado de Concreto fictício").fill("50");
+  await pMestre.getByRole("button", { name: "Salvar medição" }).click();
+  await expect(pMestre.getByText("Rascunho", { exact: true })).toBeVisible();
+  await pMestre.getByRole("button", { name: "Enviar", exact: true }).click();
+  await expect(pMestre.getByText("Enviada · aguarda aprovação")).toBeVisible();
+  await expect(pMestre.getByRole("button", { name: "Aprovar", exact: true })).toHaveCount(0);
+  await outra.close();
+
+  // Administrador aprova uma vez só.
+  await page.getByRole("tab", { name: "Medições" }).click();
+  await page.getByRole("button", { name: "Aprovar", exact: true }).click();
+  await expect(page.getByText("Aprovada", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aprovar", exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: `/tmp/nossacasa-construtora-${testInfo.project.name}.png`, fullPage: true });
 });

@@ -9,6 +9,7 @@ import {
   gerarSlug,
   paraPublico,
   precoReferencia,
+  recomendarImoveis,
   similares,
   validarPublicacao,
 } from "./regras.ts";
@@ -109,6 +110,19 @@ describe("busca do site", () => {
     expect(lista.some((i) => i.codigo === "CA2615")).toBe(false);
     expect(lista.every((i) => i.finalidades.includes("venda"))).toBe(true);
     expect(lista[0]?.codigo).toBe("CA2623");
+  });
+
+  it("recomenda com pontuação e motivos auditáveis, sem dados pessoais", () => {
+    const lista = recomendarImoveis(porCodigo("CA2615"), acervo);
+    expect(lista.length).toBeGreaterThan(0);
+    expect(lista[0]).toMatchObject({
+      imovel: expect.any(Object),
+      pontuacao: expect.any(Number),
+      diferencaPrecoPct: expect.anything(),
+    });
+    expect(lista[0]!.motivos.length).toBeGreaterThan(0);
+    expect(JSON.stringify(lista)).not.toContain("telefone");
+    expect(JSON.stringify(lista)).not.toContain("enderecoPrivado");
   });
 });
 

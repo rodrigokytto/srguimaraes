@@ -195,9 +195,16 @@ export default function IntegracoesGrupo() {
             <h2>{i.nome}</h2>
             <p>{i.capacidade}</p>
             <p className="grupo-ajuda">{i.detalhe}</p>
-            {i.verificadaEm && (
-              <p className="grupo-ajuda">Última verificação: {new Date(i.verificadaEm).toLocaleString("pt-BR")}</p>
-            )}
+            <div className="grupo-tags">
+              <span>{i.via}</span>
+              <span>{i.frequencia}</span>
+              <span>{i.automatico ? "Por evento/rotina" : "Assistida ou referência"}</span>
+            </div>
+            <p className="grupo-ajuda">
+              <strong>Domínios:</strong> {i.dominios.join(" · ")}
+              <br />
+              <strong>Base legal/licença:</strong> {i.baseLegal}
+            </p>
             {i.pendencias.length > 0 && (
               <details>
                 <summary>Próximos passos ({i.pendencias.length})</summary>
@@ -245,8 +252,31 @@ export default function IntegracoesGrupo() {
                 </Link>
               )}
             </div>
+            <div className="grupo-links">
+              {i.documentacao.map((url) => (
+                <a key={url} href={url} target="_blank" rel="noreferrer">
+                  Documentação <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              ))}
+              {i.referenciasGit.map((url) => (
+                <a key={url} href={url} target="_blank" rel="noreferrer">
+                  Git público <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+            {i.verificadaEm && (
+              <p className="grupo-ajuda">Última verificação: {new Date(i.verificadaEm).toLocaleString("pt-BR")}</p>
+            )}
           </article>
         ))}
+      </section>
+      <section className="grupo-cartao">
+        <h2>Regra de operação</h2>
+        <p>
+          Integrações externas entram por adaptador, evento idempotente e trilha de auditoria. Quando a fonte não possui
+          API pública, o cartão permanece como contrato, convênio ou processo assistido; não fazemos scraping de
+          concorrentes nem usamos clientes WhatsApp não oficiais.
+        </p>
       </section>
     </div>
   );

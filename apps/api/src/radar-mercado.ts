@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { type CerebroDados, type EntradaEntidade, identidadeEntidade } from "@plataforma/mod-dados";
 import type { Imovel } from "@plataforma/mod-imobiliaria";
 import type { AnaliseMercado, AnuncioMercado, FonteMercado } from "@plataforma/mod-integracoes";
-import { lerListaCaixa } from "@plataforma/mod-oportunidades";
+import { lerListaCaixaMercado as lerListaCaixa } from "@plataforma/mod-integracoes";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const classificarTipoMercado = (s: string): AnuncioMercado["tipo"] =>

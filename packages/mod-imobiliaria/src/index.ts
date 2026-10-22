@@ -23,6 +23,7 @@ import {
   gerarProtocolo,
   gerarSlug,
   paraPublico,
+  recomendarImoveis,
   similares,
   validarPublicacao,
 } from "./regras.ts";
@@ -458,6 +459,10 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         return {
           imovel: { ...paraPublico(imovel), mercado: mercado.get(imovel.id) ?? null },
           similares: comMercado(similares(imovel, todos), mercado),
+          recomendacoes: recomendarImoveis(imovel, todos).map((r) => ({
+            ...r,
+            imovel: { ...r.imovel, mercado: mercado.get(r.imovel.id) ?? null },
+          })),
         };
       }),
 

@@ -10,16 +10,39 @@ import { type AnaliseMercado, type FonteMercado, RadarMercado } from "./radar.ts
 
 export * from "./radar.ts";
 
+export type EstadoIntegracao = "pendente" | "configurada" | "validada" | "falha";
 export interface Integracao {
   responsavel?: string | null;
   id: string;
   nome: string;
   categoria: string;
-  estado: "pendente" | "configurada" | "validada" | "falha";
+  estado: EstadoIntegracao;
   capacidade: string;
   pendencias: string[];
   verificadaEm: string | null;
   detalhe: string;
+  via: string;
+  frequencia: string;
+  documentacao: string[];
+  referenciasGit: string[];
+  dominios: string[];
+  baseLegal: string;
+  automatico: boolean;
+}
+interface CatalogoItem {
+  id: string;
+  nome: string;
+  categoria: string;
+  capacidade: string;
+  detalhe: string;
+  via: string;
+  frequencia: string;
+  documentacao: string[];
+  referenciasGit: string[];
+  dominios: string[];
+  baseLegal: string;
+  automatico: boolean;
+  pendencias: string[];
 }
 export const FONTES_PUBLICAS = {
   ibge: {
@@ -31,6 +54,551 @@ export const FONTES_PUBLICAS = {
     url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
   },
 } as const;
+
+const ref = (url: string, repo?: string) => ({
+  documentacao: [url],
+  referenciasGit: repo ? [`https://github.com/${repo}`] : [],
+});
+export const CATALOGO_INTEGRACOES: CatalogoItem[] = [
+  {
+    id: "ibge",
+    nome: "IBGE · municípios, população e SINAPI agregado",
+    categoria: "Mercado e território",
+    capacidade: "Municípios, indicadores e custo médio do m² por UF",
+    detalhe: "Fonte pública, leitura sem credencial e com cache por tenant.",
+    via: "API REST pública",
+    frequencia: "Mensal ou sob demanda",
+    ...ref("https://servicodados.ibge.gov.br/api/v3/agregados"),
+    dominios: ["grupo", "imobiliaria", "construtora"],
+    baseLegal: "Dados agregados, finalidade de análise",
+    automatico: true,
+    pendencias: [],
+  },
+  {
+    id: "bcb",
+    nome: "Banco Central · SGS",
+    categoria: "Mercado e índices",
+    capacidade: "Selic, IPCA, IGP-M, INCC e séries econômicas",
+    detalhe: "Serve para reajuste, análise de crédito e custo de obra; o valor é sempre guardado com a data da série.",
+    via: "API REST pública",
+    frequencia: "Diária ou mensal",
+    ...ref("https://api.bcb.gov.br/dados/serie/"),
+    dominios: ["grupo", "imobiliaria", "construtora"],
+    baseLegal: "Dados econômicos agregados",
+    automatico: true,
+    pendencias: [],
+  },
+  {
+    id: "sinapi",
+    nome: "SINAPI · Caixa/IBGE",
+    categoria: "Construtora",
+    capacidade: "Insumos, composições e custo de referência da obra",
+    detalhe:
+      "O agregado está no SIDRA; composições detalhadas entram por planilha/PDF mensal, não por uma API pública estável.",
+    via: "API agregada + arquivo oficial",
+    frequencia: "Mensal",
+    ...ref(
+      "https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx",
+      "viviangiulia/sinapi_plus",
+    ),
+    dominios: ["construtora"],
+    baseLegal: "Fonte pública oficial, conferir termos de redistribuição",
+    automatico: true,
+    pendencias: ["Validar a planilha do mês antes de recalcular orçamentos."],
+  },
+  {
+    id: "cub-mt",
+    nome: "CUB-MT · Sinduscon",
+    categoria: "Construtora",
+    capacidade: "Custo unitário básico para orçamento e atualização",
+    detalhe: "Fonte mensal em arquivo/site; não tratar como preço transacionado nem substituir orçamento executivo.",
+    via: "Arquivo mensal",
+    frequencia: "Mensal",
+    ...ref("https://www.cub.org.br/"),
+    dominios: ["construtora", "imobiliaria"],
+    baseLegal: "Fonte pública setorial",
+    automatico: false,
+    pendencias: ["Importar e revisar o documento mensal."],
+  },
+  {
+    id: "fipezap",
+    nome: "FipeZAP/DataZAP",
+    categoria: "Imobiliária",
+    capacidade: "Tendência de preço anunciado por m²",
+    detalhe: "Benchmark de anúncios; não é transação real e não deve ser usado sozinho para avaliação.",
+    via: "Relatório/arquivo",
+    frequencia: "Mensal",
+    ...ref("https://www.datazap.com.br/"),
+    dominios: ["imobiliaria", "construtora"],
+    baseLegal: "Licença/termos do relatório",
+    automatico: false,
+    pendencias: ["Confirmar direito de importação e redistribuição do arquivo."],
+  },
+  {
+    id: "osm",
+    nome: "OpenStreetMap/Overture",
+    categoria: "Mapas e bairros",
+    capacidade: "Endereços, POIs e contexto de vizinhança",
+    detalhe: "Geocodificação e atributos territoriais entram com a licença e atribuição próprias de cada fonte.",
+    via: "API/tiles/arquivo",
+    frequencia: "Sob demanda",
+    ...ref("https://www.openstreetmap.org/copyright", "protomaps/PMTiles"),
+    dominios: ["imobiliaria", "construtora"],
+    baseLegal: "ODbL/termos do provedor escolhido",
+    automatico: true,
+    pendencias: ["Definir provedor de tiles e limites de uso."],
+  },
+  {
+    id: "vrsync",
+    nome: "VRSync · ZAP, Viva Real e OLX",
+    categoria: "Imobiliária",
+    capacidade: "Publicação de anúncios e retorno de leads",
+    detalhe:
+      "Feed XML local pode ser gerado; publicação e webhook só ficam ativos após conta, homologação e credencial do portal.",
+    via: "XML + webhook oficial",
+    frequencia: "Anúncios até 2x/dia · lead em tempo real",
+    ...ref("https://developers.grupozap.com/feeds/integration.html"),
+    dominios: ["imobiliaria", "construtora"],
+    baseLegal: "Consentimento do lead + contrato do anunciante",
+    automatico: true,
+    pendencias: ["Cadastrar CRM homologado e validar retorno de publicação/leads."],
+  },
+  {
+    id: "imovelweb",
+    nome: "Imovelweb/OpenNavent",
+    categoria: "Imobiliária",
+    capacidade: "Publicação de anúncios por feed",
+    detalhe: "Usar o formato oficial do canal; scraping não é fallback aceitável.",
+    via: "XML por URL",
+    frequencia: "Periódica",
+    ...ref("https://www.imovelweb.com.br/"),
+    dominios: ["imobiliaria", "construtora"],
+    baseLegal: "Contrato e termos do portal",
+    automatico: true,
+    pendencias: ["Confirmar credencial e retorno de publicação."],
+  },
+  {
+    id: "meta-leads",
+    nome: "Meta Lead Ads + Conversions API",
+    categoria: "Marketing",
+    capacidade: "Leads de formulários e retorno de eventos do funil",
+    detalhe: "Enviar somente campos necessários, com hash quando a especificação exigir e respeito a opt-out.",
+    via: "Graph API + webhook",
+    frequencia: "Tempo real",
+    ...ref("https://developers.facebook.com/docs/marketing-api/guides/lead-ads/"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Consentimento do formulário e política de privacidade",
+    automatico: true,
+    pendencias: ["App review, token e webhook assinado."],
+  },
+  {
+    id: "whatsapp",
+    nome: "WhatsApp Cloud API oficial",
+    categoria: "Atendimento",
+    capacidade: "Mensagens, templates, entrega e transferência humana",
+    detalhe:
+      "O sistema prepara e audita; o envio automático só pode ocorrer com número, token, templates e webhook oficiais.",
+    via: "Graph API + webhook",
+    frequencia: "Tempo real",
+    ...ref("https://developers.facebook.com/docs/whatsapp/cloud-api", "great-detail/WhatsApp-Nodejs-SDK"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Consentimento, finalidade e opt-out",
+    automatico: true,
+    pendencias: ["Configurar app Meta, número, token no cofre, fila idempotente e handoff humano."],
+  },
+  {
+    id: "google-reviews",
+    nome: "Google Business Profile",
+    categoria: "Reputação",
+    capacidade: "Leitura e resposta de avaliações das unidades",
+    detalhe: "Acesso depende de elegibilidade e aprovação do projeto; nomes/fotos de avaliadores são dados pessoais.",
+    via: "API oficial",
+    frequencia: "Diária",
+    ...ref("https://developers.google.com/my-business/content/prereqs"),
+    dominios: ["grupo", "imobiliaria", "otica"],
+    baseLegal: "Gestão da reputação da própria unidade",
+    automatico: true,
+    pendencias: ["Solicitar acesso e validar perfis."],
+  },
+  {
+    id: "rdstation",
+    nome: "RD Station",
+    categoria: "CRM e marketing",
+    capacidade: "Contato, evento de conversão e oportunidade",
+    detalhe: "A sincronização precisa transportar descadastro e consentimento, não apenas novos leads.",
+    via: "REST/OAuth2",
+    frequencia: "Tempo real",
+    ...ref("https://developers.rdstation.com/"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Opt-in e descadastro",
+    automatico: true,
+    pendencias: ["Contratar plano e registrar app OAuth."],
+  },
+  {
+    id: "serpro-cnpj",
+    nome: "Serpro Consulta CNPJ",
+    categoria: "Cadastro e compliance",
+    capacidade: "Situação cadastral e dados empresariais de fornecedores",
+    detalhe: "QSA pode conter dados pessoais; minimizar e restringir acesso.",
+    via: "API por contrato",
+    frequencia: "Sob demanda",
+    ...ref("https://www.gov.br/conecta/catalogo/apis/consulta-cnpj"),
+    dominios: ["grupo", "construtora", "otica"],
+    baseLegal: "Execução contratual/compliance; minimização",
+    automatico: false,
+    pendencias: ["Contratar produto e definir retenção."],
+  },
+  {
+    id: "nfe-distdfe",
+    nome: "NF-e/NFC-e · Distribuição DFe",
+    categoria: "Fiscal e compras",
+    capacidade: "Notas emitidas contra o CNPJ e documentos de mercadoria",
+    detalhe: "Exige certificado A1 e controle de ultNSU; XML completo depende de manifestação quando aplicável.",
+    via: "Web service oficial",
+    frequencia: "De hora em hora",
+    ...ref("https://www.nfe.fazenda.gov.br/portal/"),
+    dominios: ["grupo", "otica", "construtora"],
+    baseLegal: "Obrigação fiscal e escrituração",
+    automatico: true,
+    pendencias: ["Certificado A1, manifestação e homologação SEFAZ-MT."],
+  },
+  {
+    id: "nfse",
+    nome: "NFS-e Nacional · ADN",
+    categoria: "Fiscal e serviços",
+    capacidade: "Notas de serviço tomadas/prestadas e emissão conforme município",
+    detalhe: "O endpoint e o certificado precisam ser homologados para cada CNPJ/município.",
+    via: "REST/mTLS",
+    frequencia: "Tempo real ou cursor",
+    ...ref("https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica"),
+    dominios: ["grupo", "construtora", "otica"],
+    baseLegal: "Obrigação fiscal",
+    automatico: true,
+    pendencias: ["Homologar ambiente e certificado por emitente."],
+  },
+  {
+    id: "pix-bancos",
+    nome: "Sicredi/Sicoob/BB · Pix e cobrança",
+    categoria: "Financeiro",
+    capacidade: "Cobrança, boleto híbrido, Pix Automático e retorno",
+    detalhe: "Preferir APIs oficiais e webhooks; não guardar segredo ou certificado no front.",
+    via: "API oficial + webhook",
+    frequencia: "Tempo real",
+    ...ref("https://developer.sicredi.com.br/api-portal/", "intopays/intopays-sdk"),
+    dominios: ["grupo", "otica", "construtora", "imobiliaria"],
+    baseLegal: "Execução de contrato e consentimento de pagamento",
+    automatico: true,
+    pendencias: ["Conta, client id/secret, mTLS e homologação."],
+  },
+  {
+    id: "credito",
+    nome: "Birôs, correspondente e multibanco",
+    categoria: "Crédito",
+    capacidade: "Score de varejo, dossiê imobiliário e comparação de propostas",
+    detalhe:
+      "Birôs, Caixa/SIOPI e plataformas de parceiros não são APIs públicas; operar por contrato/processo assistido.",
+    via: "Contrato/portal assistido",
+    frequencia: "Sob demanda",
+    ...ref("https://www.serasaexperian.com.br/solucoes/score-e-atributos-api"),
+    dominios: ["imobiliaria", "otica", "construtora"],
+    baseLegal: "Proteção do crédito e consentimento",
+    automatico: false,
+    pendencias: ["Não liberar scoring sem base legal, contrato e política de revisão humana."],
+  },
+  {
+    id: "assinatura",
+    nome: "Clicksign/ZapSign",
+    categoria: "Documentos",
+    capacidade: "Envelopes, assinatura e webhooks de status",
+    detalhe: "Contrato, procuração e financiamento precisam de trilha e validação do documento assinado.",
+    via: "API oficial",
+    frequencia: "Tempo real",
+    ...ref("https://developers.clicksign.com/"),
+    dominios: ["grupo", "imobiliaria", "construtora", "otica"],
+    baseLegal: "Execução contratual",
+    automatico: true,
+    pendencias: ["Escolher provedor e configurar webhook HMAC."],
+  },
+  {
+    id: "laboratorios",
+    nome: "Laboratórios de lentes · VCA/DCS",
+    categoria: "Ótica",
+    capacidade: "Ordem de serviço, receita técnica, armação, lente e prazo",
+    detalhe:
+      "Não foi encontrada API pública nacional; usar portal B2B ou acordo comercial. O padrão VCA/DCS orienta o adaptador.",
+    via: "Portal B2B/contrato",
+    frequencia: "Conforme laboratório",
+    ...ref(
+      "https://eyecarebusiness.com/news/2025/tvc-releases-updated-data-communication-standard-for-optical-industry/",
+    ),
+    dominios: ["otica"],
+    baseLegal: "Contrato e dados necessários à execução da ordem",
+    automatico: false,
+    pendencias: ["Negociar acesso com cada laboratório; não automatizar portal sem autorização."],
+  },
+  {
+    id: "otica",
+    nome: "ERP/PDV de ótica",
+    categoria: "Ótica",
+    capacidade: "Catálogo, venda, estoque e ordens de serviço",
+    detalhe:
+      "Adaptador do grupo disponível; qualquer ERP/PDV externo depende de contrato, credencial e mapeamento de dados.",
+    via: "API/arquivo/contrato",
+    frequencia: "Por evento ou lote",
+    documentacao: [],
+    referenciasGit: [],
+    dominios: ["otica"],
+    baseLegal: "Contrato e minimização de dados",
+    automatico: false,
+    pendencias: ["Escolher o sistema fonte e homologar o mapeamento."],
+  },
+  {
+    id: "finopenpos",
+    nome: "PDV/estoque · referência FinOpenPOS",
+    categoria: "Ótica",
+    capacidade: "Referência de venda, estoque e fiscal para o PDV",
+    detalhe:
+      "Usar como referência MIT e homologar NF-e/NFC-e própria; não importar ERP inteiro nem suas decisões tributárias sem revisão.",
+    via: "Referência Git",
+    frequencia: "Versão fixada",
+    ...ref("https://github.com/JoaoHenriqueBarbosa/FinOpenPOS", "JoaoHenriqueBarbosa/FinOpenPOS"),
+    dominios: ["otica"],
+    baseLegal: "Licença MIT; fiscal exige homologação",
+    automatico: false,
+    pendencias: ["Auditar release e adaptar ao domínio próprio."],
+  },
+  {
+    id: "nfe-ts",
+    nome: "NF-e/NFC-e · brasil-fiscal/nfe",
+    categoria: "Ótica e fiscal",
+    capacidade: "Referência TypeScript plugável para emissão e DANFE",
+    detalhe: "Projeto público com MIT; somente adaptar após teste em homologação SEFAZ-MT.",
+    via: "Referência Git",
+    frequencia: "Versão fixada",
+    ...ref("https://github.com/brasil-fiscal/nfe", "brasil-fiscal/nfe"),
+    dominios: ["otica", "construtora"],
+    baseLegal: "Licença MIT + obrigação fiscal",
+    automatico: false,
+    pendencias: ["Homologar XML, certificado e contingência."],
+  },
+  {
+    id: "gantt",
+    nome: "Cronograma · dhtmlx/gantt e frappe/gantt",
+    categoria: "Construtora",
+    capacidade: "Visualização de etapas, dependências e avanço",
+    detalhe:
+      "Componente visual não é ERP de obra: orçamento, medição, compras e aprovação permanecem no módulo próprio.",
+    via: "Biblioteca Git",
+    frequencia: "Versão fixada",
+    ...ref("https://github.com/dhtmlx/gantt", "dhtmlx/gantt"),
+    dominios: ["construtora"],
+    baseLegal: "MIT na edição permitida",
+    automatico: false,
+    pendencias: ["Fixar edição/licença e integrar com eventos de etapa."],
+  },
+  {
+    id: "bim",
+    nome: "BIM · ThatOpen/engine_components",
+    categoria: "Construtora",
+    capacidade: "Visualização/medição de IFC no navegador",
+    detalhe:
+      "O pacote é MIT, mas a cadeia IFC pode ter licença diferente; isolar conversão e conferir cada dependência.",
+    via: "Biblioteca Git",
+    frequencia: "Versão fixada",
+    ...ref("https://github.com/ThatOpen/engine_components", "ThatOpen/engine_components"),
+    dominios: ["construtora"],
+    baseLegal: "Licenças por pacote e arquivo",
+    automatico: false,
+    pendencias: ["Auditar web-ifc/MPL antes de distribuir."],
+  },
+  {
+    id: "eventos",
+    nome: "Barramento · NATS/Temporal",
+    categoria: "Automação",
+    capacidade: "Eventos, retry, retomada e processos longos",
+    detalhe:
+      "A plataforma usa contrato de eventos interno agora; NATS/Temporal ficam como referências para escala e durabilidade.",
+    via: "Referência Git/serviço",
+    frequencia: "Evento",
+    ...ref("https://github.com/nats-io/nats-server", "nats-io/nats-server"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Segurança e segregação por tenant",
+    automatico: true,
+    pendencias: ["Provisionar somente quando o volume justificar; não duplicar o barramento atual."],
+  },
+  {
+    id: "qdrant",
+    nome: "Busca semântica · Qdrant",
+    categoria: "IA e similaridade",
+    capacidade: "Embeddings de anúncios, produtos e bairros com filtros",
+    detalhe: "A recomendação deve retornar justificativa e fonte; não usar receita ou dados sensíveis em embeddings.",
+    via: "Referência Git Apache-2.0",
+    frequencia: "Ao alterar acervo",
+    ...ref("https://qdrant.tech/documentation/", "qdrant/qdrant"),
+    dominios: ["imobiliaria", "otica", "construtora"],
+    baseLegal: "LGPD, minimização e opt-out",
+    automatico: true,
+    pendencias: ["Definir modelo, avaliação offline e política de exclusão."],
+  },
+  {
+    id: "dedupe",
+    nome: "Cliente 360 · dedupe",
+    categoria: "IA e dados",
+    capacidade: "Resolução de entidades e duplicidades",
+    detalhe: "Candidato para sugestão de conflito; merge efetivo exige revisão e auditoria.",
+    via: "Referência Git MIT",
+    frequencia: "Sob demanda",
+    ...ref("https://github.com/dedupeio/dedupe", "dedupeio/dedupe"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "LGPD e revisão humana",
+    automatico: false,
+    pendencias: ["Treinar com dados autorizados e medir falso positivo."],
+  },
+  {
+    id: "docling",
+    nome: "Documentos · Docling",
+    categoria: "IA e documentos",
+    capacidade: "PDF, tabelas e documentos para dossiês e obras",
+    detalhe: "Extrair com revisão e mascaramento antes de enviar para modelo; receita oftalmológica permanece isolada.",
+    via: "Referência Git MIT",
+    frequencia: "Sob demanda",
+    ...ref("https://github.com/docling-project/docling", "docling-project/docling"),
+    dominios: ["imobiliaria", "otica", "construtora"],
+    baseLegal: "Finalidade, minimização e retenção",
+    automatico: false,
+    pendencias: ["Definir armazenamento privado e revisão humana."],
+  },
+  {
+    id: "pgvector",
+    nome: "Busca híbrida · pgvector + pgvector-node",
+    categoria: "IA e similaridade",
+    capacidade: "Busca lexical/vetorial, similares, preço e atributos com RLS",
+    detalhe:
+      "Primeiro candidato para embeddings no PostgreSQL atual; a autorização final continua no agregado sob RLS.",
+    via: "Extensão PostgreSQL + biblioteca Node",
+    frequencia: "Ao alterar entidade ou reindexar",
+    ...ref("https://github.com/pgvector/pgvector#hybrid-search", "pgvector/pgvector-node"),
+    dominios: ["imobiliaria", "otica", "construtora"],
+    baseLegal: "LGPD, minimização, retenção e avaliação de relevância",
+    automatico: false,
+    pendencias: ["Habilitar extensão, definir modelo, medir recall/latência e implementar exclusão/replay."],
+  },
+  {
+    id: "pg-boss",
+    nome: "Jobs transacionais · pg-boss",
+    categoria: "Automação e eventos",
+    capacidade: "Outbox, retry, DLQ, cron, fan-out e backpressure no PostgreSQL",
+    detalhe: "Candidato de baixo acoplamento para efeitos assíncronos; não promete exactly-once em APIs externas.",
+    via: "Biblioteca Node/PostgreSQL",
+    frequencia: "Por evento e agenda",
+    ...ref("https://pgboss.io/api/workers", "timgit/pg-boss"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Minimização, tenant context, idempotência e retenção",
+    automatico: false,
+    pendencias: ["Definir envelope/outbox, política de retry, contexto RLS e runbook de replay."],
+  },
+  {
+    id: "geo-ui",
+    nome: "Mapas e geometrias · MapLibre + Turf",
+    categoria: "Mapas e bairros",
+    capacidade: "Camadas GeoJSON, desenho de raio/polígono e prévia geoespacial",
+    detalhe: "Renderização e feedback no cliente; a decisão autoritativa de distância/bairro fica no backend.",
+    via: "Bibliotecas TypeScript",
+    frequencia: "Sob demanda",
+    ...ref("https://maplibre.org/maplibre-gl-js/docs/", "Turfjs/turf"),
+    dominios: ["imobiliaria", "construtora"],
+    baseLegal: "Atribuição de mapas, minimização e termos dos tiles",
+    automatico: false,
+    pendencias: ["Escolher tiles/estilo com termos compatíveis e validar consultas espaciais no servidor."],
+  },
+  {
+    id: "meta-cloud-api-sdk",
+    nome: "WhatsApp oficial · meta-cloud-api",
+    categoria: "Atendimento e marketing",
+    capacidade: "Mensagens, templates, mídia e webhook Fastify da Cloud API",
+    detalhe:
+      "SDK comunitário MIT para transporte; Meta, tokens, janela de atendimento e App Review continuam obrigatórios.",
+    via: "SDK Node + Graph API/webhook",
+    frequencia: "Tempo real",
+    ...ref("https://meta-cloud-api.site/guides/fastify/", "froggy1014/meta-cloud-api"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Opt-in, finalidade, opt-out e política Meta",
+    automatico: false,
+    pendencias: ["Validar raw body/assinatura, tokens no cofre, dedupe/outbox e App Review."],
+  },
+  {
+    id: "efi",
+    nome: "Pix e cobrança · Efí SDK",
+    categoria: "Financeiro",
+    capacidade: "Pix Cob/CobV, boleto, links e extrato para reconciliação",
+    detalhe: "Primeiro candidato de POC; conta, certificado mTLS, credenciais e tarifas dependem do provedor.",
+    via: "SDK Node/TypeScript + webhook",
+    frequencia: "Tempo real e reconciliação",
+    ...ref("https://dev.efipay.com.br/docs/api-pix/credenciais", "efipay/sdk-node-apis-efi"),
+    dominios: ["imobiliaria", "otica", "construtora"],
+    baseLegal: "Execução contratual, conciliação e retenção financeira",
+    automatico: false,
+    pendencias: ["Criar conta sandbox, armazenar mTLS, validar webhook, baixa, estorno e conciliação."],
+  },
+  {
+    id: "nfe-brasil-fiscal",
+    nome: "NF-e/NFC-e · @brasil-fiscal/nfe",
+    categoria: "Fiscal",
+    capacidade: "Geração, assinatura, autorização, eventos e distribuição de documentos fiscais",
+    detalhe: "Candidato MIT para homologação controlada em Mato Grosso; não indica autorização de produção.",
+    via: "Biblioteca Node/TypeScript + SEFAZ",
+    frequencia: "Por operação e cursor NSU",
+    ...ref("https://github.com/brasil-fiscal/nfe", "brasil-fiscal/nfe"),
+    dominios: ["otica", "construtora"],
+    baseLegal: "Obrigação fiscal, minimização e retenção legal",
+    automatico: false,
+    pendencias: ["Fixar versão, auditar SBOM, testar certificado A1, XML, cancelamento e contingência em MT."],
+  },
+  {
+    id: "pg-logical-replication",
+    nome: "CDC seletivo · pg-logical-replication",
+    categoria: "Automação e dados",
+    capacidade: "Leitura de logical replication com checkpoint e backpressure",
+    detalhe:
+      "Usar somente sobre outbox append-only; mudança de qualquer tabela não vira evento de negócio automaticamente.",
+    via: "Worker Node/PostgreSQL",
+    frequencia: "Contínua",
+    ...ref("https://www.postgresql.org/docs/current/logical-replication.html", "kibae/pg-logical-replication"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Least privilege, minimização e retenção de eventos",
+    automatico: false,
+    pendencias: ["Habilitar slot dedicado em ambiente controlado e monitorar LSN, WAL, replay e expurgo."],
+  },
+  {
+    id: "openfeature",
+    nome: "Feature flags · OpenFeature JS SDK",
+    categoria: "Governança de produto",
+    capacidade: "Flags tipadas, provider substituível e rollout por contexto",
+    detalhe: "Abstração sem console; defaults seguros e autorização permanecem no backend/RLS.",
+    via: "SDK Node/TypeScript",
+    frequencia: "Por request e mudança de configuração",
+    ...ref("https://openfeature.dev/docs/reference/intro/", "open-feature/js-sdk"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Governança, minimização e auditoria de alterações",
+    automatico: false,
+    pendencias: ["Definir naming/ownership, expiração, provider, fallback e auditoria; flag não é permissão."],
+  },
+  {
+    id: "promptfoo",
+    nome: "Avaliação de agentes · Promptfoo",
+    categoria: "IA e segurança",
+    capacidade: "Regressão de prompts, testes BOLA/cross-tenant e red-team em CI",
+    detalhe:
+      "Executar com dois tenants fictícios e fixtures sintéticas; não enviar receitas, leads ou documentos reais.",
+    via: "CLI/SDK Node em CI",
+    frequencia: "Pull request e pipeline agendado",
+    ...ref("https://www.promptfoo.dev/docs/red-team/", "promptfoo/promptfoo"),
+    dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+    baseLegal: "Segurança, minimização e avaliação humana",
+    automatico: false,
+    pendencias: ["Fixar versão/modelo, limitar custo, definir thresholds e integrar relatórios ao CI."],
+  },
+];
 const municipios = z
   .array(z.object({ id: z.number(), nome: z.string() }))
   .min(1)
@@ -150,43 +718,35 @@ export function criarModuloIntegracoes(config: Config) {
   async function listar(tenant: string, site: string): Promise<Integracao[]> {
     const e = await empresa(tenant, site);
     const checks = await config.repositorio.transacao(tenant, (tx) => tx.listar<Verificacao>("verificacao", e.id));
-    const lista: Integracao[] = (Object.keys(FONTES_PUBLICAS) as Array<keyof typeof FONTES_PUBLICAS>).map((id) => {
-      const original = checks.find((c) => c.id === id);
+    const lista = CATALOGO_INTEGRACOES.map((c): Integracao => {
+      const original = c.id === "ibge" || c.id === "bcb" ? checks.find((x) => x.id === c.id) : undefined;
       const check = original ? avaliarVerificacao(original) : undefined;
       const recente = check && Date.parse(check.verificadaEm) > agora().getTime() - 15 * 60_000;
+      const estadoPadrao: EstadoIntegracao = c.id === "ibge" || c.id === "bcb" ? "configurada" : "pendente";
       return {
-        id,
-        nome: FONTES_PUBLICAS[id].nome,
-        categoria: "Dados públicos",
-        estado: recente ? check.estado : "configurada",
-        capacidade: "Consulta autenticada no sistema a dados públicos oficiais",
-        pendencias: [],
+        ...c,
+        estado: recente ? check.estado : estadoPadrao,
+        pendencias: c.pendencias,
         verificadaEm: check?.verificadaEm ?? null,
-        detalhe: recente ? check.detalhe : "Adaptador instalado; execute a verificação para confirmar a conexão.",
+        detalhe: recente ? check.detalhe : c.detalhe,
       };
     });
+    const substituir = (id: string, patch: Partial<Integracao>) => {
+      const atual = lista.find((i) => i.id === id);
+      if (atual) Object.assign(atual, patch);
+    };
     const fiscal = config.pendenciasFiscal(tenant, e.id);
-    lista.push({
-      id: "nfse",
-      nome: "NFS-e · provedor fiscal",
-      categoria: "Fiscal",
+    substituir("nfse", {
       estado: fiscal.length ? "pendente" : "configurada",
-      capacidade: "Envio e consulta por referência; autorização depende da prefeitura",
-      pendencias: fiscal,
-      verificadaEm: null,
-      detalhe: "Adaptador Focus municipal implementado. Não indica emissão homologada ou contratação do serviço.",
+      pendencias: fiscal.length ? fiscal : ["Homologação ainda precisa ser confirmada por emitente."],
+      detalhe: "Adaptador fiscal disponível; não indica emissão homologada.",
     });
     const feed = await config.feedValido(tenant, site).catch(() => false);
-    lista.push({
-      id: "vrsync",
-      nome: "VRSync · ZAP, Viva Real e OLX",
-      categoria: "Imobiliária",
+    substituir("vrsync", {
       estado: feed ? "validada" : "falha",
-      capacidade: "Geração local de XML para portais",
-      pendencias: ["Contratar/cadastrar os portais e conciliar retorno de publicação e recebimento de leads."],
       verificadaEm: agora().toISOString(),
       detalhe: feed
-        ? "Feed gerado localmente. Validação XSD, publicação e captação externa não foram verificadas."
+        ? "Feed gerado localmente. A publicação e a entrada de leads não foram verificadas."
         : "O feed local não passou na verificação.",
     });
     lista.push({
@@ -198,61 +758,39 @@ export function criarModuloIntegracoes(config: Config) {
       pendencias:
         config.repositorio.modo === "postgres"
           ? []
-          : ["Configurar DATABASE_URL, GRUPO_REPOSITORIO=postgres e executar as migrations."],
+          : ["Configurar DATABASE_URL, GRUPO_REPOSITORIO=postgres e executar migrations."],
       verificadaEm: config.repositorio.modo === "postgres" ? agora().toISOString() : null,
       detalhe:
         config.repositorio.modo === "postgres"
-          ? "Consulta ao repositório persistente concluída."
-          : "Memória temporária; não habilita transmissão fiscal nem quitação definitiva no ambiente publicado.",
+          ? "Repositório persistente selecionado."
+          : "Memória temporária; não habilita transmissão fiscal ou quitação.",
+      via: "Postgres/RLS",
+      frequencia: "Transacional",
+      documentacao: [],
+      referenciasGit: ["https://github.com/postgres/postgres"],
+      dominios: ["grupo"],
+      baseLegal: "Isolamento por tenant",
+      automatico: true,
     });
     lista.push({
       id: "ia",
       nome: "Cérebro · provedores de IA",
       categoria: "Inteligência",
       estado: config.iaConfigurada ? "configurada" : "pendente",
-      capacidade: "Provedores configurados no módulo IA",
-      pendencias: config.iaConfigurada ? [] : ["Configurar provedor/modelo e chave no cofre."],
+      capacidade: "Agentes, redação, classificação e análise",
+      pendencias: config.iaConfigurada
+        ? ["Avaliar custo, qualidade e retenção por tarefa."]
+        : ["Configurar provedor/modelo e chave no cofre."],
       verificadaEm: null,
-      detalhe: "Configuração não comprova uma execução bem-sucedida. Custos e avaliações são tratados pelo módulo IA.",
+      detalhe: "Configuração não comprova uma execução bem-sucedida.",
+      via: "Provedor configurado",
+      frequencia: "Sob demanda",
+      documentacao: [],
+      referenciasGit: ["https://github.com/microsoft/agent-framework", "https://github.com/microsoft/graphrag"],
+      dominios: ["grupo", "imobiliaria", "otica", "construtora"],
+      baseLegal: "LGPD, avaliação e minimização",
+      automatico: false,
     });
-    for (const [id, nome, capacidade, pendencias] of [
-      [
-        "whatsapp",
-        "WhatsApp · Cloud API oficial",
-        "Atendimento e eventos de entrega",
-        ["Configurar aplicação Meta, número, token no cofre, validação do webhook e fila idempotente."],
-      ],
-      [
-        "otica",
-        "Óticas · bases de dados",
-        "Importação de vendas, produtos e cadastros permitidos",
-        [
-          "Aguardando os sistemas e fontes, conforme orientação do usuário. Receita permanece no domínio restrito da ótica.",
-        ],
-      ],
-      [
-        "construtora",
-        "Construtora · bases de dados",
-        "Importação de obras, contratos e medições",
-        ["Aguardando os sistemas e fontes, conforme orientação do usuário."],
-      ],
-      [
-        "nfe",
-        "NF-e / NFC-e",
-        "Emissão de documentos de mercadorias",
-        ["Implementar adaptador, configurar emitente/certificado e homologar antes de ativar."],
-      ],
-    ] as const)
-      lista.push({
-        id,
-        nome,
-        categoria: "Próximas conexões",
-        estado: "pendente",
-        capacidade,
-        pendencias: [...pendencias],
-        verificadaEm: null,
-        detalhe: "Não conectado.",
-      });
     const responsaveis = await config.repositorio.transacao(tenant, (tx) =>
       tx.listar<{ id: string; nome: string }>("responsavel", e.id),
     );
@@ -364,6 +902,11 @@ export function criarModuloIntegracoes(config: Config) {
         const e = await empresa(ctx.tenantId, input.site);
         const fontes = input.id ? [input.id] : (["ibge", "bcb"] as const);
         await Promise.all(fontes.map((id) => verificarPublica(ctx.tenantId, e.id, id, true)));
+        await ctx.eventos.publicar("integracoes.fontes_publicas.sincronizadas", ctx.tenantId, {
+          empresaId: e.id,
+          fontes,
+          ocorridoEm: agora().toISOString(),
+        });
         return listar(ctx.tenantId, input.site);
       }),
     fonte: procedimentoComPermissao("integracoes.ler")
@@ -438,7 +981,7 @@ export function criarModuloIntegracoes(config: Config) {
       descricao: "Catálogo de capacidades e verificação real de fontes e conectores",
       dependeDe: ["core", "imobiliaria", "fiscal"],
       permissoes: ["integracoes.ler", "integracoes.verificar"],
-      eventosPublicados: [],
+      eventosPublicados: ["integracoes.fontes_publicas.sincronizadas"],
       ferramentas: [ferramenta, ferramentaMercado],
       router: integracoesRouter,
     }),
@@ -449,6 +992,7 @@ export function criarModuloIntegracoes(config: Config) {
   };
 }
 
+export { lerListaCaixa as lerListaCaixaMercado } from "./caixa-mercado.ts";
 export {
   consultarMercadoCredito,
   type MercadoCredito,

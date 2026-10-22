@@ -163,6 +163,186 @@ Branch `claude-integrado-v2` = `codex/cerebro-fiscal-automacao-20261021` (025dd7
 
 Fontes novas no mod-leiloes: União/SPU (API pública do vendasgov), juros do financiamento imobiliário do BCB (Olinda taxaJuros) e página de detalhe da Caixa. Migration `leiloes/0002_fonte_uniao.sql`. O POST `/leiloes/radar` do agendador passa a rodar Caixa + União. Validação: 301 testes, tipos, arquitetura e builds de site/API.
 
+
+## Integração claude-integrado-v3 — 22/10/2026
+
+Branch `claude-integrado-v3` = `claude-integrado-v2` (21e2b1f, a versão que está no ar) + o mod-leiloes completo da branch `claude-leiloes` (f7b7666). Fontes: Caixa (lista diária e página de cada imóvel, agora **gravada** junto da oportunidade e relida a cada 3 dias), União/SPU (`/api/public/imoveis`, sem copiar dados de comprador), Banco Central SGS 20772/20773 (simulação SAC e Price), IBGE com população (filtro, nota e mapa regional), feeds de leiloeiros e bancos parceiros por URL (CSV, XLSX ou JSON) e envio de planilha .xlsx. O radar diário (`POST /leiloes/radar`) roda todas as fontes isoladas e relê a página dos imóveis acompanhados.
+
+Migrations: 0001 e 0002 (da v2) intactas; nova `0003_fontes_parceiros.sql` (fonte `parceiro`, `importacao.rotulo` e tabela `fonte_externa` com RLS). Saíram os arquivos `bcb.ts`, `caixa-detalhe.ts`, `uniao.ts` e `fontes.test.ts` da v2, substituídos por `src/fontes/*` (a v2 consultava a taxa por banco na API Olinda; a v3 usa a média SGS). As rotas tRPC `atualizarTodas`, `importarUniao`, `juros` e `detalheFonte` deram lugar a `importarFonte`, `detalharFonte` e `fontesExternas`; o detalhe já traz `financiamento` e `aviso`.
+
+Pendente de decisão: unificar mod-oportunidades e mod-leiloes; branch `codex/portal-producao-isolado-20261021` ainda não tem o mod-leiloes da v2/v3 (um deploy dela tira o radar do ar). Validação: `pnpm verificar` (32 tarefas, arquitetura e licenças) e telas conferidas no navegador com dados reais.
+## Construtora — Claude, 21/10/2026
+
+Base: commit `0c6c886` (plataforma com Ótica e Radar), trabalho na branch local `plataforma-obra` (sem push). Guia completo em `docs/CONSTRUTORA.md`.
+
+Criados: `packages/mod-construtora/` (migration `0001_construtora.sql` com schema `construtora`: `registro` e `sinapi_item`, ambas com RLS; `src/cpm.ts`, `src/evm.ts`, `src/financeiro.ts`, `src/sinapi.ts`, `src/tipos.ts`, `src/servico.ts`, `src/datas.ts`, `src/exemplo.ts`, `src/index.ts`, fixture sintética `src/fixtures/sinapi-universo-exemplo.csv` e cinco arquivos de teste), tela `apps/site-imobiliaria/src/plataforma/ConstrutoraGrupo.tsx` com `construtora.css`, e `docs/CONSTRUTORA.md`. Rotas tRPC sob `construtora.*` (resumo, painel, obras, sinapi, orcamento, cronograma, diario, medicoes, indicadores, compras, vendas) e rota de tela `/plataforma/construtora`; ferramentas de agente `construtora_status_obra`, `construtora_tarefas_atrasadas` e `construtora_simular_parcela`. CPM, curva S/EVM, BDI, INCC e SAC/Price em TypeScript puro, sem dependência nova (ideias de networkx, numpy-financial, precifica-obra-core e universo-sinapi, sem copiar código).
+
+Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `construtora`), `apps/api/src/servidor.ts` (`construtora` no padrão de `MODULOS_HABILITADOS`, migrations do schema no grupo, as sete permissões no administrador e três perfis novos), `apps/api/src/usuarios.ts` (perfis `construtora_engenheiro`, `construtora_mestre`, `construtora_comercial`), `apps/api/package.json`, `pnpm-lock.yaml` (só as entradas do novo workspace), `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Obras" na seção "Construtora", saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis). **Pacote compartilhado:** em `packages/db/src/registros.ts` só foi acrescentado `"construtora"` à lista de schemas aceitos por `RegistrosPostgres` (mesma mudança em `registros()` do catálogo).
+
+Eventos levam só ids e valores (o comprador e o cliente não saem do módulo). INCC é informado à mão; a leitura da série 192 do BCB pelo mod-dados é a próxima etapa. Sem BIM/IFC e sem integração com fornecedores ou bancos. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.
+
+## Atendimento WhatsApp — Claude, 21/10/2026
+
+Base: `0c6c886` (ótica), branch local `plataforma-whatsapp` (sem push). Guia: `docs/ATENDIMENTO-WHATSAPP.md`.
+
+Criado:
+- Pacote `packages/mod-canais` (schema `canais`, migration `0001_canais.sql`: `registro` com RLS e sem tipo `receita*`;
+  `roteamento` phone_number_id → tenant com RLS e política de leitura só para a transação do webhook). Webhook da
+  Cloud API com assinatura `X-Hub-Signature-256` sobre o corpo bruto, idempotência por `wamid`, status fora de ordem,
+  conversas/fila/responsável/transferência/protocolo/SLA, janela de 24 h e templates, mensagem ativa com
+  consentimento + descadastro + limite de contato do grupo, fila de saída com backoff e reprocesso rastreado, bot pela
+  rota `atendimento_whatsapp` com ferramentas só de leitura do "agente atendente", LGPD (auditoria de leitura,
+  retenção, receita fora da IA/eventos, opt-out). Adaptador de envio injetável (`ClienteCloudApi` por `fetch`, sem
+  SDK). 37 testes (Vitest; PGlite para persistência/RLS); nenhum teste chama a Meta.
+- Tela `apps/site-imobiliaria/src/plataforma/Atendimento.tsx` + `atendimento.css`, rota `/plataforma/atendimento`.
+
+Ligação (únicas alterações em arquivos existentes):
+- `packages/db/src/registros.ts`: só `"canais"` acrescentado aos schemas aceitos por `RegistrosPostgres` (pacote compartilhado).
+- `apps/api/src/catalogo.ts`: módulo `canais` (roteamento, `ClienteCloudApi`, Cérebro/transcrição quando houver IA,
+  pessoa pelo `pessoas_identificar_cliente` e limite pelo `crm_pode_contatar`, ambos ferramentas declaradas).
+- `apps/api/src/servidor.ts`: `canais` em `MODULOS_HABILITADOS` padrão e nas migrations do grupo; rotas
+  `GET/POST /canais/whatsapp/webhook` num plugin com corpo bruto e sem sessão; assinatura de
+  `canais.contato.optout` que chama `core.consentimentos.revogar` (procedimento do core, sem mudar o core); fila de
+  saída também na rodada `/agentes/rodar`; permissões `canais.*` (administrador todas; operação ler+atender; perfil
+  novo `atendente`); lista de atendentes para transferência.
+- `apps/api/src/usuarios.ts` (perfil `atendente`), `apps/api/package.json`, `pnpm-lock.yaml` (só o workspace novo;
+  linhas `libc:` preservadas), `Dockerfile` (migrations `canais`), `App.tsx` (rota), `Plataforma.tsx` (item
+  "Atendimento WhatsApp" na seção principal) e `Usuarios.tsx` (rótulo do perfil).
+
+Não foram alteradas regras de módulos existentes. Sem dependência nova de terceiros. Nenhuma credencial configurada,
+nenhuma chamada à Meta real. Pendências: tarifas/limites da Meta a confirmar, sincronização de templates, mídia de
+saída, processamento assíncrono do webhook para volume alto.
+
+## Crédito e documentos — Claude, 21/10/2026
+
+Base: `0c6c886` (ótica), branch local `plataforma-credito` (sem push). Guias: `docs/DOCUMENTOS.md` e `docs/CREDITO.md`.
+
+Criados:
+- `packages/mod-documentos` (schema `documentos`, migration `0001_documentos.sql` com RLS): upload privado por adaptador (memória; Cloud Storage privado em `apps/api/src/documentos-gcs.ts`), SHA-256 com duplicado, antivírus por adaptador (clamd INSTREAM; sem ele, "não verificado" e aprovação bloqueada), extração por adaptador com fonte/confiança (`criarExtratorCerebro` para a rota `leitura_documentos`, ainda não ligado), revisão humana com versão e trilha, acesso negado e auditado, retenção por tipo, recusa de dado de saúde e registro de pedido de assinatura. Serviço `documentos.situacao` (sem valores de campos).
+- `packages/mod-credito` (schema `credito`, migration `0001_credito.sql` com RLS): dossiês, checklist pela central de documentos, consultas só com `core.consentimentos`, indicadores (Price/SAC, comprometimento, LTV, renda ÷ aluguel), regras de alçada declarativas, parecer preliminar pela rota `parecer_credito`, decisão humana com motivo e alçada dupla, adaptadores de banco (todos desconectados) com estado só pela resposta do banco, eventos só com ids e duas ferramentas de agente.
+- Telas `Documentos.tsx` e `MesaCredito.tsx` com `credito-comum.tsx` e `credito.css`; rotas `/plataforma/documentos` e `/plataforma/credito`.
+
+Ligação (únicas alterações em arquivos existentes):
+- `packages/db/src/registros.ts` (pacote compartilhado): só acrescentados `"documentos"` e `"credito"` à lista de schemas aceitos por `RegistrosPostgres`. Se outra frente também acrescentou schemas, a união das listas resolve o conflito.
+- `apps/api/src/catalogo.ts` (módulos e routers `documentos` e `credito`; parecer pelo `ia.cerebro`), `apps/api/src/servidor.ts` (`documentos,credito` no padrão de `MODULOS_HABILITADOS`, migrations do grupo, perfil `analista_credito`, administrador com tudo de documentos/crédito, operação com `documentos.ler/enviar`, limite de corpo de 12 MB só para `documentos.enviar`), `apps/api/src/usuarios.ts` (perfil `analista_credito`), `apps/api/package.json`, `pnpm-lock.yaml` (só as entradas dos dois workspaces novos), `Dockerfile` (cópia das migrations).
+- `App.tsx` (rotas), `Plataforma.tsx` ("Documentos" em Cérebro e documentos; seção "Crédito" com "Mesa de crédito", saindo de "Próxima fase") e `Usuarios.tsx` (rótulo do perfil novo).
+
+Não foram alteradas regras de módulos existentes. Sem dependência nova de terceiros. Nenhuma chamada a banco, birô, SCR, Open Finance, antivírus, OCR ou provedor de assinatura reais; nada foi enviado ao GitHub.
+
+## Cérebro e IA — Claude, 21/10/2026
+
+Base: `0c6c886`, branch local `plataforma-cerebro` (sem push). Guia completo: `docs/CEREBRO-IA.md`.
+
+Evolução do `packages/mod-ia` (sem módulo concorrente): `CerebroIA` ganhou `executarAlvo` (um modelo, sem
+reserva e sem aprendizados — playground, avaliações e bateria), `resolverRota`, `limiteEmpresa` e `observar`
+(evento por chamada), todos opcionais; `PedidoCerebro` aceita `empresaId`, `origem` e `rastro`; `RegistroUso`
+ganhou `empresaId` e `custoExatoCentavos`. Contratos existentes preservados (os 35 testes antigos seguem
+iguais) e as rotas moderadas continuam moderadas. `MemoriaAprendizados` passou a aceitar tenant, edição e
+restauração. Novos arquivos: `governanca.ts` (chamadas, agregados, spans `gen_ai.*`, moderação, limites,
+retenção), `caixa.ts`, `instrucoes.ts`, `dotprompt.ts`, `diff.ts`, `avaliacoes.ts` (avaliadores, Elo),
+`bateria.ts`, `configuracao.ts`, `saude.ts`, `precos.ts`, `metricas.ts`, `mascara.ts`, `exemplo.ts`,
+`painel.ts` (rotas `ia.painel.*`) e a migration `0001_ia.sql` (schema `ia`, RLS).
+
+Ligação: `apps/api/src/catalogo.ts` (módulo com `registros("ia")` e dados de exemplo em memória; `ia.router`
+no `appRouter`), `servidor.ts` (migrations do schema `ia`, permissões `ia.*` do administrador sem
+`ia.ver_conteudo`, perfil `gestor_ia`), `usuarios.ts` (perfil), `automacao.ts` (fluxo “Avaliações de IA” com a
+ferramenta `processar_avaliacoes_ia`), `Dockerfile` (migrations), `packages/db/src/registros.ts` (schema `"ia"`
+aceito). Tela `apps/site-imobiliaria/src/plataforma/Cerebro.tsx` + `cerebro.css`, rota `/plataforma/cerebro`,
+item “Cérebro e IA” no menu, link a partir de `/plataforma/agentes` (que segue igual) e rótulo do perfil em
+`Usuarios.tsx`. Dependências do `mod-ia`: `@plataforma/db` e `@trpc/server` (já no monorepo); PGlite e
+drizzle-orm só em teste. Nenhuma biblioteca de terceiros nova; os 22 repositórios aprovados estão em
+`vendor/repos.tsv` (camada `cerebro`) com o tratamento de cada um.
+
+Não feito: leitura do Prometheus/dcgm pela tela, llama-swap instalado, jobs lm-eval/garak automatizados
+(documentados; resultados entram pela tela), spans nos agentes da imobiliária e nos fluxos do `mod-automacao`.
+
+## Cliente 360 — Claude, 21/10/2026
+
+Base: commit `0c6c886`, branch local `plataforma-c360` (sem push). Guia completo: `docs/CLIENTE-360.md`.
+
+Evoluído (sem módulo concorrente): `packages/mod-pessoas`.
+- Migrations novas `0001_pessoas.sql` (as tabelas originais `pessoa/contato/vinculo`, que não tinham migration) e
+  `0002_cliente360.sql` (`registro_fonte`, `identidade`, `vinculo_empresa`, `julgamento_par`, `evento_unificacao`,
+  `evento`, `consentimento`, `segmento`, `score`, `acesso_perfil`), todas com RLS por tenant; gatilhos de só-acrescentar,
+  evento imutável e pessoa fundida não reativável; `CHECK` contra texto de saúde.
+- TS puro: `texto.ts`, `fonetica.ts` (MetaphoneBR), `comparacao.ts`, `contatos.ts` (libphonenumber-js), `endereco.ts`,
+  `pontuacao.ts` (regras + Fellegi-Sunter com pesos documentados), `agrupamento.ts`, `jsonlogic.ts`, `scores.ts`, `lgpd.ts`;
+  `armazem.ts` (memória e Postgres), `cliente360.ts` (serviço), `modulo.ts` (`criarModuloPessoas`), `exemplo.ts`.
+- As rotas e a ferramenta originais foram movidas sem mudança para `legado.ts`; `moduloPessoas`, `unificarCadastros`,
+  `normalizarDocumento/Email/TelefoneBR` e `NOME_SERVICO_VINCULOS` continuam exportados. Rotas novas em `pessoas.clientes.*`.
+- 3 ferramentas de agente só leitura: `pessoas_resumo_atendimento`, `pessoas_segmentos_da_pessoa`, `pessoas_proximas_acoes`.
+- Consome `otica.venda.registrada` (só id e valor) para a linha do tempo. Usa `respeitaLimiteContato` do `mod-crm`.
+- Dependências novas: `libphonenumber-js` (MIT), `@trpc/server` e `@plataforma/mod-crm` (já do workspace).
+
+Ligação (únicas alterações fora do pacote):
+- `apps/api/src/catalogo.ts`: `criarModuloPessoas` com `ArmazemPessoasPostgres` (GRUPO_REPOSITORIO=postgres) ou memória
+  com exemplo identificado (`PESSOAS_EXEMPLO=0` desliga).
+- `apps/api/src/servidor.ts`: migrations do schema `pessoas` no grupo; permissões `pessoas.*` (administrador com dados
+  completos, LGPD e segmentos; operação com ler/gravar/revisar/consentimento; consulta, financeiro e perfis da ótica só ler).
+- `Dockerfile` (cópia das migrations), `App.tsx` (rotas `/plataforma/cliente-360`, `/revisao`, `/segmentos`, `/:id`),
+  `Plataforma.tsx` (item "Cliente 360"; o antigo "Clientes" virou "Contatos do site", mesma rota).
+- Tela nova `apps/site-imobiliaria/src/plataforma/Clientes360.tsx` + `cliente360.css`.
+- `vendor/repos.tsv`: 19 repositórios do pacote aprovado (C1–C14 + json-logic-js), com o tratamento de cada um.
+
+Não feito: splink e libpostal reais (documentados como serviços futuros), job pg_cron ligado, integração com os sistemas
+reais das empresas, sincronização com `core.consentimentos`, verificação visual no navegador (sem navegador na estação;
+API conferida por chamadas HTTP com os dados de exemplo).
+
+## Integração para produção — Claude, 22/10/2026
+
+Branch `producao-integrada` = `codex/portal-producao-isolado-20261021` (PR #9) + ondas 2 a 4 do Claude, a pedido do responsável ("PR #9 do Codex + ondas", duplicatas resolvidas pela versão mais completa). Detalhes, decisões e evidências em `docs/LIBERACAO-PLATAFORMA-COMPLETA-20261022.md`. Pacotes compartilhados alterados: `packages/db/src/registros.ts` (tipo `SchemaRegistro`), `apps/api/src/{pastas-migracoes,permissoes-banco,producao}.ts`, `scripts/{preparar-producao,testar-producao-local}.mjs`, `Dockerfile`, `estilo.css`/`plataforma.css` (largura no celular).
+
+## Integração geral: branch `plataforma-completa` (Claude, 22/10/2026)
+
+Junta as quatro linhas paralelas numa só, sem reescrever nenhuma delas:
+
+| Linha | O que entrou | Decisão quando havia duas versões |
+|---|---|---|
+| `codex/portal-producao-isolado-20261021` (Codex) | Base: portal, cobranças e bancos, migrar/verificar, papel de runtime, `pastasMigracoes` | É a base de produção |
+| `claude-integrado-v3` | Portal com valor, radar de leilões com todas as fontes | Merge `6894afa` |
+| `plataforma-ondas-2-3` (outra sessão Claude) | Construtora SINAPI/CPM/EVM, WhatsApp, documentos, crédito, Cliente 360, Cérebro | Construtora completa substitui a simples; merge `7a2ea11` |
+| `codex/integracoes-otica-construtora-20261021` (PR 6) | Barramento outbox, reprocessamento de eventos | Ótica e construtora completas mantidas; merge `78852da` |
+
+Depois dos merges (`5bc01e4`):
+- `mod-oportunidades` **saiu**: tudo o que ele tinha (regras de análise, checklist por item, auditoria, buscas
+  pessoais, hash do lote, ferramentas de agente) agora está no `mod-leiloes`. Guia: `docs/OPORTUNIDADES.md`.
+  O schema `oportunidades` não é mais migrado nem recebe grants.
+- `MODULOS_HABILITADOS` padrão: `core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,
+  construtora,canais,documentos,credito,leiloes`. `leiloes` roda no pool da imobiliária; os demais no do grupo.
+- `ServicoUsuarios` é uma instância só, exportada de `catalogo.ts` (o radar usa para mostrar nomes na trilha).
+- e2e da construtora (`e2e/portal/cliente.spec.ts`) refeito para o módulo completo; tabelas largas não alargam
+  mais a página no celular.
+
+Também absorve a `producao-integrada` (outra sessão Claude, mesma base): e2e das telas das ondas 2 a 4, ajustes de
+largura no celular e a regra de produção "documentos só com bucket privado". Da `producao-integrada` ficou a divisão
+das migrations da construtora (`0001_registros.sql` idêntica à do Codex + `0002_sinapi.sql`), para não mudar arquivo
+que produção possa já ter aplicado. Nenhuma migration existente do Codex foi alterada; só entraram novas.
+**`plataforma-completa` contém todas as linhas; as demais podem ser arquivadas depois do merge no main.**
+
+Conferido: `pnpm verificar` (40 tarefas); `node scripts/testar-producao-local.mjs` (Postgres real 5/5 e e2e de
+produção 18/18 em computador e celular); `pnpm e2e:portal` 22/22; `pnpm e2e` 6/6; radar no navegador com Postgres local.
+
+## Ótica inteligente (22/10, Claude)
+
+Branch `otica-inteligente`, sobre `plataforma-completa` (`423722d`). Toca: `mod-otica` (0.2), `mod-core` (nova
+finalidade `lembrete_saude_visual`, migration `core/0002`, só `ALTER TYPE ... ADD VALUE IF NOT EXISTS`),
+`mod-canais` (serviço `canais.avisos`), `mod-ia` (leitor de imagem), `apps/api` (variáveis `OTICA_*`, perfis da
+ótica) e a tela da ótica. Nenhuma migration existente foi alterada. Para produção, o job de migrations do Codex
+precisa rodar antes da troca de imagem, por causa da `core/0002`. Guia: `docs/OTICA.md`.
+## Merge do main na plataforma-completa (Claude, 22/10/2026)
+
+O `main` (0c66040, mesa de crédito do portal e validação de publicação) entrou na `plataforma-completa` para o PR #15
+deixar de ter conflito. Decisões:
+- **Duas telas de crédito convivem.** A mesa do portal (Codex, `mod-portal`, `MesaCredito.tsx`) fica em
+  `/plataforma/credito`, que é a que está no ar. A análise do `mod-credito` (Claude) passou para
+  `/plataforma/analise-credito` (`AnaliseCredito.tsx`, `analise-credito.css`), com o título "Análise de crédito". As duas
+  se sobrepõem em parte (dossiê, revisão, instituição): unificar é uma decisão de produto pendente.
+- **Radar:** vale o `mod-leiloes` unificado (v3 + oportunidades). A versão v2 do `main` saiu, incluindo a
+  `fontes.test.ts` e o download da Caixa "como navegador" (cookies e repetição após página anti-robô): segue a
+  versão sem disfarce, com diagnóstico (`3ed3ffb`). Liberar o disfarce é decisão pendente do responsável.
+- `e2e/portal/preservacao-claude.spec.ts` passou a esperar o radar unificado (sem o módulo `oportunidades`) e o
+  `credito`; o e2e do site segue a configuração do `main` (servidor real em memória).
+
 ## Preparação de produção consolidada — 22/10/2026
 Após pedido explícito para publicar em produção, a branch de auditoria incorporou a main `0c66040`, incluindo Mesa de Crédito, leilões, portal do proprietário e assistente público. O destino ativo foi conferido: serviço `casanova-teste`, revisão `casanova-teste-mesa-20261022`, com ambos os domínios Casa Nova apontando para ele. Nenhum tráfego foi alterado nesta preparação. O banco isolado `casanova-pg-producao` aguarda autorização específica após bloqueio de revisão automática por custo recorrente e duplicação de dados. Exportação da imagem agora inclui o manifesto de modelos exigido pelo Dockerfile; ensaio de produção inclui migrations de IA, C360 e leilões.
 
@@ -192,3 +372,16 @@ Produção foi novamente conferida antes da candidata: revisão ativa casanova-t
 
 ### Ampliação pública do radar após novo pedido
 Radar 015 ganha fontes fixas OLX (venda/locação TGA) e Denilson (somente feed recente), parser de robots por grupo/caminho e sinais de queda histórica de preço separados da comparação de mercado. OLX automatizado respondeu 403 no robots e não foi contornado; manter falha visível. Denilson validou cinco anúncios recentes, KCF 178 com preço. Usuário confirmou ausência de feeds parceiros e acesso Meta, solicitou deixar conexão/importação preparadas. O código 559b0b8 passou CI/Qualidade/Segurança e imagem, mas não foi promovido porque a ampliação foi solicitada antes; próxima imagem deve conter tudo e preservar revisão paralela cred8e8c36d.
+## Plataforma unificada — Claude, 22/10/2026
+
+A pedido do responsável, a branch `plataforma-unificada` junta a `plataforma-completa` com a linha que está no ar (`codex/correcoes-auditoria-20261022`, revisão `casanova-teste-prd87b5f99`). Ficam um Cliente 360 (`mod-pessoas`) e um Cérebro (`mod-ia`); o `mod-c360` e o Cérebro da outra sessão saem do código, e os schemas `c360` e `oportunidades` ficam no banco sem uso (não foram apagados; o Cliente 360 publicado estava vazio).
+
+Simulação em Postgres 16 com o histórico real de produção (migrations da linha do Codex + as 5 aplicadas pelo job que falhou): a unificada aplica só `ia/0001_ia.sql`, `ia/0002_legado_cerebro.sql`, `leiloes/0003` e `leiloes/0004`; a verificação do runtime confere 26 migrations; registros do Cérebro anterior viram `legado_<tipo>`. Troca no site: `infra/gcp/producao/trocar-para-unificada.sh` (etapas separadas, candidata sem tráfego, promoção manual).
+
+## Ótica e correções na plataforma-unificada (Claude, 22/10/2026)
+
+Branch `plataforma-unificada-otica` = `plataforma-unificada` (6f971e2) + `otica-inteligente` (PR #16, que já traz
+a `plataforma-completa` do PR #15). Avança a `plataforma-unificada` sem reescrever nada. Entra também: tabelas do
+Cérebro (ranking Elo e outras duas) dentro do contêiner com rolagem, que no celular passavam da largura da tela.
+O roteiro `trocar-para-unificada.sh` vale igual; para a ótica, a migration `core/0002` (só `ADD VALUE IF NOT EXISTS`)
+entra no job de migrations antes da troca de imagem. Especificação da ótica: `specs/013-otica-inteligente`.

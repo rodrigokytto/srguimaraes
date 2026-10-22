@@ -1,0 +1,280 @@
+.atd-painel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.atd-caixa {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .atd-caixa {
+    grid-template-columns: 1fr;
+  }
+}
+.atd-filtros {
+  margin-bottom: 12px;
+}
+.atd-filtros select {
+  min-height: 36px;
+  border: 1px solid #c9d3ca;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  padding: 4px 8px;
+}
+.atd-conversas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.atd-conversas button {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  color: var(--p-tinta);
+  cursor: pointer;
+}
+.atd-conversas button:hover,
+.atd-conversas button.ativa {
+  border-color: var(--p-verde);
+  background: #f2f8f5;
+}
+.atd-conversas button:focus-visible {
+  outline: 2px solid var(--p-verde);
+  outline-offset: 2px;
+}
+.atd-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.atd-meta {
+  font-size: 12px;
+  color: var(--p-texto3);
+}
+.atd-contador {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--p-verde);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+.atd-estado,
+.atd-sla,
+.atd-janela {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: #eef1ec;
+  color: var(--p-texto2);
+}
+.atd-janela svg {
+  width: 14px;
+  height: 14px;
+}
+.atd-estado.na_fila {
+  background: #fcf2dc;
+  color: #78500d;
+}
+.atd-estado.em_atendimento {
+  background: #e3f1ec;
+  color: #0e5a49;
+}
+.atd-estado.bot {
+  background: #e8ecf8;
+  color: #2d3f7a;
+}
+.atd-sla.estourado,
+.atd-janela.fechada {
+  background: #fff0eb;
+  color: #8f2e19;
+}
+.atd-sla.vencendo {
+  background: #fcf2dc;
+  color: #78500d;
+}
+.atd-janela.aberta,
+.atd-sla.cumprido {
+  background: #e3f1ec;
+  color: #0e5a49;
+}
+.atd-detalhe {
+  min-height: 300px;
+}
+.atd-conversa {
+  display: grid;
+  gap: 14px;
+}
+.atd-indicadores {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.atd-mensagens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.atd-msg {
+  max-width: 85%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--p-borda);
+  background: #fff;
+}
+.atd-msg p {
+  margin: 4px 0 0;
+}
+.atd-msg.saida {
+  justify-self: end;
+  background: #eef7f2;
+}
+.atd-msg.nota {
+  justify-self: center;
+  background: #fff8e9;
+  border-style: dashed;
+}
+.atd-msg.sugestao {
+  justify-self: end;
+  background: #f1f2fb;
+  border-style: dashed;
+}
+.atd-msg-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--p-texto3);
+}
+.atd-texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.atd-sensivel {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 12px;
+  color: #8f2e19;
+}
+.atd-sensivel svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 2px;
+}
+.atd-envio {
+  font-size: 12px;
+  color: var(--p-texto3);
+}
+.atd-envio.falhou {
+  color: #8f2e19;
+  font-weight: 600;
+}
+.atd-bloco summary,
+.atd-historico summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.atd-bloco summary svg {
+  width: 16px;
+  height: 16px;
+}
+.atd-historico ul {
+  font-size: 12px;
+  color: var(--p-texto3);
+}
+.atd-resposta {
+  margin-top: 0;
+}
+.atd-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+.atd-check input {
+  width: auto !important;
+  min-height: 0 !important;
+}
+.atd-tabela-rolagem {
+  overflow-x: auto;
+  /* Texto só para leitor de tela (absoluto) fica preso aqui e não alarga a página no celular. */
+  position: relative;
+  margin-top: 12px;
+}
+.atd-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.atd-tabela th,
+.atd-tabela td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--p-borda);
+}
+.atd-tabela thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--p-texto3);
+  font-weight: 600;
+}
+.atd-tabela .num {
+  font-variant-numeric: tabular-nums;
+}
+.atd-templates {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.atd-config {
+  display: grid;
+  gap: 20px;
+}
+.atd-vazio {
+  color: var(--p-texto3);
+  font-size: 13px;
+}
+.atd-ok {
+  background: #e3f1ec;
+  color: #0e5a49;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+@media (max-width: 640px) {
+  .grupo-form {
+    grid-template-columns: 1fr;
+  }
+  .atd-msg {
+    max-width: 100%;
+  }
+}

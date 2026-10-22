@@ -9,10 +9,11 @@ import {
   Brain,
   Building2,
   CalendarDays,
-  Contact,
   ExternalLink,
   FileInput,
+  FileSearch,
   FileText,
+  FolderLock,
   Gavel,
   Glasses,
   Globe,
@@ -22,12 +23,14 @@ import {
   Landmark,
   LogOut,
   Menu,
+  MessageCircle,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
   ShieldCheck,
   Sun,
+  UserRound,
   Users,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -81,12 +84,13 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
       ["otica.ler", "/plataforma/otica"],
       ["construtora.ler", "/plataforma/construtora"],
       ["fiscal.ler", "/plataforma/fiscal"],
-      ["c360.ler", "/plataforma/clientes-360"],
+      ["pessoas.ler", "/plataforma/cliente-360"],
     ] as const;
     const destino = destinos.find(([permissao]) => temPermissao(ambiente, permissao));
     if (destino) navegar(destino[1], { replace: true });
   }, [ambiente, local.pathname, navegar]);
 
+  // A cada troca de tela fecha o menu do celular e recarrega os selos.
   useEffect(() => {
     if (!local.pathname.startsWith("/plataforma")) return;
     setAbertoCelular(false);
@@ -209,7 +213,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         >
           Agentes e processos
         </Item>
-        <Item para="/plataforma/clientes-360" icone={<Contact aria-hidden="true" />} recolhido={recolhido}>
+        <Item para="/plataforma/cliente-360" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
           Cliente 360
         </Item>
         <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
@@ -220,6 +224,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         </Item>
         <Item para="/plataforma/portal-clientes" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Portal e financeiro
+        </Item>
+        <Item para="/plataforma/atendimento" icone={<MessageCircle aria-hidden="true" />} recolhido={recolhido}>
+          Atendimento WhatsApp
         </Item>
         <div className="plat-secao">Imobiliária</div>
         <Item para="/plataforma/site" icone={<Globe aria-hidden="true" />} recolhido={recolhido}>
@@ -232,7 +239,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           Agenda de visitas
         </Item>
         <Item para="/plataforma/clientes" icone={<Users aria-hidden="true" />} recolhido={recolhido}>
-          Clientes
+          Contatos do site
         </Item>
         <Item
           para="/plataforma/pedidos"
@@ -252,9 +259,6 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <div className="plat-secao">Oportunidades</div>
         <Item para="/plataforma/oportunidades" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
           Radar de oportunidades
-        </Item>
-        <Item para="/plataforma/leiloes" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
-          Leilões e vendas de banco
         </Item>
         <a href="/" target="_blank" rel="noreferrer" title={recolhido ? "Ver o site" : undefined}>
           <ExternalLink aria-hidden="true" />
@@ -279,16 +283,22 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/integracoes" icone={<Plug aria-hidden="true" />} recolhido={recolhido}>
           Integrações
         </Item>
+        <Item para="/plataforma/documentos" icone={<FolderLock aria-hidden="true" />} recolhido={recolhido}>
+          Documentos
+        </Item>
         <div className="plat-secao">Ótica</div>
         <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
           Ótica
         </Item>
         <div className="plat-secao">Crédito e construção</div>
         <Item para="/plataforma/construtora" icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
-          Construtora
+          Obras
         </Item>
         <Item para="/plataforma/credito" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Mesa de crédito
+        </Item>
+        <Item para="/plataforma/analise-credito" icone={<FileSearch aria-hidden="true" />} recolhido={recolhido}>
+          Análise de crédito
         </Item>
         <div className="plat-rodape">
           {ambiente && (
@@ -341,6 +351,24 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   );
 }
 
+/** Permissão de leitura exigida por tela (primeiro trecho que casar com o endereço). */
+const PERMISSAO_DA_TELA: [string, string][] = [
+  ["/cerebro", "ia.ler"],
+  ["/cliente-360", "pessoas.ler"],
+  ["/usuarios", "acesso.gerenciar"],
+  ["/fiscal", "fiscal.ler"],
+  ["/integracoes", "integracoes.ler"],
+  ["/dados", "dados.ler"],
+  ["/automacoes", "automacao.ler"],
+  ["/otica", "otica.ler"],
+  ["/construtora", "construtora.ler"],
+  ["/portal-clientes", "portal.gerenciar"],
+  ["/atendimento", "canais.ler"],
+  ["/documentos", "documentos.ler"],
+  ["/credito", "portal.financeiro"],
+  ["/analise-credito", "credito.ler"],
+  ["/oportunidades", "leiloes.ler"],
+];
 function Item(props: {
   para: string;
   icone: ReactNode;
@@ -351,28 +379,12 @@ function Item(props: {
   recolhido: boolean;
 }) {
   const ambiente = useAmbiente();
-  const permissao = props.para.includes("/cerebro")
-    ? "ia.administrar"
-    : props.para.includes("/clientes-360")
-      ? "c360.ler"
-      : props.para.includes("/usuarios")
-        ? "acesso.gerenciar"
-        : props.para.includes("/fiscal")
-          ? "fiscal.ler"
-          : props.para.includes("/integracoes")
-            ? "integracoes.ler"
-            : props.para.includes("/dados")
-              ? "dados.ler"
-              : props.para.includes("/automacoes")
-                ? "automacao.ler"
-                : props.para.includes("/otica")
-                  ? "otica.ler"
-                  : props.para.includes("/construtora")
-                    ? "construtora.ler"
-                    : props.para.includes("/portal-clientes")
-                      ? "portal.gerenciar"
-                      : "imobiliaria.ler";
+  // Item só aparece para quem tem a permissão de leitura da tela (o servidor confere de novo em cada chamada).
+  const permissao = PERMISSAO_DA_TELA.find(([trecho]) => props.para.includes(trecho))?.[1] ?? "imobiliaria.ler";
   if (ambiente && !temPermissao(ambiente, permissao)) return null;
+  // Módulo desligado nesta instalação (MODULOS_HABILITADOS): a tela some do menu em vez de dar erro.
+  const modulo = permissao.split(".")[0] ?? "";
+  if (ambiente && modulo !== "acesso" && !ambiente.modulos.includes(modulo)) return null;
   return (
     <NavLink
       to={props.para}
