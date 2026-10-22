@@ -258,6 +258,10 @@ Não feito: splink e libpostal reais (documentados como serviços futuros), job 
 reais das empresas, sincronização com `core.consentimentos`, verificação visual no navegador (sem navegador na estação;
 API conferida por chamadas HTTP com os dados de exemplo).
 
+## Integração para produção — Claude, 22/10/2026
+
+Branch `producao-integrada` = `codex/portal-producao-isolado-20261021` (PR #9) + ondas 2 a 4 do Claude, a pedido do responsável ("PR #9 do Codex + ondas", duplicatas resolvidas pela versão mais completa). Detalhes, decisões e evidências em `docs/LIBERACAO-PLATAFORMA-COMPLETA-20261022.md`. Pacotes compartilhados alterados: `packages/db/src/registros.ts` (tipo `SchemaRegistro`), `apps/api/src/{pastas-migracoes,permissoes-banco,producao}.ts`, `scripts/{preparar-producao,testar-producao-local}.mjs`, `Dockerfile`, `estilo.css`/`plataforma.css` (largura no celular).
+
 ## Integração geral: branch `plataforma-completa` (Claude, 22/10/2026)
 
 Junta as quatro linhas paralelas numa só, sem reescrever nenhuma delas:
@@ -279,5 +283,11 @@ Depois dos merges (`5bc01e4`):
 - e2e da construtora (`e2e/portal/cliente.spec.ts`) refeito para o módulo completo; tabelas largas não alargam
   mais a página no celular.
 
-Conferido: `pnpm verificar` (40 tarefas), `node scripts/testar-producao-local.mjs` (integração com Postgres real 5/5,
-e2e de produção 6/6 em desktop e celular) e o radar no navegador com Postgres local.
+Também absorve a `producao-integrada` (outra sessão Claude, mesma base): e2e das telas das ondas 2 a 4, ajustes de
+largura no celular e a regra de produção "documentos só com bucket privado". Da `producao-integrada` ficou a divisão
+das migrations da construtora (`0001_registros.sql` idêntica à do Codex + `0002_sinapi.sql`), para não mudar arquivo
+que produção possa já ter aplicado. Nenhuma migration existente do Codex foi alterada; só entraram novas.
+**`plataforma-completa` contém todas as linhas; as demais podem ser arquivadas depois do merge no main.**
+
+Conferido: `pnpm verificar` (40 tarefas); `node scripts/testar-producao-local.mjs` (Postgres real 5/5 e e2e de
+produção 18/18 em computador e celular); `pnpm e2e:portal` 22/22; `pnpm e2e` 6/6; radar no navegador com Postgres local.

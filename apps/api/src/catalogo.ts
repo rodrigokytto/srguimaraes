@@ -63,7 +63,7 @@ export const registros = (schema: SchemaRegistro) =>
 const ia = criarModuloIA({
   ...configPorAmbiente(),
   repositorio: registros("ia"),
-  exemplo: process.env.IA_EXEMPLO !== "0",
+  exemplo: process.env.NODE_ENV !== "production" && process.env.IA_EXEMPLO !== "0",
 });
 
 /**
@@ -264,7 +264,7 @@ export const construtora = criarModuloConstrutora({
     id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
     nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
   }),
-  exemplo: process.env.CONSTRUTORA_EXEMPLO !== "0",
+  exemplo: process.env.NODE_ENV !== "production" && process.env.CONSTRUTORA_EXEMPLO !== "0",
 });
 
 /**
@@ -295,7 +295,7 @@ export const canais = criarModuloCanais({
     const ctx = { ...deps, tenantId, usuarioId: AGENTE_ATENDENTE, permissoes: new Set(["crm.ler"]) };
     return (await f.executar(ctx, { pessoaId })) as { permitido: boolean; motivo?: string };
   },
-  exemplo: process.env.CANAIS_EXEMPLO !== "0",
+  exemplo: process.env.NODE_ENV !== "production" && process.env.CANAIS_EXEMPLO !== "0",
 });
 
 /**
@@ -309,7 +309,7 @@ export const documentos = criarModuloDocumentos({
   antivirus: process.env.CLAMAV_HOST
     ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
     : undefined,
-  exemplo: process.env.DOCUMENTOS_EXEMPLO !== "0",
+  exemplo: process.env.NODE_ENV !== "production" && process.env.DOCUMENTOS_EXEMPLO !== "0",
 });
 if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
   console.warn("Documentos: metadados no Postgres, mas arquivos em memória. Defina DOCUMENTOS_GCS (bucket privado).");
@@ -324,7 +324,7 @@ export const credito = criarModuloCredito({
   redigirParecer: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "parecer_credito", prompt })).texto
     : undefined,
-  exemplo: process.env.CREDITO_EXEMPLO !== "0",
+  exemplo: process.env.NODE_ENV !== "production" && process.env.CREDITO_EXEMPLO !== "0",
 });
 
 /**
@@ -333,7 +333,7 @@ export const credito = criarModuloCredito({
  */
 export const pessoas = criarModuloPessoas({
   armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
-  exemplo: process.env.PESSOAS_EXEMPLO !== "0",
+  exemplo: process.env.NODE_ENV !== "production" && process.env.PESSOAS_EXEMPLO !== "0",
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */

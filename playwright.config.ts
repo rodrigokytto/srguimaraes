@@ -2,8 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Testes de ponta a ponta do site.
- * - Local e no CI: compila o site e sobe a API em memória com o acervo real da Casa Nova,
- *   do mesmo jeito que roda no Cloud Run (a API serve o site e o tRPC na mesma porta).
+ * - Local e no CI: compila o site em modo estático (sem API, dados de demonstração) e sobe o `vite preview`.
  * - Contra um ambiente publicado: E2E_URL=https://... pnpm e2e
  */
 const urlExterna = process.env.E2E_URL;

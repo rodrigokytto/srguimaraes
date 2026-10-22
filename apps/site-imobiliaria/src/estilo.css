@@ -103,8 +103,14 @@ textarea {
 
 .so-leitor {
   position: absolute;
+  /* Fixa a posição: sem isto o texto escondido herdava a posição de tabelas largas e alargava a página no celular. */
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

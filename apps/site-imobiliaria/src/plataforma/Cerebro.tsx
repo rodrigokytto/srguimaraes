@@ -532,8 +532,8 @@ function Rotas({ resumo }: { resumo: Resumo }) {
               <p className="plat-vazio">Nenhuma chamada caiu na reserva nas últimas 24 horas.</p>
             ) : (
               <ul className="plat-historico" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                {d.reservas24h.map((x) => (
-                  <li key={`${x.em}-${x.tarefa}`}>
+                {d.reservas24h.map((x, i) => (
+                  <li key={`${x.em}-${x.tarefa}-${i}`}>
                     <time dateTime={x.em}>{quando(x.em)}</time> <strong>{x.tarefa}</strong> →{" "}
                     <span className="mono">{x.modelo}</span>: {x.motivo}
                   </li>
@@ -612,8 +612,8 @@ function Rotas({ resumo }: { resumo: Resumo }) {
               <p className="plat-vazio">Nenhuma alteração feita pela tela.</p>
             ) : (
               <ul>
-                {d.historico.map((h) => (
-                  <li key={`${h.em}-${h.tarefa}`}>
+                {d.historico.map((h, i) => (
+                  <li key={`${h.em}-${h.tarefa}-${i}`}>
                     {quando(h.em)} · <strong>{h.tarefa === "*" ? "limites" : h.tarefa}</strong> · {h.mudanca} —{" "}
                     {h.autor}: “{h.motivo}”
                   </li>
@@ -729,8 +729,8 @@ function Instrucoes({ resumo }: { resumo: Resumo }) {
                     <summary>Ver fonte e histórico</summary>
                     <pre className="cer-pre">{v.fonte}</pre>
                     <ul>
-                      {v.historico.map((h) => (
-                        <li key={`${h.em}-${h.acao}`}>
+                      {v.historico.map((h, i) => (
+                        <li key={`${h.em}-${h.acao}-${i}`}>
                           {quando(h.em)} · {h.acao} · {h.por} {h.motivo && `— ${h.motivo}`}
                         </li>
                       ))}

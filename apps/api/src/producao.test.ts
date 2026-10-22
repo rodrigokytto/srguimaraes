@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { validarProducao } from "./producao.ts";
 
 const base = {
+  MODULOS_HABILITADOS: "core,pessoas,crm,imobiliaria",
   AMBIENTE_IMPLANTACAO: "producao",
   NODE_ENV: "production",
   IMOB_REPOSITORIO: "postgres",
@@ -26,6 +27,14 @@ describe("Perfil de produção", () => {
     expect(() => validarProducao({ ...base, GRUPO_REPOSITORIO: "memoria" })).toThrow();
     expect(() => validarProducao({ ...base, SITE_URL_PUBLICA: "http://exemplo.invalid" })).toThrow();
     expect(() => validarProducao({ ...base, MIGRACOES_MODO: "aplicar" })).toThrow();
+  });
+  it("central de documentos em produção só com bucket privado", () => {
+    expect(() => validarProducao({ ...base, MODULOS_HABILITADOS: "core,documentos" })).toThrow("DOCUMENTOS_GCS");
+    expect(() => validarProducao({ ...base, MODULOS_HABILITADOS: undefined })).toThrow("DOCUMENTOS_GCS");
+    expect(() =>
+      validarProducao({ ...base, MODULOS_HABILITADOS: "core,documentos", DOCUMENTOS_GCS: "gs://bucket-privado/docs" }),
+    ).not.toThrow();
+    expect(() => validarProducao({ ...base, MODULOS_HABILITADOS: "core,credito" })).not.toThrow();
   });
   it("recusa domínio de origem alheio e seed de demonstração", () => {
     expect(() => validarProducao({ ...base, PORTAL_ORIGENS_PERMITIDAS: "https://invasor.invalid" })).toThrow();

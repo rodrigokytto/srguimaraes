@@ -121,10 +121,13 @@ export class BarramentoMemoria implements BarramentoEventos {
  */
 export class BarramentoOutbox implements BarramentoEventos {
   private readonly dispatcher = new BarramentoMemoria();
-  constructor(
-    private readonly diario: DiarioEventos,
-    private readonly agora = () => new Date(),
-  ) {}
+  private readonly diario: DiarioEventos;
+  private readonly agora: () => Date;
+  // Campos explícitos: o Node roda o código-fonte só removendo tipos (sem propriedades no construtor).
+  constructor(diario: DiarioEventos, agora: () => Date = () => new Date()) {
+    this.diario = diario;
+    this.agora = agora;
+  }
 
   get historico(): EventoDominio[] {
     return this.dispatcher.historico;

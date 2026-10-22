@@ -25,7 +25,8 @@ describe("persistência da construtora no schema construtora (PGlite + RLS)", ()
   let pg: PGlite;
   beforeAll(async () => {
     pg = new PGlite();
-    await pg.exec(readFileSync(new URL("../migrations/0001_construtora.sql", import.meta.url), "utf8"));
+    for (const arquivo of ["0001_registros.sql", "0002_sinapi.sql"])
+      await pg.exec(readFileSync(new URL(`../migrations/${arquivo}`, import.meta.url), "utf8"));
     // Papel sem privilégio: superusuário ignora RLS, então os testes rodam como a aplicação rodaria.
     await pg.exec(`
       CREATE ROLE app_construtora;

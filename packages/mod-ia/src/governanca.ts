@@ -173,7 +173,8 @@ export interface SpanAberto {
 
 export class GovernancaIA {
   readonly repo: RepositorioRegistros;
-  private readonly agora: () => number;
+  /** Relógio injetável: o painel usa o mesmo para as janelas de 24 h. */
+  readonly agora: () => number;
 
   constructor(repo: RepositorioRegistros, agora: () => number = Date.now) {
     this.repo = repo;
