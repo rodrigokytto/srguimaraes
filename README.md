@@ -2,6 +2,8 @@
 
 Sistema de gestão modular com Cliente 360, IA embarcada e atendimento via WhatsApp. Roda como SaaS multi-tenant e, com o mesmo código, instalado no cliente. Só usa dependências de licença permissiva (ver `vendor/` e `ARQUITETURA.md`).
 
+**Acesso principal:** [Nossa Casa — Plataforma](https://nossacasa.kytto.com.br/plataforma?locale=pt-BR). Preservar esse endereço nas atualizações; URLs de prévia não substituem a entrada principal.
+
 ## Estrutura
 
 ```
