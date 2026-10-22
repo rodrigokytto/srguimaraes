@@ -357,3 +357,11 @@ Usuário aprovou explicitamente DML para casanova_runtime. Permissões aplicadas
 A pedido do responsável, a branch `plataforma-unificada` junta a `plataforma-completa` com a linha que está no ar (`codex/correcoes-auditoria-20261022`, revisão `casanova-teste-prd87b5f99`). Ficam um Cliente 360 (`mod-pessoas`) e um Cérebro (`mod-ia`); o `mod-c360` e o Cérebro da outra sessão saem do código, e os schemas `c360` e `oportunidades` ficam no banco sem uso (não foram apagados; o Cliente 360 publicado estava vazio).
 
 Simulação em Postgres 16 com o histórico real de produção (migrations da linha do Codex + as 5 aplicadas pelo job que falhou): a unificada aplica só `ia/0001_ia.sql`, `ia/0002_legado_cerebro.sql`, `leiloes/0003` e `leiloes/0004`; a verificação do runtime confere 26 migrations; registros do Cérebro anterior viram `legado_<tipo>`. Troca no site: `infra/gcp/producao/trocar-para-unificada.sh` (etapas separadas, candidata sem tráfego, promoção manual).
+
+## Ótica e correções na plataforma-unificada (Claude, 22/10/2026)
+
+Branch `plataforma-unificada-otica` = `plataforma-unificada` (6f971e2) + `otica-inteligente` (PR #16, que já traz
+a `plataforma-completa` do PR #15). Avança a `plataforma-unificada` sem reescrever nada. Entra também: tabelas do
+Cérebro (ranking Elo e outras duas) dentro do contêiner com rolagem, que no celular passavam da largura da tela.
+O roteiro `trocar-para-unificada.sh` vale igual; para a ótica, a migration `core/0002` (só `ADD VALUE IF NOT EXISTS`)
+entra no job de migrations antes da troca de imagem. Especificação da ótica: `specs/013-otica-inteligente`.

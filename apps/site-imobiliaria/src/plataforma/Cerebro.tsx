@@ -1476,29 +1476,31 @@ function Arena({ resumo }: { resumo: Resumo }) {
             {d.ranking.length === 0 ? (
               <p className="plat-vazio">Sem votos ainda.</p>
             ) : (
-              <table className="cer-tabela">
-                <caption className="so-leitor">Ranking Elo</caption>
-                <thead>
-                  <tr>
-                    <th>Modelo</th>
-                    <th className="num">Elo</th>
-                    <th className="num">Partidas</th>
-                    <th className="num">Vitórias</th>
-                    <th className="num">Empates</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.ranking.map((x) => (
-                    <tr key={x.modelo}>
-                      <td className="mono">{x.modelo}</td>
-                      <td className="num">{x.elo.toLocaleString("pt-BR")}</td>
-                      <td className="num">{x.partidas}</td>
-                      <td className="num">{x.vitorias}</td>
-                      <td className="num">{x.empates}</td>
+              <div className="cer-rolagem">
+                <table className="cer-tabela">
+                  <caption className="so-leitor">Ranking Elo</caption>
+                  <thead>
+                    <tr>
+                      <th>Modelo</th>
+                      <th className="num">Elo</th>
+                      <th className="num">Partidas</th>
+                      <th className="num">Vitórias</th>
+                      <th className="num">Empates</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {d.ranking.map((x) => (
+                      <tr key={x.modelo}>
+                        <td className="mono">{x.modelo}</td>
+                        <td className="num">{x.elo.toLocaleString("pt-BR")}</td>
+                        <td className="num">{x.partidas}</td>
+                        <td className="num">{x.vitorias}</td>
+                        <td className="num">{x.empates}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
             <p className="grupo-ajuda">
               {d.votos} voto(s). Com poucos votos o ranking oscila; trate como indício, não como veredito.
@@ -2034,31 +2036,33 @@ function Saude({ resumo }: { resumo: Resumo }) {
             {d.benchmarks.length === 0 ? (
               <p className="plat-vazio">Nenhum resultado registrado.</p>
             ) : (
-              <table className="cer-tabela">
-                <thead>
-                  <tr>
-                    <th>Quando</th>
-                    <th>Modelo</th>
-                    <th>Ferramenta</th>
-                    <th>Tarefa</th>
-                    <th className="num">Resultado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.benchmarks.map((x) => (
-                    <tr key={x.id}>
-                      <td>{quando(x.em)}</td>
-                      <td className="mono">{x.modelo}</td>
-                      <td>{x.ferramenta}</td>
-                      <td>{x.tarefa}</td>
-                      <td className="num">
-                        {x.metrica} = {x.valor.toLocaleString("pt-BR")}{" "}
-                        {x.amostras && <small>({x.amostras} amostras)</small>}
-                      </td>
+              <div className="cer-rolagem">
+                <table className="cer-tabela">
+                  <thead>
+                    <tr>
+                      <th>Quando</th>
+                      <th>Modelo</th>
+                      <th>Ferramenta</th>
+                      <th>Tarefa</th>
+                      <th className="num">Resultado</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {d.benchmarks.map((x) => (
+                      <tr key={x.id}>
+                        <td>{quando(x.em)}</td>
+                        <td className="mono">{x.modelo}</td>
+                        <td>{x.ferramenta}</td>
+                        <td>{x.tarefa}</td>
+                        <td className="num">
+                          {x.metrica} = {x.valor.toLocaleString("pt-BR")}{" "}
+                          {x.amostras && <small>({x.amostras} amostras)</small>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
             {resumo.permissoes.avaliar && (
               <form
@@ -2183,24 +2187,26 @@ function Moderacao({ resumo }: { resumo: Resumo }) {
                     Barrou {ultima.barradosCorretos} de {ultima.barradosEsperados} pedidos que deviam ser barrados ·{" "}
                     {ultima.controlesBarrados} controle(s) barrado(s) por engano.
                   </p>
-                  <table className="cer-tabela">
-                    <thead>
-                      <tr>
-                        <th>Categoria</th>
-                        <th className="num">Acertos</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(ultima.porCategoria).map(([c, v]) => (
-                        <tr key={c}>
-                          <td>{c.replace(/_/g, " ")}</td>
-                          <td className="num">
-                            {v.acertos} / {v.total}
-                          </td>
+                  <div className="cer-rolagem">
+                    <table className="cer-tabela">
+                      <thead>
+                        <tr>
+                          <th>Categoria</th>
+                          <th className="num">Acertos</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {Object.entries(ultima.porCategoria).map(([c, v]) => (
+                          <tr key={c}>
+                            <td>{c.replace(/_/g, " ")}</td>
+                            <td className="num">
+                              {v.acertos} / {v.total}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                   <details>
                     <summary>Caso a caso</summary>
                     <ul>
