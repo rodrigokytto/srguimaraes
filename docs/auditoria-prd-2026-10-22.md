@@ -20,3 +20,13 @@ Fonte de administração: [Cloud Run do projeto](https://console.cloud.google.co
 ## Decisão
 
 Não promover diretamente para PRD enquanto o alvo, a configuração real do serviço e o backup restaurável não estiverem confirmados. A revisão preparada usa canário sem tráfego e promoção/rollback por revisão exata nos manifests `infra/gcp/cloudbuild-prd-canary.yaml` e `infra/gcp/cloudbuild-prd-promote.yaml`.
+
+## Rechecagem de continuidade — 22/10/2026
+
+- `nossacasa.kytto.com.br` e `casanova.kytto.com.br` resolveram para o mesmo endereço IPv4 observado (`142.250.31.121`) e produziram o mesmo corpo na raiz (SHA-256 `e674dee03313702933561574976f884f8a8bd9755e54a106e833f861cbc7a5a9`).
+- Os dois domínios responderam HTTP 200 em `/saude`, com `ok: true`, os 11 módulos e `ferramentasAgente: 11`.
+- Os dois domínios ainda retornam `x-robots-tag: noindex, nofollow` e `robots.txt` com `Disallow: /`, evidência compatível com piloto/homologação, não com PRD indexável.
+- A busca no código e nos repositórios selecionados não localizou serviço `casanova-prd`, domínio PRD ou manifesto de produção do Imob_facil. O único alvo explicitamente documentado continua sendo `casanova-teste`.
+- A sessão do Console GCP continua no desafio de chave de acesso, portanto não foi possível confirmar nome do serviço PRD, região, revisão atual, secrets, Cloud SQL, backup/restauração ou tráfego.
+
+**Decisão:** não executar `cloudbuild-prd-canary.yaml` nem promoção enquanto o serviço PRD real e sua configuração não forem identificados. Publicar no destino atualmente resolvido alteraria o piloto e violaria o runbook de rollout seguro.
