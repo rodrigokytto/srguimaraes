@@ -29,8 +29,17 @@ Código a852e20 publicado com CI/Qualidade/Segurança aprovados (39857400415/398
 - Nove agentes listados na Central; rotina diária 06:20 America/Cuiaba.
 - Navegador: abrir desabilitação KCF e cancelar preserva habilitação. Confirmar desabilitação altera para 8/9; recarregar preserva configuração e auditoria com usuário/data. Reabilitar confirmado retorna a 9/9. Ambiente local isolado, sem alteração da configuração de produção.
 - Testes cobrem confirmação obrigatória, isolamento entre empresas, rejeição de agente desconhecido, permissão administrativa, bloqueio de coleta desabilitada e execução diária concorrente/idempotente.
-- `pnpm verificar`, builds API/site e Knip obrigatório aprovados. Testes do módulo integrações: 27 aprovados.
+- `pnpm verificar`, builds API/site e Knip obrigatório aprovados. Testes do módulo integrações após conciliação: 35 aprovados.
 - Duplicatas conservadoras e projeção v2 reduzem falsos sinais; os oito sinais da primeira coleta não constituem homologação final.
 
 - A sentinela horária também passa pelo controle central para IBGE/BCB; teste reproduziu o desvio antes da correção e comprova que não há chamada direta ignorando configurações. A tentativa de viewport móvel manteve 1280px no navegador; a evidência nova é desktop, sem alegar homologação móvel dos controles.
 - Conciliação integral da entrega de crédito/reais `f224f16`, já em produção durante esta atualização.
+
+## Homologação publicada — controles consolidados
+- Código `d457bcebd4eaa222dc081ca726bee5be3c85c0c6`, imagem/build e checks registrados em `infra/gcp/producao/liberacao-20261022-radar.json`. CI, Qualidade e Segurança aprovados. Revisor Gemini segue adiado pelo usuário, sem remoção do check.
+- Revisão `casanova-teste-cold457bce` pronta e com 100% do tráfego, promoção condicionada por etag. Preservadas 12 tags, mesma conta, Cloud SQL e variáveis/referências de segredos. Sem migração, nova dependência ou dados fictícios em produção.
+- Agendamento `casanova-leiloes` ENABLED, `20 6 * * *`, America/Cuiaba, endpoint protegido existente.
+- Navegador no domínio principal: 9/9 habilitados, nove botões individuais, execução global com confirmação; nenhuma configuração de produção alterada no teste. Captura `evidencias/coletas-producao.jpg`.
+- Reanálise real concluída, 524 anúncios preservados (183 externos: 178 KCF e 5 Denilson), 6 sinais para revisão humana. Caixa/MT e OLX mantêm falhas explícitas; não são conexões validadas.
+- Navegação do sinal Jardim Tanaka ao grafo verificou método `mediana_acervo_v2`, seis comparáveis, mediana R$ 4.952,70/m² e relações de evidência. Visão do grafo: 1572 entidades, 2257 relações, zero rejeitados e zero isolados; preserva versão anterior.
+- Domínio principal `/saude/pronto`: HTTP 200, persistente true após promoção.

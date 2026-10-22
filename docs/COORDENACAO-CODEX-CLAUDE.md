@@ -385,3 +385,7 @@ a `plataforma-completa` do PR #15). Avança a `plataforma-unificada` sem reescre
 Cérebro (ranking Elo e outras duas) dentro do contêiner com rolagem, que no celular passavam da largura da tela.
 O roteiro `trocar-para-unificada.sh` vale igual; para a ótica, a migration `core/0002` (só `ADD VALUE IF NOT EXISTS`)
 entra no job de migrations antes da troca de imagem. Especificação da ótica: `specs/013-otica-inteligente`.
+
+
+### 22/10 — coletores centralizados, publicação final
+PR #18, código d457bce: nove coletores na Central de Integrações, habilitação por empresa, confirmação administrativa, auditoria, rotina diária e sentinela horária respeitando configuração. Inclui integralmente f224f16 da frente de crédito/reais encontrada em produção durante esta entrega. Revisão casanova-teste-cold457bce pronta, 100%, mesmo banco/segredos/conta e domínio principal; rollback casanova-teste-reaisf224f16. CI/Qualidade/Segurança aprovados, imagem sem altas/críticas corrigíveis. Manifesto infra/gcp/producao/liberacao-20261022-radar.json. Coleta real preserva 524 anúncios/183 externos e recalcula seis sinais conservadores; grafo v2 verificado no navegador. Facebook/parceiros dependem de autorização; OLX bloqueada explicitamente, sem contorno. Não fazer merge automático nem sobrescrever trabalhos paralelos.
