@@ -1,0 +1,67 @@
+# Construtora — primeira versão do módulo
+
+Módulo `packages/mod-construtora` (nome `construtora`), tela `/plataforma/construtora` e ligação na API. Atende a linha "Construtora" de `docs/PLANO-PRODUTO-UX.md`: **medição aprovada compõe o realizado; custo tem obra, etapa e documento; mudança de prazo tem histórico.** A construtora do grupo constrói casas próprias para venda e faz obras por encomenda.
+
+## O que existe
+
+- **Obras.** Código, nome, tipo (`casa_venda` ou `encomenda`), endereço, cliente (`clientePessoaId`, só a referência ao cadastro de pessoas — o módulo não lê aquela tabela; obrigatório em obra por encomenda), datas previstas (prazo contratual) e reais, área, responsável técnico (nome e CREA/CAU). Status `planejada → em_andamento ⇄ paralisada → concluida → entregue`, uma transição por vez, com histórico (quem, quando, motivo; paralisação exige motivo). Mudar as datas previstas de obra já cadastrada exige motivo e entra no histórico de prazo.
+- **Orçamento em versões.** Cada obra tem versões `rascunho → aprovado` (a anterior vira `substituido`); só existe um rascunho por vez e versão aprovada não muda. Etapas (padrão: serviços preliminares, fundação, estrutura, alvenaria, cobertura, instalações, revestimentos, pintura e acabamentos) com itens (insumo/composição, unidade, quantidade, preço unitário em centavos, origem). Origem **SINAPI** (UF, mês, regime, código: o preço vem sempre do catálogo importado, não da tela) ou **cotação própria** (fornecedor e data). Ids de etapas e itens se mantêm entre versões; item já medido não pode sair de uma nova versão.
+- **Catálogo SINAPI.** Importação de CSV para `construtora.sinapi_item` por UF/mês/regime (desonerado ou não). Aceita o CSV do ETL `gustavoecivil/universo-sinapi` (preços por UF num dicionário `{'MT': 12.3}`, coluna `aba` ISD/ICD/CSD/CCD e `tipo_desoneracao`) e planilhas tabulares no padrão de `jonathancnn/precifica-obra-core` (`Código SINAPI; Descrição; Unidade; Preço Desonerado; Preço Não Desonerado`, ou uma coluna `preço`/`custo`, com `uf` opcional). Linhas inválidas viram diagnóstico (linha e motivo); reimportar atualiza sem duplicar. A tela divide o arquivo em lotes de até ~700 KB (limite de corpo da API).
+- **BDI.** Componentes em % (administração central, seguro, garantia, risco, despesas financeiras, tributos, lucro) com ponto de partida editável.
+- **Cronograma.** Tarefas por etapa, duração em dias corridos, dependências término-início (FS). **Caminho crítico (CPM)** em TypeScript puro: início/término cedo e tarde, folga total e livre; ciclo de dependência, autodependência e predecessora inexistente são recusados com mensagem que mostra o círculo. A data de partida é o início real da obra (ou o previsto). **Linha de base** congela o cronograma; depois dela, toda mudança de duração, dependência, inclusão ou remoção de tarefa exige motivo e grava o **histórico de mudança de prazo** (motivo, autor, data, fim antes e depois). Refazer a linha de base também exige motivo. Avanço físico por tarefa (%, início e fim reais); situação `a_iniciar`, `em_andamento`, `atrasada`, `inicio_atrasado`, `concluida`.
+- **Diário de obra.** Um por obra e dia: clima de manhã e à tarde, equipe (função e quantidade), atividades, ocorrências e fotos (**só referência** `https://`, `gs://` ou `documentos://`; o envio do arquivo fica com o módulo de documentos). Assinatura pelo usuário com alçada técnica (`construtora.aprovar_medicao`), que grava o responsável técnico da obra; depois de assinado, não muda. Data futura é recusada.
+- **Medições.** Por item do orçamento aprovado, com % acumulado; o sistema calcula o % do período (acumulado − já aprovado) e o valor (custo direto do item × % do período) e o valor com BDI. Fluxo `rascunho → enviada → aprovada → paga`, com devolução `enviada → rascunho` (motivo). Regras: uma medição aberta por vez; período começa depois da última aprovada e não termina no futuro; acumulado não regride nem passa de 100%; só quem mediu envia; **aprovador identificado e diferente de quem mediu; aprovação única** (segunda tentativa é recusada; em Postgres o lock por tenant serializa aprovações simultâneas).
+- **Compras e custos.** Pedido de compra com obra, **etapa do orçamento aprovado**, item opcional (da mesma etapa), fornecedor (nome ou `pessoaId`), descrição, valor, data e documento (NF-e, NFS-e, recibo, contrato, outro; número e referência do arquivo). Compra só vira **custo** quando recebida, e receber exige documento. Chave de idempotência evita lançamento duplicado. Cancelamento com motivo.
+- **Curva S e EVM.** Calculados da linha de base, do orçamento aprovado, das medições aprovadas e dos custos lançados (fórmulas abaixo), com quadro orçado × medido × custo por etapa e avisos quando falta linha de base ou orçamento.
+- **Visão das obras** com **semáforo de prazo e de custo** (com texto, não só cor), % previsto × realizado, fim da linha de base × replanejado, tarefas atrasadas, orçado e custo real.
+- **Vendas na planta (casas próprias).** Unidades/lotes da obra `casa_venda` com área, preço de tabela e mês-base do INCC (preço congelado quando reservada ou vendida). Índice **INCC informado à mão** por mês. Simulador: entrada, parcelas mensais corrigidas pelo INCC, saldo nas chaves e **financiamento SAC ou Price** do saldo corrigido. Proposta (com chave de idempotência) reserva a unidade; contrato aprovado vende a unidade e **gera os recebíveis** (entrada, parcelas, chaves) uma única vez; recusa libera a unidade. Recebíveis mostram o valor corrigido pelo INCC informado até o momento, marcando o índice provisório.
+- **Eventos** (só ids, números e valores — nenhum dado de cliente, comprador ou endereço): `construtora.obra.status_alterado`, `construtora.orcamento.aprovado`, `construtora.medicao.aprovada`, `construtora.medicao.paga`, `construtora.custo.lancado`, `construtora.venda.fechada` (obra, unidade, proposta, valor e nº de recebíveis; o comprador não sai do módulo). Replays idempotentes não republicam.
+- **Ferramentas de agente** (todas `construtora.ler`, sem efeito colateral, permissão conferida também na execução): `construtora_status_obra` (para o próprio cliente — exige o `pessoaId` do contratante ou de comprador com contrato aprovado; devolve status, % concluído, previsão de entrega, etapas em andamento e data do último diário assinado, **sem valores, custos ou medições**), `construtora_tarefas_atrasadas` (atrasadas e próximas N dias, com dias de atraso e se é crítica) e `construtora_simular_parcela` (unidade disponível, pelo preço de tabela; resumo do financiamento).
+
+## Fórmulas
+
+- **BDI** (TCU, Acórdão 2622/2013; mesma de `precifica-obra-core`): `BDI = ((1 + AC + S + G + R) × (1 + DF) × (1 + L) / (1 − I)) − 1`. Preço com BDI = custo direto × (1 + BDI).
+- **CPM:** ordem topológica (Kahn). Ida: `IC = máx(TC das predecessoras)`, `TC = IC + duração`. Volta: `TT = mín(IT das sucessoras)` (ou a duração do projeto), `IT = TT − duração`. Folga total = `IT − IC`; folga livre = `mín(IC das sucessoras) − TC`. Crítica = folga total zero. Datas: início = partida + IC; fim = partida + TC − 1 (dias corridos).
+- **VP (valor planejado)** na data D: o custo direto de cada etapa é dividido entre as tarefas da etapa proporcionalmente à duração e, em cada tarefa, por igual nos dias da linha de base: `Σ valor_etapa × (dur_t / Σdur_etapa) × mín(1, máx(0, (D − início_t + 1) / dur_t))`.
+- **VA (valor agregado)** = soma das medições aprovadas/pagas com data de corte ≤ D (custo direto, sem BDI). **CR (custo real)** = compras recebidas com documento, data ≤ D.
+- **IDC** = VA / CR · **IDP** = VA / VP · **ONT** = custo direto aprovado · **EAC** = ONT / IDC (= ONT × CR / VA) · **ETC** = EAC − CR · **VC** = VA − CR · **VPr** = VA − VP. Sem CR, IDC/EAC ficam vazios (não são inventados).
+- **Curva S:** pontos semanais do início da linha de base até o maior entre o fim previsto, a data de status e a última medição; realizado e custo real só até a data de status.
+- **Semáforos.** Prazo: sem linha de base = "sem dados"; vermelho se o fim replanejado passa a linha de base em mais de máx(7 dias; 10% da duração) ou IDP < 0,85; amarelo se há desvio, tarefa atrasada ou IDP < 0,95. Custo: vermelho se custo real > orçamento ou IDC < 0,90; amarelo se IDC < 0,97; sem CR = "sem dados".
+- **INCC:** `valor corrigido = valor base × I(mês do vencimento − 1) / I(mês-base da tabela)`; sem o índice do mês, usa o último informado e marca **provisório**; vencimento no mês-base ou antes não corrige.
+- **Price:** `PMT = PV × i / (1 − (1 + i)^−n)`; **SAC:** amortização `PV / n` e juros sobre o saldo. Taxa anual efetiva → mensal `(1 + a)^(1/12) − 1`. Juros arredondados por parcela; a última zera o saldo.
+
+## Permissões e perfis
+
+| Permissão | Uso |
+| --- | --- |
+| `construtora.ler` | visão das obras, orçamento, cronograma, diário, medições, indicadores, compras, unidades, simulador, recebíveis, ferramentas |
+| `construtora.orcar` | versões e aprovação do orçamento, importação SINAPI, compras e custos |
+| `construtora.planejar` | cadastro e status da obra, tarefas, linha de base, avanço |
+| `construtora.diario` | registrar o diário |
+| `construtora.medir` | criar, editar e enviar medição |
+| `construtora.aprovar_medicao` | aprovar, devolver e pagar medição; assinar o diário |
+| `construtora.vender` | unidades, INCC, propostas e contratos |
+
+Perfis na API: **administrador** recebe as sete. Perfis novos: **Construtora · engenheiro** (todas menos `vender`; pode medir e aprovar, mas nunca a própria medição), **Construtora · mestre de obras** (`ler`, `diario`, `medir`) e **Construtora · comercial** (`ler`, `vender`). Os perfis existentes não mudaram.
+
+## Persistência e configuração
+
+- Migration `packages/mod-construtora/migrations/0001_construtora.sql`: schema `construtora` com `registro` (mesmo formato de dados/fiscal/automação/ótica) e `sinapi_item` (catálogo; chave tenant+UF+mês+regime+código), ambas com `tenant_id` e `isolamento_tenant` (`FORCE ROW LEVEL SECURITY`). Aplicada pelo servidor com `GRUPO_REPOSITORIO=postgres` e `DATABASE_URL`; a imagem copia a pasta para `/app/migrations/construtora`.
+- Sem banco, roda em memória com **dados de exemplo** identificados ("(exemplo)" e aviso na tela): uma obra por encomenda em andamento com orçamento aprovado (preços SINAPI fictícios), cronograma com linha de base e um replanejamento com motivo, medição paga e outra aguardando aprovação, compras e diários; e um residencial de quatro casas à venda com INCC fictício e um contrato aprovado. `CONSTRUTORA_EXEMPLO=0` desliga.
+- `CONSTRUTORA_EMPRESA_ID` (e `CONSTRUTORA_EMPRESA_NOME`) indicam a empresa construtora cadastrada no core; sem ela, um id estável derivado do tenant.
+
+## Verificação
+
+Testes em `packages/mod-construtora/src/*.test.ts` (Vitest; PGlite com papel sem privilégio para RLS): CPM e folgas num grafo conferido à mão, ciclo recusado (cálculo puro e serviço), BDI, correção INCC (exato, provisório e sem correção), Price (R$ 100.000 a 1% a.m. em 12 meses = R$ 8.884,88) e SAC (juros totais R$ 6.500,00), VP/VA/CR/IDC/IDP/EAC e curva S com números conferidos à mão, leitura dos dois formatos de CSV do SINAPI com diagnósticos, preço SINAPI vindo do catálogo, versões do orçamento, histórico de prazo (obra, tarefa, remoção e nova linha de base), medição só por aprovador diferente e uma única vez (inclusive duas aprovações simultâneas no Postgres), acumulado que não regride, custo exigindo etapa e documento, proposta/recebíveis gerados uma vez, permissões por perfil, eventos sem dado pessoal, ferramentas sem valores internos, isolamento de tenant (memória e RLS) e persistência entre instâncias.
+
+## Limites desta versão (não feitos)
+
+- **Sem BIM/IFC** e sem levantamento automático de quantitativos; quantidades são digitadas.
+- **Sem integração com fornecedores, bancos ou cartórios**: compras não geram pedido ao fornecedor nem leem XML da nota; financiamento é só simulação (taxa informada, sem consulta a banco nem aprovação de crédito); recebíveis não geram boleto, não têm baixa nem conciliação (ficam para o financeiro).
+- **INCC informado à mão.** Próxima etapa: ler o INCC-DI (série 192) e o INCC-M (série 7456) do SGS do Banco Central pelo `mod-dados`, como já documentado em `docs/pesquisa/catalogo_fontes_apis.md`, com conferência humana antes de valer para recebíveis.
+- SINAPI: só a tabela de preços (insumos/composições sintéticas); a árvore analítica de composições (coeficientes) não é importada e o preço de composição não é recalculado a partir dos insumos. Busca no Postgres diferencia acentos.
+- Cronograma em **dias corridos** (sem calendário de dias úteis, feriados ou chuva), só dependências FS sem defasagem, sem nivelamento de recursos. O Gantt é SVG próprio, sem arrastar barras.
+- Assinatura do diário é eletrônica simples interna (usuário com alçada), **não ICP-Brasil**; fotos são só referência.
+- Medição mede custo direto do orçamento; reajuste contratual da obra por encomenda, retenções (INSS/ISS), CNO, patrimônio de afetação/RET e aditivos formais não existem.
+- A tela mostra só o início do `pessoaId` de clientes e compradores; falta o serviço do cadastro de pessoas para exibir nome e criar o vínculo pessoa–construtora.
+- Teste de integração com Postgres real (Docker) não foi executado nesta estação; persistência e RLS foram verificados com PGlite. A tela não foi conferida em navegador nesta sessão (sem navegador na máquina de trabalho); tipos, build e a API foram verificados.
