@@ -103,3 +103,19 @@ Criados: `packages/mod-otica/` (migration `0001_otica.sql` com schema `otica`: `
 Ligação, sem alterar regras de módulos existentes: `apps/api/src/catalogo.ts` (módulo e router `otica`), `apps/api/src/servidor.ts` (`otica` no padrão de `MODULOS_HABILITADOS`, migrations do schema `otica` no grupo, permissões da ótica no administrador sem receita e dois perfis novos), `apps/api/src/usuarios.ts` (perfis `otica_atendente` e `otica_optometrista`), `apps/api/package.json`, `Dockerfile` (cópia das migrations), `App.tsx` (rota), `Plataforma.tsx` (item "Ótica" no menu, saindo de "Próxima fase") e `Usuarios.tsx` (rótulos dos perfis novos). Em `packages/db/src/registros.ts` só foi acrescentado `"otica"` à lista de schemas aceitos por `RegistrosPostgres`.
 
 A receita oftalmológica não sai do módulo: sem evento, sem ferramenta, fora do registro genérico (constraint) e com trilha de acesso. Administrador do grupo não recebe permissão de receita. NFC-e, laboratórios reais e sistemas atuais das óticas não foram integrados. Em memória a tela mostra dados de exemplo identificados; persistência exige `GRUPO_REPOSITORIO=postgres`.
+
+## Crédito e documentos — Claude, 21/10/2026
+
+Base: `0c6c886` (ótica), branch local `plataforma-credito` (sem push). Guias: `docs/DOCUMENTOS.md` e `docs/CREDITO.md`.
+
+Criados:
+- `packages/mod-documentos` (schema `documentos`, migration `0001_documentos.sql` com RLS): upload privado por adaptador (memória; Cloud Storage privado em `apps/api/src/documentos-gcs.ts`), SHA-256 com duplicado, antivírus por adaptador (clamd INSTREAM; sem ele, "não verificado" e aprovação bloqueada), extração por adaptador com fonte/confiança (`criarExtratorCerebro` para a rota `leitura_documentos`, ainda não ligado), revisão humana com versão e trilha, acesso negado e auditado, retenção por tipo, recusa de dado de saúde e registro de pedido de assinatura. Serviço `documentos.situacao` (sem valores de campos).
+- `packages/mod-credito` (schema `credito`, migration `0001_credito.sql` com RLS): dossiês, checklist pela central de documentos, consultas só com `core.consentimentos`, indicadores (Price/SAC, comprometimento, LTV, renda ÷ aluguel), regras de alçada declarativas, parecer preliminar pela rota `parecer_credito`, decisão humana com motivo e alçada dupla, adaptadores de banco (todos desconectados) com estado só pela resposta do banco, eventos só com ids e duas ferramentas de agente.
+- Telas `Documentos.tsx` e `MesaCredito.tsx` com `credito-comum.tsx` e `credito.css`; rotas `/plataforma/documentos` e `/plataforma/credito`.
+
+Ligação (únicas alterações em arquivos existentes):
+- `packages/db/src/registros.ts` (pacote compartilhado): só acrescentados `"documentos"` e `"credito"` à lista de schemas aceitos por `RegistrosPostgres`. Se outra frente também acrescentou schemas, a união das listas resolve o conflito.
+- `apps/api/src/catalogo.ts` (módulos e routers `documentos` e `credito`; parecer pelo `ia.cerebro`), `apps/api/src/servidor.ts` (`documentos,credito` no padrão de `MODULOS_HABILITADOS`, migrations do grupo, perfil `analista_credito`, administrador com tudo de documentos/crédito, operação com `documentos.ler/enviar`, limite de corpo de 12 MB só para `documentos.enviar`), `apps/api/src/usuarios.ts` (perfil `analista_credito`), `apps/api/package.json`, `pnpm-lock.yaml` (só as entradas dos dois workspaces novos), `Dockerfile` (cópia das migrations).
+- `App.tsx` (rotas), `Plataforma.tsx` ("Documentos" em Cérebro e documentos; seção "Crédito" com "Mesa de crédito", saindo de "Próxima fase") e `Usuarios.tsx` (rótulo do perfil novo).
+
+Não foram alteradas regras de módulos existentes. Sem dependência nova de terceiros. Nenhuma chamada a banco, birô, SCR, Open Finance, antivírus, OCR ou provedor de assinatura reais; nada foi enviado ao GitHub.

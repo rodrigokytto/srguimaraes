@@ -57,8 +57,11 @@ export class RegistrosPostgres implements RepositorioRegistros {
   readonly modo = "postgres" as const;
   private tabela;
   private banco: Banco;
-  private schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica";
-  constructor(banco: Banco, schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica") {
+  private schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "documentos" | "credito";
+  constructor(
+    banco: Banco,
+    schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "documentos" | "credito",
+  ) {
     this.banco = banco;
     this.schema = schema;
     this.tabela = sql.identifier(schema);

@@ -1,0 +1,193 @@
+/* Telas da central de documentos e da mesa de crédito. */
+.cred-painel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.cred-rolagem {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.cred-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.cred-tabela th,
+.cred-tabela td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--p-borda);
+}
+.cred-tabela thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--p-texto3);
+  font-weight: 600;
+}
+.cred-tabela .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cred-tabela tr.cred-marcado td {
+  background: #fff8e9;
+}
+.cred-tabela tr.cred-problema td {
+  background: #fff4ef;
+}
+.cred-tabela input {
+  width: 100%;
+  min-width: 140px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid #c9d3ca;
+  border-radius: 6px;
+  font: inherit;
+}
+.cred-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: #edf0eb;
+  color: #3f5045;
+  white-space: nowrap;
+}
+.cred-selo svg {
+  width: 13px;
+  height: 13px;
+}
+.cred-selo.ok {
+  background: #e0f1e7;
+  color: #155e43;
+}
+.cred-selo.atencao {
+  background: #fcf2dc;
+  color: #78500d;
+}
+.cred-selo.ruim {
+  background: #fce9e3;
+  color: #89311c;
+}
+.cred-vazio {
+  color: var(--p-texto2);
+  padding: 16px 0;
+  margin: 0;
+}
+.cred-ok {
+  background: #e8f5ee;
+  color: #155e43;
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+.cred-revisao {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+.cred-fonte {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+  background: #f4f6f3;
+  border-radius: 4px;
+  padding: 2px 6px;
+  display: inline-block;
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+.cred-lista-simples {
+  margin: 8px 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.cred-fila {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.cred-coluna {
+  background: #f7f8f6;
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+}
+.cred-coluna h3 {
+  font-size: 13px;
+  margin: 0 0 10px;
+  display: flex;
+  justify-content: space-between;
+}
+.cred-cartao {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.cred-cartao:hover,
+.cred-cartao:focus-visible {
+  border-color: #2f6b4f;
+}
+.cred-cartao[aria-pressed="true"] {
+  border-color: #2f6b4f;
+  box-shadow: 0 0 0 2px #cfe5d8;
+}
+.cred-indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.cred-indicadores div {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 12px;
+}
+.cred-indicadores dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--p-texto3);
+}
+.cred-indicadores dd {
+  margin: 6px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cred-parecer {
+  border: 1px dashed #c9a75b;
+  background: #fffbf1;
+  border-radius: 10px;
+  padding: 14px;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.6;
+}
+@media (max-width: 1100px) {
+  .cred-fila {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cred-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .cred-revisao,
+  .cred-fila {
+    grid-template-columns: 1fr;
+  }
+}

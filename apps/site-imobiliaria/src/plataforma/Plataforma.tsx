@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileInput,
   FileText,
+  FolderLock,
   Gavel,
   Glasses,
   Globe,
@@ -180,16 +181,20 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/integracoes" icone={<Plug aria-hidden="true" />} recolhido={recolhido}>
           Integrações
         </Item>
+        <Item para="/plataforma/documentos" icone={<FolderLock aria-hidden="true" />} recolhido={recolhido}>
+          Documentos
+        </Item>
         <div className="plat-secao">Ótica</div>
         <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
           Ótica
         </Item>
+        <div className="plat-secao">Crédito</div>
+        <Item para="/plataforma/credito" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
+          Mesa de crédito
+        </Item>
         <div className="plat-secao">Próxima fase</div>
         <EmBreve icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
           Construtora
-        </EmBreve>
-        <EmBreve icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
-          Mesa de crédito
         </EmBreve>
         <div className="plat-rodape">
           <button

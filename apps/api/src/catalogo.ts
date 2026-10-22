@@ -1,7 +1,9 @@
 import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
 import { moduloCore } from "@plataforma/mod-core";
+import { bancosPadrao, criarModuloCredito } from "@plataforma/mod-credito";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
+import { AntivirusClamd, ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
 import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
 import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
 import {
@@ -27,6 +29,7 @@ import { criarModuloOtica, empresaOticaPadrao, ReceitasMemoria, ReceitasPostgres
 import { moduloPessoas } from "@plataforma/mod-pessoas";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
+import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
 
 /** Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). */
@@ -86,8 +89,9 @@ export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
   throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica") =>
-  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+export const registros = (
+  schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "documentos" | "credito",
+) => (bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria());
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -176,6 +180,35 @@ export const otica = criarModuloOtica({
   exemplo: process.env.OTICA_EXEMPLO !== "0",
 });
 
+/**
+ * Central de documentos: metadados no schema `documentos`; arquivos em bucket privado (DOCUMENTOS_GCS) ou em
+ * memória. Antivírus só com CLAMAV_HOST (clamd); sem ele, nada pode ser aprovado para uso decisivo.
+ * Extração automática (OCR/Docling + CerebroIA `leitura_documentos`) ainda não ligada: campos digitados na revisão.
+ */
+export const documentos = criarModuloDocumentos({
+  repositorio: registros("documentos"),
+  armazenamento: process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : new ArmazenamentoMemoria(),
+  antivirus: process.env.CLAMAV_HOST
+    ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
+    : undefined,
+  exemplo: process.env.DOCUMENTOS_EXEMPLO !== "0",
+});
+if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
+  console.warn("Documentos: metadados no Postgres, mas arquivos em memória. Defina DOCUMENTOS_GCS (bucket privado).");
+
+/**
+ * Mesa de crédito: schema `credito`. Bancos todos desconectados nesta versão (a referência de credencial vem de
+ * CREDITO_<BANCO>_CREDENCIAL_REF, nunca o segredo). Parecer preliminar pela rota `parecer_credito` quando há IA.
+ */
+export const credito = criarModuloCredito({
+  repositorio: registros("credito"),
+  bancos: bancosPadrao(process.env),
+  redigirParecer: temIA
+    ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "parecer_credito", prompt })).texto
+    : undefined,
+  exemplo: process.env.CREDITO_EXEMPLO !== "0",
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const catalogoModulos = [
   moduloCore,
@@ -189,6 +222,8 @@ export const catalogoModulos = [
   automacao.modulo,
   oportunidades.modulo,
   otica.modulo,
+  documentos.modulo,
+  credito.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
@@ -202,5 +237,7 @@ export const appRouter = router({
   automacao: automacao.router,
   oportunidades: oportunidades.router,
   otica: otica.router,
+  documentos: documentos.router,
+  credito: credito.router,
 });
 export type AppRouter = typeof appRouter;

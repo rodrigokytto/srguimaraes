@@ -8,6 +8,7 @@ export const perfilUsuario = z.enum([
   "consulta",
   "otica_atendente",
   "otica_optometrista",
+  "analista_credito",
 ]);
 export const novoUsuario = z
   .object({

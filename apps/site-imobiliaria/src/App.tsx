@@ -50,6 +50,8 @@ const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
 const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
 const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
+const Documentos = lazy(() => import("./plataforma/Documentos"));
+const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -153,6 +155,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <OticaGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="documentos"
+          element={
+            <Suspense fallback={espera}>
+              <Documentos />
+            </Suspense>
+          }
+        />
+        <Route
+          path="credito"
+          element={
+            <Suspense fallback={espera}>
+              <MesaCredito />
             </Suspense>
           }
         />
