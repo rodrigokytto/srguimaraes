@@ -24,11 +24,10 @@ import { avaliarRegras, REGRAS_PADRAO, type Regra, type ResultadoRegras } from "
 
 /** Erro de regra: mensagem segura para a tela (sem dado pessoal). */
 export class ErroCredito extends Error {
-  constructor(
-    mensagem: string,
-    readonly codigo: "regra" | "negado" | "conflito" | "nao_encontrado" = "regra",
-  ) {
+  readonly codigo: "regra" | "negado" | "conflito" | "nao_encontrado";
+  constructor(mensagem: string, codigo: "regra" | "negado" | "conflito" | "nao_encontrado" = "regra") {
     super(mensagem);
+    this.codigo = codigo;
     this.name = "ErroCredito";
   }
 }
@@ -145,10 +144,12 @@ export function validarParticipantes(operacao: Operacao, participantes: Particip
 }
 
 export class ServicoCredito {
-  constructor(
-    private readonly repo: RepositorioRegistros,
-    private readonly agora: () => Date = () => new Date(),
-  ) {}
+  private readonly repo: RepositorioRegistros;
+  private readonly agora: () => Date;
+  constructor(repo: RepositorioRegistros, agora: () => Date = () => new Date()) {
+    this.repo = repo;
+    this.agora = agora;
+  }
   private iso() {
     return this.agora().toISOString();
   }

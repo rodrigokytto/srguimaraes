@@ -15,11 +15,10 @@ import { CONFIANCA_MINIMA, problemaCampo } from "./validacao.ts";
 
 /** Erro de regra: a mensagem é segura para a tela (sem dado pessoal). */
 export class ErroDocumentos extends Error {
-  constructor(
-    mensagem: string,
-    readonly codigo: "regra" | "negado" | "conflito" | "nao_encontrado" = "regra",
-  ) {
+  readonly codigo: "regra" | "negado" | "conflito" | "nao_encontrado";
+  constructor(mensagem: string, codigo: "regra" | "negado" | "conflito" | "nao_encontrado" = "regra") {
     super(mensagem);
+    this.codigo = codigo;
     this.name = "ErroDocumentos";
   }
 }

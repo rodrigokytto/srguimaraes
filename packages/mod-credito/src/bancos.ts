@@ -55,11 +55,14 @@ export const BANCOS_CONHECIDOS = [
  * e recusa qualquer envio. Nenhuma chamada de rede.
  */
 export class BancoDesconectado implements AdaptadorBanco {
-  constructor(
-    readonly codigo: string,
-    readonly nome: string,
-    readonly credencialRef: string | null = null,
-  ) {}
+  readonly codigo: string;
+  readonly nome: string;
+  readonly credencialRef: string | null;
+  constructor(codigo: string, nome: string, credencialRef: string | null = null) {
+    this.codigo = codigo;
+    this.nome = nome;
+    this.credencialRef = credencialRef;
+  }
   situacao() {
     return {
       conectado: false,

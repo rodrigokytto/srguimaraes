@@ -53,11 +53,14 @@ export interface Antivirus {
  */
 export class AntivirusClamd implements Antivirus {
   readonly nome = "clamav";
-  constructor(
-    private readonly host: string,
-    private readonly porta = 3310,
-    private readonly tempoLimiteMs = 30_000,
-  ) {}
+  private readonly host: string;
+  private readonly porta: number;
+  private readonly tempoLimiteMs: number;
+  constructor(host: string, porta = 3310, tempoLimiteMs = 30_000) {
+    this.host = host;
+    this.porta = porta;
+    this.tempoLimiteMs = tempoLimiteMs;
+  }
   verificar(conteudo: Uint8Array): Promise<ResultadoAntivirus> {
     return new Promise((resolver) => {
       const socket = createConnection({ host: this.host, port: this.porta });
