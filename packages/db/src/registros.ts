@@ -53,7 +53,17 @@ export class RegistrosMemoria implements RepositorioRegistros {
 }
 
 /** Schemas que guardam registros genéricos (um por módulo). Acrescente aqui ao criar um módulo novo. */
-export type SchemaRegistro = "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "otica" | "construtora" | "canais";
+export type SchemaRegistro =
+  | "dados"
+  | "fiscal"
+  | "integracoes"
+  | "acesso"
+  | "automacao"
+  | "otica"
+  | "construtora"
+  | "canais"
+  | "documentos"
+  | "credito";
 
 /** Cada módulo possui seu schema e suas políticas RLS. Não lê tabelas de outro módulo. */
 export class RegistrosPostgres implements RepositorioRegistros {

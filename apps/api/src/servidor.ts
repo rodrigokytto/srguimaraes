@@ -30,7 +30,7 @@ import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } fro
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica,construtora,canais"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,oportunidades,otica,construtora,canais,documentos,credito"
 )
   .split(",")
   .map((m) => m.trim())
@@ -59,7 +59,18 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica", "construtora", "canais"].map((modulo) => ({
+    ...[
+      "dados",
+      "fiscal",
+      "integracoes",
+      "automacao",
+      "oportunidades",
+      "otica",
+      "construtora",
+      "canais",
+      "documentos",
+      "credito",
+    ].map((modulo) => ({
       modulo,
       dir: process.env.GRUPO_MIGRATIONS_DIR
         ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
@@ -83,6 +94,17 @@ const ativos = new Set(plataforma.modulos.map((m) => m.nome));
 canais.definirFerramentas(plataforma.ferramentas);
 
 const app = Fastify({ logger: true, maxParamLength: 5000 });
+// Upload de documento (até 8 MB, em base64 no corpo): o tRPC aceita até 12 MB, mas só `documentos.enviar`
+// passa de 1 MB (o padrão do Fastify); as demais chamadas grandes são recusadas antes de ler o corpo.
+app.addHook("onRoute", (rota) => {
+  if (rota.url.startsWith("/trpc")) rota.bodyLimit = 12 * 1024 * 1024;
+});
+app.addHook("onRequest", async (req, reply) => {
+  const caminho = req.url.split("?")[0] ?? "";
+  if (!caminho.startsWith("/trpc/") || caminho === "/trpc/documentos.enviar") return;
+  if (Number(req.headers["content-length"] ?? 0) > 1024 * 1024)
+    return reply.code(413).send({ erro: "Requisição grande demais." });
+});
 
 app.get("/saude", async () => ({
   ok: true,
@@ -197,11 +219,21 @@ const PERMISSOES_CONSTRUTORA = [
   "construtora.vender",
 ];
 const PERMISSOES_ATENDIMENTO = ["canais.ler", "canais.atender"];
+/** Mesa de crédito e documentos: o analista revisa e decide; configurar regras e retenção fica com o administrador. */
+const PERMISSOES_ANALISTA_CREDITO = [
+  "documentos.ler",
+  "documentos.enviar",
+  "documentos.revisar",
+  "credito.ler",
+  "credito.analisar",
+  "credito.decidir",
+];
 function permissoesUsuario(u: UsuarioPublico): string[] {
   if (u.perfil === "construtora_engenheiro") return PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender");
   if (u.perfil === "construtora_mestre") return ["construtora.ler", "construtora.diario", "construtora.medir"];
   if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender"];
   if (u.perfil === "atendente") return PERMISSOES_ATENDIMENTO;
+  if (u.perfil === "analista_credito") return PERMISSOES_ANALISTA_CREDITO;
   if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler"];
   if (u.perfil === "otica_optometrista") return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar"];
   if (u.perfil === "administrador")
@@ -218,6 +250,9 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       ...PERMISSOES_ATENDIMENTO,
       "canais.supervisionar",
       "canais.configurar",
+      ...PERMISSOES_ANALISTA_CREDITO,
+      "documentos.administrar",
+      "credito.configurar",
     ];
   const leitura = [
     "automacao.ler",
@@ -233,6 +268,8 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
   return [
     "automacao.ler",
     ...PERMISSOES_ATENDIMENTO,
+    "documentos.ler",
+    "documentos.enviar",
     ...PERMISSOES_EQUIPE.filter((p) => !p.startsWith("fiscal.") || p === "fiscal.ler"),
   ];
 }

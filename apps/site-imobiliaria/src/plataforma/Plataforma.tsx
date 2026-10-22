@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileInput,
   FileText,
+  FolderLock,
   Gavel,
   Glasses,
   Globe,
@@ -184,6 +185,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/integracoes" icone={<Plug aria-hidden="true" />} recolhido={recolhido}>
           Integrações
         </Item>
+        <Item para="/plataforma/documentos" icone={<FolderLock aria-hidden="true" />} recolhido={recolhido}>
+          Documentos
+        </Item>
         <div className="plat-secao">Ótica</div>
         <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
           Ótica
@@ -192,10 +196,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/construtora" icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
           Obras
         </Item>
-        <div className="plat-secao">Próxima fase</div>
-        <EmBreve icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
+        <div className="plat-secao">Crédito</div>
+        <Item para="/plataforma/credito" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Mesa de crédito
-        </EmBreve>
+        </Item>
         <div className="plat-rodape">
           <button
             type="button"
@@ -248,18 +252,5 @@ function Item(props: {
       <span className="rotulo">{props.children}</span>
       {!!props.selo && <span className={`plat-selo ${props.seloVerde ? "verde" : ""}`}>{props.selo}</span>}
     </NavLink>
-  );
-}
-
-function EmBreve({ icone, children, recolhido }: { icone: ReactNode; children: ReactNode; recolhido: boolean }) {
-  return (
-    <span
-      className="plat-item"
-      style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40, padding: "0 12px", color: "#7f8a83" }}
-      title={recolhido ? `${children} (próxima fase)` : undefined}
-    >
-      {icone}
-      <span className="rotulo">{children}</span>
-    </span>
   );
 }
