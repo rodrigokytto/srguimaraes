@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { nomes } from "./api";
+import { formatarReais, lerReais } from "./moeda";
 export type Campo = {
   nome: string;
   rotulo: string;
@@ -37,7 +38,16 @@ export function Formulario({
     setOcupado(true);
     setErro("");
     try {
-      await enviar(new FormData(form));
+      const dados = new FormData(form);
+      for (const c of campos) {
+        if (c.tipo !== "number" || !c.rotulo.includes("R$")) continue;
+        const texto = String(dados.get(c.nome) ?? "");
+        if (!texto && c.opcional) continue;
+        const reais = lerReais(texto) / 100;
+        if ((c.min !== undefined && reais < c.min) || (c.max !== undefined && reais > c.max))
+          throw new Error(`${c.rotulo}: valor fora dos limites permitidos.`);
+      }
+      await enviar(dados);
       if (limparAoEnviar) form.reset();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível concluir.");
@@ -81,14 +91,31 @@ export function Formulario({
               id={`${prefixo}-${c.nome}`}
               name={c.nome}
               aria-describedby={c.ajuda ? `${prefixo}-${c.nome}-ajuda` : undefined}
-              type={c.tipo ?? "text"}
+              type={c.tipo === "number" && c.rotulo.includes("R$") ? "text" : (c.tipo ?? "text")}
+              inputMode={c.tipo === "number" && c.rotulo.includes("R$") ? "decimal" : undefined}
+              onBlur={
+                c.tipo === "number" && c.rotulo.includes("R$")
+                  ? (e) => {
+                      if (!e.currentTarget.value) return;
+                      try {
+                        e.currentTarget.value = formatarReais(lerReais(e.currentTarget.value));
+                      } catch {
+                        /* A submissão informa o erro sem alterar a entrada. */
+                      }
+                    }
+                  : undefined
+              }
               accept={c.tipo === "file" ? "application/pdf,.pdf" : undefined}
               required={!c.opcional}
-              defaultValue={c.valor}
+              defaultValue={
+                c.tipo === "number" && c.rotulo.includes("R$") && c.valor ? formatarReais(lerReais(c.valor)) : c.valor
+              }
               min={c.tipo === "number" ? c.min : undefined}
               max={c.tipo === "number" ? c.max : undefined}
               minLength={c.tipo !== "number" ? c.min : undefined}
-              maxLength={c.tipo !== "number" ? (c.max ?? 200) : undefined}
+              maxLength={
+                c.tipo === "number" && c.rotulo.includes("R$") ? 30 : c.tipo !== "number" ? (c.max ?? 200) : undefined
+              }
               step={c.tipo === "number" ? (c.passo ?? "1") : undefined}
               autoComplete={c.autocompletar ?? "off"}
             />

@@ -1,4 +1,4 @@
-import type { AnaliseEmprestimo, DossieCredito } from "@plataforma/api/catalogo";
+import type { AnaliseEmprestimo, DossieCredito, ReferenciaCreditoPessoal } from "@plataforma/api/catalogo";
 import { useRef, useState } from "react";
 import { centavos, moeda, requisicao } from "../portal/api";
 import { type Campo, Formulario } from "../portal/comum";
@@ -39,6 +39,9 @@ type Resposta = AnaliseEmprestimo & { dossie?: { versao: number } };
 export default function EmprestimosCredito({ dossie }: { dossie?: DossieCredito }) {
   const geracao = useRef(0);
   const [resultado, setResultado] = useState<Resposta | null>(null);
+  const [referencia, setReferencia] = useState<ReferenciaCreditoPessoal | null>(null),
+    [erroReferencia, setErroReferencia] = useState(""),
+    [buscandoReferencia, setBuscandoReferencia] = useState(false);
   return (
     <section
       className="credito-inteligencia"
@@ -141,6 +144,62 @@ export default function EmprestimosCredito({ dossie }: { dossie?: DossieCredito 
           </ul>
         </div>
       )}
+      <section className="portal-cartao" aria-label="Referência financeira oficial">
+        <h3>Referência de mercado para empréstimo pessoal</h3>
+        <p>
+          Compare apenas taxas da mesma modalidade e período. A média do Banco Central não é uma proposta individual.
+          Ela não será aplicada a imobiliário, garantia de imóvel, consignado ou capital de giro.
+        </p>
+        <button
+          type="button"
+          className="portal-botao"
+          disabled={buscandoReferencia}
+          onClick={async () => {
+            setBuscandoReferencia(true);
+            setErroReferencia("");
+            setReferencia(null);
+            try {
+              setReferencia(
+                await requisicao<ReferenciaCreditoPessoal>("/credito/referencias/pessoal", undefined, true),
+              );
+            } catch (e) {
+              setErroReferencia(e instanceof Error ? e.message : "Referência indisponível.");
+            } finally {
+              setBuscandoReferencia(false);
+            }
+          }}
+        >
+          {buscandoReferencia ? "Consultando fonte oficial…" : "Consultar referência do Banco Central"}
+        </button>
+        {erroReferencia && <p role="alert">{erroReferencia}</p>}
+        {referencia && (
+          <div aria-live="polite">
+            <p>
+              <strong>
+                {referencia.taxaMensal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
+                ao mês
+              </strong>{" "}
+              · referência {referencia.periodo.split("-").reverse().join("/")} · consulta em{" "}
+              {new Date(referencia.consultadaEm).toLocaleString("pt-BR")}
+            </p>
+            <p>{referencia.descricao}</p>
+            <a href={referencia.fonte} target="_blank" rel="noreferrer">
+              Fonte oficial: Banco Central, série {referencia.serie}
+            </a>
+            {resultado?.modalidade === "emprestimo_pessoal" && (
+              <p>
+                Diferença da taxa mensal informada para a média:{" "}
+                {(
+                  Math.expm1(Math.log1p(resultado.taxaAnualEquivalente / 100) / 12) * 100 -
+                  referencia.taxaMensal
+                ).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                pontos percentuais ao mês. Compare também o CET, seguros, tarifas e as condições do contrato; esta
+                diferença não determina a melhor oferta.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
       <details>
         <summary>Conexões de crédito e o que falta para ativar</summary>
         <p>
