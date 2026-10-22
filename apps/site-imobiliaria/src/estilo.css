@@ -2968,12 +2968,12 @@ body:has(.barra-acao) .rodape {
   }
 }
 
-@media (max-width: 900px) {
-  .so-desktop {
+@media (max-width: 1360px) {
+  .cabecalho .so-desktop {
     display: none !important;
   }
 
-  .so-celular {
+  .cabecalho .so-celular {
     display: inline-flex !important;
   }
 
@@ -3011,6 +3011,15 @@ body:has(.barra-acao) .rodape {
 
   .cabecalho-acoes {
     margin-left: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .so-desktop {
+    display: none !important;
+  }
+  .so-celular {
+    display: inline-flex !important;
   }
 
   .bolso-grade,

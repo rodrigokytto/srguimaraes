@@ -10,3 +10,5 @@ Core fornece uma decisão única de uso combinando provas próprias e o serviço
 O site comercial canônico é https://nossacasa.kytto.com.br. Candidatas e áreas privadas continuam sem indexação; sitemap usa o domínio canônico, independentemente do host de uma revisão ou de uma configuração antiga.
 
 A unificação preserva também as rotinas nativas de Leilões que não existiam no radar regional: parceiros autorizados/ativos, referências de financiamento por banco e páginas dos imóveis acompanhados. Os três grupos adicionais aparecem com os demais controles na Central (12 coletores no catálogo consolidado). Fontes parceiras ainda respeitam sua própria configuração ativa e autorização, sem simular conexão.
+
+Na conferência real da candidata, o cabeçalho público excedia 1280 px. O menu deve recolher antes de faltar espaço e manter todos os links acessíveis. O E2E da página inicial verifica ausência de rolagem horizontal e acesso à Área do cliente pelo menu em computador e celular.

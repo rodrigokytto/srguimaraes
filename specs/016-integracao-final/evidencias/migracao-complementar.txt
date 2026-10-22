@@ -1,0 +1,2 @@
+Migration aplicada: leiloes/0006_mercado_casanova_rls.sql
+Container called exit(0).

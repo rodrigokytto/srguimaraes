@@ -1,0 +1,15 @@
+{
+  "commit": "c1a57aba4090fbfd4b2fa55fc86ddb98abab0052",
+  "CI": {
+    "id": 39870694825,
+    "conclusao": "success"
+  },
+  "Qualidade": {
+    "id": 39870694830,
+    "conclusao": "success"
+  },
+  "Seguranca": {
+    "id": 39870695272,
+    "conclusao": "success"
+  }
+}
