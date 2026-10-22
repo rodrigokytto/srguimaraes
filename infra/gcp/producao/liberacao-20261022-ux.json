@@ -1,0 +1,71 @@
+{
+  "data": "2026-10-22",
+  "commitCodigo": "1ed9c469a0dccf4f69411024615ae7d6d198f892",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/13",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "cloudBuild": {
+    "id": "667459d4-ab7b-4ef3-a297-26069ab50df9",
+    "status": "SUCCESS",
+    "projeto": "avd-uisa-sistema-vision"
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:ab0c18c17b42af0fd5566da71134fcd32f9bbfdd9ab2fc02b377666da0768779",
+  "validacaoImagem": {
+    "altasCriticasComCorrecao": 0,
+    "componentesSbom": 81,
+    "testeImagem": {
+      "ok": true,
+      "modo": "production",
+      "runtimeSemDDL": true,
+      "redeSemSaida": true,
+      "autenticacaoEquipeCliente": true,
+      "cookieSeguro": true,
+      "encerramentoLimpo": true,
+      "iaCliente360RuntimeRestrito": true
+    },
+    "hashesRelatorios": {
+      "trivy.json": "886baf1ad1d826ac4302b9dfb9582f58fe2fb9efaad4d2f6e05251088e7a69bf",
+      "sbom.cdx.json": "d7a027aa2930ee354bee5c649bae6f1689d83d78e628a215b9092438a78272dd",
+      "smoke-imagem.json": "282166f81e2e9616adf91e3ad0d16a8faf59da62dab6e8ca84c5c942480b700a"
+    }
+  },
+  "ciCodigo": {
+    "CI": {
+      "run": 39838581298,
+      "conclusao": "success"
+    },
+    "Qualidade": {
+      "run": 39838581264,
+      "conclusao": "success"
+    },
+    "Seguranca": {
+      "run": 39838581965,
+      "conclusao": "success"
+    },
+    "revisorIA": "Credencial Gemini inválida, correção adiada explicitamente pelo usuário; check não desativado."
+  },
+  "publicacao": {
+    "servico": "casanova-teste",
+    "revisao": "casanova-teste-ux1ed9c46",
+    "trafegoPercentual": 100,
+    "base": "casanova-pg",
+    "migracoesNovas": 0,
+    "credenciaisAlteradas": false,
+    "envAlterado": false,
+    "referenciasDeSegredosPreservadas": true,
+    "modulos": 15,
+    "ferramentasAgente": 14,
+    "prontidaoPersistente": true,
+    "candidataValidadaAntesDaPromocao": true,
+    "reversaoAplicacao": "casanova-teste-prd87b5f99",
+    "etiquetasParalelasPreservadas": true,
+    "gravacoesFicticiasProducao": false,
+    "provedorFiscalAtivado": false,
+    "novoProvedorIAConfigurado": false
+  },
+  "observacoes": [
+    "O manifesto anterior permanece como histórico da publicação anterior e do backup.",
+    "Cadastro e atribuição fictícios testados somente na instância local em memória.",
+    "Não declara encerrados todos os módulos ou critérios da auditoria 012.",
+    "Prévia paralela credito-inteligente preservada sem incorporá-la automaticamente à produção."
+  ]
+}

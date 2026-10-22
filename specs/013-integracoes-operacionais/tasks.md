@@ -14,5 +14,6 @@
 - [x] Conferir interface desktop/móvel e gravação fictícia local em memória.
 - [x] Conferir checks remotos da primeira onda 292e37c: CI, Qualidade e Segurança aprovados.
 - [x] Revalidar cache legado sem rede ou escrita; impedir reapresentação de valor futuro.
-- [ ] Conferir checks remotos e imagem final do reforço de cache antes da promoção.
+- [x] Conferir CI, Qualidade e Segurança do reforço 1ed9c46, imagem final e candidata sem tráfego antes da promoção.
+- [x] Publicar revisão exata ux1ed9c46 no domínio principal, com prontidão persistente e sem mudar base/credenciais.
 - [ ] Adiado pelo usuário: resolver credencial inválida do revisor Gemini pelo cofre do GitHub; não ler nem publicar o valor.
