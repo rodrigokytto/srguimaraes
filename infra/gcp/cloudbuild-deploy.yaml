@@ -21,7 +21,7 @@ steps:
       - --image=us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
       - --region=us-central1
       - --platform=managed
-      - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,otica,construtora,automacao
+      - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,otica,construtora,automacao|GRUPO_REPOSITORIO=postgres
       - --quiet
 images:
   - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
