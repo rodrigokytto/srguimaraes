@@ -448,3 +448,5 @@ export function criarModuloIntegracoes(config: Config) {
     listar,
   };
 }
+
+export { consultarReferenciaPessoal, type ReferenciaCreditoPessoal } from "./referencia-credito.ts";

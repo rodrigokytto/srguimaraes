@@ -9,7 +9,8 @@ const tenant = "00000000-0000-4000-8000-000000000001",
 const escopo = { tenant, empresa, ator: "admin" };
 const senha = "Senha-ficticia-http-2026";
 const cabecalhos = { "x-portal-request": "1", authorization: "Bearer equipe" };
-async function preparar(emissao = false) {
+async function preparar(emissao = false, referenciaFalha = false) {
+  let consultasReferencia = 0;
   let emitidos = 0;
   const portal = new ServicoPortal(new RegistrosMemoria(), false);
   const app = Fastify();
@@ -24,6 +25,20 @@ async function preparar(emissao = false) {
   };
   await registrarPortal(app, {
     portal,
+    consultarReferencia: async () => {
+      consultasReferencia++;
+      if (referenciaFalha) throw new Error("Falha externa fictícia");
+      return {
+        serie: 25464,
+        modalidade: "emprestimo_pessoal_nao_consignado",
+        taxaMensal: 6.39,
+        unidade: "percentual_ao_mes",
+        periodo: "2026-08",
+        consultadaEm: "2026-10-22T12:00:00Z",
+        fonte: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.25464/dados/ultimos/1?formato=json",
+        descricao: "Referência fictícia de teste",
+      };
+    },
     producao: false,
     habilitado: () => true,
     resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
@@ -60,7 +75,15 @@ async function preparar(emissao = false) {
     payload: { site: "casanova", login: "cliente-http", senha },
   });
   const cookie = login.headers["set-cookie"]!.toString().split(";")[0]!;
-  return { app, portal, c, cookie, pagamento, emitidos: () => emitidos };
+  return {
+    app,
+    portal,
+    c,
+    cookie,
+    pagamento,
+    emitidos: () => emitidos,
+    consultasReferencia: () => consultasReferencia,
+  };
 }
 describe("HTTP do portal", () => {
   it("emite cobrança oficial com valor canônico, vincula e não repete emissão", async () => {
@@ -627,6 +650,41 @@ describe("HTTP de empréstimos e diagnóstico", () => {
         ).toBe(404);
       }
       expect((await mesa.listar(escopo))[0]?.versao).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("Referências de mercado", () => {
+  it("exige permissão antes de consultar a fonte e reutiliza só dados públicos", async () => {
+    const { app, consultasReferencia } = await preparar();
+    try {
+      const url = "/api/gestao-portal/credito/referencias/pessoal?site=casanova";
+      expect((await app.inject({ url })).statusCode).toBe(401);
+      expect((await app.inject({ url, headers: { ...cabecalhos, authorization: "Bearer consulta" } })).statusCode).toBe(
+        403,
+      );
+      expect(consultasReferencia()).toBe(0);
+      const r = await app.inject({ url, headers: cabecalhos });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().taxaMensal).toBe(6.39);
+      expect((await app.inject({ url, headers: cabecalhos })).statusCode).toBe(200);
+      expect(consultasReferencia()).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+  it("não substitui a referência quando a integração falha", async () => {
+    const { app } = await preparar(false, true);
+    try {
+      const r = await app.inject({
+        url: "/api/gestao-portal/credito/referencias/pessoal?site=casanova",
+        headers: cabecalhos,
+      });
+      expect(r.statusCode).toBe(503);
+      expect(r.json().erro).toContain("Nenhuma taxa substituta");
+      expect(r.body).not.toContain("Falha externa fictícia");
     } finally {
       await app.close();
     }

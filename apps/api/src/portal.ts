@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
+import { consultarReferenciaPessoal, type ReferenciaCreditoPessoal } from "@plataforma/mod-integracoes";
 import {
   type AdaptadorCobranca,
   AsaasConsulta,
@@ -81,6 +82,7 @@ export async function registrarPortal(
     resolverSite: (chave: string) => Promise<{ tenantId: string; empresaId: string; chave: string } | null>;
     sessaoEquipe: (cabecalho: string | undefined) => Promise<Sessao | null>;
     adaptador?: (c: ConexaoBancaria, tenant: string, empresa: string) => AdaptadorCobranca | undefined;
+    consultarReferencia?: () => Promise<ReferenciaCreditoPessoal>;
     webhookToken?: (c: ConexaoBancaria, tenant: string, empresa: string) => string | undefined;
   },
 ) {
@@ -305,6 +307,21 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/credito/:id", async (req) =>
       mesaCredito.comandar(await escopoCredito(req), id(req), corpo(comandoCredito, req)),
     );
+    let referenciaCache: { em: number; dados: ReferenciaCreditoPessoal } | undefined;
+    rotas.get("/api/gestao-portal/credito/referencias/pessoal", async (req) => {
+      await escopoCredito(req);
+      if (referenciaCache && Date.now() - referenciaCache.em < 15 * 60_000) return referenciaCache.dados;
+      try {
+        const dados = await (config.consultarReferencia ?? consultarReferenciaPessoal)();
+        referenciaCache = { em: Date.now(), dados };
+        return dados;
+      } catch {
+        throw new ErroPortal(
+          "Referência de mercado indisponível ou defasada. Nenhuma taxa substituta foi aplicada.",
+          503,
+        );
+      }
+    });
     rotas.post("/api/gestao-portal/credito/emprestimos/analisar", async (req) => {
       await escopoCredito(req);
       return analisarEmprestimo(corpo(entradaEmprestimo, req));

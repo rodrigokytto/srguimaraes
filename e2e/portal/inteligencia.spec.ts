@@ -33,6 +33,8 @@ test("inteligência: pré-análise mesmo sem dossiê, cenários e resultado inva
   await entrar(page, request);
   const lab = page.getByRole("region", { name: "Laboratório de viabilidade", exact: true });
   const form = lab.getByRole("form", { name: "Analisar viabilidade", exact: true });
+  await expect(form.getByLabel("Valor do bem para análise (R$)", { exact: true })).toHaveValue(/R\$\s300\.000,00/);
+  await expect(form.getByLabel("Entrada disponível para análise (R$)", { exact: true })).toHaveValue(/R\$\s60\.000,00/);
   await form.getByLabel("Taxa efetiva anual para análise (%)", { exact: true }).fill("0");
   await form.getByRole("button", { name: "Analisar viabilidade", exact: true }).click();
   await expect(lab.getByRole("heading", { name: "Análise calculada", exact: true })).toBeVisible();
@@ -166,4 +168,43 @@ test("empréstimo vinculado: valores canônicos, documentos próprios e diagnós
   await expect(lab).toContainText("1.000,00");
   const lista = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
   expect((await lista.json()).find((x: { id: string }) => x.id === d.id).versao).toBe(1);
+});
+
+test("reais e referência: colagem brasileira, conversão correta e origem explícita", async ({ page, request }) => {
+  await entrar(page, request);
+  await page.route("**/api/gestao-portal/credito/referencias/pessoal?*", (route) =>
+    route.fulfill({
+      json: {
+        serie: 25464,
+        modalidade: "emprestimo_pessoal_nao_consignado",
+        taxaMensal: 6.39,
+        unidade: "percentual_ao_mes",
+        periodo: "2026-08",
+        consultadaEm: "2026-10-22T12:00:00Z",
+        fonte: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.25464/dados/ultimos/1?formato=json",
+        descricao: "Média de referência. Não é oferta ou CET.",
+      },
+    }),
+  );
+  const lab = page.getByRole("region", { name: "Empréstimos e capital de giro", exact: true });
+  await lab.getByLabel("Valor líquido solicitado (R$)", { exact: true }).fill("R$ 12.000,00");
+  await lab.getByLabel("Juros mensais do empréstimo (%)", { exact: true }).fill("0");
+  await lab.getByRole("button", { name: "Calcular empréstimo", exact: true }).click();
+  await expect(lab.getByRole("heading", { name: "Empréstimo calculado", exact: true })).toBeVisible();
+  await expect(lab).toContainText("1.000,00");
+  await lab.getByRole("button", { name: "Consultar referência do Banco Central", exact: true }).click();
+  const ref = lab.getByRole("region", { name: "Referência financeira oficial", exact: true });
+  await expect(ref).toContainText("6,39% ao mês");
+  await expect(ref).toContainText("08/2026");
+  await expect(ref).toContainText("-6,39 pontos percentuais ao mês");
+  await expect(ref.getByRole("link", { name: "Fonte oficial: Banco Central, série 25464" })).toHaveAttribute(
+    "href",
+    /bcdata.sgs.25464/,
+  );
+  await page.route("**/api/gestao-portal/credito/referencias/pessoal?*", (route) =>
+    route.fulfill({ status: 503, json: { erro: "Referência indisponível; nenhuma taxa substituta." } }),
+  );
+  await lab.getByRole("button", { name: "Consultar referência do Banco Central", exact: true }).click();
+  await expect(ref.getByRole("alert")).toContainText("indisponível");
+  await expect(ref.getByText("6,39% ao mês", { exact: true })).toHaveCount(0);
 });
