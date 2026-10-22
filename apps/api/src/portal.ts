@@ -5,6 +5,7 @@ import {
   AsaasConsulta,
   type ConexaoBancaria,
   ConexoesBancarias,
+  comandoCredito,
   decisaoPagamento,
   decisaoProposta,
   EmissoesCobranca,
@@ -17,9 +18,11 @@ import {
   entradaConexao,
   entradaContrato,
   entradaDocumento,
+  entradaDossie,
   entradaPagamento,
   entradaProposta,
   instituicoes,
+  MesaCredito,
   type ServicoPortal,
   type SessaoCliente,
 } from "@plataforma/mod-portal";
@@ -71,6 +74,7 @@ export async function registrarPortal(
   },
 ) {
   const { portal } = config;
+  const mesaCredito = new MesaCredito(portal.repositorio, config.producao);
   const conexoes = new ConexoesBancarias(portal.repositorio, config.producao);
   const adaptador = config.adaptador ?? adaptadorPorAmbiente;
   await app.register(async (rotas) => {
@@ -277,6 +281,45 @@ export async function registrarPortal(
       return p;
     }
     rotas.get("/api/cliente/cobrancas/:id/instrumento", async (req) => instrumento(await sessao(req), id(req)));
+    const escopoCredito = async (req: FastifyRequest) => {
+      const e = await escopo(req, true);
+      const s = await config.sessaoEquipe(req.headers.authorization);
+      if (!s?.permissoes.includes("portal.financeiro")) throw new ErroPortal("Permissão financeira necessária.", 403);
+      return e;
+    };
+    rotas.get("/api/gestao-portal/credito", async (req) => mesaCredito.listar(await escopoCredito(req)));
+    rotas.post("/api/gestao-portal/credito", async (req) =>
+      mesaCredito.criar(await escopoCredito(req), corpo(entradaDossie, req)),
+    );
+    rotas.post("/api/gestao-portal/credito/:id", async (req) =>
+      mesaCredito.comandar(await escopoCredito(req), id(req), corpo(comandoCredito, req)),
+    );
+    rotas.post("/api/gestao-portal/credito/:id/simular", async (req) => {
+      const e = await escopoCredito(req);
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      const c = corpo(
+        z.object({
+          taxaAnual: z.number().min(0).max(40),
+          prazoMeses: z.number().int().min(12).max(420),
+          sistema: z.enum(["sac", "price"]),
+        }),
+        req,
+      );
+      const simulacao = simularFinanciamento({
+        ...c,
+        valorImovel: d.valorBemCentavos / 100,
+        entrada: d.entradaCentavos / 100,
+        rendaMensal: d.rendaCentavos / 100,
+      });
+      const comprometimentoTotal = ((simulacao.primeiraParcela * 100 + d.compromissosCentavos) / d.rendaCentavos) * 100;
+      return {
+        simulacao,
+        comprometimentoTotal,
+        limiteInterno: d.limiteComprometimento,
+        acimaLimiteInterno: comprometimentoTotal > d.limiteComprometimento,
+      };
+    });
     rotas.get("/api/gestao-portal/resumo", async (req) => portal.resumo(await escopo(req, true)));
     rotas.post("/api/gestao-portal/clientes", async (req) =>
       portal.convidar(await escopo(req), corpo(entradaCliente, req)),

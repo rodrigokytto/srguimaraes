@@ -151,6 +151,9 @@ export const NOME_AGENTE: Record<string, string> = {
   encomendas: "Corretor de encomendas",
   revisor: "Revisor do acervo",
   compliance: "Guardião PLD/COAF",
+  captador: "Captador",
+  reativador: "Reativador de clientes",
+  posvisita: "Pós-visita",
 };
 
 /** Uma sugestão de agente com as ações de aprovar, editar e recusar. */

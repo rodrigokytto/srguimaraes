@@ -150,6 +150,49 @@ export function Inicio() {
         </div>
       </section>
 
+      <section className="secao faixa-proprietario">
+        <div className="conteudo proprietario-grade">
+          <div>
+            <span className="rotulo-claro">Para quem quer vender ou alugar</span>
+            <h2>Quanto vale o seu imóvel? Descubra agora.</h2>
+            <p>
+              Estimativa na hora pelos imóveis parecidos do bairro. Se anunciar com a {site.marca.nomeCurto}, você ganha
+              um link só seu para acompanhar visitas, propostas e o preço comparado ao bairro, sem precisar ligar para
+              saber como está indo.
+            </p>
+            <div className="acoes-linha">
+              <Link to="/quanto-vale" className="botao botao-grande">
+                Ver quanto vale
+              </Link>
+              <Link to="/anunciar" className="botao botao-contorno-claro">
+                Anunciar meu imóvel
+              </Link>
+            </div>
+          </div>
+          <ul className="proprietario-vantagens">
+            <li>
+              <Calculator aria-hidden="true" />
+              <span>
+                <strong>Avaliação instantânea</strong> Mediana do m² dos parecidos, com faixa e quantos entraram na
+                conta.
+              </span>
+            </li>
+            <li>
+              <SearchCheck aria-hidden="true" />
+              <span>
+                <strong>Quem procura um imóvel como o seu</strong> Mostramos quantas buscas do site o seu imóvel atende.
+              </span>
+            </li>
+            <li>
+              <BellRing aria-hidden="true" />
+              <span>
+                <strong>Acompanhamento em tempo real</strong> Visitas, propostas e o que fazer para vender mais rápido.
+              </span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
       {bairros.length > 0 && (
         <section className="secao conteudo bairros">
           <h2>Procure pelo bairro</h2>

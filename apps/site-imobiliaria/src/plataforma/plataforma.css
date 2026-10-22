@@ -1211,3 +1211,27 @@ fieldset.plat-filtros {
 form[hidden] {
   display: none;
 }
+.plat-grafo-canvas {
+  height: min(80vh, 900px);
+}
+.plat-grafo.cheia {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--p-fundo);
+  padding: 12px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+.plat-grafo.cheia .plat-grafo-canvas {
+  height: calc(100vh - 26px);
+}
+.plat-grafo.cheia .plat-grafo-lado {
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+@media (max-width: 1100px) {
+  .plat-grafo.cheia {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+}

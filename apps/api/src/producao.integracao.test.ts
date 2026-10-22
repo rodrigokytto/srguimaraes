@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { conectar, RegistrosPostgres } from "@plataforma/db";
-import { EmissoesCobranca, ServicoPortal } from "@plataforma/mod-portal";
+import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
@@ -57,6 +57,7 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       "oportunidades",
       "otica",
       "construtora",
+      "leiloes",
       "portal",
       "acesso",
     ])
@@ -71,6 +72,36 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await expect(validarPapelBanco(app.pool)).resolves.toBeUndefined();
     await expect(app.pool.query("create table portal.proibida(id int)")).rejects.toThrow();
     expect(await prontidao([app.pool])).toBe(true);
+  });
+  it("persiste mesa de crédito com RLS e atualização concorrente entre conexões", async () => {
+    const e = { tenant, empresa, ator: "analista-ficticio" };
+    const repo = new RegistrosPostgres(app.banco, "portal"),
+      portal = new ServicoPortal(repo, true);
+    const { cliente } = await portal.convidar(e, {
+      nome: "Cliente fictício da mesa PG",
+      login: "mesa-pg-ficticia",
+      papel: "comprador",
+    });
+    const mesa = new MesaCredito(repo, true);
+    const d = await mesa.criar(e, {
+      clienteId: cliente.id,
+      produto: "imobiliario",
+      referencia: "Imóvel fictício PG",
+      responsavel: "Equipe fictícia",
+      prazo: "2026-12-01",
+      valorBemCentavos: 30000000,
+      entradaCentavos: 6000000,
+      rendaCentavos: 1000000,
+      compromissosCentavos: 0,
+      limiteComprometimento: 30,
+    });
+    const segunda = new MesaCredito(new RegistrosPostgres(app.banco, "portal"), true);
+    const comando = { versao: 1, acao: "anotar" as const, evidencia: "Concorrência fictícia em Postgres real" };
+    const resultados = await Promise.allSettled([mesa.comandar(e, d.id, comando), segunda.comandar(e, d.id, comando)]);
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await segunda.listar(e)).find((r) => r.id === d.id)?.historico).toHaveLength(2);
+    expect(await segunda.listar({ ...e, tenant: outroTenant })).toEqual([]);
+    expect(await segunda.listar({ ...e, empresa: "00000000-0000-4000-8000-000000000099" })).toEqual([]);
   });
   it("mantém conta e liquidação após reconectar e bloqueia outro tenant", async () => {
     const repo = new RegistrosPostgres(app.banco, "portal"),

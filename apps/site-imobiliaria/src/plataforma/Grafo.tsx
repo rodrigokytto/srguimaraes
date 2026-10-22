@@ -1,7 +1,7 @@
 import Graph from "graphology";
 import circular from "graphology-layout/circular";
 import forceAtlas2 from "graphology-layout-forceatlas2";
-import { ExternalLink, Maximize2, Minus, Plus } from "lucide-react";
+import { Expand, ExternalLink, Maximize2, Minimize, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Sigma from "sigma";
@@ -115,6 +115,7 @@ function TelaGrafo(props: {
   aoSelecionar: (id: string | null) => void;
 }) {
   const caixa = useRef<HTMLDivElement>(null);
+  const [cheia, setCheia] = useState(false);
   const sigma = useRef<Sigma | null>(null);
   const estado = useRef({
     selecionado: props.selecionado,
@@ -209,6 +210,18 @@ function TelaGrafo(props: {
     sigma.current?.refresh();
   }, [props.selecionado, props.visiveis, props.busca, grafo]);
 
+  // Tela cheia: o canvas muda de tamanho, o sigma precisa recalcular.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: roda de novo a cada troca de tela cheia
+  useEffect(() => {
+    const t = setTimeout(() => sigma.current?.resize(), 50);
+    const sair = (e: KeyboardEvent) => e.key === "Escape" && setCheia(false);
+    window.addEventListener("keydown", sair);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", sair);
+    };
+  }, [cheia]);
+
   const camera = (f: "mais" | "menos" | "centro") => {
     const c = sigma.current?.getCamera();
     if (!c) return;
@@ -226,7 +239,7 @@ function TelaGrafo(props: {
     : [];
 
   return (
-    <div className="plat-grafo">
+    <div className={`plat-grafo ${cheia ? "cheia" : ""}`}>
       <div className="plat-grafo-tela">
         <div
           ref={caixa}
@@ -243,6 +256,15 @@ function TelaGrafo(props: {
           </button>
           <button type="button" className="plat-botao sec peq" onClick={() => camera("centro")} aria-label="Ver tudo">
             <Maximize2 aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="plat-botao sec peq"
+            onClick={() => setCheia(!cheia)}
+            aria-label={cheia ? "Sair da tela cheia (Esc)" : "Tela cheia"}
+            aria-pressed={cheia}
+          >
+            {cheia ? <Minimize aria-hidden="true" /> : <Expand aria-hidden="true" />}
           </button>
         </div>
       </div>

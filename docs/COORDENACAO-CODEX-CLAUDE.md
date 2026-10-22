@@ -150,3 +150,18 @@ foi configurado.
 
 ## Conciliação da auditoria — 22/10/2026
 A branch `codex/correcoes-auditoria-20261022` concilia as entregas consolidadas com `plataforma-c360` e `plataforma-cerebro`, preservando Portal, Construtora, Harvey e permissões. Trabalho isolado em `/private/tmp/imob-correcoes-auditoria-20261022`; as alterações não comitadas da Mesa de Crédito e do checkout compartilhado não foram incorporadas nem alteradas. Correções e pendências verificáveis estão em `specs/012-correcoes-auditoria/tasks.md`. Nenhum tráfego de produção ou provedor fiscal foi ativado nesta rodada.
+
+## 22/10/2026 — Mesa de crédito
+
+Desenvolvimento na cópia `entregas/portal-prd-20261021`, branch `codex/mesa-credito-20261022`, derivada da branch do PR #9. Não alterou o checkout compartilhado, a infraestrutura ativa, o banco de produção ou o tráfego. Novo fluxo no schema portal existente; sem migração SQL nova. Arquivos de entrada compartilhados alterados: App.tsx, Plataforma.tsx, catalogo.ts, portal.ts e exportação do módulo portal. Revisar esses pontos na integração com trabalho paralelo. Manual em docs/MESA-CREDITO.md e pesquisa em docs/pesquisa/MESA-CREDITO-OSS.md.
+
+## Integração claude-integrado-v2 — 22/10/2026
+
+Branch `claude-integrado-v2` = `codex/cerebro-fiscal-automacao-20261021` (025dd71, já com onda1/radar da Caixa/ótica) + `correcao-ci` + release 0.2.0 + `claude-leiloes` (portal com valor agregado e mod-leiloes). O radar de oportunidades (mod-oportunidades) e o radar de leilões por região (mod-leiloes) convivem no menu "Oportunidades"; unificar os dois é decisão pendente.
+
+`codex/integracoes-otica-construtora-20261021` (a50a066) **não** entrou: cria outro mod-otica em conflito com o da onda1. Escolher uma das duas implementações antes de juntar.
+
+Fontes novas no mod-leiloes: União/SPU (API pública do vendasgov), juros do financiamento imobiliário do BCB (Olinda taxaJuros) e página de detalhe da Caixa. Migration `leiloes/0002_fonte_uniao.sql`. O POST `/leiloes/radar` do agendador passa a rodar Caixa + União. Validação: 301 testes, tipos, arquitetura e builds de site/API.
+
+## Preparação de produção consolidada — 22/10/2026
+Após pedido explícito para publicar em produção, a branch de auditoria incorporou a main `0c66040`, incluindo Mesa de Crédito, leilões, portal do proprietário e assistente público. O destino ativo foi conferido: serviço `casanova-teste`, revisão `casanova-teste-mesa-20261022`, com ambos os domínios Casa Nova apontando para ele. Nenhum tráfego foi alterado nesta preparação. O banco isolado `casanova-pg-producao` aguarda autorização específica após bloqueio de revisão automática por custo recorrente e duplicação de dados. Exportação da imagem agora inclui o manifesto de modelos exigido pelo Dockerfile; ensaio de produção inclui migrations de IA, C360 e leilões.

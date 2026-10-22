@@ -26,6 +26,7 @@ export function pastasMigracoes(env: NodeJS.ProcessEnv = process.env): PastaMigr
       "construtora",
       "c360",
       "ia",
+      "leiloes",
     ].map((modulo) => ({
       modulo,
       dir: env.GRUPO_MIGRATIONS_DIR

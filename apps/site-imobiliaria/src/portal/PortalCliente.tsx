@@ -612,6 +612,48 @@ export default function PortalCliente() {
                       ))}
                     </details>
                   ))}
+                  {painel.creditos.length > 0 && (
+                    <section aria-label="Operações na mesa de crédito">
+                      <h2>Acompanhamento da mesa de crédito</h2>
+                      <p>
+                        As etapas internas organizam o encaminhamento. A concessão e as condições finais dependem da
+                        instituição.
+                      </p>
+                      {painel.creditos.map((d) => (
+                        <article className="portal-cartao" key={d.id}>
+                          <h3>{d.referencia}</h3>
+                          <p>
+                            {
+                              {
+                                documentacao: "Conferência da documentação",
+                                revisao: "Análise e revisão da equipe",
+                                aprovada_internamente: "Encaminhamento autorizado internamente",
+                                recusada_internamente: "Análise interna encerrada",
+                                cancelada: "Operação cancelada",
+                              }[d.situacao]
+                            }
+                          </p>
+                          {d.instituicoes.map((i) => (
+                            <p key={i.instituicao}>
+                              {i.instituicao} ·{" "}
+                              {
+                                {
+                                  enviada: "Envio registrado",
+                                  pendente: "Pendências na instituição",
+                                  aprovada: "Aprovação externa registrada",
+                                  recusada: "Recusa externa registrada",
+                                  contratada: "Contratação registrada",
+                                  liberada: "Liberação externa registrada",
+                                  cancelada: "Proposta cancelada",
+                                }[i.situacao]
+                              }
+                              {i.validade ? ` · Validade ${dia(i.validade)}` : ""}
+                            </p>
+                          ))}
+                        </article>
+                      ))}
+                    </section>
+                  )}
                   {!painel.propostas.length && <Vazio>Nenhuma solicitação de crédito registrada.</Vazio>}
                 </div>
               </section>

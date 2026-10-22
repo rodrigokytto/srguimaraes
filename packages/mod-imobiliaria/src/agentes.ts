@@ -1,16 +1,39 @@
 import { createHash } from "node:crypto";
 import { assinaturaImovel } from "./assinatura-imovel.ts";
-import { compativeisComEncomenda, DESCRICAO_MINIMA, DIAS_PARADO } from "./inteligencia.ts";
+import {
+  compativeisComEncomenda,
+  DESCRICAO_MINIMA,
+  DIAS_PARADO,
+  procuraOferta,
+  type RegistroBusca,
+} from "./inteligencia.ts";
 import { indicadoresMercado } from "./mercado.ts";
-import { noBairro, precoReferencia } from "./regras.ts";
-import { type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS, TIPOS_IMOVEL } from "./tipos.ts";
+import { atendeFiltros, noBairro, precoReferencia } from "./regras.ts";
+import {
+  type FiltrosBusca,
+  type Imovel,
+  type Lead,
+  type SiteImobiliaria,
+  STATUS_VISIVEIS,
+  TIPOS_IMOVEL,
+} from "./tipos.ts";
 
 /**
  * Agentes da imobiliária. Cada agente olha o acervo e os pedidos e devolve sugestões;
  * nada muda no site sem uma pessoa aprovar no painel.
  */
 
-export const AGENTES = ["atendente", "redator", "avaliador", "encomendas", "revisor", "compliance"] as const;
+export const AGENTES = [
+  "atendente",
+  "redator",
+  "avaliador",
+  "encomendas",
+  "revisor",
+  "compliance",
+  "captador",
+  "reativador",
+  "posvisita",
+] as const;
 export type AgenteId = (typeof AGENTES)[number];
 
 export type TipoSugestao = "responder" | "descricao" | "preco" | "encomenda" | "tarefa" | "alerta";
@@ -103,6 +126,19 @@ export const FICHAS_AUTONOMIA: Record<AgenteId, { permitido: boolean; regra: str
   compliance: {
     permitido: false,
     regra: "Comunicação ao COAF é decisão do responsável por PLD; o agente só aponta e registra.",
+  },
+  captador: {
+    permitido: true,
+    regra:
+      'Aprova sozinho a lista de captação e o texto da campanha "procuramos imóvel assim"; nada é enviado a clientes.',
+  },
+  reativador: {
+    permitido: false,
+    regra: "Mensagem a cliente só com o WhatsApp oficial ligado; até lá, o corretor envia.",
+  },
+  posvisita: {
+    permitido: false,
+    regra: "Mensagem a cliente só com o WhatsApp oficial ligado; até lá, o corretor envia.",
   },
 };
 
@@ -227,6 +263,42 @@ export const CATALOGO_AGENTES: FichaAgente[] = [
     limites: "Nunca avisa o cliente (sigilo, art. 8º); registros guardados por 5 anos (art. 13)",
     ferramentas: ["imobiliaria_listar_pedidos"],
     repos: [{ nome: "CacheControl/json-rules-engine", papel: "Regras de PLD versionadas", licenca: "ISC" }],
+  },
+  {
+    id: "captador",
+    nome: "Captador",
+    resumo: "Transforma o que as pessoas procuram e não acham em pedido de captação para os corretores.",
+    faz: 'Junta as buscas do site com pouca ou nenhuma oferta, monta a lista do que captar e escreve o texto da campanha "procuramos imóvel assim" para redes sociais e indicações.',
+    gatilho: "Uma vez por semana, com as buscas dos últimos 30 dias",
+    aprovacao: "Não no modo automático (é só lista e texto interno); sim no modo sugerir",
+    modelo: "Regras do módulo",
+    limites: "Usa só texto e filtros das buscas, sem dado pessoal",
+    ferramentas: ["imobiliaria_procura_oferta"],
+    repos: [{ nome: "gorse-io/gorse", papel: "Recomendação por perfil (próxima fase)", licenca: "Apache-2.0" }],
+  },
+  {
+    id: "reativador",
+    nome: "Reativador de clientes",
+    resumo: "Retoma quem parou no meio do caminho, com imóveis novos no mesmo perfil.",
+    faz: "Acha pedidos em atendimento sem movimento há mais de 15 dias, procura imóveis publicados depois que o cliente pediu e prepara a mensagem de retomada.",
+    gatilho: "Todo dia",
+    aprovacao: "Sim: o corretor envia",
+    modelo: "Regras do módulo",
+    limites: "Só quem autorizou o contato; uma retomada por pedido a cada 30 dias",
+    ferramentas: ["imobiliaria_listar_pedidos", "imobiliaria_buscar_imoveis"],
+    repos: [{ nome: "taskforcesh/bullmq", papel: "Filas de tarefas", licenca: "MIT" }],
+  },
+  {
+    id: "posvisita",
+    nome: "Pós-visita",
+    resumo: "Depois da visita, pede o retorno do cliente e puxa a proposta.",
+    faz: "Quando a data da visita passou, prepara a mensagem pedindo a opinião do cliente, com a simulação da parcela e o convite para a proposta.",
+    gatilho: "Um dia depois da data da visita",
+    aprovacao: "Sim: o corretor envia",
+    modelo: "Regras do módulo",
+    limites: "Uma mensagem por visita",
+    ferramentas: ["imobiliaria_listar_pedidos", "imobiliaria_simular_financiamento"],
+    repos: [{ nome: "statelyai/xstate", papel: "Etapas do atendimento", licenca: "MIT" }],
   },
 ];
 
@@ -379,6 +451,8 @@ export interface ContextoAgente {
   agora: Date;
   /** Chaves já sugeridas (pendentes ou decididas): o agente não repete. */
   jaSugeridas: Set<string>;
+  /** Buscas do site (para o captador). */
+  buscas?: RegistroBusca[];
   /** Redação com IA; quando ausente ou com erro, o texto é montado pela ficha. */
   redigir?: (prompt: string) => Promise<string>;
 }
@@ -710,6 +784,119 @@ export function agenteCompliance(ctx: ContextoAgente): Rascunho[] {
   return saida;
 }
 
+/** Captador: lista semanal do que captar, a partir das buscas sem oferta. */
+export function agenteCaptador(ctx: ContextoAgente): Rascunho[] {
+  const inicio = new Date(ctx.agora);
+  inicio.setUTCDate(inicio.getUTCDate() - inicio.getUTCDay());
+  const chave = `captacao:${inicio.toISOString().slice(0, 10)}`;
+  if (ctx.jaSugeridas.has(chave)) return [];
+  const faltas = procuraOferta(ctx.buscas ?? [], ctx.imoveis, 30)
+    .filter((p) => p.situacao !== "boa")
+    .slice(0, 10);
+  if (!faltas.length) return [];
+  const lista = faltas
+    .map((p) => `• ${p.frase} — ${p.buscas}× buscado, ${p.oferta === 0 ? "nenhum imóvel" : `só ${p.oferta}`} hoje`)
+    .join("\n");
+  const campanha = `Procuramos imóveis em ${ctx.site.contatos.cidade} para clientes da ${ctx.site.marca.nome}: ${faltas
+    .slice(0, 4)
+    .map((p) => p.frase)
+    .join("; ")}. Tem um assim ou conhece quem tenha? Fale com a gente e anuncie sem custo de cadastro.`;
+  return [
+    {
+      agente: "captador",
+      tipo: "tarefa",
+      chave,
+      imovelId: null,
+      imovelCodigo: null,
+      leadId: null,
+      titulo: `Captar ${faltas.length} ${faltas.length === 1 ? "perfil procurado" : "perfis procurados"} esta semana`,
+      detalhe: "O que as pessoas buscaram no site e não encontraram. Aprovar copia a lista e o texto da campanha.",
+      proposta: { mensagem: `${lista}\n\nTexto para redes e indicações:\n${campanha}` },
+      origem: "regra",
+    },
+  ];
+}
+
+/** Reativador: pedidos parados há mais de 15 dias com imóvel novo no mesmo perfil. */
+export function agenteReativador(ctx: ContextoAgente): Rascunho[] {
+  const base = ctx.site.urlPublica.replace(/\/$/, "");
+  const limite = ctx.agora.getTime() - 15 * DIA;
+  const mes = ctx.agora.toISOString().slice(0, 7);
+  const imoveis = new Map(ctx.imoveis.map((i) => [i.id, i]));
+  const saida: Rascunho[] = [];
+  for (const l of ctx.leads) {
+    if (!["em_atendimento", "visita_agendada"].includes(l.status) || l.atualizadoEm.getTime() > limite) continue;
+    const chave = `reativar:${l.id}:${mes}`;
+    if (ctx.jaSugeridas.has(chave)) continue;
+    const ref = l.imovelId ? imoveis.get(l.imovelId) : undefined;
+    const perfil: FiltrosBusca | null =
+      l.encomenda ?? (ref ? { tipos: [ref.tipo], bairros: [ref.bairro], finalidade: ref.finalidades[0] } : null);
+    const novos = perfil
+      ? ctx.imoveis
+          .filter(
+            (i) =>
+              STATUS_VISIVEIS.includes(i.status) &&
+              i.id !== l.imovelId &&
+              (i.publicadoEm?.getTime() ?? 0) > l.criadoEm.getTime() &&
+              atendeFiltros(i, perfil),
+          )
+          .slice(0, 3)
+      : [];
+    const dias = Math.round((ctx.agora.getTime() - l.atualizadoEm.getTime()) / DIA);
+    const opcoes = novos.length
+      ? `\nEntraram imóveis no seu perfil:\n${novos.map((i) => `• ${i.codigo} – ${i.titulo}: ${base}/imovel/${i.slug}`).join("\n")}`
+      : "";
+    const mensagem = `Olá, ${primeiroNome(l.nome)}! Aqui é da ${ctx.site.marca.nome}. Ainda está procurando imóvel?${opcoes}\nPosso ajudar com uma visita ou a simulação da parcela.`;
+    saida.push({
+      agente: "reativador",
+      tipo: "responder",
+      chave,
+      imovelId: novos[0]?.id ?? ref?.id ?? null,
+      imovelCodigo: novos[0]?.codigo ?? ref?.codigo ?? null,
+      leadId: l.id,
+      titulo: `Retomar ${primeiroNome(l.nome)} (${l.protocolo}), parado há ${dias} dias`,
+      detalhe: novos.length
+        ? `${novos.length} ${novos.length === 1 ? "imóvel novo" : "imóveis novos"} no perfil dele desde o pedido.`
+        : "Sem imóvel novo no perfil: retomada simples.",
+      proposta: { mensagem, whatsapp: linkWhats(l.telefone, mensagem), codigos: novos.map((i) => i.codigo) },
+      origem: "regra",
+    });
+  }
+  return saida.slice(0, 15);
+}
+
+/** Pós-visita: um dia depois da data da visita, pede retorno e convida para a proposta. */
+export function agentePosVisita(ctx: ContextoAgente): Rascunho[] {
+  const base = ctx.site.urlPublica.replace(/\/$/, "");
+  const hoje = ctx.agora.toISOString().slice(0, 10);
+  const imoveis = new Map(ctx.imoveis.map((i) => [i.id, i]));
+  const saida: Rascunho[] = [];
+  for (const l of ctx.leads) {
+    if (!l.visita || !["visita_agendada", "em_atendimento"].includes(l.status) || l.visita.data >= hoje) continue;
+    const chave = `posvisita:${l.id}`;
+    if (ctx.jaSugeridas.has(chave)) continue;
+    const imovel = l.imovelId ? imoveis.get(l.imovelId) : undefined;
+    const sobre = imovel ? ` ao ${imovel.codigo} (${imovel.titulo})` : "";
+    const simulacao = imovel
+      ? `\nSe quiser, veja quanto fica a parcela: ${base}/financiamento?valor=${precoReferencia(imovel) ?? ""}`
+      : "";
+    const mensagem = `Olá, ${primeiroNome(l.nome)}! Aqui é da ${ctx.site.marca.nome}. O que você achou da visita${sobre}? Se gostou, posso te ajudar a montar uma proposta.${simulacao}`;
+    saida.push({
+      agente: "posvisita",
+      tipo: "responder",
+      chave,
+      imovelId: imovel?.id ?? null,
+      imovelCodigo: imovel?.codigo ?? null,
+      leadId: l.id,
+      titulo: `Retorno da visita de ${primeiroNome(l.nome)} (${dataBR(l.visita.data)})`,
+      detalhe: "Aprovar abre o WhatsApp com a mensagem.",
+      proposta: { mensagem, whatsapp: linkWhats(l.telefone, mensagem) },
+      origem: "regra",
+    });
+  }
+  return saida;
+}
+
 export async function rodarAgente(agente: AgenteId, ctx: ContextoAgente): Promise<Rascunho[]> {
   switch (agente) {
     case "atendente":
@@ -724,5 +911,11 @@ export async function rodarAgente(agente: AgenteId, ctx: ContextoAgente): Promis
       return agenteRevisor(ctx);
     case "compliance":
       return agenteCompliance(ctx);
+    case "captador":
+      return agenteCaptador(ctx);
+    case "reativador":
+      return agenteReativador(ctx);
+    case "posvisita":
+      return agentePosVisita(ctx);
   }
 }

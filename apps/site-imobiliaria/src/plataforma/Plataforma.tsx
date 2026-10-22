@@ -249,8 +249,12 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/importar" icone={<FileInput aria-hidden="true" />} recolhido={recolhido}>
           Feed e importação
         </Item>
+        <div className="plat-secao">Oportunidades</div>
         <Item para="/plataforma/oportunidades" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
           Radar de oportunidades
+        </Item>
+        <Item para="/plataforma/leiloes" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
+          Leilões e vendas de banco
         </Item>
         <a href="/" target="_blank" rel="noreferrer" title={recolhido ? "Ver o site" : undefined}>
           <ExternalLink aria-hidden="true" />
@@ -279,13 +283,13 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
           Ótica
         </Item>
-        <div className="plat-secao">Obras e expansão</div>
+        <div className="plat-secao">Crédito e construção</div>
         <Item para="/plataforma/construtora" icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
           Construtora
         </Item>
-        <EmBreve icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
+        <Item para="/plataforma/credito" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Mesa de crédito
-        </EmBreve>
+        </Item>
         <div className="plat-rodape">
           {ambiente && (
             <small className="plat-versao" title={ambiente.revisao}>
@@ -380,18 +384,5 @@ function Item(props: {
       <span className="rotulo">{props.children}</span>
       {!!props.selo && <span className={`plat-selo ${props.seloVerde ? "verde" : ""}`}>{props.selo}</span>}
     </NavLink>
-  );
-}
-
-function EmBreve({ icone, children, recolhido }: { icone: ReactNode; children: ReactNode; recolhido: boolean }) {
-  return (
-    <span
-      className="plat-item"
-      style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40, padding: "0 12px", color: "#7f8a83" }}
-      title={recolhido ? `${children} (próxima fase)` : undefined}
-    >
-      {icone}
-      <span className="rotulo">{children}</span>
-    </span>
   );
 }

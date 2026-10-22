@@ -1,0 +1,1896 @@
+import type { AppRouter } from "@plataforma/api/catalogo";
+import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
+import {
+  AlertTriangle,
+  Bell,
+  BellOff,
+  Check,
+  Download,
+  ExternalLink,
+  Gavel,
+  MapPin,
+  RefreshCw,
+  Save,
+  SlidersHorizontal,
+  Trash2,
+  TrendingDown,
+  Upload,
+  X,
+} from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { api, mensagemErro } from "../lib/api";
+import { useCarregar } from "../lib/marca";
+import { Carregando, dinheiro, Erro, milhoes, numero, quando } from "./comum";
+import "./leiloes.css";
+
+type S = inferRouterOutputs<AppRouter>["leiloes"]["admin"];
+type E = inferRouterInputs<AppRouter>["leiloes"]["admin"];
+type Filtros = E["buscar"];
+type Item = S["buscar"]["itens"][number];
+type Parametros = NonNullable<Filtros["parametros"]>;
+type Aba = "buscar" | "regional" | "acompanhando" | "alertas" | "fontes";
+
+const TIPOS = [
+  ["casa", "Casa"],
+  ["apartamento", "Apartamento"],
+  ["terreno", "Terreno"],
+  ["comercial", "Comercial"],
+  ["rural", "Rural"],
+  ["galpao", "Galpão"],
+  ["outro", "Outro"],
+] as const;
+const MODALIDADES = [
+  ["venda_direta", "Venda direta online"],
+  ["venda_online", "Venda online"],
+  ["licitacao", "Licitação aberta"],
+  ["leilao_sfi", "Leilão SFI"],
+  ["leilao_judicial", "Leilão judicial"],
+  ["leilao_extrajudicial", "Leilão extrajudicial"],
+  ["leilao_publico", "Leilão público (União)"],
+] as const;
+const REGIOES = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
+const ORDENS = [
+  ["pontuacao", "Melhor nota"],
+  ["desconto", "Maior desconto"],
+  ["menor_preco", "Menor preço"],
+  ["maior_preco", "Maior preço"],
+  ["preco_m2", "Menor preço do m²"],
+  ["recentes", "Mais recentes"],
+] as const;
+const SITUACOES = [
+  ["acompanhando", "Acompanhando"],
+  ["em_analise", "Em análise"],
+  ["oferecido", "Oferecido a cliente"],
+  ["proposta", "Proposta / lance"],
+  ["arrematado", "Arrematado"],
+  ["descartado", "Descartado"],
+] as const;
+
+/** Grade de UFs que lembra o mapa do Brasil (coluna, linha). */
+const GRADE_UF: Record<string, [number, number]> = {
+  RR: [2, 0],
+  AP: [4, 0],
+  AM: [1, 1],
+  PA: [3, 1],
+  MA: [4, 1],
+  CE: [5, 1],
+  RN: [6, 1],
+  AC: [0, 2],
+  RO: [1, 2],
+  TO: [3, 2],
+  PI: [4, 2],
+  PE: [5, 2],
+  PB: [6, 2],
+  MT: [2, 3],
+  DF: [3, 3],
+  BA: [4, 3],
+  SE: [5, 3],
+  AL: [6, 3],
+  MS: [2, 4],
+  GO: [3, 4],
+  MG: [4, 4],
+  ES: [5, 4],
+  PR: [2, 5],
+  SP: [3, 5],
+  RJ: [4, 5],
+  SC: [2, 6],
+  RS: [2, 7],
+};
+
+const FILTROS_INICIAIS: Filtros = { ordem: "pontuacao", pagina: 1, porPagina: 24 };
+
+function lerFiltros(): Filtros {
+  try {
+    const f = JSON.parse(sessionStorage.getItem("leiloes-filtros") ?? "null") as Filtros | null;
+    return f ? { ...FILTROS_INICIAIS, ...f, pagina: 1 } : FILTROS_INICIAIS;
+  } catch {
+    return FILTROS_INICIAIS;
+  }
+}
+
+function useAtrasado<T>(valor: T, ms = 350): T {
+  const [v, setV] = useState(valor);
+  useEffect(() => {
+    const t = setTimeout(() => setV(valor), ms);
+    return () => clearTimeout(t);
+  }, [valor, ms]);
+  return v;
+}
+
+const pct = (v: number | null | undefined) =>
+  v === null || v === undefined ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+const alternar = <T,>(lista: T[] | undefined, v: T) => {
+  const l = lista ?? [];
+  const nova = l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
+  return nova.length ? nova : undefined;
+};
+/** A Caixa manda bairro em maiúsculas: "JARDIM ALMEIDA" → "Jardim Almeida". */
+const titulo = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/(^|[\s(/-])(\p{L})/gu, (_m, a: string, l: string) => a + l.toUpperCase())
+    .replace(/\b(De|Da|Do|Das|Dos|E)\b/g, (p) => p.toLowerCase());
+const numeroOuNada = (s: string) => {
+  const n = Number(s.replace(/\./g, "").replace(",", "."));
+  return s.trim() && Number.isFinite(n) ? n : undefined;
+};
+
+export function Leiloes() {
+  const [aba, setAba] = useState<Aba>("buscar");
+  const [filtros, setFiltros] = useState<Filtros>(lerFiltros);
+  const [detalhe, setDetalhe] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const painel = useCarregar(() => api.leiloes.admin.painel.query(), []);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("leiloes-filtros", JSON.stringify(filtros));
+    } catch {
+      /* sem armazenamento: vale nesta visita */
+    }
+  }, [filtros]);
+
+  const mudar = (f: Partial<Filtros>) => setFiltros((a) => ({ ...a, ...f, pagina: f.pagina ?? 1 }));
+  const verNaBusca = (f: Partial<Filtros>) => {
+    setFiltros({ ...FILTROS_INICIAIS, ...f });
+    setAba("buscar");
+  };
+
+  const atualizarTodas = async () => {
+    setOcupado("Consultando as fontes oficiais (Caixa e União) e conferindo o que mudou…");
+    setAviso(null);
+    try {
+      const r = await api.leiloes.admin.atualizarTodas.mutate();
+      const nomes: Record<string, string> = { caixa: "Caixa", uniao: "União (SPU)" };
+      setAviso(
+        r.resultados
+          .map((x) =>
+            x.ok && x.importacao
+              ? `${nomes[x.fonte] ?? x.fonte}${x.importacao.dataGeracaoFonte ? ` (lista de ${x.importacao.dataGeracaoFonte})` : ""}: ${numero(x.importacao.lidos)} lidos, ${numero(x.importacao.novos)} novos, ${numero(x.importacao.baixaramPreco)} baixaram de preço, ${numero(x.importacao.sairam)} saíram.`
+              : `${nomes[x.fonte] ?? x.fonte}: não respondeu agora (${x.erro}).`,
+          )
+          .join(" "),
+      );
+      painel.recarregar();
+    } catch (e) {
+      setAviso(mensagemErro(e));
+    } finally {
+      setOcupado(null);
+    }
+  };
+
+  const exportar = async () => {
+    setOcupado("Montando a planilha…");
+    try {
+      const r = await api.leiloes.admin.exportar.mutate(filtros);
+      const url = URL.createObjectURL(new Blob([r.conteudo], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = r.nome;
+      a.click();
+      URL.revokeObjectURL(url);
+      setAviso(
+        `Planilha com ${numero(r.total)} oportunidades baixada${r.total >= 5000 ? " (limite de 5.000 linhas: refine os filtros para ter o resto)" : ""}.`,
+      );
+    } catch (e) {
+      setAviso(mensagemErro(e));
+    } finally {
+      setOcupado(null);
+    }
+  };
+
+  if (painel.erro && !painel.dados) return <Erro mensagem={painel.erro} tentar={painel.recarregar} />;
+  if (!painel.dados) return <Carregando texto="Carregando as oportunidades de leilão e venda direta…" />;
+  const d = painel.dados;
+  const ultima = d.importacoes[0];
+  const alertas = d.alertas.reduce((a, x) => a + x.novidades, 0);
+
+  return (
+    <>
+      <header className="plat-topo">
+        <div>
+          <h1 className="lei-titulo">
+            <Gavel aria-hidden="true" /> Radar de leilões e vendas de banco
+          </h1>
+          <p>
+            Imóveis da lista oficial da Caixa, da União (SPU) e de leiloeiros, com o município do IBGE, custo total de
+            arrematação, riscos e nota.{" "}
+            {ultima ? (
+              <>
+                Última atualização {quando(ultima.fim)}
+                {ultima.dataGeracaoFonte ? ` (lista de ${ultima.dataGeracaoFonte})` : ""}.
+              </>
+            ) : (
+              "Ainda sem importação."
+            )}
+          </p>
+        </div>
+        <div className="plat-acoes">
+          <button type="button" className="plat-botao" onClick={atualizarTodas} disabled={!!ocupado}>
+            <RefreshCw aria-hidden="true" /> Atualizar todas as fontes
+          </button>
+          <button type="button" className="plat-botao sec" onClick={exportar} disabled={!!ocupado}>
+            <Download aria-hidden="true" /> Planilha
+          </button>
+        </div>
+      </header>
+      {ocupado && <Carregando texto={ocupado} />}
+      {aviso && (
+        <div className="plat-aviso-topo" role="status">
+          {aviso}{" "}
+          <button type="button" className="plat-link" onClick={() => setAviso(null)}>
+            Fechar
+          </button>
+        </div>
+      )}
+
+      <section aria-label="Números do radar" className="plat-numeros lei-numeros">
+        <button type="button" className="plat-numero" onClick={() => verNaBusca({})}>
+          <span>Oportunidades ativas</span>
+          <strong>{numero(d.totalAtivas)}</strong>
+          <small>{milhoes(d.resumo.valorTotal)} em preço mínimo</small>
+        </button>
+        <button type="button" className="plat-numero" onClick={() => verNaBusca({ novosDias: 7, ordem: "recentes" })}>
+          <span>Novas em 7 dias</span>
+          <strong>{numero(d.resumo.novos7Dias)}</strong>
+          <small>entraram na lista</small>
+        </button>
+        <button
+          type="button"
+          className="plat-numero"
+          onClick={() => verNaBusca({ baixouPreco: true, ordem: "desconto" })}
+        >
+          <span>Baixaram de preço</span>
+          <strong>{numero(d.resumo.baixaramPreco)}</strong>
+          <small>desde a importação anterior</small>
+        </button>
+        <div className="plat-numero">
+          <span>Desconto médio</span>
+          <strong>{pct(d.resumo.descontoMedio)}</strong>
+          <small>sobre a avaliação da fonte</small>
+        </div>
+        <button type="button" className="plat-numero" onClick={() => verNaBusca({ aceitaFinanciamento: true })}>
+          <span>Aceitam financiamento</span>
+          <strong>{numero(d.resumo.comFinanciamento)}</strong>
+          <small>{d.totalAtivas ? pct((d.resumo.comFinanciamento / d.totalAtivas) * 100) : "—"} do total</small>
+        </button>
+        <button type="button" className={`plat-numero ${alertas ? "alerta" : ""}`} onClick={() => setAba("alertas")}>
+          <span>Alertas das buscas salvas</span>
+          <strong>{numero(alertas)}</strong>
+          <small>
+            {d.alertas.length} buscas · {d.acompanhando} acompanhando
+          </small>
+        </button>
+      </section>
+
+      {!d.totalAtivas && (
+        <div className="plat-aviso-topo">
+          Ainda não há oportunidades. Clique em <strong>Atualizar todas as fontes</strong> para baixar a lista oficial
+          do Brasil todo, ou envie o arquivo em{" "}
+          <button type="button" className="plat-link" onClick={() => setAba("fontes")}>
+            Fontes e importação
+          </button>
+          .
+        </div>
+      )}
+
+      <div className="plat-abas lei-abas" role="tablist" aria-label="Seções do radar">
+        {(
+          [
+            ["buscar", "Buscar oportunidades"],
+            ["regional", "Mapa regional"],
+            ["acompanhando", `Acompanhando (${d.acompanhando})`],
+            ["alertas", `Buscas salvas e alertas${alertas ? ` (${alertas})` : ""}`],
+            ["fontes", "Fontes e importação"],
+          ] as [Aba, string][]
+        ).map(([id, rotulo]) => (
+          <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}>
+            {rotulo}
+          </button>
+        ))}
+      </div>
+
+      {aba === "buscar" && <Buscar filtros={filtros} mudar={mudar} setFiltros={setFiltros} abrir={setDetalhe} />}
+      {aba === "regional" && (
+        <Regional filtros={filtros} ufs={d.porUf} verNaBusca={(f) => verNaBusca({ ...filtros, ...f })} />
+      )}
+      {aba === "acompanhando" && <Acompanhando abrir={setDetalhe} />}
+      {aba === "alertas" && <Alertas verNaBusca={verNaBusca} abrir={setDetalhe} aoMudar={painel.recarregar} />}
+      {aba === "fontes" && <Fontes fontes={d.fontes} aoImportar={painel.recarregar} />}
+
+      {detalhe && (
+        <Detalhe
+          id={detalhe}
+          parametrosBusca={filtros.parametros}
+          fechar={() => setDetalhe(null)}
+          abrir={setDetalhe}
+          aoMudar={painel.recarregar}
+        />
+      )}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Buscar */
+
+function Buscar(props: {
+  filtros: Filtros;
+  mudar: (f: Partial<Filtros>) => void;
+  setFiltros: (f: Filtros) => void;
+  abrir: (id: string) => void;
+}) {
+  const { filtros, mudar } = props;
+  const atrasado = useAtrasado(filtros);
+  const r = useCarregar(() => api.leiloes.admin.buscar.query(atrasado), [JSON.stringify(atrasado)]);
+  const uf = filtros.ufs?.length === 1 ? filtros.ufs[0] : undefined;
+  const loc = useCarregar(() => api.leiloes.admin.localidades.query({ uf }), [uf]);
+  const [nomeBusca, setNomeBusca] = useState("");
+  const [salva, setSalva] = useState<string | null>(null);
+  const [verCustos, setVerCustos] = useState(false);
+  const [filtrosCelular, setFiltrosCelular] = useState(false);
+  const qtdFiltros = Object.entries(filtros).filter(
+    ([k, v]) => !["ordem", "pagina", "porPagina", "parametros"].includes(k) && v !== undefined,
+  ).length;
+
+  const salvar = async () => {
+    const nome = nomeBusca.trim() || descreverFiltros(filtros) || "Todas as oportunidades";
+    try {
+      const { parametros: _p, ...f } = filtros;
+      await api.leiloes.admin.buscas.salvar.mutate({ nome, filtros: f });
+      setSalva(`Busca "${nome}" salva. O radar avisa quando entrar imóvel novo ou baixar o preço.`);
+      setNomeBusca("");
+    } catch (e) {
+      setSalva(mensagemErro(e));
+    }
+  };
+
+  return (
+    <div className="lei-busca">
+      <button
+        type="button"
+        className="plat-botao sec lei-mostrar-filtros"
+        aria-expanded={filtrosCelular}
+        aria-controls="lei-filtros"
+        onClick={() => setFiltrosCelular(!filtrosCelular)}
+      >
+        <SlidersHorizontal aria-hidden="true" />{" "}
+        {filtrosCelular ? "Esconder filtros" : `Filtros${qtdFiltros ? ` (${qtdFiltros})` : ""}`}
+      </button>
+      <aside id="lei-filtros" className={`lei-filtros ${filtrosCelular ? "aberto" : ""}`} aria-label="Filtros">
+        <div className="lei-filtros-topo">
+          <strong>
+            <SlidersHorizontal aria-hidden="true" /> Filtros {qtdFiltros ? `(${qtdFiltros})` : ""}
+          </strong>
+          {qtdFiltros > 0 && (
+            <button
+              type="button"
+              className="plat-link"
+              onClick={() =>
+                props.setFiltros({ ...FILTROS_INICIAIS, ordem: filtros.ordem, parametros: filtros.parametros })
+              }
+            >
+              Limpar
+            </button>
+          )}
+        </div>
+
+        <Grupo titulo="Localização">
+          <div className="plat-filtros">
+            {REGIOES.map((reg) => (
+              <button
+                key={reg}
+                type="button"
+                aria-pressed={!!filtros.regioes?.includes(reg)}
+                onClick={() => mudar({ regioes: alternar(filtros.regioes, reg) })}
+              >
+                {reg}
+              </button>
+            ))}
+          </div>
+          <label className="plat-rotulo">
+            Estado
+            <select
+              className="plat-campo"
+              value={uf ?? ""}
+              onChange={(e) =>
+                mudar({
+                  ufs: e.target.value ? [e.target.value] : undefined,
+                  cidades: undefined,
+                  mesorregioes: undefined,
+                  regioesIntermediarias: undefined,
+                })
+              }
+            >
+              <option value="">Todos os estados</option>
+              {(loc.dados?.ufs ?? []).map((u) => (
+                <option key={u.uf} value={u.uf}>
+                  {u.uf} — {numero(u.total)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {uf && loc.dados && (
+            <>
+              <label className="plat-rotulo">
+                Região intermediária (IBGE)
+                <select
+                  className="plat-campo"
+                  value={filtros.regioesIntermediarias?.[0] ?? ""}
+                  onChange={(e) => mudar({ regioesIntermediarias: e.target.value ? [e.target.value] : undefined })}
+                >
+                  <option value="">Todas</option>
+                  {loc.dados.regioesIntermediarias.map((m) => (
+                    <option key={m.nome} value={m.nome}>
+                      {m.nome} — {numero(m.total)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="plat-rotulo">
+                Mesorregião
+                <select
+                  className="plat-campo"
+                  value={filtros.mesorregioes?.[0] ?? ""}
+                  onChange={(e) => mudar({ mesorregioes: e.target.value ? [e.target.value] : undefined })}
+                >
+                  <option value="">Todas</option>
+                  {loc.dados.mesorregioes.map((m) => (
+                    <option key={m.nome} value={m.nome}>
+                      {m.nome} — {numero(m.total)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          <CampoCidades filtros={filtros} mudar={mudar} cidades={loc.dados?.cidades ?? []} uf={uf} />
+          <label className="plat-rotulo">
+            Bairro
+            <input
+              className="plat-campo"
+              value={filtros.bairro ?? ""}
+              placeholder="Parte do nome"
+              onChange={(e) => mudar({ bairro: e.target.value || undefined })}
+            />
+          </label>
+        </Grupo>
+
+        <Grupo titulo="Imóvel">
+          <div className="plat-filtros">
+            {TIPOS.map(([v, n]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={!!filtros.tipos?.includes(v)}
+                onClick={() => mudar({ tipos: alternar(filtros.tipos, v) })}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <div className="lei-dupla">
+            <CampoNumero rotulo="Preço mínimo" valor={filtros.precoMin} aoMudar={(v) => mudar({ precoMin: v })} />
+            <CampoNumero rotulo="Preço máximo" valor={filtros.precoMax} aoMudar={(v) => mudar({ precoMax: v })} />
+          </div>
+          <div className="lei-dupla">
+            <CampoNumero rotulo="Área mínima (m²)" valor={filtros.areaMin} aoMudar={(v) => mudar({ areaMin: v })} />
+            <CampoNumero
+              rotulo="Quartos (mín.)"
+              valor={filtros.quartosMin}
+              aoMudar={(v) => mudar({ quartosMin: v === undefined ? undefined : Math.round(v) })}
+            />
+          </div>
+        </Grupo>
+
+        <Grupo titulo="Negócio">
+          <label className="plat-rotulo">
+            Desconto mínimo sobre a avaliação: <strong>{filtros.descontoMin ?? 0}%</strong>
+            <input
+              type="range"
+              min={0}
+              max={90}
+              step={5}
+              value={filtros.descontoMin ?? 0}
+              onChange={(e) => mudar({ descontoMin: Number(e.target.value) || undefined })}
+            />
+          </label>
+          <label className="plat-rotulo">
+            Nota mínima: <strong>{filtros.pontuacaoMin ?? 0}</strong>
+            <input
+              type="range"
+              min={0}
+              max={95}
+              step={5}
+              value={filtros.pontuacaoMin ?? 0}
+              onChange={(e) => mudar({ pontuacaoMin: Number(e.target.value) || undefined })}
+            />
+          </label>
+          <div className="plat-filtros">
+            {MODALIDADES.map(([v, n]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={!!filtros.modalidades?.includes(v)}
+                onClick={() => mudar({ modalidades: alternar(filtros.modalidades, v) })}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <Marcar
+            rotulo="Aceita financiamento"
+            marcado={filtros.aceitaFinanciamento === true}
+            aoMudar={(m) => mudar({ aceitaFinanciamento: m || undefined })}
+          />
+          <Marcar
+            rotulo="Aceita FGTS (quando informado)"
+            marcado={!!filtros.aceitaFgts}
+            aoMudar={(m) => mudar({ aceitaFgts: m || undefined })}
+          />
+          <Marcar
+            rotulo="Baixou de preço"
+            marcado={!!filtros.baixouPreco}
+            aoMudar={(m) => mudar({ baixouPreco: m || undefined })}
+          />
+          <label className="plat-rotulo">
+            Entrou ou mudou de preço em
+            <select
+              className="plat-campo"
+              value={filtros.novosDias ?? ""}
+              onChange={(e) => mudar({ novosDias: e.target.value ? Number(e.target.value) : undefined })}
+            >
+              <option value="">Qualquer data</option>
+              <option value="1">Último dia</option>
+              <option value="7">Últimos 7 dias</option>
+              <option value="30">Últimos 30 dias</option>
+            </select>
+          </label>
+          <label className="plat-rotulo">
+            Palavra (código, endereço, descrição)
+            <input
+              className="plat-campo"
+              value={filtros.texto ?? ""}
+              onChange={(e) => mudar({ texto: e.target.value || undefined })}
+            />
+          </label>
+        </Grupo>
+
+        <Grupo titulo="Custos da conta" aberto={verCustos} alternar={() => setVerCustos(!verCustos)}>
+          <p className="lei-nota">
+            Valem para a nota, o custo total e a margem de todos os imóveis. Confira a alíquota do ITBI na prefeitura.
+          </p>
+          <Parametros valor={filtros.parametros ?? {}} aoMudar={(p) => mudar({ parametros: p })} />
+        </Grupo>
+
+        <div className="lei-salvar">
+          <input
+            className="plat-campo"
+            placeholder="Nome da busca (opcional)"
+            value={nomeBusca}
+            onChange={(e) => setNomeBusca(e.target.value)}
+          />
+          <button type="button" className="plat-botao" onClick={salvar}>
+            <Bell aria-hidden="true" /> Salvar e avisar
+          </button>
+          {salva && (
+            <p className="lei-nota" role="status">
+              {salva}
+            </p>
+          )}
+        </div>
+      </aside>
+
+      <div className="lei-resultados">
+        <div className="lei-resultados-topo">
+          <div aria-live="polite">
+            {r.dados ? (
+              <>
+                <strong>{numero(r.dados.total)} oportunidades</strong>
+                {r.dados.resumo.descontoMedio !== null && <> · desconto médio {pct(r.dados.resumo.descontoMedio)}</>}
+                {" · "}
+                {numero(r.dados.resumo.comFinanciamento)} com financiamento
+              </>
+            ) : (
+              "Buscando…"
+            )}
+          </div>
+          <label className="plat-rotulo lei-ordem">
+            Ordenar
+            <select
+              className="plat-campo"
+              value={filtros.ordem}
+              onChange={(e) => mudar({ ordem: e.target.value as Filtros["ordem"] })}
+            >
+              {ORDENS.map(([v, n]) => (
+                <option key={v} value={v}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {r.erro && <Erro mensagem={r.erro} tentar={r.recarregar} />}
+        {r.dados && r.dados.facetas.cidades.length > 1 && (
+          <div className="lei-facetas">
+            <MapPin aria-hidden="true" />
+            {r.dados.facetas.cidades.slice(0, 12).map((c) => (
+              <button
+                key={c.valor}
+                type="button"
+                className="plat-etiqueta"
+                onClick={() => mudar({ cidades: [c.valor] })}
+              >
+                {c.valor} <span>{numero(c.total)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {r.dados && !r.dados.total && (
+          <div className="plat-vazio">
+            Nenhuma oportunidade com esses filtros. Tire algum filtro ou amplie a região.
+          </div>
+        )}
+        <div className={`lei-cartoes ${r.carregando ? "carregando" : ""}`}>
+          {(r.dados?.itens ?? []).map((i) => (
+            <Cartao key={i.id} i={i} abrir={() => props.abrir(i.id)} />
+          ))}
+        </div>
+        {r.dados && r.dados.paginas > 1 && (
+          <nav className="lei-paginas" aria-label="Páginas">
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              disabled={r.dados.pagina <= 1}
+              onClick={() => mudar({ pagina: r.dados!.pagina - 1 })}
+            >
+              Anterior
+            </button>
+            <span>
+              Página {r.dados.pagina} de {numero(r.dados.paginas)}
+            </span>
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              disabled={r.dados.pagina >= r.dados.paginas}
+              onClick={() => mudar({ pagina: r.dados!.pagina + 1 })}
+            >
+              Próxima
+            </button>
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function descreverFiltros(f: Filtros): string {
+  const partes = [
+    f.tipos?.map((t) => TIPOS.find((x) => x[0] === t)?.[1]).join("/"),
+    f.cidades?.join(", "),
+    f.mesorregioes?.join(", "),
+    f.ufs?.join(", "),
+    f.regioes?.join(", "),
+    f.precoMax ? `até ${milhoes(f.precoMax)}` : "",
+    f.descontoMin ? `${f.descontoMin}%+ desconto` : "",
+    f.aceitaFinanciamento ? "com financiamento" : "",
+  ].filter(Boolean);
+  return partes.join(" · ").slice(0, 80);
+}
+
+function CampoCidades({
+  filtros,
+  mudar,
+  cidades,
+  uf,
+}: {
+  filtros: Filtros;
+  mudar: (f: Partial<Filtros>) => void;
+  cidades: S["localidades"]["cidades"];
+  uf?: string;
+}) {
+  const [texto, setTexto] = useState("");
+  const lista = useMemo(
+    () => [...cidades].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR")),
+    [cidades],
+  );
+  const adicionar = (nome: string) => {
+    const n = nome.trim();
+    if (!n) return;
+    const certo = cidades.find((c) => c.nome.toLowerCase() === n.toLowerCase())?.nome ?? n;
+    mudar({ cidades: [...new Set([...(filtros.cidades ?? []), certo])] });
+    setTexto("");
+  };
+  return (
+    <div className="plat-rotulo">
+      <label htmlFor="lei-cidade">
+        Cidade {uf ? `(${numero(cidades.filter((c) => c.total).length)} com oferta em ${uf})` : ""}
+      </label>
+      <input
+        id="lei-cidade"
+        className="plat-campo"
+        list="lei-cidades"
+        value={texto}
+        placeholder={uf ? "Escolha ou digite" : "Digite e tecle Enter"}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          if (cidades.some((c) => c.nome === e.target.value)) adicionar(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            adicionar(texto);
+          }
+        }}
+      />
+      <datalist id="lei-cidades">
+        {lista.map((c) => (
+          <option key={c.nome} value={c.nome}>
+            {c.total ? `${c.total} oportunidades` : "sem oferta agora"}
+          </option>
+        ))}
+      </datalist>
+      {!!filtros.cidades?.length && (
+        <div className="plat-chips">
+          {filtros.cidades.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="plat-etiqueta"
+              onClick={() => mudar({ cidades: alternar(filtros.cidades, c) })}
+              aria-label={`Tirar ${c}`}
+            >
+              {c} <X aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Grupo({
+  titulo,
+  children,
+  aberto = true,
+  alternar: alt,
+}: {
+  titulo: string;
+  children: ReactNode;
+  aberto?: boolean;
+  alternar?: () => void;
+}) {
+  return (
+    <fieldset className="lei-grupo">
+      <legend>
+        {alt ? (
+          <button type="button" className="plat-link" aria-expanded={aberto} onClick={alt}>
+            {titulo} {aberto ? "▴" : "▾"}
+          </button>
+        ) : (
+          titulo
+        )}
+      </legend>
+      {aberto && children}
+    </fieldset>
+  );
+}
+
+function CampoNumero({
+  rotulo,
+  valor,
+  aoMudar,
+}: {
+  rotulo: string;
+  valor: number | undefined;
+  aoMudar: (v: number | undefined) => void;
+}) {
+  const [texto, setTexto] = useState(valor === undefined ? "" : String(valor));
+  useEffect(() => {
+    setTexto(valor === undefined ? "" : String(valor));
+  }, [valor]);
+  return (
+    <label className="plat-rotulo">
+      {rotulo}
+      <input
+        className="plat-campo"
+        inputMode="decimal"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={() => aoMudar(numeroOuNada(texto))}
+        onKeyDown={(e) => e.key === "Enter" && aoMudar(numeroOuNada(texto))}
+      />
+    </label>
+  );
+}
+
+function Marcar({ rotulo, marcado, aoMudar }: { rotulo: string; marcado: boolean; aoMudar: (m: boolean) => void }) {
+  return (
+    <label className="lei-marcar">
+      <input type="checkbox" checked={marcado} onChange={(e) => aoMudar(e.target.checked)} /> {rotulo}
+    </label>
+  );
+}
+
+function Parametros({ valor, aoMudar }: { valor: Parametros; aoMudar: (p: Parametros) => void }) {
+  const campos: [keyof Parametros, string, number][] = [
+    ["itbiPct", "ITBI (%)", 2],
+    ["registroPct", "Escritura e registro (%)", 1.5],
+    ["comissaoLeiloeiroPct", "Comissão do leiloeiro (%)", 5],
+    ["reformaPct", "Reforma (% do preço)", 0],
+    ["debitosEstimados", "Débitos estimados (R$)", 0],
+    ["desocupacao", "Desocupação (R$)", 0],
+  ];
+  return (
+    <div className="lei-parametros">
+      {campos.map(([k, n, padrao]) => (
+        <CampoNumero
+          key={k}
+          rotulo={`${n} · padrão ${padrao.toLocaleString("pt-BR")}`}
+          valor={valor[k]}
+          aoMudar={(v) => aoMudar({ ...valor, [k]: v })}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Nota({ v }: { v: number }) {
+  return (
+    <span
+      className={`lei-nota-selo ${v >= 70 ? "alta" : v >= 50 ? "media" : "baixa"}`}
+      title="Nota de 0 a 100: desconto, margem, financiamento, modalidade, tipo e riscos"
+    >
+      {v}
+    </span>
+  );
+}
+
+function Cartao({ i, abrir }: { i: Item; abrir: () => void }) {
+  const area = i.areaPrivativa ?? i.areaTerreno;
+  return (
+    <article className="lei-cartao">
+      <button
+        type="button"
+        className="lei-cartao-botao"
+        onClick={abrir}
+        aria-label={`${i.nomeTipo} em ${i.cidade}, ${dinheiro(i.preco)}: ver detalhe`}
+      >
+        <div className="lei-cartao-topo">
+          <Nota v={i.pontuacao} />
+          <div>
+            <strong>
+              {i.nomeTipo} · {i.cidade}/{i.uf}
+            </strong>
+            <span>{i.bairro ? titulo(i.bairro) : "Bairro não informado"}</span>
+          </div>
+          {!!i.descontoPct && <span className="lei-desconto">−{pct(i.descontoPct)}</span>}
+        </div>
+        <div className="lei-precos">
+          <div>
+            <span>Preço mínimo</span>
+            <strong>{dinheiro(i.preco)}</strong>
+            {i.baixouPreco && i.precoAnterior && (
+              <small className="lei-baixou">
+                <TrendingDown aria-hidden="true" /> era {dinheiro(i.precoAnterior)}
+              </small>
+            )}
+          </div>
+          <div>
+            <span>Avaliação</span>
+            <strong>{i.avaliacao ? dinheiro(i.avaliacao) : "—"}</strong>
+          </div>
+          <div>
+            <span>Custo total</span>
+            <strong>{dinheiro(i.custoTotal)}</strong>
+            {i.margemPct !== null && (
+              <small className={i.margemPct > 0 ? "lei-positivo" : "lei-negativo"}>margem {pct(i.margemPct)}</small>
+            )}
+          </div>
+        </div>
+        <div className="lei-cartao-rodape">
+          <span>{i.nomeModalidade}</span>
+          {area && (
+            <span>
+              {numero(area)} m²{i.precoM2 ? ` · ${dinheiro(i.precoM2)}/m²` : ""}
+            </span>
+          )}
+          {i.quartos ? <span>{i.quartos} qto</span> : null}
+          <span className={i.aceitaFinanciamento ? "lei-positivo" : ""}>
+            {i.aceitaFinanciamento ? "Financia" : i.aceitaFinanciamento === false ? "Só à vista" : "Financ. ?"}
+          </span>
+          {i.riscosAltos > 0 && (
+            <span className="lei-negativo">
+              <AlertTriangle aria-hidden="true" /> {i.riscosAltos} risco{i.riscosAltos > 1 ? "s" : ""} alto
+              {i.riscosAltos > 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+      </button>
+    </article>
+  );
+}
+
+/* ---------------------------------------------------------------- Detalhe */
+
+function Detalhe(props: {
+  id: string;
+  parametrosBusca?: Parametros;
+  fechar: () => void;
+  abrir: (id: string) => void;
+  aoMudar: () => void;
+}) {
+  const [parametros, setParametros] = useState<Parametros | undefined>(props.parametrosBusca);
+  const atrasado = useAtrasado(parametros, 400);
+  const r = useCarregar(
+    () => api.leiloes.admin.detalhe.query({ id: props.id, parametros: atrasado }),
+    [props.id, JSON.stringify(atrasado)],
+  );
+  const [situacao, setSituacao] = useState<string>("acompanhando");
+  const [checklist, setChecklist] = useState<Record<string, boolean>>({});
+  const [nota, setNota] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const caixa = useRef<HTMLDivElement>(null);
+  const carregadoDe = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!r.dados || carregadoDe.current === props.id) return;
+    carregadoDe.current = props.id;
+    const a = r.dados.acompanhamento;
+    setSituacao(a?.situacao ?? "acompanhando");
+    setChecklist(a?.checklist ?? {});
+    setNota(a?.nota ?? "");
+    if (a && Object.keys(a.parametros).length && !props.parametrosBusca) setParametros(a.parametros);
+  }, [r.dados, props.id, props.parametrosBusca]);
+
+  useEffect(() => {
+    caixa.current?.focus();
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && props.fechar();
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [props.fechar]);
+
+  const salvar = async () => {
+    try {
+      await api.leiloes.admin.acompanhamentos.salvar.mutate({
+        oportunidadeId: props.id,
+        situacao: situacao as never,
+        checklist,
+        parametros: parametros ?? {},
+        nota,
+      });
+      setMsg("Acompanhamento salvo.");
+      props.aoMudar();
+    } catch (e) {
+      setMsg(mensagemErro(e));
+    }
+  };
+
+  const o = r.dados?.oportunidade;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc e pelo botão Fechar.
+    <div
+      className="lei-gaveta-fundo"
+      onClick={(e) => e.target === e.currentTarget && props.fechar()}
+      role="presentation"
+    >
+      <div
+        className="lei-gaveta"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Detalhe da oportunidade"
+        tabIndex={-1}
+        ref={caixa}
+      >
+        <button type="button" className="plat-botao sec peq lei-fechar" onClick={props.fechar}>
+          <X aria-hidden="true" /> Fechar
+        </button>
+        {r.erro && <Erro mensagem={r.erro} tentar={r.recarregar} />}
+        {!o && !r.erro && <Carregando />}
+        {o && r.dados && (
+          <>
+            <header className="lei-gaveta-topo">
+              <Nota v={o.pontuacao} />
+              <div>
+                <h2>
+                  {o.nomeTipo} em {o.cidade}/{o.uf}
+                </h2>
+                <p>
+                  {[titulo(o.bairro), titulo(o.endereco)].filter(Boolean).join(" · ")}
+                  <br />
+                  {o.nomeModalidade} · código {o.codigoFonte} · fonte{" "}
+                  {o.fonte === "caixa" ? "Caixa (lista oficial)" : o.fonte === "uniao" ? "União (SPU)" : o.fonte}
+                  {o.dataLeilao && <> · leilão em {new Date(o.dataLeilao).toLocaleDateString("pt-BR")}</>}
+                </p>
+                <p className="lei-nota">
+                  {[
+                    o.regiao,
+                    o.regiaoIntermediaria && `Região intermediária ${o.regiaoIntermediaria}`,
+                    o.mesorregiao && `Mesorregião ${o.mesorregiao}`,
+                    o.codigoIbge && `IBGE ${o.codigoIbge}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+            </header>
+            {o.link && (
+              <a className="plat-botao" href={o.link} target="_blank" rel="noreferrer">
+                <ExternalLink aria-hidden="true" /> Abrir na fonte oficial (fotos, edital e matrícula)
+              </a>
+            )}
+            {!o.ativo && (
+              <div className="plat-erro">
+                Saiu da lista da fonte {quando(o.saiuEm)}: provavelmente vendido ou retirado.
+              </div>
+            )}
+            <DadosOficiais id={o.id} preco={o.preco} aceitaFinanciamento={o.aceitaFinanciamento} />
+
+            <section className="lei-secao">
+              <h3>Conta da arrematação</h3>
+              <table className="lei-conta">
+                <tbody>
+                  <Linha n="Preço mínimo / lance" v={o.custos.preco} />
+                  <Linha n={`ITBI (${o.custos.parametros.itbiPct}%)`} v={o.custos.itbi} />
+                  <Linha n={`Escritura e registro (${o.custos.parametros.registroPct}%)`} v={o.custos.registro} />
+                  <Linha
+                    n={
+                      o.custos.comissao
+                        ? `Comissão do leiloeiro (${o.custos.parametros.comissaoLeiloeiroPct}%)`
+                        : "Comissão do leiloeiro (não há nesta modalidade)"
+                    }
+                    v={o.custos.comissao}
+                  />
+                  {!!o.custos.reforma && (
+                    <Linha n={`Reforma (${o.custos.parametros.reformaPct}%)`} v={o.custos.reforma} />
+                  )}
+                  {!!o.custos.debitos && <Linha n="Débitos (IPTU, condomínio)" v={o.custos.debitos} />}
+                  {!!o.custos.desocupacao && <Linha n="Desocupação" v={o.custos.desocupacao} />}
+                  <tr className="total">
+                    <th scope="row">Custo total</th>
+                    <td>{dinheiro(o.custos.total)}</td>
+                  </tr>
+                  {o.custos.referencia !== null && (
+                    <>
+                      <Linha
+                        n={
+                          o.custos.referenciaFonte === "mercado"
+                            ? "Referência de mercado (acervo da imobiliária)"
+                            : "Valor de avaliação da fonte"
+                        }
+                        v={o.custos.referencia}
+                      />
+                      <tr className={o.custos.margem! > 0 ? "lei-positivo" : "lei-negativo"}>
+                        <th scope="row">Margem até a referência</th>
+                        <td>
+                          {dinheiro(o.custos.margem!)} ({pct(o.custos.margemPct)})
+                        </td>
+                      </tr>
+                    </>
+                  )}
+                </tbody>
+              </table>
+              <details>
+                <summary>Ajustar os custos deste imóvel</summary>
+                <Parametros valor={parametros ?? {}} aoMudar={setParametros} />
+              </details>
+            </section>
+
+            <section className="lei-secao lei-fatos">
+              <Fato
+                n="Área"
+                v={
+                  o.areaPrivativa
+                    ? `${numero(o.areaPrivativa)} m²`
+                    : o.areaTerreno
+                      ? `${numero(o.areaTerreno)} m² de terreno`
+                      : "—"
+                }
+              />
+              <Fato n="Preço do m²" v={o.precoM2 ? dinheiro(o.precoM2) : "—"} />
+              <Fato
+                n={`m² na cidade (${numero(r.dados.comparativo.mesmaCidadeETipo)} ${o.nomeTipo.toLowerCase()}s)`}
+                v={r.dados.comparativo.medianaM2 ? `${dinheiro(r.dados.comparativo.medianaM2)} mediana` : "—"}
+                extra={
+                  r.dados.comparativo.posicaoM2 !== null
+                    ? `mais barato que ${100 - r.dados.comparativo.posicaoM2}% deles`
+                    : undefined
+                }
+              />
+              <Fato n="Quartos / vagas" v={`${o.quartos ?? "—"} / ${o.vagas ?? "—"}`} />
+              <Fato
+                n="Financiamento"
+                v={o.aceitaFinanciamento ? "Aceita" : o.aceitaFinanciamento === false ? "Não aceita" : "Não informado"}
+              />
+              <Fato n="FGTS" v={o.aceitaFgts ? "Aceita" : o.aceitaFgts === false ? "Não aceita" : "Conferir"} />
+              <Fato n="Na lista desde" v={new Date(o.primeiraVezEm).toLocaleDateString("pt-BR")} />
+              <Fato n="Preços" v={o.historicoPreco.map((h) => dinheiro(h.preco)).join(" → ")} />
+            </section>
+            {o.descricao && <p className="lei-descricao">{o.descricao}</p>}
+
+            <section className="lei-secao">
+              <h3>Riscos e pontos de atenção</h3>
+              <ul className="lei-riscos">
+                {o.riscos.map((x) => (
+                  <li key={x.texto} className={x.nivel}>
+                    <span>{x.nivel === "alto" ? "Alto" : x.nivel === "medio" ? "Médio" : "Baixo"}</span> {x.texto}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {r.dados.encomendasCompativeis.length > 0 && (
+              <section className="lei-secao lei-encomendas">
+                <h3>Clientes que procuram algo assim</h3>
+                <p>
+                  {r.dados.encomendasCompativeis.map((e) => e.rotulo).join(", ")} — tipo, cidade e faixa de preço batem
+                  com este imóvel. Ofereça com o custo total, não só o lance.
+                </p>
+              </section>
+            )}
+
+            <section className="lei-secao">
+              <h3>Acompanhamento da equipe</h3>
+              <label className="plat-rotulo">
+                Situação
+                <select className="plat-campo" value={situacao} onChange={(e) => setSituacao(e.target.value)}>
+                  {SITUACOES.map(([v, n]) => (
+                    <option key={v} value={v}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <ul className="lei-checklist">
+                {r.dados.checklist.map((c) => (
+                  <li key={c.chave}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!!checklist[c.chave]}
+                        onChange={(e) => setChecklist({ ...checklist, [c.chave]: e.target.checked })}
+                      />{" "}
+                      {c.texto}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <label className="plat-rotulo">
+                Anotações
+                <textarea
+                  className="plat-campo lei-texto"
+                  rows={3}
+                  value={nota}
+                  onChange={(e) => setNota(e.target.value)}
+                />
+              </label>
+              <button type="button" className="plat-botao" onClick={salvar}>
+                <Save aria-hidden="true" /> Salvar acompanhamento
+              </button>
+              {msg && (
+                <p className="lei-nota" role="status">
+                  {msg}
+                </p>
+              )}
+            </section>
+
+            {r.dados.similares.length > 0 && (
+              <section className="lei-secao">
+                <h3>Outras oportunidades parecidas na cidade</h3>
+                <ul className="lei-similares">
+                  {r.dados.similares.map((s) => (
+                    <li key={s.id}>
+                      <button type="button" className="plat-link" onClick={() => props.abrir(s.id)}>
+                        {s.bairro ? titulo(s.bairro) : s.nomeTipo} · {dinheiro(s.preco)} · −{pct(s.descontoPct)} · nota{" "}
+                        {s.pontuacao}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <p className="lei-nota">
+              Conta estimada com os dados da fonte e os parâmetros acima. Não substitui a leitura do edital e da
+              matrícula nem a orientação de advogado.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Linha({ n, v }: { n: string; v: number }) {
+  return (
+    <tr>
+      <th scope="row">{n}</th>
+      <td>{dinheiro(v)}</td>
+    </tr>
+  );
+}
+
+/** Dados que só a página oficial tem (Caixa) e o custo de financiar com os juros do Banco Central. */
+function DadosOficiais(props: { id: string; preco: number; aceitaFinanciamento: boolean | null }) {
+  const det = useCarregar(() => api.leiloes.admin.detalheFonte.query({ id: props.id }), [props.id]);
+  const juros = useCarregar(() => api.leiloes.admin.juros.query(), []);
+  const d = det.dados?.detalhe;
+  const sfh = juros.dados?.juros?.modalidades.find((m) => m.regime === "reguladas" && m.indexador === "TR");
+  const taxa = sfh?.caixaAoAno ?? sfh?.menorAoAno ?? null;
+  const financiado = Math.round(props.preco * 0.8);
+  const data = (x: string | Date | null) =>
+    x ? new Date(x).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "a confirmar";
+  return (
+    <section className="lei-secao">
+      <h3>Dados oficiais da fonte</h3>
+      {det.dados?.erro && <p className="lei-nota">{det.dados.erro}</p>}
+      {det.dados?.disponivel === false && (
+        <p className="lei-nota">
+          Esta fonte não publica página de detalhe legível; confira o edital pelo link oficial.
+        </p>
+      )}
+      {d && (
+        <div className="lei-fatos">
+          {d.leiloes.map((l) => (
+            <Fato
+              key={l.ordem}
+              n={`${l.ordem}º leilão`}
+              v={data(l.data)}
+              extra={l.valorMinimo !== null ? `mínimo ${dinheiro(l.valorMinimo)}` : undefined}
+            />
+          ))}
+          {d.matriculas.length > 0 && (
+            <Fato
+              n="Matrícula"
+              v={d.matriculas.join(", ")}
+              extra={[d.comarca, d.oficio && `${d.oficio}º ofício`].filter(Boolean).join(" · ") || undefined}
+            />
+          )}
+          {d.inscricaoImobiliaria && <Fato n="Inscrição imobiliária" v={d.inscricaoImobiliaria} />}
+          {d.averbacaoLeiloesNegativos && <Fato n="Leilões negativos" v={d.averbacaoLeiloesNegativos} />}
+          {d.edital && <Fato n="Edital" v={d.edital} extra={d.leiloeiro ?? undefined} />}
+          {d.regraCondominio && <Fato n="Condomínio" v={d.regraCondominio} />}
+          {d.regraTributos && <Fato n="Tributos (IPTU)" v={d.regraTributos} />}
+          {d.aceitaFgts !== null && <Fato n="FGTS" v={d.aceitaFgts ? "Aceita" : "Não aceita"} />}
+        </div>
+      )}
+      {d?.linkMatricula && (
+        <a className="plat-botao sec peq" href={d.linkMatricula} target="_blank" rel="noreferrer">
+          <ExternalLink aria-hidden="true" /> Baixar matrícula
+        </a>
+      )}
+      {taxa !== null && props.aceitaFinanciamento !== false && (
+        <p className="lei-nota">
+          Financiando 80% ({dinheiro(financiado)}) em 30 anos a {taxa.toLocaleString("pt-BR")}% a.a. + TR (SFH, Banco
+          Central, {juros.dados?.juros?.anoMes}), a parcela inicial fica perto de{" "}
+          <strong>{dinheiro(parcelaPrice(financiado, taxa, 360))}</strong>. Estimativa pela tabela Price, sem seguros e
+          tarifas; não é proposta de crédito.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Parcela pela tabela Price (taxa anual efetiva → mensal); mesma conta do módulo de leilões. */
+function parcelaPrice(valor: number, taxaAoAno: number, meses: number): number {
+  const i = (1 + taxaAoAno / 100) ** (1 / 12) - 1;
+  if (i <= 0) return Math.round(valor / meses);
+  return Math.round((valor * i) / (1 - (1 + i) ** -meses));
+}
+
+function Fato({ n, v, extra }: { n: string; v: string; extra?: string }) {
+  return (
+    <div className="lei-fato">
+      <span>{n}</span>
+      <strong>{v}</strong>
+      {extra && <small>{extra}</small>}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Regional */
+
+const NIVEIS = [
+  ["regiao", "Região"],
+  ["uf", "Estado"],
+  ["regiaoIntermediaria", "Região intermediária"],
+  ["mesorregiao", "Mesorregião"],
+  ["cidade", "Cidade"],
+] as const;
+
+function Regional({
+  filtros,
+  ufs,
+  verNaBusca,
+}: {
+  filtros: Filtros;
+  ufs: S["painel"]["porUf"];
+  verNaBusca: (f: Partial<Filtros>) => void;
+}) {
+  const [nivel, setNivel] = useState<(typeof NIVEIS)[number][0]>("uf");
+  const { pagina: _p, porPagina: _pp, ordem: _o, parametros: _par, ...f } = filtros;
+  const r = useCarregar(() => api.leiloes.admin.regional.query({ nivel, filtros: f }), [nivel, JSON.stringify(f)]);
+  const maxUf = Math.max(1, ...ufs.map((u) => u.total));
+  const porUf = new Map(ufs.map((u) => [u.uf, u]));
+  const max = Math.max(1, ...(r.dados?.grupos.map((g) => g.total) ?? [1]));
+
+  const filtroDo = (g: S["regional"]["grupos"][number]): Partial<Filtros> => {
+    if (nivel === "regiao") return { regioes: [g.nome] };
+    if (nivel === "uf") return { ufs: [g.nome] };
+    const base = { ufs: g.uf ? [g.uf] : undefined };
+    if (nivel === "cidade") return { ...base, cidades: [g.nome] };
+    if (nivel === "mesorregiao") return { ...base, mesorregioes: [g.nome] };
+    return { ...base, regioesIntermediarias: [g.nome] };
+  };
+
+  return (
+    <div className="lei-regional">
+      <section className="plat-painel">
+        <div className="plat-painel-topo">
+          <div>
+            <h2>Brasil por estado</h2>
+            <p>Quanto mais escuro, mais oportunidades. Clique para buscar no estado.</p>
+          </div>
+        </div>
+        <div className="plat-painel-corpo">
+          <ul className="lei-mapa">
+            {Object.entries(GRADE_UF).map(([uf, [c, l]]) => {
+              const u = porUf.get(uf);
+              const t = u?.total ?? 0;
+              const forca = t ? 0.15 + 0.85 * (Math.log(t + 1) / Math.log(maxUf + 1)) : 0;
+              return (
+                <li key={uf} style={{ gridColumn: c + 1, gridRow: l + 1 }}>
+                  <button
+                    type="button"
+                    className="lei-uf"
+                    style={{
+                      background: t ? `rgba(14, 107, 87, ${forca})` : "#eef0ec",
+                      color: forca > 0.55 ? "#fff" : "var(--p-tinta)",
+                    }}
+                    onClick={() => verNaBusca({ ufs: [uf] })}
+                    title={
+                      u
+                        ? `${uf}: ${numero(t)} oportunidades, desconto médio ${pct(u.descontoMedio)}`
+                        : `${uf}: sem oportunidades`
+                    }
+                  >
+                    <strong>{uf}</strong>
+                    <span>{numero(t)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      <section className="plat-painel">
+        <div className="plat-painel-topo">
+          <div>
+            <h2>Comparar regiões</h2>
+            <p>{r.dados ? `${numero(r.dados.total)} oportunidades com os filtros da busca.` : "Calculando…"}</p>
+          </div>
+          <div className="plat-abas" role="tablist" aria-label="Nível">
+            {NIVEIS.map(([v, n]) => (
+              <button key={v} type="button" role="tab" aria-selected={nivel === v} onClick={() => setNivel(v)}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="plat-painel-corpo lei-tabela-rolagem">
+          {r.erro && <Erro mensagem={r.erro} tentar={r.recarregar} />}
+          <table className="lei-tabela">
+            <thead>
+              <tr>
+                <th scope="col">{NIVEIS.find((n) => n[0] === nivel)![1]}</th>
+                <th scope="col">Oportunidades</th>
+                <th scope="col">Desconto médio</th>
+                <th scope="col">Preço mediano</th>
+                <th scope="col">Menor preço</th>
+                <th scope="col">m² mediano</th>
+                <th scope="col">Financiam.</th>
+                <th scope="col">Melhor nota</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(r.dados?.grupos ?? []).map((g) => (
+                <tr key={g.chave}>
+                  <th scope="row">
+                    <button type="button" className="plat-link" onClick={() => verNaBusca(filtroDo(g))}>
+                      {g.nome}
+                      {g.uf && nivel !== "uf" ? `/${g.uf}` : ""}
+                    </button>
+                  </th>
+                  <td>
+                    <span className="lei-barra" style={{ width: `${Math.max(4, (g.total / max) * 100)}%` }} />
+                    {numero(g.total)}
+                  </td>
+                  <td>{pct(g.descontoMedio)}</td>
+                  <td>{dinheiro(g.medianaPreco)}</td>
+                  <td>{dinheiro(g.menorPreco)}</td>
+                  <td>{g.medianaM2 ? dinheiro(g.medianaM2) : "—"}</td>
+                  <td>{pct((g.comFinanciamento / g.total) * 100)}</td>
+                  <td>{g.melhorPontuacao}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Acompanhando */
+
+function Acompanhando({ abrir }: { abrir: (id: string) => void }) {
+  const r = useCarregar(() => api.leiloes.admin.acompanhamentos.listar.query(), []);
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando />;
+  if (!r.dados.length)
+    return (
+      <div className="plat-vazio">
+        Nada acompanhado ainda. Abra uma oportunidade e salve o acompanhamento para ela aparecer aqui.
+      </div>
+    );
+  return (
+    <div className="lei-colunas">
+      {SITUACOES.map(([s, nome]) => {
+        const itens = r.dados!.filter((a) => a.situacao === s);
+        return (
+          <section key={s} className="lei-coluna" aria-label={nome}>
+            <h3>
+              {nome} <span>{itens.length}</span>
+            </h3>
+            {itens.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className="lei-mini"
+                onClick={() => a.oportunidade && abrir(a.oportunidade.id)}
+              >
+                {a.oportunidade ? (
+                  <>
+                    <strong>
+                      {a.oportunidade.nomeTipo} · {a.oportunidade.cidade}/{a.oportunidade.uf}
+                    </strong>
+                    <span>
+                      {dinheiro(a.oportunidade.preco)} · nota {a.oportunidade.pontuacao}
+                      {!a.oportunidade.ativo && " · saiu da lista"}
+                    </span>
+                    <span>
+                      Checklist {Object.values(a.checklist).filter(Boolean).length}/9 · {quando(a.atualizadoEm)}
+                    </span>
+                    {a.nota && <em>{a.nota.slice(0, 90)}</em>}
+                  </>
+                ) : (
+                  "Oportunidade removida"
+                )}
+              </button>
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Alertas */
+
+function Alertas({
+  verNaBusca,
+  abrir,
+  aoMudar,
+}: {
+  verNaBusca: (f: Partial<Filtros>) => void;
+  abrir: (id: string) => void;
+  aoMudar: () => void;
+}) {
+  const r = useCarregar(() => api.leiloes.admin.buscas.alertas.query(), []);
+  const acao = async (fn: () => Promise<unknown>) => {
+    await fn();
+    r.recarregar();
+    aoMudar();
+  };
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando />;
+  if (!r.dados.length)
+    return (
+      <div className="plat-vazio">
+        Nenhuma busca salva. Monte os filtros em "Buscar oportunidades" e clique em "Salvar e avisar": o radar confere a
+        lista todo dia e mostra aqui o que entrou ou baixou de preço.
+      </div>
+    );
+  return (
+    <div className="plat-pilha">
+      {r.dados.map((b) => (
+        <section key={b.id} className={`plat-painel lei-alerta ${b.novidades ? "com-novidade" : ""}`}>
+          <div className="plat-painel-topo">
+            <div>
+              <h2>
+                {b.novidades ? <Bell aria-hidden="true" /> : <BellOff aria-hidden="true" />} {b.nome}
+              </h2>
+              <p>
+                {b.novidades
+                  ? `${b.novidades} novidade${b.novidades > 1 ? "s" : ""} desde a última vez`
+                  : "Sem novidades desde a última vez"}
+              </p>
+            </div>
+            <div className="plat-acoes">
+              <button
+                type="button"
+                className="plat-botao sec peq"
+                onClick={() => verNaBusca(b.filtros as Partial<Filtros>)}
+              >
+                Ver na busca
+              </button>
+              {b.novidades > 0 && (
+                <button
+                  type="button"
+                  className="plat-botao sec peq"
+                  onClick={() => acao(() => api.leiloes.admin.buscas.visto.mutate({ id: b.id }))}
+                >
+                  <Check aria-hidden="true" /> Marcar como visto
+                </button>
+              )}
+              <button
+                type="button"
+                className="plat-botao sec peq"
+                onClick={() => acao(() => api.leiloes.admin.buscas.remover.mutate({ id: b.id }))}
+                aria-label={`Remover ${b.nome}`}
+              >
+                <Trash2 aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          {b.exemplos.length > 0 && (
+            <div className="plat-painel-corpo">
+              <ul className="lei-similares">
+                {b.exemplos.map((s) => (
+                  <li key={s.id}>
+                    <button type="button" className="plat-link" onClick={() => abrir(s.id)}>
+                      {s.nomeTipo} · {s.cidade}/{s.uf} · {dinheiro(s.preco)} · −{pct(s.descontoPct)} · nota{" "}
+                      {s.pontuacao}
+                      {s.baixouPreco ? " · baixou de preço" : " · nova"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Fontes */
+
+function Fontes({ fontes, aoImportar }: { fontes: S["painel"]["fontes"]; aoImportar: () => void }) {
+  const r = useCarregar(() => api.leiloes.admin.importacoes.query(), []);
+  const [formato, setFormato] = useState<"caixa" | "planilha">("caixa");
+  const [fonte, setFonte] = useState<"judicial" | "banco" | "extrajudicial" | "manual">("judicial");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  const enviar = async (arquivo: File | undefined) => {
+    if (!arquivo) return;
+    setEnviando(true);
+    setMsg(null);
+    try {
+      const base64 = await new Promise<string>((ok, falha) => {
+        const leitor = new FileReader();
+        leitor.onload = () => ok(String(leitor.result).replace(/^data:[^,]*,/, ""));
+        leitor.onerror = () => falha(new Error("Não consegui ler o arquivo."));
+        leitor.readAsDataURL(arquivo);
+      });
+      const res = await api.leiloes.admin.importarArquivo.mutate({
+        formato,
+        fonte: formato === "caixa" ? "caixa" : fonte,
+        conteudoBase64: base64,
+      });
+      const i = res.importacao;
+      setMsg(
+        `${arquivo.name}: ${numero(i.lidos)} lidos, ${numero(i.novos)} novos, ${numero(i.atualizados)} atualizados, ${numero(i.sairam)} saíram${i.erros.length ? `, ${i.erros.length} linhas com problema` : ""}.`,
+      );
+      r.recarregar();
+      aoImportar();
+    } catch (e) {
+      setMsg(mensagemErro(e));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <div className="lei-fontes-grade">
+      <div className="plat-pilha">
+        <section className="plat-painel">
+          <div className="plat-painel-topo">
+            <div>
+              <h2>Fontes de dados</h2>
+              <p>Só fontes oficiais e públicas, ou arquivos que o leiloeiro manda para a equipe.</p>
+            </div>
+          </div>
+          <div className="plat-painel-corpo">
+            <ul className="lei-fontes">
+              {fontes.map((f) => (
+                <li key={f.fonte}>
+                  <strong>{f.nome}</strong>
+                  <span>{f.automatica ? "Automática (radar diário)" : "Por envio de planilha ou cadastro"}</span>
+                  {f.url && (
+                    <a href={f.url} target="_blank" rel="noreferrer">
+                      {f.url.replace(/^https:\/\//, "")}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="plat-painel">
+          <div className="plat-painel-topo">
+            <div>
+              <h2>Enviar arquivo</h2>
+              <p>A lista da Caixa baixada à mão (CSV de uma UF ou do Brasil) ou a planilha de um leiloeiro.</p>
+            </div>
+          </div>
+          <div className="plat-painel-corpo plat-pilha">
+            <div className="plat-filtros" role="radiogroup" aria-label="Formato">
+              <button type="button" aria-pressed={formato === "caixa"} onClick={() => setFormato("caixa")}>
+                Lista da Caixa (.csv)
+              </button>
+              <button type="button" aria-pressed={formato === "planilha"} onClick={() => setFormato("planilha")}>
+                Planilha de leiloeiro (.csv)
+              </button>
+            </div>
+            {formato === "planilha" && (
+              <>
+                <label className="plat-rotulo">
+                  Origem
+                  <select
+                    className="plat-campo"
+                    value={fonte}
+                    onChange={(e) => setFonte(e.target.value as typeof fonte)}
+                  >
+                    <option value="judicial">Leilão judicial</option>
+                    <option value="extrajudicial">Leilão extrajudicial (Lei 9.514/97)</option>
+                    <option value="banco">Outro banco</option>
+                    <option value="manual">Outra / indicação</option>
+                  </select>
+                </label>
+                <p className="lei-nota">
+                  Colunas reconhecidas pelo cabeçalho (com ";" ou ","): codigo, uf, cidade, bairro, endereco, tipo,
+                  preco (ou lance_minimo), avaliacao, modalidade, data_leilao, financiamento, area, area_terreno,
+                  quartos, vagas, ocupado, link, descricao. Obrigatórias: uf, cidade e preco.
+                </p>
+              </>
+            )}
+            <label className="plat-botao sec lei-arquivo">
+              <Upload aria-hidden="true" /> {enviando ? "Enviando…" : "Escolher arquivo"}
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                disabled={enviando}
+                onChange={(e) => enviar(e.target.files?.[0])}
+              />
+            </label>
+            {msg && (
+              <p className="lei-nota" role="status">
+                {msg}
+              </p>
+            )}
+          </div>
+        </section>
+      </div>
+      <Cadastro aoSalvar={aoImportar} />
+
+      <section className="plat-painel lei-largo">
+        <div className="plat-painel-topo">
+          <div>
+            <h2>Histórico de importações</h2>
+            <p>O que cada leitura trouxe de novo, mudou de preço ou saiu da lista.</p>
+          </div>
+        </div>
+        <div className="plat-painel-corpo lei-tabela-rolagem">
+          {r.erro && <Erro mensagem={r.erro} tentar={r.recarregar} />}
+          {r.dados && !r.dados.length && <div className="plat-vazio">Nenhuma importação ainda.</div>}
+          {!!r.dados?.length && (
+            <table className="lei-tabela">
+              <thead>
+                <tr>
+                  <th scope="col">Quando</th>
+                  <th scope="col">Fonte</th>
+                  <th scope="col">Lidos</th>
+                  <th scope="col">Novos</th>
+                  <th scope="col">Mudaram</th>
+                  <th scope="col">Baixaram</th>
+                  <th scope="col">Saíram</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.dados.map((i) => (
+                  <tr key={i.id}>
+                    <th scope="row">
+                      {quando(i.fim)}
+                      {i.dataGeracaoFonte && <small> · lista de {i.dataGeracaoFonte}</small>}
+                    </th>
+                    <td>{i.fonte}</td>
+                    <td>{numero(i.lidos)}</td>
+                    <td>{numero(i.novos)}</td>
+                    <td>{numero(i.atualizados)}</td>
+                    <td>{numero(i.baixaramPreco)}</td>
+                    <td>{numero(i.sairam)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Cadastro({ aoSalvar }: { aoSalvar: () => void }) {
+  const vazio = {
+    fonte: "judicial",
+    uf: "MT",
+    cidade: "",
+    bairro: "",
+    endereco: "",
+    tipo: "casa",
+    preco: "",
+    avaliacao: "",
+    modalidade: "leilao_judicial",
+    dataLeilao: "",
+    link: "",
+    areaPrivativa: "",
+    descricao: "",
+  };
+  const [f, setF] = useState(vazio);
+  const [msg, setMsg] = useState<string | null>(null);
+  const campo = (k: keyof typeof vazio) => ({
+    value: f[k],
+    onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }),
+  });
+  const salvar = async () => {
+    setMsg(null);
+    try {
+      const preco = numeroOuNada(f.preco);
+      if (!preco || f.cidade.trim().length < 2) throw new Error("Informe ao menos cidade e preço.");
+      await api.leiloes.admin.cadastrar.mutate({
+        fonte: f.fonte as never,
+        uf: f.uf.toUpperCase(),
+        cidade: f.cidade,
+        bairro: f.bairro,
+        endereco: f.endereco,
+        tipo: f.tipo as never,
+        preco,
+        avaliacao: numeroOuNada(f.avaliacao) ?? null,
+        modalidade: f.modalidade as never,
+        dataLeilao: f.dataLeilao ? new Date(`${f.dataLeilao}T12:00:00`) : null,
+        link: f.link,
+        areaPrivativa: numeroOuNada(f.areaPrivativa) ?? null,
+        descricao: f.descricao,
+      });
+      setMsg("Oportunidade cadastrada. Ela já aparece na busca e nos alertas.");
+      setF(vazio);
+      aoSalvar();
+    } catch (e) {
+      setMsg(mensagemErro(e));
+    }
+  };
+  return (
+    <section className="plat-painel">
+      <div className="plat-painel-topo">
+        <div>
+          <h2>Cadastrar um edital</h2>
+          <p>Leilão judicial, de outro banco ou indicação: entra no radar com a mesma conta e nota.</p>
+        </div>
+      </div>
+      <div className="plat-painel-corpo lei-cadastro">
+        <label className="plat-rotulo">
+          Origem
+          <select className="plat-campo" {...campo("fonte")}>
+            <option value="judicial">Judicial</option>
+            <option value="extrajudicial">Extrajudicial</option>
+            <option value="banco">Outro banco</option>
+            <option value="manual">Indicação</option>
+          </select>
+        </label>
+        <label className="plat-rotulo">
+          Modalidade
+          <select className="plat-campo" {...campo("modalidade")}>
+            {MODALIDADES.map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="plat-rotulo">
+          Tipo
+          <select className="plat-campo" {...campo("tipo")}>
+            {TIPOS.map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="plat-rotulo">
+          UF
+          <input className="plat-campo" maxLength={2} {...campo("uf")} />
+        </label>
+        <label className="plat-rotulo">
+          Cidade
+          <input className="plat-campo" {...campo("cidade")} />
+        </label>
+        <label className="plat-rotulo">
+          Bairro
+          <input className="plat-campo" {...campo("bairro")} />
+        </label>
+        <label className="plat-rotulo">
+          Endereço
+          <input className="plat-campo" {...campo("endereco")} />
+        </label>
+        <label className="plat-rotulo">
+          Lance mínimo (R$)
+          <input className="plat-campo" inputMode="decimal" {...campo("preco")} />
+        </label>
+        <label className="plat-rotulo">
+          Avaliação (R$)
+          <input className="plat-campo" inputMode="decimal" {...campo("avaliacao")} />
+        </label>
+        <label className="plat-rotulo">
+          Área (m²)
+          <input className="plat-campo" inputMode="decimal" {...campo("areaPrivativa")} />
+        </label>
+        <label className="plat-rotulo">
+          Data do leilão
+          <input className="plat-campo" type="date" {...campo("dataLeilao")} />
+        </label>
+        <label className="plat-rotulo">
+          Link do edital
+          <input className="plat-campo" type="url" {...campo("link")} />
+        </label>
+        <label className="plat-rotulo lei-largo">
+          Observações (ocupação, débitos, processo)
+          <textarea className="plat-campo lei-texto" rows={2} {...campo("descricao")} />
+        </label>
+        <div className="lei-largo">
+          <button type="button" className="plat-botao" onClick={salvar}>
+            <Save aria-hidden="true" /> Cadastrar
+          </button>
+          {msg && (
+            <p className="lei-nota" role="status">
+              {msg}
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
