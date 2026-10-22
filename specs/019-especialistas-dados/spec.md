@@ -11,3 +11,6 @@ Ampliar análises gerenciais com especialistas de mercado, financeiro/crédito, 
 Quatro especialistas com permissões verificadas, análises rastreáveis, interface legível sem exigir leitura de JSON. Duas séries oficiais funcionais, falhas parciais explícitas, nenhum valor fictício. Testes de isolamento, minimização, datas, unidades, composição e execução, além das jornadas existentes.
 ## Assunções e limites
 Prioridade inicial cobre todas as áreas; pergunta de preferência enviada, sem impedir trabalho independente. Reutilizar modelos próprios/GCP já configurados; nenhum provedor pago externo, modelo instalado ou integração comercial ativados automaticamente. Cadastrar lojas/catalogo e obras continua sendo responsabilidade operacional.
+
+## Complemento confirmado pelo usuário — painel geral
+Todas as quatro áreas aparecem no painel Hoje, ordenadas por regras explícitas sobre evidências atuais. Consulta não chama modelo nem executa ações; só mostra áreas autorizadas. Ausência e falha não viram operação saudável. Cada prioridade explica o motivo e oferece acesso à área e à análise por IA. Prioridades calculadas são diferenciadas da interpretação do modelo.

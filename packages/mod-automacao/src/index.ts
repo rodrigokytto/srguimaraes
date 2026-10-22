@@ -3,11 +3,19 @@ import { definirModulo, procedimentoComPermissao, router } from "@plataforma/mod
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { ComercialHarvey, evidenciasHarvey, loteHarvey } from "./harvey.ts";
-import { type FerramentaOperacional, type FluxoOperacional, MotorAutomacao } from "./motor.ts";
+import { type ContextoExecucao, type FerramentaOperacional, type FluxoOperacional, MotorAutomacao } from "./motor.ts";
 
 export * from "./motor.ts";
 
+export interface PrioridadeOperacional {
+  area: string;
+  titulo: string;
+  estado: "urgente" | "atencao" | "acompanhar" | "ausente" | "indisponivel";
+  ordem: number;
+  motivos: string[];
+}
 interface Config {
+  consultarPrioridades?: (ctx: ContextoExecucao) => Promise<PrioridadeOperacional[]>;
   repositorio: RepositorioRegistros;
   resolverEmpresa: (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
   fluxos: FluxoOperacional[];
@@ -63,6 +71,25 @@ export function criarModuloAutomacao(config: Config) {
           return comercial.aprovar(ctx.tenantId, e.id, input.id, input.versao, ctx.usuarioId ?? "equipe");
         }),
     }),
+    prioridades: procedimentoComPermissao("automacao.ler")
+      .input(entrada)
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const areas = config.consultarPrioridades
+          ? await config.consultarPrioridades({
+              tenantId: ctx.tenantId,
+              empresaId: e.id,
+              site: input.site,
+              ator: ctx.usuarioId ?? "equipe",
+              permissoes: [...ctx.permissoes],
+            })
+          : [];
+        return {
+          consultadoEm: new Date().toISOString(),
+          areas,
+          criterio: "Regras sobre registros autorizados; não é uma decisão do modelo. Nenhuma ação é executada.",
+        };
+      }),
     resumo: procedimentoComPermissao("automacao.ler")
       .input(entrada)
       .query(async ({ ctx, input }) => {

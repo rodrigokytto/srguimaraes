@@ -1,4 +1,5 @@
 import { RegistrosMemoria } from "@plataforma/db";
+import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { montarAutomacao } from "./automacao.ts";
 
@@ -98,4 +99,37 @@ it("sentinela consulta fontes pelo controle central sem contornar desabilitaçã
   expect((await a.motor.obter(tenantId, empresaId, j.id))?.estado).toBe("concluida");
   expect(config.integracoes.coletas.executarAdicionais).toHaveBeenCalledWith(tenantId, empresaId, ["ibge", "bcb"]);
   expect(config.integracoes.verificarPublica).not.toHaveBeenCalled();
+});
+
+it("painel consulta só áreas permitidas, isola falha e não chama modelo", async () => {
+  const analista = vi.fn();
+  const mercado = vi.fn(async () => ({
+    anuncios: 12,
+    referenciasExternas: 3,
+    sinaisParaRevisao: 0,
+    fontesComFalha: 1,
+    semComparaveis: 4,
+  }));
+  const financeiro = vi.fn(async () => {
+    throw Error("Sentinela privada de erro");
+  });
+  const otica = vi.fn();
+  const a = montarAutomacao({ ...configurar(analista), fontesEspecialistas: { mercado, financeiro, otica } });
+  const caller = (permissoes: string[]) =>
+    a.router.createCaller({
+      tenantId,
+      usuarioId: "teste",
+      permissoes: new Set(permissoes),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    });
+  await expect(caller(["integracoes.ler"]).prioridades({ site: "teste" })).rejects.toThrow();
+  const r = await caller(["automacao.ler", "integracoes.ler", "portal.financeiro"]).prioridades({ site: "teste" });
+  expect(r.areas.map((a) => a.area)).toEqual(["financeiro", "mercado"]);
+  expect(r.areas[0]?.estado).toBe("indisponivel");
+  expect(JSON.stringify(r)).not.toContain("Sentinela privada");
+  expect(mercado).toHaveBeenCalledWith(tenantId, empresaId);
+  expect(otica).not.toHaveBeenCalled();
+  expect(analista).not.toHaveBeenCalled();
 });

@@ -1,5 +1,10 @@
 import type { RepositorioRegistros } from "@plataforma/db";
-import { type ContextoExecucao, criarModuloAutomacao, type FerramentaOperacional } from "@plataforma/mod-automacao";
+import {
+  type ContextoExecucao,
+  criarModuloAutomacao,
+  type FerramentaOperacional,
+  type PrioridadeOperacional,
+} from "@plataforma/mod-automacao";
 import type { criarModuloDados } from "@plataforma/mod-dados";
 import type { criarModuloFiscal } from "@plataforma/mod-fiscal";
 import type { criarModuloImobiliaria } from "@plataforma/mod-imobiliaria";
@@ -7,6 +12,7 @@ import type { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
 import { type AreaEspecialista, type FonteEspecialista, montarEspecialistas } from "./especialistas.ts";
+import { priorizarEvidencias } from "./prioridades.ts";
 /** Adaptadores no aplicativo: módulos recebem ferramentas, não consultam tabelas de outros domínios. */
 export function montarAutomacao(config: {
   repositorio: RepositorioRegistros;
@@ -164,6 +170,36 @@ export function montarAutomacao(config: {
   const especialistas = montarEspecialistas({ fontes: config.fontesEspecialistas ?? {}, analista: config.analista });
   return criarModuloAutomacao({
     ...config,
+    consultarPrioridades: async (ctx) => {
+      const areas = ["mercado", "financeiro", "otica", "obras"] as const;
+      const itens = await Promise.all(
+        areas.map(async (area): Promise<PrioridadeOperacional | null> => {
+          const ferramenta = especialistas.ferramentas.find((f) => f.id === `evidencias_${area}`)!;
+          if (!ctx.permissoes.includes("*") && !ctx.permissoes.includes(ferramenta.permissao)) return null;
+          try {
+            const dados = await ferramenta.executar(ctx, {
+              resultados: {},
+              signal: AbortSignal.timeout(15000),
+              chaveIdempotencia: "prioridades-leitura",
+            });
+            return priorizarEvidencias(area, dados);
+          } catch {
+            return {
+              area,
+              titulo: especialistas.fluxos.find((f) => f.id === `especialista_${area}`)!.nome,
+              estado: "indisponivel",
+              ordem: 90,
+              motivos: [
+                "Não foi possível consultar esta área. Confira a fonte antes de decidir; nenhum indicador foi substituído por zero.",
+              ],
+            };
+          }
+        }),
+      );
+      return itens
+        .filter((i): i is PrioridadeOperacional => i !== null)
+        .sort((a, b) => b.ordem - a.ordem || a.area.localeCompare(b.area));
+    },
     ferramentas: [...ferramentas, ...especialistas.ferramentas],
     fluxos: [
       ...especialistas.fluxos,
