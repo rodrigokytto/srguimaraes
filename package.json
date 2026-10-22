@@ -1,6 +1,6 @@
 {
   "name": "plataforma-grupo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Plataforma integrada modular — imobiliária, óticas e construtora, com IA embarcada e atendimento via WhatsApp",
   "packageManager": "pnpm@10.28.0",
