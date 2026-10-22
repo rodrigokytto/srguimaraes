@@ -25,6 +25,7 @@ import {
   Plug,
   ShieldCheck,
   Sun,
+  UserRound,
   Users,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -123,6 +124,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         >
           Agentes e processos
         </Item>
+        <Item para="/plataforma/cliente-360" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
+          Cliente 360
+        </Item>
         <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
           Grafo
         </Item>
@@ -140,7 +144,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           Agenda de visitas
         </Item>
         <Item para="/plataforma/clientes" icone={<Users aria-hidden="true" />} recolhido={recolhido}>
-          Clientes
+          Contatos do site
         </Item>
         <Item
           para="/plataforma/pedidos"

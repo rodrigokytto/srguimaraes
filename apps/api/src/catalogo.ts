@@ -24,7 +24,7 @@ import {
   RepositorioOportunidadesPostgres,
 } from "@plataforma/mod-oportunidades";
 import { criarModuloOtica, empresaOticaPadrao, ReceitasMemoria, ReceitasPostgres } from "@plataforma/mod-otica";
-import { moduloPessoas } from "@plataforma/mod-pessoas";
+import { ArmazemPessoasMemoria, ArmazemPessoasPostgres, criarModuloPessoas } from "@plataforma/mod-pessoas";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { armazemGcs } from "./estado.ts";
@@ -176,10 +176,19 @@ export const otica = criarModuloOtica({
   exemplo: process.env.OTICA_EXEMPLO !== "0",
 });
 
+/**
+ * Pessoas / Cliente 360 do grupo: schema `pessoas` (migrations em packages/mod-pessoas/migrations).
+ * Em memória mostra dados de exemplo identificados (PESSOAS_EXEMPLO=0 desliga).
+ */
+export const pessoas = criarModuloPessoas({
+  armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
+  exemplo: process.env.PESSOAS_EXEMPLO !== "0",
+});
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const catalogoModulos = [
   moduloCore,
-  moduloPessoas,
+  pessoas.modulo,
   moduloCrm,
   ia.modulo,
   imobiliaria.modulo,
@@ -192,7 +201,7 @@ export const catalogoModulos = [
 ];
 export const appRouter = router({
   core: moduloCore.router,
-  pessoas: moduloPessoas.router,
+  pessoas: pessoas.router,
   crm: moduloCrm.router,
   ia: ia.modulo.router,
   imobiliaria: imobiliaria.router,

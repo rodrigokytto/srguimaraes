@@ -1,0 +1,1490 @@
+/**
+ * Serviço do Cliente 360 do grupo: identifica cadastros (contrato identify/track/alias no padrão do
+ * segmentio/analytics-next), unifica por julgamentos par a par, guarda a linha do tempo append-only,
+ * separa e desfaz com histórico, calcula scores, segmentos e próximas ações, e atende a LGPD.
+ */
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import {
+  agrupar,
+  atribuirIds,
+  chavePar,
+  consolidar,
+  efetivosPorPar,
+  julgamentoEfetivo,
+  qualidadeCadastro,
+} from "./agrupamento.ts";
+import type { ArmazemPessoas, TransacaoPessoas } from "./armazem.ts";
+import { analisarEmail, normalizarTelefone } from "./contatos.ts";
+import { normalizarDocumento, somenteDigitos } from "./documentos.ts";
+import { chaveEndereco, type Endereco } from "./endereco.ts";
+import { metaphoneBR, metaphoneBRPalavra } from "./fonetica.ts";
+import { pertence, validarRegra } from "./jsonlogic.ts";
+import {
+  formatarDocumento,
+  formatarTelefone,
+  garantirSemSaude,
+  mascararDocumento,
+  mascararEmail,
+  mascararNascimento,
+  mascararTelefone,
+} from "./lgpd.ts";
+import { decidirPar, LIMIARES } from "./pontuacao.ts";
+import {
+  calcularScores,
+  contextoSegmento,
+  type DadosPessoa,
+  type EmpresaConhecida,
+  efetivosPorEmpresa,
+  proximasAcoes,
+} from "./scores.ts";
+import { limparTexto, normalizarNomeEmpresa, normalizarNomePessoa, tokensNome } from "./texto.ts";
+import {
+  type AcaoAcesso,
+  type AcessoPerfil,
+  type Consentimento360,
+  type Evento360,
+  type EventoUnificacao,
+  FINALIDADES,
+  type Identidade,
+  type Julgamento,
+  PAPEIS_360,
+  type Pessoa360,
+  type RegistroFonte,
+  type Score360,
+  type Segmento,
+  TIPOS_EMPRESA,
+  TIPOS_EVENTO,
+  type Vinculo360,
+} from "./tipos.ts";
+
+export class ErroCliente360 extends Error {
+  constructor(mensagem: string) {
+    super(mensagem);
+    this.name = "ErroCliente360";
+  }
+}
+
+const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data no formato AAAA-MM-DD.");
+const uuid = z
+  .string()
+  .uuid()
+  .transform((v) => v.toLowerCase());
+
+export const chaveRegistro = z
+  .object({ empresaId: uuid, sistema: z.string().trim().min(1).max(40), idExterno: z.string().trim().min(1).max(120) })
+  .strict();
+export type ChaveRegistro = z.input<typeof chaveRegistro>;
+
+export const entradaConsentimento = z
+  .object({
+    finalidade: z.enum(FINALIDADES),
+    situacao: z.enum(["concedido", "negado", "revogado"]),
+    baseLegal: z.string().trim().min(3).max(60).default("consentimento"),
+    canal: z.string().trim().min(2).max(60),
+  })
+  .strict();
+
+/** identify: cadastro de um sistema de uma empresa. Campos fora da lista são recusados (strict). */
+export const entradaRegistro = chaveRegistro
+  .extend({
+    empresaTipo: z.enum(TIPOS_EMPRESA),
+    empresaNome: z.string().trim().min(2).max(120),
+    tipo: z.enum(["PF", "PJ"]).optional(),
+    nome: z.string().trim().min(2).max(200),
+    documento: z.string().max(30).optional(),
+    nascimento: data.optional(),
+    emails: z.array(z.string().max(254)).max(5).default([]),
+    telefones: z.array(z.string().max(30)).max(5).default([]),
+    endereco: z
+      .object({
+        logradouro: z.string().max(200).optional(),
+        numero: z.string().max(20).optional(),
+        complemento: z.string().max(120).optional(),
+        bairro: z.string().max(120).optional(),
+        cidade: z.string().max(120).optional(),
+        uf: z.string().max(2).optional(),
+        cep: z.string().max(10).optional(),
+      })
+      .strict()
+      .optional(),
+    vinculos: z.array(z.enum(PAPEIS_360)).max(8).default([]),
+    consentimentos: z.array(entradaConsentimento).max(8).default([]),
+    /** Contatos confirmados (código por SMS/e-mail, documento conferido): viram identidade forte. */
+    verificados: z
+      .array(z.enum(["documento", "email", "telefone"]))
+      .max(3)
+      .default([]),
+  })
+  .strict();
+export type EntradaRegistro = z.input<typeof entradaRegistro>;
+
+/** track: evento da linha do tempo. Lista fechada de tipos; texto curto e sem dado de saúde. */
+export const entradaEvento = z
+  .object({
+    registro: chaveRegistro,
+    tipo: z.enum(TIPOS_EVENTO),
+    ocorridoEm: z.string().datetime({ offset: true }),
+    valorCentavos: z.number().int().min(-100_000_000_000).max(100_000_000_000).optional(),
+    canal: z.string().trim().max(40).optional(),
+    referencia: z.string().trim().max(120).optional(),
+    resumo: z.string().trim().max(280).optional(),
+    chave: z.string().trim().min(3).max(160).optional(),
+  })
+  .strict();
+export type EntradaEvento = z.input<typeof entradaEvento>;
+
+export interface ConfigCliente360 {
+  armazem: ArmazemPessoas;
+  agora?: () => Date;
+  novoId?: () => string;
+  limiares?: typeof LIMIARES;
+}
+
+export interface EventoDominioPessoas {
+  tipo: string;
+  dados: Record<string, unknown>;
+}
+
+type Gatilho = {
+  autor: string;
+  motivo: string;
+  julgamentoId?: string | null;
+  reservar?: { pessoaId: string; registroId: string } | undefined;
+};
+
+const ordenarPar = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
+const unicos = <T>(lista: T[]) => [...new Set(lista)];
+
+function pareceEmpresa(nome: string): boolean {
+  return normalizarNomeEmpresa(nome) !== limparTexto(nome.replace(/&/g, " e "));
+}
+
+export class ServicoCliente360 {
+  readonly armazem: ArmazemPessoas;
+  private readonly agora: () => Date;
+  private readonly novoId: () => string;
+  private readonly limiares: typeof LIMIARES;
+
+  constructor(config: ConfigCliente360) {
+    this.armazem = config.armazem;
+    this.agora = config.agora ?? (() => new Date());
+    this.novoId = config.novoId ?? randomUUID;
+    this.limiares = config.limiares ?? LIMIARES;
+  }
+
+  // ------------------------------------------------------------ identify / track / alias
+
+  /** Recebe (ou atualiza) o cadastro de um sistema, normaliza, compara com os candidatos e unifica. */
+  async identificar(tenantId: string, bruto: EntradaRegistro, autor: string) {
+    garantirSemSaude(bruto, "cadastro");
+    const entrada = entradaRegistro.parse(bruto);
+    const agora = this.agora().toISOString();
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const existente = (
+        await tx.listar<RegistroFonte>("registro_fonte", {
+          empresaId: entrada.empresaId,
+          sistema: entrada.sistema,
+          idExterno: entrada.idExterno,
+        })
+      )[0];
+      const doc = entrada.documento ? normalizarDocumento(entrada.documento) : null;
+      const tipo = doc?.tipo ?? entrada.tipo ?? (pareceEmpresa(entrada.nome) ? "PJ" : "PF");
+      const emails = entrada.emails.map(analisarEmail).filter((e) => e !== null);
+      const telefones = entrada.telefones.map(normalizarTelefone).filter((t) => t !== null);
+      const tokens = tipo === "PJ" ? [normalizarNomeEmpresa(entrada.nome)] : tokensNome(entrada.nome);
+      const endereco: Endereco | null = entrada.endereco ?? null;
+      const registro: RegistroFonte = {
+        id: existente?.id ?? this.novoId(),
+        tenantId,
+        pessoaId: existente?.pessoaId ?? null,
+        empresaId: entrada.empresaId,
+        empresaTipo: entrada.empresaTipo,
+        empresaNome: entrada.empresaNome,
+        sistema: entrada.sistema,
+        idExterno: entrada.idExterno,
+        tipo,
+        nome: entrada.nome,
+        nomeNormalizado: tipo === "PJ" ? normalizarNomeEmpresa(entrada.nome) : normalizarNomePessoa(entrada.nome),
+        chaveFonetica: tipo === "PJ" ? tokens.join(" ") : metaphoneBR(tokens.join(" ")),
+        chaveBloco:
+          tipo === "PJ"
+            ? `pj|${tokens[0] ?? ""}`
+            : `pf|${metaphoneBRPalavra(tokens[0] ?? "")}|${metaphoneBRPalavra(tokens.at(-1) ?? "")}`,
+        documento: doc?.documento ?? null,
+        nascimento: entrada.nascimento ?? null,
+        // E-mail descartável não serve para unir cadastros: fica só como identidade fraca.
+        emails: unicos(emails.filter((e) => !e.descartavel).map((e) => e.email)),
+        telefones: unicos(telefones.map((t) => t.e164)),
+        endereco,
+        chaveEndereco: chaveEndereco(endereco),
+        recebidoEm: existente?.recebidoEm ?? agora,
+        atualizadoEm: agora,
+        anonimizadoEm: null,
+      };
+      await tx.salvar("registro_fonte", registro);
+
+      // Identidades: refeitas a cada recebimento do cadastro.
+      await tx.remover("identidade", { registroId: registro.id });
+      const verificado = new Set(entrada.verificados);
+      const identidades: Identidade[] = [];
+      const identidade = (t: Identidade["tipo"], valor: string, forca: Identidade["forca"], descartavel = false) =>
+        identidades.push({
+          id: this.novoId(),
+          tenantId,
+          registroId: registro.id,
+          tipo: t,
+          valor,
+          forca,
+          verificada:
+            t === "cpf" || t === "cnpj"
+              ? verificado.has("documento")
+              : verificado.has(t === "email" ? "email" : "telefone"),
+          descartavel,
+          criadoEm: agora,
+        });
+      if (doc) identidade(doc.tipo === "PF" ? "cpf" : "cnpj", doc.documento, "forte");
+      for (const e of emails)
+        identidade(
+          "email",
+          e.email,
+          e.descartavel ? "fraca" : verificado.has("email") ? "forte" : "media",
+          e.descartavel,
+        );
+      for (const t of telefones)
+        identidade("telefone", t.e164, verificado.has("telefone") ? "forte" : t.tipo === "celular" ? "media" : "fraca");
+      for (const i of identidades) await tx.inserir("identidade", i);
+
+      const papeis = new Set(
+        (await tx.listar<Vinculo360>("vinculo_empresa", { registroId: registro.id })).map((v) => v.papel),
+      );
+      for (const papel of entrada.vinculos.filter((p) => !papeis.has(p)))
+        await tx.inserir<Vinculo360>("vinculo_empresa", {
+          id: this.novoId(),
+          tenantId,
+          registroId: registro.id,
+          empresaId: registro.empresaId,
+          papel,
+          desde: agora,
+          ate: null,
+        });
+      for (const c of entrada.consentimentos)
+        await tx.inserir<Consentimento360>("consentimento", {
+          id: this.novoId(),
+          tenantId,
+          registroId: registro.id,
+          empresaId: registro.empresaId,
+          ...c,
+          autor,
+          em: agora,
+        });
+      if (!existente)
+        await this.inserirEvento(tx, tenantId, registro, {
+          tipo: "cadastro",
+          ocorridoEm: agora,
+          canal: registro.sistema,
+          chave: `cadastro:${registro.id}`,
+        });
+
+      // Candidatos (blocking): mesmas identidades, mesmo bloco fonético ou mesmo endereço.
+      const valores = identidades.filter((i) => !i.descartavel).map((i) => i.valor);
+      const porIdentidade = valores.length
+        ? (await tx.listar<Identidade>("identidade", { valor: valores })).map((i) => i.registroId)
+        : [];
+      const porBloco = (await tx.listar<RegistroFonte>("registro_fonte", { chaveBloco: registro.chaveBloco })).map(
+        (r) => r.id,
+      );
+      const porEndereco = registro.chaveEndereco
+        ? (await tx.listar<RegistroFonte>("registro_fonte", { chaveEndereco: registro.chaveEndereco })).map((r) => r.id)
+        : [];
+      const candidatosIds = unicos([...porIdentidade, ...porBloco, ...porEndereco])
+        .filter((id) => id !== registro.id)
+        .slice(0, 200);
+      const candidatos = candidatosIds.length
+        ? (await tx.listar<RegistroFonte>("registro_fonte", { id: candidatosIds })).filter((c) => !c.anonimizadoEm)
+        : [];
+      const anteriores = await tx.julgamentosDe([registro.id]);
+      let julgamentosNovos = 0;
+      for (const c of candidatos) {
+        const doPar = anteriores.filter((j) => chavePar(j.registroA, j.registroB) === chavePar(registro.id, c.id));
+        if (doPar.some((j) => j.origem === "humano")) continue;
+        const decisao = decidirPar(registro, c, this.limiares);
+        if (!decisao) continue;
+        const ultimo = julgamentoEfetivo(doPar);
+        if (
+          ultimo &&
+          ultimo.decisao === decisao.decisao &&
+          ultimo.origem === decisao.origem &&
+          ultimo.motivo === decisao.motivo
+        )
+          continue;
+        await this.julgamento(
+          tx,
+          tenantId,
+          registro.id,
+          c.id,
+          decisao.decisao,
+          decisao.origem,
+          "sistema",
+          decisao.motivo,
+          decisao.pontuacao,
+          decisao.contribuicoes,
+        );
+        julgamentosNovos++;
+      }
+      const resultado = await this.resolver(tx, tenantId, [registro.id, ...candidatos.map((c) => c.id)], {
+        autor,
+        motivo: `Cadastro recebido de ${registro.empresaNome}`,
+      });
+      const final = (await tx.listar<RegistroFonte>("registro_fonte", { id: registro.id }))[0]!;
+      return {
+        registroId: registro.id,
+        pessoaId: final.pessoaId!,
+        novoCadastro: !existente,
+        julgamentos: julgamentosNovos,
+        eventos: resultado.eventos,
+      };
+    });
+  }
+
+  /** track: acrescenta um evento à linha do tempo do cadastro. Repetir a mesma chave não duplica. */
+  async rastrear(tenantId: string, bruto: EntradaEvento) {
+    garantirSemSaude(bruto, "evento");
+    const e = entradaEvento.parse(bruto);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const registro = await this.registroPorChave(tx, e.registro);
+      if (e.chave) {
+        const ja = (await tx.listar<Evento360>("evento", { chave: e.chave }))[0];
+        if (ja) return { eventoId: ja.id, duplicado: true };
+      }
+      const id = await this.inserirEvento(tx, tenantId, registro, e);
+      return { eventoId: id, duplicado: false };
+    });
+  }
+
+  /** alias: o sistema de origem afirma que dois cadastros são a mesma pessoa. */
+  async aliar(tenantId: string, de: ChaveRegistro, para: ChaveRegistro, autor: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const a = await this.registroPorChave(tx, chaveRegistro.parse(de));
+      const b = await this.registroPorChave(tx, chaveRegistro.parse(para));
+      if (a.id === b.id) throw new ErroCliente360("Os dois cadastros são o mesmo.");
+      const j = await this.julgamento(
+        tx,
+        tenantId,
+        a.id,
+        b.id,
+        "mesma",
+        "regra",
+        autor,
+        "Alias informado pelo sistema de origem",
+        null,
+        [],
+      );
+      return this.resolver(tx, tenantId, [a.id, b.id], { autor, motivo: j.motivo, julgamentoId: j.id });
+    });
+  }
+
+  async registrarConsentimento(
+    tenantId: string,
+    registro: ChaveRegistro,
+    bruto: z.input<typeof entradaConsentimento>,
+    autor: string,
+  ) {
+    const c = entradaConsentimento.parse(bruto);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const r = await this.registroPorChave(tx, chaveRegistro.parse(registro));
+      const linha: Consentimento360 = {
+        id: this.novoId(),
+        tenantId,
+        registroId: r.id,
+        empresaId: r.empresaId,
+        ...c,
+        autor,
+        em: this.agora().toISOString(),
+      };
+      await tx.inserir("consentimento", linha);
+      return linha;
+    });
+  }
+
+  // ------------------------------------------------------------ revisão humana
+
+  /** Decisão humana sobre um par: "é a mesma" une; "não é" impede a união até outra decisão humana. */
+  async julgar(
+    tenantId: string,
+    registroA: string,
+    registroB: string,
+    decisao: "mesma" | "nao_e",
+    autor: string,
+    motivo: string,
+  ) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const ids = [registroA.toLowerCase(), registroB.toLowerCase()];
+      if (ids[0] === ids[1]) throw new ErroCliente360("Escolha dois cadastros diferentes.");
+      const regs = await tx.listar<RegistroFonte>("registro_fonte", { id: ids });
+      if (regs.length !== 2) throw new ErroCliente360("Cadastro não encontrado.");
+      const j = await this.julgamento(tx, tenantId, ids[0]!, ids[1]!, decisao, "humano", autor, motivo, null, []);
+      return this.resolver(tx, tenantId, ids, { autor, motivo, julgamentoId: j.id });
+    });
+  }
+
+  /** Separa cadastros de uma pessoa (desfazer união): eles ganham um id novo e levam linha do tempo, vínculos e consentimentos. */
+  async separar(tenantId: string, pessoaId: string, registros: string[], autor: string, motivo: string) {
+    return this.armazem.transacao(tenantId, async (tx) =>
+      this.separarTx(tx, tenantId, await this.canonica(tx, pessoaId), registros, autor, motivo),
+    );
+  }
+
+  private async separarTx(
+    tx: TransacaoPessoas,
+    tenantId: string,
+    pessoaId: string,
+    registros: string[],
+    autor: string,
+    motivo: string,
+  ) {
+    const daPessoa = await tx.listar<RegistroFonte>("registro_fonte", { pessoaId });
+    const separar = unicos(registros.map((r) => r.toLowerCase()));
+    if (!separar.length || !separar.every((r) => daPessoa.some((x) => x.id === r)))
+      throw new ErroCliente360("Escolha cadastros que pertencem a esta pessoa.");
+    const ficam = daPessoa.map((r) => r.id).filter((r) => !separar.includes(r));
+    if (!ficam.length) throw new ErroCliente360("Deixe pelo menos um cadastro na pessoa atual.");
+    for (const s of separar)
+      for (const t of ficam) await this.julgamento(tx, tenantId, s, t, "nao_e", "humano", autor, motivo, null, []);
+    for (const s of separar.slice(1))
+      await this.julgamento(
+        tx,
+        tenantId,
+        separar[0]!,
+        s,
+        "mesma",
+        "humano",
+        autor,
+        `${motivo} (mantidos juntos)`,
+        null,
+        [],
+      );
+    return this.resolver(
+      tx,
+      tenantId,
+      daPessoa.map((r) => r.id),
+      { autor, motivo, reservar: { pessoaId, registroId: ficam[0]! } },
+    );
+  }
+
+  /** Desfaz uma união (separa de novo) ou uma separação (une de novo), com novo registro no histórico. */
+  async desfazer(tenantId: string, eventoId: string, autor: string, motivo: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const ev = (await tx.listar<EventoUnificacao>("evento_unificacao", { id: eventoId.toLowerCase() }))[0];
+      if (!ev) throw new ErroCliente360("Registro do histórico não encontrado.");
+      if ((await tx.listar<EventoUnificacao>("evento_unificacao", { desfazId: ev.id })).length)
+        throw new ErroCliente360("Esta mudança já foi desfeita.");
+      let resultado: Awaited<ReturnType<ServicoCliente360["resolver"]>>;
+      if (ev.tipo === "unir" || ev.tipo === "reatribuir") {
+        const regs = await tx.listar<RegistroFonte>("registro_fonte", { id: ev.registros });
+        const atual = regs[0]?.pessoaId;
+        if (!atual || regs.length !== ev.registros.length || regs.some((r) => r.pessoaId !== atual))
+          throw new ErroCliente360("Os cadastros já mudaram de pessoa depois desta união; separe pelo perfil.");
+        resultado = await this.separarTx(tx, tenantId, atual, ev.registros, autor, `Desfazer união: ${motivo}`);
+      } else if (ev.tipo === "separar") {
+        const existentes = new Set(
+          (await tx.listar<RegistroFonte>("registro_fonte", { id: [...ev.registros, ...ev.restantes] })).map(
+            (r) => r.id,
+          ),
+        );
+        const voltar = ev.registros.filter((r) => existentes.has(r));
+        const ficam = ev.restantes.filter((r) => existentes.has(r));
+        if (!voltar.length || !ficam.length) throw new ErroCliente360("Os cadastros desta separação não existem mais.");
+        for (const m of voltar)
+          for (const t of ficam)
+            await this.julgamento(
+              tx,
+              tenantId,
+              m,
+              t,
+              "mesma",
+              "humano",
+              autor,
+              `Desfazer separação: ${motivo}`,
+              null,
+              [],
+            );
+        const origem = ev.pessoaOrigem ? (await tx.listar<Pessoa360>("pessoa", { id: ev.pessoaOrigem }))[0] : undefined;
+        resultado = await this.resolver(tx, tenantId, [...voltar, ...ficam], {
+          autor,
+          motivo: `Desfazer separação: ${motivo}`,
+          reservar: origem && origem.status !== "fundida" ? { pessoaId: origem.id, registroId: ficam[0]! } : undefined,
+        });
+      } else throw new ErroCliente360("Só uniões e separações podem ser desfeitas.");
+      await tx.inserir<EventoUnificacao>("evento_unificacao", {
+        id: this.novoId(),
+        tenantId,
+        tipo: "desfazer",
+        pessoaOrigem: ev.pessoaDestino,
+        pessoaDestino: ev.pessoaOrigem,
+        registros: ev.registros,
+        restantes: ev.restantes,
+        autor,
+        motivo,
+        julgamentoId: null,
+        desfazId: ev.id,
+        contagens: { eventos: 0, vinculos: 0, consentimentos: 0 },
+        criadoEm: this.agora().toISOString(),
+      });
+      return resultado;
+    });
+  }
+
+  /** Revoga o consentimento em todos os cadastros da pessoa naquela empresa (nunca nas outras). */
+  async revogarConsentimento(
+    tenantId: string,
+    pessoaId: string,
+    empresaId: string,
+    finalidade: (typeof FINALIDADES)[number],
+    autor: string,
+  ) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const regs = (
+        await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: await this.canonica(tx, pessoaId) })
+      ).filter((r) => r.empresaId === empresaId.toLowerCase());
+      if (!regs.length) throw new ErroCliente360("A pessoa não tem cadastro nesta empresa.");
+      const em = this.agora().toISOString();
+      for (const r of regs)
+        await tx.inserir<Consentimento360>("consentimento", {
+          id: this.novoId(),
+          tenantId,
+          registroId: r.id,
+          empresaId: r.empresaId,
+          finalidade,
+          situacao: "revogado",
+          baseLegal: "consentimento",
+          canal: "plataforma",
+          autor,
+          em,
+        });
+      return { revogados: regs.length };
+    });
+  }
+
+  // ------------------------------------------------------------ resolução (núcleo)
+
+  private async julgamento(
+    tx: TransacaoPessoas,
+    tenantId: string,
+    x: string,
+    y: string,
+    decisao: Julgamento["decisao"],
+    origem: Julgamento["origem"],
+    autor: string,
+    motivo: string,
+    pontuacao: number | null,
+    detalhes: Julgamento["detalhes"],
+  ): Promise<Julgamento> {
+    const [registroA, registroB] = ordenarPar(x, y);
+    const j: Julgamento = {
+      id: this.novoId(),
+      tenantId,
+      registroA,
+      registroB,
+      decisao,
+      origem,
+      autor,
+      motivo,
+      pontuacao,
+      detalhes,
+      criadoEm: this.agora().toISOString(),
+    };
+    // Decisões no mesmo instante: a mais nova fica 1 ms depois, para "o mais recente vale" ser inequívoco.
+    const doPar = (await tx.julgamentosDe([registroA])).filter(
+      (o) => o.registroA === registroA && o.registroB === registroB,
+    );
+    const ultimo = doPar
+      .map((o) => o.criadoEm)
+      .sort()
+      .at(-1);
+    if (ultimo && ultimo >= j.criadoEm) j.criadoEm = new Date(new Date(ultimo).getTime() + 1).toISOString();
+    await tx.inserir("julgamento_par", j);
+    return j;
+  }
+
+  /**
+   * Recalcula os grupos dos cadastros envolvidos e grava as mudanças: quem mudou de pessoa, pessoas
+   * novas, pessoas fundidas (id nunca reaproveitado), consolidação com origem por campo e histórico.
+   */
+  private async resolver(tx: TransacaoPessoas, tenantId: string, iniciais: string[], gatilho: Gatilho) {
+    const agora = this.agora().toISOString();
+    // Fecha o componente: cadastros das pessoas envolvidas e o outro lado de cada julgamento.
+    const ids = new Set(iniciais);
+    let julgamentos: Julgamento[] = [];
+    for (let volta = 0; volta < 3; volta++) {
+      const atuais = await tx.listar<RegistroFonte>("registro_fonte", { id: [...ids] });
+      const pessoas = unicos(atuais.map((r) => r.pessoaId).filter((p): p is string => !!p));
+      if (pessoas.length)
+        for (const r of await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: pessoas })) ids.add(r.id);
+      julgamentos = await tx.julgamentosDe([...ids]);
+      const antes = ids.size;
+      for (const j of julgamentos) if (j.decisao !== "incerto") ids.add(j.registroA).add(j.registroB);
+      if (ids.size === antes) break;
+    }
+    julgamentos = await tx.julgamentosDe([...ids]);
+    const registros = (await tx.listar<RegistroFonte>("registro_fonte", { id: [...ids] })).filter(
+      (r) => !r.anonimizadoEm,
+    );
+    const porId = new Map(registros.map((r) => [r.id, r]));
+    const { grupos } = agrupar(
+      registros.map((r) => r.id),
+      julgamentos,
+    );
+    const anteriores = unicos(registros.map((r) => r.pessoaId).filter((p): p is string => !!p));
+    const pessoasAntes = anteriores.length ? await tx.listar<Pessoa360>("pessoa", { id: anteriores }) : [];
+    const origemReal = new Map(registros.map((r) => [r.id, r.pessoaId]));
+    const paraEscolha = new Map(origemReal);
+    // Reserva: na separação, o grupo de quem fica mantém o id da pessoa.
+    const reserva = gatilho.reservar;
+    if (reserva) {
+      const g = grupos.find((x) => x.includes(reserva.registroId)) ?? [];
+      for (const [r, p] of paraEscolha) if (p === reserva.pessoaId && !g.includes(r)) paraEscolha.set(r, null);
+      for (const r of g) if (!paraEscolha.get(r)) paraEscolha.set(r, reserva.pessoaId);
+    }
+    const criadaEm = new Map(pessoasAntes.map((p) => [p.id, p.criadoEm]));
+    const atribuicao = atribuirIds(grupos, paraEscolha, criadaEm, this.novoId);
+    // Pessoas que perderam todos os cadastros: fundidas no grupo que recebeu a maior parte deles.
+    const usados = new Set(atribuicao.ids);
+    const fundidas = new Map<string, string>();
+    for (const p of anteriores) {
+      if (usados.has(p)) continue;
+      const destino = new Map<string, number>();
+      grupos.forEach((g, i) => {
+        const n = g.filter((r) => origemReal.get(r) === p).length;
+        if (n) destino.set(atribuicao.ids[i]!, n);
+      });
+      const alvo = [...destino.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+      if (alvo) fundidas.set(p, alvo);
+    }
+    const efetivos = [...efetivosPorPar(julgamentos).values()];
+    const eventosDominio: EventoDominioPessoas[] = [];
+    const historico: EventoUnificacao[] = [];
+    const contar = async (lista: string[]) => ({
+      eventos: (await tx.listar("evento", { registroId: lista })).length,
+      vinculos: (await tx.listar("vinculo_empresa", { registroId: lista })).length,
+      consentimentos: (await tx.listar("consentimento", { registroId: lista })).length,
+    });
+
+    // Consolidação de cada pessoa do componente (antes de apontar os cadastros para ela).
+    const identidades = registros.length
+      ? await tx.listar<Identidade>("identidade", { registroId: registros.map((r) => r.id) })
+      : [];
+    for (let i = 0; i < grupos.length; i++) {
+      const grupo = grupos[i]!;
+      const id = atribuicao.ids[i]!;
+      const c = consolidar(grupo.map((r) => porId.get(r)!));
+      const pendentes = efetivos.filter(
+        (j) => j.decisao === "incerto" && grupo.includes(j.registroA) !== grupo.includes(j.registroB),
+      ).length;
+      const q = qualidadeCadastro(
+        c,
+        identidades.filter((x) => grupo.includes(x.registroId)),
+        pendentes,
+      );
+      const antes = pessoasAntes.find((p) => p.id === id);
+      await tx.salvar<Pessoa360>("pessoa", {
+        id,
+        tenantId,
+        tipo: c.tipo,
+        nome: c.nome,
+        nomeNormalizado: limparTexto(c.nome),
+        documento: c.documento,
+        nascimento: c.nascimento,
+        status: "ativa",
+        fundidaEm: null,
+        campos: c.campos,
+        qualidade: q.valor,
+        criadoEm: antes?.criadoEm ?? agora,
+        atualizadoEm: agora,
+      });
+      if (atribuicao.novos.has(id)) eventosDominio.push({ tipo: "pessoas.pessoa.criada", dados: { pessoaId: id } });
+    }
+    for (let i = 0; i < grupos.length; i++) {
+      const grupo = grupos[i]!;
+      const id = atribuicao.ids[i]!;
+      const mudaram = grupo.filter((r) => origemReal.get(r) !== id);
+      for (const r of mudaram) {
+        const reg = porId.get(r)!;
+        reg.pessoaId = id;
+        await tx.salvar("registro_fonte", reg);
+      }
+      const porOrigem = new Map<string | null, string[]>();
+      for (const r of mudaram) {
+        const o = origemReal.get(r) ?? null;
+        porOrigem.set(o, [...(porOrigem.get(o) ?? []), r]);
+      }
+      for (const [origem, lista] of porOrigem) {
+        if (origem === null && atribuicao.novos.has(id)) continue; // cadastro novo virando pessoa nova
+        const tipo: EventoUnificacao["tipo"] = atribuicao.novos.has(id)
+          ? "separar"
+          : origem === null || fundidas.get(origem) === id
+            ? "unir"
+            : "reatribuir";
+        const restantes = origem
+          ? [...origemReal.entries()].filter(([r, p]) => p === origem && !lista.includes(r)).map(([r]) => r)
+          : [];
+        // O motivo do "unir" automático é o julgamento que ligou o cadastro ao grupo.
+        const ligacao = efetivos.find(
+          (j) =>
+            j.decisao === "mesma" &&
+            ((lista.includes(j.registroA) && grupo.includes(j.registroB) && !lista.includes(j.registroB)) ||
+              (lista.includes(j.registroB) && grupo.includes(j.registroA) && !lista.includes(j.registroA))),
+        );
+        const automatico = tipo === "unir" && !!ligacao && !gatilho.julgamentoId;
+        historico.push({
+          id: this.novoId(),
+          tenantId,
+          tipo,
+          pessoaOrigem: origem,
+          pessoaDestino: id,
+          registros: lista,
+          restantes,
+          autor: automatico ? `${ligacao!.origem}:${ligacao!.autor}` : gatilho.autor,
+          motivo: automatico ? ligacao!.motivo : gatilho.motivo,
+          julgamentoId: gatilho.julgamentoId ?? ligacao?.id ?? null,
+          desfazId: null,
+          contagens: await contar(lista),
+          criadoEm: agora,
+        });
+      }
+    }
+    for (const h of historico) {
+      await tx.inserir("evento_unificacao", h);
+      if (h.tipo === "separar")
+        eventosDominio.push({
+          tipo: "pessoas.pessoa.separada",
+          dados: { pessoaId: h.pessoaDestino, origem: h.pessoaOrigem },
+        });
+    }
+
+    // Pessoas fundidas ficam como redirecionamento e nunca voltam a ser usadas.
+    for (const [antiga, destino] of fundidas) {
+      const p = pessoasAntes.find((x) => x.id === antiga);
+      if (p && p.status !== "fundida") {
+        await tx.salvar("pessoa", { ...p, status: "fundida", fundidaEm: destino, atualizadoEm: agora });
+        eventosDominio.push({ tipo: "pessoas.pessoa.unificada", dados: { pessoaId: destino, fundida: antiga } });
+      }
+    }
+    return {
+      eventos: eventosDominio,
+      historico: historico.map((h) => ({ id: h.id, tipo: h.tipo })),
+      grupos: grupos.length,
+    };
+  }
+
+  // ------------------------------------------------------------ leitura
+
+  private async registroPorChave(tx: TransacaoPessoas, c: ChaveRegistro): Promise<RegistroFonte> {
+    const r = (
+      await tx.listar<RegistroFonte>("registro_fonte", {
+        empresaId: c.empresaId.toLowerCase(),
+        sistema: c.sistema,
+        idExterno: c.idExterno,
+      })
+    )[0];
+    if (!r) throw new ErroCliente360("Cadastro de origem não encontrado: envie o cadastro (identify) antes do evento.");
+    return r;
+  }
+
+  private async inserirEvento(
+    tx: TransacaoPessoas,
+    tenantId: string,
+    registro: RegistroFonte,
+    e: {
+      tipo: Evento360["tipo"];
+      ocorridoEm: string;
+      valorCentavos?: number | undefined;
+      canal?: string | undefined;
+      referencia?: string | undefined;
+      resumo?: string | undefined;
+      chave?: string | undefined;
+    },
+  ) {
+    const id = this.novoId();
+    await tx.inserir<Evento360>("evento", {
+      id,
+      tenantId,
+      registroId: registro.id,
+      empresaId: registro.empresaId,
+      tipo: e.tipo,
+      ocorridoEm: new Date(e.ocorridoEm).toISOString(),
+      valorCentavos: e.valorCentavos ?? null,
+      canal: e.canal ?? null,
+      referencia: e.referencia ?? null,
+      resumo: e.resumo ?? null,
+      chave: e.chave ?? null,
+      recebidoEm: this.agora().toISOString(),
+    });
+    return id;
+  }
+
+  /** Segue o redirecionamento de pessoas fundidas até a pessoa ativa. */
+  private async canonica(tx: TransacaoPessoas, pessoaId: string): Promise<string> {
+    let atual = pessoaId.toLowerCase();
+    for (let i = 0; i < 20; i++) {
+      const p = (await tx.listar<Pessoa360>("pessoa", { id: atual }))[0];
+      if (!p) throw new ErroCliente360("Pessoa não encontrada.");
+      if (p.status !== "fundida" || !p.fundidaEm) return p.id;
+      atual = p.fundidaEm;
+    }
+    throw new ErroCliente360("Redirecionamento de pessoa em ciclo.");
+  }
+
+  async resolverPessoa(tenantId: string, pessoaId: string): Promise<string | null> {
+    return this.armazem.transacao(tenantId, (tx) => this.canonica(tx, pessoaId).catch(() => null));
+  }
+
+  private async dados(tx: TransacaoPessoas, pessoaId: string): Promise<DadosPessoa> {
+    const registros = await tx.listar<RegistroFonte>("registro_fonte", { pessoaId });
+    const ids = registros.map((r) => r.id);
+    const eventos = await tx.listar<Evento360>("evento", { registroId: ids });
+    const vinculos = await tx.listar<Vinculo360>("vinculo_empresa", { registroId: ids });
+    const consentimentos = await tx.listar<Consentimento360>("consentimento", { registroId: ids });
+    return { pessoaId, registros, eventos, vinculos, consentimentos };
+  }
+
+  private async empresasConhecidas(tx: TransacaoPessoas): Promise<EmpresaConhecida[]> {
+    const vistas = new Map<string, EmpresaConhecida>();
+    for (const r of await tx.listar<RegistroFonte>("registro_fonte"))
+      if (!vistas.has(r.empresaId))
+        vistas.set(r.empresaId, { empresaId: r.empresaId, empresaTipo: r.empresaTipo, empresaNome: r.empresaNome });
+    return [...vistas.values()].sort((a, b) => a.empresaNome.localeCompare(b.empresaNome, "pt-BR"));
+  }
+
+  /** Empresas do grupo com as quais a pessoa tem cadastro ou vínculo (serviço "pessoas.vinculos"). */
+  async empresasDaPessoa(tenantId: string, pessoaId: string): Promise<string[]> {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return [];
+      const d = await this.dados(tx, id);
+      return unicos([...d.registros.map((r) => r.empresaId), ...d.vinculos.map((v) => v.empresaId)]).sort();
+    });
+  }
+
+  private async segmentosAtivos(tx: TransacaoPessoas) {
+    return (await tx.listar<Segmento>("segmento", { ativo: true })).sort((a, b) =>
+      a.nome.localeCompare(b.nome, "pt-BR"),
+    );
+  }
+
+  private calcular(
+    tenantId: string,
+    pessoa: Pessoa360,
+    d: DadosPessoa,
+    segmentos: Segmento[],
+    empresas: EmpresaConhecida[],
+  ) {
+    const agora = this.agora();
+    const scores = calcularScores(tenantId, d, agora);
+    const contexto = contextoSegmento(
+      d,
+      { tipo: pessoa.tipo, qualidade: pessoa.qualidade, cidade: pessoa.campos.cidade?.valor ?? null },
+      scores,
+    );
+    const naPessoa = segmentos.filter((s) => {
+      try {
+        return pertence(s.regra, contexto);
+      } catch {
+        return false;
+      }
+    });
+    return { scores, contexto, segmentos: naPessoa, acoes: proximasAcoes(d, scores, empresas, agora) };
+  }
+
+  private async registrarAcesso(
+    tx: TransacaoPessoas,
+    tenantId: string,
+    pessoaId: string,
+    autor: string,
+    acao: AcaoAcesso,
+    completo: boolean,
+  ) {
+    await tx.inserir<AcessoPerfil>("acesso_perfil", {
+      id: this.novoId(),
+      tenantId,
+      pessoaId,
+      autor,
+      acao,
+      completo,
+      em: this.agora().toISOString(),
+    });
+  }
+
+  /** Lista para a tela: busca por nome, CPF/CNPJ, telefone ou e-mail. Sem identidades na lista. */
+  async listar(tenantId: string, termo: string | undefined, limite = 50) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      let pessoas: Pessoa360[];
+      const t = (termo ?? "").trim();
+      const doc = t ? normalizarDocumento(t) : null;
+      const tel = t && !doc && somenteDigitos(t).length >= 10 ? normalizarTelefone(t) : null;
+      const email = t.includes("@") ? analisarEmail(t) : null;
+      const chave = doc?.documento ?? tel?.e164 ?? email?.email;
+      if (chave) {
+        const regIds = (await tx.listar<Identidade>("identidade", { valor: chave })).map((i) => i.registroId);
+        const regs = regIds.length ? await tx.listar<RegistroFonte>("registro_fonte", { id: regIds }) : [];
+        const pIds = unicos(regs.map((r) => r.pessoaId).filter((p): p is string => !!p));
+        pessoas = pIds.length
+          ? (await tx.listar<Pessoa360>("pessoa", { id: pIds })).filter((p) => p.status !== "fundida")
+          : [];
+      } else pessoas = await tx.buscarPessoas(limparTexto(t), limite);
+      pessoas = pessoas.slice(0, limite);
+      const regs = pessoas.length
+        ? await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: pessoas.map((p) => p.id) })
+        : [];
+      return pessoas.map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        tipo: p.tipo,
+        status: p.status,
+        qualidade: p.qualidade,
+        cidade: p.campos.cidade?.valor ?? null,
+        empresas: unicos(regs.filter((r) => r.pessoaId === p.id).map((r) => r.empresaTipo)).sort(),
+        cadastros: regs.filter((r) => r.pessoaId === p.id).length,
+      }));
+    });
+  }
+
+  /** Cadastro de origem para a tela: com máscara quando o usuário não pode ver os dados completos. */
+  private resumoRegistro(r: RegistroFonte, completo: boolean) {
+    const e = r.endereco;
+    return {
+      id: r.id,
+      pessoaId: r.pessoaId,
+      empresaId: r.empresaId,
+      empresaTipo: r.empresaTipo,
+      empresaNome: r.empresaNome,
+      sistema: r.sistema,
+      idExterno: r.idExterno,
+      nome: r.nome,
+      documento: r.documento ? (completo ? formatarDocumento(r.documento) : mascararDocumento(r.documento)) : null,
+      nascimento: completo ? r.nascimento : mascararNascimento(r.nascimento),
+      telefones: r.telefones.map((t) => (completo ? formatarTelefone(t) : mascararTelefone(t))),
+      emails: r.emails.map((x) => (completo ? x : mascararEmail(x))),
+      endereco: e
+        ? (completo
+            ? [e.logradouro, e.numero, e.complemento, e.bairro, e.cidade, e.uf, e.cep]
+            : [e.bairro, e.cidade, e.uf]
+          )
+            .filter(Boolean)
+            .join(", ") || null
+        : null,
+      recebidoEm: r.recebidoEm,
+      atualizadoEm: r.atualizadoEm,
+    };
+  }
+
+  /** Perfil 360. Mascara CPF/telefone/e-mail sem `pessoas.ver_dados_completos` e registra quem abriu. */
+  async perfil(tenantId: string, pessoaIdPedido: string, opcoes: { completo: boolean; autor: string }) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0]!;
+      const d = await this.dados(tx, pessoaId);
+      const ids = d.registros.map((r) => r.id);
+      const regPorId = new Map(d.registros.map((r) => [r.id, r]));
+      const identidades = ids.length ? await tx.listar<Identidade>("identidade", { registroId: ids }) : [];
+      const calc = this.calcular(
+        tenantId,
+        pessoa,
+        d,
+        await this.segmentosAtivos(tx),
+        await this.empresasConhecidas(tx),
+      );
+      const efetivos = [...efetivosPorPar(await tx.julgamentosDe(ids)).values()];
+      const pendentes = efetivos.filter(
+        (j) => j.decisao === "incerto" && ids.includes(j.registroA) !== ids.includes(j.registroB),
+      );
+      const outrosIds = pendentes.map((j) => (ids.includes(j.registroA) ? j.registroB : j.registroA));
+      const outros = outrosIds.length ? await tx.listar<RegistroFonte>("registro_fonte", { id: outrosIds }) : [];
+      const conflitos = pendentes
+        .map((j) => {
+          const meu = ids.includes(j.registroA) ? j.registroA : j.registroB;
+          const outro = outros.find((r) => r.id === (meu === j.registroA ? j.registroB : j.registroA));
+          return { j, meu, outro };
+        })
+        .filter((x) => x.outro && x.outro.pessoaId !== pessoaId && !x.outro.anonimizadoEm);
+      const historico = [
+        ...(await tx.listar<EventoUnificacao>("evento_unificacao", { pessoaOrigem: pessoaId })),
+        ...(await tx.listar<EventoUnificacao>("evento_unificacao", { pessoaDestino: pessoaId })),
+      ].filter((h, i, a) => a.findIndex((x) => x.id === h.id) === i);
+      const desfeitos = new Set(
+        (await tx.listar<EventoUnificacao>("evento_unificacao", { tipo: "desfazer" })).map((e) => e.desfazId),
+      );
+      const m = opcoes.completo;
+      const ident = (i: Identidade) =>
+        i.tipo === "telefone"
+          ? m
+            ? formatarTelefone(i.valor)
+            : mascararTelefone(i.valor)
+          : i.tipo === "email"
+            ? m
+              ? i.valor
+              : mascararEmail(i.valor)
+            : m
+              ? formatarDocumento(i.valor)
+              : mascararDocumento(i.valor);
+      const familia = await this.familia(tx, pessoaId, d, identidades, m);
+      await this.registrarAcesso(tx, tenantId, pessoaId, opcoes.autor, "abrir", m);
+      const campos = Object.fromEntries(
+        Object.entries(pessoa.campos).map(([k, c]) => {
+          let valor = c.valor;
+          if (valor && k === "documento") valor = m ? formatarDocumento(valor) : mascararDocumento(valor);
+          else if (valor && !m && k === "nascimento") valor = mascararNascimento(valor);
+          else if (valor && !m && (k === "endereco" || k === "cep")) valor = "•••";
+          return [k, { ...c, valor }];
+        }),
+      );
+      const qualidade = qualidadeCadastro(consolidar(d.registros), identidades, conflitos.length);
+      return {
+        redirecionadoDe: pessoaId !== pessoaIdPedido.toLowerCase() ? pessoaIdPedido : null,
+        dadosCompletos: m,
+        pessoa: {
+          id: pessoa.id,
+          nome: pessoa.nome,
+          tipo: pessoa.tipo,
+          status: pessoa.status,
+          qualidade: pessoa.status === "anonimizada" ? 0 : qualidade.valor,
+          pendencias: pessoa.status === "anonimizada" ? [] : qualidade.pendencias,
+          campos,
+          criadoEm: pessoa.criadoEm,
+          atualizadoEm: pessoa.atualizadoEm,
+        },
+        identidades: identidades
+          .map((i) => {
+            const r = regPorId.get(i.registroId)!;
+            return {
+              id: i.id,
+              tipo: i.tipo,
+              valor: ident(i),
+              forca: i.forca,
+              verificada: i.verificada,
+              descartavel: i.descartavel,
+              origem: { registroId: r.id, empresaNome: r.empresaNome, empresaTipo: r.empresaTipo, sistema: r.sistema },
+            };
+          })
+          .sort((a, b) => a.tipo.localeCompare(b.tipo)),
+        cadastros: d.registros
+          .map((r) => this.resumoRegistro(r, m))
+          .sort((a, b) => a.recebidoEm.localeCompare(b.recebidoEm)),
+        vinculos: d.vinculos.map((v) => ({
+          ...v,
+          empresaNome: regPorId.get(v.registroId)?.empresaNome ?? "",
+          empresaTipo: regPorId.get(v.registroId)?.empresaTipo ?? "outra",
+        })),
+        linhaDoTempo: d.eventos
+          .map((e) => ({
+            id: e.id,
+            tipo: e.tipo,
+            ocorridoEm: e.ocorridoEm,
+            valorCentavos: e.valorCentavos,
+            canal: e.canal,
+            referencia: e.referencia,
+            resumo: e.resumo,
+            empresaId: e.empresaId,
+            empresaNome: regPorId.get(e.registroId)?.empresaNome ?? "",
+            empresaTipo: regPorId.get(e.registroId)?.empresaTipo ?? "outra",
+            registroId: e.registroId,
+          }))
+          .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm)),
+        consentimentos: efetivosPorEmpresa(d),
+        historicoConsentimentos: [...d.consentimentos].sort((a, b) => b.em.localeCompare(a.em)),
+        scores: calc.scores,
+        proximasAcoes: calc.acoes,
+        segmentos: calc.segmentos.map((s) => ({ id: s.id, nome: s.nome })),
+        familia,
+        conflitos: conflitos.map(({ j, meu, outro }) => ({
+          julgamentoId: j.id,
+          pontuacao: j.pontuacao,
+          contribuicoes: j.detalhes,
+          motivo: j.motivo,
+          deste: this.resumoRegistro(regPorId.get(meu)!, m),
+          outro: this.resumoRegistro(outro!, m),
+        })),
+        historico: historico
+          .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
+          .map((h) => ({
+            ...h,
+            desfeito: desfeitos.has(h.id),
+            podeDesfazer: ["unir", "separar", "reatribuir"].includes(h.tipo) && !desfeitos.has(h.id),
+          })),
+      };
+    });
+  }
+
+  /**
+   * Família (aba do perfil, desenho próprio em SVG): outras pessoas que dividem telefone ou endereço.
+   * É indício para o atendimento, não parentesco confirmado.
+   */
+  private async familia(
+    tx: TransacaoPessoas,
+    pessoaId: string,
+    d: DadosPessoa,
+    identidades: Identidade[],
+    completo: boolean,
+  ) {
+    const telefones = identidades.filter((i) => i.tipo === "telefone").map((i) => i.valor);
+    const meus = new Set(d.registros.map((r) => r.id));
+    const relacoes = new Map<string, Set<string>>();
+    const marcar = (p: string | null, relacao: string) => {
+      if (!p || p === pessoaId) return;
+      relacoes.set(p, (relacoes.get(p) ?? new Set()).add(relacao));
+    };
+    if (telefones.length) {
+      const outras = (await tx.listar<Identidade>("identidade", { tipo: "telefone", valor: telefones })).filter(
+        (i) => !meus.has(i.registroId),
+      );
+      const regs = outras.length
+        ? await tx.listar<RegistroFonte>("registro_fonte", { id: outras.map((i) => i.registroId) })
+        : [];
+      for (const r of regs) marcar(r.pessoaId, "mesmo telefone");
+    }
+    const enderecos = unicos(d.registros.map((r) => r.chaveEndereco).filter((c): c is string => !!c));
+    if (enderecos.length)
+      for (const r of await tx.listar<RegistroFonte>("registro_fonte", { chaveEndereco: enderecos }))
+        if (!meus.has(r.id)) marcar(r.pessoaId, "mesmo endereço");
+    const pessoas = relacoes.size ? await tx.listar<Pessoa360>("pessoa", { id: [...relacoes.keys()] }) : [];
+    return pessoas
+      .filter((p) => p.status === "ativa")
+      .map((p) => {
+        const partes = p.nome.split(/\s+/);
+        return {
+          pessoaId: p.id,
+          nome:
+            completo || partes.length < 2 || p.tipo === "PJ" ? p.nome : `${partes[0]} ${partes.at(-1)!.slice(0, 1)}.`,
+          relacoes: [...(relacoes.get(p.id) ?? [])].sort(),
+        };
+      })
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }
+
+  /** Fila de revisão: pares na faixa cinza que ainda estão em pessoas diferentes. */
+  async conflitos(tenantId: string, opcoes: { completo: boolean; limite?: number }) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const incertos = await tx.listar<Julgamento>("julgamento_par", { decisao: "incerto" });
+      const ids = unicos(incertos.flatMap((j) => [j.registroA, j.registroB]));
+      if (!ids.length) return [];
+      const efetivos = [...efetivosPorPar(await tx.julgamentosDe(ids)).values()].filter((j) => j.decisao === "incerto");
+      const regs = new Map((await tx.listar<RegistroFonte>("registro_fonte", { id: ids })).map((r) => [r.id, r]));
+      return efetivos
+        .map((j) => ({ j, a: regs.get(j.registroA), b: regs.get(j.registroB) }))
+        .filter((x) => x.a && x.b && x.a.pessoaId !== x.b.pessoaId && !x.a.anonimizadoEm && !x.b.anonimizadoEm)
+        .sort((x, y) => (y.j.pontuacao ?? 0) - (x.j.pontuacao ?? 0))
+        .slice(0, opcoes.limite ?? 50)
+        .map(({ j, a, b }) => ({
+          julgamentoId: j.id,
+          pontuacao: j.pontuacao,
+          motivo: j.motivo,
+          contribuicoes: j.detalhes,
+          a: this.resumoRegistro(a!, opcoes.completo),
+          b: this.resumoRegistro(b!, opcoes.completo),
+        }));
+    });
+  }
+
+  async resumo(tenantId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoas = (await tx.listar<Pessoa360>("pessoa", { status: "ativa" })).filter(
+        (p) => p.nomeNormalizado !== undefined,
+      );
+      const registros = await tx.listar<RegistroFonte>("registro_fonte");
+      const comCadastro = new Set(registros.map((r) => r.pessoaId));
+      const ativas = pessoas.filter((p) => comCadastro.has(p.id));
+      return {
+        pessoas: ativas.length,
+        cadastros: registros.length,
+        empresas: (await this.empresasConhecidas(tx)).length,
+        qualidadeMedia: ativas.length ? Math.round(ativas.reduce((s, p) => s + p.qualidade, 0) / ativas.length) : 0,
+        exemplo: registros.some((r) => r.sistema === "exemplo"),
+      };
+    });
+  }
+
+  // ------------------------------------------------------------ scores e segmentos
+
+  /** Recálculo em lote dos scores gravados (job noturno — ver pg_cron em docs/CLIENTE-360.md). */
+  async recalcular(tenantId: string, pessoaId?: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoas = pessoaId
+        ? [await this.canonica(tx, pessoaId)]
+        : (await tx.listar<Pessoa360>("pessoa", { status: "ativa" })).map((p) => p.id);
+      let total = 0;
+      for (const id of pessoas) {
+        const d = await this.dados(tx, id);
+        if (!d.registros.length) continue;
+        const scores: Score360[] = calcularScores(tenantId, d, this.agora());
+        await tx.remover("score", { pessoaId: id });
+        for (const s of scores) await tx.salvar("score", s);
+        total += scores.length;
+      }
+      return { pessoas: pessoas.length, scores: total };
+    });
+  }
+
+  async scoresGravados(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) =>
+      tx.listar<Score360>("score", { pessoaId: await this.canonica(tx, pessoaId) }),
+    );
+  }
+
+  async listarSegmentos(tenantId: string) {
+    return this.armazem.transacao(tenantId, (tx) => this.segmentosAtivos(tx));
+  }
+
+  async salvarSegmento(
+    tenantId: string,
+    s: { id?: string | undefined; nome: string; descricao?: string | undefined; regra: unknown },
+    autor: string,
+  ) {
+    validarRegra(s.regra);
+    garantirSemSaude({ nome: s.nome, descricao: s.descricao ?? "" }, "segmento");
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const linha: Segmento = {
+        id: s.id?.toLowerCase() ?? this.novoId(),
+        tenantId,
+        nome: s.nome.trim(),
+        descricao: s.descricao?.trim() ?? "",
+        regra: s.regra,
+        ativo: true,
+        autor,
+        atualizadoEm: this.agora().toISOString(),
+      };
+      await tx.salvar("segmento", linha);
+      return linha;
+    });
+  }
+
+  async removerSegmento(tenantId: string, id: string, autor: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const s = (await tx.listar<Segmento>("segmento", { id: id.toLowerCase() }))[0];
+      if (!s) throw new ErroCliente360("Segmento não encontrado.");
+      await tx.salvar("segmento", { ...s, ativo: false, autor, atualizadoEm: this.agora().toISOString() });
+      return { ok: true };
+    });
+  }
+
+  /** Avalia a regra nas pessoas ativas (até `maximo`) e devolve total e amostra de nomes. */
+  async testarSegmento(tenantId: string, regra: unknown, maximo = 5000) {
+    validarRegra(regra);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoas = (await tx.listar<Pessoa360>("pessoa", { status: "ativa" })).slice(0, maximo);
+      const membros: { id: string; nome: string }[] = [];
+      let avaliadas = 0;
+      for (const p of pessoas) {
+        const d = await this.dados(tx, p.id);
+        if (!d.registros.length) continue;
+        avaliadas++;
+        const { contexto } = this.calcular(tenantId, p, d, [], []);
+        if (pertence(regra, contexto)) membros.push({ id: p.id, nome: p.nome });
+      }
+      membros.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      return { total: membros.length, avaliadas, amostra: membros.slice(0, 20) };
+    });
+  }
+
+  async segmentosDaPessoa(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id }))[0]!;
+      const calc = this.calcular(tenantId, pessoa, await this.dados(tx, id), await this.segmentosAtivos(tx), []);
+      return calc.segmentos.map((s) => ({ id: s.id, nome: s.nome, descricao: s.descricao }));
+    });
+  }
+
+  async acoesDaPessoa(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id }))[0]!;
+      return this.calcular(tenantId, pessoa, await this.dados(tx, id), [], await this.empresasConhecidas(tx)).acoes;
+    });
+  }
+
+  // ------------------------------------------------------------ agentes (mascarado, sem saúde)
+
+  /** Resumo para o atendimento: primeiro nome, empresas, contatos mascarados, últimos eventos e ações permitidas. */
+  async resumoAtendimento(tenantId: string, pessoaId: string, autor: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id }))[0]!;
+      const d = await this.dados(tx, id);
+      const identidades = d.registros.length
+        ? await tx.listar<Identidade>("identidade", { registroId: d.registros.map((r) => r.id) })
+        : [];
+      const calc = this.calcular(
+        tenantId,
+        pessoa,
+        d,
+        await this.segmentosAtivos(tx),
+        await this.empresasConhecidas(tx),
+      );
+      await this.registrarAcesso(tx, tenantId, id, autor, "ferramenta_agente", false);
+      const registroDe = new Map(d.registros.map((r) => [r.id, r]));
+      return {
+        pessoaId: id,
+        primeiroNome: pessoa.tipo === "PJ" ? pessoa.nome : (pessoa.nome.split(/\s+/)[0] ?? ""),
+        tipo: pessoa.tipo,
+        empresas: unicos(d.registros.map((r) => r.empresaId)).map((e) => {
+          const r = d.registros.find((x) => x.empresaId === e)!;
+          return {
+            empresaNome: r.empresaNome,
+            empresaTipo: r.empresaTipo,
+            papeis: unicos(d.vinculos.filter((v) => v.empresaId === e).map((v) => v.papel)),
+          };
+        }),
+        contatos: identidades
+          .filter((i) => (i.tipo === "telefone" || i.tipo === "email") && !i.descartavel)
+          .map((i) => ({
+            tipo: i.tipo,
+            valor: i.tipo === "telefone" ? mascararTelefone(i.valor) : mascararEmail(i.valor),
+          })),
+        ultimosEventos: [...d.eventos]
+          .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm))
+          .slice(0, 5)
+          .map((e) => ({
+            tipo: e.tipo,
+            empresaTipo: registroDe.get(e.registroId)?.empresaTipo ?? "outra",
+            ocorridoEm: e.ocorridoEm,
+          })),
+        segmentos: calc.segmentos.map((s) => s.nome),
+        consentimentos: efetivosPorEmpresa(d).map((c) => ({
+          empresaNome: c.empresaNome,
+          finalidade: c.finalidade,
+          situacao: c.situacao,
+        })),
+        proximasAcoes: calc.acoes
+          .filter((a) => a.permitida)
+          .map((a) => ({ titulo: a.titulo, empresaNome: a.empresaNome, motivos: a.motivos })),
+      };
+    });
+  }
+
+  // ------------------------------------------------------------ LGPD do titular
+
+  /** Exportação do titular (DSAR): tudo o que o módulo pessoas guarda dele, sem máscara. */
+  async exportarTitular(tenantId: string, pessoaId: string, autor: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id }))[0]!;
+      const d = await this.dados(tx, id);
+      const ids = d.registros.map((r) => r.id);
+      const identidades = ids.length ? await tx.listar<Identidade>("identidade", { registroId: ids }) : [];
+      const julgamentos = await tx.julgamentosDe(ids);
+      const acessos = await tx.listar<AcessoPerfil>("acesso_perfil", { pessoaId: id });
+      const scores = await tx.listar<Score360>("score", { pessoaId: id });
+      await this.registrarAcesso(tx, tenantId, id, autor, "exportar", true);
+      return {
+        geradoEm: this.agora().toISOString(),
+        observacao:
+          "Dados do Cliente 360 (módulo pessoas). A receita oftalmológica é dado de saúde guardado só no módulo da ótica e é exportada por ele, à parte.",
+        pessoa,
+        cadastros: d.registros,
+        identidades,
+        vinculos: d.vinculos,
+        eventos: d.eventos,
+        consentimentos: d.consentimentos,
+        julgamentos,
+        scores,
+        acessos,
+      };
+    });
+  }
+
+  /**
+   * Anonimização a pedido do titular: apaga nome, documento, contatos, endereço e textos livres.
+   * Ficam valores e datas dos eventos (obrigações fiscais) e a prova dos consentimentos, sem identificação.
+   */
+  async anonimizar(tenantId: string, pessoaId: string, autor: string, motivo: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id }))[0]!;
+      if (pessoa.status === "anonimizada") throw new ErroCliente360("Esta pessoa já foi anonimizada.");
+      const registros = await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: id });
+      const agora = this.agora().toISOString();
+      for (const r of registros) {
+        await tx.salvar<RegistroFonte>("registro_fonte", {
+          ...r,
+          nome: "Titular anonimizado",
+          nomeNormalizado: "",
+          chaveFonetica: "",
+          chaveBloco: `anonimizado|${r.id}`,
+          documento: null,
+          nascimento: null,
+          emails: [],
+          telefones: [],
+          endereco: null,
+          chaveEndereco: null,
+          anonimizadoEm: agora,
+          atualizadoEm: agora,
+        });
+        await tx.remover("identidade", { registroId: r.id });
+      }
+      await tx.apagarResumoEventos(registros.map((r) => r.id));
+      await tx.remover("score", { pessoaId: id });
+      await tx.salvar<Pessoa360>("pessoa", {
+        ...pessoa,
+        nome: "Titular anonimizado",
+        nomeNormalizado: "",
+        documento: null,
+        nascimento: null,
+        status: "anonimizada",
+        campos: {},
+        qualidade: 0,
+        atualizadoEm: agora,
+      });
+      await tx.inserir<EventoUnificacao>("evento_unificacao", {
+        id: this.novoId(),
+        tenantId,
+        tipo: "anonimizar",
+        pessoaOrigem: id,
+        pessoaDestino: id,
+        registros: registros.map((r) => r.id),
+        restantes: [],
+        autor,
+        motivo,
+        julgamentoId: null,
+        desfazId: null,
+        contagens: { eventos: 0, vinculos: 0, consentimentos: 0 },
+        criadoEm: agora,
+      });
+      await this.registrarAcesso(tx, tenantId, id, autor, "anonimizar", true);
+      return { pessoaId: id, cadastros: registros.length };
+    });
+  }
+
+  async acessos(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) =>
+      (await tx.listar<AcessoPerfil>("acesso_perfil", { pessoaId: await this.canonica(tx, pessoaId) })).sort((a, b) =>
+        b.em.localeCompare(a.em),
+      ),
+    );
+  }
+
+  /**
+   * Venda registrada na ótica (evento otica.venda.registrada): entra na linha do tempo do cadastro da ótica
+   * da pessoa. O evento traz só ids e valor — a receita nunca sai do módulo da ótica.
+   */
+  async ingerirVendaOtica(tenantId: string, dados: { vendaId: string; pessoaId: string; totalCentavos: number }) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, dados.pessoaId).catch(() => null);
+      if (!id) return { ignorado: "pessoa fora do Cliente 360" };
+      const r = (await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: id }))
+        .filter((x) => x.empresaTipo === "otica")
+        .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))[0];
+      if (!r) return { ignorado: "sem cadastro da ótica no Cliente 360" };
+      const chave = `otica.venda:${dados.vendaId}`;
+      if ((await tx.listar<Evento360>("evento", { chave })).length) return { duplicado: true };
+      await this.inserirEvento(tx, tenantId, r, {
+        tipo: "compra",
+        ocorridoEm: this.agora().toISOString(),
+        valorCentavos: dados.totalCentavos,
+        canal: "loja",
+        referencia: dados.vendaId,
+        chave,
+      });
+      return { registrado: true };
+    });
+  }
+}

@@ -1,0 +1,1387 @@
+import { AlertTriangle, ArrowLeft, Download, GitMerge, Search, ShieldCheck, Undo2, Users } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
+import { Link, Navigate, NavLink, useParams } from "react-router-dom";
+import { api, mensagemErro } from "../lib/api";
+import { useCarregar } from "../lib/marca";
+import { Carregando, Erro } from "./comum";
+import "./grupo.css";
+import "./cliente360.css";
+
+type Resumo = Awaited<ReturnType<typeof api.pessoas.clientes.resumo.query>>;
+type Perfil = Awaited<ReturnType<typeof api.pessoas.clientes.perfil.query>>;
+type Conflito = Awaited<ReturnType<typeof api.pessoas.clientes.conflitos.query>>[number];
+type Lado = Conflito["a"];
+type Campo = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.campos.query>>[number];
+type Segmento = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.listar.query>>[number];
+type Tela = "lista" | "perfil" | "revisao" | "segmentos";
+
+const BASE = "/plataforma/cliente-360";
+const EMPRESA: Record<string, string> = {
+  imobiliaria: "Imobiliária",
+  otica: "Ótica",
+  construtora: "Construtora",
+  outra: "Outra",
+};
+const PAPEL: Record<string, string> = {
+  cliente_otica: "Cliente da ótica",
+  locatario: "Locatário",
+  proprietario: "Proprietário",
+  fiador: "Fiador",
+  comprador: "Comprador",
+  cliente_construtora: "Cliente da construtora",
+  cliente: "Cliente",
+  fornecedor: "Fornecedor",
+};
+const EVENTO: Record<string, string> = {
+  cadastro: "Cadastro recebido",
+  compra: "Compra",
+  devolucao: "Devolução",
+  pagamento: "Pagamento",
+  locacao_inicio: "Início de locação",
+  locacao_fim: "Fim de locação",
+  visita: "Visita",
+  proposta: "Proposta",
+  pedido_site: "Pedido pelo site",
+  atendimento: "Atendimento",
+  contato_ativo: "Contato feito pela empresa",
+  contato_recebido: "Contato do cliente",
+  os_entregue: "OS entregue",
+  obra_entrega: "Entrega de obra",
+};
+const FINALIDADE: Record<string, string> = {
+  atendimento: "Atendimento",
+  marketing_proprio: "Ofertas da própria empresa",
+  compartilhamento_grupo: "Compartilhamento no grupo",
+  analise_credito: "Análise de crédito",
+};
+const SITUACAO: Record<string, string> = { concedido: "Concedido", negado: "Negado", revogado: "Revogado" };
+const SCORE: Record<string, string> = {
+  rfm: "RFM",
+  recompra_otica: "Recompra na ótica",
+  compra_locacao: "Compra ou locação de imóvel",
+  risco_churn: "Risco de deixar o grupo",
+};
+const FAIXA: Record<string, string> = {
+  campeao: "Campeão",
+  fiel: "Fiel",
+  em_risco: "Em risco",
+  novo: "Novo",
+  hibernando: "Hibernando",
+  regular: "Regular",
+  alta: "Alta",
+  media: "Média",
+  baixa: "Baixa",
+};
+const UNIFICACAO: Record<string, string> = {
+  unir: "União",
+  separar: "Separação",
+  reatribuir: "Reatribuição",
+  anonimizar: "Anonimização",
+  desfazer: "Desfeito",
+};
+
+const data = (v: string) => new Date(v).toLocaleDateString("pt-BR");
+const dataHora = (v: string) =>
+  new Date(v).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const faixaQualidade = (q: number) => (q >= 75 ? "boa" : q >= 45 ? "media" : "baixa");
+
+/** Executa uma ação com estado de ocupado, erro e mensagem de sucesso (sem perder o que foi digitado). */
+function useAcao() {
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const [mensagem, setMensagem] = useState("");
+  const executar = async (fazer: () => Promise<unknown>, sucesso: string) => {
+    setOcupado(true);
+    setErro("");
+    setMensagem("");
+    try {
+      await fazer();
+      setMensagem(sucesso);
+      return true;
+    } catch (e) {
+      setErro(e instanceof Error && e.name === "Error" ? e.message : mensagemErro(e));
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const avisos = (
+    <>
+      {erro && (
+        <p role="alert" className="grupo-erro">
+          {erro}
+        </p>
+      )}
+      {mensagem && (
+        <p role="status" className="c360-ok">
+          {mensagem}
+        </p>
+      )}
+    </>
+  );
+  return { ocupado, executar, avisos };
+}
+
+function Qualidade({ valor }: { valor: number }) {
+  return (
+    <span className={`c360-qualidade ${faixaQualidade(valor)}`}>
+      <span className="c360-barra" aria-hidden="true">
+        <span style={{ width: `${valor}%` }} />
+      </span>
+      <span>
+        {valor}
+        <span className="so-leitor"> de 100</span>
+      </span>
+    </span>
+  );
+}
+
+function Chip({ children, tom }: { children: ReactNode; tom?: string }) {
+  return <span className={`c360-chip ${tom ?? ""}`}>{children}</span>;
+}
+
+export default function Clientes360({ tela }: { tela: Tela }) {
+  const resumo = useCarregar(async () => api.pessoas.clientes.resumo.query(), []);
+  if (resumo.erro) return <Erro mensagem={resumo.erro} tentar={resumo.recarregar} />;
+  if (!resumo.dados) return <Carregando texto="Carregando o Cliente 360…" />;
+  const r = resumo.dados;
+  return (
+    <div className="grupo-pagina c360">
+      <header className="plat-topo">
+        <div>
+          <span className="grupo-eyebrow">Imobiliária · Óticas · Construtora</span>
+          <h1>Cliente 360 do grupo</h1>
+          <p>
+            Um cadastro por pessoa, com a origem de cada dado, a linha do tempo de todas as empresas, consentimentos por
+            empresa e sugestões que respeitam o limite de contato do grupo.
+          </p>
+        </div>
+      </header>
+      {r.exemplo && (
+        <p className="grupo-aviso" role="note">
+          <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, esta
+          tela mostra pessoas fictícias, guardadas só até o servidor reiniciar. Nada aqui veio dos sistemas das
+          empresas.
+        </p>
+      )}
+      {!r.dadosCompletos && (
+        <p className="c360-nota" role="note">
+          <ShieldCheck size={16} aria-hidden="true" /> CPF, telefone, e-mail, nascimento e endereço aparecem mascarados
+          para o seu perfil. Cada abertura de perfil fica registrada.
+        </p>
+      )}
+      <nav className="c360-subnav" aria-label="Seções do Cliente 360">
+        <NavLink to={BASE} end>
+          Clientes <span className="c360-contagem">{r.pessoas}</span>
+        </NavLink>
+        <NavLink to={`${BASE}/revisao`}>Fila de revisão</NavLink>
+        <NavLink to={`${BASE}/segmentos`}>Segmentos</NavLink>
+      </nav>
+      {tela === "lista" && <Lista resumo={r} />}
+      {tela === "perfil" && <PerfilCliente resumo={r} />}
+      {tela === "revisao" && <Revisao resumo={r} />}
+      {tela === "segmentos" && <Segmentos resumo={r} />}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- lista
+
+function Lista({ resumo }: { resumo: Resumo }) {
+  const [termo, setTermo] = useState("");
+  const [busca, setBusca] = useState("");
+  const lista = useCarregar(
+    async () => api.pessoas.clientes.listar.query({ termo: busca || undefined, limite: 100 }),
+    [busca],
+  );
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    setBusca(termo.trim());
+  };
+  return (
+    <section className="grupo-cartao" aria-labelledby="c360-lista-titulo">
+      <div className="grupo-topo">
+        <h2 id="c360-lista-titulo">Clientes</h2>
+        <p className="grupo-ajuda">
+          {resumo.pessoas} pessoas · {resumo.cadastros} cadastros de {resumo.empresas} empresa(s) · qualidade média{" "}
+          {resumo.qualidadeMedia}
+        </p>
+      </div>
+      <form className="c360-busca" onSubmit={enviar}>
+        <label htmlFor="c360-termo">Buscar por nome, CPF/CNPJ, telefone ou e-mail</label>
+        <div>
+          <input
+            id="c360-termo"
+            value={termo}
+            onChange={(e) => setTermo(e.target.value)}
+            autoComplete="off"
+            maxLength={120}
+          />
+          <button type="submit" className="plat-botao peq">
+            <Search aria-hidden="true" /> Buscar
+          </button>
+          {busca && (
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              onClick={() => {
+                setTermo("");
+                setBusca("");
+              }}
+            >
+              Limpar
+            </button>
+          )}
+        </div>
+      </form>
+      {lista.erro && <Erro mensagem={lista.erro} tentar={lista.recarregar} />}
+      {lista.carregando && !lista.dados && <Carregando texto="Buscando clientes…" />}
+      {lista.dados && lista.dados.length === 0 && (
+        <p className="c360-vazio">
+          {busca
+            ? "Nenhum cliente encontrado com essa busca. Confira o número com DDD ou tente parte do nome."
+            : "Nenhum cliente ainda. Os cadastros chegam dos sistemas da imobiliária, das óticas e da construtora."}
+        </p>
+      )}
+      {lista.dados && lista.dados.length > 0 && (
+        <div className="c360-rolagem">
+          <table className="c360-tabela">
+            <caption className="so-leitor">Clientes do grupo</caption>
+            <thead>
+              <tr>
+                <th scope="col">Nome</th>
+                <th scope="col">Empresas</th>
+                <th scope="col">Cadastros</th>
+                <th scope="col">Qualidade do cadastro</th>
+                <th scope="col">Cidade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.dados.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <Link to={`${BASE}/${p.id}`}>{p.nome}</Link>
+                    <div className="grupo-ajuda">
+                      {p.tipo === "PJ" ? "Pessoa jurídica" : "Pessoa física"}
+                      {p.status === "anonimizada" && " · anonimizada"}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="c360-chips">
+                      {p.empresas.map((e) => (
+                        <Chip key={e} tom={e}>
+                          {EMPRESA[e] ?? e}
+                        </Chip>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="num">{p.cadastros}</td>
+                  <td>
+                    <Qualidade valor={p.qualidade} />
+                  </td>
+                  <td>{p.cidade ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- perfil
+
+type Aba = "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico";
+
+function PerfilCliente({ resumo }: { resumo: Resumo }) {
+  const { id = "" } = useParams();
+  const perfil = useCarregar(async () => api.pessoas.clientes.perfil.query({ pessoaId: id }), [id]);
+  const [aba, setAba] = useState<Aba>("geral");
+  if (perfil.erro) return <Erro mensagem={perfil.erro} tentar={perfil.recarregar} />;
+  if (!perfil.dados) return <Carregando texto="Abrindo o perfil…" />;
+  const p = perfil.dados;
+  // Pessoa unida a outra: o id antigo redireciona para o id que ficou.
+  if (p.redirecionadoDe && p.pessoa.id !== id) return <Navigate to={`${BASE}/${p.pessoa.id}`} replace />;
+  const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
+  const abas: [Aba, string][] = [
+    ["geral", "Visão geral"],
+    ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
+    ["scores", "Scores e próximas ações"],
+    ["familia", `Família (${p.familia.length})`],
+    ["conflitos", `Conflitos (${p.conflitos.length})`],
+    ["historico", "Histórico"],
+  ];
+  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = abas.findIndex(([v]) => v === aba);
+    const proxima = abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length];
+    if (proxima) {
+      setAba(proxima[0]);
+      document.getElementById(`aba-c360-${proxima[0]}`)?.focus();
+    }
+  };
+  return (
+    <>
+      <Link to={BASE} className="c360-voltar">
+        <ArrowLeft aria-hidden="true" size={16} /> Voltar para a lista
+      </Link>
+      <section className="grupo-cartao c360-cabecalho" aria-labelledby="c360-nome">
+        <div>
+          <h2 id="c360-nome">{p.pessoa.nome}</h2>
+          <p className="grupo-ajuda">
+            {p.pessoa.tipo === "PJ" ? "Pessoa jurídica" : "Pessoa física"} · id estável {p.pessoa.id.slice(0, 8)} ·
+            desde {data(p.pessoa.criadoEm)}
+            {p.pessoa.status === "anonimizada" && " · anonimizada a pedido do titular"}
+          </p>
+          <div className="c360-chips">
+            <span className="so-leitor">Empresas:</span>
+            {empresas.map((c) => (
+              <Chip key={c.empresaId} tom={c.empresaTipo}>
+                {c.empresaNome}
+              </Chip>
+            ))}
+          </div>
+          {p.segmentos.length > 0 && (
+            <div className="c360-chips">
+              <span className="so-leitor">Segmentos:</span>
+              {p.segmentos.map((s) => (
+                <Chip key={s.id} tom="segmento">
+                  {s.nome}
+                </Chip>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="c360-cabecalho-qualidade">
+          <span className="grupo-eyebrow">Qualidade do cadastro</span>
+          <Qualidade valor={p.pessoa.qualidade} />
+          {p.pessoa.pendencias.length > 0 && (
+            <ul className="c360-pendencias">
+              {p.pessoa.pendencias.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+      <div className="plat-abas" role="tablist" aria-label="Seções do perfil" onKeyDown={teclado}>
+        {abas.map(([v, nome]) => (
+          <button
+            key={v}
+            id={`aba-c360-${v}`}
+            type="button"
+            role="tab"
+            aria-selected={aba === v}
+            aria-controls={`painel-c360-${v}`}
+            tabIndex={aba === v ? 0 : -1}
+            onClick={() => setAba(v)}
+          >
+            {nome}
+          </button>
+        ))}
+      </div>
+      <section role="tabpanel" id={`painel-c360-${aba}`} aria-labelledby={`aba-c360-${aba}`} className="c360-painel">
+        {aba === "geral" && <VisaoGeral p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+        {aba === "linha" && <LinhaDoTempo p={p} />}
+        {aba === "scores" && <Scores p={p} />}
+        {aba === "familia" && <Familia p={p} />}
+        {aba === "conflitos" && <ConflitosPerfil p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+        {aba === "historico" && <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+      </section>
+      {resumo.podeLgpd && <Lgpd p={p} recarregar={perfil.recarregar} />}
+    </>
+  );
+}
+
+function Origem({ empresa, sistema }: { empresa: string; sistema: string }) {
+  return (
+    <span className="c360-origem">
+      {empresa} · {sistema}
+    </span>
+  );
+}
+
+function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
+  const acao = useAcao();
+  const [separar, setSeparar] = useState<string[]>([]);
+  const [motivo, setMotivo] = useState("");
+  const revogar = (empresaId: string, finalidade: string) => {
+    if (
+      !window.confirm(`Revogar "${FINALIDADE[finalidade] ?? finalidade}" nesta empresa? As outras empresas não mudam.`)
+    )
+      return;
+    void acao
+      .executar(
+        () =>
+          api.pessoas.clientes.consentimentos.revogar.mutate({
+            pessoaId: p.pessoa.id,
+            empresaId,
+            finalidade: finalidade as "marketing_proprio",
+          }),
+        "Consentimento revogado nesta empresa.",
+      )
+      .then((ok) => ok && recarregar());
+  };
+  const enviarSeparacao = (e: FormEvent) => {
+    e.preventDefault();
+    void acao
+      .executar(
+        () => api.pessoas.clientes.separar.mutate({ pessoaId: p.pessoa.id, registros: separar, motivo }),
+        "Cadastros separados. Eles foram para uma pessoa nova com a linha do tempo, os vínculos e os consentimentos deles.",
+      )
+      .then((ok) => {
+        if (ok) {
+          setSeparar([]);
+          setMotivo("");
+          recarregar();
+        }
+      });
+  };
+  const campos: [string, string][] = [
+    ["documento", p.pessoa.tipo === "PJ" ? "CNPJ" : "CPF"],
+    ["nascimento", "Nascimento"],
+    ["cidade", "Cidade"],
+    ["bairro", "Bairro"],
+    ["endereco", "Endereço"],
+  ];
+  return (
+    <div className="c360-grade">
+      {acao.avisos}
+      <article className="grupo-cartao">
+        <h3>Dados consolidados e origem</h3>
+        <dl className="c360-campos">
+          {campos.map(([k, rotulo]) => {
+            const c = p.pessoa.campos[k];
+            return (
+              <div key={k}>
+                <dt>{rotulo}</dt>
+                <dd>
+                  {c?.valor ?? "—"}
+                  {c?.valor && c.registroId && (
+                    <span className="c360-origem">
+                      de {p.cadastros.find((x) => x.id === c.registroId)?.empresaNome ?? "cadastro"} ({c.sistema}) ·
+                      regra {c.regra.replaceAll("_", " ")}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </article>
+      <article className="grupo-cartao">
+        <h3>Identidades</h3>
+        {p.identidades.length === 0 ? (
+          <p className="c360-vazio">Nenhum CPF, telefone ou e-mail válido nos cadastros.</p>
+        ) : (
+          <ul className="c360-lista">
+            {p.identidades.map((i) => (
+              <li key={i.id}>
+                <strong>
+                  {i.tipo === "cpf" ? "CPF" : i.tipo === "cnpj" ? "CNPJ" : i.tipo === "email" ? "E-mail" : "Telefone"}
+                </strong>{" "}
+                <span className="num">{i.valor}</span>{" "}
+                <Chip tom={i.forca}>
+                  {i.forca === "forte" ? "forte" : i.forca === "media" ? "média" : "fraca"}
+                  {i.verificada ? " · verificada" : ""}
+                  {i.descartavel ? " · descartável" : ""}
+                </Chip>
+                <Origem empresa={i.origem.empresaNome} sistema={i.origem.sistema} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+      <article className="grupo-cartao">
+        <h3>Empresas e vínculos</h3>
+        {p.vinculos.length === 0 ? (
+          <p className="c360-vazio">Sem papel informado pelos sistemas.</p>
+        ) : (
+          <ul className="c360-lista">
+            {p.vinculos.map((v) => (
+              <li key={v.id}>
+                <strong>{PAPEL[v.papel] ?? v.papel}</strong> em {v.empresaNome} · desde {data(v.desde)}
+                {v.ate && ` até ${data(v.ate)}`}
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+      <article className="grupo-cartao">
+        <h3>Consentimentos por empresa</h3>
+        <p className="grupo-ajuda">
+          Cada empresa vale por si: nada é herdado de outra empresa. Se dois cadastros da mesma empresa discordam, vale
+          o mais restritivo.
+        </p>
+        {p.consentimentos.length === 0 ? (
+          <p className="c360-vazio">Nenhum consentimento registrado. Sem ele, ofertas ficam bloqueadas.</p>
+        ) : (
+          <table className="c360-tabela">
+            <thead>
+              <tr>
+                <th scope="col">Empresa</th>
+                <th scope="col">Finalidade</th>
+                <th scope="col">Situação</th>
+                <th scope="col">
+                  <span className="so-leitor">Ações</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.consentimentos.map((c) => (
+                <tr key={`${c.empresaId}-${c.finalidade}`}>
+                  <td>{c.empresaNome}</td>
+                  <td>{FINALIDADE[c.finalidade] ?? c.finalidade}</td>
+                  <td>
+                    <Chip tom={c.situacao}>{SITUACAO[c.situacao]}</Chip> {data(c.em)}
+                    {c.divergente && <div className="grupo-ajuda">Cadastros discordam: vale o mais restritivo.</div>}
+                  </td>
+                  <td>
+                    {resumo.podeConsentimento && c.situacao === "concedido" && (
+                      <button
+                        type="button"
+                        className="plat-botao sec peq"
+                        disabled={acao.ocupado}
+                        onClick={() => revogar(c.empresaId, c.finalidade)}
+                      >
+                        Revogar
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </article>
+      <article className="grupo-cartao c360-largo">
+        <h3>Cadastros de origem ({p.cadastros.length})</h3>
+        <form onSubmit={enviarSeparacao}>
+          <ul className="c360-cadastros">
+            {p.cadastros.map((c) => (
+              <li key={c.id}>
+                {resumo.podeRevisar && p.cadastros.length > 1 && (
+                  <input
+                    type="checkbox"
+                    id={`sep-${c.id}`}
+                    checked={separar.includes(c.id)}
+                    onChange={(e) =>
+                      setSeparar(e.target.checked ? [...separar, c.id] : separar.filter((x) => x !== c.id))
+                    }
+                  />
+                )}
+                <label htmlFor={`sep-${c.id}`}>
+                  <strong>{c.nome}</strong> <Origem empresa={c.empresaNome} sistema={`${c.sistema} #${c.idExterno}`} />
+                  <span className="grupo-ajuda">
+                    {[c.documento, ...c.telefones, ...c.emails, c.endereco].filter(Boolean).join(" · ") ||
+                      "sem contatos"}{" "}
+                    · recebido em {data(c.recebidoEm)}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {resumo.podeRevisar && separar.length > 0 && (
+            <div className="c360-separar">
+              <label>
+                Por que separar? (fica no histórico)
+                <input
+                  value={motivo}
+                  onChange={(e) => setMotivo(e.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={300}
+                />
+              </label>
+              <button
+                type="submit"
+                className="plat-botao peq"
+                disabled={acao.ocupado || separar.length === p.cadastros.length}
+              >
+                Separar {separar.length} cadastro(s)
+              </button>
+              {separar.length === p.cadastros.length && (
+                <span className="grupo-ajuda">Deixe pelo menos um cadastro nesta pessoa.</span>
+              )}
+            </div>
+          )}
+        </form>
+      </article>
+    </div>
+  );
+}
+
+function LinhaDoTempo({ p }: { p: Perfil }) {
+  if (!p.linhaDoTempo.length) return <p className="c360-vazio">Nenhum evento recebido das empresas.</p>;
+  return (
+    <ol className="c360-linha">
+      {p.linhaDoTempo.map((e) => (
+        <li key={e.id} className={e.empresaTipo}>
+          <time dateTime={e.ocorridoEm}>{dataHora(e.ocorridoEm)}</time>
+          <div>
+            <strong>{EVENTO[e.tipo] ?? e.tipo}</strong> · {e.empresaNome}
+            {e.valorCentavos !== null && <span className="num"> · {reais(e.valorCentavos)}</span>}
+            {e.canal && <span className="grupo-ajuda"> · {e.canal}</span>}
+            {e.resumo && <p>{e.resumo}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Scores({ p }: { p: Perfil }) {
+  const nomeEscopo = (e: string) =>
+    e === "grupo" ? "grupo" : (EMPRESA[e] ?? p.cadastros.find((c) => c.empresaId === e)?.empresaNome ?? e);
+  return (
+    <div className="c360-grade">
+      <article className="grupo-cartao c360-largo">
+        <h3>Próximas ações sugeridas</h3>
+        <p className="grupo-ajuda">
+          Pontos por regra (0 a 100), não probabilidade. Cada ação já confere o consentimento da empresa que faria o
+          contato e o limite do grupo (4 contatos ativos em 30 dias, 48 h entre contatos).
+        </p>
+        {p.proximasAcoes.length === 0 ? (
+          <p className="c360-vazio">Nenhuma ação sugerida agora.</p>
+        ) : (
+          <ul className="c360-acoes">
+            {p.proximasAcoes.map((a) => (
+              <li key={a.codigo} className={a.permitida ? "permitida" : "bloqueada"}>
+                <div className="grupo-topo">
+                  <strong>{a.titulo}</strong>
+                  <Chip tom={a.permitida ? "concedido" : "revogado"}>{a.permitida ? "Permitida" : "Bloqueada"}</Chip>
+                </div>
+                <p className="grupo-ajuda">
+                  {a.empresaNome}
+                  {a.ofertaCruzada && " · oferta de outra empresa do grupo"} · {a.pontos} pontos
+                </p>
+                <ol>
+                  {a.motivos.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ol>
+                {a.bloqueios.length > 0 && (
+                  <p className="c360-bloqueio">
+                    {a.bloqueios.join(" · ")}
+                    {a.liberadaEm && ` · liberada em ${dataHora(a.liberadaEm)}`}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+      {p.scores.map((s) => (
+        <article key={`${s.tipo}-${s.escopo}`} className="grupo-cartao">
+          <h3>
+            {SCORE[s.tipo] ?? s.tipo} <span className="grupo-ajuda">· {nomeEscopo(s.escopo)}</span>
+          </h3>
+          <p className="c360-score">
+            <strong className="num">{Math.round(s.valor)}</strong> <Chip>{FAIXA[s.faixa] ?? s.faixa}</Chip>
+          </p>
+          <ol className="c360-motivos">
+            {s.motivos.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ol>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/** Desenho próprio em SVG (sem biblioteca): a pessoa no centro e quem divide telefone ou endereço em volta. */
+function Familia({ p }: { p: Perfil }) {
+  if (!p.familia.length)
+    return (
+      <p className="c360-vazio">Ninguém mais divide telefone ou endereço com esta pessoa nos cadastros do grupo.</p>
+    );
+  const largura = 560;
+  const altura = 320;
+  const cx = largura / 2;
+  const cy = altura / 2;
+  const raio = 120;
+  const nos = p.familia.map((f, i) => {
+    const angulo = (2 * Math.PI * i) / p.familia.length - Math.PI / 2;
+    return { ...f, x: cx + raio * Math.cos(angulo), y: cy + raio * Math.sin(angulo) };
+  });
+  return (
+    <div className="grupo-cartao">
+      <p className="grupo-ajuda">
+        Indício pelos cadastros (mesmo telefone ou endereço), não parentesco confirmado. Use no atendimento com cuidado.
+      </p>
+      <svg
+        className="c360-familia"
+        viewBox={`0 0 ${largura} ${altura}`}
+        role="img"
+        aria-label={`${p.pessoa.nome} e ${p.familia.length} pessoa(s) relacionada(s): ${p.familia.map((f) => `${f.nome} (${f.relacoes.join(", ")})`).join("; ")}`}
+      >
+        {nos.map((n) => (
+          <g key={`l-${n.pessoaId}`}>
+            <line x1={cx} y1={cy} x2={n.x} y2={n.y} className="c360-familia-linha" />
+            <text x={(cx + n.x) / 2} y={(cy + n.y) / 2 - 6} className="c360-familia-rel" textAnchor="middle">
+              {n.relacoes.join(" · ")}
+            </text>
+          </g>
+        ))}
+        <g>
+          <circle cx={cx} cy={cy} r={34} className="c360-familia-centro" />
+          <text x={cx} y={cy + 4} textAnchor="middle" className="c360-familia-nome centro">
+            {p.pessoa.nome.split(" ")[0]}
+          </text>
+        </g>
+        {nos.map((n) => (
+          <g key={`n-${n.pessoaId}`}>
+            <circle cx={n.x} cy={n.y} r={28} className="c360-familia-no" />
+            <text x={n.x} y={n.y + 4} textAnchor="middle" className="c360-familia-nome">
+              {n.nome.length > 14 ? `${n.nome.slice(0, 13)}…` : n.nome}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <ul className="c360-lista">
+        {p.familia.map((f) => (
+          <li key={f.pessoaId}>
+            <Link to={`${BASE}/${f.pessoaId}`}>{f.nome}</Link> · {f.relacoes.join(", ")}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Cartao({ lado, titulo }: { lado: Lado; titulo: string }) {
+  const linhas: [string, string | null][] = [
+    ["Empresa", `${lado.empresaNome} (${lado.sistema})`],
+    ["Documento", lado.documento],
+    ["Nascimento", lado.nascimento],
+    ["Telefones", lado.telefones.join(", ") || null],
+    ["E-mails", lado.emails.join(", ") || null],
+    ["Endereço", lado.endereco],
+  ];
+  return (
+    <article className="c360-lado" aria-label={titulo}>
+      <span className="grupo-eyebrow">{titulo}</span>
+      <h4>{lado.nome}</h4>
+      <dl>
+        {linhas.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v ?? "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </article>
+  );
+}
+
+/** Par lado a lado com a explicação da pontuação e as decisões "é a mesma / não é / pular". */
+function Par(props: {
+  a: Lado;
+  b: Lado;
+  pontuacao: number | null;
+  contribuicoes: { campo: string; nivel: string; peso: number; descricao: string }[];
+  podeDecidir: boolean;
+  aoDecidir: () => void;
+  aoPular?: () => void;
+}) {
+  const acao = useAcao();
+  const [motivo, setMotivo] = useState("");
+  const decidir = (decisao: "mesma" | "nao_e") => {
+    void acao
+      .executar(
+        () =>
+          api.pessoas.clientes.julgar.mutate({
+            registroA: props.a.id,
+            registroB: props.b.id,
+            decisao,
+            motivo: motivo.trim() || (decisao === "mesma" ? "Confirmado na revisão" : "Pessoas diferentes na revisão"),
+          }),
+        decisao === "mesma"
+          ? "Cadastros unidos."
+          : "Marcados como pessoas diferentes: não serão unidos automaticamente.",
+      )
+      .then((ok) => ok && props.aoDecidir());
+  };
+  return (
+    <div className="c360-par">
+      <div className="c360-par-lados">
+        <Cartao lado={props.a} titulo="Cadastro A" />
+        <Cartao lado={props.b} titulo="Cadastro B" />
+      </div>
+      <div className="c360-par-explica">
+        <p>
+          <GitMerge size={16} aria-hidden="true" /> Chance estimada pelo modelo:{" "}
+          <strong>{props.pontuacao === null ? "—" : `${Math.round(props.pontuacao * 100)}%`}</strong> (faixa cinza:
+          precisa de uma pessoa)
+        </p>
+        <ul>
+          {props.contribuicoes.map((c) => (
+            <li key={`${c.campo}-${c.nivel}`}>
+              {c.descricao}{" "}
+              <span className={`num ${c.peso >= 0 ? "pos" : "neg"}`}>
+                ({c.peso >= 0 ? "+" : ""}
+                {c.peso.toLocaleString("pt-BR")})
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {acao.avisos}
+      {props.podeDecidir ? (
+        <div className="c360-decisao">
+          <label>
+            Motivo (opcional, fica no histórico)
+            <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} />
+          </label>
+          <div className="grupo-acoes">
+            <button type="button" className="plat-botao peq" disabled={acao.ocupado} onClick={() => decidir("mesma")}>
+              É a mesma pessoa
+            </button>
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              disabled={acao.ocupado}
+              onClick={() => decidir("nao_e")}
+            >
+              Não é a mesma pessoa
+            </button>
+            {props.aoPular && (
+              <button type="button" className="plat-botao sec peq" disabled={acao.ocupado} onClick={props.aoPular}>
+                Pular
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="grupo-ajuda">Seu perfil pode ver a fila, mas a decisão é de quem tem a permissão de revisão.</p>
+      )}
+    </div>
+  );
+}
+
+function ConflitosPerfil({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
+  const [pulados, setPulados] = useState<string[]>([]);
+  const visiveis = p.conflitos.filter((c) => !pulados.includes(c.julgamentoId));
+  if (!p.conflitos.length) return <p className="c360-vazio">Nenhuma possível duplicidade para revisar.</p>;
+  if (!visiveis.length)
+    return (
+      <p className="c360-vazio">
+        Você pulou todos os pares.{" "}
+        <button type="button" className="plat-botao sec peq" onClick={() => setPulados([])}>
+          Mostrar de novo
+        </button>
+      </p>
+    );
+  const c = visiveis[0]!;
+  return (
+    <div className="grupo-cartao">
+      <p className="grupo-ajuda">
+        Par {p.conflitos.length - visiveis.length + 1} de {p.conflitos.length}
+      </p>
+      <Par
+        key={c.julgamentoId}
+        a={c.deste}
+        b={c.outro}
+        pontuacao={c.pontuacao}
+        contribuicoes={c.contribuicoes}
+        podeDecidir={resumo.podeRevisar}
+        aoDecidir={recarregar}
+        aoPular={() => setPulados([...pulados, c.julgamentoId])}
+      />
+    </div>
+  );
+}
+
+function Historico({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
+  const acao = useAcao();
+  const desfazer = (id: string) => {
+    const motivo = window.prompt("Por que desfazer? (fica no histórico)");
+    if (!motivo || motivo.trim().length < 3) return;
+    void acao
+      .executar(
+        () => api.pessoas.clientes.desfazer.mutate({ eventoId: id, motivo: motivo.trim() }),
+        "Mudança desfeita.",
+      )
+      .then((ok) => ok && recarregar());
+  };
+  if (!p.historico.length) return <p className="c360-vazio">Nenhuma união ou separação nesta pessoa.</p>;
+  return (
+    <div className="grupo-cartao">
+      {acao.avisos}
+      <ol className="c360-historico">
+        {p.historico.map((h) => (
+          <li key={h.id}>
+            <div className="grupo-topo">
+              <strong>
+                {UNIFICACAO[h.tipo] ?? h.tipo}
+                {h.desfeito && " (desfeita)"}
+              </strong>
+              <time dateTime={h.criadoEm}>{dataHora(h.criadoEm)}</time>
+            </div>
+            <p>
+              {h.motivo} · por {h.autor} · {h.registros.length} cadastro(s), {h.contagens.eventos} evento(s),{" "}
+              {h.contagens.vinculos} vínculo(s), {h.contagens.consentimentos} consentimento(s)
+            </p>
+            {resumo.podeRevisar && h.podeDesfazer && (
+              <button
+                type="button"
+                className="plat-botao sec peq"
+                disabled={acao.ocupado}
+                onClick={() => desfazer(h.id)}
+              >
+                <Undo2 aria-hidden="true" /> Desfazer
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Lgpd({ p, recarregar }: { p: Perfil; recarregar: () => void }) {
+  const acao = useAcao();
+  const [arquivo, setArquivo] = useState<string | null>(null);
+  const exportar = () =>
+    void acao.executar(async () => {
+      const dados = await api.pessoas.clientes.lgpd.exportar.mutate({ pessoaId: p.pessoa.id });
+      setArquivo(URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" })));
+    }, "Exportação pronta para baixar. O acesso foi registrado.");
+  const anonimizar = () => {
+    const confirmacao = window.prompt(
+      "Anonimizar apaga nome, documento, contatos e endereço. Digite ANONIMIZAR para confirmar.",
+    );
+    if (confirmacao !== "ANONIMIZAR") return;
+    const motivo = window.prompt("Motivo (ex.: pedido do titular, protocolo)") ?? "";
+    if (motivo.trim().length < 5) return;
+    void acao
+      .executar(
+        () =>
+          api.pessoas.clientes.lgpd.anonimizar.mutate({
+            pessoaId: p.pessoa.id,
+            confirmacao: "ANONIMIZAR",
+            motivo: motivo.trim(),
+          }),
+        "Titular anonimizado.",
+      )
+      .then((ok) => ok && recarregar());
+  };
+  return (
+    <section className="grupo-cartao c360-lgpd" aria-labelledby="c360-lgpd">
+      <h2 id="c360-lgpd">Direitos do titular (LGPD)</h2>
+      <p className="grupo-ajuda">
+        A exportação traz tudo o que o Cliente 360 guarda desta pessoa. A receita oftalmológica não está aqui: é
+        exportada pela ótica, à parte.
+      </p>
+      {acao.avisos}
+      <div className="grupo-acoes">
+        <button type="button" className="plat-botao sec peq" disabled={acao.ocupado} onClick={exportar}>
+          <Download aria-hidden="true" /> Exportar dados do titular
+        </button>
+        {arquivo && (
+          <a className="plat-botao peq" href={arquivo} download={`titular-${p.pessoa.id.slice(0, 8)}.json`}>
+            Baixar arquivo
+          </a>
+        )}
+        {p.pessoa.status !== "anonimizada" && (
+          <button type="button" className="plat-botao sec peq c360-perigo" disabled={acao.ocupado} onClick={anonimizar}>
+            Anonimizar
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- fila de revisão
+
+function Revisao({ resumo }: { resumo: Resumo }) {
+  const fila = useCarregar(async () => api.pessoas.clientes.conflitos.query({ limite: 100 }), []);
+  const [pulados, setPulados] = useState<string[]>([]);
+  if (fila.erro) return <Erro mensagem={fila.erro} tentar={fila.recarregar} />;
+  if (!fila.dados) return <Carregando texto="Carregando a fila de revisão…" />;
+  const visiveis = fila.dados.filter((c) => !pulados.includes(c.julgamentoId));
+  return (
+    <section className="grupo-cartao" aria-labelledby="c360-revisao">
+      <div className="grupo-topo">
+        <h2 id="c360-revisao">Fila de revisão</h2>
+        <p className="grupo-ajuda">
+          {fila.dados.length} par(es) na faixa cinza · "não é" impede a união automática daqui em diante
+        </p>
+      </div>
+      {fila.dados.length === 0 && (
+        <p className="c360-vazio">
+          <Users size={16} aria-hidden="true" /> Nada para revisar. Pares com chance entre 60% e 99% aparecem aqui.
+        </p>
+      )}
+      {fila.dados.length > 0 && visiveis.length === 0 && (
+        <p className="c360-vazio">
+          Você pulou todos os pares.{" "}
+          <button type="button" className="plat-botao sec peq" onClick={() => setPulados([])}>
+            Recomeçar
+          </button>
+        </p>
+      )}
+      {visiveis[0] && (
+        <>
+          <p className="grupo-ajuda">
+            Par {fila.dados.length - visiveis.length + 1} de {fila.dados.length} ·{" "}
+            <Link to={`${BASE}/${visiveis[0].a.pessoaId}`}>abrir perfil A</Link> ·{" "}
+            <Link to={`${BASE}/${visiveis[0].b.pessoaId}`}>abrir perfil B</Link>
+          </p>
+          <Par
+            key={visiveis[0].julgamentoId}
+            a={visiveis[0].a}
+            b={visiveis[0].b}
+            pontuacao={visiveis[0].pontuacao}
+            contribuicoes={visiveis[0].contribuicoes}
+            podeDecidir={resumo.podeRevisar}
+            aoDecidir={fila.recarregar}
+            aoPular={() => setPulados([...pulados, visiveis[0]!.julgamentoId])}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- segmentos (editor visual → JsonLogic)
+
+/**
+ * Editor próprio e pequeno (decisão registrada em docs/CLIENTE-360.md: o react-querybuilder traria
+ * Redux Toolkit e immer só para isto). Cada condição vira um nó JsonLogic; o grupo vira "and"/"or".
+ */
+interface Condicao {
+  campo: string;
+  operador: string;
+  valor: string;
+}
+type Combinador = "and" | "or";
+
+const OPERADORES: Record<string, [string, string][]> = {
+  numero: [
+    [">=", "é pelo menos"],
+    ["<=", "é no máximo"],
+    [">", "é maior que"],
+    ["<", "é menor que"],
+    ["==", "é igual a"],
+  ],
+  texto: [
+    ["==", "é igual a"],
+    ["!=", "é diferente de"],
+  ],
+  opcao: [
+    ["==", "é"],
+    ["!=", "não é"],
+  ],
+  lista: [
+    ["in", "inclui"],
+    ["!in", "não inclui"],
+  ],
+  booleano: [
+    ["true", "sim"],
+    ["false", "não"],
+  ],
+};
+
+function condicaoParaJson(c: Condicao, campos: readonly Campo[]): unknown {
+  const def = campos.find((x) => x.campo === c.campo);
+  const v = { var: c.campo };
+  if (!def) return true;
+  if (def.tipo === "booleano") return { "==": [v, c.operador === "true"] };
+  if (def.tipo === "lista") {
+    const regra = { in: [c.valor, v] };
+    return c.operador === "!in" ? { "!": regra } : regra;
+  }
+  const valor = def.tipo === "numero" ? Number(c.valor.replace(",", ".")) : c.valor;
+  return { [c.operador]: [v, valor] };
+}
+
+function paraJsonLogic(combinador: Combinador, condicoes: Condicao[], campos: readonly Campo[]) {
+  return { [combinador]: condicoes.map((c) => condicaoParaJson(c, campos)) };
+}
+
+/** Lê de volta uma regra salva por este editor; null quando foi escrita à mão em outro formato. */
+function deJsonLogic(regra: unknown): { combinador: Combinador; condicoes: Condicao[] } | null {
+  if (!regra || typeof regra !== "object") return null;
+  const [op, lista] = Object.entries(regra as Record<string, unknown>)[0] ?? [];
+  if ((op !== "and" && op !== "or") || !Array.isArray(lista)) return null;
+  const condicoes: Condicao[] = [];
+  for (const no of lista) {
+    const [o, args] = Object.entries((no ?? {}) as Record<string, unknown>)[0] ?? [];
+    if (o === "!" && args && typeof args === "object" && "in" in (args as object)) {
+      const [valor, v] = (args as { in: [string, { var: string }] }).in;
+      condicoes.push({ campo: v.var, operador: "!in", valor: String(valor) });
+    } else if (o === "in" && Array.isArray(args)) {
+      const [valor, v] = args as [string, { var: string }];
+      condicoes.push({ campo: v.var, operador: "in", valor: String(valor) });
+    } else if (o && Array.isArray(args) && args[0] && typeof args[0] === "object" && "var" in args[0]) {
+      const campo = (args[0] as { var: string }).var;
+      if (typeof args[1] === "boolean") condicoes.push({ campo, operador: String(args[1]), valor: "" });
+      else condicoes.push({ campo, operador: o, valor: String(args[1]) });
+    } else return null;
+  }
+  return { combinador: op, condicoes };
+}
+
+function Segmentos({ resumo }: { resumo: Resumo }) {
+  const campos = useCarregar(async () => api.pessoas.clientes.segmentos.campos.query(), []);
+  const lista = useCarregar(async () => api.pessoas.clientes.segmentos.listar.query(), []);
+  if (campos.erro || lista.erro)
+    return (
+      <Erro
+        mensagem={campos.erro ?? lista.erro ?? ""}
+        tentar={() => {
+          campos.recarregar();
+          lista.recarregar();
+        }}
+      />
+    );
+  if (!campos.dados || !lista.dados) return <Carregando texto="Carregando segmentos…" />;
+  return (
+    <div className="c360-grade">
+      <Editor
+        campos={campos.dados}
+        podeSalvar={resumo.podeSegmentos}
+        aoSalvar={lista.recarregar}
+        segmentos={lista.dados}
+      />
+    </div>
+  );
+}
+
+function Editor(props: { campos: readonly Campo[]; podeSalvar: boolean; aoSalvar: () => void; segmentos: Segmento[] }) {
+  const { campos } = props;
+  const novaCondicao = (): Condicao => ({ campo: "empresas", operador: "in", valor: "otica" });
+  const [editando, setEditando] = useState<string | null>(null);
+  const [nome, setNome] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [combinador, setCombinador] = useState<Combinador>("and");
+  const [condicoes, setCondicoes] = useState<Condicao[]>([novaCondicao()]);
+  const [teste, setTeste] = useState<Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.testar.mutate>> | null>(
+    null,
+  );
+  const acao = useAcao();
+  const regra = paraJsonLogic(combinador, condicoes, campos);
+  const mudar = (i: number, parte: Partial<Condicao>) =>
+    setCondicoes(condicoes.map((c, j) => (j === i ? { ...c, ...parte } : c)));
+  const trocarCampo = (i: number, campo: string) => {
+    const def = campos.find((c) => c.campo === campo);
+    const operador = OPERADORES[def?.tipo ?? "texto"]![0]![0];
+    const valor = def && "opcoes" in def ? (def.opcoes[0] ?? "") : "";
+    mudar(i, { campo, operador, valor });
+  };
+  const abrir = (s: Segmento) => {
+    const lido = deJsonLogic(s.regra);
+    setEditando(s.id);
+    setNome(s.nome);
+    setDescricao(s.descricao);
+    if (lido) {
+      setCombinador(lido.combinador);
+      setCondicoes(lido.condicoes);
+    }
+    setTeste(null);
+  };
+  const limpar = () => {
+    setEditando(null);
+    setNome("");
+    setDescricao("");
+    setCombinador("and");
+    setCondicoes([novaCondicao()]);
+    setTeste(null);
+  };
+  const salvar = (e: FormEvent) => {
+    e.preventDefault();
+    void acao
+      .executar(
+        () => api.pessoas.clientes.segmentos.salvar.mutate({ id: editando ?? undefined, nome, descricao, regra }),
+        "Segmento salvo.",
+      )
+      .then((ok) => {
+        if (ok) {
+          limpar();
+          props.aoSalvar();
+        }
+      });
+  };
+  const remover = (s: Segmento) => {
+    if (!window.confirm(`Desativar o segmento "${s.nome}"?`)) return;
+    void acao
+      .executar(() => api.pessoas.clientes.segmentos.remover.mutate({ id: s.id }), "Segmento desativado.")
+      .then((ok) => ok && props.aoSalvar());
+  };
+  const testar = () =>
+    void acao.executar(
+      async () => setTeste(await api.pessoas.clientes.segmentos.testar.mutate({ regra })),
+      "Teste concluído.",
+    );
+  return (
+    <>
+      <article className="grupo-cartao">
+        <h3>Segmentos ativos</h3>
+        {props.segmentos.length === 0 ? (
+          <p className="c360-vazio">Nenhum segmento. Monte as condições ao lado e salve.</p>
+        ) : (
+          <ul className="c360-lista">
+            {props.segmentos.map((s) => (
+              <li key={s.id}>
+                <strong>{s.nome}</strong>
+                {s.descricao && <span className="grupo-ajuda"> · {s.descricao}</span>}
+                <div className="grupo-acoes">
+                  <button type="button" className="plat-botao sec peq" onClick={() => abrir(s)}>
+                    Abrir
+                  </button>
+                  {props.podeSalvar && (
+                    <button
+                      type="button"
+                      className="plat-botao sec peq"
+                      disabled={acao.ocupado}
+                      onClick={() => remover(s)}
+                    >
+                      Desativar
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+      <article className="grupo-cartao c360-largo">
+        <h3>{editando ? "Editar segmento" : "Novo segmento"}</h3>
+        <form onSubmit={salvar} className="c360-editor">
+          <div className="grupo-form">
+            <label>
+              Nome
+              <input value={nome} onChange={(e) => setNome(e.target.value)} required minLength={3} maxLength={80} />
+            </label>
+            <label>
+              Descrição
+              <input value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={300} />
+            </label>
+          </div>
+          <fieldset className="c360-condicoes">
+            <legend>
+              Entram as pessoas que atendem a{" "}
+              <select
+                aria-label="Combinar condições"
+                value={combinador}
+                onChange={(e) => setCombinador(e.target.value as Combinador)}
+              >
+                <option value="and">todas as condições</option>
+                <option value="or">qualquer condição</option>
+              </select>
+            </legend>
+            {condicoes.map((c, i) => {
+              const def = campos.find((x) => x.campo === c.campo);
+              const tipo = def?.tipo ?? "texto";
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a ordem das condições é a identidade delas no editor
+                <div className="c360-condicao" key={i}>
+                  <select
+                    aria-label={`Campo da condição ${i + 1}`}
+                    value={c.campo}
+                    onChange={(e) => trocarCampo(i, e.target.value)}
+                  >
+                    {campos.map((x) => (
+                      <option key={x.campo} value={x.campo}>
+                        {x.rotulo}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={`Operador da condição ${i + 1}`}
+                    value={c.operador}
+                    onChange={(e) => mudar(i, { operador: e.target.value })}
+                  >
+                    {OPERADORES[tipo]!.map(([v, r]) => (
+                      <option key={v} value={v}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                  {tipo !== "booleano" &&
+                    (def && "opcoes" in def ? (
+                      <select
+                        aria-label={`Valor da condição ${i + 1}`}
+                        value={c.valor}
+                        onChange={(e) => mudar(i, { valor: e.target.value })}
+                      >
+                        {def.opcoes.map((o) => (
+                          <option key={o} value={o}>
+                            {EMPRESA[o] ?? PAPEL[o] ?? FAIXA[o] ?? o}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        aria-label={`Valor da condição ${i + 1}`}
+                        value={c.valor}
+                        inputMode={tipo === "numero" ? "decimal" : undefined}
+                        onChange={(e) => mudar(i, { valor: e.target.value })}
+                        required
+                      />
+                    ))}
+                  <button
+                    type="button"
+                    className="plat-botao sec peq"
+                    disabled={condicoes.length === 1}
+                    onClick={() => setCondicoes(condicoes.filter((_, j) => j !== i))}
+                    aria-label={`Remover condição ${i + 1}`}
+                  >
+                    Remover
+                  </button>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              onClick={() => setCondicoes([...condicoes, novaCondicao()])}
+            >
+              Adicionar condição
+            </button>
+          </fieldset>
+          <details>
+            <summary>Ver a regra em JsonLogic</summary>
+            <pre className="grupo-json">{JSON.stringify(regra, null, 2)}</pre>
+          </details>
+          {acao.avisos}
+          {teste && (
+            <p role="status" className="c360-ok">
+              {teste.total} de {teste.avaliadas} pessoa(s) entram neste segmento
+              {teste.amostra.length > 0 &&
+                `: ${teste.amostra.map((a) => a.nome).join(", ")}${teste.total > teste.amostra.length ? "…" : ""}`}
+            </p>
+          )}
+          <div className="grupo-acoes">
+            <button type="button" className="plat-botao sec peq" disabled={acao.ocupado} onClick={testar}>
+              Testar agora
+            </button>
+            {props.podeSalvar ? (
+              <button type="submit" className="plat-botao peq" disabled={acao.ocupado}>
+                Salvar segmento
+              </button>
+            ) : (
+              <span className="grupo-ajuda">Salvar segmentos exige a permissão de segmentos.</span>
+            )}
+            {editando && (
+              <button type="button" className="plat-botao sec peq" onClick={limpar}>
+                Novo
+              </button>
+            )}
+          </div>
+        </form>
+      </article>
+    </>
+  );
+}

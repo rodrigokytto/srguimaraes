@@ -57,7 +57,7 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
-    ...["dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica"].map((modulo) => ({
+    ...["pessoas", "dados", "fiscal", "integracoes", "automacao", "oportunidades", "otica"].map((modulo) => ({
       modulo,
       dir: process.env.GRUPO_MIGRATIONS_DIR
         ? join(process.env.GRUPO_MIGRATIONS_DIR, modulo)
@@ -123,11 +123,21 @@ if (senhaInicial) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
 }
+/** Cliente 360: dados completos (sem máscara), LGPD do titular e segmentos ficam com o administrador. */
+const PERMISSOES_PESSOAS_EQUIPE = ["pessoas.ler", "pessoas.gravar", "pessoas.revisar", "pessoas.consentimento"];
+const PERMISSOES_PESSOAS_ADMIN = [
+  ...PERMISSOES_PESSOAS_EQUIPE,
+  "pessoas.segmentos",
+  "pessoas.lgpd",
+  "pessoas.ver_dados_completos",
+];
 /** Receita oftalmológica só nos perfis da ótica; o administrador do grupo não recebe acesso a ela. */
 const PERMISSOES_OTICA_GESTAO = ["otica.ler", "otica.vender", "otica.estoque", "otica.os"];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler"];
-  if (u.perfil === "otica_optometrista") return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar"];
+  if (u.perfil === "otica_atendente")
+    return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler", "pessoas.ler"];
+  if (u.perfil === "otica_optometrista")
+    return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar", "pessoas.ler"];
   if (u.perfil === "administrador")
     return [
       ...PERMISSOES_EQUIPE,
@@ -138,6 +148,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "automacao.aprovar",
       "automacao.administrar",
       ...PERMISSOES_OTICA_GESTAO,
+      ...PERMISSOES_PESSOAS_ADMIN,
     ];
   const leitura = [
     "automacao.ler",
@@ -147,10 +158,15 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "fiscal.ler",
     "integracoes.ler",
     "oportunidades.ler",
+    "pessoas.ler",
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro") return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal."))];
-  return ["automacao.ler", ...PERMISSOES_EQUIPE.filter((p) => !p.startsWith("fiscal.") || p === "fiscal.ler")];
+  return [
+    "automacao.ler",
+    ...PERMISSOES_EQUIPE.filter((p) => !p.startsWith("fiscal.") || p === "fiscal.ler"),
+    ...PERMISSOES_PESSOAS_EQUIPE,
+  ];
 }
 automacao.motor.definirAutorizador((ctx) =>
   autorizarExecucao(ctx, {

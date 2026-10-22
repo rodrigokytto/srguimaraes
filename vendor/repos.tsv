@@ -267,3 +267,22 @@ negocio	roboflow/supervision	96e036e2680f1979fa671003c90ab7fb7416e264	MIT	Constr
 negocio	networkx/networkx	abf2feda2252ee4e0d5a66964addf179225dfe76	BSD-3-Clause	Construtora: caminho crítico do cronograma	-
 negocio	numpy/numpy-financial	189ab7eba529884fd7dbb55cdecfe8ff3c3af20f	BSD-3-Clause	Simulador de financiamento e vendas na planta	SAC/MCMV/INCC codificados à parte
 negocio	huggingface/setfit	d70dad84de757d30f03465d120e0d3fad2c725b0	Apache-2.0	Intenção e sentimento das conversas com poucos exemplos	-
+dados	opensanctions/nomenklatura	6ee266c3329b8382c7aaef8733d2eda3b72909c2	MIT	Cliente 360: julgamentos par a par, ID canônico estável e desfazer	padrão reimplementado em TS (mod-pessoas/agrupamento.ts)
+dados	opensanctions/rigour	06573c96205ddab8ac097fa90b6cb6fe07ef80f0	MIT	Cliente 360: normalização de nomes de pessoa e empresa (LTDA, S/A, ME, EIRELI, acentos)	regras reimplementadas em TS (mod-pessoas/texto.ts)
+dados	benseverndev-oss/goldenmatch	1f4b9a1702679fcfb0cf48c9525ca636b79d80d1	MIT	Cliente 360: regras de sobrevivência e origem por campo	padrão reimplementado em TS (consolidar)
+dados	ipeadata-lab/metaphonebr	17fdee95581442cdcc98fddc30aea3079caf27ae	MIT	Cliente 360: fonética de nomes brasileiros (MetaphoneBR)	regras portadas para TS com a origem citada (mod-pessoas/fonetica.ts)
+dados	anyascii/anyascii	389992a997665f77aced7e09839c9d1de0296d4f	ISC	Cliente 360: transliteração para ASCII	só a parte latina, reimplementada (removerAcentos)
+dados	catamphetamine/libphonenumber-js	54c020980f83a66f188013cc3bb3d6006cec09c6	MIT	Cliente 360: telefone E.164, celular ou fixo	dependência npm libphonenumber-js@1.13.15 em mod-pessoas
+dados	jamesturk/jellyfish	922a6395d02bc1f405bcd6466252dfdb58225c3f	MIT	Cliente 360: Jaro-Winkler e Levenshtein	algoritmos reimplementados em TS (comparacao.ts)
+dados	rapidfuzz/RapidFuzz	09328422916b13181238660cd3b23a71905d1ec9	MIT	Cliente 360: similaridade por conjunto de palavras	algoritmo reimplementado em TS (similaridadeTokens)
+dados	validatorjs/validator.js	9ff342479591ca5a43cb30000195bcf55c1bbed9	MIT	Cliente 360: formato de e-mail	regras do isEmail reimplementadas (contatos.ts)
+dados	FGRibreau/mailchecker	5f579c8bf591a99548b32a3e462f36270dfd29c8	MIT	Cliente 360: e-mail descartável	amostra de 40 domínios embutida (contatos.ts)
+dados	openvenues/libpostal	25099c506612b34b23b1bfe286ca6321fcf06f35	MIT	Cliente 360: padronização de endereço	documentado como serviço Cloud Run futuro; hoje chave simples em TS (endereco.ts)
+dados	segmentio/analytics-next	da74074e5a06b774d2b728814a56dfcaf01a2a45	MIT	Cliente 360: contrato identify/track/alias	padrão de contrato (identificar/rastrear/aliar)
+dados	message-db/message-db	25da82b044f94416202ac3daa1866791b385badc	MIT	Cliente 360: linha do tempo append-only por pessoa	padrão (tabela pessoas.evento com gatilho de imutabilidade)
+dados	jwadhams/json-logic-js	c5c73601c90b11e98f6846609bac4dec203d1c18	MIT	Cliente 360: semântica JsonLogic dos segmentos	avaliador próprio pequeno, sem eval (jsonlogic.ts)
+dados	react-querybuilder/react-querybuilder	296fad2e06fecebfed11435857a825dc5f53eb26	MIT	Cliente 360: editor visual de segmentos	avaliado e não adotado (Redux Toolkit e immer só para isto); editor próprio
+dados	citusdata/pg_cron	5cedfa472ccc83567aa23ec645925ed8489a7797	PostgreSQL	Cliente 360: job noturno de RFM e scores	documentado (docs/CLIENTE-360.md); função de recálculo chamável
+ui	donatso/family-chart	c7d22492dfc3090109cf28c6d4c82b1ee4ffd770	MIT	Cliente 360: aba Família	referência; desenho próprio em SVG, sem dependência
+ui	sadmann7/diceui	061d7b67ef233c531f2c86448741f0b37b3d3583	MIT	Cliente 360: padrão visual de linha do tempo	referência visual, sem código copiado
+ui	keenthemes/reui	067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a	MIT	Cliente 360: padrão de cabeçalho de perfil	referência visual, sem código copiado
