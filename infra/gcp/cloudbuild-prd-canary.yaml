@@ -28,6 +28,7 @@ steps:
       - --platform=managed
       - --no-traffic
       - --tag=canario-$SHORT_SHA
+      - --update-env-vars=MIGRACOES_AUTOMATICAS=0
       - --quiet
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: bash

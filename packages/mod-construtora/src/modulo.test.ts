@@ -47,8 +47,17 @@ describe("Módulo de construtora", () => {
     });
     await chamar.medicoes.aprovar({ site: "teste", medicaoId: medicao.id });
     await chamar.medicoes.aprovar({ site: "teste", medicaoId: medicao.id });
+    const segundaMedicao = await chamar.medicoes.enviar({
+      site: "teste",
+      obraId: obra.id,
+      etapaId: etapa.id,
+      percentual: 75,
+      valor: 30000,
+      documentoRef: "med-2",
+    });
+    await chamar.medicoes.aprovar({ site: "teste", medicaoId: segundaMedicao.id });
     const resumo = await chamar.obras.resumo({ site: "teste" });
-    expect(resumo.custoRealizado).toBe(20000);
+    expect(resumo.custoRealizado).toBe(30000);
     expect(resumo.medicoes[0]?.status).toBe("aprovada");
     const publicada = await chamar.obras.publicarUnidade({
       site: "teste",
@@ -57,7 +66,7 @@ describe("Módulo de construtora", () => {
       precoVenda: 180000,
     });
     expect(publicada.publicadaEm).toBe("2026-10-21T15:00:00.000Z");
-    expect(eventos.historico.filter((e) => e.tipo === "construtora.medicao.aprovada")).toHaveLength(1);
+    expect(eventos.historico.filter((e) => e.tipo === "construtora.medicao.aprovada")).toHaveLength(2);
     expect(eventos.historico.some((e) => e.tipo === "construtora.unidade.publicada")).toBe(true);
     expect(modulo.modulo.ferramentas?.map((f) => f.nome)).toEqual([
       "construtora_status_obra",

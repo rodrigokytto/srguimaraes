@@ -19,9 +19,21 @@ Antes de usar PRD, confirme no Console/GCP, com a conta corporativa autorizada:
 
 Não copie variáveis do teste para PRD. Em particular, PRD não deve herdar `IMOB_NAO_INDEXAR=1`, senha de teste ou `SITE_URL_PUBLICA` do piloto.
 
-## Fase 1 — canário sem tráfego
+## Fase 1 — migrations controladas
 
-Use `infra/gcp/cloudbuild-prd-canary.yaml` com substitutions explícitas:
+Antes do canário, faça backup verificável e execute o job separado, com o banco e a conta de serviço confirmados:
+
+```bash
+gcloud builds submit . \
+  --config=infra/gcp/cloudbuild-prd-migrate.yaml \
+  --substitutions=_REGIAO=REGIAO_CONFIRMADA,_SERVICO=SERVICO_PRD,_REPOSITORIO_AR=imob-facil,_BANCO_SECRET=SECRET_DATABASE_URL,_CONTA_SERVICO=CONTA_RUN
+```
+
+O job aplica as migrations com lock advisory e checksum, sem promover revisão ou alterar tráfego. Se falhar, interrompa o rollout e restaure o backup somente conforme o procedimento aprovado; não apague a tabela de controle.
+
+## Fase 2 — canário sem tráfego
+
+Use `infra/gcp/cloudbuild-prd-canary.yaml` com substitutions explícitas, depois que a Fase 1 terminar:
 
 ```bash
 gcloud builds submit . \
@@ -29,11 +41,9 @@ gcloud builds submit . \
   --substitutions=_REGIAO=REGIAO_CONFIRMADA,_SERVICO=SERVICO_PRD,_REPOSITORIO_AR=imob-facil
 ```
 
-O manifesto faz build e push da imagem, publica a revisão com `--no-traffic`, atribui uma tag de canário e executa o health check nessa revisão. Ele não altera secrets, variáveis do serviço, banco, domínio ou tráfego. Se o smoke falhar, a revisão permanece sem tráfego e o serviço atual continua atendendo.
+O manifesto faz build e push da imagem, publica a revisão com `--no-traffic`, atribui uma tag de canário, desabilita migrations automáticas nessa revisão e executa o health check. As migrations ficam fora do boot para que duas revisões não alterem o banco durante o canário. Se o smoke falhar, a revisão permanece sem tráfego e o serviço atual continua atendendo.
 
-A aplicação executa migrations no boot. A implementação de `apps/api/src/migracoes.ts` usa lock advisory por conexão e checksum SHA-256. Assim, duas revisões não aplicam o mesmo SQL simultaneamente e uma migration já aplicada não pode ser alterada silenciosamente.
-
-## Fase 2 — validação antes da promoção
+## Fase 3 — validação antes da promoção
 
 Na URL da tag de canário, valide pelo menos:
 
@@ -48,7 +58,7 @@ Na URL da tag de canário, valide pelo menos:
 
 Não emita nota fiscal, não cobre, não envie WhatsApp e não altere dados reais durante o smoke.
 
-## Fase 3 — promoção por revisão exata
+## Fase 4 — promoção por revisão exata
 
 Só depois da aprovação operacional, use `infra/gcp/cloudbuild-prd-promote.yaml` informando o nome exato da revisão pronta:
 

@@ -306,9 +306,15 @@ export function criarModuloConstrutora(config: Config) {
           const obra = await tx.obter<Obra>("obra", medicao.obraId, e.id);
           if (!etapa || !obra || etapa.obraId !== obra.id)
             throw new TRPCError({ code: "NOT_FOUND", message: "Etapa ou obra não encontrada." });
-          if (medicao.valor > Math.max(0, etapa.previsto - etapa.realizado))
-            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Medição acima do saldo previsto da etapa." });
-          if (obra.custoRealizado + medicao.valor > obra.custoPrevisto)
+          if (medicao.valor < etapa.realizado)
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Medição acumulada não pode ser menor que o realizado da etapa.",
+            });
+          if (medicao.valor > etapa.previsto)
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Medição acima do previsto da etapa." });
+          const valorIncremental = medicao.valor - etapa.realizado;
+          if (obra.custoRealizado + valorIncremental > obra.custoPrevisto)
             throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Medição acima do custo previsto da obra." });
           const em = agora().toISOString();
           const aprovada: MedicaoObra = {
@@ -325,11 +331,12 @@ export function criarModuloConstrutora(config: Config) {
           });
           await tx.salvar("obra", obra.id, e.id, {
             ...obra,
-            custoRealizado: obra.custoRealizado + medicao.valor,
+            custoRealizado: obra.custoRealizado + valorIncremental,
             status: obra.status === "planejamento" || obra.status === "orcamento" ? "em_obra" : obra.status,
           });
-          return { medicao: aprovada, aprovou: true };
+          return { medicao: aprovada, aprovou: true, valorIncremental };
         });
+        if (!resultado.aprovou) return resultado.medicao;
         await ctx.eventos.publicar(
           "construtora.medicao.aprovada",
           ctx.tenantId,
@@ -339,6 +346,7 @@ export function criarModuloConstrutora(config: Config) {
             obraId: resultado.medicao.obraId,
             etapaId: resultado.medicao.etapaId,
             valor: resultado.medicao.valor,
+            valorIncremental: resultado.valorIncremental,
             aprovadoPor: resultado.medicao.aprovadaPor,
             ocorridoEm: resultado.medicao.aprovadaEm ?? agora().toISOString(),
           },

@@ -14,7 +14,15 @@ export interface Sessao {
   versaoUsuario?: number;
 }
 
-const segredo = process.env.PAINEL_SEGREDO ?? randomBytes(32).toString("hex");
+export function resolverSegredoSessao(env: NodeJS.ProcessEnv = process.env): string {
+  const configurado = env.PAINEL_SEGREDO?.trim();
+  if (configurado) return configurado;
+  if (env.NODE_ENV === "production")
+    throw new Error("PAINEL_SEGREDO é obrigatório em produção e deve vir do Secret Manager.");
+  return randomBytes(32).toString("hex");
+}
+
+const segredo = resolverSegredoSessao();
 const HORAS = 12;
 
 const b64 = (s: string) => Buffer.from(s).toString("base64url");

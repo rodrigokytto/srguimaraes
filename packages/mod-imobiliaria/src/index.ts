@@ -504,7 +504,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     gerarId,
     siteDoTenant,
     redigir: opcoes.redigir,
-    async gravarImovel(s, imovel) {
+    async gravarImovel(_s, imovel) {
       if (imovel.status === "publicado") {
         const v = validarPublicacao(imovel);
         if (!v.ok) throw new TRPCError({ code: "PRECONDITION_FAILED", message: v.erros.join(" ") });
@@ -755,7 +755,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   const http = {
     async feedVrsync(chaveSite: string, token: string | undefined): Promise<string | null> {
       const s = await repo.resolverSite(chaveSite);
-      if (!s || !s.tokenFeed || token !== s.tokenFeed) return null;
+      if (!s?.tokenFeed || token !== s.tokenFeed) return null;
       return gerarFeedVrsync(s, await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS), agora());
     },
     /** Chamado pelo agendador (Cloud Scheduler) com token próprio; ver servidor.ts. */

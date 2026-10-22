@@ -30,3 +30,15 @@ Não promover diretamente para PRD enquanto o alvo, a configuração real do ser
 - A sessão do Console GCP continua no desafio de chave de acesso, portanto não foi possível confirmar nome do serviço PRD, região, revisão atual, secrets, Cloud SQL, backup/restauração ou tráfego.
 
 **Decisão:** não executar `cloudbuild-prd-canary.yaml` nem promoção enquanto o serviço PRD real e sua configuração não forem identificados. Publicar no destino atualmente resolvido alteraria o piloto e violaria o runbook de rollout seguro.
+
+## Auditoria Git e hardening — 22/10/2026
+
+A revisão do branch identificou e corrigiu a dependência vulnerável `drizzle-orm` em todos os workspaces, atualizando para `0.45.2`, e o `react-router-dom` para `7.18.2`. A auditoria de produção passou a retornar “No known vulnerabilities found”. O segredo HMAC de sessão agora é obrigatório em `NODE_ENV=production`; o fallback aleatório permanece restrito ao desenvolvimento e foi coberto por teste.
+
+A aprovação de medições da construtora passou a tratar `valor` como acumulado: valida o teto da etapa, calcula apenas o incremento, atualiza o custo da obra sem duplicação e publica o incremento no evento. O teste agora cobre duas medições e replay idempotente.
+
+O rollout PRD foi endurecido com `apps/api/src/migrar.ts` e `infra/gcp/cloudbuild-prd-migrate.yaml`. O canário define `MIGRACOES_AUTOMATICAS=0`, e a aplicação informa explicitamente que a migration versionada deve ser executada antes da promoção. Isso remove o risco de uma revisão sem tráfego aplicar DDL/DML no banco compartilhado durante o boot.
+
+Validações concluídas neste branch: typecheck completo; suíte completa de testes; build da API com `servidor.mjs` e `migrar.mjs`; build do site; lint sem warnings; arquitetura; licenças; YAML dos manifests PRD; e smoke local do canário com segredo estável e migrations automáticas desabilitadas. O teste de RLS com Postgres real continua dependente de Docker/CI e não foi considerado substituído pelo smoke local.
+
+A publicação em PRD continua bloqueada até confirmar no GCP o projeto, serviço, região, secrets, Cloud SQL, backup e revisão de tráfego. Nenhum deploy foi executado contra o piloto ou um alvo PRD não comprovado.

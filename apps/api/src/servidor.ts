@@ -37,7 +37,8 @@ const habilitados = (
 const { banco } = conectar(urlBanco);
 const eventos = new BarramentoOutbox(registros("integracoes"));
 const servicos = new RegistroServicos();
-if (conexaoPostgres) {
+const migrationsAutomaticas = process.env.MIGRACOES_AUTOMATICAS !== "0";
+if (migrationsAutomaticas && conexaoPostgres) {
   // Cloud SQL: migrations pendentes e, no banco vazio, a carga do acervo da Casa Nova.
   const dir =
     process.env.IMOB_MIGRATIONS_DIR ??
@@ -55,7 +56,7 @@ if (conexaoPostgres) {
     }
   }
 }
-if (poolGrupo) {
+if (migrationsAutomaticas && poolGrupo) {
   await aplicarMigracoes(poolGrupo, [
     ...["dados", "fiscal", "integracoes", "otica", "construtora", "automacao"].map((modulo) => ({
       modulo,
@@ -71,6 +72,8 @@ if (poolGrupo) {
     },
   ]);
 }
+if (!migrationsAutomaticas)
+  console.log("Migrations automáticas desabilitadas nesta revisão; execute o job versionado antes da promoção.");
 if (estadoPersistente) {
   const voltou = await estadoPersistente.carregar();
   console.log(voltou ? "Estado do piloto carregado do Cloud Storage." : "Sem estado salvo: começando do acervo.");

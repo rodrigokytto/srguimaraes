@@ -13,11 +13,11 @@
     "@plataforma/db": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
     "@trpc/server": "^11.4.0",
-    "zod": "^4.1.0",
-    "xstate": "5.33.3"
+    "xstate": "5.33.3",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
-    "drizzle-orm": "^0.44.0"
+    "drizzle-orm": "^0.45.2"
   }
 }

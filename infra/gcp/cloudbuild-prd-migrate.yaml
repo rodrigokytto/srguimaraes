@@ -1,0 +1,45 @@
+# PRD seguro: executa migrations em job separado, depois de backup e aprovação.
+# Não promove revisão nem altera tráfego. O nome do secret e da conta são explícitos.
+substitutions:
+  _REGIAO: ""
+  _SERVICO: ""
+  _REPOSITORIO_AR: "imob-facil"
+  _BANCO_SECRET: ""
+  _CONTA_SERVICO: ""
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args:
+      - build
+      - -t
+      - ${_REGIAO}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORIO_AR}/${_SERVICO}:$COMMIT_SHA
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGIAO}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORIO_AR}/${_SERVICO}:$COMMIT_SHA
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        test -n "${_REGIAO}" && test -n "${_SERVICO}" && test -n "${_BANCO_SECRET}" && test -n "${_CONTA_SERVICO}"
+        [[ "${_REGIAO}" =~ ^[a-z0-9-]+$ ]]
+        [[ "${_SERVICO}" =~ ^[a-z0-9-]+$ ]]
+        [[ "${_BANCO_SECRET}" =~ ^[a-zA-Z0-9_-]+$ ]]
+        gcloud run jobs deploy "${_SERVICO}-migracoes" \
+          --region="${_REGIAO}" \
+          --image="${_REGIAO}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORIO_AR}/${_SERVICO}:$COMMIT_SHA" \
+          --service-account="${_CONTA_SERVICO}" \
+          --set-secrets="DATABASE_URL=${_BANCO_SECRET}:latest" \
+          --set-env-vars="GRUPO_MIGRATIONS_DIR=/app/migrations,IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria" \
+          --command=node \
+          --args=dist/migrar.mjs \
+          --max-retries=0 \
+          --task-timeout=900s \
+          --quiet
+        gcloud run jobs execute "${_SERVICO}-migracoes" --region="${_REGIAO}" --wait --quiet
+images:
+  - ${_REGIAO}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORIO_AR}/${_SERVICO}:$COMMIT_SHA
+options:
+  logging: CLOUD_LOGGING_ONLY
