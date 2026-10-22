@@ -1,8 +1,22 @@
-import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
-import { criarModuloConstrutora, empresaConstrutoraPadrao } from "@plataforma/mod-construtora";
+import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
+import {
+  AGENTE_ATENDENTE,
+  ClienteCloudApi,
+  criarModuloCanais,
+  RoteamentoMemoria,
+  RoteamentoPostgres,
+} from "@plataforma/mod-canais";
+import {
+  criarModuloConstrutora,
+  empresaConstrutoraPadrao,
+  SinapiMemoria,
+  SinapiPostgres,
+} from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
+import { bancosPadrao, criarModuloCredito } from "@plataforma/mod-credito";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
+import { AntivirusClamd, ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
 import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
 import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
 import {
@@ -31,14 +45,32 @@ import {
   RepositorioOportunidadesPostgres,
 } from "@plataforma/mod-oportunidades";
 import { criarModuloOtica, empresaOticaPadrao, ReceitasMemoria, ReceitasPostgres } from "@plataforma/mod-otica";
-import { moduloPessoas } from "@plataforma/mod-pessoas";
+import { ArmazemPessoasMemoria, ArmazemPessoasPostgres, criarModuloPessoas } from "@plataforma/mod-pessoas";
 import { moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
+import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
 
-/** Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). */
-const ia = criarModuloIA(configPorAmbiente());
+const conexaoGrupo =
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
+export const poolGrupo = conexaoGrupo?.pool ?? null;
+const bancoGrupo = conexaoGrupo?.banco ?? null;
+if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
+  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
+export const registros = (schema: SchemaRegistro) =>
+  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+
+/**
+ * Cérebro e IA: provedores ligados pelas variáveis de ambiente (ver configPorAmbiente). Uso, rastros,
+ * instruções, avaliações e caixa de aprovação no schema "ia"; em memória mostra dados de exemplo
+ * identificados (IA_EXEMPLO=0 desliga).
+ */
+const ia = criarModuloIA({
+  ...configPorAmbiente(),
+  repositorio: registros("ia"),
+  exemplo: process.env.IA_EXEMPLO !== "0",
+});
 
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
@@ -90,15 +122,6 @@ const resolverEmpresa = async (tenant: string, chave: string) => {
   const s = await imobiliaria.repositorio.resolverSite(chave);
   return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
 };
-const conexaoGrupo =
-  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
-export const poolGrupo = conexaoGrupo?.pool ?? null;
-const bancoGrupo = conexaoGrupo?.banco ?? null;
-if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
-  throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (
-  schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "portal" | "otica" | "construtora",
-) => (bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria());
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -134,6 +157,7 @@ export const integracoes = criarModuloIntegracoes({
 
 export const automacao = montarAutomacao({
   repositorio: registros("automacao"),
+  avaliacoesIA: (tenant) => ia.avaliacoes.processarPendentes(tenant),
   analista: temIA
     ? (tenant, prompt) => ia.cerebro.executar({ tenantId: tenant, tarefa: "copiloto", prompt })
     : undefined,
@@ -254,24 +278,95 @@ export const otica = criarModuloOtica({
   exemplo: process.env.NODE_ENV !== "production" && process.env.OTICA_EXEMPLO !== "0",
 });
 
+/**
+ * Construtora: schema `construtora` (registro operacional + catálogo SINAPI). A empresa construtora vem de
+ * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
+ */
 export const construtora = criarModuloConstrutora({
   repositorio: registros("construtora"),
-  resolverEmpresa: async (tenant, chave) =>
-    (await resolverEmpresa(tenant, chave))
-      ? {
-          id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
-          nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
-        }
-      : null,
+  sinapi: bancoGrupo ? new SinapiPostgres(bancoGrupo) : new SinapiMemoria(),
+  resolverEmpresa: async (tenant) => ({
+    id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
+    nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
+  }),
+  exemplo: process.env.CONSTRUTORA_EXEMPLO !== "0",
+});
+
+/**
+ * Atendimento WhatsApp (Cloud API oficial da Meta): schema `canais`. Tokens só por variável de ambiente
+ * (Secret Manager); sem token o canal fica "não configurado" e nada é enviado. Pessoa e limite de contato
+ * vêm das ferramentas declaradas de pessoas e CRM, chamadas com permissão mínima do agente atendente.
+ */
+const ferramentaDe = (nome: string) =>
+  [pessoas.modulo, moduloCrm].flatMap((m) => m.ferramentas ?? []).find((f) => f.nome === nome);
+export const canais = criarModuloCanais({
+  repositorio: registros("canais"),
+  roteamento: bancoGrupo ? new RoteamentoPostgres(bancoGrupo) : new RoteamentoMemoria(),
+  adaptador: new ClienteCloudApi(),
+  cerebro: temIA ? { executar: (pedido) => ia.cerebro.executar(pedido) } : undefined,
+  transcrever: ia.servicos.disponiveis.transcricao
+    ? async (audio) => (await ia.servicos.transcrever(audio)).texto
+    : undefined,
+  async identificarPessoa(deps, tenantId, telefone) {
+    const f = ferramentaDe("pessoas_identificar_cliente");
+    if (!f || !deps.servicos.existe("pessoas.vinculos")) return null;
+    const ctx = { ...deps, tenantId, usuarioId: AGENTE_ATENDENTE, permissoes: new Set(["pessoas.ler"]) };
+    const achadas = (await f.executar(ctx, { termo: telefone })) as { id: string }[];
+    return achadas.length === 1 ? (achadas[0]?.id ?? null) : null;
+  },
+  async limiteContatoExterno(deps, tenantId, pessoaId) {
+    const f = ferramentaDe("crm_pode_contatar");
+    if (!f) return { permitido: true };
+    const ctx = { ...deps, tenantId, usuarioId: AGENTE_ATENDENTE, permissoes: new Set(["crm.ler"]) };
+    return (await f.executar(ctx, { pessoaId })) as { permitido: boolean; motivo?: string };
+  },
+  exemplo: process.env.CANAIS_EXEMPLO !== "0",
+});
+
+/**
+ * Central de documentos: metadados no schema `documentos`; arquivos em bucket privado (DOCUMENTOS_GCS) ou em
+ * memória. Antivírus só com CLAMAV_HOST (clamd); sem ele, nada pode ser aprovado para uso decisivo.
+ * Extração automática (OCR/Docling + CerebroIA `leitura_documentos`) ainda não ligada: campos digitados na revisão.
+ */
+export const documentos = criarModuloDocumentos({
+  repositorio: registros("documentos"),
+  armazenamento: process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : new ArmazenamentoMemoria(),
+  antivirus: process.env.CLAMAV_HOST
+    ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
+    : undefined,
+  exemplo: process.env.DOCUMENTOS_EXEMPLO !== "0",
+});
+if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
+  console.warn("Documentos: metadados no Postgres, mas arquivos em memória. Defina DOCUMENTOS_GCS (bucket privado).");
+
+/**
+ * Mesa de crédito: schema `credito`. Bancos todos desconectados nesta versão (a referência de credencial vem de
+ * CREDITO_<BANCO>_CREDENCIAL_REF, nunca o segredo). Parecer preliminar pela rota `parecer_credito` quando há IA.
+ */
+export const credito = criarModuloCredito({
+  repositorio: registros("credito"),
+  bancos: bancosPadrao(process.env),
+  redigirParecer: temIA
+    ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "parecer_credito", prompt })).texto
+    : undefined,
+  exemplo: process.env.CREDITO_EXEMPLO !== "0",
+});
+
+/**
+ * Pessoas / Cliente 360 do grupo: schema `pessoas` (migrations em packages/mod-pessoas/migrations).
+ * Em memória mostra dados de exemplo identificados (PESSOAS_EXEMPLO=0 desliga).
+ */
+export const pessoas = criarModuloPessoas({
+  armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
+  exemplo: process.env.PESSOAS_EXEMPLO !== "0",
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
 export const catalogoModulos = [
   moduloPortal,
-  construtora.modulo,
   moduloCore,
-  moduloPessoas,
+  pessoas.modulo,
   moduloCrm,
   ia.modulo,
   imobiliaria.modulo,
@@ -282,21 +377,28 @@ export const catalogoModulos = [
   oportunidades.modulo,
   otica.modulo,
   leiloes.modulo,
+  construtora.modulo,
+  canais.modulo,
+  documentos.modulo,
+  credito.modulo,
 ];
 export const appRouter = router({
   core: moduloCore.router,
-  pessoas: moduloPessoas.router,
+  pessoas: pessoas.router,
   crm: moduloCrm.router,
-  ia: ia.modulo.router,
+  ia: ia.router,
   imobiliaria: imobiliaria.router,
   dados: dados.router,
   fiscal: fiscal.router,
   integracoes: integracoes.router,
   automacao: automacao.router,
   oportunidades: oportunidades.router,
-  construtora: construtora.router,
   otica: otica.router,
   leiloes: leiloes.router,
+  construtora: construtora.router,
+  canais: canais.router,
+  documentos: documentos.router,
+  credito: credito.router,
 });
 export type AppRouter = typeof appRouter;
 

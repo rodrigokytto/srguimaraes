@@ -10,6 +10,8 @@ import { z } from "zod";
 export function montarAutomacao(config: {
   repositorio: RepositorioRegistros;
   analista?: (tenant: string, prompt: string) => Promise<{ texto: string; modeloId: string; provedorId: string }>;
+  /** Experimentos de avaliação de IA pendentes (tela Cérebro e IA → Avaliações). */
+  avaliacoesIA?: (tenant: string) => Promise<{ processados: number }>;
   resolverEmpresa: (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
   dados: ReturnType<typeof criarModuloDados>;
   fiscal: ReturnType<typeof criarModuloFiscal>;
@@ -50,8 +52,20 @@ export function montarAutomacao(config: {
       };
     },
   };
+  const avaliarIA: FerramentaOperacional = {
+    id: "processar_avaliacoes_ia",
+    permissao: "ia.avaliar",
+    risco: "interna",
+    // Só pega experimentos "pendente"; repetir não refaz o que já rodou.
+    idempotente: true,
+    executar: async (ctx) => {
+      if (!config.avaliacoesIA) throw Error("Módulo de IA não ligado.");
+      return { ...(await config.avaliacoesIA(ctx.tenantId)), observadoEm: new Date().toISOString() };
+    },
+  };
   const ferramentas: FerramentaOperacional[] = [
     sintetizar,
+    avaliarIA,
     {
       id: "projetar_acervo",
       permissao: "dados.importar",
@@ -155,6 +169,14 @@ export function montarAutomacao(config: {
           { id: "conferencia", ferramenta: "conferir_documentos" },
           { id: "sintese", ferramenta: "sintetizar_diretoria" },
         ],
+      },
+      {
+        id: "avaliacoes_ia",
+        versao: 1,
+        nome: "Avaliações de IA",
+        descricao:
+          "Roda os experimentos de avaliação pendentes da tela Cérebro e IA (até dois por etapa), sem reserva e sem gravar aprendizado.",
+        passos: [{ id: "avaliacoes", ferramenta: "processar_avaliacoes_ia" }],
       },
       {
         id: "sentinela_dados",

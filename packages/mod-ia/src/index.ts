@@ -1,20 +1,45 @@
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { z } from "zod";
-import { CerebroIA, type PrecoModelo, type RegistroUso, type RotaTarefa } from "./cerebro.ts";
-import { MemoriaAprendizados } from "./memoria.ts";
+import { Avaliacoes, INSTRUCAO_JUIZ, type JuizLLM, lerNotaJuiz } from "./avaliacoes.ts";
+import { CaixaAprovacao } from "./caixa.ts";
+import { CerebroIA, type DependenciasCerebro, type PrecoModelo, type RegistroUso, type RotaTarefa } from "./cerebro.ts";
+import { ConfiguracaoRotas } from "./configuracao.ts";
+import { semearExemplo } from "./exemplo.ts";
+import { GovernancaIA } from "./governanca.ts";
+import { InstrucoesVersionadas } from "./instrucoes.ts";
+import { type Aprendizado, MemoriaAprendizados } from "./memoria.ts";
+import { criarRouterPainel, PERMISSOES_PAINEL_IA } from "./painel.ts";
+import { precosEfetivos } from "./precos.ts";
 import { type ConfigProvedor, criarModelo, type LerSegredo } from "./provedores.ts";
+import { type ServidorIA, servidoresPorAmbiente } from "./saude.ts";
 import { type ConfigServicosIA, ServicosIA, servicosPorAmbiente } from "./servicos.ts";
 
+export * from "./avaliacoes.ts";
+export * from "./bateria.ts";
+export * from "./caixa.ts";
 export * from "./cerebro.ts";
+export * from "./configuracao.ts";
+export * from "./diff.ts";
+export * from "./dotprompt.ts";
+export * from "./governanca.ts";
 export * from "./grafo.ts";
+export * from "./instrucoes.ts";
+export * from "./mascara.ts";
 export * from "./memoria.ts";
+export * from "./metricas.ts";
+export * from "./painel.ts";
+export * from "./precos.ts";
 export * from "./provedores.ts";
 export * from "./rede.ts";
+export * from "./saude.ts";
 export * from "./servicos.ts";
 
 export const NOME_SERVICO_CEREBRO = "ia.cerebro";
 /** Busca semântica, transcrição e moderação auto-hospedadas (ServicosIA). */
 export const NOME_SERVICO_IA_LOCAL = "ia.servicos";
+/** Caixa única de aprovações: outros módulos pedem aprovação de ação sensível por aqui. */
+export const NOME_SERVICO_APROVACOES = "ia.aprovacoes";
 
 export interface ConfigModuloIA {
   provedores: ConfigProvedor[];
@@ -23,6 +48,20 @@ export interface ConfigModuloIA {
   lerSegredo: LerSegredo;
   /** Serviços auto-hospedados (embeddings, reranker, transcrição, moderação). Opcional. */
   servicos?: ConfigServicosIA;
+  /** Registro do schema "ia" (Postgres em produção). Sem ele, fica em memória. */
+  repositorio?: RepositorioRegistros;
+  /** Mostra dados de exemplo identificados na tela quando o registro está em memória. */
+  exemplo?: boolean;
+  /** Servidores verificados na aba "Modelos e saúde" (padrão: variáveis IA_*). */
+  servidores?: ServidorIA[];
+  fetchSaude?: typeof fetch;
+  /** Juiz das avaliações "LLM-juiz"; sem ele, usa o modelo principal da tarefa avaliada. */
+  juiz?: JuizLLM;
+  agora?: () => number;
+  /** Troca a criação do modelo (testes e instalações com cofre próprio). */
+  resolverModelo?: DependenciasCerebro["resolverModelo"];
+  /** Troca a moderação (testes); sem ela, usa o Qwen3Guard quando IA_GUARDA_URL existe. */
+  moderar?: DependenciasCerebro["moderar"];
 }
 
 /**
@@ -172,30 +211,159 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
   };
 }
 
-/** Cria o módulo de IA. A memória e o registro de uso ficam em memória nesta versão; a persistência vai para o schema "ia". */
+/**
+ * Cria o módulo de IA. O registro de uso, os rastros, as instruções, as avaliações e a caixa de
+ * aprovação ficam no schema "ia" (ou em memória, sem Postgres). Os aprendizados aprovados também
+ * são gravados e voltam para a memória depois de reiniciar.
+ */
 export function criarModuloIA(config: ConfigModuloIA) {
   const memoria = new MemoriaAprendizados();
   const usos: RegistroUso[] = [];
   const mesAtual = () => new Date().toISOString().slice(0, 7);
   const gastos = new Map<string, number>();
+  const agora = config.agora ?? Date.now;
+  const repositorio = config.repositorio ?? new RegistrosMemoria();
 
   const servicosIA = new ServicosIA(config.servicos ?? {});
+  const governanca = new GovernancaIA(repositorio, agora);
+  const caixa = new CaixaAprovacao(repositorio, agora);
+  const instrucoes = new InstrucoesVersionadas(repositorio, caixa, agora);
+  const configuracao = new ConfiguracaoRotas({
+    repo: repositorio,
+    rotas: config.rotas,
+    provedores: config.provedores,
+    instrucoes,
+    agora,
+  });
+
+  // Aprendizados aprovados gravados no banco voltam para a memória (uma vez por tenant e processo).
+  const restaurados = new Set<string>();
+  const restaurar = async (tenantId: string) => {
+    if (restaurados.has(tenantId)) return;
+    try {
+      const gravados = await repositorio.transacao(tenantId, (tx) => tx.listar<Aprendizado>("aprendizado"));
+      for (const a of gravados)
+        memoria.restaurar({ ...a, ...(a.decididoEm ? { decididoEm: new Date(a.decididoEm) } : {}) });
+      restaurados.add(tenantId);
+    } catch {
+      // tenant inválido (testes antigos) ou banco fora: segue só com a memória.
+    }
+  };
 
   const cerebro = new CerebroIA({
     provedores: config.provedores,
     rotas: config.rotas,
     memoria,
-    precos: config.precos,
-    resolverModelo: (p, m) => criarModelo(p, m, config.lerSegredo),
-    ...(servicosIA.disponiveis.guarda
-      ? { moderar: (papel, texto, cliente) => servicosIA.moderar(papel, texto, cliente) }
-      : {}),
+    precos: precosEfetivos(config.precos),
+    resolverModelo: config.resolverModelo ?? ((p, m) => criarModelo(p, m, config.lerSegredo)),
+    ...(config.moderar
+      ? { moderar: config.moderar }
+      : servicosIA.disponiveis.guarda
+        ? {
+            moderar: (papel: "entrada" | "saida", texto: string, cliente?: string) =>
+              servicosIA.moderar(papel, texto, cliente),
+          }
+        : {}),
     gastoNoMes: async (tenantId, provedorId) => gastos.get(`${tenantId}:${provedorId}:${mesAtual()}`) ?? 0,
     registrarUso: async (r) => {
       usos.push(r);
+      if (usos.length > 1000) usos.splice(0, usos.length - 1000);
       const chave = `${r.tenantId}:${r.provedorId}:${mesAtual()}`;
-      gastos.set(chave, (gastos.get(chave) ?? 0) + r.custoCentavos);
+      gastos.set(chave, (gastos.get(chave) ?? 0) + (r.custoExatoCentavos ?? r.custoCentavos));
     },
+    resolverRota: async (tenantId, tarefa) => {
+      await restaurar(tenantId);
+      return configuracao.efetiva(tenantId, tarefa);
+    },
+    limiteEmpresa: async (tenantId, empresaId) => {
+      try {
+        return await governanca.motivoLimite(tenantId, empresaId);
+      } catch {
+        return null;
+      }
+    },
+    observar: async (evento) => {
+      await governanca.registrar(evento);
+      // Resposta que a moderação mandou revisar vai para a caixa de aprovação (só produção).
+      const revisar = [evento.moderacao?.entrada?.acao, evento.moderacao?.saida?.acao].includes("revisar");
+      if (revisar && evento.origem === "producao" && evento.sucesso)
+        await caixa.solicitar(evento.tenantId, {
+          tipo: "acao_sensivel",
+          titulo: `Resposta para revisar em ${evento.tarefa}`,
+          tarefa: evento.tarefa,
+          evidencia: `Moderação: ${evento.moderacao?.saida?.motivo ?? evento.moderacao?.entrada?.motivo ?? "revisão pedida"}`,
+          proposta: evento.saida ?? "",
+          solicitante: "moderacao",
+          exigeOutraPessoa: false,
+          prazoHoras: 24,
+          ref: { ...(evento.rastro ? { rastroId: evento.rastro.rastroId } : {}) },
+        });
+    },
+    agora,
+  });
+
+  /** Juiz padrão: modelo principal da tarefa avaliada, com a instrução de juiz. */
+  const juiz: JuizLLM =
+    config.juiz ??
+    (async ({ pergunta, resposta, criterio, tenantId, tarefa }) => {
+      if (!tenantId || !tarefa) return { nota: 0, justificativa: "juiz sem contexto" };
+      const rota = await cerebro.rotaDe(tenantId, tarefa);
+      const r = await cerebro.executarAlvo({
+        tenantId,
+        tarefa,
+        alvo: rota.principal,
+        instrucoes: INSTRUCAO_JUIZ,
+        origem: "avaliacao",
+        prompt: `Critério: ${criterio}\n\nPergunta: ${pergunta}\n\nResposta avaliada: ${resposta}`,
+      });
+      return r.erro ? { nota: 0, justificativa: `juiz falhou: ${r.erro}` } : lerNotaJuiz(r.texto);
+    });
+  const avaliacoes = new Avaliacoes({ repo: repositorio, cerebro, instrucoes, juiz, agora });
+
+  /** Propõe um aprendizado: vai para a memória (pendente) e para a caixa de aprovação do tenant. */
+  const proporAprendizado = async (tenantId: string, tarefa: string, texto: string, origem: string, por: string) => {
+    const a = memoria.propor(tarefa, texto, origem, tenantId);
+    try {
+      await caixa.solicitar(tenantId, {
+        tipo: "aprendizado",
+        titulo: `Aprendizado proposto para ${tarefa}`,
+        tarefa,
+        evidencia: origem,
+        proposta: a.texto,
+        solicitante: por,
+        exigeOutraPessoa: false,
+        ref: { aprendizadoId: a.id },
+      });
+    } catch {
+      // Sem registro válido (tenant de teste): o aprendizado segue só na memória, como antes.
+    }
+    return a;
+  };
+  caixa.aoDecidir("aprendizado", async (tenantId, item, decisao, por, texto) => {
+    const id = item.ref.aprendizadoId;
+    if (!id || !memoria.obter(id)) return;
+    if (decisao === "editar" && texto) memoria.editar(id, texto);
+    const final = memoria.decidir(id, decisao === "rejeitar" ? "descartado" : "aprovado", por);
+    await repositorio.transacao(tenantId, (tx) =>
+      tx.salvar("aprendizado", id, null, { ...final, decididoEm: final.decididoEm?.toISOString() }),
+    );
+  });
+
+  const painel = criarRouterPainel({
+    agora,
+    cerebro,
+    governanca,
+    caixa,
+    instrucoes,
+    avaliacoes,
+    rotas: configuracao,
+    rotasBase: config.rotas,
+    provedores: config.provedores,
+    servidores: config.servidores ?? servidoresPorAmbiente(),
+    ...(config.fetchSaude ? { fetchSaude: config.fetchSaude } : {}),
+    ...(config.exemplo && repositorio.modo === "memoria"
+      ? { semear: (tenantId: string) => semearExemplo({ repo: repositorio, governanca, caixa, tenantId, agora }) }
+      : {}),
   });
 
   const iaRouter = router({
@@ -211,10 +379,12 @@ export function criarModuloIA(config: ConfigModuloIA) {
         cerebro.executar({ tenantId: ctx.tenantId, tarefa: input.tarefa, prompt: input.prompt }),
       ),
     aprendizados: router({
-      pendentes: procedimentoComPermissao("ia.administrar").query(() => memoria.pendentes()),
+      pendentes: procedimentoComPermissao("ia.administrar").query(({ ctx }) => memoria.pendentes(ctx.tenantId)),
       propor: procedimentoComPermissao("ia.usar")
         .input(z.object({ tarefa: z.string(), texto: z.string(), origem: z.string() }))
-        .mutation(({ input }) => memoria.propor(input.tarefa, input.texto, input.origem)),
+        .mutation(({ ctx, input }) =>
+          proporAprendizado(ctx.tenantId, input.tarefa, input.texto, input.origem, ctx.usuarioId ?? "equipe"),
+        ),
       decidir: procedimentoComPermissao("ia.administrar")
         .input(z.object({ id: z.string(), decisao: z.enum(["aprovado", "descartado", "desligado"]) }))
         .mutation(({ ctx, input }) => memoria.decidir(input.id, input.decisao, ctx.usuarioId ?? "administrador")),
@@ -222,6 +392,8 @@ export function criarModuloIA(config: ConfigModuloIA) {
     uso: procedimentoComPermissao("ia.administrar").query(({ ctx }) =>
       usos.filter((u) => u.tenantId === ctx.tenantId).slice(-200),
     ),
+    /** Tela "Cérebro e IA" (/plataforma/cerebro). */
+    painel,
   });
 
   const ferramentaProporAprendizado: FerramentaAgente = {
@@ -231,9 +403,9 @@ export function criarModuloIA(config: ConfigModuloIA) {
     entrada: z.object({ tarefa: z.string(), texto: z.string(), origem: z.string() }),
     permissao: "ia.usar",
     efeitoColateral: true,
-    async executar(_ctx, entrada) {
+    async executar(ctx, entrada) {
       const e = entrada as { tarefa: string; texto: string; origem: string };
-      return memoria.propor(e.tarefa, e.texto, e.origem);
+      return proporAprendizado(ctx.tenantId, e.tarefa, e.texto, e.origem, `agente:${ctx.usuarioId ?? "ia"}`);
     },
   };
 
@@ -243,15 +415,27 @@ export function criarModuloIA(config: ConfigModuloIA) {
     descricao:
       "Cérebro e IA: provedores de mercado por API, rotas por tarefa com reserva, aprendizados aprovados e custo",
     dependeDe: ["core"],
-    permissoes: ["ia.usar", "ia.administrar"],
+    permissoes: ["ia.usar", "ia.administrar", ...PERMISSOES_PAINEL_IA],
     eventosPublicados: [],
     router: iaRouter,
     ferramentas: [ferramentaProporAprendizado],
     iniciar({ servicos }) {
       servicos.registrar(NOME_SERVICO_CEREBRO, cerebro);
       servicos.registrar(NOME_SERVICO_IA_LOCAL, servicosIA);
+      servicos.registrar(NOME_SERVICO_APROVACOES, caixa);
     },
   });
 
-  return { modulo, cerebro, memoria, servicos: servicosIA };
+  return {
+    modulo,
+    cerebro,
+    memoria,
+    servicos: servicosIA,
+    governanca,
+    caixa,
+    instrucoes,
+    avaliacoes,
+    configuracao,
+    router: iaRouter,
+  };
 }

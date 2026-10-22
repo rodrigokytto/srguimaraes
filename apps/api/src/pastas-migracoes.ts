@@ -15,7 +15,20 @@ export function pastasMigracoes(env: NodeJS.ProcessEnv = process.env): PastaMigr
         env.IMOB_MIGRATIONS_DIR ??
         fileURLToPath(new URL("../../../packages/mod-imobiliaria/migrations", import.meta.url)),
     },
-    ...["dados", "fiscal", "integracoes", "automacao", "portal", "oportunidades", "otica", "construtora"].map(
+    ...[
+      "dados",
+      "fiscal",
+      "integracoes",
+      "automacao",
+      "portal",
+      "oportunidades",
+      "otica",
+      "construtora",
+      "canais",
+      "documentos",
+      "credito",
+      "ia",
+    ].map(
       (modulo) => ({
         modulo,
         dir: env.GRUPO_MIGRATIONS_DIR

@@ -5,11 +5,13 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import {
   Bot,
+  Brain,
   Building2,
   CalendarDays,
   ExternalLink,
   FileInput,
   FileText,
+  FolderLock,
   Gavel,
   Glasses,
   Globe,
@@ -19,12 +21,14 @@ import {
   Landmark,
   LogOut,
   Menu,
+  MessageCircle,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
   ShieldCheck,
   Sun,
+  UserRound,
   Users,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -124,6 +128,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         >
           Agentes e processos
         </Item>
+        <Item para="/plataforma/cliente-360" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
+          Cliente 360
+        </Item>
         <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
           Grafo
         </Item>
@@ -132,6 +139,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         </Item>
         <Item para="/plataforma/portal-clientes" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Portal e financeiro
+        </Item>
+        <Item para="/plataforma/atendimento" icone={<MessageCircle aria-hidden="true" />} recolhido={recolhido}>
+          Atendimento WhatsApp
         </Item>
         <div className="plat-secao">Imobiliária</div>
         <Item para="/plataforma/site" icone={<Globe aria-hidden="true" />} recolhido={recolhido}>
@@ -144,7 +154,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           Agenda de visitas
         </Item>
         <Item para="/plataforma/clientes" icone={<Users aria-hidden="true" />} recolhido={recolhido}>
-          Clientes
+          Contatos do site
         </Item>
         <Item
           para="/plataforma/pedidos"
@@ -173,6 +183,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <span className="rotulo">Ver o site</span>
         </a>
         <div className="plat-secao">Cérebro e documentos</div>
+        <Item para="/plataforma/cerebro" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
+          Cérebro e IA
+        </Item>
         <Item para="/plataforma/automacoes" icone={<Bot aria-hidden="true" />} recolhido={recolhido}>
           Automações e execuções
         </Item>
@@ -188,17 +201,21 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/integracoes" icone={<Plug aria-hidden="true" />} recolhido={recolhido}>
           Integrações
         </Item>
+        <Item para="/plataforma/documentos" icone={<FolderLock aria-hidden="true" />} recolhido={recolhido}>
+          Documentos
+        </Item>
         <div className="plat-secao">Ótica</div>
         <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
           Ótica
         </Item>
-        <div className="plat-secao">Próxima fase</div>
+        <div className="plat-secao">Construtora</div>
         <Item para="/plataforma/construtora" icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
-          Construtora
+          Obras
         </Item>
-        <EmBreve icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
+        <div className="plat-secao">Crédito</div>
+        <Item para="/plataforma/credito" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Mesa de crédito
-        </EmBreve>
+        </Item>
         <div className="plat-rodape">
           <button
             type="button"
@@ -251,18 +268,5 @@ function Item(props: {
       <span className="rotulo">{props.children}</span>
       {!!props.selo && <span className={`plat-selo ${props.seloVerde ? "verde" : ""}`}>{props.selo}</span>}
     </NavLink>
-  );
-}
-
-function EmBreve({ icone, children, recolhido }: { icone: ReactNode; children: ReactNode; recolhido: boolean }) {
-  return (
-    <span
-      className="plat-item"
-      style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40, padding: "0 12px", color: "#7f8a83" }}
-      title={recolhido ? `${children} (próxima fase)` : undefined}
-    >
-      {icone}
-      <span className="rotulo">{children}</span>
-    </span>
   );
 }
