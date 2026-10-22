@@ -1,4 +1,46 @@
-# Ótica — primeira versão do módulo
+# Ótica
+
+Módulo `packages/mod-otica` (nome `otica`, versão 0.2), tela `/plataforma/otica`. Especificação:
+`specs/011-otica-inteligente`. Plano de produto: documento "Plano da Ótica com IA" (22/10/2026).
+
+## Ótica inteligente (versão 0.2)
+
+| Área | O que faz | Onde |
+| --- | --- | --- |
+| Balcão | Sugestão de armações explicada (formato do rosto, estilo, público, preço, aro para multifocal), "parecidas com esta", provador virtual e simulação de crediário com o CDC art. 52 | aba Balcão |
+| Receita por foto | Foto da receita → rascunho conferível (pendências, ajustes, alertas). A imagem não é guardada e nada é gravado sem conferência; a leitura entra na trilha de acesso | aba Receitas |
+| Cálculos ópticos | Forma negativa (transposição), equivalente esférico, descentração, prisma de Prentice, bloco mínimo e espessura estimada por material | aba Receitas |
+| Laboratórios | Cadastro com prazos por tipo de lente e aceite de arquivo OMA; prazo sugerido em dias úteis (feriados nacionais fixos) | aba Laboratório |
+| OS inteligente | Tempo em cada etapa com alerta de parada; multifocal exige receita com adição, altura e DNP; remontagem com motivo estruturado; pedido OMA/DCS (exige permissão de receita e deixa trilha); aviso automático "óculos prontos" | aba Laboratório |
+| Estoque inteligente | Demanda por Croston/SBA, cobertura, ponto de pedido, parados há mais de 180 dias e transferências entre lojas antes de comprar | aba Estoque inteligente |
+| Recompra | Previsão pelo ritmo de cada cliente (Weibull, intervalo próprio ou ~21 meses); lembrete pela receita só com consentimento `lembrete_saude_visual`; por tempo, só com base para `marketing_proprio` | aba Recompra |
+| Indicadores | Receita que vira venda, OS no prazo, remontagem, ticket médio, giro de armações, parados, recompra em 24 meses — com meta e referência | aba Indicadores |
+
+Limites que o módulo não cruza: não estima grau nem faz teste de visão (seria software como dispositivo médico,
+ANVISA RDC 657/751); não indica grau ou tipo de lente (Decreto 24.492/1934, art. 13); receita nunca vai para
+evento, ferramenta de agente, crédito, Cliente 360 ou WhatsApp; o rosto do provador não sai do aparelho.
+
+### Configuração
+
+| Variável | Uso |
+| --- | --- |
+| `OTICA_LEITOR_RECEITA` | `compativel:https://servidor/v1:Qwen/Qwen3-VL-8B-Instruct` (modelo aberto, pesos Apache-2.0, ex.: vLLM) ou `vertex:projeto/região:modelo`. Sem ela, a receita é digitada. A chamada vai direto ao modelo, fora do Cérebro, para a receita não entrar em rastros |
+| `OTICA_LEITOR_RECEITA_CHAVE` | Chave do servidor compatível, do Secret Manager (opcional) |
+| `OTICA_CREDIARIO_TAXA_MENSAL`, `OTICA_CREDIARIO_PARCELAS`, `OTICA_CREDIARIO_SEM_JUROS` | Condições do crediário (padrão 2,99% a.m., 12 parcelas, 3 sem juros) |
+| `OTICA_PRAZO_REPOSICAO_DIAS` | Prazo médio dos fornecedores para o ponto de pedido (padrão 15) |
+
+Aviso ao cliente: o módulo de canais oferece o serviço `canais.avisos`. Cadastre e aprove na Meta o template de
+utilidade `otica_oculos_prontos` com duas variáveis (protocolo e loja). O aviso só vai a quem já conversou com a
+empresa e não pediu para sair; sem isso, a OS registra "aviso pendente" com o motivo.
+
+Provador: o motor (wasm do `@mediapipe/tasks-vision`, Apache-2.0) é servido pelo próprio site; o modelo
+`face_landmarker.task` (~3,7 MB, Apache-2.0) é baixado do repositório oficial do MediaPipe na primeira vez.
+Sem foto da armação, o provador desenha a armação pelo formato e pela cor cadastrados.
+
+Perfis: **Ótica · atendente** passou a lançar receita trazida pelo cliente (`otica.receita.gravar`) e registrar
+consentimentos (`core.consentimento.registrar`); o administrador continua sem acesso a receita.
+
+## Primeira versão (0.1)
 
 Módulo `packages/mod-otica` (nome `otica`), tela `/plataforma/otica` e ligação na API. Atende a linha "Ótica" de `docs/PLANO-PRODUTO-UX.md`: venda baixa estoque uma vez, devolução reverte, receita acessível só no domínio e perfil autorizados.
 
