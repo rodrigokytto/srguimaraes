@@ -371,6 +371,7 @@ export type AppRouter = typeof appRouter;
 
 export type {
   AnaliseCredito,
+  AnaliseEmprestimo,
   CobrancaExterna,
   ConexaoBancaria,
   DossieCredito,

@@ -63,7 +63,7 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
   await cadastro.getByLabel("Referência do imóvel ou operação").fill(referencia);
   await cadastro.getByLabel("Responsável pela operação").fill("Equipe fictícia");
   await cadastro.getByLabel("Prazo de acompanhamento").fill("2026-12-20");
-  await cadastro.getByLabel("Valor do bem (R$)", { exact: true }).fill("300000");
+  await cadastro.getByLabel("Valor do bem ou crédito solicitado (R$)", { exact: true }).fill("300000");
   await cadastro.getByLabel("Entrada (R$)", { exact: true }).fill("60000");
   await cadastro.getByLabel("Renda mensal comprovada (R$)").fill("10000");
   await cadastro.getByLabel("Compromissos mensais existentes (R$)").fill("500");
