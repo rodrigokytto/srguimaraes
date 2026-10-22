@@ -1,6 +1,6 @@
 import { Database, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -9,7 +9,8 @@ import "./grupo.css";
 
 export default function DadosGrupo() {
   const ambiente = useAmbiente();
-  const [raiz, setRaiz] = useState<string>();
+  const [parametros] = useSearchParams();
+  const [raiz, setRaiz] = useState<string | undefined>(() => parametros.get("raiz") ?? undefined);
   const [termo, setTermo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -206,6 +207,38 @@ export default function DadosGrupo() {
               {centro.rotulo.slice(0, 44)}
             </text>
           </svg>
+          {centro.propriedades.mercado && (
+            <section aria-label="Evidência da análise de mercado">
+              <h3>Análise de mercado · preço anunciado</h3>
+              <p>
+                {centro.propriedades.mercado.cidade} · {centro.propriedades.mercado.bairro} ·{" "}
+                {centro.propriedades.mercado.tipo} · {centro.propriedades.mercado.operacao}
+              </p>
+              <p>
+                Área: {centro.propriedades.mercado.area ?? "não informada"} m² (
+                {centro.propriedades.mercado.baseArea ?? "sem base"}). Preço por m²:{" "}
+                {centro.propriedades.mercado.precoM2?.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) ??
+                  "indisponível"}
+                .
+              </p>
+              <p>
+                Mediana do acervo:{" "}
+                {centro.propriedades.mercado.medianaM2?.toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                }) ?? "amostra insuficiente"}{" "}
+                · {centro.propriedades.mercado.amostra} comparáveis · diferença{" "}
+                {centro.propriedades.mercado.diferencaPct === null
+                  ? "indisponível"
+                  : `${centro.propriedades.mercado.diferencaPct}%`}
+                .
+              </p>
+              <p>
+                Método: mediana_acervo_v1. As relações BASEIA_SE identificam os anúncios usados. Exige revisão humana;
+                não confirma venda nem retorno.
+              </p>
+            </section>
+          )}
           <p className="grupo-ajuda">
             Origem: {centro.fonte.sistema} · atualização da fonte:{" "}
             {new Date(centro.fonte.observadoEm).toLocaleString("pt-BR")} · confiança da origem:{" "}

@@ -1,0 +1,126 @@
+import { RegistrosMemoria } from "@plataforma/db";
+import { describe, expect, it, vi } from "vitest";
+import { type AnuncioMercado, analisarAnuncios, RadarMercado } from "./radar.ts";
+
+const T = "00000000-0000-4000-8000-000000000001";
+const E = "00000000-0000-4000-8000-000000000011";
+const agora = () => new Date("2026-10-22T14:00:00Z");
+const item = (id: string, preco = 200000, fonte = "acervo"): AnuncioMercado => ({
+  id,
+  fonte,
+  referencia: id,
+  titulo: `Imóvel teste ${id}`,
+  url: "https://example.com/imovel",
+  cidade: "Tangará da Serra",
+  uf: "MT",
+  bairro: "Centro",
+  tipo: "casa",
+  operacao: "venda",
+  preco,
+  area: 100,
+  baseArea: "construida",
+  observadoEm: agora().toISOString(),
+});
+describe("Radar regional", () => {
+  it("compara mediana de pares recentes sem misturar operação, município, área ou fonte de leilão", () => {
+    const a = item("externo", 150000, "parceiro");
+    const refs = [
+      item("a"),
+      item("b", 210000),
+      item("c", 220000),
+      { ...item("aluguel", 1000), operacao: "locacao" as const },
+      { ...item("cidade"), cidade: "Denise" },
+      { ...item("terreno"), baseArea: "terreno" as const },
+      { ...item("antigo"), observadoEm: "2026-01-01T00:00:00Z" },
+    ];
+    const r = analisarAnuncios([a, ...refs], agora());
+    expect(r.find((x) => x.anuncio.id === "externo")).toMatchObject({
+      amostra: 3,
+      medianaM2: 2100,
+      diferencaPct: -28.6,
+      oportunidade: true,
+    });
+  });
+  it("não transforma amostra insuficiente em estimativa nem inclui o próprio anúncio", () => {
+    expect(
+      analisarAnuncios([item("x", 100000, "parceiro"), item("a"), item("a"), item("b")], agora())[0],
+    ).toMatchObject({ amostra: 2, medianaM2: null, oportunidade: false });
+  });
+  it("não apresenta anúncio antigo como oportunidade", () => {
+    expect(
+      analisarAnuncios(
+        [{ ...item("x", 100000, "parceiro"), observadoEm: "2026-01-01T00:00:00Z" }, item("a"), item("b"), item("c")],
+        agora(),
+      )[0]?.oportunidade,
+    ).toBe(false);
+  });
+  it("coleta no máximo uma vez por dia local e isola empresas; leitura não coleta", async () => {
+    const coletar = vi.fn().mockResolvedValue([item("a")]);
+    const r = new RadarMercado({
+      repositorio: new RegistrosMemoria(),
+      fontes: [{ id: "acervo", nome: "Próprio", coletar }],
+      agora,
+    });
+    await r.consultar(T, E);
+    expect(coletar).not.toHaveBeenCalled();
+    await Promise.all([r.coletar(T, E), r.coletar(T, E)]);
+    expect(coletar).toHaveBeenCalledTimes(1);
+    expect((await r.consultar(T, E)).anuncios).toHaveLength(1);
+    expect((await r.consultar(T, "outra")).anuncios).toHaveLength(0);
+  });
+  it("preserva histórico de preço e rejeita dados pessoais e lotes inválidos antes de gravar", async () => {
+    const r = new RadarMercado({ repositorio: new RegistrosMemoria(), fontes: [], agora });
+    await r.importar(T, E, "parceiro", [item("a", 200000, "parceiro")], "equipe");
+    await r.importar(T, E, "parceiro", [item("a", 180000, "parceiro")], "equipe");
+    expect((await r.consultar(T, E)).anuncios[0]?.historico.map((x) => x.preco)).toEqual([200000, 180000]);
+    await expect(r.importar(T, E, "parceiro", [{ ...item("b"), telefone: "proibido" }], "equipe")).rejects.toThrow();
+    expect((await r.consultar(T, E)).anuncios).toHaveLength(1);
+  });
+  it("falha da fonte não apaga resultado anterior e permite nova tentativa", async () => {
+    let falha = false;
+    let dia = new Date("2026-10-22T14:00:00Z");
+    const coletar = vi.fn(async () => {
+      if (falha) throw Error("credencial privada nunca exposta");
+      return [item("a")];
+    });
+    const r = new RadarMercado({
+      repositorio: new RegistrosMemoria(),
+      fontes: [{ id: "acervo", nome: "Acervo", coletar }],
+      agora: () => dia,
+    });
+    await r.coletar(T, E);
+    dia = new Date("2026-10-23T14:00:00Z");
+    falha = true;
+    await r.coletar(T, E);
+    const v = await r.consultar(T, E);
+    expect(v.anuncios).toHaveLength(1);
+    expect(JSON.stringify(v)).not.toContain("credencial privada");
+    falha = false;
+    await r.coletar(T, E);
+    expect(coletar).toHaveBeenCalledTimes(3);
+  });
+});
+it("data diária usa Cuiabá, preserva ausentes sem compará-los e recupera projeção", async () => {
+  let momento = new Date("2026-10-22T23:30:00Z"),
+    lista = [item("a")];
+  const coletar = vi.fn(async () => lista),
+    projetar = vi.fn().mockRejectedValueOnce(Error("sem grafo")).mockResolvedValue(undefined);
+  const r = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes: [{ id: "acervo", nome: "Acervo", coletar }],
+    agora: () => momento,
+    projetar,
+  });
+  await r.coletar(T, E);
+  momento = new Date("2026-10-23T01:00:00Z");
+  await r.coletar(T, E);
+  expect(coletar).toHaveBeenCalledTimes(1);
+  expect((await r.consultar(T, E)).grafo?.estado).toBe("sincronizado");
+  momento = new Date("2026-10-23T12:00:00Z");
+  lista = [];
+  await r.coletar(T, E);
+  const dados = await r.consultar(T, E);
+  expect(dados.anuncios).toHaveLength(1);
+  expect(dados.analises).toHaveLength(0);
+  expect(dados.naoReobservados).toBe(1);
+});

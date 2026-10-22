@@ -5,6 +5,7 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import RadarMercado from "./RadarMercado";
 import "./grupo.css";
 
 const ESTADO = {
@@ -92,6 +93,7 @@ export default function IntegracoesGrupo() {
           {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
         </button>
       </header>
+      <RadarMercado />
       <section className="conexoes-resumo" aria-label="Situação das conexões">
         <div>
           <strong>{r.dados.filter((i) => i.estado === "falha").length}</strong>
