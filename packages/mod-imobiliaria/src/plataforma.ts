@@ -1,27 +1,34 @@
+import { normalizarEmail, normalizarTelefoneBR } from "@plataforma/mod-pessoas";
 import { procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   AGENTES,
+  type AgenteId,
   BASE_TECNICA,
   CATALOGO_AGENTES,
+  type ConfigAgentes,
+  type ExecucaoAgente,
   FICHAS_AUTONOMIA,
   normalizarConfig,
   rodarAgente,
-  textoSeguroParaPublicar,
-  type AgenteId,
-  type ConfigAgentes,
-  type ExecucaoAgente,
   type SugestaoAgente,
+  textoSeguroParaPublicar,
 } from "./agentes.ts";
 import { priorizarPedidos } from "./decisoes.ts";
 import { montarGrafo } from "./grafo.ts";
-import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitular, pseudonimo } from "./titular.ts";
-import { normalizarEmail, normalizarTelefoneBR } from "@plataforma/mod-pessoas";
-import { funilSite, problemasAcervo, procuraOferta, processosImobiliaria, resumoAcervo, situacaoPortais } from "./inteligencia.ts";
+import {
+  funilSite,
+  problemasAcervo,
+  processosImobiliaria,
+  procuraOferta,
+  resumoAcervo,
+  situacaoPortais,
+} from "./inteligencia.ts";
 import { precoReferencia } from "./regras.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
-import { STATUS_VISIVEIS, type Imovel, type Lead, type SiteImobiliaria } from "./tipos.ts";
+import { type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS } from "./tipos.ts";
+import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitular, pseudonimo } from "./titular.ts";
 
 export interface DepsPlataforma {
   repo: RepositorioImobiliaria;
@@ -39,9 +46,19 @@ const DIA = 86_400_000;
 const entradaSite = z.object({ site: z.string().min(2).max(120) });
 const agenteId = z.enum(AGENTES);
 
-const PRIORIDADE: Record<SugestaoAgente["tipo"], number> = { alerta: 0, responder: 1, encomenda: 2, descricao: 3, preco: 4, tarefa: 5 };
+const PRIORIDADE: Record<SugestaoAgente["tipo"], number> = {
+  alerta: 0,
+  responder: 1,
+  encomenda: 2,
+  descricao: 3,
+  preco: 4,
+  tarefa: 5,
+};
 
-const NOMES: Record<AgenteId, string> = Object.fromEntries(CATALOGO_AGENTES.map((a) => [a.id, a.nome])) as Record<AgenteId, string>;
+const NOMES: Record<AgenteId, string> = Object.fromEntries(CATALOGO_AGENTES.map((a) => [a.id, a.nome])) as Record<
+  AgenteId,
+  string
+>;
 
 /** Telas "Hoje", "Site e portais" e "Agentes e processos" da plataforma, com dados reais da imobiliária. */
 export function criarRouterPlataforma(d: DepsPlataforma) {
@@ -53,13 +70,23 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
   }
 
   async function auditar(s: SiteImobiliaria, acao: string, alvo: string, detalhe: string, usuario: string) {
-    await d.repo.registrarAuditoria({ id: d.gerarId(), tenantId: s.tenantId, empresaId: s.empresaId, acao, alvo, detalhe, usuario, criadoEm: d.agora() });
+    await d.repo.registrarAuditoria({
+      id: d.gerarId(),
+      tenantId: s.tenantId,
+      empresaId: s.empresaId,
+      acao,
+      alvo,
+      detalhe,
+      usuario,
+      criadoEm: d.agora(),
+    });
   }
 
   /** O modo automático só age dentro da alçada de cada agente (FICHAS_AUTONOMIA). */
   function podeAplicarSozinho(cfg: ConfigAgentes, sug: SugestaoAgente): boolean {
     if (cfg[sug.agente].modo !== "automatico" || !FICHAS_AUTONOMIA[sug.agente].permitido) return false;
-    if (sug.agente === "redator") return sug.tipo === "descricao" && textoSeguroParaPublicar(sug.proposta.descricao ?? "");
+    if (sug.agente === "redator")
+      return sug.tipo === "descricao" && textoSeguroParaPublicar(sug.proposta.descricao ?? "");
     if (sug.agente === "revisor") return sug.tipo === "tarefa";
     return false;
   }
@@ -110,7 +137,13 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
                 sug.decididoPor = `automático (${NOMES[agente]})`;
                 if (efeito.anterior !== undefined) sug.proposta = { ...sug.proposta, anterior: efeito.anterior };
                 automaticas++;
-                await auditar(s, "agente.automatico", sug.imovelCodigo ?? sug.id, `${NOMES[agente]} aplicou: ${sug.titulo}`, sug.decididoPor);
+                await auditar(
+                  s,
+                  "agente.automatico",
+                  sug.imovelCodigo ?? sug.id,
+                  `${NOMES[agente]} aplicou: ${sug.titulo}`,
+                  sug.decididoPor,
+                );
               } catch {
                 // Se não deu para aplicar (ex.: imóvel mudou), fica pendente para uma pessoa.
               }
@@ -151,22 +184,32 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
     if (!ultima || d.agora().getTime() - ultima.inicio.getTime() > intervalo) await executar(s);
   }
 
-  async function aplicar(s: SiteImobiliaria, sug: SugestaoAgente, edicao: { descricao?: string; precoVenda?: number }, usuario: string): Promise<{ anterior?: string }> {
+  async function aplicar(
+    s: SiteImobiliaria,
+    sug: SugestaoAgente,
+    edicao: { descricao?: string; precoVenda?: number },
+    usuario: string,
+  ): Promise<{ anterior?: string }> {
     const momento = d.agora();
     let anterior: string | undefined;
     if (sug.tipo === "descricao" || sug.tipo === "preco") {
       const imovel = sug.imovelId ? await d.repo.obterImovel(s.tenantId, sug.imovelId) : null;
-      if (!imovel || imovel.empresaId !== s.empresaId) throw new TRPCError({ code: "NOT_FOUND", message: "O imóvel desta sugestão não existe mais." });
+      if (!imovel || imovel.empresaId !== s.empresaId)
+        throw new TRPCError({ code: "NOT_FOUND", message: "O imóvel desta sugestão não existe mais." });
       if (sug.tipo === "descricao") {
         const texto = (edicao.descricao ?? sug.proposta.descricao ?? "").trim();
-        if (texto.length < 60) throw new TRPCError({ code: "BAD_REQUEST", message: "A descrição precisa de pelo menos 60 caracteres." });
+        if (texto.length < 60)
+          throw new TRPCError({ code: "BAD_REQUEST", message: "A descrição precisa de pelo menos 60 caracteres." });
         anterior = imovel.descricao;
         await d.gravarImovel(s, { ...imovel, descricao: texto.slice(0, 6000), atualizadoEm: momento });
       } else {
         const preco = edicao.precoVenda ?? sug.proposta.precoVenda;
         if (!preco || preco <= 0) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o novo preço." });
         if (precoReferencia(imovel, "venda") !== sug.proposta.precoAtual) {
-          throw new TRPCError({ code: "CONFLICT", message: "O preço mudou depois da sugestão. Rode o avaliador de novo." });
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "O preço mudou depois da sugestão. Rode o avaliador de novo.",
+          });
         }
         await d.gravarImovel(s, { ...imovel, precoVenda: preco, atualizadoEm: momento });
       }
@@ -183,7 +226,8 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         });
       }
     }
-    if (sug.tipo === "alerta") await auditar(s, "pld.comunicar", sug.leadId ?? sug.chave, `Decidido comunicar ao COAF: ${sug.titulo}`, usuario);
+    if (sug.tipo === "alerta")
+      await auditar(s, "pld.comunicar", sug.leadId ?? sug.chave, `Decidido comunicar ao COAF: ${sug.titulo}`, usuario);
     return { anterior };
   }
 
@@ -193,7 +237,8 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
       novos: novos.length,
       esperandoMaisDe2h: novos.filter((l) => agora.getTime() - l.criadoEm.getTime() > 2 * 3_600_000).length,
       ultimos30Dias: leads.filter((l) => agora.getTime() - l.criadoEm.getTime() <= 30 * DIA).length,
-      ganhos30Dias: leads.filter((l) => l.status === "ganho" && agora.getTime() - l.atualizadoEm.getTime() <= 30 * DIA).length,
+      ganhos30Dias: leads.filter((l) => l.status === "ganho" && agora.getTime() - l.atualizadoEm.getTime() <= 30 * DIA)
+        .length,
     };
   };
 
@@ -231,28 +276,66 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         const execucoes = await d.repo.listarExecucoes(s.tenantId, s.empresaId, 20);
         const resumo = resumoAcervo(imoveis);
         const problemas = problemasAcervo(imoveis, agora);
-        const procura = procuraOferta(await d.repo.listarBuscas(s.tenantId, s.empresaId, new Date(agora.getTime() - 30 * DIA)), imoveis, 30);
+        const procura = procuraOferta(
+          await d.repo.listarBuscas(s.tenantId, s.empresaId, new Date(agora.getTime() - 30 * DIA)),
+          imoveis,
+          30,
+        );
 
         const mudou: { quando: Date; texto: string; tipo: "imovel" | "pedido" | "agente" | "busca" }[] = [];
         for (const i of imoveis) {
-          if (i.publicadoEm && i.publicadoEm >= ontem) mudou.push({ quando: i.publicadoEm, texto: `${i.codigo} publicado: ${i.titulo}`, tipo: "imovel" });
-          else if (i.atualizadoEm >= ontem && i.atualizadoEm > i.criadoEm) mudou.push({ quando: i.atualizadoEm, texto: `${i.codigo} alterado (${i.status})`, tipo: "imovel" });
+          if (i.publicadoEm && i.publicadoEm >= ontem)
+            mudou.push({ quando: i.publicadoEm, texto: `${i.codigo} publicado: ${i.titulo}`, tipo: "imovel" });
+          else if (i.atualizadoEm >= ontem && i.atualizadoEm > i.criadoEm)
+            mudou.push({ quando: i.atualizadoEm, texto: `${i.codigo} alterado (${i.status})`, tipo: "imovel" });
         }
-        for (const l of leads) if (l.criadoEm >= ontem) mudou.push({ quando: l.criadoEm, texto: `Pedido de ${l.tipo} ${l.imovelCodigo ? `no ${l.imovelCodigo}` : ""} (${l.protocolo})`.replace("  ", " "), tipo: "pedido" });
-        for (const e of execucoes) if (e.inicio >= ontem && e.novas) mudou.push({ quando: e.inicio, texto: `${NOMES[e.agente]}: ${e.resumo}`, tipo: "agente" });
-        if (buscas.length) mudou.push({ quando: agora, texto: `${buscas.length} ${buscas.length === 1 ? "busca" : "buscas"} no site nas últimas 24 h (${buscas.filter((b) => b.total === 0).length} sem resultado)`, tipo: "busca" });
+        for (const l of leads)
+          if (l.criadoEm >= ontem)
+            mudou.push({
+              quando: l.criadoEm,
+              texto: `Pedido de ${l.tipo} ${l.imovelCodigo ? `no ${l.imovelCodigo}` : ""} (${l.protocolo})`.replace(
+                "  ",
+                " ",
+              ),
+              tipo: "pedido",
+            });
+        for (const e of execucoes)
+          if (e.inicio >= ontem && e.novas)
+            mudou.push({ quando: e.inicio, texto: `${NOMES[e.agente]}: ${e.resumo}`, tipo: "agente" });
+        if (buscas.length)
+          mudou.push({
+            quando: agora,
+            texto: `${buscas.length} ${buscas.length === 1 ? "busca" : "buscas"} no site nas últimas 24 h (${buscas.filter((b) => b.total === 0).length} sem resultado)`,
+            tipo: "busca",
+          });
 
         const cfg = await config(s);
         return {
           empresa: s.marca.nome,
-          decisoes: ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler")
-            ? priorizarPedidos(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora })
-            : null,
-          acervo: { total: resumo.total, venda: resumo.venda, aluguel: resumo.aluguel, valorAnunciado: resumo.valorAnunciado, bairros: resumo.bairros, abaixoDoBairro: resumo.abaixoDoBairro },
+          decisoes:
+            ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler")
+              ? priorizarPedidos(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora })
+              : null,
+          acervo: {
+            total: resumo.total,
+            venda: resumo.venda,
+            aluguel: resumo.aluguel,
+            valorAnunciado: resumo.valorAnunciado,
+            bairros: resumo.bairros,
+            abaixoDoBairro: resumo.abaixoDoBairro,
+          },
           pedidos: resumoPedidos(leads, agora),
-          agentes: { ligados: AGENTES.filter((a) => cfg[a].ligado).length, automaticos: AGENTES.filter((a) => cfg[a].ligado && cfg[a].modo === "automatico").length, total: AGENTES.length, pendentes: pendentes.length, ultimaRodada: execucoes[0]?.inicio ?? null },
+          agentes: {
+            ligados: AGENTES.filter((a) => cfg[a].ligado).length,
+            automaticos: AGENTES.filter((a) => cfg[a].ligado && cfg[a].modo === "automatico").length,
+            total: AGENTES.length,
+            pendentes: pendentes.length,
+            ultimaRodada: execucoes[0]?.inicio ?? null,
+          },
           // Primeiro quem tem cliente esperando, depois o que muda o site.
-          fila: [...pendentes].sort((a, b) => PRIORIDADE[a.tipo] - PRIORIDADE[b.tipo] || b.criadoEm.getTime() - a.criadoEm.getTime()).slice(0, 8),
+          fila: [...pendentes]
+            .sort((a, b) => PRIORIDADE[a.tipo] - PRIORIDADE[b.tipo] || b.criadoEm.getTime() - a.criadoEm.getTime())
+            .slice(0, 8),
           processos: processosImobiliaria(leads, agora),
           problemas: problemas.filter((p) => p.quantidade > 0).map(({ exemplos: _e, ...p }) => p),
           faltaOferta: procura.filter((p) => p.situacao !== "boa").slice(0, 4),
@@ -269,21 +352,37 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         const imoveis = await d.repo.listarImoveis(s.tenantId, s.empresaId);
         const buscas = await d.repo.listarBuscas(s.tenantId, s.empresaId, desde);
         const leads = await d.repo.listarLeads(s.tenantId, s.empresaId, { desde });
-        const visualizacoes = imoveis.filter((i) => STATUS_VISIVEIS.includes(i.status)).reduce((a, i) => a + i.visualizacoes, 0);
+        const visualizacoes = imoveis
+          .filter((i) => STATUS_VISIVEIS.includes(i.status))
+          .reduce((a, i) => a + i.visualizacoes, 0);
         return {
           urlPublica: s.urlPublica,
           dias: input.dias,
           resumo: resumoAcervo(imoveis),
           problemas: problemasAcervo(imoveis, agora),
           procura: procuraOferta(buscas, imoveis),
-          buscas: { total: buscas.length, semResultado: buscas.filter((b) => b.total === 0).length, escritas: buscas.filter((b) => b.texto).length },
+          buscas: {
+            total: buscas.length,
+            semResultado: buscas.filter((b) => b.total === 0).length,
+            escritas: buscas.filter((b) => b.texto).length,
+          },
           funil: funilSite(buscas, visualizacoes, leads),
-          portais: { ...situacaoPortais(imoveis), feed: `${s.urlPublica.replace(/\/$/, "")}/imobiliaria/${s.chave}/vrsync.xml`, temToken: !!s.tokenFeed },
+          portais: {
+            ...situacaoPortais(imoveis),
+            feed: `${s.urlPublica.replace(/\/$/, "")}/imobiliaria/${s.chave}/vrsync.xml`,
+            temToken: !!s.tokenFeed,
+          },
           maisVistos: imoveis
             .filter((i) => STATUS_VISIVEIS.includes(i.status) && i.visualizacoes > 0)
             .sort((a, b) => b.visualizacoes - a.visualizacoes)
             .slice(0, 8)
-            .map((i) => ({ id: i.id, codigo: i.codigo, titulo: i.titulo, visualizacoes: i.visualizacoes, pedidos: leads.filter((l) => l.imovelId === i.id).length })),
+            .map((i) => ({
+              id: i.id,
+              codigo: i.codigo,
+              titulo: i.titulo,
+              visualizacoes: i.visualizacoes,
+              pedidos: leads.filter((l) => l.imovelId === i.id).length,
+            })),
         };
       }),
 
@@ -302,16 +401,34 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         }),
 
       alternar: procedimentoComPermissao("imobiliaria.imovel.gravar")
-        .input(entradaSite.extend({ agente: agenteId, ligado: z.boolean().optional(), modo: z.enum(["sugerir", "automatico"]).optional() }))
+        .input(
+          entradaSite.extend({
+            agente: agenteId,
+            ligado: z.boolean().optional(),
+            modo: z.enum(["sugerir", "automatico"]).optional(),
+          }),
+        )
         .mutation(async ({ ctx, input }) => {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
           if (input.modo === "automatico" && !FICHAS_AUTONOMIA[input.agente].permitido) {
             throw new TRPCError({ code: "BAD_REQUEST", message: FICHAS_AUTONOMIA[input.agente].regra });
           }
           const atual = await config(s);
-          const novo: ConfigAgentes = { ...atual, [input.agente]: { ligado: input.ligado ?? atual[input.agente].ligado, modo: input.modo ?? atual[input.agente].modo } };
+          const novo: ConfigAgentes = {
+            ...atual,
+            [input.agente]: {
+              ligado: input.ligado ?? atual[input.agente].ligado,
+              modo: input.modo ?? atual[input.agente].modo,
+            },
+          };
           await d.repo.salvarConfigAgentes(s.tenantId, s.empresaId, novo);
-          await auditar(s, "agente.configuracao", input.agente, `${NOMES[input.agente]}: ${novo[input.agente].ligado ? "ligado" : "pausado"}, modo ${novo[input.agente].modo}`, ctx.usuarioId ?? "equipe");
+          await auditar(
+            s,
+            "agente.configuracao",
+            input.agente,
+            `${NOMES[input.agente]}: ${novo[input.agente].ligado ? "ligado" : "pausado"}, modo ${novo[input.agente].modo}`,
+            ctx.usuarioId ?? "equipe",
+          );
           return novo;
         }),
 
@@ -322,10 +439,20 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
 
     sugestoes: router({
       listar: procedimentoComPermissao("imobiliaria.ler")
-        .input(entradaSite.extend({ status: z.array(z.enum(["pendente", "aprovada", "recusada"])).optional(), agente: agenteId.optional() }))
+        .input(
+          entradaSite.extend({
+            status: z.array(z.enum(["pendente", "aprovada", "recusada"])).optional(),
+            agente: agenteId.optional(),
+          }),
+        )
         .query(async ({ ctx, input }) => {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
-          return (await d.repo.listarSugestoes(s.tenantId, s.empresaId, { status: input.status, agente: input.agente ? [input.agente] : undefined })).slice(0, 200);
+          return (
+            await d.repo.listarSugestoes(s.tenantId, s.empresaId, {
+              status: input.status,
+              agente: input.agente ? [input.agente] : undefined,
+            })
+          ).slice(0, 200);
         }),
 
       decidir: procedimentoComPermissao("imobiliaria.imovel.gravar")
@@ -340,12 +467,21 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         .mutation(async ({ ctx, input }) => {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
           const sug = await d.repo.obterSugestao(s.tenantId, input.id);
-          if (!sug || sug.empresaId !== s.empresaId) throw new TRPCError({ code: "NOT_FOUND", message: "Sugestão não encontrada." });
-          if (sug.status !== "pendente") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Esta sugestão já foi decidida." });
+          if (!sug || sug.empresaId !== s.empresaId)
+            throw new TRPCError({ code: "NOT_FOUND", message: "Sugestão não encontrada." });
+          if (sug.status !== "pendente")
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Esta sugestão já foi decidida." });
           const usuario = ctx.usuarioId ?? "equipe";
           let anterior: string | undefined;
           if (input.decisao === "aprovar") anterior = (await aplicar(s, sug, input, usuario)).anterior;
-          if (input.decisao === "recusar" && sug.tipo === "alerta") await auditar(s, "pld.sem_indicio", sug.leadId ?? sug.chave, `Analisado sem indício: ${sug.titulo}`, usuario);
+          if (input.decisao === "recusar" && sug.tipo === "alerta")
+            await auditar(
+              s,
+              "pld.sem_indicio",
+              sug.leadId ?? sug.chave,
+              `Analisado sem indício: ${sug.titulo}`,
+              usuario,
+            );
           const decidida: SugestaoAgente = {
             ...sug,
             status: input.decisao === "aprovar" ? "aprovada" : "recusada",
@@ -367,16 +503,30 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         .mutation(async ({ ctx, input }) => {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
           const sug = await d.repo.obterSugestao(s.tenantId, input.id);
-          if (!sug || sug.empresaId !== s.empresaId) throw new TRPCError({ code: "NOT_FOUND", message: "Sugestão não encontrada." });
-          if (sug.status !== "aprovada" || sug.tipo !== "descricao" || sug.proposta.anterior === undefined || !sug.imovelId) {
-            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Só dá para desfazer uma descrição aprovada." });
+          if (!sug || sug.empresaId !== s.empresaId)
+            throw new TRPCError({ code: "NOT_FOUND", message: "Sugestão não encontrada." });
+          if (
+            sug.status !== "aprovada" ||
+            sug.tipo !== "descricao" ||
+            sug.proposta.anterior === undefined ||
+            !sug.imovelId
+          ) {
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Só dá para desfazer uma descrição aprovada.",
+            });
           }
           const imovel = await d.repo.obterImovel(s.tenantId, sug.imovelId);
           if (!imovel) throw new TRPCError({ code: "NOT_FOUND", message: "O imóvel não existe mais." });
           await d.gravarImovel(s, { ...imovel, descricao: sug.proposta.anterior, atualizadoEm: d.agora() });
           const usuario = ctx.usuarioId ?? "equipe";
           await auditar(s, "agente.desfeito", sug.imovelCodigo ?? sug.id, `Desfeito: ${sug.titulo}`, usuario);
-          return d.repo.salvarSugestao({ ...sug, status: "recusada", decididoEm: d.agora(), decididoPor: `desfeito por ${usuario}` });
+          return d.repo.salvarSugestao({
+            ...sug,
+            status: "recusada",
+            decididoEm: d.agora(),
+            decididoPor: `desfeito por ${usuario}`,
+          });
         }),
     }),
 
@@ -394,8 +544,16 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           agora,
           minimoItem: input.minimoItem,
           outrasEmpresas: [
-            { id: "otica", nome: "Óticas (4 lojas)", detalhe: "Próxima fase. A receita fica isolada na ótica (dado de saúde)." },
-            { id: "construtora", nome: "Construtora", detalhe: "Próxima fase: obras, orçamento SINAPI e vendas na planta." },
+            {
+              id: "otica",
+              nome: "Óticas (4 lojas)",
+              detalhe: "Próxima fase. A receita fica isolada na ótica (dado de saúde).",
+            },
+            {
+              id: "construtora",
+              nome: "Construtora",
+              detalhe: "Próxima fase: obras, orçamento SINAPI e vendas na planta.",
+            },
           ],
         });
       }),
@@ -408,14 +566,22 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
           const telefone = input.telefone?.trim() ? normalizarTelefoneBR(input.telefone) : null;
           const email = input.email?.trim() ? normalizarEmail(input.email) : null;
-          if (!telefone && !email) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o telefone com DDD ou o e-mail do titular." });
+          if (!telefone && !email)
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o telefone com DDD ou o e-mail do titular." });
           const agora = d.agora();
           const pedidos = pedidosDoTitular(await d.repo.listarLeads(s.tenantId, s.empresaId), { telefone, email });
-          await auditar(s, "titular.consulta", pseudonimo(telefone ?? email!), `${pedidos.length} ${pedidos.length === 1 ? "pedido encontrado" : "pedidos encontrados"}`, ctx.usuarioId ?? "equipe");
+          await auditar(
+            s,
+            "titular.consulta",
+            pseudonimo(telefone ?? email!),
+            `${pedidos.length} ${pedidos.length === 1 ? "pedido encontrado" : "pedidos encontrados"}`,
+            ctx.usuarioId ?? "equipe",
+          );
           return {
             encontrados: pedidos.length,
             pedidos: pedidos.map((l) => ({ ...l, guardaLegal: motivoGuardaLegal(l, agora) })),
-            outrasBases: "Buscas do site não guardam dado pessoal. Cadastros de outras empresas do grupo são consultados no módulo Pessoas.",
+            outrasBases:
+              "Buscas do site não guardam dado pessoal. Cadastros de outras empresas do grupo são consultados no módulo Pessoas.",
           };
         }),
 
@@ -425,19 +591,33 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
           const telefone = input.telefone?.trim() ? normalizarTelefoneBR(input.telefone) : null;
           const email = input.email?.trim() ? normalizarEmail(input.email) : null;
-          if (!telefone && !email) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o telefone com DDD ou o e-mail do titular." });
+          if (!telefone && !email)
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o telefone com DDD ou o e-mail do titular." });
           const pedidos = pedidosDoTitular(await d.repo.listarLeads(s.tenantId, s.empresaId), { telefone, email });
-          await auditar(s, "titular.exportacao", pseudonimo(telefone ?? email!), `${pedidos.length} ${pedidos.length === 1 ? "pedido exportado" : "pedidos exportados"}`, ctx.usuarioId ?? "equipe");
+          await auditar(
+            s,
+            "titular.exportacao",
+            pseudonimo(telefone ?? email!),
+            `${pedidos.length} ${pedidos.length === 1 ? "pedido exportado" : "pedidos exportados"}`,
+            ctx.usuarioId ?? "equipe",
+          );
           return exportacaoTitular(pedidos, s.marca.nome, d.agora());
         }),
 
       anonimizar: procedimentoComPermissao("imobiliaria.lead.gravar")
-        .input(entradaSite.extend({ telefone: z.string().max(30).optional(), email: z.string().max(120).optional(), confirmacao: z.literal("ELIMINAR") }))
+        .input(
+          entradaSite.extend({
+            telefone: z.string().max(30).optional(),
+            email: z.string().max(120).optional(),
+            confirmacao: z.literal("ELIMINAR"),
+          }),
+        )
         .mutation(async ({ ctx, input }) => {
           const s = await d.siteDoTenant(input.site, ctx.tenantId);
           const telefone = input.telefone?.trim() ? normalizarTelefoneBR(input.telefone) : null;
           const email = input.email?.trim() ? normalizarEmail(input.email) : null;
-          if (!telefone && !email) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o telefone com DDD ou o e-mail do titular." });
+          if (!telefone && !email)
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o telefone com DDD ou o e-mail do titular." });
           const agora = d.agora();
           const pedidos = pedidosDoTitular(await d.repo.listarLeads(s.tenantId, s.empresaId), { telefone, email });
           let eliminados = 0;
@@ -450,7 +630,13 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
               eliminados++;
             }
           }
-          await auditar(s, "titular.anonimizacao", pseudonimo(telefone ?? email!), `${eliminados} pedidos anonimizados, ${mantidos.length} mantidos por guarda legal`, ctx.usuarioId ?? "equipe");
+          await auditar(
+            s,
+            "titular.anonimizacao",
+            pseudonimo(telefone ?? email!),
+            `${eliminados} pedidos anonimizados, ${mantidos.length} mantidos por guarda legal`,
+            ctx.usuarioId ?? "equipe",
+          );
           return { eliminados, mantidos };
         }),
     }),
@@ -466,7 +652,11 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
   /** Rodada agendada (Cloud Scheduler): roda os agentes ligados, com a autonomia configurada. */
   async function executarAgendado(s: SiteImobiliaria) {
     const execucoes = await executar(s);
-    return { agentes: execucoes.length, novas: execucoes.reduce((a, e) => a + e.novas, 0), erros: execucoes.filter((e) => e.erro).length };
+    return {
+      agentes: execucoes.length,
+      novas: execucoes.reduce((a, e) => a + e.novas, 0),
+      erros: execucoes.filter((e) => e.erro).length,
+    };
   }
 
   return { router: rotas, executarAgendado };

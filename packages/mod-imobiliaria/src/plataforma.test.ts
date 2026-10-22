@@ -1,9 +1,9 @@
-import { criarChamador, RegistroServicos, type ContextoPlataforma } from "@plataforma/modulo-sdk";
+import { type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
 import { agenteRevisor, descricaoPelaFicha } from "./agentes.ts";
 import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
 import { criarModuloImobiliaria } from "./index.ts";
-import { funilSite, problemasAcervo, procuraOferta, processosImobiliaria, type RegistroBusca } from "./inteligencia.ts";
+import { funilSite, problemasAcervo, processosImobiliaria, procuraOferta, type RegistroBusca } from "./inteligencia.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 import type { Imovel, Lead } from "./tipos.ts";
 
@@ -38,7 +38,12 @@ function montar(opcoes: { redigir?: (t: string, p: string) => Promise<string> } 
   };
 }
 
-const pedido = { site: "casanova", nome: "Mariana Alves", telefone: "(65) 99999-1234", consentimentoContato: true as const };
+const pedido = {
+  site: "casanova",
+  nome: "Mariana Alves",
+  telefone: "(65) 99999-1234",
+  consentimentoContato: true as const,
+};
 
 describe("inteligência do acervo", () => {
   const imoveis = imoveisDemonstracao(agora);
@@ -46,13 +51,21 @@ describe("inteligência do acervo", () => {
   it("conta os problemas do acervo só entre os visíveis", () => {
     const p = problemasAcervo(imoveis, agora);
     const fotos = p.find((x) => x.chave === "poucas_fotos")!;
-    expect(fotos.quantidade).toBe(imoveis.filter((i) => ["publicado", "reservado"].includes(i.status) && i.fotos.length < 5).length);
+    expect(fotos.quantidade).toBe(
+      imoveis.filter((i) => ["publicado", "reservado"].includes(i.status) && i.fotos.length < 5).length,
+    );
     expect(fotos.exemplos.length).toBeLessThanOrEqual(8);
   });
 
   it("agrupa buscas iguais e aponta onde falta oferta", () => {
     const b = (texto: string | null, filtros: RegistroBusca["filtros"], total: number): RegistroBusca => ({
-      id: Math.random().toString(), tenantId: DEMO_TENANT, empresaId: "e", texto, filtros, total, criadoEm: agora,
+      id: Math.random().toString(),
+      tenantId: DEMO_TENANT,
+      empresaId: "e",
+      texto,
+      filtros,
+      total,
+      criadoEm: agora,
     });
     const linhas = procuraOferta(
       [
@@ -72,12 +85,38 @@ describe("inteligência do acervo", () => {
 
   it("monta o funil e os processos a partir dos pedidos", () => {
     const lead = (status: Lead["status"], horas: number, tipo: Lead["tipo"] = "visita"): Lead => ({
-      id: Math.random().toString(), protocolo: "CN-1", tenantId: DEMO_TENANT, empresaId: "e", tipo, status, imovelId: null, imovelCodigo: null,
-      nome: "A", telefone: "+5565999999999", email: null, mensagem: null, visita: null, proposta: null, encomenda: null, anuncio: null,
-      consentimentoContato: true, consentimentoGrupo: false, origem: "site", utm: null, responsavelId: null, observacoesInternas: null,
-      criadoEm: new Date(agora.getTime() - horas * 3_600_000), atualizadoEm: new Date(agora.getTime() - horas * 3_600_000),
+      id: Math.random().toString(),
+      protocolo: "CN-1",
+      tenantId: DEMO_TENANT,
+      empresaId: "e",
+      tipo,
+      status,
+      imovelId: null,
+      imovelCodigo: null,
+      nome: "A",
+      telefone: "+5565999999999",
+      email: null,
+      mensagem: null,
+      visita: null,
+      proposta: null,
+      encomenda: null,
+      anuncio: null,
+      consentimentoContato: true,
+      consentimentoGrupo: false,
+      origem: "site",
+      utm: null,
+      responsavelId: null,
+      observacoesInternas: null,
+      criadoEm: new Date(agora.getTime() - horas * 3_600_000),
+      atualizadoEm: new Date(agora.getTime() - horas * 3_600_000),
     });
-    const leads = [lead("novo", 5), lead("novo", 1), lead("visita_agendada", 10), lead("ganho", 50), lead("novo", 30, "anunciar")];
+    const leads = [
+      lead("novo", 5),
+      lead("novo", 1),
+      lead("visita_agendada", 10),
+      lead("ganho", 50),
+      lead("novo", 30, "anunciar"),
+    ];
     const funil = funilSite([], 120, leads);
     expect(funil.map((f) => f.quantidade)).toEqual([0, 120, 4, 2, 1, 1]);
     const [venda, , captacao] = processosImobiliaria(leads, agora);
@@ -95,7 +134,13 @@ describe("inteligência do acervo", () => {
   });
 
   it("revisor monta uma lista por semana", () => {
-    const ctx = { site: siteCasaNova(), imoveis: imoveis.map((i) => ({ ...i, fotos: i.fotos.slice(0, 2) })), leads: [], agora, jaSugeridas: new Set<string>() };
+    const ctx = {
+      site: siteCasaNova(),
+      imoveis: imoveis.map((i) => ({ ...i, fotos: i.fotos.slice(0, 2) })),
+      leads: [],
+      agora,
+      jaSugeridas: new Set<string>(),
+    };
     const [lista] = agenteRevisor(ctx);
     expect(lista!.chave).toBe("revisao:2026-10-18");
     expect(agenteRevisor({ ...ctx, jaSugeridas: new Set([lista!.chave]) })).toHaveLength(0);
@@ -111,19 +156,34 @@ describe("plataforma da imobiliária", () => {
 
   it("registra a busca do site sem contar duas vezes", async () => {
     const { visitante, repo, avancar } = montar();
-    await visitante.publico.registrarBusca({ site: "casanova", texto: "casa com piscina", filtros: { tipos: ["casa"], caracteristicas: ["Piscina"] } });
-    await visitante.publico.registrarBusca({ site: "casanova", filtros: { tipos: ["casa"], caracteristicas: ["Piscina"], pagina: 1 } });
+    await visitante.publico.registrarBusca({
+      site: "casanova",
+      texto: "casa com piscina",
+      filtros: { tipos: ["casa"], caracteristicas: ["Piscina"] },
+    });
+    await visitante.publico.registrarBusca({
+      site: "casanova",
+      filtros: { tipos: ["casa"], caracteristicas: ["Piscina"], pagina: 1 },
+    });
     expect(repo.buscas).toHaveLength(1);
     expect(repo.buscas[0]!.texto).toBe("casa com piscina");
     avancar(60_000);
-    await visitante.publico.registrarBusca({ site: "casanova", filtros: { tipos: ["casa"], caracteristicas: ["Piscina"] } });
+    await visitante.publico.registrarBusca({
+      site: "casanova",
+      filtros: { tipos: ["casa"], caracteristicas: ["Piscina"] },
+    });
     expect(repo.buscas).toHaveLength(2);
   });
 
   it("Hoje roda os agentes e o atendente prepara a resposta do pedido novo", async () => {
     const { visitante, equipe, repo } = montar();
     const imovel = [...repo.imoveis.values()].find((i) => i.status === "publicado")!;
-    await visitante.publico.enviarPedido({ ...pedido, tipo: "visita", imovel: imovel.codigo, visita: { data: "2026-10-24", periodo: "manha" } });
+    await visitante.publico.enviarPedido({
+      ...pedido,
+      tipo: "visita",
+      imovel: imovel.codigo,
+      visita: { data: "2026-10-24", periodo: "manha" },
+    });
     const hoje = await equipe.admin.plataforma.hoje({ site: "casanova" });
     expect(hoje.pedidos.novos).toBe(1);
     expect(hoje.agentes.pendentes).toBeGreaterThan(0);
@@ -132,12 +192,18 @@ describe("plataforma da imobiliária", () => {
     expect(resposta.proposta.mensagem).toContain("24/10/2026, de manhã");
     expect(resposta.proposta.whatsapp).toMatch(/^https:\/\/wa\.me\/5565999991234\?text=/);
 
-    const decidida = await equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: resposta.id, decisao: "aprovar" });
+    const decidida = await equipe.admin.plataforma.sugestoes.decidir({
+      site: "casanova",
+      id: resposta.id,
+      decisao: "aprovar",
+    });
     expect(decidida.status).toBe("aprovada");
     const [lead] = await repo.listarLeads(DEMO_TENANT, imovel.empresaId);
     expect(lead!.status).toBe("em_atendimento");
     expect(lead!.observacoesInternas).toContain("Atendente do site");
-    await expect(equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: resposta.id, decisao: "aprovar" })).rejects.toThrow(/já foi decidida/);
+    await expect(
+      equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: resposta.id, decisao: "aprovar" }),
+    ).rejects.toThrow(/já foi decidida/);
   });
 
   it("Hoje expõe prioridades apenas com leitura de pedidos e recalcula após encerramento", async () => {
@@ -149,7 +215,9 @@ describe("plataforma da imobiliária", () => {
     expect(hoje.decisoes?.itens[0]).toMatchObject({ pedidoId: salvo.id, urgencia: "alta" });
     expect((await leitor.admin.plataforma.hoje({ site: "casanova" })).decisoes).toBeNull();
     await equipe.admin.pedidos.atualizar({ site: "casanova", id: salvo.id, responsavelId: "Equipe teste" });
-    expect((await equipe.admin.plataforma.hoje({ site: "casanova" })).decisoes?.itens[0]?.responsavelId).toBe("Equipe teste");
+    expect((await equipe.admin.plataforma.hoje({ site: "casanova" })).decisoes?.itens[0]?.responsavelId).toBe(
+      "Equipe teste",
+    );
     const lead = await repo.obterLead(DEMO_TENANT, salvo.id);
     await repo.salvarLead({ ...lead!, status: "ganho" });
     expect((await equipe.admin.plataforma.hoje({ site: "casanova" })).decisoes?.total).toBe(0);
@@ -166,9 +234,14 @@ describe("plataforma da imobiliária", () => {
 
   it("redator usa a IA quando ligada e grava a descrição aprovada (com edição)", async () => {
     const pedidos: string[] = [];
-    const { equipe, repo } = montar({ redigir: async (_t, p) => (pedidos.push(p), "Texto escrito pela IA. ".repeat(20)) });
+    const { equipe, repo } = montar({
+      redigir: async (_t, p) => {
+        pedidos.push(p);
+        return "Texto escrito pela IA. ".repeat(20);
+      },
+    });
     const alvo = [...repo.imoveis.values()].find((i) => i.status === "publicado")!;
-    alvo.descricao = "Casa boa.".padEnd(80, " ") + ".";
+    alvo.descricao = `${"Casa boa.".padEnd(80, " ")}.`;
     alvo.visualizacoes = 9999;
     await equipe.admin.plataforma.agentes.executar({ site: "casanova", agente: "redator" });
     const lista = await equipe.admin.plataforma.sugestoes.listar({ site: "casanova", agente: "redator" });
@@ -176,12 +249,21 @@ describe("plataforma da imobiliária", () => {
     expect(sug.origem).toBe("ia");
     expect(pedidos.some((p) => p.includes(alvo.codigo) && !p.includes(alvo.enderecoPrivado ?? "§§§"))).toBe(true);
     const editado = "Casa ampla e iluminada, com quintal e área gourmet, pronta para morar. Agende sua visita.";
-    await equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: sug.id, decisao: "aprovar", descricao: editado });
+    await equipe.admin.plataforma.sugestoes.decidir({
+      site: "casanova",
+      id: sug.id,
+      decisao: "aprovar",
+      descricao: editado,
+    });
     expect(repo.imoveis.get(alvo.id)!.descricao).toBe(editado);
   });
 
   it("sem IA o redator monta o texto pela ficha, e erro da IA não para a rodada", async () => {
-    const { equipe } = montar({ redigir: async () => { throw new Error("sem crédito"); } });
+    const { equipe } = montar({
+      redigir: async () => {
+        throw new Error("sem crédito");
+      },
+    });
     const [exec] = await equipe.admin.plataforma.agentes.executar({ site: "casanova", agente: "redator" });
     expect(exec!.erro).toBeNull();
     const lista = await equipe.admin.plataforma.sugestoes.listar({ site: "casanova", agente: "redator" });
@@ -201,12 +283,18 @@ describe("plataforma da imobiliária", () => {
     const { equipe, leitor } = montar();
     await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
     const [s] = await leitor.admin.plataforma.sugestoes.listar({ site: "casanova", status: ["pendente"] });
-    await expect(leitor.admin.plataforma.sugestoes.decidir({ site: "casanova", id: s!.id, decisao: "aprovar" })).rejects.toThrow();
+    await expect(
+      leitor.admin.plataforma.sugestoes.decidir({ site: "casanova", id: s!.id, decisao: "aprovar" }),
+    ).rejects.toThrow();
   });
 
   it("Site e portais traz acervo, procura, funil e portais", async () => {
     const { equipe, visitante } = montar();
-    await visitante.publico.registrarBusca({ site: "casanova", texto: "fazenda até 10 mil", filtros: { tipos: ["fazenda"], precoMax: 10_000 } });
+    await visitante.publico.registrarBusca({
+      site: "casanova",
+      texto: "fazenda até 10 mil",
+      filtros: { tipos: ["fazenda"], precoMax: 10_000 },
+    });
     const r = await equipe.admin.plataforma.site({ site: "casanova" });
     expect(r.resumo.total).toBeGreaterThan(0);
     expect(r.procura[0]).toMatchObject({ frase: "fazenda até 10 mil", oferta: 0, situacao: "falta" });
