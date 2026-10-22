@@ -1,15 +1,15 @@
 {
-  "commit": "c1a57aba4090fbfd4b2fa55fc86ddb98abab0052",
+  "commit": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
   "CI": {
-    "id": 39870694825,
+    "id": 39871808477,
     "conclusao": "success"
   },
   "Qualidade": {
-    "id": 39870694830,
+    "id": 39871808397,
     "conclusao": "success"
   },
   "Seguranca": {
-    "id": 39870695272,
+    "id": 39871808654,
     "conclusao": "success"
   }
 }

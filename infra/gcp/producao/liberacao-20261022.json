@@ -1,92 +1,110 @@
 {
   "data": "2026-10-22",
-  "commitCodigo": "87b5f994c8aedb99c74351a38436a48a029ff6a8",
-  "mainConciliada": "0c6604045daee90381433c7501da97f081ab8207",
-  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/13",
+  "estado": "candidata_sem_trafego_aguardando_homologacao_autenticada",
+  "commitCodigo": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/21",
+  "registroAnteriorPreservado": "infra/gcp/producao/liberacao-20261022-auditoria-original.json",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
   "cloudBuild": {
-    "projeto": "avd-uisa-sistema-vision",
-    "id": "559b898b-35ff-4fa9-ba56-f007919188df",
+    "id": "9dcd84a1-5e68-4273-9557-90d79a89c5f3",
     "status": "SUCCESS"
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:1a041db765ab32568b3bba0c1f592eea976014b61845c3d445b1ca4745816f3c",
-  "relatorios": "gs://avd-uisa-sistema-vision_cloudbuild/producao/559b898b-35ff-4fa9-ba56-f007919188df/",
-  "hashesRelatorios": {
-    "trivy.json": "58ae3f61e09518ecd064a32941c4d1884cd4270bebf392142b8faee3b41e6e2a",
-    "sbom.cdx.json": "a5b63e7a85b37b0518c291cd8ac5449df927e29c149e54bae1354605532e01e5",
-    "smoke-imagem.json": "282166f81e2e9616adf91e3ad0d16a8faf59da62dab6e8ca84c5c942480b700a"
-  },
-  "validacao": {
-    "altasCriticasComCorrecao": 0,
-    "componentesSbom": 81,
-    "testeImagem": {
-      "ok": true,
-      "modo": "production",
-      "runtimeSemDDL": true,
-      "redeSemSaida": true,
-      "autenticacaoEquipeCliente": true,
-      "cookieSeguro": true,
-      "encerramentoLimpo": true,
-      "iaCliente360RuntimeRestrito": true
-    },
-    "testesPostgresReal": 7,
-    "workspaces": 19,
-    "planoProducao": 2,
-    "knip": "aprovado",
-    "navegadorLocal": "Navegação anterior preservada; conferência do domínio principal em sessão existente, sem gravações reais.",
-    "ciRemoto": "não confirmado para este commit",
-    "verificar": "aprovado: tipos, testes, arquitetura e licenças",
-    "navegadorProducao": "Sessão existente preservada; Hoje, Cliente 360, Cérebro e Mesa de Crédito conferidos no domínio principal, sem gravações reais."
-  },
-  "deployRealizado": true,
-  "bancoRealAlterado": true,
-  "trafegoAlterado": true,
-  "pendencias": [],
-  "destinoAtualObservado": {
-    "servico": "casanova-teste",
-    "revisao": "casanova-teste-prd87b5f99",
-    "dominios": ["nossacasa.kytto.com.br", "casanova.kytto.com.br"],
-    "aviso": "Estado observado durante a preparação; conferir novamente antes da promoção."
-  },
-  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07",
   "backup": {
     "instancia": "casanova-pg",
-    "id": "1792691697326",
+    "id": "1792710141853",
     "status": "SUCCESSFUL",
     "restauracaoEnsaiada": false
   },
   "migracoes": {
-    "execucao": "casanova-auditoria-migrar-qdgvq",
-    "aplicadas": 2,
-    "modulos": ["c360", "ia"],
-    "historicoVerificado": true
-  },
-  "enderecoPublico": {
-    "execucao": "casanova-auditoria-url-gkjjp",
-    "urlPublica": "https://nossacasa.kytto.com.br",
-    "confirmadoViaApiPublica": true,
-    "confirmadoNoFeedDaGestao": true,
-    "demaisConfiguracoesPreservadas": true
+    "historicoInicialReal": 31,
+    "arquivosOriginaisReproduzidos": 30,
+    "marcadorLegadoSemChecksum": "otica/0001_registros.sql",
+    "aplicadas": [
+      "core/0003_consentimento_empresa.sql",
+      "leiloes/0005_mercado_regional.sql",
+      "leiloes/0006_mercado_casanova_rls.sql"
+    ],
+    "execucoes": ["casanova-unificada-migrar-xkcxt", "casanova-unificada-migrar-j2f5h"],
+    "verificadasAtuais": 30,
+    "ensaioPostgres16SemBypassRls": true,
+    "segundaExecucaoEnsaio": 0,
+    "arquivosAplicadosAlterados": false
   },
   "permissoes": {
-    "autorizacao": "Usuário autorizou explicitamente acesso interno de leitura e gravação para casanova_runtime nos módulos, incluindo IA/C360, sem DDL e preservando RLS.",
-    "execucao": "casanova-auditoria-permissoes-b9c9x",
-    "ok": true,
+    "papel": "casanova_runtime",
+    "execucao": "casanova-unificada-permissoes-7q9j6",
     "runtimeSemDDL": true
   },
-  "publicacao": {
-    "servico": "casanova-teste",
-    "revisao": "casanova-teste-prd87b5f99",
-    "trafegoPercentual": 100,
-    "dominioPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
-    "base": "casanova-pg",
-    "baseSegredoRuntimePreservado": "casanova-runtime-mesa-url:1",
-    "candidataValidadaSemTrafego": true,
+  "dominio": {
+    "execucao": "casanova-unificada-dominio-gzw25",
+    "demaisConfiguracoesPreservadas": true
+  },
+  "candidata": {
+    "revisao": "casanova-teste-00070-fen",
+    "tag": "unificada",
+    "url": "https://unificada---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma",
+    "trafegoPercentual": 0,
     "prontidaoPersistente": true,
-    "modulosAtivos": 15,
-    "sessaoExistentePreservada": true,
-    "imoveisVisiveis": 355,
-    "gravacoesFicticiasProducao": false,
-    "agendamentoNovoHabilitado": false,
-    "revisaoReversao": "casanova-teste-mesa-20261022"
-  }
+    "modulos": [
+      "core",
+      "pessoas",
+      "crm",
+      "ia",
+      "imobiliaria",
+      "dados",
+      "fiscal",
+      "integracoes",
+      "automacao",
+      "portal",
+      "otica",
+      "construtora",
+      "canais",
+      "leiloes"
+    ],
+    "visualPublicoComputador": true,
+    "homologacaoAutenticadaComputador": false,
+    "homologacaoAutenticadaCelular": false
+  },
+  "publicacao": {
+    "revisaoPromovida": null,
+    "trafegoAlteradoPorEstaEntrega": false,
+    "revisaoAtual100": "casanova-teste-00066-bul",
+    "reversao": "casanova-teste-00066-bul",
+    "motivoPendente": "Item 5.7 do pedido exige conferência autenticada da candidata antes da promoção; sessão da equipe ainda indisponível."
+  },
+  "preservacao": {
+    "publicacaoParalela": "b7488952b3e758ec59a51a2f27dcbe34c7453a51",
+    "contaCloudSqlSegredosPreservados": true,
+    "tagsPreservadas": 14,
+    "gravacaoFicticiaProducao": false,
+    "PR18Mesclado": "f4a6f3d4c732711fdca4c982529dfce9b1062e41"
+  },
+  "validacao": {
+    "testesUnidadeIntegracaoLocais": 710,
+    "siteE2E": 6,
+    "portalE2E": 40,
+    "producaoLocalApi": 7,
+    "producaoLocalNavegador": 36,
+    "producaoLocalExemplosNaoExecutados": 4,
+    "arquiteturaModulos": 451,
+    "licencasWorkspaces": 20,
+    "knip": "aprovado",
+    "scannerAltasCriticasCorrigiveis": 0,
+    "sitemapCanonicalUrls": 362,
+    "ciRemoto": {
+      "commitCodigo": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
+      "CI": "success",
+      "Qualidade": "success",
+      "Seguranca": "success"
+    }
+  },
+  "ondaA": ["019-proxima-melhor-acao", "020-cabe-no-meu-bolso", "021-encomenda-compativel", "022-recompra-otica"],
+  "pendencias": [
+    "Homologação autenticada da candidata em computador e celular e promoção exata",
+    "Bucket privado para Documentos e Crédito, ativados conjuntamente",
+    "Acesso autorizado Meta e feeds parceiros",
+    "Credenciais/homologação de bancos e fiscal conforme fornecedor contratado",
+    "Credencial Gemini do revisor adiada pelo usuário"
+  ]
 }

@@ -1,7 +1,7 @@
 {
-  "cloudBuild": "7889d412-8051-4b01-9a31-cf7440b87d06",
-  "commit": "c1a57aba4090fbfd4b2fa55fc86ddb98abab0052",
+  "cloudBuild": "9dcd84a1-5e68-4273-9557-90d79a89c5f3",
+  "commit": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
   "altasCriticasCorrigiveis": 0,
-  "relatorio": "gs://avd-uisa-sistema-vision_cloudbuild/producao/7889d412-8051-4b01-9a31-cf7440b87d06/trivy.json",
-  "inventario": "gs://avd-uisa-sistema-vision_cloudbuild/producao/7889d412-8051-4b01-9a31-cf7440b87d06/sbom.cdx.json"
+  "relatorio": "gs://avd-uisa-sistema-vision_cloudbuild/producao/9dcd84a1-5e68-4273-9557-90d79a89c5f3/trivy.json",
+  "inventario": "gs://avd-uisa-sistema-vision_cloudbuild/producao/9dcd84a1-5e68-4273-9557-90d79a89c5f3/sbom.cdx.json"
 }
