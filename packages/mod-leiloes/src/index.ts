@@ -24,6 +24,7 @@ import {
   novaAnalise,
   TRANSICOES,
 } from "./analise-humana.ts";
+import { baixarPadrao, previaResposta } from "./baixar.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
 import { buscarTaxas, simularParcela, type TaxasFinanciamento } from "./fontes/bcb.ts";
 import { type JurosImobiliario, lerJurosBcb, URL_JUROS_BCB } from "./fontes/bcb-bancos.ts";
@@ -53,6 +54,7 @@ import { ehXlsx, xlsxParaTexto } from "./xlsx.ts";
 
 export * from "./analise.ts";
 export * from "./analise-humana.ts";
+export * from "./baixar.ts";
 export * from "./caixa.ts";
 export * from "./fontes/bcb.ts";
 export * from "./fontes/bcb-bancos.ts";
@@ -104,19 +106,6 @@ const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 function decodificar(bruto: Uint8Array): string {
   const utf8 = new TextDecoder("utf-8").decode(bruto);
   return utf8.includes("\uFFFD") ? new TextDecoder("latin1").decode(bruto) : utf8;
-}
-
-async function baixarPadrao(url: string): Promise<Uint8Array> {
-  const r = await fetch(url, {
-    headers: {
-      "user-agent": "Mozilla/5.0 (radar de leilões; download da lista pública)",
-      accept: "text/csv,application/json,text/html,*/*",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(120_000),
-  });
-  if (!r.ok) throw new Error(`A fonte respondeu ${r.status} para ${url}`);
-  return new Uint8Array(await r.arrayBuffer());
 }
 
 const entradaBusca = filtrosOportunidade.extend({ parametros: parametrosCusto.partial().optional() });
@@ -378,7 +367,8 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     const alvo = uf ? uf.toUpperCase() : "geral";
     const bruto = await baixar(URL_LISTA_CAIXA(alvo));
     const lida = dadosDaListaCaixa(bruto, localidades());
-    if (!lida.dados.length) throw new Error("A lista da Caixa veio vazia ou num formato desconhecido.");
+    if (!lida.dados.length)
+      throw new Error(`A lista da Caixa veio vazia ou num formato desconhecido: ${previaResposta(bruto)}`);
     return aplicarImportacao(tenantId, "caixa", lida.dados, {
       completa: true,
       erros: lida.erros,
