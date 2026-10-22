@@ -60,10 +60,12 @@ export interface Custos {
 }
 
 /** Referência de mercado de fora da fonte (ex.: m² mediano do acervo da imobiliária na mesma cidade e tipo). */
+/** Referência de mercado de fora da fonte; com bairro, tenta primeiro a mediana do bairro. */
 export type ReferenciaMercado = (
   cidade: string,
   uf: string,
   tipo: TipoBem,
+  bairro?: string,
 ) => { m2: number; amostra: number; fonte: string } | null;
 
 export function calcularCustos(
@@ -79,7 +81,7 @@ export function calcularCustos(
   const reforma = pct(p.reformaPct);
   const total = o.preco + itbi + registro + comissao + reforma + p.debitosEstimados + p.desocupacao;
   const area = areaReferencia(o);
-  const m = mercado && area ? mercado(o.cidade, o.uf, o.tipo) : null;
+  const m = mercado && area ? mercado(o.cidade, o.uf, o.tipo, o.bairro) : null;
   const referencia = m ? Math.round(m.m2 * area!) : o.avaliacao;
   const margem = referencia ? referencia - total : null;
   return {
@@ -126,6 +128,14 @@ export function riscos(o: Oportunidade): Risco[] {
       texto: "Leilão judicial: conferir débitos que acompanham o imóvel, recursos no processo e eventual meação.",
     });
   if ((o.descontoPct ?? 0) === 0) r.push({ nivel: "baixo", texto: "Sem desconto sobre a avaliação." });
+  if (o.avaliacao && o.descontoPct !== null && o.avaliacao > 0) {
+    const calculado = (1 - o.preco / o.avaliacao) * 100;
+    if (Math.abs(calculado - o.descontoPct) > 1)
+      r.push({
+        nivel: "baixo",
+        texto: `Desconto informado pela fonte (${o.descontoPct.toLocaleString("pt-BR")}%) diverge do calculado (${calculado.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%).`,
+      });
+  }
   if (!areaReferencia(o)) r.push({ nivel: "baixo", texto: "Área não informada: não dá para comparar o preço do m²." });
   if (!o.codigoIbge) r.push({ nivel: "baixo", texto: "Município não identificado no IBGE: confira a cidade." });
   if (o.modalidade === "leilao_publico")
@@ -156,24 +166,63 @@ export function riscos(o: Oportunidade): Risco[] {
   return r;
 }
 
-/** Nota de 0 a 100: desconto, margem até a referência, facilidade de pagamento, liquidez e riscos. */
+export interface MotivoNota {
+  pontos: number;
+  texto: string;
+}
+
+/**
+ * Nota de 0 a 100 com o motivo de cada ponto (para a equipe entender a ordem da fila):
+ * desconto, margem até a referência, pagamento, modalidade, tipo, área, liquidez da cidade e riscos.
+ * A nota só ordena a análise; desconto sobre a avaliação da fonte não é promessa de retorno.
+ */
+export function motivosDaNota(o: Oportunidade, custos: Custos, rs: Risco[]): MotivoNota[] {
+  const m: MotivoNota[] = [];
+  const add = (pontos: number, texto: string) => pontos && m.push({ pontos: Math.round(pontos * 10) / 10, texto });
+  add(
+    Math.min(35, ((o.descontoPct ?? 0) / 50) * 35),
+    `Desconto de ${(o.descontoPct ?? 0).toLocaleString("pt-BR")}% sobre a avaliação da fonte.`,
+  );
+  if (custos.margemPct !== null)
+    add(
+      Math.max(0, Math.min(25, (custos.margemPct / 40) * 25)),
+      `Margem de ${custos.margemPct.toLocaleString("pt-BR")}% até ${custos.referenciaFonte === "mercado" ? "o m² do acervo da imobiliária" : "a avaliação"}, já com ITBI, registro e comissão.`,
+    );
+  if (o.aceitaFinanciamento) add(10, "Aceita financiamento.");
+  if (o.aceitaFgts) add(3, "Aceita FGTS.");
+  if (o.modalidade === "venda_direta" || o.modalidade === "venda_online")
+    add(10, "Venda direta: compra sem disputa de lances.");
+  else if (o.modalidade === "licitacao") add(6, "Licitação aberta.");
+  else add(4, "Leilão: disputa de lances e regras do edital.");
+  if (o.tipo === "casa" || o.tipo === "apartamento") add(10, "Casa ou apartamento: mais fácil de revender ou alugar.");
+  else if (o.tipo === "terreno") add(6, "Terreno.");
+  else add(3, "Imóvel comercial, rural ou outro: liquidez menor.");
+  if (areaReferencia(o)) add(4, "Área informada (dá para comparar o m²).");
+  const pop = populacaoDe(o.codigoIbge);
+  if (pop !== null)
+    add(
+      pop >= 500_000 ? 5 : pop >= 100_000 ? 4 : pop >= 30_000 ? 2 : 0,
+      `Cidade com ${pop.toLocaleString("pt-BR")} habitantes (IBGE).`,
+    );
+  add(1, "Base.");
+  for (const r of rs)
+    if (r.nivel !== "baixo")
+      add(r.nivel === "alto" ? -10 : -2, `Risco ${r.nivel === "alto" ? "alto" : "médio"}: ${r.texto}`);
+  return m;
+}
+
+/** A conta da nota sem montar texto (roda para as 23 mil oportunidades a cada carga). */
 export function pontuar(o: Oportunidade, custos: Custos, rs: Risco[]): number {
-  let n = 0;
-  n += Math.min(35, ((o.descontoPct ?? 0) / 50) * 35);
+  let n = Math.min(35, ((o.descontoPct ?? 0) / 50) * 35);
   if (custos.margemPct !== null) n += Math.max(0, Math.min(25, (custos.margemPct / 40) * 25));
   if (o.aceitaFinanciamento) n += 10;
   if (o.aceitaFgts) n += 3;
-  if (o.modalidade === "venda_direta" || o.modalidade === "venda_online") n += 10;
-  else if (o.modalidade === "licitacao") n += 6;
-  else n += 4;
-  if (o.tipo === "casa" || o.tipo === "apartamento") n += 10;
-  else if (o.tipo === "terreno") n += 6;
-  else n += 3;
+  n += o.modalidade === "venda_direta" || o.modalidade === "venda_online" ? 10 : o.modalidade === "licitacao" ? 6 : 4;
+  n += o.tipo === "casa" || o.tipo === "apartamento" ? 10 : o.tipo === "terreno" ? 6 : 3;
   if (areaReferencia(o)) n += 4;
-  // Liquidez: cidade maior vende e aluga mais rápido.
   const pop = populacaoDe(o.codigoIbge);
   if (pop !== null) n += pop >= 500_000 ? 5 : pop >= 100_000 ? 4 : pop >= 30_000 ? 2 : 0;
-  n += 1; // base
+  n += 1;
   for (const r of rs) n -= r.nivel === "alto" ? 10 : r.nivel === "medio" ? 2 : 0;
   return Math.max(0, Math.min(100, Math.round(n)));
 }
@@ -240,7 +289,8 @@ export function atende(
   agora: Date,
   primeiraCarga?: Map<string, number>,
 ): boolean {
-  if (!o.ativo) return false;
+  const naFonte = f.situacaoFonte ?? "na_lista";
+  if (naFonte === "na_lista" ? !o.ativo : naFonte === "saiu" ? o.ativo : false) return false;
   if (f.ufs?.length && !f.ufs.includes(o.uf)) return false;
   if (!contem(f.regioes, o.regiao)) return false;
   if (!contem(f.mesorregioes, o.mesorregiao)) return false;

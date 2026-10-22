@@ -230,7 +230,7 @@ export function Leiloes() {
       <header className="plat-topo">
         <div>
           <h1 className="lei-titulo">
-            <Gavel aria-hidden="true" /> Radar de leilões e vendas de banco
+            <Gavel aria-hidden="true" /> Radar de oportunidades: leilões e vendas de banco
           </h1>
           <p>
             Caixa, União, leiloeiros e bancos parceiros num lugar só, com o município e a população do IBGE, os juros do
@@ -366,6 +366,7 @@ function Buscar(props: {
   const loc = useCarregar(() => api.leiloes.admin.localidades.query({ uf }), [uf]);
   const [nomeBusca, setNomeBusca] = useState("");
   const [salva, setSalva] = useState<string | null>(null);
+  const [pessoal, setPessoal] = useState(false);
   const [verCustos, setVerCustos] = useState(false);
   const [filtrosCelular, setFiltrosCelular] = useState(false);
   const qtdFiltros = Object.entries(filtros).filter(
@@ -376,7 +377,7 @@ function Buscar(props: {
     const nome = nomeBusca.trim() || descreverFiltros(filtros) || "Todas as oportunidades";
     try {
       const { parametros: _p, ...f } = filtros;
-      await api.leiloes.admin.buscas.salvar.mutate({ nome, filtros: f });
+      await api.leiloes.admin.buscas.salvar.mutate({ nome, filtros: f, escopo: pessoal ? "pessoal" : "equipe" });
       setSalva(`Busca "${nome}" salva. O radar avisa quando entrar imóvel novo ou baixar o preço.`);
       setNomeBusca("");
     } catch (e) {
@@ -627,6 +628,35 @@ function Buscar(props: {
             </select>
           </label>
           <label className="plat-rotulo">
+            Situação na fonte
+            <select
+              className="plat-campo"
+              value={filtros.situacaoFonte ?? "na_lista"}
+              onChange={(e) =>
+                mudar({
+                  situacaoFonte: e.target.value === "na_lista" ? undefined : (e.target.value as "saiu" | "todas"),
+                })
+              }
+            >
+              <option value="na_lista">Ainda na lista</option>
+              <option value="saiu">Saiu da lista</option>
+              <option value="todas">Todas</option>
+            </select>
+          </label>
+          <span className="plat-rotulo">Na análise da equipe</span>
+          <div className="plat-filtros">
+            {([["fora", "Fora da fila"], ...SITUACOES] as const).map(([v, n]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={!!filtros.analise?.includes(v)}
+                onClick={() => mudar({ analise: alternar(filtros.analise, v) })}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <label className="plat-rotulo">
             Palavra (código, endereço, descrição)
             <input
               className="plat-campo"
@@ -650,6 +680,7 @@ function Buscar(props: {
             value={nomeBusca}
             onChange={(e) => setNomeBusca(e.target.value)}
           />
+          <Marcar rotulo="Só para mim (a equipe não vê)" marcado={pessoal} aoMudar={setPessoal} />
           <button type="button" className="plat-botao" onClick={salvar}>
             <Bell aria-hidden="true" /> Salvar e avisar
           </button>
@@ -981,6 +1012,7 @@ function Cartao({ i, abrir }: { i: Item; abrir: () => void }) {
           <span className={i.aceitaFinanciamento ? "lei-positivo" : ""}>
             {i.aceitaFinanciamento ? "Financia" : i.aceitaFinanciamento === false ? "Só à vista" : "Financ. ?"}
           </span>
+          {i.nomeAnalise && <span className={`lei-situacao ${i.analise}`}>{i.nomeAnalise}</span>}
           {i.riscosAltos > 0 && (
             <span className="lei-negativo">
               <AlertTriangle aria-hidden="true" /> {i.riscosAltos} risco{i.riscosAltos > 1 ? "s" : ""} alto
@@ -1008,9 +1040,6 @@ function Detalhe(props: {
     () => api.leiloes.admin.detalhe.query({ id: props.id, parametros: atrasado }),
     [props.id, JSON.stringify(atrasado)],
   );
-  const [situacao, setSituacao] = useState<string>("acompanhando");
-  const [checklist, setChecklist] = useState<Record<string, boolean>>({});
-  const [nota, setNota] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const carregadoDe = useRef<string | null>(null);
@@ -1019,9 +1048,6 @@ function Detalhe(props: {
     if (!r.dados || carregadoDe.current === props.id) return;
     carregadoDe.current = props.id;
     const a = r.dados.acompanhamento;
-    setSituacao(a?.situacao ?? "acompanhando");
-    setChecklist(a?.checklist ?? {});
-    setNota(a?.nota ?? "");
     if (a && Object.keys(a.parametros).length && !props.parametrosBusca) setParametros(a.parametros);
   }, [r.dados, props.id, props.parametrosBusca]);
 
@@ -1031,22 +1057,6 @@ function Detalhe(props: {
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [props.fechar]);
-
-  const salvar = async () => {
-    try {
-      await api.leiloes.admin.acompanhamentos.salvar.mutate({
-        oportunidadeId: props.id,
-        situacao: situacao as never,
-        checklist,
-        parametros: parametros ?? {},
-        nota,
-      });
-      setMsg("Acompanhamento salvo.");
-      props.aoMudar();
-    } catch (e) {
-      setMsg(mensagemErro(e));
-    }
-  };
 
   const [relendo, setRelendo] = useState(false);
   const reler = async () => {
@@ -1208,6 +1218,7 @@ function Detalhe(props: {
               <Fato n="Preços" v={o.historicoPreco.map((h) => dinheiro(h.preco)).join(" → ")} />
             </section>
             {o.descricao && <p className="lei-descricao">{o.descricao}</p>}
+            <MotivosNota motivos={r.dados.motivosNota} nota={o.pontuacao} />
             {r.dados.financiamento && <Financiamento f={r.dados.financiamento} />}
 
             <section className="lei-secao">
@@ -1231,50 +1242,18 @@ function Detalhe(props: {
               </section>
             )}
 
-            <section className="lei-secao">
-              <h3>Acompanhamento da equipe</h3>
-              <label className="plat-rotulo">
-                Situação
-                <select className="plat-campo" value={situacao} onChange={(e) => setSituacao(e.target.value)}>
-                  {SITUACOES.map(([v, n]) => (
-                    <option key={v} value={v}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <ul className="lei-checklist">
-                {r.dados.checklist.map((c) => (
-                  <li key={c.chave}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={!!checklist[c.chave]}
-                        onChange={(e) => setChecklist({ ...checklist, [c.chave]: e.target.checked })}
-                      />{" "}
-                      {c.texto}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-              <label className="plat-rotulo">
-                Anotações
-                <textarea
-                  className="plat-campo lei-texto"
-                  rows={3}
-                  value={nota}
-                  onChange={(e) => setNota(e.target.value)}
-                />
-              </label>
-              <button type="button" className="plat-botao" onClick={salvar}>
-                <Save aria-hidden="true" /> Salvar acompanhamento
-              </button>
-              {msg && (
-                <p className="lei-nota" role="status">
-                  {msg}
-                </p>
-              )}
-            </section>
+            <AnaliseEquipe
+              id={props.id}
+              dados={r.dados}
+              parametros={parametros}
+              recarregar={r.recarregar}
+              aoMudar={props.aoMudar}
+            />
+            {msg && (
+              <p className="lei-nota" role="status">
+                {msg}
+              </p>
+            )}
 
             {r.dados.similares.length > 0 && (
               <section className="lei-secao">
@@ -1417,13 +1396,412 @@ function Financiamento({ f }: { f: NonNullable<S["detalhe"]["financiamento"]> })
           <tbody>
             {linha("20% de entrada, 35 anos", f.simulacao)}
             {linha("30% de entrada, 30 anos", f.simulacao30)}
+            {f.simulacaoCaixa && linha("Na Caixa: 20% de entrada, 35 anos", f.simulacaoCaixa)}
           </tbody>
         </table>
       </div>
+      {f.porBanco && f.porBanco.modalidades.length > 0 && (
+        <div className="lei-tabela-rolagem">
+          <table className="lei-tabela">
+            <caption>
+              Taxas por banco no financiamento imobiliário (Banco Central, {f.porBanco.anoMes}), % ao ano
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Modalidade</th>
+                <th scope="col">Caixa</th>
+                <th scope="col">Menor</th>
+                <th scope="col">Mediana</th>
+                <th scope="col">Menores taxas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {f.porBanco.modalidades.map((m) => (
+                <tr key={m.modalidade}>
+                  <th scope="row">
+                    {m.modalidade} <span className="lei-nota">({m.bancos} bancos)</span>
+                  </th>
+                  <td>{m.caixaAoAno === null ? "—" : m.caixaAoAno.toLocaleString("pt-BR")}</td>
+                  <td>{m.menorAoAno.toLocaleString("pt-BR")}</td>
+                  <td>{m.medianaAoAno.toLocaleString("pt-BR")}</td>
+                  <td>
+                    {m.menores
+                      .slice(0, 3)
+                      .map((b) => `${b.banco} ${b.aoAno.toLocaleString("pt-BR")}`)
+                      .join("; ")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <p className="lei-nota">
         Sem seguros e taxa de administração; a renda mínima considera a parcela em até 30% da renda.
       </p>
     </section>
+  );
+}
+
+type DetalheDados = S["detalhe"];
+const SITUACOES_ITEM = [
+  ["pendente", "Pendente"],
+  ["ok", "Conferido"],
+  ["atencao", "Atenção"],
+  ["nao_se_aplica", "Não se aplica"],
+] as const;
+
+/** Fila de análise da equipe: situação com regras, responsável, checklist por item, anotações e trilha. */
+function AnaliseEquipe(props: {
+  id: string;
+  dados: DetalheDados;
+  parametros: Parametros | undefined;
+  recarregar: () => void;
+  aoMudar: () => void;
+}) {
+  const a = props.dados.acompanhamento;
+  const [msg, setMsg] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [descartar, setDescartar] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [anotacao, setAnotacao] = useState("");
+  const [novoItem, setNovoItem] = useState("");
+  const op = { oportunidadeId: props.id };
+  const agir = async (fn: () => Promise<unknown>, ok?: string) => {
+    setOcupado(true);
+    setMsg(null);
+    try {
+      await fn();
+      if (ok) setMsg(ok);
+      props.recarregar();
+      props.aoMudar();
+      return true;
+    } catch (e) {
+      setMsg(mensagemErro(e));
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  if (!a)
+    return (
+      <section className="lei-secao">
+        <h3>Análise da equipe</h3>
+        <p className="lei-nota">
+          Leve para a fila para conferir matrícula, edital, débitos e ocupação com responsável e trilha de quem fez o
+          quê. A decisão é sempre de uma pessoa.
+        </p>
+        <button
+          type="button"
+          className="plat-botao"
+          disabled={ocupado}
+          onClick={() => agir(() => api.leiloes.admin.analise.abrir.mutate(op))}
+        >
+          <Save aria-hidden="true" /> Levar para a fila de análise
+        </button>
+        {msg && (
+          <p className="lei-nota" role="status">
+            {msg}
+          </p>
+        )}
+      </section>
+    );
+
+  const pendentes = a.checklist.filter((c) => c.situacao === "pendente").length;
+  return (
+    <section className="lei-secao lei-analise">
+      <div className="lei-secao-topo">
+        <h3>
+          Análise da equipe · <span className={`lei-situacao ${a.situacao}`}>{a.nomeSituacao}</span>
+        </h3>
+        <span className="lei-nota">
+          {pendentes ? `${pendentes} itens pendentes` : "checklist sem pendências"} · atualizado{" "}
+          {quando(a.atualizadoEm)}
+        </span>
+      </div>
+      {a.motivoDescarte && <p className="lei-nota">Motivo do descarte: {a.motivoDescarte}</p>}
+      {props.dados.transicoes.length > 0 && (
+        <fieldset className="plat-acoes lei-sem-borda" aria-label="Mudar a situação">
+          {props.dados.transicoes.map((t) =>
+            t.situacao === "descartado" ? (
+              <button
+                key={t.situacao}
+                type="button"
+                className="plat-botao sec peq"
+                disabled={ocupado}
+                onClick={() => setDescartar(!descartar)}
+              >
+                Descartar
+              </button>
+            ) : (
+              <button
+                key={t.situacao}
+                type="button"
+                className="plat-botao sec peq"
+                disabled={ocupado}
+                onClick={() =>
+                  agir(
+                    () => api.leiloes.admin.analise.situacao.mutate({ ...op, situacao: t.situacao }),
+                    `Agora: ${t.nome}.`,
+                  )
+                }
+              >
+                {t.nome}
+              </button>
+            ),
+          )}
+        </fieldset>
+      )}
+      {descartar && (
+        <div className="lei-dupla">
+          <input
+            className="plat-campo"
+            placeholder="Motivo do descarte"
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+          />
+          <button
+            type="button"
+            className="plat-botao peq"
+            disabled={ocupado}
+            onClick={async () => {
+              if (
+                await agir(
+                  () => api.leiloes.admin.analise.situacao.mutate({ ...op, situacao: "descartado", motivo }),
+                  "Descartado.",
+                )
+              )
+                setDescartar(false);
+            }}
+          >
+            Confirmar descarte
+          </button>
+        </div>
+      )}
+      <CampoTexto
+        rotulo="Responsável pela análise"
+        valor={a.responsavel ?? ""}
+        aoSalvar={(v) => agir(() => api.leiloes.admin.analise.responsavel.mutate({ ...op, responsavel: v || null }))}
+      />
+
+      <div className="lei-tabela-rolagem">
+        <table className="lei-tabela lei-checklist-tabela">
+          <caption className="so-leitor">Checklist de due diligence</caption>
+          <thead>
+            <tr>
+              <th scope="col">O que conferir</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Responsável</th>
+              <th scope="col">Anotação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {a.checklist.map((c) => (
+              <tr key={c.chave} className={c.situacao}>
+                <th scope="row">{c.texto}</th>
+                <td>
+                  <select
+                    className="plat-campo"
+                    aria-label={`Situação: ${c.texto}`}
+                    value={c.situacao}
+                    disabled={ocupado}
+                    onChange={(e) =>
+                      agir(() =>
+                        api.leiloes.admin.analise.checklist.mutate({
+                          ...op,
+                          chave: c.chave,
+                          situacao: e.target.value as never,
+                        }),
+                      )
+                    }
+                  >
+                    {SITUACOES_ITEM.map(([v, n]) => (
+                      <option key={v} value={v}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>
+                  <CampoTexto
+                    rotulo={`Responsável: ${c.texto}`}
+                    oculto
+                    dica="Responsável"
+                    valor={c.responsavel ?? ""}
+                    aoSalvar={(v) =>
+                      agir(() =>
+                        api.leiloes.admin.analise.checklist.mutate({ ...op, chave: c.chave, responsavel: v || null }),
+                      )
+                    }
+                  />
+                </td>
+                <td>
+                  <CampoTexto
+                    rotulo={`Anotação: ${c.texto}`}
+                    oculto
+                    dica="Anotação"
+                    valor={c.anotacao}
+                    aoSalvar={(v) =>
+                      agir(() => api.leiloes.admin.analise.checklist.mutate({ ...op, chave: c.chave, anotacao: v }))
+                    }
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="lei-dupla">
+        <input
+          className="plat-campo"
+          placeholder="Outro item a conferir"
+          value={novoItem}
+          onChange={(e) => setNovoItem(e.target.value)}
+        />
+        <button
+          type="button"
+          className="plat-botao sec peq"
+          disabled={ocupado || novoItem.trim().length < 3}
+          onClick={async () => {
+            if (await agir(() => api.leiloes.admin.analise.adicionarItem.mutate({ ...op, texto: novoItem })))
+              setNovoItem("");
+          }}
+        >
+          Incluir item
+        </button>
+      </div>
+      <p className="lei-nota">Para proposta: matrícula e edital conferidos. Para arrematar: nenhum item pendente.</p>
+
+      <h4>Anotações</h4>
+      {a.anotacoes.length ? (
+        <ul className="lei-anotacoes">
+          {[...a.anotacoes].reverse().map((n) => (
+            <li key={`${n.em}-${n.texto.slice(0, 20)}`}>
+              <span>
+                {dataHora(n.em)} · {n.autor}
+              </span>
+              {n.texto}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="lei-nota">Nenhuma anotação ainda.</p>
+      )}
+      <textarea
+        className="plat-campo lei-texto"
+        rows={2}
+        value={anotacao}
+        placeholder="Visita, conversa com o leiloeiro, retorno do cliente…"
+        onChange={(e) => setAnotacao(e.target.value)}
+      />
+      <div className="plat-acoes">
+        <button
+          type="button"
+          className="plat-botao peq"
+          disabled={ocupado || !anotacao.trim()}
+          onClick={async () => {
+            if (await agir(() => api.leiloes.admin.analise.anotar.mutate({ ...op, texto: anotacao }))) setAnotacao("");
+          }}
+        >
+          Anotar
+        </button>
+        <button
+          type="button"
+          className="plat-botao sec peq"
+          disabled={ocupado}
+          onClick={() =>
+            agir(
+              () => api.leiloes.admin.analise.custos.mutate({ ...op, parametros: props.parametros ?? {} }),
+              "Custos guardados na análise.",
+            )
+          }
+        >
+          Guardar os custos ajustados
+        </button>
+      </div>
+      {msg && (
+        <p className="lei-nota" role="status">
+          {msg}
+        </p>
+      )}
+      {props.dados.auditoria.length > 0 && (
+        <details className="lei-trilha">
+          <summary>Trilha de auditoria ({props.dados.auditoria.length})</summary>
+          <ul>
+            {props.dados.auditoria.map((t) => (
+              <li key={t.id}>
+                <span>
+                  {dataHora(t.em)} · {t.ator}
+                </span>
+                {t.detalhe}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+/** Campo que salva ao sair (ou com Enter) só se mudou. */
+function CampoTexto({
+  rotulo,
+  valor,
+  aoSalvar,
+  oculto,
+  dica,
+}: {
+  rotulo: string;
+  valor: string;
+  aoSalvar: (v: string) => void;
+  oculto?: boolean;
+  dica?: string;
+}) {
+  const [texto, setTexto] = useState(valor);
+  useEffect(() => setTexto(valor), [valor]);
+  const salvar = () => texto.trim() !== valor && aoSalvar(texto.trim());
+  const campo = (
+    <input
+      className="plat-campo"
+      placeholder={dica}
+      aria-label={rotulo}
+      value={texto}
+      onChange={(e) => setTexto(e.target.value)}
+      onBlur={salvar}
+      onKeyDown={(e) => e.key === "Enter" && salvar()}
+    />
+  );
+  return oculto ? (
+    campo
+  ) : (
+    <div className="plat-rotulo">
+      <span aria-hidden="true">{rotulo}</span>
+      {campo}
+    </div>
+  );
+}
+
+/** Por que a nota é essa: cada ponto com o motivo. */
+function MotivosNota({ motivos, nota }: { motivos: DetalheDados["motivosNota"]; nota: number }) {
+  return (
+    <details className="lei-secao lei-motivos">
+      <summary>
+        <strong>Por que a nota é {nota}</strong>
+      </summary>
+      <ul>
+        {motivos.map((m) => (
+          <li key={m.texto} className={m.pontos < 0 ? "lei-negativo" : ""}>
+            <span>{m.pontos > 0 ? `+${m.pontos.toLocaleString("pt-BR")}` : m.pontos.toLocaleString("pt-BR")}</span>{" "}
+            {m.texto}
+          </li>
+        ))}
+      </ul>
+      <p className="lei-nota">
+        A nota só ordena a fila de quem analisa. Desconto sobre a avaliação da fonte não é promessa de retorno: o imóvel
+        pode ter ocupação, débitos, reforma ou restrições na matrícula.
+      </p>
+    </details>
   );
 }
 
@@ -1622,7 +2000,8 @@ function Acompanhando({ abrir }: { abrir: (id: string) => void }) {
                       {!a.oportunidade.ativo && " · saiu da lista"}
                     </span>
                     <span>
-                      Checklist {Object.values(a.checklist).filter(Boolean).length}/9 · {quando(a.atualizadoEm)}
+                      {a.pendentes ? `${a.pendentes} pendentes no checklist` : "checklist sem pendências"}
+                      {a.responsavel ? ` · ${a.responsavel}` : ""} · {quando(a.atualizadoEm)}
                     </span>
                     {a.nota && <em>{a.nota.slice(0, 90)}</em>}
                   </>

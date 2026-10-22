@@ -19,7 +19,7 @@ export const FERRAMENTAS_ATENDENTE = [
   "canais_status_protocolo",
 ] as const;
 /** Permissões do agente atendente: só leitura. Receita oftalmológica, nunca. */
-export const PERMISSOES_AGENTE_ATENDENTE = ["imobiliaria.ler", "otica.ler", "oportunidades.ler", "canais.ler"] as const;
+export const PERMISSOES_AGENTE_ATENDENTE = ["imobiliaria.ler", "otica.ler", "leiloes.ler", "canais.ler"] as const;
 
 export type MensagemModelo =
   | { role: "system"; content: string }

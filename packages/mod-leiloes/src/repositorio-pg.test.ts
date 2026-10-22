@@ -3,6 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Banco } from "@plataforma/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
+import { checklistPadrao, normalizarChecklist } from "./analise-humana.ts";
 import { conciliar, dadosDaListaCaixa } from "./importador.ts";
 import { Localidades } from "./localidades.ts";
 import { RepositorioPostgresLeiloes } from "./repositorio-pg.ts";
@@ -19,7 +20,12 @@ describe("repositório Postgres de leilões", () => {
   beforeAll(async () => {
     const pg = new PGlite();
     // Todas as migrations, na ordem em que o servidor aplica.
-    for (const m of ["0001_leiloes.sql", "0002_fonte_uniao.sql", "0003_fontes_parceiros.sql"])
+    for (const m of [
+      "0001_leiloes.sql",
+      "0002_fonte_uniao.sql",
+      "0003_fontes_parceiros.sql",
+      "0004_analise_unificada.sql",
+    ])
       await pg.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), "utf8"));
     repo = new RepositorioPostgresLeiloes(drizzle(pg) as unknown as Banco);
   });
@@ -60,24 +66,55 @@ describe("repositório Postgres de leilões", () => {
       criadoEm: agora,
       criadoPor: "u1",
       ultimaVerificacao: agora,
+      escopo: "pessoal",
     });
-    expect((await repo.listarBuscas(TENANT))[0]?.filtros).toEqual({ ufs: ["MT"], tipos: ["casa"] });
+    expect((await repo.listarBuscas(TENANT))[0]).toMatchObject({
+      filtros: { ufs: ["MT"], tipos: ["casa"] },
+      escopo: "pessoal",
+    });
     const a = {
       id: gerarId(),
       tenantId: TENANT,
       oportunidadeId: o!.id,
       situacao: "acompanhando" as const,
-      checklist: {},
+      checklist: checklistPadrao(),
       parametros: {},
       nota: "",
+      responsavel: null,
+      anotacoes: [],
+      motivoDescarte: null,
       atualizadoEm: agora,
       atualizadoPor: "u1",
     };
     await repo.salvarAcompanhamento(a);
-    await repo.salvarAcompanhamento({ ...a, id: gerarId(), situacao: "proposta", nota: "Proposta enviada" });
+    await repo.salvarAcompanhamento({
+      ...a,
+      id: gerarId(),
+      situacao: "proposta",
+      responsavel: "Ana",
+      anotacoes: [{ em: agora.toISOString(), autor: "u1", texto: "Proposta enviada" }],
+    });
     const lista = await repo.listarAcompanhamentos(TENANT);
     expect(lista).toHaveLength(1);
-    expect(lista[0]).toMatchObject({ situacao: "proposta", nota: "Proposta enviada" });
+    expect(lista[0]).toMatchObject({
+      situacao: "proposta",
+      responsavel: "Ana",
+      anotacoes: [{ texto: "Proposta enviada" }],
+    });
+    expect(lista[0]!.checklist.find((c) => c.chave === "matricula")?.situacao).toBe("pendente");
+
+    await repo.registrarAuditoria({
+      id: gerarId(),
+      tenantId: TENANT,
+      oportunidadeId: o!.id,
+      em: agora,
+      ator: "u1",
+      acao: "situacao",
+      detalhe: "teste",
+    });
+    expect(await repo.listarAuditoria(TENANT, o!.id)).toMatchObject([{ acao: "situacao", detalhe: "teste" }]);
+    // O formato antigo do checklist (chave → marcado) continua legível.
+    expect(normalizarChecklist({ matricula: true }).find((c) => c.chave === "matricula")?.situacao).toBe("ok");
   });
 
   it("guarda detalhes da fonte com datas e os feeds de parceiros", async () => {

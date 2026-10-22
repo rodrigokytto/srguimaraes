@@ -224,6 +224,8 @@
 }
 .atd-tabela-rolagem {
   overflow-x: auto;
+  /* Texto só para leitor de tela (absoluto) fica preso aqui e não alarga a página no celular. */
+  position: relative;
   margin-top: 12px;
 }
 .atd-tabela {

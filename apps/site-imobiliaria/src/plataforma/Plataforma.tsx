@@ -175,9 +175,6 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/oportunidades" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
           Radar de oportunidades
         </Item>
-        <Item para="/plataforma/leiloes" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
-          Leilões e vendas de banco
-        </Item>
         <a href="/" target="_blank" rel="noreferrer" title={recolhido ? "Ver o site" : undefined}>
           <ExternalLink aria-hidden="true" />
           <span className="rotulo">Ver o site</span>

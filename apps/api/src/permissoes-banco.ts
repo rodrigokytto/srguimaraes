@@ -1,4 +1,5 @@
 import { conectar } from "@plataforma/db";
+import { pastasMigracoes } from "./pastas-migracoes.ts";
 
 if (
   !process.env.MIGRACAO_DATABASE_URL ||
@@ -15,21 +16,8 @@ try {
   );
   if (!r.rows[0] || r.rows[0].rolsuper || r.rows[0].rolbypassrls)
     throw new Error("Crie previamente o usuário de runtime sem SUPERUSER/BYPASSRLS.");
-  for (const schema of [
-    "core",
-    "pessoas",
-    "crm",
-    "imobiliaria",
-    "dados",
-    "fiscal",
-    "integracoes",
-    "acesso",
-    "automacao",
-    "oportunidades",
-    "otica",
-    "construtora",
-    "portal",
-  ]) {
+  // Mesmos schemas das migrations: módulo novo entra sozinho na lista de permissões do runtime.
+  for (const schema of pastasMigracoes().map((p) => p.modulo)) {
     await pool.query(`GRANT USAGE ON SCHEMA ${schema} TO ${role}`);
     await pool.query(`GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA ${schema} TO ${role}`);
   }

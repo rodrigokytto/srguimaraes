@@ -1,5 +1,7 @@
 .grupo-pagina {
   display: grid;
+  /* Coluna que encolhe: tabelas largas rolam dentro do cartão em vez de alargar a página no celular. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   min-width: 0;
 }

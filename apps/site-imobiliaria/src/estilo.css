@@ -2250,6 +2250,8 @@ fieldset legend {
 /* Favoritos: comparação */
 .tabela-rolagem {
   overflow-x: auto;
+  /* Texto só para leitor de tela (absoluto) fica preso aqui e não alarga a página no celular. */
+  position: relative;
   -webkit-overflow-scrolling: touch;
 }
 

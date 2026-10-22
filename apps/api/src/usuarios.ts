@@ -118,6 +118,10 @@ export class ServicoUsuarios {
       return u && u.site === site && u.ativo && u.versao === versao ? publico(u) : null;
     });
   }
+  /** Só o nome (para trilhas de auditoria de outros módulos); nada de login, papel ou senha. */
+  async nome(tenant: string, id: string): Promise<string | null> {
+    return this.repositorio.transacao(tenant, async (tx) => (await tx.obter<Usuario>("usuario", id))?.nome ?? null);
+  }
   async listar(tenant: string, site: string) {
     return this.repositorio.transacao(tenant, async (tx) =>
       (await tx.listar<Usuario>("usuario")).filter((u) => u.site === site).map(publico),

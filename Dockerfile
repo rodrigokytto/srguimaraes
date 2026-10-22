@@ -35,7 +35,6 @@ COPY --from=build /app/packages/mod-construtora/migrations ./migrations/construt
 COPY --from=build /app/packages/mod-portal/migrations ./migrations/portal
 COPY --from=build /app/packages/mod-fiscal/migrations ./migrations/fiscal
 COPY --from=build /app/packages/mod-integracoes/migrations ./migrations/integracoes
-COPY --from=build /app/packages/mod-oportunidades/migrations ./migrations/oportunidades
 COPY --from=build /app/packages/mod-otica/migrations ./migrations/otica
 COPY --from=build /app/packages/mod-canais/migrations ./migrations/canais
 COPY --from=build /app/packages/mod-documentos/migrations ./migrations/documentos

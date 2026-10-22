@@ -21,21 +21,18 @@ export function pastasMigracoes(env: NodeJS.ProcessEnv = process.env): PastaMigr
       "integracoes",
       "automacao",
       "portal",
-      "oportunidades",
       "otica",
       "construtora",
       "canais",
       "documentos",
       "credito",
       "ia",
-    ].map(
-      (modulo) => ({
-        modulo,
-        dir: env.GRUPO_MIGRATIONS_DIR
-          ? join(env.GRUPO_MIGRATIONS_DIR, modulo)
-          : fileURLToPath(new URL(`../../../packages/mod-${modulo}/migrations`, import.meta.url)),
-      }),
-    ),
+    ].map((modulo) => ({
+      modulo,
+      dir: env.GRUPO_MIGRATIONS_DIR
+        ? join(env.GRUPO_MIGRATIONS_DIR, modulo)
+        : fileURLToPath(new URL(`../../../packages/mod-${modulo}/migrations`, import.meta.url)),
+    })),
     {
       modulo: "leiloes",
       dir:

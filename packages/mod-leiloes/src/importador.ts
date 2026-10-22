@@ -65,6 +65,7 @@ export function conciliar(
     /** Parte da fonte que esta lista cobre (ex.: um parceiro só). Fora dela nada é encerrado. */
     escopo?: (o: Oportunidade) => boolean;
     rotulo?: string | null;
+    hash?: string | null;
   },
 ): ResultadoImportacao {
   const inicio = ctx.agora;
@@ -76,6 +77,7 @@ export function conciliar(
   const novas: Oportunidade[] = [];
   let atualizados = 0;
   let baixaram = 0;
+  let voltaram = 0;
   for (const d of chegando) {
     if (vistos.has(d.codigoFonte)) continue;
     vistos.add(d.codigoFonte);
@@ -104,6 +106,7 @@ export function conciliar(
         ? [...atual.historicoPreco, { em: ctx.agora, preco: d.preco }].slice(-20)
         : atual.historicoPreco;
     if (d.preco < atual.preco) baixaram++;
+    if (!atual.ativo) voltaram++;
     // Volta a valer o que a fonte diz, mas sem perder o que a equipe já marcou (ocupação conferida, data do leilão).
     alteradas.push({
       ...atual,
@@ -142,9 +145,11 @@ export function conciliar(
       atualizados,
       baixaramPreco: baixaram,
       sairam,
+      voltaram,
       erros: (ctx.erros ?? []).slice(0, 50),
       dataGeracaoFonte: ctx.dataGeracaoFonte ?? null,
       rotulo: ctx.rotulo ?? null,
+      hash: ctx.hash ?? null,
     },
   };
 }

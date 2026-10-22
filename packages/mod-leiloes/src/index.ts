@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -9,12 +9,24 @@ import {
   buscar,
   CHECKLIST,
   dataPrimeiraCarga,
+  motivosDaNota,
   type NivelRegional,
   type OportunidadeAnalisada,
   type ReferenciaMercado,
 } from "./analise.ts";
+import {
+  adicionarItem,
+  anotar,
+  atualizarItem,
+  ErroRegra,
+  mudarSituacao,
+  NOME_SITUACAO,
+  novaAnalise,
+  TRANSICOES,
+} from "./analise-humana.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
 import { buscarTaxas, simularParcela, type TaxasFinanciamento } from "./fontes/bcb.ts";
+import { type JurosImobiliario, lerJurosBcb, URL_JUROS_BCB } from "./fontes/bcb-bancos.ts";
 import { lerDetalheCaixa, URL_DETALHE_CAIXA } from "./fontes/caixa-detalhe.ts";
 import { coletarUniao, type ImovelUniao, normalizarUniao, URL_IMOVEL_UNIAO } from "./fontes/uniao.ts";
 import { conciliar, type DadosFonte, dadosDaListaCaixa, dadosDaPlanilha, dadosDeJson } from "./importador.ts";
@@ -40,8 +52,10 @@ import {
 import { ehXlsx, xlsxParaTexto } from "./xlsx.ts";
 
 export * from "./analise.ts";
+export * from "./analise-humana.ts";
 export * from "./caixa.ts";
 export * from "./fontes/bcb.ts";
+export * from "./fontes/bcb-bancos.ts";
 export * from "./fontes/caixa-detalhe.ts";
 export * from "./fontes/uniao.ts";
 export * from "./importador.ts";
@@ -56,6 +70,7 @@ export * from "./xlsx.ts";
 export const EVENTOS_LEILOES = {
   importacaoConcluida: "leiloes.importacao.concluida",
   alertaBusca: "leiloes.busca.alerta",
+  analiseSituacao: "leiloes.analise.situacao",
 } as const;
 
 /** Pedido de cliente (encomenda) resumido, sem dado pessoal, para cruzar com as oportunidades. */
@@ -79,9 +94,13 @@ export interface OpcoesModuloLeiloes {
   referenciaMercado?: (tenantId: string) => Promise<ReferenciaMercado | null>;
   /** Encomendas de clientes da imobiliária, por tenant (serviço declarado, sem dado pessoal). */
   encomendas?: (tenantId: string) => Promise<EncomendaResumo[]>;
+  /** Nome de quem está na equipe, para a trilha e as anotações (sem ele, aparece o identificador). */
+  nomeUsuario?: (tenantId: string, usuarioId: string) => Promise<string | null>;
 }
 
 /** CSV de planilha: UTF-8 quando válido, senão Latin-1 (Excel brasileiro). */
+const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+
 function decodificar(bruto: Uint8Array): string {
   const utf8 = new TextDecoder("utf-8").decode(bruto);
   return utf8.includes("\uFFFD") ? new TextDecoder("latin1").decode(bruto) : utf8;
@@ -123,6 +142,21 @@ const entradaCadastro = z.object({
   link: z.string().max(500).default(""),
   dataLeilao: z.coerce.date().nullable().default(null),
 });
+
+const entradaNovasAgente = z.object({
+  buscaId: z.string().uuid().optional(),
+  ufs: z.array(z.string().length(2)).optional(),
+  cidades: z.array(z.string()).optional(),
+  tipos: z.array(tipoBem).optional(),
+  modalidades: z.array(modalidade).optional(),
+  precoMin: z.number().min(0).optional(),
+  precoMax: z.number().min(0).optional(),
+  descontoMin: z.number().min(0).max(100).optional(),
+  dias: z.number().int().min(1).max(90).default(7),
+  limite: z.number().int().min(1).max(20).default(10),
+});
+const entradaAnalise = z.object({ oportunidadeId: z.string().uuid() });
+const situacaoAnalise = z.enum(["acompanhando", "em_analise", "oferecido", "proposta", "arrematado", "descartado"]);
 
 const NIVEIS = ["regiao", "uf", "regiaoIntermediaria", "mesorregiao", "cidade"] as const;
 
@@ -167,7 +201,7 @@ export const CATALOGO_FONTES = [
     id: "bcb",
     nome: "Banco Central — juros do financiamento imobiliário",
     descricao:
-      "Taxa média de mercado (série 20772) e regulada (20773) para estimar a parcela de quem compra financiado.",
+      "Taxa média de mercado (série 20772) e regulada (20773) e a taxa de cada banco por modalidade (API Olinda), para estimar a parcela de quem compra financiado.",
     url: "https://dadosabertos.bcb.gov.br/dataset/20772-taxa-media-de-juros-das-operacoes-de-credito-com-recursos-direcionados---pessoas-fisicas---fi",
     automatica: true,
     tipo: "apoio",
@@ -239,6 +273,22 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     return taxas;
   }
 
+  /** Juros por banco e modalidade (API Olinda do BCB, mensal): guardados por 12 h. */
+  let porBanco: { em: number; valor: JurosImobiliario | null } | null = null;
+  async function jurosPorBanco(forcar = false): Promise<JurosImobiliario | null> {
+    if (!forcar && porBanco && agora().getTime() - porBanco.em < 12 * 3_600_000) return porBanco.valor;
+    try {
+      const recente = lerJurosBcb((await baixarJson(URL_JUROS_BCB())) as { value?: [] });
+      const valor = recente
+        ? (lerJurosBcb((await baixarJson(URL_JUROS_BCB(recente.anoMes))) as { value?: [] }) ?? recente)
+        : null;
+      porBanco = { em: agora().getTime(), valor };
+    } catch {
+      /* mantém o último resultado */
+    }
+    return porBanco?.valor ?? null;
+  }
+
   /** As análises de todas as oportunidades ficam em cache por tenant até a próxima gravação. */
   const cache = new Map<
     string,
@@ -289,9 +339,18 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       ufs?: string[];
       escopo?: (o: Oportunidade) => boolean;
       rotulo?: string | null;
+      hash?: string | null;
     },
   ) {
     const { todas } = await carregar(tenantId);
+    // Mesmo arquivo da última vez (SHA-256): concilia igual (não duplica nada) e avisa no lote.
+    if (extra.hash) {
+      const anterior = (await repo.listarImportacoes(tenantId, 30)).find(
+        (i) => i.fonte === fonte && (i.rotulo ?? null) === (extra.rotulo ?? null),
+      );
+      if (anterior?.hash === extra.hash)
+        extra = { ...extra, erros: ["Arquivo idêntico ao da importação anterior.", ...extra.erros] };
+    }
     const r = conciliar(todas, dados, { tenantId, fonte, agora: agora(), gerarId, ...extra });
     await gravar(tenantId, r.alteradas);
     await repo.salvarImportacao(r.importacao);
@@ -325,6 +384,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       erros: lida.erros,
       dataGeracaoFonte: lida.dataGeracao,
       ufs: uf ? [alvo] : undefined,
+      hash: sha256(bruto),
     });
   }
 
@@ -359,6 +419,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           dataGeracaoFonte: null,
           escopo: (o) => o.codigoFonte.startsWith(prefixo),
           rotulo: f.nome,
+          hash: sha256(bruto),
         },
       );
       await repo.salvarFonteExterna({
@@ -451,6 +512,14 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       await rodar(`parceiro: ${f.nome}`, () => coletarParceiro(f));
     }
     const t = await taxasAtuais(true);
+    const b = await jurosPorBanco(true);
+    resultados.push({
+      fonte: "bcb-bancos",
+      ok: !!b,
+      mensagem: b
+        ? `juros de ${b.modalidades.length} modalidades por banco (${b.anoMes})`
+        : "a API Olinda do Banco Central não respondeu",
+    });
     resultados.push({
       fonte: "bcb",
       ok: !!t,
@@ -481,8 +550,10 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
 
   /** Novidades de cada busca salva desde a última vez que a equipe olhou. */
 
-  async function alertas(tenantId: string) {
-    const [{ analisadas }, buscas] = await Promise.all([carregar(tenantId), repo.listarBuscas(tenantId)]);
+  /** `usuarioId` presente: só as buscas da equipe e as pessoais dessa pessoa. */
+  async function alertas(tenantId: string, usuarioId?: string | null) {
+    const [{ analisadas }, todas] = await Promise.all([carregar(tenantId), repo.listarBuscas(tenantId)]);
+    const buscas = usuarioId === undefined ? todas : todas.filter((b) => visivel(b, usuarioId));
     const t = agora();
     return buscas.map((b) => {
       const desde = b.ultimaVerificacao ?? b.criadoEm;
@@ -547,6 +618,66 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     );
   }
 
+  const quem = (ctx: { usuarioId: string | null }) => ctx.usuarioId ?? "equipe";
+  const visivel = (b: BuscaSalva, usuarioId: string | null) =>
+    b.escopo !== "pessoal" || b.criadoPor === (usuarioId ?? "equipe");
+
+  /** Abre (se preciso) e altera a análise de uma oportunidade, gravando a auditoria. */
+  async function alterarAnalise(
+    ctx: { tenantId: string; usuarioId: string | null },
+    oportunidadeId: string,
+    acao: string,
+    mudar: (a: Acompanhamento, autor: string) => string,
+  ) {
+    const autor = ctx.usuarioId
+      ? ((await opcoes.nomeUsuario?.(ctx.tenantId, ctx.usuarioId).catch(() => null)) ?? ctx.usuarioId)
+      : "equipe";
+    const { porId } = await carregar(ctx.tenantId);
+    if (!porId.has(oportunidadeId)) throw new TRPCError({ code: "NOT_FOUND", message: "Oportunidade não encontrada." });
+    const existente = (await repo.listarAcompanhamentos(ctx.tenantId)).find((a) => a.oportunidadeId === oportunidadeId);
+    const t = agora();
+    const a: Acompanhamento = existente
+      ? structuredClone(existente)
+      : novaAnalise({ id: gerarId(), tenantId: ctx.tenantId, oportunidadeId }, autor, t);
+    let detalhe: string;
+    try {
+      detalhe = mudar(a, autor);
+    } catch (e) {
+      if (e instanceof ErroRegra) throw new TRPCError({ code: "BAD_REQUEST", message: e.message });
+      throw e;
+    }
+    a.atualizadoEm = t;
+    a.atualizadoPor = autor;
+    await repo.salvarAcompanhamento(a);
+    await repo.registrarAuditoria({
+      id: gerarId(),
+      tenantId: ctx.tenantId,
+      oportunidadeId,
+      em: t,
+      ator: autor,
+      acao,
+      detalhe,
+    });
+    if (acao === "situacao")
+      await publicarEvento?.(EVENTOS_LEILOES.analiseSituacao, ctx.tenantId, { oportunidadeId, situacao: a.situacao });
+    return a;
+  }
+
+  /** Resumo para agentes: só o que veio da fonte e o que foi calculado a partir dela. */
+  const NAO_INFORMADO = "não informado pela fonte";
+  const reais = (v: number | null) =>
+    v === null ? NAO_INFORMADO : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const resumoAgente = (o: OportunidadeAnalisada) => ({
+    ...resumo(o),
+    texto: [
+      `${o.nomeTipo} em ${o.bairro || NAO_INFORMADO}, ${o.cidade}/${o.uf} — fonte ${o.nomeFonte}, código ${o.codigoFonte}.`,
+      `Preço: ${reais(o.preco)}. Avaliação da fonte: ${reais(o.avaliacao)}. Desconto: ${o.descontoPct === null ? "não calculado" : `${o.descontoPct.toLocaleString("pt-BR")}%`}.`,
+      `Custo total estimado: ${reais(o.custos.total)}. Modalidade: ${o.nomeModalidade}. Financiamento: ${o.aceitaFinanciamento === null ? NAO_INFORMADO : o.aceitaFinanciamento ? "aceita" : "não aceita"}.`,
+      `Nota ${o.pontuacao}/100. Riscos: ${o.riscos.map((r) => r.texto).join(" ")}`,
+      "Desconto sobre a avaliação da fonte não é promessa de retorno; a decisão é sempre de uma pessoa.",
+    ].join(" "),
+  });
+
   const ler = procedimentoComPermissao("leiloes.ler");
   const escrever = procedimentoComPermissao("leiloes.gravar");
 
@@ -559,7 +690,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       const r = buscar(ativas, { porPagina: 12, ordem: "pontuacao" }, t);
       const [importacoes, al, acompanhamentos] = await Promise.all([
         repo.listarImportacoes(ctx.tenantId, 5),
-        alertas(ctx.tenantId),
+        alertas(ctx.tenantId, ctx.usuarioId),
         repo.listarAcompanhamentos(ctx.tenantId),
       ]);
       return {
@@ -583,10 +714,24 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     buscar: ler.input(entradaBusca).query(async ({ ctx, input }) => {
       const { parametros, ...filtros } = input;
       const { todas, analisadas, mercado } = await carregar(ctx.tenantId);
-      const base =
+      const todasAnalisadas =
         parametros && Object.keys(parametros).length ? todas.map((o) => analisar(o, parametros, mercado)) : analisadas;
+      // Situação na fila de análise da equipe: filtro e selo nos cartões.
+      const situacoes = new Map(
+        (await repo.listarAcompanhamentos(ctx.tenantId)).map((a) => [a.oportunidadeId, a.situacao]),
+      );
+      const base = filtros.analise?.length
+        ? todasAnalisadas.filter((o) => filtros.analise!.includes(situacoes.get(o.id) ?? "fora"))
+        : todasAnalisadas;
       const r = buscar(base, filtros, agora());
-      return { ...r, itens: r.itens.map(resumo) };
+      return {
+        ...r,
+        itens: r.itens.map((o) => {
+          const sit = situacoes.get(o.id) ?? null;
+          return { ...resumo(o), analise: sit, nomeAnalise: sit ? NOME_SITUACAO[sit] : null };
+        }),
+        naFila: situacoes.size,
+      };
     }),
 
     detalhe: ler
@@ -619,7 +764,10 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           .sort((a, b) => a - b);
         const encomendas = (await opcoes.encomendas?.(ctx.tenantId)) ?? [];
         const comparavel = m2.length >= 5;
-        const t = o.aceitaFinanciamento ? await taxasAtuais() : null;
+        const [t, bancos] = o.aceitaFinanciamento ? await Promise.all([taxasAtuais(), jurosPorBanco()]) : [null, null];
+        // Taxa da Caixa no SBPE (mercado): TR quando houver, senão a primeira modalidade de mercado em que ela aparece.
+        const daCaixa = (bancos?.modalidades ?? []).filter((m) => m.regime === "mercado" && m.caixaAoAno !== null);
+        const caixaMercado = (daCaixa.find((m) => m.indexador === "TR") ?? daCaixa[0])?.caixaAoAno ?? null;
         return {
           aviso,
           financiamento: t
@@ -627,11 +775,19 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
                 taxas: t,
                 simulacao: simularParcela(o.custos.preco, 20, 420, t.mercadoAa),
                 simulacao30: simularParcela(o.custos.preco, 30, 360, t.mercadoAa),
+                /** Na Caixa (taxa de mercado + TR do mês, pela API Olinda), quando o BCB informar. */
+                simulacaoCaixa: caixaMercado ? simularParcela(o.custos.preco, 20, 420, caixaMercado) : null,
+                porBanco: bancos,
               }
             : null,
           oportunidade: { ...o, resumo: resumo(o) },
-          acompanhamento: acomp,
+          /** Por que a nota é essa (cada ponto com o motivo). */
+          motivosNota: motivosDaNota(o, o.custos, o.riscos),
+          acompanhamento: acomp ? { ...acomp, nomeSituacao: NOME_SITUACAO[acomp.situacao] } : null,
+          /** Para onde a análise pode ir agora (botões da tela). */
+          transicoes: (acomp ? TRANSICOES[acomp.situacao] : []).map((s) => ({ situacao: s, nome: NOME_SITUACAO[s] })),
           checklist: CHECKLIST,
+          auditoria: acomp ? await repo.listarAuditoria(ctx.tenantId, input.id, 30) : [],
           comparativo: {
             mesmaCidadeETipo: mesmaCidade.length,
             medianaM2: comparavel ? m2[Math.floor(m2.length / 2)]! : null,
@@ -884,6 +1040,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
             erros: lida.erros,
             dataGeracaoFonte: lida.dataGeracao,
             ufs: ufs.length > 20 ? undefined : ufs,
+            hash: sha256(bruto),
           });
         }
         const texto = ehXlsx(bruto) ? xlsxParaTexto(bruto) : decodificar(bruto);
@@ -894,6 +1051,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           completa: false,
           erros: lida.erros,
           dataGeracaoFonte: null,
+          hash: sha256(bruto),
         });
       }),
 
@@ -923,18 +1081,24 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     }),
 
     buscas: router({
-      listar: ler.query(({ ctx }) => repo.listarBuscas(ctx.tenantId)),
+      listar: ler.query(async ({ ctx }) =>
+        (await repo.listarBuscas(ctx.tenantId)).filter((b) => visivel(b, ctx.usuarioId)),
+      ),
       salvar: escrever
         .input(
           z.object({
             id: z.string().uuid().optional(),
             nome: z.string().trim().min(2).max(80),
             filtros: filtrosOportunidade.partial(),
+            escopo: z.enum(["equipe", "pessoal"]).default("equipe"),
           }),
         )
         .mutation(async ({ ctx, input }) => {
           const existentes = await repo.listarBuscas(ctx.tenantId);
-          const atual = input.id ? existentes.find((b) => b.id === input.id) : undefined;
+          const atual = input.id ? existentes.find((b) => b.id === input.id && visivel(b, ctx.usuarioId)) : undefined;
+          if (input.id && !atual) throw new TRPCError({ code: "NOT_FOUND", message: "Busca não encontrada." });
+          if (!atual && existentes.filter((b) => b.criadoPor === quem(ctx)).length >= 50)
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Limite de 50 buscas salvas por pessoa." });
           const { pagina: _p, porPagina: _pp, ...filtros } = input.filtros;
           const b: BuscaSalva = {
             id: atual?.id ?? gerarId(),
@@ -944,23 +1108,28 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
             criadoEm: atual?.criadoEm ?? agora(),
             criadoPor: atual?.criadoPor ?? ctx.usuarioId ?? "equipe",
             ultimaVerificacao: atual?.ultimaVerificacao ?? agora(),
+            escopo: input.escopo,
           };
           return repo.salvarBusca(b);
         }),
       remover: escrever.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
+        const b = (await repo.listarBuscas(ctx.tenantId)).find((x) => x.id === input.id && visivel(x, ctx.usuarioId));
+        if (!b) throw new TRPCError({ code: "NOT_FOUND", message: "Busca não encontrada." });
         await repo.removerBusca(ctx.tenantId, input.id);
         return { ok: true };
       }),
       /** Marca as novidades como vistas. */
       visto: escrever.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
-        const b = (await repo.listarBuscas(ctx.tenantId)).find((x) => x.id === input.id);
+        const b = (await repo.listarBuscas(ctx.tenantId)).find((x) => x.id === input.id && visivel(x, ctx.usuarioId));
         if (!b) throw new TRPCError({ code: "NOT_FOUND", message: "Busca não encontrada." });
         return repo.salvarBusca({ ...b, ultimaVerificacao: agora() });
       }),
       alertas: ler.query(async ({ ctx }) =>
-        (await alertas(ctx.tenantId)).map((a) => ({
+        (await alertas(ctx.tenantId, ctx.usuarioId)).map((a) => ({
           id: a.busca.id,
           nome: a.busca.nome,
+          escopo: a.busca.escopo,
+          pessoal: a.busca.escopo === "pessoal",
           filtros: a.busca.filtros,
           novidades: a.novidades,
           exemplos: a.exemplos,
@@ -978,35 +1147,79 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           .sort((a, b) => b.atualizadoEm.getTime() - a.atualizadoEm.getTime())
           .map((a) => {
             const o = porId.get(a.oportunidadeId);
-            return { ...a, oportunidade: o ? { ...resumo(o), ativo: o.ativo, saiuEm: o.saiuEm } : null };
+            return {
+              ...a,
+              nomeSituacao: NOME_SITUACAO[a.situacao],
+              pendentes: a.checklist.filter((c) => c.situacao === "pendente").length,
+              oportunidade: o ? { ...resumo(o), ativo: o.ativo, saiuEm: o.saiuEm } : null,
+            };
           });
       }),
-      salvar: escrever
+    }),
+
+    /**
+     * Análise humana (fila de due diligence): abrir, mudar a situação pelas transições permitidas,
+     * responsável, checklist com situação por item, anotações e custos. Tudo vai para a auditoria.
+     */
+    analise: router({
+      abrir: escrever.input(entradaAnalise).mutation(async ({ ctx, input }) => {
+        const r = await alterarAnalise(ctx, input.oportunidadeId, "abrir", () => "Entrou na fila de análise.");
+        return r;
+      }),
+      situacao: escrever
+        .input(entradaAnalise.extend({ situacao: situacaoAnalise, motivo: z.string().trim().max(500).optional() }))
+        .mutation(({ ctx, input }) =>
+          alterarAnalise(ctx, input.oportunidadeId, "situacao", (a) => mudarSituacao(a, input.situacao, input.motivo)),
+        ),
+      responsavel: escrever
+        .input(entradaAnalise.extend({ responsavel: z.string().trim().max(120).nullable() }))
+        .mutation(({ ctx, input }) =>
+          alterarAnalise(ctx, input.oportunidadeId, "responsavel", (a) => {
+            const novo = input.responsavel?.trim() || null;
+            if (novo === a.responsavel) throw new ErroRegra("O responsável já é esse.");
+            a.responsavel = novo;
+            return `Responsável: ${novo ?? "nenhum"}.`;
+          }),
+        ),
+      anotar: escrever
+        .input(entradaAnalise.extend({ texto: z.string().max(4000) }))
+        .mutation(({ ctx, input }) =>
+          alterarAnalise(ctx, input.oportunidadeId, "anotacao", (a, autor) => anotar(a, input.texto, autor, agora())),
+        ),
+      checklist: escrever
         .input(
-          z.object({
-            oportunidadeId: z.string().uuid(),
-            situacao: z.enum(["acompanhando", "em_analise", "oferecido", "proposta", "arrematado", "descartado"]),
-            checklist: z.record(z.string(), z.boolean()).default({}),
-            parametros: parametrosCusto.partial().default({}),
-            nota: z.string().max(4000).default(""),
+          entradaAnalise.extend({
+            chave: z.string().min(1).max(60),
+            situacao: z.enum(["pendente", "ok", "atencao", "nao_se_aplica"]).optional(),
+            responsavel: z.string().trim().max(120).nullable().optional(),
+            anotacao: z.string().max(1000).optional(),
           }),
         )
-        .mutation(async ({ ctx, input }) => {
-          const { porId } = await carregar(ctx.tenantId);
-          if (!porId.has(input.oportunidadeId))
-            throw new TRPCError({ code: "NOT_FOUND", message: "Oportunidade não encontrada." });
-          const atual = (await repo.listarAcompanhamentos(ctx.tenantId)).find(
-            (a) => a.oportunidadeId === input.oportunidadeId,
+        .mutation(({ ctx, input }) => {
+          const { oportunidadeId, chave, ...mudanca } = input;
+          return alterarAnalise(ctx, oportunidadeId, "checklist", (a, autor) =>
+            atualizarItem(a, chave, mudanca, autor, agora()),
           );
-          const a: Acompanhamento = {
-            id: atual?.id ?? gerarId(),
-            tenantId: ctx.tenantId,
-            ...input,
-            atualizadoEm: agora(),
-            atualizadoPor: ctx.usuarioId ?? "equipe",
-          };
-          return repo.salvarAcompanhamento(a);
         }),
+      adicionarItem: escrever
+        .input(entradaAnalise.extend({ texto: z.string().max(200) }))
+        .mutation(({ ctx, input }) =>
+          alterarAnalise(ctx, input.oportunidadeId, "checklist", (a, autor) =>
+            adicionarItem(a, input.texto, autor, agora(), gerarId),
+          ),
+        ),
+      custos: escrever
+        .input(entradaAnalise.extend({ parametros: parametrosCusto.partial() }))
+        .mutation(({ ctx, input }) =>
+          alterarAnalise(ctx, input.oportunidadeId, "custos", (a) => {
+            a.parametros = input.parametros;
+            const p = Object.entries(input.parametros).map(([k, v]) => `${k}=${v}`);
+            return p.length ? `Custos ajustados: ${p.join(", ")}.` : "Custos voltaram ao padrão.";
+          }),
+        ),
+      auditoria: ler
+        .input(entradaAnalise)
+        .query(({ ctx, input }) => repo.listarAuditoria(ctx.tenantId, input.oportunidadeId, 200)),
     }),
   });
 
@@ -1033,6 +1246,61 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           const { analisadas } = await carregar(ctx.tenantId);
           const r = buscar(analisadas, { ...(e as FiltrosOportunidade), porPagina: 10 }, agora());
           return { total: r.total, itens: r.itens.map(resumo) };
+        },
+      },
+      {
+        nome: "oportunidades_listar_novas",
+        descricao:
+          "Lista oportunidades do radar (Caixa, União, leiloeiros e bancos parceiros) que entraram nos últimos dias e ainda não estão na fila de análise, por uma busca salva ou pelos filtros. Devolve só dados da fonte e cálculos; desconto não é promessa de retorno.",
+        entrada: entradaNovasAgente,
+        permissao: "leiloes.ler",
+        efeitoColateral: false,
+        async executar(ctx, bruto) {
+          const e = entradaNovasAgente.parse(bruto);
+          let filtros: FiltrosOportunidade = {
+            ufs: e.ufs,
+            cidades: e.cidades,
+            tipos: e.tipos,
+            modalidades: e.modalidades,
+            precoMin: e.precoMin,
+            precoMax: e.precoMax,
+            descontoMin: e.descontoMin,
+          };
+          if (e.buscaId) {
+            const b = (await repo.listarBuscas(ctx.tenantId)).find(
+              (x) => x.id === e.buscaId && visivel(x, ctx.usuarioId),
+            );
+            if (!b)
+              throw new TRPCError({ code: "NOT_FOUND", message: "Busca salva não encontrada para este usuário." });
+            filtros = b.filtros;
+          }
+          const [{ analisadas }, acomp] = await Promise.all([
+            carregar(ctx.tenantId),
+            repo.listarAcompanhamentos(ctx.tenantId),
+          ]);
+          const naFila = new Set(acomp.map((a) => a.oportunidadeId));
+          const r = buscar(
+            analisadas.filter((o) => !naFila.has(o.id)),
+            { ...filtros, novosDias: e.dias, ordem: "pontuacao", pagina: 1, porPagina: e.limite },
+            agora(),
+          );
+          return { total: r.total, itens: r.itens.map(resumoAgente) };
+        },
+      },
+      {
+        nome: "oportunidades_resumir",
+        descricao:
+          "Resume uma oportunidade do radar com os dados da fonte, o custo total estimado, os riscos e a situação da análise. Campos ausentes aparecem como 'não informado pela fonte'; não invente nem estime.",
+        entrada: z.object({ id: z.string().uuid() }),
+        permissao: "leiloes.ler",
+        efeitoColateral: false,
+        async executar(ctx, bruto) {
+          const { id } = z.object({ id: z.string().uuid() }).parse(bruto);
+          const { porId } = await carregar(ctx.tenantId);
+          const o = porId.get(id);
+          if (!o) throw new TRPCError({ code: "NOT_FOUND", message: "Oportunidade não encontrada." });
+          const a = (await repo.listarAcompanhamentos(ctx.tenantId)).find((x) => x.oportunidadeId === id) ?? null;
+          return { ...resumoAgente(o), analise: a ? NOME_SITUACAO[a.situacao] : "fora da fila de análise" };
         },
       },
     ],

@@ -24,19 +24,20 @@ import {
   poolGrupo,
   portal,
   registros,
+  usuarios,
 } from "./catalogo.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
-import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } from "./usuarios.ts";
+import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 
 validarProducao(process.env);
 const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,canais,documentos,credito,leiloes"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes"
 )
   .split(",")
   .map((m) => m.trim())
@@ -213,13 +214,9 @@ const PERMISSOES_EQUIPE = [
   "fiscal.recibo.confirmar",
   "fiscal.recibo.cancelar",
   "fiscal.nfse.homologacao",
-  "oportunidades.ler",
-  "oportunidades.importar",
-  "oportunidades.analisar",
   "leiloes.ler",
   "leiloes.gravar",
 ];
-const usuarios = new ServicoUsuarios(registros("acesso"));
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
@@ -296,7 +293,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "dados.ler",
     "fiscal.ler",
     "integracoes.ler",
-    "oportunidades.ler",
+    "leiloes.ler",
     "construtora.ler",
     "pessoas.ler",
   ];

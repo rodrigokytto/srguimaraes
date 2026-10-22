@@ -148,6 +148,12 @@ export const filtrosOportunidade = z.object({
   fontes: z.array(fonteLeilao).optional(),
   /** Só cidades com pelo menos essa população (IBGE, estimativa mais recente). */
   populacaoMin: z.number().int().min(0).optional(),
+  /** "na_lista" (padrão), "saiu" (vendidos ou retirados) ou "todas". */
+  situacaoFonte: z.enum(["na_lista", "saiu", "todas"]).optional(),
+  /** Situação da análise da equipe ("fora" = ainda não entrou na fila). Aplicado no router. */
+  analise: z
+    .array(z.enum(["fora", "acompanhando", "em_analise", "oferecido", "proposta", "arrematado", "descartado"]))
+    .optional(),
   /** Só o que tem leilão ou sessão marcada nos próximos N dias. */
   leilaoEmDias: z.number().int().min(1).max(365).optional(),
   precoMin: z.number().min(0).optional(),
@@ -177,19 +183,52 @@ export interface BuscaSalva {
   criadoEm: Date;
   criadoPor: string;
   ultimaVerificacao: Date | null;
+  /** "pessoal": só quem criou vê os alertas; "equipe": todos. */
+  escopo: "equipe" | "pessoal";
 }
 
-/** Acompanhamento da equipe sobre uma oportunidade (favorito, análise, oferecido a cliente, arrematado). */
+export type SituacaoAnalise = "acompanhando" | "em_analise" | "oferecido" | "proposta" | "arrematado" | "descartado";
+export type SituacaoChecklist = "pendente" | "ok" | "atencao" | "nao_se_aplica";
+
+export interface ItemChecklist {
+  chave: string;
+  texto: string;
+  situacao: SituacaoChecklist;
+  responsavel: string | null;
+  anotacao: string;
+  atualizadoEm: string | null;
+  atualizadoPor: string | null;
+}
+
+/**
+ * Análise da equipe sobre uma oportunidade: situação na fila, checklist de due diligence com
+ * responsável, anotações, custos ajustados e motivo do descarte. Toda mudança vai para a auditoria.
+ */
 export interface Acompanhamento {
   id: string;
   tenantId: string;
   oportunidadeId: string;
-  situacao: "acompanhando" | "em_analise" | "oferecido" | "proposta" | "arrematado" | "descartado";
-  checklist: Record<string, boolean>;
+  situacao: SituacaoAnalise;
+  checklist: ItemChecklist[];
   parametros: Partial<ParametrosCusto>;
+  /** Observação livre (campo antigo; as anotações datadas ficam em `anotacoes`). */
   nota: string;
+  responsavel: string | null;
+  anotacoes: { em: string; autor: string; texto: string }[];
+  motivoDescarte: string | null;
   atualizadoEm: Date;
   atualizadoPor: string;
+}
+
+/** Trilha da análise: só inclusão. */
+export interface RegistroAuditoria {
+  id: string;
+  tenantId: string;
+  oportunidadeId: string;
+  em: Date;
+  ator: string;
+  acao: string;
+  detalhe: string;
 }
 
 export interface Importacao {
@@ -207,6 +246,10 @@ export interface Importacao {
   dataGeracaoFonte: string | null;
   /** Nome do feed de parceiro, quando a fonte é "parceiro" ou planilha com nome. */
   rotulo?: string | null;
+  /** SHA-256 do arquivo (lista enviada ou baixada), para reconhecer arquivo repetido. */
+  hash?: string | null;
+  /** Itens que tinham saído da lista e voltaram. */
+  voltaram?: number;
 }
 
 /** Feed de um leiloeiro ou banco conveniado (CSV no formato da planilha ou JSON), coletado no radar diário. */

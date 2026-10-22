@@ -27,6 +27,7 @@ function respostaDaFonte(url: string, listaCaixa: Uint8Array): Uint8Array {
   if (url.includes("/api/public/imoveis?"))
     return url.includes("sala=leilao") ? ler("amostra-uniao-lista.json") : new Uint8Array();
   if (url.includes("/api/public/imoveis/")) return ler("amostra-uniao-imovel.json");
+  if (url.includes("olinda.bcb.gov.br")) return ler("amostra-juros-bcb-bancos.json");
   if (url.includes("bcdata.sgs.20772")) return codificar('[{"data":"01/08/2026","valor":"14.24"}]');
   if (url.includes("bcdata.sgs.20773")) return codificar('[{"data":"01/08/2026","valor":"10.91"}]');
   throw new Error(`URL inesperada no teste: ${url}`);
@@ -49,6 +50,7 @@ function montar(inicio = new Date("2026-10-21T09:00:00Z")) {
       if (feeds[url] !== undefined) return codificar(feeds[url]!);
       return respostaDaFonte(url, arquivo);
     },
+    nomeUsuario: async (_t, id) => (id === "u1" ? "Ana Analista" : null),
     encomendas: async () => [
       { id: "e1", rotulo: "Encomenda CA-ENC-1", cidades: ["Várzea Grande"], tipos: ["casa"], precoMax: 300_000 },
     ],
@@ -81,6 +83,7 @@ function montar(inicio = new Date("2026-10-21T09:00:00Z")) {
       arquivo = typeof a === "string" ? new TextEncoder().encode(a) : a;
     },
     equipe: chamador(ctx(TENANT, ["*"])),
+    colega: chamador({ ...ctx(TENANT, ["*"]), usuarioId: "u2" }),
     outro: chamador(ctx(OUTRO, ["*"])),
     leitor: chamador(ctx(TENANT, ["leiloes.ler"])),
     anonimo: chamador(ctx(null, [])),
@@ -171,6 +174,14 @@ describe("conciliação entre importações", () => {
       completa: true,
     });
     expect(r2.importacao).toMatchObject({ novos: 0, atualizados: 1, baixaramPreco: 1, sairam: 1 });
+    const r3 = conciliar([...r1.novas.map((o) => r2.alteradas.find((x) => x.id === o.id) ?? o)], dados, {
+      tenantId: TENANT,
+      fonte: "caixa",
+      agora: depois,
+      gerarId,
+      completa: true,
+    });
+    expect(r3.importacao.voltaram).toBe(1);
     const baixou = r2.alteradas.find((o) => o.codigoFonte === mudados[0]!.codigoFonte)!;
     expect(baixou.historicoPreco.map((h) => h.preco)).toEqual([mudados[0]!.preco + 10_000, mudados[0]!.preco]);
     expect(r2.alteradas.find((o) => o.codigoFonte === dados[0]!.codigoFonte)).toMatchObject({
@@ -248,17 +259,108 @@ describe("módulo de leilões", () => {
     expect(d.comparativo.mesmaCidadeETipo).toBeGreaterThan(0);
     expect(d.encomendasCompativeis.map((e) => e.id)).toEqual(["e1"]);
 
-    await m.equipe.admin.acompanhamentos.salvar({
-      oportunidadeId: id,
-      situacao: "em_analise",
-      checklist: { matricula: true },
-      parametros: { debitosEstimados: 3000 },
-      nota: "Ver com o cliente",
-    });
+    await m.equipe.admin.analise.abrir({ oportunidadeId: id });
+    await m.equipe.admin.analise.situacao({ oportunidadeId: id, situacao: "em_analise" });
+    await m.equipe.admin.analise.custos({ oportunidadeId: id, parametros: { debitosEstimados: 3000 } });
     const d2 = await m.equipe.admin.detalhe({ id });
     expect(d2.acompanhamento?.situacao).toBe("em_analise");
     expect(d2.oportunidade.custos.debitos).toBe(3000);
+    expect(d2.transicoes.map((t) => t.situacao)).toContain("proposta");
+    expect(d2.auditoria.map((a) => a.acao)).toEqual(["custos", "situacao", "abrir"]);
     expect((await m.equipe.admin.acompanhamentos.listar())[0]?.oportunidade?.id).toBe(id);
+  });
+
+  it("análise com regras de due diligence, responsável, anotações e auditoria", async () => {
+    const m = montar();
+    await m.equipe.admin.importarCaixa({});
+    const id = (await m.equipe.admin.buscar({ porPagina: 1 })).itens[0]!.id;
+    const op = { oportunidadeId: id };
+    await m.equipe.admin.analise.abrir(op);
+    await expect(m.equipe.admin.analise.situacao({ ...op, situacao: "arrematado" })).rejects.toThrow(
+      /Não é possível passar/,
+    );
+    await expect(m.equipe.admin.analise.situacao({ ...op, situacao: "descartado" })).rejects.toThrow(
+      /motivo do descarte/,
+    );
+    await m.equipe.admin.analise.situacao({ ...op, situacao: "em_analise" });
+    await expect(m.equipe.admin.analise.situacao({ ...op, situacao: "proposta" })).rejects.toThrow(
+      /Antes da proposta, confira/,
+    );
+    await m.equipe.admin.analise.checklist({ ...op, chave: "matricula", situacao: "ok", responsavel: "Ana" });
+    await m.equipe.admin.analise.checklist({ ...op, chave: "edital", situacao: "ok" });
+    await expect(m.equipe.admin.analise.checklist({ ...op, chave: "edital", situacao: "ok" })).rejects.toThrow(
+      /Nada mudou/,
+    );
+    await m.equipe.admin.analise.situacao({ ...op, situacao: "proposta" });
+    await expect(m.equipe.admin.analise.situacao({ ...op, situacao: "arrematado" })).rejects.toThrow(/itens pendentes/);
+    await m.equipe.admin.analise.adicionarItem({ ...op, texto: "Conferir vaga de garagem no condomínio" });
+    await m.equipe.admin.analise.responsavel({ ...op, responsavel: "Ana" });
+    await m.equipe.admin.analise.anotar({ ...op, texto: "Cliente da encomenda CA-ENC-1 gostou." });
+    const lista = (await m.equipe.admin.acompanhamentos.listar())[0]!;
+    expect(lista).toMatchObject({ situacao: "proposta", responsavel: "Ana", nomeSituacao: "Proposta / lance" });
+    expect(lista.checklist).toHaveLength(10);
+    expect(lista.pendentes).toBe(8);
+    for (const c of lista.checklist.filter((x) => x.situacao === "pendente"))
+      await m.equipe.admin.analise.checklist({ ...op, chave: c.chave, situacao: "nao_se_aplica" });
+    await m.equipe.admin.analise.situacao({ ...op, situacao: "arrematado" });
+    const trilha = await m.equipe.admin.analise.auditoria(op);
+    expect(trilha[0]).toMatchObject({ acao: "situacao", ator: "Ana Analista" });
+    expect(trilha.length).toBeGreaterThan(15);
+    expect(m.recebidos).toContain(EVENTOS_LEILOES.analiseSituacao);
+    await expect(m.leitor.admin.analise.abrir(op)).rejects.toThrow(/Permissão/);
+    const naFila = await m.equipe.admin.buscar({ analise: ["arrematado"] });
+    expect(naFila.itens.map((i) => i.id)).toEqual([id]);
+    expect(naFila.itens[0]).toMatchObject({ analise: "arrematado", nomeAnalise: "Arrematado" });
+    const fora = await m.equipe.admin.buscar({ analise: ["fora"], porPagina: 1 });
+    expect(fora.total).toBe(naFila.naFila ? (await m.equipe.admin.buscar({})).total - 1 : 0);
+    const d = await m.equipe.admin.detalhe({ id });
+    const soma = d.motivosNota.reduce((x, y) => x + y.pontos, 0);
+    expect(Math.abs(Math.max(0, Math.min(100, Math.round(soma))) - d.oportunidade.pontuacao)).toBeLessThanOrEqual(1);
+    expect(d.motivosNota.some((x) => /Desconto de/.test(x.texto))).toBe(true);
+  });
+
+  it("ferramentas dos agentes: novas fora da fila e resumo sem inventar dado", async () => {
+    const m = montar();
+    await m.equipe.admin.importarCaixa({});
+    m.avancar(1);
+    const texto = new TextDecoder("latin1").decode(amostra);
+    const linha = texto.split(/\r?\n/).find((l) => /;Casa,/.test(l))!;
+    m.trocarArquivo(
+      new TextEncoder().encode(`${texto.trimEnd()}\n${linha.replace(linha.split(";")[0]!.trim(), "8888888888888")}\n`),
+    );
+    await m.equipe.admin.importarCaixa({});
+    const ferramentas = m.leiloes.modulo.ferramentas!;
+    const ctx = {
+      tenantId: TENANT,
+      usuarioId: "u1",
+      permissoes: new Set(["leiloes.ler"]),
+      db: null,
+      eventos: null as never,
+      servicos: null as never,
+    };
+    const novas = (await ferramentas.find((f) => f.nome === "oportunidades_listar_novas")!.executar(ctx, {})) as {
+      total: number;
+      itens: { id: string; codigoFonte: string; texto: string }[];
+    };
+    expect(novas.total).toBe(1);
+    expect(novas.itens[0]!.codigoFonte).toBe("8888888888888");
+    expect(novas.itens[0]!.texto).toMatch(/não é promessa de retorno/);
+    const r = (await ferramentas
+      .find((f) => f.nome === "oportunidades_resumir")!
+      .executar(ctx, { id: novas.itens[0]!.id })) as { analise: string };
+    expect(r.analise).toBe("fora da fila de análise");
+  });
+
+  it("busca salva pessoal só aparece para quem criou; lote repetido é avisado", async () => {
+    const m = montar();
+    const r1 = await m.equipe.admin.importarCaixa({});
+    expect(r1.importacao.hash).toMatch(/^[0-9a-f]{64}$/);
+    const r2 = await m.equipe.admin.importarCaixa({});
+    expect(r2.importacao.erros[0]).toMatch(/idêntico/);
+    await m.equipe.admin.buscas.salvar({ nome: "Minha busca", filtros: { ufs: ["MT"] }, escopo: "pessoal" });
+    expect(await m.equipe.admin.buscas.listar()).toHaveLength(1);
+    expect(await m.colega.admin.buscas.listar()).toHaveLength(0);
+    expect(await m.colega.admin.buscas.alertas()).toHaveLength(0);
   });
 
   it("busca salva vira alerta quando entra imóvel novo ou baixa o preço", async () => {
@@ -466,6 +568,10 @@ describe("outras fontes", () => {
     const fin = await m.equipe.admin.buscar({ fontes: ["caixa"], aceitaFinanciamento: true, porPagina: 1 });
     const df = await m.equipe.admin.detalhe({ id: fin.itens[0]!.id });
     expect(df.financiamento?.simulacao.taxaAa).toBe(14.24);
+    expect(df.financiamento?.porBanco?.anoMes).toBe("2026-09");
+    expect(df.financiamento?.porBanco?.modalidades.some((x) => x.caixaAoAno !== null)).toBe(true);
+    expect(df.financiamento?.simulacaoCaixa?.taxaAa).toBeGreaterThan(0);
+    expect(porFonte["bcb-bancos"]?.ok).toBe(true);
 
     const grandes = await m.equipe.admin.buscar({ populacaoMin: 500_000 });
     expect(grandes.itens.every((i) => (i.populacao ?? 0) >= 500_000)).toBe(true);
