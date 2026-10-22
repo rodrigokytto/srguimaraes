@@ -1,0 +1,32 @@
+{
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "prontidao": {
+    "ok": true,
+    "persistente": true
+  },
+  "saude": {
+    "ok": true,
+    "modulos": [
+      "core",
+      "pessoas",
+      "crm",
+      "ia",
+      "imobiliaria",
+      "dados",
+      "fiscal",
+      "leiloes",
+      "integracoes",
+      "automacao",
+      "portal",
+      "otica",
+      "construtora",
+      "canais"
+    ],
+    "ferramentasAgente": 22
+  },
+  "siteIndexavel": true,
+  "plataformaNaoIndexavel": true,
+  "robotsSemBloqueioGlobal": true,
+  "sitemapUrls": 362,
+  "sitemapCanonical": true
+}

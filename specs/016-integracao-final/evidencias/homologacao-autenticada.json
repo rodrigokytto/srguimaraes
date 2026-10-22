@@ -1,0 +1,161 @@
+{
+  "revisao": "casanova-teste-00070-fen",
+  "codigo": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
+  "telas": [
+    {
+      "tela": "Hoje",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": "Boa noite. Isto é o que pede atenção hoje.",
+      "formato": "celular"
+    },
+    {
+      "tela": "Cliente 360",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": "Cliente 360 do grupo",
+      "formato": "celular"
+    },
+    {
+      "tela": "Cérebro",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": "Cérebro e IA",
+      "formato": "celular"
+    },
+    {
+      "tela": "Construtora",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": "Construtora",
+      "formato": "celular"
+    },
+    {
+      "tela": "Atendimento",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": "Atendimento",
+      "formato": "celular"
+    },
+    {
+      "tela": "Radar de oportunidades",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": " Radar de oportunidades: leilões e vendas de banco",
+      "formato": "celular",
+      "oportunidadesAtivas": 23099
+    },
+    {
+      "tela": "Integrações",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": "Central de integrações",
+      "formato": "celular"
+    },
+    {
+      "tela": "Portal",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": "Portal dos clientes",
+      "formato": "celular"
+    },
+    {
+      "tela": "Mesa de crédito",
+      "conteudo": 390,
+      "largura": 390,
+      "titulo": "Mesa de crédito",
+      "formato": "celular"
+    },
+    {
+      "tela": "Hoje",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": "Boa noite. Isto é o que pede atenção hoje."
+    },
+    {
+      "tela": "Cliente 360",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": "Cliente 360 do grupo"
+    },
+    {
+      "tela": "Cérebro",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": "Cérebro e IA"
+    },
+    {
+      "tela": "Construtora",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": "Construtora"
+    },
+    {
+      "tela": "Atendimento",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": "Atendimento"
+    },
+    {
+      "tela": "Radar de oportunidades",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": " Radar de oportunidades: leilões e vendas de banco"
+    },
+    {
+      "tela": "Integrações",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": "Central de integrações"
+    },
+    {
+      "tela": "Portal",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": "Portal dos clientes"
+    },
+    {
+      "tela": "Mesa de crédito",
+      "formato": "computador",
+      "alertas": [],
+      "altura": 900,
+      "conteudo": 1440,
+      "largura": 1440,
+      "titulo": "Mesa de crédito"
+    }
+  ],
+  "graficosERadar": {
+    "anunciosRegionais": 524,
+    "referenciasExternas": 183,
+    "sinaisRevisao": 6,
+    "coletores": 12,
+    "oportunidadesLeiloes": 23099
+  },
+  "dadosFicticiosProducao": false,
+  "envioMensagens": false,
+  "decisoesFinanceiras": false
+}
