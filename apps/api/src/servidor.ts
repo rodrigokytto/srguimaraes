@@ -32,7 +32,8 @@ validarProducao(process.env);
 const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
-  process.env.MODULOS_HABILITADOS ?? "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica"
+  process.env.MODULOS_HABILITADOS ??
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora"
 )
   .split(",")
   .map((m) => m.trim())
@@ -150,6 +151,13 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "automacao.aprovar",
       "automacao.administrar",
       ...PERMISSOES_OTICA_GESTAO,
+      "construtora.ler",
+      "construtora.obra.gravar",
+      "construtora.etapa.gravar",
+      "construtora.compra.gravar",
+      "construtora.medicao.gravar",
+      "construtora.medicao.aprovar",
+      "construtora.unidade.publicar",
     ];
   const leitura = [
     "automacao.ler",
@@ -159,6 +167,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "fiscal.ler",
     "integracoes.ler",
     "oportunidades.ler",
+    "construtora.ler",
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro")

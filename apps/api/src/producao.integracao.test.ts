@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { conectar, RegistrosPostgres } from "@plataforma/db";
-import { ServicoPortal } from "@plataforma/mod-portal";
+import { EmissoesCobranca, ServicoPortal } from "@plataforma/mod-portal";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
@@ -54,8 +54,9 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       "fiscal",
       "integracoes",
       "automacao",
-    "oportunidades",
-    "otica",
+      "oportunidades",
+      "otica",
+      "construtora",
       "portal",
       "acesso",
     ])
@@ -124,6 +125,50 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     } finally {
       client.release();
     }
+  });
+  it("persiste emissão incerta e recupera o vínculo sem reenviar ao banco", async () => {
+    const repo = new RegistrosPostgres(app.banco, "portal"),
+      s = new ServicoPortal(repo, true),
+      e = { tenant, empresa, ator: "equipe-ficticia" };
+    const c = await s.convidar(e, { nome: "Cliente fictício de emissão", login: "pg-emissao", papel: "comprador" });
+    const cob = await s.cobrar(e, {
+      clienteId: c.cliente.id,
+      descricao: "Cobrança fictícia de emissão",
+      valorCentavos: 10000,
+      vencimento: "2026-12-01",
+      natureza: "receber",
+    });
+    const entrada = {
+      cobrancaId: cob.id,
+      conexaoId: "00000000-0000-4000-8000-000000000099",
+      clienteExterno: "cus_ficticio",
+      forma: "PIX" as const,
+      valorCentavos: 10000,
+      vencimento: cob.vencimento,
+      descricao: cob.descricao,
+    };
+    let chamadas = 0;
+    const emissor = {
+      emitir: async () => {
+        chamadas++;
+        throw new Error("timeout fictício");
+      },
+      recuperar: async () => null,
+    };
+    expect((await new EmissoesCobranca(repo, true).executar(e, entrada, emissor)).situacao).toBe("incerta");
+    await expect(s.cancelarCobranca(e, cob.id, "Cancelamento fictício com emissão pendente")).rejects.toThrow();
+    const pago = {
+      id: "pay_pg_ficticio",
+      cliente: "cus_ficticio",
+      valorCentavos: 10000,
+      vencimento: cob.vencimento,
+      situacao: "aberta" as const,
+      ambiente: "homologacao" as const,
+    };
+    const r = await new EmissoesCobranca(repo, true).executar(e, entrada, { ...emissor, recuperar: async () => pago });
+    expect(r.situacao).toBe("emitida");
+    expect(chamadas).toBe(1);
+    expect((await s.buscarCobranca(e, cob.id)).externa?.id).toBe(pago.id);
   });
   it("reverte transação e recusa migration adulterada no banco real", async () => {
     const repo = new RegistrosPostgres(app.banco, "portal");

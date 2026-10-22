@@ -5,6 +5,10 @@ import { definirModulo, router } from "@plataforma/modulo-sdk";
 import { z } from "zod";
 
 export * from "./bancos.ts";
+export * from "./emissao.ts";
+export * from "./tipos-bancarios.ts";
+
+import type { EscopoPortal } from "./tipos-bancarios.ts";
 
 const derivar = promisify(scrypt);
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -94,7 +98,6 @@ export const decisaoProposta = z
     (v) => !["enviada", "aprovada_banco", "recusada_banco"].includes(v.situacao) || !!v.protocolo,
     "Informe o protocolo da instituição.",
   );
-export type EscopoPortal = { tenant: string; empresa: string; ator: string };
 type Cliente = z.infer<typeof entradaCliente> & {
   id: string;
   empresa: string;
@@ -450,6 +453,8 @@ export class ServicoPortal {
     z.string().trim().min(10).max(500).parse(motivo);
     return this.repositorio.transacao(e.tenant, async (tx) => {
       const c = await this.obterCobranca(tx, e.empresa, id);
+      if (!c.externa && (await tx.obter("emissao", id)))
+        throw new ErroPortal("Consulte o resultado da emissão antes de cancelar.");
       if (c.externa && !confirmadoProvedor) throw new ErroPortal("Cancele primeiro no provedor e concilie a situação.");
       if (await this.liquidado(tx, c))
         throw new ErroPortal("Cobrança possui liquidação. Confira o estorno antes de cancelar.");
@@ -483,6 +488,8 @@ export class ServicoPortal {
           throw new ErroPortal("Referência de conciliação conflitante.", 409);
         return antigo;
       }
+      if (!c.externa && (await tx.obter("emissao", id)))
+        throw new ErroPortal("Emissão em conferência; consulte o provedor antes de conciliar.");
       if (c.externa && origem !== "provedor")
         throw new ErroPortal("Cobrança integrada exige conciliação pelo provedor.");
       if (c.cancelada) throw new ErroPortal("Cobrança cancelada.");
@@ -511,6 +518,8 @@ export class ServicoPortal {
     this.gravavel();
     return this.repositorio.transacao(e.tenant, async (tx) => {
       const c = await this.obterCobranca(tx, e.empresa, id);
+      if (await tx.obter("emissao", id))
+        throw new ErroPortal("Use a consulta da emissão para recuperar o vínculo oficial.");
       if (c.cancelada || (await this.liquidado(tx, c)))
         throw new ErroPortal("Vincule somente cobranças abertas sem liquidação.");
       if (c.natureza !== "receber") throw new ErroPortal("Integração de cobrança só para recebimentos.");

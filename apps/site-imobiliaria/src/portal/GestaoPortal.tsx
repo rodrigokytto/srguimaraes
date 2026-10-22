@@ -308,7 +308,7 @@ export default function GestaoPortal() {
             <section className="portal-duas-colunas">
               <div className="portal-card">
                 <h2>Publicar cobrança ou repasse</h2>
-                <p>O registro interno não emite um boleto no banco. Vincule a cobrança oficial na etapa seguinte.</p>
+                <p>O registro interno não emite boleto. Emita ou vincule a cobrança oficial na etapa seguinte.</p>
                 <Formulario
                   campos={[
                     campoCliente,
@@ -383,6 +383,35 @@ export default function GestaoPortal() {
                       </>
                     ) : (
                       <>
+                        <details className="portal-documento">
+                          <summary>Emitir boleto/Pix oficial ou consultar emissão pendente</summary>
+                          <p>
+                            Exige conta Asaas configurada e cliente cadastrado no provedor. Resultado incerto é
+                            recuperado pela mesma referência, sem reenviar a emissão.
+                          </p>
+                          <Formulario
+                            campos={[
+                              campoConexao,
+                              { nome: "clienteExterno", rotulo: "Cliente Asaas da emissão", max: 100 },
+                              {
+                                nome: "forma",
+                                rotulo: "Forma de recebimento",
+                                tipo: "select",
+                                opcoes: [
+                                  { valor: "BOLETO", rotulo: "Boleto" },
+                                  { valor: "PIX", rotulo: "Pix" },
+                                ],
+                              },
+                            ]}
+                            botao="Emitir ou consultar referência"
+                            enviar={async (f) => {
+                              const v = (await enviar(`/cobrancas/${cobranca.id}/emitir`, Object.fromEntries(f))) as {
+                                aviso: string;
+                              };
+                              setAviso(v.aviso);
+                            }}
+                          />
+                        </details>
                         <details className="portal-documento">
                           <summary>Vincular boleto/Pix oficial</summary>
                           <Formulario

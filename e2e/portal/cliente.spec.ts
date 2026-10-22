@@ -164,3 +164,43 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
   await page.screenshot({ path: `/tmp/nossacasa-gestao-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("construtora opera obra, etapa e medição sem repetir custo", async ({ page, request }, testInfo) => {
+  const resposta = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(resposta.ok()).toBeTruthy();
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    await resposta.json(),
+  );
+  await page.goto("/plataforma/construtora");
+  await expect(page.getByRole("heading", { name: "Construtora", exact: true })).toBeVisible();
+  const nome = `Obra fictícia ${randomUUID().slice(0, 8)}`,
+    obra = page.getByRole("form", { name: "Cadastrar obra" });
+  await obra.getByLabel("Nome da obra").fill(nome);
+  await obra.getByLabel("Tipo de obra").selectOption("encomenda");
+  await obra.getByLabel("Custo previsto (R$)").fill("10000");
+  await obra.getByRole("button", { name: "Cadastrar obra" }).click();
+  await expect(page.getByRole("heading", { name: nome, exact: true })).toBeVisible();
+  const etapa = page.getByRole("form", { name: "Cadastrar etapa" });
+  await etapa.getByLabel("Obra", { exact: true }).selectOption({ label: nome });
+  await etapa.getByLabel("Nome da etapa").fill("Fundação fictícia");
+  await etapa.getByLabel("Ordem", { exact: true }).fill("1");
+  await etapa.getByLabel("Orçamento da etapa (R$)").fill("10000");
+  await etapa.getByRole("button", { name: "Cadastrar etapa" }).click();
+  const medicao = page.getByRole("form", { name: "Enviar medição" });
+  await medicao.getByLabel("Obra", { exact: true }).selectOption({ label: nome });
+  await medicao.getByLabel("Etapa da medição (confira a obra)").selectOption({ label: `${nome} · Fundação fictícia` });
+  await medicao.getByLabel("Execução acumulada (%)").fill("50");
+  await medicao.getByLabel("Valor (R$)").fill("5000");
+  await medicao.getByRole("button", { name: "Enviar medição" }).click();
+  const card = page
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: "Fundação fictícia · 50%", exact: true }) });
+  await card.getByRole("button", { name: "Aprovar medição de 50%" }).click();
+  await expect(card.getByText(/aprovada/)).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `/tmp/nossacasa-construtora-${testInfo.project.name}.png`, fullPage: true });
+});

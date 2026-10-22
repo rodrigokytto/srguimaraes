@@ -1,4 +1,5 @@
 import { conectar, RegistrosMemoria, RegistrosPostgres } from "@plataforma/db";
+import { criarModuloConstrutora } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
@@ -87,8 +88,9 @@ export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
   throw new Error("GRUPO_REPOSITORIO=postgres exige DATABASE_URL.");
-export const registros = (schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "portal" | "otica") =>
-  bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria();
+export const registros = (
+  schema: "dados" | "fiscal" | "integracoes" | "acesso" | "automacao" | "portal" | "otica" | "construtora",
+) => (bancoGrupo ? new RegistrosPostgres(bancoGrupo, schema) : new RegistrosMemoria());
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
 export const dados = criarModuloDados({
   repositorio: registros("dados"),
@@ -177,10 +179,13 @@ export const otica = criarModuloOtica({
   exemplo: process.env.NODE_ENV !== "production" && process.env.OTICA_EXEMPLO !== "0",
 });
 
+export const construtora = criarModuloConstrutora({ repositorio: registros("construtora"), resolverEmpresa });
+
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
 export const catalogoModulos = [
   moduloPortal,
+  construtora.modulo,
   moduloCore,
   moduloPessoas,
   moduloCrm,
@@ -204,6 +209,7 @@ export const appRouter = router({
   integracoes: integracoes.router,
   automacao: automacao.router,
   oportunidades: oportunidades.router,
+  construtora: construtora.router,
   otica: otica.router,
 });
 export type AppRouter = typeof appRouter;

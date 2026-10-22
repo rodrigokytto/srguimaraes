@@ -45,3 +45,72 @@ describe("Adaptador Asaas", () => {
     await expect(a.consultar("pay_teste123")).rejects.toThrow("Provedor indisponível");
   });
 });
+
+describe("Emissão e recuperação Asaas", () => {
+  it("envia os centavos como reais e recupera pela referência exata", async () => {
+    let ref = "",
+      post = 0;
+    const fetchFalso = (async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        post++;
+        const d = JSON.parse(String(init.body));
+        ref = d.externalReference;
+        expect(d.value).toBe(100);
+        expect(d.billingType).toBe("PIX");
+      }
+      const p = {
+        id: "pay_ficticio123",
+        customer: "cus_ficticio",
+        value: 100,
+        dueDate: "2026-12-01",
+        status: "PENDING",
+        billingType: "PIX",
+        externalReference: ref,
+      };
+      return new Response(
+        JSON.stringify(
+          url.includes("externalReference=")
+            ? { hasMore: false, data: [p] }
+            : url.endsWith("pixQrCode")
+              ? { payload: "PIX-FICTICIO" }
+              : p,
+        ),
+      );
+    }) as typeof fetch;
+    const a = new AsaasConsulta("token-ficticio", "homologacao", fetchFalso);
+    const r = await a.emitir(
+      {
+        cobrancaId: "00000000-0000-4000-8000-000000000001",
+        conexaoId: "00000000-0000-4000-8000-000000000002",
+        clienteExterno: "cus_ficticio",
+        forma: "PIX",
+        valorCentavos: 10000,
+        vencimento: "2026-12-01",
+        descricao: "Teste fictício",
+      },
+      "referencia-ficticia",
+    );
+    expect(r.id).toBe("pay_ficticio123");
+    expect((await a.recuperar(ref))?.id).toBe(r.id);
+    expect(post).toBe(1);
+  });
+  it("recusa múltiplos resultados e referência divergente", async () => {
+    const p = {
+      id: "pay_ficticio123",
+      customer: "cus_ficticio",
+      value: 100,
+      dueDate: "2026-12-01",
+      status: "PENDING",
+      billingType: "PIX",
+      externalReference: "outra",
+    };
+    for (const data of [[p], [p, p]]) {
+      const a = new AsaasConsulta(
+        "token-ficticio",
+        "homologacao",
+        (async () => new Response(JSON.stringify({ hasMore: false, data }))) as typeof fetch,
+      );
+      await expect(a.recuperar("esperada")).rejects.toThrow();
+    }
+  });
+});

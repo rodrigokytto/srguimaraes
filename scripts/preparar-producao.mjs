@@ -88,7 +88,8 @@ export function planejar(c) {
     SITE_URL_PUBLICA: url.origin,
     PORTAL_ORIGENS_PERMITIDAS: url.origin,
     IMOB_NAO_INDEXAR: "1",
-    MODULOS_HABILITADOS: "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal",
+    MODULOS_HABILITADOS:
+      "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora",
     AUTOMACAO_AGENDADA: "0",
   };
   return {

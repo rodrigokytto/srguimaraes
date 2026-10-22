@@ -188,9 +188,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           Ótica
         </Item>
         <div className="plat-secao">Próxima fase</div>
-        <EmBreve icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
+        <Item para="/plataforma/construtora" icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
           Construtora
-        </EmBreve>
+        </Item>
         <EmBreve icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
           Mesa de crédito
         </EmBreve>

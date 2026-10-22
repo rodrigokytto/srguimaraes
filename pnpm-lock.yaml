@@ -53,6 +53,9 @@ importers:
       '@plataforma/mod-automacao':
         specifier: workspace:*
         version: link:../../packages/mod-automacao
+      '@plataforma/mod-construtora':
+        specifier: workspace:*
+        version: link:../../packages/mod-construtora
       '@plataforma/mod-core':
         specifier: workspace:*
         version: link:../../packages/mod-core
@@ -74,9 +77,6 @@ importers:
       '@plataforma/mod-integracoes':
         specifier: workspace:*
         version: link:../../packages/mod-integracoes
-      '@plataforma/mod-portal':
-        specifier: workspace:*
-        version: link:../../packages/mod-portal
       '@plataforma/mod-oportunidades':
         specifier: workspace:*
         version: link:../../packages/mod-oportunidades
@@ -86,6 +86,9 @@ importers:
       '@plataforma/mod-pessoas':
         specifier: workspace:*
         version: link:../../packages/mod-pessoas
+      '@plataforma/mod-portal':
+        specifier: workspace:*
+        version: link:../../packages/mod-portal
       '@plataforma/modulo-sdk':
         specifier: workspace:*
         version: link:../../packages/modulo-sdk
@@ -216,6 +219,21 @@ importers:
       drizzle-orm:
         specifier: ^0.44.0
         version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
+
+  packages/mod-construtora:
+    dependencies:
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
+      '@plataforma/modulo-sdk':
+        specifier: workspace:*
+        version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
 
   packages/mod-core:
     dependencies:

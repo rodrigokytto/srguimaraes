@@ -18,6 +18,8 @@ ENV VITE_SITE=$VITE_SITE
 RUN pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build
 
 FROM mirror.gcr.io/library/node:26-slim
+ARG REVISAO=desconhecida
+LABEL org.opencontainers.image.revision=$REVISAO
 WORKDIR /app
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
@@ -27,6 +29,7 @@ COPY --from=build /app/packages/mod-crm/migrations ./migrations/crm
 COPY --from=build /app/packages/mod-imobiliaria/migrations ./migrations/imobiliaria
 COPY --from=build /app/packages/mod-automacao/migrations ./migrations/automacao
 COPY --from=build /app/packages/mod-dados/migrations ./migrations/dados
+COPY --from=build /app/packages/mod-construtora/migrations ./migrations/construtora
 COPY --from=build /app/packages/mod-portal/migrations ./migrations/portal
 COPY --from=build /app/packages/mod-fiscal/migrations ./migrations/fiscal
 COPY --from=build /app/packages/mod-integracoes/migrations ./migrations/integracoes

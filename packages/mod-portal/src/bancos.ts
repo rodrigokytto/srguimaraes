@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import type { CobrancaExterna, EmissorCobranca, PedidoEmissao } from "./tipos-bancarios.ts";
+
+export type { CobrancaExterna } from "./tipos-bancarios.ts";
 
 /** Catálogo de pesquisa: disponibilidade comercial não significa integração implementada. */
 export const instituicoes = [
@@ -72,7 +75,7 @@ export const instituicoes = [
     nome: "Asaas",
     fonte: "https://docs.asaas.com/",
     interesse: ["cobranca", "pix", "pagamentos"],
-    adaptador: "consulta_cobrancas",
+    adaptador: "cobrancas_emissao_consulta",
   },
   {
     id: "mercadopago",
@@ -131,21 +134,9 @@ export class ConexoesBancarias {
     return c;
   }
 }
-export type CobrancaExterna = {
-  id: string;
-  cliente: string;
-  valorCentavos: number;
-  vencimento: string;
-  situacao: "aberta" | "paga" | "cancelada" | "estornada";
-  pagoEm?: string;
-  boletoUrl?: string;
-  faturaUrl?: string;
-  linhaDigitavel?: string;
-  pix?: string;
-  ambiente: "homologacao" | "producao";
-};
 export interface AdaptadorCobranca {
   consultar(id: string): Promise<CobrancaExterna>;
+  emissor?: EmissorCobranca;
 }
 const pagamentoAsaas = z.object({
   id: z.string().regex(/^pay_[\w]+$/),
@@ -159,6 +150,7 @@ const pagamentoAsaas = z.object({
   invoiceUrl: z.string().nullish(),
   billingType: z.string(),
   deleted: z.boolean().optional(),
+  externalReference: z.string().nullish(),
 });
 export function urlAsaas(valor: string | null | undefined): string | undefined {
   if (!valor) return undefined;
@@ -174,7 +166,7 @@ export function urlAsaas(valor: string | null | undefined): string | undefined {
     return undefined;
   }
 }
-/** Consulta somente. Emissão/transferência exige adaptador e homologação específicos. */
+/** Consulta e emissão com referência estável; o serviço persiste a reserva antes de enviar. */
 export class AsaasConsulta implements AdaptadorCobranca {
   private base: string;
   private token: string;
@@ -185,6 +177,39 @@ export class AsaasConsulta implements AdaptadorCobranca {
     this.ambiente = ambiente;
     this.chamar = chamar;
     this.base = ambiente === "producao" ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3";
+  }
+  get emissor(): EmissorCobranca {
+    return this;
+  }
+  async emitir(pedido: PedidoEmissao, referencia: string): Promise<CobrancaExterna> {
+    const r = await this.chamar(`${this.base}/payments`, {
+      method: "POST",
+      headers: { access_token: this.token, "content-type": "application/json", "User-Agent": "NossaCasa-Portal/0.1" },
+      body: JSON.stringify({
+        customer: pedido.clienteExterno,
+        billingType: pedido.forma,
+        value: pedido.valorCentavos / 100,
+        dueDate: pedido.vencimento,
+        description: pedido.descricao,
+        externalReference: referencia,
+      }),
+      signal: AbortSignal.timeout(15000),
+      redirect: "error",
+    });
+    if (!r.ok) throw new Error("Não foi possível confirmar a emissão no provedor.");
+    const p = pagamentoAsaas.parse(await r.json());
+    if (p.externalReference !== referencia) throw new Error("Referência divergente.");
+    return this.consultar(p.id);
+  }
+  async recuperar(referencia: string): Promise<CobrancaExterna | null> {
+    const lista = z
+      .object({ hasMore: z.boolean(), data: z.array(pagamentoAsaas) })
+      .parse(await this.get(`/payments?externalReference=${encodeURIComponent(referencia)}&limit=2`));
+    if (lista.hasMore || lista.data.length > 1) throw new Error("Mais de uma cobrança exige revisão financeira.");
+    const p = lista.data[0];
+    if (!p) return null;
+    if (p.externalReference !== referencia) throw new Error("Referência divergente.");
+    return this.consultar(p.id);
   }
   private async get(caminho: string) {
     const r = await this.chamar(`${this.base}${caminho}`, {

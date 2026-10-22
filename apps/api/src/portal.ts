@@ -7,6 +7,7 @@ import {
   ConexoesBancarias,
   decisaoPagamento,
   decisaoProposta,
+  EmissoesCobranca,
   ErroPortal,
   type EscopoPortal,
   entradaChamado,
@@ -315,6 +316,37 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/bancos", async (req) => {
       const e = await escopo(req, true);
       return conexoes.salvar(e.tenant, e.empresa, e.ator, corpo(entradaConexao, req));
+    });
+    rotas.post("/api/gestao-portal/cobrancas/:id/emitir", async (req) => {
+      const e = await escopo(req, true);
+      const d = corpo(
+        z.object({
+          conexaoId: z.string().uuid(),
+          clienteExterno: z.string().regex(/^cus_[a-zA-Z0-9_]{3,100}$/),
+          forma: z.enum(["BOLETO", "PIX"]),
+        }),
+        req,
+      );
+      const c = await portal.buscarCobranca(e, id(req));
+      const conexao = await conexoes.obter(e.tenant, e.empresa, d.conexaoId);
+      const a = adaptador(conexao, e.tenant, e.empresa);
+      const prefixo = conexao.credencialRef.replace(/_TOKEN$/, "");
+      if (!a?.emissor || (config.producao && process.env[`${prefixo}_EMISSAO_LIBERADA`] !== "1"))
+        throw new ErroPortal("Emissão ainda não homologada/liberada nesta conexão.", 503);
+      if (c.externa)
+        return { situacao: "emitida", aviso: "Cobrança já vinculada. Consulte o provedor para atualizar o pagamento." };
+      const r = await new EmissoesCobranca(portal.repositorio, config.producao).executar(
+        e,
+        { ...d, cobrancaId: c.id, valorCentavos: c.valorCentavos, vencimento: c.vencimento, descricao: c.descricao },
+        a.emissor,
+      );
+      return {
+        ...r,
+        aviso:
+          r.situacao === "emitida"
+            ? "Cobrança oficial emitida e vinculada. A emissão não confirma pagamento."
+            : "Resultado em conferência. Repita esta consulta com os mesmos dados; nenhum novo pedido de emissão será enviado. Não crie outra cobrança para substituir esta antes da conferência.",
+      };
     });
     rotas.post("/api/gestao-portal/cobrancas/:id/vincular", async (req) => {
       const e = await escopo(req, true);
