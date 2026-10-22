@@ -49,6 +49,7 @@ const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
 const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
 const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
 const PortalCliente = lazy(() => import("./portal/PortalCliente"));
+const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
 const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const Oportunidades = lazy(() => import("./plataforma/Oportunidades"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
@@ -124,6 +125,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Automacoes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="credito"
+          element={
+            <Suspense fallback={espera}>
+              <MesaCredito />
             </Suspense>
           }
         />

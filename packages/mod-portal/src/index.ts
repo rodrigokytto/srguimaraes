@@ -4,8 +4,13 @@ import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { definirModulo, router } from "@plataforma/modulo-sdk";
 import { z } from "zod";
 
+import type { DossieCredito } from "./credito.ts";
+import { ErroPortal } from "./erro.ts";
+
 export * from "./bancos.ts";
+export * from "./credito.ts";
 export * from "./emissao.ts";
+export { ErroPortal } from "./erro.ts";
 export * from "./tipos-bancarios.ts";
 
 import type { EscopoPortal } from "./tipos-bancarios.ts";
@@ -180,13 +185,7 @@ async function conferir(senha: string, esperado?: string) {
   const b = Buffer.from(h!, "hex");
   return a.length === b.length && timingSafeEqual(a, b);
 }
-export class ErroPortal extends Error {
-  status: number;
-  constructor(message: string, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
+
 export class ServicoPortal {
   readonly repositorio: RepositorioRegistros;
   private producao: boolean;
@@ -704,7 +703,21 @@ export class ServicoPortal {
     const documentos = filtrar(await tx.listar<DocumentoPortal>("documento", empresa)).map(
       ({ base64, ...meta }) => meta,
     );
+    const creditos = filtrar(await tx.listar<DossieCredito>("credito_dossie", empresa)).map((d) => ({
+      id: d.id,
+      clienteId: d.clienteId,
+      referencia: d.referencia,
+      produto: d.produto,
+      situacao: d.situacao,
+      atualizadoEm: d.atualizadoEm,
+      instituicoes: d.instituicoes.map((i) => ({
+        instituicao: i.instituicao,
+        situacao: i.situacao,
+        validade: i.validade,
+      })),
+    }));
     return {
+      creditos,
       documentos,
       contratos: filtrar(contratos),
       cobrancas: cs,

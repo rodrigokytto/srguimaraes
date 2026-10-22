@@ -343,3 +343,57 @@ describe("HTTP do portal", () => {
     await app.close();
   });
 });
+
+it("mesa de crédito exige sessão, origem e permissão financeira e controla versão", async () => {
+  const { app, c } = await preparar();
+  const url = "/api/gestao-portal/credito?site=casanova";
+  expect((await app.inject({ method: "GET", url })).statusCode).toBe(401);
+  const payload = {
+    clienteId: c.cliente.id,
+    produto: "imobiliario",
+    referencia: "Operação fictícia HTTP",
+    responsavel: "Equipe fictícia",
+    prazo: "2026-12-01",
+    valorBemCentavos: 30000000,
+    entradaCentavos: 6000000,
+    rendaCentavos: 1000000,
+    compromissosCentavos: 0,
+    limiteComprometimento: 30,
+  };
+  expect(
+    (await app.inject({ method: "POST", url, headers: { authorization: "Bearer equipe" }, payload })).statusCode,
+  ).toBe(403);
+  const resposta = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
+  expect(resposta.statusCode).toBe(200);
+  const d = resposta.json();
+  const sim = await app.inject({
+    method: "POST",
+    url: `/api/gestao-portal/credito/${d.id}/simular?site=casanova`,
+    headers: cabecalhos,
+    payload: { sistema: "sac", prazoMeses: 360, taxaAnual: 10 },
+  });
+  expect(sim.statusCode).toBe(200);
+  expect(sim.json().comprometimentoTotal).toBeGreaterThan(0);
+  const mudanca = { acao: "anotar", versao: 1, evidencia: "Acompanhamento fictício por HTTP" };
+  expect(
+    (
+      await app.inject({
+        method: "POST",
+        url: `/api/gestao-portal/credito/${d.id}?site=casanova`,
+        headers: cabecalhos,
+        payload: mudanca,
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect(
+    (
+      await app.inject({
+        method: "POST",
+        url: `/api/gestao-portal/credito/${d.id}?site=casanova`,
+        headers: cabecalhos,
+        payload: mudanca,
+      })
+    ).statusCode,
+  ).toBe(409);
+  await app.close();
+});
