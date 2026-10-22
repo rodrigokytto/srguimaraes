@@ -315,8 +315,12 @@ export default function MesaCredito() {
               </div>
               {d.situacao === "documentacao" && <EditarDossie d={d} enviar={comandar} />}
               <DiagnosticoCredito key={`diagnostico-${d.id}-${d.versao}`} dossie={d} />
-              <InteligenciaCredito key={`analise-${d.id}-${d.versao}`} dossie={d} />
-              <SimulacaoCredito d={d} />
+              {["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) ? (
+                <EmprestimosCredito key={`emprestimo-${d.id}-${d.versao}`} dossie={d} />
+              ) : (
+                <InteligenciaCredito key={`analise-${d.id}-${d.versao}`} dossie={d} />
+              )}
+              {!["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) && <SimulacaoCredito d={d} />}
               <h3>Documentação e conferência</h3>
               <p>
                 Os documentos privados são publicados em Clientes e documentos. A dispensa exige justificativa; a

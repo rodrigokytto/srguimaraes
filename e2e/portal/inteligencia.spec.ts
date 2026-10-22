@@ -123,3 +123,47 @@ test("empréstimos: parcelas, cenários, consignado e invalidação sem criar op
   await expect(lab).toContainText("Exige margem consignável confirmada");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("empréstimo vinculado: valores canônicos, documentos próprios e diagnóstico automático", async ({
+  page,
+  request,
+}) => {
+  const headers = await entrar(page, request),
+    chave = randomUUID().slice(0, 8);
+  const c = await request.post("/api/gestao-portal/clientes?site=casanova", {
+    headers,
+    data: { nome: "Cliente fictício empréstimo", login: `emprestimo-${chave}`, papel: "comprador" },
+  });
+  expect(c.ok()).toBeTruthy();
+  const cliente = (await c.json()).cliente;
+  const criado = await request.post("/api/gestao-portal/credito?site=casanova", {
+    headers,
+    data: {
+      clienteId: cliente.id,
+      produto: "emprestimo_pessoal",
+      referencia: `Empréstimo fictício ${chave}`,
+      responsavel: "Equipe fictícia",
+      prazo: "2026-12-01",
+      valorBemCentavos: 1200000,
+      entradaCentavos: 0,
+      rendaCentavos: 500000,
+      compromissosCentavos: 0,
+      limiteComprometimento: 30,
+    },
+  });
+  expect(criado.ok()).toBeTruthy();
+  const d = await criado.json();
+  await page.reload();
+  await page.getByRole("button", { name: new RegExp(`Empréstimo fictício ${chave}`) }).click();
+  const automatico = page.getByRole("region", { name: "Preparação automática do dossiê", exact: true });
+  await expect(automatico.getByText("Conferir renda", { exact: true })).toBeVisible();
+  await expect(automatico.getByText("Conferir documentação do bem", { exact: true })).toHaveCount(0);
+  const lab = page.getByRole("region", { name: "Empréstimo do dossiê", exact: true });
+  await expect(lab.getByLabel("Valor líquido solicitado (R$)", { exact: true })).toHaveCount(0);
+  await lab.getByLabel("Juros mensais do empréstimo (%)", { exact: true }).fill("0");
+  await lab.getByRole("button", { name: "Calcular empréstimo", exact: true }).click();
+  await expect(lab.getByRole("heading", { name: "Empréstimo calculado", exact: true })).toBeVisible();
+  await expect(lab).toContainText("1.000,00");
+  const lista = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
+  expect((await lista.json()).find((x: { id: string }) => x.id === d.id).versao).toBe(1);
+});

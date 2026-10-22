@@ -30,7 +30,11 @@ export const entradaDossie = z
     compromissosCentavos: valor,
     limiteComprometimento: z.number().min(1).max(100),
   })
-  .refine((d) => d.entradaCentavos < d.valorBemCentavos, "Entrada deve ser menor que o valor do bem.");
+  .refine((d) => d.entradaCentavos < d.valorBemCentavos, "Entrada deve ser menor que o valor do bem.")
+  .refine(
+    (d) => !["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) || d.entradaCentavos === 0,
+    "Empréstimo sem garantia exige entrada zero; informe o valor líquido solicitado.",
+  );
 function documentosDoProduto(produto: string): DossieCredito["documentos"] {
   const semGarantia = ["emprestimo_pessoal", "capital_giro", "consignado"].includes(produto);
   return tiposDocumento.options.map((tipo) =>

@@ -288,3 +288,21 @@ describe("Modalidades sem garantia", () => {
     },
   );
 });
+
+it("empréstimo sem garantia não aceita entrada fictícia", async () => {
+  const { mesa, cliente } = await preparar();
+  await expect(
+    mesa.criar(e, {
+      clienteId: cliente.id,
+      produto: "emprestimo_pessoal",
+      referencia: "Operação fictícia",
+      responsavel: "Equipe fictícia",
+      prazo: "2026-12-01",
+      valorBemCentavos: 1200000,
+      entradaCentavos: 10000,
+      rendaCentavos: 500000,
+      compromissosCentavos: 0,
+      limiteComprometimento: 30,
+    }),
+  ).rejects.toThrow("entrada");
+});

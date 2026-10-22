@@ -584,6 +584,26 @@ describe("HTTP de empréstimos e diagnóstico", () => {
       expect((await app.inject({ method: "GET", url })).statusCode).toBe(401);
       const r = await app.inject({ method: "GET", url, headers: cabecalhos });
       expect(r.statusCode).toBe(200);
+      const loanUrl = `/api/gestao-portal/credito/${d.id}/emprestimos/analisar?site=casanova`;
+      const loan = await app.inject({
+        method: "POST",
+        url: loanUrl,
+        headers: cabecalhos,
+        payload: { taxaMensal: 0, prazoMeses: 12, custosFinanciadosCentavos: 0 },
+      });
+      expect(loan.statusCode).toBe(200);
+      expect(loan.json().principalCentavos).toBe(1200000);
+      expect(loan.json().dossie.versao).toBe(1);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url: loanUrl,
+            headers: cabecalhos,
+            payload: { taxaMensal: 0, prazoMeses: 12, solicitadoCentavos: 1 },
+          })
+        ).statusCode,
+      ).toBe(400);
       expect(r.json().versao).toBe(1);
       expect(r.json().plano.acoes.some((a: { codigo: string }) => a.codigo === "documento_imovel")).toBe(false);
       for (const outra of [

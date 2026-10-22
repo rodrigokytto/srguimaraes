@@ -1,4 +1,4 @@
-import type { AnaliseEmprestimo } from "@plataforma/api/catalogo";
+import type { AnaliseEmprestimo, DossieCredito } from "@plataforma/api/catalogo";
 import { useRef, useState } from "react";
 import { centavos, moeda, requisicao } from "../portal/api";
 import { type Campo, Formulario } from "../portal/comum";
@@ -35,13 +35,14 @@ const campos: Campo[] = [
   numero("compromissos", "Obrigações mensais existentes (R$)", "500"),
   { ...numero("limite", "Premissa interna para empréstimo (%)", "30", 100), min: 1 },
 ];
-export default function EmprestimosCredito() {
+type Resposta = AnaliseEmprestimo & { dossie?: { versao: number } };
+export default function EmprestimosCredito({ dossie }: { dossie?: DossieCredito }) {
   const geracao = useRef(0);
-  const [resultado, setResultado] = useState<AnaliseEmprestimo | null>(null);
+  const [resultado, setResultado] = useState<Resposta | null>(null);
   return (
     <section
       className="credito-inteligencia"
-      aria-label="Empréstimos e capital de giro"
+      aria-label={dossie ? "Empréstimo do dossiê" : "Empréstimos e capital de giro"}
       onChangeCapture={() => {
         geracao.current++;
         setResultado(null);
@@ -51,8 +52,9 @@ export default function EmprestimosCredito() {
         <span className="portal-sobrancelha">Empréstimos · análise assistida</span>
         <h2>Compare o crédito antes de encaminhar</h2>
         <p>
-          Valores iniciais fictícios e editáveis. Simule empréstimo pessoal, capital de giro e consignado sem criar uma
-          operação.
+          {dossie
+            ? `Valores financeiros do dossiê v${dossie.versao}. Simule condições sem alterar o cadastro.`
+            : "Valores iniciais fictícios e editáveis. Simule empréstimo pessoal, capital de giro e consignado sem criar uma operação."}
         </p>
       </header>
       <p>
@@ -60,26 +62,33 @@ export default function EmprestimosCredito() {
         ser confirmados pela instituição.
       </p>
       <Formulario
-        campos={campos}
+        campos={dossie ? campos.filter((c) => ["custos", "taxaMensal", "prazo"].includes(c.nome)) : campos}
         botao="Calcular empréstimo"
         limparAoEnviar={false}
         enviar={async (f) => {
           const atual = ++geracao.current;
           setResultado(null);
-          const r = await requisicao<AnaliseEmprestimo>(
-            "/credito/emprestimos/analisar",
-            {
-              modalidade: f.get("modalidade"),
-              solicitadoCentavos: centavos(f.get("solicitado")),
-              custosFinanciadosCentavos: centavos(f.get("custos")),
-              taxaMensal: Number(f.get("taxaMensal")),
-              prazoMeses: Number(f.get("prazo")),
-              rendaCentavos: centavos(f.get("renda")),
-              compromissosCentavos: centavos(f.get("compromissos")),
-              limiteComprometimento: Number(f.get("limite")),
-            },
+          const premissas = {
+            custosFinanciadosCentavos: centavos(f.get("custos")),
+            taxaMensal: Number(f.get("taxaMensal")),
+            prazoMeses: Number(f.get("prazo")),
+          };
+          const r = await requisicao<Resposta>(
+            dossie ? `/credito/${dossie.id}/emprestimos/analisar` : "/credito/emprestimos/analisar",
+            dossie
+              ? premissas
+              : {
+                  ...premissas,
+                  modalidade: f.get("modalidade"),
+                  solicitadoCentavos: centavos(f.get("solicitado")),
+                  rendaCentavos: centavos(f.get("renda")),
+                  compromissosCentavos: centavos(f.get("compromissos")),
+                  limiteComprometimento: Number(f.get("limite")),
+                },
             true,
           );
+          if (dossie && r.dossie?.versao !== dossie.versao)
+            throw new Error("O dossiê mudou durante a análise. Recarregue a mesa.");
           if (atual === geracao.current) setResultado(r);
         }}
       />

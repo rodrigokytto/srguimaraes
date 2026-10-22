@@ -13,6 +13,11 @@ export const entradaEmprestimo = z
     limiteComprometimento: z.number().min(1).max(100),
   })
   .strict();
+export const premissasEmprestimo = entradaEmprestimo.pick({
+  taxaMensal: true,
+  prazoMeses: true,
+  custosFinanciadosCentavos: true,
+});
 const teto = (n: number) => Math.ceil(n - 1e-7);
 /** Comparação matemática de parcelas mensais regulares; não é oferta bancária nem CET. */
 export function analisarEmprestimo(entrada: z.input<typeof entradaEmprestimo>) {

@@ -30,6 +30,7 @@ import {
   MesaCredito,
   planoDossie,
   premissasCredito,
+  premissasEmprestimo,
   type ServicoPortal,
   type SessaoCliente,
 } from "@plataforma/mod-portal";
@@ -308,6 +309,25 @@ export async function registrarPortal(
       await escopoCredito(req);
       return analisarEmprestimo(corpo(entradaEmprestimo, req));
     });
+    rotas.post("/api/gestao-portal/credito/:id/emprestimos/analisar", async (req) => {
+      const e = await escopoCredito(req);
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      if (!["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto))
+        throw new ErroPortal("Modalidade não corresponde a empréstimo sem garantia.");
+      const premissas = corpo(premissasEmprestimo, req);
+      return {
+        ...analisarEmprestimo({
+          ...premissas,
+          modalidade: d.produto as "emprestimo_pessoal" | "capital_giro" | "consignado",
+          solicitadoCentavos: d.valorBemCentavos,
+          rendaCentavos: d.rendaCentavos,
+          compromissosCentavos: d.compromissosCentavos,
+          limiteComprometimento: d.limiteComprometimento,
+        }),
+        dossie: { versao: d.versao },
+      };
+    });
     rotas.get("/api/gestao-portal/credito/:id/diagnostico", async (req) => {
       const e = await escopoCredito(req);
       const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
@@ -343,6 +363,8 @@ export async function registrarPortal(
       const e = await escopoCredito(req);
       const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
       if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      if (["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto))
+        throw new ErroPortal("Use a análise de empréstimos com juros mensais para esta modalidade.");
       const c = corpo(
         z.object({
           taxaAnual: z.number().min(0).max(40),
