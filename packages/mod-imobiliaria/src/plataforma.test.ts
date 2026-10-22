@@ -140,6 +140,21 @@ describe("plataforma da imobiliária", () => {
     await expect(equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: resposta.id, decisao: "aprovar" })).rejects.toThrow(/já foi decidida/);
   });
 
+  it("Hoje expõe prioridades apenas com leitura de pedidos e recalcula após encerramento", async () => {
+    const { visitante, equipe, leitor, repo, avancar } = montar();
+    const criado = await visitante.publico.enviarPedido({ ...pedido, tipo: "contato" });
+    const salvo = [...repo.leads.values()].find((l) => l.protocolo === criado.protocolo)!;
+    avancar(3 * 3_600_000);
+    const hoje = await equipe.admin.plataforma.hoje({ site: "casanova" });
+    expect(hoje.decisoes?.itens[0]).toMatchObject({ pedidoId: salvo.id, urgencia: "alta" });
+    expect((await leitor.admin.plataforma.hoje({ site: "casanova" })).decisoes).toBeNull();
+    await equipe.admin.pedidos.atualizar({ site: "casanova", id: salvo.id, responsavelId: "Equipe teste" });
+    expect((await equipe.admin.plataforma.hoje({ site: "casanova" })).decisoes?.itens[0]?.responsavelId).toBe("Equipe teste");
+    const lead = await repo.obterLead(DEMO_TENANT, salvo.id);
+    await repo.salvarLead({ ...lead!, status: "ganho" });
+    expect((await equipe.admin.plataforma.hoje({ site: "casanova" })).decisoes?.total).toBe(0);
+  });
+
   it("não repete sugestão na rodada seguinte", async () => {
     const { equipe } = montar();
     const primeira = await equipe.admin.plataforma.agentes.executar({ site: "casanova" });

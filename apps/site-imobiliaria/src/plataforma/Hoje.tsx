@@ -5,6 +5,8 @@ import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { AvisoTeste, BotaoTodos, Carregando, CartaoSugestao, Erro, milhoes, numero, Painel, quando, usePaineis, type Plataforma } from "./comum";
 
+import { Decisoes } from "./Decisoes";
+
 export type Processo = Plataforma["hoje"]["processos"][number];
 
 const ICONE_MUDOU = { imovel: Building2, pedido: Inbox, agente: Bot, busca: Search } as const;
@@ -45,6 +47,7 @@ export function Hoje() {
           </p>
         </div>
         <div className="plat-acoes">
+          <button type="button" className="plat-botao sec" onClick={r.recarregar}>Atualizar dados</button>
           <button type="button" className="plat-botao" onClick={rodar} disabled={rodando}>
             <Play aria-hidden="true" /> {rodando ? "Rodando…" : "Rodar agentes agora"}
           </button>
@@ -85,6 +88,8 @@ export function Hoje() {
           <small>{d.pedidos.ganhos30Dias} negócios fechados</small>
         </div>
       </section>
+
+      <Decisoes dados={d.decisoes} />
 
       <div className="plat-colunas">
         <div className="plat-pilha">

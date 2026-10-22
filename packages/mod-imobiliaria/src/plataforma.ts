@@ -14,6 +14,7 @@ import {
   type ExecucaoAgente,
   type SugestaoAgente,
 } from "./agentes.ts";
+import { priorizarPedidos } from "./decisoes.ts";
 import { montarGrafo } from "./grafo.ts";
 import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitular, pseudonimo } from "./titular.ts";
 import { normalizarEmail, normalizarTelefoneBR } from "@plataforma/mod-pessoas";
@@ -244,6 +245,9 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         const cfg = await config(s);
         return {
           empresa: s.marca.nome,
+          decisoes: ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler")
+            ? priorizarPedidos(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora })
+            : null,
           acervo: { total: resumo.total, venda: resumo.venda, aluguel: resumo.aluguel, valorAnunciado: resumo.valorAnunciado, bairros: resumo.bairros, abaixoDoBairro: resumo.abaixoDoBairro },
           pedidos: resumoPedidos(leads, agora),
           agentes: { ligados: AGENTES.filter((a) => cfg[a].ligado).length, automaticos: AGENTES.filter((a) => cfg[a].ligado && cfg[a].modo === "automatico").length, total: AGENTES.length, pendentes: pendentes.length, ultimaRodada: execucoes[0]?.inicio ?? null },

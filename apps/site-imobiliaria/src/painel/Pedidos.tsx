@@ -67,12 +67,13 @@ export function Pedidos() {
 function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMudar: () => void; destaque: boolean }) {
   const raiz = useRaizGestao();
   const site = useSite();
+  const [responsavel, setResponsavel] = useState(p.responsavelId ?? "");
   const [obs, setObs] = useState(p.observacoesInternas ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState("");
   const emCurso = useRef(false);
-  const atualizar = async (mudanca: { status?: Pedido["status"]; observacoesInternas?: string | null }) => {
+  const atualizar = async (mudanca: { status?: Pedido["status"]; observacoesInternas?: string | null; responsavelId?: string | null }) => {
     if (emCurso.current) return;
     emCurso.current = true;
     setSalvando(true); setAviso(""); setErro(null);
@@ -110,6 +111,11 @@ function CartaoPedido({ pedido: p, aoMudar, destaque }: { pedido: Pedido; aoMuda
         <select disabled={salvando} id={`sit-${p.id}`} value={p.status} onChange={(e) => atualizar({ status: e.target.value as Pedido["status"] })}>
           {Object.entries(SITUACAO).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
         </select>
+      </div>
+      <div className="linha-acao">
+        <label htmlFor={`responsavel-${p.id}`}>Responsável pelo atendimento</label>
+        <input id={`responsavel-${p.id}`} placeholder="Identificação da pessoa da equipe" maxLength={80} value={responsavel} disabled={salvando} onChange={(e) => setResponsavel(e.target.value)} />
+        <button type="button" className="botao botao-contorno botao-pequeno" disabled={salvando || responsavel.trim() === (p.responsavelId ?? "")} onClick={() => atualizar({ responsavelId: responsavel.trim() || null })}>Salvar responsável</button>
       </div>
       <div className="linha-acao">
         <label className="so-leitor" htmlFor={`obs-${p.id}`}>Anotação da equipe</label>
