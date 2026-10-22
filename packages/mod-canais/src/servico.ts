@@ -403,6 +403,53 @@ export class ServicoCanais {
     );
   }
 
+  // ---------- avisos de outros módulos ----------
+
+  /**
+   * Aviso de serviço pedido por outro módulo (ex.: "seus óculos estão prontos"): template de UTILIDADE já
+   * aprovado na Meta, só para quem já conversou com a empresa e não pediu para sair. Não é mensagem ativa de
+   * marketing. Idempotente pela referência: o mesmo aviso não sai duas vezes.
+   */
+  async avisar(
+    t: string,
+    p: { pessoaId: string; empresaId: string; modelo: string; variaveis: string[]; referencia: string },
+  ): Promise<{ enviado: boolean; motivo: string }> {
+    const tpl = (await this.listarTemplates(t)).find(
+      (x) => x.nome === p.modelo && x.situacao === "aprovado" && x.categoria === "utilidade",
+    );
+    if (!tpl)
+      return {
+        enviado: false,
+        motivo: `O template "${p.modelo}" ainda não está aprovado na Meta: avise o cliente por telefone.`,
+      };
+    if (tpl.variaveis !== p.variaveis.length)
+      return {
+        enviado: false,
+        motivo: `O template "${p.modelo}" pede ${tpl.variaveis} variável(is): revise o cadastro.`,
+      };
+    const conversas = await this.repo.transacao(t, async (tx) =>
+      (await tx.listar<Conversa>(T.conversa))
+        .filter((c) => c.pessoaId === p.pessoaId && !c.expurgada && (!tpl.canalId || c.canalId === tpl.canalId))
+        .sort((a, b) => b.ultimaMensagemEm.localeCompare(a.ultimaMensagemEm)),
+    );
+    const conversa = conversas.find((c) => c.empresaId === p.empresaId) ?? conversas[0];
+    if (!conversa)
+      return {
+        enviado: false,
+        motivo: "O cliente ainda não conversou com a empresa pelo WhatsApp: avise por telefone.",
+      };
+    if (await this.temOptOut(t, conversa.telefone))
+      return { enviado: false, motivo: "O cliente pediu para não receber mensagens no WhatsApp: avise por telefone." };
+    const r = await this.enfileirar(t, {
+      conversaId: conversa.id,
+      chave: `aviso:${p.referencia}`.slice(0, 200),
+      conteudo: { tipo: "template", templateId: tpl.id, variaveis: p.variaveis },
+      autor: "sistema",
+      ativo: false,
+    });
+    return { enviado: true, motivo: r.novo ? "Aviso na fila do WhatsApp." : "Aviso já tinha sido enviado." };
+  }
+
   // ---------- fila de saída ----------
 
   /**

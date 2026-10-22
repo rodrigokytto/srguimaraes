@@ -107,6 +107,17 @@ function Estado<T>({
   return <>{children(r.dados)}</>;
 }
 
+/** Chave estável para listas sem id: repete a base e numera só as ocorrências repetidas. */
+function comChaves<T>(itens: readonly T[], base: (item: T) => string): Array<[string, T]> {
+  const vistos = new Map<string, number>();
+  return itens.map((item) => {
+    const b = base(item);
+    const n = vistos.get(b) ?? 0;
+    vistos.set(b, n + 1);
+    return [n === 0 ? b : `${b}#${n}`, item];
+  });
+}
+
 export default function Cerebro() {
   const [aba, setAba] = useState<Aba>(() => {
     const p = new URLSearchParams(window.location.search).get("aba");
@@ -532,9 +543,8 @@ function Rotas({ resumo }: { resumo: Resumo }) {
               <p className="plat-vazio">Nenhuma chamada caiu na reserva nas últimas 24 horas.</p>
             ) : (
               <ul className="plat-historico" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                {d.reservas24h.map((x, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: duas chamadas podem cair na reserva no mesmo instante e tarefa
-                  <li key={`${x.em}-${x.tarefa}-${i}`}>
+                {comChaves(d.reservas24h, (x) => `${x.em}-${x.tarefa}`).map(([chave, x]) => (
+                  <li key={chave}>
                     <time dateTime={x.em}>{quando(x.em)}</time> <strong>{x.tarefa}</strong> →{" "}
                     <span className="mono">{x.modelo}</span>: {x.motivo}
                   </li>
@@ -613,8 +623,8 @@ function Rotas({ resumo }: { resumo: Resumo }) {
               <p className="plat-vazio">Nenhuma alteração feita pela tela.</p>
             ) : (
               <ul>
-                {d.historico.map((h) => (
-                  <li key={`${h.em}-${h.tarefa}-${h.mudanca}`}>
+                {comChaves(d.historico, (h) => `${h.em}-${h.tarefa}`).map(([chave, h]) => (
+                  <li key={chave}>
                     {quando(h.em)} · <strong>{h.tarefa === "*" ? "limites" : h.tarefa}</strong> · {h.mudanca} —{" "}
                     {h.autor}: “{h.motivo}”
                   </li>
@@ -730,8 +740,8 @@ function Instrucoes({ resumo }: { resumo: Resumo }) {
                     <summary>Ver fonte e histórico</summary>
                     <pre className="cer-pre">{v.fonte}</pre>
                     <ul>
-                      {v.historico.map((h) => (
-                        <li key={`${h.em}-${h.acao}-${h.por}`}>
+                      {comChaves(v.historico, (h) => `${h.em}-${h.acao}`).map(([chave, h]) => (
+                        <li key={chave}>
                           {quando(h.em)} · {h.acao} · {h.por} {h.motivo && `— ${h.motivo}`}
                         </li>
                       ))}

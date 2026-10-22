@@ -101,7 +101,12 @@ const app = Fastify({
 });
 // Corpo grande só onde precisa: upload de documento (até 8 MB em base64) e a lista nacional da Caixa
 // enviada pela tela do radar (8 MB, cerca de 11 MB em base64). O resto do tRPC fica no limite de 1 MB.
-const ROTAS_CORPO_GRANDE = new Set(["/trpc/documentos.enviar", "/trpc/leiloes.admin.importarArquivo"]);
+const ROTAS_CORPO_GRANDE = new Set([
+  "/trpc/documentos.enviar",
+  "/trpc/leiloes.admin.importarArquivo",
+  // Foto da receita (até 8 MB em base64) para o leitor da ótica; a imagem não é guardada.
+  "/trpc/otica.receitas.ler",
+]);
 app.addHook("onRoute", (rota) => {
   if (rota.url.startsWith("/trpc")) rota.bodyLimit = 20 * 1024 * 1024;
 });
@@ -270,10 +275,27 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
   if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender"];
   if (u.perfil === "atendente") return PERMISSOES_ATENDIMENTO;
   if (u.perfil === "analista_credito") return PERMISSOES_ANALISTA_CREDITO;
+  // O balcão lança a receita trazida pelo cliente (digitada ou lida da foto, sempre conferida) e registra
+  // os consentimentos de lembrete; prescrever continua com o profissional, fora do sistema.
   if (u.perfil === "otica_atendente")
-    return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler", "pessoas.ler"];
+    return [
+      "otica.ler",
+      "otica.vender",
+      "otica.os",
+      "otica.receita.ler",
+      "otica.receita.gravar",
+      "pessoas.ler",
+      "core.consentimento.registrar",
+    ];
   if (u.perfil === "otica_optometrista")
-    return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar", "pessoas.ler"];
+    return [
+      "otica.ler",
+      "otica.os",
+      "otica.receita.ler",
+      "otica.receita.gravar",
+      "pessoas.ler",
+      "core.consentimento.registrar",
+    ];
   if (u.perfil === "gestor_ia") return ["ia.usar", ...PERMISSOES_IA_GESTAO, "ia.ver_conteudo", "automacao.ler"];
   if (u.perfil === "administrador")
     return [

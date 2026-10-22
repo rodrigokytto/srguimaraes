@@ -5,7 +5,9 @@ export type Finalidade =
   | "marketing_proprio"
   | "compartilhamento_grupo"
   | "analise_credito"
-  | "open_finance";
+  | "open_finance"
+  /** Lembrete de revisão da receita (usa dado de saúde): só com consentimento específico. */
+  | "lembrete_saude_visual";
 
 export type BaseLegal =
   | "consentimento"
@@ -27,7 +29,11 @@ export interface RegistroConsentimento {
  * Compartilhar dados entre empresas do grupo para oferta cruzada e usar Open Finance
  * dependem de opt-in do titular — nunca de legítimo interesse.
  */
-const EXIGEM_CONSENTIMENTO: ReadonlySet<Finalidade> = new Set(["compartilhamento_grupo", "open_finance"]);
+const EXIGEM_CONSENTIMENTO: ReadonlySet<Finalidade> = new Set([
+  "compartilhamento_grupo",
+  "open_finance",
+  "lembrete_saude_visual",
+]);
 
 export function baseLegalAceita(finalidade: Finalidade, base: BaseLegal): boolean {
   if (EXIGEM_CONSENTIMENTO.has(finalidade)) return base === "consentimento";

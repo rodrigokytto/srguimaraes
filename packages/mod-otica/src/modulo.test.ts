@@ -142,10 +142,9 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     const c = { ...ctx(["otica.ler"]), tenantId: T };
     const status = await statusOs?.executar(c, { protocolo: os.protocolo });
     expect(status).toMatchObject({ protocolo: os.protocolo, status: "enviada_laboratorio", atrasada: false });
+    // Sem consentimento de lembrete de saúde visual, a receita não gera lembrete.
     const lembretes = await recompra?.executar(c, { lojaId: loja.id, diasAntecedencia: 365 });
-    expect(lembretes).toEqual([
-      { pessoaId, lojaId: loja.id, dataVencimento: "2027-10-01", motivo: "receita_vencendo" },
-    ]);
+    expect(lembretes).toEqual({ itens: [], bloqueadosSemConsentimento: 1 });
     for (const p of proibidos) {
       expect(JSON.stringify(status)).not.toContain(p);
       expect(JSON.stringify(lembretes)).not.toContain(p);
@@ -189,7 +188,7 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     const servicos = new RegistroServicos();
     servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, {
       possuiBase: async (_t: string, pessoaId: string, finalidade: string) =>
-        finalidade === "compartilhamento_grupo" && pessoaId === consentiu,
+        finalidade === "lembrete_saude_visual" || (finalidade === "compartilhamento_grupo" && pessoaId === consentiu),
     });
     servicos.registrar("pessoas.vinculos", {
       empresasDaPessoa: async (_t: string, pessoaId: string) => (pessoaId === jaCliente ? [OUTRA_EMPRESA] : [E]),
@@ -252,7 +251,10 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     expect(r.lojas).toHaveLength(4);
     expect(r.lojas.every((l) => l.nome.includes("(exemplo)"))).toBe(true);
     expect((await c.os.listar()).some((o) => o.atrasada)).toBe(true);
-    expect((await c.recompra.listar({})).itens.some((i) => i.motivo === "sem_compra_recente")).toBe(true);
+    // Sem consentimentos registrados, ninguém entra na régua: a tela mostra quantos ficaram de fora.
+    const regua = await c.recompra.listar({});
+    expect(regua.itens).toEqual([]);
+    expect(regua.bloqueadosSemConsentimento).toBeGreaterThan(0);
     expect(r.permissoes.receitaLer).toBe(false);
   });
 });

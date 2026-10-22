@@ -18,7 +18,7 @@ import { moduloCrm } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import { AntivirusClamd, ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
 import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
-import { configPorAmbiente, criarModuloIA } from "@plataforma/mod-ia";
+import { configPorAmbiente, criarLeitorImagem, criarModuloIA, lerConfigLeitorImagem } from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
   criarModuloImobiliaria,
@@ -37,7 +37,14 @@ import {
   RepositorioMemoriaLeiloes,
   RepositorioPostgresLeiloes,
 } from "@plataforma/mod-leiloes";
-import { criarModuloOtica, empresaOticaPadrao, ReceitasMemoria, ReceitasPostgres } from "@plataforma/mod-otica";
+import {
+  CONDICOES_PADRAO,
+  criarModuloOtica,
+  empresaOticaPadrao,
+  INSTRUCAO_LEITURA_RECEITA,
+  ReceitasMemoria,
+  ReceitasPostgres,
+} from "@plataforma/mod-otica";
 import { ArmazemPessoasMemoria, ArmazemPessoasPostgres, criarModuloPessoas } from "@plataforma/mod-pessoas";
 import { moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { router } from "@plataforma/modulo-sdk";
@@ -245,8 +252,29 @@ export const leiloes = criarModuloLeiloes({
  * Ótica: schema `otica` (registro operacional + receita isolada). A empresa ótica do grupo vem de
  * OTICA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
+/**
+ * Leitura de receita por foto: modelo de visão aberto no servidor do grupo (OTICA_LEITOR_RECEITA=
+ * "compativel:https://vlm.interno/v1:Qwen/Qwen3-VL-8B-Instruct", pesos Apache-2.0) ou na Vertex AI do GCP
+ * ("vertex:projeto/região:modelo"). Chama o modelo direto, sem o Cérebro: a receita não entra em rastros.
+ */
+const configLeitor = lerConfigLeitorImagem(process.env.OTICA_LEITOR_RECEITA, process.env.OTICA_LEITOR_RECEITA_CHAVE);
+const leitorImagem = configLeitor ? criarLeitorImagem(configLeitor) : null;
+const numeroEnv = (nome: string, padrao: number) => {
+  const v = process.env[nome];
+  return v && Number.isFinite(Number(v)) ? Number(v) : padrao;
+};
+
 export const otica = criarModuloOtica({
   repositorio: registros("otica"),
+  leitorReceita: leitorImagem
+    ? { descricao: leitorImagem.descricao, ler: (a) => leitorImagem.ler(INSTRUCAO_LEITURA_RECEITA, a.dados, a.mime) }
+    : undefined,
+  crediario: {
+    taxaMensalPercent: numeroEnv("OTICA_CREDIARIO_TAXA_MENSAL", CONDICOES_PADRAO.taxaMensalPercent),
+    parcelasMaximas: numeroEnv("OTICA_CREDIARIO_PARCELAS", CONDICOES_PADRAO.parcelasMaximas),
+    parcelasSemJuros: numeroEnv("OTICA_CREDIARIO_SEM_JUROS", CONDICOES_PADRAO.parcelasSemJuros),
+  },
+  prazoReposicaoDias: numeroEnv("OTICA_PRAZO_REPOSICAO_DIAS", 15),
   receitas: bancoGrupo ? new ReceitasPostgres(bancoGrupo) : new ReceitasMemoria(),
   resolverEmpresa: async (tenant) => ({
     id: process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),

@@ -110,7 +110,8 @@ describe("persistência da ótica no schema otica (PGlite + RLS)", () => {
     const lidas = await leitura.receitas.daPessoa({ pessoaId });
     expect(lidas[0]).toMatchObject({ id: receita.id, validade: "2027-09-15", dataExame: "2026-09-15" });
     expect(lidas[0]?.olhoDireito).toEqual(olho);
-    expect((await outra.receitas.repo.acessos(A, E)).map((a) => a.acao).sort()).toEqual(["gravar", "ler"]);
+    // Gravar, conferir para a OS (adição/altura, sem devolver valores) e a leitura da tela: todos com trilha.
+    expect((await outra.receitas.repo.acessos(A, E)).map((a) => a.acao).sort()).toEqual(["gravar", "ler", "ler"]);
 
     // Tenant B não vê nada de A, nem pelo módulo nem por consulta direta sob RLS.
     const b = chamador(outra, B, ["otica.ler", "otica.receita.ler"]);
