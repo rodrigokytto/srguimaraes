@@ -52,6 +52,54 @@ página de imóvel.
 
 Nunca entram nome, telefone ou e-mail do anunciante, mesmo quando o JSON-LD do site traz esses dados.
 
+## Concorrentes que não entram por robô: captura do corretor
+
+Pesquisa de 23/10/2026 sobre os sites bloqueados:
+- **Kenlo/InGaia** (Moradda, Nova Negócios, Bento): o robots.txt libera só buscadores (Google, Bing etc.) e
+  assistentes de IA acionados por uma pessoa. Qualquer outro robô fica com `Disallow: /`.
+- **Andreia Barela** (Widesys): `Disallow: /` para todos, exceto o Google.
+- **Blessed, TGA e Contrat**: recusam leitura automática.
+
+Contornar com outro user-agent, proxy ou navegador automatizado está fora de cogitação.
+
+Os portais também não servem como fonte:
+- ZAP, VivaReal e Imovelweb respondem 403 a robôs.
+- O Chaves na Mão tem um servidor MCP público, mas os termos de uso proíbem coleta automatizada.
+- O Grounding do Google (Gemini) proíbe guardar os resultados em banco.
+
+O caminho é a **captura assistida**, em `/plataforma/mercado`:
+1. O corretor abre o anúncio, copia o texto da página e cola com o link.
+2. O servidor não busca nada. Antes de qualquer leitura, tira telefone, e-mail, CPF, CRECI e links de WhatsApp.
+3. A plataforma sugere tipo, operação, preço, área, cidade, bairro, quartos, suítes, banheiros, vagas e
+   condomínio.
+4. O corretor confere e salva. O texto colado nunca é guardado.
+5. O anúncio entra no radar como fonte `captura`, com o nome comercial do concorrente, e aparece no comparativo
+   do grafo com esse nome. Vale 30 dias sem nova captura.
+6. Permissão: `imobiliaria.imovel.gravar`.
+
+## Construtoras e lançamentos
+
+Construtoras quase não publicam preço. A fonte é a dos **dados abertos do Minha Casa Minha Vida** (Ministério
+das Cidades, publicação no mínimo trimestral, página "Bases de dados do Programa Minha Casa, Minha Vida"):
+- **Empreendimentos subsidiados** (`mcmv_subsidiado_*.zip`): construtora, unidades, situação, modalidade e valor
+  contratado. Daí sai o valor por unidade. Exemplo: Lorenzetti, Edifício Residencial Solaris I e II, Tangará,
+  2024, 192 + 192 unidades, cerca de R$ 163 mil por unidade.
+- **Financiamentos FGTS** (`mcmv_financ_sintetico_*.zip`): unidades, valor financiado e subsídio por município,
+  mês e faixa de renda. A tela mostra os últimos 12 meses publicados e os últimos anos. O valor financiado não é o
+  preço de tabela, mas é a melhor referência pública do imóvel novo.
+- **Catálogo dos sites** que permitem robôs (hoje a Lorenzetti): status (pronto, em obras, loteamento), quartos e
+  metragem, sem preço. A Elevare faz obra sob encomenda e não tem estoque; para ela a referência é o custo do m²
+  (SINAPI).
+
+Como funciona:
+- A coleta (`leiloes_construtoras`) roda com o radar diário. Os ZIPs são lidos em fluxo, e só ficam as cidades do
+  radar.
+- O CNPJ não é guardado.
+- Aparece na tela `/plataforma/mercado`, nos insights da região do comparativo e na ferramenta de agente
+  `mercado_construtoras` (só leitura).
+- A base analítica por contrato fica em `cidades.gov.br`. Ela não entra por enquanto, porque a sintética já
+  responde por cidade.
+
 ## Regras do analista
 
 - Faixa de mercado: p25 a p75 dos comparáveis do mesmo padrão (comparativo do grafo); com menos de 3, não há faixa.

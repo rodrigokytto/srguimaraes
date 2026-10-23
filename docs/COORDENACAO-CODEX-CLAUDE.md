@@ -443,3 +443,13 @@ para quem já opera o radar das 6h20, exceto que os concorrentes não rodam ali.
 O CLAUDE.md agora registra a exceção do WAHA, só para avisos internos à equipe, por decisão do responsável.
 Infra só pelo script `infra/gcp/producao/mercado-autonomo.sh`, rodado pelo responsável. Guia:
 `docs/MERCADO-AUTONOMO.md`; spec: `specs/024-mercado-autonomo`.
+
+## Captura assistida e construtoras (Claude, 23/10/2026)
+
+Mesma branch `mercado-autonomo`. Sem migration nem dependência nova.
+- **Fonte `captura`:** anúncio colado pelo corretor, com `concorrente`, válido por 30 dias.
+- **Coletor `leiloes_construtoras`:**
+  - dados abertos do MCMV (gov.br) lidos em fluxo de ZIP;
+  - catálogo da Lorenzetti, com robots respeitado.
+- **Também entram:** ferramenta `mercado_construtoras` e seções novas em `/plataforma/mercado`.
+- **Spec:** `specs/025-captura-e-construtoras`.
