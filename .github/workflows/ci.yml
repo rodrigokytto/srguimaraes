@@ -36,6 +36,9 @@ jobs:
       - name: Tipos
         run: pnpm typecheck
 
+      - name: Contratos e proteção do revisor Vertex
+        run: node --test scripts/revisor/vertex.test.mjs
+
       - name: Testes (unidade e integração com Postgres via testcontainers)
         run: pnpm exec turbo run test --concurrency=2
         env:

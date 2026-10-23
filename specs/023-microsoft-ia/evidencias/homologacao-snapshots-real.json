@@ -1,0 +1,93 @@
+{
+  "execucao": "casanova-microsoft-homologacao-p42xj",
+  "codigo": "5bee07c454386eb569b227a6245fa026bbdda1b8",
+  "etapas": [
+    {
+      "chamadas": 3,
+      "citacoes": ["estatistica", "municipio"],
+      "custoCentavos": 7,
+      "empresa": "homologacao-publica-a",
+      "etapa": "equipe",
+      "modelos": ["vertex/gemini-3.5-flash"],
+      "motor": "Microsoft Agent Framework",
+      "ok": true
+    },
+    {
+      "chamadas": 3,
+      "custoCentavos": 11,
+      "empresa": "homologacao-publica-a",
+      "etapa": "indexar",
+      "modelos": ["vertex/gemini-3.5-flash"],
+      "motor": "Microsoft GraphRAG",
+      "ok": true
+    },
+    {
+      "etapa": "isolamento",
+      "postgresEmpresaCruzadaRecusada": true,
+      "protocoloEscopoCruzadoRecusado": true
+    },
+    {
+      "chamadas": 5,
+      "custoCentavos": 18,
+      "empresa": "homologacao-publica-b",
+      "etapa": "indexar",
+      "modelos": ["vertex/gemini-3.5-flash"],
+      "motor": "Microsoft GraphRAG",
+      "ok": true
+    },
+    {
+      "chamadas": 2,
+      "citacoes": [
+        {
+          "fonte": "IBGE Cidades — https://cidades.ibge.gov.br/brasil/mt/tangara-da-serra/panorama",
+          "id": "municipio",
+          "relatorios": [0],
+          "titulo": "Tangará da Serra"
+        }
+      ],
+      "custoCentavos": 8,
+      "empresa": "homologacao-publica-a",
+      "etapa": "consultar",
+      "modelos": ["vertex/gemini-3.5-flash"],
+      "motor": "Microsoft GraphRAG",
+      "ok": true
+    },
+    {
+      "chamadas": 2,
+      "citacoes": [
+        {
+          "fonte": "Banco Central — https://www.bcb.gov.br/controleinflacao",
+          "id": "monetaria",
+          "relatorios": [1],
+          "titulo": "Política monetária"
+        },
+        {
+          "fonte": "Banco Central — https://www.bcb.gov.br/estatisticas/txjuros",
+          "id": "juros",
+          "relatorios": [0],
+          "titulo": "Taxas de juros"
+        }
+      ],
+      "custoCentavos": 10,
+      "empresa": "homologacao-publica-b",
+      "etapa": "consultar",
+      "modelos": ["vertex/gemini-3.5-flash"],
+      "motor": "Microsoft GraphRAG",
+      "ok": true
+    },
+    {
+      "chamadasNovas": 15,
+      "corpus": "publico",
+      "dadosClientes": false,
+      "efeitosComerciais": false,
+      "empresas": 2,
+      "indicesPersistidosSeparados": true,
+      "ok": true
+    }
+  ],
+  "custoCentavosRegistrado": 54,
+  "faturaGcpNaoAferida": true,
+  "snapshotsEReferenciasDeConsultaVerificadosPeloJob": true,
+  "dadosClientes": false,
+  "efeitosComerciais": false
+}

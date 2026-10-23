@@ -1,0 +1,102 @@
+{
+  "status": {
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-10-23T19:18:47.942146Z",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-10-23T18:33:28.672413Z",
+        "status": "True",
+        "type": "ConfigurationsReady"
+      },
+      {
+        "lastTransitionTime": "2026-10-23T19:18:47.897621Z",
+        "status": "True",
+        "type": "RoutesReady"
+      }
+    ],
+    "traffic": [
+      {
+        "revisionName": "casanova-teste-00046-mox",
+        "tag": "completa",
+        "url": "https://completa---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-00076-mil",
+        "tag": "unificada",
+        "url": "https://unificada---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "percent": 100,
+        "revisionName": "casanova-teste-00085-gux",
+        "tag": "microsoft",
+        "url": "https://microsoft---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-cold457bce",
+        "tag": "radar-mercado",
+        "url": "https://radar-mercado---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-cred-fb98d6b",
+        "tag": "credito-inteligente",
+        "url": "https://credito-inteligente---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-cred8e8c36d",
+        "tag": "credito-multimodal",
+        "url": "https://credito-multimodal---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-espdd27db6",
+        "tag": "especialistas",
+        "url": "https://especialistas---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-intfed9f9f",
+        "tag": "ux-conexoes",
+        "url": "https://ux-conexoes---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-mesa-20261022",
+        "tag": "mesa-candidata",
+        "url": "https://mesa-candidata---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-msa243356"
+      },
+      {
+        "revisionName": "casanova-teste-prd87b5f99",
+        "tag": "auditoria-prd",
+        "url": "https://auditoria-prd---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-reaisf224f16",
+        "tag": "credito-reais",
+        "url": "https://credito-reais---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-rot-cerebro-20261022",
+        "tag": "cerebro",
+        "url": "https://cerebro---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-rot-harvey-20261022",
+        "tag": "harvey",
+        "url": "https://harvey---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-rot-integrado-20261022",
+        "tag": "integrado",
+        "url": "https://integrado---casanova-teste-nedqnqyahq-uc.a.run.app"
+      },
+      {
+        "revisionName": "casanova-teste-rot-integrado2-20261022",
+        "tag": "integrado2",
+        "url": "https://integrado2---casanova-teste-nedqnqyahq-uc.a.run.app"
+      }
+    ]
+  }
+}
