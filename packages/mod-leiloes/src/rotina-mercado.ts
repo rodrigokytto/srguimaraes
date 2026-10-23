@@ -411,7 +411,7 @@ export class RotinaMercado {
     return r.sort((a, b) => b.dia.localeCompare(a.dia))[0] ?? null;
   }
   private async enviarUmaVez(tenant: string, empresa: string, m: MensagemEquipe): Promise<RegistroEnvio | null> {
-    if (!this.c.notificador || !this.c.notificador.canais().length) return null;
+    if (!this.c.notificador?.canais().length) return null;
     const id = `${empresa}:${m.chave}`;
     const ja = await this.c.repositorio.transacao(tenant, (tx) => tx.obter<RegistroEnvio>("mercado_envio", id));
     if (ja?.resultados.some((r) => r.ok)) return ja;
