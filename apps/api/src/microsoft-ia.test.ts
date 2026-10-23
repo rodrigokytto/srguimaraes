@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { expect, it, vi } from "vitest";
@@ -123,6 +124,29 @@ it("recusa índice adulterado e mantém a base sem publicação", async () => {
   });
   const p = ["ia.usar", "ia.ler", "ia.configurar", "integracoes.ler"];
   const r = await c.caller(p).executar({ site: "casanova", operacao: "indexar", chave: "indice-adulterado" });
+  expect(r.estado).toBe("falhou");
+  expect((await c.caller(p).resumo({ site: "casanova" })).indice).toBeNull();
+});
+it("não publica índice incompleto mesmo quando o hash recebido é válido", async () => {
+  const c = configurar(),
+    conteudo = Buffer.from("indice-incompleto");
+  c.estado.mockReset().mockResolvedValue({
+    estado: "concluida",
+    chamadas: [],
+    resultado: {
+      motor: "Microsoft GraphRAG",
+      comunidades: 1,
+      efeitosExecutados: false,
+      artefatos: {
+        documents: {
+          base64: conteudo.toString("base64"),
+          sha256: createHash("sha256").update(conteudo).digest("hex"),
+        },
+      },
+    },
+  });
+  const p = ["ia.usar", "ia.ler", "ia.configurar", "integracoes.ler"];
+  const r = await c.caller(p).executar({ site: "casanova", operacao: "indexar", chave: "indice-incompleto" });
   expect(r.estado).toBe("falhou");
   expect((await c.caller(p).resumo({ site: "casanova" })).indice).toBeNull();
 });
