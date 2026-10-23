@@ -1,0 +1,57 @@
+name: Revisão pelo Vertex AI
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize]
+    branches: [main, integracao-final-20261022]
+  workflow_dispatch:
+    inputs:
+      numero_pr:
+        description: Número do PR aberto para revisar
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: revisor-vertex-${{ github.event.pull_request.number || inputs.numero_pr }}
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    if: >-
+      vars.REVISOR_PR_PROVEDOR == 'vertex' &&
+      github.repository == 'rrodrigogon-byte/Imob_facil' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integracao-final-20261022') &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+      id-token: write
+    steps:
+      # pull_request_target: somente código da BASE confiável, nunca o head do PR.
+      # Nenhuma instalação de dependências ou execução de conteúdo do PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - name: Credencial temporária exclusiva do revisor
+        id: gcp
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: avd-uisa-sistema-vision
+          workload_identity_provider: projects/108835006988/locations/global/workloadIdentityPools/revisor-pr/providers/github
+          service_account: revisor-pr-vertex@avd-uisa-sistema-vision.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Analisa o diff pelo Vertex e publica comentário consultivo
+        run: node scripts/revisor/vertex.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERTEX_ACCESS_TOKEN: ${{ steps.gcp.outputs.access_token }}
