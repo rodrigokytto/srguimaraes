@@ -53,9 +53,11 @@ import { montarAutomacao } from "./automacao.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
+import { fontesConcorrentes } from "./fonte-concorrentes.ts";
 import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
+import { criarNotificador, lerConfigNotificador } from "./notificador.ts";
 import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
@@ -227,6 +229,8 @@ export const integracoes = criarModuloIntegracoes({
     fonteKcf(),
     fonteOlx(),
     fonteDenilson(),
+    // Imobiliárias e construtoras da região com site próprio (robots respeitado, até 40 anúncios/site/dia).
+    ...fontesConcorrentes(),
   ],
   projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
@@ -353,6 +357,12 @@ export const usuarios = new ServicoUsuarios(registros("acesso"));
 
 export const leiloes = criarModuloLeiloes({
   mercado: integracoes.radar,
+  // Rotina diária: sentinela, analista e avisos à equipe (e-mail SMTP e WhatsApp pelo WAHA, se configurados).
+  rotinaMercado: {
+    repositorio: registros("leiloes"),
+    notificador: criarNotificador(lerConfigNotificador(process.env)),
+    linkBase: process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+  },
   resolverEmpresaMercado: resolverEmpresa,
   // Comparativo do grafo: acervo publicado agora, com especificações (não espera a coleta diária).
   anunciosProprios: async (tenant, empresa) =>
