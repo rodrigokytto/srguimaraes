@@ -63,7 +63,7 @@ export default function ControleColetas() {
             <strong>
               {habilitados} de {r.dados.length} habilitados
             </strong>{" "}
-            · rotina diária às 6h20, horário de Cuiabá.
+            · coletas automáticas conforme a agenda configurada.
           </p>
         </div>
         <button
