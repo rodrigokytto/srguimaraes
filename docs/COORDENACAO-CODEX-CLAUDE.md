@@ -352,20 +352,6 @@ O usuário fixou `https://nossacasa.kytto.com.br/plataforma?locale=pt-BR` como e
 ### Publicação concluída — 22/10/2026
 Usuário aprovou explicitamente DML para casanova_runtime. Permissões aplicadas sem DDL. Imagem do código 87b5f994c8aedb99c74351a38436a48a029ff6a8 promovida na revisão casanova-teste-prd87b5f99, 100% do tráfego. Sempre usar https://nossacasa.kytto.com.br/plataforma?locale=pt-BR. Mesma base casanova-pg, segredos e contas preservados; backup 1792691697326. Migrações adicionais IA/C360 apenas, histórico verificado. Candidata e domínio principal com prontidão persistente, acesso existente e 355 imóveis conferidos. Tags paralelas preservadas. Não apontar o domínio à etiqueta completa, que foi observada com falha de início anterior à publicação. Nenhum merge do próprio PR; detalhes no manifesto infra/gcp/producao/liberacao-20261022.json.
 
-## Plataforma unificada — Claude, 22/10/2026
-
-A pedido do responsável, a branch `plataforma-unificada` junta a `plataforma-completa` com a linha que está no ar (`codex/correcoes-auditoria-20261022`, revisão `casanova-teste-prd87b5f99`). Ficam um Cliente 360 (`mod-pessoas`) e um Cérebro (`mod-ia`); o `mod-c360` e o Cérebro da outra sessão saem do código, e os schemas `c360` e `oportunidades` ficam no banco sem uso (não foram apagados; o Cliente 360 publicado estava vazio).
-
-Simulação em Postgres 16 com o histórico real de produção (migrations da linha do Codex + as 5 aplicadas pelo job que falhou): a unificada aplica só `ia/0001_ia.sql`, `ia/0002_legado_cerebro.sql`, `leiloes/0003` e `leiloes/0004`; a verificação do runtime confere 26 migrations; registros do Cérebro anterior viram `legado_<tipo>`. Troca no site: `infra/gcp/producao/trocar-para-unificada.sh` (etapas separadas, candidata sem tráfego, promoção manual).
-
-## Ótica e correções na plataforma-unificada (Claude, 22/10/2026)
-
-Branch `plataforma-unificada-otica` = `plataforma-unificada` (6f971e2) + `otica-inteligente` (PR #16, que já traz
-a `plataforma-completa` do PR #15). Avança a `plataforma-unificada` sem reescrever nada. Entra também: tabelas do
-Cérebro (ranking Elo e outras duas) dentro do contêiner com rolagem, que no celular passavam da largura da tela.
-O roteiro `trocar-para-unificada.sh` vale igual; para a ótica, a migration `core/0002` (só `ADD VALUE IF NOT EXISTS`)
-entra no job de migrations antes da troca de imagem. Especificação da ótica: `specs/013-otica-inteligente`.
-
 ### Onda funcional após a publicação — 22/10/2026
 Checkout isolado preserva main 0c66040 e produção 87b5f994. Correção do CI: fixture do Cliente 360 isolada por teste e cronologia explícita para desfazer a última união; oito execuções independentes passaram. Central de integrações ganha responsáveis por empresa, busca/filtros, resultados salvos, verificação individual e diagnóstico seguro para agentes. Analista v2 usa diagnóstico sem rede. Cliente 360 ganha cadastro de origem guiado; lote/eventos recusam empresa fora do catálogo do tenant antes de escrever. Credencial Gemini do PR-Agent inválida foi explicitamente adiada pelo usuário; não desligar ou simular aprovação. Detalhes e testes na especificação 013. Essas mudanças ainda precisam de checks remotos e publicação própria; o manifesto da versão em uso permanece válido.
 
@@ -386,6 +372,20 @@ Produção foi novamente conferida antes da candidata: revisão ativa casanova-t
 
 ### Ampliação pública do radar após novo pedido
 Radar 015 ganha fontes fixas OLX (venda/locação TGA) e Denilson (somente feed recente), parser de robots por grupo/caminho e sinais de queda histórica de preço separados da comparação de mercado. OLX automatizado respondeu 403 no robots e não foi contornado; manter falha visível. Denilson validou cinco anúncios recentes, KCF 178 com preço. Usuário confirmou ausência de feeds parceiros e acesso Meta, solicitou deixar conexão/importação preparadas. O código 559b0b8 passou CI/Qualidade/Segurança e imagem, mas não foi promovido porque a ampliação foi solicitada antes; próxima imagem deve conter tudo e preservar revisão paralela cred8e8c36d.
+## Plataforma unificada — Claude, 22/10/2026
+
+A pedido do responsável, a branch `plataforma-unificada` junta a `plataforma-completa` com a linha que está no ar (`codex/correcoes-auditoria-20261022`, revisão `casanova-teste-prd87b5f99`). Ficam um Cliente 360 (`mod-pessoas`) e um Cérebro (`mod-ia`); o `mod-c360` e o Cérebro da outra sessão saem do código, e os schemas `c360` e `oportunidades` ficam no banco sem uso (não foram apagados; o Cliente 360 publicado estava vazio).
+
+Simulação em Postgres 16 com o histórico real de produção (migrations da linha do Codex + as 5 aplicadas pelo job que falhou): a unificada aplica só `ia/0001_ia.sql`, `ia/0002_legado_cerebro.sql`, `leiloes/0003` e `leiloes/0004`; a verificação do runtime confere 26 migrations; registros do Cérebro anterior viram `legado_<tipo>`. Troca no site: `infra/gcp/producao/trocar-para-unificada.sh` (etapas separadas, candidata sem tráfego, promoção manual).
+
+## Ótica e correções na plataforma-unificada (Claude, 22/10/2026)
+
+Branch `plataforma-unificada-otica` = `plataforma-unificada` (6f971e2) + `otica-inteligente` (PR #16, que já traz
+a `plataforma-completa` do PR #15). Avança a `plataforma-unificada` sem reescrever nada. Entra também: tabelas do
+Cérebro (ranking Elo e outras duas) dentro do contêiner com rolagem, que no celular passavam da largura da tela.
+O roteiro `trocar-para-unificada.sh` vale igual; para a ótica, a migration `core/0002` (só `ADD VALUE IF NOT EXISTS`)
+entra no job de migrations antes da troca de imagem. Especificação da ótica: `specs/013-otica-inteligente`.
+
 
 ### 22/10 — coletores centralizados, publicação final
 PR #18, código d457bce: nove coletores na Central de Integrações, habilitação por empresa, confirmação administrativa, auditoria, rotina diária e sentinela horária respeitando configuração. Inclui integralmente f224f16 da frente de crédito/reais encontrada em produção durante esta entrega. Revisão casanova-teste-cold457bce pronta, 100%, mesmo banco/segredos/conta e domínio principal; rollback casanova-teste-reaisf224f16. CI/Qualidade/Segurança aprovados, imagem sem altas/críticas corrigíveis. Manifesto infra/gcp/producao/liberacao-20261022-radar.json. Coleta real preserva 524 anúncios/183 externos e recalcula seis sinais conservadores; grafo v2 verificado no navegador. Facebook/parceiros dependem de autorização; OLX bloqueada explicitamente, sem contorno. Não fazer merge automático nem sobrescrever trabalhos paralelos.
@@ -396,6 +396,13 @@ PR #18, código d457bce: nove coletores na Central de Integrações, habilitaç�
 PR #21, branch integracao-final-20261022 → main, aberto para revisão humana. Código da imagem 246e4d9, revisão promovida casanova-teste-00070-fen com 100% no domínio principal. Homologação autenticada concluída em nove telas, em 390 e 1440 px, antes da promoção exata. Backup 1792710141853; três migrations aditivas concluídas, arquivos aplicados intactos; conta/Cloud SQL/segredos e 14 tags preservados. Radar mantém 524 anúncios regionais, 183 referências externas e 23.099 oportunidades de leilões. Reversão: casanova-teste-00066-bul, somente tráfego, sem desfazer migrations. Consulte PRODUCAO-CONSOLIDADA-20261022.md e liberacao-20261022.json para o digest, as saídas e as pendências externas. O trabalho de publicação desta integração terminou; coordenar qualquer próxima publicação e preservar esta linha, sem promover imagens antigas. Nenhum merge do próprio PR #21 executado.
 
 
+### Especialistas, dados e prioridades — publicação conjunta 22/10/2026
+Código dd27db64 promovido por origem exata/etag de casanova-teste-00070-fen para casanova-teste-espdd27db6, 100%, após seis checks técnicos aprovados, imagem examinada e homologação autenticada. Contém integralmente o código paralelo 246e4d9 e concilia relatórios 51af5d3. Painel Hoje com prioridades de quatro áreas, Selic/IPCA reais, mercado com modelo real; três áreas sem registros devolvem diagnóstico por regras sem consumo do modelo. Nenhum novo modelo, decisão de crédito ou ação externa. Mesmos secrets/configuração/conta/volumes/recursos, 14 tags preservadas; sem migrações nesta publicação. Backup1792711067248. Manifesto próprio infra/gcp/producao/liberacao-especialistas-20261022.json; não reescrever o manifesto da entrega paralela. PR22 aberto, sem merge do próprio agente. Fonte/testes/limites em specs/019-especialistas-dados/validacao.md. Sempre usar https://nossacasa.kytto.com.br/plataforma?locale=pt-BR .
+
+
 ## Onda A — implementação autorizada em 22/10/2026
 
 O responsável confirmou implementar os quatro recursos, além da consolidação já publicada. O Codex continua como operador da próxima publicação no serviço casanova-teste e no banco casanova-pg, pela branch integracao-final-20261022 e PR #21. Não publicar em paralelo. A referência anterior é casanova-teste-00070-fen; deve ser conferida novamente antes da candidata e da promoção. A implementação desta onda está em validação local; nenhuma alteração desta onda foi publicada neste ponto do registro. Preservar as migrations históricas, a conta, o banco, os segredos e todas as tags. Meta, fiscal, bancos e bucket continuam dependendo de configuração/homologação real, sem ativação simulada.
+
+
+Conferência desta onda: produção encontrada em casanova-teste-espdd27db6, código dd27db64 e digest 6ae8b7248e28ae5de008387352caf1ee8762a09c2b482381b6b072e3357781ff. A branch codex/especialistas-dados-20261022 foi conciliada integralmente, incluindo o relatório 3a60290, Selic/IPCA, os quatro especialistas e o painel de prioridades. A próxima reversão deve apontar para essa revisão efetivamente ativa, após nova conferência. Não reescrever o manifesto da publicação de especialistas.

@@ -49,8 +49,8 @@ export function exportarJsonLd(nos: Entidade[], arestas: Aresta[]) {
       ...(n.propriedades.valorCentavos != null
         ? { "grupo:valorCentavos": n.propriedades.valorCentavos, "grupo:moeda": "BRL" }
         : {}),
-      ...(n.propriedades.quantidade != null ? { "grupo:quantidade": n.propriedades.quantidade } : {}),
       ...(n.propriedades.mercado ? { "grupo:analiseMercado": n.propriedades.mercado } : {}),
+      ...(n.propriedades.quantidade != null ? { "grupo:quantidade": n.propriedades.quantidade } : {}),
       ...relacoes,
     };
   });

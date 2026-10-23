@@ -47,11 +47,16 @@ import {
   ReceitasPostgres,
 } from "@plataforma/mod-otica";
 import { ArmazemPessoasMemoria, ArmazemPessoasPostgres, criarModuloPessoas } from "@plataforma/mod-pessoas";
-import { moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
-import { router } from "@plataforma/modulo-sdk";
+import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
+import { BarramentoMemoria, RegistroServicos, router } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
+import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
+import { fonteDenilson } from "./fonte-denilson.ts";
+import { fonteKcf } from "./fonte-kcf.ts";
+import { fonteOlx } from "./fonte-olx.ts";
+import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
@@ -73,12 +78,6 @@ const ia = criarModuloIA({
   repositorio: registros("ia"),
   exemplo: process.env.NODE_ENV !== "production" && process.env.IA_EXEMPLO !== "0",
 });
-
-import { requisitadorPublico } from "./conector-publico.ts";
-import { fonteDenilson } from "./fonte-denilson.ts";
-import { fonteKcf } from "./fonte-kcf.ts";
-import { fonteOlx } from "./fonte-olx.ts";
-import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 
 /**
  * Imobiliária: IMOB_REPOSITORIO=postgres usa o banco (migration em packages/mod-imobiliaria/migrations);
@@ -242,11 +241,78 @@ export const integracoes = criarModuloIntegracoes({
   },
 });
 
+const contextoLeituraEspecialista = (tenantId: string, permissao: string) => ({
+  tenantId,
+  usuarioId: "especialista-leitura",
+  permissoes: new Set([permissao]),
+  db: null,
+  eventos: new BarramentoMemoria(),
+  servicos: new RegistroServicos(),
+});
 export const automacao = montarAutomacao({
+  fontesEspecialistas: {
+    mercado: async (tenant, empresa) => {
+      const r = await integracoes.radar.consultar(tenant, empresa);
+      const ultimas = [
+        ...new Map(
+          [...r.execucoes].sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm)).map((e) => [e.fonte, e]),
+        ).values(),
+      ];
+      return {
+        anuncios: r.analises.length,
+        referenciasExternas: r.analises.filter((a) => a.anuncio.fonte !== "acervo").length,
+        sinaisParaRevisao: r.analises.filter((a) => a.oportunidade).length,
+        fontesComFalha: ultimas.filter((e) => e.estado === "falha").length,
+        semComparaveis: r.analises.filter((a) => a.amostra < 3).length,
+      };
+    },
+    financeiro: async (tenant, empresa) => {
+      const e = { tenant, empresa, ator: "especialista" };
+      const [r, d] = await Promise.all([
+        portal.resumo(e),
+        new MesaCredito(portal.repositorio, process.env.NODE_ENV === "production").listar(e),
+      ]);
+      const abertas = r.cobrancas.filter((c) => c.natureza === "receber" && c.saldoCentavos > 0 && !c.cancelada);
+      const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" });
+      const vencidas = abertas.filter((c) => c.vencimento < hoje);
+      return {
+        cobrancasAbertas: abertas.length,
+        valorAbertoCentavos: abertas.reduce((v, c) => v + c.saldoCentavos, 0),
+        cobrancasVencidas: vencidas.length,
+        valorVencidoCentavos: vencidas.reduce((v, c) => v + c.saldoCentavos, 0),
+        dossies: d.length,
+        dossiesEmRevisao: d.filter((x) => x.situacao === "revisao").length,
+        documentosPendentes: d.flatMap((x) => x.documentos).filter((x) => x.situacao === "pendente").length,
+      };
+    },
+    otica: async (tenant) => {
+      const r = await otica.router.createCaller(contextoLeituraEspecialista(tenant, "otica.ler")).estoqueInteligente();
+      return {
+        itensEstoque: r.itens.length,
+        itensEmFalta: r.itens.filter((i) => i.situacao === "falta").length,
+        itensParaRepor: r.itens.filter((i) => i.situacao === "repor").length,
+        itensParados: r.itens.filter((i) => i.parado).length,
+        valorParadoCentavos: r.itens.reduce((v, i) => v + i.valorParadoCentavos, 0),
+        transferenciasSugeridas: r.transferencias.length,
+      };
+    },
+    obras: async (tenant) => {
+      const r = await construtora.router.createCaller(contextoLeituraEspecialista(tenant, "construtora.ler")).resumo();
+      return {
+        obras: r.obras.length,
+        planejadas: r.obras.filter((o) => o.status === "planejada").length,
+        emAndamento: r.obras.filter((o) => o.status === "em_andamento").length,
+        paralisadas: r.obras.filter((o) => o.status === "paralisada").length,
+        prazosVencidos: r.obras.filter((o) => !["concluida", "entregue"].includes(o.status) && o.fimPrevisto < r.hoje)
+          .length,
+        concluidas: r.obras.filter((o) => ["concluida", "entregue"].includes(o.status)).length,
+      };
+    },
+  },
   repositorio: registros("automacao"),
   avaliacoesIA: (tenant) => ia.avaliacoes.processarPendentes(tenant),
   analista: temIA
-    ? (tenant, prompt) => ia.cerebro.executar({ tenantId: tenant, tarefa: "copiloto", prompt })
+    ? (tenant, prompt, empresaId) => ia.cerebro.executar({ tenantId: tenant, empresaId, tarefa: "copiloto", prompt })
     : undefined,
   resolverEmpresa,
   dados,

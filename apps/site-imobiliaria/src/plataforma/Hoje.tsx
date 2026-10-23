@@ -18,6 +18,7 @@ import {
   usePaineis,
 } from "./comum";
 import { Decisoes } from "./Decisoes";
+import PrioridadesGrupo from "./PrioridadesGrupo";
 
 export type Processo = Plataforma["hoje"]["processos"][number];
 
@@ -71,6 +72,7 @@ export function Hoje() {
         <summary>Fila operacional da imobiliária</summary>
         <Decisoes dados={d.decisoes} />
       </details>
+      <PrioridadesGrupo />
 
       <section aria-label="Pulso da imobiliária" className="plat-numeros">
         <Link

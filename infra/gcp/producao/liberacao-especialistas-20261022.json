@@ -1,0 +1,61 @@
+{
+  "projeto": "avd-uisa-sistema-vision",
+  "servico": "casanova-teste",
+  "regiao": "us-central1",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "codigoImagem": "dd27db64c1eae5951f4cd147f8db5536afb2de4b",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:6ae8b7248e28ae5de008387352caf1ee8762a09c2b482381b6b072e3357781ff",
+  "build": {
+    "id": "70d39bbe-5238-4c01-a481-040b64c6d964",
+    "status": "SUCCESS",
+    "testesImagem": true,
+    "vulnerabilidades": true,
+    "sbom": true
+  },
+  "revisao": "casanova-teste-espdd27db6",
+  "trafego": 100,
+  "reversao": "casanova-teste-00070-fen",
+  "operacaoPromocao": "add961de-7693-4391-a8fe-1ba5123ea9df",
+  "backup": {
+    "id": "1792711067248",
+    "status": "SUCCESSFUL"
+  },
+  "migracaoNestaPublicacao": false,
+  "modulos": 14,
+  "tagsPreservadas": 14,
+  "configuracaoPreservada": {
+    "origem": "casanova-teste-00070-fen",
+    "candidata": "casanova-teste-espdd27db6",
+    "contaPreservada": true,
+    "envPreservado": true,
+    "volumesPreservados": true,
+    "recursosPreservados": true,
+    "imagemAlterada": true
+  },
+  "validacao": {
+    "unitarios": 729,
+    "postgresReal": 7,
+    "jornadasNavegador": 38,
+    "jornadasDemonstracaoIgnoradas": 4,
+    "checksTecnicos": 6,
+    "checksStatus": "SUCCESS",
+    "codigoChecks": "dd27db64c1eae5951f4cd147f8db5536afb2de4b",
+    "arquiteturaSemViolacoes": true,
+    "licencasWorkspaces": 20,
+    "mercadoModeloReal": "gemini-3.5-flash",
+    "mercadoAnuncios": 524,
+    "mercadoComparaveisInsuficientes": 423,
+    "mercadoReferenciasExternas": 183,
+    "mercadoSinais": 6,
+    "mercadoFontesComFalha": 2,
+    "financeiro": "diagnostico_sem_dados_sem_modelo",
+    "otica": "diagnostico_sem_dados_sem_modelo",
+    "obras": "diagnostico_sem_dados_sem_modelo",
+    "selicIPCA": "consultas oficiais reais aprovadas",
+    "autenticada": "na tag da revisão exata publicada; sessão não compartilhada com domínio principal",
+    "dominioPrincipal": "saúde e prontidão aprovadas, login apresentado"
+  },
+  "preservacaoClaude": "246e4d9 é ancestral do código publicado; relatórios posteriores 51af5d3 conciliados sem alteração de código",
+  "pr": "https://github.com/rrodrigogon-byte/Imob_facil/pull/22",
+  "mergeProprio": false
+}

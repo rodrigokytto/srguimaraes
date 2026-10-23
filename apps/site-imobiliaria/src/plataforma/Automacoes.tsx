@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { useAmbiente } from "../lib/ambiente";
+import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
+import IndicadoresEconomicos from "./IndicadoresEconomicos";
+import ResultadoEspecialista from "./ResultadoEspecialista";
 import "./grupo.css";
 import HarveyComercial from "./HarveyComercial";
 
 type Resumo = Awaited<ReturnType<typeof api.automacao.resumo.query>>;
 const nomesEtapas: Record<string, string> = {
+  evidencias: "Consultar evidências agregadas autorizadas",
   sintese: "Analisar indicadores com o modelo do grupo",
   baseline: "Medir a situação inicial",
   projecao: "Atualizar dados do acervo",
@@ -67,6 +70,7 @@ export default function Automacoes() {
           Atualizar
         </button>
       </header>
+      {temPermissao(ambiente, "integracoes.ler") && <IndicadoresEconomicos />}
       <HarveyComercial />
       {erro && (
         <p className="grupo-erro" role="alert">
@@ -136,6 +140,7 @@ export default function Automacoes() {
               <article className="grupo-cartao" key={f.id}>
                 <h2>{f.nome}</h2>
                 <p>{f.descricao}</p>
+                {f.pendencia && <p role="status">{f.pendencia}</p>}
                 <ol>
                   {f.passos.map((p) => (
                     <li key={p.id}>
@@ -151,7 +156,13 @@ export default function Automacoes() {
                 <button
                   type="button"
                   className="plat-botao sec"
-                  disabled={ocupado || !!f.pendencia || dados.pausada || !dados.podeExecutar}
+                  disabled={
+                    ocupado ||
+                    !!f.pendencia ||
+                    dados.pausada ||
+                    !dados.podeExecutar ||
+                    f.passos.some((p) => !temPermissao(ambiente, p.permissao))
+                  }
                   onClick={() =>
                     acao(async () => {
                       await api.automacao.enfileirar.mutate({ site: SITE, fluxo: f.id, chave: crypto.randomUUID() });
@@ -220,8 +231,9 @@ export default function Automacoes() {
                       Cancelar próximos passos
                     </button>
                   )}
+                  <ResultadoEspecialista resultado={j.resultados.sintese} />
                   <details>
-                    <summary>Resultados e fontes</summary>
+                    <summary>Detalhes dos resultados e fontes</summary>
                     <pre className="grupo-json">{JSON.stringify(j.resultados, null, 2)}</pre>
                   </details>
                   <details>
