@@ -1,13 +1,13 @@
 {
   "data": "2026-10-23",
-  "estado": "consolidacao_corrigida_apos_qa_autenticada",
+  "estado": "publicado_aguarda_conferencia_privada_principal",
   "mercado": "7bb5eb2e82785997dcf05f402b34f72cec72119c",
   "mainPR24": "af6be3607a86fc4c3381b5662a9afb9779f021f0",
   "candidataAnterior": "casanova-teste-00087-mig",
   "candidataAnteriorDigest": "sha256:02708a0272d2de9b4f70ab017999bd415e176828977813506fc9cafc4d7686e7",
   "producaoConferida": "casanova-teste-00085-gux",
   "mudancasRuntimeComparadasCandidataAnterior": true,
-  "publicacaoGcpExecutada": false,
+  "publicacaoGcpExecutada": true,
   "migracoesNovas": false,
   "testesNode": 805,
   "apiPostgresReal": 8,
@@ -20,14 +20,20 @@
   "knip": true,
   "visualAutenticada": true,
   "pendencias": [
-    "CI do novo commit após correção",
-    "Revisão humana do PR31",
-    "Nova imagem consolidada, candidata sem tráfego, conferência, backup novo e promoção exata pelo operador responsável",
-    "Ativação do executor de mercado em etapa separada"
+    "Conferência privada no domínio principal: login solicitado ao responsável",
+    "Aprovação humana do PR31",
+    "Harvey: fase de prospecção autônoma com fonte/runtime autorizado ainda não implementada"
   ],
   "canaisAtivados": false,
   "harvey": "Triagem/importação existentes; nova prospecção autônoma ainda não implementada. Reutilizar o executor do mercado em fase própria.",
   "visualCodigoCandidato": "7bb5eb2",
   "previaVisualCorrecaoLocal": true,
-  "correcaoDiasConsecutivos": true
+  "correcaoDiasConsecutivos": true,
+  "codigoPublicado": "b6a263f625a3cdc5335fe33c59cc07e9c65574e6",
+  "revisaoPublicada": "casanova-teste-00092-sox",
+  "origemReversao": "casanova-teste-00088-jac",
+  "backup": "1792793801841",
+  "agendaMercado": "ENABLED 40 6 * * * America/Cuiaba",
+  "referenciasExternasAposColeta": 294,
+  "novasReferenciasHoje": 111
 }

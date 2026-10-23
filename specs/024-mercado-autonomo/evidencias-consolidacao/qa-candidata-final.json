@@ -1,0 +1,39 @@
+{
+  "codigo": "a91e2508ee95b4f7a5b139e94f3ae809ecab2260",
+  "revisao": "casanova-teste-00091-suf",
+  "validacaoAntesPromocao": true,
+  "desktop": [1440, 900],
+  "celular": [390, 844],
+  "semTransbordamento": true,
+  "grafoCanvasDesktop": 770,
+  "grafoCanvasCelular": 356,
+  "errosConsole": [],
+  "saudeMicrosoft": "2026-10-23 18:09:08 America/Cuiaba",
+  "modulos": 14,
+  "ferramentas": 24,
+  "agendadorSemToken": 401,
+  "workerSemIdentidade": 403,
+  "bancoPersistente": true,
+  "canaisAtivados": false,
+  "capturas": {
+    "candidata-final-desktop.jpg": "c4856a0dd8cc89656fa23101c57c9462499dc7440bd4ea8cbf0ca210422cd847",
+    "candidata-final-celular.jpg": "89e6789ea8091a1ab657b909e1b6c159a874a1526089542ce033ef3c7019e702"
+  },
+  "ultimaCandidata": {
+    "codigo": "b6a263f625a3cdc5335fe33c59cc07e9c65574e6",
+    "revisao": "casanova-teste-00092-sox",
+    "desktop": [1440, 900],
+    "celular": [390, 844],
+    "semTransbordamento": true,
+    "agentesComControleIndividual": 22,
+    "confirmacaoDesabilitarECancelamentoSemSalvar": true,
+    "referenciasExternas": 294,
+    "novasHoje": 111,
+    "tarefasPendentes": 0,
+    "errosConsole": [],
+    "capturas": {
+      "central-final-00092-desktop.jpg": "338487793de15d005d2acafb74f00e34198bb9f2fb6cc38cae3b850ceed9479c",
+      "mercado-final-00092-celular.jpg": "a5c51c88a69278a57f970f0b36704b4a1f99cc3ac4495716fa4d309e89f56c8d"
+    }
+  }
+}
