@@ -230,7 +230,7 @@ export function compararImovel(p: {
   const escopo = doBairro.length >= AMOSTRA_MINIMA ? ("bairro" as const) : ("cidade" as const);
   const est = amostra.length >= AMOSTRA_MINIMA ? estatisticaPrecos(amostra.map((c) => c.precoM2!)) : null;
   const nossoM2 = m2(alvo);
-  const posicao =
+  const posicao: "abaixo" | "dentro" | "acima" | null =
     est && nossoM2 !== null ? (nossoM2 < est.p25 ? "abaixo" : nossoM2 > est.p75 ? "acima" : "dentro") : null;
   const diferencaMedianaPct = est && nossoM2 !== null ? arred((nossoM2 / est.mediana - 1) * 100, 1) : null;
   const faixaPreco =

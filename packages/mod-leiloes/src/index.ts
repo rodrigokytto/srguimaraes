@@ -3,6 +3,7 @@ import type { AnuncioMercado, RadarMercado } from "./mercado.ts";
 export * from "./mercado.ts";
 
 import { createHash, randomUUID } from "node:crypto";
+import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -47,6 +48,7 @@ import { conciliar, type DadosFonte, dadosDaListaCaixa, dadosDaPlanilha, dadosDe
 import { Localidades, normalizarNome } from "./localidades.ts";
 import { ANO_POPULACAO } from "./populacao.ts";
 import type { RepositorioLeiloes } from "./repositorio.ts";
+import { type Notificador, RotinaMercado } from "./rotina-mercado.ts";
 import {
   type Acompanhamento,
   type BuscaSalva,
@@ -81,6 +83,7 @@ export * from "./localidades.ts";
 export * from "./populacao.ts";
 export * from "./repositorio.ts";
 export * from "./repositorio-pg.ts";
+export * from "./rotina-mercado.ts";
 export * as schemaLeiloes from "./schema.ts";
 export * from "./tipos.ts";
 export * from "./xlsx.ts";
@@ -126,6 +129,8 @@ export interface OpcoesModuloLeiloes {
    * Sem ele, o comparativo usa o acervo da última coleta do radar.
    */
   anunciosProprios?: (tenantId: string, empresaId: string) => Promise<AnuncioMercado[]>;
+  /** Rotina diária do mercado: onde gravar (registros do schema leiloes), como avisar a equipe e o link base. */
+  rotinaMercado?: { repositorio: RepositorioRegistros; notificador?: Notificador; linkBase: string };
 }
 
 /** CSV de planilha: UTF-8 quando válido, senão Latin-1 (Excel brasileiro). */
@@ -1366,10 +1371,90 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
      * Comparativo para o grafo: imóvel (id do acervo), bairro ou região, contra os anúncios públicos do radar.
      * Só leitura: não coleta, não grava e não chama fonte de anúncio (juros e SINAPI vêm do cache diário).
      */
+    rotina: router({
+      ultima: procedimentoComPermissao("integracoes.ler")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) =>
+          rotina ? rotina.ultimoResumo(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)) : null,
+        ),
+      executar: procedimentoComPermissao("integracoes.verificar")
+        .input(entradaMercado.extend({ confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) => rotinaDiaria(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site))),
+    }),
+    tarefas: router({
+      listar: procedimentoComPermissao("integracoes.ler")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) =>
+          rotina ? rotina.tarefas(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)) : [],
+        ),
+      /** Só registra a decisão: o preço muda no cadastro do imóvel, pelo corretor ou gestor. */
+      decidir: procedimentoComPermissao("imobiliaria.imovel.gravar")
+        .input(
+          entradaMercado.extend({
+            id: z.string().min(3).max(300),
+            decisao: z.enum(["aprovada", "recusada"]),
+            motivo: z.string().trim().max(300).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          if (!rotina)
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Rotina do mercado não configurada." });
+          try {
+            return await rotina.decidir(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              input.id,
+              input.decisao,
+              ctx.usuarioId ?? "equipe",
+              input.motivo,
+            );
+          } catch (e) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: (e as Error).message });
+          }
+        }),
+    }),
     comparar: procedimentoComPermissao("integracoes.ler")
       .input(entradaComparar)
       .query(async ({ ctx, input }) => compararMercado(ctx.tenantId, input.site, input.alvo)),
   });
+  const rotina = opcoes.rotinaMercado
+    ? new RotinaMercado({
+        repositorio: opcoes.rotinaMercado.repositorio,
+        notificador: opcoes.rotinaMercado.notificador,
+        agora,
+      })
+    : null;
+  /** Rotina diária: fecha o dia do radar (índice e grafo) e roda sentinela, analista, tarefas e avisos. */
+  /** `fontes`: as que deveriam ter rodado hoje (padrão: todas); a sentinela só cobra essas. */
+  async function rotinaDiaria(tenantId: string, empresa: string, fontes?: string[]) {
+    if (!rotina || !opcoes.mercado)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Rotina do mercado não configurada." });
+    await opcoes.mercado.fecharDia(tenantId, empresa);
+    const [radar, frescos, execucoes, t, c] = await Promise.all([
+      opcoes.mercado.ativos(tenantId, empresa),
+      opcoes.anunciosProprios?.(tenantId, empresa).catch(() => null) ?? Promise.resolve(null),
+      opcoes.mercado.execucoes(tenantId, empresa),
+      taxasSemEsperar(),
+      custoSemEsperar(),
+    ]);
+    const mercado = radar.anuncios as AnuncioComparavel[];
+    return rotina.executar({
+      tenant: tenantId,
+      empresa,
+      fontes: fontes ?? opcoes.mercado.fontesIds(),
+      execucoes,
+      nossos: frescos ?? mercado.filter((a) => a.fonte === "acervo"),
+      mercado,
+      parametros: {
+        agora: agora(),
+        taxaAa: t?.mercadoAa ?? null,
+        taxaReferencia: t?.referencia ?? null,
+        custoM2: c?.valorM2 ?? null,
+        custoM2Referencia: c?.referencia ?? null,
+      },
+      linkBase: opcoes.rotinaMercado!.linkBase,
+    });
+  }
   async function compararMercado(
     tenantId: string,
     site: string,
@@ -1585,6 +1670,9 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       return r.recebidos;
     },
     radarCaixa: (tenantId: string) => importarCaixa(tenantId),
+    /** Rotina diária do mercado (Workflows/Scheduler): depois que todas as fontes rodaram. */
+    rotinaMercado: (tenantId: string, empresaId: string, fontes?: string[]) =>
+      rotinaDiaria(tenantId, empresaId, fontes),
     radarUniao: (tenantId: string) => importarUniao(tenantId),
     /** Radar diário: todas as fontes automáticas, juros do BCB, páginas dos acompanhados e alertas. */
     async radarDiario(tenantId: string) {

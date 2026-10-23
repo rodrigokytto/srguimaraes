@@ -258,14 +258,51 @@ export class RadarMercado {
       return { grafo: "falha_reparavel" };
     }
   }
-  async coletar(tenant: string, empresa: string) {
+  /** Ids das fontes de coleta automática (para disparar uma tarefa por fonte). */
+  fontesIds() {
+    return this.config.fontes.map((f) => f.id);
+  }
+  /** Fecha o dia: índice do m² e projeção no grafo (a rotina chama depois que todas as fontes rodaram). */
+  async fecharDia(tenant: string, empresa: string) {
+    await this.gravarIndice(tenant, empresa, this.diaLocal());
+    return this.projetar(tenant, empresa);
+  }
+  /** Histórico de execuções de coleta (todas as fontes), do mais antigo ao mais recente. */
+  async execucoes(tenant: string, empresa: string) {
+    const lista = await this.config.repositorio.transacao(tenant, (tx) =>
+      tx.listar<Execucao>("radar_execucao", empresa),
+    );
+    return lista
+      .sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm))
+      .map((e) => ({
+        fonte: e.fonte,
+        dia: e.dia,
+        estado: e.estado,
+        recebidos: e.recebidos ?? null,
+        detalhe: e.detalhe ?? null,
+        concluidaEm: e.concluidaEm ?? null,
+      }));
+  }
+  diaLocal() {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Cuiaba",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(this.agora());
+  }
+  /**
+   * Coleta do dia. Com `fontes`, roda só essas (uma tarefa por fonte no Cloud Tasks) e não fecha o dia:
+   * o índice e o grafo ficam para `fecharDia`, chamado depois de todas.
+   */
+  async coletar(tenant: string, empresa: string, opcoes?: { fontes?: string[] }) {
     const dia = new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Cuiaba",
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
     }).format(this.agora());
-    for (const fonte of this.config.fontes) {
+    for (const fonte of this.config.fontes.filter((f) => !opcoes?.fontes || opcoes.fontes.includes(f.id))) {
       if (this.config.habilitado && !(await this.config.habilitado(tenant, empresa, fonte.id))) continue;
       const id = `${empresa}:${dia}:${fonte.id}`,
         posse = randomUUID();
@@ -320,8 +357,10 @@ export class RadarMercado {
         });
       });
     }
-    await this.gravarIndice(tenant, empresa, dia);
-    await this.projetar(tenant, empresa);
+    if (!opcoes?.fontes) {
+      await this.gravarIndice(tenant, empresa, dia);
+      await this.projetar(tenant, empresa);
+    }
     return this.consultar(tenant, empresa);
   }
   /** Índice do dia (m² anunciado por cidade e bairro) só com anúncios de terceiros reobservados na coleta. */
