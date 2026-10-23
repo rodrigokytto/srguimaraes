@@ -655,7 +655,7 @@ export const microsoftIA = criarMicrosoftIA({
         id: "qualidade",
         titulo: "Qualidade das referências do radar",
         fonte: "Diagnóstico do radar autorizado",
-        texto: `O radar usado por Casa Nova Imóveis em Tangará da Serra identifica ${r.analises.filter((a) => a.amostra < 3).length} anúncios com menos de três comparáveis. Isso pode incluir um ou dois comparáveis e não significa ausência absoluta de referência. Há ${r.analises.filter((a) => a.oportunidade).length} sinais comerciais para revisão, sem recomendação de investimento. ${ultimas.filter((e) => e.estado === "falha").length} fontes falharam na última execução registrada, sem comprovar falha persistente.`,
+        texto: `O radar usado por Casa Nova Imóveis em Tangará da Serra identifica ${r.analises.filter((a) => a.amostra < 3).length} anúncios com menos de três comparáveis: de zero a dois. Não se pode afirmar que todos tenham a mesma quantidade; a distribuição por quantidade não está neste resumo. Há ${r.analises.filter((a) => a.oportunidade).length} sinais comerciais para revisão, sem recomendação de investimento. ${ultimas.filter((e) => e.estado === "falha").length} fontes falharam na última execução registrada, sem comprovar falha persistente.`,
       },
     ];
     const obs = economia.indicadores.filter((i) => i.observacao && i.estado === "atual");

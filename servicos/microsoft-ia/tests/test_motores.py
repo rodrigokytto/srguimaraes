@@ -46,7 +46,9 @@ class Motores(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError): await executar_equipe(DOCS, "Dados?", modelo)
     async def test_indexacao_e_consulta_reais(self):
         import json
+        prompts = []
         async def modelo(prompt, formato=None):
+            prompts.append(prompt)
             baixo = prompt.lower()
             if formato:
                 return json.dumps({"title":"Casa Nova em Tangará", "summary":"Radar imobiliário autorizado.", "rating":1.0, "rating_explanation":"Base limitada.", "findings":[{"summary":"Radar autorizado", "explanation":"Casa Nova atua em Tangará [Data: Entities (0, 1); Relationships (0)]."}]})
@@ -61,6 +63,7 @@ class Motores(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(indice["artefatos"])
         r = await consultar(indice["artefatos"], DOCS, "O que consta no radar?", modelo)
         self.assertEqual(r["motor"], "Microsoft GraphRAG")
+        self.assertTrue(any("Documentos originais autorizados" in p and DOCS[0]["texto"] in p for p in prompts))
         self.assertTrue(r["citacoes"])
         self.assertFalse(r["efeitosExecutados"])
     def test_entrada_e_citacoes(self):
