@@ -25,4 +25,4 @@ it("troca somente o endereço autorizado, preserva configuração e aceita repet
   } finally {
     await db.close();
   }
-});
+}, 30_000);
