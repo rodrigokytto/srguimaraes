@@ -54,6 +54,7 @@ import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
 import { fontesConcorrentes } from "./fonte-concorrentes.ts";
+import { coletorConstrutoras } from "./fonte-construtoras.ts";
 import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
@@ -201,6 +202,15 @@ export const integracoes = criarModuloIntegracoes({
       grupo: "leiloes" as const,
       executar: (t: string) => leiloes.http.radarComplementar(t, parte),
     })),
+    {
+      id: "leiloes_construtoras",
+      nome: "Construtoras · dados abertos do MCMV (Ministério das Cidades) e sites das construtoras",
+      grupo: "leiloes",
+      async executar(t: string, e: string): Promise<number> {
+        const r = await leiloes.http.coletarConstrutoras(t, e);
+        return r.empreendimentos + r.financiamentos;
+      },
+    },
     ...(["ibge", "bcb"] as const).map((id) => ({
       id,
       nome: id === "ibge" ? "IBGE · municípios MT" : "Banco Central · referência Selic",
@@ -363,6 +373,8 @@ export const leiloes = criarModuloLeiloes({
     notificador: criarNotificador(lerConfigNotificador(process.env)),
     linkBase: process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
   },
+  // Construtoras da região: dados abertos do MCMV (gov.br) e catálogo dos sites que permitem robôs.
+  construtoras: { repositorio: registros("leiloes"), coletar: coletorConstrutoras() },
   resolverEmpresaMercado: resolverEmpresa,
   // Comparativo do grafo: acervo publicado agora, com especificações (não espera a coleta diária).
   anunciosProprios: async (tenant, empresa) =>
