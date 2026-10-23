@@ -23,6 +23,18 @@ test("especialistas: fontes públicas, pendências reais e quatro análises por 
   const economia = page.getByRole("region", { name: "Contexto econômico oficial" });
   await expect(economia.getByRole("heading", { name: "Meta Selic", exact: true })).toBeVisible();
   await expect(economia.getByRole("heading", { name: "IPCA mensal", exact: true })).toBeVisible();
+  const microsoft = page.getByRole("region", { name: "Equipes Microsoft e conhecimento com fontes" });
+  await expect(microsoft).toContainText("Motores ainda não disponíveis neste ambiente");
+  await expect(microsoft).toContainText("Nenhuma execução registrada");
+  for (const nome of [
+    "Verificar conexão",
+    "Atualizar base de conhecimento",
+    "Analisar com a equipe",
+    "Consultar conhecimento",
+  ])
+    await expect(microsoft.getByRole("button", { name: nome, exact: true })).toBeDisabled();
+  await microsoft.getByLabel("Pergunta sobre os indicadores públicos").fill("Quais dados precisam de revisão?");
+  await expect(microsoft.getByRole("button", { name: "Analisar com a equipe", exact: true })).toBeDisabled();
   for (const nome of [
     "Especialista de mercado imobiliário",
     "Especialista financeiro e de crédito",
@@ -34,7 +46,7 @@ test("especialistas: fontes públicas, pendências reais e quatro análises por 
     await expect(cartao.getByRole("button", { name: "Iniciar plano", exact: true })).toBeDisabled();
   }
   const r = await request.get(
-    "/trpc/integracoes.economia.consultar?input=" + encodeURIComponent(JSON.stringify({ site: "casanova" })),
+    `/trpc/integracoes.economia.consultar?input=${encodeURIComponent(JSON.stringify({ site: "casanova" }))}`,
     { headers: { authorization: `Bearer ${sessao.token}` } },
   );
   expect(r.ok()).toBeTruthy();
