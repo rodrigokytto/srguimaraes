@@ -1,4 +1,4 @@
-import type { RadarMercado } from "./mercado.ts";
+import type { AnuncioMercado, RadarMercado } from "./mercado.ts";
 
 export * from "./mercado.ts";
 
@@ -30,9 +30,18 @@ import {
 } from "./analise-humana.ts";
 import { baixarPadrao, previaResposta } from "./baixar.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
+import {
+  type AnuncioComparavel,
+  compararBairro,
+  compararImovel,
+  compararRegiao,
+  type ParametrosComparativo,
+  referenciasDoComparativo,
+} from "./comparativo.ts";
 import { buscarTaxas, simularParcela, type TaxasFinanciamento } from "./fontes/bcb.ts";
 import { type JurosImobiliario, lerJurosBcb, URL_JUROS_BCB } from "./fontes/bcb-bancos.ts";
 import { lerDetalheCaixa, URL_DETALHE_CAIXA } from "./fontes/caixa-detalhe.ts";
+import { type CustoConstrucao, lerSinapiIbge, URL_SINAPI_IBGE } from "./fontes/sinapi-ibge.ts";
 import { coletarUniao, type ImovelUniao, normalizarUniao, URL_IMOVEL_UNIAO } from "./fontes/uniao.ts";
 import { conciliar, type DadosFonte, dadosDaListaCaixa, dadosDaPlanilha, dadosDeJson } from "./importador.ts";
 import { Localidades, normalizarNome } from "./localidades.ts";
@@ -60,9 +69,12 @@ export * from "./analise.ts";
 export * from "./analise-humana.ts";
 export * from "./baixar.ts";
 export * from "./caixa.ts";
+export * from "./comparativo.ts";
+export * from "./custos-proprietario.ts";
 export * from "./fontes/bcb.ts";
 export * from "./fontes/bcb-bancos.ts";
 export * from "./fontes/caixa-detalhe.ts";
+export * from "./fontes/sinapi-ibge.ts";
 export * from "./fontes/uniao.ts";
 export * from "./importador.ts";
 export * from "./localidades.ts";
@@ -109,6 +121,11 @@ export interface OpcoesModuloLeiloes {
   encomendas?: (tenantId: string) => Promise<EncomendaResumo[]>;
   /** Nome de quem está na equipe, para a trilha e as anotações (sem ele, aparece o identificador). */
   nomeUsuario?: (tenantId: string, usuarioId: string) => Promise<string | null>;
+  /**
+   * Acervo publicado agora (com especificações), para o comparativo de mercado não esperar a coleta diária.
+   * Sem ele, o comparativo usa o acervo da última coleta do radar.
+   */
+  anunciosProprios?: (tenantId: string, empresaId: string) => Promise<AnuncioMercado[]>;
 }
 
 /** CSV de planilha: UTF-8 quando válido, senão Latin-1 (Excel brasileiro). */
@@ -305,6 +322,33 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       /* mantém o último resultado */
     }
     return porBanco?.valor ?? null;
+  }
+
+  /** Custo do m² da construção em MT (SINAPI/IBGE, mensal): guardado por 12 h; falha mantém o último. */
+  let sinapi: { em: number; valor: CustoConstrucao | null } | null = null;
+  async function custoConstrucao(forcar = false): Promise<CustoConstrucao | null> {
+    if (!forcar && sinapi && agora().getTime() - sinapi.em < 12 * 3_600_000) return sinapi.valor;
+    try {
+      sinapi = { em: agora().getTime(), valor: lerSinapiIbge(await baixarJson(URL_SINAPI_IBGE()), agora()) };
+    } catch {
+      /* mantém o último resultado */
+    }
+    return sinapi?.valor ?? null;
+  }
+  let consultaSinapi: Promise<CustoConstrucao | null> | null = null;
+  async function custoSemEsperar(): Promise<CustoConstrucao | null> {
+    consultaSinapi ??= custoConstrucao().finally(() => {
+      consultaSinapi = null;
+    });
+    let limite: ReturnType<typeof setTimeout> | undefined;
+    const prazo = new Promise<CustoConstrucao | null>((ok) => {
+      limite = setTimeout(() => ok(sinapi?.valor ?? null), esperaFontes);
+    });
+    try {
+      return await Promise.race([consultaSinapi, prazo]);
+    } finally {
+      clearTimeout(limite);
+    }
   }
 
   /** As análises de todas as oportunidades ficam em cache por tenant até a próxima gravação. */
@@ -549,6 +593,17 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
         mensagem: t ? `financiamento a ${t.mercadoAa}% a.a. (${t.referencia})` : "o Banco Central não respondeu",
       });
       recebidos += (t ? 1 : 0) + (b?.modalidades.length ?? 0);
+    }
+    if (habilitada("sinapi")) {
+      const c = await custoConstrucao(true);
+      resultados.push({
+        fonte: "sinapi",
+        ok: !!c,
+        mensagem: c
+          ? `custo médio do m² em MT: R$ ${c.valorM2.toFixed(2).replace(".", ",")} (${c.referencia})`
+          : "o IBGE (SIDRA) não respondeu",
+      });
+      recebidos += c ? 1 : 0;
     }
     let detalhados = 0;
     let falhasDetalhes = 0;
@@ -1255,6 +1310,17 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
   });
 
   const entradaMercado = z.object({ site: z.string().min(2).max(120) });
+  const entradaComparar = entradaMercado.extend({
+    alvo: z.discriminatedUnion("tipo", [
+      z.object({ tipo: z.literal("imovel"), id: z.string().min(1).max(120) }),
+      z.object({
+        tipo: z.literal("bairro"),
+        bairro: z.string().trim().min(1).max(100),
+        cidade: z.string().trim().min(2).max(100).optional(),
+      }),
+      z.object({ tipo: z.literal("regiao") }),
+    ]),
+  });
   async function mercadoEmpresa(tenant: string, site: string) {
     const e = await opcoes.resolverEmpresaMercado?.(tenant, site);
     if (!e || !opcoes.mercado)
@@ -1296,7 +1362,75 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           throw new TRPCError({ code: "FORBIDDEN" });
         return opcoes.mercado!.projetar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site));
       }),
+    /**
+     * Comparativo para o grafo: imóvel (id do acervo), bairro ou região, contra os anúncios públicos do radar.
+     * Só leitura: não coleta, não grava e não chama fonte de anúncio (juros e SINAPI vêm do cache diário).
+     */
+    comparar: procedimentoComPermissao("integracoes.ler")
+      .input(entradaComparar)
+      .query(async ({ ctx, input }) => compararMercado(ctx.tenantId, input.site, input.alvo)),
   });
+  async function compararMercado(
+    tenantId: string,
+    site: string,
+    alvo: { tipo: "imovel"; id: string } | { tipo: "bairro"; bairro: string; cidade?: string } | { tipo: "regiao" },
+  ) {
+    const empresa = await mercadoEmpresa(tenantId, site);
+    const [radar, frescos, indices, t, c] = await Promise.all([
+      opcoes.mercado!.ativos(tenantId, empresa),
+      opcoes.anunciosProprios?.(tenantId, empresa).catch(() => null) ?? Promise.resolve(null),
+      opcoes.mercado!.indices(tenantId, empresa, 120),
+      taxasSemEsperar(),
+      custoSemEsperar(),
+    ]);
+    const mercado = radar.anuncios as AnuncioComparavel[];
+    const nossos: AnuncioComparavel[] = frescos ?? mercado.filter((a) => a.fonte === "acervo");
+    const parametros: ParametrosComparativo = {
+      agora: agora(),
+      taxaAa: t?.mercadoAa ?? null,
+      taxaReferencia: t?.referencia ?? null,
+      custoM2: c?.valorM2 ?? null,
+      custoM2Referencia: c?.referencia ?? null,
+    };
+    const base = {
+      referencias: referenciasDoComparativo(parametros),
+      atualizacao: radar.execucoes,
+      fontes: radar.fontes,
+      consultadoEm: agora().toISOString(),
+      aviso:
+        "Compara preços anunciados em fontes públicas, atualizadas uma vez por dia. Não comprova valor de venda, não é laudo de avaliação e custos são estimativas com a fonte citada.",
+    };
+    if (alvo.tipo === "imovel") {
+      const unidades = nossos.filter((a) => a.id === alvo.id);
+      return {
+        ...base,
+        tipo: "imovel" as const,
+        encontrado: unidades.length > 0,
+        operacoes: unidades.map((a) => compararImovel({ alvo: a, mercado, parametros })),
+      };
+    }
+    if (alvo.tipo === "bairro") {
+      const norm = (s: string) => normalizarNome(s);
+      const cidade =
+        alvo.cidade ??
+        nossos.find((a) => norm(a.bairro) === norm(alvo.bairro))?.cidade ??
+        mercado.find((a) => norm(a.bairro) === norm(alvo.bairro))?.cidade ??
+        "Tangará da Serra";
+      return {
+        ...base,
+        tipo: "bairro" as const,
+        bairro: compararBairro({
+          bairro: alvo.bairro,
+          cidade,
+          nossos,
+          mercado,
+          indices: indices.map((i) => ({ dia: i.dia, itens: i.itens })),
+          parametros,
+        }),
+      };
+    }
+    return { ...base, tipo: "regiao" as const, regiao: compararRegiao({ nossos, mercado, parametros }) };
+  }
   const routerLeiloes = router({ admin, mercado });
 
   const modulo = definirModulo({
@@ -1309,6 +1443,36 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     eventosPublicados: Object.values(EVENTOS_LEILOES),
     router: routerLeiloes,
     ferramentas: [
+      {
+        nome: "mercado_comparar",
+        descricao:
+          "Compara um imóvel do acervo (id), um bairro ou a região com os anúncios públicos do radar no mesmo padrão: faixa do m², comparáveis, custos do comprador com fonte e insights. Só leitura; preços anunciados não comprovam venda.",
+        entrada: entradaComparar,
+        permissao: "integracoes.ler",
+        efeitoColateral: false,
+        async executar(ctx, e) {
+          if (!ctx.permissoes.has("integracoes.ler") && !ctx.permissoes.has("*"))
+            throw new TRPCError({ code: "FORBIDDEN" });
+          const i = entradaComparar.parse(e);
+          const r = await compararMercado(ctx.tenantId, i.site, i.alvo);
+          // Para o agente, sem links nem listas longas: só números e textos.
+          if (r.tipo === "imovel")
+            return {
+              encontrado: r.encontrado,
+              operacoes: r.operacoes.map((o) => ({
+                operacao: o.alvo.anuncio.operacao,
+                preco: o.alvo.anuncio.preco,
+                faixa: o.faixa,
+                posicao: o.posicao,
+                diferencaMedianaPct: o.diferencaMedianaPct,
+                insights: o.insights.map((x) => x.texto),
+              })),
+              aviso: r.aviso,
+            };
+          if (r.tipo === "bairro") return { insights: r.bairro.insights.map((x) => x.texto), aviso: r.aviso };
+          return { insights: r.regiao.insights.map((x) => x.texto), aviso: r.aviso };
+        },
+      },
       {
         nome: "leiloes_buscar_oportunidades",
         descricao:
@@ -1415,7 +1579,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
 
   /** Rotas fora do tRPC, chamadas pelo agendador com token (ver apps/api). */
   const http = {
-    async radarComplementar(tenantId: string, parte: "parceiros" | "bcb" | "detalhes") {
+    async radarComplementar(tenantId: string, parte: "parceiros" | "bcb" | "detalhes" | "sinapi") {
       const r = await radarCompleto(tenantId, new Set([parte]));
       if (r.resultados.some((f) => !f.ok)) throw Error("Uma ou mais fontes do grupo não foram validadas.");
       return r.recebidos;
