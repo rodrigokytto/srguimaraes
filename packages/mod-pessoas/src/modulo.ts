@@ -325,11 +325,27 @@ export function criarModuloPessoas(config: ConfigPessoas) {
           "concedido",
           d.empresaId,
           d.baseLegal,
+          e.ocorridoEm,
         );
       },
       "core.consentimento.revogado": async (e) => {
-        const d = z.object({ pessoaId: z.string().uuid(), finalidade: z.string() }).parse(e.dados);
-        await servico.espelharConsentimentoCore(e.tenantId, d.pessoaId, d.finalidade, "revogado");
+        const d = z
+          .object({
+            pessoaId: z.string().uuid(),
+            finalidade: z.string(),
+            empresaId: z.string().uuid().nullable().optional(),
+          })
+          .parse(e.dados);
+        // Revogação por empresa fica só naquela empresa; o horário é o do fato, não o do processamento.
+        await servico.espelharConsentimentoCore(
+          e.tenantId,
+          d.pessoaId,
+          d.finalidade,
+          "revogado",
+          d.empresaId,
+          "consentimento",
+          e.ocorridoEm,
+        );
       },
       "imobiliaria.lead.recebido": async (evento) => {
         const d = z
@@ -395,8 +411,8 @@ export function criarModuloPessoas(config: ConfigPessoas) {
             imovelId: d.imovelId,
             origem: d.origem,
           },
-          // Mesmo id em reprocessamento: CRM e demais consumidores recebem o vínculo uma vez.
-          { id: `lead-vinculado:${d.leadId}`, aggregateId: d.leadId, causationId: evento.id },
+          // Mesmo id em reprocessamento (por pessoa: após unificar cadastros o vínculo muda e não pode travar).
+          { id: `lead-vinculado:${d.leadId}:${recebido.pessoaId}`, aggregateId: d.leadId, causationId: evento.id },
         );
       },
       "otica.venda.registrada": async (evento) => {

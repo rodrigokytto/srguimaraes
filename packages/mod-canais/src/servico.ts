@@ -486,9 +486,16 @@ export class ServicoCanais {
         if (!c.pessoaId) throw new ErroCanais("PRECONDITION_FAILED", "Contato sem pessoa identificada.");
         if (await tx.obter(T.optout, chaveTelefone(c.telefone)))
           throw new ErroCanais("PRECONDITION_FAILED", "O cliente pediu descadastro.");
-        const contatos = (await tx.listar<{ pessoaId: string; empresaId: string; em: string }>(T.contatoAtivo)).map(
-          (i) => ({ ...i, ocorridaEm: new Date(i.em) }),
+        const registrados = await tx.listar<{ pessoaId: string; empresaId: string; em: string; envioId?: string }>(
+          T.contatoAtivo,
         );
+        const contatos = [];
+        for (const i of registrados) {
+          // Envio que falhou de vez, sem incerteza, não abordou ninguém: não conta no limite.
+          const envio = i.envioId ? await tx.obter<Envio>(T.envio, i.envioId) : null;
+          if (envio && envio.estado === "falhou" && !envio.resultadoIncerto && envio.wamid === null) continue;
+          contatos.push({ ...i, ocorridaEm: new Date(i.em) });
+        }
         const limite = respeitaLimiteContato(contatos, c.pessoaId, this.agora());
         if (!limite.permitido)
           throw new ErroCanais("PRECONDITION_FAILED", limite.motivo ?? "Limite de contato do grupo.");
@@ -559,7 +566,12 @@ export class ServicoCanais {
       c.ultimaMensagemEm = agora;
       if (!c.primeiraRespostaEm && c.ultimaEntradaEm) c.primeiraRespostaEm = agora;
       if (e.ativo && c.pessoaId)
-        await tx.salvar(T.contatoAtivo, id, c.empresaId, { pessoaId: c.pessoaId, empresaId: c.empresaId, em: agora });
+        await tx.salvar(T.contatoAtivo, id, c.empresaId, {
+          pessoaId: c.pessoaId,
+          empresaId: c.empresaId,
+          em: agora,
+          envioId: id,
+        });
       await this.gravar(tx, c);
       await tx.salvar(T.envio, id, c.empresaId, envio);
       await tx.salvar(T.envioChave, e.chave, null, { envioId: id });

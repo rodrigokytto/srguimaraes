@@ -22,7 +22,7 @@ import {
 import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import { fechamentoRouter } from "./fechamento.ts";
 import { exigeConsentimentoGrupo } from "./regras.ts";
-import { funis, oportunidades } from "./schema.ts";
+import { funis, oportunidades, reservasContato } from "./schema.ts";
 
 export { type AcaoComercial, AcoesComerciais, type EntradaAcaoComercial } from "./acoes-comerciais.ts";
 export * from "./contatos.ts";
@@ -150,6 +150,24 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
     return { resultados, enviosExecutados: false };
   };
   const entradaEmpresa = z.object({ empresaId: z.string().uuid() });
+  /** Contato manual só pela empresa disponível ao perfil (quando o catálogo informa as empresas). */
+  const autorizarEmpresaContato = async (ctx: Ctx, empresa: string) => {
+    if (config.empresas) await autorizar(ctx, empresa);
+  };
+  const entradaConclusaoContato = z.object({ chave: z.string().min(8).max(170), empresaId: z.string().uuid() });
+  /** Uma empresa não confirma nem cancela a reserva manual de outra. */
+  const conferirReservaManual = async (ctx: Ctx, input: z.infer<typeof entradaConclusaoContato>) => {
+    await autorizarEmpresaContato(ctx, input.empresaId);
+    const [reserva] = await comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
+      tx
+        .select({ empresaId: reservasContato.empresaId })
+        .from(reservasContato)
+        .where(eq(reservasContato.chave, `manual:${input.chave}`)),
+    );
+    if (!reserva) throw new TRPCError({ code: "NOT_FOUND", message: "Reserva de contato não encontrada." });
+    if (reserva.empresaId !== input.empresaId)
+      throw new TRPCError({ code: "FORBIDDEN", message: "Reserva de contato de outra empresa." });
+  };
   const comercialRouter = router({
     empresas: procedimentoComPermissao("crm.comercial.ler").query(({ ctx }) => empresas(ctx)),
     painel: procedimentoComPermissao("crm.comercial.ler")
@@ -354,8 +372,10 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
           return ctx.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).consultar(ctx.tenantId, input.pessoaId);
         }),
       reservar: procedimentoComPermissao("crm.contato.gravar")
-        .input(entradaContato)
+        // "manual:" entra antes da chave no diário; o limite de 180 vale para a chave completa.
+        .input(entradaContato.extend({ chave: z.string().min(8).max(170) }))
         .mutation(async ({ ctx, input }) => {
+          await autorizarEmpresaContato(ctx, input.empresaId);
           const empresas = await ctx.servicos
             .obter<ServicoVinculos>(SERVICO_VINCULOS)
             .empresasDaPessoa(ctx.tenantId, input.pessoaId);
@@ -371,16 +391,18 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
             .reservar(ctx.tenantId, { ...input, chave: `manual:${input.chave}` });
         }),
       confirmar: procedimentoComPermissao("crm.contato.gravar")
-        .input(z.object({ chave: z.string().min(8).max(180) }))
+        .input(entradaConclusaoContato)
         .mutation(async ({ ctx, input }) => {
+          await conferirReservaManual(ctx, input);
           await ctx.servicos
             .obter<ServicoContatos>(NOME_SERVICO_CONTATOS)
             .confirmar(ctx.tenantId, `manual:${input.chave}`);
           return { ok: true };
         }),
       cancelar: procedimentoComPermissao("crm.contato.gravar")
-        .input(z.object({ chave: z.string().min(8).max(180) }))
+        .input(entradaConclusaoContato)
         .mutation(async ({ ctx, input }) => {
+          await conferirReservaManual(ctx, input);
           await ctx.servicos
             .obter<ServicoContatos>(NOME_SERVICO_CONTATOS)
             .cancelar(ctx.tenantId, `manual:${input.chave}`);
@@ -542,6 +564,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
         const qualificacao = await comercialRepositorio.transacao(evento.tenantId, (tx) =>
           tx.obter<{ proximaAcao: string }>("qualificacao_lead", d.leadId, d.empresaId),
         );
+        let pessoaDaOportunidade = d.pessoaId;
         const funilId = identidade(`${evento.tenantId}:${d.empresaId}:imobiliaria:entrada`),
           oportunidadeId = identidade(`${evento.tenantId}:${d.empresaId}:lead:${d.leadId}`);
         if (config.repositorio?.modo === "memoria") {
@@ -579,7 +602,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
           });
           if (!nova) return;
         } else {
-          await comTenant(deps.db as Banco, evento.tenantId, async (tx) => {
+          pessoaDaOportunidade = await comTenant(deps.db as Banco, evento.tenantId, async (tx) => {
             await tx
               .insert(funis)
               .values({
@@ -611,13 +634,19 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
                 proximaAcaoEm: new Date(),
               })
               .onConflictDoNothing();
+            const [existente] = await tx
+              .select({ pessoaId: oportunidades.pessoaId })
+              .from(oportunidades)
+              .where(eq(oportunidades.id, oportunidadeId));
+            return existente?.pessoaId ?? d.pessoaId;
           });
         }
-        // Id estável: reprocessar o vínculo não anuncia a mesma oportunidade de novo.
+        // Id estável e conteúdo da oportunidade gravada: replay (inclusive após unificar cadastros)
+        // não anuncia a mesma oportunidade de novo, e uma publicação que falhou é refeita.
         await deps.eventos.publicar(
           "crm.oportunidade.criada",
           evento.tenantId,
-          { oportunidadeId, pessoaId: d.pessoaId, empresaId: d.empresaId, origem: d.origem },
+          { oportunidadeId, pessoaId: pessoaDaOportunidade, empresaId: d.empresaId, origem: d.origem },
           { id: `crm:lead:${d.empresaId}:${d.leadId}`, aggregateId: oportunidadeId, causationId: evento.id },
         );
       },

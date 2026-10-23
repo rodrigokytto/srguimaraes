@@ -87,6 +87,36 @@ describe("pedidos imobiliários no Cliente 360", () => {
     expect(antes).toContainEqual(revogado);
   });
 
+  it("replay do pedido depois de unificar cadastros não trava no id do evento", async () => {
+    const { m, eventos, consumir } = await montar();
+    const dados = entrada();
+    // Cadastro mais antigo vira a pessoa canônica depois da unificação.
+    const outro = await m.servico.identificar(
+      T,
+      {
+        empresaId: E,
+        empresaTipo: "imobiliaria",
+        empresaNome: "Imobiliária Teste",
+        sistema: "crm",
+        idExterno: "cadastro-antigo",
+        nome: faker.person.fullName(),
+      },
+      "teste",
+    );
+    await consumir(novoEvento("imobiliaria.lead.recebido", T, dados));
+    await m.servico.aliar(
+      T,
+      { empresaId: E, sistema: "imobiliaria", idExterno: dados.leadId },
+      { empresaId: E, sistema: "crm", idExterno: "cadastro-antigo" },
+      "teste",
+    );
+    // Reconciliação republica o mesmo lead com outro id de evento.
+    await expect(consumir(novoEvento("imobiliaria.lead.recebido", T, dados))).resolves.not.toThrow();
+    const vinculos = eventos.historico.filter((e) => e.tipo === "pessoas.lead.vinculado");
+    expect(vinculos.length).toBeGreaterThanOrEqual(1);
+    expect(outro.pessoaId).toBeTruthy();
+  });
+
   it("recusa payload sem empresa antes de gravar", async () => {
     const { m, consumir } = await montar();
     await expect(

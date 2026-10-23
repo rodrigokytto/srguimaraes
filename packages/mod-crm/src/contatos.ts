@@ -122,6 +122,8 @@ export function criarServicoContatos(db: Banco, servicos: RegistroServicos, agor
     // Envios anteriores à migração permanecem no histórico do módulo de origem.
     if (!registro && chave.startsWith("canais:")) return;
     if (!registro) throw new Error("Reserva de contato não encontrada.");
+    // Nada a mudar: evita resolver identidade e travar a pessoa à toa (recuperação chama isso com frequência).
+    if (registro.estado === "confirmado" || registro.estado === estado) return;
     // Trava pela pessoa canônica de agora: após unificar cadastros, reserva e confirmação disputam a mesma chave.
     const pessoa = await identidade(t, registro.pessoaId);
     await comTenant(db, t, async (tx) => {

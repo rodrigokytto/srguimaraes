@@ -304,7 +304,7 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
       return { novo: true, lead: leadDeLinha(criado) };
     });
   }
-  async reservarEventosPendentes(tenant: string, limite: number, prazoMs = 120_000): Promise<EventoPedido[]> {
+  async reservarEventosPendentes(tenant: string, limite: number, prazoMs = 600_000): Promise<EventoPedido[]> {
     const quantos = Math.max(1, Math.min(500, limite));
     return comTenant(this.banco, tenant, async (tx) => {
       // SKIP LOCKED + prazo: dois reprocessadores (ou réplicas) nunca pegam o mesmo evento ao mesmo tempo.

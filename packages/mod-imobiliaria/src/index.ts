@@ -383,13 +383,24 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     }
     // Pedido persistido é confirmado mesmo se o consumidor estiver temporariamente indisponível.
     if (eventos) await reprocessarEventosPedidos(repo, eventos, s.tenantId);
-    if (salvo.novo && faixa)
-      await publicar(EVENTOS_IMOBILIARIA.leadQualificado, s.tenantId, {
-        leadId: lead.id,
-        empresaId: s.empresaId,
-        faixaCompraMinCentavos: Math.round(faixa.precoMin * 100),
-        faixaCompraMaxCentavos: Math.round(faixa.precoMax * 100),
-      });
+    if (faixa && eventos)
+      try {
+        // Id estável: repetir o pedido republica sem duplicar. Falha do consumidor não derruba o pedido já
+        // gravado (o visitante não reenvia e cria outro); a qualificação é só a próxima ação sugerida.
+        await eventos.publicar(
+          EVENTOS_IMOBILIARIA.leadQualificado,
+          s.tenantId,
+          {
+            leadId: salvo.lead.id,
+            empresaId: s.empresaId,
+            faixaCompraMinCentavos: Math.round(faixa.precoMin * 100),
+            faixaCompraMaxCentavos: Math.round(faixa.precoMax * 100),
+          },
+          { id: `qualificado:${salvo.lead.id}`, aggregateId: salvo.lead.id },
+        );
+      } catch {
+        // Sem dados pessoais em log; o barramento com outbox retenta a entrega.
+      }
     return salvo.lead;
   }
 

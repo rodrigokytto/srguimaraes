@@ -350,19 +350,27 @@ export class CentralAtendimento {
 
   /** Envia o que está pronto. Sem token configurado, nada sai: o envio falha com motivo e pode ser reprocessado. */
   async processarFila(t: string, envioId?: string) {
-    // Recupera confirmação local cujo registro global falhou, inclusive após webhook tardio.
-    if (this.deps.servicos.existe(NOME_SERVICO_CONTATOS)) {
-      for (const e of await this.d.servico.listarEnvios(t)) {
-        if (e.ativo && ["enviado", "entregue", "lido"].includes(e.estado))
-          await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).confirmar(t, `canais:${e.id}`);
+    // O diário do grupo (CRM) nunca derruba a fila: falha aqui é recuperada na próxima passada
+    // e, no pior caso, a reserva conta como contato depois de 24 h.
+    const diario = async (acao: "confirmar" | "cancelar", envioId: string) => {
+      if (!this.deps.servicos.existe(NOME_SERVICO_CONTATOS)) return;
+      try {
+        await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS)[acao](t, `canais:${envioId}`);
+      } catch {
+        // Sem dados pessoais em log; o envio segue e a conciliação recupera.
       }
+    };
+    // Recupera confirmação local cujo registro global falhou (inclusive webhook tardio), só dos últimos 7 dias.
+    const desde = this.agora().getTime() - 7 * 86_400_000;
+    for (const e of await this.d.servico.listarEnvios(t)) {
+      if (e.ativo && ["enviado", "entregue", "lido"].includes(e.estado) && Date.parse(e.atualizadoEm) >= desde)
+        await diario("confirmar", e.id);
     }
     const lote = await this.d.servico.reservar(t, 20, envioId);
     const resultados = [];
     for (const { envio, conversa, mensagem } of lote) {
       const liberarReserva = async () => {
-        if (envio.ativo && this.deps.servicos.existe(NOME_SERVICO_CONTATOS))
-          await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).cancelar(t, `canais:${envio.id}`);
+        if (envio.ativo) await diario("cancelar", envio.id);
       };
       const canal = await this.d.servico.canal(t, envio.canalId);
       const cred = canal ? this.credencial(canal) : null;
@@ -438,6 +446,8 @@ export class CentralAtendimento {
             canal: "whatsapp",
           });
           if (!reserva.permitido || reserva.estado === "confirmado") {
+            // Tentativa anterior desta mesma chave não pode ficar reservando a pessoa.
+            if (!reserva.permitido) await liberarReserva();
             resultados.push(
               await this.d.servico.concluir(t, envio.id, {
                 ok: false,
@@ -491,10 +501,16 @@ export class CentralAtendimento {
       }
       const concluido = await this.d.servico.concluir(t, envio.id, r);
       resultados.push(concluido);
-      if (envio.ativo && r.ok)
-        await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).confirmar(t, `canais:${envio.id}`);
-      else if (envio.ativo && !r.ok && !r.incerto && !concluido.resultadoIncerto && !r.retentavel)
-        await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).cancelar(t, `canais:${envio.id}`);
+      if (envio.ativo && r.ok) await diario("confirmar", envio.id);
+      // Falha definitiva (inclusive quando acabam as tentativas automáticas) libera a reserva; incerteza não.
+      else if (
+        envio.ativo &&
+        !r.ok &&
+        !r.incerto &&
+        !concluido.resultadoIncerto &&
+        (!r.retentavel || concluido.estado === "falhou")
+      )
+        await diario("cancelar", envio.id);
     }
     return resultados;
   }

@@ -1,6 +1,7 @@
 -- Outbox do pedido do site: o pedido e a intenção de evento gravam na mesma transação.
 -- Fila por ordem de chegada, reserva com prazo (vários reprocessadores sem entrega dupla),
--- recuo após falha e limite de tentativas. Ao entregar, nome, telefone e e-mail saem do envelope.
+-- recuo após falha e limite de tentativas. Ao entregar, nome, telefone e e-mail saem deste envelope
+-- (a cópia no outbox geral do barramento segue a retenção de lá).
 CREATE TABLE imobiliaria.evento_pedido (
  tenant_id uuid NOT NULL, id text NOT NULL, empresa_id uuid NOT NULL,
  evento jsonb NOT NULL, entregue boolean NOT NULL DEFAULT false,

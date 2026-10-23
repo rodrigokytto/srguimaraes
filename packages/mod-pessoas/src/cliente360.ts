@@ -448,6 +448,7 @@ export class ServicoCliente360 {
     situacao: "concedido" | "revogado",
     empresaId?: string | null,
     baseLegal = "consentimento",
+    ocorridoEm?: string,
   ) {
     if (!(FINALIDADES as readonly string[]).includes(finalidade)) return;
     return this.armazem.transacao(tenantId, async (tx) => {
@@ -464,7 +465,8 @@ export class ServicoCliente360 {
           baseLegal,
           canal: "core",
           autor: "integracao:core",
-          em: this.agora().toISOString(),
+          // Evento reprocessado fora de ordem não pode parecer mais novo do que o fato.
+          em: ocorridoEm ?? this.agora().toISOString(),
         });
     });
   }

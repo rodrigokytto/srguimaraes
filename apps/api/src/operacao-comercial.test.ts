@@ -237,6 +237,123 @@ describe("operação comercial integrada", () => {
       }),
     ).rejects.toThrow(/confirmado/);
   }, 30_000);
+  it("WhatsApp: quando acabam as tentativas automáticas, a reserva é liberada e a falha não conta no limite", async () => {
+    const { db, servicos, pessoas, eventos, ctx } = await preparar();
+    const pessoa = await pessoas.servico.identificar(
+      T,
+      {
+        empresaId: E,
+        empresaTipo: "imobiliaria",
+        empresaNome: "Teste",
+        sistema: "site",
+        idExterno: "p-retentavel",
+        nome: faker.person.fullName(),
+        consentimentos: [{ finalidade: "marketing_proprio", situacao: "concedido", canal: "site" }],
+      },
+      "teste",
+    );
+    let instante = new Date();
+    let chamadas = 0;
+    const canais = criarModuloCanais({
+      repositorio: new RegistrosMemoria(),
+      roteamento: new RoteamentoMemoria(),
+      segredo: () => "segredo-ficticio",
+      agora: () => instante,
+      adaptador: {
+        enviar: async () => {
+          chamadas++;
+          return { ok: false, retentavel: true, erro: "Meta temporariamente indisponível" };
+        },
+      },
+    });
+    await canais.modulo.iniciar?.({ db, eventos, servicos });
+    const canal = await canais.servico.salvarCanal(T, "teste", {
+      empresaId: E,
+      empresaNome: "Teste",
+      empresaTipo: "imobiliaria",
+      nome: "Teste",
+      phoneNumberId: "100000000002",
+      numeroExibicao: "Teste",
+      tokenRef: "TOKEN_TESTE",
+      botAtivo: false,
+      ativo: true,
+      siteChave: null,
+    });
+    const tpl = await canais.servico.salvarTemplate(T, "teste", {
+      nome: "oferta_retentavel",
+      idioma: "pt_BR",
+      categoria: "marketing",
+      situacao: "aprovado",
+      corpo: "Confira a oferta",
+      canalId: null,
+    });
+    const recebida = await canais.servico.receber(
+      T,
+      canal,
+      {
+        phoneNumberId: canal.phoneNumberId,
+        waId: `55659${faker.string.numeric(8)}`,
+        wamid: "entrada-retentavel",
+        nomePerfil: null,
+        tipo: "texto",
+        texto: "Oi",
+        midiaId: null,
+        em: instante.toISOString(),
+      },
+      { estadoInicial: "na_fila", pessoaId: pessoa.pessoaId, sensivel: null },
+    );
+    const chamar = canais.router.createCaller(ctx());
+    let envio = await chamar.conversas.responder({
+      id: recebida.conversa.id,
+      chave: "marketing-retentavel",
+      conteudo: { tipo: "template", templateId: tpl.id, variaveis: [] },
+    });
+    for (let n = 0; n < 10 && envio.estado !== "falhou"; n++) {
+      instante = new Date(instante.getTime() + 3 * 3_600_000);
+      envio = (await canais.http.processarFila(T)).find((e) => e.id === envio.id) ?? envio;
+    }
+    expect(envio).toMatchObject({ estado: "falhou", resultadoIncerto: false });
+    expect(chamadas).toBeGreaterThan(1);
+    const contatos = servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS);
+    expect(await contatos.consultar(T, pessoa.pessoaId)).toMatchObject({ permitido: true });
+    // Nova oferta é aceita na fila: a tentativa que nunca saiu não conta no diário local.
+    const novo = await chamar.conversas.responder({
+      id: recebida.conversa.id,
+      chave: "marketing-depois-da-falha",
+      conteudo: { tipo: "template", templateId: tpl.id, variaveis: [] },
+    });
+    expect(novo.estado).not.toBe("cancelado");
+  }, 30_000);
+
+  it("contato manual: uma empresa não confirma nem cancela a reserva da outra", async () => {
+    const { pessoas, ctx, crmRouter, servicos } = await preparar();
+    const r = await pessoas.servico.identificar(
+      T,
+      {
+        empresaId: E,
+        empresaTipo: "imobiliaria",
+        empresaNome: "Imobiliária",
+        sistema: "teste",
+        idExterno: "manual-empresa",
+        nome: faker.person.fullName(),
+        consentimentos: [{ finalidade: "marketing_proprio", situacao: "concedido", canal: "site" }],
+      },
+      "teste",
+    );
+    const chamar = crmRouter.createCaller(ctx());
+    expect(
+      await chamar.contato.reservar({ pessoaId: r.pessoaId, empresaId: E, chave: "manual-da-imob", canal: "telefone" }),
+    ).toMatchObject({ permitido: true });
+    await expect(chamar.contato.cancelar({ chave: "manual-da-imob", empresaId: B })).rejects.toThrow(/outra empresa/);
+    await chamar.contato.confirmar({ chave: "manual-da-imob", empresaId: E });
+    expect(await servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).consultar(T, r.pessoaId)).toMatchObject({
+      permitido: false,
+    });
+    await expect(
+      chamar.contato.reservar({ pessoaId: r.pessoaId, empresaId: E, chave: "x".repeat(175), canal: "telefone" }),
+    ).rejects.toThrow(/170|too_big|Too big|caracteres/i);
+  }, 30_000);
+
   it("lead vinculado cria oportunidade e funil de entrada uma vez, com próxima ação", async () => {
     const { eventos, ctx, crmRouter } = await preparar();
     const vinculado = {
@@ -301,6 +418,32 @@ describe("operação comercial integrada", () => {
         .createCaller(ctx())
         .contato.reservar({ pessoaId: r.pessoaId, empresaId: E, chave: "manual-teste", canal: "telefone" }),
     ).rejects.toThrow(/consentimento/);
+  }, 30_000);
+
+  it("revogação no Core vale mesmo se o sistema de origem reenviar o cadastro com a concessão antiga", async () => {
+    const { pessoas, servicos, ctx } = await preparar();
+    const registro = {
+      empresaId: E,
+      empresaTipo: "imobiliaria" as const,
+      empresaNome: "Imobiliária",
+      sistema: "teste",
+      idExterno: "cliente-resync",
+      nome: faker.person.fullName(),
+      consentimentos: [
+        { finalidade: "compartilhamento_grupo" as const, situacao: "concedido" as const, canal: "site" },
+      ],
+    };
+    const r = await pessoas.servico.identificar(T, registro, "teste");
+    const autoridade = servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS);
+    expect(await autoridade.possuiBase(T, r.pessoaId, "compartilhamento_grupo")).toBe(true);
+    await coreRouter
+      .createCaller(ctx())
+      .consentimentos.revogar({ pessoaId: r.pessoaId, finalidade: "compartilhamento_grupo" });
+    expect(await autoridade.possuiBase(T, r.pessoaId, "compartilhamento_grupo")).toBe(false);
+    // Uma hora depois a origem sincroniza de novo com a flag antiga.
+    await new Promise((ok) => setTimeout(ok, 5));
+    await pessoas.servico.identificar(T, registro, "teste");
+    expect(await autoridade.possuiBase(T, r.pessoaId, "compartilhamento_grupo")).toBe(false);
   }, 30_000);
 
   it("dez reservas concorrentes entre empresas autorizam uma única abordagem e repetição não duplica", async () => {

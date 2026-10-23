@@ -3,12 +3,13 @@ import { definirModulo, procedimentoComPermissao, procedimentoTenant, router } f
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
-  autorizarDecisoes,
   baseLegalAceita,
-  type DecisaoConsentimento,
   type Finalidade,
+  type FonteConsentimentosPessoas,
   NOME_SERVICO_CONSENTIMENTOS,
+  NOME_SERVICO_CONSENTIMENTOS_PESSOAS,
   NOME_SERVICO_IDENTIDADE,
+  resolverConsentimentos,
   type ServicoConsentimentos,
   type ServicoIdentidade,
 } from "./consentimentos.ts";
@@ -161,28 +162,21 @@ export const moduloCore = definirModulo({
         const registros = await comTenant(db as Banco, tenantId, (tx) =>
           tx.select().from(consentimentos).where(inArray(consentimentos.pessoaId, ids)),
         );
-        const decisoes: DecisaoConsentimento[] = registros.flatMap((r) => [
-          {
-            empresaId: r.empresaId,
-            finalidade: r.finalidade,
-            baseLegal: r.baseLegal,
-            situacao: "concedido" as const,
-            em: r.concedidoEm.toISOString(),
-          },
-          ...(r.revogadoEm
-            ? [
-                {
-                  empresaId: r.empresaId,
-                  finalidade: r.finalidade,
-                  baseLegal: r.baseLegal,
-                  situacao: "revogado" as const,
-                  em: r.revogadoEm.toISOString(),
-                },
-              ]
-            : []),
-        ]);
-        if (identidade) decisoes.push(...(await identidade.decisoes(tenantId, pessoaId)));
-        return autorizarDecisoes(decisoes, finalidade, empresaId);
+        const canonica = pessoa?.pessoaId ?? pessoaId;
+        // Regra conservadora: revogação no Core e negativa no C360 prevalecem sobre qualquer concessão,
+        // inclusive a que o sistema de origem reenviar depois. Nova concessão só no próprio Core.
+        const provasPessoas = servicos.existe(NOME_SERVICO_CONSENTIMENTOS_PESSOAS)
+          ? await servicos
+              .obter<FonteConsentimentosPessoas>(NOME_SERVICO_CONSENTIMENTOS_PESSOAS)
+              .consultar(tenantId, canonica, finalidade)
+          : [];
+        return resolverConsentimentos(
+          registros.map((r) => ({ ...r, pessoaId: canonica })),
+          provasPessoas,
+          canonica,
+          finalidade,
+          empresaId,
+        ).permitido;
       },
     };
     servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, servico);

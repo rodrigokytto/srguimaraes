@@ -44,7 +44,7 @@ export interface RepositorioImobiliaria {
   salvarLead(lead: Lead): Promise<Lead>;
   criarLeadSeAusente(lead: Lead): Promise<{ novo: boolean; lead: Lead }>;
   criarPedidoComEvento(lead: Lead, evento: EventoDominio): Promise<{ novo: boolean; lead: Lead }>;
-  /** Reserva (com prazo) os pendentes em ordem de chegada; o mesmo evento não sai para dois reprocessadores. */
+  /** Reserva (prazo padrão 10 min) os pendentes em ordem de chegada; o mesmo evento não sai para dois reprocessadores. */
   reservarEventosPendentes(tenant: string, limite: number, prazoMs?: number): Promise<EventoPedido[]>;
   /** Marca entregue e retira nome, telefone e e-mail do envelope guardado. */
   confirmarEvento(tenant: string, id: string): Promise<void>;
@@ -225,7 +225,7 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     this.leads.set(lead.id, copia);
     return { novo: true, lead: structuredClone(copia) };
   }
-  async reservarEventosPendentes(tenant: string, limite: number, prazoMs = 120_000) {
+  async reservarEventosPendentes(tenant: string, limite: number, prazoMs = 600_000) {
     const agora = Date.now();
     const lote = [...this.eventosPedidos.values()]
       .filter(
