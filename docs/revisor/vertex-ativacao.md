@@ -2,8 +2,12 @@
 
 ## Estado desta entrega
 
-Alternativa preparada, ainda sem IAM aplicado e sem ativação. Não muda o Cloud Run,
-o banco, as contas do Claude ou a imagem que atende produção. Não requer GEMINI_API_KEY.
+O PR #25 foi integrado em `integracao-final-20261022`. Os recursos IAM exclusivos
+foram aplicados e a variável `REVISOR_PR_PROVEDOR=vertex` foi configurada em 23/10/2026.
+A homologação real deve ser comprovada pelo comentário do revisor e pela execução bem-sucedida
+no GitHub Actions; configuração aplicada, isoladamente, não comprova a inferência.
+Não muda o Cloud Run, o banco, as contas do Claude ou a imagem que atende produção.
+Não requer GEMINI_API_KEY.
 Substitui o PR-Agent por uma chamada REST pequena ao Vertex, sem dependências adicionais.
 A configuração `.pr_agent.toml` permanece para quem optar expressamente pelo provedor antigo.
 
