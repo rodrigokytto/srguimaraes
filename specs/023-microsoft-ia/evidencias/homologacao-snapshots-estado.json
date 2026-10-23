@@ -1,0 +1,31 @@
+{
+  "status": {
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-10-23T18:40:10.218032Z",
+        "message": "Execution completed successfully in 6m33.79s.",
+        "status": "True",
+        "type": "Completed"
+      },
+      {
+        "lastTransitionTime": "2026-10-23T18:33:29.098611Z",
+        "message": "Provisioned imported containers.",
+        "status": "True",
+        "type": "ResourcesAvailable"
+      },
+      {
+        "lastTransitionTime": "2026-10-23T18:34:50.425642Z",
+        "message": "Started deployed execution in 1m21.32s.",
+        "status": "True",
+        "type": "Started"
+      },
+      {
+        "lastTransitionTime": "2026-10-23T18:33:29.005512Z",
+        "message": "Imported container image in 8.38s.",
+        "status": "True",
+        "type": "ContainerReady"
+      }
+    ],
+    "succeededCount": 1
+  }
+}

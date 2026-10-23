@@ -1,0 +1,65 @@
+[
+  {
+    "pacote": "flatbuffers",
+    "versao": "25.12.19",
+    "ref": "v25.12.19",
+    "commit": "7e163021e59cca4f8e1e35a7c828b5c6b7915953",
+    "fonte": "https://raw.githubusercontent.com/google/flatbuffers/7e163021e59cca4f8e1e35a7c828b5c6b7915953/LICENSE",
+    "arquivoLocal": "flatbuffers-25.12.19-LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "pacote": "graspologic-native",
+    "versao": "1.2.5",
+    "ref": "1.2.5",
+    "commit": "3c98966401effa0cbf766be4315ad956584bbdea",
+    "fonte": "https://raw.githubusercontent.com/graspologic-org/graspologic-native/3c98966401effa0cbf766be4315ad956584bbdea/LICENSE",
+    "arquivoLocal": "graspologic-native-1.2.5-LICENSE",
+    "sha256": "9906940f61b1f0b533fa7d99baf55178b2808fbe113ea51dfbfad8572ccd5f2b"
+  },
+  {
+    "pacote": "lance-namespace",
+    "versao": "0.13.0",
+    "ref": "v0.13.0",
+    "commit": "8528f9f250336e608d6d592287af6ad67a0ef30e",
+    "fonte": "https://raw.githubusercontent.com/lance-format/lance-namespace/8528f9f250336e608d6d592287af6ad67a0ef30e/LICENSE",
+    "arquivoLocal": "lance-namespace-0.13.0-LICENSE",
+    "sha256": "03c4e02af8cbe96dd3a9bfaac9ee27ec6a8e9a3ee38ed7b290d50495c11eea48"
+  },
+  {
+    "pacote": "magika",
+    "versao": "1.0.3",
+    "ref": "python-v1.0.3",
+    "commit": "9f225aa480e675af44343b9160f077073ed1b752",
+    "fonte": "https://raw.githubusercontent.com/google/magika/9f225aa480e675af44343b9160f077073ed1b752/LICENSE",
+    "arquivoLocal": "magika-1.0.3-LICENSE",
+    "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+  },
+  {
+    "pacote": "markitdown",
+    "versao": "0.1.9",
+    "ref": "v0.1.9",
+    "commit": "21d9c1d01ecc12538dab19811fd247ef2f96ef60",
+    "fonte": "https://raw.githubusercontent.com/microsoft/markitdown/21d9c1d01ecc12538dab19811fd247ef2f96ef60/LICENSE",
+    "arquivoLocal": "markitdown-0.1.9-LICENSE",
+    "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+    "pacote": "lance-namespace-urllib3-client",
+    "versao": "0.13.0",
+    "ref": "v0.13.0",
+    "commit": "8528f9f250336e608d6d592287af6ad67a0ef30e",
+    "fonte": "https://raw.githubusercontent.com/lance-format/lance-namespace/8528f9f250336e608d6d592287af6ad67a0ef30e/LICENSE",
+    "arquivoLocal": "lance-namespace-0.13.0-LICENSE",
+    "sha256": "03c4e02af8cbe96dd3a9bfaac9ee27ec6a8e9a3ee38ed7b290d50495c11eea48"
+  },
+  {
+    "pacote": "tokenizers",
+    "versao": "0.23.3",
+    "fonte": "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz",
+    "sha256Fonte": "cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438",
+    "arquivoOriginal": "tokenizers-0.23.3/tokenizers/LICENSE",
+    "arquivoLocal": "tokenizers-0.23.3_tokenizers_LICENSE",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  }
+]

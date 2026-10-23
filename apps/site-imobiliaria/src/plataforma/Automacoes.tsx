@@ -5,6 +5,7 @@ import IndicadoresEconomicos from "./IndicadoresEconomicos";
 import ResultadoEspecialista from "./ResultadoEspecialista";
 import "./grupo.css";
 import HarveyComercial from "./HarveyComercial";
+import MicrosoftIA from "./MicrosoftIA";
 
 type Resumo = Awaited<ReturnType<typeof api.automacao.resumo.query>>;
 const nomesEtapas: Record<string, string> = {
@@ -72,6 +73,7 @@ export default function Automacoes() {
       </header>
       {temPermissao(ambiente, "integracoes.ler") && <IndicadoresEconomicos />}
       <HarveyComercial />
+      {temPermissao(ambiente, "ia.ler") && temPermissao(ambiente, "integracoes.ler") && <MicrosoftIA />}
       {erro && (
         <p className="grupo-erro" role="alert">
           {erro}

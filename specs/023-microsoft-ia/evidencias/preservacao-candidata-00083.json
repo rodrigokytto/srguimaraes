@@ -1,0 +1,14 @@
+{
+  "ambienteIgual": true,
+  "contaIgual": true,
+  "cloudSqlIgual": true,
+  "recursosIguais": true,
+  "tagsPreservadas": true,
+  "candidataPercentual": 0,
+  "trafegoAtual": [
+    {
+      "revisao": "casanova-teste-msa243356",
+      "percentual": 100
+    }
+  ]
+}
