@@ -126,7 +126,8 @@ Como funciona:
 Autorizado pelo responsável em 23/10/2026. Um comando faz tudo e para antes de promover:
 
 ```bash
-cd ~/dev/Imob_facil && bash infra/gcp/producao/publicar-mercado-autonomo.sh tudo
+git -C ~/dev/Imob_facil worktree add ~/dev/Imob_facil-mercado mercado-autonomo
+cd ~/dev/Imob_facil-mercado && bash infra/gcp/producao/publicar-mercado-autonomo.sh tudo
 ```
 
 1. **enviar:** push de `grafo-mercado` e `mercado-autonomo` e abertura do PR para o `main` (`gh`). O merge é da

@@ -3,6 +3,7 @@
 # mercado autônomo. Roda no Mac do responsável, com git e gcloud já autenticados. Autorização do responsável em
 # 23/10/2026 ("autorizado, faça tudo completo").
 #
+#   git -C ~/dev/Imob_facil worktree add ~/dev/Imob_facil-mercado mercado-autonomo && cd ~/dev/Imob_facil-mercado
 #   bash infra/gcp/producao/publicar-mercado-autonomo.sh tudo        # todas as etapas, parando antes de promover
 #
 # Ou etapa por etapa:
@@ -25,6 +26,14 @@ IMAGEM_BASE=us-central1-docker.pkg.dev/${PROJETO}/${REPO}/casanova-producao
 G=(--project="$PROJETO" --region="$REGIAO")
 RAIZ="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$RAIZ"
+# Roda de uma cópia da própria branch (a pasta principal tem trabalho do Codex em andamento no main):
+#   git -C ~/dev/Imob_facil worktree add ~/dev/Imob_facil-mercado mercado-autonomo
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse "$BRANCH" 2>/dev/null)" ]]; then
+  echo "Rode a partir de uma cópia da branch ${BRANCH}:" >&2
+  echo "  git -C ~/dev/Imob_facil worktree add ~/dev/Imob_facil-mercado ${BRANCH} && cd ~/dev/Imob_facil-mercado" >&2
+  exit 2
+fi
+[[ -z "$(git status --porcelain)" ]] || { echo "A cópia tem alterações locais; use uma cópia limpa." >&2; exit 2; }
 
 passo() { printf '\n== %s ==\n' "$1"; }
 confirmar() { # texto palavra
