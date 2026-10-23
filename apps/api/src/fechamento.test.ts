@@ -74,7 +74,9 @@ it("vincula contrato à pessoa correta e contabiliza somente receita liquidada, 
       inicio: "2026-10-01",
     });
     const vinculo = { oportunidadeId: o!.id, contratoId: contrato.id };
-    expect(await chamar.fechamento.vincular(vinculo)).toMatchObject({ confirmado: false, receitaLiquidaCentavos: 0 });
+    const vinculado = await chamar.fechamento.vincular(vinculo);
+    expect(vinculado).toMatchObject({ confirmado: false });
+    expect(vinculado).not.toHaveProperty("receitaLiquidaCentavos");
     await chamar.fechamento.vincular(vinculo);
     await portal.confirmarContrato(escopo, contrato.id, {
       data: "2026-10-01",
@@ -116,6 +118,12 @@ it("vincula contrato à pessoa correta e contabiliza somente receita liquidada, 
     ).toBeNull();
     await expect(
       crmRouter.createCaller({ ...contexto, permissoes: new Set(["crm.ler"]) }).fechamento.vincular(vinculo),
+    ).rejects.toThrow(/Permissão/);
+    // Ler o CRM não basta para ver receita.
+    await expect(
+      crmRouter
+        .createCaller({ ...contexto, permissoes: new Set(["crm.ler"]) })
+        .fechamento.resumo({ oportunidadeId: o!.id }),
     ).rejects.toThrow(/Permissão/);
     const outro = await portal.convidar(escopo, {
       nome: faker.person.fullName(),

@@ -47,9 +47,11 @@ export const fechamentoRouter = router({
         if (r.rows[0]?.contrato_id !== c.contratoId)
           throw new TRPCError({ code: "CONFLICT", message: "Contrato ou oportunidade já vinculado." });
       });
-      return { oportunidadeId: o.id, ...c };
+      // Valores ficam no resumo, sob permissão financeira; o vínculo devolve só a situação do contrato.
+      return { oportunidadeId: o.id, contratoId: c.contratoId, confirmado: c.confirmado };
     }),
-  resumo: procedimentoComPermissao("crm.ler")
+  /** Receita liquidada do contrato: dado financeiro, exige a mesma permissão do financeiro do portal. */
+  resumo: procedimentoComPermissao("portal.financeiro")
     .input(entrada)
     .query(async ({ ctx, input }) => {
       const r = await comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>

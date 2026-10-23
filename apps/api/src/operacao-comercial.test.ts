@@ -89,7 +89,9 @@ describe("operação comercial integrada", () => {
     });
     const recebido = eventos.historico.find((e) => e.tipo === "imobiliaria.lead.recebido");
     expect(perfil.linhaDoTempo).toEqual(
-      expect.arrayContaining([expect.objectContaining({ referencia: (recebido?.dados as { leadId?: string } | undefined)?.leadId })]),
+      expect.arrayContaining([
+        expect.objectContaining({ referencia: (recebido?.dados as { leadId?: string } | undefined)?.leadId }),
+      ]),
     );
     expect(eventos.historico.filter((e) => e.tipo === "crm.oportunidade.criada")).toHaveLength(1);
   }, 30_000);
@@ -325,6 +327,54 @@ describe("operação comercial integrada", () => {
     expect((await pg.query("select count(*)::int as quantidade from crm.contato_reserva")).rows).toEqual([
       { quantidade: 1 },
     ]);
+  }, 30_000);
+
+  it("reserva esquecida bloqueia por até 24 h e depois conta como contato, sem travar a pessoa para sempre", async () => {
+    const { db, servicos } = await preparar();
+    let instante = new Date("2026-10-23T12:00:00Z");
+    const contatos = criarServicoContatos(db, servicos, () => instante);
+    const pessoaId = faker.string.uuid();
+    const pedido = { pessoaId, empresaId: E, canal: "telefone", chave: "manual:esquecida" };
+    expect(await contatos.reservar(T, pedido)).toMatchObject({ permitido: true, estado: "reservado" });
+    // Ninguém confirmou nem cancelou: dentro de 24 h o grupo não aborda de novo.
+    instante = new Date(instante.getTime() + 23 * 3_600_000);
+    expect(await contatos.consultar(T, pessoaId)).toMatchObject({
+      permitido: false,
+      motivo: expect.stringContaining("reservado"),
+    });
+    // Depois de 24 h a reserva conta como contato feito: libera só quando cumprir o intervalo de 48 h.
+    instante = new Date(instante.getTime() + 2 * 3_600_000);
+    expect(await contatos.consultar(T, pessoaId)).toMatchObject({
+      permitido: false,
+      motivo: expect.stringContaining("48h"),
+    });
+    instante = new Date(instante.getTime() + 24 * 3_600_000);
+    expect(await contatos.consultar(T, pessoaId)).toMatchObject({ permitido: true });
+  }, 30_000);
+
+  it("confirmação usa a pessoa canônica atual, mesmo após unificar cadastros", async () => {
+    const { db } = await preparar();
+    const servicos = new RegistroServicos();
+    const antiga = faker.string.uuid();
+    const canonica = faker.string.uuid();
+    let unificada = false;
+    servicos.registrar("pessoas.identidade", {
+      resolver: async (_t: string, p: string) =>
+        unificada && (p === antiga || p === canonica)
+          ? { pessoaId: canonica, aliases: [canonica, antiga] }
+          : { pessoaId: p, aliases: [p] },
+    });
+    const contatos = criarServicoContatos(db, servicos);
+    const pedido = { pessoaId: antiga, empresaId: E, canal: "whatsapp", chave: "canais:unificacao" };
+    expect(await contatos.reservar(T, pedido)).toMatchObject({ permitido: true });
+    unificada = true;
+    // Confirmar e, ao mesmo tempo, tentar nova reserva pela pessoa canônica: a cota continua única.
+    const [, outra] = await Promise.all([
+      contatos.confirmar(T, pedido.chave),
+      contatos.reservar(T, { ...pedido, pessoaId: canonica, chave: "canais:unificacao-2" }),
+    ]);
+    expect(outra).toMatchObject({ permitido: false });
+    expect(await contatos.consultar(T, canonica)).toMatchObject({ permitido: false });
   }, 30_000);
 
   it("aliases da mesma pessoa compartilham histórico e chave; confirmação tardia não perde consumo", async () => {

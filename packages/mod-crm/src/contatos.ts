@@ -7,6 +7,11 @@ import { type ContatoAtivo, respeitaLimiteContato } from "./regras.ts";
 import { atividades, reservasContato } from "./schema.ts";
 
 export const NOME_SERVICO_CONTATOS = "crm.contatos";
+/**
+ * Reserva sem desfecho (operador esqueceu, processo caiu) bloqueia o grupo por até 24 h. Depois disso passa a
+ * contar como contato feito: a pessoa não fica travada para sempre e a cota continua respeitada.
+ */
+export const PRAZO_PENDENCIA_MS = 24 * 3_600_000;
 export const NOME_HISTORICO_CANAIS = "canais.contatos";
 export interface HistoricoContato extends ContatoAtivo {
   chave: string;
@@ -79,7 +84,9 @@ export function criarServicoContatos(db: Banco, servicos: RegistroServicos, agor
       );
       if (pedido && chavesConfirmadasExternas.has(pedido.chave)) return { permitido: true, estado: "confirmado" };
       const externos = externo.filter((r) => r.chave !== pedido?.chave && !chaves.has(r.chave));
-      if (outras.some((r) => r.estado === "reservado") || externos.some((r) => r.pendente))
+      const recente = (r: { ocorridaEm: Date | string }) =>
+        agora().getTime() - new Date(r.ocorridaEm).getTime() < PRAZO_PENDENCIA_MS;
+      if (outras.some((r) => r.estado === "reservado" && recente(r)) || externos.some((r) => r.pendente && recente(r)))
         return {
           permitido: false,
           motivo: "Existe contato reservado ou com resultado incerto no grupo. Concilie antes de outra abordagem.",
@@ -109,12 +116,18 @@ export function criarServicoContatos(db: Banco, servicos: RegistroServicos, agor
     });
   }
   async function concluir(t: string, chave: string, estado: "confirmado" | "cancelado") {
+    const [registro] = await comTenant(db, t, (tx) =>
+      tx.select().from(reservasContato).where(eq(reservasContato.chave, chave)),
+    );
+    // Envios anteriores à migração permanecem no histórico do módulo de origem.
+    if (!registro && chave.startsWith("canais:")) return;
+    if (!registro) throw new Error("Reserva de contato não encontrada.");
+    // Trava pela pessoa canônica de agora: após unificar cadastros, reserva e confirmação disputam a mesma chave.
+    const pessoa = await identidade(t, registro.pessoaId);
     await comTenant(db, t, async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`crm:contato:${t}:${pessoa.pessoaId}`},0))`);
       const [atual] = await tx.select().from(reservasContato).where(eq(reservasContato.chave, chave));
-      // Envios anteriores à migração permanecem no histórico do módulo de origem.
-      if (!atual && chave.startsWith("canais:")) return;
-      if (!atual) throw new Error("Reserva de contato não encontrada.");
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`crm:contato:${t}:${atual.pessoaId}`},0))`);
+      if (!atual) return;
       // Confirmação tardia prevalece sobre cancelamento; confirmação nunca é apagada.
       await tx
         .update(reservasContato)
