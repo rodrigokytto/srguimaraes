@@ -14,3 +14,6 @@ Prioridade inicial cobre todas as áreas; pergunta de preferência enviada, sem 
 
 ## Complemento confirmado pelo usuário — painel geral
 Todas as quatro áreas aparecem no painel Hoje, ordenadas por regras explícitas sobre evidências atuais. Consulta não chama modelo nem executa ações; só mostra áreas autorizadas. Ausência e falha não viram operação saudável. Cada prioridade explica o motivo e oferece acesso à área e à análise por IA. Prioridades calculadas são diferenciadas da interpretação do modelo.
+
+## Ajuste após homologação real
+Indicadores zerados geram diagnóstico explícito por regras sem consumo do modelo nem hipóteses de risco, falha ou inatividade. Comparáveis insuficientes (<3) não significam ausência absoluta. Instrução define semântica e escopo dos agregados; leitura não extrapola tendência de um único retrato.

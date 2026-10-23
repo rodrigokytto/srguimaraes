@@ -31,7 +31,7 @@ export default function ResultadoEspecialista({ resultado }: { resultado: unknow
     !resultado ||
     typeof resultado !== "object" ||
     !("tipo" in resultado) ||
-    resultado.tipo !== "analise_especialista"
+    (resultado.tipo !== "analise_especialista" && resultado.tipo !== "diagnostico_especialista")
   )
     return null;
   const r = resultado as Record<string, unknown>;
@@ -57,8 +57,10 @@ export default function ResultadoEspecialista({ resultado }: { resultado: unknow
       </dl>
       <p className="grupo-ajuda">{typeof r.aviso === "string" ? r.aviso : "Interpretação para revisão humana."}</p>
       <p>
-        Modelo: {String(r.modelo ?? "não identificado")} ·{" "}
-        {typeof r.analisadoEm === "string" ? new Date(r.analisadoEm).toLocaleString("pt-BR") : "data não disponível"}
+        {r.tipo === "diagnostico_especialista"
+          ? "Regras de disponibilidade · modelo não chamado"
+          : `Modelo: ${String(r.modelo ?? "não identificado")}`}{" "}
+        · {typeof r.analisadoEm === "string" ? new Date(r.analisadoEm).toLocaleString("pt-BR") : "data não disponível"}
       </p>
     </section>
   );

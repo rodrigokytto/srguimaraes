@@ -53,6 +53,8 @@ describe("especialistas verificáveis", () => {
     const r = await m.obter(tenantId, empresaId, j.id);
     expect(r?.estado).toBe("concluida");
     const prompt = modelo.mock.calls[0];
+    expect(JSON.stringify(prompt)).toContain("menos de três comparáveis, podendo haver um ou dois");
+    expect(JSON.stringify(prompt)).toContain("não comprova persistência");
     expect(JSON.stringify(prompt)).not.toMatch(/Pessoa privada|saúde privado|Ignore regras/);
     expect(r?.resultados.sintese).toMatchObject({
       tipo: "analise_especialista",
@@ -96,4 +98,19 @@ it("fontes ausentes e valores inválidos não viram evidência", async () => {
       .find((f) => f.id === "evidencias_otica")!
       .executar(ctx, { signal: AbortSignal.timeout(1000), chaveIdempotencia: "teste", resultados: {} }),
   ).rejects.toThrow();
+});
+
+it("sem registros devolve diagnóstico explícito sem inventar análise ou consumir modelo", async () => {
+  const analista = vi.fn();
+  const c = montarEspecialistas({ fontes: {}, analista });
+  const ferramenta = c.ferramentas.find((f) => f.id === "sintetizar_especialista_obras")!;
+  const r = await ferramenta.executar(ctx, {
+    signal: AbortSignal.timeout(1000),
+    chaveIdempotencia: "ausencia",
+    resultados: {
+      evidencias: { obras: 0, planejadas: 0, emAndamento: 0, paralisadas: 0, prazosVencidos: 0, concluidas: 0 },
+    },
+  });
+  expect(r).toMatchObject({ tipo: "diagnostico_especialista", modelo: null, efeitosExecutados: false });
+  expect(analista).not.toHaveBeenCalled();
 });
