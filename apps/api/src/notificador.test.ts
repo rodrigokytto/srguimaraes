@@ -64,6 +64,10 @@ describe("notificador da equipe", () => {
     expect(c.smtp).toMatchObject({ porta: 465, remetente: "radar@empresa.com.br" });
     expect(c.waha).toMatchObject({ url: "https://waha.exemplo.com.br", sessao: "default" });
     expect(criarNotificador(lerConfigNotificador({})).canais()).toEqual([]);
+    // Canais configurados, mas sem MERCADO_AVISOS=ligado: nada sai.
+    expect(c.ligado).toBe(false);
+    expect(criarNotificador(c).canais()).toEqual([]);
+    expect(lerConfigNotificador({ MERCADO_AVISOS: "ligado" }).ligado).toBe(true);
   });
 
   it("MIME com assunto acentuado em RFC 2047 e corpo em base64", () => {

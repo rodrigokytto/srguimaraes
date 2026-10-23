@@ -123,32 +123,31 @@ Como funciona:
 
 ## Publicar e ligar (responsável, no Mac com git e gcloud logados)
 
-Autorizado pelo responsável em 23/10/2026. Um comando faz tudo e para antes de promover:
+Autorizado pelo responsável em 23/10/2026. A publicação e a ligação dos avisos são etapas separadas.
 
 ```bash
 git -C ~/dev/Imob_facil worktree add ~/dev/Imob_facil-mercado mercado-autonomo
 cd ~/dev/Imob_facil-mercado && bash infra/gcp/producao/publicar-mercado-autonomo.sh tudo
 ```
 
-1. **enviar:** push de `grafo-mercado` e `mercado-autonomo` e abertura do PR para o `main` (`gh`). O merge é da
-   equipe, depois da revisão.
+1. **enviar:** push e PR para o `main`. O merge é da equipe.
 2. **imagem:**
-   - descobre o commit em produção pela tag da imagem e para se ele não estiver contido na branch, para não
-     apagar publicação do Codex;
-   - para também se a branch trouxer migration nova;
-   - constrói a imagem numa cópia limpa (Cloud Build).
+   - confere se o commit em produção está contido na branch, o que preserva as publicações do Codex;
+   - confere se não há migration nova;
+   - constrói a imagem numa cópia limpa.
 3. **candidata:**
-   - sobe a revisão sem tráfego;
-   - testa saúde, a tela, o 401 do agendador, a lista de fontes e uma coleta.
-   Se algum teste falhar, para.
-4. **promover:** pede que você digite `PROMOVER` e troca o tráfego com etag, detectando publicação paralela.
-5. **ligar:**
-   - roda `mercado-autonomo.sh`: conferir (acha o WAHA), waha, equipe (você digita e-mails, números e senha de
-     app), ligar (Workflows, Scheduler e Monitoring) e testar;
-   - cada mudança de configuração entra no ar só se a revisão nova usar a mesma imagem da produção.
+   - só troca a imagem, sem tráfego: módulos, variáveis e segredos continuam os da produção;
+   - testa saúde, tela, agendador, fontes e uma coleta.
+4. **promover:** pede `PROMOVER` e troca com etag, detectando publicação paralela. **O `tudo` termina aqui.**
 
-Para voltar: `bash infra/gcp/producao/publicar-mercado-autonomo.sh voltar <revisão anterior>`. O script mostra o
-nome dela. Para desligar só o mercado: `mercado-autonomo.sh desligar`.
+Depois, quando a equipe decidir:
+- `publicar-mercado-autonomo.sh ligar`: configura WAHA, equipe e SMTP, depois Workflows, Scheduler e
+  Monitoring, e roda um teste. **Nenhuma mensagem sai**, porque os avisos ficam desligados até
+  `MERCADO_AVISOS=ligado`.
+- `mercado-autonomo.sh avisos-ligar`: pede `LIGAR`. Só a partir daí o resumo e os alertas vão para a equipe.
+  `avisos-desligar` para os envios.
+
+Para voltar o site: `publicar-mercado-autonomo.sh voltar <revisão anterior>`.
 
 ## Tela
 
