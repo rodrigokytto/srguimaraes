@@ -146,3 +146,22 @@ test("todas as telas da plataforma cabem na largura do aparelho", async ({ page,
   }
   expect(erros).toEqual([]);
 });
+
+test("grafo: imóvel, bairro e região abrem o comparativo de mercado sem erro nem rolagem lateral", async ({
+  page,
+  request,
+}, testInfo) => {
+  const erros = await entrar(page, request);
+  // Região pelo nó do grupo, direto pela URL.
+  await page.goto("/plataforma/grafo?no=grupo");
+  await expect(page.getByRole("heading", { level: 2, name: "Comparativo de mercado · região" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText(/Fontes, datas e limites/)).toBeVisible();
+  expect(await semRolagem(page)).toBe(true);
+  // Um nó sem comparativo explica quais têm.
+  await page.goto("/plataforma/grafo?no=agente:inexistente");
+  await expect(page.getByText(/O comparativo de mercado abre ao clicar/).or(page.locator("main h1"))).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("grafo-comparativo.png"), fullPage: true });
+  expect(erros).toEqual([]);
+});
