@@ -177,6 +177,7 @@ export default function MicrosoftIA() {
                   ? "não informado pelo provedor"
                   : (e.custoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
               </p>
+              {e.indiceId ? <p style={{ overflowWrap: "anywhere" }}>Versão da base: {e.indiceId}</p> : null}
               {!!e.modelos.length && <p>Modelos utilizados: {e.modelos.join(", ")}</p>}
               {e.erro && <p>{e.erro}</p>}
               {e.resultado?.texto && (

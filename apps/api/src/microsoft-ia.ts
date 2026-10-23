@@ -51,6 +51,7 @@ export interface Execucao {
   chamadas: number;
   modelos: string[];
   custoCentavos: number | null;
+  indiceId?: string;
   resultado?: Omit<Resultado, "artefatos">;
   erro?: string;
 }
@@ -253,6 +254,7 @@ export function criarMicrosoftIA(config: {
               : null;
           if (input.operacao === "consultar" && !indice)
             throw Error("Indexe a base pública antes de consultar o conhecimento.");
+          if (indice) registro.indiceId = indice.id;
           const docs = z
             .array(documento)
             .min(1)
@@ -305,7 +307,13 @@ export function criarMicrosoftIA(config: {
                   relacoes: saida.relacoes ?? 0,
                   comunidades: saida.comunidades,
                 };
-                await repo.transacao(ctx.tenantId, (tx) => tx.salvar("microsoft_indice", `${e}:atual`, e, i));
+                await repo.transacao(ctx.tenantId, async (tx) => {
+                  const anterior = await tx.obter<Indice>("microsoft_indice", `${e}:atual`, e);
+                  if (anterior) await tx.salvar("microsoft_indice", `${e}:${anterior.id}`, e, anterior);
+                  await tx.salvar("microsoft_indice", `${e}:${id}`, e, i);
+                  await tx.salvar("microsoft_indice", `${e}:atual`, e, i);
+                });
+                registro.indiceId = id;
               } else {
                 if (!saida.texto || !saida.citacoes?.length) throw Error("Análise sem fontes verificáveis.");
                 const ids = new Set(docs.map((d) => d.id));

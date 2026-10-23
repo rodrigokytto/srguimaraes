@@ -53,8 +53,9 @@ function configurar() {
       },
     });
   const fonte = vi.fn(async () => documentos);
+  const repositorio = new RegistrosMemoria();
   const a = criarMicrosoftIA({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     resolverEmpresa: async () => ({ id: empresa, nome: "Teste" }),
     fonte,
     modelo,
@@ -76,7 +77,7 @@ function configurar() {
       eventos: new BarramentoMemoria(),
       servicos: new RegistroServicos(),
     });
-  return { a, caller, modelo, iniciar, estado, fonte };
+  return { a, caller, modelo, iniciar, estado, fonte, repositorio };
 }
 it("recusa antes de consultar fonte sem permissão", async () => {
   const c = configurar();
@@ -175,4 +176,64 @@ it("não chama modelo após limite e cancela motor", async () => {
     .executar({ site: "casanova", operacao: "equipe", pergunta: "O que revisar?", chave: "teste-limite" });
   expect(r.estado).toBe("falhou");
   expect(c.modelo.mock.calls.length).toBeLessThanOrEqual(12);
+});
+
+it("preserva snapshots anteriores e vincula a consulta à versão usada", async () => {
+  const c = configurar(),
+    p = ["ia.usar", "ia.ler", "ia.configurar", "integracoes.ler"];
+  const conteudo = Buffer.from("artefato-versionado");
+  c.estado.mockReset().mockResolvedValue({
+    estado: "concluida",
+    chamadas: [],
+    resultado: {
+      motor: "Microsoft GraphRAG",
+      comunidades: 1,
+      efeitosExecutados: false,
+      artefatos: Object.fromEntries(
+        ["documents", "text_units", "entities", "relationships", "communities", "community_reports"].map((n) => [
+          n,
+          { base64: conteudo.toString("base64"), sha256: createHash("sha256").update(conteudo).digest("hex") },
+        ]),
+      ),
+    },
+  });
+  await c.repositorio.transacao(tenant, (tx) =>
+    tx.salvar("microsoft_indice", `${empresa}:atual`, empresa, {
+      id: "versao-legada",
+      criadoEm: "2026-10-22T00:00:00Z",
+      documentos,
+      artefatos: {},
+      entidades: 1,
+      relacoes: 1,
+      comunidades: 1,
+    }),
+  );
+  const anterior = await c.caller(p).executar({ site: "casanova", operacao: "indexar", chave: "snapshot-anterior" });
+  const legado = await c.repositorio.transacao(tenant, (tx) =>
+    tx.obter<{ id: string }>("microsoft_indice", `${empresa}:versao-legada`, empresa),
+  );
+  expect(legado?.id).toBe("versao-legada");
+  const atual = await c.caller(p).executar({ site: "casanova", operacao: "indexar", chave: "snapshot-atual" });
+  expect((await c.caller(p).resumo({ site: "casanova" })).indice?.id).toBe(atual.id);
+  const snapshot = await c.repositorio.transacao(tenant, (tx) =>
+    tx.obter<{ id: string }>("microsoft_indice", `${empresa}:${anterior.id}`, empresa),
+  );
+  expect(snapshot?.id).toBe(anterior.id);
+  c.estado.mockReset().mockResolvedValue({
+    estado: "concluida",
+    chamadas: [],
+    resultado: {
+      motor: "Microsoft GraphRAG",
+      texto: "Resposta com fonte [mercado].",
+      citacoes: ["mercado"],
+      efeitosExecutados: false,
+    },
+  });
+  const consulta = await c.caller(p).executar({
+    site: "casanova",
+    operacao: "consultar",
+    pergunta: "O que consta nas fontes?",
+    chave: "consulta-versionada",
+  });
+  expect(consulta).toMatchObject({ estado: "concluida", indiceId: atual.id });
 });

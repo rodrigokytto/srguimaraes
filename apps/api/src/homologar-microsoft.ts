@@ -107,6 +107,10 @@ async function executar() {
     await operacao("homologacao-publica-a", "indexar");
     const resumoA = await caller.resumo({ site: "homologacao-publica-a" });
     if (!resumoA.indice) throw Error("Índice A não persistido.");
+    const snapshotA = await repo.transacao(tenant, (tx) =>
+      tx.obter("microsoft_indice", `${a}:${resumoA.indice!.id}`, a),
+    );
+    if (!snapshotA) throw Error("Snapshot versionado A ausente.");
     const cruzado = await repo.transacao(tenant, (tx) => tx.obter("microsoft_indice", `${a}:atual`, b));
     if (cruzado !== null) throw Error("Índice A visível à empresa B.");
     // O protocolo deve rejeitar a leitura de um trabalho pertencente a outro escopo antes de retornar artefatos.
@@ -137,18 +141,20 @@ async function executar() {
       }),
     );
     await operacao("homologacao-publica-b", "indexar");
-    await operacao(
+    const consultaA = await operacao(
       "homologacao-publica-a",
       "consultar",
       "Qual é a relação entre Tangará da Serra, Mato Grosso e IBGE?",
     );
-    await operacao(
+    const consultaB = await operacao(
       "homologacao-publica-b",
       "consultar",
       "Qual é a relação entre Banco Central, Copom e Selic e quais limites se aplicam?",
     );
     const resumoB = await caller.resumo({ site: "homologacao-publica-b" });
     if (!resumoB.indice || resumoB.indice.id === resumoA.indice.id) throw Error("Índices sem isolamento.");
+    if (consultaA.indiceId !== resumoA.indice.id || consultaB.indiceId !== resumoB.indice.id)
+      throw Error("Consulta sem versão verificável.");
     console.log(
       JSON.stringify({
         ok: true,
