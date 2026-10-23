@@ -1,6 +1,6 @@
 # Integração Microsoft: agentes e conhecimento com fontes
 
-**Branch**: codex/microsoft-ia-20261022 · **Criada**: 22/10/2026 · **Status**: especificada; ativação sujeita aos gates do projeto.
+**Branch**: codex/microsoft-ia-20261022 · **Criada**: 22/10/2026 · **Status**: implementada, homologada e publicada; T005–T014 concluídos, PR24 para aprovação humana.
 **Pedido**: implantar e ativar Microsoft Agent Framework e Microsoft GraphRAG na plataforma existente.
 
 ## Jornadas e testes

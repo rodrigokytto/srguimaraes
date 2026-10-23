@@ -1,0 +1,25 @@
+{
+  "commit": "5bee07c454386eb569b227a6245fa026bbdda1b8",
+  "workflows": [
+    {
+      "nome": "CI",
+      "id": 40003696893,
+      "conclusao": "success"
+    },
+    {
+      "nome": "Qualidade",
+      "id": 40003696842,
+      "conclusao": "success"
+    },
+    {
+      "nome": "Segurança",
+      "id": 40003697597,
+      "conclusao": "success"
+    },
+    {
+      "nome": "Motores Microsoft",
+      "id": 40003697055,
+      "conclusao": "success"
+    }
+  ]
+}

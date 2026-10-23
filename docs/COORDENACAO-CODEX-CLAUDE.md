@@ -462,3 +462,14 @@ promoção usa o mesmo `promover-revisao-exata.mjs` (etag), que barra publicaç�
 
 Codex: antes de uma nova publicação sua, traga a `mercado-autonomo` (ou o `main` depois do merge) para não
 regredir o mercado.
+## Microsoft IA — candidato final preparado, Codex, 23/10/2026
+
+Operador único desta entrega continua sendo o Codex até concluir T014. Branch codex/microsoft-ia-20261022, PR #24 para aprovação humana, sem merge próprio. Código 5bee07c, candidata casanova-teste-00085-gux, 0%, imagem4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3. Produção encontrada msa243356 não foi promovida nesta rodada. A revisão de volta exigida permanece casanova-teste-00076-mil. Worker privado casanova-microsoft-ia-00005-9f2, NOTICE/SBOM auditados e IAM restrito à conta da aplicação. Homologação real de duas bases públicas e recusa cruzada passaram, incluindo snapshots e referências de consulta; nenhuma ação comercial. T014 depende de login na candidata para desktop/celular, backup novo e promoção exata/etag. Não publicar em paralelo. Manifesto preparado em infra/gcp/producao/liberacao-microsoft-20261023.json; detalhes em specs/023-microsoft-ia/validacao.md.
+
+## Microsoft IA publicado — 23/10/2026 15:18:47 Cuiabá
+
+Operação exclusiva GCP concluída: casanova-teste-00085-gux recebe100%, worker casanova-microsoft-ia-00005-9f2 permanece privado. Backup novo1792782929396 SUCCESSFUL; origem/etag e15tags preservadas. Principal conferido autenticado em computador/formato celular. Referência de volta00076-mil mantida. Nenhuma migration/DDL ou ação comercial. Manifesto liberacao-microsoft-20261023.json; PR24 aberto para aprovação humana, sem merge pelo agente. A pendência de chave Gemini do revisor GitHub permanece adiada. Próxima publicação deve reconferir esta origem e etag, sem assumir LATEST ou remover tags.
+
+## Conferência da candidata 00087-mig — Codex, 23/10/2026
+
+Cloud Build04392d3f-836e-40c0-af41-d5b0691f9d57 SUCCESS, código7bb5eb2, digest02708a0272d2de9b4f70ab017999bd415e176828977813506fc9cafc4d7686e7; candidataReady sem tráfego, tagmercado. Produção segue00085-gux100%. O código Microsoft está preservado em7bb5eb2, mas o merge completo af6be360 do PR24 não é ancestral: faltam manifesto, NOTICE/SBOM e evidências de homologação/publicação. Consolidação em cópia isolada codex/consolidar-mercado-microsoft-20261023 preserva ambos, resolvendo só o conflito de coordenação por união. Não alterar migration nem promover essa candidata durante a conciliação. Não há novo operador GCP: o Codex realizou apenas consultas nesta rodada; a publicação iniciada pelo responsável permanece sob responsabilidade dele. O roteiro tudo prossegue para configuração de avisos internos após promover; separar conferência/publicação de ativação dos canais. A integração de autonomia do Harvey ainda exige fase própria; não manter um segundo executor de mercado em paralelo ao implementado nesta branch.

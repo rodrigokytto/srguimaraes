@@ -1,0 +1,31 @@
+{
+  "distribuicoes": 141,
+  "avisos": 239,
+  "sha256Notice": "c448067c76e9cda072ed7e7cb3133d359f15fad6b7c75a9b3c531cb6437b1ad0",
+  "python": {
+    "codigo": "ceb3120fcba6d3418ee7d700abdcd67cdffa0300",
+    "build": "d7330b71-0c03-4c9d-9903-373bb16e9f18",
+    "digest": "sha256:0fbd530237fa89d99c2f151dfcd9ca3dd88233b3d8ba1ecda2de7afed62bf6e9",
+    "componentesSBOM": 242,
+    "corrigiveisHighCritical": 0
+  },
+  "aplicacao": {
+    "codigo": "5bee07c454386eb569b227a6245fa026bbdda1b8",
+    "build": "61256149-e563-4788-acbe-a686ce32e287",
+    "digest": "sha256:4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3",
+    "corrigiveisHighCritical": 0,
+    "componentesSBOM": 81
+  },
+  "gatesLocais": {
+    "nodeAprovados": 756,
+    "pythonAprovados": 21,
+    "apiPostgresReal": 8,
+    "jornadasProducao": 40,
+    "exclusivasExemploIgnoradas": 4,
+    "knip": true,
+    "arquiteturaModulos": 471,
+    "arquiteturaDependencias": 1610,
+    "licencasNodeWorkspaces": 20
+  },
+  "corpusClientes": false
+}

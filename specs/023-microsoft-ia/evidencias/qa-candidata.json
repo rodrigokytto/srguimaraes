@@ -1,0 +1,224 @@
+{
+  "revisao": "casanova-teste-00085-gux",
+  "codigo": "5bee07c454386eb569b227a6245fa026bbdda1b8",
+  "autenticada": true,
+  "metodo": "navegador Codex, viewport computador e celular",
+  "rotas": [
+    {
+      "caminho": "/plataforma",
+      "viewport": "1440x900",
+      "titulo": "Boa tarde. Isto é o que pede atenção hoje.",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/cliente-360",
+      "viewport": "1440x900",
+      "titulo": "Cliente 360 do grupo",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/cerebro",
+      "viewport": "1440x900",
+      "titulo": "Cérebro e IA",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/construtora",
+      "viewport": "1440x900",
+      "titulo": "Construtora",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/atendimento",
+      "viewport": "1440x900",
+      "titulo": "Atendimento",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/oportunidades",
+      "viewport": "1440x900",
+      "titulo": "Radar de oportunidades: leilões e vendas de banco",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/otica",
+      "viewport": "1440x900",
+      "titulo": "Ótica",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/portal-clientes",
+      "viewport": "1440x900",
+      "titulo": "Portal dos clientes",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/credito",
+      "viewport": "1440x900",
+      "titulo": "Mesa de crédito",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/grafo",
+      "viewport": "1440x900",
+      "titulo": "Mapa operacional da imobiliária",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma/integracoes",
+      "viewport": "1440x900",
+      "titulo": "Central de integrações",
+      "layout": {
+        "conteudo": 1440,
+        "largura": 1440
+      }
+    },
+    {
+      "caminho": "/plataforma",
+      "viewport": "390x844",
+      "titulo": "Boa tarde. Isto é o que pede atenção hoje.",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/cliente-360",
+      "viewport": "390x844",
+      "titulo": "Cliente 360 do grupo",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/cerebro",
+      "viewport": "390x844",
+      "titulo": "Cérebro e IA",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/construtora",
+      "viewport": "390x844",
+      "titulo": "Construtora",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/atendimento",
+      "viewport": "390x844",
+      "titulo": "Atendimento",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/oportunidades",
+      "viewport": "390x844",
+      "titulo": "Radar de oportunidades: leilões e vendas de banco",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/otica",
+      "viewport": "390x844",
+      "titulo": "Ótica",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/portal-clientes",
+      "viewport": "390x844",
+      "titulo": "Portal dos clientes",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/credito",
+      "viewport": "390x844",
+      "titulo": "Mesa de crédito",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/grafo",
+      "viewport": "390x844",
+      "titulo": "Mapa operacional da imobiliária",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/integracoes",
+      "viewport": "390x844",
+      "titulo": "Central de integrações",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    },
+    {
+      "caminho": "/plataforma/automacoes",
+      "viewport": "390x844",
+      "titulo": "Automações e execuções",
+      "layout": {
+        "conteudo": 390,
+        "largura": 390
+      }
+    }
+  ],
+  "microsoft": {
+    "computador": true,
+    "celular": true,
+    "saudePrivada": true,
+    "ultimaSaudeLocal": "23/10/2026 15:12:50"
+  },
+  "radarCelularCarregado": true,
+  "errosConsole": [],
+  "limitacao": "Conferência responsiva por viewport; não é teste em aparelho físico."
+}

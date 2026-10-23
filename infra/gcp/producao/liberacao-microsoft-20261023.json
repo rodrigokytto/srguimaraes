@@ -1,0 +1,158 @@
+{
+  "data": "2026-10-23",
+  "estado": "publicada_validada_aguardando_aprovacao_humana_PR",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/24",
+  "branch": "codex/microsoft-ia-20261022",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "codigoAplicacao": "5bee07c454386eb569b227a6245fa026bbdda1b8",
+  "imagemAplicacao": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3",
+  "buildAplicacao": "61256149-e563-4788-acbe-a686ce32e287",
+  "candidata": {
+    "revisao": "casanova-teste-00085-gux",
+    "percentual": 100,
+    "tag": "microsoft",
+    "url": "https://microsoft---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma/automacoes",
+    "saude": true,
+    "persistente": true,
+    "modulos": 14,
+    "ferramentas": 22,
+    "conferenciaVisualAutenticada": true,
+    "percentualDuranteConferencia": 0
+  },
+  "worker": {
+    "servico": "casanova-microsoft-ia",
+    "revisao": "casanova-microsoft-ia-00005-9f2",
+    "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-microsoft@sha256:0fbd530237fa89d99c2f151dfcd9ca3dd88233b3d8ba1ecda2de7afed62bf6e9",
+    "codigo": "ceb3120fcba6d3418ee7d700abdcd67cdffa0300",
+    "build": "d7330b71-0c03-4c9d-9903-373bb16e9f18",
+    "privado": true,
+    "acessoAnonimo": 403,
+    "invocador": "serviceAccount:108835006988-compute@developer.gserviceaccount.com",
+    "conta": "casanova-microsoft-worker@avd-uisa-sistema-vision.iam.gserviceaccount.com",
+    "semSegredosBancoOuModelo": true,
+    "reversao": "casanova-microsoft-ia-00004-26v"
+  },
+  "licencas": {
+    "decisao": "Rodrigo, 23/10/2026, specs/023-microsoft-ia/licencas-proposta.md",
+    "T005": true,
+    "distribuicoes": 141,
+    "avisosNOTICE": 239,
+    "sha256NOTICE": "c448067c76e9cda072ed7e7cb3133d359f15fad6b7c75a9b3c531cb6437b1ad0",
+    "componentesSBOMPython": 242,
+    "pagosOuSemLicencaAutorizados": false
+  },
+  "homologacaoReal": {
+    "execucao": "casanova-microsoft-homologacao-p42xj",
+    "concluida": true,
+    "modelo": "vertex/gemini-3.5-flash",
+    "corpus": "publico_minimizado_dois_escopos_empresa",
+    "equipes": 1,
+    "indexacoes": 2,
+    "consultas": 2,
+    "chamadas": 15,
+    "custoCentavosRegistrado": 54,
+    "faturaGcpNaoAferida": true,
+    "indiceCruzadoRecusado": true,
+    "protocoloCruzadoRecusado": true,
+    "snapshotsPreservados": true,
+    "consultasVinculadasVersao": true,
+    "dadosClientes": false,
+    "acoesComerciais": false
+  },
+  "verificacoes": {
+    "nodeAprovados": 756,
+    "pythonAprovados": 21,
+    "apiPostgresReal": 8,
+    "jornadasProducao": 40,
+    "exclusivasExemploIgnoradas": 4,
+    "knip": true,
+    "arquiteturaModulos": 471,
+    "arquiteturaDependencias": 1610,
+    "licencasNodeWorkspaces": 20
+  },
+  "ci": {
+    "commit": "5bee07c454386eb569b227a6245fa026bbdda1b8",
+    "workflows": [
+      {
+        "nome": "CI",
+        "id": 40003696893,
+        "conclusao": "success"
+      },
+      {
+        "nome": "Qualidade",
+        "id": 40003696842,
+        "conclusao": "success"
+      },
+      {
+        "nome": "Segurança",
+        "id": 40003697597,
+        "conclusao": "success"
+      },
+      {
+        "nome": "Motores Microsoft",
+        "id": 40003697055,
+        "conclusao": "success"
+      }
+    ]
+  },
+  "seguranca": {
+    "altasCriticasCorrigiveisPython": 0,
+    "altasCriticasCorrigiveisNode": 0,
+    "sbomNode": 81
+  },
+  "backupPreparacao": {
+    "description": "microsoft-final-candidata-00083-vop",
+    "endTime": "2026-10-23T18:18:53.585Z",
+    "id": "1792779472442",
+    "startTime": "2026-10-23T18:17:52.449Z",
+    "status": "SUCCESSFUL"
+  },
+  "backupAntesPromocao": {
+    "description": "microsoft-final-00085-gux",
+    "endTime": "2026-10-23T19:17:31.268Z",
+    "id": "1792782929396",
+    "startTime": "2026-10-23T19:15:29.406Z",
+    "status": "SUCCESSFUL"
+  },
+  "promocao": {
+    "executadaNestaRodada": true,
+    "origemEncontrada": "casanova-teste-msa243356",
+    "revisaoPromovida": "casanova-teste-00085-gux",
+    "reversaoSolicitada": "casanova-teste-00076-mil",
+    "controle": "PATCH de tráfego com origem exata e etag; sem LATEST; 15 tags preservadas",
+    "percentual": 100,
+    "concluidaEmUTC": "2026-10-23T19:18:47.942146Z",
+    "concluidaEmCuiaba": "23/10/2026 15:18:47",
+    "operacao": "projects/avd-uisa-sistema-vision/locations/us-central1/operations/fb58c95d-2a69-47e4-991a-2d4aba15445e"
+  },
+  "preservacao": {
+    "migracoesNovas": [],
+    "DDLExecutado": false,
+    "ambienteContaCloudSqlRecursosIguais": true,
+    "tags": 15,
+    "ondaA": true,
+    "mergeProprioPR": false
+  },
+  "pendencias": [
+    "Aprovação e merge do PR24 pelo responsável humano; agente não faz merge",
+    "Revisor por IA do GitHub: GEMINI_API_KEY inválida, configuração adiada pelo responsável; checks técnicos aprovados"
+  ],
+  "conferenciaPrincipal": {
+    "autenticada": true,
+    "computador": "1440x900",
+    "celular": "390x844",
+    "aparelhoFisicoTestado": false,
+    "versao": "5bee07c4",
+    "semTransbordamentoHorizontal": true,
+    "errosConsole": 0,
+    "saudeHTTP": 200,
+    "persistente": true,
+    "ultimaSaudePrivadaLocal": "23/10/2026 15:20:35"
+  },
+  "analiseInterface": {
+    "concluida": true,
+    "chamadas": 3,
+    "custoCentavosRegistrado": 16,
+    "fontes": 3
+  }
+}

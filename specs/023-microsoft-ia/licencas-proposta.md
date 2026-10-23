@@ -1,6 +1,8 @@
-# Decisão requerida antes da ativação
+# Licenças — decisão vigente e histórico
 
-**Exceção restrita autorizada pelo usuário: “Autorizar a exceção restrita”.** Registro da decisão nesta especificação; não é dispensa geral da constituição ou de auditoria do artefato final.
+**Decisão vigente de Rodrigo, 23/10/2026:** autorizado software livre/código aberto necessário ao Agent Framework 1.23.0 e GraphRAG 3.3.0, incluindo os componentes MPL, LGPL e GPL com GCC Runtime Library Exception descritos abaixo. Componente pago ou sem licença continua proibido. T005 liberado; auditoria do artefato final, LICENSE/NOTICE, SBOM e segurança continuam obrigatórios.
+
+As propostas restritas abaixo registram o histórico anterior à decisão vigente; não são uma pendência de autorização. A exceção vale apenas para esta integração.
 
 A constituição VI determina: “Recusados: GPL, LGPL, AGPL, MPL, BUSL, SSPL, Elastic, fair-code/Commons Clause, FSL e repositório sem licença.” Os dois projetos principais são MIT, mas a resolução Linux/Python3.12 em requirements.lock tem 141 distribuições; metadados em evidencias/licencas-metadados.json.
 
