@@ -40,7 +40,7 @@ nada de abstração para caso que ainda não existe.
 ## Restrições técnicas
 
 TypeScript estrito · pnpm + Turborepo · Fastify + tRPC · Drizzle + Postgres (pgvector) · React + Vite ·
-Cloud Run no GCP · WhatsApp só pela Cloud API oficial da Meta · IA por API com rota por tarefa e reserva.
+Cloud Run no GCP · WhatsApp com cliente só pela Cloud API oficial da Meta (avisos internos à equipe pelo WAHA da empresa, decisão de 23/10/2026 registrada no CLAUDE.md) · IA por API com rota por tarefa e reserva.
 
 ## Fluxo de trabalho
 

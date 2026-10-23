@@ -39,3 +39,5 @@ o link de cada uma. Fora de Tangará, o ITBI usa 2% como referência e a tela ma
 
 ## Para agentes
 Ferramenta `mercado_comparar` (somente leitura, permissão `integracoes.ler`). Devolve números e textos, sem links.
+
+Rotina diária, avisos à equipe e concorrentes: [MERCADO-AUTONOMO.md](MERCADO-AUTONOMO.md).

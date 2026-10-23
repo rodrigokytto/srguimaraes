@@ -59,7 +59,11 @@ Regras:
 - Agentes de IA do produto só agem por ferramentas declaradas, com permissão, tenant e auditoria.
 - Nunca coloque CPF, telefone, e-mail ou receita em log, URL, fixture com dado real ou prompt de teste.
   Use `fakerPT_BR` para dados de teste.
-- WhatsApp só pela Cloud API oficial da Meta (Baileys e Evolution API foram recusados).
+- WhatsApp com cliente só pela Cloud API oficial da Meta (Baileys e Evolution API foram recusados).
+- Exceção decidida pelo responsável em 23/10/2026: avisos internos à equipe (resumo e alertas do radar de
+  mercado) saem pelo servidor WAHA da empresa (`apps/api/src/notificador.ts`). Só números da equipe, vindos do
+  Secret Manager; nunca cliente, lead ou oferta. Risco aceito: WAHA não é API oficial e o número pode ser
+  bloqueado pela Meta, então use um número dedicado e mantenha o e-mail como canal paralelo.
 
 ## IA da plataforma
 

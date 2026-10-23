@@ -425,3 +425,21 @@ mudar a coleta nem as fontes. Acrescenta:
 - tela `ComparativoMercado.tsx`, aberta pelo grafo, que também aceita `?no=`.
 
 Sem migration nova: os registros ficam no schema `leiloes` (registro genérico). Guia: `docs/COMPARATIVO-MERCADO.md`.
+
+## Mercado autônomo — onda A (Claude, 23/10/2026)
+
+Branch `mercado-autonomo`, sobre `grafo-mercado`. Tudo no schema `leiloes` (registro genérico), sem migration nova
+e sem dependência nova. Acrescenta:
+- rotina diária: sentinela, analista e tarefas de preço com aprovação humana;
+- notificador da equipe: SMTP próprio e WAHA;
+- 8 fontes de concorrentes (imobiliárias e construtoras) com robots respeitado;
+- rotas do agendador `/mercado/fontes`, `/mercado/coletar/:fonte` e `/mercado/rotina`;
+- Cloud Workflows `casanova-mercado` às 6h40;
+- tela `/plataforma/mercado`.
+
+Com `MERCADO_ETAPAS=workflows`, o `/leiloes/radar` passa a cuidar só dos leilões. Sem essa variável, nada muda
+para quem já opera o radar das 6h20, exceto que os concorrentes não rodam ali.
+
+O CLAUDE.md agora registra a exceção do WAHA, só para avisos internos à equipe, por decisão do responsável.
+Infra só pelo script `infra/gcp/producao/mercado-autonomo.sh`, rodado pelo responsável. Guia:
+`docs/MERCADO-AUTONOMO.md`; spec: `specs/024-mercado-autonomo`.
