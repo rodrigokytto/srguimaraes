@@ -282,9 +282,8 @@ export function Simulador({
             </p>
           ))}
           <p className="nota">
-            Estimativa sem seguros obrigatórios e taxa do banco. A taxa de{" "}
-            {cfg.taxaReferenciaAnual.toLocaleString("pt-BR")}% ao ano é só uma referência: o valor final é o aprovado
-            pelo banco.
+            Juros de {taxa.toLocaleString("pt-BR")}% ao ano neste cenário. Estimativa sem seguros obrigatórios, tarifas
+            ou correção monetária. A contratação depende da proposta e da análise do banco.
           </p>
         </div>
       )}

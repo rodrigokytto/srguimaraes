@@ -34,3 +34,7 @@ A produção foi encontrada em casanova-teste-espdd27db6, código dd27db64, apó
 Evidências agregadas em specs/019-proxima-melhor-acao/evidencias/. Os registros fictícios foram criados apenas nas instâncias locais isoladas. Publicação, revisão, digest, backup e conferência visual serão acrescentados após a execução efetiva.
 
 Referência pública: [taxas de juros do Banco Central](https://www.bcb.gov.br/estatisticas/txjuros). Taxas agregadas variam conforme instituição, modalidade, período e cliente; não representam aprovação ou CET contratual individual.
+
+## Conferência da primeira candidata
+
+A imagem 5ce8d42 passou por CI, Qualidade, Segurança, testes internos e scanner (zero HIGH/CRITICAL corrigíveis). Backup anterior à migração: 1792717731260, SUCCESSFUL. Execução casanova-unificada-migrar-fcv95 aplicou somente crm/0002; permissões concluídas em casanova-unificada-permissoes-nmk6h. A candidata casanova-teste-00075-har permaneceu sem tráfego. A conferência encontrou aviso que citava a taxa inicial após trocar a taxa do cenário; o aviso foi corrigido para acompanhar o valor efetivamente calculado. Regressão primeiro falhou com taxa zero/aviso 11,5%, depois oito jornadas passaram em computador/celular. Não houve alteração de migration aplicada ou de cálculo financeiro nesta correção. A revisão anterior em produção foi preservada.

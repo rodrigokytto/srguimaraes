@@ -1,0 +1,12 @@
+{
+  "execucao": "casanova-unificada-migrar-fcv95",
+  "saida": [
+    {
+      "migrationsAplicadas": 1,
+      "ok": true
+    },
+    "Migration aplicada: crm/0002_acoes_comerciais.sql"
+  ],
+  "backupAnterior": "1792717731260",
+  "referenciaMigracao": "casanova-database-url:2"
+}

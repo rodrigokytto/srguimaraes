@@ -16,6 +16,7 @@ test("simulador invalida cenário, usa rádio nativo e mantém renda fora da URL
   await page.getByRole("radio", { name: /Price/ }).check();
   await expect(page.getByRole("radio", { name: /Price/ })).toBeChecked();
   await expect(page.locator(".simulador-resultado")).toBeVisible();
+  await expect(page.locator(".simulador-resultado .nota")).toContainText("Juros de 0% ao ano neste cenário");
   expect(consultas.length).toBeGreaterThan(0);
   expect(consultas.every((r) => r.metodo === "POST" && !r.url.includes("13777"))).toBe(true);
   const largura = await page.evaluate(() => ({ janela: innerWidth, conteudo: document.documentElement.scrollWidth }));
