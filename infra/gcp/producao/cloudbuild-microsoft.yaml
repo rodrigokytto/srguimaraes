@@ -3,6 +3,12 @@ steps:
   - id: compilar-e-testar
     name: gcr.io/cloud-builders/docker
     args: [build, -f, servicos/microsoft-ia/Dockerfile, --build-arg, "REVISAO=${_COMMIT}", -t, "${_IMAGEM}", .]
+  - id: testar-runtime-sem-privilegios
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - docker run --rm --network=none -i --entrypoint python "${_IMAGEM}" -S - < servicos/microsoft-ia/tests/test_motores.py
   - id: testar-saude-imagem
     name: gcr.io/cloud-builders/docker
     entrypoint: bash

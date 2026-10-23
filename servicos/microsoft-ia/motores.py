@@ -53,11 +53,17 @@ async def executar_equipe(documentos, pergunta, modelo):
         @handler
         async def executar(self, entrada: dict, ctx: WorkflowContext[dict, dict]):
             etapas.append(self.nome)
-            prompt = (f"Papel: {self.nome}. Analise somente as fontes autorizadas deste JSON, em português e texto simples. "
+            instrucoes = {
+                "analista": "Produza a análise inicial respondendo à pergunta. Não existe análise anterior nesta etapa; não comente essa ausência. ",
+                "revisor": "Confira cada afirmação da análise recebida contra as fontes originais. Corrija números, inferências e citações sem validar afirmações por mera repetição. ",
+                "sintese": "Entregue somente a resposta final à pergunta, incorporando as correções verificadas. Não reproduza o debate interno, críticas entre papéis nem comentários sobre etapas anteriores. ",
+            }
+            anterior = f"\nAnálise anterior: {entrada['texto']}" if entrada.get("texto") else ""
+            prompt = (f"Papel: {self.nome}. {instrucoes[self.nome]}Analise somente as fontes autorizadas deste JSON, em português e texto simples. "
                       "Separe fatos e hipóteses. Não invente dados ou causas e não execute ações. "
-                      "Cite fontes como [mercado] usando somente IDs existentes. Faça revisão crítica das afirmações anteriores. "
+                      "Cite fontes como [mercado] usando somente IDs existentes. Não apresente hipóteses como causas comprovadas. "
                       f"Pergunta: {pergunta}\nFontes: {json.dumps(documentos, ensure_ascii=False)}\n"
-                      f"Análise anterior: {entrada.get('texto', '')}")
+                      f"{anterior}")
             texto = await modelo(prompt)
             citadas = set(re.findall(r"\[([a-z][a-z0-9_-]+)\]", texto))
             if not citadas or not citadas.issubset(ids):
@@ -118,7 +124,7 @@ def configuracao(root):
         "input_storage":{"type":"file","base_dir":str(root/"input")},
         "output_storage":{"type":"file","base_dir":str(root/"output")},
         "update_output_storage":{"type":"file","base_dir":str(root/"update")},
-        "cache":{"type":"memory"},
+        "cache":{"type":"memory","storage":None},
         "reporting":{"type":"file","base_dir":str(root/"logs")},
         "chunking":{"size":500,"overlap":30,"encoding_model":"cl100k_base"},
         "extract_graph":{"max_gleanings":0},

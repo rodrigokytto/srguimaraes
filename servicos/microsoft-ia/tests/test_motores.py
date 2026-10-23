@@ -12,6 +12,14 @@ class Motores(unittest.IsolatedAsyncioTestCase):
         self.assertIn("extract_graph", cfg.workflows)
         self.assertNotIn("extract_graph_nlp", cfg.workflows)
 
+    def test_cache_em_memoria_nao_escreve_no_diretorio_da_aplicacao(self):
+        from unittest.mock import patch
+        from graphrag_cache import create_cache
+        cfg = configuracao("/tmp/microsoft-cache-isolado")
+        with patch("pathlib.Path.mkdir", side_effect=PermissionError("diretório da aplicação somente leitura")):
+            cache = create_cache(cfg.cache)
+        self.assertIsNotNone(cache)
+
     async def test_equipe_real_com_tres_papeis(self):
         chamadas = []
         async def modelo(prompt, formato=None):
@@ -22,6 +30,17 @@ class Motores(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r["etapas"], ["analista", "revisor", "sintese"])
         self.assertEqual(len(chamadas), 3)
         self.assertFalse(r["efeitosExecutados"])
+    async def test_papeis_separam_analise_revisao_e_entrega_final(self):
+        prompts = []
+        async def modelo(prompt, formato=None):
+            prompts.append(prompt)
+            return "Conclusão com fonte [mercado]."
+        await executar_equipe(DOCS, "Quais dados exigem revisão?", modelo)
+        self.assertNotIn("Análise anterior:", prompts[0])
+        self.assertIn("Confira cada afirmação", prompts[1])
+        self.assertIn("Entregue somente a resposta final", prompts[2])
+        self.assertIn("Não reproduza o debate interno", prompts[2])
+
     async def test_equipe_recusa_fonte_ausente(self):
         async def modelo(prompt, formato=None): return "Conclusão sem citação comprovável."
         with self.assertRaises(ValueError): await executar_equipe(DOCS, "Dados?", modelo)
@@ -49,3 +68,6 @@ class Motores(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError): validar_entrada([{**DOCS[0], "texto":"Contato pessoa@exemplo.test"}])
         with self.assertRaises(ValueError): resolver_citacoes("Resposta [Data: Reports (999)]", {0:["mercado"]}, DOCS)
         with self.assertRaises(ValueError): resolver_citacoes("Sem fontes", {0:["mercado"]}, DOCS)
+
+if __name__ == "__main__":
+    unittest.main()
