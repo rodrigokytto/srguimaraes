@@ -1,6 +1,7 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { CerebroDados } from "@plataforma/mod-dados";
 import { imoveisDemonstracao } from "@plataforma/mod-imobiliaria";
+import { anuncioMercado } from "@plataforma/mod-leiloes";
 import { describe, expect, it, vi } from "vitest";
 import { anunciosAcervo, fonteCaixaMercado, projetarMercado } from "./radar-mercado.ts";
 
@@ -12,6 +13,12 @@ describe("Coletores e grafo do mercado", () => {
     expect(lista.length).toBeGreaterThan(0);
     expect(JSON.stringify(lista)).not.toContain("enderecoPrivado");
     expect(new Set(lista.map((i) => i.referencia)).size).toBe(lista.length);
+    // Especificações do acervo entram no contrato público do radar (para o comparativo do grafo).
+    for (const a of lista) expect(() => anuncioMercado.parse(a)).not.toThrow();
+    const casa = lista.find((a) => a.tipo === "casa" && a.operacao === "venda")!;
+    expect(typeof casa.quartos).toBe("number");
+    expect(casa.anunciadoDesde === null || !Number.isNaN(Date.parse(casa.anunciadoDesde!))).toBe(true);
+    expect(lista.filter((a) => a.tipo === "terreno").every((a) => a.quartos === undefined)).toBe(true);
   });
   it("recusa HTML/bloqueio sem contorno e usa URL fixa com limite de prazo", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("<html>bloqueado</html>"));

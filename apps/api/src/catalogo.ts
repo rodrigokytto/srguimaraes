@@ -186,14 +186,16 @@ export const integracoes = criarModuloIntegracoes({
         return (await leiloes.http.radarUniao(t)).importacao.lidos;
       },
     },
-    ...(["parceiros", "bcb", "detalhes"] as const).map((parte) => ({
+    ...(["parceiros", "bcb", "detalhes", "sinapi"] as const).map((parte) => ({
       id: `leiloes_${parte}`,
       nome:
         parte === "parceiros"
           ? "Leilões · feeds parceiros autorizados e ativos"
           : parte === "bcb"
             ? "Banco Central · taxas de financiamento e por banco"
-            : "Leilões · páginas dos imóveis acompanhados",
+            : parte === "sinapi"
+              ? "IBGE/SINAPI · custo médio do m² da construção em MT"
+              : "Leilões · páginas dos imóveis acompanhados",
       grupo: "leiloes" as const,
       executar: (t: string) => leiloes.http.radarComplementar(t, parte),
     })),
@@ -352,6 +354,13 @@ export const usuarios = new ServicoUsuarios(registros("acesso"));
 export const leiloes = criarModuloLeiloes({
   mercado: integracoes.radar,
   resolverEmpresaMercado: resolverEmpresa,
+  // Comparativo do grafo: acervo publicado agora, com especificações (não espera a coleta diária).
+  anunciosProprios: async (tenant, empresa) =>
+    anunciosAcervo(
+      await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
+      process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+      new Date(),
+    ),
   repositorio: repositorioLeiloes,
   nomeUsuario: (tenantId, id) => usuarios.nome(tenantId, id),
   async referenciaMercado(tenantId) {
