@@ -59,6 +59,14 @@ const NOME_FONTE: Record<string, string> = {
   caixa: "Caixa",
   parceiro: "Parceiro",
   facebook: "Marketplace",
+  golin: "Golin",
+  hc: "HC Negócios",
+  consorte: "Consorte",
+  "portal-cerrado": "Portal do Cerrado",
+  kalari: "Kalari (Sapezal)",
+  casarao: "Casarão (Sapezal)",
+  brolio: "Brolio (Campo Novo)",
+  casaecia: "Casa E Cia (Diamantino)",
 };
 const fonte = (f: string) => NOME_FONTE[f] ?? f;
 

@@ -165,3 +165,21 @@ test("grafo: imóvel, bairro e região abrem o comparativo de mercado sem erro n
   await page.screenshot({ path: testInfo.outputPath("grafo-comparativo.png"), fullPage: true });
   expect(erros).toEqual([]);
 });
+
+test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro nem rolagem", async ({
+  page,
+  request,
+}) => {
+  const erros = await entrar(page, request);
+  await page.goto("/plataforma/mercado");
+  await expect(page.getByRole("heading", { level: 1, name: /Mercado do dia/ })).toBeVisible();
+  await page.getByRole("button", { name: /Rodar a rotina agora/ }).click();
+  await expect(page.getByText(/Rotina de \d{2}\/\d{2}\/\d{4} concluída/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Tarefas de preço" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nossas unidades no mercado" })).toBeVisible();
+  // No celular o menu fica recolhido: basta o item existir.
+  await expect(page.locator('a[href="/plataforma/mercado"]')).toHaveCount(1);
+  expect(await semRolagem(page)).toBe(true);
+  await page.screenshot({ path: `test-results/mercado-do-dia-${test.info().project.name}.png`, fullPage: true });
+  expect(erros).toEqual([]);
+});

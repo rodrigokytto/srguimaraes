@@ -49,6 +49,7 @@ const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ d
 const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Hoje })));
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
+const MercadoDiario = lazy(() => import("./plataforma/MercadoDiario").then((m) => ({ default: m.MercadoDiario })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
@@ -301,6 +302,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Grafo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="mercado"
+          element={
+            <Suspense fallback={espera}>
+              <MercadoDiario />
             </Suspense>
           }
         />
