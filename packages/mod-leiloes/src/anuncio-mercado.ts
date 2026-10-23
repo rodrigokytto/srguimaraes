@@ -33,6 +33,8 @@ export const anuncioMercado = z
     iptuAnual: z.number().nonnegative().max(10_000_000).nullable().optional(),
     /** Desde quando está anunciado, quando a própria fonte informa (o acervo informa a publicação). */
     anunciadoDesde: z.string().datetime().nullable().optional(),
+    /** Empresa concorrente que publicou (nome comercial, nunca pessoa): captura assistida. */
+    concorrente: z.string().trim().min(2).max(80).optional(),
   })
   .strict();
 export type AnuncioMercado = z.infer<typeof anuncioMercado>;

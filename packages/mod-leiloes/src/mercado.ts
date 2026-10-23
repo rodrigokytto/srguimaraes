@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
+import { VALIDADE_CAPTURA_DIAS } from "./captura.ts";
 import { indiceDoDia, type LinhaIndice } from "./comparativo.ts";
 
 export { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
@@ -190,7 +191,13 @@ export class RadarMercado {
   private async gravar(tenant: string, empresa: string, itens: AnuncioMercado[]) {
     return this.config.repositorio.transacao(tenant, (tx) => this.gravarTx(tx, empresa, itens));
   }
-  async importar(tenant: string, empresa: string, fonte: "parceiro" | "facebook", entradas: unknown[], ator: string) {
+  async importar(
+    tenant: string,
+    empresa: string,
+    fonte: "parceiro" | "facebook" | "captura",
+    entradas: unknown[],
+    ator: string,
+  ) {
     const itens = this.validar(entradas, fonte);
     await this.gravar(tenant, empresa, itens);
     await this.config.repositorio.transacao(tenant, (tx) =>
@@ -214,7 +221,10 @@ export class RadarMercado {
       execucoes: await tx.listar<Execucao>("radar_execucao", empresa),
       grafo: await tx.obter<{ estado: string; em: string }>("radar_grafo", empresa),
     }));
+    // Captura assistida não tem coleta diária: vale por VALIDADE_CAPTURA_DIAS desde a última captura.
+    const limiteCaptura = this.agora().getTime() - VALIDADE_CAPTURA_DIAS * 86_400_000;
     const ativos = salvo.anuncios.filter((a) => {
+      if (a.fonte === "captura") return Date.parse(a.observadoEm) >= limiteCaptura;
       const ultima = salvo.execucoes
         .filter((e) => e.fonte === a.fonte && e.estado === "concluida")
         .sort((x, y) => y.iniciadaEm.localeCompare(x.iniciadaEm))[0];
