@@ -31,6 +31,8 @@ A configuração `.pr_agent.toml` permanece para quem optar expressamente pelo p
   PRs de forks não são aceitos, inclusive em execução manual.
   O modelo não tem ferramentas, permissões de merge, acesso direto ao GitHub ou ao GCP.
 - A saída é validada e escapada antes de publicar comentário. Não é aprovação de código.
+  O token do job tem `pull-requests: write` para publicar comentários; não recebe `issues: write`.
+  O script usa essa permissão exclusivamente no endpoint de comentário e não chama aprovação ou merge.
   PR alterado durante a inferência é recusado antes da publicação; uma alteração após a última
   consulta ainda é possível, por isso o comentário identifica expressamente o commit examinado.
 
