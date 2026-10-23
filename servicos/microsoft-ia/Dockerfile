@@ -10,6 +10,7 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes --
 COPY specs/023-microsoft-ia/evidencias/licencas-artefatos-linux.json ./auditoria-linux.json
 # Falha antes de distribuir se lock, versões, arquivos de licença ou decisão final não corresponderem.
 RUN python -S verificar_distribuicao.py auditoria-linux.json requirements.lock
+RUN python -S gerar_notice.py auditoria-linux.json requirements.lock NOTICE.txt
 RUN python -S -c 'import tiktoken; tiktoken.get_encoding("cl100k_base")'
 RUN python -S -m unittest discover -s tests -v
 
@@ -26,7 +27,8 @@ WORKDIR /app
 # O ambiente isolado mantém todos os LICENSE/NOTICE incluídos nos pacotes, sem remoção de dependências.
 COPY --from=build /opt/runtime /opt/runtime
 COPY --from=build /opt/tokenizers /opt/tokenizers
-COPY --from=build /app/motores.py /app/servidor.py /app/auditoria-linux.json /app/
+COPY --from=build /app/motores.py /app/servidor.py /app/auditoria-linux.json /app/NOTICE.txt /app/NOTICE.manifesto.json /app/
+COPY --from=build /app/correcoes /app/correcoes
 COPY --from=build /app/avisos-complementares /app/avisos-complementares
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin motor
 USER 10001

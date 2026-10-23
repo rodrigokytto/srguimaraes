@@ -32,7 +32,7 @@ infra/gcp: imagens separadas, IAM privado, indexação como job, candidata sem t
 
 O worker privado recebe um escopo opaco e expõe trabalhos temporários. O backend consulta chamadas pendentes e usa o Cérebro existente; Python não recebe credenciais de modelo ou banco. Máximo de um trabalho simultâneo, três documentos e doze chamadas; cancelamento não publica índice. Os seis artefatos Parquet são verificados por SHA256 antes da gravação com RLS. Consultas usam a base já registrada. Implementada somente a busca global, sem alegar suporte a local/DRIFT ou embeddings.
 
-Auditoria dos artefatos Linux em 23/10 encontrou componentes adicionais fora da autorização inicial: Eigen/MPL no ONNX Runtime, autocommand/LGPL no setuptools e bibliotecas GCC com exceção de runtime no NumPy. Distribuição permanece bloqueada. Ver evidencias/licencas-artefatos-linux.json; demais avisos incorporados ainda exigem classificação final.
+Auditoria dos artefatos Linux em 23/10 encontrou componentes adicionais fora da autorização inicial: Eigen/MPL no ONNX Runtime, autocommand/LGPL no setuptools e bibliotecas GCC com exceção de runtime no NumPy. As exceções foram autorizadas expressamente pelo responsável em 23/10/2026; distribuição continua sujeita ao gate do artefato final, NOTICE, SBOM e scanner. Ver licencas-proposta.md e evidencias/licencas-artefatos-linux.json.
 
 ## Validação e entrega
 Testes Python com frameworks reais e callback local substituto, contratos tRPC, RLS/Postgres real se schema mudar, regressões pnpm verificar/test:prd, auditoria integral do artefato Linux e scanner/SBOM. Depois imagem candidata, teste autenticado e corpus público pequeno, seis checks técnicos no código exato e promoção por origem/etag. Nenhum deploy/serviço novo foi executado nesta etapa.

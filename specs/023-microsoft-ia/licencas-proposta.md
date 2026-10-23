@@ -31,3 +31,9 @@ Inventário Linux conserva os hashes de 247 arquivos candidatos a avisos (inclui
 ## Autorizações finais recebidas
 
 Usuário autorizou libquadmath sob LGPL-2.1-or-later (call_a75176ce001b4f758a7e86af15730cee) e validate-pyproject/MPL incorporado nos três arquivos documentados de setuptools 84.2.1 (call_7b6a3c9814c54ba884a607fd2b9cdb60). O inventário Python foi aprovado após conferir versões, lock, avisos e complementos oficiais. O gate executado sobre as 141 distribuições Linux extraídas passou com hash 591e8a59177d4d812570d57bf367d41a3336ddccd829ef23a85527478048610a. Esta aprovação é das dependências fixadas: a imagem deve repetir o gate e passar testes, scanner/SBOM e homologação antes de receber tráfego. Não se estende a ERPNext, OCRmyPDF, Marker ou dependências futuras.
+
+## Decisão do responsável — Rodrigo, 23/10/2026
+
+Autorizado o uso dos componentes de software livre/código aberto necessários ao Agent Framework 1.23.0 e ao GraphRAG 3.3.0, incluindo MPL, LGPL (libquadmath e autocommand) e GPL com GCC Runtime Library Exception. Não há licença paga nesta resolução. Componente pago ou sem licença continua proibido. Esta decisão prevalece sobre a restrição de licenças da constituição para esta integração, sem alterar a regra dos outros módulos. T005 está liberado.
+
+A autorização não dispensa auditoria, hashes, LICENSE/NOTICE, condições de redistribuição ou fontes correspondentes quando exigidas. A imagem conserva os avisos originais de todas as distribuições, os complementos verificados, os avisos do sistema em /usr/share/doc e um NOTICE.txt agregado com manifesto de SHA256. O inventário e o SBOM permitem localizar as versões efetivamente distribuídas. A derivação 3.3.0+nossacasa.1 conserva o código Microsoft 3.3.0 e altera somente o requisito NLTK para a versão corrigida; patch e hashes são distribuídos. Nenhum pacote sem licença foi liberado e nenhum provedor pago novo foi adicionado.
