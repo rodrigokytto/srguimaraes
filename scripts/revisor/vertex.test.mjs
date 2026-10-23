@@ -88,3 +88,31 @@ for (const mudou of [false, true]) {
     assert.equal(chamadas[2].opcoes.body.includes("token-ficticio"), false);
   });
 }
+
+test("falha HTTP informa apenas serviço e status, sem ler corpo sensível", async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), "revisor-http-"));
+  const evento = join(pasta, "evento.json");
+  await writeFile(evento, JSON.stringify({ inputs: { numero_pr: "26" } }));
+  const original = globalThis.fetch;
+  t.after(async () => {
+    globalThis.fetch = original;
+    await rm(pasta, { recursive: true });
+  });
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 403,
+    json: async () => {
+      throw new Error("Corpo não deve ser lido");
+    },
+  });
+  await assert.rejects(
+    revisar({
+      GITHUB_REPOSITORY: "rrodrigogon-byte/Imob_facil",
+      GITHUB_TOKEN: "ficticio",
+      VERTEX_ACCESS_TOKEN: "ficticio",
+      GITHUB_EVENT_NAME: "workflow_dispatch",
+      GITHUB_EVENT_PATH: evento,
+    }),
+    { message: "GitHub recusou a solicitação (HTTP 403)." },
+  );
+});
