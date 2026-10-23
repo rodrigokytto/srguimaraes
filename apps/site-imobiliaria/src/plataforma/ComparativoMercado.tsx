@@ -67,6 +67,7 @@ const NOME_FONTE: Record<string, string> = {
   casarao: "Casarão (Sapezal)",
   brolio: "Brolio (Campo Novo)",
   casaecia: "Casa E Cia (Diamantino)",
+  captura: "Captura do corretor",
 };
 const fonte = (f: string) => NOME_FONTE[f] ?? f;
 
@@ -236,7 +237,7 @@ function TabelaComparaveis({ o }: { o: Operacao }) {
     ...o.comparaveis.map((c) => ({
       chave: `${c.anuncio.fonte}:${c.anuncio.referencia}`,
       nosso: false,
-      fonte: fonte(c.anuncio.fonte),
+      fonte: c.anuncio.concorrente ?? fonte(c.anuncio.fonte),
       bairro: c.anuncio.bairro,
       preco: c.anuncio.preco,
       area: c.anuncio.area,

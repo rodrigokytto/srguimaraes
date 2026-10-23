@@ -5,6 +5,7 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import { CapturaConcorrente, ConstrutorasRegiao } from "./MercadoConcorrentes";
 import "./mercado-diario.css";
 
 /*
@@ -332,6 +333,8 @@ export function MercadoDiario() {
           </p>
         </>
       )}
+      <CapturaConcorrente />
+      <ConstrutorasRegiao />
     </section>
   );
 }

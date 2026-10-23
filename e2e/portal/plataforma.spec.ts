@@ -180,6 +180,26 @@ test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro
   // No celular o menu fica recolhido: basta o item existir.
   await expect(page.locator('a[href="/plataforma/mercado"]')).toHaveCount(1);
   expect(await semRolagem(page)).toBe(true);
+  // Captura assistida: cola o texto de um anúncio (fictício), confere e salva; o texto some da tela.
+  await page
+    .locator("select")
+    .filter({ has: page.locator("option", { hasText: "Grupo Moradda" }) })
+    .selectOption("Grupo Moradda");
+  await page.getByLabel("Link do anúncio").fill("https://www.exemplo.com.br/imovel/casa-jardim-europa-e2e");
+  await page
+    .getByLabel("Texto da página")
+    .fill(
+      "Casa à venda no bairro Jardim Europa, Tangará da Serra - MT. Valor de venda: R$ 685.000,00. 3 quartos (1 suíte), 2 banheiros, 2 vagas, 180 m² construída. Corretor (65) 99999-0000",
+    );
+  await page.getByRole("button", { name: "Ler anúncio" }).click();
+  await expect(page.getByLabel("Preço (R$)")).toHaveValue("685000");
+  await expect(page.getByLabel("Bairro")).toHaveValue("Jardim Europa");
+  await expect(page.getByText("99999-0000")).toHaveCount(0);
+  await page.getByRole("button", { name: "Salvar no radar" }).click();
+  await expect(page.getByText(/Anúncio de Grupo Moradda salvo/)).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Grupo Moradda" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Construtoras e lançamentos da região/ })).toBeVisible();
+  expect(await semRolagem(page)).toBe(true);
   await page.screenshot({ path: `test-results/mercado-do-dia-${test.info().project.name}.png`, fullPage: true });
   expect(erros).toEqual([]);
 });
