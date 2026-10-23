@@ -1,6 +1,6 @@
 # Tarefas
 
-- [ ] Aprovar contrato, métrica, responsabilidades e escopo mínimo.
+- [x] Escopo dos quatro recursos autorizado pelo responsável; contratos e limites descritos na especificação.
 - [ ] Escrever testes de regras, duplicidade e isolamento.
 - [ ] Implementar serviço declarado e persistência idempotente.
 - [ ] Implementar decisão de consentimento e bloqueios por finalidade.

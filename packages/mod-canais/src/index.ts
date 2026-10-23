@@ -432,9 +432,57 @@ export function criarModuloCanais(config: ConfigCanais) {
     },
   };
 
+  const comercial = {
+    async preparar(
+      ctx: Ctx,
+      empresaId: string,
+      pessoaId: string,
+    ): Promise<{ disponivel: boolean; motivo: string; conversaId?: string }> {
+      if (!tem(ctx, "canais.ler") || !tem(ctx, "canais.atender"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Permissão necessária para preparar atendimento WhatsApp." });
+      const conversas = await servico.listarConversas(ctx.tenantId, { empresaId, estado: "abertas" }, ctx.usuarioId);
+      const c = conversas.find(
+        (c) =>
+          c.pessoaId === pessoaId &&
+          !c.expurgada &&
+          (!c.responsavelId || c.responsavelId === ctx.usuarioId || tem(ctx, "canais.supervisionar")),
+      );
+      if (!c)
+        return {
+          disponivel: false,
+          motivo:
+            "Não há conversa aberta desta empresa disponível para seu usuário. Abra ou atribua o atendimento na central; nada foi enviado.",
+        };
+      const canal = await servico.canal(ctx.tenantId, c.canalId);
+      if (!canal || !central.canalConfigurado(canal) || canal.exemplo)
+        return {
+          disponivel: false,
+          motivo: "Canal oficial ainda não configurado para esta empresa; nada foi enviado.",
+        };
+      const modelos = (await servico.listarTemplates(ctx.tenantId)).filter(
+        (m) => m.situacao === "aprovado" && m.categoria === "marketing" && (!m.canalId || m.canalId === c.canalId),
+      );
+      if (!modelos.length)
+        return {
+          disponivel: false,
+          motivo: "Cadastre e homologue um template de marketing na Meta para esta empresa. Nenhum envio foi criado.",
+        };
+      const autorizacao = await central.verificarAtivo(ctx.tenantId, c);
+      if (!autorizacao.permitido)
+        return { disponivel: false, motivo: autorizacao.motivo ?? "Contato ativo não autorizado." };
+      return {
+        disponivel: true,
+        conversaId: c.id,
+        motivo:
+          "Atendimento disponível. Escolha e confira o template aprovado antes de enviar; nenhuma mensagem foi enviada por esta preparação.",
+      };
+    },
+  };
+
   return {
     servico,
     central,
+    comercial,
     router: canaisRouter,
     /** Permite à API informar quem pode receber conversas (usuários com canais.atender). */
     definirAtendentes(fn: (tenantId: string) => Promise<{ id: string; nome: string }[]>) {
@@ -457,6 +505,7 @@ export function criarModuloCanais(config: ConfigCanais) {
       ferramentas: [ferramentaEnviar, ferramentaProtocolo],
       iniciar(deps: DependenciasModulo) {
         central.deps = deps;
+        deps.servicos.registrar("canais.comercial", comercial);
         // Avisos de serviço pedidos por outros módulos (ótica, construtora...), sempre por template aprovado.
         deps.servicos.registrar(NOME_SERVICO_AVISOS, {
           avisar: (tenantId: string, p: Parameters<ServicoCanais["avisar"]>[1]) => servico.avisar(tenantId, p),

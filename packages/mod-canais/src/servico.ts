@@ -3,8 +3,10 @@
  * (serializada), então idempotência por wamid/chave e numeração de protocolo não disputam entre si.
  * Nenhuma chamada de rede acontece aqui dentro.
  */
+
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import { respeitaLimiteContato } from "@plataforma/mod-crm";
 import type { MensagemRecebida, StatusRecebido } from "./meta.ts";
 import {
   aplicarStatus,
@@ -469,6 +471,17 @@ export class ServicoCanais {
       const c = await tx.obter<Conversa>(T.conversa, e.conversaId);
       if (!c) throw new ErroCanais("NOT_FOUND", "Conversa não encontrada.");
       if (c.expurgada) throw new ErroCanais("PRECONDITION_FAILED", "Conversa expurgada pela retenção: não há destino.");
+      if (e.ativo) {
+        if (!c.pessoaId) throw new ErroCanais("PRECONDITION_FAILED", "Contato sem pessoa identificada.");
+        if (await tx.obter(T.optout, chaveTelefone(c.telefone)))
+          throw new ErroCanais("PRECONDITION_FAILED", "O cliente pediu descadastro.");
+        const contatos = (await tx.listar<{ pessoaId: string; empresaId: string; em: string }>(T.contatoAtivo)).map(
+          (i) => ({ ...i, ocorridaEm: new Date(i.em) }),
+        );
+        const limite = respeitaLimiteContato(contatos, c.pessoaId, this.agora());
+        if (!limite.permitido)
+          throw new ErroCanais("PRECONDITION_FAILED", limite.motivo ?? "Limite de contato do grupo.");
+      }
       let texto: string;
       let template: Envio["template"] = null;
       if (e.conteudo.tipo === "texto") {

@@ -87,6 +87,31 @@ describe("módulo pessoas: rotas do Cliente 360", () => {
     expect(acessos.map((a) => a.completo).sort()).toEqual([false, true]);
   });
 
+  it("resolve referência de origem só dentro da empresa e tenant, sem retornar contatos", async () => {
+    const { m, chamar } = montar();
+    const cadastro = await chamar(["pessoas.gravar"]).clientes.identificar({
+      ...EMPRESAS_EXEMPLO.otica,
+      sistema: "imobiliaria",
+      idExterno: "pedido-ficticio",
+      nome: "Cliente da referência",
+      telefones: ["(65) 99900-1111"],
+    });
+    expect(await m.servico.pessoaDaFonte(T, EMPRESAS_EXEMPLO.otica.empresaId, "imobiliaria", "pedido-ficticio")).toBe(
+      cadastro.pessoaId,
+    );
+    expect(
+      await m.servico.pessoaDaFonte(T, EMPRESAS_EXEMPLO.imobiliaria.empresaId, "imobiliaria", "pedido-ficticio"),
+    ).toBeNull();
+    expect(
+      await m.servico.pessoaDaFonte(
+        "00000000-0000-4000-8000-000000000099",
+        EMPRESAS_EXEMPLO.otica.empresaId,
+        "imobiliaria",
+        "pedido-ficticio",
+      ),
+    ).toBeNull();
+  });
+
   it("recusa campo de saúde no cadastro pela API (campo fora da lista)", async () => {
     const { chamar } = montar();
     await expect(

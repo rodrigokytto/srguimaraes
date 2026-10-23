@@ -897,6 +897,15 @@ export class ServicoCliente360 {
     throw new ErroCliente360("Redirecionamento de pessoa em ciclo.");
   }
 
+  /** Referência mínima para serviços internos: nenhum contato ou cadastro bruto é retornado. */
+  async pessoaDaFonte(tenantId: string, empresaId: string, sistema: string, idExterno: string): Promise<string | null> {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const registros = await tx.listar<RegistroFonte>("registro_fonte", { empresaId, sistema, idExterno });
+      if (registros.length !== 1 || registros[0]!.anonimizadoEm || !registros[0]!.pessoaId) return null;
+      return this.canonica(tx, registros[0]!.pessoaId!).catch(() => null);
+    });
+  }
+
   async resolverPessoa(tenantId: string, pessoaId: string): Promise<string | null> {
     return this.armazem.transacao(tenantId, (tx) => this.canonica(tx, pessoaId).catch(() => null));
   }

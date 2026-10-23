@@ -14,7 +14,7 @@ import {
 } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { bancosPadrao, criarModuloCredito } from "@plataforma/mod-credito";
-import { moduloCrm } from "@plataforma/mod-crm";
+import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import { AntivirusClamd, ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
 import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
@@ -23,13 +23,14 @@ import {
   acervoCasaNova,
   criarModuloImobiliaria,
   imoveisDemonstracao,
+  type OfertaComparavel,
   RepositorioArquivo,
   type RepositorioImobiliaria,
   RepositorioMemoria,
   RepositorioPostgres,
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
-import { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
+import { consultarMercadoCredito, criarModuloIntegracoes, type MercadoCredito } from "@plataforma/mod-integracoes";
 import {
   criarModuloLeiloes,
   normalizarNome,
@@ -117,8 +118,24 @@ export const estadoPersistente = repositorio instanceof RepositorioArquivo ? rep
 
 /** O redator de anúncios usa o Cérebro quando há um provedor de IA ligado (chave no cofre). */
 const temIA = configPorAmbiente().provedores.length > 0;
+let referenciaImobiliaria: { em: number; dados: MercadoCredito } | null = null;
+let consultaReferencia: Promise<MercadoCredito> | null = null;
+async function referenciasFinanciamento() {
+  if (referenciaImobiliaria && Date.now() - referenciaImobiliaria.em < 12 * 3600000) return referenciaImobiliaria.dados;
+  if (!consultaReferencia)
+    consultaReferencia = consultarMercadoCredito("imobiliario_tr")
+      .then((dados) => {
+        referenciaImobiliaria = { em: Date.now(), dados };
+        return dados;
+      })
+      .finally(() => {
+        consultaReferencia = null;
+      });
+  return consultaReferencia;
+}
 export const imobiliaria = criarModuloImobiliaria({
   repositorio,
+  referenciasFinanciamento,
   redigir: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "redacao_anuncio", prompt })).texto
     : undefined,
@@ -364,6 +381,91 @@ export const construtora = criarModuloConstrutora({
     nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
   }),
   exemplo: process.env.NODE_ENV !== "production" && process.env.CONSTRUTORA_EXEMPLO !== "0",
+});
+
+/** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */
+export const moduloCrm = criarModuloCrm({
+  repositorio: registros("crm"),
+  nomeResponsavel: (tenant, id) => usuarios.nome(tenant, id),
+  async prepararContato(ctx, empresa, acao) {
+    if (!acao.pessoaId)
+      return {
+        disponivel: false,
+        motivo: "Cadastro único ainda não vinculado ao pedido. Revise o Cliente 360; nada foi enviado.",
+      };
+    if (!ctx.servicos.existe("canais.comercial"))
+      return { disponivel: false, motivo: "Módulo de atendimento não habilitado. Nada foi enviado." };
+    return ctx.servicos
+      .obter<{
+        preparar(
+          contexto: typeof ctx,
+          empresa: string,
+          pessoa: string,
+        ): Promise<{ disponivel: boolean; motivo: string; conversaId?: string }>;
+      }>("canais.comercial")
+      .preparar(ctx, empresa, acao.pessoaId);
+  },
+
+  origens(ctx) {
+    const pode = (p: string) => ctx.permissoes.has("*") || ctx.permissoes.has(p);
+    return (["imobiliaria", "otica", "construtora", "leiloes"] as const).filter((o) =>
+      pode(o === "imobiliaria" ? "imobiliaria.lead.ler" : `${o}.ler`),
+    );
+  },
+
+  async empresas(ctx) {
+    const pode = (permissao: string) => ctx.permissoes.has("*") || ctx.permissoes.has(permissao);
+    const empresas: { id: string; nome: string; origem: EntradaAcaoComercial["origem"] }[] = [];
+    if (pode("imobiliaria.lead.ler")) {
+      const site = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "casanova");
+      if (site) empresas.push({ ...site, origem: "imobiliaria" });
+    }
+    if (pode("otica.ler")) empresas.push({ ...(await otica.comercial.empresa(ctx.tenantId)), origem: "otica" });
+    return empresas;
+  },
+  async fontes(ctx, empresa) {
+    const site = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "casanova");
+    if (site?.id === empresa) {
+      const fonte = ctx.servicos.obter<{
+        acoes(tenant: string, empresa: string): Promise<EntradaAcaoComercial[]>;
+        acoesExternas(tenant: string, empresa: string, ofertas: OfertaComparavel[]): Promise<EntradaAcaoComercial[]>;
+      }>("imobiliaria.comercial");
+      const resultados: FonteComercial[] = [{ origem: "imobiliaria", itens: await fonte.acoes(ctx.tenantId, empresa) }];
+      const pode = (p: string) => ctx.permissoes.has("*") || ctx.permissoes.has(p);
+      for (const origem of ["construtora", "leiloes"] as const) {
+        if (!pode(`${origem}.ler`) || !ctx.servicos.existe(`${origem}.comercial`)) continue;
+        try {
+          const ofertas = await ctx.servicos
+            .obter<{ ofertas(tenant: string, empresa: string): Promise<OfertaComparavel[]> }>(`${origem}.comercial`)
+            .ofertas(ctx.tenantId, empresa);
+          resultados.push({ origem, itens: await fonte.acoesExternas(ctx.tenantId, empresa, ofertas) });
+        } catch {
+          resultados.push({ origem, indisponivel: true });
+        }
+      }
+      if (ctx.servicos.existe("pessoas.referencias")) {
+        const pessoas = ctx.servicos.obter<{
+          pessoaDaFonte(t: string, e: string, s: string, id: string): Promise<string | null>;
+        }>("pessoas.referencias");
+        const cache = new Map<string, string | null>();
+        for (const resultado of resultados)
+          for (const item of resultado.indisponivel ? [] : resultado.itens) {
+            if (!cache.has(item.referenciaId))
+              cache.set(
+                item.referenciaId,
+                await pessoas.pessoaDaFonte(ctx.tenantId, empresa, "imobiliaria", item.referenciaId),
+              );
+            item.pessoaId = cache.get(item.referenciaId) ?? null;
+          }
+      }
+      return resultados;
+    }
+    if ((await otica.comercial.empresa(ctx.tenantId)).id === empresa) {
+      const fonte = ctx.servicos.obter<typeof otica.comercial>("otica.comercial");
+      return [{ origem: "otica", itens: await fonte.acoes(ctx) }];
+    }
+    throw new Error("Fonte comercial não disponível para esta empresa.");
+  },
 });
 
 /**

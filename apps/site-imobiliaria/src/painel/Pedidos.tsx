@@ -217,6 +217,15 @@ function CartaoPedido({
             {p.anuncio.valorPretendido ? `, pede ${reais(p.anuncio.valorPretendido)}` : ""}
           </p>
         )}
+        {p.tipo === "simulacao" && p.encomenda?.precoMax !== undefined && (
+          <p>
+            Faixa de compra informada na simulação:{" "}
+            <strong>
+              {reais(p.encomenda.precoMin ?? 0)} a {reais(p.encomenda.precoMax)}
+            </strong>
+            . A renda exata não foi armazenada neste pedido; crédito sujeito à análise.
+          </p>
+        )}
         {p.mensagem && <p className="pedido-mensagem">{p.mensagem}</p>}
         {p.consentimentoGrupo && <p className="nota">Aceita ofertas das outras empresas do grupo.</p>}
       </div>

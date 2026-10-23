@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, Glasses, Plus, ShieldCheck, Trash2 } from "l
 import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { AcoesDoGrupo } from "./AcoesDoGrupo";
 import { Carregando, Erro } from "./comum";
 import {
   AcoesOs,
@@ -149,6 +150,7 @@ export default function OticaGrupo() {
           </p>
         </div>
       </header>
+      <AcoesDoGrupo />
       {resumo.exemplo && (
         <p className="grupo-aviso" role="note">
           <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, esta

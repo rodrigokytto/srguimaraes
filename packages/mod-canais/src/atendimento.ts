@@ -311,7 +311,11 @@ export class CentralAtendimento {
    * consentimento (marketing próprio, ou compartilhamento no grupo quando a pessoa não tem vínculo
    * com a empresa) e limite de contato do grupo (4 em 30 dias, 48 h entre contatos).
    */
-  async verificarAtivo(t: string, c: Conversa): Promise<{ permitido: boolean; motivo?: string }> {
+  async verificarAtivo(
+    t: string,
+    c: Conversa,
+    conferirLimites = true,
+  ): Promise<{ permitido: boolean; motivo?: string }> {
     if (!c.pessoaId)
       return { permitido: false, motivo: "Contato sem cadastro no Cliente 360: não há consentimento verificável." };
     if (await this.d.servico.temOptOut(t, c.telefone))
@@ -326,7 +330,7 @@ export class CentralAtendimento {
       const finalidade = vinculos.includes(c.empresaId) ? "marketing_proprio" : "compartilhamento_grupo";
       const ok = await s
         .obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
-        .possuiBase(t, c.pessoaId, finalidade);
+        .possuiBase(t, c.pessoaId, finalidade, c.empresaId);
       if (!ok)
         return {
           permitido: false,
@@ -338,6 +342,8 @@ export class CentralAtendimento {
     } catch {
       return { permitido: false, motivo: "Não foi possível conferir o consentimento: mensagem ativa bloqueada." };
     }
+    // O contato desta fila já foi reservado atomicamente. Na entrega, revalidar autorização sem contar a própria reserva duas vezes.
+    if (!conferirLimites) return { permitido: true };
     const agora = this.agora();
     const proprio = respeitaLimiteContato(await this.d.servico.contatosAtivos(t, c.pessoaId), c.pessoaId, agora);
     if (!proprio.permitido) return { permitido: false, motivo: proprio.motivo };
@@ -372,6 +378,40 @@ export class CentralAtendimento {
           }),
         );
         continue;
+      }
+      if (envio.ativo) {
+        const autorizacao = await this.verificarAtivo(t, conversa, false);
+        if (!autorizacao.permitido) {
+          resultados.push(
+            await this.d.servico.concluir(t, envio.id, {
+              ok: false,
+              retentavel: false,
+              erro: `Envio ativo bloqueado: ${autorizacao.motivo}`,
+            }),
+          );
+          continue;
+        }
+        const modelos = await this.d.servico.listarTemplates(t);
+        if (
+          !envio.template ||
+          !modelos.some(
+            (m) =>
+              m.nome === envio.template!.nome &&
+              m.idioma === envio.template!.idioma &&
+              m.situacao === "aprovado" &&
+              m.categoria === "marketing" &&
+              (!m.canalId || m.canalId === conversa.canalId),
+          )
+        ) {
+          resultados.push(
+            await this.d.servico.concluir(t, envio.id, {
+              ok: false,
+              retentavel: false,
+              erro: "Template de marketing não está aprovado para este canal.",
+            }),
+          );
+          continue;
+        }
       }
       if (envio.tipo === "texto" && !janelaAberta(conversa.ultimaEntradaEm, this.agora())) {
         resultados.push(

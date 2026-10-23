@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { AcoesDoGrupo } from "./AcoesDoGrupo";
 import {
   AvisoTeste,
   BotaoTodos,
@@ -16,7 +17,6 @@ import {
   quando,
   usePaineis,
 } from "./comum";
-
 import { Decisoes } from "./Decisoes";
 
 export type Processo = Plataforma["hoje"]["processos"][number];
@@ -66,7 +66,11 @@ export function Hoje() {
         </div>
       </header>
       <AvisoTeste />
-      <Decisoes dados={d.decisoes} />
+      <AcoesDoGrupo />
+      <details>
+        <summary>Fila operacional da imobiliária</summary>
+        <Decisoes dados={d.decisoes} />
+      </details>
 
       <section aria-label="Pulso da imobiliária" className="plat-numeros">
         <Link

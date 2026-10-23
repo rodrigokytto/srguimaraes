@@ -394,3 +394,8 @@ PR #18, código d457bce: nove coletores na Central de Integrações, habilitaç�
 ## Integração final publicada — Codex, 22/10/2026
 
 PR #21, branch integracao-final-20261022 → main, aberto para revisão humana. Código da imagem 246e4d9, revisão promovida casanova-teste-00070-fen com 100% no domínio principal. Homologação autenticada concluída em nove telas, em 390 e 1440 px, antes da promoção exata. Backup 1792710141853; três migrations aditivas concluídas, arquivos aplicados intactos; conta/Cloud SQL/segredos e 14 tags preservados. Radar mantém 524 anúncios regionais, 183 referências externas e 23.099 oportunidades de leilões. Reversão: casanova-teste-00066-bul, somente tráfego, sem desfazer migrations. Consulte PRODUCAO-CONSOLIDADA-20261022.md e liberacao-20261022.json para o digest, as saídas e as pendências externas. O trabalho de publicação desta integração terminou; coordenar qualquer próxima publicação e preservar esta linha, sem promover imagens antigas. Nenhum merge do próprio PR #21 executado.
+
+
+## Onda A — implementação autorizada em 22/10/2026
+
+O responsável confirmou implementar os quatro recursos, além da consolidação já publicada. O Codex continua como operador da próxima publicação no serviço casanova-teste e no banco casanova-pg, pela branch integracao-final-20261022 e PR #21. Não publicar em paralelo. A referência anterior é casanova-teste-00070-fen; deve ser conferida novamente antes da candidata e da promoção. A implementação desta onda está em validação local; nenhuma alteração desta onda foi publicada neste ponto do registro. Preservar as migrations históricas, a conta, o banco, os segredos e todas as tags. Meta, fiscal, bancos e bucket continuam dependendo de configuração/homologação real, sem ativação simulada.

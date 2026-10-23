@@ -63,7 +63,14 @@ class CerebroFalso implements CerebroAtendimento {
   }
 }
 
-function montar(opcoes: { ia?: boolean; consentimentos?: Set<string>; vinculos?: Record<string, string[]> } = {}) {
+function montar(
+  opcoes: {
+    ia?: boolean;
+    consentimentos?: Set<string>;
+    vinculos?: Record<string, string[]>;
+    validarConsentimento?: (tenant: string, pessoa: string, finalidade: string, empresa?: string) => boolean;
+  } = {},
+) {
   let instante = new Date("2026-10-21T15:00:00Z");
   const agora = () => instante;
   const adaptador = new AdaptadorFalso();
@@ -72,8 +79,10 @@ function montar(opcoes: { ia?: boolean; consentimentos?: Set<string>; vinculos?:
   const servicos = new RegistroServicos();
   const consentimentos = opcoes.consentimentos ?? new Set<string>();
   servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, {
-    possuiBase: async (_t: string, pessoaId: string, finalidade: string) =>
-      consentimentos.has(`${pessoaId}:${finalidade}`),
+    possuiBase: async (tenant: string, pessoaId: string, finalidade: string, empresa?: string) =>
+      opcoes.validarConsentimento
+        ? opcoes.validarConsentimento(tenant, pessoaId, finalidade, empresa)
+        : consentimentos.has(`${pessoaId}:${finalidade}`),
   });
   servicos.registrar("pessoas.vinculos", {
     empresasDaPessoa: async (_t: string, pessoaId: string) => opcoes.vinculos?.[pessoaId] ?? [],
@@ -432,6 +441,47 @@ describe("janela de 24 h, templates, consentimento e limite de contato", () => {
     t.avancar(3_600_000);
     await t.texto("100000000001", t.cliente, "ok");
     await expect(enviar("mkt-00003")).rejects.toThrow("Intervalo mínimo de 48h");
+  });
+
+  it("não usa consentimento de marketing concedido para outra empresa", async () => {
+    const vinculos: Record<string, string[]> = {};
+    const t = await preparar({
+      vinculos,
+      validarConsentimento: (_t, _p, finalidade, empresa) =>
+        finalidade === "marketing_proprio" && empresa === EMPRESA_OTICA,
+    });
+    vinculos[t.pessoaId] = [EMPRESA_IMOB];
+    const modelo = await t.tpl("marketing", "outra_empresa");
+    await expect(
+      t.chamar().conversas.responder({
+        id: t.conversaId,
+        chave: "empresa-errada",
+        conteudo: { tipo: "template", templateId: modelo.id, variaveis: ["Cliente"] },
+      }),
+    ).rejects.toThrow("consentimento");
+    expect(t.adaptador.enviados).toHaveLength(0);
+  });
+
+  it("revogação depois do enfileiramento impede entrega e duplicações concorrentes", async () => {
+    const t = await preparar();
+    const modelo = await t.tpl("marketing", "recompra_regua");
+    t.consentimentos.add(`${t.pessoaId}:compartilhamento_grupo`);
+    const entrada = {
+      conversaId: t.conversaId,
+      conteudo: { tipo: "template" as const, templateId: modelo.id, variaveis: ["Cliente"] },
+      autor: "teste",
+      ativo: true,
+    };
+    const resultados = await Promise.allSettled(
+      ["fila-ativa-a", "fila-ativa-b"].map((chave) => t.m.servico.enfileirar(A, { ...entrada, chave })),
+    );
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    t.consentimentos.clear();
+    const saidas = await t.m.central.processarFila(A);
+    expect(saidas).toHaveLength(1);
+    expect(saidas[0]?.estado).toBe("falhou");
+    expect(saidas[0]?.ultimoErro).toContain("consentimento");
+    expect(t.adaptador.enviados).toHaveLength(0);
   });
 
   it("descadastro (PARAR) revoga mensagens ativas e confirma ao cliente", async () => {

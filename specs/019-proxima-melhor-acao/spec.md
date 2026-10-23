@@ -1,6 +1,6 @@
 # Próxima melhor ação do grupo
 
-Estado: proposta da onda A; não implementada nem ativada por esta entrega.
+Estado: implementação em validação local, autorizada pelo responsável; esta onda ainda não foi publicada. A configuração/homologação das integrações externas continua pendente conforme decisão do responsável.
 
 ## Comportamento
 
