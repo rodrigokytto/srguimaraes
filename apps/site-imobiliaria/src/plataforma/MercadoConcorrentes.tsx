@@ -337,7 +337,9 @@ export function ConstrutorasRegiao() {
       </div>
       {erro && <p className="mdi-erro">{erro}</p>}
       {!d ? (
-        <p className="mdi-vazio">Ainda sem dados. A coleta roda junto com o radar diário.</p>
+        <p className="mdi-vazio">
+          Ainda sem dados de construtoras. Confira a configuração da fonte em Integrações ou solicite a atualização.
+        </p>
       ) : (
         <>
           <p className="mdi-rodape">

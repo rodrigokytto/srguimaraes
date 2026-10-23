@@ -1,15 +1,15 @@
 {
   "data": "2026-10-23",
-  "estado": "consolidacao_validada_localmente_sem_publicacao",
+  "estado": "consolidacao_corrigida_apos_qa_autenticada",
   "mercado": "7bb5eb2e82785997dcf05f402b34f72cec72119c",
   "mainPR24": "af6be3607a86fc4c3381b5662a9afb9779f021f0",
   "candidataAnterior": "casanova-teste-00087-mig",
   "candidataAnteriorDigest": "sha256:02708a0272d2de9b4f70ab017999bd415e176828977813506fc9cafc4d7686e7",
   "producaoConferida": "casanova-teste-00085-gux",
-  "mudancasRuntimeComparadasCandidataAnterior": false,
+  "mudancasRuntimeComparadasCandidataAnterior": true,
   "publicacaoGcpExecutada": false,
   "migracoesNovas": false,
-  "testesNode": 803,
+  "testesNode": 805,
   "apiPostgresReal": 8,
   "jornadasPrd": 44,
   "exclusivasDemonstracaoIgnoradas": 4,
@@ -18,12 +18,16 @@
   "arquiteturaDependencias": 1690,
   "licencasWorkspaces": 20,
   "knip": true,
-  "visualAutenticada": false,
+  "visualAutenticada": true,
   "pendencias": [
-    "Revisão humana do PR de consolidação",
-    "Conferência visual autenticada",
-    "Nova imagem com o commit consolidado, candidata sem tráfego, backup novo e promoção exata por etag pelo operador responsável"
+    "CI do novo commit após correção",
+    "Revisão humana do PR31",
+    "Nova imagem consolidada, candidata sem tráfego, conferência, backup novo e promoção exata pelo operador responsável",
+    "Ativação do executor de mercado em etapa separada"
   ],
   "canaisAtivados": false,
-  "harvey": "Triagem/importação existentes; nova prospecção autônoma ainda não implementada. Reutilizar o executor do mercado em fase própria."
+  "harvey": "Triagem/importação existentes; nova prospecção autônoma ainda não implementada. Reutilizar o executor do mercado em fase própria.",
+  "visualCodigoCandidato": "7bb5eb2",
+  "previaVisualCorrecaoLocal": true,
+  "correcaoDiasConsecutivos": true
 }

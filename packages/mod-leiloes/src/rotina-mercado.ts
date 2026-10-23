@@ -144,6 +144,9 @@ export function analisarDia(p: {
   tarefasAbertas: TarefaPreco[];
 }) {
   const ontem = new Map((p.anterior?.unidades ?? []).map((u) => [u.chave, u]));
+  // Snapshot ausente em um dia quebra a evidência de permanência consecutiva.
+  const diaAnterior = new Date(Date.parse(`${p.dia}T00:00:00Z`) - DIA).toISOString().slice(0, 10);
+  const diasConsecutivos = p.anterior?.dia === diaAnterior;
   const comparacoes = p.nossos
     .filter((a) => a.operacao !== "leilao")
     .map((a) => ({ a, c: compararImovel({ alvo: a, mercado: p.mercado, parametros: p.parametros }) }));
@@ -164,7 +167,7 @@ export function analisarDia(p: {
       diferencaMedianaPct: c.diferencaMedianaPct,
       amostra: c.amostra,
       faixa: c.faixaPreco,
-      diasAcima: c.posicao === "acima" ? (antes?.posicao === "acima" ? antes.diasAcima + 1 : 1) : 0,
+      diasAcima: c.posicao === "acima" ? (diasConsecutivos && antes?.posicao === "acima" ? antes.diasAcima + 1 : 1) : 0,
     };
   });
   const externos = p.mercado.filter((a) => a.fonte !== "acervo");

@@ -183,7 +183,7 @@ export function MercadoDiario() {
     <section className="mercado-diario">
       <header className="mdi-topo">
         <div>
-          <p className="mdi-sobre">Radar regional · rotina diária às 6h40 (Cuiabá)</p>
+          <p className="mdi-sobre">Radar regional · coleta e análise do mercado</p>
           <h1>Mercado do dia{ultima ? ` · ${diaBr(ultima.dia)}` : ""}</h1>
           <p>
             Nossas unidades contra imobiliárias, construtoras e portais da região, no mesmo padrão. Detalhe por imóvel e
@@ -197,15 +197,23 @@ export function MercadoDiario() {
           </button>
         )}
       </header>
+      <p className="mdi-vazio">
+        O horário automático depende do executor configurado. Esta tela mostra análises registradas; não confirma a
+        ativação da agenda externa. Ao executar a rotina, avisos internos só são enviados se os canais da equipe
+        estiverem configurados.
+      </p>
       {aviso && <p className="mdi-aviso">{aviso}</p>}
       {erro && <p className="mdi-erro">{erro}</p>}
       {!ultima ? (
-        <p className="mdi-vazio">A rotina ainda não rodou. Ela roda sozinha depois da coleta diária.</p>
+        <p className="mdi-vazio">
+          Ainda não há uma análise registrada. Confira a coleta e o agendamento em Integrações ou execute a rotina
+          agora.
+        </p>
       ) : (
         <>
           <dl className="mdi-resumo">
             <div>
-              <dt>Anúncios no radar</dt>
+              <dt>Referências externas</dt>
               <dd>{ultima.snapshot.mercado.anuncios.toLocaleString("pt-BR")}</dd>
             </div>
             <div>
