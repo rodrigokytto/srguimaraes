@@ -12,5 +12,8 @@ CREATE INDEX IF NOT EXISTS registro_empresa ON crm.registro (tenant_id, empresa_
 ALTER TABLE crm.registro ENABLE ROW LEVEL SECURITY;
 ALTER TABLE crm.registro FORCE ROW LEVEL SECURITY;
 CREATE POLICY isolamento_tenant ON crm.registro
- USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
- WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+ USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+ WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY barreira_tenant ON crm.registro AS RESTRICTIVE
+ USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+ WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);

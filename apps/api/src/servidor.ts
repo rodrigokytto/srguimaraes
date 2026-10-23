@@ -213,8 +213,8 @@ app.post("/interno/eventos/reprocessar", async (req, reply) => {
 // ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
 
 const PERMISSOES_EQUIPE = [
-  "crm.ler",
-  "crm.oportunidade.gravar",
+  "crm.comercial.ler",
+  "crm.comercial.gravar",
   "imobiliaria.ler",
   "imobiliaria.imovel.gravar",
   "imobiliaria.imovel.publicar",
@@ -285,8 +285,8 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
   // os consentimentos de lembrete; prescrever continua com o profissional, fora do sistema.
   if (u.perfil === "otica_atendente")
     return [
-      "crm.ler",
-      "crm.oportunidade.gravar",
+      "crm.comercial.ler",
+      "crm.comercial.gravar",
       "otica.ler",
       "otica.vender",
       "otica.os",
@@ -309,7 +309,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     return [
       ...PERMISSOES_EQUIPE,
       "acesso.gerenciar",
-      "crm.configurar",
+      "crm.comercial.configurar",
       "portal.gerenciar",
       "ia.usar",
       ...PERMISSOES_IA_GESTAO,

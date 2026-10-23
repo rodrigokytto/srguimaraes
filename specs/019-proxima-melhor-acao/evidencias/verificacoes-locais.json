@@ -1,0 +1,31 @@
+{
+  "estado": "validacao_local_concluida",
+  "unitariosAprovados": 748,
+  "tipos": true,
+  "arquitetura": {
+    "modulos": 467,
+    "dependencias": 1592,
+    "violacoes": 0
+  },
+  "licencasWorkspaces": 20,
+  "siteDesktopCelular": {
+    "aprovados": 8
+  },
+  "portalDesktopCelular": {
+    "aprovados": 44
+  },
+  "producaoLocal": {
+    "postgresReal": true,
+    "runtimeSemDDL": true,
+    "testesAPI": 8,
+    "jornadasAprovadas": 40,
+    "exclusivosExemploIgnorados": 4,
+    "modulos": 14
+  },
+  "historicoProducao": 34,
+  "migrationNova": "crm/0002_acoes_comerciais.sql",
+  "segundaExecucaoMigracoes": 0,
+  "dadosFicticiosSomenteLocais": true,
+  "enviosExternosExecutados": false,
+  "publicacaoDestaOnda": false
+}

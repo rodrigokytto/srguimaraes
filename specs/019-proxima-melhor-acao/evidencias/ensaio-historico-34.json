@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "postgres": "postgres (PostgreSQL) 16.15 (Homebrew)",
+  "historicoReal": 34,
+  "legadasSemChecksum": ["otica/0001_registros.sql"],
+  "aplicadasHistoricas": 33,
+  "pendentesAplicadas": 1,
+  "migracoesVerificadas": 31,
+  "novas": ["Migration aplicada: crm/0002_acoes_comerciais.sql"],
+  "checksumsHistoricosPreservados": true,
+  "mercadoHistoricoPreservadoSemApagarOrigem": true,
+  "copiaMercadoExecutadaNestaSimulacao": false,
+  "migradorSemBypassRls": true,
+  "rlsIsolaTenant": true,
+  "rlsForcado": true,
+  "segundaExecucao": 0
+}

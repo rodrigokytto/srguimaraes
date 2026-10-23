@@ -13,7 +13,12 @@ import {
 import { TRPCError } from "@trpc/server";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
-import { type AcaoComercial, AcoesComerciais, type EntradaAcaoComercial } from "./acoes-comerciais.ts";
+import {
+  type AcaoComercial,
+  AcoesComerciais,
+  type EntradaAcaoComercial,
+  motivoAcaoComercial,
+} from "./acoes-comerciais.ts";
 import { exigeConsentimentoGrupo, respeitaLimiteContato } from "./regras.ts";
 import { atividades, funis, oportunidades } from "./schema.ts";
 
@@ -141,8 +146,8 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
   };
   const entradaEmpresa = z.object({ empresaId: z.string().uuid() });
   const comercialRouter = router({
-    empresas: procedimentoComPermissao("crm.ler").query(({ ctx }) => empresas(ctx)),
-    painel: procedimentoComPermissao("crm.ler")
+    empresas: procedimentoComPermissao("crm.comercial.ler").query(({ ctx }) => empresas(ctx)),
+    painel: procedimentoComPermissao("crm.comercial.ler")
       .input(
         entradaEmpresa.extend({ responsavelId: z.string().uuid().optional(), semResponsavel: z.boolean().optional() }),
       )
@@ -163,7 +168,7 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
           ),
         };
       }),
-    prepararContato: procedimentoComPermissao("crm.oportunidade.gravar")
+    prepararContato: procedimentoComPermissao("crm.comercial.gravar")
       .input(entradaEmpresa.extend({ id: z.string().regex(/^[a-f0-9]{64}$/), versao: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
         await autorizar(ctx, input.empresaId);
@@ -194,7 +199,7 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
         if (
           acao.responsavelId &&
           acao.responsavelId !== ctx.usuarioId &&
-          !ctx.permissoes.has("crm.configurar") &&
+          !ctx.permissoes.has("crm.comercial.configurar") &&
           !ctx.permissoes.has("*")
         )
           throw new TRPCError({ code: "FORBIDDEN", message: "A ação pertence a outro responsável." });
@@ -206,23 +211,24 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
           };
         return config.prepararContato(ctx, input.empresaId, acao);
       }),
-    configurar: procedimentoComPermissao("crm.configurar")
+    configurar: procedimentoComPermissao("crm.comercial.configurar")
       .input(entradaEmpresa.extend({ ativa: z.boolean(), confirmado: z.literal(true) }))
       .mutation(async ({ ctx, input }) => {
         await autorizar(ctx, input.empresaId);
         if (!ctx.usuarioId) throw new TRPCError({ code: "FORBIDDEN", message: "Entre com usuário individual." });
         return comercial.configurar(ctx.tenantId, input.empresaId, ctx.usuarioId, input.ativa);
       }),
-    atualizar: procedimentoComPermissao("crm.oportunidade.gravar")
+    atualizar: procedimentoComPermissao("crm.comercial.gravar")
       .input(entradaEmpresa)
       .mutation(({ ctx, input }) => atualizar(ctx, input.empresaId)),
-    comandar: procedimentoComPermissao("crm.oportunidade.gravar")
+    comandar: procedimentoComPermissao("crm.comercial.gravar")
       .input(
         entradaEmpresa.extend({
           id: z.string().regex(/^[a-f0-9]{64}$/),
           versao: z.number().int().positive(),
           chave: z.string().uuid(),
           acao: z.enum(["concluir", "adiar", "descartar"]),
+          motivo: motivoAcaoComercial,
           ate: z.string().optional(),
         }),
       )
@@ -239,7 +245,7 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
           });
         const { empresaId, ...cmd } = input;
         return comercial.comandar(ctx.tenantId, empresaId, ctx.usuarioId, cmd, {
-          gerenciarEquipe: ctx.permissoes.has("crm.configurar") || ctx.permissoes.has("*"),
+          gerenciarEquipe: ctx.permissoes.has("crm.comercial.configurar") || ctx.permissoes.has("*"),
           origens: config.origens?.(ctx),
         });
       }),
@@ -248,7 +254,9 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
     comercial: comercialRouter,
     funis: router({
       listar: procedimentoComPermissao("crm.ler").query(({ ctx }) =>
-        comTenant(ctx.db as Banco, ctx.tenantId, (tx) => tx.select().from(funis)),
+        config.repositorio?.modo === "memoria"
+          ? config.repositorio.transacao(ctx.tenantId, (tx) => tx.listar<typeof funis.$inferSelect>("funil_crm"))
+          : comTenant(ctx.db as Banco, ctx.tenantId, (tx) => tx.select().from(funis)),
       ),
       criar: procedimentoComPermissao("crm.configurar")
         .input(
@@ -298,14 +306,23 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
       agenda: procedimentoComPermissao("crm.ler")
         .input(z.object({ ate: z.string().datetime().optional() }))
         .query(({ ctx, input }) =>
-          comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
-            tx
-              .select()
-              .from(oportunidades)
-              .where(lte(oportunidades.proximaAcaoEm, input.ate ? new Date(input.ate) : new Date()))
-              .orderBy(asc(oportunidades.proximaAcaoEm))
-              .limit(200),
-          ),
+          config.repositorio?.modo === "memoria"
+            ? config.repositorio.transacao(ctx.tenantId, async (tx) =>
+                (await tx.listar<typeof oportunidades.$inferSelect>("oportunidade_crm"))
+                  .filter(
+                    (o) =>
+                      o.proximaAcaoEm && new Date(o.proximaAcaoEm) <= (input.ate ? new Date(input.ate) : new Date()),
+                  )
+                  .sort((a, b) => new Date(a.proximaAcaoEm!).getTime() - new Date(b.proximaAcaoEm!).getTime()),
+              )
+            : comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
+                tx
+                  .select()
+                  .from(oportunidades)
+                  .where(lte(oportunidades.proximaAcaoEm, input.ate ? new Date(input.ate) : new Date()))
+                  .orderBy(asc(oportunidades.proximaAcaoEm))
+                  .limit(200),
+              ),
         ),
     }),
 
@@ -385,7 +402,14 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
     versao: "0.1.0",
     descricao: "Funis, oportunidades e histórico de contatos do grupo, com limite de contato e regra de oferta cruzada",
     dependeDe: ["core", "pessoas"],
-    permissoes: ["crm.ler", "crm.configurar", "crm.oportunidade.gravar"],
+    permissoes: [
+      "crm.ler",
+      "crm.configurar",
+      "crm.oportunidade.gravar",
+      "crm.comercial.ler",
+      "crm.comercial.gravar",
+      "crm.comercial.configurar",
+    ],
     eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
     router: roteador,
     ferramentas: [ferramentaPodeContatar, ferramentaRegistrarInteresse],
@@ -428,6 +452,14 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
         await comercialRepositorio.transacao(evento.tenantId, (tx) =>
           tx.salvar("qualificacao_lead", dado.leadId, dado.empresaId, { ...dado, proximaAcao }),
         );
+        if (config.repositorio?.modo === "memoria") {
+          await comercialRepositorio.transacao(evento.tenantId, async (tx) => {
+            const id = identidade(`${evento.tenantId}:${dado.empresaId}:lead:${dado.leadId}`);
+            const anterior = await tx.obter<typeof oportunidades.$inferSelect>("oportunidade_crm", id, dado.empresaId);
+            if (anterior) await tx.salvar("oportunidade_crm", id, dado.empresaId, { ...anterior, proximaAcao });
+          });
+          return;
+        }
         await comTenant(deps.db as Banco, evento.tenantId, (tx) =>
           tx
             .update(oportunidades)
@@ -457,25 +489,19 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
         );
         const funilId = identidade(`${evento.tenantId}:${d.empresaId}:imobiliaria:entrada`),
           oportunidadeId = identidade(`${evento.tenantId}:${d.empresaId}:lead:${d.leadId}`);
-        await comTenant(deps.db as Banco, evento.tenantId, async (tx) => {
-          await tx
-            .insert(funis)
-            .values({
-              id: funilId,
-              tenantId: evento.tenantId,
-              empresaId: d.empresaId,
-              nome: "Atendimento imobiliário",
-              etapas: [
-                { chave: "novo", nome: "Novo interesse", tipo: "aberta" },
-                { chave: "atendimento", nome: "Em atendimento", tipo: "aberta" },
-                { chave: "ganho", nome: "Concluído", tipo: "ganha" },
-                { chave: "perdido", nome: "Encerrado", tipo: "perdida" },
-              ],
-            })
-            .onConflictDoNothing();
-          await tx
-            .insert(oportunidades)
-            .values({
+        if (config.repositorio?.modo === "memoria") {
+          const nova = await comercialRepositorio.transacao(evento.tenantId, async (tx) => {
+            if (await tx.obter("oportunidade_crm", oportunidadeId, d.empresaId)) return false;
+            if (!(await tx.obter("funil_crm", funilId, d.empresaId)))
+              await tx.salvar("funil_crm", funilId, d.empresaId, {
+                id: funilId,
+                tenantId: evento.tenantId,
+                empresaId: d.empresaId,
+                nome: "Atendimento imobiliário",
+                etapas: [{ chave: "novo", nome: "Novo interesse", tipo: "aberta" }],
+                criadoEm: new Date(),
+              } satisfies typeof funis.$inferSelect);
+            await tx.salvar("oportunidade_crm", oportunidadeId, d.empresaId, {
               id: oportunidadeId,
               tenantId: evento.tenantId,
               empresaId: d.empresaId,
@@ -485,11 +511,53 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
               titulo: `Pedido de ${d.tipo}`,
               origem: d.origem === "site" ? "site" : "carteira",
               itemRef: d.imovelId ?? `lead:${d.leadId}`,
+              valorEstimado: null,
+              scorePropensao: null,
+              momentoIdealEm: null,
               proximaAcao: qualificacao?.proximaAcao ?? "Responder ao pedido recebido",
               proximaAcaoEm: new Date(),
-            })
-            .onConflictDoNothing();
-        });
+              responsavelId: null,
+              criadoEm: new Date(),
+              atualizadoEm: new Date(),
+            } satisfies typeof oportunidades.$inferSelect);
+            return true;
+          });
+          if (!nova) return;
+        } else {
+          await comTenant(deps.db as Banco, evento.tenantId, async (tx) => {
+            await tx
+              .insert(funis)
+              .values({
+                id: funilId,
+                tenantId: evento.tenantId,
+                empresaId: d.empresaId,
+                nome: "Atendimento imobiliário",
+                etapas: [
+                  { chave: "novo", nome: "Novo interesse", tipo: "aberta" },
+                  { chave: "atendimento", nome: "Em atendimento", tipo: "aberta" },
+                  { chave: "ganho", nome: "Concluído", tipo: "ganha" },
+                  { chave: "perdido", nome: "Encerrado", tipo: "perdida" },
+                ],
+              })
+              .onConflictDoNothing();
+            await tx
+              .insert(oportunidades)
+              .values({
+                id: oportunidadeId,
+                tenantId: evento.tenantId,
+                empresaId: d.empresaId,
+                funilId,
+                pessoaId: d.pessoaId,
+                etapa: "novo",
+                titulo: `Pedido de ${d.tipo}`,
+                origem: d.origem === "site" ? "site" : "carteira",
+                itemRef: d.imovelId ?? `lead:${d.leadId}`,
+                proximaAcao: qualificacao?.proximaAcao ?? "Responder ao pedido recebido",
+                proximaAcaoEm: new Date(),
+              })
+              .onConflictDoNothing();
+          });
+        }
         await deps.eventos.publicar("crm.oportunidade.criada", evento.tenantId, {
           oportunidadeId,
           pessoaId: d.pessoaId,

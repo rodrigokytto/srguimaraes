@@ -1,5 +1,5 @@
 import type { AppRouter } from "@plataforma/api/catalogo";
-import type { inferRouterOutputs } from "@trpc/server";
+import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -7,15 +7,18 @@ import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 
+type Motivo = inferRouterInputs<AppRouter>["crm"]["comercial"]["comandar"]["motivo"];
 type Painel = inferRouterOutputs<AppRouter>["crm"]["comercial"]["painel"];
 
 function Fila({ empresaId }: { empresaId: string }) {
   const [filtro, setFiltro] = useState("todos");
+  const [motivos, setMotivos] = useState<Record<string, Motivo | "">>({});
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
   const [conversa, setConversa] = useState<string | null>(null);
+  const [ativaPretendida, setAtivaPretendida] = useState<boolean | null>(null);
   const ambiente = useAmbiente();
-  const editar = temPermissao(ambiente, "crm.oportunidade.gravar");
+  const editar = temPermissao(ambiente, "crm.comercial.gravar");
   const r = useCarregar(
     () =>
       api.crm.comercial.painel.query({
@@ -31,6 +34,20 @@ function Fila({ empresaId }: { empresaId: string }) {
     }, 60000);
     return () => window.clearInterval(timer);
   }, [r.recarregar]);
+  useEffect(() => {
+    if (ativaPretendida !== null && r.dados?.ativa === ativaPretendida) setAtivaPretendida(null);
+  }, [ativaPretendida, r.dados?.ativa]);
+  function configurar(ativa: boolean) {
+    setAtivaPretendida(ativa);
+    return executar(async () => {
+      try {
+        await api.crm.comercial.configurar.mutate({ empresaId, ativa, confirmado: true });
+      } catch (erro) {
+        setAtivaPretendida(null);
+        throw erro;
+      }
+    });
+  }
   async function executar(operacao: () => Promise<unknown>) {
     if (ocupado) return;
     setOcupado(true);
@@ -46,6 +63,11 @@ function Fila({ empresaId }: { empresaId: string }) {
     }
   }
   function decidir(a: Painel["acoes"][number], acao: "concluir" | "adiar" | "descartar") {
+    const motivo = acao === "concluir" ? "acao_realizada" : acao === "adiar" ? "retomar_depois" : motivos[a.id];
+    if (!motivo) {
+      setAviso("Escolha o motivo do descarte.");
+      return;
+    }
     return executar(() =>
       api.crm.comercial.comandar.mutate({
         empresaId,
@@ -53,6 +75,7 @@ function Fila({ empresaId }: { empresaId: string }) {
         versao: a.versao,
         chave: crypto.randomUUID(),
         acao,
+        motivo,
         ...(acao === "adiar" ? { ate: new Date(Date.now() + 86400000).toISOString() } : {}),
       }),
     );
@@ -98,17 +121,13 @@ function Fila({ empresaId }: { empresaId: string }) {
         <Carregando texto="Consultando ações comerciais…" />
       ) : (
         <>
-          {temPermissao(ambiente, "crm.configurar") && (
+          {temPermissao(ambiente, "crm.comercial.configurar") && (
             <label>
               <input
                 type="checkbox"
-                checked={r.dados.ativa}
-                disabled={ocupado}
-                onChange={(e) =>
-                  executar(() =>
-                    api.crm.comercial.configurar.mutate({ empresaId, ativa: e.target.checked, confirmado: true }),
-                  )
-                }
+                checked={ativaPretendida ?? r.dados.ativa}
+                disabled={ocupado || r.carregando}
+                onChange={(e) => configurar(e.currentTarget.checked)}
               />{" "}
               Reavaliação automática desta empresa
             </label>
@@ -204,10 +223,23 @@ function Fila({ empresaId }: { empresaId: string }) {
                           >
                             Adiar 1 dia
                           </button>
+                          <label>
+                            Motivo do descarte{" "}
+                            <select
+                              value={motivos[a.id] ?? ""}
+                              onChange={(e) => setMotivos((v) => ({ ...v, [a.id]: e.target.value as Motivo }))}
+                            >
+                              <option value="">Selecione</option>
+                              <option value="sem_interesse">Sem interesse</option>
+                              <option value="dados_incorretos">Dados incorretos</option>
+                              <option value="duplicada">Duplicada</option>
+                              <option value="fora_do_perfil">Fora do perfil</option>
+                            </select>
+                          </label>
                           <button
                             type="button"
                             className="plat-botao sec"
-                            disabled={ocupado}
+                            disabled={ocupado || !motivos[a.id]}
                             onClick={() => decidir(a, "descartar")}
                           >
                             Descartar
@@ -262,5 +294,5 @@ function Empresas() {
 }
 export function AcoesDoGrupo() {
   const ambiente = useAmbiente();
-  return temPermissao(ambiente, "crm.ler") ? <Empresas /> : null;
+  return temPermissao(ambiente, "crm.comercial.ler") ? <Empresas /> : null;
 }

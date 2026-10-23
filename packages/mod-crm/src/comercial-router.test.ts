@@ -30,7 +30,7 @@ function montar() {
     ...deps,
     tenantId: tenant,
     usuarioId: usuario,
-    permissoes: new Set(["crm.ler", "crm.oportunidade.gravar", "crm.configurar"]),
+    permissoes: new Set(["crm.ler", "crm.comercial.ler", "crm.comercial.gravar", "crm.comercial.configurar"]),
   };
   return {
     m,
@@ -52,6 +52,33 @@ describe("Composição da fila comercial", () => {
     expect(painel.usuarioId).toBe(usuario);
     await expect(cliente.comercial.painel({ empresaId: usuario })).rejects.toThrow("Empresa não disponível");
   });
+  it("projeta o lead no modo memória sem exigir um Postgres externo e sem duplicar oportunidade", async () => {
+    const t = montar();
+    const vinculado = novoEvento("pessoas.lead.vinculado", tenant, {
+      leadId: usuario,
+      pessoaId: usuario,
+      empresaId: empresa,
+      tipo: "contato",
+      imovelId: null,
+      origem: "site",
+    });
+    await t.m.eventosConsumidos!["pessoas.lead.vinculado"]!(vinculado);
+    await t.m.eventosConsumidos!["pessoas.lead.vinculado"]!(vinculado);
+    expect(await t.cliente.funis.listar()).toHaveLength(1);
+    expect(await t.cliente.oportunidades.agenda({ ate: "2099-01-01T00:00:00Z" })).toHaveLength(1);
+  });
+
+  it("permissões da nova fila não liberam os endpoints gerais do CRM", async () => {
+    const t = montar();
+    const cliente = t.m.router.createCaller({
+      ...t.ctx,
+      permissoes: new Set(["crm.comercial.ler", "crm.comercial.gravar"]),
+    });
+    expect(await cliente.comercial.empresas()).toHaveLength(1);
+    await expect(cliente.funis.listar()).rejects.toThrow("crm.ler");
+    await expect(cliente.oportunidades.agenda({})).rejects.toThrow("crm.ler");
+  });
+
   it("falha de fonte preserva tarefas, mas impede decisão baseada em dados não revalidados", async () => {
     const t = montar();
     await t.cliente.comercial.atualizar({ empresaId: empresa });
@@ -66,6 +93,7 @@ describe("Composição da fila comercial", () => {
         versao: a.versao,
         chave: usuario,
         acao: "concluir",
+        motivo: "acao_realizada",
       }),
     ).rejects.toThrow("Fonte indisponível");
   });

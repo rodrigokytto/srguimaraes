@@ -54,13 +54,22 @@ export interface AcaoComercial extends EntradaAcaoComercial {
   adiadaAte: string | null;
   registradaEm: string;
   atualizadaEm: string;
-  historico: { ator: string; acao: string; em: string }[];
+  historico: { ator: string; acao: string; em: string; motivo?: string }[];
 }
+export const motivoAcaoComercial = z.enum([
+  "acao_realizada",
+  "retomar_depois",
+  "sem_interesse",
+  "dados_incorretos",
+  "duplicada",
+  "fora_do_perfil",
+]);
 const comando = z.strictObject({
   id: identificador,
   versao: z.number().int().positive(),
   chave: identificador,
   acao: z.enum(["concluir", "adiar", "descartar"]),
+  motivo: motivoAcaoComercial.optional(),
   ate: instante.optional(),
 });
 const rotulos = {
@@ -82,10 +91,13 @@ const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Fila operacional idempotente; uma transação por tenant serializa atualizações e ações humanas. */
 export class AcoesComerciais {
-  constructor(
-    private repo: RepositorioRegistros,
-    private agora: () => Date = () => new Date(),
-  ) {}
+  private repo: RepositorioRegistros;
+  private agora: () => Date;
+  constructor(repo: RepositorioRegistros, agora: () => Date = () => new Date()) {
+    this.repo = repo;
+    this.agora = agora;
+  }
+
   obter(tenant: string, empresa: string, id: string) {
     z.string().uuid().parse(empresa);
     identificador.parse(id);
@@ -296,7 +308,17 @@ export class AcoesComerciais {
         adiadaAte: c.acao === "adiar" ? c.ate! : null,
         versao: atual.versao + 1,
         atualizadaEm: em,
-        historico: [...atual.historico, { ator, acao: c.acao, em }],
+        historico: [
+          ...atual.historico,
+          {
+            ator,
+            acao: c.acao,
+            em,
+            motivo:
+              c.motivo ??
+              (c.acao === "concluir" ? "acao_realizada" : c.acao === "adiar" ? "retomar_depois" : "nao_informado"),
+          },
+        ],
       };
       await tx.salvar("acao_comercial", atual.id, empresa, resultado);
       await tx.salvar("comando_comercial", chave, empresa, { hash: assinatura, resultado });
