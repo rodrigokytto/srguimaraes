@@ -10,6 +10,8 @@ import type { MensagemEquipe, Notificador, ResultadoEnvio } from "@plataforma/mo
  */
 
 export interface ConfigNotificador {
+  /** Envio só com MERCADO_AVISOS=ligado: configurar os canais não dispara mensagem (decisão de 23/10/2026). */
+  ligado?: boolean;
   emails: string[];
   whatsapp: string[];
   smtp?: { host: string; porta: number; usuario: string; senha: string; remetente: string };
@@ -24,6 +26,7 @@ const lista = (s: string | undefined) =>
 
 export function lerConfigNotificador(env: NodeJS.ProcessEnv): ConfigNotificador {
   const c: ConfigNotificador = {
+    ligado: env.MERCADO_AVISOS === "ligado",
     emails: lista(env.EQUIPE_EMAILS).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)),
     whatsapp: lista(env.EQUIPE_WHATSAPP)
       .map((n) => n.replace(/\D/g, ""))
@@ -159,14 +162,19 @@ export function criarNotificador(
   c: ConfigNotificador,
   deps: { abrirSmtp?: () => Duplex; requisitar?: typeof fetch; agora?: () => Date } = {},
 ): Notificador {
-  const canais = () => [
-    ...(c.smtp && c.emails.length ? (["email"] as const) : []),
-    ...(c.waha && c.whatsapp.length ? (["whatsapp"] as const) : []),
-  ];
+  const desligado = c.ligado === false;
+  const canais = () =>
+    desligado
+      ? []
+      : [
+          ...(c.smtp && c.emails.length ? (["email"] as const) : []),
+          ...(c.waha && c.whatsapp.length ? (["whatsapp"] as const) : []),
+        ];
   return {
     canais,
     async enviar(m: MensagemEquipe): Promise<ResultadoEnvio[]> {
       const resultados: ResultadoEnvio[] = [];
+      if (desligado) return resultados;
       if (c.smtp && c.emails.length) {
         const s = c.smtp;
         try {

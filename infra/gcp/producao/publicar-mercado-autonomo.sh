@@ -4,14 +4,14 @@
 # 23/10/2026 ("autorizado, faça tudo completo").
 #
 #   git -C ~/dev/Imob_facil worktree add ~/dev/Imob_facil-mercado mercado-autonomo && cd ~/dev/Imob_facil-mercado
-#   bash infra/gcp/producao/publicar-mercado-autonomo.sh tudo        # todas as etapas, parando antes de promover
+#   bash infra/gcp/producao/publicar-mercado-autonomo.sh tudo        # enviar, imagem, candidata e promoção (pede PROMOVER)
 #
 # Ou etapa por etapa:
 #   enviar                 push de grafo-mercado e mercado-autonomo + PR para o main (merge é da equipe)
 #   imagem                 confere a produção, constrói a imagem do commit numa cópia limpa e mostra o digest
 #   candidata <DIGEST>     sobe a revisão sem tráfego (só muda a imagem) e testa saúde, rotas do mercado e a tela
 #   promover <REVISAO>     troca 100% do tráfego para a candidata (com etag; detecta publicação paralela)
-#   ligar                  roda mercado-autonomo.sh: conferir, waha, equipe, ligar e testar
+#   ligar                  à parte, depois: configura WAHA, equipe e Workflows sem enviar nada (avisos ficam desligados)
 #   voltar <REVISAO>       devolve o tráfego para a revisão anterior
 #
 # Travas: só segue se o commit em produção estiver contido na branch (nada do Codex se perde) e se a branch não
@@ -195,9 +195,9 @@ case "${1:-}" in
     candidata "$IMAGEM"
     confirmar "Candidata $CANDIDATA testada. Promover para 100% do tráfego (anterior $ANTERIOR)?" PROMOVER
     promover "$CANDIDATA"
-    ligar
-    passo "Pronto"
+    passo "Publicado"
     echo "No ar: https://nossacasa.kytto.com.br/plataforma/mercado · voltar: bash $0 voltar $ANTERIOR"
+    echo "Nada foi enviado e nenhum canal foi ligado. Quando a equipe decidir, rode a etapa: bash $0 ligar"
     ;;
   *) sed -n '2,18p' "$0"; exit 2 ;;
 esac

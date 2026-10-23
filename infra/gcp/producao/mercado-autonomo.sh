@@ -8,7 +8,11 @@
 #   3) bash infra/gcp/producao/mercado-autonomo.sh equipe          # e-mails, WhatsApps e SMTP da equipe (digitados)
 #   4) bash infra/gcp/producao/mercado-autonomo.sh ligar           # Workflows + Scheduler + Monitoring + variáveis
 #   5) bash infra/gcp/producao/mercado-autonomo.sh testar          # roda o fluxo uma vez e mostra o resultado
+#   6) bash infra/gcp/producao/mercado-autonomo.sh avisos-ligar    # só então e-mail/WhatsApp começam a sair
+#   -) bash infra/gcp/producao/mercado-autonomo.sh avisos-desligar # para os envios (configuração fica)
 #   -) bash infra/gcp/producao/mercado-autonomo.sh desligar        # volta o mercado para o /leiloes/radar
+#
+# Até o "avisos-ligar", nenhuma mensagem sai (MERCADO_AVISOS vazio): o "testar" roda a rotina e só registra.
 #
 # Nenhum valor de segredo é impresso, passado por argumento ou gravado em arquivo: chaves e senhas são
 # digitadas (read -s) e vão direto para o Secret Manager. Endereços e números da equipe também ficam lá.
@@ -221,6 +225,22 @@ desligar)
   gcloud run services update "$SERVICO" "${G[@]}" --quiet --remove-env-vars=MERCADO_ETAPAS >/dev/null
   aplicar
   echo "Agenda pausada; o /leiloes/radar volta a coletar as fontes rápidas e rodar a rotina."
+  ;;
+
+avisos-ligar)
+  conta_servico
+  read -r -p "Ligar os envios do radar (e-mail e WhatsApp, só para a equipe)? Digite LIGAR: " r
+  [[ "$r" == LIGAR ]] || { echo "Nada alterado."; exit 1; }
+  gcloud run services update "$SERVICO" "${G[@]}" --quiet --update-env-vars="MERCADO_AVISOS=ligado" >/dev/null
+  aplicar
+  echo "Avisos ligados: o próximo resumo diário sai às 6h40."
+  ;;
+
+avisos-desligar)
+  conta_servico
+  gcloud run services update "$SERVICO" "${G[@]}" --quiet --remove-env-vars=MERCADO_AVISOS >/dev/null
+  aplicar
+  echo "Avisos desligados; a rotina continua rodando e registrando."
   ;;
 
 *)
