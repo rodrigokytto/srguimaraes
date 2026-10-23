@@ -1,5 +1,5 @@
 # Guia de validação proposto
-1. Conferir licencas-proposta.md e o inventário de 141 versões com hashes. Enquanto gate não aprovado, não instalar no runtime nem ativar serviço.
+1. Conferir licencas-proposta.md e o inventário de 141 versões com hashes. A exceção inicial foi aprovada; novos componentes incorporados exigiram decisões adicionais, registradas no inventário Linux. Enquanto a auditoria final permanecer falsa, não distribuir imagem nem ativar serviço.
 2. Após decisão expressa, auditar wheels Linux incluindo licenças incorporadas, gerar NOTICE/SBOM e só então construir imagem Python3.12 separada.
 3. Executar testes de contrato/isolamento com callbacks locais, mas workflows MAF e index/query GraphRAG reais; nunca mockar o framework inteiro para declarar integração funcional.
 4. Testar corpus público pequeno e minimizado de duas empresas/tenants: consulta cruzada precisa falhar antes de abrir artefatos. Limitar chamadas/custo e rejeitar IDs de citação inexistentes.

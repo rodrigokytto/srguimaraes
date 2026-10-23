@@ -72,7 +72,8 @@ export interface RuntimeMicrosoft {
 }
 export function clienteMicrosoft(url: string | undefined, http: typeof fetch = fetch): RuntimeMicrosoft | undefined {
   if (!url) return undefined;
-  if (!/^https:\/\/[a-z0-9-]+\.run\.app$/.test(url)) throw Error("Endereço do motor Microsoft não autorizado.");
+  if (!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.run\.app$/.test(url))
+    throw Error("Endereço do motor Microsoft não autorizado.");
   let token = "",
     validade = 0;
   async function chamar(caminho: string, dados?: unknown, escopo?: string) {

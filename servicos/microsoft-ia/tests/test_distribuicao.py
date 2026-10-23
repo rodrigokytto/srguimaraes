@@ -1,8 +1,14 @@
 import hashlib
 import unittest
+from types import SimpleNamespace
 from verificar_distribuicao import verificar
 
 class Distribuicao(unittest.TestCase):
+    def test_bloqueia_wheel_sem_aviso_e_sem_complemento(self):
+        d=SimpleNamespace(metadata={"Name":"pacote"},version="1",files=[])
+        a={"aprovacaoFinal":True,"bloqueiosConfirmados":[],"lockSHA256":hashlib.sha256(b"lock").hexdigest(),"distribuicoes":[{"pacote":"pacote","versao":"1","avisos":[]}]}
+        with self.assertRaisesRegex(ValueError,"Pacote sem aviso"):
+            verificar(a,b"lock",[d])
     def test_bloqueia_antes_de_distribuir_sem_auditoria_final(self):
         with self.assertRaisesRegex(ValueError,"auditoria final"):
             verificar({"aprovacaoFinal":False}, b"lock", [])

@@ -1,0 +1,175 @@
+{
+  "revisao": "casanova-teste-00076-mil",
+  "telas": [
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma",
+      "titulo": "Boa noite. Isto é o que pede atenção hoje.",
+      "versao": "casanova-teste-00076-mil"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/cliente-360",
+      "texto": "IMOBILIÁRIA · ÓTICAS · CONSTRUTORA\nCliente 360 do grupo\n\nUm cadastro por pessoa, com a origem de cada dado, a linha do tempo de todas as empresas, consentimentos por empresa e sugestões que respeitam o limite de contato do grupo.\n\nClientes\n0\nFila de ",
+      "titulo": "Cliente 360 do grupo"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/cerebro",
+      "texto": "Cérebro e IA\n\nGasto, rotas, instruções, avaliações, aprovações, rastros e moderação dos modelos de IA do grupo. Os agentes da imobiliária continuam em Agentes e processos.\n\nVisão geral\nRotas e modelos\nInstruções e versões\nPlayground\nAvaliações\nAprend",
+      "titulo": "Cérebro e IA"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/construtora",
+      "texto": "CONSTRUTORA DO GRUPO\nConstrutora\n\nObras próprias e por encomenda: orçamento com SINAPI, cronograma com caminho crítico, diário, medições com curva S, compras e vendas na planta.\n\nObras\n\nPrazo: desvio do fim replanejado sobre a linha de base, tarefas ",
+      "titulo": "Construtora"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/atendimento",
+      "texto": "WHATSAPP OFICIAL (CLOUD API DA META)\nAtendimento\n\nConversas da imobiliária, das óticas e da construtora, com fila, responsável, protocolo e SLA.\n\nWebhook sem app secret configurado no servidor: a Meta não consegue entregar mensagens. Veja docs/ATENDI",
+      "titulo": "Atendimento"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/oportunidades",
+      "texto": "Radar de oportunidades: leilões e vendas de banco\n\nCaixa, União, leiloeiros e bancos parceiros num lugar só, com o município e a população do IBGE, os juros do Banco Central, o custo total de arrematação, os riscos e a n",
+      "titulo": " Radar de oportunidades: leilões e vendas de banco"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/integracoes",
+      "texto": "CONEXÕES DA EMPRESA\nCentral de integrações\n\nEncontre o que precisa de atenção, defina quem acompanha e confira a evidência de cada conexão.\n\nVerificar fontes públicas\nConsultando agentes de coleta…\nConsultando o radar sa",
+      "titulo": "Central de integrações"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/portal-clientes",
+      "texto": "RELACIONAMENTO E OPERAÇÃO FINANCEIRA\nPortal dos clientes\n\nOrganize acessos, contratos, cobranças e atendimento.\n\nAbrir portal do cliente\n\nCarregando gestão…\n\nTentar novamente",
+      "titulo": "Portal dos clientes"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/credito",
+      "texto": "OPERAÇÃO FINANCEIRA · PROPOSTAS E DOSSIÊS\nMesa de crédito\n\nDo cadastro ao registro da liberação: documentos, análise, revisão e acompanhamento por instituição.\n\nClientes e documentos\nFila unificada de crédito\n\nPropostas ",
+      "titulo": "Mesa de crédito"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/otica",
+      "texto": "ÓTICAS DO GRUPO\nÓtica\n\nBalcão com sugestão de armações, provador e crediário; receita lida pela foto; OS que avisa o cliente; estoque que se equilibra entre as lojas; recompra no momento certo e indicadores.\n\nPróximas aç",
+      "titulo": "Ótica"
+    },
+    {
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/plataforma/grafo",
+      "texto": "Mapa operacional da imobiliária\n\nVisão montada na consulta com os registros operacionais: empresas, bairros, imóveis, clientes, pedidos, o que procuram no site e o que cada agente está fazendo. Clique num nó para ver as ",
+      "titulo": "Mapa operacional da imobiliária"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma",
+      "texto": "Menu\nBoa noite. Isto é o que pede atenção hoje.\n\nCasa Nova Imóveis: pedidos que esperam resposta, sugestões dos agentes para aprovar e o andamento de cada processo. Última rodada dos agentes há 36 min.\n\nAtualizar dados\nR",
+      "titulo": "Boa noite. Isto é o que pede atenção hoje."
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/cliente-360",
+      "texto": "Menu\nIMOBILIÁRIA · ÓTICAS · CONSTRUTORA\nCliente 360 do grupo\n\nUm cadastro por pessoa, com a origem de cada dado, a linha do tempo de todas as empresas, consentimentos por empresa e sugestões que respeitam o limite de con",
+      "titulo": "Cliente 360 do grupo"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/cerebro",
+      "texto": "Menu\nCérebro e IA\n\nGasto, rotas, instruções, avaliações, aprovações, rastros e moderação dos modelos de IA do grupo. Os agentes da imobiliária continuam em Agentes e processos.\n\nVisão geral\nRotas e modelos\nInstruções e v",
+      "titulo": "Cérebro e IA"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/construtora",
+      "texto": "Menu\nCONSTRUTORA DO GRUPO\nConstrutora\n\nObras próprias e por encomenda: orçamento com SINAPI, cronograma com caminho crítico, diário, medições com curva S, compras e vendas na planta.\n\nObras\n\nPrazo: desvio do fim replanej",
+      "titulo": "Construtora"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/atendimento",
+      "texto": "Menu\nWHATSAPP OFICIAL (CLOUD API DA META)\nAtendimento\n\nConversas da imobiliária, das óticas e da construtora, com fila, responsável, protocolo e SLA.\n\nWebhook sem app secret configurado no servidor: a Meta não consegue e",
+      "titulo": "Atendimento"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/oportunidades",
+      "texto": "Menu\nRadar de oportunidades: leilões e vendas de banco\n\nCaixa, União, leiloeiros e bancos parceiros num lugar só, com o município e a população do IBGE, os juros do Banco Central, o custo total de arrematação, os riscos ",
+      "titulo": " Radar de oportunidades: leilões e vendas de banco"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/integracoes",
+      "texto": "Menu\nCONEXÕES DA EMPRESA\nCentral de integrações\n\nEncontre o que precisa de atenção, defina quem acompanha e confira a evidência de cada conexão.\n\nVerificar fontes públicas\nConsultando agentes de coleta…\nConsultando o rad",
+      "titulo": "Central de integrações"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/portal-clientes",
+      "texto": "Menu\nRELACIONAMENTO E OPERAÇÃO FINANCEIRA\nPortal dos clientes\n\nOrganize acessos, contratos, cobranças e atendimento.\n\nAbrir portal do cliente\n\nCarregando gestão…\n\nTentar novamente",
+      "titulo": "Portal dos clientes"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/credito",
+      "texto": "Menu\nOPERAÇÃO FINANCEIRA · PROPOSTAS E DOSSIÊS\nMesa de crédito\n\nDo cadastro ao registro da liberação: documentos, análise, revisão e acompanhamento por instituição.\n\nClientes e documentos\nFila unificada de crédito\n\nPropo",
+      "titulo": "Mesa de crédito"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/otica",
+      "texto": "Menu\nÓTICAS DO GRUPO\nÓtica\n\nBalcão com sugestão de armações, provador e crediário; receita lida pela foto; OS que avisa o cliente; estoque que se equilibra entre as lojas; recompra no momento certo e indicadores.\n\nPróxim",
+      "titulo": "Ótica"
+    },
+    {
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/plataforma/grafo",
+      "texto": "Menu\nMapa operacional da imobiliária\n\nVisão montada na consulta com os registros operacionais: empresas, bairros, imóveis, clientes, pedidos, o que procuram no site e o que cada agente está fazendo. Clique num nó para ve",
+      "titulo": "Mapa operacional da imobiliária"
+    },
+    {
+      "aviso": "Juros de 12,05% ao ano neste cenário. Estimativa sem seguros obrigatórios, tarifas ou correção monetária. A contratação depende da proposta e da análise do banco.",
+      "conteudo": 390,
+      "largura": 390,
+      "rota": "/financiamento",
+      "titulo": "Quanto fica a parcela do seu imóvel"
+    },
+    {
+      "aviso": "Juros de 12,05% ao ano neste cenário. Estimativa sem seguros obrigatórios, tarifas ou correção monetária. A contratação depende da proposta e da análise do banco.",
+      "conteudo": 1440,
+      "largura": 1440,
+      "rota": "/financiamento",
+      "titulo": "Quanto fica a parcela do seu imóvel"
+    }
+  ],
+  "errosConsole": [],
+  "escritasDeTeste": false
+}

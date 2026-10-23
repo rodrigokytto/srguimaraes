@@ -601,8 +601,38 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     },
   };
 
+  const comercial = {
+    empresa,
+    async ofertas(tenant: string) {
+      const e = await empresa(tenant);
+      const [obras, unidades] = await Promise.all([servico.listarObras(tenant, e.id), servico.unidades(tenant, e.id)]);
+      return unidades.flatMap((unidade) => {
+        const obra = obras.find((o) => o.id === unidade.obraId);
+        if (obra?.tipo !== "casa_venda" || obra.status === "paralisada" || unidade.status !== "disponivel") return [];
+        return [
+          {
+            id: unidade.id,
+            origem: "construtora" as const,
+            versao: unidade.atualizadaEm,
+            cidade: obra.endereco.cidade,
+            bairro: obra.endereco.bairro,
+            tipo: "casa" as const,
+            operacao: "venda" as const,
+            preco: unidade.precoTabelaCentavos / 100,
+            area: unidade.areaM2,
+            observadoEm: new Date().toISOString(),
+            disponivel: true,
+            link: `/plataforma/construtora?unidade=${unidade.id}`,
+            naturezaPreco: "tabela" as const,
+          },
+        ];
+      });
+    },
+  };
+
   return {
     servico,
+    comercial,
     router: r,
     modulo: definirModulo({
       nome: "construtora",
@@ -614,6 +644,9 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       eventosPublicados: [...EVENTOS_CONSTRUTORA],
       router: r,
       ferramentas: [ferramentaStatus, ferramentaAtrasadas, ferramentaSimulacao],
+      iniciar(deps) {
+        deps.servicos.registrar("construtora.comercial", comercial);
+      },
     }),
   };
 }

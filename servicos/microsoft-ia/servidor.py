@@ -6,6 +6,8 @@ import importlib.metadata
 import json
 import os
 import re
+import resource
+import sys
 import threading
 import time
 import uuid
@@ -65,7 +67,7 @@ class Rotas(BaseHTTPRequestHandler):
         return t
     def do_GET(self):
         if self.path == "/saude":
-            return self.enviar(200,{"ok":True,"versoes":{n:importlib.metadata.version(n) for n in ["agent-framework-core","graphrag"]},"limites":{"documentos":3,"chamadas":12,"trabalhosSimultaneos":1},"buscas":["global"],"efeitosComerciais":False})
+            return self.enviar(200,{"ok":True,"versaoCodigo":os.environ.get("RELEASE_SHA","desconhecida"),"versoes":{n:importlib.metadata.version(n) for n in ["agent-framework-core","graphrag"]},"limites":{"documentos":3,"chamadas":12,"trabalhosSimultaneos":1},"buscas":["global"],"efeitosComerciais":False,"picoMemoriaProcessoKiB":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss if sys.platform == "linux" else None})
         if re.fullmatch(r"/trabalhos/[a-f0-9-]{36}",self.path):
             t=self.obter()
             return self.enviar(200,t.publico()) if t else self.enviar(404,{"erro":"Trabalho indisponível."})

@@ -1,6 +1,6 @@
 # Próxima melhor ação do grupo
 
-Estado: proposta da onda A; não implementada nem ativada por esta entrega.
+Estado: implementado e publicado em casanova-teste-00076-mil, código 132ed662, com conferência em computador e celular. A configuração/homologação das integrações externas continua pendente conforme decisão do responsável.
 
 ## Comportamento
 

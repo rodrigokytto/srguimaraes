@@ -83,6 +83,39 @@ describe("site público", () => {
     expect(evento.dados).toMatchObject({ tipo: "visita", imovelCodigo: "CA2615", consentimentoGrupo: false });
   });
 
+  it("qualifica a faixa de compra sem persistir renda ou publicá-la em eventos", async () => {
+    const { visitante, recebidos, repo } = montar();
+    await visitante.publico.enviarPedido({
+      ...pedidoBase,
+      tipo: "simulacao",
+      qualificacao: {
+        valorImovel: 423000,
+        entrada: 100000,
+        prazoMeses: 360,
+        taxaAnual: 12,
+        sistema: "sac",
+        rendaMensal: 13777,
+      },
+    });
+    const lead = [...repo.leads.values()][0]!;
+    expect(lead.encomenda).toEqual({ finalidade: "venda", precoMin: 400000, precoMax: 450000 });
+    expect(JSON.stringify(lead)).not.toContain("13777");
+    expect(JSON.stringify(recebidos)).not.toContain("13777");
+    expect(recebidos.find((e) => e.tipo === EVENTOS_IMOBILIARIA.leadQualificado)?.dados).toEqual({
+      leadId: lead.id,
+      empresaId: lead.empresaId,
+      faixaCompraMinCentavos: 40000000,
+      faixaCompraMaxCentavos: 45000000,
+    });
+    await expect(
+      visitante.publico.enviarPedido({
+        ...pedidoBase,
+        tipo: "contato",
+        qualificacao: { valorImovel: 300000, entrada: 60000, prazoMeses: 360, taxaAnual: 12 },
+      }),
+    ).rejects.toThrow("pedido de simulação");
+  });
+
   it("recusa pedido sem consentimento, de robô, sem dados obrigatórios e para imóvel reservado", async () => {
     const { visitante } = montar();
     await expect(

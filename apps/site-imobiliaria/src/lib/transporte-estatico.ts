@@ -204,13 +204,15 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
         .filter((i) => c.has(i.codigo))
         .map((i) => ({ ...paraPublico(i), mercado: a.mercado.get(i.id) ?? null }));
     }),
-    simularFinanciamento: consulta((e: Parameters<typeof simularFinanciamento>[0]) => {
-      try {
-        return simularFinanciamento(e);
-      } catch (erro) {
-        throw new ErroEstatico((erro as Error).message);
-      }
-    }),
+    simularFinanciamento: {
+      mutate: async (e: Parameters<typeof simularFinanciamento>[0]) => {
+        try {
+          return comoApi(simularFinanciamento(e));
+        } catch (erro) {
+          throw new ErroEstatico((erro as Error).message);
+        }
+      },
+    },
     registrarBusca: { mutate: async () => ({ ok: true }) },
     avaliar: consulta(async (e: { tipo: never; bairro: string; area: number; quartos?: number }) =>
       estimarValor(e, (await carregar()).imoveis),

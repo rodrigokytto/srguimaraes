@@ -1,117 +1,108 @@
 {
   "data": "2026-10-22",
   "estado": "publicada_e_conferida",
-  "commitCodigo": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
+  "commitCodigo": "132ed662900af382858a7403809dee8c9949698d",
   "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/21",
-  "registroAnteriorPreservado": "infra/gcp/producao/liberacao-20261022-auditoria-original.json",
   "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "registrosAnterioresPreservados": [
+    "infra/gcp/producao/liberacao-20261022-consolidacao.json",
+    "infra/gcp/producao/liberacao-especialistas-20261022.json"
+  ],
   "cloudBuild": {
-    "id": "9dcd84a1-5e68-4273-9557-90d79a89c5f3",
-    "status": "SUCCESS"
+    "id": "d996464d-cf76-4bf7-8171-efd2aeb14c59",
+    "status": "SUCCESS",
+    "altasCriticasCorrigiveis": 0,
+    "smoke": true
   },
-  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16",
   "backup": {
     "instancia": "casanova-pg",
-    "id": "1792710141853",
+    "id": "1792719552110",
     "status": "SUCCESSFUL",
+    "inicio": "2026-10-23T01:39:12.118Z",
+    "fim": "2026-10-23T01:40:23.198Z",
+    "finalidade": "antes da promoção",
     "restauracaoEnsaiada": false
   },
+  "backupAntesMigracao": {
+    "id": "1792717731260",
+    "status": "SUCCESSFUL"
+  },
   "migracoes": {
-    "historicoInicialReal": 31,
-    "arquivosOriginaisReproduzidos": 30,
-    "marcadorLegadoSemChecksum": "otica/0001_registros.sql",
-    "aplicadas": [
-      "core/0003_consentimento_empresa.sql",
-      "leiloes/0005_mercado_regional.sql",
-      "leiloes/0006_mercado_casanova_rls.sql"
-    ],
-    "execucoes": ["casanova-unificada-migrar-xkcxt", "casanova-unificada-migrar-j2f5h"],
-    "verificadasAtuais": 30,
-    "ensaioPostgres16SemBypassRls": true,
+    "historicoRealAntes": 34,
+    "aplicadas": ["crm/0002_acoes_comerciais.sql"],
+    "execucao": "casanova-unificada-migrar-fcv95",
+    "conferenciaImagemFinal": "casanova-unificada-migrar-tf7j8",
+    "aplicadasNaConferenciaFinal": 0,
+    "arquivosAtuaisVerificados": 31,
+    "arquivosAplicadosAlterados": false,
+    "referenciaMigracao": "casanova-database-url:2",
+    "ensaioPostgres": "16.15",
     "segundaExecucaoEnsaio": 0,
-    "arquivosAplicadosAlterados": false
+    "marcadorLegadoSemChecksum": "otica/0001_registros.sql"
   },
   "permissoes": {
     "papel": "casanova_runtime",
-    "execucao": "casanova-unificada-permissoes-7q9j6",
-    "runtimeSemDDL": true
-  },
-  "dominio": {
-    "execucao": "casanova-unificada-dominio-gzw25",
-    "demaisConfiguracoesPreservadas": true
+    "execucao": "casanova-unificada-permissoes-nmk6h",
+    "DDL": false
   },
   "candidata": {
-    "revisao": "casanova-teste-00070-fen",
+    "revisao": "casanova-teste-00076-mil",
     "tag": "unificada",
-    "url": "https://unificada---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma",
-    "prontidaoPersistente": true,
-    "modulos": [
-      "core",
-      "pessoas",
-      "crm",
-      "ia",
-      "imobiliaria",
-      "dados",
-      "fiscal",
-      "integracoes",
-      "automacao",
-      "portal",
-      "otica",
-      "construtora",
-      "canais",
-      "leiloes"
-    ],
-    "visualPublicoComputador": true,
-    "homologacaoAutenticadaComputador": true,
-    "homologacaoAutenticadaCelular": true,
-    "trafegoPercentualAntesDaPromocao": 0
+    "percentualAntesPromocao": 0,
+    "computadorCelularConferidos": true,
+    "larguras": [1440, 390],
+    "conferencias": 24,
+    "errosConsole": 0
   },
   "publicacao": {
-    "revisaoPromovida": "casanova-teste-00070-fen",
-    "trafegoAlteradoPorEstaEntrega": true,
-    "revisaoAtual100": "casanova-teste-00070-fen",
-    "reversao": "casanova-teste-00066-bul",
-    "motivoPendente": null,
-    "conferidaDominioPrincipal": true,
-    "homologacaoDesktopCelular": true,
-    "promovidaEm": "2026-10-22T19:56:10.468146-04:00"
+    "revisaoPromovida": "casanova-teste-00076-mil",
+    "percentual": 100,
+    "reversao": "casanova-teste-espdd27db6",
+    "promovidaEm": "2026-10-22T21:45:38-04:00",
+    "controleConcorrencia": "etag; updateMask=traffic",
+    "operacao": "aa969f39-eaa0-4913-9c05-7706af629d01",
+    "dominioPrincipalConferido": true
   },
   "preservacao": {
-    "publicacaoParalela": "b7488952b3e758ec59a51a2f27dcbe34c7453a51",
-    "contaCloudSqlSegredosPreservados": true,
-    "tagsPreservadas": 14,
+    "especialistasAte": "3a60290",
+    "contaSegredosCloudSqlRecursosIguais": true,
+    "tags": 14,
     "gravacaoFicticiaProducao": false,
-    "PR18Mesclado": "f4a6f3d4c732711fdca4c982529dfce9b1062e41"
+    "enviosExternosTeste": false,
+    "mergeProprioPR": false
   },
   "validacao": {
-    "testesUnidadeIntegracaoLocais": 710,
-    "siteE2E": 6,
-    "portalE2E": 40,
-    "producaoLocalApi": 7,
-    "producaoLocalNavegador": 36,
-    "producaoLocalExemplosNaoExecutados": 4,
-    "arquiteturaModulos": 451,
+    "unitarios": 748,
+    "site": 8,
+    "portal": 44,
+    "producaoLocalAPI": 8,
+    "producaoLocalNavegador": 40,
+    "exclusivosExemploIgnorados": 4,
+    "arquiteturaModulos": 467,
+    "dependencias": 1592,
+    "violacoes": 0,
     "licencasWorkspaces": 20,
     "knip": "aprovado",
-    "scannerAltasCriticasCorrigiveis": 0,
-    "sitemapCanonicalUrls": 362,
-    "ciRemoto": {
-      "commitCodigo": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
-      "CI": "success",
-      "Qualidade": "success",
-      "Seguranca": "success"
+    "ciFinal": {
+      "CI": 39885015391,
+      "Qualidade": 39885015455,
+      "Seguranca": 39885015668,
+      "conclusao": "success"
     },
-    "conferenciasTelasAutenticadas": 18,
-    "largurasConferidas": [390, 1440],
-    "anunciosRegionaisPreservados": 524,
-    "referenciasExternasPreservadas": 183,
-    "oportunidadesLeiloesPreservadas": 23099
+    "sitemap": 362,
+    "sitemapCanonical": true
   },
   "ondaA": ["019-proxima-melhor-acao", "020-cabe-no-meu-bolso", "021-encomenda-compativel", "022-recompra-otica"],
+  "limites": [
+    "Priorização operacional por regras; não é previsão de venda",
+    "Preparação de WhatsApp com revisão humana; nenhum envio externo automático ativado",
+    "Métricas de eficácia e experimentos dependem de uso real"
+  ],
   "pendencias": [
-    "Bucket privado para Documentos e Crédito, ativados conjuntamente",
-    "Acesso autorizado Meta e feeds parceiros",
-    "Credenciais/homologação de bancos e fiscal conforme fornecedor contratado",
-    "Credencial Gemini do revisor adiada pelo usuário"
+    "Meta e feeds autorizados, templates e homologação para envios externos",
+    "Bucket privado de Documentos e Crédito, ativados conjuntamente",
+    "Bancos e fiscal dependem de credenciais e homologação adiadas",
+    "Credencial Gemini do revisor adiada pelo responsável"
   ]
 }

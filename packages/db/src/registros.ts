@@ -63,6 +63,7 @@ export class RegistrosMemoria implements RepositorioRegistros {
 
 /** Schemas que guardam registros genéricos (um por módulo). Acrescente aqui ao criar um módulo novo. */
 export type SchemaRegistro =
+  | "crm"
   | "dados"
   | "fiscal"
   | "integracoes"

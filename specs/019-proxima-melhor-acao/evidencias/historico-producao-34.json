@@ -1,0 +1,531 @@
+{
+  "copia": false,
+  "migracoes": [
+    "acesso/0001_registros.sql",
+    "automacao/0001_registros.sql",
+    "c360/0001_c360.sql",
+    "canais/0001_canais.sql",
+    "construtora/0001_registros.sql",
+    "construtora/0002_sinapi.sql",
+    "core/0001_core.sql",
+    "core/0002_lembrete_saude_visual.sql",
+    "core/0003_consentimento_empresa.sql",
+    "credito/0001_credito.sql",
+    "crm/0001_crm.sql",
+    "dados/0001_registros.sql",
+    "documentos/0001_documentos.sql",
+    "fiscal/0001_registros.sql",
+    "ia/0001_ia.sql",
+    "ia/0001_registros.sql",
+    "ia/0002_legado_cerebro.sql",
+    "imobiliaria/0001_imobiliaria.sql",
+    "imobiliaria/0002_inteligencia.sql",
+    "imobiliaria/0003_auditoria.sql",
+    "imobiliaria/0004_proxima_acao.sql",
+    "integracoes/0001_registros.sql",
+    "leiloes/0001_leiloes.sql",
+    "leiloes/0002_fonte_uniao.sql",
+    "leiloes/0003_fontes_parceiros.sql",
+    "leiloes/0004_analise_unificada.sql",
+    "leiloes/0005_mercado_regional.sql",
+    "leiloes/0006_mercado_casanova_rls.sql",
+    "oportunidades/0001_oportunidades.sql",
+    "otica/0001_otica.sql",
+    "otica/0001_registros.sql",
+    "pessoas/0001_pessoas.sql",
+    "pessoas/0002_cliente360.sql",
+    "portal/0001_registros.sql"
+  ],
+  "migracoesDetalhadas": [
+    {
+      "nome": "acesso/0001_registros.sql",
+      "sha256": "c66b7559571abc05fe2b0c15bc5ed4bd72ff58f793e47da914bb07934995cba6"
+    },
+    {
+      "nome": "automacao/0001_registros.sql",
+      "sha256": "809e9b87810ed45ea1c49349b52cbb1229e6db69b5f38ce83dee56409f61818f"
+    },
+    {
+      "nome": "c360/0001_c360.sql",
+      "sha256": "e5467900e7afa850427823df38b4edcd13d8d78c66e2c33e1b2bd923cd4182c9"
+    },
+    {
+      "nome": "canais/0001_canais.sql",
+      "sha256": "1577821d5795e2f5e7867111a444d9ee6a0b87016474c75ca128c16d54e2b6ad"
+    },
+    {
+      "nome": "construtora/0001_registros.sql",
+      "sha256": "3342c40fe52ddd66c3b3c9f0e3ea2a8839c30af7e8390f188981944dee6ef3d2"
+    },
+    {
+      "nome": "construtora/0002_sinapi.sql",
+      "sha256": "2a503690da267ef10fa71448d99d64c886ba1312c4fea1bdfe94c440bfc590e9"
+    },
+    {
+      "nome": "core/0001_core.sql",
+      "sha256": "86bad1838e4fd9b9f197547acd6d8b0266d30292a6823baf66c81ea104ccad37"
+    },
+    {
+      "nome": "core/0002_lembrete_saude_visual.sql",
+      "sha256": "6e28b84224c5414df845513d1dea0be30d733a668d6ef991e306d6d420320840"
+    },
+    {
+      "nome": "core/0003_consentimento_empresa.sql",
+      "sha256": "31033c407ff6d7a933aee4f89551894954d05e829d88137409db2bc91d8966f7"
+    },
+    {
+      "nome": "credito/0001_credito.sql",
+      "sha256": "96a55faef9c13f0a4aa646781b362100c92420db9ee080fffb65084975cca8c3"
+    },
+    {
+      "nome": "crm/0001_crm.sql",
+      "sha256": "e98db34a71b3f6d1bcfd11a08c66f8dbfcbfcf7171c7e2221e0713901c562770"
+    },
+    {
+      "nome": "dados/0001_registros.sql",
+      "sha256": "e9deffbd727218f45bdad5f7785bcc80d76819d92d012f50fb49670903bc4bdc"
+    },
+    {
+      "nome": "documentos/0001_documentos.sql",
+      "sha256": "0fed2ab1ac1e4ad5823d589c4bf242cf0c3a920e43928721e5371d9de47b35b1"
+    },
+    {
+      "nome": "fiscal/0001_registros.sql",
+      "sha256": "c58004251dae8a4dca489c26dac58ba95f0816f99f7c6fba559652ddee940a38"
+    },
+    {
+      "nome": "ia/0001_ia.sql",
+      "sha256": "8536b7ad9ec9385437a9d41bf76a00ebfe5b705f42680614cb5f4d90795890b1"
+    },
+    {
+      "nome": "ia/0001_registros.sql",
+      "sha256": "c35fce5928fa3cf1fcfdd1fbc9a49d0ad2eeeca7f07a85a268b79da607626304"
+    },
+    {
+      "nome": "ia/0002_legado_cerebro.sql",
+      "sha256": "5744eb32654504140c63f25461935688db8d302aeb7d850b2f296d81e1c3e486"
+    },
+    {
+      "nome": "imobiliaria/0001_imobiliaria.sql",
+      "sha256": "2276539e530d0f425600c68197bfa8e8a16c64435ba847e33094868257410dbd"
+    },
+    {
+      "nome": "imobiliaria/0002_inteligencia.sql",
+      "sha256": "19957deac8c07cf32b6400d988a6a54f12b7e1ce83629efdf64317d7c2bb32b2"
+    },
+    {
+      "nome": "imobiliaria/0003_auditoria.sql",
+      "sha256": "3bdf4574afd819a54def8af91b368cd6316a7ad2da8d9f2e83426761066386aa"
+    },
+    {
+      "nome": "imobiliaria/0004_proxima_acao.sql",
+      "sha256": "977ba401fe93e17ea00184fe4e427efa7da0cc68e12f469b9a87cfef659f683c"
+    },
+    {
+      "nome": "integracoes/0001_registros.sql",
+      "sha256": "87eb69fa54acb75537df8932f9da28ff70fadfa0f9aba3e48122aea459d0b22b"
+    },
+    {
+      "nome": "leiloes/0001_leiloes.sql",
+      "sha256": "6429dcd6abd7f120413a6490504e53206365d11f41cac436d1beeb07b0164a6f"
+    },
+    {
+      "nome": "leiloes/0002_fonte_uniao.sql",
+      "sha256": "7b80bcd26dda09c2ce7823c728174467e48776f3b50584c07256455b35ff8c5a"
+    },
+    {
+      "nome": "leiloes/0003_fontes_parceiros.sql",
+      "sha256": "1618015af289dbdf7d6f597fe015fc92325537172faa41aaf4fc370b11dfcdc0"
+    },
+    {
+      "nome": "leiloes/0004_analise_unificada.sql",
+      "sha256": "c3a8d1dc7fb0bd04b0577c88cc54d4c6748a24adbb46a18edb4dd53752b7469f"
+    },
+    {
+      "nome": "leiloes/0005_mercado_regional.sql",
+      "sha256": "8fdc758c7f28e8e9d7ccc352ae76b7dd1a7cd9d9f9e2029fb9af365da12a7200"
+    },
+    {
+      "nome": "leiloes/0006_mercado_casanova_rls.sql",
+      "sha256": "0d980db6e9aac022ec2930435c4e57521f771623674a12acbdb0d857479045b4"
+    },
+    {
+      "nome": "oportunidades/0001_oportunidades.sql",
+      "sha256": "469006ccfe9a2419d0609321ffe43e90a480c6812bc02ce4842f04d05a053075"
+    },
+    {
+      "nome": "otica/0001_otica.sql",
+      "sha256": "452060b1b8555c052d247b076f14811043ac138a708dc5f723f0e46816cd1136"
+    },
+    {
+      "nome": "otica/0001_registros.sql",
+      "sha256": null
+    },
+    {
+      "nome": "pessoas/0001_pessoas.sql",
+      "sha256": "a1e2dd3882adfea64d073688faea640702c21dc89cdab631c442effc8856b143"
+    },
+    {
+      "nome": "pessoas/0002_cliente360.sql",
+      "sha256": "e8b2e5b6d736914bdf4a27d1b06a21aa176d219031e5558d2a58c7358d0186c5"
+    },
+    {
+      "nome": "portal/0001_registros.sql",
+      "sha256": "e32dadcb55d8c2870e021b8321a5a9f8c77111f118992b5856dbc698514447dd"
+    }
+  ],
+  "ok": true,
+  "papel": {
+    "rolbypassrls": false,
+    "rolcreatedb": true,
+    "rolcreaterole": true,
+    "rolsuper": false
+  },
+  "tabelas": [
+    {
+      "n_live_tup": "2",
+      "relname": "registro",
+      "schemaname": "acesso"
+    },
+    {
+      "n_live_tup": "6",
+      "relname": "registro",
+      "schemaname": "automacao"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "consentimento",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "evento",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "evento_padrao",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "evento_unificacao",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "identidade",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "julgamento_par",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "pessoa",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "registro_fonte",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "relacionamento",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "score",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "segmento",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "vinculo_empresa",
+      "schemaname": "c360"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "registro",
+      "schemaname": "canais"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "roteamento",
+      "schemaname": "canais"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "registro",
+      "schemaname": "construtora"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "sinapi_item",
+      "schemaname": "construtora"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "auditoria",
+      "schemaname": "core"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "consentimentos",
+      "schemaname": "core"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "empresas",
+      "schemaname": "core"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "tenants",
+      "schemaname": "core"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "registro",
+      "schemaname": "credito"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "atividade",
+      "schemaname": "crm"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "funil",
+      "schemaname": "crm"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "oportunidade",
+      "schemaname": "crm"
+    },
+    {
+      "n_live_tup": "3834",
+      "relname": "registro",
+      "schemaname": "dados"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "registro",
+      "schemaname": "documentos"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "registro",
+      "schemaname": "fiscal"
+    },
+    {
+      "n_live_tup": "36",
+      "relname": "registro",
+      "schemaname": "ia"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "auditoria",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "6",
+      "relname": "busca",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "config_agentes",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "184",
+      "relname": "execucao_agente",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "355",
+      "relname": "imovel",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "lead",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "sequencial",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "1",
+      "relname": "site",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "201",
+      "relname": "sugestao_agente",
+      "schemaname": "imobiliaria"
+    },
+    {
+      "n_live_tup": "536",
+      "relname": "registro",
+      "schemaname": "integracoes"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "acompanhamento",
+      "schemaname": "leiloes"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "auditoria",
+      "schemaname": "leiloes"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "busca_salva",
+      "schemaname": "leiloes"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "fonte_externa",
+      "schemaname": "leiloes"
+    },
+    {
+      "n_live_tup": "14",
+      "relname": "importacao",
+      "schemaname": "leiloes"
+    },
+    {
+      "n_live_tup": "23099",
+      "relname": "oportunidade",
+      "schemaname": "leiloes"
+    },
+    {
+      "n_live_tup": "530",
+      "relname": "registro",
+      "schemaname": "leiloes"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "auditoria",
+      "schemaname": "oportunidades"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "criterio",
+      "schemaname": "oportunidades"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "lote_importacao",
+      "schemaname": "oportunidades"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "oportunidade",
+      "schemaname": "oportunidades"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "receita",
+      "schemaname": "otica"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "receita_acesso",
+      "schemaname": "otica"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "registro",
+      "schemaname": "otica"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "acesso_perfil",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "consentimento",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "contato",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "evento",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "evento_unificacao",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "identidade",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "julgamento_par",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "pessoa",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "registro_fonte",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "score",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "segmento",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "vinculo",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "0",
+      "relname": "vinculo_empresa",
+      "schemaname": "pessoas"
+    },
+    {
+      "n_live_tup": "1",
+      "relname": "registro",
+      "schemaname": "portal"
+    },
+    {
+      "n_live_tup": "34",
+      "relname": "migracao_aplicada",
+      "schemaname": "public"
+    }
+  ]
+}

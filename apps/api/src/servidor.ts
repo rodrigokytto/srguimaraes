@@ -23,6 +23,7 @@ import {
   imobiliaria,
   integracoes,
   leiloes,
+  moduloCrm,
   poolGrupo,
   portal,
   registros,
@@ -212,6 +213,8 @@ app.post("/interno/eventos/reprocessar", async (req, reply) => {
 // ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
 
 const PERMISSOES_EQUIPE = [
+  "crm.comercial.ler",
+  "crm.comercial.gravar",
   "imobiliaria.ler",
   "imobiliaria.imovel.gravar",
   "imobiliaria.imovel.publicar",
@@ -282,6 +285,8 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
   // os consentimentos de lembrete; prescrever continua com o profissional, fora do sistema.
   if (u.perfil === "otica_atendente")
     return [
+      "crm.comercial.ler",
+      "crm.comercial.gravar",
       "otica.ler",
       "otica.vender",
       "otica.os",
@@ -304,6 +309,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     return [
       ...PERMISSOES_EQUIPE,
       "acesso.gerenciar",
+      "crm.comercial.configurar",
       "portal.gerenciar",
       "ia.usar",
       ...PERMISSOES_IA_GESTAO,
@@ -512,6 +518,33 @@ app.post("/agentes/rodar", async (req, reply) => {
   if (siteEventos) {
     await imobiliaria.http.reconciliarLeads(siteEventos.tenantId, siteEventos.empresaId);
     await eventos.reprocessar(siteEventos.tenantId, 50);
+    if (ativos.has("crm")) {
+      const contexto: ContextoPlataforma & { tenantId: string } = {
+        tenantId: siteEventos.tenantId,
+        usuarioId: null,
+        permissoes: new Set([
+          "crm.ler",
+          "crm.oportunidade.gravar",
+          "imobiliaria.lead.ler",
+          "otica.ler",
+          "construtora.ler",
+          "leiloes.ler",
+        ]),
+        db: banco,
+        eventos,
+        servicos,
+      };
+      for (const empresa of await moduloCrm.empresasComerciais(contexto)) {
+        try {
+          await moduloCrm.atualizarComercial(contexto, empresa.id);
+        } catch (erro) {
+          app.log.error(
+            { erro: erro instanceof Error ? erro.name : "Falha", origem: empresa.origem },
+            "Falha na atualização comercial; snapshot anterior preservado.",
+          );
+        }
+      }
+    }
   }
   if (ativos.has("canais")) {
     // Retentativas pendentes da fila de saída do WhatsApp (o webhook também processa a cada chamada).

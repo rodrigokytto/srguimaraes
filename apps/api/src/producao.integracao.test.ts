@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { conectar, RegistrosPostgres } from "@plataforma/db";
+import { AcoesComerciais } from "@plataforma/mod-crm";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
@@ -61,6 +62,41 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await expect(app.pool.query("create table ia.nao_permitida(id int)")).rejects.toThrow();
     await expect(app.pool.query("create table pessoas.nao_permitida(id int)")).rejects.toThrow();
   });
+  it("persiste ações comerciais com concorrência, RLS e pausa por empresa", async () => {
+    const ator = "00000000-0000-4000-8000-000000000021";
+    const repo = new RegistrosPostgres(app.banco, "crm");
+    const motor = new AcoesComerciais(repo, () => new Date("2026-10-22T15:00:00Z"));
+    await motor.sincronizar(tenant, empresa, "imobiliaria", [
+      {
+        origem: "imobiliaria",
+        referenciaId: "lead-pg-ficticio",
+        classe: "primeiro_contato",
+        responsavelId: ator,
+        pessoaId: null,
+        criadaEm: "2026-10-22T14:50:00Z",
+        versaoOrigem: "v1",
+      },
+    ]);
+    const acao = (await motor.painel(tenant, empresa)).acoes[0]!;
+    const segunda = new AcoesComerciais(new RegistrosPostgres(app.banco, "crm"));
+    const comandos = await Promise.allSettled(
+      ["concorrencia-a", "concorrencia-b"].map((chave) =>
+        segunda.comandar(tenant, empresa, ator, { id: acao.id, versao: 1, chave, acao: "concluir" }),
+      ),
+    );
+    expect(comandos.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await segunda.painel(tenant, empresa)).metricas.concluidas).toBe(1);
+    expect((await segunda.painel(outroTenant, empresa)).metricas.total).toBe(0);
+    expect((await segunda.painel(tenant, "00000000-0000-4000-8000-000000000099")).metricas.total).toBe(0);
+    await segunda.configurar(tenant, empresa, ator, false);
+    expect((await motor.painel(tenant, empresa)).ativa).toBe(false);
+    const tabela = await admin.pool.query(
+      "select relforcerowsecurity from pg_class where oid='crm.registro'::regclass",
+    );
+    expect(tabela.rows[0].relforcerowsecurity).toBe(true);
+    await expect(app.pool.query("alter table crm.registro disable row level security")).rejects.toThrow();
+  });
+
   it("persiste mesa de crédito com RLS e atualização concorrente entre conexões", async () => {
     const e = { tenant, empresa, ator: "analista-ficticio" };
     const repo = new RegistrosPostgres(app.banco, "portal"),

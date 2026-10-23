@@ -13,3 +13,13 @@ Auditoria extraiu 141 distribuições Linux x86_64/Python3.12 em pasta temporár
 Nenhum build GCP, serviço Python, alteração de secrets, migração ou promoção de tráfego realizado nesta etapa. PR permanece rascunho para revisão humana. Não declarar os motores ativos em produção.
 
 Pesquisa adicional de ERPNext/OCRmyPDF/Marker em docs/pesquisa/documentos-erp-avaliacao-20261022.json. Nenhum desses três projetos instalado. A licença MPL do OCRmyPDF, GPL do ERPNext e os termos dos modelos Marker não foram autorizados pela exceção Microsoft.
+
+## Integração preservando a Onda A
+
+Incorporada na branch isolada a entrega paralela d089329 (código publicado 132ed66), sem conflitos e sem alterar a branch do Claude. Validação da integração: 754 testes Node aprovados, tipos, arquitetura sem violações (470 módulos/1604 dependências), 20 workspaces de licenças Node, 13 testes Python, sete testes com Postgres real e 40 jornadas de navegador (quatro exclusivas de demonstração ignoradas). O último ajuste de URL Cloud Run tem teste de regressão cobrindo os formatos antigo e regional, com bloqueio de destinos arbitrários.
+
+Preparados Dockerfile separado, pipeline Cloud Build com testes, saúde, Trivy e SBOM, script de exportação por allowlist e CI Python. O build de distribuição continua recusado sem auditoria final. Complementos de licença de sete wheels foram recuperados de tags oficiais imutáveis ou fonte PyPI com SHA256, com avisos preservados no serviço.
+
+A autorização adicional recebida cobre Eigen, autocommand e libgfortran. Corrigida a informação da libquadmath para LGPL-2.1-or-later; decisão específica solicitada. Também confirmado validate-pyproject/MPL incorporado em setuptools; autorização específica solicitada, sem inferir aprovação pelo nome do pacote. Nenhuma aprovação final do inventário foi marcada.
+
+A consulta de estado do GCP falhou por reautenticação expirada. O login pediu senha no terminal e foi interrompido; usuário orientado a renovar a sessão diretamente com Google. Nenhuma senha foi solicitada no chat. Produção não foi alterada; os registros da entrega paralela são evidências de referência, não uma nova conferência ao vivo.

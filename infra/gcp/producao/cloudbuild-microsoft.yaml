@@ -1,0 +1,39 @@
+# Constrói e audita somente o serviço Python. Não cria serviço, IAM ou tráfego.
+steps:
+  - id: compilar-e-testar
+    name: gcr.io/cloud-builders/docker
+    args: [build, -f, servicos/microsoft-ia/Dockerfile, --build-arg, "REVISAO=${_COMMIT}", -t, "${_IMAGEM}", .]
+  - id: testar-saude-imagem
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        mkdir -p /workspace/relatorios
+        docker run --detach --name microsoft-teste "${_IMAGEM}"
+        trap 'docker rm -f microsoft-teste >/dev/null 2>&1 || true' EXIT
+        ok=0
+        for n in $$(seq 1 45); do
+          if docker exec microsoft-teste python -S -c 'import json,os,urllib.request; r=json.load(urllib.request.urlopen("http://127.0.0.1:8080/saude",timeout=2)); assert r["ok"] and r["versaoCodigo"]==os.environ["RELEASE_SHA"] and r["buscas"]==["global"]; print(json.dumps(r))' > /workspace/relatorios/smoke-microsoft.json 2>/dev/null; then ok=1; break; fi
+          sleep 2
+        done
+        test "$$ok" = 1
+        cat /workspace/relatorios/smoke-microsoft.json
+  - id: salvar-imagem
+    name: gcr.io/cloud-builders/docker
+    args: [save, -o, /workspace/microsoft.tar, "${_IMAGEM}"]
+  - id: vulnerabilidades
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    args: [image, --input, /workspace/microsoft.tar, --scanners, vuln, --severity, "HIGH,CRITICAL", --ignore-unfixed, --exit-code, "1", --format, json, --output, /workspace/relatorios/trivy-microsoft.json]
+  - id: inventario
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    args: [image, --input, /workspace/microsoft.tar, --format, cyclonedx, --output, /workspace/relatorios/sbom-microsoft.cdx.json]
+images: ["${_IMAGEM}"]
+artifacts:
+  objects:
+    location: "gs://avd-uisa-sistema-vision_cloudbuild/microsoft/${BUILD_ID}/"
+    paths: [relatorios/trivy-microsoft.json, relatorios/sbom-microsoft.cdx.json, relatorios/smoke-microsoft.json]
+timeout: 1800s
+options:
+  logging: CLOUD_LOGGING_ONLY

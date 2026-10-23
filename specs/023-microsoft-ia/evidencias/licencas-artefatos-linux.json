@@ -5,31 +5,22 @@
   "aprovacaoFinal": false,
   "bloqueiosConfirmados": [
     {
-      "pacote": "onnxruntime",
-      "versao": "1.31.0",
-      "componente": "Eigen",
-      "licenca": "MPL-2.0",
-      "evidencia": "onnxruntime/ThirdPartyNotices.txt",
-      "motivo": "Nao abrangido pela excecao restrita a tres pacotes MPL."
+      "pacote": "numpy",
+      "versao": "2.5.4",
+      "componente": "libquadmath",
+      "licenca": "LGPL-2.1-or-later",
+      "motivo": "A pergunta anterior agrupou incorretamente esta biblioteca com a excecao GCC; correcao comunicada ao usuario e decisao especifica pendente."
     },
     {
       "pacote": "setuptools",
       "versao": "84.2.1",
-      "componente": "autocommand 2.2.2 vendorizado",
-      "licenca": "LGPL-3.0",
-      "evidencia": "setuptools/_vendor/autocommand-2.2.2.dist-info/LICENSE",
-      "motivo": "LGPL permanece recusada; nao remover arquivos para ocultar a dependencia."
-    },
-    {
-      "pacote": "numpy",
-      "versao": "2.5.4",
-      "componente": "libgfortran e libquadmath incorporados no wheel Linux",
-      "licenca": "GPL-3.0 com GCC Runtime Library Exception 3.1",
-      "evidencia": "numpy-2.5.4.dist-info/licenses/LICENSE.txt e numpy.libs/*",
-      "motivo": "Excecao de runtime deve ser avaliada expressamente; nao coberta pela autorizacao MPL."
+      "componente": "validate-pyproject incorporado em setuptools/config/_validate_pyproject",
+      "licenca": "MPL-2.0",
+      "evidencia": "setuptools/config/_validate_pyproject/NOTICE",
+      "motivo": "Conteudo incorporado confirmado; nao e coberto pela excecao limitada ao autocommand."
     }
   ],
-  "pendente": "Classificar todos os avisos incorporados; nao presumir aprovacao pelo metadata permissivo da distribuicao principal. Nenhuma imagem Python distribuida.",
+  "pendente": "Validacao das autorizacoes adicionais (libquadmath corrigida e validate-pyproject/MPL), classificacao final e obrigacoes de distribuicao antes de aprovar. Sete avisos ausentes no wheel foram recuperados da tag oficial ou sdist com hash.",
   "distribuicoes": [
     {
       "pacote": "agent-framework-core",
@@ -2391,5 +2382,108 @@
       ]
     }
   ],
-  "lockSHA256": "591e8a59177d4d812570d57bf367d41a3336ddccd829ef23a85527478048610a"
+  "lockSHA256": "591e8a59177d4d812570d57bf367d41a3336ddccd829ef23a85527478048610a",
+  "excecoesAdicionaisAprovadas": {
+    "resposta": "Autorizar a exceção restrita descrita",
+    "questionItem": "call_88fab2bac8ae49e4a455c9642d5e6749",
+    "componentes": [
+      {
+        "pacote": "onnxruntime",
+        "versao": "1.31.0",
+        "componente": "Eigen",
+        "licenca": "MPL-2.0"
+      },
+      {
+        "pacote": "setuptools",
+        "versao": "84.2.1",
+        "componente": "autocommand 2.2.2",
+        "licenca": "LGPL-3.0"
+      },
+      {
+        "pacote": "numpy",
+        "versao": "2.5.4",
+        "componente": "libgfortran",
+        "licenca": "GPL-3.0-or-later WITH GCC-exception-3.1"
+      }
+    ]
+  },
+  "analiseAvisosIncorporados": [
+    {
+      "artefato": "pypdfium2 5.14.0 Linux x64",
+      "constatacao": "Bindings Apache/BSD; licencas binario incluem FreeType/FTL, Unicode, IJG, libpng, Apache/LLVM, MIT, BSD e Zlib. ICU menciona scripts de build GPL com excecao; config.guess/config.sub nao constam como arquivos executaveis do wheel. Manter aviso completo. Classificacao e conformidade finais pendentes."
+    },
+    {
+      "artefato": "pillow 13.0.0 Linux x64",
+      "constatacao": "FreeType permite escolher FTL. Aviso de XZ distingue liblzma em dominio publico de ferramentas/scripts GPL que nao entram no binario; nao tratar toda mencao textual a GPL como codigo GPL distribuido. Classificacao final de componentes e atribuicoes pendente."
+    },
+    {
+      "artefato": "onnxruntime 1.31.0",
+      "constatacao": "Eigen/MPL identificado e autorizado expressamente; Mbed TLS declara uso sob Apache-2.0 no proprio aviso, dentre licencas alternativas."
+    }
+  ],
+  "avisosComplementares": [
+    {
+      "pacote": "flatbuffers",
+      "versao": "25.12.19",
+      "ref": "v25.12.19",
+      "commit": "7e163021e59cca4f8e1e35a7c828b5c6b7915953",
+      "fonte": "https://raw.githubusercontent.com/google/flatbuffers/7e163021e59cca4f8e1e35a7c828b5c6b7915953/LICENSE",
+      "arquivoLocal": "flatbuffers-25.12.19-LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "pacote": "graspologic-native",
+      "versao": "1.2.5",
+      "ref": "1.2.5",
+      "commit": "3c98966401effa0cbf766be4315ad956584bbdea",
+      "fonte": "https://raw.githubusercontent.com/graspologic-org/graspologic-native/3c98966401effa0cbf766be4315ad956584bbdea/LICENSE",
+      "arquivoLocal": "graspologic-native-1.2.5-LICENSE",
+      "sha256": "9906940f61b1f0b533fa7d99baf55178b2808fbe113ea51dfbfad8572ccd5f2b"
+    },
+    {
+      "pacote": "lance-namespace",
+      "versao": "0.13.0",
+      "ref": "v0.13.0",
+      "commit": "8528f9f250336e608d6d592287af6ad67a0ef30e",
+      "fonte": "https://raw.githubusercontent.com/lance-format/lance-namespace/8528f9f250336e608d6d592287af6ad67a0ef30e/LICENSE",
+      "arquivoLocal": "lance-namespace-0.13.0-LICENSE",
+      "sha256": "03c4e02af8cbe96dd3a9bfaac9ee27ec6a8e9a3ee38ed7b290d50495c11eea48"
+    },
+    {
+      "pacote": "magika",
+      "versao": "1.0.3",
+      "ref": "python-v1.0.3",
+      "commit": "9f225aa480e675af44343b9160f077073ed1b752",
+      "fonte": "https://raw.githubusercontent.com/google/magika/9f225aa480e675af44343b9160f077073ed1b752/LICENSE",
+      "arquivoLocal": "magika-1.0.3-LICENSE",
+      "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+    },
+    {
+      "pacote": "markitdown",
+      "versao": "0.1.9",
+      "ref": "v0.1.9",
+      "commit": "21d9c1d01ecc12538dab19811fd247ef2f96ef60",
+      "fonte": "https://raw.githubusercontent.com/microsoft/markitdown/21d9c1d01ecc12538dab19811fd247ef2f96ef60/LICENSE",
+      "arquivoLocal": "markitdown-0.1.9-LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    },
+    {
+      "pacote": "lance-namespace-urllib3-client",
+      "versao": "0.13.0",
+      "ref": "v0.13.0",
+      "commit": "8528f9f250336e608d6d592287af6ad67a0ef30e",
+      "fonte": "https://raw.githubusercontent.com/lance-format/lance-namespace/8528f9f250336e608d6d592287af6ad67a0ef30e/LICENSE",
+      "arquivoLocal": "lance-namespace-0.13.0-LICENSE",
+      "sha256": "03c4e02af8cbe96dd3a9bfaac9ee27ec6a8e9a3ee38ed7b290d50495c11eea48"
+    },
+    {
+      "pacote": "tokenizers",
+      "versao": "0.23.3",
+      "fonte": "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz",
+      "sha256Fonte": "cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438",
+      "arquivoOriginal": "tokenizers-0.23.3/tokenizers/LICENSE",
+      "arquivoLocal": "tokenizers-0.23.3_tokenizers_LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ]
 }

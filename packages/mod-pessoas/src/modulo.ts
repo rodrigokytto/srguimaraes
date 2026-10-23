@@ -401,6 +401,9 @@ export function criarModuloPessoas(config: ConfigPessoas) {
       emitir = (tipo, tenant, dados) => eventos.publicar(tipo, tenant, dados);
       const vinculos: ServicoVinculos = { empresasDaPessoa: (t, p) => servico.empresasDaPessoa(t, p) };
       servicos.registrar(NOME_SERVICO_VINCULOS, vinculos);
+      servicos.registrar("pessoas.referencias", {
+        pessoaDaFonte: (t: string, e: string, s: string, id: string) => servico.pessoaDaFonte(t, e, s, id),
+      });
       const consentimentos: FonteConsentimentosPessoas = {
         consultar: (t, p, f) => servico.evidenciasConsentimento(t, p, f),
       };

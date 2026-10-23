@@ -1,7 +1,20 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { expect, it, vi } from "vitest";
-import { criarMicrosoftIA } from "./microsoft-ia.ts";
+import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
+
+it("aceita formatos oficiais Cloud Run e rejeita destinos arbitrários", () => {
+  expect(() => clienteMicrosoft("https://casanova-microsoft-ia-abc-uc.a.run.app")).not.toThrow();
+  expect(() => clienteMicrosoft("https://casanova-microsoft-ia-108835006988.us-central1.run.app")).not.toThrow();
+  for (const url of [
+    "http://127.0.0.1",
+    "https://run.app.exemplo.test",
+    "https://usuario:senha@servico.run.app",
+    "https://servico.run.app/caminho",
+    "https://servico.run.app:444",
+  ])
+    expect(() => clienteMicrosoft(url)).toThrow();
+});
 
 const tenant = "00000000-0000-4000-8000-000000000001",
   empresa = "00000000-0000-4000-8000-000000000002";

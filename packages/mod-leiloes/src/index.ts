@@ -1379,6 +1379,34 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       },
     ],
     iniciar(deps) {
+      if (opcoes.mercado)
+        deps.servicos.registrar("leiloes.comercial", {
+          async ofertas(tenant: string, empresa: string) {
+            const resultado = await opcoes.mercado!.consultar(tenant, empresa);
+            return resultado.analises
+              .filter((a) => a.anuncio.fonte !== "acervo")
+              .map(({ anuncio: a }) => ({
+                id: a.id,
+                origem: "leiloes" as const,
+                versao: `${a.id}:${a.preco}`,
+                cidade: a.cidade,
+                bairro: a.bairro,
+                tipo:
+                  a.tipo === "casa" || a.tipo === "apartamento" || a.tipo === "terreno"
+                    ? a.tipo
+                    : a.tipo === "galpao"
+                      ? ("barracao" as const)
+                      : null,
+                operacao: a.operacao,
+                preco: a.preco,
+                ...(a.area && a.baseArea !== "terreno" ? { area: a.area } : {}),
+                observadoEm: a.observadoEm,
+                disponivel: true,
+                link: a.url,
+                naturezaPreco: "anunciado" as const,
+              }));
+          },
+        });
       publicarEvento = async (tipo, tenantId, dados) => {
         await deps.eventos.publicar(tipo, tenantId, dados);
       };

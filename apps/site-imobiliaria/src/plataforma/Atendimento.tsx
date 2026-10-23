@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -181,11 +182,15 @@ const nomeAtendente = (resumo: Resumo, id: string | null) =>
 // ---------- Caixa de entrada ----------
 
 function Caixa({ resumo }: { resumo: Resumo }) {
+  const [parametros] = useSearchParams();
   const [empresaId, setEmpresa] = useState("");
   const [estado, setEstado] = useState<Estado | "abertas" | "">("abertas");
   const [responsavel, setResponsavel] = useState("");
   const [sla, setSla] = useState<ItemConversa["sla"] | "">("");
-  const [aberta, setAberta] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<string | null>(() => {
+    const id = parametros.get("conversa");
+    return id && /^[a-f0-9-]{36}$/i.test(id) ? id : null;
+  });
   const lista = useCarregar(
     async () =>
       api.canais.conversas.listar.query({

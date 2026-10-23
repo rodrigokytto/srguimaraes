@@ -10,13 +10,13 @@ const E = "00000000-0000-4000-8000-0000000000e1";
 const OUTRA_EMPRESA = "00000000-0000-4000-8000-0000000000e2";
 const agora = () => new Date("2026-10-21T15:00:00Z");
 
-function montar(servicos = new RegistroServicos()) {
+function montar(servicos = new RegistroServicos(), relogio = agora) {
   const eventos = new BarramentoMemoria();
   const m = criarModuloOtica({
     repositorio: new RegistrosMemoria(),
     receitas: new ReceitasMemoria(),
     resolverEmpresa: async () => ({ id: E, nome: "Óticas" }),
-    agora,
+    agora: relogio,
   });
   const ctx = (permissoes: string[], tenantId: string | null = T): ContextoPlataforma => ({
     tenantId,
@@ -145,7 +145,7 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     expect(status).toMatchObject({ protocolo: os.protocolo, status: "enviada_laboratorio", atrasada: false });
     // Sem consentimento de lembrete de saúde visual, a receita não gera lembrete.
     const lembretes = await recompra?.executar(c, { lojaId: loja.id, diasAntecedencia: 365 });
-    expect(lembretes).toEqual({ itens: [], bloqueadosSemConsentimento: 1 });
+    expect(lembretes).toEqual({ itens: [], bloqueadosSemConsentimento: 0 });
     for (const p of proibidos) {
       expect(JSON.stringify(status)).not.toContain(p);
       expect(JSON.stringify(lembretes)).not.toContain(p);
@@ -154,6 +154,66 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     await expect(statusOs?.executar({ ...ctx([]), tenantId: T }, { protocolo: os.protocolo })).rejects.toThrow(
       "otica.ler",
     );
+  });
+
+  it("agente comercial nunca consulta vencimentos clínicos, mesmo com consentimento de saúde", async () => {
+    const servicos = new RegistroServicos();
+    servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, { possuiBase: async () => true });
+    const { m, chamar, ctx } = montar(servicos);
+    const { loja } = await cenario(chamar);
+    const pessoaId = faker.string.uuid();
+    await chamar(["otica.receita.gravar"]).receitas.gravar({
+      pessoaId,
+      lojaId: loja.id,
+      dataExame: "2025-10-01",
+      profissional: { nome: "Profissional", registro: "CRM-MT 0000" },
+      olhoDireito: olho,
+      olhoEsquerdo: olho,
+    });
+    const clinicos = await chamar(["otica.ler"]).recompra.listar({ lojaId: loja.id });
+    expect(clinicos.itens).toHaveLength(1);
+    const ferramenta = m.modulo.ferramentas!.find((f) => f.nome === "otica_lembretes_recompra")!;
+    const comerciais = await ferramenta.executar({ ...ctx(["otica.ler"]), tenantId: T }, { lojaId: loja.id });
+    expect(comerciais).toEqual({ itens: [], bloqueadosSemConsentimento: 0 });
+    expect(JSON.stringify(comerciais)).not.toContain(pessoaId);
+  });
+
+  it("a régua comercial avança 12/18/24 meses e cancela por nova compra ou revogação", async () => {
+    let data = new Date("2024-10-21T15:00:00Z");
+    let consentiu = true;
+    const servicos = new RegistroServicos();
+    servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, {
+      possuiBase: async (_t: string, _p: string, finalidade: string) => consentiu && finalidade === "marketing_proprio",
+    });
+    const { m, chamar, ctx } = montar(servicos, () => data);
+    const { op, loja, lente } = await cenario(chamar);
+    const pessoaId = faker.string.uuid();
+    const venda = await op.vendas.registrar({
+      chave: "ciclo-compra-0001",
+      lojaId: loja.id,
+      pessoaId,
+      itens: [{ produtoId: lente.id, quantidade: 1 }],
+      formaPagamento: "pix",
+    });
+    await op.vendas.pagar({ id: venda.id });
+    const c = { ...ctx(["otica.ler"]), tenantId: T };
+    data = new Date("2025-10-21T15:00:00Z");
+    expect((await m.comercial.acoes(c)).map((a) => a.referenciaId)).toEqual([`${venda.id}:12`]);
+    data = new Date("2026-04-21T15:00:00Z");
+    expect((await m.comercial.acoes(c)).map((a) => a.referenciaId)).toEqual([`${venda.id}:18`]);
+    data = new Date("2026-10-21T15:00:00Z");
+    expect((await m.comercial.acoes(c)).map((a) => a.referenciaId)).toEqual([`${venda.id}:24`]);
+    consentiu = false;
+    expect(await m.comercial.acoes(c)).toEqual([]);
+    consentiu = true;
+    await op.vendas.registrar({
+      chave: "ciclo-compra-0002",
+      lojaId: loja.id,
+      pessoaId,
+      itens: [{ produtoId: lente.id, quantidade: 1 }],
+      formaPagamento: "pix",
+    });
+    expect(await m.comercial.acoes(c)).toEqual([]);
   });
 
   it("evento de venda sai uma vez só, mesmo com replay da chave", async () => {

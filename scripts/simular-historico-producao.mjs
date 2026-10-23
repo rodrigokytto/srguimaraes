@@ -40,7 +40,7 @@ try {
         modulo === "acesso" ? `apps/api/migrations/acesso/${arquivo}` : `packages/mod-${modulo}/migrations/${arquivo}`;
     let conteudo,
       etapa = 1;
-    for (const ref of ["origin/codex/credito-reais-referencias-20261022", "origin/plataforma-unificada"]) {
+    for (const ref of ["origin/codex/credito-reais-referencias-20261022", "origin/plataforma-unificada", "HEAD"]) {
       try {
         const c = execFileSync("git", ["show", `${ref}:${caminho}`], {
           cwd: raiz,
@@ -49,7 +49,7 @@ try {
         });
         if (createHash("sha256").update(c).digest("hex") === sha256) {
           conteudo = c;
-          etapa = ref.includes("credito-reais") ? 0 : 1;
+          etapa = ref.includes("credito-reais") ? 0 : ref === "HEAD" ? 2 : 1;
           break;
         }
       } catch {}
@@ -97,9 +97,14 @@ try {
       JSON.stringify({ historico: [{ em: "2026-10-22T12:00:00Z", preco: 100000 }], preco: 100000 }),
     ],
   );
+  const mercadoJaMigrado = historico.some((m) => m.nome === "leiloes/0006_mercado_casanova_rls.sql");
+  if (mercadoJaMigrado)
+    await pool.query(
+      "insert into leiloes.registro(tenant_id,tipo,id,empresa_id,payload) select tenant_id,tipo,id,empresa_id,payload from integracoes.registro where id='ensaio-contrato'",
+    );
   // Imita o papel real: proprietário de estruturas, sem SUPERUSER/BYPASSRLS.
   await pool.query("create role ensaio_migrador nosuperuser nobypassrls");
-  await pool.query("grant usage,create on schema core,leiloes,integracoes to ensaio_migrador");
+  await pool.query("grant usage,create on schema core,leiloes,integracoes,crm to ensaio_migrador");
   await pool.query("grant all on core.consentimentos,integracoes.registro,public.migracao_aplicada to ensaio_migrador");
   await pool.query("alter table core.consentimentos owner to ensaio_migrador");
   await pool.query("alter table public.migracao_aplicada owner to ensaio_migrador");
@@ -161,7 +166,8 @@ try {
         migracoesVerificadas: verificadas,
         novas,
         checksumsHistoricosPreservados: true,
-        mercadoCopiadoSemApagarOrigem: true,
+        mercadoHistoricoPreservadoSemApagarOrigem: true,
+        copiaMercadoExecutadaNestaSimulacao: !mercadoJaMigrado,
         migradorSemBypassRls: true,
         rlsIsolaTenant: rls,
         rlsForcado: true,

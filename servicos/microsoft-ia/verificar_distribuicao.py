@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-def verificar(auditoria, lock, distribuicoes):
+def verificar(auditoria, lock, distribuicoes, complementos=None):
     if not auditoria.get("aprovacaoFinal") or auditoria.get("bloqueiosConfirmados"):
         raise ValueError("Distribuição bloqueada: auditoria final pendente ou licenças sem autorização.")
     if hashlib.sha256(lock).hexdigest() != auditoria.get("lockSHA256"):
@@ -14,6 +14,7 @@ def verificar(auditoria, lock, distribuicoes):
     nome = lambda n: re.sub(r"[-_.]+", "-", n).lower()
     esperadas = {nome(d["pacote"]):d for d in auditoria["distribuicoes"]}
     presentes = {nome(d.metadata["Name"]):d for d in distribuicoes}
+    complementos = Path(complementos) if complementos is not None else Path(__file__).parent / "avisos-complementares"
     if set(presentes) != set(esperadas):
         raise ValueError("Distribuições ausentes ou não auditadas no ambiente.")
     for n, d in presentes.items():
@@ -24,6 +25,17 @@ def verificar(auditoria, lock, distribuicoes):
         avisos = {str(p) for p in d.files or [] if re.search(r"licen[cs]e|copying|notice", str(p), re.I) and p.locate().is_file()}
         if avisos != {a["arquivo"] for a in esperado["avisos"]}:
             raise ValueError("Avisos de licença alterados ou não auditados.")
+        if not avisos:
+            adicionais = [a for a in auditoria.get("avisosComplementares", []) if nome(a["pacote"]) == n and a["versao"] == d.version]
+            if not adicionais:
+                raise ValueError("Pacote sem aviso local ou complemento verificado.")
+            for a in adicionais:
+                arquivo = a["arquivoLocal"]
+                if Path(arquivo).name != arquivo:
+                    raise ValueError("Caminho de aviso complementar inválido.")
+                f = complementos / arquivo
+                if not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != a["sha256"]:
+                    raise ValueError("Aviso complementar ausente ou alterado.")
         for a in esperado["avisos"]:
             f = arquivos[a["arquivo"]].locate()
             if hashlib.sha256(f.read_bytes()).hexdigest() != a["sha256"]:

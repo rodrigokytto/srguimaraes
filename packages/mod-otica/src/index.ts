@@ -264,6 +264,66 @@ export function criarModuloOtica(config: ConfigOtica) {
       bloqueadosSemConsentimento: porReceita.bloqueados + porCompra.bloqueados,
     };
   };
+  // O contrato usado por agentes não consulta receitas nem retorna datas ou motivos clínicos.
+  const lembretesComerciais = async (
+    ctx: Ctx,
+    entrada: { lojaId?: string; mesesSemCompra: number; diasAntecedencia: number },
+  ) => {
+    const e = await empresa(ctx.tenantId);
+    const lista = reguaRecompra({
+      hoje: otica.hoje(),
+      mesesSemCompra: entrada.mesesSemCompra,
+      diasAntecedencia: 0,
+      lojaId: entrada.lojaId,
+      vendas: await otica.vendasParaRecompra(ctx.tenantId, e.id),
+      vencimentos: [],
+    });
+    const permitidos = await comConsentimento(ctx, lista, "marketing_proprio", e.id);
+    return {
+      itens: permitidos.itens.map(({ pessoaId, lojaId }) => ({ pessoaId, lojaId, elegivel: true as const })),
+      bloqueadosSemConsentimento: permitidos.bloqueados,
+    };
+  };
+  const comercial = {
+    empresa,
+    async acoes(ctx: Ctx) {
+      exigir(ctx, "otica.ler");
+      const e = await empresa(ctx.tenantId);
+      const vendas = await otica.listarVendas(ctx.tenantId, e.id);
+      const ultimas = new Map<string, (typeof vendas)[number]>();
+      for (const venda of vendas) {
+        if (venda.status === "cancelada" || venda.status === "devolvida") continue;
+        const anterior = ultimas.get(venda.pessoaId);
+        if (!anterior || Date.parse(venda.criadaEm) > Date.parse(anterior.criadaEm)) ultimas.set(venda.pessoaId, venda);
+      }
+      // Uma janela por ciclo de compra: ao alcançar 18/24 meses a anterior perde elegibilidade.
+      const janelas = new Map<string, { meses: number; inicio: string }>();
+      for (const meses of [12, 18, 24])
+        for (const item of reguaRecompra({
+          hoje: otica.hoje(),
+          mesesSemCompra: meses,
+          diasAntecedencia: 0,
+          vendas: [...ultimas.values()],
+          vencimentos: [],
+        }))
+          janelas.set(item.pessoaId, { meses, inicio: item.dataVencimento });
+      const candidatas = [...janelas].map(([pessoaId, janela]) => ({
+        pessoaId,
+        janela,
+        venda: ultimas.get(pessoaId)!,
+      }));
+      const permitidas = await comConsentimento(ctx, candidatas, "marketing_proprio", e.id);
+      return permitidas.itens.map(({ pessoaId, janela, venda }) => ({
+        origem: "otica" as const,
+        referenciaId: `${venda.id}:${janela.meses}`,
+        classe: "recompra" as const,
+        responsavelId: null,
+        pessoaId,
+        criadaEm: `${janela.inicio}T04:00:00.000Z`,
+        versaoOrigem: venda.id,
+      }));
+    },
+  };
   const infoReceita = (ctx: Ctx, empresaId: string) => (receitaId: string, pessoaId: string) =>
     receitas.infoParaOs(ctx.tenantId, empresaId, autor(ctx), receitaId, pessoaId);
   const avisarPronta = async (
@@ -771,19 +831,20 @@ export function criarModuloOtica(config: ConfigOtica) {
   const ferramentaRecompra: FerramentaAgente = {
     nome: "otica_lembretes_recompra",
     descricao:
-      "Lista clientes de uma loja da ótica com receita vencendo/vencida (só quem consentiu com lembrete de saúde visual) ou sem compra há N meses (só com base para marketing próprio), para lembrete da própria ótica. Devolve só pessoaId, loja, data e motivo — nenhum valor de receita — e quantos ficaram de fora por falta de consentimento. Antes de contatar, confira o limite de contatos do grupo (crm_pode_contatar).",
+      "Lista identificadores de clientes elegíveis à recompra por tempo desde a compra, com base de marketing próprio. Não consulta receitas nem dados de saúde. Antes de contatar, confira consentimento vigente e limite de contatos do grupo (crm_pode_contatar). Elegibilidade não comprova mensagem enviada.",
     entrada: entradaRecompra.extend({ lojaId: z.string().uuid() }),
     permissao: "otica.ler",
     efeitoColateral: false,
     async executar(ctx, entrada) {
       exigir(ctx, "otica.ler");
-      return lembretes(ctx, entradaRecompra.extend({ lojaId: z.string().uuid() }).parse(entrada));
+      return lembretesComerciais(ctx, entradaRecompra.extend({ lojaId: z.string().uuid() }).parse(entrada));
     },
   };
 
   return {
     otica,
     receitas,
+    comercial,
     router: oticaRouter,
     modulo: definirModulo({
       nome: "otica",
@@ -795,6 +856,9 @@ export function criarModuloOtica(config: ConfigOtica) {
       eventosPublicados: [...EVENTOS_OTICA],
       router: oticaRouter,
       ferramentas: [ferramentaStatusOs, ferramentaRecompra],
+      iniciar(deps) {
+        deps.servicos.registrar("otica.comercial", comercial);
+      },
     }),
   };
 }
