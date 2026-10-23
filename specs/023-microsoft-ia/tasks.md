@@ -4,7 +4,7 @@
 - [x] T002 Pesquisar versões/APIs oficiais com agentes somente leitura; consolidar research.md.
 - [x] T003 Resolver lock Linux/Python3.12 com hashes e auditar metadados das 141 versões.
 - [x] T004 Registrar contrato, modelo de dados e proposta exata de exceção de licenças.
-- [ ] T005 Exceção inicial recebida. Auditoria Linux encontrou componentes adicionais não autorizados; confirmar decisão e concluir notices. BLOQUEANTE para distribuição.
+- [x] T005 Exceções iniciais e adicionais autorizadas expressamente; inventário Python de 141 distribuições conferido com lock/hashes e avisos complementares. Gate repetido na imagem e scanner continuam obrigatórios em T012.
 ## P1 — equipe real
 - [x] T006 Escrever testes de workflow real e callback/limites/erros, executados localmente com framework oficial.
 - [ ] T007 Implementar MAF, ponte ao Cérebro e registro de execução com tenant/permissão/orçamento.

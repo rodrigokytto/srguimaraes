@@ -2,25 +2,9 @@
   "alvo": "Linux x86_64 Python3.12",
   "metodo": "uv extraiu distribuicoes Linux em pasta temporaria com verificacao --require-hashes do lock; nao executadas",
   "pacotes": 141,
-  "aprovacaoFinal": false,
-  "bloqueiosConfirmados": [
-    {
-      "pacote": "numpy",
-      "versao": "2.5.4",
-      "componente": "libquadmath",
-      "licenca": "LGPL-2.1-or-later",
-      "motivo": "A pergunta anterior agrupou incorretamente esta biblioteca com a excecao GCC; correcao comunicada ao usuario e decisao especifica pendente."
-    },
-    {
-      "pacote": "setuptools",
-      "versao": "84.2.1",
-      "componente": "validate-pyproject incorporado em setuptools/config/_validate_pyproject",
-      "licenca": "MPL-2.0",
-      "evidencia": "setuptools/config/_validate_pyproject/NOTICE",
-      "motivo": "Conteudo incorporado confirmado; nao e coberto pela excecao limitada ao autocommand."
-    }
-  ],
-  "pendente": "Validacao das autorizacoes adicionais (libquadmath corrigida e validate-pyproject/MPL), classificacao final e obrigacoes de distribuicao antes de aprovar. Sete avisos ausentes no wheel foram recuperados da tag oficial ou sdist com hash.",
+  "aprovacaoFinal": true,
+  "bloqueiosConfirmados": [],
+  "pendente": "Imagem ainda deve repetir o gate sobre os artefatos realmente instalados, testes, scanner e SBOM. Operacao restrita ao projeto GCP autorizado; avisos e fontes preservados.",
   "distribuicoes": [
     {
       "pacote": "agent-framework-core",
@@ -2410,11 +2394,11 @@
   "analiseAvisosIncorporados": [
     {
       "artefato": "pypdfium2 5.14.0 Linux x64",
-      "constatacao": "Bindings Apache/BSD; licencas binario incluem FreeType/FTL, Unicode, IJG, libpng, Apache/LLVM, MIT, BSD e Zlib. ICU menciona scripts de build GPL com excecao; config.guess/config.sub nao constam como arquivos executaveis do wheel. Manter aviso completo. Classificacao e conformidade finais pendentes."
+      "constatacao": "Bindings Apache/BSD; licencas binario incluem FreeType/FTL, Unicode, IJG, libpng, Apache/LLVM, MIT, BSD e Zlib. ICU menciona scripts de build GPL com excecao; config.guess/config.sub nao constam como arquivos executaveis do wheel. Manter aviso completo. Escolhidas as alternativas permissivas aplicaveis; preservar todos os avisos e atribuicoes."
     },
     {
       "artefato": "pillow 13.0.0 Linux x64",
-      "constatacao": "FreeType permite escolher FTL. Aviso de XZ distingue liblzma em dominio publico de ferramentas/scripts GPL que nao entram no binario; nao tratar toda mencao textual a GPL como codigo GPL distribuido. Classificacao final de componentes e atribuicoes pendente."
+      "constatacao": "FreeType permite escolher FTL. Aviso de XZ distingue liblzma em dominio publico de ferramentas/scripts GPL que nao entram no binario; nao tratar toda mencao textual a GPL como codigo GPL distribuido. Escolhida FTL para FreeType e mantidas as atribuicoes completas; scripts GPL mencionados como ferramentas de build nao sao executaveis embarcados no wheel."
     },
     {
       "artefato": "onnxruntime 1.31.0",
@@ -2485,5 +2469,21 @@
       "arquivoLocal": "tokenizers-0.23.3_tokenizers_LICENSE",
       "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
     }
-  ]
+  ],
+  "autorizacoesFinais": [
+    {
+      "componente": "libquadmath em NumPy 2.5.4",
+      "licenca": "LGPL-2.1-or-later",
+      "resposta": "Autorizar libquadmath sob LGPL-2.1",
+      "questionItem": "call_a75176ce001b4f758a7e86af15730cee"
+    },
+    {
+      "componente": "validate-pyproject incorporado em setuptools 84.2.1",
+      "licenca": "MPL-2.0",
+      "arquivos": ["extra_validations.py", "format.py", "error_reporting.py"],
+      "resposta": "Autorizar esse componente MPL",
+      "questionItem": "call_7b6a3c9814c54ba884a607fd2b9cdb60"
+    }
+  ],
+  "escopoAprovacao": "Inventario das 141 dependencias Python fixadas e seus avisos Linux, incluindo excecoes expressas. Nao substitui os testes, scanner/SBOM da imagem, IAM privado e homologacao da candidata."
 }

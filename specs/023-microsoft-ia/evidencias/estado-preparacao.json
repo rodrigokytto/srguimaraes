@@ -10,7 +10,8 @@
   "implementado": "parcial: motores, ponte, API e UI implementados e testados localmente; imagem e homologacao pendentes",
   "instaladoNoRuntime": false,
   "ativadoEmProducao": false,
-  "gate": "Bloqueado por licencas incorporadas adicionais; inventario Linux e pedido de excecao registrados em 23/10/2026",
-  "producaoAtualPreservada": "Nenhuma mutacao GCP nesta etapa; ultima revisao conhecida casanova-teste-espdd27db6, estado atual nao reconferido",
-  "autorizacao": "Usuário: Autorizar a exceção restrita; resposta ao questionItem call_1f906d0902144eeba3933be08205a610"
+  "gate": "Excecoes adicionais autorizadas; inventario Python revisado e liberado para build com verificacao de hashes/avisos e scanner obrigatorio",
+  "producaoAtualPreservada": "Conferida em 23/10: casanova-teste-00076-mil com 100% e imagem 0a550fecde2c, Onda A incorporada na branch.",
+  "autorizacao": "Usuário: Autorizar a exceção restrita; resposta ao questionItem call_1f906d0902144eeba3933be08205a610",
+  "autorizacoesAdicionaisRecebidas": true
 }
