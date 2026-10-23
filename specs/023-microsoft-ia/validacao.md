@@ -1,6 +1,6 @@
 # Validação — Microsoft IA, 23/10/2026
 
-**Estado atual:** T005–T013 implementados e validados; candidata final sem tráfego, T014 aguardando conferência autenticada. A homologação real do GCP e a auditoria final constam na seção mais recente ao final. Os números e bloqueios das seções anteriores são histórico, não o estado vigente.
+**Estado atual:** T005–T014 concluídos; revisão casanova-teste-00085-gux publicada com 100% do tráfego, validada no link principal, PR24 aberto para aprovação humana. A homologação real do GCP e a auditoria final constam na seção mais recente ao final. Os números e bloqueios das seções anteriores são histórico, não o estado vigente.
 
 ## Histórico de preparação
 
@@ -59,3 +59,17 @@ Homologação real repetida no job casanova-microsoft-homologacao-p42xj, conclu�
 Candidata final casanova-teste-00085-gux, 0%, configuração/conta/Cloud SQL/recursos iguais, 15 tags e 14 módulos preservados. Produção encontrada permanece casanova-teste-msa243356; esta rodada não promoveu a aplicação. Worker atualizado privado em casanova-microsoft-ia-00005-9f2. Acesso sem identidade segue 403. NOTICE integral, manifesto de avisos e SBOM Python disponíveis em evidencias/.
 
 T014 aguarda login na candidata, conforme passo 5 do pedido do responsável. Backup de preparação 1792779472442 SUCCESSFUL; gerar backup novo após a conferência visual e antes da promoção. Reversão solicitada casanova-teste-00076-mil. Manifesto de liberação preparado, sem afirmar promoção: infra/gcp/producao/liberacao-microsoft-20261023.json. PR #24, sem merge próprio.
+
+## Publicação final — 23/10/2026, 15:18:47 (Cuiabá)
+
+Após o login confirmado pelo responsável, candidata00085-gux conferida sem tráfego em computador1440x900 e formato de celular390x844: Hoje/onda A, Cliente360, Cérebro, Construtora, Atendimento, Radar, Ótica, Portal, Mesa, Grafo, Integrações e Microsoft. Sem transbordamento horizontal nos escopos conferidos; sem erros no console. Conferência responsiva por viewport, sem afirmar teste em aparelho físico. Capturas e JSON em evidencias/qa-candidata.json e capturas.json.
+
+A verificação autenticada de saúde alcançou o worker privado. Pela tela da candidata, análise real iniciada15:17:28 concluiu com três chamadas a vertex/gemini-3.5-flash e R$0,16 registrados pelo Cérebro, citando economia/mercado/qualidade. Sem clientes ou efeitos comerciais. Essa rodada é adicional ao job real com dois escopos, quinze chamadas e R$0,54. Valores registrados não equivalem à fatura GCP.
+
+Backup novo1792782929396 SUCCESSFUL, início19:15:29Z e conclusão19:17:31Z, descrição microsoft-final-00085-gux. Origem100%msa243356 reconferida; candidataReady e digest exato4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3. Promoção por origem/etag, operação fb58c95d-2a69-47e4-991a-2d4aba15445e, concluída19:18:47.942146Z. Resultado100%casanova-teste-00085-gux, todas as15tags preservadas, Ready/RoutesReady. Não se atribui a esta rodada a publicação anterior msa243356.
+
+Conferência posterior autenticada no domínio nossacasa.kytto.com.br em ambos os tamanhos: módulos carregados, versão5bee07c4/00085-gux, saúde privada15:20:35. /saude200 com14módulos/22ferramentas, /saude/pronto200 persistente; worker anônimo403. Zero erros no console coletado. Mesma base casanova-pg, nenhuma migration nova/alterada, nenhum DDL. Reversão solicitada00076-mil preservada; worker anterior00004-26v.
+
+Os quatro checks técnicos também passaram no commit documental f84ab59: CI40005973005, Qualidade40005972969, Segurança40005973465, Motores Microsoft40005973078. Revisão por IA40006064706 falhou: API_KEY_INVALID, chave Gemini inválida confirmada nos logs. Configuração adiada pelo responsável; nenhuma proteção foi desativada, falha não declarada como sucesso. PR24 continua aberto, sem merge pelo agente. Código das imagens permanece5bee07c (aplicação) e ceb3120 (Python, arquivos idênticos ao código final).
+
+Manifesto completo: infra/gcp/producao/liberacao-microsoft-20261023.json. Evidências adicionais: backup-promocao.json, promocao-exata.json, trafego-promovido.json, saude-principal.json, qa-principal.json e analise-interface.json. Saídas dos testes em saidas-verificacoes.txt.

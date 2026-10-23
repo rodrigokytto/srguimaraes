@@ -9,13 +9,13 @@
 - [x] T006 Escrever testes de workflow real e callback/limites/erros, executados localmente com framework oficial.
 - [x] T007 Implementar MAF, ponte ao Cérebro e registro de execução com tenant/permissão/orçamento.
 ## P1 — conhecimento real
-- [x] T008 Testar indexação/consulta reais, citações, integridade, isolamento, limite de chamadas e idempotência; modelo controlado nos testes, homologação GCP pendente.
+- [x] T008 Testar indexação/consulta reais, citações, integridade, isolamento, limite de chamadas e idempotência; modelo controlado nos testes e homologação real no GCP concluída.
 - [x] T009 Implementar GraphRAG oficial em serviço isolado, índice versionado e consultas com fontes.
 ## P2 — operação
 - [x] T010 Testes e interface de saúde, equipes e conhecimento; ausência/falhas explícitas.
 - [x] T011 Integração com ferramentas, IAM privado, armazenamento isolado e cancelamento seguro.
 - [x] T012 Auditoria integral Linux/NOTICE/SBOM, scanner e testes/regras de licença automatizados: 141 distribuições, 239 avisos, SBOM com 242 componentes e zero HIGH/CRITICAL corrigíveis. Evidência: evidencias/auditoria-final.json.
 - [x] T013 pnpm verificar/test:prd, workflows remotos, candidata e homologação real.
-- [ ] T014 Backup, origem/etag, promoção e validação no link principal; evidências e reversão.
+- [x] T014 Backup 1792782929396 SUCCESSFUL; promoção exata por origem/etag para casanova-teste-00085-gux, 100%; conferência autenticada no principal em 1440/390px, saúde persistente, evidências e reversão 00076-mil.
 
-T005/T012 concluídos após a autorização vigente e auditoria da imagem. T007/T009/T011 homologados no GCP, inclusive após a correção de snapshots: equipe real, duas indexações, duas consultas com fontes, versões persistidas, isolamento do PostgreSQL e do protocolo; IAM privado e cancelamento verificados. T010 possui interface e testes de ausência/falha; a conferência visual autenticada da candidata faz parte de T014, ainda pendente. T013: 756 testes Node, 21 Python, oito testes de API/Postgres real, 40 jornadas de produção e quatro workflows remotos aprovados. A promoção final de T014 depende de login da equipe na candidata e conferência em computador/celular. Não marcar T014 concluído sem promoção exata e registro de reversão.
+T005–T014 concluídos. T007/T009/T011 homologados no GCP com equipe real, duas indexações, duas consultas, snapshots e recusa de escopo cruzado no banco e no protocolo privado. T010 conferido com login da equipe em computador e formato de celular, antes e depois da promoção. T013: 756 testes Node, 21 Python, oito testes API/Postgres real, 40 jornadas de produção e quatro workflows técnicos remotos aprovados. T014 concluído em 23/10/2026, 15:18:47 (Cuiabá), após backup novo e candidata sem tráfego. PR24 aberto para aprovação humana, sem merge pelo agente. Revisor por IA do GitHub continua com chave Gemini inválida, conforme adiamento autorizado; falha não ocultada nem gate desativado.

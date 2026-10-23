@@ -1,6 +1,6 @@
 {
   "data": "2026-10-23",
-  "estado": "candidata_pronta_aguardando_conferencia_visual_autenticada",
+  "estado": "publicada_validada_aguardando_aprovacao_humana_PR",
   "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/24",
   "branch": "codex/microsoft-ia-20261022",
   "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
@@ -9,14 +9,15 @@
   "buildAplicacao": "61256149-e563-4788-acbe-a686ce32e287",
   "candidata": {
     "revisao": "casanova-teste-00085-gux",
-    "percentual": 0,
+    "percentual": 100,
     "tag": "microsoft",
     "url": "https://microsoft---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma/automacoes",
     "saude": true,
     "persistente": true,
     "modulos": 14,
     "ferramentas": 22,
-    "conferenciaVisualAutenticada": false
+    "conferenciaVisualAutenticada": true,
+    "percentualDuranteConferencia": 0
   },
   "worker": {
     "servico": "casanova-microsoft-ia",
@@ -106,13 +107,23 @@
     "startTime": "2026-10-23T18:17:52.449Z",
     "status": "SUCCESSFUL"
   },
-  "backupAntesPromocao": null,
+  "backupAntesPromocao": {
+    "description": "microsoft-final-00085-gux",
+    "endTime": "2026-10-23T19:17:31.268Z",
+    "id": "1792782929396",
+    "startTime": "2026-10-23T19:15:29.406Z",
+    "status": "SUCCESSFUL"
+  },
   "promocao": {
-    "executadaNestaRodada": false,
+    "executadaNestaRodada": true,
     "origemEncontrada": "casanova-teste-msa243356",
-    "revisaoPromovida": null,
+    "revisaoPromovida": "casanova-teste-00085-gux",
     "reversaoSolicitada": "casanova-teste-00076-mil",
-    "controle": "origem exata e etag, depois da conferência visual e backup novo"
+    "controle": "PATCH de tráfego com origem exata e etag; sem LATEST; 15 tags preservadas",
+    "percentual": 100,
+    "concluidaEmUTC": "2026-10-23T19:18:47.942146Z",
+    "concluidaEmCuiaba": "23/10/2026 15:18:47",
+    "operacao": "projects/avd-uisa-sistema-vision/locations/us-central1/operations/fb58c95d-2a69-47e4-991a-2d4aba15445e"
   },
   "preservacao": {
     "migracoesNovas": [],
@@ -123,8 +134,25 @@
     "mergeProprioPR": false
   },
   "pendencias": [
-    "Login da equipe na candidata para conferência em computador e celular",
-    "Backup novo antes da promoção, reconferência de origem e promoção exata por etag",
-    "Conferência posterior no domínio principal e registro de revisão promovida"
-  ]
+    "Aprovação e merge do PR24 pelo responsável humano; agente não faz merge",
+    "Revisor por IA do GitHub: GEMINI_API_KEY inválida, configuração adiada pelo responsável; checks técnicos aprovados"
+  ],
+  "conferenciaPrincipal": {
+    "autenticada": true,
+    "computador": "1440x900",
+    "celular": "390x844",
+    "aparelhoFisicoTestado": false,
+    "versao": "5bee07c4",
+    "semTransbordamentoHorizontal": true,
+    "errosConsole": 0,
+    "saudeHTTP": 200,
+    "persistente": true,
+    "ultimaSaudePrivadaLocal": "23/10/2026 15:20:35"
+  },
+  "analiseInterface": {
+    "concluida": true,
+    "chamadas": 3,
+    "custoCentavosRegistrado": 16,
+    "fontes": 3
+  }
 }
