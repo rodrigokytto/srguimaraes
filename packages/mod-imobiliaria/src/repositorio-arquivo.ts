@@ -29,7 +29,9 @@ const ESCRITAS = [
   "atualizarLead",
   "criarLeadSeAusente",
   "criarPedidoComEvento",
+  "reservarEventosPendentes",
   "confirmarEvento",
+  "falharEvento",
   "salvarProximaAcao",
   "registrarBusca",
   "salvarSugestao",
@@ -94,6 +96,11 @@ export class RepositorioArquivo extends RepositorioMemoria {
     for (const registro of this.eventosPedidos.values()) {
       // O reviver do snapshot converte ISO em Date; envelopes de evento mantêm ISO textual.
       registro.evento.ocorridoEm = new Date(registro.evento.ocorridoEm).toISOString();
+      // Snapshots anteriores à fila com reserva não tinham estes campos.
+      registro.criadoEm ??= 0;
+      registro.tentativas ??= 0;
+      registro.proximaTentativaEm ??= 0;
+      registro.ultimoErro ??= null;
     }
     this.sujo = false;
     return true;

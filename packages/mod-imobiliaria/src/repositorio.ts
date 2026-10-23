@@ -7,6 +7,14 @@ export interface EventoPedido {
   empresaId: string;
   entregue: boolean;
 }
+/** Depois disso o evento fica parado na fila, visível para conciliação, sem novas tentativas. */
+export const MAX_TENTATIVAS_EVENTO = 20;
+interface EventoPedidoGuardado extends EventoPedido {
+  criadoEm: number;
+  tentativas: number;
+  proximaTentativaEm: number;
+  ultimoErro: string | null;
+}
 
 import type { RegistroBusca } from "./inteligencia.ts";
 import type { AgendamentoVisita, Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
@@ -36,8 +44,12 @@ export interface RepositorioImobiliaria {
   salvarLead(lead: Lead): Promise<Lead>;
   criarLeadSeAusente(lead: Lead): Promise<{ novo: boolean; lead: Lead }>;
   criarPedidoComEvento(lead: Lead, evento: EventoDominio): Promise<{ novo: boolean; lead: Lead }>;
-  listarEventosPendentes(tenant: string, limite: number): Promise<EventoPedido[]>;
+  /** Reserva (com prazo) os pendentes em ordem de chegada; o mesmo evento não sai para dois reprocessadores. */
+  reservarEventosPendentes(tenant: string, limite: number, prazoMs?: number): Promise<EventoPedido[]>;
+  /** Marca entregue e retira nome, telefone e e-mail do envelope guardado. */
   confirmarEvento(tenant: string, id: string): Promise<void>;
+  /** Registra a falha (sem dados pessoais) e agenda nova tentativa com recuo. */
+  falharEvento(tenant: string, id: string, erro: string): Promise<void>;
   salvarProximaAcao(
     tenant: string,
     empresa: string,
@@ -104,7 +116,7 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
   configAgentes = new Map<string, ConfigAgentes>();
   auditoria: RegistroAuditoria[] = [];
   sequenciais = new Map<string, number>();
-  eventosPedidos = new Map<string, EventoPedido>();
+  eventosPedidos = new Map<string, EventoPedidoGuardado>();
 
   constructor(inicial?: { sites?: SiteImobiliaria[]; imoveis?: Imovel[]; sequencialInicial?: number }) {
     for (const s of inicial?.sites ?? []) this.sites.set(s.chave, s);
@@ -199,19 +211,51 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
       return { novo: false, lead: structuredClone(atual) };
     }
     const copia = structuredClone(lead);
-    const registro = structuredClone({ evento, empresaId: lead.empresaId, entregue: false });
+    const agora = Date.now();
+    const registro: EventoPedidoGuardado = structuredClone({
+      evento,
+      empresaId: lead.empresaId,
+      entregue: false,
+      criadoEm: agora + this.eventosPedidos.size / 1000,
+      tentativas: 0,
+      proximaTentativaEm: 0,
+      ultimoErro: null,
+    });
     this.eventosPedidos.set(`${lead.tenantId}:${evento.id}`, registro);
     this.leads.set(lead.id, copia);
     return { novo: true, lead: structuredClone(copia) };
   }
-  async listarEventosPendentes(tenant: string, limite: number) {
-    return structuredClone(
-      [...this.eventosPedidos.values()].filter((r) => r.evento.tenantId === tenant && !r.entregue).slice(0, limite),
-    );
+  async reservarEventosPendentes(tenant: string, limite: number, prazoMs = 120_000) {
+    const agora = Date.now();
+    const lote = [...this.eventosPedidos.values()]
+      .filter(
+        (r) =>
+          r.evento.tenantId === tenant &&
+          !r.entregue &&
+          r.proximaTentativaEm <= agora &&
+          r.tentativas < MAX_TENTATIVAS_EVENTO,
+      )
+      .sort((a, b) => a.criadoEm - b.criadoEm)
+      .slice(0, limite);
+    for (const r of lote) {
+      r.tentativas++;
+      r.proximaTentativaEm = agora + prazoMs;
+    }
+    return structuredClone(lote.map(({ evento, empresaId, entregue }) => ({ evento, empresaId, entregue })));
   }
   async confirmarEvento(tenant: string, id: string) {
     const e = this.eventosPedidos.get(`${tenant}:${id}`);
-    if (e) e.entregue = true;
+    if (!e) return;
+    e.entregue = true;
+    e.ultimoErro = null;
+    const { nome: _n, telefone: _t, email: _e, ...dados } = (e.evento.dados ?? {}) as Record<string, unknown>;
+    e.evento = { ...e.evento, dados };
+  }
+  async falharEvento(tenant: string, id: string, erro: string) {
+    const e = this.eventosPedidos.get(`${tenant}:${id}`);
+    if (!e || e.entregue) return;
+    e.ultimoErro = erro.slice(0, 200);
+    e.proximaTentativaEm = Date.now() + Math.min(3600, 2 ** e.tentativas * 30) * 1000;
   }
 
   async salvarLead(lead: Lead) {

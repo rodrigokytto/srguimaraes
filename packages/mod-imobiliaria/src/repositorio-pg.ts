@@ -5,7 +5,12 @@ import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
-import type { EventoPedido, FiltroSugestoes, RepositorioImobiliaria } from "./repositorio.ts";
+import {
+  type EventoPedido,
+  type FiltroSugestoes,
+  MAX_TENTATIVAS_EVENTO,
+  type RepositorioImobiliaria,
+} from "./repositorio.ts";
 import {
   auditoria,
   buscas,
@@ -299,17 +304,42 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
       return { novo: true, lead: leadDeLinha(criado) };
     });
   }
-  async listarEventosPendentes(tenant: string, limite: number): Promise<EventoPedido[]> {
+  async reservarEventosPendentes(tenant: string, limite: number, prazoMs = 120_000): Promise<EventoPedido[]> {
+    const quantos = Math.max(1, Math.min(500, limite));
     return comTenant(this.banco, tenant, async (tx) => {
-      const resultado =
-        await tx.execute(sql`select evento, empresa_id as "empresaId", entregue from imobiliaria.evento_pedido
-        where entregue=false order by id limit ${Math.max(1, Math.min(500, limite))}`);
-      return resultado.rows as unknown as EventoPedido[];
+      // SKIP LOCKED + prazo: dois reprocessadores (ou réplicas) nunca pegam o mesmo evento ao mesmo tempo.
+      const resultado = await tx.execute(sql`update imobiliaria.evento_pedido e
+        set proxima_tentativa_em = clock_timestamp() + make_interval(secs => ${prazoMs / 1000}),
+            tentativas = e.tentativas + 1
+        where (e.tenant_id, e.id) in (
+          select tenant_id, id from imobiliaria.evento_pedido
+          where not entregue and proxima_tentativa_em <= clock_timestamp() and tentativas < ${MAX_TENTATIVAS_EVENTO}
+          order by criado_em, id
+          limit ${quantos}
+          for update skip locked)
+        returning e.evento, e.empresa_id as "empresaId", e.entregue, e.criado_em as "criadoEm", e.id`);
+      const linhas = resultado.rows as unknown as (EventoPedido & { criadoEm: Date | string; id: string })[];
+      return linhas
+        .sort((a, b) => new Date(a.criadoEm).getTime() - new Date(b.criadoEm).getTime() || a.id.localeCompare(b.id))
+        .map(({ evento, empresaId, entregue }) => ({ evento, empresaId, entregue }));
     });
   }
   async confirmarEvento(tenant: string, id: string) {
     await comTenant(this.banco, tenant, async (tx) => {
-      await tx.execute(sql`update imobiliaria.evento_pedido set entregue=true where id=${id}`);
+      // Entregue o evento, o envelope guardado não precisa mais de nome, telefone e e-mail.
+      await tx.execute(sql`update imobiliaria.evento_pedido
+        set entregue = true, entregue_em = clock_timestamp(), ultimo_erro = null,
+            evento = jsonb_set(evento, '{dados}', coalesce(evento->'dados', '{}'::jsonb) - 'nome' - 'telefone' - 'email')
+        where id = ${id}`);
+    });
+  }
+  async falharEvento(tenant: string, id: string, erro: string) {
+    await comTenant(this.banco, tenant, async (tx) => {
+      // Recuo exponencial até 1 h; após o limite de tentativas o evento fica parado para conciliação.
+      await tx.execute(sql`update imobiliaria.evento_pedido
+        set ultimo_erro = left(${erro}, 200),
+            proxima_tentativa_em = clock_timestamp() + make_interval(secs => least(3600, power(2, tentativas) * 30))
+        where id = ${id} and not entregue`);
     });
   }
 
