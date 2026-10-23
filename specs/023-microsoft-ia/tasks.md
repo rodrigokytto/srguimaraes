@@ -4,12 +4,12 @@
 - [x] T002 Pesquisar versões/APIs oficiais com agentes somente leitura; consolidar research.md.
 - [x] T003 Resolver lock Linux/Python3.12 com hashes e auditar metadados das 141 versões.
 - [x] T004 Registrar contrato, modelo de dados e proposta exata de exceção de licenças.
-- [ ] T005 Receber decisão expressa do responsável para exceção; confirmar licenças dos artefatos e notices. BLOQUEANTE.
+- [ ] T005 Exceção inicial recebida. Auditoria Linux encontrou componentes adicionais não autorizados; confirmar decisão e concluir notices. BLOQUEANTE para distribuição.
 ## P1 — equipe real
-- [ ] T006 Após T005, escrever testes de workflow real e callback/limites/erros.
+- [x] T006 Escrever testes de workflow real e callback/limites/erros, executados localmente com framework oficial.
 - [ ] T007 Implementar MAF, ponte ao Cérebro e registro de execução com tenant/permissão/orçamento.
 ## P1 — conhecimento real
-- [ ] T008 Após T005, escrever testes de snapshot/indexação/citações/isolamento e orçamento.
+- [x] T008 Testar indexação/consulta reais, citações, integridade, isolamento, limite de chamadas e idempotência; modelo controlado nos testes, homologação GCP pendente.
 - [ ] T009 Implementar GraphRAG oficial em serviço isolado, índice versionado e consultas com fontes.
 ## P2 — operação
 - [ ] T010 Testes e interface de saúde, equipes e conhecimento; ausência/falhas explícitas.
@@ -18,4 +18,4 @@
 - [ ] T013 pnpm verificar/test:prd, workflows remotos, candidata e homologação real.
 - [ ] T014 Backup, origem/etag, promoção e validação no link principal; evidências e reversão.
 
-Dependências: T001→T002→T003/T004→T005→T006/T008→T007/T009→T010/T011→T012/T013→T014. Testes primeiro em cada história. Pesquisa é paralela; implementação só começa após gate de licença resolvido. Nada deste checklist indica componente já ativado.
+Implementação parcial de T007/T009/T010/T011 pronta para revisão: motores oficiais, ponte, API, UI e protocolo HTTP com cancelamento. IAM, imagem, testes com modelo real e publicação ainda pendentes. T012 possui inventário completo de arquivos de licença das 141 distribuições Linux e gate que falha enquanto auditoria não aprovada; classificação integral ainda pendente. A implementação iniciou após a exceção inicial; nenhuma distribuição dos novos motores foi realizada. Nada deste checklist indica componente já ativado.

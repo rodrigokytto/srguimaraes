@@ -1,0 +1,79 @@
+{
+  "data": "2026-10-22",
+  "estado": "pesquisa inicial concluida; integracao nao implementada nem homologada",
+  "solicitacao": "Avaliar ERPNext e incorporar capacidades de OCRmyPDF e Marker na plataforma existente, preservando entregas paralelas.",
+  "autorizacaoLicencas": {
+    "excecaoMicrosoft": "Restrita a certifi 2026.10.19, tqdm 4.70.1, orjson 3.13.0 e licencas permissivas identificadas no lock Microsoft.",
+    "naoAbrange": ["ERPNext GPL-3.0", "OCRmyPDF MPL-2.0", "novas transitivas copyleft", "pesos Marker com termos comerciais"]
+  },
+  "projetos": [
+    {
+      "nome": "ERPNext",
+      "repositorio": "https://github.com/frappe/erpnext",
+      "licencaCodigo": "GPL-3.0",
+      "aproveitamento": ["Referencia funcional para financeiro, compras, estoque, ativos e custos por projeto", "Possivel conector REST com instancia independente, sujeito ao desenho e governanca de licencas"],
+      "restricao": "Nao copiar codigo nem instalar como dependencia: constituicao VI recusa GPL. Frappe Framework MIT nao altera a licenca ERPNext.",
+      "naoEntrega": ["Convenios bancarios brasileiros", "Concessao bancaria contratada", "Homologacao fiscal brasileira automatica"],
+      "fontes": ["https://github.com/frappe/erpnext/blob/develop/license.txt", "https://raw.githubusercontent.com/frappe/erpnext/develop/README.md", "https://docs.frappe.io/framework/user/en/api/rest", "https://raw.githubusercontent.com/frappe/frappe/develop/LICENSE"]
+    },
+    {
+      "nome": "OCRmyPDF",
+      "repositorio": "https://github.com/ocrmypdf/OCRmyPDF",
+      "versaoDeclaradaNoCodigoConsultado": "17.13.1",
+      "licencaCodigo": "MPL-2.0",
+      "capacidades": ["Camada OCR pesquisavel em PDF", "Rotacao e alinhamento de paginas", "Idiomas via Tesseract, incluindo portugues quando instalado", "Otimizacao e saida PDF/A"],
+      "restricao": "Necessita excecao propria e auditoria de lock, binarios e notices antes de instalar ou distribuir. Conferir dependencia efetiva de Ghostscript na versao e modo escolhidos; nao presumir que toda funcionalidade exige o mesmo backend.",
+      "fontes": ["https://raw.githubusercontent.com/ocrmypdf/OCRmyPDF/main/README.md", "https://raw.githubusercontent.com/ocrmypdf/OCRmyPDF/main/LICENSE", "https://raw.githubusercontent.com/ocrmypdf/OCRmyPDF/main/pyproject.toml", "https://ocrmypdf.readthedocs.io/en/latest/installation.html"]
+    },
+    {
+      "nome": "Marker",
+      "repositorio": "https://github.com/datalab-to/marker",
+      "versaoDeclaradaNoCodigoConsultado": "2.0.0",
+      "licencaCodigo": "Apache-2.0",
+      "licencaPesos": "AI Pubs Open RAIL-M modificada, com restricoes comerciais; verificar elegibilidade da empresa e termos exatos por checkpoint antes de baixar/usar",
+      "capacidades": ["Conversao documental para Markdown, JSON, chunks e HTML", "Estrutura de tabelas, formularios, equacoes e imagens", "PDF e imagens; formatos Office/EPUB/HTML dependem de extras", "Melhoria opcional por modelo de linguagem"],
+      "restricao": "Auditar codigo, transitivas e pesos separadamente; nenhuma API paga externa ao GCP ativada. Rota opcional de modelo deve passar pelo Cerebro e seus limites, sem chave propria nem fallback externo silencioso.",
+      "fontes": ["https://raw.githubusercontent.com/datalab-to/marker/master/README.md", "https://raw.githubusercontent.com/datalab-to/marker/master/LICENSE", "https://raw.githubusercontent.com/datalab-to/marker/master/MODEL_LICENSE", "https://raw.githubusercontent.com/datalab-to/marker/master/pyproject.toml"]
+    }
+  ],
+  "compatibilidade": {
+    "pillowOCRmyPDF": ">=12",
+    "pillowMarker": ">=10.1.0,<11",
+    "decisao": "Nao resolver ambos no mesmo ambiente Python; workers e locks independentes, apos aprovacao e auditoria. Nao adicionar bibliotecas pesadas ao servidor web."
+  },
+  "baseExistenteVerificada": {
+    "modulo": "packages/mod-documentos",
+    "contratoExtrator": "packages/mod-documentos/src/adaptadores.ts",
+    "servico": "packages/mod-documentos/src/servico.ts",
+    "armazenamento": "apps/api/src/documentos-gcs.ts",
+    "observacao": "Presenca no codigo nao comprova ativacao ou homologacao em producao. Reutilizar autorizacao, RLS, revisao, retencao e trilha existentes."
+  },
+  "fluxoProposto": [
+    "Receber arquivo pelo modulo documental existente e validar tipo, tamanho e permissoes",
+    "Quarentena e antivirus; manter original imutavel e hash",
+    "Enfileirar processamento idempotente por tenant, documento, versao e perfil de extracao",
+    "OCR em worker privado isolado; registrar versao do motor, idioma, hash do original e do derivado",
+    "Extrair estrutura em worker separado; manter pagina e localizacao quando fornecidas pelo motor, sem inventar confianca",
+    "Exibir lado a lado original e dados extraidos para revisao humana",
+    "Disponibilizar somente campos revisados aos modulos autorizados, por servicos declarados",
+    "Indexar somente corpus autorizado e minimizado; receitas oftalmologicas permanecem fora de grafos e agentes",
+    "Aplicar retencao e descarte tambem aos derivados, caches e indices"
+  ],
+  "criteriosAceiteAntesPRD": [
+    "Versoes e commits imutaveis escolhidos, locks Linux com hashes e licencas auditadas incluindo pesos e binarios",
+    "Documentos sinteticos em portugues cobrindo scans rotacionados, texto digital, tabelas, formularios e arquivos invalidos",
+    "Isolamento entre tenants e empresas conforme politica existente; nenhuma URL externa arbitraria aceita como entrada",
+    "Permissoes verificadas ao processar e baixar; nenhum dado de documento em logs",
+    "Falha, cancelamento e repeticao nao perdem o original nem duplicam resultados aprovados",
+    "PDF assinado preservado como original; derivado identificado separadamente",
+    "Medir qualidade de extracao, tempo, memoria e custo por pagina; nao assumir equivalencia a validacao documental",
+    "Nenhuma extracao aprova credito, paga cobranca, assina contrato ou envia documento automaticamente",
+    "Validar candidata e preservar revisao/trafego e entregas do Claude antes de publicar no link principal"
+  ],
+  "pendencias": [
+    "Auditoria completa de artefatos e proposta exata de excecao OCRmyPDF, sem generalizar autorizacao anterior",
+    "Elegibilidade/licenca comercial dos pesos Marker e auditoria das dependencias",
+    "Especificacao funcional, testes, implementacao dos adaptadores, interface e fila",
+    "Builds, homologacao funcional e publicacao: ainda nao realizados para estes tres projetos"
+  ]
+}

@@ -6,10 +6,11 @@
   "plataforma": "Linux x86_64 Python 3.12",
   "distribuicoes": 141,
   "lockSHA256": "591e8a59177d4d812570d57bf367d41a3336ddccd829ef23a85527478048610a",
-  "excecaoAprovada": false,
-  "implementado": false,
+  "excecaoAprovada": true,
+  "implementado": "parcial: motores, ponte, API e UI implementados e testados localmente; imagem e homologacao pendentes",
   "instaladoNoRuntime": false,
   "ativadoEmProducao": false,
-  "gate": "MPL recusada pela constituição VI; proposta aguardando decisão expressa",
-  "producaoAtualPreservada": "casanova-teste-espdd27db6"
+  "gate": "Bloqueado por licencas incorporadas adicionais; inventario Linux e pedido de excecao registrados em 23/10/2026",
+  "producaoAtualPreservada": "Nenhuma mutacao GCP nesta etapa; ultima revisao conhecida casanova-teste-espdd27db6, estado atual nao reconferido",
+  "autorizacao": "Usuário: Autorizar a exceção restrita; resposta ao questionItem call_1f906d0902144eeba3933be08205a610"
 }

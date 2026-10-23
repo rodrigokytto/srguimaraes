@@ -1,6 +1,6 @@
 # Decisão requerida antes da ativação
 
-**Proposta, não aprovada nem aplicada.** Não modifica a constituição/allowlist atual.
+**Exceção restrita autorizada pelo usuário: “Autorizar a exceção restrita”.** Registro da decisão nesta especificação; não é dispensa geral da constituição ou de auditoria do artefato final.
 
 A constituição VI determina: “Recusados: GPL, LGPL, AGPL, MPL, BUSL, SSPL, Elastic, fair-code/Commons Clause, FSL e repositório sem licença.” Os dois projetos principais são MIT, mas a resolução Linux/Python3.12 em requirements.lock tem 141 distribuições; metadados em evidencias/licencas-metadados.json.
 
