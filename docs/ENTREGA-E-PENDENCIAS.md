@@ -37,10 +37,11 @@ As amostras públicas versionadas do acervo imobiliário, leilões, IBGE/BCB e S
 6. Aplicar migrations pelo runner existente; não executar SQL avulso em banco de cliente sem backup e ensaio de restauração.
 
 ### Migrations adicionadas
-- `mod-core/0003_consentimento_empresa.sql`
-- `mod-crm/0002_operacao_comercial.sql`
-- `mod-crm/0003_fechamento.sql`
-- `mod-imobiliaria/0005_eventos_pedido.sql`
+- `mod-crm/0003_operacao_comercial.sql` (só `crm.contato_reserva`; no pacote era 0002)
+- `mod-crm/0004_fechamento.sql` (no pacote era 0003)
+- `mod-imobiliaria/0005_eventos_pedido.sql` (fila com ordem de chegada, reserva, recuo e limpeza de dados pessoais)
+
+`mod-core/0003_consentimento_empresa.sql` já estava aplicada em produção: vale a versão do `main`.
 
 São aditivas. Contratos existentes continuam publicados sem confirmação; cobranças sem classificação não contam como receita. Consentimentos legados sem empresa não autorizam marketing próprio em todas as empresas. Links antigos do proprietário sem versão/prazo precisam ser reemitidos.
 
@@ -96,3 +97,28 @@ Playwright: 8 passed (8.7s), desktop/celular
 ```
 
 API: 46 testes aprovados e 7 externos ignorados; imobiliária: 122 aprovados; SDK: 11 aprovados. Onze testes externos ignorados no conjunto DB/portal/API. Build mantém aviso de chunks acima de 500 kB; SDK IA mantém aviso de formato de imagem descontinuado. Não foram silenciados. Detalhes anteriores em `docs/DESENVOLVIMENTO-CONSOLIDACAO.md`; escopo em `specs/016-eventos-fechamento-entrega/`.
+
+## União com o main — 23/10/2026
+
+O pacote foi feito sobre `e8411d1`; o `main` já tinha a onda A em produção (`62001e4`). Branch `entrega-016`.
+
+| Tema | Decisão |
+|---|---|
+| `core/0003_consentimento_empresa.sql` | Fica a versão de produção (idempotente). A do pacote mudaria o checksum e falharia em "coluna já existe". |
+| Numeração do CRM | `0002_operacao_comercial` → `0003`, `0003_fechamento` → `0004` (produção tem `0002_acoes_comerciais`). |
+| Limite de contato | Fonte única: `crm.contatos` (reserva com trava por pessoa canônica). Canais deixa de contar à parte; `limiteContatoExterno` sai. |
+| Pedido do site → oportunidade | Fica o fluxo da onda A (`pessoas.lead.vinculado`, id determinístico). A ingestão paralela (`pessoas.pedido.identificado`, `operacao.ts`, `pedido_id`, `entrada_site`) saiu para não duplicar oportunidade. |
+| Consentimento do site | Continua registrando atendimento e, com a caixa marcada, `compartilhamento_grupo`; não concede marketing próprio. |
+| Reprocessamento | `pessoas.lead.vinculado` e `crm.oportunidade.criada` com id estável: replay não repete. |
+| Fila do pedido | `criado_em`, `FOR UPDATE SKIP LOCKED` com prazo, recuo até 1 h, 20 tentativas; ao entregar, nome/telefone/e-mail saem do envelope. |
+| Reserva esquecida | Bloqueia até 24 h; depois conta como contato feito (respeita 4/30 dias e 48 h). |
+| Receita do fechamento | `crm.fechamento.resumo` exige `portal.financeiro`; o vínculo não devolve valores. |
+
+Verificação da união: `pnpm verificar` (791 testes, 40 tarefas), arquitetura sem violações (476 módulos/1653 dependências),
+licenças em 20 workspaces, knip e Biome dos arquivos alterados aprovados; `pnpm test:prd` com Postgres 16 real (8 testes de API
+e 40 jornadas computador/celular); `pnpm e2e` 10 aprovados. Ensaio de migrations em Postgres 16.15: estado do `main` (31 arquivos)
+→ aplicou só as 3 novas → verificou 34 → segunda execução aplicou 0. Papel de runtime sem DDL e RLS isolando tenant nas três
+tabelas novas.
+
+Continua pendente o que está na tabela "O que falta" acima, em especial homologar Meta e bancos, agendador do reprocessamento,
+UI de fechamento e retenção de dados pessoais no outbox geral do barramento (a fila do pedido já limpa ao entregar).
