@@ -29,8 +29,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: read
-      issues: write
+      # Comentários de PR exigem escrita em pull-requests; não concede escrita em issues.
+      pull-requests: write
       id-token: write
     steps:
       # pull_request_target: somente código da BASE confiável, nunca o head do PR.
