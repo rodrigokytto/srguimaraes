@@ -46,7 +46,7 @@ module.exports = {
       severity: "error",
       comment: "Import que não resolve (o alias @transporte é do Vite e fica de fora).",
       from: {},
-      to: { couldNotResolve: true, pathNot: "^@transporte$" },
+      to: { couldNotResolve: true, pathNot: ["^@transporte$", "\\?url$"] },
     },
   ],
   options: {

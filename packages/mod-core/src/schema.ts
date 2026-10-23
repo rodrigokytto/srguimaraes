@@ -3,7 +3,18 @@ import { jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 /** Cada módulo tem seu próprio schema no Postgres. */
 export const core = pgSchema("core");
 
-export const tipoEmpresa = core.enum("tipo_empresa", ["imobiliaria", "otica", "empreiteira", "construtora", "loteadora", "varejo", "servicos", "agro", "holding", "outra"]);
+export const tipoEmpresa = core.enum("tipo_empresa", [
+  "imobiliaria",
+  "otica",
+  "empreiteira",
+  "construtora",
+  "loteadora",
+  "varejo",
+  "servicos",
+  "agro",
+  "holding",
+  "outra",
+]);
 
 export const tenants = core.table("tenants", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -14,7 +25,9 @@ export const tenants = core.table("tenants", {
 /** Empresas do grupo dentro de um tenant (ex.: a imobiliária, cada ótica, a construtora). */
 export const empresas = core.table("empresas", {
   id: uuid("id").primaryKey().defaultRandom(),
-  tenantId: uuid("tenant_id").notNull().references(() => tenants.id),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenants.id),
   tipo: tipoEmpresa("tipo").notNull(),
   razaoSocial: text("razao_social").notNull(),
   nomeFantasia: text("nome_fantasia"),
@@ -28,6 +41,7 @@ export const finalidadeTratamento = core.enum("finalidade_tratamento", [
   "compartilhamento_grupo",
   "analise_credito",
   "open_finance",
+  "lembrete_saude_visual",
 ]);
 
 export const baseLegal = core.enum("base_legal", [
@@ -43,6 +57,7 @@ export const baseLegal = core.enum("base_legal", [
  * Nunca é apagado: revogação preenche `revogadoEm`, mantendo a prova.
  */
 export const consentimentos = core.table("consentimentos", {
+  empresaId: uuid("empresa_id"),
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: uuid("tenant_id").notNull(),
   pessoaId: uuid("pessoa_id").notNull(),

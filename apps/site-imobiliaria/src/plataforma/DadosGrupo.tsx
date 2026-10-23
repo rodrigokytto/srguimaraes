@@ -1,16 +1,21 @@
 import { Database, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 
 export default function DadosGrupo() {
-  const [raiz, setRaiz] = useState<string>();
+  const ambiente = useAmbiente();
+  const [parametros] = useSearchParams();
+  const [raiz, setRaiz] = useState<string | undefined>(() => parametros.get("raiz") ?? undefined);
   const [termo, setTermo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const r = useCarregar(() => api.dados.grafo.query({ site: SITE, raiz, profundidade: 1 }), [raiz]);
+  const situacao = useCarregar(() => api.dados.situacaoImobiliaria.query({ site: SITE }), []);
   const exportar = async () => {
     setOcupado(true);
     setErro("");
@@ -35,6 +40,7 @@ export default function DadosGrupo() {
       await api.dados.sincronizarImobiliaria.mutate({ site: SITE });
       setRaiz(undefined);
       r.recarregar();
+      situacao.recarregar();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -59,13 +65,18 @@ export default function DadosGrupo() {
       <header className="plat-topo">
         <div>
           <span className="grupo-eyebrow">Cérebro da empresa · ontologia grupo-v1</span>
-          <h1>Dados e grafo do grupo</h1>
+          <h1>Base padronizada do grupo</h1>
           <p>
             Entidades padronizadas, relações verificáveis e origem de cada informação. As bases dos outros negócios
             serão conectadas depois.
           </p>
         </div>
-        <button type="button" className="plat-botao" disabled={ocupado} onClick={sincronizar}>
+        <button
+          type="button"
+          className="plat-botao"
+          disabled={ocupado || !temPermissao(ambiente, "dados.importar")}
+          onClick={sincronizar}
+        >
           <RefreshCw size={16} aria-hidden="true" />
           {ocupado ? "Atualizando…" : "Atualizar a partir da imobiliária"}
         </button>
@@ -75,10 +86,44 @@ export default function DadosGrupo() {
           {erro}
         </p>
       )}
+      <p>
+        Esta base contém projeções atualizadas por comando autorizado; seus totais podem diferir do{" "}
+        <Link to="/plataforma/grafo">mapa operacional da imobiliária</Link>, montado na consulta. Zero entidades
+        significa que a projeção ainda não foi carregada, não que o acervo esteja vazio.
+      </p>
+      <section className="grupo-cartao" aria-label="Atualização da projeção imobiliária">
+        <h2>Atualização do acervo na base do grupo</h2>
+        {situacao.erro && <Erro mensagem={situacao.erro} tentar={situacao.recarregar} />}
+        {situacao.dados && (
+          <>
+            <p>
+              {situacao.dados.acervo} imóveis na origem · {situacao.dados.projetados} projetados ·{" "}
+              {situacao.dados.novos} ainda não carregados · {situacao.dados.alterados} com versão diferente.
+            </p>
+            <p>
+              Última observação da imobiliária:{" "}
+              {situacao.dados.ultimaObservacao
+                ? new Date(situacao.dados.ultimaObservacao).toLocaleString("pt-BR")
+                : "nenhuma projeção carregada"}
+              .
+            </p>
+            {situacao.dados.semRegistroNaFonte > 0 && (
+              <p>
+                {situacao.dados.semRegistroNaFonte} registros da projeção não estão mais na origem. A remoção exige
+                revisão; o histórico é preservado.
+              </p>
+            )}
+            <p>
+              Atualização por comando da equipe ou fluxo de automação configurado. A consulta desta tela não importa
+              dados.
+            </p>
+          </>
+        )}
+      </section>
       <p className="grupo-aviso">
         {d.modo === "memoria"
           ? "Repositório temporário: a projeção pode ser reconstruída, mas será perdida ao reiniciar. Banco persistente ainda não configurado."
-          : "Repositório Postgres: dados separados por tenant e empresa."}{" "}
+          : "Banco persistente: dados separados por grupo e empresa."}{" "}
         O grafo não recebe receitas oftalmológicas, dados de saúde ou propriedades fora do padrão.
       </p>
       <section className="plat-numeros" aria-label="Qualidade do grafo">
@@ -162,6 +207,38 @@ export default function DadosGrupo() {
               {centro.rotulo.slice(0, 44)}
             </text>
           </svg>
+          {centro.propriedades.mercado && (
+            <section aria-label="Evidência da análise de mercado">
+              <h3>Análise de mercado · preço anunciado</h3>
+              <p>
+                {centro.propriedades.mercado.cidade} · {centro.propriedades.mercado.bairro} ·{" "}
+                {centro.propriedades.mercado.tipo} · {centro.propriedades.mercado.operacao}
+              </p>
+              <p>
+                Área: {centro.propriedades.mercado.area ?? "não informada"} m² (
+                {centro.propriedades.mercado.baseArea ?? "sem base"}). Preço por m²:{" "}
+                {centro.propriedades.mercado.precoM2?.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) ??
+                  "indisponível"}
+                .
+              </p>
+              <p>
+                Mediana do acervo:{" "}
+                {centro.propriedades.mercado.medianaM2?.toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                }) ?? "amostra insuficiente"}{" "}
+                · {centro.propriedades.mercado.amostra} comparáveis · diferença{" "}
+                {centro.propriedades.mercado.diferencaPct === null
+                  ? "indisponível"
+                  : `${centro.propriedades.mercado.diferencaPct}%`}
+                .
+              </p>
+              <p>
+                Método: {centro.propriedades.mercado.metodo}. As relações BASEIA_SE identificam os anúncios usados.
+                Exige revisão humana; não confirma venda nem retorno.
+              </p>
+            </section>
+          )}
           <p className="grupo-ajuda">
             Origem: {centro.fonte.sistema} · atualização da fonte:{" "}
             {new Date(centro.fonte.observadoEm).toLocaleString("pt-BR")} · confiança da origem:{" "}

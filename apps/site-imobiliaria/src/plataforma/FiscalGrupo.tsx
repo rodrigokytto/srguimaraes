@@ -1,5 +1,6 @@
 import { Download, FileText, Plus } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar, useSite } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -31,8 +32,10 @@ function centavos(texto: string) {
 }
 
 export default function FiscalGrupo() {
+  const [params] = useSearchParams();
+  const pedidoOrigem = params.get("pedido") ?? "";
   const [aba, setAba] = useState<"recibos" | "nfse">("recibos");
-  const [formulario, setFormulario] = useState(false);
+  const [formulario, setFormulario] = useState(params.get("novo") === "1");
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -81,7 +84,7 @@ export default function FiscalGrupo() {
       <p className="grupo-aviso">
         {d.modo === "memoria"
           ? "Ambiente temporário: rascunhos desaparecem ao reiniciar. A transmissão de NFS-e exige banco persistente."
-          : "Documentos armazenados em Postgres com isolamento por empresa e tenant."}{" "}
+          : "Documentos gravados no banco e separados por grupo e empresa."}{" "}
         Ambiente fiscal: <strong>{d.ambienteFiscal}</strong>. Recibo não substitui nota fiscal.
       </p>
       <fieldset className="grupo-modo" aria-label="Tipo de documento">
@@ -131,6 +134,7 @@ export default function FiscalGrupo() {
       {formulario && (
         <FormularioDocumento
           key={aba}
+          pedidoOrigem={pedidoOrigem}
           tipo={aba}
           ocupado={ocupado}
           aoSalvar={async (enviar) => {
@@ -270,6 +274,7 @@ function CartaoRecibo({
             {r.numero ? `Recibo ${r.numero}` : "Rascunho de recibo"} · {r.pagador.nome}
           </h3>
           <p>{r.referente}</p>
+          {r.origem && <Link to={`/plataforma/pedidos?id=${r.origem.id}`}>Abrir atendimento de origem</Link>}
         </div>
         <strong>{valor(r.valorCentavos)}</strong>
       </div>
@@ -365,10 +370,12 @@ function CartaoRecibo({
 }
 
 function FormularioDocumento({
+  pedidoOrigem,
   tipo,
   ocupado,
   aoSalvar,
 }: {
+  pedidoOrigem: string;
   tipo: "recibos" | "nfse";
   ocupado: boolean;
   aoSalvar: (enviar: () => Promise<unknown>) => Promise<void>;
@@ -389,6 +396,9 @@ function FormularioDocumento({
             site: SITE,
             dados: {
               chave: chave.current,
+              ...(campo(f, "pedidoOrigem")
+                ? { origem: { tipo: "pedido" as const, id: campo(f, "pedidoOrigem") } }
+                : {}),
               emitente,
               pagador: { nome: campo(f, "pagador"), documento: campo(f, "documento") },
               valorCentavos,
@@ -404,6 +414,9 @@ function FormularioDocumento({
             site: SITE,
             dados: {
               chave: chave.current,
+              ...(campo(f, "pedidoOrigem")
+                ? { origem: { tipo: "pedido" as const, id: campo(f, "pedidoOrigem") } }
+                : {}),
               emitente,
               tomador: {
                 nome: campo(f, "pagador"),
@@ -435,6 +448,18 @@ function FormularioDocumento({
         Os dados são gravados como rascunho. Confirmação de pagamento e envio fiscal são ações separadas.
       </p>
       <form className="grupo-form" onSubmit={enviar}>
+        <label>
+          Identificador do atendimento de origem (opcional)
+          <input
+            name="pedidoOrigem"
+            defaultValue={pedidoOrigem}
+            pattern="[0-9a-fA-F-]{36}"
+            placeholder="Identificador exibido no link do pedido"
+          />
+        </label>
+        <p className="grupo-ajuda">
+          O vínculo é conferido na empresa atual. Ele não confirma pagamento, contrato ou transmissão fiscal.
+        </p>
         <label>
           Nome / razão social do emitente
           <input name="emitente" required maxLength={160} defaultValue={site.marca.nome} />

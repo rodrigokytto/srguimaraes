@@ -2,8 +2,13 @@ import type { DossieCredito, ResumoPortal } from "@plataforma/api/catalogo";
 import { useCallback, useEffect, useState } from "react";
 import { centavos, dia, moeda, requisicao } from "../portal/api";
 import { type Campo, Formulario, Mensagem } from "../portal/comum";
+import FilaCreditoUnificada from "./FilaCreditoUnificada";
 import "../portal/portal.css";
 import "./credito.css";
+import DiagnosticoCredito from "./DiagnosticoCredito";
+import EmprestimosCredito from "./EmprestimosCredito";
+import InteligenciaCredito from "./InteligenciaCredito";
+import MercadoCreditoPublico from "./MercadoCreditoPublico";
 
 const rotulos: Record<string, string> = {
   documentacao: "Documentação",
@@ -15,6 +20,9 @@ const rotulos: Record<string, string> = {
   home_equity: "Crédito com garantia de imóvel",
   construcao: "Construção e repasse",
   credito_proprio: "Crédito próprio",
+  emprestimo_pessoal: "Empréstimo pessoal",
+  capital_giro: "Capital de giro",
+  consignado: "Empréstimo consignado",
   identificacao: "Identificação",
   renda: "Comprovação de renda",
   imovel: "Documentação do bem",
@@ -124,6 +132,7 @@ export default function MesaCredito() {
           Clientes e documentos
         </a>
       </header>
+      <FilaCreditoUnificada selecionar={setSelecionado} versao={dossies.map((d) => `${d.id}:${d.versao}`).join("|")} />
       <Mensagem texto={aviso} />
       {erro && (
         <p role="alert" className="portal-erro">
@@ -158,6 +167,9 @@ export default function MesaCredito() {
               </article>
             ))}
           </div>
+          <MercadoCreditoPublico />
+          <InteligenciaCredito />
+          <EmprestimosCredito />
           <details className="portal-cartao">
             <summary>Novo dossiê</summary>
             <Formulario
@@ -185,12 +197,20 @@ export default function MesaCredito() {
                   nome: "produto",
                   rotulo: "Produto",
                   tipo: "select",
-                  opcoes: opcoes(["imobiliario", "home_equity", "construcao", "credito_proprio"]),
+                  opcoes: opcoes([
+                    "imobiliario",
+                    "home_equity",
+                    "construcao",
+                    "credito_proprio",
+                    "emprestimo_pessoal",
+                    "capital_giro",
+                    "consignado",
+                  ]),
                 },
                 { nome: "referencia", rotulo: "Referência do imóvel ou operação", max: 200 },
                 { nome: "responsavel", rotulo: "Responsável pela operação", max: 200 },
                 { nome: "prazo", rotulo: "Prazo de acompanhamento", tipo: "date" },
-                numero("valorBem", "Valor do bem (R$)"),
+                numero("valorBem", "Valor do bem ou crédito solicitado (R$)"),
                 numero("entrada", "Entrada (R$)"),
                 numero("renda", "Renda mensal comprovada (R$)"),
                 numero("compromissos", "Compromissos mensais existentes (R$)"),
@@ -298,7 +318,13 @@ export default function MesaCredito() {
                 </article>
               </div>
               {d.situacao === "documentacao" && <EditarDossie d={d} enviar={comandar} />}
-              <SimulacaoCredito d={d} />
+              <DiagnosticoCredito key={`diagnostico-${d.id}-${d.versao}`} dossie={d} />
+              {["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) ? (
+                <EmprestimosCredito key={`emprestimo-${d.id}-${d.versao}`} dossie={d} />
+              ) : (
+                <InteligenciaCredito key={`analise-${d.id}-${d.versao}`} dossie={d} />
+              )}
+              {!["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) && <SimulacaoCredito d={d} />}
               <h3>Documentação e conferência</h3>
               <p>
                 Os documentos privados são publicados em Clientes e documentos. A dispensa exige justificativa; a

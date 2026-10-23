@@ -2,7 +2,7 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { CerebroDados, identidadeEntidade, ligacaoEntrada } from "./grafo.ts";
+import { CerebroDados, type Entidade, identidadeEntidade, ligacaoEntrada } from "./grafo.ts";
 import { exportarJsonLd } from "./jsonld.ts";
 
 export * from "./grafo.ts";
@@ -28,6 +28,7 @@ export interface FonteImobiliaria {
     }>
   >;
 }
+type EventoProjecao = { id?: string; tenantId: string; ocorridoEm: string; dados: Record<string, unknown> };
 export function criarModuloDados(config: {
   repositorio: RepositorioRegistros;
   resolverEmpresa: ResolverEmpresa;
@@ -40,6 +41,47 @@ export function criarModuloDados(config: {
     return e;
   };
   const entradaSite = z.object({ site: z.string().min(2).max(120) });
+  const projetar = async (
+    evento: EventoProjecao,
+    tipo: "obra" | "imovel" | "compra" | "medicao" | "venda" | "produto" | "ordem",
+  ) => {
+    const d = evento.dados;
+    const empresaId = String(d.empresaId ?? "");
+    const registroId = String(
+      d[`${tipo}Id`] ??
+        (tipo === "ordem" ? d.osId : undefined) ??
+        d.produtoId ??
+        d.vendaId ??
+        d.ordemId ??
+        d.codigoImovel ??
+        "",
+    );
+    if (!empresaId || !registroId) return;
+    const rotulo = `${tipo} ${registroId.slice(0, 8)}`;
+    await cerebro.importar(
+      evento.tenantId,
+      empresaId,
+      `evento-${evento.id ?? evento.ocorridoEm}-${tipo}-${registroId}`,
+      [
+        {
+          tipo,
+          rotulo,
+          fonte: { sistema: "eventos-internos", registroId, observadoEm: evento.ocorridoEm, confianca: 1 },
+          propriedades: {
+            ...(d.codigoImovel ? { codigo: String(d.codigoImovel) } : {}),
+            ...(d.etapa || d.status ? { situacao: String(d.etapa ?? d.status) } : {}),
+            ...(Number.isSafeInteger(d.totalCentavos) ? { valorCentavos: d.totalCentavos as number } : {}),
+            ...(Number.isSafeInteger(d.valorCentavos) ? { valorCentavos: d.valorCentavos as number } : {}),
+            ...(typeof d.valor === "number" ? { valorCentavos: Math.round(d.valor * 100) } : {}),
+            ...(typeof d.total === "number" ? { valorCentavos: Math.round(d.total * 100) } : {}),
+            ...(typeof d.precoVenda === "number" ? { valorCentavos: Math.round(d.precoVenda * 100) } : {}),
+            ...(typeof d.quantidade === "number" ? { quantidade: d.quantidade } : {}),
+            data: evento.ocorridoEm.slice(0, 10),
+          },
+        },
+      ],
+    );
+  };
   const dadosRouter = router({
     exportar: procedimentoComPermissao("dados.ler")
       .input(entradaSite.extend({ raiz: z.string().max(100).optional() }))
@@ -81,6 +123,33 @@ export function criarModuloDados(config: {
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
         return cerebro.ligar(ctx.tenantId, e.id, input.relacao);
+      }),
+    situacaoImobiliaria: procedimentoComPermissao("dados.ler")
+      .input(entradaSite)
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const [fonte, nos] = await Promise.all([
+          config.fonteImobiliaria.listar(ctx.tenantId, e.id),
+          config.repositorio.transacao(ctx.tenantId, (tx) => tx.listar<Entidade>("entidade", e.id)),
+        ]);
+        const projetados = nos.filter((n) => n.tipo === "imovel" && n.fonte.sistema === "imobiliaria");
+        const porOrigem = new Map(projetados.map((n) => [n.fonte.registroId, n]));
+        const ids = new Set(fonte.map((i) => i.id));
+        return {
+          acervo: fonte.length,
+          projetados: projetados.length,
+          novos: fonte.filter((i) => !porOrigem.has(i.id)).length,
+          alterados: fonte.filter(
+            (i) => porOrigem.has(i.id) && porOrigem.get(i.id)!.fonte.versao !== i.atualizadoEm.toISOString(),
+          ).length,
+          semRegistroNaFonte: projetados.filter((n) => !ids.has(n.fonte.registroId)).length,
+          ultimaObservacao:
+            projetados
+              .map((n) => n.fonte.observadoEm)
+              .sort()
+              .at(-1) ?? null,
+          consultadoEm: new Date().toISOString(),
+        };
       }),
     sincronizarImobiliaria: procedimentoComPermissao("dados.importar")
       .input(entradaSite)
@@ -156,6 +225,22 @@ export function criarModuloDados(config: {
     eventosPublicados: [],
     router: dadosRouter,
     ferramentas: [ferramenta],
+    eventosConsumidos: {
+      // Compatibilidade com eventos persistidos pelas revisões anteriores.
+      "otica.venda.confirmada": (e) => projetar(e as EventoProjecao, "venda"),
+      "otica.ordem.criada": (e) => projetar(e as EventoProjecao, "ordem"),
+      "construtora.obra.criada": (e) => projetar(e as EventoProjecao, "obra"),
+      "construtora.compra.registrada": (e) => projetar(e as EventoProjecao, "compra"),
+      "construtora.unidade.publicada": (e) => projetar(e as EventoProjecao, "imovel"),
+      "otica.produto.salvo": (e) => projetar(e as EventoProjecao, "produto"),
+      "otica.venda.registrada": (e) => projetar(e as EventoProjecao, "venda"),
+      "otica.os.pronta": (e) => projetar(e as EventoProjecao, "ordem"),
+      "otica.os.atualizada": (e) => projetar(e as EventoProjecao, "ordem"),
+      "construtora.obra.salva": (e) => projetar(e as EventoProjecao, "obra"),
+      "construtora.custo.lancado": (e) => projetar(e as EventoProjecao, "compra"),
+      "construtora.medicao.aprovada": (e) => projetar(e as EventoProjecao, "medicao"),
+      "construtora.unidade.salva": (e) => projetar(e as EventoProjecao, "imovel"),
+    },
   });
   return { modulo, router: dadosRouter, cerebro };
 }

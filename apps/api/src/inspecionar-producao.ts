@@ -22,7 +22,7 @@ try {
   const tabelas = await pool.query(
     "select schemaname,relname,n_live_tup from pg_stat_user_tables order by schemaname,relname",
   );
-  const migracoes = await pool.query("select nome from public.migracao_aplicada order by nome");
+  const migracoes = await pool.query("select nome,sha256 from public.migracao_aplicada order by nome");
   await pool.query("COMMIT");
   console.log(
     JSON.stringify({
@@ -31,6 +31,7 @@ try {
       papel: papel.rows[0],
       tabelas: tabelas.rows,
       migracoes: migracoes.rows.map((r) => r.nome),
+      migracoesDetalhadas: migracoes.rows,
     }),
   );
 } catch {

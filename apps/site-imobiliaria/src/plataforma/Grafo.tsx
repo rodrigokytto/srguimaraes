@@ -59,14 +59,17 @@ export function Grafo() {
     <>
       <header className="plat-topo">
         <div>
-          <h1>Grafo do conhecimento</h1>
+          <h1>Mapa operacional da imobiliária</h1>
           <p>
-            Tudo o que a plataforma sabe, ligado: empresas, bairros, imóveis, clientes, pedidos, o que procuram no site
-            e o que cada agente está fazendo. Clique num nó para ver as ligações; em amarelo e laranja, o que pede
-            atenção.
+            Visão montada na consulta com os registros operacionais: empresas, bairros, imóveis, clientes, pedidos, o
+            que procuram no site e o que cada agente está fazendo. Clique num nó para ver as ligações; em amarelo e
+            laranja, o que pede atenção.
           </p>
         </div>
         <div className="plat-acoes">
+          <Link className="plat-botao sec" to="/plataforma/dados">
+            Consultar a base padronizada
+          </Link>
           <label className="so-leitor" htmlFor="grafo-busca">
             Procurar no grafo
           </label>
@@ -80,8 +83,7 @@ export function Grafo() {
         </div>
       </header>
 
-      {/* biome-ignore lint/a11y/useSemanticElements: grupo de botões de filtro, sem formulário */}
-      <div className="plat-filtros" role="group" aria-label="Tipos de nó">
+      <fieldset className="plat-filtros" aria-label="Tipos de nó">
         {(Object.keys(TIPOS) as Tipo[]).map((t) => (
           <button key={t} type="button" aria-pressed={visiveis.has(t)} onClick={() => alternar(t)}>
             <span
@@ -98,7 +100,7 @@ export function Grafo() {
             {TIPOS[t].nome} {d.contagem[t]}
           </button>
         ))}
-      </div>
+      </fieldset>
 
       <TelaGrafo dados={d} visiveis={visiveis} busca={busca} selecionado={selecionado} aoSelecionar={setSelecionado} />
     </>
@@ -146,7 +148,6 @@ function TelaGrafo(props: {
     return g;
   }, [props.dados]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: o sigma é recriado só quando o grafo muda; os cliques leem a função atual
   useEffect(() => {
     if (!caixa.current) return;
     const s = new Sigma(grafo, caixa.current, {
@@ -160,12 +161,21 @@ function TelaGrafo(props: {
         const tipo = attr.tipo as Tipo;
         if (!e.visiveis.has(tipo)) return { ...attr, hidden: true };
         const r = { ...attr };
-        const apagar = () => Object.assign(r, { color: "#E2E5DF", label: "" });
-        if (e.busca && !String(attr.label).toLowerCase().includes(e.busca)) apagar();
+        if (e.busca && !String(attr.label).toLowerCase().includes(e.busca)) {
+          r.color = "#E2E5DF";
+          r.label = "";
+        }
         if (e.selecionado) {
-          if (no === e.selecionado) Object.assign(r, { highlighted: true, zIndex: 2 });
-          else if (e.vizinhos.has(no)) Object.assign(r, { forceLabel: true, zIndex: 1 });
-          else apagar();
+          if (no === e.selecionado) {
+            r.highlighted = true;
+            r.zIndex = 2;
+          } else if (e.vizinhos.has(no)) {
+            r.forceLabel = true;
+            r.zIndex = 1;
+          } else {
+            r.color = "#E2E5DF";
+            r.label = "";
+          }
         }
         return r;
       },
@@ -187,7 +197,7 @@ function TelaGrafo(props: {
       sigma.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grafo]);
+  }, [grafo, props.aoSelecionar]);
 
   useEffect(() => {
     estado.current = {
@@ -281,11 +291,7 @@ function TelaGrafo(props: {
                 style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 420, overflow: "auto" }}
               >
                 {ligacoes.slice(0, 80).map((l) => (
-                  <li
-                    key={`${l.tipo}-${l.outro.id}-${l.saida ? "s" : "e"}`}
-                    className="plat-linha"
-                    style={{ padding: "6px 0" }}
-                  >
+                  <li key={`${l.outro.id}-${l.tipo}-${l.saida}`} className="plat-linha" style={{ padding: "6px 0" }}>
                     <button type="button" className="plat-link" onClick={() => props.aoSelecionar(l.outro.id)}>
                       <span
                         style={{
@@ -317,7 +323,8 @@ function TelaGrafo(props: {
               <li>Laranja: pedido sem resposta há mais de 2 horas.</li>
               <li>Amarelo: sugestão de agente esperando você, ou busca sem oferta.</li>
               <li>
-                Ótica e construtora entram no grafo na próxima fase; a receita da ótica nunca entra (dado de saúde).
+                Este mapa usa a operação imobiliária atual. A base padronizada é uma projeção separada, com origem e
+                atualização próprias. Dados de saúde ficam excluídos.
               </li>
             </ul>
           </>

@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 export const entradaSimulacao = z.object({
-  valorImovel: z.number().positive(),
-  entrada: z.number().nonnegative(),
+  valorImovel: z.number().positive().max(10000000000),
+  entrada: z.number().nonnegative().max(10000000000),
   prazoMeses: z.number().int().min(12).max(420),
   /** Taxa efetiva anual em %, ex.: 11.5 */
   taxaAnual: z.number().min(0).max(40),
   sistema: z.enum(["sac", "price"]).default("sac"),
-  rendaMensal: z.number().positive().optional(),
+  rendaMensal: z.number().positive().max(1000000000).optional(),
 });
 export type EntradaSimulacao = z.input<typeof entradaSimulacao>;
 
@@ -41,16 +41,17 @@ export function simularFinanciamento(entrada: EntradaSimulacao): ResultadoSimula
   const financiado = e.valorImovel - e.entrada;
   if (financiado <= 0) throw new Error("A entrada cobre o valor do imóvel: não há o que financiar.");
   const pctFinanciado = financiado / e.valorImovel;
-  if (pctFinanciado > 0.8) avisos.push("A maioria dos bancos financia até 80% do valor do imóvel; considere uma entrada maior.");
+  if (pctFinanciado > 0.8)
+    avisos.push("A maioria dos bancos financia até 80% do valor do imóvel; considere uma entrada maior.");
 
-  const i = Math.pow(1 + e.taxaAnual / 100, 1 / 12) - 1;
+  const i = (1 + e.taxaAnual / 100) ** (1 / 12) - 1;
   const n = e.prazoMeses;
   let saldo = financiado;
   let totalPago = 0;
   let primeira = 0;
   let ultima = 0;
   const saldoPorAno: ResultadoSimulacao["saldoPorAno"] = [];
-  const pmtPrice = i === 0 ? financiado / n : (financiado * i) / (1 - Math.pow(1 + i, -n));
+  const pmtPrice = i === 0 ? financiado / n : (financiado * i) / (1 - (1 + i) ** -n);
   const amortSac = financiado / n;
 
   for (let mes = 1; mes <= n; mes++) {
@@ -61,7 +62,8 @@ export function simularFinanciamento(entrada: EntradaSimulacao): ResultadoSimula
     totalPago += parcela;
     if (mes === 1) primeira = parcela;
     if (mes === n) ultima = parcela;
-    if (mes % 12 === 0 || mes === n) saldoPorAno.push({ ano: Math.ceil(mes / 12), saldo: arred(saldo), parcela: arred(parcela) });
+    if (mes % 12 === 0 || mes === n)
+      saldoPorAno.push({ ano: Math.ceil(mes / 12), saldo: arred(saldo), parcela: arred(parcela) });
   }
 
   const rendaMinima = primeira / 0.3;

@@ -1,8 +1,9 @@
-import { Bot, Building2, Globe, Inbox, Play, Search } from "lucide-react";
-import { useState } from "react";
+import { Bot, Building2, Globe, Inbox, Search } from "lucide-react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { api, mensagemErro, SITE } from "../lib/api";
+import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { AcoesDoGrupo } from "./AcoesDoGrupo";
 import {
   AvisoTeste,
   BotaoTodos,
@@ -16,8 +17,8 @@ import {
   quando,
   usePaineis,
 } from "./comum";
-
 import { Decisoes } from "./Decisoes";
+import PrioridadesGrupo from "./PrioridadesGrupo";
 
 export type Processo = Plataforma["hoje"]["processos"][number];
 
@@ -25,23 +26,17 @@ const ICONE_MUDOU = { imovel: Building2, pedido: Inbox, agente: Bot, busca: Sear
 
 export function Hoje() {
   const r = useCarregar(() => api.imobiliaria.admin.plataforma.hoje.query({ site: SITE }), []);
-  const paineis = usePaineis("hoje", ["fila", "processos", "acervo", "mudou"]);
-  const [rodando, setRodando] = useState(false);
-  const [erroRodada, setErroRodada] = useState<string | null>(null);
-
-  const rodar = async () => {
-    setRodando(true);
-    setErroRodada(null);
-    try {
-      await api.imobiliaria.admin.plataforma.agentes.executar.mutate({ site: SITE });
-      r.recarregar();
-    } catch (e) {
-      setErroRodada(mensagemErro(e));
-    } finally {
-      setRodando(false);
-    }
-  };
-
+  const paineis = usePaineis(
+    "hoje",
+    ["fila", "processos", "acervo", "mudou"],
+    ["fila", "processos", "acervo", "mudou"],
+  );
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") r.recarregar();
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [r.recarregar]);
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Os agentes estão olhando o acervo e os pedidos…" />;
   const d = r.dados;
@@ -62,14 +57,22 @@ export function Hoje() {
           <button type="button" className="plat-botao sec" onClick={r.recarregar}>
             Atualizar dados
           </button>
-          <button type="button" className="plat-botao" onClick={rodar} disabled={rodando}>
-            <Play aria-hidden="true" /> {rodando ? "Rodando…" : "Rodar agentes agora"}
-          </button>
+          <Link className="plat-botao" to="/plataforma/pedidos?novo=1">
+            Registrar atendimento
+          </Link>
+          <Link className="plat-botao sec" to="/plataforma/agentes">
+            Revisar agentes
+          </Link>
           <BotaoTodos paineis={paineis} />
         </div>
       </header>
-      {erroRodada && <Erro mensagem={erroRodada} />}
       <AvisoTeste />
+      <AcoesDoGrupo />
+      <details>
+        <summary>Fila operacional da imobiliária</summary>
+        <Decisoes dados={d.decisoes} />
+      </details>
+      <PrioridadesGrupo />
 
       <section aria-label="Pulso da imobiliária" className="plat-numeros">
         <Link
@@ -115,14 +118,12 @@ export function Hoje() {
         </div>
       </section>
 
-      <Decisoes dados={d.decisoes} />
-
       <div className="plat-colunas">
         <div className="plat-pilha">
           <Painel
             id="fila"
             titulo="Para você aprovar"
-            sub="Nada vai para o site ou para o cliente sem a sua aprovação."
+            sub="Revise os efeitos propostos. A configuração de autonomia de cada agente informa o que pode ser aplicado automaticamente."
             paineis={paineis}
             acoes={
               <Link to="/plataforma/agentes" className="plat-botao sec peq">
@@ -138,8 +139,7 @@ export function Hoje() {
               </div>
             ) : (
               <p className="plat-vazio">
-                Nenhuma sugestão pendente. Os agentes rodam sozinhos a cada 6 horas, ou pelo botão "Rodar agentes
-                agora".
+                Nenhuma sugestão pendente. Consulte a página de agentes para iniciar uma rodada autorizada.
               </p>
             )}
           </Painel>

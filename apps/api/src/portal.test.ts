@@ -1,5 +1,6 @@
 import { RegistrosMemoria } from "@plataforma/db";
-import { type CobrancaExterna, ServicoPortal } from "@plataforma/mod-portal";
+import { EntradaCreditoPortal } from "@plataforma/mod-credito";
+import { type CobrancaExterna, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { celulaCsv, registrarPortal } from "./portal.ts";
@@ -9,7 +10,10 @@ const tenant = "00000000-0000-4000-8000-000000000001",
 const escopo = { tenant, empresa, ator: "admin" };
 const senha = "Senha-ficticia-http-2026";
 const cabecalhos = { "x-portal-request": "1", authorization: "Bearer equipe" };
-async function preparar(emissao = false) {
+async function preparar(emissao = false, referenciaFalha = false, creditoAtivo = false) {
+  const creditoEntrada = new EntradaCreditoPortal(new RegistrosMemoria());
+  let consultasReferencia = 0;
+  let consultasMercado = 0;
   let emitidos = 0;
   const portal = new ServicoPortal(new RegistrosMemoria(), false);
   const app = Fastify();
@@ -24,16 +28,51 @@ async function preparar(emissao = false) {
   };
   await registrarPortal(app, {
     portal,
+    creditoIntegrado: {
+      ativo: () => creditoAtivo,
+      receber: (t, e, d) => creditoEntrada.receber(t, e, d),
+      listar: (t, e) => creditoEntrada.listar(t, e),
+      filaNativa: async () => [],
+    },
+    consultarMercado: async (modalidade) => {
+      consultasMercado++;
+      if (referenciaFalha) throw new Error("Falha externa fictícia");
+      return {
+        modalidade,
+        descricao: "Crédito pessoal não consignado - Prefixado",
+        inicio: "2026-10-01",
+        fim: "2026-10-07",
+        consultadaEm: "2026-10-22T12:00:00Z",
+        fonte: "https://olinda.bcb.gov.br/",
+        instituicoes: [],
+        limiteConsulta: 500,
+        aviso: "Teste",
+      };
+    },
+    consultarReferencia: async () => {
+      consultasReferencia++;
+      if (referenciaFalha) throw new Error("Falha externa fictícia");
+      return {
+        serie: 25464,
+        modalidade: "emprestimo_pessoal_nao_consignado",
+        taxaMensal: 6.39,
+        unidade: "percentual_ao_mes",
+        periodo: "2026-08",
+        consultadaEm: "2026-10-22T12:00:00Z",
+        fonte: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.25464/dados/ultimos/1?formato=json",
+        descricao: "Referência fictícia de teste",
+      };
+    },
     producao: false,
     habilitado: () => true,
     resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
     sessaoEquipe: async (h) =>
-      h === "Bearer equipe"
+      h === "Bearer equipe" || h === "Bearer consulta"
         ? {
             tenantId: tenant,
             usuarioId: "admin",
             site: "casanova",
-            permissoes: ["portal.gerenciar", "portal.financeiro"],
+            permissoes: h === "Bearer equipe" ? ["portal.gerenciar", "portal.financeiro"] : ["portal.gerenciar"],
             expiraEm: Date.now() + 3600000,
           }
         : null,
@@ -60,7 +99,17 @@ async function preparar(emissao = false) {
     payload: { site: "casanova", login: "cliente-http", senha },
   });
   const cookie = login.headers["set-cookie"]!.toString().split(";")[0]!;
-  return { app, portal, c, cookie, pagamento, emitidos: () => emitidos };
+  return {
+    creditoEntrada,
+    app,
+    portal,
+    c,
+    cookie,
+    pagamento,
+    emitidos: () => emitidos,
+    consultasMercado: () => consultasMercado,
+    consultasReferencia: () => consultasReferencia,
+  };
 }
 describe("HTTP do portal", () => {
   it("emite cobrança oficial com valor canônico, vincula e não repete emissão", async () => {
@@ -396,4 +445,369 @@ it("mesa de crédito exige sessão, origem e permissão financeira e controla ve
     ).statusCode,
   ).toBe(409);
   await app.close();
+});
+
+describe("HTTP da inteligência de crédito", () => {
+  it("exige sessão financeira, valida entrada estrita e não grava pré-análise", async () => {
+    const { app, cookie, portal } = await preparar();
+    try {
+      const url = "/api/gestao-portal/credito/analisar?site=casanova";
+      const payload = {
+        valorBemCentavos: 30000000,
+        entradaCentavos: 6000000,
+        rendaCentavos: 1000000,
+        compromissosCentavos: 100000,
+        limiteComprometimento: 30,
+        taxaAnual: 10,
+        prazoMeses: 360,
+      };
+      expect(
+        (await app.inject({ method: "POST", url, headers: { "x-portal-request": "1", cookie }, payload })).statusCode,
+      ).toBe(401);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            headers: { ...cabecalhos, authorization: "Bearer consulta" },
+            payload,
+          })
+        ).statusCode,
+      ).toBe(403);
+      const r = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().alternativas).toHaveLength(2);
+      expect(r.json().cenarios).toHaveLength(3);
+      expect(
+        (await app.inject({ method: "POST", url, headers: cabecalhos, payload: { ...payload, cpf: "nao-permitido" } }))
+          .statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await app.inject({ method: "GET", url: "/api/gestao-portal/credito?site=casanova", headers: cabecalhos })
+        ).json(),
+      ).toEqual([]);
+      expect((await portal.resumo(escopo)).clientes).toHaveLength(1);
+    } finally {
+      await app.close();
+    }
+  });
+  it("usa valores canônicos do dossiê e recusa outro tenant/empresa ou sobrescrita", async () => {
+    const { app, c, portal } = await preparar();
+    try {
+      const criado = await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/credito?site=casanova",
+        headers: cabecalhos,
+        payload: {
+          clienteId: c.cliente.id,
+          produto: "imobiliario",
+          referencia: "Bem fictício",
+          responsavel: "Equipe de teste",
+          prazo: "2026-12-01",
+          valorBemCentavos: 30000000,
+          entradaCentavos: 6000000,
+          rendaCentavos: 1000000,
+          compromissosCentavos: 100000,
+          limiteComprometimento: 30,
+        },
+      });
+      expect(criado.statusCode).toBe(200);
+      const url = `/api/gestao-portal/credito/${criado.json().id}/analisar?site=casanova`;
+      const payload = { taxaAnual: 10, prazoMeses: 360 };
+      const r = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().principalCentavos).toBe(24000000);
+      expect(r.json().dossie.versao).toBe(1);
+      expect(r.json().dossie.plano.prontidaoDocumental).toBe(0);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            headers: cabecalhos,
+            payload: { ...payload, rendaCentavos: 99999999 },
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url: "/api/gestao-portal/credito/00000000-0000-4000-8000-000000009999/analisar?site=casanova",
+            headers: cabecalhos,
+            payload,
+          })
+        ).statusCode,
+      ).toBe(404);
+      for (const outroEscopo of [
+        { ...escopo, empresa: "00000000-0000-4000-8000-000000000012" },
+        { ...escopo, tenant: "00000000-0000-4000-8000-000000000002" },
+      ]) {
+        const { cliente } = await portal.convidar(outroEscopo, {
+          nome: "Cliente fictício isolado",
+          login: "isolado-credito",
+          papel: "comprador",
+        });
+        const outro = await new MesaCredito(portal.repositorio, false).criar(outroEscopo, {
+          ...criado.json(),
+          clienteId: cliente.id,
+        });
+        const recusado = await app.inject({
+          method: "POST",
+          url: `/api/gestao-portal/credito/${outro.id}/analisar?site=casanova`,
+          headers: cabecalhos,
+          payload,
+        });
+        expect(recusado.statusCode).toBe(404);
+      }
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("HTTP de empréstimos e diagnóstico", () => {
+  it("protege empréstimos por sessão financeira, recusa dados pessoais e calcula sem gravar", async () => {
+    const { app } = await preparar();
+    try {
+      const url = "/api/gestao-portal/credito/emprestimos/analisar?site=casanova";
+      const payload = {
+        modalidade: "emprestimo_pessoal",
+        solicitadoCentavos: 1200000,
+        custosFinanciadosCentavos: 0,
+        taxaMensal: 0,
+        prazoMeses: 12,
+        rendaCentavos: 500000,
+        compromissosCentavos: 0,
+        limiteComprometimento: 30,
+      };
+      expect(
+        (await app.inject({ method: "POST", url, headers: { "x-portal-request": "1" }, payload })).statusCode,
+      ).toBe(401);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            headers: { ...cabecalhos, authorization: "Bearer consulta" },
+            payload,
+          })
+        ).statusCode,
+      ).toBe(403);
+      const r = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().parcelaCentavos).toBe(100000);
+      expect(r.json().concessaoAutomatica).toBe(false);
+      expect(
+        (await app.inject({ method: "POST", url, headers: cabecalhos, payload: { ...payload, cpf: "dado-proibido" } }))
+          .statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await app.inject({ method: "GET", url: "/api/gestao-portal/credito?site=casanova", headers: cabecalhos })
+        ).json(),
+      ).toEqual([]);
+    } finally {
+      await app.close();
+    }
+  });
+  it("diagnostica dados persistidos sem alterar versão e isola empresas e tenants", async () => {
+    const { app, portal, c } = await preparar();
+    try {
+      const mesa = new MesaCredito(portal.repositorio, false);
+      const entrada = {
+        clienteId: c.cliente.id,
+        produto: "emprestimo_pessoal" as const,
+        referencia: "Crédito fictício",
+        responsavel: "Equipe de teste",
+        prazo: "2026-12-01",
+        valorBemCentavos: 1200000,
+        entradaCentavos: 0,
+        rendaCentavos: 500000,
+        compromissosCentavos: 0,
+        limiteComprometimento: 30,
+      };
+      const d = await mesa.criar(escopo, entrada);
+      const url = `/api/gestao-portal/credito/${d.id}/diagnostico?site=casanova`;
+      expect((await app.inject({ method: "GET", url })).statusCode).toBe(401);
+      const r = await app.inject({ method: "GET", url, headers: cabecalhos });
+      expect(r.statusCode).toBe(200);
+      const loanUrl = `/api/gestao-portal/credito/${d.id}/emprestimos/analisar?site=casanova`;
+      const loan = await app.inject({
+        method: "POST",
+        url: loanUrl,
+        headers: cabecalhos,
+        payload: { taxaMensal: 0, prazoMeses: 12, custosFinanciadosCentavos: 0 },
+      });
+      expect(loan.statusCode).toBe(200);
+      expect(loan.json().principalCentavos).toBe(1200000);
+      expect(loan.json().dossie.versao).toBe(1);
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url: loanUrl,
+            headers: cabecalhos,
+            payload: { taxaMensal: 0, prazoMeses: 12, solicitadoCentavos: 1 },
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect(r.json().versao).toBe(1);
+      expect(r.json().plano.acoes.some((a: { codigo: string }) => a.codigo === "documento_imovel")).toBe(false);
+      for (const outra of [
+        { ...escopo, empresa: "00000000-0000-4000-8000-000000000099" },
+        { ...escopo, tenant: "00000000-0000-4000-8000-000000000099" },
+      ]) {
+        const { cliente } = await portal.convidar(outra, {
+          nome: "Cliente fictício isolado",
+          login: "isolado-diagnostico",
+          papel: "comprador",
+        });
+        const x = await mesa.criar(outra, { ...entrada, clienteId: cliente.id });
+        expect(
+          (
+            await app.inject({
+              method: "GET",
+              url: `/api/gestao-portal/credito/${x.id}/diagnostico?site=casanova`,
+              headers: cabecalhos,
+            })
+          ).statusCode,
+        ).toBe(404);
+      }
+      expect((await mesa.listar(escopo))[0]?.versao).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("Referências de mercado", () => {
+  it("exige permissão antes de consultar a fonte e reutiliza só dados públicos", async () => {
+    const { app, consultasReferencia } = await preparar();
+    try {
+      const url = "/api/gestao-portal/credito/referencias/pessoal?site=casanova";
+      expect((await app.inject({ url })).statusCode).toBe(401);
+      expect((await app.inject({ url, headers: { ...cabecalhos, authorization: "Bearer consulta" } })).statusCode).toBe(
+        403,
+      );
+      expect(consultasReferencia()).toBe(0);
+      const r = await app.inject({ url, headers: cabecalhos });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().taxaMensal).toBe(6.39);
+      expect((await app.inject({ url, headers: cabecalhos })).statusCode).toBe(200);
+      expect(consultasReferencia()).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+  it("não substitui a referência quando a integração falha", async () => {
+    const { app } = await preparar(false, true);
+    try {
+      const r = await app.inject({
+        url: "/api/gestao-portal/credito/referencias/pessoal?site=casanova",
+        headers: cabecalhos,
+      });
+      expect(r.statusCode).toBe(503);
+      expect(r.json().erro).toContain("Nenhuma taxa substituta");
+      expect(r.body).not.toContain("Falha externa fictícia");
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+it("proposta entra automaticamente no dossiê integrado e a fila exige permissão financeira", async () => {
+  const { app, c, creditoEntrada } = await preparar(false, false, true);
+  const r = await app.inject({
+    method: "POST",
+    url: "/api/gestao-portal/credito?site=casanova",
+    headers: cabecalhos,
+    payload: {
+      clienteId: c.cliente.id,
+      produto: "imobiliario",
+      referencia: "Proposta fictícia integração",
+      responsavel: "Equipe fictícia",
+      prazo: "2026-12-01",
+      valorBemCentavos: 30000000,
+      entradaCentavos: 6000000,
+      rendaCentavos: 900000,
+      compromissosCentavos: 100000,
+      limiteComprometimento: 30,
+    },
+  });
+  expect(r.statusCode).toBe(200);
+  expect(await creditoEntrada.listar(tenant, empresa)).toHaveLength(1);
+  const fila = await app.inject({
+    url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+    headers: cabecalhos,
+  });
+  expect(fila.statusCode).toBe(200);
+  expect(fila.json().entradas[0]).toMatchObject({ sincronizado: true, situacao: "aguardando_vinculo_pessoa" });
+  const sync = await app.inject({
+    method: "POST",
+    url: "/api/gestao-portal/credito/sincronizar-fila?site=casanova",
+    headers: cabecalhos,
+    payload: {},
+  });
+  expect(sync.statusCode).toBe(200);
+  expect(await creditoEntrada.listar(tenant, empresa)).toHaveLength(1);
+  expect(
+    (
+      await app.inject({
+        url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+        headers: { authorization: "Bearer consulta" },
+      })
+    ).statusCode,
+  ).toBe(403);
+  await app.close();
+});
+it("sem módulo documental ativo, a fila preserva propostas e declara a dependência sem criar dossiê falso", async () => {
+  const { app, creditoEntrada } = await preparar();
+  const fila = await app.inject({
+    url: "/api/gestao-portal/credito/fila-unificada?site=casanova",
+    headers: cabecalhos,
+  });
+  expect(fila.statusCode).toBe(200);
+  expect(fila.json()).toMatchObject({ integrado: false });
+  expect(fila.json().motivo).toContain("armazenamento privado");
+  expect(await creditoEntrada.listar(tenant, empresa)).toHaveLength(0);
+  await app.close();
+});
+
+describe("Taxas públicas por instituição", () => {
+  it("protege a fonte e separa cache por modalidade", async () => {
+    const { app, consultasMercado } = await preparar();
+    try {
+      const url = "/api/gestao-portal/credito/mercado/pessoal?site=casanova";
+      expect((await app.inject({ url })).statusCode).toBe(401);
+      expect((await app.inject({ url, headers: { ...cabecalhos, authorization: "Bearer consulta" } })).statusCode).toBe(
+        403,
+      );
+      expect(consultasMercado()).toBe(0);
+      expect((await app.inject({ url, headers: cabecalhos })).statusCode).toBe(200);
+      expect((await app.inject({ url, headers: cabecalhos })).statusCode).toBe(200);
+      expect(consultasMercado()).toBe(1);
+      expect(
+        (await app.inject({ url: url.replace("pessoal", "imobiliario_tr"), headers: cabecalhos })).statusCode,
+      ).toBe(200);
+      expect(consultasMercado()).toBe(2);
+      expect((await app.inject({ url: url.replace("pessoal", "garantia"), headers: cabecalhos })).statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
+  it("não inventa taxa diante de falha da fonte", async () => {
+    const { app } = await preparar(false, true);
+    try {
+      const r = await app.inject({
+        url: "/api/gestao-portal/credito/mercado/pessoal?site=casanova",
+        headers: cabecalhos,
+      });
+      expect(r.statusCode).toBe(503);
+      expect(r.body).not.toContain("Falha externa fictícia");
+    } finally {
+      await app.close();
+    }
+  });
 });

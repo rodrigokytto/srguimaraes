@@ -1,0 +1,214 @@
+/* Tela Cérebro e IA (/plataforma/cerebro) — usa os tokens --p-* de plataforma.css. */
+.cer-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #e6e9e3;
+}
+.cer-abas button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: var(--p-texto2);
+}
+.cer-abas button[aria-selected="true"] {
+  background: #fff;
+  color: var(--p-tinta);
+}
+.cer-abas button:focus-visible,
+.cer-arvore summary:focus-visible {
+  outline: 3px solid var(--p-verde);
+  outline-offset: 2px;
+}
+.cer-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.cer-tabela th,
+.cer-tabela td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #eef0ec;
+  vertical-align: top;
+}
+.cer-tabela th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-texto3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cer-tabela td.num,
+.cer-tabela th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cer-rolagem {
+  overflow-x: auto;
+}
+.cer-barra {
+  height: 8px;
+  border-radius: 999px;
+  background: #eef0ec;
+  overflow: hidden;
+  min-width: 80px;
+}
+.cer-barra span {
+  display: block;
+  height: 100%;
+  background: var(--p-verde);
+}
+.cer-barra.alerta span {
+  background: #c27c0e;
+}
+.cer-barra.estourado span {
+  background: var(--p-alerta);
+}
+.cer-form {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+}
+.cer-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--p-texto2);
+}
+.cer-form input,
+.cer-form select,
+.cer-form textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 8px 10px;
+  border: 1px solid #c9cfc6;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--p-tinta);
+  min-width: 0;
+}
+.cer-form textarea {
+  min-height: 120px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+}
+.cer-linha-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.cer-linha-form > label {
+  flex: 1 1 180px;
+}
+.cer-diff {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  overflow: auto;
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cer-diff li {
+  padding: 1px 10px;
+  white-space: pre-wrap;
+}
+.cer-diff .incluida {
+  background: #e6f4ea;
+}
+.cer-diff .removida {
+  background: #fbe9e7;
+  text-decoration: line-through;
+}
+.cer-diff .incluida::before {
+  content: "+ ";
+}
+.cer-diff .removida::before {
+  content: "− ";
+}
+.cer-diff .igual::before {
+  content: "  ";
+}
+.cer-lado {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.cer-cartao {
+  border: 1px solid var(--p-borda);
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.cer-cartao h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.cer-cartao pre,
+.cer-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f7f8f5;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 0;
+  font-size: 13px;
+  max-height: 320px;
+  overflow: auto;
+}
+.cer-meta {
+  font-size: 12px;
+  color: var(--p-texto3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.cer-arvore,
+.cer-arvore ul {
+  list-style: none;
+  margin: 0;
+  padding-left: 18px;
+  border-left: 1px dashed #c9cfc6;
+}
+.cer-arvore {
+  padding-left: 0;
+  border-left: 0;
+}
+.cer-arvore summary {
+  cursor: pointer;
+  padding: 6px 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+}
+.cer-arvore .detalhe {
+  padding: 4px 4px 10px 22px;
+  display: grid;
+  gap: 6px;
+}
+.cer-exemplo {
+  border: 1px dashed #c27c0e;
+}
+@media (max-width: 640px) {
+  .cer-tabela th,
+  .cer-tabela td {
+    padding: 6px;
+  }
+}

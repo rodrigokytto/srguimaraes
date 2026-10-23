@@ -1,22 +1,17 @@
 import {
-  filtrosBusca,
-  STATUS_VISIVEIS,
-  TIPOS_IMOVEL,
-  type Finalidade,
   type FiltrosBusca,
+  type Finalidade,
+  filtrosBusca,
   type Imovel,
   type ImovelPublico,
+  STATUS_VISIVEIS,
+  TIPOS_IMOVEL,
   type TipoImovel,
 } from "./tipos.ts";
 
 /** Minúsculas, sem acento e com espaços simples — para comparar bairros e textos. */
 export function normalizarTexto(valor: string): string {
-  return valor
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  return valor.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 /** "Jardim Itália" → "Jardim Itália"; "VILA ALTA III" → "Vila Alta III". Mantém siglas romanas. */
@@ -34,11 +29,24 @@ export function formatarBairro(valor: string): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
+/** Valores de ausência são pendências cadastrais, não localidades para a vitrine. */
+export function bairroInformado(bairro: string): boolean {
+  return !["", "nao informado", "nao informada", "nao cadastrado", "sem bairro"].includes(normalizarTexto(bairro));
+}
+
 /** "no Jardim Itália", "na Vila Alta", "em Tangará" — preposição certa antes do bairro. */
 export function noBairro(bairro: string): string {
   const n = normalizarTexto(bairro);
-  if (/^(vila|zona|linha|estrada|avenida|av\.|rua|comunidade|reserva|chacara|area|regiao|rodovia|fazenda|praca)\b/.test(n)) return `na ${bairro}`;
-  if (/^(jardim|jd\.?|parque|centro|condominio|residencial|loteamento|setor|bairro|alto|distrito|assentamento|acentamento|recanto|conjunto|portal|morada)\b/.test(n)) return `no ${bairro}`;
+  if (
+    /^(vila|zona|linha|estrada|avenida|av\.|rua|comunidade|reserva|chacara|area|regiao|rodovia|fazenda|praca)\b/.test(n)
+  )
+    return `na ${bairro}`;
+  if (
+    /^(jardim|jd\.?|parque|centro|condominio|residencial|loteamento|setor|bairro|alto|distrito|assentamento|acentamento|recanto|conjunto|portal|morada)\b/.test(
+      n,
+    )
+  )
+    return `no ${bairro}`;
   return `em ${bairro}`;
 }
 
@@ -49,10 +57,13 @@ export function gerarCodigo(tipo: TipoImovel, sequencial: number): string {
 
 /** URL amigável: casa-venda-parque-do-bosque-tangara-da-serra-ca2615 */
 export function gerarSlug(imovel: Pick<Imovel, "tipo" | "finalidades" | "bairro" | "cidade" | "codigo">): string {
-  const finalidades = imovel.finalidades.includes("venda") && imovel.finalidades.includes("aluguel")
-    ? "venda-e-aluguel"
-    : imovel.finalidades[0] ?? "";
-  return normalizarTexto(`${TIPOS_IMOVEL[imovel.tipo].nome} ${finalidades} ${imovel.bairro} ${imovel.cidade} ${imovel.codigo}`)
+  const finalidades =
+    imovel.finalidades.includes("venda") && imovel.finalidades.includes("aluguel")
+      ? "venda-e-aluguel"
+      : (imovel.finalidades[0] ?? "");
+  return normalizarTexto(
+    `${TIPOS_IMOVEL[imovel.tipo].nome} ${finalidades} ${imovel.bairro} ${imovel.cidade} ${imovel.codigo}`,
+  )
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
@@ -61,7 +72,10 @@ export function gerarSlug(imovel: Pick<Imovel, "tipo" | "finalidades" | "bairro"
  * Preço usado para filtrar e ordenar. Zero ou vazio é "sob consulta" (devolve null).
  * Sem finalidade escolhida, vale o de venda e, na falta dele, o de aluguel.
  */
-export function precoReferencia(imovel: Pick<Imovel, "precoVenda" | "precoAluguel" | "finalidades">, fin?: Finalidade): number | null {
+export function precoReferencia(
+  imovel: Pick<Imovel, "precoVenda" | "precoAluguel" | "finalidades">,
+  fin?: Finalidade,
+): number | null {
   const valido = (v: number | undefined) => (v && v > 0 ? v : null);
   if (fin === "venda") return valido(imovel.precoVenda);
   if (fin === "aluguel") return valido(imovel.precoAluguel);
@@ -70,7 +84,14 @@ export function precoReferencia(imovel: Pick<Imovel, "precoVenda" | "precoAlugue
 
 /** Remove o que não pode sair da imobiliária (endereço, proprietário, corretor). */
 export function paraPublico(imovel: Imovel): ImovelPublico {
-  const { tenantId: _t, enderecoPrivado: _e, proprietarioPessoaId: _p, corretorId: _c, visualizacoes: _v, ...publico } = imovel;
+  const {
+    tenantId: _t,
+    enderecoPrivado: _e,
+    proprietarioPessoaId: _p,
+    corretorId: _c,
+    visualizacoes: _v,
+    ...publico
+  } = imovel;
   return publico;
 }
 
@@ -106,7 +127,9 @@ export function atendeFiltros(imovel: Imovel, entrada: FiltrosBusca): boolean {
   if (f.texto?.trim()) {
     const termos = normalizarTexto(f.texto).split(" ").filter(Boolean);
     const alvo = normalizarTexto(
-      [imovel.codigo, imovel.titulo, imovel.bairro, imovel.nomeCondominio ?? "", TIPOS_IMOVEL[imovel.tipo].nome].join(" "),
+      [imovel.codigo, imovel.titulo, imovel.bairro, imovel.nomeCondominio ?? "", TIPOS_IMOVEL[imovel.tipo].nome].join(
+        " ",
+      ),
     );
     if (!termos.every((t) => alvo.includes(t))) return false;
   }
@@ -175,6 +198,7 @@ export function buscarImoveis(imoveis: Imovel[], entrada: FiltrosBusca): Resulta
   const baseTipos = visiveis.filter((i) => atendeFiltros(i, { ...f, tipos: undefined }));
   const contarBairros = new Map<string, { nome: string; total: number }>();
   for (const i of baseBairros) {
+    if (!bairroInformado(i.bairro)) continue;
     const chave = normalizarTexto(i.bairro);
     const atual = contarBairros.get(chave) ?? { nome: formatarBairro(i.bairro), total: 0 };
     atual.total += 1;
@@ -196,7 +220,9 @@ export function buscarImoveis(imoveis: Imovel[], entrada: FiltrosBusca): Resulta
         .map(([tipo, total]) => ({ tipo, nome: TIPOS_IMOVEL[tipo].nome, total }))
         .sort((a, b) => b.total - a.total),
       faixaPreco: precos.length ? { min: Math.min(...precos), max: Math.max(...precos) } : null,
-      caracteristicas: contarCaracteristicas(visiveis.filter((i) => atendeFiltros(i, { ...f, caracteristicas: undefined }))),
+      caracteristicas: contarCaracteristicas(
+        visiveis.filter((i) => atendeFiltros(i, { ...f, caracteristicas: undefined })),
+      ),
     },
   };
 }
@@ -238,6 +264,70 @@ export function similares(base: Imovel, imoveis: Imovel[], limite = 4): ImovelPu
     .map((x) => paraPublico(x.i));
 }
 
+export interface RecomendacaoImovel {
+  imovel: ImovelPublico;
+  pontuacao: number;
+  motivos: string[];
+  diferencaPrecoPct: number | null;
+}
+
+/**
+ * Ranking explicável para conversão: combina sinais estruturados (tipo, bairro,
+ * preço, quartos, área e características) sem perfil pessoal ou caixa-preta.
+ * Quando pgvector estiver homologado, este contrato poderá receber um sinal
+ * semântico adicional, mantendo os motivos e os guardrails atuais.
+ */
+export function recomendarImoveis(base: Imovel, imoveis: Imovel[], limite = 6): RecomendacaoImovel[] {
+  const precoBase = precoReferencia(base);
+  const caracteristicasBase = new Set(base.caracteristicas.map(normalizarTexto));
+  return imoveis
+    .filter((i) => i.id !== base.id && STATUS_VISIVEIS.includes(i.status))
+    .filter((i) => i.finalidades.some((f) => base.finalidades.includes(f)))
+    .map((i) => {
+      const motivos: string[] = [];
+      let pontuacao = 0;
+      if (i.tipo === base.tipo) {
+        pontuacao += 30;
+        motivos.push("mesmo tipo de imóvel");
+      }
+      if (normalizarTexto(i.bairro) === normalizarTexto(base.bairro)) {
+        pontuacao += 24;
+        motivos.push(`mesmo bairro: ${formatarBairro(i.bairro)}`);
+      }
+      if (i.finalidades.some((f) => base.finalidades.includes(f))) {
+        pontuacao += 18;
+        motivos.push("mesma finalidade");
+      }
+      const preco = precoReferencia(i);
+      const diferencaPrecoPct = precoBase && preco ? Math.round(((preco - precoBase) / precoBase) * 1000) / 10 : null;
+      if (diferencaPrecoPct !== null && Math.abs(diferencaPrecoPct) <= 50) {
+        pontuacao += Math.max(0, 18 - Math.abs(diferencaPrecoPct) / 4);
+        motivos.push(
+          `preço ${diferencaPrecoPct <= 0 ? "até" : "a"} ${Math.abs(diferencaPrecoPct)}% ${diferencaPrecoPct <= 0 ? "menor" : "maior"}`,
+        );
+      }
+      if (Math.abs(i.quartos - base.quartos) <= 1) {
+        pontuacao += 8;
+        motivos.push("quantidade de quartos próxima");
+      }
+      const areaBase = base.areaConstruida ?? base.areaTerreno;
+      const area = i.areaConstruida ?? i.areaTerreno;
+      if (areaBase && area && Math.abs(area - areaBase) / areaBase <= 0.35) {
+        pontuacao += 6;
+        motivos.push("área semelhante");
+      }
+      const comuns = i.caracteristicas.filter((c) => caracteristicasBase.has(normalizarTexto(c)));
+      if (comuns.length) {
+        pontuacao += Math.min(10, comuns.length * 2);
+        motivos.push(`também tem ${comuns.slice(0, 2).join(" e ")}`);
+      }
+      return { imovel: paraPublico(i), pontuacao: Math.round(pontuacao * 10) / 10, motivos, diferencaPrecoPct };
+    })
+    .filter((r) => r.pontuacao >= 25)
+    .sort((a, b) => b.pontuacao - a.pontuacao || a.imovel.codigo.localeCompare(b.imovel.codigo))
+    .slice(0, Math.max(1, Math.min(20, limite)));
+}
+
 export interface ValidacaoPublicacao {
   ok: boolean;
   erros: string[];
@@ -249,13 +339,18 @@ export function validarPublicacao(imovel: Imovel): ValidacaoPublicacao {
   const erros: string[] = [];
   const avisos: string[] = [];
   if (imovel.fotos.length === 0) erros.push("Inclua pelo menos uma foto.");
-  else if (imovel.fotos.length < 5) avisos.push("Anúncios com 5 fotos ou mais recebem mais contatos.");
+  else if (imovel.fotos.length < 5)
+    avisos.push("Confira se as fotos mostram os ambientes e características principais.");
+  if (!bairroInformado(imovel.bairro))
+    avisos.push(
+      "Bairro não informado: confirme com a equipe antes de preencher. Fora da vitrine de bairros até a revisão.",
+    );
   if (imovel.descricao.trim().length < 60) erros.push("Escreva uma descrição com pelo menos 60 caracteres.");
   if (imovel.finalidades.includes("venda") && precoReferencia(imovel, "venda") === null) {
-    avisos.push("Venda sem preço: o site mostrará \"sob consulta\" e os portais podem recusar o anúncio.");
+    avisos.push('Venda sem preço: o site mostrará "sob consulta" e os portais podem recusar o anúncio.');
   }
   if (imovel.finalidades.includes("aluguel") && precoReferencia(imovel, "aluguel") === null) {
-    avisos.push("Aluguel sem valor: o site mostrará \"sob consulta\" e os portais podem recusar o anúncio.");
+    avisos.push('Aluguel sem valor: o site mostrará "sob consulta" e os portais podem recusar o anúncio.');
   }
   const construido = !["terreno", "chacara", "sitio", "fazenda"].includes(imovel.tipo);
   if (construido && !imovel.areaConstruida) avisos.push("Informe a área construída.");

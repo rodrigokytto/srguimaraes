@@ -1,0 +1,108 @@
+{
+  "data": "2026-10-22",
+  "estado": "publicada_e_conferida",
+  "commitCodigo": "132ed662900af382858a7403809dee8c9949698d",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/21",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "registrosAnterioresPreservados": [
+    "infra/gcp/producao/liberacao-20261022-consolidacao.json",
+    "infra/gcp/producao/liberacao-especialistas-20261022.json"
+  ],
+  "cloudBuild": {
+    "id": "d996464d-cf76-4bf7-8171-efd2aeb14c59",
+    "status": "SUCCESS",
+    "altasCriticasCorrigiveis": 0,
+    "smoke": true
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16",
+  "backup": {
+    "instancia": "casanova-pg",
+    "id": "1792719552110",
+    "status": "SUCCESSFUL",
+    "inicio": "2026-10-23T01:39:12.118Z",
+    "fim": "2026-10-23T01:40:23.198Z",
+    "finalidade": "antes da promoção",
+    "restauracaoEnsaiada": false
+  },
+  "backupAntesMigracao": {
+    "id": "1792717731260",
+    "status": "SUCCESSFUL"
+  },
+  "migracoes": {
+    "historicoRealAntes": 34,
+    "aplicadas": ["crm/0002_acoes_comerciais.sql"],
+    "execucao": "casanova-unificada-migrar-fcv95",
+    "conferenciaImagemFinal": "casanova-unificada-migrar-tf7j8",
+    "aplicadasNaConferenciaFinal": 0,
+    "arquivosAtuaisVerificados": 31,
+    "arquivosAplicadosAlterados": false,
+    "referenciaMigracao": "casanova-database-url:2",
+    "ensaioPostgres": "16.15",
+    "segundaExecucaoEnsaio": 0,
+    "marcadorLegadoSemChecksum": "otica/0001_registros.sql"
+  },
+  "permissoes": {
+    "papel": "casanova_runtime",
+    "execucao": "casanova-unificada-permissoes-nmk6h",
+    "DDL": false
+  },
+  "candidata": {
+    "revisao": "casanova-teste-00076-mil",
+    "tag": "unificada",
+    "percentualAntesPromocao": 0,
+    "computadorCelularConferidos": true,
+    "larguras": [1440, 390],
+    "conferencias": 24,
+    "errosConsole": 0
+  },
+  "publicacao": {
+    "revisaoPromovida": "casanova-teste-00076-mil",
+    "percentual": 100,
+    "reversao": "casanova-teste-espdd27db6",
+    "promovidaEm": "2026-10-22T21:45:38-04:00",
+    "controleConcorrencia": "etag; updateMask=traffic",
+    "operacao": "aa969f39-eaa0-4913-9c05-7706af629d01",
+    "dominioPrincipalConferido": true
+  },
+  "preservacao": {
+    "especialistasAte": "3a60290",
+    "contaSegredosCloudSqlRecursosIguais": true,
+    "tags": 14,
+    "gravacaoFicticiaProducao": false,
+    "enviosExternosTeste": false,
+    "mergeProprioPR": false
+  },
+  "validacao": {
+    "unitarios": 748,
+    "site": 8,
+    "portal": 44,
+    "producaoLocalAPI": 8,
+    "producaoLocalNavegador": 40,
+    "exclusivosExemploIgnorados": 4,
+    "arquiteturaModulos": 467,
+    "dependencias": 1592,
+    "violacoes": 0,
+    "licencasWorkspaces": 20,
+    "knip": "aprovado",
+    "ciFinal": {
+      "CI": 39885015391,
+      "Qualidade": 39885015455,
+      "Seguranca": 39885015668,
+      "conclusao": "success"
+    },
+    "sitemap": 362,
+    "sitemapCanonical": true
+  },
+  "ondaA": ["019-proxima-melhor-acao", "020-cabe-no-meu-bolso", "021-encomenda-compativel", "022-recompra-otica"],
+  "limites": [
+    "Priorização operacional por regras; não é previsão de venda",
+    "Preparação de WhatsApp com revisão humana; nenhum envio externo automático ativado",
+    "Métricas de eficácia e experimentos dependem de uso real"
+  ],
+  "pendencias": [
+    "Meta e feeds autorizados, templates e homologação para envios externos",
+    "Bucket privado de Documentos e Crédito, ativados conjuntamente",
+    "Bancos e fiscal dependem de credenciais e homologação adiadas",
+    "Credencial Gemini do revisor adiada pelo responsável"
+  ]
+}

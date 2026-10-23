@@ -1,12 +1,21 @@
-import { useEffect, useState } from "react";
-import { api, mensagemErro, type Saidas } from "../lib/api";
+import { useEffect, useId, useState } from "react";
+import { api, type Entradas, MODO_ESTATICO, mensagemErro, type Saidas } from "../lib/api";
 import { reais } from "../lib/formato";
 import { useSite } from "../lib/marca";
 
 type Resultado = Saidas["publico"]["simularFinanciamento"];
 
 /** Simulação SAC/Price com a taxa de referência da imobiliária; tudo editável. */
-export function Simulador({ valorInicial, compacto = false, aoSimular }: { valorInicial?: number; compacto?: boolean; aoSimular?: (r: Resultado, valor: number) => void }) {
+export function Simulador({
+  valorInicial,
+  compacto = false,
+  aoSimular,
+}: {
+  valorInicial?: number;
+  compacto?: boolean;
+  aoSimular?: (r: Resultado | null, valor: number, entrada?: Entradas["publico"]["simularFinanciamento"]) => void;
+}) {
+  const prefixo = useId();
   const site = useSite();
   const cfg = site.financiamento;
   const [valor, setValor] = useState(valorInicial ?? 400_000);
@@ -15,19 +24,54 @@ export function Simulador({ valorInicial, compacto = false, aoSimular }: { valor
   const [taxa, setTaxa] = useState(cfg.taxaReferenciaAnual);
   const [sistema, setSistema] = useState<"sac" | "price">("sac");
   const [renda, setRenda] = useState<number | "">("");
-  const [r, setR] = useState<Resultado | null>(null);
+  const [calculo, setCalculo] = useState<{ chave: string; resultado: Resultado } | null>(null);
+  const chave = JSON.stringify([valor, entradaPct, anos, taxa, sistema, renda]);
+  const r = calculo?.chave === chave ? calculo.resultado : null;
+  const [referencias, setReferencias] = useState<Saidas["publico"]["referenciasFinanciamento"] | null>(null);
+  const [erroReferencia, setErroReferencia] = useState<string | null>(null);
+  const [instituicao, setInstituicao] = useState("");
+  useEffect(() => {
+    if (MODO_ESTATICO) {
+      setErroReferencia(
+        "Referência pública disponível na plataforma conectada; a taxa abaixo é informada para simulação.",
+      );
+      return;
+    }
+    let vivo = true;
+    api.imobiliaria.publico.referenciasFinanciamento
+      .query()
+      .then((d) => {
+        if (vivo) setReferencias(d);
+      })
+      .catch((e) => {
+        if (vivo) setErroReferencia(mensagemErro(e));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
     let vivo = true;
+    setErro(null);
+    aoSimular?.(null, valor);
+    const entrada = {
+      valorImovel: valor,
+      entrada: (valor * entradaPct) / 100,
+      prazoMeses: anos * 12,
+      taxaAnual: taxa,
+      sistema,
+      rendaMensal: renda || undefined,
+    };
     const t = setTimeout(() => {
       api.imobiliaria.publico.simularFinanciamento
-        .query({ valorImovel: valor, entrada: (valor * entradaPct) / 100, prazoMeses: anos * 12, taxaAnual: taxa, sistema, rendaMensal: renda || undefined })
+        .mutate(entrada)
         .then((res) => {
           if (!vivo) return;
-          setR(res);
+          setCalculo({ chave, resultado: res });
           setErro(null);
-          aoSimular?.(res, valor);
+          aoSimular?.(res, valor, entrada);
         })
         .catch((e) => vivo && setErro(mensagemErro(e)));
     }, 200);
@@ -36,52 +80,152 @@ export function Simulador({ valorInicial, compacto = false, aoSimular }: { valor
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [valor, entradaPct, anos, taxa, sistema, renda]);
+  }, [valor, entradaPct, anos, taxa, sistema, renda, chave, aoSimular]);
 
   const maiorSaldo = r?.saldoPorAno.length ? r.valorFinanciado : 1;
 
   return (
     <div className={`simulador ${compacto ? "compacto" : ""}`}>
       <div className="simulador-campos">
+        {referencias ? (
+          <div className="campo">
+            <label htmlFor={`${prefixo}-referencia`}>Referência pública de juros</label>
+            <select
+              id={`${prefixo}-referencia`}
+              value={instituicao}
+              onChange={(e) => {
+                setInstituicao(e.target.value);
+                const banco = referencias.instituicoes.find((b) => b.cnpjBase === e.target.value);
+                if (banco) setTaxa(banco.taxaAnual);
+              }}
+            >
+              <option value="">Taxa informada para este cenário</option>
+              {referencias.instituicoes
+                .filter((b) => b.taxaAnual <= 40)
+                .map((b) => (
+                  <option key={b.cnpjBase} value={b.cnpjBase}>
+                    {b.instituicao} · {b.taxaAnual.toLocaleString("pt-BR")}% a.a.
+                  </option>
+                ))}
+            </select>
+            <small>
+              {referencias.descricao} · período {referencias.inicio} a {referencias.fim} · consultado em{" "}
+              {new Date(referencias.consultadaEm).toLocaleString("pt-BR")}.{" "}
+              <a href={referencias.fonte} target="_blank" rel="noreferrer">
+                Fonte: Banco Central
+              </a>
+              . {referencias.aviso}
+            </small>
+          </div>
+        ) : (
+          <p role="status">{erroReferencia ?? "Consultando referência pública de juros…"}</p>
+        )}
+        {!instituicao && (
+          <small>
+            A taxa inicial é um exemplo da configuração da imobiliária. Ajuste para seu cenário; ela não representa uma
+            oferta vigente.
+          </small>
+        )}
+
         {!compacto && (
           <div className="campo">
-            <label htmlFor="sim-valor">Valor do imóvel</label>
-            <input id="sim-valor" type="number" min={20000} step={5000} value={valor} onChange={(e) => setValor(Number(e.target.value) || 0)} />
+            <label htmlFor={`${prefixo}-sim-valor`}>Valor do imóvel</label>
+            <input
+              id={`${prefixo}-sim-valor`}
+              type="number"
+              min={20000}
+              step={5000}
+              value={valor}
+              onChange={(e) => setValor(Number(e.target.value) || 0)}
+            />
           </div>
         )}
         <div className="campo">
-          <label htmlFor="sim-entrada">
+          <label htmlFor={`${prefixo}-sim-entrada`}>
             Entrada: <strong>{entradaPct}%</strong> ({reais((valor * entradaPct) / 100)})
           </label>
-          <input id="sim-entrada" type="range" min={5} max={90} step={5} value={entradaPct} onChange={(e) => setEntradaPct(Number(e.target.value))} />
+          <input
+            id={`${prefixo}-sim-entrada`}
+            type="range"
+            min={5}
+            max={90}
+            step={5}
+            value={entradaPct}
+            onChange={(e) => setEntradaPct(Number(e.target.value))}
+          />
         </div>
         <div className="campo">
-          <label htmlFor="sim-prazo">
+          <label htmlFor={`${prefixo}-sim-prazo`}>
             Prazo: <strong>{anos} anos</strong>
           </label>
-          <input id="sim-prazo" type="range" min={5} max={Math.floor(cfg.prazoMaximoMeses / 12)} step={1} value={anos} onChange={(e) => setAnos(Number(e.target.value))} />
+          <input
+            id={`${prefixo}-sim-prazo`}
+            type="range"
+            min={5}
+            max={Math.floor(cfg.prazoMaximoMeses / 12)}
+            step={1}
+            value={anos}
+            onChange={(e) => setAnos(Number(e.target.value))}
+          />
         </div>
         <div className="campos-dupla">
           <div className="campo">
-            <label htmlFor="sim-taxa">Juros ao ano (%)</label>
-            <input id="sim-taxa" type="number" min={0} max={30} step={0.1} value={taxa} onChange={(e) => setTaxa(Number(e.target.value) || 0)} />
+            <label htmlFor={`${prefixo}-sim-taxa`}>Juros ao ano (%)</label>
+            <input
+              id={`${prefixo}-sim-taxa`}
+              type="number"
+              min={0}
+              max={30}
+              step={0.1}
+              value={taxa}
+              onChange={(e) => {
+                setTaxa(Number(e.target.value) || 0);
+                setInstituicao("");
+              }}
+            />
           </div>
           <div className="campo">
-            <label htmlFor="sim-renda">Renda familiar (opcional)</label>
-            <input id="sim-renda" type="number" min={0} step={500} placeholder="R$ por mês" value={renda} onChange={(e) => setRenda(e.target.value ? Number(e.target.value) : "")} />
+            <label htmlFor={`${prefixo}-sim-renda`}>Renda familiar (opcional)</label>
+            <input
+              id={`${prefixo}-sim-renda`}
+              type="number"
+              min={0}
+              step={500}
+              placeholder="R$ por mês"
+              value={renda}
+              onChange={(e) => setRenda(e.target.value ? Number(e.target.value) : "")}
+            />
           </div>
         </div>
-        <div className="alternar" role="radiogroup" aria-label="Sistema de amortização">
-          <button type="button" role="radio" aria-checked={sistema === "sac"} className={sistema === "sac" ? "ativo" : ""} onClick={() => setSistema("sac")}>
+        <fieldset className="alternar simulador-sistemas">
+          <legend>Sistema de amortização</legend>
+          <label className={sistema === "sac" ? "ativo" : ""}>
+            <input
+              type="radio"
+              name={`${prefixo}-sistema`}
+              checked={sistema === "sac"}
+              onChange={() => setSistema("sac")}
+            />{" "}
             SAC: parcela cai com o tempo
-          </button>
-          <button type="button" role="radio" aria-checked={sistema === "price"} className={sistema === "price" ? "ativo" : ""} onClick={() => setSistema("price")}>
+          </label>
+          <label className={sistema === "price" ? "ativo" : ""}>
+            <input
+              type="radio"
+              name={`${prefixo}-sistema`}
+              checked={sistema === "price"}
+              onChange={() => setSistema("price")}
+            />{" "}
             Price: parcela fixa
-          </button>
-        </div>
+          </label>
+        </fieldset>
       </div>
 
-      {erro && <p className="erro">{erro}</p>}
+      {erro && (
+        <p className="erro" role="alert">
+          {erro}
+        </p>
+      )}
+      {!r && !erro && <p role="status">Recalculando o cenário…</p>}
       {r && !erro && (
         <div className="simulador-resultado" aria-live="polite">
           <p className="sim-parcela">
@@ -111,18 +255,35 @@ export function Simulador({ valorInicial, compacto = false, aoSimular }: { valor
           {!compacto && (
             <figure className="sim-grafico">
               <figcaption>Quanto você ainda deve ao fim de cada ano</figcaption>
-              <svg viewBox={`0 0 ${r.saldoPorAno.length * 10} 60`} preserveAspectRatio="none" role="img" aria-label="Saldo devedor por ano">
+              <svg
+                viewBox={`0 0 ${r.saldoPorAno.length * 10} 60`}
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Saldo devedor por ano"
+              >
                 {r.saldoPorAno.map((s, n) => {
                   const h = Math.max(0.5, (s.saldo / maiorSaldo) * 58);
-                  return <rect key={s.ano} x={n * 10 + 1.5} y={60 - h} width={7} height={h} rx={1.2}><title>{`Ano ${s.ano}: ${reais(s.saldo)}`}</title></rect>;
+                  return (
+                    <rect key={s.ano} x={n * 10 + 1.5} y={60 - h} width={7} height={h} rx={1.2}>
+                      <title>{`Ano ${s.ano}: ${reais(s.saldo)}`}</title>
+                    </rect>
+                  );
                 })}
               </svg>
-              <div className="sim-eixo"><span>1º ano</span><span>{r.saldoPorAno.length}º ano</span></div>
+              <div className="sim-eixo">
+                <span>1º ano</span>
+                <span>{r.saldoPorAno.length}º ano</span>
+              </div>
             </figure>
           )}
-          {r.avisos.map((a) => <p key={a} className="aviso">{a}</p>)}
+          {r.avisos.map((a) => (
+            <p key={a} className="aviso">
+              {a}
+            </p>
+          ))}
           <p className="nota">
-            Estimativa sem seguros obrigatórios e taxa do banco. A taxa de {cfg.taxaReferenciaAnual.toLocaleString("pt-BR")}% ao ano é só uma referência: o valor final é o aprovado pelo banco.
+            Juros de {taxa.toLocaleString("pt-BR")}% ao ano neste cenário. Estimativa sem seguros obrigatórios, tarifas
+            ou correção monetária. A contratação depende da proposta e da análise do banco.
           </p>
         </div>
       )}

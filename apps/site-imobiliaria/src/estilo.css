@@ -103,8 +103,14 @@ textarea {
 
 .so-leitor {
   position: absolute;
+  /* Fixa a posição: sem isto o texto escondido herdava a posição de tabelas largas e alargava a página no celular. */
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -2183,6 +2189,39 @@ fieldset legend {
   font-size: 0.88rem;
 }
 
+.simulador-sistemas {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  flex-wrap: wrap;
+}
+.simulador-sistemas legend {
+  padding: 0 6px;
+  font-size: 0.88rem;
+}
+.simulador-sistemas label {
+  flex: 1 1 140px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.simulador-sistemas label.ativo {
+  background: var(--azul);
+  color: white;
+}
+.simulador-sistemas label:focus-within {
+  outline: 2px solid var(--azul-escuro);
+  outline-offset: 2px;
+}
+.simulador-sistemas input {
+  width: auto;
+  flex: 0 0 auto;
+  accent-color: var(--azul-escuro);
+}
+
 .sim-parcela {
   display: grid;
   margin: 0 0 14px;
@@ -2250,6 +2289,8 @@ fieldset legend {
 /* Favoritos: comparação */
 .tabela-rolagem {
   overflow-x: auto;
+  /* Texto só para leitor de tela (absoluto) fica preso aqui e não alarga a página no celular. */
+  position: relative;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -2960,12 +3001,12 @@ body:has(.barra-acao) .rodape {
   }
 }
 
-@media (max-width: 900px) {
-  .so-desktop {
+@media (max-width: 1360px) {
+  .cabecalho .so-desktop {
     display: none !important;
   }
 
-  .so-celular {
+  .cabecalho .so-celular {
     display: inline-flex !important;
   }
 
@@ -3003,6 +3044,15 @@ body:has(.barra-acao) .rodape {
 
   .cabecalho-acoes {
     margin-left: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .so-desktop {
+    display: none !important;
+  }
+  .so-celular {
+    display: inline-flex !important;
   }
 
   .bolso-grade,

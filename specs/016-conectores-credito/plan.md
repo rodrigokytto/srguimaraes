@@ -1,0 +1,3 @@
+# Plano
+Pesquisa por agentes somente leitura conforme etapa explícita de speckit-plan; contratos oficiais divergentes registrados. Clientes tipados em mod-portal, transporte HTTP injetável para testes, URL fixa de sandbox, token somente no servidor, redirect:error, timeout e limite de resposta. Sem dependência nova, banco ou credenciais. Perfis de produção falham fechados até contrato homologado. Não conectar camada de execução automática enquanto a correspondência tomador/produto/empresa e os schemas não forem homologados.
+Constituição: módulo e licenças preservados, testes antes, nenhum dado pessoal em logs/fixtures, nenhuma chamada real de concessão.

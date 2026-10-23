@@ -1,8 +1,21 @@
 import { z } from "zod";
 
-/** De onde veio a oportunidade. "caixa" é automático; os demais entram por cadastro ou planilha do leiloeiro. */
-export const fonteLeilao = z.enum(["caixa", "uniao", "judicial", "banco", "extrajudicial", "manual"]);
+/**
+ * De onde veio a oportunidade. Automáticas: "caixa" (lista diária) e "uniao" (imóveis da União, SPU).
+ * "parceiro" vem de feed de leiloeiro ou banco conveniado; as demais, de planilha ou cadastro.
+ */
+export const fonteLeilao = z.enum(["caixa", "uniao", "parceiro", "judicial", "banco", "extrajudicial", "manual"]);
 export type FonteLeilao = z.infer<typeof fonteLeilao>;
+
+export const NOME_FONTE: Record<FonteLeilao, string> = {
+  caixa: "Caixa",
+  uniao: "União (SPU)",
+  parceiro: "Parceiro",
+  judicial: "Judicial",
+  banco: "Outro banco",
+  extrajudicial: "Extrajudicial",
+  manual: "Indicação",
+};
 
 export const tipoBem = z.enum(["casa", "apartamento", "terreno", "comercial", "rural", "galpao", "outro"]);
 export type TipoBem = z.infer<typeof tipoBem>;
@@ -27,7 +40,7 @@ export const NOME_MODALIDADE: Record<Modalidade, string> = {
   leilao_sfi: "Leilão SFI (1º e 2º leilão)",
   leilao_judicial: "Leilão judicial",
   leilao_extrajudicial: "Leilão extrajudicial (Lei 9.514/97)",
-  leilao_publico: "Leilão público (imóvel da União)",
+  leilao_publico: "Leilão público (União)",
   outra: "Outra",
 };
 
@@ -84,6 +97,32 @@ export interface Oportunidade extends Localidade {
   /** Quando saiu da lista da fonte (vendido ou retirado). */
   saiuEm: Date | null;
   historicoPreco: { em: Date; preco: number }[];
+  /** O que só a página do imóvel na fonte traz (edital, matrícula, FGTS, datas). Buscado sob demanda. */
+  detalhes?: DetalhesFonte | null;
+}
+
+export interface DetalhesFonte {
+  consultadoEm: Date;
+  matriculas: string[];
+  comarca: string | null;
+  oficio: string | null;
+  inscricaoImobiliaria: string | null;
+  aceitaFgts: boolean | null;
+  financiamento: string | null;
+  despesasCondominio: string | null;
+  despesasTributos: string | null;
+  edital: string | null;
+  editalPublicadoEm: string | null;
+  leiloeiro: string | null;
+  primeiroLeilao: Date | null;
+  segundoLeilao: Date | null;
+  precoSegundoLeilao: number | null;
+  linkMatricula: string | null;
+  linkEdital: string | null;
+  foto: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  observacoes: string[];
 }
 
 /** Parâmetros do custo total de arrematação (podem variar por município). */
@@ -107,6 +146,16 @@ export const filtrosOportunidade = z.object({
   tipos: z.array(tipoBem).optional(),
   modalidades: z.array(modalidade).optional(),
   fontes: z.array(fonteLeilao).optional(),
+  /** Só cidades com pelo menos essa população (IBGE, estimativa mais recente). */
+  populacaoMin: z.number().int().min(0).optional(),
+  /** "na_lista" (padrão), "saiu" (vendidos ou retirados) ou "todas". */
+  situacaoFonte: z.enum(["na_lista", "saiu", "todas"]).optional(),
+  /** Situação da análise da equipe ("fora" = ainda não entrou na fila). Aplicado no router. */
+  analise: z
+    .array(z.enum(["fora", "acompanhando", "em_analise", "oferecido", "proposta", "arrematado", "descartado"]))
+    .optional(),
+  /** Só o que tem leilão ou sessão marcada nos próximos N dias. */
+  leilaoEmDias: z.number().int().min(1).max(365).optional(),
   precoMin: z.number().min(0).optional(),
   precoMax: z.number().min(0).optional(),
   descontoMin: z.number().min(0).max(100).optional(),
@@ -134,19 +183,52 @@ export interface BuscaSalva {
   criadoEm: Date;
   criadoPor: string;
   ultimaVerificacao: Date | null;
+  /** "pessoal": só quem criou vê os alertas; "equipe": todos. */
+  escopo: "equipe" | "pessoal";
 }
 
-/** Acompanhamento da equipe sobre uma oportunidade (favorito, análise, oferecido a cliente, arrematado). */
+export type SituacaoAnalise = "acompanhando" | "em_analise" | "oferecido" | "proposta" | "arrematado" | "descartado";
+export type SituacaoChecklist = "pendente" | "ok" | "atencao" | "nao_se_aplica";
+
+export interface ItemChecklist {
+  chave: string;
+  texto: string;
+  situacao: SituacaoChecklist;
+  responsavel: string | null;
+  anotacao: string;
+  atualizadoEm: string | null;
+  atualizadoPor: string | null;
+}
+
+/**
+ * Análise da equipe sobre uma oportunidade: situação na fila, checklist de due diligence com
+ * responsável, anotações, custos ajustados e motivo do descarte. Toda mudança vai para a auditoria.
+ */
 export interface Acompanhamento {
   id: string;
   tenantId: string;
   oportunidadeId: string;
-  situacao: "acompanhando" | "em_analise" | "oferecido" | "proposta" | "arrematado" | "descartado";
-  checklist: Record<string, boolean>;
+  situacao: SituacaoAnalise;
+  checklist: ItemChecklist[];
   parametros: Partial<ParametrosCusto>;
+  /** Observação livre (campo antigo; as anotações datadas ficam em `anotacoes`). */
   nota: string;
+  responsavel: string | null;
+  anotacoes: { em: string; autor: string; texto: string }[];
+  motivoDescarte: string | null;
   atualizadoEm: Date;
   atualizadoPor: string;
+}
+
+/** Trilha da análise: só inclusão. */
+export interface RegistroAuditoria {
+  id: string;
+  tenantId: string;
+  oportunidadeId: string;
+  em: Date;
+  ator: string;
+  acao: string;
+  detalhe: string;
 }
 
 export interface Importacao {
@@ -162,4 +244,24 @@ export interface Importacao {
   sairam: number;
   erros: string[];
   dataGeracaoFonte: string | null;
+  /** Nome do feed de parceiro, quando a fonte é "parceiro" ou planilha com nome. */
+  rotulo?: string | null;
+  /** SHA-256 do arquivo (lista enviada ou baixada), para reconhecer arquivo repetido. */
+  hash?: string | null;
+  /** Itens que tinham saído da lista e voltaram. */
+  voltaram?: number;
+}
+
+/** Feed de um leiloeiro ou banco conveniado (CSV no formato da planilha ou JSON), coletado no radar diário. */
+export interface FonteExterna {
+  id: string;
+  tenantId: string;
+  nome: string;
+  origem: "judicial" | "extrajudicial" | "banco" | "parceiro";
+  url: string;
+  formato: "csv" | "json";
+  ativa: boolean;
+  criadoEm: Date;
+  ultimaColeta: Date | null;
+  ultimoResultado: string | null;
 }

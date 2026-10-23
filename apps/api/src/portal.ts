@@ -1,8 +1,19 @@
 import { createHash } from "node:crypto";
+import type { DossieEntradaPortal, PropostaEntradaPortal } from "@plataforma/mod-credito";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
+import {
+  consultarMercadoCredito,
+  consultarReferenciaPessoal,
+  type MercadoCredito,
+  type ModalidadeMercado,
+  modalidadesMercado,
+  type ReferenciaCreditoPessoal,
+} from "@plataforma/mod-integracoes";
 import {
   type AdaptadorCobranca,
   AsaasConsulta,
+  analisarCredito,
+  analisarEmprestimo,
   type ConexaoBancaria,
   ConexoesBancarias,
   comandoCredito,
@@ -11,6 +22,7 @@ import {
   EmissoesCobranca,
   ErroPortal,
   type EscopoPortal,
+  entradaAnaliseCredito,
   entradaChamado,
   entradaCliente,
   entradaCobranca,
@@ -19,10 +31,15 @@ import {
   entradaContrato,
   entradaDocumento,
   entradaDossie,
+  entradaEmprestimo,
   entradaPagamento,
   entradaProposta,
   instituicoes,
+  MercadoPagoConsulta,
   MesaCredito,
+  planoDossie,
+  premissasCredito,
+  premissasEmprestimo,
   type ServicoPortal,
   type SessaoCliente,
 } from "@plataforma/mod-portal";
@@ -58,18 +75,32 @@ export function adaptadorPorAmbiente(
   )
     return undefined;
   const token = process.env[c.credencialRef];
-  return c.instituicao === "asaas" && token ? new AsaasConsulta(token, c.ambiente) : undefined;
+  if (!token) return undefined;
+  if (c.instituicao === "asaas") return new AsaasConsulta(token, c.ambiente);
+  if (c.instituicao === "mercadopago") return new MercadoPagoConsulta(token, c.ambiente);
+  return undefined;
 }
 export async function registrarPortal(
   app: FastifyInstance,
   config: {
     portal: ServicoPortal;
+    creditoIntegrado?: {
+      ativo: () => boolean;
+      receber: (tenant: string, empresa: string, dados: PropostaEntradaPortal) => Promise<DossieEntradaPortal>;
+      listar: (tenant: string, empresa: string) => Promise<DossieEntradaPortal[]>;
+      filaNativa: (
+        tenant: string,
+        empresa: string,
+      ) => Promise<{ id: string; numero: string; etapa: string; valorBemCentavos: number }[]>;
+    };
     origensPermitidas?: string[];
     producao: boolean;
     habilitado: () => boolean;
     resolverSite: (chave: string) => Promise<{ tenantId: string; empresaId: string; chave: string } | null>;
     sessaoEquipe: (cabecalho: string | undefined) => Promise<Sessao | null>;
     adaptador?: (c: ConexaoBancaria, tenant: string, empresa: string) => AdaptadorCobranca | undefined;
+    consultarMercado?: (modalidade: ModalidadeMercado) => Promise<MercadoCredito>;
+    consultarReferencia?: () => Promise<ReferenciaCreditoPessoal>;
     webhookToken?: (c: ConexaoBancaria, tenant: string, empresa: string) => string | undefined;
   },
 ) {
@@ -229,9 +260,12 @@ export async function registrarPortal(
         s.clienteId,
       );
     });
-    rotas.post("/api/cliente/propostas", async (req) =>
-      portal.proposta(await sessao(req), corpo(entradaProposta, req)),
-    );
+    rotas.post("/api/cliente/propostas", async (req) => {
+      const s = await sessao(req);
+      const proposta = await portal.proposta(s, corpo(entradaProposta, req));
+      await sincronizarCredito({ tenant: s.tenant, empresa: s.empresa, ator: s.clienteId });
+      return proposta;
+    });
     rotas.post("/api/cliente/simular", async (req) => {
       await sessao(req);
       const d = corpo(
@@ -287,17 +321,189 @@ export async function registrarPortal(
       if (!s?.permissoes.includes("portal.financeiro")) throw new ErroPortal("Permissão financeira necessária.", 403);
       return e;
     };
+    async function fontesCredito(e: EscopoPortal): Promise<PropostaEntradaPortal[]> {
+      const [resumo, mesa] = await Promise.all([portal.resumo(e), mesaCredito.listar(e)]);
+      const convertidas = new Set(mesa.map((d) => d.propostaOrigemId).filter(Boolean));
+      return [
+        ...resumo.propostas
+          .filter((p) => !convertidas.has(p.id))
+          .map((p) => ({
+            idOrigem: p.id,
+            clientePortalId: p.clienteId,
+            origem: "proposta" as const,
+            versao: p.historico.length + 1,
+            produto: "imobiliario",
+            valorBemCentavos: p.valorImovelCentavos,
+            entradaCentavos: p.entradaCentavos,
+            rendaCentavos: 0,
+            compromissosCentavos: 0,
+          })),
+        ...mesa.map((d) => ({
+          idOrigem: d.id,
+          clientePortalId: d.clienteId,
+          origem: "mesa_portal" as const,
+          versao: d.versao,
+          produto: d.produto,
+          valorBemCentavos: d.valorBemCentavos,
+          entradaCentavos: d.entradaCentavos,
+          rendaCentavos: d.rendaCentavos,
+          compromissosCentavos: d.compromissosCentavos,
+        })),
+      ];
+    }
+    async function sincronizarCredito(e: EscopoPortal) {
+      if (!config.creditoIntegrado?.ativo()) return { sincronizados: 0, pendente: true };
+      let sincronizados = 0;
+      try {
+        for (const fonte of await fontesCredito(e)) {
+          await config.creditoIntegrado.receber(e.tenant, e.empresa, fonte);
+          sincronizados++;
+        }
+      } catch {
+        return { sincronizados, pendente: true };
+      }
+      return { sincronizados, pendente: false };
+    }
+    rotas.get("/api/gestao-portal/credito/fila-unificada", async (req) => {
+      const e = await escopoCredito(req),
+        fontes = await fontesCredito(e),
+        integrado = !!config.creditoIntegrado?.ativo();
+      const usuario = await config.sessaoEquipe(req.headers.authorization);
+      const podeAnalise = !!usuario?.permissoes.includes("credito.ler");
+      const entradas = integrado ? await config.creditoIntegrado!.listar(e.tenant, e.empresa) : [];
+      const nativos = integrado && podeAnalise ? await config.creditoIntegrado!.filaNativa(e.tenant, e.empresa) : [];
+      return {
+        integrado,
+        empresaId: e.empresa,
+        podeAnalisar: !!usuario?.permissoes.includes("credito.analisar"),
+        motivo: integrado
+          ? null
+          : "Análise documental depende de ativar Documentos e Crédito com armazenamento privado. Propostas e mesa do portal permanecem disponíveis.",
+        entradas: fontes.map((f) => ({
+          entradaId: entradas.find((d) => d.origem === f.origem && d.idOrigem === f.idOrigem)?.id,
+          id: f.idOrigem,
+          origem: f.origem,
+          produto: f.produto,
+          valorBemCentavos: f.valorBemCentavos,
+          entradaCentavos: f.entradaCentavos,
+          situacao:
+            entradas.find((d) => d.origem === f.origem && d.idOrigem === f.idOrigem)?.situacao ??
+            "aguardando_integracao",
+          sincronizado: entradas.some(
+            (d) => d.origem === f.origem && d.idOrigem === f.idOrigem && d.versao === f.versao,
+          ),
+        })),
+        nativos,
+      };
+    });
+    rotas.post("/api/gestao-portal/credito/sincronizar-fila", async (req) =>
+      sincronizarCredito(await escopoCredito(req)),
+    );
     rotas.get("/api/gestao-portal/credito", async (req) => mesaCredito.listar(await escopoCredito(req)));
-    rotas.post("/api/gestao-portal/credito", async (req) =>
-      mesaCredito.criar(await escopoCredito(req), corpo(entradaDossie, req)),
-    );
-    rotas.post("/api/gestao-portal/credito/:id", async (req) =>
-      mesaCredito.comandar(await escopoCredito(req), id(req), corpo(comandoCredito, req)),
-    );
+    rotas.post("/api/gestao-portal/credito", async (req) => {
+      const e = await escopoCredito(req),
+        d = await mesaCredito.criar(e, corpo(entradaDossie, req));
+      await sincronizarCredito(e);
+      return d;
+    });
+    rotas.post("/api/gestao-portal/credito/:id", async (req) => {
+      const e = await escopoCredito(req),
+        d = await mesaCredito.comandar(e, id(req), corpo(comandoCredito, req));
+      await sincronizarCredito(e);
+      return d;
+    });
+    const mercadoCache = new Map<ModalidadeMercado, { em: number; dados: MercadoCredito }>();
+    rotas.get("/api/gestao-portal/credito/mercado/:modalidade", async (req) => {
+      await escopoCredito(req);
+      const modalidade = (req.params as { modalidade?: string }).modalidade;
+      if (!modalidade || !Object.hasOwn(modalidadesMercado, modalidade))
+        throw new ErroPortal("Modalidade pública não disponível.", 400);
+      const chave = modalidade as ModalidadeMercado;
+      const cache = mercadoCache.get(chave);
+      if (cache && Date.now() - cache.em < 15 * 60_000) return cache.dados;
+      try {
+        const dados = await (config.consultarMercado ?? consultarMercadoCredito)(chave);
+        mercadoCache.set(chave, { em: Date.now(), dados });
+        return dados;
+      } catch {
+        throw new ErroPortal("Taxas públicas indisponíveis ou incompatíveis. Nenhuma oferta foi criada.", 503);
+      }
+    });
+    let referenciaCache: { em: number; dados: ReferenciaCreditoPessoal } | undefined;
+    rotas.get("/api/gestao-portal/credito/referencias/pessoal", async (req) => {
+      await escopoCredito(req);
+      if (referenciaCache && Date.now() - referenciaCache.em < 15 * 60_000) return referenciaCache.dados;
+      try {
+        const dados = await (config.consultarReferencia ?? consultarReferenciaPessoal)();
+        referenciaCache = { em: Date.now(), dados };
+        return dados;
+      } catch {
+        throw new ErroPortal(
+          "Referência de mercado indisponível ou defasada. Nenhuma taxa substituta foi aplicada.",
+          503,
+        );
+      }
+    });
+    rotas.post("/api/gestao-portal/credito/emprestimos/analisar", async (req) => {
+      await escopoCredito(req);
+      return analisarEmprestimo(corpo(entradaEmprestimo, req));
+    });
+    rotas.post("/api/gestao-portal/credito/:id/emprestimos/analisar", async (req) => {
+      const e = await escopoCredito(req);
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      if (!["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto))
+        throw new ErroPortal("Modalidade não corresponde a empréstimo sem garantia.");
+      const premissas = corpo(premissasEmprestimo, req);
+      return {
+        ...analisarEmprestimo({
+          ...premissas,
+          modalidade: d.produto as "emprestimo_pessoal" | "capital_giro" | "consignado",
+          solicitadoCentavos: d.valorBemCentavos,
+          rendaCentavos: d.rendaCentavos,
+          compromissosCentavos: d.compromissosCentavos,
+          limiteComprometimento: d.limiteComprometimento,
+        }),
+        dossie: { versao: d.versao },
+      };
+    });
+    rotas.get("/api/gestao-portal/credito/:id/diagnostico", async (req) => {
+      const e = await escopoCredito(req);
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      return {
+        versao: d.versao,
+        plano: planoDossie(d, new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" })),
+        concessaoAutomatica: false,
+      };
+    });
+    rotas.post("/api/gestao-portal/credito/analisar", async (req) => {
+      await escopoCredito(req);
+      return analisarCredito(corpo(entradaAnaliseCredito, req));
+    });
+    rotas.post("/api/gestao-portal/credito/:id/analisar", async (req) => {
+      const e = await escopoCredito(req);
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      const premissas = corpo(premissasCredito, req);
+      return {
+        ...analisarCredito({
+          ...premissas,
+          valorBemCentavos: d.valorBemCentavos,
+          entradaCentavos: d.entradaCentavos,
+          rendaCentavos: d.rendaCentavos,
+          compromissosCentavos: d.compromissosCentavos,
+          limiteComprometimento: d.limiteComprometimento,
+        }),
+        dossie: { versao: d.versao, plano: planoDossie(d, new Date().toISOString().slice(0, 10)) },
+      };
+    });
     rotas.post("/api/gestao-portal/credito/:id/simular", async (req) => {
       const e = await escopoCredito(req);
       const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
       if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      if (["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto))
+        throw new ErroPortal("Use a análise de empréstimos com juros mensais para esta modalidade.");
       const c = corpo(
         z.object({
           taxaAnual: z.number().min(0).max(40),

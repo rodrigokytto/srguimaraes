@@ -53,18 +53,27 @@ importers:
       '@plataforma/mod-automacao':
         specifier: workspace:*
         version: link:../../packages/mod-automacao
+      '@plataforma/mod-canais':
+        specifier: workspace:*
+        version: link:../../packages/mod-canais
       '@plataforma/mod-construtora':
         specifier: workspace:*
         version: link:../../packages/mod-construtora
       '@plataforma/mod-core':
         specifier: workspace:*
         version: link:../../packages/mod-core
+      '@plataforma/mod-credito':
+        specifier: workspace:*
+        version: link:../../packages/mod-credito
       '@plataforma/mod-crm':
         specifier: workspace:*
         version: link:../../packages/mod-crm
       '@plataforma/mod-dados':
         specifier: workspace:*
         version: link:../../packages/mod-dados
+      '@plataforma/mod-documentos':
+        specifier: workspace:*
+        version: link:../../packages/mod-documentos
       '@plataforma/mod-fiscal':
         specifier: workspace:*
         version: link:../../packages/mod-fiscal
@@ -80,9 +89,6 @@ importers:
       '@plataforma/mod-leiloes':
         specifier: workspace:*
         version: link:../../packages/mod-leiloes
-      '@plataforma/mod-oportunidades':
-        specifier: workspace:*
-        version: link:../../packages/mod-oportunidades
       '@plataforma/mod-otica':
         specifier: workspace:*
         version: link:../../packages/mod-otica
@@ -108,6 +114,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ~0.3.16
         version: 0.3.16
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       esbuild:
         specifier: ^0.25.0
         version: 0.25.12
@@ -126,6 +135,9 @@ importers:
       '@fontsource/ibm-plex-sans':
         specifier: ^5.3.0
         version: 5.3.0
+      '@mediapipe/tasks-vision':
+        specifier: 1.1.1
+        version: 1.1.1
       '@tanstack/react-table':
         specifier: 8.21.3
         version: 8.21.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -223,6 +235,37 @@ importers:
         specifier: ^0.44.0
         version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
 
+  packages/mod-canais:
+    dependencies:
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
+      '@plataforma/mod-core':
+        specifier: workspace:*
+        version: link:../mod-core
+      '@plataforma/mod-crm':
+        specifier: workspace:*
+        version: link:../mod-crm
+      '@plataforma/modulo-sdk':
+        specifier: workspace:*
+        version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
+
   packages/mod-construtora:
     dependencies:
       '@plataforma/db':
@@ -234,9 +277,19 @@ importers:
       '@trpc/server':
         specifier: ^11.4.0
         version: 11.19.0(typescript@5.9.3)
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       zod:
         specifier: ^4.1.0
         version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
 
   packages/mod-core:
     dependencies:
@@ -252,6 +305,37 @@ importers:
       zod:
         specifier: ^4.1.0
         version: 4.6.7
+
+  packages/mod-credito:
+    dependencies:
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
+      '@plataforma/mod-core':
+        specifier: workspace:*
+        version: link:../mod-core
+      '@plataforma/mod-documentos':
+        specifier: workspace:*
+        version: link:../mod-documentos
+      '@plataforma/modulo-sdk':
+        specifier: workspace:*
+        version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
 
   packages/mod-crm:
     dependencies:
@@ -291,6 +375,31 @@ importers:
       zod:
         specifier: ^4.1.0
         version: 4.6.7
+
+  packages/mod-documentos:
+    dependencies:
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
+      '@plataforma/modulo-sdk':
+        specifier: workspace:*
+        version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
 
   packages/mod-fiscal:
     dependencies:
@@ -340,9 +449,15 @@ importers:
       '@ai-sdk/openai-compatible':
         specifier: ^3.0.75
         version: 3.0.75(zod@4.6.7)
+      '@plataforma/db':
+        specifier: workspace:*
+        version: link:../db
       '@plataforma/modulo-sdk':
         specifier: workspace:*
         version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
       ai:
         specifier: ^7.0.148
         version: 7.0.148(zod@4.6.7)
@@ -350,6 +465,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       vitest:
         specifier: ^3.2.7
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(yaml@2.9.1)
@@ -387,6 +508,9 @@ importers:
       '@plataforma/db':
         specifier: workspace:*
         version: link:../db
+      '@plataforma/mod-leiloes':
+        specifier: workspace:*
+        version: link:../mod-leiloes
       '@plataforma/modulo-sdk':
         specifier: workspace:*
         version: link:../modulo-sdk
@@ -411,28 +535,9 @@ importers:
       drizzle-orm:
         specifier: ^0.44.0
         version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
-      zod:
-        specifier: ^4.1.0
-        version: 4.6.7
-    devDependencies:
-      '@electric-sql/pglite':
-        specifier: ^0.3.0
-        version: 0.3.16
-
-  packages/mod-oportunidades:
-    dependencies:
-      '@plataforma/db':
-        specifier: workspace:*
-        version: link:../db
-      '@plataforma/modulo-sdk':
-        specifier: workspace:*
-        version: link:../modulo-sdk
-      '@trpc/server':
-        specifier: ^11.4.0
-        version: 11.19.0(typescript@5.9.3)
-      drizzle-orm:
-        specifier: ^0.44.0
-        version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
+      fflate:
+        specifier: ^0.8.2
+        version: 0.8.3
       zod:
         specifier: ^4.1.0
         version: 4.6.7
@@ -474,15 +579,37 @@ importers:
       '@plataforma/db':
         specifier: workspace:*
         version: link:../db
+      '@plataforma/mod-core':
+        specifier: workspace:*
+        version: link:../mod-core
+      '@plataforma/mod-crm':
+        specifier: workspace:*
+        version: link:../mod-crm
       '@plataforma/modulo-sdk':
         specifier: workspace:*
         version: link:../modulo-sdk
+      '@trpc/server':
+        specifier: ^11.4.0
+        version: 11.19.0(typescript@5.9.3)
       drizzle-orm:
         specifier: ^0.44.0
         version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
+      libphonenumber-js:
+        specifier: ^1.13.15
+        version: 1.13.15
       zod:
         specifier: ^4.1.0
         version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.16
+        version: 0.3.16
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(yaml@2.9.1)
 
   packages/mod-portal:
     dependencies:
@@ -1082,6 +1209,9 @@ packages:
 
   '@kwsites/file-exists@1.1.1':
     resolution: {integrity: sha512-m9/5YGR18lIwxSFDwfE3oA7bWuq9kdau6ugN4H2rJeyhFQZcG9AgSHkQtSD15a8WvTgfz9aikZMrKPHvbpqFiw==}
+
+  '@mediapipe/tasks-vision@1.1.1':
+    resolution: {integrity: sha512-jwntgT5tzDrKOkqg6xNDNpRcTUnGvmylZE5DFnzPXossiWOIDdZX+C81LI75hlXhsG58YZW+lGzcmjH1qrQE/Q==}
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     resolution: {integrity: sha512-oTXEIha4SsuXdTA4Iyskj0kpdx2yVXdhd75c2v3xGrHFfVMsbhTPZU/nMPL4sWKo4pBHm3aucLaqGlF696dTyQ==}
@@ -2733,6 +2863,9 @@ packages:
     resolution: {integrity: sha512-37fYHAhL12r1twaEV0PA5TwoIT491eTGGYjhhXxlYNMq3DSkiGZBQ++Jfk5maXj0vq52NRauLtMikBKtbNJs3Q==}
     hasBin: true
 
+  libphonenumber-js@1.13.15:
+    resolution: {integrity: sha512-AHdhEQeDFEJ4GKDAQ9AwxChy+v2kUILUB3TGQRpkXMkWePjXTU/WQEzWVQoIx/Gz8fE73Wr5SEuZCy2vk8jrMQ==}
+
   license-checker-rseidelsohn@5.0.1:
     resolution: {integrity: sha512-9X+ikKxt9Hy3zOrOZzW1dXL4St5akoYjLt63Am9JZVzU6aTdN+xfDvqySpnJT+gF/h5RmtMk2waW6TDNNCKbqQ==}
     engines: {node: '>=24', npm: '>=11'}
@@ -4313,6 +4446,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@mediapipe/tasks-vision@1.1.1': {}
+
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     optional: true
 
@@ -5807,6 +5942,8 @@ snapshots:
       lefthook-openbsd-x64: 2.2.2
       lefthook-windows-arm64: 2.2.2
       lefthook-windows-x64: 2.2.2
+
+  libphonenumber-js@1.13.15: {}
 
   license-checker-rseidelsohn@5.0.1:
     dependencies:

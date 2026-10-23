@@ -4,14 +4,19 @@ import { MultiDirectedGraph } from "graphology";
 import { z } from "zod";
 
 export const tiposEntidade = [
+  "analise_mercado",
   "empresa",
   "pessoa",
   "imovel",
   "oportunidade",
   "contrato",
   "obra",
+  "etapa",
+  "compra",
+  "medicao",
   "venda",
   "produto",
+  "ordem",
   "documento",
 ] as const;
 export const entidadeEntrada = z
@@ -27,10 +32,27 @@ export const entidadeEntrada = z
     }),
     propriedades: z
       .object({
+        mercado: z
+          .object({
+            cidade: z.string().max(100),
+            bairro: z.string().max(100),
+            operacao: z.enum(["venda", "locacao", "leilao"]),
+            tipo: z.string().max(30),
+            baseArea: z.enum(["construida", "privativa", "terreno"]).nullable(),
+            area: z.number().positive().nullable(),
+            precoM2: z.number().nonnegative().nullable(),
+            medianaM2: z.number().nonnegative().nullable(),
+            amostra: z.number().int().nonnegative(),
+            diferencaPct: z.number().finite().nullable(),
+            metodo: z.enum(["mediana_acervo_v1", "mediana_acervo_v2"]),
+          })
+          .strict()
+          .optional(),
         codigo: z.string().max(80).optional(),
         situacao: z.string().max(50).optional(),
         valorCentavos: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
         data: z.string().date().optional(),
+        quantidade: z.number().finite().optional(),
       })
       .strict()
       .default({}),
@@ -39,6 +61,8 @@ export const entidadeEntrada = z
 export type EntradaEntidade = z.input<typeof entidadeEntrada>;
 export type Entidade = z.output<typeof entidadeEntrada> & { id: string; empresaId: string; registradoEm: string };
 const regrasLigacao = {
+  BASEIA_SE: { de: ["analise_mercado"], para: ["imovel"] },
+  ANALISA: { de: ["analise_mercado"], para: ["imovel"] },
   PERTENCE_A: { de: tiposEntidade.filter((t) => t !== "empresa"), para: ["empresa"] },
   INTERESSADO_EM: { de: ["pessoa"], para: ["oportunidade", "imovel"] },
   REFERENTE_A: { de: ["oportunidade"], para: ["imovel", "produto", "obra"] },
@@ -201,7 +225,15 @@ export class CerebroDados {
       tipos: tiposEntidade.map((tipo) => ({ tipo, total: dados.nos.filter((n) => n.tipo === tipo).length })),
       modo: this.repo.modo,
       ontologia: "grupo-v1",
-      atualizadoEm: this.agora().toISOString(),
+      atualizadoEm:
+        [
+          ...dados.nos.map((n) => n.registradoEm),
+          ...dados.lotes.map((l) => l.registradoEm),
+          ...dados.arestas.map((a) => a.observadoEm),
+        ]
+          .sort()
+          .at(-1) ?? null,
+      consultadoEm: this.agora().toISOString(),
     };
   }
 }

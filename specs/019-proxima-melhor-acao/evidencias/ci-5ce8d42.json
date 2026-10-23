@@ -1,0 +1,23 @@
+{
+  "codigo": "5ce8d420ae9fac14e8f2ad0e70a2fc37a2de22cb",
+  "checks": [
+    {
+      "nome": "Segurança",
+      "id": 39881938407,
+      "resultado": "success",
+      "url": "https://github.com/rrodrigogon-byte/Imob_facil/actions/runs/39881938407"
+    },
+    {
+      "nome": "Qualidade",
+      "id": 39881938034,
+      "resultado": "success",
+      "url": "https://github.com/rrodrigogon-byte/Imob_facil/actions/runs/39881938034"
+    },
+    {
+      "nome": "CI",
+      "id": 39881938068,
+      "resultado": "success",
+      "url": "https://github.com/rrodrigogon-byte/Imob_facil/actions/runs/39881938068"
+    }
+  ]
+}

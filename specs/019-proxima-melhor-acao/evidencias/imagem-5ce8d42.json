@@ -1,0 +1,9 @@
+{
+  "codigo": "5ce8d420ae9fac14e8f2ad0e70a2fc37a2de22cb",
+  "build": "738865d2-fcdf-4db5-8dd9-dec7b4844e17",
+  "status": "SUCCESS",
+  "digest": "sha256:6e2384149c460bc6b8ed8bbb464d554facb9c1eafae3a9298275ea7861fa511a",
+  "altasCriticasCorrigiveis": 0,
+  "artefatos": "gs://avd-uisa-sistema-vision_cloudbuild/producao/738865d2-fcdf-4db5-8dd9-dec7b4844e17/",
+  "homologacao": "Candidata 00075 sem tráfego; não promovida antes de corrigir aviso da taxa do simulador."
+}

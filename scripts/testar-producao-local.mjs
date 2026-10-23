@@ -51,9 +51,12 @@ try {
     "integracoes",
     "automacao",
     "portal",
-    "oportunidades",
     "otica",
     "construtora",
+    "canais",
+    "documentos",
+    "credito",
+    "ia",
     "leiloes",
     "acesso",
   ]) {
@@ -131,11 +134,14 @@ try {
       PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
       PORT: "3198",
       SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
+      IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
       MODULOS_HABILITADOS:
-        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,leiloes",
+        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes",
       IMOB_ESTADO_GCS: "",
       IMOB_ACERVO: "",
       AUTOMACAO_AGENDADA: "0",
+      // Lista efetiva de produção sem bucket: Documentos e Crédito aguardam ativação conjunta.
+      DOCUMENTOS_GCS: "",
       LEILOES_CARGA_INICIAL: "0",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -156,10 +162,12 @@ try {
     await esperar(200);
   }
   if (!pronto) throw new Error("Servidor de produção não ficou pronto.");
-  rodar("pnpm", ["exec", "playwright", "test", "--config", "playwright.prd.config.ts"], {
-    E2E_PRD_URL: endereco,
-    E2E_PRD_LOCAL_CONFIRMADO: "1",
-  });
+  const navegadorExecutado = !process.argv.includes("--sem-navegador");
+  if (navegadorExecutado)
+    rodar("pnpm", ["exec", "playwright", "test", "--config", "playwright.prd.config.ts"], {
+      E2E_PRD_URL: endereco,
+      E2E_PRD_LOCAL_CONFIRMADO: "1",
+    });
   const registro = {
     ok: true,
     postgresReal: true,
@@ -167,7 +175,7 @@ try {
     imagemEstruturaValidada: true,
     bootstrapPreservaConfiguracao: true,
     modo: "production",
-    portalDesktopCelular: true,
+    portalDesktopCelular: navegadorExecutado,
     em: new Date().toISOString(),
   };
   mkdirSync(join(raiz, "output/producao"), { recursive: true });

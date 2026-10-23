@@ -1,0 +1,2 @@
+# Plano
+Pesquisa oficial concluída: metadados OData e ParametrosConsulta do BCB, consultas limitadas reais confirmadas em 22/10/2026. BrasilAPI retornou 403 no teste de rede; não será anunciada como conectada. Consultas OData precisam espaços %20, não +. Cliente fixo em mod-integracoes, rota protegida com cache de dados públicos, painel na mesa. Sem persistência, migração ou dependência nova. Nenhum dado pessoal enviado. Trabalho comercial sandbox da spec016 preservado e não ativado. Constituição: fronteiras de módulos, testes antes, menor escopo e licença preservados.

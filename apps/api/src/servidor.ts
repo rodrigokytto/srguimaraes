@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
-import { BarramentoMemoria, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import { moduloCore } from "@plataforma/mod-core";
+import { BarramentoOutbox, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
 import { z } from "zod";
@@ -13,38 +14,47 @@ import {
   type AppRouter,
   appRouter,
   automacao,
+  canais,
   catalogoModulos,
   conexaoPostgres,
+  credito,
   dadosIniciais,
   estadoPersistente,
   imobiliaria,
+  integracoes,
   leiloes,
+  moduloCrm,
   poolGrupo,
   portal,
   registros,
+  usuarios,
 } from "./catalogo.ts";
+import { politicaIndexacao } from "./indexacao.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
+import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
-import { mudancaUsuario, novoUsuario, ServicoUsuarios, type UsuarioPublico } from "./usuarios.ts";
+import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 
 validarProducao(process.env);
 const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,oportunidades,otica,construtora,leiloes"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes"
 )
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
 
+// Eventos com outbox no schema integracoes: o que falhar num consumidor pode ser reprocessado.
 const { banco, pool: poolBase } = conectar(urlBanco);
-const eventos = new BarramentoMemoria();
+const eventos = new BarramentoOutbox(registros("integracoes"));
 const servicos = new RegistroServicos();
 if (conexaoPostgres) {
-  const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria");
+  // O radar de leilões grava no mesmo banco da imobiliária (ver catalogo.ts).
+  const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria" || p.modulo === "leiloes");
   await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(conexaoPostgres, pastas);
   if (producaoEstrita) {
     await validarPapelBanco(conexaoPostgres);
@@ -65,7 +75,7 @@ if (conexaoPostgres) {
   }
 }
 if (poolGrupo) {
-  const pastas = pastasMigracoes().filter((p) => p.modulo !== "imobiliaria");
+  const pastas = pastasMigracoes().filter((p) => p.modulo !== "imobiliaria" && p.modulo !== "leiloes");
   await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(poolGrupo, pastas);
   if (producaoEstrita) await validarPapelBanco(poolGrupo);
 }
@@ -75,9 +85,14 @@ if (estadoPersistente) {
 }
 const plataforma = await montarPlataforma(catalogoModulos, habilitados, { db: banco, eventos, servicos });
 const ativos = new Set(plataforma.modulos.map((m) => m.nome));
+// O bot do atendimento só enxerga ferramentas dos módulos habilitados nesta instalação.
+canais.definirFerramentas(plataforma.ferramentas);
 
 const app = Fastify({
   logger: {
+    serializers: {
+      req: serializarRequisicao,
+    },
     redact: [
       "req.headers.authorization",
       "req.headers.cookie",
@@ -87,6 +102,23 @@ const app = Fastify({
   },
   routerOptions: { maxParamLength: 5000 },
   bodyLimit: 20 * 1024 * 1024,
+});
+// Corpo grande só onde precisa: upload de documento (até 8 MB em base64) e a lista nacional da Caixa
+// enviada pela tela do radar (8 MB, cerca de 11 MB em base64). O resto do tRPC fica no limite de 1 MB.
+const ROTAS_CORPO_GRANDE = new Set([
+  "/trpc/documentos.enviar",
+  "/trpc/leiloes.admin.importarArquivo",
+  // Foto da receita (até 8 MB em base64) para o leitor da ótica; a imagem não é guardada.
+  "/trpc/otica.receitas.ler",
+]);
+app.addHook("onRoute", (rota) => {
+  if (rota.url.startsWith("/trpc")) rota.bodyLimit = 20 * 1024 * 1024;
+});
+app.addHook("onRequest", async (req, reply) => {
+  const caminho = req.url.split("?")[0] ?? "";
+  if (!caminho.startsWith("/trpc/") || ROTAS_CORPO_GRANDE.has(caminho)) return;
+  if (Number(req.headers["content-length"] ?? 0) > 1024 * 1024)
+    return reply.code(413).send({ erro: "Requisição grande demais." });
 });
 app.get("/saude/pronto", async (_req, reply) => {
   const ok = await prontidao([...(conexaoPostgres ? [conexaoPostgres] : []), ...(poolGrupo ? [poolGrupo] : [])]);
@@ -109,9 +141,80 @@ app.get("/agentes/ferramentas", async () =>
   })),
 );
 
+// ---------- Atendimento WhatsApp: webhook da Cloud API e descadastro ----------
+
+/**
+ * Descadastro ("parar"/"sair") vira revogação no core.consentimentos, pelo próprio procedimento do core
+ * (mesma regra e mesmo evento). Só ids trafegam; falha fica no log sem dado pessoal.
+ */
+eventos.assinar<{ pessoaId: string | null; finalidades: ("marketing_proprio" | "compartilhamento_grupo")[] }>(
+  "canais.contato.optout",
+  async (evento) => {
+    if (!ativos.has("core") || !evento.dados.pessoaId) return;
+    // O router do core é exposto com tipo genérico (RouterModulo); aqui só o procedimento usado.
+    type ProcedimentosCore = {
+      consentimentos: { revogar(e: { pessoaId: string; finalidade: string }): Promise<unknown> };
+    };
+    const core = moduloCore.router.createCaller({
+      tenantId: evento.tenantId,
+      usuarioId: "canais-descadastro",
+      permissoes: new Set(["core.consentimento.registrar"]),
+      db: banco,
+      eventos,
+      servicos,
+    }) as unknown as ProcedimentosCore;
+    for (const finalidade of evento.dados.finalidades)
+      await core.consentimentos
+        .revogar({ pessoaId: evento.dados.pessoaId, finalidade })
+        .catch((e: Error) => app.log.error({ evento: evento.id, erro: e.message }, "falha ao revogar consentimento"));
+  },
+);
+
+if (ativos.has("canais")) {
+  // Plugin isolado: o corpo chega bruto (Buffer) porque a assinatura X-Hub-Signature-256 é sobre os bytes recebidos.
+  // logLevel "warn": a URL da verificação traz o token de verificação e não deve ir para o log de requisições.
+  await app.register(async (rotas) => {
+    rotas.removeAllContentTypeParsers();
+    rotas.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 1024 * 1024 }, (_req, corpo, pronto) =>
+      pronto(null, corpo),
+    );
+    rotas.get("/canais/whatsapp/webhook", { logLevel: "warn" }, async (req, reply) => {
+      const r = canais.http.verificar(req.query as Record<string, unknown>);
+      return reply.code(r.status).type("text/plain").send(r.corpo);
+    });
+    rotas.post("/canais/whatsapp/webhook", { logLevel: "warn" }, async (req, reply) => {
+      const corpo = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      const assinatura = req.headers["x-hub-signature-256"];
+      try {
+        const r = await canais.http.receber(corpo, typeof assinatura === "string" ? assinatura : undefined);
+        if (r.status !== 200) req.log.warn({ status: r.status }, "webhook do WhatsApp recusado");
+        return reply.code(r.status).send(r.corpo);
+      } catch (e) {
+        // A Meta reenvia em caso de erro; o registro é idempotente por wamid.
+        req.log.error({ erro: (e as Error).name }, "falha ao processar webhook do WhatsApp");
+        return reply.code(500).send({ erro: "Falha temporária." });
+      }
+    });
+  });
+}
+
+/** Replay operacional protegido: scheduler/worker pode recuperar consumidores que falharam. */
+app.post("/interno/eventos/reprocessar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
+    return reply.code(404).send({ erro: "Não encontrado." });
+  const corpo = z
+    .object({ tenantId: z.string().uuid(), limite: z.number().int().min(1).max(100).default(50) })
+    .safeParse(req.body ?? {});
+  if (!corpo.success) return reply.code(400).send({ erro: "Informe tenantId e um limite entre 1 e 100." });
+  return eventos.reprocessar(corpo.data.tenantId, corpo.data.limite);
+});
 // ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
 
 const PERMISSOES_EQUIPE = [
+  "crm.comercial.ler",
+  "crm.comercial.gravar",
   "imobiliaria.ler",
   "imobiliaria.imovel.gravar",
   "imobiliaria.imovel.publicar",
@@ -127,41 +230,102 @@ const PERMISSOES_EQUIPE = [
   "fiscal.recibo.confirmar",
   "fiscal.recibo.cancelar",
   "fiscal.nfse.homologacao",
-  "oportunidades.ler",
-  "oportunidades.importar",
-  "oportunidades.analisar",
   "leiloes.ler",
   "leiloes.gravar",
 ];
-const usuarios = new ServicoUsuarios(registros("acesso"));
+imobiliaria.definirValidadorResponsavel(async (site, id) =>
+  (await usuarios.listar(site.tenantId, site.chave)).some(
+    (u) => u.id === id && u.ativo && ["administrador", "operacao"].includes(u.perfil),
+  ),
+);
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
 }
+/** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
+const PERMISSOES_IA_GESTAO = ["ia.ler", "ia.configurar", "ia.aprovar", "ia.avaliar"];
+/** Cliente 360: dados completos (sem máscara), LGPD do titular e segmentos ficam com o administrador. */
+const PERMISSOES_PESSOAS_EQUIPE = ["pessoas.ler", "pessoas.gravar", "pessoas.revisar", "pessoas.consentimento"];
+const PERMISSOES_PESSOAS_ADMIN = [
+  ...PERMISSOES_PESSOAS_EQUIPE,
+  "pessoas.segmentos",
+  "pessoas.lgpd",
+  "pessoas.ver_dados_completos",
+];
 /** Receita oftalmológica só nos perfis da ótica; o administrador do grupo não recebe acesso a ela. */
 const PERMISSOES_OTICA_GESTAO = ["otica.ler", "otica.vender", "otica.estoque", "otica.os"];
+/** Construtora: engenheiro mede e aprova (nunca a própria medição), mestre registra, comercial vende. */
+const PERMISSOES_CONSTRUTORA = [
+  "construtora.ler",
+  "construtora.orcar",
+  "construtora.planejar",
+  "construtora.diario",
+  "construtora.medir",
+  "construtora.aprovar_medicao",
+  "construtora.vender",
+];
+const PERMISSOES_ATENDIMENTO = ["canais.ler", "canais.atender"];
+/** Mesa de crédito e documentos: o analista revisa e decide; configurar regras e retenção fica com o administrador. */
+const PERMISSOES_ANALISTA_CREDITO = [
+  "documentos.ler",
+  "documentos.enviar",
+  "documentos.revisar",
+  "credito.ler",
+  "credito.analisar",
+  "credito.decidir",
+];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.perfil === "otica_atendente") return ["otica.ler", "otica.vender", "otica.os", "otica.receita.ler"];
-  if (u.perfil === "otica_optometrista") return ["otica.ler", "otica.os", "otica.receita.ler", "otica.receita.gravar"];
+  if (u.perfil === "construtora_engenheiro") return PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender");
+  if (u.perfil === "construtora_mestre") return ["construtora.ler", "construtora.diario", "construtora.medir"];
+  if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender"];
+  if (u.perfil === "atendente") return PERMISSOES_ATENDIMENTO;
+  if (u.perfil === "analista_credito") return PERMISSOES_ANALISTA_CREDITO;
+  // O balcão lança a receita trazida pelo cliente (digitada ou lida da foto, sempre conferida) e registra
+  // os consentimentos de lembrete; prescrever continua com o profissional, fora do sistema.
+  if (u.perfil === "otica_atendente")
+    return [
+      "crm.comercial.ler",
+      "crm.comercial.gravar",
+      "otica.ler",
+      "otica.vender",
+      "otica.os",
+      "otica.receita.ler",
+      "otica.receita.gravar",
+      "pessoas.ler",
+      "core.consentimento.registrar",
+    ];
+  if (u.perfil === "otica_optometrista")
+    return [
+      "otica.ler",
+      "otica.os",
+      "otica.receita.ler",
+      "otica.receita.gravar",
+      "pessoas.ler",
+      "core.consentimento.registrar",
+    ];
+  if (u.perfil === "gestor_ia") return ["ia.usar", ...PERMISSOES_IA_GESTAO, "ia.ver_conteudo", "automacao.ler"];
   if (u.perfil === "administrador")
     return [
       ...PERMISSOES_EQUIPE,
       "acesso.gerenciar",
+      "crm.comercial.configurar",
       "portal.gerenciar",
       "ia.usar",
+      ...PERMISSOES_IA_GESTAO,
       "automacao.ler",
       "automacao.executar",
       "automacao.aprovar",
       "automacao.administrar",
       ...PERMISSOES_OTICA_GESTAO,
-      "construtora.ler",
-      "construtora.obra.gravar",
-      "construtora.etapa.gravar",
-      "construtora.compra.gravar",
-      "construtora.medicao.gravar",
-      "construtora.medicao.aprovar",
-      "construtora.unidade.publicar",
+      ...PERMISSOES_CONSTRUTORA,
+      ...PERMISSOES_ATENDIMENTO,
+      "canais.supervisionar",
+      "canais.configurar",
+      ...PERMISSOES_ANALISTA_CREDITO,
+      "documentos.administrar",
+      "credito.configurar",
+      ...PERMISSOES_PESSOAS_ADMIN,
     ];
   const leitura = [
     "automacao.ler",
@@ -170,17 +334,28 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
     "dados.ler",
     "fiscal.ler",
     "integracoes.ler",
-    "oportunidades.ler",
+    "leiloes.ler",
     "construtora.ler",
+    "pessoas.ler",
   ];
   if (u.perfil === "consulta") return leitura;
   if (u.perfil === "financeiro")
     return [...leitura, ...PERMISSOES_EQUIPE.filter((p) => p.startsWith("fiscal.") || p === "portal.financeiro")];
   return [
     "automacao.ler",
+    ...PERMISSOES_ATENDIMENTO,
+    "documentos.ler",
+    "documentos.enviar",
     ...PERMISSOES_EQUIPE.filter((p) => p !== "portal.financeiro" && (!p.startsWith("fiscal.") || p === "fiscal.ler")),
+    ...PERMISSOES_PESSOAS_EQUIPE,
   ];
 }
+/** Quem pode receber conversas na transferência: usuários ativos com canais.atender no site padrão. */
+canais.definirAtendentes(async (tenant) =>
+  (await usuarios.listar(tenant, process.env.IMOB_SITE_PADRAO ?? "casanova"))
+    .filter((u) => u.ativo && permissoesUsuario(u).includes("canais.atender"))
+    .map((u) => ({ id: u.id, nome: u.nome })),
+);
 automacao.motor.definirAutorizador((ctx) =>
   autorizarExecucao(ctx, {
     resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
@@ -196,6 +371,12 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
 }
 await registrarPortal(app, {
+  creditoIntegrado: {
+    ativo: () => ativos.has("credito") && ativos.has("documentos"),
+    receber: (t, e, d) => credito.entradaPortal.receber(t, e, d),
+    listar: (t, e) => credito.entradaPortal.listar(t, e),
+    filaNativa: async (t, e) => (await credito.servico.listar(t)).filter((d) => d.empresaId === e || !d.empresaId),
+  },
   origensPermitidas: (
     process.env.PORTAL_ORIGENS_PERMITIDAS ?? (producaoEstrita ? new URL(process.env.SITE_URL_PUBLICA!).origin : "")
   )
@@ -249,6 +430,29 @@ app.get("/painel/sessao", async (req, reply) => {
     gerenciar: s.permissoes.includes("acesso.gerenciar"),
     persistente: usuarios.persistente,
   };
+});
+app.get("/painel/ambiente", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  return {
+    revisao: process.env.K_REVISION ?? "local",
+    commit: process.env.RELEASE_SHA ?? "nao-informado",
+    armazenamento: {
+      imobiliaria: conexaoPostgres ? "postgres" : estadoPersistente ? "arquivo" : "memoria",
+      grupo: poolGrupo ? "postgres" : "memoria",
+    },
+    modulos: [...ativos],
+    permissoes: s.permissoes,
+    agendamentoSolicitado: process.env.AUTOMACAO_AGENDADA === "1",
+  };
+});
+app.get("/painel/equipe", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s?.permissoes.includes("imobiliaria.lead.gravar"))
+    return reply.code(403).send({ erro: "Sem permissão para atribuir atendimento." });
+  return (await usuarios.listar(s.tenantId, s.site))
+    .filter((u) => u.ativo && ["administrador", "operacao"].includes(u.perfil))
+    .map((u) => ({ id: u.id, nome: u.nome }));
 });
 app.get("/painel/usuarios", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
@@ -310,6 +514,43 @@ app.post("/agentes/rodar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const r = await imobiliaria.http.rodarAgentes(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
+  const siteEventos = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (siteEventos) {
+    await imobiliaria.http.reconciliarLeads(siteEventos.tenantId, siteEventos.empresaId);
+    await eventos.reprocessar(siteEventos.tenantId, 50);
+    if (ativos.has("crm")) {
+      const contexto: ContextoPlataforma & { tenantId: string } = {
+        tenantId: siteEventos.tenantId,
+        usuarioId: null,
+        permissoes: new Set([
+          "crm.ler",
+          "crm.oportunidade.gravar",
+          "imobiliaria.lead.ler",
+          "otica.ler",
+          "construtora.ler",
+          "leiloes.ler",
+        ]),
+        db: banco,
+        eventos,
+        servicos,
+      };
+      for (const empresa of await moduloCrm.empresasComerciais(contexto)) {
+        try {
+          await moduloCrm.atualizarComercial(contexto, empresa.id);
+        } catch (erro) {
+          app.log.error(
+            { erro: erro instanceof Error ? erro.name : "Falha", origem: empresa.origem },
+            "Falha na atualização comercial; snapshot anterior preservado.",
+          );
+        }
+      }
+    }
+  }
+  if (ativos.has("canais")) {
+    // Retentativas pendentes da fila de saída do WhatsApp (o webhook também processa a cada chamada).
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    if (site) await canais.http.processarFila(site.tenantId).catch((e: Error) => app.log.error({ erro: e.name }));
+  }
   if (process.env.AUTOMACAO_AGENDADA === "1" && automacao.motor.modo === "postgres") {
     const chave = process.env.IMOB_SITE_PADRAO ?? "casanova";
     const site = await imobiliaria.repositorio.resolverSite(chave);
@@ -339,35 +580,56 @@ app.post("/leiloes/radar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
-  return leiloes.http.radarTodasFontes(site.tenantId);
+  const [resultadoLeiloes, resultadoMercado] = await Promise.allSettled([
+    integracoes.coletas.executarAdicionais(site.tenantId, site.empresaId),
+    integracoes.radar.coletar(site.tenantId, site.empresaId),
+  ]);
+  return {
+    leiloes: resultadoLeiloes.status === "fulfilled" ? resultadoLeiloes.value : { erro: "Falha no radar de leilões." },
+    mercado:
+      resultadoMercado.status === "fulfilled"
+        ? {
+            total: resultadoMercado.value.anuncios.length,
+            execucoes: resultadoMercado.value.execucoes.slice(-4),
+            grafo: resultadoMercado.value.grafo,
+          }
+        : { erro: "Falha no radar regional; resultados anteriores preservados." },
+  };
 });
 
 app.get("/sitemap.xml", async (req, reply) => {
   // No ambiente de teste o domínio é o do Cloud Run: cai no site padrão.
   const xml =
-    (await imobiliaria.http.sitemap(req.hostname.split(":")[0] ?? "")) ??
-    (process.env.IMOB_SITE_PADRAO ? await imobiliaria.http.sitemap(process.env.IMOB_SITE_PADRAO) : null);
+    (await imobiliaria.http.sitemap(
+      req.hostname.split(":")[0] ?? "",
+      politicaIndexacao(req.hostname, req.url, false).origemCanonica,
+    )) ??
+    (process.env.IMOB_SITE_PADRAO
+      ? await imobiliaria.http.sitemap(
+          process.env.IMOB_SITE_PADRAO,
+          politicaIndexacao(req.hostname, req.url, false).origemCanonica,
+        )
+      : null);
   if (!xml) return reply.code(404).send("Sitemap não encontrado.");
   return reply.type("application/xml; charset=utf-8").send(xml);
 });
 
 // Ambiente de teste: o Google não deve indexar uma cópia do site da imobiliária.
 const naoIndexar = process.env.IMOB_NAO_INDEXAR === "1";
-if (naoIndexar) {
-  app.addHook("onSend", async (_req, reply) => {
-    reply.header("x-robots-tag", "noindex, nofollow");
-  });
-}
-
-app.get("/robots.txt", async (req, reply) =>
-  reply
+app.addHook("onSend", async (req, reply) => {
+  const p = politicaIndexacao(req.hostname, req.url, naoIndexar);
+  if (!p.indexavel) reply.header("x-robots-tag", "noindex, nofollow");
+});
+app.get("/robots.txt", async (req, reply) => {
+  const p = politicaIndexacao(req.hostname, "/", naoIndexar);
+  return reply
     .type("text/plain")
     .send(
-      naoIndexar
-        ? "User-agent: *\nDisallow: /\n"
-        : `User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api/cliente\nSitemap: ${req.protocol}://${req.hostname}/sitemap.xml\n`,
-    ),
-);
+      p.indexavel
+        ? `User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api\nDisallow: /trpc\nDisallow: /proprietario\nSitemap: ${p.origemCanonica}/sitemap.xml\n`
+        : "User-agent: *\nDisallow: /\n",
+    );
+});
 
 // Bloqueia chamadas a módulos que o tenant/instalação não contratou.
 app.addHook("onRequest", async (req, reply) => {
@@ -383,6 +645,7 @@ app.addHook("onRequest", async (req, reply) => {
 await app.register(fastifyTRPCPlugin, {
   prefix: "/trpc",
   trpcOptions: {
+    allowMethodOverride: true,
     router: appRouter,
     async createContext({ req }): Promise<ContextoPlataforma> {
       const sessao = await sessaoVigente(req.headers.authorization);
@@ -405,7 +668,7 @@ await app.register(fastifyTRPCPlugin, {
       return { tenantId, usuarioId: null, permissoes, db: banco, eventos, servicos };
     },
     onError({ path, error }) {
-      app.log.error({ path, erro: error.message });
+      app.log.error({ path, codigo: error.code });
     },
   } satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
 });
@@ -480,9 +743,14 @@ await app.listen({ port: porta, host: "0.0.0.0" });
 if (ativos.has("leiloes") && process.env.LEILOES_CARGA_INICIAL !== "0") {
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (site && !(await leiloes.repositorio.listarOportunidades(site.tenantId)).length) {
-    leiloes.http
-      .radarTodasFontes(site.tenantId)
-      .then((r) => app.log.info({ resultados: r.resultados }, "Leilões: carga inicial das fontes oficiais"))
+    integracoes.coletas
+      .executarAdicionais(site.tenantId, site.empresaId, ["leiloes_caixa", "leiloes_uniao"])
+      .then((r) =>
+        app.log.info(
+          { fontes: r.map((f) => ({ id: f.id, executado: f.executado })) },
+          "Leilões: carga inicial controlada pela central",
+        ),
+      )
       .catch((e) =>
         app.log.warn(`Leilões: carga inicial falhou (${(e as Error).message}); dá para enviar o arquivo pela tela.`),
       );

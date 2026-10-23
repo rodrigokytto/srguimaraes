@@ -1,8 +1,17 @@
 import { type Banco, comTenant } from "@plataforma/db";
 import { and, desc, eq, sql } from "drizzle-orm";
+import { normalizarChecklist } from "./analise-humana.ts";
 import type { RepositorioLeiloes } from "./repositorio.ts";
-import { acompanhamentos, buscasSalvas, importacoes, oportunidades } from "./schema.ts";
-import type { Acompanhamento, BuscaSalva, FonteLeilao, Importacao, Oportunidade } from "./tipos.ts";
+import { acompanhamentos, auditoria, buscasSalvas, fontesExternas, importacoes, oportunidades } from "./schema.ts";
+import type {
+  Acompanhamento,
+  BuscaSalva,
+  FonteExterna,
+  FonteLeilao,
+  Importacao,
+  Oportunidade,
+  RegistroAuditoria,
+} from "./tipos.ts";
 
 type Json = Record<string, unknown>;
 const LOTE = 500;
@@ -34,6 +43,17 @@ function deJson(id: string, tenantId: string, d: Json): Oportunidade {
       em: new Date(h.em),
       preco: h.preco,
     })),
+    detalhes: d.detalhes
+      ? (() => {
+          const x = d.detalhes as Record<string, unknown>;
+          return {
+            ...(x as unknown as NonNullable<Oportunidade["detalhes"]>),
+            consultadoEm: new Date(x.consultadoEm as string),
+            primeiroLeilao: data(x.primeiroLeilao),
+            segundoLeilao: data(x.segundoLeilao),
+          };
+        })()
+      : null,
   };
 }
 
@@ -95,7 +115,11 @@ export class RepositorioPostgresLeiloes implements RepositorioLeiloes {
     const linhas = await comTenant(this.banco, tenantId, (tx) =>
       tx.select().from(buscasSalvas).where(eq(buscasSalvas.tenantId, tenantId)).orderBy(buscasSalvas.nome),
     );
-    return linhas.map((l) => ({ ...l, filtros: l.filtros as BuscaSalva["filtros"] }));
+    return linhas.map((l) => ({
+      ...l,
+      filtros: l.filtros as BuscaSalva["filtros"],
+      escopo: l.escopo as BuscaSalva["escopo"],
+    }));
   }
 
   async salvarBusca(busca: BuscaSalva) {
@@ -105,7 +129,12 @@ export class RepositorioPostgresLeiloes implements RepositorioLeiloes {
         .values(busca)
         .onConflictDoUpdate({
           target: buscasSalvas.id,
-          set: { nome: busca.nome, filtros: busca.filtros, ultimaVerificacao: busca.ultimaVerificacao },
+          set: {
+            nome: busca.nome,
+            filtros: busca.filtros,
+            ultimaVerificacao: busca.ultimaVerificacao,
+            escopo: busca.escopo,
+          },
         }),
     );
     return busca;
@@ -126,8 +155,10 @@ export class RepositorioPostgresLeiloes implements RepositorioLeiloes {
         ({
           ...l,
           situacao: l.situacao as Acompanhamento["situacao"],
-          checklist: l.checklist as Acompanhamento["checklist"],
+          // Formato antigo (chave → marcado) vira itens com situação.
+          checklist: normalizarChecklist(l.checklist),
           parametros: l.parametros as Acompanhamento["parametros"],
+          anotacoes: (l.anotacoes as Acompanhamento["anotacoes"]) ?? [],
         }) satisfies Acompanhamento,
     );
   }
@@ -146,6 +177,9 @@ export class RepositorioPostgresLeiloes implements RepositorioLeiloes {
             nota: a.nota,
             atualizadoEm: a.atualizadoEm,
             atualizadoPor: a.atualizadoPor,
+            responsavel: a.responsavel,
+            anotacoes: a.anotacoes,
+            motivoDescarte: a.motivoDescarte,
           },
         }),
     );
@@ -165,6 +199,59 @@ export class RepositorioPostgresLeiloes implements RepositorioLeiloes {
   }
 
   async salvarImportacao(i: Importacao) {
-    await comTenant(this.banco, i.tenantId, (tx) => tx.insert(importacoes).values(i));
+    await comTenant(this.banco, i.tenantId, (tx) => tx.insert(importacoes).values({ ...i, voltaram: i.voltaram ?? 0 }));
+  }
+
+  async listarFontesExternas(tenantId: string) {
+    const linhas = await comTenant(this.banco, tenantId, (tx) =>
+      tx.select().from(fontesExternas).where(eq(fontesExternas.tenantId, tenantId)).orderBy(fontesExternas.nome),
+    );
+    return linhas.map((l) => ({
+      ...l,
+      origem: l.origem as FonteExterna["origem"],
+      formato: l.formato as FonteExterna["formato"],
+    }));
+  }
+
+  async salvarFonteExterna(f: FonteExterna) {
+    await comTenant(this.banco, f.tenantId, (tx) =>
+      tx
+        .insert(fontesExternas)
+        .values(f)
+        .onConflictDoUpdate({
+          target: fontesExternas.id,
+          set: {
+            nome: f.nome,
+            origem: f.origem,
+            url: f.url,
+            formato: f.formato,
+            ativa: f.ativa,
+            ultimaColeta: f.ultimaColeta,
+            ultimoResultado: f.ultimoResultado,
+          },
+        }),
+    );
+    return f;
+  }
+
+  async removerFonteExterna(tenantId: string, id: string) {
+    await comTenant(this.banco, tenantId, (tx) =>
+      tx.delete(fontesExternas).where(and(eq(fontesExternas.tenantId, tenantId), eq(fontesExternas.id, id))),
+    );
+  }
+
+  async registrarAuditoria(r: RegistroAuditoria) {
+    await comTenant(this.banco, r.tenantId, (tx) => tx.insert(auditoria).values(r));
+  }
+
+  async listarAuditoria(tenantId: string, oportunidadeId: string, limite = 100) {
+    return comTenant(this.banco, tenantId, (tx) =>
+      tx
+        .select()
+        .from(auditoria)
+        .where(and(eq(auditoria.tenantId, tenantId), eq(auditoria.oportunidadeId, oportunidadeId)))
+        .orderBy(desc(auditoria.em))
+        .limit(limite),
+    );
   }
 }

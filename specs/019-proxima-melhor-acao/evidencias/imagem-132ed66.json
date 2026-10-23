@@ -1,0 +1,11 @@
+{
+  "commit": "132ed662900af382858a7403809dee8c9949698d",
+  "build": {
+    "id": "d996464d-cf76-4bf7-8171-efd2aeb14c59",
+    "status": "SUCCESS",
+    "altasCriticasCorrigiveis": 0,
+    "smoke": true
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16",
+  "revisao": "casanova-teste-00076-mil"
+}

@@ -10,13 +10,13 @@ const E = "00000000-0000-4000-8000-0000000000e1";
 const OUTRA_EMPRESA = "00000000-0000-4000-8000-0000000000e2";
 const agora = () => new Date("2026-10-21T15:00:00Z");
 
-function montar(servicos = new RegistroServicos()) {
+function montar(servicos = new RegistroServicos(), relogio = agora) {
   const eventos = new BarramentoMemoria();
   const m = criarModuloOtica({
     repositorio: new RegistrosMemoria(),
     receitas: new ReceitasMemoria(),
     resolverEmpresa: async () => ({ id: E, nome: "Óticas" }),
-    agora,
+    agora: relogio,
   });
   const ctx = (permissoes: string[], tenantId: string | null = T): ContextoPlataforma => ({
     tenantId,
@@ -132,6 +132,7 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     ];
     const textoEventos = JSON.stringify(eventos.historico);
     expect(eventos.historico.map((e) => e.tipo)).toEqual([
+      "otica.produto.salvo",
       "otica.venda.registrada",
       "otica.os.atualizada",
       "otica.os.atualizada",
@@ -142,10 +143,9 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     const c = { ...ctx(["otica.ler"]), tenantId: T };
     const status = await statusOs?.executar(c, { protocolo: os.protocolo });
     expect(status).toMatchObject({ protocolo: os.protocolo, status: "enviada_laboratorio", atrasada: false });
+    // Sem consentimento de lembrete de saúde visual, a receita não gera lembrete.
     const lembretes = await recompra?.executar(c, { lojaId: loja.id, diasAntecedencia: 365 });
-    expect(lembretes).toEqual([
-      { pessoaId, lojaId: loja.id, dataVencimento: "2027-10-01", motivo: "receita_vencendo" },
-    ]);
+    expect(lembretes).toEqual({ itens: [], bloqueadosSemConsentimento: 0 });
     for (const p of proibidos) {
       expect(JSON.stringify(status)).not.toContain(p);
       expect(JSON.stringify(lembretes)).not.toContain(p);
@@ -154,6 +154,66 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     await expect(statusOs?.executar({ ...ctx([]), tenantId: T }, { protocolo: os.protocolo })).rejects.toThrow(
       "otica.ler",
     );
+  });
+
+  it("agente comercial nunca consulta vencimentos clínicos, mesmo com consentimento de saúde", async () => {
+    const servicos = new RegistroServicos();
+    servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, { possuiBase: async () => true });
+    const { m, chamar, ctx } = montar(servicos);
+    const { loja } = await cenario(chamar);
+    const pessoaId = faker.string.uuid();
+    await chamar(["otica.receita.gravar"]).receitas.gravar({
+      pessoaId,
+      lojaId: loja.id,
+      dataExame: "2025-10-01",
+      profissional: { nome: "Profissional", registro: "CRM-MT 0000" },
+      olhoDireito: olho,
+      olhoEsquerdo: olho,
+    });
+    const clinicos = await chamar(["otica.ler"]).recompra.listar({ lojaId: loja.id });
+    expect(clinicos.itens).toHaveLength(1);
+    const ferramenta = m.modulo.ferramentas!.find((f) => f.nome === "otica_lembretes_recompra")!;
+    const comerciais = await ferramenta.executar({ ...ctx(["otica.ler"]), tenantId: T }, { lojaId: loja.id });
+    expect(comerciais).toEqual({ itens: [], bloqueadosSemConsentimento: 0 });
+    expect(JSON.stringify(comerciais)).not.toContain(pessoaId);
+  });
+
+  it("a régua comercial avança 12/18/24 meses e cancela por nova compra ou revogação", async () => {
+    let data = new Date("2024-10-21T15:00:00Z");
+    let consentiu = true;
+    const servicos = new RegistroServicos();
+    servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, {
+      possuiBase: async (_t: string, _p: string, finalidade: string) => consentiu && finalidade === "marketing_proprio",
+    });
+    const { m, chamar, ctx } = montar(servicos, () => data);
+    const { op, loja, lente } = await cenario(chamar);
+    const pessoaId = faker.string.uuid();
+    const venda = await op.vendas.registrar({
+      chave: "ciclo-compra-0001",
+      lojaId: loja.id,
+      pessoaId,
+      itens: [{ produtoId: lente.id, quantidade: 1 }],
+      formaPagamento: "pix",
+    });
+    await op.vendas.pagar({ id: venda.id });
+    const c = { ...ctx(["otica.ler"]), tenantId: T };
+    data = new Date("2025-10-21T15:00:00Z");
+    expect((await m.comercial.acoes(c)).map((a) => a.referenciaId)).toEqual([`${venda.id}:12`]);
+    data = new Date("2026-04-21T15:00:00Z");
+    expect((await m.comercial.acoes(c)).map((a) => a.referenciaId)).toEqual([`${venda.id}:18`]);
+    data = new Date("2026-10-21T15:00:00Z");
+    expect((await m.comercial.acoes(c)).map((a) => a.referenciaId)).toEqual([`${venda.id}:24`]);
+    consentiu = false;
+    expect(await m.comercial.acoes(c)).toEqual([]);
+    consentiu = true;
+    await op.vendas.registrar({
+      chave: "ciclo-compra-0002",
+      lojaId: loja.id,
+      pessoaId,
+      itens: [{ produtoId: lente.id, quantidade: 1 }],
+      formaPagamento: "pix",
+    });
+    expect(await m.comercial.acoes(c)).toEqual([]);
   });
 
   it("evento de venda sai uma vez só, mesmo com replay da chave", async () => {
@@ -189,7 +249,7 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     const servicos = new RegistroServicos();
     servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, {
       possuiBase: async (_t: string, pessoaId: string, finalidade: string) =>
-        finalidade === "compartilhamento_grupo" && pessoaId === consentiu,
+        finalidade === "lembrete_saude_visual" || (finalidade === "compartilhamento_grupo" && pessoaId === consentiu),
     });
     servicos.registrar("pessoas.vinculos", {
       empresasDaPessoa: async (_t: string, pessoaId: string) => (pessoaId === jaCliente ? [OUTRA_EMPRESA] : [E]),
@@ -252,7 +312,10 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     expect(r.lojas).toHaveLength(4);
     expect(r.lojas.every((l) => l.nome.includes("(exemplo)"))).toBe(true);
     expect((await c.os.listar()).some((o) => o.atrasada)).toBe(true);
-    expect((await c.recompra.listar({})).itens.some((i) => i.motivo === "sem_compra_recente")).toBe(true);
+    // Sem consentimentos registrados, ninguém entra na régua: a tela mostra quantos ficaram de fora.
+    const regua = await c.recompra.listar({});
+    expect(regua.itens).toEqual([]);
+    expect(regua.bloqueadosSemConsentimento).toBeGreaterThan(0);
     expect(r.permissoes.receitaLer).toBe(false);
   });
 });

@@ -528,6 +528,8 @@ button.plat-numero:hover {
 }
 .lei-tabela-rolagem {
   overflow-x: auto;
+  /* Texto só para leitor de tela (absoluto) fica preso aqui e não alarga a página no celular. */
+  position: relative;
 }
 .lei-tabela {
   width: 100%;
@@ -758,4 +760,212 @@ button.plat-numero:hover {
 }
 .lei-mapa .lei-uf {
   flex: 1;
+}
+
+/* Fontes, dados da página da fonte e parceiros */
+.lei-fonte,
+.lei-data {
+  font-weight: 600;
+}
+.lei-fonte {
+  color: var(--p-verde-escuro);
+}
+.lei-data {
+  color: var(--p-aviso);
+}
+.lei-secao-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lei-dados-fonte {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 16px;
+  font-size: 14px;
+}
+.lei-dados-fonte dt {
+  font-size: 12px;
+  color: var(--p-texto3);
+}
+.lei-dados-fonte dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lei-catalogo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.lei-fonte-cartao {
+  border: 1px solid var(--p-borda2);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lei-fonte-cartao.apoio {
+  background: #f7f8f5;
+}
+.lei-fonte-cartao p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--p-texto2);
+}
+.lei-fonte-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.lei-fonte-topo strong {
+  font-size: 14.5px;
+}
+.lei-fonte-numero {
+  font-weight: 600;
+  color: var(--p-verde-escuro) !important;
+}
+.lei-parceiros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lei-parceiros li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--p-borda2);
+  padding-bottom: 10px;
+}
+.lei-parceiros li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--p-texto2);
+}
+.lei-parceiros li strong {
+  font-size: 14.5px;
+  color: var(--p-tinta);
+}
+.lei-parceiros span {
+  overflow-wrap: anywhere;
+}
+
+/* Análise da equipe (fila unificada do radar) */
+.lei-situacao {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--p-verde-claro);
+  color: var(--p-verde-escuro);
+}
+.lei-situacao.proposta,
+.lei-situacao.oferecido {
+  background: var(--p-aviso-fundo);
+  color: var(--p-aviso);
+}
+.lei-situacao.descartado {
+  background: #eef0ec;
+  color: var(--p-texto2);
+}
+.lei-situacao.arrematado {
+  background: var(--p-verde);
+  color: #fff;
+}
+.lei-checklist-tabela select,
+.lei-checklist-tabela input {
+  min-width: 120px;
+  font-size: 13px;
+}
+.lei-checklist-tabela tr.pendente th {
+  color: var(--p-tinta);
+}
+.lei-checklist-tabela tr.atencao th {
+  color: var(--p-alerta);
+}
+.lei-checklist-tabela tr.ok th,
+.lei-checklist-tabela tr.nao_se_aplica th {
+  color: var(--p-texto3);
+}
+.lei-anotacoes,
+.lei-trilha ul,
+.lei-motivos ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.lei-anotacoes li span,
+.lei-trilha li span {
+  display: block;
+  font-size: 12px;
+  color: var(--p-texto3);
+}
+.lei-motivos summary,
+.lei-trilha summary {
+  cursor: pointer;
+}
+.lei-motivos li span {
+  display: inline-block;
+  min-width: 42px;
+  font-weight: 700;
+  color: var(--p-verde-escuro);
+}
+.lei-motivos li.lei-negativo span {
+  color: var(--p-alerta);
+}
+.lei-sem-borda {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+/* Na gaveta o checklist vira cartões: o item em cima e situação, responsável e anotação lado a lado. */
+.lei-checklist-tabela thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.lei-checklist-tabela tr {
+  display: grid;
+  grid-template-columns: 150px 1fr 1.4fr;
+  gap: 6px 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--p-borda);
+}
+.lei-checklist-tabela th,
+.lei-checklist-tabela td {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.lei-checklist-tabela th {
+  grid-column: 1 / -1;
+}
+.lei-checklist-tabela select,
+.lei-checklist-tabela input {
+  width: 100%;
+  min-width: 0;
+}
+.lei-checklist-tabela input::placeholder {
+  color: var(--p-texto3);
 }

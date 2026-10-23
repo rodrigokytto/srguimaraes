@@ -1,0 +1,220 @@
+/**
+ * WhatsApp Cloud API oficial da Meta: formato do webhook e cliente de envio por HTTP (fetch), sem SDK.
+ * Referência: developers.facebook.com/docs/whatsapp/cloud-api (Graph API).
+ */
+import { z } from "zod";
+import type { StatusMeta } from "./regras.ts";
+
+const VERSAO_GRAPH = "v23.0";
+
+const mensagemMeta = z
+  .object({
+    from: z.string(),
+    id: z.string().min(1),
+    timestamp: z.string(),
+    type: z.string(),
+    text: z.object({ body: z.string() }).optional(),
+    audio: z.object({ id: z.string(), mime_type: z.string().optional() }).optional(),
+    image: z.object({ id: z.string(), mime_type: z.string().optional(), caption: z.string().optional() }).optional(),
+    document: z.object({ id: z.string(), filename: z.string().optional(), caption: z.string().optional() }).optional(),
+    button: z.object({ text: z.string() }).optional(),
+    interactive: z
+      .object({
+        button_reply: z.object({ title: z.string() }).optional(),
+        list_reply: z.object({ title: z.string() }).optional(),
+      })
+      .optional(),
+  })
+  .passthrough();
+
+const statusMeta = z
+  .object({
+    id: z.string().min(1),
+    status: z.enum(["sent", "delivered", "read", "failed"]),
+    timestamp: z.string(),
+    recipient_id: z.string().optional(),
+    errors: z.array(z.object({ code: z.number().optional(), title: z.string().optional() })).optional(),
+  })
+  .passthrough();
+
+const corpoWebhook = z.object({
+  object: z.string(),
+  entry: z.array(
+    z.object({
+      id: z.string().optional(),
+      changes: z.array(
+        z.object({
+          field: z.string(),
+          value: z
+            .object({
+              metadata: z
+                .object({ phone_number_id: z.string(), display_phone_number: z.string().optional() })
+                .optional(),
+              contacts: z
+                .array(z.object({ wa_id: z.string(), profile: z.object({ name: z.string() }).optional() }))
+                .optional(),
+              messages: z.array(mensagemMeta).optional(),
+              statuses: z.array(statusMeta).optional(),
+            })
+            .passthrough(),
+        }),
+      ),
+    }),
+  ),
+});
+
+export type TipoMensagem = "texto" | "audio" | "imagem" | "documento" | "outro";
+
+/** Mensagem recebida já normalizada (o conteúdo bruto da Meta não sai deste arquivo). */
+export interface MensagemRecebida {
+  phoneNumberId: string;
+  wamid: string;
+  waId: string;
+  nomePerfil: string | null;
+  em: string;
+  tipo: TipoMensagem;
+  texto: string | null;
+  midiaId: string | null;
+}
+export interface StatusRecebido {
+  phoneNumberId: string;
+  wamid: string;
+  status: StatusMeta;
+  em: string;
+  erro: string | null;
+}
+
+const instante = (ts: string) => {
+  const n = Number(ts);
+  return Number.isFinite(n) && n > 0 ? new Date(n * 1000).toISOString() : new Date().toISOString();
+};
+
+/** Extrai mensagens e status do corpo do webhook. Campos desconhecidos são ignorados. */
+export function lerWebhook(corpo: unknown): { mensagens: MensagemRecebida[]; status: StatusRecebido[] } {
+  const r = corpoWebhook.safeParse(corpo);
+  if (!r.success || r.data.object !== "whatsapp_business_account") return { mensagens: [], status: [] };
+  const mensagens: MensagemRecebida[] = [];
+  const status: StatusRecebido[] = [];
+  for (const entrada of r.data.entry)
+    for (const mudanca of entrada.changes) {
+      if (mudanca.field !== "messages") continue;
+      const v = mudanca.value;
+      const numero = v.metadata?.phone_number_id;
+      if (!numero) continue;
+      for (const m of v.messages ?? []) {
+        const nome = v.contacts?.find((c) => c.wa_id === m.from)?.profile?.name ?? null;
+        const base = { phoneNumberId: numero, wamid: m.id, waId: m.from, nomePerfil: nome, em: instante(m.timestamp) };
+        if (m.type === "text" && m.text) mensagens.push({ ...base, tipo: "texto", texto: m.text.body, midiaId: null });
+        else if (m.type === "audio" && m.audio)
+          mensagens.push({ ...base, tipo: "audio", texto: null, midiaId: m.audio.id });
+        else if (m.type === "image" && m.image)
+          mensagens.push({ ...base, tipo: "imagem", texto: m.image.caption ?? null, midiaId: m.image.id });
+        else if (m.type === "document" && m.document)
+          mensagens.push({ ...base, tipo: "documento", texto: m.document.caption ?? null, midiaId: m.document.id });
+        else if (m.type === "button" && m.button)
+          mensagens.push({ ...base, tipo: "texto", texto: m.button.text, midiaId: null });
+        else if (m.type === "interactive" && m.interactive) {
+          const t = m.interactive.button_reply?.title ?? m.interactive.list_reply?.title ?? null;
+          mensagens.push({ ...base, tipo: t ? "texto" : "outro", texto: t, midiaId: null });
+        } else mensagens.push({ ...base, tipo: "outro", texto: null, midiaId: null });
+      }
+      for (const s of v.statuses ?? []) {
+        const e = s.errors?.[0];
+        status.push({
+          phoneNumberId: numero,
+          wamid: s.id,
+          status: s.status,
+          em: instante(s.timestamp),
+          erro: e ? `${e.code ?? ""} ${e.title ?? ""}`.trim() : null,
+        });
+      }
+    }
+  return { mensagens, status };
+}
+
+/** O que vai para a Meta. */
+export type SaidaMeta =
+  | { tipo: "texto"; para: string; texto: string }
+  | { tipo: "template"; para: string; nome: string; idioma: string; variaveis: string[] };
+
+export type ResultadoEnvio =
+  | { ok: true; wamid: string }
+  | { ok: false; retentavel: boolean; erro: string; codigo?: number };
+
+/** Adaptador de envio — injetável. Nos testes, um falso; em produção, `ClienteCloudApi`. */
+export interface AdaptadorWhatsApp {
+  enviar(credencial: { phoneNumberId: string; token: string }, saida: SaidaMeta): Promise<ResultadoEnvio>;
+  baixarMidia?(credencial: { phoneNumberId: string; token: string }, midiaId: string): Promise<Blob>;
+}
+
+function corpoEnvio(s: SaidaMeta) {
+  const base = { messaging_product: "whatsapp", recipient_type: "individual", to: s.para.replace(/\D/g, "") };
+  if (s.tipo === "texto") return { ...base, type: "text", text: { body: s.texto, preview_url: false } };
+  return {
+    ...base,
+    type: "template",
+    template: {
+      name: s.nome,
+      language: { code: s.idioma },
+      ...(s.variaveis.length
+        ? { components: [{ type: "body", parameters: s.variaveis.map((text) => ({ type: "text", text })) }] }
+        : {}),
+    },
+  };
+}
+
+/** Códigos da Meta que valem nova tentativa automática (limite de taxa e indisponibilidade temporária). */
+const CODIGOS_TEMPORARIOS = new Set([4, 80007, 130429, 131000, 131016, 133004]);
+
+/** Cliente HTTP da Cloud API. Só é usado com token presente; nunca é chamado nos testes. */
+export class ClienteCloudApi implements AdaptadorWhatsApp {
+  private readonly http: typeof fetch;
+  private readonly base: string;
+  constructor(opcoes: { fetch?: typeof fetch; base?: string } = {}) {
+    this.http = opcoes.fetch ?? fetch;
+    this.base = opcoes.base ?? `https://graph.facebook.com/${VERSAO_GRAPH}`;
+  }
+
+  async enviar(credencial: { phoneNumberId: string; token: string }, saida: SaidaMeta): Promise<ResultadoEnvio> {
+    let resposta: Response;
+    try {
+      resposta = await this.http(`${this.base}/${encodeURIComponent(credencial.phoneNumberId)}/messages`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${credencial.token}`, "content-type": "application/json" },
+        body: JSON.stringify(corpoEnvio(saida)),
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (e) {
+      return { ok: false, retentavel: true, erro: `Falha de rede: ${e instanceof Error ? e.name : "erro"}` };
+    }
+    const corpo = (await resposta.json().catch(() => ({}))) as {
+      messages?: { id: string }[];
+      error?: { code?: number; message?: string };
+    };
+    const wamid = corpo.messages?.[0]?.id;
+    if (resposta.ok && wamid) return { ok: true, wamid };
+    const codigo = corpo.error?.code;
+    return {
+      ok: false,
+      retentavel:
+        resposta.status >= 500 || resposta.status === 429 || (codigo !== undefined && CODIGOS_TEMPORARIOS.has(codigo)),
+      // A mensagem de erro da Meta não traz o conteúdo enviado; mesmo assim, corta em 200 caracteres.
+      erro: `Meta ${resposta.status}${codigo ? ` (código ${codigo})` : ""}: ${(corpo.error?.message ?? "sem detalhe").slice(0, 200)}`,
+      ...(codigo !== undefined ? { codigo } : {}),
+    };
+  }
+
+  async baixarMidia(credencial: { phoneNumberId: string; token: string }, midiaId: string): Promise<Blob> {
+    const auth = { authorization: `Bearer ${credencial.token}` };
+    const info = await this.http(`${this.base}/${encodeURIComponent(midiaId)}`, {
+      headers: auth,
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!info.ok) throw new Error(`Mídia indisponível (${info.status}).`);
+    const { url } = (await info.json()) as { url?: string };
+    if (!url?.startsWith("https://")) throw new Error("Mídia sem endereço.");
+    const arquivo = await this.http(url, { headers: auth, signal: AbortSignal.timeout(30_000) });
+    if (!arquivo.ok) throw new Error(`Download da mídia falhou (${arquivo.status}).`);
+    return arquivo.blob();
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "data": "2026-10-22",
+  "estado": "publicada_e_conferida",
+  "commitCodigo": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
+  "pullRequest": "https://github.com/rrodrigogon-byte/Imob_facil/pull/21",
+  "registroAnteriorPreservado": "infra/gcp/producao/liberacao-20261022-auditoria-original.json",
+  "urlPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "cloudBuild": {
+    "id": "9dcd84a1-5e68-4273-9557-90d79a89c5f3",
+    "status": "SUCCESS"
+  },
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:84ec3ee70cfe0b6f6821f8b9defa2fb55423898f07bb45660da4a16263491a07",
+  "backup": {
+    "instancia": "casanova-pg",
+    "id": "1792710141853",
+    "status": "SUCCESSFUL",
+    "restauracaoEnsaiada": false
+  },
+  "migracoes": {
+    "historicoInicialReal": 31,
+    "arquivosOriginaisReproduzidos": 30,
+    "marcadorLegadoSemChecksum": "otica/0001_registros.sql",
+    "aplicadas": [
+      "core/0003_consentimento_empresa.sql",
+      "leiloes/0005_mercado_regional.sql",
+      "leiloes/0006_mercado_casanova_rls.sql"
+    ],
+    "execucoes": ["casanova-unificada-migrar-xkcxt", "casanova-unificada-migrar-j2f5h"],
+    "verificadasAtuais": 30,
+    "ensaioPostgres16SemBypassRls": true,
+    "segundaExecucaoEnsaio": 0,
+    "arquivosAplicadosAlterados": false
+  },
+  "permissoes": {
+    "papel": "casanova_runtime",
+    "execucao": "casanova-unificada-permissoes-7q9j6",
+    "runtimeSemDDL": true
+  },
+  "dominio": {
+    "execucao": "casanova-unificada-dominio-gzw25",
+    "demaisConfiguracoesPreservadas": true
+  },
+  "candidata": {
+    "revisao": "casanova-teste-00070-fen",
+    "tag": "unificada",
+    "url": "https://unificada---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma",
+    "prontidaoPersistente": true,
+    "modulos": [
+      "core",
+      "pessoas",
+      "crm",
+      "ia",
+      "imobiliaria",
+      "dados",
+      "fiscal",
+      "integracoes",
+      "automacao",
+      "portal",
+      "otica",
+      "construtora",
+      "canais",
+      "leiloes"
+    ],
+    "visualPublicoComputador": true,
+    "homologacaoAutenticadaComputador": true,
+    "homologacaoAutenticadaCelular": true,
+    "trafegoPercentualAntesDaPromocao": 0
+  },
+  "publicacao": {
+    "revisaoPromovida": "casanova-teste-00070-fen",
+    "trafegoAlteradoPorEstaEntrega": true,
+    "revisaoAtual100": "casanova-teste-00070-fen",
+    "reversao": "casanova-teste-00066-bul",
+    "motivoPendente": null,
+    "conferidaDominioPrincipal": true,
+    "homologacaoDesktopCelular": true,
+    "promovidaEm": "2026-10-22T19:56:10.468146-04:00"
+  },
+  "preservacao": {
+    "publicacaoParalela": "b7488952b3e758ec59a51a2f27dcbe34c7453a51",
+    "contaCloudSqlSegredosPreservados": true,
+    "tagsPreservadas": 14,
+    "gravacaoFicticiaProducao": false,
+    "PR18Mesclado": "f4a6f3d4c732711fdca4c982529dfce9b1062e41"
+  },
+  "validacao": {
+    "testesUnidadeIntegracaoLocais": 710,
+    "siteE2E": 6,
+    "portalE2E": 40,
+    "producaoLocalApi": 7,
+    "producaoLocalNavegador": 36,
+    "producaoLocalExemplosNaoExecutados": 4,
+    "arquiteturaModulos": 451,
+    "licencasWorkspaces": 20,
+    "knip": "aprovado",
+    "scannerAltasCriticasCorrigiveis": 0,
+    "sitemapCanonicalUrls": 362,
+    "ciRemoto": {
+      "commitCodigo": "246e4d9621d8fb1ba830e3e501be875cfe8b5846",
+      "CI": "success",
+      "Qualidade": "success",
+      "Seguranca": "success"
+    },
+    "conferenciasTelasAutenticadas": 18,
+    "largurasConferidas": [390, 1440],
+    "anunciosRegionaisPreservados": 524,
+    "referenciasExternasPreservadas": 183,
+    "oportunidadesLeiloesPreservadas": 23099
+  },
+  "ondaA": ["019-proxima-melhor-acao", "020-cabe-no-meu-bolso", "021-encomenda-compativel", "022-recompra-otica"],
+  "pendencias": [
+    "Bucket privado para Documentos e Crédito, ativados conjuntamente",
+    "Acesso autorizado Meta e feeds parceiros",
+    "Credenciais/homologação de bancos e fiscal conforme fornecedor contratado",
+    "Credencial Gemini do revisor adiada pelo usuário"
+  ]
+}

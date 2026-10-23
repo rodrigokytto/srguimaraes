@@ -15,6 +15,7 @@ const caminhos = [
   "turbo.json",
   "apps",
   "packages",
+  "vendor/modelos.tsv",
   "infra/gcp/producao/testar-imagem.sh",
 ];
 const arquivos = git(["ls-tree", "-r", "--name-only", commit, "--", ...caminhos])

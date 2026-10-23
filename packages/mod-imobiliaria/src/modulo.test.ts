@@ -1,4 +1,4 @@
-import { BarramentoMemoria, criarChamador, RegistroServicos, type ContextoPlataforma } from "@plataforma/modulo-sdk";
+import { BarramentoMemoria, type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
 import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
 import { criarModuloImobiliaria, EVENTOS_IMOBILIARIA } from "./index.ts";
@@ -16,8 +16,9 @@ function montar() {
     gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,
   });
   const eventos = new BarramentoMemoria();
-  const recebidos: { tipo: string; dados: any }[] = [];
-  for (const tipo of Object.values(EVENTOS_IMOBILIARIA)) eventos.assinar(tipo, async (e) => void recebidos.push({ tipo: e.tipo, dados: e.dados }));
+  const recebidos: { tipo: string; dados: unknown }[] = [];
+  for (const tipo of Object.values(EVENTOS_IMOBILIARIA))
+    eventos.assinar(tipo, async (e) => void recebidos.push({ tipo: e.tipo, dados: e.dados }));
   imob.modulo.iniciar?.({ db: null, eventos, servicos: new RegistroServicos() });
   const ctx = (tenantId: string | null, permissoes: string[] = []): ContextoPlataforma => ({
     tenantId,
@@ -82,14 +83,62 @@ describe("site público", () => {
     expect(evento.dados).toMatchObject({ tipo: "visita", imovelCodigo: "CA2615", consentimentoGrupo: false });
   });
 
+  it("qualifica a faixa de compra sem persistir renda ou publicá-la em eventos", async () => {
+    const { visitante, recebidos, repo } = montar();
+    await visitante.publico.enviarPedido({
+      ...pedidoBase,
+      tipo: "simulacao",
+      qualificacao: {
+        valorImovel: 423000,
+        entrada: 100000,
+        prazoMeses: 360,
+        taxaAnual: 12,
+        sistema: "sac",
+        rendaMensal: 13777,
+      },
+    });
+    const lead = [...repo.leads.values()][0]!;
+    expect(lead.encomenda).toEqual({ finalidade: "venda", precoMin: 400000, precoMax: 450000 });
+    expect(JSON.stringify(lead)).not.toContain("13777");
+    expect(JSON.stringify(recebidos)).not.toContain("13777");
+    expect(recebidos.find((e) => e.tipo === EVENTOS_IMOBILIARIA.leadQualificado)?.dados).toEqual({
+      leadId: lead.id,
+      empresaId: lead.empresaId,
+      faixaCompraMinCentavos: 40000000,
+      faixaCompraMaxCentavos: 45000000,
+    });
+    await expect(
+      visitante.publico.enviarPedido({
+        ...pedidoBase,
+        tipo: "contato",
+        qualificacao: { valorImovel: 300000, entrada: 60000, prazoMeses: 360, taxaAnual: 12 },
+      }),
+    ).rejects.toThrow("pedido de simulação");
+  });
+
   it("recusa pedido sem consentimento, de robô, sem dados obrigatórios e para imóvel reservado", async () => {
     const { visitante } = montar();
-    await expect(visitante.publico.enviarPedido({ ...pedidoBase, consentimentoContato: false as unknown as true, tipo: "contato" })).rejects.toThrow(/autorizar o contato/);
-    await expect(visitante.publico.enviarPedido({ ...pedidoBase, tipo: "contato", website: "x" })).rejects.toThrow();
-    await expect(visitante.publico.enviarPedido({ ...pedidoBase, tipo: "visita", imovel: "CA2615" })).rejects.toThrow(/dia e o período/);
-    await expect(visitante.publico.enviarPedido({ ...pedidoBase, telefone: "1234", tipo: "contato" })).rejects.toThrow(/telefone/);
     await expect(
-      visitante.publico.enviarPedido({ ...pedidoBase, tipo: "proposta", imovel: "SA2705", proposta: { valor: 1000, forma: "a_vista" } }),
+      visitante.publico.enviarPedido({
+        ...pedidoBase,
+        consentimentoContato: false as unknown as true,
+        tipo: "contato",
+      }),
+    ).rejects.toThrow(/autorizar o contato/);
+    await expect(visitante.publico.enviarPedido({ ...pedidoBase, tipo: "contato", website: "x" })).rejects.toThrow();
+    await expect(visitante.publico.enviarPedido({ ...pedidoBase, tipo: "visita", imovel: "CA2615" })).rejects.toThrow(
+      /dia e o período/,
+    );
+    await expect(visitante.publico.enviarPedido({ ...pedidoBase, telefone: "1234", tipo: "contato" })).rejects.toThrow(
+      /telefone/,
+    );
+    await expect(
+      visitante.publico.enviarPedido({
+        ...pedidoBase,
+        tipo: "proposta",
+        imovel: "SA2705",
+        proposta: { valor: 1000, forma: "a_vista" },
+      }),
     ).rejects.toThrow(/reservado/);
   });
 
@@ -105,7 +154,8 @@ describe("painel da imobiliária", () => {
     tipo: "apartamento",
     finalidades: ["venda"],
     titulo: "Apartamento com 2 quartos no Centro",
-    descricao: "Apartamento reformado, com 2 quartos, sala ampla, cozinha planejada e vaga coberta, a duas quadras da avenida.",
+    descricao:
+      "Apartamento reformado, com 2 quartos, sala ampla, cozinha planejada e vaga coberta, a duas quadras da avenida.",
     bairro: "CENTRO",
     cidade: "Tangará da Serra",
     uf: "mt",
@@ -147,7 +197,9 @@ describe("painel da imobiliária", () => {
   it("não publica imóvel sem foto", async () => {
     const { equipe } = montar();
     const { imovel } = await equipe.admin.imoveis.salvar({ site: "casanova", dados: { ...novo, fotos: [] } });
-    await expect(equipe.admin.imoveis.alterarStatus({ site: "casanova", id: imovel.id, status: "publicado" })).rejects.toThrow(/foto/);
+    await expect(
+      equipe.admin.imoveis.alterarStatus({ site: "casanova", id: imovel.id, status: "publicado" }),
+    ).rejects.toThrow(/foto/);
   });
 
   it("isola clientes e respeita permissões", async () => {
@@ -166,8 +218,13 @@ describe("painel da imobiliária", () => {
     expect(resumo.pendentesPublicacao.map((p) => p.codigo)).toContain("SO2710");
     expect(resumo.imoveisPorStatus.publicado).toBeGreaterThan(10);
     const [pedido] = await equipe.admin.pedidos.listar({ site: "casanova" });
-    const atualizado = await equipe.admin.pedidos.atualizar({ site: "casanova", id: pedido!.id, status: "visita_agendada", observacoesInternas: "Sábado 9h" });
-    expect(atualizado.status).toBe("visita_agendada");
+    const atualizado = await equipe.admin.pedidos.atualizar({
+      site: "casanova",
+      id: pedido!.id,
+      status: "em_atendimento",
+      observacoesInternas: "Confirmar sábado às 9h",
+    });
+    expect(atualizado.status).toBe("em_atendimento");
   });
 
   it("importa feed VRSync mantendo os códigos antigos e sem duplicar", async () => {
@@ -195,14 +252,43 @@ describe("rotas HTTP e ferramentas de agente", () => {
 
   it("agente busca imóveis e registra visita pelo WhatsApp", async () => {
     const { imob, repo } = montar();
-    const ctx = { tenantId: DEMO_TENANT, usuarioId: null, permissoes: new Set(["*"]), db: null, eventos: new BarramentoMemoria(), servicos: new RegistroServicos() };
+    const ctx = {
+      tenantId: DEMO_TENANT,
+      usuarioId: null,
+      permissoes: new Set(["*"]),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    };
     const busca = imob.modulo.ferramentas!.find((f) => f.nome === "imobiliaria_buscar_imoveis")!;
-    const r = (await busca.executar(ctx, { site: "casanova", filtros: { finalidade: "aluguel", precoMax: 2000 } })) as any;
+    const r = (await busca.executar(ctx, {
+      site: "casanova",
+      filtros: { finalidade: "aluguel", precoMax: 2000 },
+    })) as { total: number; imoveis: { link: string }[] };
     expect(r.total).toBeGreaterThan(2);
-    expect(r.imoveis[0].link).toContain("/imovel/");
+    expect(r.imoveis[0]!.link).toContain("/imovel/");
     const visita = imob.modulo.ferramentas!.find((f) => f.nome === "imobiliaria_registrar_visita")!;
     expect(visita.efeitoColateral).toBe(true);
-    await visita.executar(ctx, { site: "casanova", imovel: "AP2690", nome: "Carlos", telefone: "65 99988-7766", data: "2026-10-25", periodo: "tarde" });
+    await visita.executar(ctx, {
+      site: "casanova",
+      imovel: "AP2690",
+      nome: "Carlos",
+      telefone: "65 99988-7766",
+      data: "2026-10-25",
+      periodo: "tarde",
+    });
     expect([...repo.leads.values()][0]?.origem).toBe("whatsapp");
   });
+});
+
+it("reconcilia pedidos anteriores para os consumidores novos sem contatos ou duplicação de evento", async () => {
+  const { imob, repo, visitante, recebidos } = montar();
+  await visitante.publico.enviarPedido({ ...pedidoBase, nome: "Cliente fictício histórico", tipo: "contato" });
+  const site = (await repo.resolverSite("casanova"))!;
+  expect(await imob.http.reconciliarLeads(site.tenantId, site.empresaId)).toEqual({
+    recebidos: 1,
+    contatosEnviados: 0,
+  });
+  await imob.http.reconciliarLeads(site.tenantId, site.empresaId);
+  expect(recebidos.filter((e) => e.tipo === EVENTOS_IMOBILIARIA.leadRecebido)).toHaveLength(2);
 });

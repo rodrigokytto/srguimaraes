@@ -8,20 +8,40 @@ export const ETAPAS = [
   { chave: "ganho", nome: "Negócio fechado", dica: "Conclua a documentação" },
   { chave: "perdido", nome: "Encerrados", dica: "Consulte o histórico" },
 ] as const;
-export const TIPOS_PEDIDO: Record<string, string> = { visita: "Visita", proposta: "Proposta", interesse: "Dúvida", encomenda: "Encomenda", anunciar: "Anunciar imóvel", contato: "Contato", simulacao: "Financiamento" };
+export const TIPOS_PEDIDO: Record<string, string> = {
+  visita: "Visita",
+  proposta: "Proposta",
+  interesse: "Dúvida",
+  encomenda: "Encomenda",
+  anunciar: "Anunciar imóvel",
+  contato: "Contato",
+  simulacao: "Financiamento",
+};
 export const PERIODOS = { manha: "Manhã", tarde: "Tarde", noite: "Fim de tarde" };
 
-export function normalizarBusca(valor: string) {
-  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+function normalizarBusca(valor: string) {
+  return valor
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .trim();
 }
 export function buscarPedidos(pedidos: Pedido[], termo: string) {
   const texto = normalizarBusca(termo);
   const digitos = termo.replace(/\D/g, "");
-  return pedidos.filter((p) => normalizarBusca([p.nome, p.email, p.protocolo, p.imovelCodigo, p.telefone].join(" ")).includes(texto)
-    || (digitos.length >= 4 && p.telefone.replace(/\D/g, "").includes(digitos)));
+  return pedidos.filter(
+    (p) =>
+      normalizarBusca([p.nome, p.email, p.protocolo, p.imovelCodigo, p.telefone].join(" ")).includes(texto) ||
+      (digitos.length >= 4 && p.telefone.replace(/\D/g, "").includes(digitos)),
+  );
 }
 export const ORIGENS = { site: "Site", portal: "Portais", whatsapp: "WhatsApp", painel: "Equipe" } as const;
-export const GRUPOS_FUNIL = { pedidos: "Pedidos recebidos", visitas: "Visitas e etapas seguintes", propostas: "Propostas e fechamentos", ganhos: "Negócios fechados" } as const;
+export const GRUPOS_FUNIL = {
+  pedidos: "Pedidos recebidos",
+  visitas: "Visitas e etapas seguintes",
+  propostas: "Propostas e fechamentos",
+  ganhos: "Negócios fechados",
+} as const;
 
 /** Mesmos grupos cumulativos do indicador funilSite; o status atual continua visível no quadro. */
 export function filtrarOperacao(pedidos: Pedido[], parametros: URLSearchParams, agora = Date.now()) {
@@ -41,7 +61,8 @@ export function filtrarOperacao(pedidos: Pedido[], parametros: URLSearchParams, 
     if (grupo && Object.hasOwn(GRUPOS_FUNIL, grupo)) {
       if (p.tipo === "anunciar") return false;
       if (grupo === "visitas" && !["visita_agendada", "proposta", "ganho"].includes(p.status)) return false;
-      if (grupo === "propostas" && p.tipo !== "proposta" && p.status !== "proposta" && p.status !== "ganho") return false;
+      if (grupo === "propostas" && p.tipo !== "proposta" && p.status !== "proposta" && p.status !== "ganho")
+        return false;
       if (grupo === "ganhos" && p.status !== "ganho") return false;
     }
     return true;
@@ -49,7 +70,12 @@ export function filtrarOperacao(pedidos: Pedido[], parametros: URLSearchParams, 
 }
 /** Data civil no fuso da operação; não converte a data de visita para UTC. */
 export function hojeLocal(agora = new Date()) {
-  const partes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Cuiaba", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(agora);
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Cuiaba",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(agora);
   const parte = (tipo: string) => partes.find((p) => p.type === tipo)?.value;
   return `${parte("year")}-${parte("month")}-${parte("day")}`;
 }
@@ -57,7 +83,10 @@ export function visitaAtiva(p: Pedido) {
   return !!p.visita && p.status !== "ganho" && p.status !== "perdido";
 }
 export function agruparClientes(pedidos: Pedido[]) {
-  const grupos = new Map<string, { chave: string; nome: string; telefone: string; email: string | null; pedidos: Pedido[] }>();
+  const grupos = new Map<
+    string,
+    { chave: string; nome: string; telefone: string; email: string | null; pedidos: Pedido[] }
+  >();
   for (const p of [...pedidos].sort((a, b) => new Date(b.criadoEm).getTime() - new Date(a.criadoEm).getTime())) {
     // Agrupamento operacional por telefone; a unificação cadastral definitiva é do módulo pessoas.
     const chave = p.telefone.replace(/\D/g, "") || p.id;

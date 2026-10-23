@@ -18,7 +18,9 @@
         "src/bootstrap.ts",
         "src/permissoes-banco.ts",
         "src/inspecionar-producao.ts",
-        "src/rotacionar-acesso.ts"
+        "src/rotacionar-acesso.ts",
+        "src/atualizar-url-publica.ts",
+        "src/fontes-publicas-servidor.ts"
       ]
     }
   }

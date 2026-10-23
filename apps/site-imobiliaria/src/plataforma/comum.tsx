@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, MessageCircle, Pencil, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAmbiente } from "../lib/ambiente";
 import { api, guardarTokenPainel, mensagemErro, type Saidas, SITE } from "../lib/api";
 
 export type Plataforma = Saidas["admin"]["plataforma"];
@@ -36,9 +37,12 @@ function lerGuardado(chave: string): Record<string, boolean> {
 }
 
 /** Painéis recolhíveis de uma tela; a escolha fica guardada neste navegador. */
-export function usePaineis(tela: string, ids: string[]) {
+export function usePaineis(tela: string, ids: string[], fechadosIniciais: string[] = []) {
   const chave = `plataforma-paineis-${tela}`;
-  const [fechados, setFechados] = useState<Record<string, boolean>>(() => lerGuardado(chave));
+  const [fechados, setFechados] = useState<Record<string, boolean>>(() => ({
+    ...Object.fromEntries(fechadosIniciais.map((id) => [id, true])),
+    ...lerGuardado(chave),
+  }));
   const gravar = (novo: Record<string, boolean>) => {
     setFechados(novo);
     try {
@@ -140,7 +144,7 @@ export function Erro({ mensagem, tentar }: { mensagem: string; tentar?: () => vo
   );
 }
 
-export const NOME_AGENTE: Record<string, string> = {
+const NOME_AGENTE: Record<string, string> = {
   atendente: "Atendente do site",
   redator: "Redator de anúncios",
   avaliador: "Avaliador de preço",
@@ -182,7 +186,6 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
 
   const abrirWhatsApp = () => {
     if (s.proposta.whatsapp) window.open(s.proposta.whatsapp, "_blank", "noopener");
-    void decidir("aprovar");
   };
 
   const copiar = async () => {
@@ -192,7 +195,6 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
     } catch {
       setCopiado(false);
     }
-    void decidir("aprovar");
   };
 
   return (
@@ -216,6 +218,19 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
       </div>
       <p>{s.detalhe}</p>
 
+      {s.tipo === "descricao" && (
+        <details>
+          <summary>Comparar com o texto usado na análise</summary>
+          <p>A aprovação confere a versão atual do imóvel e bloqueia sugestões desatualizadas.</p>
+          <h4>Texto na análise</h4>
+          <div className="texto-proposto">
+            {s.proposta.anterior ??
+              "Esta sugestão antiga não tem o texto de origem registrado. Gere uma nova análise para comparar."}
+          </div>
+          <h4>Texto proposto</h4>
+          <div className="texto-proposto">{texto}</div>
+        </details>
+      )}
       {s.tipo === "descricao" &&
         (editando ? (
           <textarea
@@ -262,17 +277,22 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
       <div className="acoes">
         {(s.tipo === "responder" || s.tipo === "encomenda") && (
           <button type="button" className="plat-botao peq" disabled={enviando} onClick={abrirWhatsApp}>
-            <MessageCircle aria-hidden="true" /> Abrir WhatsApp e aprovar
+            <MessageCircle aria-hidden="true" /> Abrir texto no WhatsApp
+          </button>
+        )}
+        {(s.tipo === "responder" || s.tipo === "encomenda" || s.tipo === "tarefa") && (
+          <button type="button" className="plat-botao sec peq" disabled={enviando} onClick={() => decidir("aprovar")}>
+            {s.tipo === "tarefa" ? "Concluir revisão da lista" : "Aprovar somente o texto"}
           </button>
         )}
         {s.tipo === "tarefa" && (
           <button type="button" className="plat-botao peq" disabled={enviando} onClick={copiar}>
-            <Copy aria-hidden="true" /> {copiado ? "Lista copiada" : "Copiar lista e aprovar"}
+            <Copy aria-hidden="true" /> {copiado ? "Lista copiada" : "Copiar lista"}
           </button>
         )}
         {(s.tipo === "descricao" || s.tipo === "preco") && (
           <button type="button" className="plat-botao peq" disabled={enviando} onClick={() => decidir("aprovar")}>
-            <Check aria-hidden="true" /> {s.tipo === "descricao" ? "Aprovar e publicar" : "Aprovar novo preço"}
+            <Check aria-hidden="true" /> {s.tipo === "descricao" ? "Aprovar texto no site" : "Aprovar novo preço"}
           </button>
         )}
         {s.tipo === "descricao" && (
@@ -300,12 +320,18 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
 }
 
 export function AvisoTeste() {
+  const ambiente = useAmbiente();
   return (
     <div className="plat-aviso-topo" role="note">
       <AlertTriangle aria-hidden="true" />
       <span>
-        Ambiente de teste: o acervo é o do site atual da Casa Nova. Buscas, pedidos e decisões ficam guardados até o
-        servidor reiniciar; com o banco Postgres ligado, passam a ficar para sempre.
+        {!ambiente
+          ? "Conferindo o armazenamento deste ambiente…"
+          : ambiente.armazenamento.imobiliaria === "postgres"
+            ? "Registros da imobiliária armazenados no banco de dados. Retenção e recuperação dependem da política operacional deste ambiente."
+            : ambiente.armazenamento.imobiliaria === "arquivo"
+              ? "Piloto com estado salvo em arquivo. A recuperação depende da última gravação bem-sucedida."
+              : "Piloto temporário: os registros da imobiliária se perdem ao reiniciar. Não use para operação definitiva."}
       </span>
     </div>
   );

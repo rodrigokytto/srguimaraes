@@ -1,0 +1,24 @@
+# Acompanhamento
+- [x] Diagnosticar falhas remotas do PR com logs, sem desativar checks.
+- [x] Isolar fixture e cronologia da reversão do Cliente 360.
+- [x] Testar leitura sem execução, verificação individual e autorização/isolamento de responsáveis.
+- [x] Implementar responsável persistente e resultado salvo.
+- [x] Publicar diagnóstico seguro no catálogo de ferramentas de agentes.
+- [x] Implementar busca, filtros, responsáveis, resultados e atalhos por conexão.
+- [x] Validar tipos, testes, arquitetura, licenças e build finais.
+- [x] Validar cadastro guiado local, consolidação separada e origem rastreável.
+- [x] Testar rejeição de empresa fora do catálogo e lote sem gravação parcial.
+- [x] Testar datas futuras, inválidas e vencidas no BCB.
+- [x] Analista da diretoria consome diagnóstico sem testar rede.
+- [x] Conferir código morto final.
+- [x] Conferir interface desktop/móvel e gravação fictícia local em memória.
+- [x] Conferir checks remotos da primeira onda 292e37c: CI, Qualidade e Segurança aprovados.
+- [x] Revalidar cache legado sem rede ou escrita; impedir reapresentação de valor futuro.
+- [x] Conferir CI, Qualidade e Segurança do reforço 1ed9c46, imagem final e candidata sem tráfego antes da promoção.
+- [x] Publicar revisão exata ux1ed9c46 no domínio principal, com prontidão persistente e sem mudar base/credenciais.
+- [ ] Adiado pelo usuário: resolver credencial inválida do revisor Gemini pelo cofre do GitHub; não ler nem publicar o valor.
+- [x] Diagnosticar timeout IBGE em produção e confirmar sucesso regional por consultas sem dados privados.
+- [x] Testar conector fixo, falha de fonte, bloqueio de destinos arbitrários e não vazamento de token ao provedor.
+- [x] Tipos, testes, arquitetura, licenças, build e Knip do conector regional.
+- [x] Publicar conector privado com identidade sem acesso a dados privados, sem novas permissões do chamador.
+- [x] Validar consulta autenticada e integrar à candidata principal antes da promoção.

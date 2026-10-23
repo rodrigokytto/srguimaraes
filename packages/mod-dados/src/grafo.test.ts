@@ -114,3 +114,84 @@ describe("Grafo canônico do grupo", () => {
     ).rejects.toThrow("Empresa");
   });
 });
+
+it("consultar grafo não confunde horário da consulta com atualização da projeção", async () => {
+  let momento = agora;
+  const c = new CerebroDados(new RegistrosMemoria(), () => momento);
+  expect((await c.consultar(T, E)).atualizadoEm).toBeNull();
+  await c.importar(T, E, "horario-001", [entrada()]);
+  momento = new Date("2026-10-22T14:00:00Z");
+  const consultado = await c.consultar(T, E);
+  expect(consultado.atualizadoEm).toBe(agora.toISOString());
+  expect(consultado.consultadoEm).toBe(momento.toISOString());
+});
+
+describe("Análise regional no grafo", () => {
+  it("preserva análise estruturada e relação com evidências sem aceitar propriedades livres", async () => {
+    const c = criar();
+    const analise = {
+      ...entrada("analise_mercado", "analise-1"),
+      propriedades: {
+        mercado: {
+          cidade: "Tangará da Serra",
+          bairro: "Centro",
+          operacao: "venda",
+          tipo: "casa",
+          baseArea: "construida",
+          area: 100,
+          precoM2: 1500,
+          medianaM2: 2000,
+          amostra: 3,
+          diferencaPct: -25,
+          metodo: "mediana_acervo_v1",
+        },
+      },
+    };
+    expect((await c.importar(T, E, "radar-teste", [entrada(), analise])).aceitos).toBe(2);
+    await c.ligar(T, E, {
+      de: id("analise_mercado", "analise-1"),
+      para: id("imovel", "imovel-1"),
+      tipo: "BASEIA_SE",
+      fonte: "radar",
+      observadoEm: agora.toISOString(),
+    });
+    const g = await c.consultar(T, E);
+    expect(g.totalArestas).toBe(1);
+    expect(g.nos.find((n) => n.tipo === "analise_mercado")?.propriedades.mercado?.amostra).toBe(3);
+    expect(JSON.stringify(exportarJsonLd(g.nos, g.arestas))).toContain("mediana_acervo_v1");
+  });
+});
+
+it("projeta os eventos operacionais publicados com centavos, empresa e sem saúde", async () => {
+  const m = criarModuloDados({
+    repositorio: new RegistrosMemoria(),
+    resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+    fonteImobiliaria: { listar: async () => [] },
+  });
+  const receber = m.modulo.eventosConsumidos?.["otica.venda.registrada"];
+  expect(receber).toBeTypeOf("function");
+  await receber!({
+    id: "evento-venda",
+    eventId: "evento-venda",
+    eventType: "otica.venda.registrada",
+    versao: 1,
+    tipo: "otica.venda.registrada",
+    tenantId: T,
+    ocorridoEm: agora.toISOString(),
+    dados: { empresaId: E, vendaId: "venda-1", totalCentavos: 125050, pessoaId: "nao-projetar" },
+  });
+  await receber!({
+    id: "evento-venda",
+    eventId: "evento-venda",
+    eventType: "otica.venda.registrada",
+    versao: 1,
+    tipo: "otica.venda.registrada",
+    tenantId: T,
+    ocorridoEm: agora.toISOString(),
+    dados: { empresaId: E, vendaId: "venda-1", totalCentavos: 125050, pessoaId: "nao-projetar" },
+  });
+  const g = await m.cerebro.consultar(T, E);
+  expect(g.totalNos).toBe(1);
+  expect(g.nos[0]?.propriedades.valorCentavos).toBe(125050);
+  expect(JSON.stringify(g)).not.toContain("nao-projetar");
+});

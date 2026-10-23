@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { normalizarEmail, normalizarTelefoneBR } from "@plataforma/mod-pessoas";
 import {
   type BarramentoEventos,
@@ -10,6 +10,7 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts";
 import { entradaSimulacao, simularFinanciamento } from "./financiamento.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { type IndicadorMercado, indicadoresMercado } from "./mercado.ts";
@@ -23,6 +24,7 @@ import {
   gerarProtocolo,
   gerarSlug,
   paraPublico,
+  recomendarImoveis,
   similares,
   validarPublicacao,
 } from "./regras.ts";
@@ -67,6 +69,8 @@ export * from "./widesys.ts";
 
 export const EVENTOS_IMOBILIARIA = {
   leadRecebido: "imobiliaria.lead.recebido",
+  leadQualificado: "imobiliaria.lead.qualificado",
+  leadAtualizado: "imobiliaria.lead.atualizado",
   imovelPublicado: "imobiliaria.imovel.publicado",
   imovelStatus: "imobiliaria.imovel.status_alterado",
   encomendaCompativel: "imobiliaria.encomenda.compativel",
@@ -74,12 +78,24 @@ export const EVENTOS_IMOBILIARIA = {
 
 export interface OpcoesModuloImobiliaria {
   repositorio: RepositorioImobiliaria;
+  referenciasFinanciamento?: () => Promise<{
+    modalidade: string;
+    descricao: string;
+    inicio: string;
+    fim: string;
+    consultadaEm: string;
+    fonte: string;
+    instituicoes: { instituicao: string; cnpjBase: string; taxaMensal: number; taxaAnual: number }[];
+    aviso: string;
+  }>;
+
   agora?: () => Date;
   gerarId?: () => string;
   /** Limite de pedidos por telefone por hora, contra robôs e cliques repetidos. */
   limitePedidosPorHora?: number;
   /** Redação com IA para o agente redator (ex.: Cérebro, rota "redacao_anuncio"). Sem isso, o texto sai da ficha. */
   redigir?: (tenantId: string, prompt: string) => Promise<string>;
+  validarResponsavel?: (site: SiteImobiliaria, id: string) => Promise<boolean>;
   /** Segredo dos links privados do proprietário (o mesmo do painel serve). Sem ele, os links mudam a cada reinício. */
   segredoProprietario?: string;
 }
@@ -88,6 +104,7 @@ const entradaSite = z.object({ site: z.string().min(2).max(120) });
 
 const entradaLead = entradaSite.extend({
   tipo: tipoLead,
+  qualificacao: entradaSimulacao.optional(),
   imovel: z.string().max(160).optional(),
   nome: z.string().trim().min(2).max(100),
   telefone: z.string().min(8).max(30),
@@ -177,6 +194,11 @@ function sitePublico(site: SiteImobiliaria): SitePublico {
 
 export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   const repo = opcoes.repositorio;
+  let validarResponsavel = opcoes.validarResponsavel ?? (async () => false);
+  async function conferirResponsavel(site: SiteImobiliaria, id: string | null | undefined) {
+    if (id && !(await validarResponsavel(site, id)))
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha uma pessoa ativa da equipe de atendimento." });
+  }
   const agora = opcoes.agora ?? (() => new Date());
   const gerarId = opcoes.gerarId ?? randomUUID;
   const limitePorHora = opcoes.limitePedidosPorHora ?? 5;
@@ -240,6 +262,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     s: SiteImobiliaria,
     entrada: z.infer<typeof entradaLead>,
     origem: Lead["origem"],
+    manual?: { id: string; responsavelId: string | null; proximaAcao: Lead["proximaAcao"] },
   ): Promise<Lead> {
     if (entrada.website) throw new TRPCError({ code: "BAD_REQUEST", message: "Pedido inválido." });
     const telefone = normalizarTelefoneBR(entrada.telefone);
@@ -267,9 +290,19 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         });
       }
     }
+    const qualificacao = entrada.qualificacao ? simularFinanciamento(entrada.qualificacao) : null;
+    if (qualificacao && entrada.tipo !== "simulacao")
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Qualificação financeira exige pedido de simulação." });
+    const faixa = entrada.qualificacao
+      ? {
+          finalidade: "venda" as const,
+          precoMin: Math.floor(entrada.qualificacao.valorImovel / 50000) * 50000,
+          precoMax: Math.ceil(entrada.qualificacao.valorImovel / 50000) * 50000,
+        }
+      : null;
     const momento = agora();
     const lead: Lead = {
-      id: gerarId(),
+      id: manual?.id ?? gerarId(),
       // Iniciais da marca (Casa Nova → CN), para não confundir com o prefixo dos códigos de imóvel.
       protocolo: gerarProtocolo(
         s.marca.nomeCurto
@@ -293,18 +326,26 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       mensagem: entrada.mensagem?.trim() || null,
       visita: entrada.visita ?? null,
       proposta: entrada.proposta ?? null,
-      encomenda: entrada.encomenda ?? null,
+      encomenda: faixa ?? entrada.encomenda ?? null,
       anuncio: entrada.anuncio ?? null,
       consentimentoContato: true,
       consentimentoGrupo: entrada.consentimentoGrupo,
       origem,
       utm: entrada.utm ?? null,
-      responsavelId: null,
+      responsavelId: manual?.responsavelId ?? null,
+      proximaAcao: manual?.proximaAcao ?? null,
       observacoesInternas: null,
       criadoEm: momento,
       atualizadoEm: momento,
     };
-    await repo.salvarLead(lead);
+    if (manual) {
+      const salvo = await repo.criarLeadSeAusente(lead);
+      if (!salvo.novo) {
+        if (salvo.lead.telefone !== lead.telefone || salvo.lead.nome !== lead.nome || salvo.lead.tipo !== lead.tipo)
+          throw new TRPCError({ code: "CONFLICT", message: "Esta chave já foi usada para outro atendimento." });
+        return salvo.lead;
+      }
+    } else await repo.salvarLead(lead);
     // Pessoas e CRM escutam este evento para unificar o cliente e abrir a oportunidade.
     await publicar(EVENTOS_IMOBILIARIA.leadRecebido, s.tenantId, {
       leadId: lead.id,
@@ -318,6 +359,13 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       consentimentoGrupo: lead.consentimentoGrupo,
       origem,
     });
+    if (faixa)
+      await publicar(EVENTOS_IMOBILIARIA.leadQualificado, s.tenantId, {
+        leadId: lead.id,
+        empresaId: s.empresaId,
+        faixaCompraMinCentavos: Math.round(faixa.precoMin * 100),
+        faixaCompraMaxCentavos: Math.round(faixa.precoMax * 100),
+      });
     return lead;
   }
 
@@ -443,6 +491,10 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         return {
           imovel: { ...paraPublico(imovel), mercado: mercado.get(imovel.id) ?? null },
           similares: comMercado(similares(imovel, todos), mercado),
+          recomendacoes: recomendarImoveis(imovel, todos).map((r) => ({
+            ...r,
+            imovel: { ...r.imovel, mercado: mercado.get(r.imovel.id) ?? null },
+          })),
         };
       }),
 
@@ -456,11 +508,27 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         return comMercado(todos.filter((i) => codigos.has(i.codigo)).map(paraPublico), indicadoresMercado(todos));
       }),
 
-    simularFinanciamento: procedimentoPublico.input(entradaSimulacao).query(({ input }) => {
+    simularFinanciamento: procedimentoPublico.input(entradaSimulacao).mutation(({ input }) => {
       try {
         return simularFinanciamento(input);
       } catch (erro) {
         throw new TRPCError({ code: "BAD_REQUEST", message: (erro as Error).message });
+      }
+    }),
+
+    referenciasFinanciamento: procedimentoPublico.query(async () => {
+      if (!opcoes.referenciasFinanciamento)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Referência pública indisponível. Informe uma taxa para simulação.",
+        });
+      try {
+        return await opcoes.referenciasFinanciamento();
+      } catch {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Banco Central indisponível ou referência defasada. Informe uma taxa para simulação.",
+        });
       }
     }),
 
@@ -645,10 +713,50 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           };
         }),
 
-      importarVrsync: procedimentoComPermissao("imobiliaria.imovel.gravar")
+      previaVrsync: procedimentoComPermissao("imobiliaria.imovel.gravar")
         .input(entradaSite.extend({ xml: z.string().min(20).max(30_000_000) }))
         .mutation(async ({ ctx, input }) => {
           const s = await siteDoTenant(input.site, ctx.tenantId);
+          const { imoveis, erros } = lerFeedVrsync(input.xml);
+          const existentes = await repo.listarImoveis(s.tenantId, s.empresaId);
+          const codigos = new Set(existentes.map((i) => i.codigo.toUpperCase()));
+          const itens = imoveis.map((item, indice) => {
+            const parsed = dadosImovel.safeParse(item.dados);
+            const duplicado = codigos.has(item.codigoOrigem.toUpperCase());
+            codigos.add(item.codigoOrigem.toUpperCase());
+            return {
+              linha: indice + 1,
+              codigo: item.codigoOrigem,
+              titulo: item.dados.titulo,
+              estado: !parsed.success
+                ? ("invalido" as const)
+                : duplicado
+                  ? ("ignorado" as const)
+                  : ("rascunho" as const),
+              motivo: !parsed.success
+                ? parsed.error.issues.map((i) => i.message).join("; ")
+                : duplicado
+                  ? "Código já existente ou repetido no arquivo."
+                  : "Será criado como rascunho, sem publicação.",
+            };
+          });
+          return { assinatura: createHash("sha256").update(input.xml).digest("hex"), itens, erros };
+        }),
+
+      importarVrsync: procedimentoComPermissao("imobiliaria.imovel.gravar")
+        .input(
+          entradaSite.extend({
+            xml: z.string().min(20).max(30_000_000),
+            assinaturaPrevia: z.string().length(64).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          if (input.assinaturaPrevia && input.assinaturaPrevia !== createHash("sha256").update(input.xml).digest("hex"))
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "O arquivo mudou. Confira uma nova prévia antes de importar.",
+            });
           const { imoveis, erros } = lerFeedVrsync(input.xml);
           const resultado = { criados: 0, ignorados: 0, erros };
           for (const item of imoveis) {
@@ -676,6 +784,95 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     }),
 
     pedidos: router({
+      agendarVisita: procedimentoComPermissao("imobiliaria.lead.gravar")
+        .input(
+          entradaSite.extend({
+            id: z.string().uuid(),
+            inicio: z.string().datetime({ offset: true }),
+            fim: z.string().datetime({ offset: true }),
+            responsavelId: z.string().trim().min(1).max(100),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId),
+            momento = agora();
+          const inicio = Date.parse(input.inicio),
+            fim = Date.parse(input.fim);
+          if (
+            !Number.isFinite(inicio) ||
+            !Number.isFinite(fim) ||
+            inicio <= momento.getTime() ||
+            fim <= inicio ||
+            fim - inicio > 4 * 3_600_000
+          )
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Informe horário futuro e duração de até quatro horas.",
+            });
+          await conferirResponsavel(s, input.responsavelId);
+          const pedido = await repo.agendarVisita(
+            s.tenantId,
+            s.empresaId,
+            input.id,
+            {
+              inicio: input.inicio,
+              fim: input.fim,
+              responsavelId: input.responsavelId,
+              confirmacao: "equipe",
+              registradoPor: ctx.usuarioId ?? "equipe",
+              registradoEm: momento.toISOString(),
+            },
+            momento,
+          );
+          if (!pedido)
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Horário ocupado, conflito com outra visita ou pedido indisponível. Atualize a agenda.",
+            });
+          await repo.registrarAuditoria({
+            id: gerarId(),
+            tenantId: s.tenantId,
+            empresaId: s.empresaId,
+            acao: "visita.agendada_equipe",
+            alvo: input.id,
+            detalhe: "Agendamento interno registrado; confirmação do cliente e calendário externo não presumidos.",
+            usuario: ctx.usuarioId ?? "equipe",
+            criadoEm: momento,
+          });
+          await publicar(EVENTOS_IMOBILIARIA.leadAtualizado, s.tenantId, { leadId: pedido.id, empresaId: s.empresaId });
+          return pedido;
+        }),
+      criar: procedimentoComPermissao("imobiliaria.lead.gravar")
+        .input(
+          entradaLead.extend({
+            chave: z.string().uuid(),
+            origem: z.enum(["painel", "whatsapp", "portal"]),
+            responsavelId: z.string().trim().min(1).max(100).nullable().default(null),
+            proximaAcao: z
+              .object({ descricao: z.string().trim().min(3).max(200), prazo: z.string().datetime({ offset: true }) })
+              .optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          await conferirResponsavel(s, input.responsavelId);
+          const prazo = input.proximaAcao ? new Date(input.proximaAcao.prazo) : null;
+          if (prazo && prazo <= agora())
+            throw new TRPCError({ code: "BAD_REQUEST", message: "A próxima ação precisa de um prazo futuro." });
+          const h = createHash("sha256")
+            .update(JSON.stringify([s.tenantId, s.empresaId, input.chave]))
+            .digest("hex");
+          const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+          const lead = await registrarLead(s, input, input.origem, {
+            id,
+            responsavelId: input.responsavelId,
+            proximaAcao:
+              input.proximaAcao && prazo
+                ? { id: gerarId(), descricao: input.proximaAcao.descricao, prazo, concluidaEm: null }
+                : null,
+          });
+          return { id: lead.id, protocolo: lead.protocolo };
+        }),
       agendarAcao: procedimentoComPermissao("imobiliaria.lead.gravar")
         .input(
           entradaSite.extend({
@@ -777,15 +974,27 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           const lead = await repo.obterLead(s.tenantId, input.id);
           if (!lead || lead.empresaId !== s.empresaId)
             throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
-          const atualizado: Lead = {
-            ...lead,
-            status: input.status ?? lead.status,
-            responsavelId: input.responsavelId === undefined ? lead.responsavelId : input.responsavelId,
-            observacoesInternas:
-              input.observacoesInternas === undefined ? lead.observacoesInternas : input.observacoesInternas,
-            atualizadoEm: agora(),
-          };
-          return repo.salvarLead(atualizado);
+          await conferirResponsavel(s, input.responsavelId);
+          if (
+            lead.visita?.agendamento &&
+            input.responsavelId !== undefined &&
+            input.responsavelId !== lead.responsavelId
+          )
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Reagende a visita para trocar o responsável e conferir disponibilidade.",
+            });
+          const campos: Partial<Pick<Lead, "status" | "responsavelId" | "observacoesInternas">> = {};
+          if (input.status !== undefined) campos.status = input.status;
+          if (input.responsavelId !== undefined) campos.responsavelId = input.responsavelId;
+          if (input.observacoesInternas !== undefined) campos.observacoesInternas = input.observacoesInternas;
+          const atualizado = await repo.atualizarLead(s.tenantId, s.empresaId, input.id, campos, agora());
+          if (!atualizado) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
+          await publicar(EVENTOS_IMOBILIARIA.leadAtualizado, s.tenantId, {
+            leadId: atualizado.id,
+            empresaId: s.empresaId,
+          });
+          return atualizado;
         }),
 
       /** Pedido lançado pela equipe (ligação, balcão, WhatsApp). */
@@ -902,6 +1111,81 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     }),
   ];
 
+  const comercial = {
+    async acoesExternas(tenant: string, empresa: string, ofertas: OfertaComparavel[]) {
+      const leads = await repo.listarLeads(tenant, empresa, {
+        tipo: ["encomenda"],
+        status: ["novo", "em_atendimento"],
+      });
+      return leads.flatMap((lead) =>
+        !lead.encomenda
+          ? []
+          : ofertas
+              .filter((o) => correspondeOferta(lead.encomenda!, o, agora()))
+              .map((o) => ({
+                origem: o.origem,
+                referenciaId: lead.id,
+                classe: "encomenda" as const,
+                responsavelId: lead.responsavelId,
+                pessoaId: null,
+                criadaEm: new Date(lead.criadoEm).toISOString(),
+                versaoOrigem: createHash("sha256")
+                  .update(`${new Date(lead.atualizadoEm).toISOString()}:${o.versao}`)
+                  .digest("hex"),
+                itemId: createHash("sha256").update(`${o.origem}:${o.id}`).digest("hex"),
+                ...(o.link
+                  ? {
+                      evidencia: {
+                        precoCentavos: Math.round(o.preco * 100),
+                        natureza: o.naturezaPreco ?? ("anunciado" as const),
+                        observadoEm: o.observadoEm,
+                        link: o.link,
+                      },
+                    }
+                  : {}),
+              })),
+      );
+    },
+    async acoes(tenant: string, empresa: string) {
+      const leads = await repo.listarLeads(tenant, empresa, {
+        status: ["novo", "em_atendimento", "visita_agendada", "proposta"],
+      });
+      const imoveis = await repo.listarImoveis(tenant, empresa, ["publicado"]);
+      const acoes: {
+        origem: "imobiliaria";
+        referenciaId: string;
+        classe: "primeiro_contato" | "confirmar_visita" | "revisar_proposta" | "encomenda";
+        responsavelId: string | null;
+        pessoaId: null;
+        criadaEm: string;
+        versaoOrigem: string;
+        itemId?: string;
+      }[] = [];
+      for (const lead of leads) {
+        const base = {
+          origem: "imobiliaria" as const,
+          referenciaId: lead.id,
+          responsavelId: lead.responsavelId,
+          pessoaId: null,
+          criadaEm: new Date(lead.criadoEm).toISOString(),
+          versaoOrigem: new Date(lead.atualizadoEm).toISOString(),
+        };
+        if (lead.status === "novo") acoes.push({ ...base, classe: "primeiro_contato" });
+        if (lead.status === "visita_agendada") acoes.push({ ...base, classe: "confirmar_visita" });
+        if (lead.status === "proposta") acoes.push({ ...base, classe: "revisar_proposta" });
+        if (lead.tipo === "encomenda" && lead.encomenda)
+          for (const imovel of imoveis.filter((i) => atendeFiltros(i, lead.encomenda!)))
+            acoes.push({
+              ...base,
+              classe: "encomenda",
+              itemId: imovel.id,
+              versaoOrigem: `${base.versaoOrigem}:${new Date(imovel.atualizadoEm).toISOString()}`,
+            });
+      }
+      return acoes;
+    },
+  };
+
   const routerImobiliaria = router({ publico, admin });
 
   const modulo = definirModulo({
@@ -921,11 +1205,34 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     ferramentas,
     iniciar(deps) {
       eventos = deps.eventos;
+      deps.servicos.registrar("imobiliaria.comercial", comercial);
     },
   });
 
   /** Rotas fora do tRPC: feed dos portais e sitemap. */
   const http = {
+    async reconciliarLeads(tenantId: string, empresaId: string) {
+      let recebidos = 0;
+      for (const lead of await repo.listarLeads(tenantId, empresaId)) {
+        if (!eventos) throw new Error("Barramento não inicializado.");
+        const dados = {
+          leadId: lead.id,
+          empresaId: lead.empresaId,
+          tipo: lead.tipo,
+          imovelId: lead.imovelId,
+          imovelCodigo: lead.imovelCodigo,
+          nome: lead.nome,
+          telefone: lead.telefone,
+          email: lead.email,
+          consentimentoGrupo: lead.consentimentoGrupo,
+          origem: lead.origem,
+        };
+        const idEvento = `reconciliar-lead-${lead.id}-${lead.atualizadoEm.toISOString()}`;
+        await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, tenantId, dados, { id: idEvento });
+        recebidos++;
+      }
+      return { recebidos, contatosEnviados: 0 };
+    },
     async feedVrsync(chaveSite: string, token: string | undefined): Promise<string | null> {
       const s = await repo.resolverSite(chaveSite);
       if (!s?.tokenFeed || token !== s.tokenFeed) return null;
@@ -936,10 +1243,10 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       const s = await repo.resolverSite(chaveSite);
       return s ? plataforma.executarAgendado(s) : null;
     },
-    async sitemap(chaveOuHost: string): Promise<string | null> {
+    async sitemap(chaveOuHost: string, origemCanonica?: string): Promise<string | null> {
       const s = await repo.resolverSite(chaveOuHost);
       if (!s) return null;
-      const base = s.urlPublica.replace(/\/$/, "");
+      const base = (origemCanonica ?? s.urlPublica).replace(/\/$/, "");
       const imoveis = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
       const urls = [
         `${base}/`,
@@ -961,5 +1268,15 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     },
   };
 
-  return { modulo, router: routerImobiliaria, http, repositorio: repo };
+  return {
+    modulo,
+    router: routerImobiliaria,
+    http,
+    repositorio: repo,
+    definirValidadorResponsavel: (validar: NonNullable<OpcoesModuloImobiliaria["validarResponsavel"]>) => {
+      validarResponsavel = validar;
+    },
+  };
 }
+
+export { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts";

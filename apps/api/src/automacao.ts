@@ -1,15 +1,29 @@
 import type { RepositorioRegistros } from "@plataforma/db";
-import { type ContextoExecucao, criarModuloAutomacao, type FerramentaOperacional } from "@plataforma/mod-automacao";
+import {
+  type ContextoExecucao,
+  criarModuloAutomacao,
+  type FerramentaOperacional,
+  type PrioridadeOperacional,
+} from "@plataforma/mod-automacao";
 import type { criarModuloDados } from "@plataforma/mod-dados";
 import type { criarModuloFiscal } from "@plataforma/mod-fiscal";
 import type { criarModuloImobiliaria } from "@plataforma/mod-imobiliaria";
 import type { criarModuloIntegracoes } from "@plataforma/mod-integracoes";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
+import { type AreaEspecialista, type FonteEspecialista, montarEspecialistas } from "./especialistas.ts";
+import { priorizarEvidencias } from "./prioridades.ts";
 /** Adaptadores no aplicativo: módulos recebem ferramentas, não consultam tabelas de outros domínios. */
 export function montarAutomacao(config: {
   repositorio: RepositorioRegistros;
-  analista?: (tenant: string, prompt: string) => Promise<{ texto: string; modeloId: string; provedorId: string }>;
+  fontesEspecialistas?: Partial<Record<AreaEspecialista, FonteEspecialista>>;
+  analista?: (
+    tenant: string,
+    prompt: string,
+    empresa?: string,
+  ) => Promise<{ texto: string; modeloId: string; provedorId: string }>;
+  /** Experimentos de avaliação de IA pendentes (tela Cérebro e IA → Avaliações). */
+  avaliacoesIA?: (tenant: string) => Promise<{ processados: number }>;
   resolverEmpresa: (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
   dados: ReturnType<typeof criarModuloDados>;
   fiscal: ReturnType<typeof criarModuloFiscal>;
@@ -39,6 +53,7 @@ export function montarAutomacao(config: {
       const resposta = await config.analista(
         ctx.tenantId,
         `Produza um resumo gerencial em português, baseado somente nos números e estados deste JSON. Cite grafo, integrações ou documentos em cada conclusão. Diferencie fatos, hipóteses e informações ausentes. Não invente vendas, previsões, confiança, dados pessoais ou conexões. Sugira no máximo três ações internas; não execute ações, não emita notas e não decida crédito. Dados: ${JSON.stringify(fontes)}`,
+        ctx.empresaId,
       );
       return {
         texto: resposta.texto.slice(0, 12000),
@@ -50,8 +65,27 @@ export function montarAutomacao(config: {
       };
     },
   };
+  const avaliarIA: FerramentaOperacional = {
+    id: "processar_avaliacoes_ia",
+    permissao: "ia.avaliar",
+    risco: "interna",
+    // Só pega experimentos "pendente"; repetir não refaz o que já rodou.
+    idempotente: true,
+    executar: async (ctx) => {
+      if (!config.avaliacoesIA) throw Error("Módulo de IA não ligado.");
+      return { ...(await config.avaliacoesIA(ctx.tenantId)), observadoEm: new Date().toISOString() };
+    },
+  };
   const ferramentas: FerramentaOperacional[] = [
     sintetizar,
+    avaliarIA,
+    {
+      id: "diagnosticar_integracoes",
+      permissao: "integracoes.ler",
+      risco: "leitura",
+      idempotente: true,
+      executar: (ctx) => config.integracoes.diagnosticar(ctx.tenantId, ctx.site),
+    },
     {
       id: "projetar_acervo",
       permissao: "dados.importar",
@@ -94,10 +128,7 @@ export function montarAutomacao(config: {
       risco: "leitura",
       idempotente: true,
       executar: async (ctx) => {
-        await Promise.all([
-          config.integracoes.verificarPublica(ctx.tenantId, ctx.empresaId, "ibge"),
-          config.integracoes.verificarPublica(ctx.tenantId, ctx.empresaId, "bcb"),
-        ]);
+        await config.integracoes.coletas.executarAdicionais(ctx.tenantId, ctx.empresaId, ["ibge", "bcb"]);
         return (await config.integracoes.listar(ctx.tenantId, ctx.site)).map((i) => ({
           id: i.id,
           estado: i.estado,
@@ -136,25 +167,65 @@ export function montarAutomacao(config: {
       },
     },
   ];
+  const especialistas = montarEspecialistas({ fontes: config.fontesEspecialistas ?? {}, analista: config.analista });
   return criarModuloAutomacao({
     ...config,
-    ferramentas,
+    consultarPrioridades: async (ctx) => {
+      const areas = ["mercado", "financeiro", "otica", "obras"] as const;
+      const itens = await Promise.all(
+        areas.map(async (area): Promise<PrioridadeOperacional | null> => {
+          const ferramenta = especialistas.ferramentas.find((f) => f.id === `evidencias_${area}`)!;
+          if (!ctx.permissoes.includes("*") && !ctx.permissoes.includes(ferramenta.permissao)) return null;
+          try {
+            const dados = await ferramenta.executar(ctx, {
+              resultados: {},
+              signal: AbortSignal.timeout(15000),
+              chaveIdempotencia: "prioridades-leitura",
+            });
+            return priorizarEvidencias(area, dados);
+          } catch {
+            return {
+              area,
+              titulo: especialistas.fluxos.find((f) => f.id === `especialista_${area}`)!.nome,
+              estado: "indisponivel",
+              ordem: 90,
+              motivos: [
+                "Não foi possível consultar esta área. Confira a fonte antes de decidir; nenhum indicador foi substituído por zero.",
+              ],
+            };
+          }
+        }),
+      );
+      return itens
+        .filter((i): i is PrioridadeOperacional => i !== null)
+        .sort((a, b) => b.ordem - a.ordem || a.area.localeCompare(b.area));
+    },
+    ferramentas: [...ferramentas, ...especialistas.ferramentas],
     fluxos: [
+      ...especialistas.fluxos,
       {
         id: "analista_diretoria",
-        versao: 1,
+        versao: 2,
         nome: "Analista da diretoria",
         descricao:
-          "Coleta indicadores do grafo, integrações e documentos e pede ao modelo configurado uma análise com fontes. Não executa as recomendações.",
+          "Consulta indicadores e evidências salvas de grafo, integrações e documentos e pede ao modelo configurado uma análise com fontes. Não testa conexões nem executa recomendações.",
         ...(!config.analista
           ? { pendencia: "Configurar e validar o modelo de IA do grupo para habilitar a análise." }
           : {}),
         passos: [
           { id: "baseline", ferramenta: "avaliar_qualidade" },
-          { id: "conexoes", ferramenta: "verificar_integracoes" },
+          { id: "conexoes", ferramenta: "diagnosticar_integracoes" },
           { id: "conferencia", ferramenta: "conferir_documentos" },
           { id: "sintese", ferramenta: "sintetizar_diretoria" },
         ],
+      },
+      {
+        id: "avaliacoes_ia",
+        versao: 1,
+        nome: "Avaliações de IA",
+        descricao:
+          "Roda os experimentos de avaliação pendentes da tela Cérebro e IA (até dois por etapa), sem reserva e sem gravar aprendizado.",
+        passos: [{ id: "avaliacoes", ferramenta: "processar_avaliacoes_ia" }],
       },
       {
         id: "sentinela_dados",

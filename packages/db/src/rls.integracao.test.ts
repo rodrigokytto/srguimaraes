@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import type { PostgreSqlContainer, StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "drizzle-orm";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -13,12 +13,14 @@ import { comTenant, conectar, politicaRlsTenant } from "./index.ts";
  */
 describe.skipIf(!process.env.TESTES_INTEGRACAO)("RLS por tenant (Postgres real)", () => {
   let container: StartedPostgreSqlContainer;
+  let Container: typeof PostgreSqlContainer;
   let app: ReturnType<typeof conectar>;
   const tenantA = randomUUID();
   const tenantB = randomUUID();
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("pgvector/pgvector:pg17").start();
+    ({ PostgreSqlContainer: Container } = await import("@testcontainers/postgresql"));
+    container = await new Container("pgvector/pgvector:pg17").start();
     const admin = new pg.Client({ connectionString: container.getConnectionUri() });
     await admin.connect();
     await admin.query(`

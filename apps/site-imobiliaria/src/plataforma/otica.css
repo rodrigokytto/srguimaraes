@@ -5,11 +5,18 @@
 }
 .otica-grade {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+  min-width: 0;
+}
+/* Sem isso a tabela larga estica o cartão e a página inteira passa da tela do celular. */
+.otica-grade > * {
   min-width: 0;
 }
 .otica-tabela-rolagem {
   overflow-x: auto;
+  /* Texto só para leitor de tela (absoluto) fica preso aqui e não alarga a página no celular. */
+  position: relative;
   margin-top: 12px;
 }
 .otica-tabela {
@@ -115,4 +122,226 @@
   .otica-item {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- Ótica inteligente ---------- */
+.otica-status.estoque-falta,
+.otica-status.estoque-parado,
+.otica-status.momento-reativar {
+  background: #fce9e3;
+  color: #89311c;
+}
+.otica-status.estoque-repor,
+.otica-status.estoque-excesso,
+.otica-status.momento-em_breve {
+  background: #fcf2dc;
+  color: #78500d;
+}
+.otica-status.estoque-ok,
+.otica-status.momento-agora {
+  background: #e0f1e7;
+  color: #155e43;
+}
+.otica-status.estoque-sem_giro,
+.otica-status.momento-cedo {
+  background: #eef0ec;
+  color: var(--p-texto2);
+}
+.otica-tabela td.otica-parada {
+  color: #89311c;
+  font-weight: 600;
+}
+.otica-filtros-balcao {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.otica-sugestoes {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+.otica-sugestoes > li {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.otica-sugestoes > li ul {
+  margin: 8px 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--p-texto2);
+}
+.otica-sugestao-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.otica-parecidas {
+  list-style: none;
+  padding: 8px 0 0;
+  margin: 8px 0 0;
+  border-top: 1px dashed var(--p-borda);
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.otica-cdc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 16px 0 8px;
+}
+.otica-cdc div {
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  padding: 10px;
+}
+.otica-cdc dt {
+  font-size: 12px;
+  color: var(--p-texto3);
+}
+.otica-cdc dd {
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.otica-marcar {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+}
+.otica-marcar input {
+  width: auto !important;
+  min-height: 0 !important;
+}
+.otica-metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.otica-metrica {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.otica-metrica strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.otica-metrica small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.otica-metrica.ok {
+  border-color: #9fd3b7;
+}
+.otica-metrica.atencao {
+  border-color: #f0b8a6;
+}
+.otica-labs {
+  margin: 8px 0 12px;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.otica-acoes-os {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+}
+.otica-acoes-os .grupo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.otica-remontagem {
+  flex-basis: 100%;
+  margin-top: 8px;
+}
+.otica-arquivo {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.otica-arquivo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.otica-conferencia,
+.otica-calculos,
+.otica-consentimento {
+  display: grid;
+  gap: 8px;
+}
+.otica-calculos h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+.otica-provador {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+.otica-provador-tela {
+  position: relative;
+  max-width: 640px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #111;
+}
+.otica-provador-tela canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.otica-provador-dica {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.otica-provador-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.otica-provador-lista button {
+  border: 1px solid var(--p-borda);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.otica-provador-lista button[aria-selected="true"] {
+  border-color: var(--p-verde);
+  background: #e0f1e7;
+  font-weight: 600;
+}
+.otica-painel h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

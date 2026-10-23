@@ -11,6 +11,7 @@ export * from "./bancos.ts";
 export * from "./credito.ts";
 export * from "./emissao.ts";
 export { ErroPortal } from "./erro.ts";
+export * from "./inteligencia-credito.ts";
 export * from "./tipos-bancarios.ts";
 
 import type { EscopoPortal } from "./tipos-bancarios.ts";
@@ -756,3 +757,6 @@ export const moduloPortal = definirModulo({
 });
 export type PainelCliente = Awaited<ReturnType<ServicoPortal["painel"]>>;
 export type ResumoPortal = Awaited<ReturnType<ServicoPortal["resumo"]>>;
+
+export * from "./emprestimos.ts";
+export * from "./mercado-pago.ts";

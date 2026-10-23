@@ -1,0 +1,103 @@
+.radar-mercado {
+  border: 1px solid var(--borda, #dbe2e0);
+  border-radius: 18px;
+  padding: clamp(16px, 3vw, 28px);
+  display: grid;
+  gap: 18px;
+  background: #f8faf9;
+  margin-bottom: 28px;
+}
+.radar-mercado h2 {
+  margin: 6px 0;
+  font-size: clamp(23px, 3vw, 32px);
+}
+.radar-mercado p {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.radar-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.radar-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+.radar-mercado label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+.radar-mercado input:not([type="checkbox"]),
+.radar-mercado select,
+.radar-mercado textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #b9c7c0;
+  border-radius: 9px;
+  padding: 12px;
+  background: white;
+  color: #1f3029;
+  font: inherit;
+}
+.radar-mercado .radar-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.radar-check input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+.radar-preco {
+  font-size: 25px;
+  display: block;
+  color: #254f40;
+}
+.radar-sinal {
+  background: #e0f2e8;
+  color: #174b33;
+  border-radius: 8px;
+  padding: 8px;
+  font-weight: 700;
+}
+.radar-mercado form {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.radar-mercado summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 4px;
+}
+.radar-mercado li {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.radar-mercado nav {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.radar-mercado :focus-visible {
+  outline: 3px solid #167c61;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .radar-mercado {
+    padding: 14px;
+  }
+  .radar-mercado .grupo-topo {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .radar-mercado .plat-botao {
+    white-space: normal;
+  }
+}

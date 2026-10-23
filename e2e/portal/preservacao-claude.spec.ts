@@ -4,8 +4,15 @@ test("preserva radar de leilões, avaliação pública e portal da entrega paral
   const saude = await request.get("/saude");
   expect(saude.ok()).toBeTruthy();
   const modulos = (await saude.json()).modulos;
-  for (const modulo of ["leiloes", "oportunidades", "otica", "portal", "construtora"])
-    expect(modulos).toContain(modulo);
+  // O radar de oportunidades foi unido ao módulo leiloes (não há mais módulo "oportunidades").
+  for (const modulo of ["leiloes", "otica", "portal", "construtora"]) expect(modulos).toContain(modulo);
+  if (process.env.E2E_PRD_URL) {
+    expect(modulos).not.toContain("documentos");
+    expect(modulos).not.toContain("credito");
+  } else {
+    expect(modulos).toContain("documentos");
+    expect(modulos).toContain("credito");
+  }
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
@@ -15,7 +22,7 @@ test("preserva radar de leilões, avaliação pública e portal da entrega paral
     await login.json(),
   );
   await page.goto("/plataforma/leiloes");
-  await expect(page.getByRole("heading", { name: "Radar de leilões e vendas de banco", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Radar de oportunidades/ })).toBeVisible();
   await page.goto("/plataforma/credito");
   await expect(page.getByRole("heading", { name: "Mesa de crédito", exact: true })).toBeVisible();
   await page.goto("/quanto-vale");

@@ -1,0 +1,13 @@
+# Validação e publicação — 22/10/2026
+
+Código da imagem: `dd27db64c1eae5951f4cd147f8db5536afb2de4b`. Build `70d39bbe-5238-4c01-a481-040b64c6d964` aprovado, com testes da imagem, análise de vulnerabilidades e SBOM. Seis checks técnicos do mesmo commit aprovados antes da promoção.
+
+`pnpm verificar`: 729 testes unitários aprovados, tipos, arquitetura sem violações (461 módulos/1570 dependências), licenças em 20 workspaces. `pnpm test:prd`: 7 testes com Postgres real e 38 jornadas desktop/celular; quatro exclusivas de demonstração ignoradas. Knip obrigatório aprovado antes dos ajustes finais, sem novos arquivos/dependências nesses ajustes. Ensaio de histórico em Postgres16 aprovado, preservando checksums, origem e RLS, inclusive com migrador sem bypass.
+
+Homologação autenticada na tag da revisão publicada: painel geral mostra quatro áreas, com mercado prioritário e ausência explícita nas demais; Selic e IPCA consultados nas APIs oficiais. A análise de mercado com Gemini 3.5 Flash foi concluída sobre 524 anúncios, 183 referências externas, 423 com menos de três comparáveis, seis sinais e duas fontes com falha. A primeira execução revelou ambiguidades de semântica e extrapolação sem dados; correção testada antes da promoção. A segunda interpretação diferencia baixa amostragem de ausência total e não extrapola persistência de um retrato único. Financeiro, ótica e obras concluíram diagnósticos de ausência de registros sem chamar o modelo. Não foram cadastrados dados comerciais fictícios, feitas transações, decisões de crédito ou contatos. O histórico anterior de homologação permanece auditável com seus horários; não foi reescrito.
+
+Revisão `casanova-teste-espdd27db6` com 100% do tráfego, origem/reversão `casanova-teste-00070-fen`. Promoção por etag/operação `add961de-7693-4391-a8fe-1ba5123ea9df`. Mesmos env, referências de secrets, conta, volumes e recursos; 14 tags preservadas. Nenhuma migração ou permissão reaplicada nesta publicação. Backup `1792711067248` concluído.
+
+O domínio principal confirmou prontidão persistente e 14 módulos. A sessão autenticada da candidata não é compartilhada com o domínio principal: a conferência das telas privadas foi na tag da revisão exata publicada; o link principal apresentou login normal. Não atribuir a essa verificação uma sessão autenticada no domínio principal. Entrada permanente: https://nossacasa.kytto.com.br/plataforma?locale=pt-BR .
+
+A entrega inclui o código paralelo publicado (246e4d9 como ancestral), além dos relatórios 51af5d3. PR22 permanece aberto para revisão humana, sem aprovação ou merge pelo agente. Conectores comerciais de concessão, cadastros operacionais vazios e agenda automática permanecem dependentes de contratação/configuração/uso; esta publicação não os ativa.

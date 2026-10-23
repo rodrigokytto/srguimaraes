@@ -1,4 +1,4 @@
-import type { Acompanhamento, BuscaSalva, Importacao, Oportunidade } from "./tipos.ts";
+import type { Acompanhamento, BuscaSalva, FonteExterna, Importacao, Oportunidade, RegistroAuditoria } from "./tipos.ts";
 
 /**
  * Onde o radar guarda as oportunidades, as buscas salvas, o acompanhamento da equipe e o
@@ -15,6 +15,12 @@ export interface RepositorioLeiloes {
   salvarAcompanhamento(a: Acompanhamento): Promise<Acompanhamento>;
   listarImportacoes(tenantId: string, limite?: number): Promise<Importacao[]>;
   salvarImportacao(i: Importacao): Promise<void>;
+  listarFontesExternas(tenantId: string): Promise<FonteExterna[]>;
+  salvarFonteExterna(f: FonteExterna): Promise<FonteExterna>;
+  removerFonteExterna(tenantId: string, id: string): Promise<void>;
+  /** Trilha da análise: só inclusão. */
+  registrarAuditoria(r: RegistroAuditoria): Promise<void>;
+  listarAuditoria(tenantId: string, oportunidadeId: string, limite?: number): Promise<RegistroAuditoria[]>;
 }
 
 export class RepositorioMemoriaLeiloes implements RepositorioLeiloes {
@@ -22,6 +28,8 @@ export class RepositorioMemoriaLeiloes implements RepositorioLeiloes {
   buscas = new Map<string, BuscaSalva>();
   acompanhamentos = new Map<string, Acompanhamento>();
   importacoes: Importacao[] = [];
+  fontesExternas = new Map<string, FonteExterna>();
+  auditoria: RegistroAuditoria[] = [];
 
   async listarOportunidades(tenantId: string) {
     return [...this.oportunidades.values()].filter((o) => o.tenantId === tenantId);
@@ -56,5 +64,25 @@ export class RepositorioMemoriaLeiloes implements RepositorioLeiloes {
   }
   async salvarImportacao(i: Importacao) {
     this.importacoes.push(i);
+  }
+  async listarFontesExternas(tenantId: string) {
+    return [...this.fontesExternas.values()].filter((f) => f.tenantId === tenantId);
+  }
+  async salvarFonteExterna(f: FonteExterna) {
+    this.fontesExternas.set(f.id, f);
+    return f;
+  }
+  async removerFonteExterna(tenantId: string, id: string) {
+    if (this.fontesExternas.get(id)?.tenantId === tenantId) this.fontesExternas.delete(id);
+  }
+  async registrarAuditoria(r: RegistroAuditoria) {
+    this.auditoria.push(r);
+  }
+  async listarAuditoria(tenantId: string, oportunidadeId: string, limite = 100) {
+    return this.auditoria
+      .filter((r) => r.tenantId === tenantId && r.oportunidadeId === oportunidadeId)
+      .reverse() // mesmo instante: o registro mais recente primeiro
+      .sort((a, b) => b.em.getTime() - a.em.getTime())
+      .slice(0, limite);
   }
 }
