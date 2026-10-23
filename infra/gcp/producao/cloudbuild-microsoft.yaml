@@ -25,10 +25,35 @@ steps:
     args: [save, -o, /workspace/microsoft.tar, "${_IMAGEM}"]
   - id: vulnerabilidades
     name: ghcr.io/aquasecurity/trivy:0.76.0
-    args: [image, --input, /workspace/microsoft.tar, --scanners, vuln, --severity, "HIGH,CRITICAL", --ignore-unfixed, --exit-code, "1", --format, json, --output, /workspace/relatorios/trivy-microsoft.json]
+    args:
+      [
+        image,
+        --input,
+        /workspace/microsoft.tar,
+        --scanners,
+        vuln,
+        --severity,
+        "HIGH,CRITICAL",
+        --ignore-unfixed,
+        --exit-code,
+        "1",
+        --format,
+        json,
+        --output,
+        /workspace/relatorios/trivy-microsoft.json,
+      ]
   - id: inventario
     name: ghcr.io/aquasecurity/trivy:0.76.0
-    args: [image, --input, /workspace/microsoft.tar, --format, cyclonedx, --output, /workspace/relatorios/sbom-microsoft.cdx.json]
+    args:
+      [
+        image,
+        --input,
+        /workspace/microsoft.tar,
+        --format,
+        cyclonedx,
+        --output,
+        /workspace/relatorios/sbom-microsoft.cdx.json,
+      ]
 images: ["${_IMAGEM}"]
 artifacts:
   objects:

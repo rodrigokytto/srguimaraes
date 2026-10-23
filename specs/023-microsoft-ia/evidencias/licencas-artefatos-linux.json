@@ -268,61 +268,6 @@
           "arquivo": "botocore-1.43.118.dist-info/NOTICE",
           "sha256": "1d1c5a6f3d68cb11f4fad1afa86a7450d0286f15c176ef0ea048f255b46d95b0",
           "bytes": 2467
-        },
-        {
-          "arquivo": "botocore/data/license-manager-linux-subscriptions/2018-05-10/endpoint-rule-set-1.json.gz",
-          "sha256": "34e61e83c1f86fb293ef89c7b39079d6fd6855ae2c2f43e9075ce33125447acb",
-          "bytes": 1318
-        },
-        {
-          "arquivo": "botocore/data/license-manager-linux-subscriptions/2018-05-10/paginators-1.json",
-          "sha256": "f611fcecc5f09f43a2250951c02cb2a1ff8f7bd12c89dd56991037d88bdf2ca5",
-          "bytes": 591
-        },
-        {
-          "arquivo": "botocore/data/license-manager-linux-subscriptions/2018-05-10/service-2.json.gz",
-          "sha256": "7fc24919f7ba191568b122d5333cd56dbee9716efc2118046b9f3cbe3fe73edc",
-          "bytes": 4790
-        },
-        {
-          "arquivo": "botocore/data/license-manager-user-subscriptions/2018-05-10/endpoint-rule-set-1.json.gz",
-          "sha256": "bc346b3edf08187542d4f1322ed128d91cc97ee1c0933d642e6073273d25c312",
-          "bytes": 1171
-        },
-        {
-          "arquivo": "botocore/data/license-manager-user-subscriptions/2018-05-10/paginators-1.json",
-          "sha256": "2cd5e544fce2efc761d18a1c3b84e577c12b22d35b55a7f3f889f168921577eb",
-          "bytes": 944
-        },
-        {
-          "arquivo": "botocore/data/license-manager-user-subscriptions/2018-05-10/service-2.json.gz",
-          "sha256": "740b58fe9cdffbdca695eafb5ac7dd31eb9dce96bdf85b59ad42e406a03544ff",
-          "bytes": 6859
-        },
-        {
-          "arquivo": "botocore/data/license-manager-user-subscriptions/2018-05-10/waiters-2.json",
-          "sha256": "7ec034fe6c02979ed414f8aac495162dbf4013b81df64a414f8c74ffa43b770c",
-          "bytes": 39
-        },
-        {
-          "arquivo": "botocore/data/license-manager/2018-08-01/endpoint-rule-set-1.json.gz",
-          "sha256": "007f0e042e1e1b78740ca704f609000d1804a21e0accfd111dfcaa90cfc8a2b6",
-          "bytes": 1156
-        },
-        {
-          "arquivo": "botocore/data/license-manager/2018-08-01/examples-1.json",
-          "sha256": "2b76fa9a06248adbdc79c4a5253fa257f1100139af3b24aceba88a248e6ac748",
-          "bytes": 44
-        },
-        {
-          "arquivo": "botocore/data/license-manager/2018-08-01/paginators-1.json",
-          "sha256": "bbcde4ba5aca8b343546c575c1f4b1fd48c56e6ef67426f3b497779b6a8a6707",
-          "bytes": 1012
-        },
-        {
-          "arquivo": "botocore/data/license-manager/2018-08-01/service-2.json.gz",
-          "sha256": "489111ec23c7ef553735866921ccbb73bf9fba34032aab4cb59333f1f7c35a79",
-          "bytes": 20604
         }
       ]
     },
@@ -973,11 +918,6 @@
           "arquivo": "litellm-1.100.1.dist-info/licenses/LICENSE",
           "sha256": "b170d6bf8e8835dd357e011681db028f4d51e2fb0ea892058f56e01fb39b8273",
           "bytes": 1419
-        },
-        {
-          "arquivo": "litellm/proxy/auth/litellm_license.py",
-          "sha256": "5e23bc01f166b884f01a4c891be8b0e0e9cf7348684963b77c0c1ebe322cdcda",
-          "bytes": 7506
         }
       ]
     },
@@ -1381,16 +1321,6 @@
           "arquivo": "packaging-26.3.dist-info/licenses/LICENSE.BSD",
           "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5",
           "bytes": 1344
-        },
-        {
-          "arquivo": "packaging/licenses/__init__.py",
-          "sha256": "590d12eee73ddbec53b4e9ee5bfc64d9cb3aacb4940e8ebcba260757ce56740b",
-          "bytes": 7859
-        },
-        {
-          "arquivo": "packaging/licenses/_spdx.py",
-          "sha256": "596ec35e2ca0ebcba9fd8343ff0a51625af548786257815f24b41f7e08613314",
-          "bytes": 51122
         }
       ]
     },
@@ -1957,16 +1887,6 @@
           "bytes": 1344
         },
         {
-          "arquivo": "setuptools/_vendor/packaging/licenses/__init__.py",
-          "sha256": "590d12eee73ddbec53b4e9ee5bfc64d9cb3aacb4940e8ebcba260757ce56740b",
-          "bytes": 7859
-        },
-        {
-          "arquivo": "setuptools/_vendor/packaging/licenses/_spdx.py",
-          "sha256": "596ec35e2ca0ebcba9fd8343ff0a51625af548786257815f24b41f7e08613314",
-          "bytes": 51122
-        },
-        {
           "arquivo": "setuptools/_vendor/platformdirs-4.4.0.dist-info/licenses/LICENSE",
           "sha256": "29e0fd62e929850e86eb28c3fdccf0cefdf4fa94879011cffb3d0d4bed6d4db6",
           "bytes": 1089
@@ -2485,5 +2405,6 @@
       "questionItem": "call_7b6a3c9814c54ba884a607fd2b9cdb60"
     }
   ],
-  "escopoAprovacao": "Inventario das 141 dependencias Python fixadas e seus avisos Linux, incluindo excecoes expressas. Nao substitui os testes, scanner/SBOM da imagem, IAM privado e homologacao da candidata."
+  "escopoAprovacao": "Inventario das 141 dependencias Python fixadas e seus avisos Linux, incluindo excecoes expressas. Nao substitui os testes, scanner/SBOM da imagem, IAM privado e homologacao da candidata.",
+  "metodoAvisos": "Somente arquivos legais por nome e diretorio dist-info/licenses; exclui bytecode e modulos/dados com license no caminho. Nenhum arquivo foi removido dos pacotes."
 }
