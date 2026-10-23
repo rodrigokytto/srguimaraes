@@ -14,3 +14,6 @@ Nenhum deploy, backup ou alteração de tráfego executado pelo Codex nesta roda
 5. Conferir domínio principal, banco persistente, módulos e worker privado; registrar revisão/digest/backup/reversão. Canais e infraestrutura de Workflows são etapa separada, com suas configurações; nenhuma chave ou destinatário deve ir ao repositório.
 
 O radar autônomo desenvolvido na frente do Claude é reutilizado integralmente. Um protótipo alternativo de agenda ficou isolado, sem publicação, para evitar dois executores concorrentes. A fase seguinte do Harvey precisa de fonte/runtime autorizado para descoberta; importação manual e triagem não são apresentadas como prospecção autônoma completa.
+
+## Atualização da main durante a conferência
+Preservados também os PR29/PR30, main86b4c17, que corrigem diagnóstico e permissão de comentários do revisor Vertex. Merge sem conflitos; runtime de mercado/Microsoft permanece igual à candidata anterior. Testes do revisor e das travas de publicação executados novamente. PR31 segue rascunho, sem merge, sem publicação GCP.
