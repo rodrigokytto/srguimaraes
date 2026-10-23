@@ -28,6 +28,29 @@ conta_servico() {
   URL=$(gcloud run services describe "$SERVICO" "${G[@]}" --format='value(status.url)')
   [[ -n "$CONTA" && -n "$URL" ]] || { echo "Não achei a conta de serviço/URL de $SERVICO." >&2; exit 3; }
 }
+# O tráfego do serviço fica fixado em revisões exatas (promoção com etag). Cada "services update" cria uma
+# revisão nova sem tráfego; esta função a coloca no ar, mas só se ela usar a mesma imagem que está com 100%
+# (muda configuração, nunca código). Caso contrário, avisa e não mexe no tráfego.
+aplicar() {
+  local j atual nova img_atual img_nova
+  j=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json)
+  if jq -e '[.spec.traffic[]? | select(.latestRevision == true and (.percent // 0) > 0)] | length > 0' <<<"$j" >/dev/null; then
+    echo "  Tráfego segue a revisão mais recente: configuração já no ar."
+    return 0
+  fi
+  atual=$(jq -r '[.status.traffic[] | select(.percent == 100)][0].revisionName // empty' <<<"$j")
+  nova=$(jq -r '.status.latestReadyRevisionName // empty' <<<"$j")
+  [[ -n "$atual" && -n "$nova" && "$atual" != "$nova" ]] || return 0
+  img_atual=$(gcloud run revisions describe "$atual" "${G[@]}" --format='value(spec.containers[0].image)')
+  img_nova=$(gcloud run revisions describe "$nova" "${G[@]}" --format='value(spec.containers[0].image)')
+  if [[ "$img_atual" != "$img_nova" ]]; then
+    echo "  Atenção: a revisão nova ($nova) usa outra imagem que a do ar ($atual). Tráfego não alterado."
+    echo "  Publique pela candidata (publicar-mercado-autonomo.sh) para levar a configuração junto."
+    return 0
+  fi
+  gcloud run services update-traffic "$SERVICO" "${G[@]}" --to-revisions="${nova}=100" --quiet >/dev/null
+  echo "  Configuração no ar: $nova (mesma imagem; para voltar, update-traffic --to-revisions=${atual}=100)."
+}
 # Cria o segredo se faltar e grava nova versão com o que a pessoa digitar (sem eco).
 segredo_digitado() { # nome rotulo
   local nome=$1 rotulo=$2 valor
@@ -92,6 +115,7 @@ waha)
   gcloud run services update "$SERVICO" "${G[@]}" --quiet \
     --update-env-vars="WAHA_URL=${WAHA_URL%/},WAHA_SESSAO=${SESSAO}" \
     --update-secrets="WAHA_CHAVE=${CHAVE_REF}" >/dev/null
+  aplicar
   echo "WAHA ligado ao site (sessão ${SESSAO}). A sessão precisa estar WORKING no painel do WAHA."
   ;;
 
@@ -117,6 +141,7 @@ equipe)
   else
     gcloud run services update "$SERVICO" "${G[@]}" --quiet --update-env-vars="$ENV" >/dev/null
   fi
+  aplicar
   echo "Equipe configurada. Sem WhatsApp ou sem SMTP, o canal que faltar só não envia."
   ;;
 
@@ -148,6 +173,7 @@ ligar)
   echo "Agenda $AGENDA: todo dia às 6h40 (Cuiabá)."
   # A partir daqui o /leiloes/radar (6h20) cuida só dos leilões; o mercado inteiro roda no Workflows.
   gcloud run services update "$SERVICO" "${G[@]}" --quiet --update-env-vars="MERCADO_ETAPAS=workflows" >/dev/null
+  aplicar
   # Alerta: execução do fluxo com falha, ou nenhum sucesso em 26 h. Vai por e-mail para quem você indicar.
   read -r -p "E-mail para alertas do Cloud Monitoring (Enter para pular): " ALERTA
   if [[ -n "$ALERTA" ]]; then
@@ -193,6 +219,7 @@ testar)
 desligar)
   gcloud scheduler jobs pause "$AGENDA" --location="$REGIAO" --project="$PROJETO" >/dev/null 2>&1 || true
   gcloud run services update "$SERVICO" "${G[@]}" --quiet --remove-env-vars=MERCADO_ETAPAS >/dev/null
+  aplicar
   echo "Agenda pausada; o /leiloes/radar volta a coletar as fontes rápidas e rodar a rotina."
   ;;
 
