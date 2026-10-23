@@ -58,8 +58,9 @@ export class MemoriaAprendizados {
   }
 
   /** Troca o texto de um aprendizado ainda proposto (decisão "Editar" da caixa de aprovação). */
-  editar(id: string, texto: string): Aprendizado {
+  editar(id: string, texto: string, tenantId?: string): Aprendizado {
     const item = this.itens.get(id);
+    if (!item || item.tenantId !== tenantId) throw new Error("Aprendizado não encontrado.");
     if (item?.status !== "proposto") throw new Error("Só aprendizado proposto pode ser editado.");
     if (texto.trim().length < 10) throw new Error("Aprendizado muito curto para ser útil.");
     const atualizado: Aprendizado = { ...item, texto: texto.trim() };
@@ -67,9 +68,9 @@ export class MemoriaAprendizados {
     return atualizado;
   }
 
-  decidir(id: string, status: Exclude<StatusAprendizado, "proposto">, quem: string): Aprendizado {
+  decidir(id: string, status: Exclude<StatusAprendizado, "proposto">, quem: string, tenantId?: string): Aprendizado {
     const item = this.itens.get(id);
-    if (!item) throw new Error(`Aprendizado não encontrado: ${id}`);
+    if (!item || item.tenantId !== tenantId) throw new Error("Aprendizado não encontrado.");
     if (status === "aprovado" && item.status === "descartado") {
       throw new Error("Aprendizado descartado não pode ser aprovado; proponha de novo.");
     }

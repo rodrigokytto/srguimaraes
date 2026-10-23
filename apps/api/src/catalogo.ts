@@ -135,8 +135,12 @@ async function referenciasFinanciamento() {
 export const imobiliaria = criarModuloImobiliaria({
   repositorio,
   referenciasFinanciamento,
+  segredoProprietario: process.env.PROPRIETARIO_SEGREDO || process.env.PAINEL_SEGREDO || undefined,
   redigir: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "redacao_anuncio", prompt })).texto
+    : undefined,
+  atenderPublico: temIA
+    ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "atendimento_site", prompt })
     : undefined,
 });
 
@@ -555,12 +559,6 @@ export const canais = criarModuloCanais({
     const ctx = { ...deps, tenantId, usuarioId: AGENTE_ATENDENTE, permissoes: new Set(["pessoas.ler"]) };
     const achadas = (await f.executar(ctx, { termo: telefone })) as { id: string }[];
     return achadas.length === 1 ? (achadas[0]?.id ?? null) : null;
-  },
-  async limiteContatoExterno(deps, tenantId, pessoaId) {
-    const f = ferramentaDe("crm_pode_contatar");
-    if (!f) return { permitido: true };
-    const ctx = { ...deps, tenantId, usuarioId: AGENTE_ATENDENTE, permissoes: new Set(["crm.ler"]) };
-    return (await f.executar(ctx, { pessoaId })) as { permitido: boolean; motivo?: string };
   },
   exemplo: process.env.NODE_ENV !== "production" && process.env.CANAIS_EXEMPLO !== "0",
 });

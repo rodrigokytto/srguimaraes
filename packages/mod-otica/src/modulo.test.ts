@@ -237,6 +237,10 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     await op.vendas.devolver({ id: a.id, motivo: "Arrependimento" });
     expect((await op.estoque.saldos({ lojaId: loja.id }))[0]?.itens[0]?.quantidade).toBe(10);
     expect(eventos.historico.filter((e) => e.tipo === "otica.venda.devolvida")).toHaveLength(1);
+    for (const evento of eventos.historico.filter((evento) => evento.tipo.startsWith("otica.venda."))) {
+      expect(evento.dados).toMatchObject({ empresaId: E, vendaId: a.id, totalCentavos: a.totalCentavos });
+      expect(evento.dados).toHaveProperty("status");
+    }
     await expect(
       op.vendas.registrar({ ...entrada, chave: "venda-grande-02", itens: [{ produtoId: lente.id, quantidade: 11 }] }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });

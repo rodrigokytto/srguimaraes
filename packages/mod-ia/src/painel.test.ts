@@ -107,6 +107,36 @@ function montar(opcoes: { proprioFalha?: boolean; guarda?: typeof guardaFalso; e
 }
 const GESTOR = ["ia.ler", "ia.configurar", "ia.aprovar", "ia.avaliar", "ia.usar"];
 
+describe("isolamento da decisão legada de aprendizados", () => {
+  it("recusa decisão de outro tenant mesmo conhecendo o identificador", async () => {
+    const { ia, chamador } = montar();
+    const aprendizado = await chamador(["ia.usar"]).aprendizados.propor({
+      tarefa: "redacao_anuncio",
+      texto: "Informe somente características verificadas do imóvel.",
+      origem: "revisão da equipe",
+    });
+    await expect(
+      chamador(["ia.administrar"], "outro-administrador", OUTRO).aprendizados.decidir({
+        id: aprendizado.id,
+        decisao: "aprovado",
+      }),
+    ).rejects.toThrow(/Aprendizado não encontrado/);
+    expect(ia.memoria.obter(aprendizado.id)?.status).toBe("proposto");
+    await chamador(["ia.administrar"]).aprendizados.decidir({ id: aprendizado.id, decisao: "aprovado" });
+    expect(ia.memoria.ativosPara("redacao_anuncio", T)).toHaveLength(1);
+    expect(ia.memoria.ativosPara("redacao_anuncio", OUTRO)).toEqual([]);
+  });
+
+  it("não permite ao administrador de tenant alterar regras da instalação", async () => {
+    const { ia, chamador } = montar();
+    const regra = ia.memoria.regra("*", "Não invente condições de financiamento.", "instalação");
+    await expect(
+      chamador(["ia.administrar"]).aprendizados.decidir({ id: regra.id, decisao: "desligado" }),
+    ).rejects.toThrow(/Aprendizado não encontrado/);
+    expect(ia.memoria.obter(regra.id)?.status).toBe("aprovado");
+  });
+});
+
 describe("registro de chamadas e visão geral", () => {
   it("grava cada chamada com custo pela tabela, reserva, moderação e entrada mascarada", async () => {
     const { ia, chamador } = montar({ proprioFalha: true });

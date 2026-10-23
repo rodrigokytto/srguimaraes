@@ -1,10 +1,11 @@
 import { type Banco, comTenant } from "@plataforma/db";
+import type { EventoDominio } from "@plataforma/modulo-sdk";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
-import type { FiltroSugestoes, RepositorioImobiliaria } from "./repositorio.ts";
+import type { EventoPedido, FiltroSugestoes, RepositorioImobiliaria } from "./repositorio.ts";
 import {
   auditoria,
   buscas,
@@ -276,6 +277,39 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         .where(and(eq(leads.tenantId, lead.tenantId), eq(leads.empresaId, lead.empresaId), eq(leads.id, lead.id)));
       if (!atual) throw Error("Chave não disponível.");
       return { novo: false, lead: leadDeLinha(atual) };
+    });
+  }
+
+  async criarPedidoComEvento(lead: Lead, evento: EventoDominio) {
+    if (evento.tenantId !== lead.tenantId || evento.aggregateId !== lead.id)
+      throw new Error("Evento incompatível com pedido.");
+    return comTenant(this.banco, lead.tenantId, async (tx) => {
+      const [criado] = await tx.insert(leads).values(lead).onConflictDoNothing({ target: leads.id }).returning();
+      if (!criado) {
+        const [atual] = await tx
+          .select()
+          .from(leads)
+          .where(and(eq(leads.id, lead.id), eq(leads.empresaId, lead.empresaId)));
+        if (!atual || atual.nome !== lead.nome || atual.telefone !== lead.telefone || atual.tipo !== lead.tipo)
+          throw new Error("Chave de pedido já utilizada com outros dados.");
+        return { novo: false, lead: leadDeLinha(atual) };
+      }
+      await tx.execute(sql`insert into imobiliaria.evento_pedido(tenant_id,id,empresa_id,evento)
+        values(${lead.tenantId},${evento.id},${lead.empresaId},${JSON.stringify(evento)}::jsonb)`);
+      return { novo: true, lead: leadDeLinha(criado) };
+    });
+  }
+  async listarEventosPendentes(tenant: string, limite: number): Promise<EventoPedido[]> {
+    return comTenant(this.banco, tenant, async (tx) => {
+      const resultado =
+        await tx.execute(sql`select evento, empresa_id as "empresaId", entregue from imobiliaria.evento_pedido
+        where entregue=false order by id limit ${Math.max(1, Math.min(500, limite))}`);
+      return resultado.rows as unknown as EventoPedido[];
+    });
+  }
+  async confirmarEvento(tenant: string, id: string) {
+    await comTenant(this.banco, tenant, async (tx) => {
+      await tx.execute(sql`update imobiliaria.evento_pedido set entregue=true where id=${id}`);
     });
   }
 

@@ -38,13 +38,18 @@ export function respeitaLimiteContato(
     .sort((a, b) => b.ocorridaEm.getTime() - a.ocorridaEm.getTime());
 
   const inicioPeriodo = new Date(agora.getTime() - politica.periodoDias * 86_400_000);
-  const noPeriodo = daPessoa.filter((c) => c.ocorridaEm >= inicioPeriodo);
+  const noPeriodo = daPessoa.filter((c) => c.ocorridaEm > inicioPeriodo);
   if (noPeriodo.length >= politica.maximoNoPeriodo) {
-    const maisAntigo = noPeriodo[noPeriodo.length - 1]!;
+    const maisAntigo = noPeriodo[politica.maximoNoPeriodo - 1]!;
     return {
       permitido: false,
       motivo: `Limite de ${politica.maximoNoPeriodo} contatos em ${politica.periodoDias} dias atingido.`,
-      liberadoEm: new Date(maisAntigo.ocorridaEm.getTime() + politica.periodoDias * 86_400_000),
+      liberadoEm: new Date(
+        Math.max(
+          maisAntigo.ocorridaEm.getTime() + politica.periodoDias * 86_400_000,
+          noPeriodo[0]!.ocorridaEm.getTime() + politica.intervaloMinimoHoras * 3_600_000,
+        ),
+      ),
     };
   }
 
@@ -52,7 +57,11 @@ export function respeitaLimiteContato(
   if (ultimo) {
     const liberadoEm = new Date(ultimo.ocorridaEm.getTime() + politica.intervaloMinimoHoras * 3_600_000);
     if (liberadoEm > agora) {
-      return { permitido: false, motivo: `Intervalo mínimo de ${politica.intervaloMinimoHoras}h entre contatos.`, liberadoEm };
+      return {
+        permitido: false,
+        motivo: `Intervalo mínimo de ${politica.intervaloMinimoHoras}h entre contatos.`,
+        liberadoEm,
+      };
     }
   }
   return { permitido: true };

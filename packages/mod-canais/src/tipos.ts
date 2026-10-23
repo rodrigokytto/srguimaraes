@@ -150,6 +150,9 @@ export interface Envio {
   template: { nome: string; idioma: string; variaveis: string[]; categoria: Template["categoria"] } | null;
   /** Mensagem ativa (marketing): passou por consentimento, descadastro e limite de contato do grupo. */
   ativo: boolean;
+  resultadoIncerto?: boolean;
+  pessoaIdContato?: string | null;
+  empresaIdContato?: string;
   estado: EstadoEnvio;
   tentativas: number;
   proximaTentativaEm: string | null;

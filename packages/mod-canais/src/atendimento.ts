@@ -3,7 +3,7 @@
  * Rede (Meta, IA) só fora das transações do repositório.
  */
 import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
-import { respeitaLimiteContato } from "@plataforma/mod-crm";
+import { NOME_SERVICO_CONTATOS, type ServicoContatos } from "@plataforma/mod-crm";
 import {
   BarramentoMemoria,
   type ContextoPlataforma,
@@ -42,12 +42,6 @@ export interface DependenciasCentral {
   ferramentas: () => FerramentaAgente[];
   /** Busca a pessoa (Cliente 360) pelo telefone E.164; só um resultado exato vincula. */
   identificarPessoa?: (deps: DependenciasModulo, tenantId: string, telefone: string) => Promise<string | null>;
-  /** Limite de contato do grupo registrado fora do atendimento (CRM). */
-  limiteContatoExterno?: (
-    deps: DependenciasModulo,
-    tenantId: string,
-    pessoaId: string,
-  ) => Promise<{ permitido: boolean; motivo?: string }>;
   agora?: () => Date;
 }
 
@@ -311,11 +305,18 @@ export class CentralAtendimento {
    * consentimento (marketing próprio, ou compartilhamento no grupo quando a pessoa não tem vínculo
    * com a empresa) e limite de contato do grupo (4 em 30 dias, 48 h entre contatos).
    */
-  async verificarAtivo(
-    t: string,
-    c: Conversa,
-    conferirLimites = true,
-  ): Promise<{ permitido: boolean; motivo?: string }> {
+  async verificarAtivo(t: string, c: Conversa): Promise<{ permitido: boolean; motivo?: string }> {
+    const autorizacao = await this.verificarConsentimentoAtivo(t, c);
+    if (!autorizacao.permitido || !c.pessoaId) return autorizacao;
+    try {
+      return await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).consultar(t, c.pessoaId);
+    } catch {
+      return { permitido: false, motivo: "Serviço global de contatos indisponível: mensagem ativa bloqueada." };
+    }
+  }
+
+  /** Revalida autorização no despacho sem contar a reserva do próprio envio como novo contato. */
+  private async verificarConsentimentoAtivo(t: string, c: Conversa): Promise<{ permitido: boolean; motivo?: string }> {
     if (!c.pessoaId)
       return { permitido: false, motivo: "Contato sem cadastro no Cliente 360: não há consentimento verificável." };
     if (await this.d.servico.temOptOut(t, c.telefone))
@@ -342,19 +343,6 @@ export class CentralAtendimento {
     } catch {
       return { permitido: false, motivo: "Não foi possível conferir o consentimento: mensagem ativa bloqueada." };
     }
-    // O contato desta fila já foi reservado atomicamente. Na entrega, revalidar autorização sem contar a própria reserva duas vezes.
-    if (!conferirLimites) return { permitido: true };
-    const agora = this.agora();
-    const proprio = respeitaLimiteContato(await this.d.servico.contatosAtivos(t, c.pessoaId), c.pessoaId, agora);
-    if (!proprio.permitido) return { permitido: false, motivo: proprio.motivo };
-    if (this.d.limiteContatoExterno) {
-      try {
-        const externo = await this.d.limiteContatoExterno(this.deps, t, c.pessoaId);
-        if (!externo.permitido) return { permitido: false, motivo: externo.motivo ?? "Limite de contato do grupo." };
-      } catch {
-        return { permitido: false, motivo: "Não foi possível conferir o limite de contato do grupo." };
-      }
-    }
     return { permitido: true };
   }
 
@@ -362,35 +350,40 @@ export class CentralAtendimento {
 
   /** Envia o que está pronto. Sem token configurado, nada sai: o envio falha com motivo e pode ser reprocessado. */
   async processarFila(t: string, envioId?: string) {
+    // Recupera confirmação local cujo registro global falhou, inclusive após webhook tardio.
+    if (this.deps.servicos.existe(NOME_SERVICO_CONTATOS)) {
+      for (const e of await this.d.servico.listarEnvios(t)) {
+        if (e.ativo && ["enviado", "entregue", "lido"].includes(e.estado))
+          await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).confirmar(t, `canais:${e.id}`);
+      }
+    }
     const lote = await this.d.servico.reservar(t, 20, envioId);
     const resultados = [];
     for (const { envio, conversa, mensagem } of lote) {
+      const liberarReserva = async () => {
+        if (envio.ativo && this.deps.servicos.existe(NOME_SERVICO_CONTATOS))
+          await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).cancelar(t, `canais:${envio.id}`);
+      };
       const canal = await this.d.servico.canal(t, envio.canalId);
       const cred = canal ? this.credencial(canal) : null;
-      if (!canal || !cred) {
+      if (!canal || !cred || !canal.ativo) {
+        await liberarReserva();
         resultados.push(
           await this.d.servico.concluir(t, envio.id, {
             ok: false,
             retentavel: false,
-            erro: canal?.exemplo
-              ? "Canal de exemplo: nada é enviado."
-              : "Canal não configurado (token ausente no ambiente): nada foi enviado.",
+            erro:
+              canal && !canal.ativo
+                ? "Canal desativado: nada foi enviado."
+                : canal?.exemplo
+                  ? "Canal de exemplo: nada é enviado."
+                  : "Canal não configurado (token ausente no ambiente): nada foi enviado.",
           }),
         );
         continue;
       }
       if (envio.ativo) {
-        const autorizacao = await this.verificarAtivo(t, conversa, false);
-        if (!autorizacao.permitido) {
-          resultados.push(
-            await this.d.servico.concluir(t, envio.id, {
-              ok: false,
-              retentavel: false,
-              erro: `Envio ativo bloqueado: ${autorizacao.motivo}`,
-            }),
-          );
-          continue;
-        }
+        // Consentimento e limite do grupo são conferidos abaixo, na reserva do diário único do CRM.
         const modelos = await this.d.servico.listarTemplates(t);
         if (
           !envio.template ||
@@ -403,6 +396,7 @@ export class CentralAtendimento {
               (!m.canalId || m.canalId === conversa.canalId),
           )
         ) {
+          await liberarReserva();
           resultados.push(
             await this.d.servico.concluir(t, envio.id, {
               ok: false,
@@ -423,6 +417,50 @@ export class CentralAtendimento {
         );
         continue;
       }
+      if (envio.ativo) {
+        const autorizacao = await this.verificarConsentimentoAtivo(t, conversa);
+        if (!autorizacao.permitido) {
+          await liberarReserva();
+          resultados.push(
+            await this.d.servico.concluir(t, envio.id, {
+              ok: false,
+              retentavel: false,
+              erro: autorizacao.motivo ?? "Mensagem ativa sem autorização vigente.",
+            }),
+          );
+          continue;
+        }
+        try {
+          const reserva = await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).reservar(t, {
+            pessoaId: conversa.pessoaId!,
+            empresaId: conversa.empresaId,
+            chave: `canais:${envio.id}`,
+            canal: "whatsapp",
+          });
+          if (!reserva.permitido || reserva.estado === "confirmado") {
+            resultados.push(
+              await this.d.servico.concluir(t, envio.id, {
+                ok: false,
+                retentavel: false,
+                erro:
+                  reserva.estado === "confirmado"
+                    ? "Contato já confirmado no grupo: concilie o status sem reenviar."
+                    : (reserva.motivo ?? "Limite global bloqueou a mensagem."),
+              }),
+            );
+            continue;
+          }
+        } catch {
+          resultados.push(
+            await this.d.servico.concluir(t, envio.id, {
+              ok: false,
+              retentavel: false,
+              erro: "Não foi possível reservar o limite global: nada foi enviado.",
+            }),
+          );
+          continue;
+        }
+      }
       const saida: SaidaMeta =
         envio.tipo === "template" && envio.template
           ? {
@@ -434,12 +472,29 @@ export class CentralAtendimento {
             }
           : { tipo: "texto", para: conversa.telefone, texto: mensagem.texto ?? "" };
       let r: Awaited<ReturnType<AdaptadorWhatsApp["enviar"]>>;
+      // Se o processo morrer após a chamada externa, a incerteza já está persistida.
+      await this.d.servico.marcarIncerto(t, envio.id);
       try {
         r = await this.d.adaptador.enviar(cred, saida);
-      } catch (e) {
-        r = { ok: false, retentavel: true, erro: e instanceof Error ? e.message.slice(0, 200) : "erro no envio" };
+      } catch {
+        r = {
+          ok: false,
+          retentavel: false,
+          incerto: true,
+          erro: "Resultado do envio incerto: concilie com o provedor antes de reenviar.",
+        };
+        await this.d.servico.marcarIncerto(t, envio.id);
       }
-      resultados.push(await this.d.servico.concluir(t, envio.id, r));
+      if (!r.ok && r.incerto) {
+        await this.d.servico.marcarIncerto(t, envio.id);
+        r = { ...r, retentavel: false };
+      }
+      const concluido = await this.d.servico.concluir(t, envio.id, r);
+      resultados.push(concluido);
+      if (envio.ativo && r.ok)
+        await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).confirmar(t, `canais:${envio.id}`);
+      else if (envio.ativo && !r.ok && !r.incerto && !concluido.resultadoIncerto && !r.retentavel)
+        await this.deps.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).cancelar(t, `canais:${envio.id}`);
     }
     return resultados;
   }

@@ -174,6 +174,11 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
   };
   const rotas = [
     rota(
+      "atendimento_site",
+      "Você atende visitantes do site imobiliário em português do Brasil. Use somente os dados fornecidos, preserve os códigos dos imóveis e nunca prometa aprovação de crédito ou condições não verificadas.",
+      { moderada: true },
+    ),
+    rota(
       "atendimento_whatsapp",
       "Você atende clientes do grupo pelo WhatsApp em português do Brasil, com mensagens curtas. Use só as ferramentas e os dados fornecidos. Nunca prometa aprovação de crédito.",
       { moderada: true },
@@ -343,8 +348,8 @@ export function criarModuloIA(config: ConfigModuloIA) {
   caixa.aoDecidir("aprendizado", async (tenantId, item, decisao, por, texto) => {
     const id = item.ref.aprendizadoId;
     if (!id || !memoria.obter(id)) return;
-    if (decisao === "editar" && texto) memoria.editar(id, texto);
-    const final = memoria.decidir(id, decisao === "rejeitar" ? "descartado" : "aprovado", por);
+    if (decisao === "editar" && texto) memoria.editar(id, texto, tenantId);
+    const final = memoria.decidir(id, decisao === "rejeitar" ? "descartado" : "aprovado", por, tenantId);
     await repositorio.transacao(tenantId, (tx) =>
       tx.salvar("aprendizado", id, null, { ...final, decididoEm: final.decididoEm?.toISOString() }),
     );
@@ -388,7 +393,9 @@ export function criarModuloIA(config: ConfigModuloIA) {
         ),
       decidir: procedimentoComPermissao("ia.administrar")
         .input(z.object({ id: z.string(), decisao: z.enum(["aprovado", "descartado", "desligado"]) }))
-        .mutation(({ ctx, input }) => memoria.decidir(input.id, input.decisao, ctx.usuarioId ?? "administrador")),
+        .mutation(({ ctx, input }) =>
+          memoria.decidir(input.id, input.decisao, ctx.usuarioId ?? "administrador", ctx.tenantId),
+        ),
     }),
     uso: procedimentoComPermissao("ia.administrar").query(({ ctx }) =>
       usos.filter((u) => u.tenantId === ctx.tenantId).slice(-200),

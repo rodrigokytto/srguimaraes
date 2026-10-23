@@ -114,6 +114,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ~0.3.16
         version: 0.3.16
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
       drizzle-orm:
         specifier: ^0.44.0
         version: 0.44.7(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)

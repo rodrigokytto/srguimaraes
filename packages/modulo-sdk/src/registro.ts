@@ -51,7 +51,7 @@ export async function montarPlataforma(
   for (const modulo of modulos) {
     await modulo.iniciar?.(deps);
     for (const [tipo, tratador] of Object.entries(modulo.eventosConsumidos ?? {})) {
-      deps.eventos.assinar(tipo, tratador);
+      deps.eventos.assinar(tipo, tratador, `${modulo.nome}:${tipo}`);
     }
     for (const ferramenta of modulo.ferramentas ?? []) {
       if (nomesFerramentas.has(ferramenta.nome)) {

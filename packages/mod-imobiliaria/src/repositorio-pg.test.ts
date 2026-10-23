@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Banco } from "@plataforma/db";
+import { novoEvento } from "@plataforma/modulo-sdk";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CONFIG_PADRAO } from "./agentes.ts";
@@ -20,6 +21,7 @@ describe("repositório Postgres", () => {
     await pg.exec(readFileSync(new URL("../migrations/0002_inteligencia.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0003_auditoria.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0004_proxima_acao.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0005_eventos_pedido.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
     await repo.salvarSite(siteCasaNova());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
@@ -96,6 +98,29 @@ describe("repositório Postgres", () => {
     ).not.toBeNull();
     await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, modelo.id, { status: "perdido" }, agora);
     await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, { status: "perdido" }, agora);
+  });
+
+  it("pedido e evento gravam juntos: colisão no outbox reverte o pedido e replay não duplica", async () => {
+    const [modelo] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+    const pedido = { ...modelo!, id: crypto.randomUUID() };
+    const evento = novoEvento(
+      "imobiliaria.lead.recebido",
+      DEMO_TENANT,
+      { leadId: pedido.id },
+      { id: "evento-atomico-teste", aggregateId: pedido.id },
+    );
+    await repo.criarPedidoComEvento(pedido, evento);
+    expect((await repo.criarPedidoComEvento(pedido, evento)).novo).toBe(false);
+    const segundo = { ...pedido, id: crypto.randomUUID() };
+    await expect(repo.criarPedidoComEvento(segundo, { ...evento, aggregateId: segundo.id })).rejects.toThrow();
+    expect(await repo.obterLead(DEMO_TENANT, segundo.id)).toBeNull();
+    expect((await repo.listarEventosPendentes(DEMO_TENANT, 10)).filter((r) => r.evento.id === evento.id)).toHaveLength(
+      1,
+    );
+    await repo.confirmarEvento(DEMO_TENANT, evento.id);
+    expect((await repo.listarEventosPendentes(DEMO_TENANT, 10)).filter((r) => r.evento.id === evento.id)).toHaveLength(
+      0,
+    );
   });
 
   it("acha o site pela chave e pelo domínio", async () => {

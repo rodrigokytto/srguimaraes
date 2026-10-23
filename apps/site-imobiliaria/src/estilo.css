@@ -3339,7 +3339,8 @@ body:has(.barra-acao) .rodape {
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 40;
+  /* O diálogo aberto precisa ficar acima do aviso de privacidade (50), inclusive no celular. */
+  z-index: 55;
   width: min(400px, calc(100vw - 32px));
   height: min(620px, calc(100vh - 48px));
   display: flex;

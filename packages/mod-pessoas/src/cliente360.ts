@@ -910,6 +910,35 @@ export class ServicoCliente360 {
     return this.armazem.transacao(tenantId, (tx) => this.canonica(tx, pessoaId).catch(() => null));
   }
 
+  /** Identidade e decisões para serviços de domínio, sem expor dados de contato. */
+  async identidade(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return null;
+      const [pessoa] = await tx.listar<Pessoa360>("pessoa", { id });
+      if (!pessoa || pessoa.status === "anonimizada") return null;
+      const aliases: string[] = [];
+      for (const p of await tx.listar<Pessoa360>("pessoa")) {
+        if ((await this.canonica(tx, p.id).catch(() => null)) === id) aliases.push(p.id);
+      }
+      return { pessoaId: id, aliases };
+    });
+  }
+
+  async decisoesConsentimento(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return [];
+      const [pessoa] = await tx.listar<Pessoa360>("pessoa", { id });
+      if (!pessoa || pessoa.status === "anonimizada") return [];
+      const registros = await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: id });
+      if (!registros.length) return [];
+      return (await tx.listar<Consentimento360>("consentimento", { registroId: registros.map((r) => r.id) })).map(
+        ({ empresaId, finalidade, situacao, baseLegal, em }) => ({ empresaId, finalidade, situacao, baseLegal, em }),
+      );
+    });
+  }
+
   private async dados(tx: TransacaoPessoas, pessoaId: string): Promise<DadosPessoa> {
     const registros = await tx.listar<RegistroFonte>("registro_fonte", { pessoaId });
     const ids = registros.map((r) => r.id);
