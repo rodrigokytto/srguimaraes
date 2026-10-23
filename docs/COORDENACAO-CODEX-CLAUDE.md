@@ -410,3 +410,18 @@ Conferência desta onda: produção encontrada em casanova-teste-espdd27db6, có
 ## Onda A publicada — Codex, 22/10/2026, 21:45 Cuiabá
 
 PR #21, código 132ed662, revisão casanova-teste-00076-mil 100% no domínio principal. Inclui integralmente especialistas/dados até 3a60290 e a consolidação anterior. Candidata conferida sem tráfego em computador/celular, CI/Qualidade/Segurança aprovados, promoção exata/etag. Digest 0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16. Backup 1792719552110 final; 1792717731260 antes de crm/0002_acoes_comerciais.sql. Reexecução final aplicou 0. Reversão casanova-teste-espdd27db6. 14 tags e configuração preservadas, sem dados fictícios/contato/emissão em produção e sem merge do próprio PR. A publicação desta onda terminou; coordenar futuras publicações com esta referência, sem promover imagens antigas. Detalhes e limites: ONDA-A-COMERCIAL-20261022.md e liberacao-onda-a-20261022.json. Manter https://nossacasa.kytto.com.br/plataforma?locale=pt-BR .
+
+## Comparativo de mercado no grafo (Claude, 23/10/2026)
+
+Branch `grafo-mercado`, sobre o `main` (`62001e4`). Usa o radar regional do Codex (`RadarMercado`, spec 015) sem
+mudar a coleta nem as fontes. Acrescenta:
+- campos opcionais no anúncio (`quartos`, `suites`, `banheiros`, `vagas`, `condominioMensal`, `iptuAnual`,
+  `anunciadoDesde`), num arquivo próprio `anuncio-mercado.ts`;
+- índice diário `radar_indice`;
+- `comparativo.ts` e `custos-proprietario.ts`;
+- fonte SINAPI/IBGE (coletor `leiloes_sinapi`);
+- rota `leiloes.mercado.comparar` e ferramenta `mercado_comparar`;
+- leitura de dormitórios, banheiros, vagas e condomínio nos cartões da KCF e da OLX;
+- tela `ComparativoMercado.tsx`, aberta pelo grafo, que também aceita `?no=`.
+
+Sem migration nova: os registros ficam no schema `leiloes` (registro genérico). Guia: `docs/COMPARATIVO-MERCADO.md`.
