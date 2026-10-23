@@ -1,0 +1,15 @@
+{
+  "projetos": {
+    "agent-framework-core": "1.23.0",
+    "graphrag": "3.3.0"
+  },
+  "plataforma": "Linux x86_64 Python 3.12",
+  "distribuicoes": 141,
+  "lockSHA256": "591e8a59177d4d812570d57bf367d41a3336ddccd829ef23a85527478048610a",
+  "excecaoAprovada": false,
+  "implementado": false,
+  "instaladoNoRuntime": false,
+  "ativadoEmProducao": false,
+  "gate": "MPL recusada pela constituição VI; proposta aguardando decisão expressa",
+  "producaoAtualPreservada": "casanova-teste-espdd27db6"
+}

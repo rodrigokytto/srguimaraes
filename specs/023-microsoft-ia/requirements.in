@@ -1,0 +1,3 @@
+# Projetos oficiais; somente núcleo MAF, sem core[all]/conectores preview.
+agent-framework-core==1.23.0
+graphrag==3.3.0
