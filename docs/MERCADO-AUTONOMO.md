@@ -121,17 +121,33 @@ Como funciona:
 - Endereços e números ficam no Secret Manager (`casanova-equipe-emails`, `casanova-equipe-whatsapp`). A resposta
   da API e os registros guardam só a contagem.
 
-## Ligar em produção (responsável, no Mac com gcloud logado)
+## Publicar e ligar (responsável, no Mac com git e gcloud logados)
+
+Autorizado pelo responsável em 23/10/2026. Um comando faz tudo e para antes de promover:
 
 ```bash
-bash infra/gcp/producao/mercado-autonomo.sh conferir                 # acha o WAHA que já existe no GCP
-bash infra/gcp/producao/mercado-autonomo.sh waha https://<waha> default [projects/<n>/secrets/<chave>]
-bash infra/gcp/producao/mercado-autonomo.sh equipe                   # digita e-mails, números e SMTP
-bash infra/gcp/producao/mercado-autonomo.sh ligar                    # Workflows, Scheduler, Monitoring
-bash infra/gcp/producao/mercado-autonomo.sh testar
+cd ~/dev/Imob_facil && bash infra/gcp/producao/publicar-mercado-autonomo.sh tudo
 ```
 
-Antes, publique uma versão do site que tenha estas rotas. Para voltar ao modo anterior, use `desligar`.
+1. **enviar:** push de `grafo-mercado` e `mercado-autonomo` e abertura do PR para o `main` (`gh`). O merge é da
+   equipe, depois da revisão.
+2. **imagem:**
+   - descobre o commit em produção pela tag da imagem e para se ele não estiver contido na branch, para não
+     apagar publicação do Codex;
+   - para também se a branch trouxer migration nova;
+   - constrói a imagem numa cópia limpa (Cloud Build).
+3. **candidata:**
+   - sobe a revisão sem tráfego;
+   - testa saúde, a tela, o 401 do agendador, a lista de fontes e uma coleta.
+   Se algum teste falhar, para.
+4. **promover:** pede que você digite `PROMOVER` e troca o tráfego com etag, detectando publicação paralela.
+5. **ligar:**
+   - roda `mercado-autonomo.sh`: conferir (acha o WAHA), waha, equipe (você digita e-mails, números e senha de
+     app), ligar (Workflows, Scheduler e Monitoring) e testar;
+   - cada mudança de configuração entra no ar só se a revisão nova usar a mesma imagem da produção.
+
+Para voltar: `bash infra/gcp/producao/publicar-mercado-autonomo.sh voltar <revisão anterior>`. O script mostra o
+nome dela. Para desligar só o mercado: `mercado-autonomo.sh desligar`.
 
 ## Tela
 

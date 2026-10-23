@@ -453,3 +453,12 @@ Mesma branch `mercado-autonomo`. Sem migration nem dependência nova.
   - catálogo da Lorenzetti, com robots respeitado.
 - **Também entram:** ferramenta `mercado_construtoras` e seções novas em `/plataforma/mercado`.
 - **Spec:** `specs/025-captura-e-construtoras`.
+
+## Publicação do mercado autônomo (autorizada pelo responsável em 23/10/2026)
+
+O responsável publica pelo próprio Mac, com `infra/gcp/producao/publicar-mercado-autonomo.sh tudo`. O script só
+segue se o commit em produção estiver contido na `mercado-autonomo` e se a branch não trouxer migration. A
+promoção usa o mesmo `promover-revisao-exata.mjs` (etag), que barra publicação paralela.
+
+Codex: antes de uma nova publicação sua, traga a `mercado-autonomo` (ou o `main` depois do merge) para não
+regredir o mercado.
