@@ -2,8 +2,12 @@
 
 ## Estado desta entrega
 
-Alternativa preparada, ainda sem IAM aplicado e sem ativação. Não muda o Cloud Run,
-o banco, as contas do Claude ou a imagem que atende produção. Não requer GEMINI_API_KEY.
+O PR #25 foi integrado em `integracao-final-20261022`. Os recursos IAM exclusivos
+foram aplicados e a variável `REVISOR_PR_PROVEDOR=vertex` foi configurada em 23/10/2026.
+A homologação real deve ser comprovada pelo comentário do revisor e pela execução bem-sucedida
+no GitHub Actions; configuração aplicada, isoladamente, não comprova a inferência.
+Não muda o Cloud Run, o banco, as contas do Claude ou a imagem que atende produção.
+Não requer GEMINI_API_KEY.
 Substitui o PR-Agent por uma chamada REST pequena ao Vertex, sem dependências adicionais.
 A configuração `.pr_agent.toml` permanece para quem optar expressamente pelo provedor antigo.
 
@@ -27,6 +31,8 @@ A configuração `.pr_agent.toml` permanece para quem optar expressamente pelo p
   PRs de forks não são aceitos, inclusive em execução manual.
   O modelo não tem ferramentas, permissões de merge, acesso direto ao GitHub ou ao GCP.
 - A saída é validada e escapada antes de publicar comentário. Não é aprovação de código.
+  O token do job tem `pull-requests: write` para publicar comentários; não recebe `issues: write`.
+  O script usa essa permissão exclusivamente no endpoint de comentário e não chama aprovação ou merge.
   PR alterado durante a inferência é recusado antes da publicação; uma alteração após a última
   consulta ainda é possível, por isso o comentário identifica expressamente o commit examinado.
 
