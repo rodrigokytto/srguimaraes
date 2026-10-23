@@ -21,3 +21,15 @@ test("o detalhe do imóvel abre a partir da busca", async ({ page }) => {
   await expect(page).toHaveURL(/\/imovel\//);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+test("assistente público consulta o acervo e mantém a alternativa determinística", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir o assistente do site" }).click();
+  const dialogo = page.getByRole("dialog", { name: /Assistente da/ });
+  await dialogo.getByLabel("Sua mensagem").fill("quero uma casa");
+  await dialogo.getByRole("button", { name: "Enviar", exact: true }).click();
+  await expect(dialogo.locator(".do-assistente").last()).toContainText("Encontrei");
+  await expect(dialogo.locator(".assistente-cartoes li").first()).toBeVisible();
+  await dialogo.getByRole("button", { name: "Fechar o assistente" }).click();
+  await expect(page.getByRole("button", { name: "Abrir o assistente do site" })).toBeVisible();
+});

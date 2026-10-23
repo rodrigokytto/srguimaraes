@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore } from "@plataforma/mod-core";
+import { reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
 import { BarramentoOutbox, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
@@ -46,8 +47,10 @@ const habilitados = (
 
 // Eventos com outbox no schema integracoes: o que falhar num consumidor pode ser reprocessado.
 const { banco, pool: poolBase } = conectar(urlBanco);
+if (producaoEstrita) await validarPapelBanco(poolBase);
 const eventos = new BarramentoOutbox(registros("integracoes"));
 const servicos = new RegistroServicos();
+servicos.registrar("portal.fechamento", { obter: (t: string, e: string, c: string) => portal.fechamento(t, e, c) });
 if (conexaoPostgres) {
   // O radar de leilões grava no mesmo banco da imobiliária (ver catalogo.ts).
   const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria" || p.modulo === "leiloes");
@@ -117,7 +120,11 @@ app.addHook("onRequest", async (req, reply) => {
     return reply.code(413).send({ erro: "Requisição grande demais." });
 });
 app.get("/saude/pronto", async (_req, reply) => {
-  const ok = await prontidao([...(conexaoPostgres ? [conexaoPostgres] : []), ...(poolGrupo ? [poolGrupo] : [])]);
+  const ok = await prontidao([
+    poolBase,
+    ...(conexaoPostgres ? [conexaoPostgres] : []),
+    ...(poolGrupo ? [poolGrupo] : []),
+  ]);
   return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
 });
 
@@ -204,7 +211,13 @@ app.post("/interno/eventos/reprocessar", async (req, reply) => {
     .object({ tenantId: z.string().uuid(), limite: z.number().int().min(1).max(100).default(50) })
     .safeParse(req.body ?? {});
   if (!corpo.success) return reply.code(400).send({ erro: "Informe tenantId e um limite entre 1 e 100." });
-  return eventos.reprocessar(corpo.data.tenantId, corpo.data.limite);
+  const pedidos = await reprocessarEventosPedidos(
+    imobiliaria.repositorio,
+    eventos,
+    corpo.data.tenantId,
+    corpo.data.limite,
+  );
+  return { pedidos, barramento: await eventos.reprocessar(corpo.data.tenantId, corpo.data.limite) };
 });
 // ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
 

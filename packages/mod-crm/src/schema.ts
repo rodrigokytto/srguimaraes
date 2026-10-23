@@ -8,6 +8,7 @@ export const funis = crm.table("funil", {
   tenantId: uuid("tenant_id").notNull(),
   empresaId: uuid("empresa_id").notNull(),
   nome: text("nome").notNull(),
+  entradaSite: boolean("entrada_site").notNull().default(false),
   /** Lista ordenada de etapas: [{ chave, nome, tipo: "aberta" | "ganha" | "perdida" }] */
   etapas: jsonb("etapas").notNull(),
   criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -30,9 +31,12 @@ export const oportunidades = crm.table(
     id: uuid("id").primaryKey().defaultRandom(),
     tenantId: uuid("tenant_id").notNull(),
     empresaId: uuid("empresa_id").notNull(),
-    funilId: uuid("funil_id").notNull().references(() => funis.id),
+    funilId: uuid("funil_id")
+      .notNull()
+      .references(() => funis.id),
     etapa: text("etapa").notNull(),
     pessoaId: uuid("pessoa_id").notNull(),
+    pedidoId: uuid("pedido_id"),
     titulo: text("titulo").notNull(),
     origem: origemOportunidade("origem").notNull(),
     /** Referência ao item de interesse no módulo dono (imóvel, unidade, produto). */
@@ -47,7 +51,10 @@ export const oportunidades = crm.table(
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("oportunidade_pessoa").on(t.tenantId, t.pessoaId), index("oportunidade_proxima_acao").on(t.proximaAcaoEm)],
+  (t) => [
+    index("oportunidade_pessoa").on(t.tenantId, t.pessoaId),
+    index("oportunidade_proxima_acao").on(t.proximaAcaoEm),
+  ],
 );
 
 export const tipoAtividade = crm.enum("tipo_atividade", [
@@ -59,6 +66,18 @@ export const tipoAtividade = crm.enum("tipo_atividade", [
   "proposta",
   "nota",
 ]);
+
+export const reservasContato = crm.table("contato_reserva", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  pessoaId: uuid("pessoa_id").notNull(),
+  empresaId: uuid("empresa_id").notNull(),
+  chave: text("chave").notNull(),
+  canal: text("canal").notNull(),
+  estado: text("estado").notNull().$type<"reservado" | "confirmado" | "cancelado">(),
+  ocorridaEm: timestamp("ocorrida_em", { withTimezone: true }).notNull().defaultNow(),
+  atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Histórico de contatos — também alimenta o limite de contatos por cliente (fadiga). */
 export const atividades = crm.table(

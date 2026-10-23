@@ -1,17 +1,26 @@
-import { comTenant, type Banco } from "@plataforma/db";
+import { type Banco, comTenant } from "@plataforma/db";
 import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
 import {
+  type ContextoPlataforma,
+  type DependenciasModulo,
   definirModulo,
+  type FerramentaAgente,
   procedimentoComPermissao,
   router,
-  type ContextoPlataforma,
-  type FerramentaAgente,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, eq, lte } from "drizzle-orm";
 import { z } from "zod";
-import { exigeConsentimentoGrupo, respeitaLimiteContato } from "./regras.ts";
-import { atividades, funis, oportunidades } from "./schema.ts";
+import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
+import { fechamentoRouter } from "./fechamento.ts";
+import { receberPedido } from "./operacao.ts";
+
+export * from "./fechamento.ts";
+
+import { exigeConsentimentoGrupo } from "./regras.ts";
+import { funis, oportunidades } from "./schema.ts";
+
+export * from "./contatos.ts";
 
 export * from "./regras.ts";
 export * as schemaCrm from "./schema.ts";
@@ -34,20 +43,10 @@ async function validarOfertaCruzada(ctx: Ctx, pessoaId: string, empresaId: strin
   if (!ok) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "Oferta cruzada bloqueada: a pessoa não consentiu com o compartilhamento de dados entre as empresas do grupo.",
+      message:
+        "Oferta cruzada bloqueada: a pessoa não consentiu com o compartilhamento de dados entre as empresas do grupo.",
     });
   }
-}
-
-/** Contatos ativos da pessoa no grupo inteiro nos últimos 30 dias. */
-async function contatosRecentes(ctx: Ctx, pessoaId: string, agora: Date) {
-  const inicio = new Date(agora.getTime() - 30 * 86_400_000);
-  return comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
-    tx
-      .select({ pessoaId: atividades.pessoaId, empresaId: atividades.empresaId, ocorridaEm: atividades.ocorridaEm })
-      .from(atividades)
-      .where(and(eq(atividades.pessoaId, pessoaId), eq(atividades.ativa, true), gte(atividades.ocorridaEm, inicio))),
-  );
 }
 
 const entradaOportunidade = z.object({
@@ -63,8 +62,20 @@ const entradaOportunidade = z.object({
 
 async function criarOportunidade(ctx: Ctx, input: z.infer<typeof entradaOportunidade>) {
   await validarOfertaCruzada(ctx, input.pessoaId, input.empresaId);
-  const [registro] = await comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
-    tx
+  const [registro] = await comTenant(ctx.db as Banco, ctx.tenantId, async (tx) => {
+    const [funil] = await tx
+      .select()
+      .from(funis)
+      .where(and(eq(funis.id, input.funilId), eq(funis.empresaId, input.empresaId)));
+    if (
+      !funil ||
+      !z
+        .array(z.object({ chave: z.string() }))
+        .parse(funil.etapas)
+        .some((e) => e.chave === input.etapa)
+    )
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Etapa ou funil inválido para a empresa." });
+    return tx
       .insert(oportunidades)
       .values({
         ...input,
@@ -72,8 +83,8 @@ async function criarOportunidade(ctx: Ctx, input: z.infer<typeof entradaOportuni
         valorEstimado: input.valorEstimado?.toFixed(2) ?? null,
         itemRef: input.itemRef ?? null,
       })
-      .returning(),
-  );
+      .returning();
+  });
   if (!registro) throw new Error("Falha ao gravar oportunidade.");
   await ctx.eventos.publicar("crm.oportunidade.criada", ctx.tenantId, {
     oportunidadeId: registro.id,
@@ -85,6 +96,7 @@ async function criarOportunidade(ctx: Ctx, input: z.infer<typeof entradaOportuni
 }
 
 const crmRouter = router({
+  fechamento: fechamentoRouter,
   funis: router({
     listar: procedimentoComPermissao("crm.ler").query(({ ctx }) =>
       comTenant(ctx.db as Banco, ctx.tenantId, (tx) => tx.select().from(funis)),
@@ -101,7 +113,10 @@ const crmRouter = router({
       )
       .mutation(({ ctx, input }) =>
         comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
-          tx.insert(funis).values({ ...input, tenantId: ctx.tenantId }).returning(),
+          tx
+            .insert(funis)
+            .values({ ...input, tenantId: ctx.tenantId })
+            .returning(),
         ),
       ),
   }),
@@ -114,13 +129,27 @@ const crmRouter = router({
     mover: procedimentoComPermissao("crm.oportunidade.gravar")
       .input(z.object({ oportunidadeId: z.string().uuid(), etapa: z.string().min(1) }))
       .mutation(async ({ ctx, input }) => {
-        const [registro] = await comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
-          tx
+        const [registro] = await comTenant(ctx.db as Banco, ctx.tenantId, async (tx) => {
+          const [atual] = await tx.select().from(oportunidades).where(eq(oportunidades.id, input.oportunidadeId));
+          if (!atual) return [];
+          const [funil] = await tx
+            .select()
+            .from(funis)
+            .where(and(eq(funis.id, atual.funilId), eq(funis.empresaId, atual.empresaId)));
+          if (
+            !funil ||
+            !z
+              .array(z.object({ chave: z.string() }))
+              .parse(funil.etapas)
+              .some((e) => e.chave === input.etapa)
+          )
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Etapa inválida para o funil." });
+          return tx
             .update(oportunidades)
             .set({ etapa: input.etapa, atualizadoEm: new Date() })
             .where(eq(oportunidades.id, input.oportunidadeId))
-            .returning(),
-        );
+            .returning();
+        });
         if (registro) {
           await ctx.eventos.publicar("crm.oportunidade.movida", ctx.tenantId, {
             oportunidadeId: registro.id,
@@ -149,8 +178,40 @@ const crmRouter = router({
     podeContatar: procedimentoComPermissao("crm.ler")
       .input(z.object({ pessoaId: z.string().uuid() }))
       .query(async ({ ctx, input }) => {
-        const agora = new Date();
-        return respeitaLimiteContato(await contatosRecentes(ctx, input.pessoaId, agora), input.pessoaId, agora);
+        return ctx.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).consultar(ctx.tenantId, input.pessoaId);
+      }),
+    reservar: procedimentoComPermissao("crm.contato.gravar")
+      .input(entradaContato)
+      .mutation(async ({ ctx, input }) => {
+        const empresas = await ctx.servicos
+          .obter<ServicoVinculos>(SERVICO_VINCULOS)
+          .empresasDaPessoa(ctx.tenantId, input.pessoaId);
+        const finalidade = empresas.includes(input.empresaId) ? "marketing_proprio" : "compartilhamento_grupo";
+        if (
+          !(await ctx.servicos
+            .obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+            .possuiBase(ctx.tenantId, input.pessoaId, finalidade, input.empresaId))
+        )
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Contato ativo sem consentimento vigente." });
+        return ctx.servicos
+          .obter<ServicoContatos>(NOME_SERVICO_CONTATOS)
+          .reservar(ctx.tenantId, { ...input, chave: `manual:${input.chave}` });
+      }),
+    confirmar: procedimentoComPermissao("crm.contato.gravar")
+      .input(z.object({ chave: z.string().min(8).max(180) }))
+      .mutation(async ({ ctx, input }) => {
+        await ctx.servicos
+          .obter<ServicoContatos>(NOME_SERVICO_CONTATOS)
+          .confirmar(ctx.tenantId, `manual:${input.chave}`);
+        return { ok: true };
+      }),
+    cancelar: procedimentoComPermissao("crm.contato.gravar")
+      .input(z.object({ chave: z.string().min(8).max(180) }))
+      .mutation(async ({ ctx, input }) => {
+        await ctx.servicos
+          .obter<ServicoContatos>(NOME_SERVICO_CONTATOS)
+          .cancelar(ctx.tenantId, `manual:${input.chave}`);
+        return { ok: true };
       }),
   }),
 });
@@ -164,8 +225,7 @@ const ferramentaPodeContatar: FerramentaAgente = {
   efeitoColateral: false,
   async executar(ctx, entrada) {
     const { pessoaId } = entrada as { pessoaId: string };
-    const agora = new Date();
-    return respeitaLimiteContato(await contatosRecentes(ctx, pessoaId, agora), pessoaId, agora);
+    return ctx.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS).consultar(ctx.tenantId, pessoaId);
   },
 };
 
@@ -187,13 +247,28 @@ const ferramentaRegistrarInteresse: FerramentaAgente = {
   },
 };
 
-export const moduloCrm = definirModulo({
-  nome: "crm",
-  versao: "0.1.0",
-  descricao: "Funis, oportunidades e histórico de contatos do grupo, com limite de contato e regra de oferta cruzada",
-  dependeDe: ["core", "pessoas"],
-  permissoes: ["crm.ler", "crm.configurar", "crm.oportunidade.gravar"],
-  eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
-  router: crmRouter,
-  ferramentas: [ferramentaPodeContatar, ferramentaRegistrarInteresse],
-});
+export function criarModuloCrm() {
+  let deps: DependenciasModulo | undefined;
+  return definirModulo({
+    nome: "crm",
+    versao: "0.1.0",
+    descricao: "Funis, oportunidades e histórico de contatos do grupo, com limite de contato e regra de oferta cruzada",
+    dependeDe: ["core", "pessoas"],
+    permissoes: ["crm.ler", "crm.configurar", "crm.oportunidade.gravar", "crm.contato.gravar"],
+    eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
+    router: crmRouter,
+    ferramentas: [ferramentaPodeContatar, ferramentaRegistrarInteresse],
+    iniciar(d) {
+      deps = d;
+      d.servicos.registrar(NOME_SERVICO_CONTATOS, criarServicoContatos(d.db as Banco, d.servicos));
+    },
+    eventosConsumidos: {
+      "pessoas.pedido.identificado": async (evento) => {
+        if (!deps) throw new Error("CRM não inicializado.");
+        await receberPedido(deps, evento);
+      },
+    },
+  });
+}
+export const moduloCrm = criarModuloCrm();
+export { crmRouter };

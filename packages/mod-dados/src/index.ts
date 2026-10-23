@@ -28,7 +28,7 @@ export interface FonteImobiliaria {
     }>
   >;
 }
-type EventoProjecao = { tenantId: string; ocorridoEm: string; dados: Record<string, unknown> };
+type EventoProjecao = { id: string; tenantId: string; ocorridoEm: string; dados: Record<string, unknown> };
 export function criarModuloDados(config: {
   repositorio: RepositorioRegistros;
   resolverEmpresa: ResolverEmpresa;
@@ -47,10 +47,10 @@ export function criarModuloDados(config: {
   ) => {
     const d = evento.dados;
     const empresaId = String(d.empresaId ?? "");
-    const registroId = String(d[`${tipo}Id`] ?? d.produtoId ?? d.vendaId ?? d.ordemId ?? d.codigoImovel ?? "");
-    if (!empresaId || !registroId) return;
+    const registroId = String(d[`${tipo}Id`] ?? (tipo === "ordem" ? d.osId : undefined) ?? d.codigoImovel ?? "");
+    if (!empresaId || !registroId) throw new Error("Evento de projeção sem empresa ou identificador do registro.");
     const rotulo = String(d.nome ?? d.descricao ?? `${tipo} ${registroId.slice(0, 8)}`);
-    await cerebro.importar(evento.tenantId, empresaId, `evento-${evento.ocorridoEm}-${tipo}-${registroId}`, [
+    const resultado = await cerebro.importar(evento.tenantId, empresaId, `evento-${evento.id}`, [
       {
         tipo,
         rotulo,
@@ -61,11 +61,14 @@ export function criarModuloDados(config: {
           ...(typeof d.valor === "number" ? { valorCentavos: Math.round(d.valor * 100) } : {}),
           ...(typeof d.total === "number" ? { valorCentavos: Math.round(d.total * 100) } : {}),
           ...(typeof d.precoVenda === "number" ? { valorCentavos: Math.round(d.precoVenda * 100) } : {}),
+          ...(typeof d.totalCentavos === "number" ? { valorCentavos: d.totalCentavos } : {}),
+          ...(typeof d.valorCentavos === "number" ? { valorCentavos: d.valorCentavos } : {}),
           ...(typeof d.quantidade === "number" ? { quantidade: d.quantidade } : {}),
           data: evento.ocorridoEm.slice(0, 10),
         },
       },
     ]);
+    if (resultado.rejeitados > 0) throw new Error("Evento rejeitado pela validação da projeção.");
   };
   const dadosRouter = router({
     exportar: procedimentoComPermissao("dados.ler")
@@ -213,6 +216,11 @@ export function criarModuloDados(config: {
     eventosConsumidos: {
       "otica.produto.salvo": (e) => projetar(e as EventoProjecao, "produto"),
       "otica.venda.confirmada": (e) => projetar(e as EventoProjecao, "venda"),
+      "otica.venda.registrada": (e) => projetar(e as EventoProjecao, "venda"),
+      "otica.venda.paga": (e) => projetar(e as EventoProjecao, "venda"),
+      "otica.venda.cancelada": (e) => projetar(e as EventoProjecao, "venda"),
+      "otica.venda.devolvida": (e) => projetar(e as EventoProjecao, "venda"),
+      "otica.os.atualizada": (e) => projetar(e as EventoProjecao, "ordem"),
       "otica.ordem.criada": (e) => projetar(e as EventoProjecao, "ordem"),
       "construtora.obra.criada": (e) => projetar(e as EventoProjecao, "obra"),
       "construtora.compra.registrada": (e) => projetar(e as EventoProjecao, "compra"),

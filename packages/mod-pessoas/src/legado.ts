@@ -1,9 +1,10 @@
-/** Cadastro original do módulo pessoas (antes do Cliente 360). Contratos mantidos sem mudança. */
+/** Cadastro original do módulo pessoas, sujeito à mesma política de dados pessoais do Cliente 360. */
 import { type Banco, comTenant } from "@plataforma/db";
 import { type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { and, eq, ilike, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { normalizarDocumento, normalizarEmail, normalizarTelefoneBR } from "./documentos.ts";
+import { mascararDocumento, mascararEmail, mascararNascimento, mascararTelefone } from "./lgpd.ts";
 import { contatos, pessoas, vinculos } from "./schema.ts";
 
 const entradaContato = z.object({
@@ -36,6 +37,15 @@ const entradaPessoa = z.object({
 function normalizarContato(c: z.infer<typeof entradaContato>): { tipo: typeof c.tipo; valor: string } | null {
   const valor = c.tipo === "email" ? normalizarEmail(c.valor) : normalizarTelefoneBR(c.valor);
   return valor ? { tipo: c.tipo, valor } : null;
+}
+
+function protegerPessoa(pessoa: typeof pessoas.$inferSelect, permissoes: ReadonlySet<string>) {
+  if (permissoes.has("*") || permissoes.has("pessoas.ver_dados_completos")) return pessoa;
+  return {
+    ...pessoa,
+    documento: mascararDocumento(pessoa.documento),
+    nascimento: mascararNascimento(pessoa.nascimento),
+  };
 }
 
 /**
@@ -115,7 +125,7 @@ export const pessoasRouterLegado = router({
           ...input.vinculo,
         });
       }
-      return resultado.pessoa;
+      return protegerPessoa(resultado.pessoa, ctx.permissoes);
     }),
 
   buscar: procedimentoComPermissao("pessoas.ler")
@@ -134,7 +144,7 @@ export const pessoasRouterLegado = router({
           .from(pessoas)
           .where(ilike(pessoas.nome, `%${input.termo}%`))
           .limit(20);
-      }),
+      }).then((lista) => lista.map((pessoa) => protegerPessoa(pessoa, ctx.permissoes))),
     ),
 
   /** Visão 360 cadastral: contatos e vínculos com todas as empresas do grupo. */
@@ -148,7 +158,17 @@ export const pessoasRouterLegado = router({
           tx.select().from(contatos).where(eq(contatos.pessoaId, pessoa.id)),
           tx.select().from(vinculos).where(eq(vinculos.pessoaId, pessoa.id)),
         ]);
-        return { pessoa, contatos: listaContatos, vinculos: listaVinculos };
+        const completo = ctx.permissoes.has("*") || ctx.permissoes.has("pessoas.ver_dados_completos");
+        return {
+          pessoa: protegerPessoa(pessoa, ctx.permissoes),
+          contatos: completo
+            ? listaContatos
+            : listaContatos.map((contato) => ({
+                ...contato,
+                valor: contato.tipo === "email" ? mascararEmail(contato.valor) : mascararTelefone(contato.valor),
+              })),
+          vinculos: listaVinculos,
+        };
       }),
     ),
 });

@@ -28,6 +28,7 @@ export const entradaCliente = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9._@+-]{3,100}$/),
   papel: z.enum(["locatario", "proprietario", "comprador", "cliente"]),
+  pessoaId: z.string().uuid().optional(),
 });
 export const entradaContrato = z
   .object({
@@ -57,6 +58,7 @@ export const entradaCobranca = z.object({
   valorCentavos: dinheiro,
   vencimento: data,
   natureza: z.enum(["receber", "repasse"]),
+  classificacao: z.enum(["comissao", "taxa", "terceiros"]).optional(),
   chave: z.string().min(3).max(100).optional(),
 });
 export const entradaConciliacao = z.object({
@@ -122,7 +124,12 @@ export type SessaoCliente = {
   expiraEm: number;
   sessaoId: string;
 };
-type Contrato = z.infer<typeof entradaContrato> & { id: string; empresa: string; criadoEm: string };
+type Contrato = z.infer<typeof entradaContrato> & {
+  id: string;
+  empresa: string;
+  criadoEm: string;
+  confirmacao?: { data: string; evidencia: string; autor: string };
+};
 export type Cobranca = z.infer<typeof entradaCobranca> & {
   id: string;
   empresa: string;
@@ -365,6 +372,46 @@ export class ServicoPortal {
       await tx.salvar("contrato", c.id, e.empresa, c);
       await this.auditar(tx, e, "contrato.publicado", c.id);
       return c;
+    });
+  }
+  async confirmarContrato(e: EscopoPortal, id: string, entrada: { data: string; evidencia: string }) {
+    this.gravavel();
+    const d = z.object({ data, evidencia: z.string().trim().min(10).max(500) }).parse(entrada);
+    if (d.data > this.agora().toISOString().slice(0, 10)) throw new ErroPortal("Confirmação não pode estar no futuro.");
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await tx.obter<Contrato>("contrato", id);
+      if (!c || c.empresa !== e.empresa) throw new ErroPortal("Contrato não disponível.", 404);
+      if (c.confirmacao && (c.confirmacao.data !== d.data || c.confirmacao.evidencia !== d.evidencia))
+        throw new ErroPortal("Confirmação já registrada com outros dados.", 409);
+      if (!c.confirmacao) {
+        c.confirmacao = { ...d, autor: e.ator };
+        await tx.salvar("contrato", id, e.empresa, c);
+        await this.auditar(tx, e, "contrato.confirmado", id);
+      }
+      return { id, confirmado: true };
+    });
+  }
+  async fechamento(tenant: string, empresa: string, id: string) {
+    return this.repositorio.transacao(tenant, async (tx) => {
+      const c = await tx.obter<Contrato>("contrato", id);
+      if (!c || c.empresa !== empresa) return null;
+      const cliente = await tx.obter<Cliente>("cliente", c.clienteId);
+      if (!cliente || cliente.empresa !== empresa) return null;
+      const cobrancas = (await tx.listar<Cobranca>("cobranca", empresa)).filter(
+        (cobranca) =>
+          cobranca.contratoId === id &&
+          cobranca.natureza === "receber" &&
+          ["comissao", "taxa"].includes(cobranca.classificacao ?? ""),
+      );
+      let receitaLiquidaCentavos = 0;
+      for (const cobranca of cobrancas) receitaLiquidaCentavos += await this.liquidado(tx, cobranca);
+      return {
+        contratoId: id,
+        clienteId: c.clienteId,
+        pessoaId: cliente.pessoaId ?? null,
+        confirmado: !!c.confirmacao,
+        receitaLiquidaCentavos,
+      };
     });
   }
   async publicarDocumento(e: EscopoPortal, entrada: z.input<typeof entradaDocumento>) {

@@ -171,6 +171,7 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
       expect(texto).not.toContain(proibido);
     const ev = eventos.historico.find((e) => e.tipo === "construtora.medicao.aprovada");
     expect(ev?.dados).toEqual({
+      empresaId: E,
       obraId: obra.id,
       medicaoId: medicao.id,
       numero: 1,

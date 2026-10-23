@@ -178,6 +178,7 @@ async function comConsentimento<T extends { pessoaId: string }>(
   ctx: Ctx,
   itens: T[],
   finalidade: "marketing_proprio" | "lembrete_saude_visual",
+  empresaId: string,
 ) {
   const servico = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
     ? ctx.servicos.obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
@@ -189,7 +190,7 @@ async function comConsentimento<T extends { pessoaId: string }>(
     let pode = cache.get(i.pessoaId);
     if (pode === undefined) {
       try {
-        pode = servico ? await servico.possuiBase(ctx.tenantId, i.pessoaId, finalidade as never) : false;
+        pode = servico ? await servico.possuiBase(ctx.tenantId, i.pessoaId, finalidade, empresaId) : false;
       } catch {
         pode = false;
       }
@@ -247,11 +248,13 @@ export function criarModuloOtica(config: ConfigOtica) {
       ctx,
       lista.filter((l) => l.motivo !== "sem_compra_recente"),
       "lembrete_saude_visual",
+      e.id,
     );
     const porCompra = await comConsentimento(
       ctx,
       lista.filter((l) => l.motivo === "sem_compra_recente"),
       "marketing_proprio",
+      e.id,
     );
     return {
       itens: [...porReceita.itens, ...porCompra.itens].sort(
@@ -410,6 +413,8 @@ export function criarModuloOtica(config: ConfigOtica) {
           const r = await regra(() => otica.registrarVenda(ctx.tenantId, e.id, autor(ctx), input));
           if (r.nova)
             await ctx.eventos.publicar("otica.venda.registrada", ctx.tenantId, {
+              empresaId: e.id,
+              status: r.venda.status,
               vendaId: r.venda.id,
               lojaId: r.venda.lojaId,
               pessoaId: r.venda.pessoaId,
@@ -422,7 +427,13 @@ export function criarModuloOtica(config: ConfigOtica) {
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           const r = await regra(() => otica.pagar(ctx.tenantId, e.id, autor(ctx), input.id));
-          if (r.mudou) await ctx.eventos.publicar("otica.venda.paga", ctx.tenantId, { vendaId: r.venda.id });
+          if (r.mudou)
+            await ctx.eventos.publicar("otica.venda.paga", ctx.tenantId, {
+              empresaId: e.id,
+              vendaId: r.venda.id,
+              totalCentavos: r.venda.totalCentavos,
+              status: r.venda.status,
+            });
           return r.venda;
         }),
       cancelar: procedimentoComPermissao("otica.vender")
@@ -432,7 +443,13 @@ export function criarModuloOtica(config: ConfigOtica) {
           const r = await regra(() =>
             otica.estornar(ctx.tenantId, e.id, autor(ctx), input.id, "cancelar", input.motivo),
           );
-          if (r.mudou) await ctx.eventos.publicar("otica.venda.cancelada", ctx.tenantId, { vendaId: r.venda.id });
+          if (r.mudou)
+            await ctx.eventos.publicar("otica.venda.cancelada", ctx.tenantId, {
+              empresaId: e.id,
+              vendaId: r.venda.id,
+              totalCentavos: r.venda.totalCentavos,
+              status: r.venda.status,
+            });
           return r.venda;
         }),
       devolver: procedimentoComPermissao("otica.vender")
@@ -442,7 +459,13 @@ export function criarModuloOtica(config: ConfigOtica) {
           const r = await regra(() =>
             otica.estornar(ctx.tenantId, e.id, autor(ctx), input.id, "devolver", input.motivo),
           );
-          if (r.mudou) await ctx.eventos.publicar("otica.venda.devolvida", ctx.tenantId, { vendaId: r.venda.id });
+          if (r.mudou)
+            await ctx.eventos.publicar("otica.venda.devolvida", ctx.tenantId, {
+              empresaId: e.id,
+              vendaId: r.venda.id,
+              totalCentavos: r.venda.totalCentavos,
+              status: r.venda.status,
+            });
           return r.venda;
         }),
     }),
@@ -466,6 +489,7 @@ export function criarModuloOtica(config: ConfigOtica) {
           const r = await regra(() => otica.abrirOs(ctx.tenantId, e.id, autor(ctx), input, infoReceita(ctx, e.id)));
           if (r.nova)
             await ctx.eventos.publicar("otica.os.atualizada", ctx.tenantId, {
+              empresaId: e.id,
               osId: r.os.id,
               protocolo: r.os.protocolo,
               status: r.os.status,
@@ -479,6 +503,7 @@ export function criarModuloOtica(config: ConfigOtica) {
           const r = await regra(() => otica.avancarOs(ctx.tenantId, e.id, autor(ctx), input.id, input.para));
           if (r.mudou) {
             await ctx.eventos.publicar("otica.os.atualizada", ctx.tenantId, {
+              empresaId: e.id,
               osId: r.os.id,
               protocolo: r.os.protocolo,
               status: r.os.status,
@@ -512,6 +537,7 @@ export function criarModuloOtica(config: ConfigOtica) {
           const r = await regra(() => otica.remontar(ctx.tenantId, e.id, autor(ctx), input, infoReceita(ctx, e.id)));
           if (r.nova)
             await ctx.eventos.publicar("otica.os.atualizada", ctx.tenantId, {
+              empresaId: e.id,
               osId: r.os.id,
               protocolo: r.os.protocolo,
               status: r.os.status,
@@ -675,7 +701,7 @@ export function criarModuloOtica(config: ConfigOtica) {
             compras: await otica.listarVendas(ctx.tenantId, e.id),
             lojaId: input?.lojaId,
           });
-          const r = await comConsentimento(ctx, previsao, "marketing_proprio");
+          const r = await comConsentimento(ctx, previsao, "marketing_proprio", e.id);
           return { itens: r.itens, bloqueadosSemConsentimento: r.bloqueados };
         }),
       listar: procedimentoComPermissao("otica.ler")

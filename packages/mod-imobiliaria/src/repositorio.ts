@@ -1,6 +1,13 @@
+import type { EventoDominio } from "@plataforma/modulo-sdk";
 import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
+export interface EventoPedido {
+  evento: EventoDominio;
+  empresaId: string;
+  entregue: boolean;
+}
+
 import type { RegistroBusca } from "./inteligencia.ts";
 import type { AgendamentoVisita, Imovel, Lead, SiteImobiliaria, StatusImovel, StatusLead, TipoLead } from "./tipos.ts";
 import type { RegistroAuditoria } from "./titular.ts";
@@ -28,6 +35,9 @@ export interface RepositorioImobiliaria {
   registrarVisualizacao(tenantId: string, imovelId: string): Promise<void>;
   salvarLead(lead: Lead): Promise<Lead>;
   criarLeadSeAusente(lead: Lead): Promise<{ novo: boolean; lead: Lead }>;
+  criarPedidoComEvento(lead: Lead, evento: EventoDominio): Promise<{ novo: boolean; lead: Lead }>;
+  listarEventosPendentes(tenant: string, limite: number): Promise<EventoPedido[]>;
+  confirmarEvento(tenant: string, id: string): Promise<void>;
   salvarProximaAcao(
     tenant: string,
     empresa: string,
@@ -94,6 +104,7 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
   configAgentes = new Map<string, ConfigAgentes>();
   auditoria: RegistroAuditoria[] = [];
   sequenciais = new Map<string, number>();
+  eventosPedidos = new Map<string, EventoPedido>();
 
   constructor(inicial?: { sites?: SiteImobiliaria[]; imoveis?: Imovel[]; sequencialInicial?: number }) {
     for (const s of inicial?.sites ?? []) this.sites.set(s.chave, s);
@@ -170,6 +181,37 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     }
     this.leads.set(lead.id, structuredClone(lead));
     return { novo: true, lead: structuredClone(lead) };
+  }
+
+  async criarPedidoComEvento(lead: Lead, evento: EventoDominio) {
+    if (evento.tenantId !== lead.tenantId || evento.aggregateId !== lead.id)
+      throw new Error("Evento incompatível com pedido.");
+    const atual = this.leads.get(lead.id);
+    if (atual) {
+      if (
+        atual.tenantId !== lead.tenantId ||
+        atual.empresaId !== lead.empresaId ||
+        atual.nome !== lead.nome ||
+        atual.telefone !== lead.telefone ||
+        atual.tipo !== lead.tipo
+      )
+        throw new Error("Chave de pedido já utilizada com outros dados.");
+      return { novo: false, lead: structuredClone(atual) };
+    }
+    const copia = structuredClone(lead);
+    const registro = structuredClone({ evento, empresaId: lead.empresaId, entregue: false });
+    this.eventosPedidos.set(`${lead.tenantId}:${evento.id}`, registro);
+    this.leads.set(lead.id, copia);
+    return { novo: true, lead: structuredClone(copia) };
+  }
+  async listarEventosPendentes(tenant: string, limite: number) {
+    return structuredClone(
+      [...this.eventosPedidos.values()].filter((r) => r.evento.tenantId === tenant && !r.entregue).slice(0, limite),
+    );
+  }
+  async confirmarEvento(tenant: string, id: string) {
+    const e = this.eventosPedidos.get(`${tenant}:${id}`);
+    if (e) e.entregue = true;
   }
 
   async salvarLead(lead: Lead) {

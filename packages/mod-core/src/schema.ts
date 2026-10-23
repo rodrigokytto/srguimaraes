@@ -60,6 +60,7 @@ export const consentimentos = core.table("consentimentos", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: uuid("tenant_id").notNull(),
   pessoaId: uuid("pessoa_id").notNull(),
+  empresaId: uuid("empresa_id"),
   finalidade: finalidadeTratamento("finalidade").notNull(),
   baseLegal: baseLegal("base_legal").notNull(),
   canal: text("canal").notNull(),

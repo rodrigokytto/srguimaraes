@@ -52,7 +52,6 @@ const T = {
 } as const;
 
 /** Reserva de envio que passou disso sem resposta (processo caiu) volta para a fila. */
-const RESERVA_MS = 5 * 60_000;
 
 export interface ResultadoRecebimento {
   duplicada: boolean;
@@ -413,7 +412,7 @@ export class ServicoCanais {
   async avisar(
     t: string,
     p: { pessoaId: string; empresaId: string; modelo: string; variaveis: string[]; referencia: string },
-  ): Promise<{ enviado: boolean; motivo: string }> {
+  ): Promise<{ enviado: boolean; enfileirado?: boolean; motivo: string }> {
     const tpl = (await this.listarTemplates(t)).find(
       (x) => x.nome === p.modelo && x.situacao === "aprovado" && x.categoria === "utilidade",
     );
@@ -432,7 +431,7 @@ export class ServicoCanais {
         .filter((c) => c.pessoaId === p.pessoaId && !c.expurgada && (!tpl.canalId || c.canalId === tpl.canalId))
         .sort((a, b) => b.ultimaMensagemEm.localeCompare(a.ultimaMensagemEm)),
     );
-    const conversa = conversas.find((c) => c.empresaId === p.empresaId) ?? conversas[0];
+    const conversa = conversas.find((c) => c.empresaId === p.empresaId);
     if (!conversa)
       return {
         enviado: false,
@@ -447,7 +446,19 @@ export class ServicoCanais {
       autor: "sistema",
       ativo: false,
     });
-    return { enviado: true, motivo: r.novo ? "Aviso na fila do WhatsApp." : "Aviso já tinha sido enviado." };
+    const enviado = ["enviado", "entregue", "lido"].includes(r.envio.estado);
+    const enfileirado = ["pendente", "enviando"].includes(r.envio.estado);
+    return {
+      enviado,
+      enfileirado,
+      motivo: enviado
+        ? "Envio do aviso confirmado pelo WhatsApp."
+        : enfileirado
+          ? r.novo
+            ? "Aviso na fila do WhatsApp."
+            : "Aviso já está na fila do WhatsApp."
+          : "O aviso falhou: consulte a fila de envios antes de reprocessar.",
+    };
   }
 
   // ---------- fila de saída ----------
@@ -518,6 +529,8 @@ export class ServicoCanais {
         tipo: template ? "template" : "texto",
         template,
         ativo: e.ativo,
+        pessoaIdContato: c.pessoaId,
+        empresaIdContato: c.empresaId,
         estado: "pendente",
         tentativas: 0,
         proximaTentativaEm: agora,
@@ -541,19 +554,13 @@ export class ServicoCanais {
     });
   }
 
-  /** Reserva os envios prontos para sair (pendentes vencidos ou reservas abandonadas). */
+  /** Reserva pendentes. Processamento interrompido exige conciliação: não reenviar às cegas. */
   async reservar(t: string, limite = 20, envioId?: string) {
     return this.repo.transacao(t, async (tx) => {
       const agora = this.agora();
       const prontos = (await tx.listar<Envio>(T.envio))
         .filter((e) => !envioId || e.id === envioId)
-        .filter(
-          (e) =>
-            (e.estado === "pendente" && (!e.proximaTentativaEm || new Date(e.proximaTentativaEm) <= agora)) ||
-            (e.estado === "enviando" &&
-              e.reservadoEm &&
-              agora.getTime() - new Date(e.reservadoEm).getTime() > RESERVA_MS),
-        )
+        .filter((e) => e.estado === "pendente" && (!e.proximaTentativaEm || new Date(e.proximaTentativaEm) <= agora))
         .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
         .slice(0, limite);
       const saida: { envio: Envio; conversa: Conversa; mensagem: Mensagem }[] = [];
@@ -575,7 +582,7 @@ export class ServicoCanais {
   async concluir(
     t: string,
     envioId: string,
-    r: { ok: true; wamid: string } | { ok: false; retentavel: boolean; erro: string },
+    r: { ok: true; wamid: string } | { ok: false; retentavel: boolean; erro: string; incerto?: boolean },
   ): Promise<Envio> {
     return this.repo.transacao(t, async (tx) => {
       const e = await tx.obter<Envio>(T.envio, envioId);
@@ -584,6 +591,7 @@ export class ServicoCanais {
       e.reservadoEm = null;
       e.atualizadoEm = agora;
       if (r.ok) {
+        e.resultadoIncerto = false;
         e.wamid = r.wamid;
         e.estado = "enviado";
         e.ultimoErro = null;
@@ -596,6 +604,7 @@ export class ServicoCanais {
         const orfaos = await tx.obter<{ itens: StatusRecebido[] }>(T.statusOrfao, r.wamid);
         for (const s of orfaos?.itens ?? []) this.aplicarNoEnvio(e, s);
       } else {
+        e.resultadoIncerto = r.incerto === true;
         e.ultimoErro = r.erro.slice(0, 300);
         const proxima =
           r.retentavel && e.tentativas < MAXIMO_TENTATIVAS ? proximaTentativa(e.tentativas, this.agora()) : null;
@@ -620,6 +629,89 @@ export class ServicoCanais {
     );
   }
 
+  async marcarIncerto(t: string, envioId: string) {
+    await this.repo.transacao(t, async (tx) => {
+      const e = await tx.obter<Envio>(T.envio, envioId);
+      if (e) await tx.salvar(T.envio, e.id, null, { ...e, resultadoIncerto: true });
+    });
+  }
+
+  async conciliar(
+    t: string,
+    id: string,
+    resultado: "enviado" | "nao_enviado",
+    evidencia: string,
+    autor: string,
+    wamid?: string,
+  ) {
+    return this.repo.transacao(t, async (tx) => {
+      const e = await tx.obter<Envio>(T.envio, id);
+      if (!e) throw new ErroCanais("NOT_FOUND", "Envio não encontrado.");
+      if (["enviado", "entregue", "lido"].includes(e.estado)) {
+        if (resultado === "nao_enviado") throw new ErroCanais("CONFLICT", "Envio confirmado não pode ser cancelado.");
+        return e;
+      }
+      if (
+        resultado === "nao_enviado" &&
+        e.estado === "falhou" &&
+        e.resultadoIncerto === false &&
+        e.historico.some((h) => h.detalhe?.startsWith("Conciliação nao_enviado:"))
+      )
+        return e;
+      if (e.estado === "enviando" && e.reservadoEm && this.agora().getTime() - Date.parse(e.reservadoEm) < 5 * 60_000)
+        throw new ErroCanais("PRECONDITION_FAILED", "A tentativa ainda está em processamento.");
+      if (e.estado !== "enviando" && !e.resultadoIncerto)
+        throw new ErroCanais("PRECONDITION_FAILED", "Envio não possui resultado incerto para conciliar.");
+      if (resultado === "enviado" && !wamid)
+        throw new ErroCanais("BAD_REQUEST", "Informe o identificador confirmado pelo provedor.");
+      e.resultadoIncerto = false;
+      e.estado = resultado === "enviado" ? "enviado" : "falhou";
+      e.reservadoEm = null;
+      e.proximaTentativaEm = null;
+      e.atualizadoEm = this.iso();
+      e.ultimoErro = resultado === "enviado" ? null : "Não enviado, confirmado na conciliação.";
+      if (resultado === "enviado") {
+        const ref = await tx.obter<{ envioId?: string }>(T.wamid, wamid!);
+        if (ref && ref.envioId !== id)
+          throw new ErroCanais("CONFLICT", "Identificador do provedor pertence a outro envio.");
+        e.wamid = wamid!;
+        await tx.salvar(T.wamid, wamid!, null, { conversaId: e.conversaId, mensagemId: e.mensagemId, envioId: e.id });
+        const msg = await tx.obter<Mensagem>(T.msg(e.conversaId), e.mensagemId);
+        if (msg) await tx.salvar(T.msg(e.conversaId), msg.id, null, { ...msg, wamid: wamid! });
+      }
+      e.historico.push({ em: this.iso(), estado: e.estado, autor, detalhe: `Conciliação ${resultado}: ${evidencia}` });
+      await tx.salvar(T.envio, id, null, e);
+      return e;
+    });
+  }
+
+  async historicoContatos(t: string, pessoas: string[]) {
+    return this.repo.transacao(t, async (tx) => {
+      const conversas = new Map((await tx.listar<Conversa>(T.conversa)).map((c) => [c.id, c]));
+      return (await tx.listar<Envio>(T.envio))
+        .filter((e) => e.ativo && e.tentativas > 0)
+        .flatMap((e) => {
+          const c = conversas.get(e.conversaId);
+          const pessoaId = e.pessoaIdContato ?? c?.pessoaId;
+          if (!pessoaId || !pessoas.includes(pessoaId)) return [];
+          const confirmado =
+            ["enviado", "entregue", "lido"].includes(e.estado) ||
+            e.historico.some((h) => ["enviado", "entregue", "lido"].includes(h.estado));
+          if (!confirmado && e.estado === "falhou" && e.resultadoIncerto === false) return [];
+          // Falha sem confirmação é conservadoramente incerta até haver reconciliação explícita.
+          return [
+            {
+              chave: `canais:${e.id}`,
+              pessoaId,
+              empresaId: e.empresaIdContato ?? c!.empresaId,
+              ocorridaEm: new Date(e.historico.find((h) => h.estado === "enviado")?.em ?? e.criadoEm),
+              pendente: !confirmado,
+            },
+          ];
+        });
+    });
+  }
+
   /** Reprocesso manual de envio falho, com quem pediu e quando. Zera as tentativas automáticas. */
   async reprocessar(t: string, envioId: string, por: string): Promise<Envio> {
     return this.repo.transacao(t, async (tx) => {
@@ -627,6 +719,8 @@ export class ServicoCanais {
       if (!e) throw new ErroCanais("NOT_FOUND", "Envio não encontrado.");
       if (e.estado !== "falhou")
         throw new ErroCanais("PRECONDITION_FAILED", "Só envio com falha pode ser reprocessado.");
+      if (e.resultadoIncerto)
+        throw new ErroCanais("PRECONDITION_FAILED", "Resultado incerto: concilie com o provedor antes de reenviar.");
       const c = await tx.obter<Conversa>(T.conversa, e.conversaId);
       if (e.tipo === "texto" && !janelaAberta(c?.ultimaEntradaEm, this.agora()))
         throw new ErroCanais(

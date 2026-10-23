@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { NOME_SERVICO_CONSENTIMENTOS } from "@plataforma/mod-core";
+import { NOME_SERVICO_CONTATOS, respeitaLimiteContato, type ServicoContatos } from "@plataforma/mod-crm";
 import {
   BarramentoMemoria,
   type ContextoPlataforma,
@@ -62,7 +63,14 @@ class CerebroFalso implements CerebroAtendimento {
   }
 }
 
-function montar(opcoes: { ia?: boolean; consentimentos?: Set<string>; vinculos?: Record<string, string[]> } = {}) {
+function montar(
+  opcoes: {
+    ia?: boolean;
+    consentimentos?: Set<string>;
+    vinculos?: Record<string, string[]>;
+    semContatos?: boolean;
+  } = {},
+) {
   let instante = new Date("2026-10-21T15:00:00Z");
   const agora = () => instante;
   const adaptador = new AdaptadorFalso();
@@ -77,6 +85,29 @@ function montar(opcoes: { ia?: boolean; consentimentos?: Set<string>; vinculos?:
   servicos.registrar("pessoas.vinculos", {
     empresasDaPessoa: async (_t: string, pessoaId: string) => opcoes.vinculos?.[pessoaId] ?? [],
   });
+  // Dublê do contrato para testes de Canais; serviço SQL real é testado na API.
+  const reservas = new Map<
+    string,
+    { pessoaId: string; empresaId: string; ocorridaEm: Date; estado: "reservado" | "confirmado" }
+  >();
+  const contatos: ServicoContatos = {
+    consultar: async (_t, p) => respeitaLimiteContato([...reservas.values()], p, agora()),
+    reservar: async (_t, p) => {
+      const existente = reservas.get(p.chave);
+      if (existente) return { permitido: true, estado: existente.estado };
+      const r = respeitaLimiteContato([...reservas.values()], p.pessoaId, agora());
+      if (r.permitido) reservas.set(p.chave, { ...p, ocorridaEm: agora(), estado: "reservado" });
+      return r;
+    },
+    confirmar: async (_t, chave) => {
+      const r = reservas.get(chave);
+      if (r) r.estado = "confirmado";
+    },
+    cancelar: async (_t, chave) => {
+      reservas.delete(chave);
+    },
+  };
+  if (!opcoes.semContatos) servicos.registrar(NOME_SERVICO_CONTATOS, contatos);
   const pessoas = new Map<string, string>();
   const ferramentaVisita: FerramentaAgente = {
     nome: "imobiliaria_registrar_visita",
@@ -432,6 +463,48 @@ describe("janela de 24 h, templates, consentimento e limite de contato", () => {
     await expect(enviar("mkt-00003")).rejects.toThrow("Intervalo mínimo de 48h");
   });
 
+  it.each(["consentimento", "optout"])(
+    "revalida %s antes de repetir marketing e no reprocesso manual",
+    async (revogacao) => {
+      const t = await preparar();
+      const mkt = await t.tpl("marketing", "oferta_revogavel");
+      t.consentimentos.add(`${t.pessoaId}:compartilhamento_grupo`);
+      t.adaptador.falhas.push({ retentavel: true, erro: "Meta temporariamente indisponível" });
+      const envio = await t.chamar().conversas.responder({
+        id: t.conversaId,
+        chave: "marketing-revogavel",
+        conteudo: { tipo: "template", templateId: mkt.id, variaveis: [faker.person.firstName()] },
+      });
+      expect(envio.estado).toBe("pendente");
+      if (revogacao === "consentimento") t.consentimentos.clear();
+      else await t.m.servico.registrarOptOut(A, `+${t.cliente}`, t.pessoaId, t.canal.id);
+      t.avancar(31_000);
+      const [resultado] = await t.m.http.processarFila(A);
+      expect(resultado).toMatchObject({ estado: "falhou", proximaTentativaEm: null });
+      expect(resultado?.ultimoErro).toMatch(/consentimento|descadastro/);
+      expect(t.adaptador.enviados).toHaveLength(0);
+      const repetido = await t.chamar().envios.reprocessar({ id: envio.id });
+      expect(repetido?.estado).toBe("falhou");
+      expect(t.adaptador.enviados).toHaveLength(0);
+    },
+  );
+
+  it("retry autorizado não se bloqueia pela própria reserva de contato", async () => {
+    const t = await preparar();
+    const mkt = await t.tpl("marketing", "oferta_retry");
+    t.consentimentos.add(`${t.pessoaId}:compartilhamento_grupo`);
+    t.adaptador.falhas.push({ retentavel: true, erro: "Meta temporariamente indisponível" });
+    await t.chamar().conversas.responder({
+      id: t.conversaId,
+      chave: "marketing-retry-autorizado",
+      conteudo: { tipo: "template", templateId: mkt.id, variaveis: [faker.person.firstName()] },
+    });
+    t.avancar(31_000);
+    expect((await t.m.http.processarFila(A))[0]?.estado).toBe("enviado");
+    expect(t.adaptador.enviados).toHaveLength(1);
+    expect(await t.m.servico.contatosAtivos(A, t.pessoaId)).toHaveLength(1);
+  });
+
   it("descadastro (PARAR) revoga mensagens ativas e confirma ao cliente", async () => {
     const t = await preparar({ vinculos: {} });
     const mkt = await t.tpl("marketing", "oferta_mes");
@@ -473,6 +546,33 @@ describe("janela de 24 h, templates, consentimento e limite de contato", () => {
         conteudo: { tipo: "template", templateId: mkt.id, variaveis: [] },
       }),
     ).rejects.toThrow("sem cadastro");
+  });
+
+  it("marketing bloqueia sem autoridade global, mesmo com consentimento", async () => {
+    const t = montar({ ia: false, semContatos: true });
+    const canal = await t.canal();
+    const cliente = t.waId();
+    const pessoaId = faker.string.uuid();
+    t.pessoas.set(`+${cliente}`, pessoaId);
+    t.consentimentos.add(`${pessoaId}:compartilhamento_grupo`);
+    await t.texto(canal.phoneNumberId, cliente, "Olá");
+    const [c] = await t.chamar().conversas.listar({});
+    const tpl = await t.chamar().configuracao.salvarTemplate({
+      nome: "oferta_sem_limite",
+      categoria: "marketing",
+      situacao: "aprovado",
+      idioma: "pt_BR",
+      corpo: "Confira as ofertas",
+      canalId: null,
+    });
+    await expect(
+      t.chamar().conversas.responder({
+        id: c!.id,
+        chave: "sem-servico-global",
+        conteudo: { tipo: "template", templateId: tpl.id, variaveis: [] },
+      }),
+    ).rejects.toThrow(/global.*indisponível/);
+    expect(t.adaptador.enviados).toEqual([]);
   });
 });
 

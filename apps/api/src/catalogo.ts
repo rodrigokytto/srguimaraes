@@ -113,8 +113,12 @@ export const estadoPersistente = repositorio instanceof RepositorioArquivo ? rep
 const temIA = configPorAmbiente().provedores.length > 0;
 export const imobiliaria = criarModuloImobiliaria({
   repositorio,
+  segredoProprietario: process.env.PROPRIETARIO_SEGREDO || process.env.PAINEL_SEGREDO || undefined,
   redigir: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "redacao_anuncio", prompt })).texto
+    : undefined,
+  atenderPublico: temIA
+    ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "atendimento_site", prompt })
     : undefined,
 });
 

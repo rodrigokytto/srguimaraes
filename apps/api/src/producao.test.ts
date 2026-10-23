@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { validarProducao } from "./producao.ts";
+import type { Pool } from "@plataforma/db";
+import { describe, expect, it, vi } from "vitest";
+import { prontidao, validarProducao } from "./producao.ts";
 
 const base = {
   MODULOS_HABILITADOS: "core,pessoas,crm,imobiliaria",
@@ -12,6 +13,19 @@ const base = {
   SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
   MIGRACOES_MODO: "verificar",
 };
+describe("prontidão das dependências persistentes", () => {
+  it("não declara prontidão sem nenhuma conexão", async () => {
+    expect(await prontidao([])).toBe(false);
+  });
+  it("consulta cada pool distinto e falha quando qualquer dependência está indisponível", async () => {
+    const consultar = vi.fn().mockResolvedValue({ rows: [{ valor: 1 }] });
+    const pool = { query: consultar } as unknown as Pool;
+    expect(await prontidao([pool, pool])).toBe(true);
+    expect(consultar).toHaveBeenCalledTimes(1);
+    const falho = { query: vi.fn().mockRejectedValue(new Error("indisponível")) } as unknown as Pool;
+    expect(await prontidao([pool, falho])).toBe(false);
+  });
+});
 describe("Perfil de produção", () => {
   it("aceita configuração persistente e não interfere no piloto", () => {
     expect(() => validarProducao(base)).not.toThrow();

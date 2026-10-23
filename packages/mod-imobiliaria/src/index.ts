@@ -4,10 +4,15 @@ import {
   type BarramentoEventos,
   definirModulo,
   type FerramentaAgente,
+  novoEvento,
   procedimentoComPermissao,
   procedimentoPublico,
   router,
 } from "@plataforma/modulo-sdk";
+import { reprocessarEventosPedidos } from "./eventos-pedido.ts";
+
+export { reprocessarEventosPedidos } from "./eventos-pedido.ts";
+
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { entradaSimulacao, simularFinanciamento } from "./financiamento.ts";
@@ -81,6 +86,17 @@ export interface OpcoesModuloImobiliaria {
   limitePedidosPorHora?: number;
   /** Redação com IA para o agente redator (ex.: Cérebro, rota "redacao_anuncio"). Sem isso, o texto sai da ficha. */
   redigir?: (tenantId: string, prompt: string) => Promise<string>;
+  /** Atendimento público separado da redação editorial; somente resultado moderado e liberado é exibido. */
+  atenderPublico?: (
+    tenantId: string,
+    empresaId: string,
+    prompt: string,
+  ) => Promise<{
+    texto: string;
+    exigeAprovacao: boolean;
+    bloqueado?: boolean;
+    moderacao?: { entrada?: { acao: string }; saida?: { acao: string } };
+  }>;
   validarResponsavel?: (site: SiteImobiliaria, id: string) => Promise<boolean>;
   /** Segredo dos links privados do proprietário (o mesmo do painel serve). Sem ele, os links mudam a cada reinício. */
   segredoProprietario?: string;
@@ -313,28 +329,29 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       criadoEm: momento,
       atualizadoEm: momento,
     };
-    if (manual) {
-      const salvo = await repo.criarLeadSeAusente(lead);
-      if (!salvo.novo) {
-        if (salvo.lead.telefone !== lead.telefone || salvo.lead.nome !== lead.nome || salvo.lead.tipo !== lead.tipo)
-          throw new TRPCError({ code: "CONFLICT", message: "Esta chave já foi usada para outro atendimento." });
-        return salvo.lead;
-      }
-    } else await repo.salvarLead(lead);
     // Pessoas e CRM escutam este evento para unificar o cliente e abrir a oportunidade.
-    await publicar(EVENTOS_IMOBILIARIA.leadRecebido, s.tenantId, {
-      leadId: lead.id,
-      empresaId: s.empresaId,
-      tipo: lead.tipo,
-      imovelId: lead.imovelId,
-      imovelCodigo: lead.imovelCodigo,
-      nome: lead.nome,
-      telefone: lead.telefone,
-      email: lead.email,
-      consentimentoGrupo: lead.consentimentoGrupo,
-      origem,
-    });
-    return lead;
+    const evento = novoEvento(
+      EVENTOS_IMOBILIARIA.leadRecebido,
+      s.tenantId,
+      {
+        leadId: lead.id,
+        empresaId: s.empresaId,
+        empresaNome: s.marca.nome,
+        tipo: lead.tipo,
+        imovelId: lead.imovelId,
+        imovelCodigo: lead.imovelCodigo,
+        nome: lead.nome,
+        telefone: lead.telefone,
+        email: lead.email,
+        consentimentoGrupo: lead.consentimentoGrupo,
+        origem,
+      },
+      { id: `pedido:${lead.id}`, aggregateId: lead.id, ocorridoEm: momento.toISOString() },
+    );
+    const salvo = await repo.criarPedidoComEvento(lead, evento);
+    // Pedido persistido é confirmado mesmo se o consumidor estiver temporariamente indisponível.
+    if (eventos) await reprocessarEventosPedidos(repo, eventos, s.tenantId);
+    return salvo.lead;
   }
 
   async function salvarImovel(
@@ -515,7 +532,20 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         const imoveis = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         const r = await responderAssistente(
           { mensagem: input.mensagem, historico: input.historico, imoveis, site: s },
-          opcoes.redigir ? (prompt) => opcoes.redigir!(s.tenantId, prompt) : undefined,
+          opcoes.atenderPublico
+            ? async (prompt) => {
+                const resposta = await opcoes.atenderPublico!(s.tenantId, s.empresaId, prompt);
+                if (
+                  resposta.bloqueado ||
+                  resposta.exigeAprovacao ||
+                  resposta.moderacao?.entrada?.acao !== "seguir" ||
+                  resposta.moderacao?.saida?.acao !== "seguir"
+                ) {
+                  throw new Error("Resposta não liberada para atendimento público.");
+                }
+                return resposta.texto;
+              }
+            : undefined,
         );
         if (r.filtros) {
           // Conta como busca para "procura × oferta" (sem a conversa, só os filtros entendidos).
@@ -545,7 +575,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       .input(entradaSite.extend({ token: z.string().min(10).max(200) }))
       .query(async ({ input }) => {
         const s = await site(input.site);
-        const id = lerTokenProprietario(input.token, segredoProprietario);
+        const id = lerTokenProprietario(input.token, segredoProprietario, agora());
         const imovel = id ? await repo.obterImovel(s.tenantId, id) : null;
         if (!imovel || imovel.empresaId !== s.empresaId)
           throw new TRPCError({
@@ -661,7 +691,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           if (!imovel || imovel.empresaId !== s.empresaId)
             throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel não encontrado." });
           return {
-            url: `${s.urlPublica.replace(/\/$/, "")}/proprietario/${tokenProprietario(imovel.id, segredoProprietario)}`,
+            url: `${s.urlPublica.replace(/\/$/, "")}/proprietario/${tokenProprietario(imovel.id, segredoProprietario, agora())}`,
           };
         }),
 

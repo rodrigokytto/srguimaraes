@@ -333,6 +333,13 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/contratos", async (req) =>
       portal.contrato(await escopo(req), corpo(entradaContrato, req)),
     );
+    rotas.post("/api/gestao-portal/contratos/:id/confirmar", async (req) =>
+      portal.confirmarContrato(
+        await escopo(req, true),
+        id(req),
+        corpo(z.object({ data: z.string().date(), evidencia: z.string().trim().min(10).max(500) }), req),
+      ),
+    );
     rotas.post("/api/gestao-portal/cobrancas", async (req) =>
       portal.cobrar(await escopo(req, true), corpo(entradaCobranca, req)),
     );

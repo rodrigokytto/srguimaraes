@@ -139,7 +139,7 @@ export type SaidaMeta =
 
 export type ResultadoEnvio =
   | { ok: true; wamid: string }
-  | { ok: false; retentavel: boolean; erro: string; codigo?: number };
+  | { ok: false; retentavel: boolean; erro: string; codigo?: number; incerto?: boolean };
 
 /** Adaptador de envio — injetável. Nos testes, um falso; em produção, `ClienteCloudApi`. */
 export interface AdaptadorWhatsApp {
@@ -185,7 +185,12 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
         signal: AbortSignal.timeout(15_000),
       });
     } catch (e) {
-      return { ok: false, retentavel: true, erro: `Falha de rede: ${e instanceof Error ? e.name : "erro"}` };
+      return {
+        ok: false,
+        retentavel: false,
+        incerto: true,
+        erro: `Resultado incerto após falha de rede: ${e instanceof Error ? e.name : "erro"}`,
+      };
     }
     const corpo = (await resposta.json().catch(() => ({}))) as {
       messages?: { id: string }[];
@@ -193,6 +198,13 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
     };
     const wamid = corpo.messages?.[0]?.id;
     if (resposta.ok && wamid) return { ok: true, wamid };
+    if (resposta.ok || resposta.status >= 500)
+      return {
+        ok: false,
+        retentavel: false,
+        incerto: true,
+        erro: `Meta ${resposta.status}: confirmação inconclusiva; concilie antes de reenviar.`,
+      };
     const codigo = corpo.error?.code;
     return {
       ok: false,

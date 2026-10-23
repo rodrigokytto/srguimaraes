@@ -324,6 +324,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           const m = await regra(() => servico.aprovarMedicao(ctx.tenantId, e.id, ctx.usuarioId, input.id));
           await ctx.eventos.publicar("construtora.medicao.aprovada", ctx.tenantId, {
+            empresaId: e.id,
             obraId: m.obraId,
             medicaoId: m.id,
             numero: m.numero,

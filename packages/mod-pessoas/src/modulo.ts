@@ -3,6 +3,7 @@
  * ficam em `pessoas.clientes.*`. Permissões, auditoria e mascaramento são decididos aqui, no servidor.
  */
 import {
+  type BarramentoEventos,
   type ContextoPlataforma,
   definirModulo,
   type FerramentaAgente,
@@ -47,6 +48,7 @@ export const EVENTOS_PESSOAS = [
   "pessoas.pessoa.unificada",
   "pessoas.pessoa.separada",
   "pessoas.pessoa.anonimizada",
+  "pessoas.pedido.identificado",
 ] as const;
 
 export interface ConfigPessoas {
@@ -75,6 +77,16 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 
 export function criarModuloPessoas(config: ConfigPessoas) {
   const servico = new ServicoCliente360({ armazem: config.armazem, agora: config.agora });
+  let barramento: BarramentoEventos | undefined;
+  const entradaPedido = z.object({
+    leadId: z.string().uuid(),
+    empresaId: z.string().uuid(),
+    empresaNome: z.string().min(2).max(120).default("Imobiliária"),
+    tipo: z.string().min(1).max(40),
+    nome: z.string().min(2).max(200),
+    telefone: z.string().min(8).max(30),
+    email: z.string().max(254).nullable().optional(),
+  });
   const exemplos = new Map<string, Promise<void>>();
   const preparar = (tenantId: string) => {
     if (!config.exemplo || config.armazem.modo !== "memoria") return Promise.resolve();
@@ -303,6 +315,49 @@ export function criarModuloPessoas(config: ConfigPessoas) {
     permissoes: [...PERMISSOES_PESSOAS],
     eventosPublicados: [...EVENTOS_PESSOAS],
     eventosConsumidos: {
+      "imobiliaria.lead.recebido": async (evento) => {
+        if (!barramento) throw new Error("Integração de pedidos ainda não inicializada.");
+        const d = entradaPedido.parse(evento.dados);
+        const registro = { empresaId: d.empresaId, sistema: "imobiliaria", idExterno: d.leadId };
+        const resultado = await servico.identificar(
+          evento.tenantId,
+          {
+            ...registro,
+            empresaTipo: "imobiliaria",
+            empresaNome: d.empresaNome,
+            nome: d.nome,
+            telefones: [d.telefone],
+            emails: d.email ? [d.email] : [],
+            // Pedido de atendimento não concede marketing e telefone informado não é identidade verificada.
+          },
+          "integracao:imobiliaria",
+        );
+        await servico.rastrear(evento.tenantId, {
+          registro,
+          tipo: "atendimento",
+          ocorridoEm: evento.ocorridoEm,
+          canal: "site",
+          referencia: d.leadId,
+          chave: `pedido:${d.leadId}`,
+        });
+        await barramento.publicar(
+          "pessoas.pedido.identificado",
+          evento.tenantId,
+          {
+            pessoaId: resultado.pessoaId,
+            registroId: resultado.registroId,
+            leadId: d.leadId,
+            empresaId: d.empresaId,
+            tipo: d.tipo,
+          },
+          {
+            id: `pedido-identificado:${d.leadId}`,
+            aggregateId: d.leadId,
+            causationId: evento.id,
+            ocorridoEm: evento.ocorridoEm,
+          },
+        );
+      },
       "otica.venda.registrada": async (evento) => {
         const d = evento.dados as { vendaId?: string; pessoaId?: string; totalCentavos?: number };
         if (!d.vendaId || !d.pessoaId || typeof d.totalCentavos !== "number") return;
@@ -319,9 +374,14 @@ export function criarModuloPessoas(config: ConfigPessoas) {
     },
     router: routerPessoas,
     ferramentas,
-    iniciar({ servicos }) {
+    iniciar({ servicos, eventos }) {
+      barramento = eventos;
       const vinculos: ServicoVinculos = { empresasDaPessoa: (t, p) => servico.empresasDaPessoa(t, p) };
       servicos.registrar(NOME_SERVICO_VINCULOS, vinculos);
+      servicos.registrar("pessoas.identidade", {
+        resolver: (t: string, p: string) => servico.identidade(t, p),
+        decisoes: (t: string, p: string) => servico.decisoesConsentimento(t, p),
+      });
     },
   });
   return { modulo, router: routerPessoas, servico };
