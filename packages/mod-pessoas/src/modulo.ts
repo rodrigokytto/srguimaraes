@@ -6,8 +6,8 @@ import { type FonteConsentimentosPessoas, NOME_SERVICO_CONSENTIMENTOS_PESSOAS } 
 import {
   type ContextoPlataforma,
   definirModulo,
-  type OpcoesEvento,
   type FerramentaAgente,
+  type OpcoesEvento,
   procedimentoComPermissao,
   router,
 } from "@plataforma/modulo-sdk";

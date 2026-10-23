@@ -19,15 +19,14 @@ import {
   type EntradaAcaoComercial,
   motivoAcaoComercial,
 } from "./acoes-comerciais.ts";
-import { exigeConsentimentoGrupo, respeitaLimiteContato } from "./regras.ts";
-import { atividades, funis, oportunidades } from "./schema.ts";
 import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import { fechamentoRouter } from "./fechamento.ts";
-
-export * from "./contatos.ts";
-export * from "./fechamento.ts";
+import { exigeConsentimentoGrupo } from "./regras.ts";
+import { funis, oportunidades } from "./schema.ts";
 
 export { type AcaoComercial, AcoesComerciais, type EntradaAcaoComercial } from "./acoes-comerciais.ts";
+export * from "./contatos.ts";
+export * from "./fechamento.ts";
 
 export type FonteComercial =
   | { origem: EntradaAcaoComercial["origem"]; itens: EntradaAcaoComercial[]; indisponivel?: false }
