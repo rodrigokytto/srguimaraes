@@ -9,7 +9,7 @@
 - [x] Validar testes automatizados e simulação do histórico real com migrador sem BYPASSRLS.
 - [x] Backup novo, três migrações aditivas e acesso interno sem DDL.
 - [x] Imagem final, candidata sem tráfego e conferência pública.
-- [ ] Conferir telas internas autenticadas em computador e celular (aguarda sessão da equipe).
-- [ ] Promover revisão exata e registrar a revisão promovida; manter reversão anotada.
+- [x] Conferir nove telas internas autenticadas em computador (1440 px) e celular (390 px).
+- [x] Promover a revisão exata 00070-fen e registrar o domínio principal; reversão 00066-bul.
 - [x] Abrir especificações da onda A e PR único para main, sem auto merge.
 - [x] Registrar evidências e distinguir aplicação no banco de promoção de tráfego.
