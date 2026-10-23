@@ -1,0 +1,1286 @@
+{
+  "alvo": "Linux x86_64 Python 3.12",
+  "pacotes": 141,
+  "distribuicoes": [
+    {
+      "pacote": "agent-framework-core",
+      "versao": "1.23.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/agent-framework-core/1.23.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "aiofiles",
+      "versao": "25.1.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/aiofiles/25.1.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "aiohappyeyeballs",
+      "versao": "2.7.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "PSF-2.0",
+      "classificadores": ["License :: OSI Approved :: Python Software Foundation License"],
+      "fonte": "https://pypi.org/pypi/aiohappyeyeballs/2.7.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "aiohttp",
+      "versao": "3.14.5",
+      "licencaExpressao": "Apache-2.0 AND MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/aiohttp/3.14.5/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "aiosignal",
+      "versao": "1.4.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache 2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/aiosignal/1.4.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "annotated-doc",
+      "versao": "0.0.5",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/annotated-doc/0.0.5/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "annotated-types",
+      "versao": "0.8.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/annotated-types/0.8.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "anyio",
+      "versao": "4.15.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/anyio/4.15.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "asttokens",
+      "versao": "2.4.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache 2.0",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/asttokens/2.4.1/json",
+      "python": ""
+    },
+    {
+      "pacote": "attrs",
+      "versao": "26.1.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/attrs/26.1.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "azure-core",
+      "versao": "1.41.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/azure-core/1.41.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "azure-cosmos",
+      "versao": "4.17.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT License",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/azure-cosmos/4.17.1/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "azure-identity",
+      "versao": "1.26.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/azure-identity/1.26.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "azure-search-documents",
+      "versao": "12.0.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/azure-search-documents/12.0.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "azure-storage-blob",
+      "versao": "12.31.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT License",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/azure-storage-blob/12.31.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "beautifulsoup4",
+      "versao": "4.15.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT License",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/beautifulsoup4/4.15.0/json",
+      "python": ">=3.7.0"
+    },
+    {
+      "pacote": "blis",
+      "versao": "1.3.3",
+      "licencaExpressao": null,
+      "licencaDeclarada": "BSD",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/blis/1.3.3/json",
+      "python": "<3.15,>=3.9"
+    },
+    {
+      "pacote": "boto3",
+      "versao": "1.43.118",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/boto3/1.43.118/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "botocore",
+      "versao": "1.43.118",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/botocore/1.43.118/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "catalogue",
+      "versao": "2.0.10",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/catalogue/2.0.10/json",
+      "python": ">=3.6"
+    },
+    {
+      "pacote": "certifi",
+      "versao": "2026.10.19",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MPL-2.0",
+      "classificadores": ["License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)"],
+      "fonte": "https://pypi.org/pypi/certifi/2026.10.19/json",
+      "python": ">=3.7"
+    },
+    {
+      "pacote": "cffi",
+      "versao": "2.1.1",
+      "licencaExpressao": "MIT-0",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/cffi/2.1.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "charset-normalizer",
+      "versao": "3.5.2",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/charset-normalizer/3.5.2/json",
+      "python": ">=3.7"
+    },
+    {
+      "pacote": "click",
+      "versao": "8.5.0",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/click/8.5.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "cloudpathlib",
+      "versao": "0.26.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/cloudpathlib/0.26.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "cloudpickle",
+      "versao": "3.1.2",
+      "licencaExpressao": null,
+      "licencaDeclarada": "BSD-3-Clause",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/cloudpickle/3.1.2/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "confection",
+      "versao": "1.3.3",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/confection/1.3.3/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "cryptography",
+      "versao": "50.0.2",
+      "licencaExpressao": "Apache-2.0 OR BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/cryptography/50.0.2/json",
+      "python": "!=3.9.0,!=3.9.1,>=3.9"
+    },
+    {
+      "pacote": "cymem",
+      "versao": "2.0.13",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/cymem/2.0.13/json",
+      "python": "<3.15,>=3.9"
+    },
+    {
+      "pacote": "defusedxml",
+      "versao": "0.7.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "PSFL",
+      "classificadores": ["License :: OSI Approved :: Python Software Foundation License"],
+      "fonte": "https://pypi.org/pypi/defusedxml/0.7.1/json",
+      "python": ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*"
+    },
+    {
+      "pacote": "deprecation",
+      "versao": "2.1.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache 2",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/deprecation/2.1.0/json",
+      "python": ""
+    },
+    {
+      "pacote": "devtools",
+      "versao": "0.13.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/devtools/0.13.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "distro",
+      "versao": "1.9.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache License, Version 2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/distro/1.9.0/json",
+      "python": ">=3.6"
+    },
+    {
+      "pacote": "executing",
+      "versao": "2.3.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/executing/2.3.0/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "fastapi",
+      "versao": "0.161.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/fastapi/0.161.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "fastuuid",
+      "versao": "0.14.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/fastuuid/0.14.0/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "filelock",
+      "versao": "4.2.4",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/filelock/4.2.4/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "flatbuffers",
+      "versao": "25.12.19",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache 2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/flatbuffers/25.12.19/json",
+      "python": null
+    },
+    {
+      "pacote": "frozenlist",
+      "versao": "1.8.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/frozenlist/1.8.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "fsspec",
+      "versao": "2026.9.0",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/fsspec/2026.9.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "graphrag",
+      "versao": "3.3.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/graphrag/3.3.0/json",
+      "python": "<3.14,>=3.11"
+    },
+    {
+      "pacote": "graphrag-cache",
+      "versao": "3.3.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/graphrag-cache/3.3.0/json",
+      "python": "<3.14,>=3.11"
+    },
+    {
+      "pacote": "graphrag-chunking",
+      "versao": "3.3.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/graphrag-chunking/3.3.0/json",
+      "python": "<3.14,>=3.11"
+    },
+    {
+      "pacote": "graphrag-common",
+      "versao": "3.3.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/graphrag-common/3.3.0/json",
+      "python": "<3.14,>=3.11"
+    },
+    {
+      "pacote": "graphrag-input",
+      "versao": "3.3.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/graphrag-input/3.3.0/json",
+      "python": "<3.14,>=3.11"
+    },
+    {
+      "pacote": "graphrag-llm",
+      "versao": "3.3.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/graphrag-llm/3.3.0/json",
+      "python": "<3.14,>=3.10"
+    },
+    {
+      "pacote": "graphrag-storage",
+      "versao": "3.3.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/graphrag-storage/3.3.0/json",
+      "python": "<3.14,>=3.11"
+    },
+    {
+      "pacote": "graphrag-vectors",
+      "versao": "3.3.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/graphrag-vectors/3.3.0/json",
+      "python": "<3.14,>=3.11"
+    },
+    {
+      "pacote": "graspologic-native",
+      "versao": "1.2.5",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/graspologic-native/1.2.5/json",
+      "python": "<3.14,>=3.8"
+    },
+    {
+      "pacote": "h11",
+      "versao": "0.16.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/h11/0.16.0/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "hf-xet",
+      "versao": "1.7.0",
+      "licencaExpressao": "Apache-2.0",
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/hf-xet/1.7.0/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "httpcore",
+      "versao": "1.0.9",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/httpcore/1.0.9/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "httpcore2",
+      "versao": "2.16.0",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/httpcore2/2.16.0/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "httpx",
+      "versao": "0.28.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "BSD-3-Clause",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/httpx/0.28.1/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "httpx2",
+      "versao": "2.16.0",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/httpx2/2.16.0/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "huggingface-hub",
+      "versao": "2.2.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/huggingface-hub/2.2.0/json",
+      "python": ">=3.10.0"
+    },
+    {
+      "pacote": "idna",
+      "versao": "3.20",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/idna/3.20/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "importlib-metadata",
+      "versao": "8.9.0",
+      "licencaExpressao": "Apache-2.0",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/importlib-metadata/8.9.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "isodate",
+      "versao": "0.7.2",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Copyright (c) 2021, Hugo van Kemenade and contributors Copyright (c) 2009-2018, Gerhard Weis and contributors Copyright (c) 2009, Gerhard Weis All rights reserved.  Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met: * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer. * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other ma",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/isodate/0.7.2/json",
+      "python": ">=3.7"
+    },
+    {
+      "pacote": "jinja2",
+      "versao": "3.1.6",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/jinja2/3.1.6/json",
+      "python": ">=3.7"
+    },
+    {
+      "pacote": "jiter",
+      "versao": "0.17.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/jiter/0.17.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "jmespath",
+      "versao": "1.1.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/jmespath/1.1.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "joblib",
+      "versao": "1.6.0",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/joblib/1.6.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "json-repair",
+      "versao": "0.64.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/json-repair/0.64.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "jsonschema",
+      "versao": "4.26.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/jsonschema/4.26.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "jsonschema-specifications",
+      "versao": "2025.9.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/jsonschema-specifications/2025.9.1/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "lance-namespace",
+      "versao": "0.13.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/lance-namespace/0.13.0/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "lance-namespace-urllib3-client",
+      "versao": "0.13.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/lance-namespace-urllib3-client/0.13.0/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "lancedb",
+      "versao": "0.38.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/lancedb/0.38.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "litellm",
+      "versao": "1.100.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/litellm/1.100.1/json",
+      "python": "<3.15,>=3.10"
+    },
+    {
+      "pacote": "magika",
+      "versao": "1.0.3",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/magika/1.0.3/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "markdown-it-py",
+      "versao": "4.2.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/markdown-it-py/4.2.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "markdownify",
+      "versao": "1.2.3",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/markdownify/1.2.3/json",
+      "python": null
+    },
+    {
+      "pacote": "markitdown",
+      "versao": "0.1.9",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/markitdown/0.1.9/json",
+      "python": "<3.15,>=3.10"
+    },
+    {
+      "pacote": "markupsafe",
+      "versao": "3.0.4",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/markupsafe/3.0.4/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "mdurl",
+      "versao": "0.1.2",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/mdurl/0.1.2/json",
+      "python": ">=3.7"
+    },
+    {
+      "pacote": "msal",
+      "versao": "1.39.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/msal/1.39.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "msal-extensions",
+      "versao": "1.3.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT License",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/msal-extensions/1.3.1/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "msgspec",
+      "versao": "0.22.0",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/msgspec/0.22.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "multidict",
+      "versao": "7.1.0",
+      "licencaExpressao": "Apache-2.0",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/multidict/7.1.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "murmurhash",
+      "versao": "1.0.15",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/murmurhash/1.0.15/json",
+      "python": "<3.15,>=3.6"
+    },
+    {
+      "pacote": "nest-asyncio2",
+      "versao": "1.7.4",
+      "licencaExpressao": null,
+      "licencaDeclarada": "BSD",
+      "classificadores": ["License :: OSI Approved :: BSD License"],
+      "fonte": "https://pypi.org/pypi/nest-asyncio2/1.7.4/json",
+      "python": ">=3.5"
+    },
+    {
+      "pacote": "networkx",
+      "versao": "3.7",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/networkx/3.7/json",
+      "python": "!=3.14.1,>=3.12"
+    },
+    {
+      "pacote": "nltk",
+      "versao": "3.9.4",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache License, Version 2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/nltk/3.9.4/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "numpy",
+      "versao": "2.5.4",
+      "licencaExpressao": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/numpy/2.5.4/json",
+      "python": ">=3.12"
+    },
+    {
+      "pacote": "onnxruntime",
+      "versao": "1.31.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT License",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/onnxruntime/1.31.0/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "openai",
+      "versao": "2.54.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/openai/2.54.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "opentelemetry-api",
+      "versao": "1.45.1",
+      "licencaExpressao": "Apache-2.0",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/opentelemetry-api/1.45.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "orjson",
+      "versao": "3.13.0",
+      "licencaExpressao": "MPL-2.0 AND (Apache-2.0 OR MIT)",
+      "licencaDeclarada": "",
+      "classificadores": [
+        "License :: OSI Approved :: Apache Software License",
+        "License :: OSI Approved :: MIT License",
+        "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)"
+      ],
+      "fonte": "https://pypi.org/pypi/orjson/3.13.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "packaging",
+      "versao": "26.3",
+      "licencaExpressao": "Apache-2.0 OR BSD-2-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/packaging/26.3/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "pandas",
+      "versao": "3.1.0",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pandas/3.1.0/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "pdfminer-six",
+      "versao": "20260107",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pdfminer-six/20260107/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "pdfplumber",
+      "versao": "0.11.10",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/pdfplumber/0.11.10/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "pillow",
+      "versao": "13.0.0",
+      "licencaExpressao": "MIT-CMU",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pillow/13.0.0/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "preshed",
+      "versao": "3.0.13",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/preshed/3.0.13/json",
+      "python": "<3.15,>=3.9"
+    },
+    {
+      "pacote": "propcache",
+      "versao": "0.5.4",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/propcache/0.5.4/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "protobuf",
+      "versao": "7.36.2",
+      "licencaExpressao": null,
+      "licencaDeclarada": "3-Clause BSD License",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/protobuf/7.36.2/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "pyarrow",
+      "versao": "25.0.1",
+      "licencaExpressao": "Apache-2.0",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pyarrow/25.0.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "pycparser",
+      "versao": "3.12",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pycparser/3.12/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "pydantic",
+      "versao": "2.14.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pydantic/2.14.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "pydantic-core",
+      "versao": "2.50.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pydantic-core/2.50.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "pydantic-settings",
+      "versao": "2.16.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/pydantic-settings/2.16.1/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "pygments",
+      "versao": "2.21.0",
+      "licencaExpressao": "BSD-2-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pygments/2.21.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "pyjwt",
+      "versao": "2.15.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pyjwt/2.15.1/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "pypdfium2",
+      "versao": "5.14.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "BSD-3-Clause, Apache-2.0, dependency licenses",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/pypdfium2/5.14.0/json",
+      "python": ">=3.6"
+    },
+    {
+      "pacote": "python-dateutil",
+      "versao": "2.9.0.post0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Dual License",
+      "classificadores": [
+        "License :: OSI Approved :: Apache Software License",
+        "License :: OSI Approved :: BSD License"
+      ],
+      "fonte": "https://pypi.org/pypi/python-dateutil/2.9.0.post0/json",
+      "python": "!=3.0.*,!=3.1.*,!=3.2.*,>=2.7"
+    },
+    {
+      "pacote": "python-dotenv",
+      "versao": "1.2.4",
+      "licencaExpressao": null,
+      "licencaDeclarada": "BSD-3-Clause",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/python-dotenv/1.2.4/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "pyyaml",
+      "versao": "6.0.3",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/pyyaml/6.0.3/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "referencing",
+      "versao": "0.37.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/referencing/0.37.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "regex",
+      "versao": "2026.9.29",
+      "licencaExpressao": "Apache-2.0 AND CNRI-Python",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/regex/2026.9.29/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "requests",
+      "versao": "2.34.2",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/requests/2.34.2/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "rich",
+      "versao": "15.0.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/rich/15.0.0/json",
+      "python": ">=3.9.0"
+    },
+    {
+      "pacote": "rpds-py",
+      "versao": "2026.9.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/rpds-py/2026.9.1/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "s3transfer",
+      "versao": "0.19.3",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache License 2.0",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/s3transfer/0.19.3/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "setuptools",
+      "versao": "84.2.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/setuptools/84.2.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "shellingham",
+      "versao": "1.5.4",
+      "licencaExpressao": null,
+      "licencaDeclarada": "ISC License",
+      "classificadores": ["License :: OSI Approved :: ISC License (ISCL)"],
+      "fonte": "https://pypi.org/pypi/shellingham/1.5.4/json",
+      "python": ">=3.7"
+    },
+    {
+      "pacote": "six",
+      "versao": "1.17.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/six/1.17.0/json",
+      "python": "!=3.0.*,!=3.1.*,!=3.2.*,>=2.7"
+    },
+    {
+      "pacote": "smart-open",
+      "versao": "8.0.4",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/smart-open/8.0.4/json",
+      "python": "<4.0,>=3.10"
+    },
+    {
+      "pacote": "sniffio",
+      "versao": "1.3.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT OR Apache-2.0",
+      "classificadores": [
+        "License :: OSI Approved :: Apache Software License",
+        "License :: OSI Approved :: MIT License"
+      ],
+      "fonte": "https://pypi.org/pypi/sniffio/1.3.1/json",
+      "python": ">=3.7"
+    },
+    {
+      "pacote": "soupsieve",
+      "versao": "3.0.4",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/soupsieve/3.0.4/json",
+      "python": ">=3.11.5"
+    },
+    {
+      "pacote": "spacy",
+      "versao": "3.8.16",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/spacy/3.8.16/json",
+      "python": "<3.15,>=3.9"
+    },
+    {
+      "pacote": "spacy-legacy",
+      "versao": "3.0.12",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/spacy-legacy/3.0.12/json",
+      "python": ">=3.6"
+    },
+    {
+      "pacote": "spacy-loggers",
+      "versao": "1.0.5",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/spacy-loggers/1.0.5/json",
+      "python": ">=3.6"
+    },
+    {
+      "pacote": "srsly",
+      "versao": "2.5.4",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/srsly/2.5.4/json",
+      "python": "<3.15,>=3.9"
+    },
+    {
+      "pacote": "starlette",
+      "versao": "1.9.0",
+      "licencaExpressao": "BSD-3-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/starlette/1.9.0/json",
+      "python": ">=3.11"
+    },
+    {
+      "pacote": "textblob",
+      "versao": "0.20.1",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/textblob/0.20.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "thinc",
+      "versao": "8.3.13",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/thinc/8.3.13/json",
+      "python": "<3.15,>=3.10"
+    },
+    {
+      "pacote": "tiktoken",
+      "versao": "0.14.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT License\n        \n        Copyright (c) 2022 OpenAI, Shantanu Jain\n        \n        Permission is hereby granted, free of charge, to any person obtaining a copy\n        of this software and associated documentation files (the \"Software\"), to deal\n        in the Software without restriction, including without limitation the rights\n        to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n        copies of the Software, and to permit persons to whom the Software is\n        furnished to do so, subject to the following conditions:\n        \n        The above copyright not",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/tiktoken/0.14.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "tokenizers",
+      "versao": "0.23.3",
+      "licencaExpressao": null,
+      "licencaDeclarada": "",
+      "classificadores": ["License :: OSI Approved :: Apache Software License"],
+      "fonte": "https://pypi.org/pypi/tokenizers/0.23.3/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "toml",
+      "versao": "0.10.2",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/toml/0.10.2/json",
+      "python": ">=2.6, !=3.0.*, !=3.1.*, !=3.2.*"
+    },
+    {
+      "pacote": "tqdm",
+      "versao": "4.70.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MPL-2.0 AND MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/tqdm/4.70.1/json",
+      "python": ">=3.8"
+    },
+    {
+      "pacote": "truststore",
+      "versao": "0.10.5",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/truststore/0.10.5/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "typer",
+      "versao": "0.27.3",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/typer/0.27.3/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "typing-extensions",
+      "versao": "4.16.0",
+      "licencaExpressao": "PSF-2.0",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/typing-extensions/4.16.0/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "typing-inspection",
+      "versao": "0.4.4",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/typing-inspection/0.4.4/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "urllib3",
+      "versao": "2.8.0",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/urllib3/2.8.0/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "wasabi",
+      "versao": "1.1.3",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/wasabi/1.1.3/json",
+      "python": ">=3.6"
+    },
+    {
+      "pacote": "weasel",
+      "versao": "1.0.0",
+      "licencaExpressao": null,
+      "licencaDeclarada": "MIT",
+      "classificadores": ["License :: OSI Approved :: MIT License"],
+      "fonte": "https://pypi.org/pypi/weasel/1.0.0/json",
+      "python": ">=3.7"
+    },
+    {
+      "pacote": "wrapt",
+      "versao": "2.5.1",
+      "licencaExpressao": "BSD-2-Clause",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/wrapt/2.5.1/json",
+      "python": ">=3.9"
+    },
+    {
+      "pacote": "yarl",
+      "versao": "1.25.1",
+      "licencaExpressao": null,
+      "licencaDeclarada": "Apache-2.0",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/yarl/1.25.1/json",
+      "python": ">=3.10"
+    },
+    {
+      "pacote": "zipp",
+      "versao": "4.1.2",
+      "licencaExpressao": "MIT",
+      "licencaDeclarada": "",
+      "classificadores": [],
+      "fonte": "https://pypi.org/pypi/zipp/4.1.2/json",
+      "python": ">=3.10"
+    }
+  ],
+  "limite": "Metadados PyPI não substituem inspeção das licenças incorporadas no artefato Linux final."
+}

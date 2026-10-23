@@ -48,7 +48,7 @@ import {
 } from "@plataforma/mod-otica";
 import { ArmazemPessoasMemoria, ArmazemPessoasPostgres, criarModuloPessoas } from "@plataforma/mod-pessoas";
 import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
-import { BarramentoMemoria, RegistroServicos, router } from "@plataforma/modulo-sdk";
+import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
@@ -58,6 +58,7 @@ import { coletorConstrutoras } from "./fonte-construtoras.ts";
 import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
+import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 import { criarNotificador, lerConfigNotificador } from "./notificador.ts";
 import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
@@ -655,11 +656,55 @@ export const catalogoModulos = [
   documentos.modulo,
   credito.modulo,
 ];
+export const microsoftIA = criarMicrosoftIA({
+  repositorio: registros("ia"),
+  resolverEmpresa,
+  runtime: clienteMicrosoft(process.env.IA_MICROSOFT_URL),
+  modelo: temIA
+    ? (tenantId, prompt, empresaId) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "copiloto", prompt })
+    : undefined,
+  fonte: async (tenant, empresa) => {
+    const [r, economia] = await Promise.all([
+      integracoes.radar.consultar(tenant, empresa),
+      integracoes.economia.consultar(tenant, empresa),
+    ]);
+    if (!r.analises.length) throw Error("Base de mercado ainda não coletada.");
+    const ultimas = [
+      ...new Map(
+        [...r.execucoes].sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm)).map((e) => [e.fonte, e]),
+      ).values(),
+    ];
+    const data = new Date().toISOString();
+    const docs = [
+      {
+        id: "mercado",
+        titulo: "Mercado imobiliário de Tangará da Serra",
+        fonte: "Radar público autorizado da plataforma",
+        texto: `Casa Nova Imóveis analisa o mercado de Tangará da Serra. No conjunto consultado em ${data}, existem ${r.analises.length} anúncios, incluindo ${r.analises.filter((a) => a.anuncio.fonte !== "acervo").length} anúncios externos. São preços anunciados, não vendas ou avaliações comprovadas. A cidade e a empresa são apenas contexto comercial público.`,
+      },
+      {
+        id: "qualidade",
+        titulo: "Qualidade das referências do radar",
+        fonte: "Diagnóstico do radar autorizado",
+        texto: `O radar usado por Casa Nova Imóveis em Tangará da Serra identifica ${r.analises.filter((a) => a.amostra < 3).length} anúncios com menos de três comparáveis: de zero a dois. Não se pode afirmar que todos tenham a mesma quantidade; a distribuição por quantidade não está neste resumo. Há ${r.analises.filter((a) => a.oportunidade).length} sinais comerciais para revisão, sem recomendação de investimento. ${ultimas.filter((e) => e.estado === "falha").length} fontes falharam na última execução registrada, sem comprovar falha persistente.`,
+      },
+    ];
+    const obs = economia.indicadores.filter((i) => i.observacao && i.estado === "atual");
+    if (obs.length)
+      docs.push({
+        id: "economia",
+        titulo: "Referências econômicas oficiais",
+        fonte: "Banco Central SGS432 e SGS433 / IBGE",
+        texto: `O Banco Central distribui referências usadas no contexto de Casa Nova Imóveis e do mercado de Tangará da Serra: ${obs.map((i) => `${i.nome}: ${i.observacao!.valor.toLocaleString("pt-BR")} por cento, unidade ${i.unidade}, referência ${i.observacao!.data}, fonte ${i.observacao!.atribuicao}`).join("; ")}. Esses indicadores não são CET, taxas contratadas, aprovação de crédito ou previsão. Não há dados de clientes nesta fonte.`,
+      });
+    return docs;
+  },
+});
 export const appRouter = router({
   core: moduloCore.router,
   pessoas: pessoas.router,
   crm: moduloCrm.router,
-  ia: ia.router,
+  ia: unirRouters(ia.router, router({ microsoft: microsoftIA.router })),
   imobiliaria: imobiliaria.router,
   dados: dados.router,
   fiscal: fiscal.router,

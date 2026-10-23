@@ -9,7 +9,7 @@
 # Ou etapa por etapa:
 #   enviar                 push de grafo-mercado e mercado-autonomo + PR para o main (merge é da equipe)
 #   imagem                 confere a produção, constrói a imagem do commit numa cópia limpa e mostra o digest
-#   candidata <DIGEST>     sobe a revisão sem tráfego e testa saúde, rotas do mercado e a tela
+#   candidata <DIGEST>     sobe a revisão sem tráfego (só muda a imagem) e testa saúde, rotas do mercado e a tela
 #   promover <REVISAO>     troca 100% do tráfego para a candidata (com etag; detecta publicação paralela)
 #   ligar                  roda mercado-autonomo.sh: conferir, waha, equipe, ligar e testar
 #   voltar <REVISAO>       devolve o tráfego para a revisão anterior
@@ -123,12 +123,21 @@ candidata() {
   passo "Subir a candidata sem tráfego"
   ANTERIOR=$(revisao_atual)
   echo "Revisão em produção agora (para voltar): $ANTERIOR"
-  bash "$RAIZ/infra/gcp/producao/trocar-para-unificada.sh" candidata "$img"
+  # Só troca a imagem: módulos, variáveis, segredos, conta e Cloud SQL ficam como os da produção. Para isso o
+  # modelo do serviço precisa ser o da revisão no ar (sem candidata pendente de outra publicação).
+  local ultima
+  ultima=$(gcloud run services describe "$SERVICO" "${G[@]}" --format='value(status.latestCreatedRevisionName)')
+  if [[ "$ultima" != "$ANTERIOR" && "${ACEITAR_MODELO:-}" != "$ultima" ]]; then
+    echo "A revisão mais recente do serviço ($ultima) não é a do ar ($ANTERIOR): há candidata pendente de outra publicação."
+    echo "Confira com o Codex. Se o modelo dela estiver certo, rode de novo com ACEITAR_MODELO=$ultima."
+    exit 3
+  fi
+  gcloud run deploy "$SERVICO" "${G[@]}" --image="$img" --no-traffic --tag=mercado --quiet
   local url token
   url=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
-    jq -r '.status.traffic[] | select(.tag == "unificada") | .url')
+    jq -r '.status.traffic[] | select(.tag == "mercado") | .url')
   CANDIDATA=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
-    jq -r '.status.traffic[] | select(.tag == "unificada") | .revisionName')
+    jq -r '.status.traffic[] | select(.tag == "mercado") | .revisionName')
   token=$(gcloud secrets versions access latest --secret=casanova-agendador-token --project="$PROJETO")
   passo "Testes na candidata ($CANDIDATA)"
   local falhas=0

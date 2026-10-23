@@ -18,6 +18,7 @@ export interface ContextoPlataforma {
 const t = initTRPC.context<ContextoPlataforma>().create();
 
 export const router = t.router;
+export const unirRouters = t.mergeRouters;
 export const procedimentoPublico = t.procedure;
 
 /** Exige tenant identificado. */
