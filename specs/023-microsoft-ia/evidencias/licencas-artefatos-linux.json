@@ -557,11 +557,16 @@
     },
     {
       "pacote": "graphrag",
-      "versao": "3.3.0",
+      "versao": "3.3.0+nossacasa.1",
       "licencaDeclarada": "MIT",
       "avisos": [
         {
-          "arquivo": "graphrag-3.3.0.dist-info/licenses/LICENSE",
+          "arquivo": "graphrag-3.3.0+nossacasa.1.dist-info/NOTICE-NOSSACASA",
+          "sha256": "f84b7b223994511bf186ea99c4cac1c436a146c08a79eaca3f4b768872e4ee62",
+          "bytes": 802
+        },
+        {
+          "arquivo": "graphrag-3.3.0+nossacasa.1.dist-info/licenses/LICENSE",
           "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
           "bytes": 1141
         }
@@ -1112,23 +1117,23 @@
     },
     {
       "pacote": "nltk",
-      "versao": "3.9.4",
+      "versao": "3.10.4",
       "licencaDeclarada": "Apache License, Version 2.0",
       "avisos": [
         {
-          "arquivo": "nltk-3.9.4.dist-info/licenses/AUTHORS.md",
-          "sha256": "4de24e16cd382eb8618fa20464d121cd49a1b22262a9b4b73c140a82b59196cd",
-          "bytes": 8053
+          "arquivo": "nltk-3.10.4.dist-info/licenses/AUTHORS.md",
+          "sha256": "94f8667897c737fb3c078df3c4bb81d78f68d34a5441588fd4e1c19ffc457af3",
+          "bytes": 10223
         },
         {
-          "arquivo": "nltk-3.9.4.dist-info/licenses/LICENSE.txt",
+          "arquivo": "nltk-3.10.4.dist-info/licenses/LICENSE.txt",
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
           "bytes": 11358
         },
         {
-          "arquivo": "nltk-3.9.4.dist-info/licenses/README.md",
-          "sha256": "c19f3d858f587a750af4e50f1a683d0a8df20be1eae0b80b941158e9889642ff",
-          "bytes": 1742
+          "arquivo": "nltk-3.10.4.dist-info/licenses/README.md",
+          "sha256": "53dfc73d06be2e5a9397aaa611d3bcf278f353e451a7656be9c6bbdb7806a181",
+          "bytes": 1868
         }
       ]
     },
@@ -2286,7 +2291,7 @@
       ]
     }
   ],
-  "lockSHA256": "591e8a59177d4d812570d57bf367d41a3336ddccd829ef23a85527478048610a",
+  "lockSHA256": "c6d3325e91a848c1727b03d3e74bbe2815e99678f9b929f11d834b0c2fc6ef1c",
   "excecoesAdicionaisAprovadas": {
     "resposta": "Autorizar a exceção restrita descrita",
     "questionItem": "call_88fab2bac8ae49e4a455c9642d5e6749",
@@ -2406,5 +2411,20 @@
     }
   ],
   "escopoAprovacao": "Inventario das 141 dependencias Python fixadas e seus avisos Linux, incluindo excecoes expressas. Nao substitui os testes, scanner/SBOM da imagem, IAM privado e homologacao da candidata.",
-  "metodoAvisos": "Somente arquivos legais por nome e diretorio dist-info/licenses; exclui bytecode e modulos/dados com license no caminho. Nenhum arquivo foi removido dos pacotes."
+  "metodoAvisos": "Somente arquivos legais por nome e diretorio dist-info/licenses; exclui bytecode e modulos/dados com license no caminho. Nenhum arquivo foi removido dos pacotes.",
+  "correcaoGraphRAG": {
+    "origem": "https://files.pythonhosted.org/packages/e4/d8/dc0afab4b6d1eaca85608171cec84de79f9ed5273a0d069ccd463cd6478c/graphrag-3.3.0-py3-none-any.whl",
+    "sha256Origem": "24e57f54cbf02c4c678bd132e0cc1f1796bd020176ab02d77318a8f0de7bd9ee",
+    "versaoOriginal": "3.3.0",
+    "versaoDerivada": "3.3.0+nossacasa.1",
+    "nltkOriginal": "nltk~=3.9.0",
+    "nltkCorrigido": "nltk>=3.10.4,<3.11",
+    "licenca": "MIT",
+    "motivo": "Permitir NLTK corrigido sem contrariar o contrato de dependencias da distribuicao. Nenhum modulo Python Microsoft e modificado. A extracao NLP/FastGraphRAG permanece fora dos modos oferecidos: o upstream registra mudanca de resultados do POS/tokenizador no NLTK 3.10. Somente extracao por LLM e busca global sao homologadas nesta integracao.",
+    "avisosSeguranca": [
+      "https://osv.dev/vulnerability/GHSA-x99w-6fgc-pmfw",
+      "https://osv.dev/vulnerability/GHSA-rhp5-r9x4-f5g2"
+    ],
+    "sha256Derivada": "4ca65c3861298abcf9ac2779c1ede38125f54be063ddf9c277d0327afdae51ac"
+  }
 }

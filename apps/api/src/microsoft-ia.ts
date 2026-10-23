@@ -185,7 +185,10 @@ export function criarMicrosoftIA(config: {
         const r = z
           .object({
             ok: z.literal(true),
-            versoes: z.object({ "agent-framework-core": z.literal("1.23.0"), graphrag: z.literal("3.3.0") }),
+            versoes: z.object({
+              "agent-framework-core": z.literal("1.23.0"),
+              graphrag: z.literal("3.3.0+nossacasa.1"),
+            }),
           })
           .parse(await config.runtime.saude());
         const v = { em: new Date().toISOString(), versoes: r.versoes };

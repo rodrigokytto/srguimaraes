@@ -1,11 +1,12 @@
 {
   "projetos": {
     "agent-framework-core": "1.23.0",
-    "graphrag": "3.3.0"
+    "graphrag": "3.3.0+nossacasa.1",
+    "nltk": "3.10.4"
   },
   "plataforma": "Linux x86_64 Python 3.12",
   "distribuicoes": 141,
-  "lockSHA256": "591e8a59177d4d812570d57bf367d41a3336ddccd829ef23a85527478048610a",
+  "lockSHA256": "c6d3325e91a848c1727b03d3e74bbe2815e99678f9b929f11d834b0c2fc6ef1c",
   "excecaoAprovada": true,
   "implementado": "parcial: motores, ponte, API e UI implementados e testados localmente; imagem e homologacao pendentes",
   "instaladoNoRuntime": false,
@@ -13,5 +14,6 @@
   "gate": "Excecoes adicionais autorizadas; inventario Python revisado e liberado para build com verificacao de hashes/avisos e scanner obrigatorio",
   "producaoAtualPreservada": "Conferida em 23/10: casanova-teste-00076-mil com 100% e imagem 0a550fecde2c, Onda A incorporada na branch.",
   "autorizacao": "Usuário: Autorizar a exceção restrita; resposta ao questionItem call_1f906d0902144eeba3933be08205a610",
-  "autorizacoesAdicionaisRecebidas": true
+  "autorizacoesAdicionaisRecebidas": true,
+  "correcaoSeguranca": "Scanner diagnosticou 19 achados altos/criticos corrigiveis no NLTK3.9.4. Derivacao MIT reproduzivel preserva modulos Microsoft e exige NLTK3.10.4; somente extracao LLM e busca global oferecidas. Nova imagem ainda deve passar scanner."
 }

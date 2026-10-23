@@ -4,9 +4,9 @@ WORKDIR /app
 ENV PYTHONPATH=/opt/runtime:/app PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     LITELLM_LOCAL_MODEL_COST_MAP=True DO_NOT_TRACK=1 OTEL_SDK_DISABLED=true \
     TIKTOKEN_CACHE_DIR=/opt/tokenizers
-COPY servicos/microsoft-ia/requirements.lock ./requirements.lock
-RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes --no-deps --target=/opt/runtime -r requirements.lock
 COPY servicos/microsoft-ia/ ./
+RUN python preparar_graphrag.py
+RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes --no-deps --target=/opt/runtime -r requirements.lock
 COPY specs/023-microsoft-ia/evidencias/licencas-artefatos-linux.json ./auditoria-linux.json
 # Falha antes de distribuir se lock, versões, arquivos de licença ou decisão final não corresponderem.
 RUN python -S verificar_distribuicao.py auditoria-linux.json requirements.lock
@@ -15,6 +15,8 @@ RUN python -S -m unittest discover -s tests -v
 
 FROM mirror.gcr.io/library/python:3.12-slim-trixie
 RUN apt-get update && apt-get install --no-install-recommends -y libstdc++6 libgomp1 && rm -rf /var/lib/apt/lists/*
+# pip é ferramenta exclusiva de construção; não integra o serviço em execução.
+RUN python -m pip uninstall --yes pip
 ARG REVISAO=desconhecida
 LABEL org.opencontainers.image.revision=$REVISAO
 ENV RELEASE_SHA=$REVISAO PYTHONPATH=/opt/runtime:/app PYTHONDONTWRITEBYTECODE=1 \

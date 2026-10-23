@@ -25,23 +25,14 @@ steps:
     args: [save, -o, /workspace/microsoft.tar, "${_IMAGEM}"]
   - id: vulnerabilidades
     name: ghcr.io/aquasecurity/trivy:0.76.0
+    entrypoint: /bin/sh
     args:
-      [
-        image,
-        --input,
-        /workspace/microsoft.tar,
-        --scanners,
-        vuln,
-        --severity,
-        "HIGH,CRITICAL",
-        --ignore-unfixed,
-        --exit-code,
-        "1",
-        --format,
-        json,
-        --output,
-        /workspace/relatorios/trivy-microsoft.json,
-      ]
+      - -c
+      - |
+        resultado=0
+        trivy image --input /workspace/microsoft.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format json --output /workspace/relatorios/trivy-microsoft.json || resultado=$$?
+        cat /workspace/relatorios/trivy-microsoft.json
+        exit $$resultado
   - id: inventario
     name: ghcr.io/aquasecurity/trivy:0.76.0
     args:

@@ -1,12 +1,17 @@
 import asyncio
 import unittest
-from motores import executar_equipe, indexar, consultar, validar_entrada, resolver_citacoes
+from motores import executar_equipe, indexar, consultar, validar_entrada, resolver_citacoes, configuracao
 
 DOCS = [
     {"id": "mercado", "titulo": "Mercado imobiliário", "texto": "Casa Nova Imóveis atua em Tangará da Serra. Tangará da Serra tem 524 anúncios no radar. Casa Nova Imóveis usa o radar para revisão comercial. 423 anúncios têm menos de três comparáveis. Não são vendas comprovadas.", "fonte": "Radar autorizado da plataforma"},
     {"id": "economia", "titulo": "Contexto econômico", "texto": "O Banco Central publica a meta Selic. A meta Selic é referência anual de juros para análises de Casa Nova Imóveis em Tangará da Serra. A Selic não é taxa contratada e não aprova financiamento.", "fonte": "Banco Central SGS432"},
 ]
 class Motores(unittest.IsolatedAsyncioTestCase):
+    def test_pipeline_oferecido_usa_extracao_llm_sem_nlp(self):
+        cfg = configuracao("/tmp/microsoft-teste-configuracao")
+        self.assertIn("extract_graph", cfg.workflows)
+        self.assertNotIn("extract_graph_nlp", cfg.workflows)
+
     async def test_equipe_real_com_tres_papeis(self):
         chamadas = []
         async def modelo(prompt, formato=None):

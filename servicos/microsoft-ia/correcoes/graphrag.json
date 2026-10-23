@@ -1,0 +1,15 @@
+{
+  "origem": "https://files.pythonhosted.org/packages/e4/d8/dc0afab4b6d1eaca85608171cec84de79f9ed5273a0d069ccd463cd6478c/graphrag-3.3.0-py3-none-any.whl",
+  "sha256Origem": "24e57f54cbf02c4c678bd132e0cc1f1796bd020176ab02d77318a8f0de7bd9ee",
+  "versaoOriginal": "3.3.0",
+  "versaoDerivada": "3.3.0+nossacasa.1",
+  "nltkOriginal": "nltk~=3.9.0",
+  "nltkCorrigido": "nltk>=3.10.4,<3.11",
+  "licenca": "MIT",
+  "motivo": "Permitir NLTK corrigido sem contrariar o contrato de dependencias da distribuicao. Nenhum modulo Python Microsoft e modificado. A extracao NLP/FastGraphRAG permanece fora dos modos oferecidos: o upstream registra mudanca de resultados do POS/tokenizador no NLTK 3.10. Somente extracao por LLM e busca global sao homologadas nesta integracao.",
+  "avisosSeguranca": [
+    "https://osv.dev/vulnerability/GHSA-x99w-6fgc-pmfw",
+    "https://osv.dev/vulnerability/GHSA-rhp5-r9x4-f5g2"
+  ],
+  "sha256Derivada": "4ca65c3861298abcf9ac2779c1ede38125f54be063ddf9c277d0327afdae51ac"
+}

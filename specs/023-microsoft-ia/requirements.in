@@ -1,3 +1,3 @@
-# Projetos oficiais; somente núcleo MAF, sem core[all]/conectores preview.
-agent-framework-core==1.23.0
-graphrag==3.3.0
+# Fonte canônica: servicos/microsoft-ia/requirements.in.
+# Gere a distribuição com preparar_graphrag.py e compile a partir desse diretório.
+-r ../../servicos/microsoft-ia/requirements.in

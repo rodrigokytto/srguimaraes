@@ -59,7 +59,7 @@ function configurar() {
     fonte,
     modelo,
     runtime: {
-      saude: async () => ({ ok: true, versoes: { "agent-framework-core": "1.23.0", graphrag: "3.3.0" } }),
+      saude: async () => ({ ok: true, versoes: { "agent-framework-core": "1.23.0", graphrag: "3.3.0+nossacasa.1" } }),
       iniciar,
       estado,
       responder: vi.fn(async () => {}),
