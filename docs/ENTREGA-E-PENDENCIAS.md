@@ -108,13 +108,16 @@ O pacote foi feito sobre `e8411d1`; o `main` já tinha a onda A em produção (`
 | Numeração do CRM | `0002_operacao_comercial` → `0003`, `0003_fechamento` → `0004` (produção tem `0002_acoes_comerciais`). |
 | Limite de contato | Fonte única: `crm.contatos` (reserva com trava por pessoa canônica). Canais deixa de contar à parte; `limiteContatoExterno` sai. |
 | Pedido do site → oportunidade | Fica o fluxo da onda A (`pessoas.lead.vinculado`, id determinístico). A ingestão paralela (`pessoas.pedido.identificado`, `operacao.ts`, `pedido_id`, `entrada_site`) saiu para não duplicar oportunidade. |
+| Decisão de consentimento | Regra conservadora do main: revogação no Core e negativa no C360 prevalecem; reenvio da origem não reautoriza. Identidade canônica considera os apelidos. Revogação por empresa fica na empresa. |
 | Consentimento do site | Continua registrando atendimento e, com a caixa marcada, `compartilhamento_grupo`; não concede marketing próprio. |
 | Reprocessamento | `pessoas.lead.vinculado` e `crm.oportunidade.criada` com id estável: replay não repete. |
 | Fila do pedido | `criado_em`, `FOR UPDATE SKIP LOCKED` com prazo, recuo até 1 h, 20 tentativas; ao entregar, nome/telefone/e-mail saem do envelope. |
 | Reserva esquecida | Bloqueia até 24 h; depois conta como contato feito (respeita 4/30 dias e 48 h). |
 | Receita do fechamento | `crm.fechamento.resumo` exige `portal.financeiro`; o vínculo não devolve valores. |
 
-Verificação da união: `pnpm verificar` (791 testes, 40 tarefas), arquitetura sem violações (476 módulos/1653 dependências),
+Revisão independente do código encontrou 12 pontos; os de consentimento, reserva presa, diário local, replay após unificação e reserva manual entre empresas foram corrigidos com teste de regressão.
+
+Verificação da união: `pnpm verificar` (795 testes, 40 tarefas), arquitetura sem violações (476 módulos/1653 dependências),
 licenças em 20 workspaces, knip e Biome dos arquivos alterados aprovados; `pnpm test:prd` com Postgres 16 real (8 testes de API
 e 40 jornadas computador/celular); `pnpm e2e` 10 aprovados. Ensaio de migrations em Postgres 16.15: estado do `main` (31 arquivos)
 → aplicou só as 3 novas → verificou 34 → segunda execução aplicou 0. Papel de runtime sem DDL e RLS isolando tenant nas três
