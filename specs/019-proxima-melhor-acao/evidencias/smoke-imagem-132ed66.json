@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "radarMercadoRuntimeRestrito": true,
+  "autenticacaoEquipeCliente": true,
+  "cookieSeguro": true,
+  "emprestimos": true,
+  "inteligenciaCredito": true,
+  "iaCliente360RuntimeRestrito": true,
+  "acessoSemSessaoNegado": true
+}

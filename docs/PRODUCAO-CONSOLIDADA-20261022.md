@@ -88,3 +88,7 @@ No domínio principal, prontidão persistente aprovada, site comercial indexáve
 Se necessário, conferir a revisão ativa e retornar **somente o tráfego** de `00070-fen` para `00066-bul`, preservando todas as tags e o banco. Não desfazer migrations nem restaurar automaticamente o backup por cima de operações posteriores. O manifesto `infra/gcp/producao/liberacao-20261022.json` registra o estado final; o manifesto anterior foi preservado em `liberacao-20261022-auditoria-original.json`.
 
 As propostas da onda A estão abertas com especificação, plano e tarefas em `specs/019-proxima-melhor-acao`, `020-cabe-no-meu-bolso`, `021-encomenda-compativel` e `022-recompra-otica`; não são apresentadas como funções já implementadas. Permanecem pendentes o bucket privado para Documentos/Crédito, o acesso autorizado Meta/feeds e a configuração/homologação de fiscal e bancos. A credencial Gemini do revisor foi adiada pelo usuário. Essas pendências não foram simuladas como integrações ativas.
+
+## Atualização — onda A publicada às 21:45 de Cuiabá
+
+A referência atual passa a casanova-teste-00076-mil, código 132ed662, preservando a consolidação acima e os especialistas até 3a60290. Backup final 1792719552110; digest 0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16. Reversão casanova-teste-espdd27db6. Uma migration nova crm/0002 aplicada, reexecução final 0. Relatório completo: ONDA-A-COMERCIAL-20261022.md. Manifesto atual liberacao-20261022.json; o registro anterior foi preservado em liberacao-20261022-consolidacao.json. Nenhum merge próprio do PR #21.

@@ -1,0 +1,41 @@
+{
+  "/saude/pronto": {
+    "status": 200,
+    "resposta": {
+      "ok": true,
+      "persistente": true
+    }
+  },
+  "/saude": {
+    "status": 200,
+    "resposta": {
+      "ok": true,
+      "modulos": [
+        "core",
+        "pessoas",
+        "crm",
+        "ia",
+        "imobiliaria",
+        "dados",
+        "fiscal",
+        "leiloes",
+        "integracoes",
+        "automacao",
+        "portal",
+        "otica",
+        "construtora",
+        "canais"
+      ],
+      "ferramentasAgente": 22
+    }
+  },
+  "/robots.txt": {
+    "status": 200,
+    "conteudo": "User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api\nDisallow: /trpc\nDisallow: /proprietario\nSitemap: https://nossacasa.kytto.com.br/sitemap.xml\n"
+  },
+  "/sitemap.xml": {
+    "status": 200,
+    "total": 362,
+    "todosCanonicos": true
+  }
+}
