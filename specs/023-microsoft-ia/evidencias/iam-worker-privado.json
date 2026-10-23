@@ -1,0 +1,10 @@
+{
+  "bindings": [
+    {
+      "members": ["serviceAccount:108835006988-compute@developer.gserviceaccount.com"],
+      "role": "roles/run.invoker"
+    }
+  ],
+  "etag": "BwZegvJmLXk=",
+  "version": 1
+}

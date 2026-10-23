@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "versaoCodigo": "ceb3120fcba6d3418ee7d700abdcd67cdffa0300",
+  "versoes": { "agent-framework-core": "1.23.0", "graphrag": "3.3.0+nossacasa.1" },
+  "limites": { "documentos": 3, "chamadas": 12, "trabalhosSimultaneos": 1 },
+  "buscas": ["global"],
+  "efeitosComerciais": false,
+  "picoMemoriaProcessoKiB": 374324
+}
