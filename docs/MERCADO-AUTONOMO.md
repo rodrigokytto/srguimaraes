@@ -137,9 +137,11 @@ A tela segue quatro passos, todos visíveis:
 4. **Ligar avisos**, com confirmação: o resumo das 6h20 e os alertas das fontes passam a sair todo dia.
    "Desligar avisos" para tudo na hora.
 
-**Servidor WAHA da Casa Nova** (`infra/gcp/producao/waha-casanova.sh`): VM `casanova-waha` (e2-small, COS, rede própria isolada da uisa-vpc) com
-WAHA em Docker e sessão em disco persistente, atrás de Caddy com HTTPS automático (`<ip>.sslip.io`). A chave é
-gerada por `openssl` direto no Secret Manager; ninguém a digita ou vê. É separado do WAHA do Kytto.
+**Servidor WAHA da Casa Nova** (`infra/gcp/producao/waha-casanova.sh`): VM `casanova-waha` (e2-small, COS) com
+WAHA em Docker e sessão em disco persistente, numa rede própria (`casanova-waha-rede`, sem ligação com a uisa-vpc) e
+sem entrada pela internet. O endereço HTTPS é o Cloud Run `casanova-waha-proxy` (certificado do Google), que fala
+com a VM pela rede privada. A chave é gerada por `openssl` direto no Secret Manager (`casanova-waha-chave`);
+ninguém a digita ou vê. É separado do WAHA do Kytto.
 
 Regras:
 - Sem configuração na tela, valem as variáveis do serviço (`EQUIPE_*`, `SMTP_*`, `WAHA_*`, `MERCADO_AVISOS`).
