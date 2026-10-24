@@ -22,7 +22,7 @@ O plano prevê APIs/feeds permitidos de fornecedores, catálogo técnico, refer�
 - Arquitetura: 517 módulos e 1.779 dependências analisados, sem violações. Licenças conferidas em 20 workspaces.
 - `pnpm test:prd`: aprovado com PostgreSQL real temporário, papel runtime restrito, bootstrap preservado, imagem compilada e 48 jornadas de navegador; quatro cenários preexistentes desativados. Inclui o comparador em computador/celular.
 - Biome aprovado e `knip --include files,dependencies,unlisted,unresolved,binaries` sem achados. Nenhuma dependência adicionada.
-- Preservar o PR #36, que introduz a inteligência territorial: arquivos de ligação foram organizados em trechos distintos para reduzir conflitos. Resultado da simulação de merge será registrado após o commit.
+- Compatibilidade com PR #36: simulação `git merge-tree --write-tree` com `6a050d492237a669ad7557b8f427b99efe980eb8` aprovada sem conflitos; árvore `d4673eaec5e9281827d427bab5bc4649ebcbe31f`. Conferidos os dois caminhos, links e procedimentos no resultado. Não houve merge real nem teste de execução dessa árvore combinada.
 
 Os dados dos testes são fictícios. Preços reais de anúncios foram mantidos apenas no pacote de pesquisa e não carregados como propostas na plataforma.
 
