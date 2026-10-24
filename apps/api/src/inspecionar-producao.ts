@@ -19,6 +19,11 @@ try {
   const papel = await pool.query(
     "select rolsuper,rolbypassrls,rolcreatedb,rolcreaterole from pg_roles where rolname=current_user",
   );
+  const privilegios = await pool.query(`select
+    case when to_regclass('crm.oportunidade') is null then false
+      else has_table_privilege('crm.oportunidade','REFERENCES') end as referencias_oportunidade,
+    has_schema_privilege('crm','CREATE') as criar_crm,
+    has_schema_privilege('imobiliaria','CREATE') as criar_imobiliaria`);
   const tabelas = await pool.query(
     "select schemaname,relname,n_live_tup from pg_stat_user_tables order by schemaname,relname",
   );
@@ -29,6 +34,7 @@ try {
       ok: true,
       copia: !!copia,
       papel: papel.rows[0],
+      privilegiosMigrador: privilegios.rows[0],
       tabelas: tabelas.rows,
       migracoes: migracoes.rows.map((r) => r.nome),
       migracoesDetalhadas: migracoes.rows,
