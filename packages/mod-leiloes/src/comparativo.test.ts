@@ -76,6 +76,30 @@ describe("estatística e semelhança", () => {
 });
 
 describe("comparativo do imóvel", () => {
+  it("não mistura área construída e privativa para derivar faixa de preço", () => {
+    const alvo = nosso({ preco: 500_000 });
+    const mercado = [380_000, 400_000, 420_000].map((preco) => anuncio({ preco, baseArea: "privativa" }));
+    const r = compararImovel({ alvo, mercado, parametros });
+    expect(r.faixaPreco).toBeNull();
+    expect(r.posicao).toBeNull();
+  });
+  it("não estima valor quando a base de área do imóvel é desconhecida", () => {
+    const alvo = nosso({ baseArea: null, preco: 500_000 });
+    const mercado = [380_000, 400_000, 420_000].map((preco) => anuncio({ preco }));
+    expect(compararImovel({ alvo, mercado, parametros }).faixaPreco).toBeNull();
+  });
+  it("republicações da mesma URL não completam uma amostra de três imóveis", () => {
+    const alvo = nosso({ preco: 500_000 });
+    const original = anuncio();
+    const mercado = [
+      original,
+      anuncio({ fonte: "outro", url: original.url }),
+      anuncio({ fonte: "terceiro", url: `${original.url}/` }),
+    ];
+    const r = compararImovel({ alvo, mercado, parametros });
+    expect(r.amostra).toBe(1);
+    expect(r.faixaPreco).toBeNull();
+  });
   it("compara com o mercado do mesmo padrão, posiciona o m² e calcula custos com fonte", () => {
     const alvo = nosso({ preco: 500_000 });
     const mercado = [
@@ -186,6 +210,7 @@ describe("bairro, região e índice diário", () => {
               tipo: "casa",
               operacao: "venda",
               n: 3,
+              baseArea: "construida",
               mediana: 3000,
               p25: 2900,
               p75: 3100,
@@ -216,4 +241,43 @@ describe("bairro, região e índice diário", () => {
     expect(r.porFonte).toEqual([{ fonte: "kcf", anuncios: 10 }]);
     expect(r.insights.some((i) => /mais alto em Jardim Europa/.test(i.texto))).toBe(true);
   });
+});
+
+it("não agrega m² nem pontua área quando as bases são incompatíveis", () => {
+  const mistos = [
+    anuncio({ preco: 300000 }),
+    anuncio({ preco: 400000 }),
+    anuncio({ preco: 500000, baseArea: "privativa" }),
+  ];
+  expect(indiceDoDia(mistos, agora)).toEqual([]);
+  const r = compararBairro({
+    bairro: "Centro",
+    cidade: "Tangará da Serra",
+    nossos: [nosso()],
+    mercado: mistos,
+    indices: [],
+    parametros,
+  });
+  expect(r.grupos[0]?.medianaM2Mercado).toBeNull();
+  expect(semelhanca(nosso(), anuncio({ baseArea: null })).campos.find((c) => c.campo === "area")).toMatchObject({
+    situacao: "sem_dado",
+    pontos: 0,
+  });
+});
+
+it("índice e bairro não contam preços históricos da mesma URL como referências independentes", () => {
+  const mercado = [300000, 400000, 500000].map((preco, i) =>
+    anuncio({ preco, url: "https://exemplo.com/imovel/unico", observadoEm: `2026-10-23T0${i + 1}:00:00Z` }),
+  );
+  expect(indiceDoDia(mercado, agora)).toEqual([]);
+  const r = compararBairro({
+    bairro: "Centro",
+    cidade: "Tangará da Serra",
+    nossos: [],
+    mercado,
+    indices: [],
+    parametros,
+  });
+  expect(r.totalMercado).toBe(1);
+  expect(r.grupos[0]?.medianaM2Mercado).toBeNull();
 });

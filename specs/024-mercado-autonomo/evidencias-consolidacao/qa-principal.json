@@ -1,0 +1,23 @@
+{
+  "data": "2026-10-23",
+  "fuso": "America/Cuiaba",
+  "dominio": "https://nossacasa.kytto.com.br",
+  "revisao": "casanova-teste-00092-sox",
+  "codigo": "b6a263f625a3cdc5335fe33c59cc07e9c65574e6",
+  "autenticada": true,
+  "desktop": [1440, 900],
+  "celular": [390, 844],
+  "semTransbordamento": true,
+  "grafoCanvasCelular": 356,
+  "centralColetores": 22,
+  "referenciasExternas": 294,
+  "novasHoje": 111,
+  "tarefasPendentes": 0,
+  "saudeMicrosoft": "23/10/2026 20:12:44 America/Cuiaba",
+  "errosConsole": [],
+  "mutacoesComerciais": false,
+  "capturasSha256": {
+    "principal-desktop.jpg": "d5f383531b96c6809808671a9edd86ea66c52e305b5f47d2fc2df86f15e99138",
+    "principal-celular.jpg": "49fc50e2694f5876651424456c3ddc89b48e681dd33dce53fcf0bbcd37f93fc6"
+  }
+}

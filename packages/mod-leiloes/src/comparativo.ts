@@ -34,6 +34,11 @@ const normalizarTexto = (s: string) =>
     .replace(/\s+/g, " ");
 const mesmo = (a: string, b: string) => normalizarTexto(a) === normalizarTexto(b);
 const m2 = (a: AnuncioMercado) => (a.area && a.baseArea ? a.preco / a.area : null);
+// Uma mediana só representa grandezas com a mesma definição de área.
+const baseUnica = (itens: AnuncioMercado[]) => {
+  const bases = new Set(itens.filter((a) => m2(a) !== null).map((a) => a.baseArea));
+  return bases.size === 1 ? [...bases][0] : null;
+};
 const chave = (a: AnuncioMercado) => `${a.fonte}:${a.referencia}`;
 const NOME_TIPO: Record<AnuncioMercado["tipo"], [string, string]> = {
   casa: ["casa", "casas"],
@@ -90,7 +95,7 @@ export function mesmoPadrao(alvo: AnuncioMercado, c: AnuncioMercado) {
   if (c.operacao !== alvo.operacao || c.tipo !== alvo.tipo || c.uf !== alvo.uf) return false;
   if (!mesmo(c.cidade, alvo.cidade)) return false;
   if (alvo.area && c.area && alvo.baseArea && c.baseArea) {
-    if (alvo.baseArea === "terreno" ? c.baseArea !== "terreno" : c.baseArea === "terreno") return false;
+    if (alvo.baseArea !== c.baseArea) return false;
     const d = Math.abs(c.area - alvo.area) / alvo.area;
     if (d > 0.3) return false;
   }
@@ -107,7 +112,7 @@ export function semelhanca(alvo: AnuncioMercado, c: AnuncioMercado) {
     situacao: !alvo.bairro || !c.bairro ? "sem_dado" : bairro ? "igual" : "diferente",
     pontos: bairro ? PESOS_SEMELHANCA.bairro : 0,
   });
-  if (alvo.area && c.area) {
+  if (alvo.area && c.area && alvo.baseArea && alvo.baseArea === c.baseArea) {
     const d = Math.abs(c.area - alvo.area) / alvo.area;
     const pontos = d <= 0.1 ? 30 : d <= 0.2 ? 20 : d <= 0.3 ? 10 : 0;
     campos.push({
@@ -142,6 +147,16 @@ const recente = (a: AnuncioMercado, agora: Date) => {
   const idade = agora.getTime() - Date.parse(a.observadoEm);
   return idade >= 0 && idade <= RECENTE_DIAS * DIA;
 };
+/** Uma página por operação: conserva somente a observação mais recente, inclusive entre conectores. */
+function observacoesUnicas<T extends AnuncioMercado>(itens: T[]): T[] {
+  return [
+    ...new Map(
+      [...itens]
+        .sort((a, b) => Date.parse(a.observadoEm) - Date.parse(b.observadoEm))
+        .map((a) => [`${a.operacao}|${a.url.replace(/\/+$/, "")}`, a]),
+    ).values(),
+  ];
+}
 const diasAnunciado = (a: AnuncioComparavel, agora: Date) => {
   const desde = a.anunciadoDesde ?? a.primeiraVezEm;
   if (!desde) return null;
@@ -202,7 +217,9 @@ export function compararImovel(p: {
 }) {
   const { alvo, parametros } = p;
   const agora = parametros.agora;
-  const externos = p.mercado.filter((c) => c.fonte !== "acervo" && chave(c) !== chave(alvo) && recente(c, agora));
+  const externos = observacoesUnicas(
+    p.mercado.filter((c) => c.fonte !== "acervo" && chave(c) !== chave(alvo) && recente(c, agora)),
+  );
   const iguais = externos.filter(
     (c) => c.operacao === alvo.operacao && c.preco === alvo.preco && !!alvo.area && c.area === alvo.area,
   );
@@ -224,7 +241,10 @@ export function compararImovel(p: {
     .sort((a, b) => b.nota - a.nota || a.anuncio.preco - b.anuncio.preco);
 
   // Faixa de mercado: primeiro o bairro; com menos de 3 com área, a cidade inteira (mesmo padrão).
-  const comArea = (lista: typeof candidatos) => lista.filter((c) => c.precoM2 !== null && alvo.area);
+  const comArea = (lista: typeof candidatos) =>
+    lista.filter(
+      (c) => c.precoM2 !== null && alvo.area && alvo.baseArea !== null && c.anuncio.baseArea === alvo.baseArea,
+    );
   const doBairro = comArea(candidatos.filter((c) => c.campos[0]!.situacao === "igual"));
   const amostra = doBairro.length >= AMOSTRA_MINIMA ? doBairro : comArea(candidatos);
   const escopo = doBairro.length >= AMOSTRA_MINIMA ? ("bairro" as const) : ("cidade" as const);
@@ -355,6 +375,8 @@ export function compararImovel(p: {
 }
 
 export interface LinhaIndice {
+  /** Ausente nos índices antigos: não podem sustentar evolução comparável. */
+  baseArea?: AnuncioMercado["baseArea"];
   cidade: string;
   bairro: string;
   tipo: AnuncioMercado["tipo"];
@@ -366,9 +388,12 @@ export interface LinhaIndice {
 }
 /** Índice do dia: m² anunciado por cidade (bairro vazio) e por bairro, a partir de 3 anúncios com área. */
 export function indiceDoDia(anuncios: AnuncioMercado[], agora: Date): LinhaIndice[] {
-  const grupos = new Map<string, { base: Omit<LinhaIndice, "n" | "mediana" | "p25" | "p75">; v: number[] }>();
+  const grupos = new Map<
+    string,
+    { base: Omit<LinhaIndice, "n" | "mediana" | "p25" | "p75">; v: number[]; bases: Set<AnuncioMercado["baseArea"]> }
+  >();
   const vistos = new Set<string>();
-  for (const a of anuncios) {
+  for (const a of observacoesUnicas(anuncios)) {
     if (a.operacao === "leilao" || !recente(a, agora)) continue;
     const valor = m2(a);
     if (valor === null) continue;
@@ -377,17 +402,22 @@ export function indiceDoDia(anuncios: AnuncioMercado[], agora: Date): LinhaIndic
     vistos.add(assinatura);
     for (const bairro of ["", a.bairro]) {
       const k = `${normalizarTexto(a.cidade)}|${normalizarTexto(bairro)}|${a.tipo}|${a.operacao}`;
-      const g = grupos.get(k) ?? { base: { cidade: a.cidade, bairro, tipo: a.tipo, operacao: a.operacao }, v: [] };
+      const g = grupos.get(k) ?? {
+        base: { cidade: a.cidade, bairro, tipo: a.tipo, operacao: a.operacao },
+        v: [],
+        bases: new Set<AnuncioMercado["baseArea"]>(),
+      };
+      g.bases.add(a.baseArea);
       g.v.push(valor);
       grupos.set(k, g);
       if (!a.bairro) break;
     }
   }
   return [...grupos.values()]
-    .filter((g) => g.v.length >= AMOSTRA_MINIMA)
+    .filter((g) => g.v.length >= AMOSTRA_MINIMA && g.bases.size === 1)
     .map((g) => {
       const e = estatisticaPrecos(g.v)!;
-      return { ...g.base, n: e.n, mediana: e.mediana, p25: e.p25, p75: e.p75 };
+      return { ...g.base, baseArea: [...g.bases][0]!, n: e.n, mediana: e.mediana, p25: e.p25, p75: e.p75 };
     });
 }
 
@@ -402,8 +432,8 @@ export function compararBairro(p: {
 }) {
   const agora = p.parametros.agora;
   const doBairro = (a: AnuncioMercado) => mesmo(a.bairro, p.bairro) && mesmo(a.cidade, p.cidade);
-  const externos = p.mercado.filter(
-    (a) => a.fonte !== "acervo" && a.operacao !== "leilao" && recente(a, agora) && doBairro(a),
+  const externos = observacoesUnicas(
+    p.mercado.filter((a) => a.fonte !== "acervo" && a.operacao !== "leilao" && recente(a, agora) && doBairro(a)),
   );
   const nossos = p.nossos.filter(doBairro);
   const chaves = new Set([...externos, ...nossos].map((a) => `${a.tipo}|${a.operacao}`));
@@ -411,13 +441,20 @@ export function compararBairro(p: {
     const [tipo, operacao] = k.split("|") as [AnuncioMercado["tipo"], AnuncioMercado["operacao"]];
     const nossosG = nossos.filter((a) => a.tipo === tipo && a.operacao === operacao);
     const mercadoG = externos.filter((a) => a.tipo === tipo && a.operacao === operacao);
-    const estMercado = estatisticaPrecos(mercadoG.map(m2).filter((x): x is number => x !== null));
-    const estNossos = estatisticaPrecos(nossosG.map(m2).filter((x): x is number => x !== null));
+    const base = baseUnica([...mercadoG, ...nossosG]);
+    const estMercado = base ? estatisticaPrecos(mercadoG.map(m2).filter((x): x is number => x !== null)) : null;
+    const estNossos = base ? estatisticaPrecos(nossosG.map(m2).filter((x): x is number => x !== null)) : null;
     const serie = p.indices
       .map((d) => ({
         dia: d.dia,
         linha: d.itens.find(
-          (l) => l.tipo === tipo && l.operacao === operacao && mesmo(l.cidade, p.cidade) && mesmo(l.bairro, p.bairro),
+          (l) =>
+            !!base &&
+            l.baseArea === base &&
+            l.tipo === tipo &&
+            l.operacao === operacao &&
+            mesmo(l.cidade, p.cidade) &&
+            mesmo(l.bairro, p.bairro),
         ),
       }))
       .filter((x) => x.linha)
@@ -490,6 +527,7 @@ export function compararBairro(p: {
   }
   // Rendimento bruto: aluguel × 12 ÷ preço de venda, pelo m² mediano do mesmo tipo no bairro.
   const rendimentos = [...new Set(grupos.map((g) => g.tipo))].flatMap((tipo) => {
+    if (!baseUnica([...externos, ...nossos].filter((a) => a.tipo === tipo))) return [];
     const todos = (operacao: "venda" | "locacao") =>
       estatisticaPrecos(
         [...externos, ...nossos]
@@ -526,13 +564,16 @@ export function compararRegiao(p: {
   parametros: ParametrosComparativo;
 }) {
   const agora = p.parametros.agora;
-  const externos = p.mercado.filter((a) => a.fonte !== "acervo" && a.operacao !== "leilao" && recente(a, agora));
+  const externos = observacoesUnicas(
+    p.mercado.filter((a) => a.fonte !== "acervo" && a.operacao !== "leilao" && recente(a, agora)),
+  );
   const linhas = indiceDoDia([...externos], agora);
   const nossosM2 = (l: LinhaIndice) =>
     estatisticaPrecos(
       p.nossos
         .filter(
           (a) =>
+            a.baseArea === l.baseArea &&
             a.tipo === l.tipo &&
             a.operacao === l.operacao &&
             mesmo(a.cidade, l.cidade) &&

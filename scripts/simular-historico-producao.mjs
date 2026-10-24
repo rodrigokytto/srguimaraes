@@ -104,8 +104,11 @@ try {
     );
   // Imita o papel real: proprietário de estruturas, sem SUPERUSER/BYPASSRLS.
   await pool.query("create role ensaio_migrador nosuperuser nobypassrls");
-  await pool.query("grant usage,create on schema core,leiloes,integracoes,crm to ensaio_migrador");
+  await pool.query("grant usage,create on schema core,leiloes,integracoes,crm,imobiliaria to ensaio_migrador");
   await pool.query("grant all on core.consentimentos,integracoes.registro,public.migracao_aplicada to ensaio_migrador");
+  // A tabela de oportunidade histórica pertence ao administrador na simulação. O migrador
+  // precisa apenas de REFERENCES para criar a FK nova, sem ganhar leitura de dados pessoais.
+  await pool.query("grant references on crm.oportunidade to ensaio_migrador");
   await pool.query("alter table core.consentimentos owner to ensaio_migrador");
   await pool.query("alter table public.migracao_aplicada owner to ensaio_migrador");
   await pool.query("grant create on schema public to ensaio_migrador");

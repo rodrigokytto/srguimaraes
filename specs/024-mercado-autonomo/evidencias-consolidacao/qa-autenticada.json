@@ -1,0 +1,52 @@
+{
+  "data": "2026-10-23",
+  "candidata": "casanova-teste-00087-mig",
+  "codigoCandidata": "7bb5eb2e82785997dcf05f402b34f72cec72119c",
+  "autenticada": true,
+  "computador": {
+    "largura": 1440,
+    "conteudo": 1440
+  },
+  "celular": {
+    "largura": 390,
+    "conteudo": 390
+  },
+  "rotinaReal": {
+    "concluida": true,
+    "referenciasExternas": 183,
+    "unidadesAcimaDaFaixa": 72,
+    "novasTarefas": 0,
+    "alertas": 10,
+    "fontesComFalha": ["caixa", "olx"],
+    "fontesSemColetaHoje": 8,
+    "canaisConfigurados": [],
+    "envios": 0,
+    "precosAlterados": 0,
+    "dadosFicticios": false,
+    "snapshotPublicoGravadoNoBancoCompartilhado": true,
+    "latenciaSegundos": 37.181134923,
+    "http": 200,
+    "inferenciaLLM": false
+  },
+  "grafoComparativoCelular": true,
+  "microsoftSaudeLocal": "23/10/2026 16:20:19",
+  "errosConsole": [],
+  "agendamento0640Existe": false,
+  "agendamentoAtual": "casanova-leiloes 06:20, casanova-agentes de hora em hora (Cuiabá)",
+  "correcoesNaBranch": [
+    "Sem promessa de agenda ativa/horário fixo",
+    "Rótulo distingue referências externas do acervo",
+    "Dias sem análise interrompem a contagem para propostas de ajuste"
+  ],
+  "previaCorrigida": {
+    "localIsoladoEmMemoria": true,
+    "dadosFicticiosSomenteLocais": true,
+    "desktop": 1440,
+    "celular": 390,
+    "semTransbordamento": true
+  },
+  "limites": [
+    "Conferência por viewport, não aparelho físico",
+    "A candidata remota ainda usa o código anterior às correções; próxima imagem exige nova conferência"
+  ]
+}

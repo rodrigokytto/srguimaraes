@@ -448,6 +448,7 @@ export class ServicoCliente360 {
     situacao: "concedido" | "revogado",
     empresaId?: string | null,
     baseLegal = "consentimento",
+    ocorridoEm?: string,
   ) {
     if (!(FINALIDADES as readonly string[]).includes(finalidade)) return;
     return this.armazem.transacao(tenantId, async (tx) => {
@@ -464,7 +465,8 @@ export class ServicoCliente360 {
           baseLegal,
           canal: "core",
           autor: "integracao:core",
-          em: this.agora().toISOString(),
+          // Evento reprocessado fora de ordem não pode parecer mais novo do que o fato.
+          em: ocorridoEm ?? this.agora().toISOString(),
         });
     });
   }
@@ -908,6 +910,50 @@ export class ServicoCliente360 {
 
   async resolverPessoa(tenantId: string, pessoaId: string): Promise<string | null> {
     return this.armazem.transacao(tenantId, (tx) => this.canonica(tx, pessoaId).catch(() => null));
+  }
+
+  /** Identidade e decisões para serviços de domínio, sem expor dados de contato. */
+  async identidade(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return null;
+      const [pessoa] = await tx.listar<Pessoa360>("pessoa", { id });
+      if (!pessoa || pessoa.status === "anonimizada") return null;
+      const aliases = new Set([id]);
+      let fronteira = [id];
+      // Busca inversa só pelos vínculos da pessoa. Não carrega todos os cadastros do tenant
+      // nem resolve cada pessoa individualmente. Mantém o mesmo teto de 20 níveis da canônica.
+      for (let nivel = 1; nivel < 20 && fronteira.length; nivel++) {
+        const proximos: string[] = [];
+        for (let i = 0; i < fronteira.length; i += 500) {
+          const fundidas = await tx.listar<Pessoa360>("pessoa", {
+            fundidaEm: fronteira.slice(i, i + 500),
+            status: "fundida",
+          });
+          for (const p of fundidas)
+            if (!aliases.has(p.id)) {
+              aliases.add(p.id);
+              proximos.push(p.id);
+            }
+        }
+        fronteira = proximos;
+      }
+      return { pessoaId: id, aliases: [...aliases] };
+    });
+  }
+
+  async decisoesConsentimento(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return [];
+      const [pessoa] = await tx.listar<Pessoa360>("pessoa", { id });
+      if (!pessoa || pessoa.status === "anonimizada") return [];
+      const registros = await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: id });
+      if (!registros.length) return [];
+      return (await tx.listar<Consentimento360>("consentimento", { registroId: registros.map((r) => r.id) })).map(
+        ({ empresaId, finalidade, situacao, baseLegal, em }) => ({ empresaId, finalidade, situacao, baseLegal, em }),
+      );
+    });
   }
 
   private async dados(tx: TransacaoPessoas, pessoaId: string): Promise<DadosPessoa> {

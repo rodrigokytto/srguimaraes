@@ -1,0 +1,44 @@
+{
+  "name": "projects/108835006988/locations/us-central1/workflows/casanova-mercado/executions/b1b9776e-a392-43a3-b035-2496896705d0",
+  "state": "SUCCEEDED",
+  "startTime": "2026-10-23T22:21:27.500897485Z",
+  "endTime": "2026-10-23T22:28:04.089545814Z",
+  "duration": "396.588648329s",
+  "workflowRevisionId": "000002-aa6",
+  "resultado": {
+    "fontes": {
+      "acervo": "concluida",
+      "brolio": "concluida",
+      "caixa": "falha",
+      "casaecia": "concluida",
+      "casarao": "concluida",
+      "consorte": "concluida",
+      "denilson": "concluida",
+      "golin": "concluida",
+      "hc": "concluida",
+      "kalari": "concluida",
+      "kcf": "concluida",
+      "olx": "falha",
+      "portal-cerrado": "concluida"
+    },
+    "rotina": {
+      "alertas": [
+        {
+          "fonte": "caixa",
+          "texto": "caixa: coleta falhou. Fonte indisponível ou contrato inválido; dados anteriores preservados.",
+          "tipo": "falha"
+        },
+        {
+          "fonte": "olx",
+          "texto": "olx: coleta falhou. Fonte respondeu HTTP 401/403; coleta interrompida sem contorno. Dados anteriores preservados.",
+          "tipo": "falha"
+        }
+      ],
+      "dia": "2026-10-23",
+      "envios": [],
+      "mudancas": 0,
+      "novasTarefas": 0,
+      "pendentes": 0
+    }
+  }
+}

@@ -7,6 +7,7 @@ import {
   type ContextoPlataforma,
   definirModulo,
   type FerramentaAgente,
+  type OpcoesEvento,
   procedimentoComPermissao,
   router,
 } from "@plataforma/modulo-sdk";
@@ -76,7 +77,9 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 export function criarModuloPessoas(config: ConfigPessoas) {
-  let emitir: ((tipo: string, tenant: string, dados: Record<string, unknown>) => Promise<unknown>) | undefined;
+  let emitir:
+    | ((tipo: string, tenant: string, dados: Record<string, unknown>, opcoes?: OpcoesEvento) => Promise<unknown>)
+    | undefined;
   const servico = new ServicoCliente360({ armazem: config.armazem, agora: config.agora });
   const exemplos = new Map<string, Promise<void>>();
   const preparar = (tenantId: string) => {
@@ -322,11 +325,27 @@ export function criarModuloPessoas(config: ConfigPessoas) {
           "concedido",
           d.empresaId,
           d.baseLegal,
+          e.ocorridoEm,
         );
       },
       "core.consentimento.revogado": async (e) => {
-        const d = z.object({ pessoaId: z.string().uuid(), finalidade: z.string() }).parse(e.dados);
-        await servico.espelharConsentimentoCore(e.tenantId, d.pessoaId, d.finalidade, "revogado");
+        const d = z
+          .object({
+            pessoaId: z.string().uuid(),
+            finalidade: z.string(),
+            empresaId: z.string().uuid().nullable().optional(),
+          })
+          .parse(e.dados);
+        // Revogação por empresa fica só naquela empresa; o horário é o do fato, não o do processamento.
+        await servico.espelharConsentimentoCore(
+          e.tenantId,
+          d.pessoaId,
+          d.finalidade,
+          "revogado",
+          d.empresaId,
+          "consentimento",
+          e.ocorridoEm,
+        );
       },
       "imobiliaria.lead.recebido": async (evento) => {
         const d = z
@@ -371,15 +390,30 @@ export function criarModuloPessoas(config: ConfigPessoas) {
           "integracao:imobiliaria",
           true,
         );
-        for (const e of recebido.eventos) await emitir?.(e.tipo, evento.tenantId, e.dados);
-        await emitir?.("pessoas.lead.vinculado", evento.tenantId, {
-          leadId: d.leadId,
-          pessoaId: recebido.pessoaId,
-          empresaId: d.empresaId,
-          tipo: d.tipo,
-          imovelId: d.imovelId,
-          origem: d.origem,
+        // Linha do tempo do Cliente 360: um atendimento por pedido, mesmo em reprocessamento.
+        await servico.rastrear(evento.tenantId, {
+          registro: { empresaId: d.empresaId, sistema: "imobiliaria", idExterno: d.leadId },
+          tipo: "atendimento",
+          ocorridoEm: evento.ocorridoEm,
+          canal: "site",
+          referencia: d.leadId,
+          chave: `pedido:${d.leadId}`,
         });
+        for (const e of recebido.eventos) await emitir?.(e.tipo, evento.tenantId, e.dados);
+        await emitir?.(
+          "pessoas.lead.vinculado",
+          evento.tenantId,
+          {
+            leadId: d.leadId,
+            pessoaId: recebido.pessoaId,
+            empresaId: d.empresaId,
+            tipo: d.tipo,
+            imovelId: d.imovelId,
+            origem: d.origem,
+          },
+          // Mesmo id em reprocessamento (por pessoa: após unificar cadastros o vínculo muda e não pode travar).
+          { id: `lead-vinculado:${d.leadId}:${recebido.pessoaId}`, aggregateId: d.leadId, causationId: evento.id },
+        );
       },
       "otica.venda.registrada": async (evento) => {
         const d = evento.dados as { vendaId?: string; pessoaId?: string; totalCentavos?: number };
@@ -398,7 +432,7 @@ export function criarModuloPessoas(config: ConfigPessoas) {
     router: routerPessoas,
     ferramentas,
     iniciar({ servicos, eventos }) {
-      emitir = (tipo, tenant, dados) => eventos.publicar(tipo, tenant, dados);
+      emitir = (tipo, tenant, dados, opcoes) => eventos.publicar(tipo, tenant, dados, opcoes);
       const vinculos: ServicoVinculos = { empresasDaPessoa: (t, p) => servico.empresasDaPessoa(t, p) };
       servicos.registrar(NOME_SERVICO_VINCULOS, vinculos);
       servicos.registrar("pessoas.referencias", {
@@ -408,6 +442,11 @@ export function criarModuloPessoas(config: ConfigPessoas) {
         consultar: (t, p, f) => servico.evidenciasConsentimento(t, p, f),
       };
       servicos.registrar(NOME_SERVICO_CONSENTIMENTOS_PESSOAS, consentimentos);
+      // Identidade canônica (apelidos após unificação) e decisões de consentimento do C360 para Core e CRM.
+      servicos.registrar("pessoas.identidade", {
+        resolver: (t: string, p: string) => servico.identidade(t, p),
+        decisoes: (t: string, p: string) => servico.decisoesConsentimento(t, p),
+      });
     },
   });
   return { modulo, router: routerPessoas, servico };

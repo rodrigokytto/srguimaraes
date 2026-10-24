@@ -181,6 +181,8 @@ function TelaGrafo(props: {
   useEffect(() => {
     if (!caixa.current) return;
     const s = new Sigma(grafo, caixa.current, {
+      // Suspense oculta o painel durante transições; Sigma recalcula ao reaparecer.
+      allowInvalidContainer: true,
       renderEdgeLabels: false,
       labelRenderedSizeThreshold: 9,
       labelFont: "IBM Plex Sans, sans-serif",

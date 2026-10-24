@@ -218,7 +218,6 @@ case "${1:-}" in
     confirmar "Candidata $CANDIDATA testada. Promover para 100% do tráfego (anterior $ANTERIOR)?" PROMOVER
     promover "$CANDIDATA"
     passo "Publicação concluída; canais não ativados por esta etapa"
-    echo "A configuração de avisos internos é separada: bash $0 ligar"
     echo "No ar: https://nossacasa.kytto.com.br/plataforma/mercado · voltar: bash $0 voltar $ANTERIOR"
     echo "Nada foi enviado e nenhum canal foi ligado. Quando a equipe decidir, rode a etapa: bash $0 ligar"
     ;;

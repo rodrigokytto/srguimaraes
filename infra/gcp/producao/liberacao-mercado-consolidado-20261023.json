@@ -1,0 +1,138 @@
+{
+  "estado": "publicado_validado",
+  "projeto": "avd-uisa-sistema-vision",
+  "servico": "casanova-teste",
+  "regiao": "us-central1",
+  "linkPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "codigo": "b6a263f625a3cdc5335fe33c59cc07e9c65574e6",
+  "revisao": "casanova-teste-00092-sox",
+  "trafego": 100,
+  "digest": "sha256:0926d1bd6e201386bc26dffa6d9a5ab37a64ff885037f10d770c38473c32fd86",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0926d1bd6e201386bc26dffa6d9a5ab37a64ff885037f10d770c38473c32fd86",
+  "cloudBuild": "b16eebbe-aeee-49b8-85e4-80a138e08d03",
+  "relatorios": "gs://avd-uisa-sistema-vision_cloudbuild/producao/b16eebbe-aeee-49b8-85e4-80a138e08d03/",
+  "backup": {
+    "id": "1792793801841",
+    "status": "SUCCESSFUL",
+    "instancia": "casanova-pg",
+    "inicio": "2026-10-23T22:16:41.847Z",
+    "fim": "2026-10-23T22:17:42.853Z",
+    "anteriorEnsaio": "1792792996222"
+  },
+  "reversao": "casanova-teste-00088-jac",
+  "referenciasHistoricasPreservadas": ["casanova-teste-00085-gux", "casanova-teste-00076-mil"],
+  "promocao": {
+    "tipo": "revisao_exata_etag",
+    "operacao": "354b5aeb-ddbe-4a6d-bbed-b5dac0ba91f4",
+    "tagsPreservadas": 16
+  },
+  "migracoesAplicadas": 0,
+  "configuracao": {
+    "preservada": true,
+    "alteracaoExplicita": "MERCADO_ETAPAS=workflows",
+    "avisosDesligados": true,
+    "contaAplicacaoPreservada": true,
+    "mesmaBase": true
+  },
+  "executor": {
+    "workflow": "casanova-mercado",
+    "revisao": "000002-aa6",
+    "callLogLevel": "LOG_NONE",
+    "agenda": "casanova-mercado",
+    "estado": "ENABLED",
+    "horario": "40 6 * * *",
+    "fuso": "America/Cuiaba",
+    "destino": "https://nossacasa.kytto.com.br",
+    "identidadeGerenciadaAutorizadaPeloResponsavel": true,
+    "papelGerenciadoPadrao": "roles/workflows.serviceAgent",
+    "semNovosPapeisNaContaAplicacao": true,
+    "ensaio": "0d90e769-2a4d-4c16-b379-5d7613e053ef",
+    "ensaioEstado": "SUCCEEDED",
+    "fontesConcluidas": 11,
+    "fontesFalhas": ["caixa", "olx"],
+    "envios": 0,
+    "mudancas": 0,
+    "novasTarefas": 0,
+    "disparoScheduler": {
+      "inicio": "2026-10-23T22:21:27.500897485Z",
+      "execucao": "b1b9776e-a392-43a3-b035-2496896705d0",
+      "aceito": true,
+      "conclusao": "SUCCEEDED",
+      "fim": "2026-10-23T22:28:04.089545814Z",
+      "revisao": "000002-aa6"
+    }
+  },
+  "validacoes": {
+    "node": 805,
+    "apiPostgresReal": 8,
+    "jornadasPrd": 44,
+    "demonstracaoIgnoradas": 4,
+    "travasPublicacao": 4,
+    "ci": {
+      "CI": 40032161537,
+      "Qualidade": 40032161545,
+      "Seguranca": 40032161968,
+      "estado": "SUCCESS"
+    },
+    "vulnerabilidadesAltasCriticasCorrigiveis": 0,
+    "saudePersistentePrincipal": true,
+    "candidataDesktopCelular": true,
+    "principalPrivado": "conferido autenticado em computador e celular",
+    "modulos": 14,
+    "ferramentasAgente": 24,
+    "agendadorSemToken": 401,
+    "workerSemIdentidade": 403,
+    "principalEvidencia": "specs/024-mercado-autonomo/evidencias-consolidacao/qa-principal.json",
+    "ciRegistroPublicacao": {
+      "CI": 40033909122,
+      "Qualidade": 40033909278,
+      "Seguranca": 40033909836,
+      "estado": "SUCCESS",
+      "codigo": "25fce524c93b52512a03a55f1a2ea9dab9fac8dc"
+    }
+  },
+  "pr": "https://github.com/rrodrigogon-byte/Imob_facil/pull/31",
+  "mergePeloAgente": false,
+  "limites": [
+    "Facebook Marketplace aguarda acesso autorizado; importação assistida disponível",
+    "OLX e Caixa indisponíveis; não houve contorno",
+    "Harvey continua importação/triagem: prospecção autônoma ainda é fase própria",
+    "Sem envio comercial, mudança de preço ou dados de clientes em corpus"
+  ],
+  "relatoriosSha256": {
+    "sbom-imagem-final.cdx.json": "535b32e4b5e151ac38022fa5704036bf43dc2ecda24137858f9639375f6e7f4f",
+    "vulnerabilidades-imagem-final.json": "25e18afaa2b7f7336a35db23b7bafaa6cecdd8bbabd2203186367160564029a2",
+    "teste-imagem-final.json": "1b6f28a89c4aeb56d0518c98894a73a1b22601c2c62fa89ab24d4c37b2dee7ad"
+  },
+  "verificacaoPublicaFinal": {
+    "revisao": "casanova-teste-00092-sox",
+    "trafego": 100,
+    "tags": 16,
+    "saude": {
+      "ok": true,
+      "modulos": [
+        "core",
+        "pessoas",
+        "crm",
+        "ia",
+        "imobiliaria",
+        "dados",
+        "fiscal",
+        "leiloes",
+        "integracoes",
+        "automacao",
+        "portal",
+        "otica",
+        "construtora",
+        "canais"
+      ],
+      "ferramentasAgente": 24
+    },
+    "pronto": {
+      "ok": true,
+      "persistente": true
+    },
+    "agendadorSemToken": 401,
+    "workerSemIdentidade": 403
+  }
+}

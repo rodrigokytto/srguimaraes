@@ -67,9 +67,17 @@ describe("avisos de serviço para outros módulos", () => {
       },
       { estadoInicial: "na_fila", pessoaId, sensivel: null },
     );
+    expect(await s.avisar(T, { ...aviso(pessoaId), empresaId: faker.string.uuid() })).toMatchObject({
+      enviado: false,
+      motivo: expect.stringContaining("ainda não conversou"),
+    });
     const primeiro = await s.avisar(T, aviso(pessoaId));
-    expect(primeiro).toEqual({ enviado: true, motivo: "Aviso na fila do WhatsApp." });
-    expect(await s.avisar(T, aviso(pessoaId))).toEqual({ enviado: true, motivo: "Aviso já tinha sido enviado." });
+    expect(primeiro).toEqual({ enviado: false, enfileirado: true, motivo: "Aviso na fila do WhatsApp." });
+    expect(await s.avisar(T, aviso(pessoaId))).toEqual({
+      enviado: false,
+      enfileirado: true,
+      motivo: "Aviso já está na fila do WhatsApp.",
+    });
     const envios = await s.listarEnvios(T);
     expect(envios).toHaveLength(1);
     expect(envios[0]).toMatchObject({
@@ -79,6 +87,12 @@ describe("avisos de serviço para outros módulos", () => {
     });
     // Aviso de serviço não conta como contato ativo de marketing.
     expect(await s.contatosAtivos(T, pessoaId)).toEqual([]);
+    await s.concluir(T, envios[0]!.id, { ok: true, wamid: "wamid-aviso-confirmado" });
+    expect(await s.avisar(T, aviso(pessoaId))).toEqual({
+      enviado: true,
+      enfileirado: false,
+      motivo: "Envio do aviso confirmado pelo WhatsApp.",
+    });
     await s.registrarOptOut(T, "+5565999990000", pessoaId, canal.id);
     expect(await s.avisar(T, { ...aviso(pessoaId), referencia: "otica:os:2" })).toMatchObject({
       enviado: false,

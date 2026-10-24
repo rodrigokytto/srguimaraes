@@ -28,6 +28,10 @@ const ESCRITAS = [
   "agendarVisita",
   "atualizarLead",
   "criarLeadSeAusente",
+  "criarPedidoComEvento",
+  "reservarEventosPendentes",
+  "confirmarEvento",
+  "falharEvento",
   "salvarProximaAcao",
   "registrarBusca",
   "salvarSugestao",
@@ -69,6 +73,7 @@ export class RepositorioArquivo extends RepositorioMemoria {
       configAgentes: [...this.configAgentes.entries()],
       auditoria: this.auditoria,
       sequenciais: [...this.sequenciais.entries()],
+      eventosPedidos: [...this.eventosPedidos.entries()],
     });
   }
 
@@ -87,6 +92,16 @@ export class RepositorioArquivo extends RepositorioMemoria {
     this.configAgentes = new Map((e.configAgentes as never[]) ?? []);
     this.auditoria = (e.auditoria as never[]) ?? [];
     this.sequenciais = new Map((e.sequenciais as never[]) ?? []);
+    this.eventosPedidos = new Map((e.eventosPedidos as never[]) ?? []);
+    for (const registro of this.eventosPedidos.values()) {
+      // O reviver do snapshot converte ISO em Date; envelopes de evento mantêm ISO textual.
+      registro.evento.ocorridoEm = new Date(registro.evento.ocorridoEm).toISOString();
+      // Snapshots anteriores à fila com reserva não tinham estes campos.
+      registro.criadoEm ??= 0;
+      registro.tentativas ??= 0;
+      registro.proximaTentativaEm ??= 0;
+      registro.ultimoErro ??= null;
+    }
     this.sujo = false;
     return true;
   }

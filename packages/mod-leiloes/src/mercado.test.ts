@@ -10,7 +10,7 @@ const item = (id: string, preco = 200000, fonte = "acervo"): AnuncioMercado => (
   fonte,
   referencia: id,
   titulo: `Imóvel teste ${id}`,
-  url: "https://example.com/imovel",
+  url: `https://example.com/imovel/${id}`,
   cidade: "Tangará da Serra",
   uf: "MT",
   bairro: "Centro",

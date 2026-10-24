@@ -158,6 +158,24 @@ test("grafo: imóvel, bairro e região abrem o comparativo de mercado sem erro n
     timeout: 20_000,
   });
   await expect(page.getByText(/Fontes, datas e limites/)).toBeVisible();
+  // Suspense e a troca de painéis podem ocultar temporariamente o canvas.
+  const canvas = page.locator(".plat-grafo-canvas");
+  await expect(canvas.locator("canvas").first()).toBeVisible();
+  const ocultar = await page.addStyleTag({ content: ".plat-grafo-canvas { display: none !important; }" });
+  await expect(canvas).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+  await ocultar.evaluate((el) => el.remove());
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await expect(canvas.locator("canvas").first()).toBeVisible();
+  await expect
+    .poll(() =>
+      canvas
+        .locator("canvas")
+        .first()
+        .evaluate((el) => el.width),
+    )
+    .toBeGreaterThan(1);
   expect(await semRolagem(page)).toBe(true);
   // Um nó sem comparativo explica quais têm.
   await page.goto("/plataforma/grafo?no=agente:inexistente");

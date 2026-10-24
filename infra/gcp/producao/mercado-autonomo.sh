@@ -161,7 +161,7 @@ ligar)
   gcloud secrets add-iam-policy-binding casanova-agendador-token --project="$PROJETO" \
     --member="serviceAccount:${CONTA}" --role=roles/secretmanager.secretAccessor >/dev/null
   gcloud workflows deploy "$FLUXO" "${G[@]}" --source="$AQUI/mercado-diario.workflow.yaml" \
-    --service-account="$CONTA" --call-log-level=log-errors-only >/dev/null
+    --service-account="$CONTA" --call-log-level=log-none >/dev/null
   echo "Workflows $FLUXO publicado."
   CORPO=$(jq -cn --arg base "$URL" '{argument: ({base: $base} | tojson)}')
   ALVO="https://workflowexecutions.googleapis.com/v1/projects/${PROJETO}/locations/${REGIAO}/workflows/${FLUXO}/executions"

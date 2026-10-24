@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
+import { NOME_SERVICO_CONTATOS, type ServicoContatos } from "@plataforma/mod-crm";
 import {
   type ContextoPlataforma,
   type DependenciasModulo,
@@ -63,7 +64,6 @@ export interface ConfigCanais {
   /** Ferramentas dos módulos habilitados (o bot usa só as de leitura da lista do atendente). */
   ferramentas?: () => FerramentaAgente[];
   identificarPessoa?: DependenciasCentral["identificarPessoa"];
-  limiteContatoExterno?: DependenciasCentral["limiteContatoExterno"];
   /** Dados de exemplo identificados no primeiro acesso (só em memória). */
   exemplo?: boolean;
   agora?: () => Date;
@@ -98,7 +98,6 @@ export function criarModuloCanais(config: ConfigCanais) {
     transcrever: config.transcrever,
     ferramentas: config.ferramentas ?? (() => ferramentasPlataforma),
     identificarPessoa: config.identificarPessoa,
-    limiteContatoExterno: config.limiteContatoExterno,
     agora,
   });
   let listarAtendentes: (tenantId: string) => Promise<{ id: string; nome: string }[]> = async () => [];
@@ -136,7 +135,11 @@ export function criarModuloCanais(config: ConfigCanais) {
       const id = entrada.conteudo.templateId;
       const tpl = (await servico.listarTemplates(ctx.tenantId)).find((x) => x.id === id);
       if (tpl?.categoria === "marketing") {
-        const v = await central.verificarAtivo(ctx.tenantId, c);
+        const existente = (await servico.listarEnvios(ctx.tenantId)).find((e) => e.chave === entrada.chave);
+        if (existente && existente.conversaId !== c.id)
+          throw new TRPCError({ code: "CONFLICT", message: "Chave pertence a outra conversa." });
+        // O despacho sempre revalida consentimento. Replay da própria chave não é um novo contato.
+        const v = existente ? { permitido: true } : await central.verificarAtivo(ctx.tenantId, c);
         if (!v.permitido)
           throw new TRPCError({ code: "PRECONDITION_FAILED", message: `Mensagem ativa bloqueada: ${v.motivo}` });
         ativo = true;
@@ -330,6 +333,31 @@ export function criarModuloCanais(config: ConfigCanais) {
         .mutation(({ ctx, input }) => responder(ctx, input)),
     }),
     envios: router({
+      conciliar: procedimentoComPermissao("canais.supervisionar")
+        .input(
+          z.object({
+            id: z.string().uuid(),
+            resultado: z.enum(["enviado", "nao_enviado"]),
+            evidencia: z.string().trim().min(10).max(300),
+            wamid: z.string().min(3).max(200).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const envio = await servico.conciliar(
+            ctx.tenantId,
+            input.id,
+            input.resultado,
+            input.evidencia,
+            autorDe(ctx),
+            input.wamid,
+          );
+          if (envio.ativo) {
+            const contatos = ctx.servicos.obter<ServicoContatos>(NOME_SERVICO_CONTATOS);
+            if (input.resultado === "enviado") await contatos.confirmar(ctx.tenantId, `canais:${envio.id}`);
+            else await contatos.cancelar(ctx.tenantId, `canais:${envio.id}`);
+          }
+          return envio;
+        }),
       listar: procedimentoComPermissao("canais.ler")
         .input(
           z
@@ -506,6 +534,9 @@ export function criarModuloCanais(config: ConfigCanais) {
       iniciar(deps: DependenciasModulo) {
         central.deps = deps;
         deps.servicos.registrar("canais.comercial", comercial);
+        deps.servicos.registrar("canais.contatos", {
+          listar: (t: string, pessoas: string[]) => servico.historicoContatos(t, pessoas),
+        });
         // Avisos de serviço pedidos por outros módulos (ótica, construtora...), sempre por template aprovado.
         deps.servicos.registrar(NOME_SERVICO_AVISOS, {
           avisar: (tenantId: string, p: Parameters<ServicoCanais["avisar"]>[1]) => servico.avisar(tenantId, p),

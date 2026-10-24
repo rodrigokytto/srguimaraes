@@ -56,6 +56,24 @@ function montar(opcoes: { claudeFalha?: boolean; claudePausado?: boolean; gastoG
 }
 
 describe("cérebro de IA", () => {
+  it("rota moderada sem guarda não chama modelo nem publica resposta sem revisão", async () => {
+    let chamadas = 0;
+    const cerebro = new CerebroIA({
+      provedores,
+      rotas: rotas.map((rota) => ({ ...rota, moderada: true })),
+      memoria: new MemoriaAprendizados(),
+      precos: {},
+      resolverModelo: async () => {
+        chamadas += 1;
+        return new MockLanguageModelV4({ doGenerate: resposta("Texto sem moderação") });
+      },
+      gastoNoMes: async () => 0,
+      registrarUso: async () => {},
+    });
+    const resultado = await cerebro.executar({ tenantId: "t1", tarefa: "atendimento_whatsapp", prompt: "Oi" });
+    expect(resultado).toMatchObject({ bloqueado: true, exigeAprovacao: true, texto: MENSAGEM_BLOQUEIO });
+    expect(chamadas).toBe(0);
+  });
   it("usa o modelo principal da tarefa e registra custo", async () => {
     const { cerebro, usos } = montar();
     const r = await cerebro.executar({ tenantId: "t1", tarefa: "atendimento_whatsapp", prompt: "Oi" });

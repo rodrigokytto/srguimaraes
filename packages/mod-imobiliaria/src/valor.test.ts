@@ -1,8 +1,8 @@
 import { type ContextoPlataforma, criarChamador, RegistroServicos } from "@plataforma/modulo-sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { agenteCaptador, agentePosVisita, agenteReativador } from "./agentes.ts";
 import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
-import { criarModuloImobiliaria } from "./index.ts";
+import { criarModuloImobiliaria, type OpcoesModuloImobiliaria } from "./index.ts";
 import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 import type { Imovel, Lead } from "./tipos.ts";
@@ -28,7 +28,10 @@ function acervo(): Imovel[] {
   return [...base, ...extras];
 }
 
-function montar(redigir?: (t: string, p: string) => Promise<string>) {
+function montar(
+  redigir?: (t: string, p: string) => Promise<string>,
+  atenderPublico?: OpcoesModuloImobiliaria["atenderPublico"],
+) {
   const repo = new RepositorioMemoria({ sites: [site], imoveis: acervo() });
   let n = 0;
   const imob = criarModuloImobiliaria({
@@ -36,6 +39,7 @@ function montar(redigir?: (t: string, p: string) => Promise<string>) {
     agora: () => agora,
     gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,
     redigir,
+    atenderPublico,
     segredoProprietario: "segredo-teste",
   });
   const ctx = (tenantId: string | null, p: string[]): ContextoPlataforma => ({
@@ -101,6 +105,47 @@ describe("quanto vale meu imóvel", () => {
 });
 
 describe("assistente do site", () => {
+  it.each(["bloqueado", "aprovacao", "sem_moderacao", "revisao"])(
+    "preserva resposta determinística quando IA retorna %s",
+    async (caso) => {
+      const atender = vi.fn(async (_tenant: string, _empresa: string, prompt: string) => ({
+        texto: `Confira as opções ${(prompt.match(/CA90\d/g) ?? []).join(", ")} com nossa equipe.`,
+        exigeAprovacao: caso === "aprovacao",
+        bloqueado: caso === "bloqueado",
+        moderacao:
+          caso === "sem_moderacao"
+            ? undefined
+            : {
+                entrada: { acao: "seguir" },
+                saida: { acao: caso === "revisao" ? "revisar" : "seguir" },
+              },
+      }));
+      const { visitante } = montar(undefined, atender);
+      const resposta = await visitante.publico.assistente({ site: "casanova", mensagem: "casa no jardim teste" });
+      expect(atender).toHaveBeenCalledWith(DEMO_TENANT, site.empresaId, expect.any(String));
+      expect(resposta.origem).toBe("regra");
+      expect(resposta.texto).toContain("Encontrei");
+    },
+  );
+
+  it("aceita atendimento moderado liberado preservando tenant e empresa", async () => {
+    const atender = vi.fn(async (_tenant: string, _empresa: string, prompt: string) => ({
+      texto: `Confira as opções ${(prompt.match(/CA90\d/g) ?? []).join(", ")} com nossa equipe.`,
+      exigeAprovacao: false,
+      moderacao: { entrada: { acao: "seguir" }, saida: { acao: "seguir" } },
+    }));
+    const { visitante } = montar(undefined, atender);
+    const resposta = await visitante.publico.assistente({ site: "casanova", mensagem: "casa no jardim teste" });
+    expect(resposta.origem).toBe("ia");
+    expect(atender).toHaveBeenCalledWith(DEMO_TENANT, site.empresaId, expect.any(String));
+  });
+  it("não usa o redator editorial na rota pública", async () => {
+    const redigir = vi.fn(async () => "Texto editorial aguardando aprovação.");
+    const { visitante } = montar(redigir);
+    const resposta = await visitante.publico.assistente({ site: "casanova", mensagem: "casa no jardim teste" });
+    expect(redigir).not.toHaveBeenCalled();
+    expect(resposta.origem).toBe("regra");
+  });
   it("entende o pedido em partes e responde com imóveis e próximo passo", async () => {
     const r = await responderAssistente({
       mensagem: "com até 500 mil no jardim teste",
@@ -153,6 +198,17 @@ describe("portal do proprietário", () => {
     expect(lerTokenProprietario(t, "s")).toBe("abc");
     expect(lerTokenProprietario(t, "outro")).toBeNull();
     expect(lerTokenProprietario(`${t.slice(0, -2)}xx`, "s")).toBeNull();
+    expect(lerTokenProprietario(`${t}.extra`, "s")).toBeNull();
+  });
+
+  it("link privado expira e não aceita reescrita do prazo", () => {
+    const inicio = new Date("2026-10-22T12:00:00Z");
+    const token = tokenProprietario("imovel-teste", "segredo-compartilhado", inicio);
+    expect(lerTokenProprietario(token, "segredo-compartilhado", new Date("2026-10-23T12:00:00Z"))).toBe("imovel-teste");
+    expect(lerTokenProprietario(token, "segredo-compartilhado", new Date("2026-11-21T12:00:00Z"))).toBeNull();
+    const partes = token.split(".");
+    partes[2] = String(Date.parse("2030-01-01T00:00:00Z"));
+    expect(lerTokenProprietario(partes.join("."), "segredo-compartilhado", inicio)).toBeNull();
   });
 
   it("mostra números e recomendações sem dado pessoal de quem visitou", async () => {

@@ -94,6 +94,31 @@ describe("analista de mercado", () => {
     }),
   ];
   const nosso = anuncio(agora, { id: "imovel-1", fonte: "acervo", titulo: "CA2615", preco: 520_000 });
+  it.each(["2026-10-20", "2026-10-21"])(
+    "interrupção depois de %s reinicia os dias seguidos e não propõe ajuste",
+    (diaAnterior) => {
+      const entrada = {
+        dia: "2026-10-23",
+        agora,
+        nossos: [nosso],
+        mercado,
+        anterior: null,
+        parametros: parametros(agora),
+        tarefasAbertas: [],
+      };
+      const inicial = analisarDia(entrada);
+      const resultado = analisarDia({
+        ...entrada,
+        anterior: {
+          ...inicial.snapshot,
+          dia: diaAnterior,
+          unidades: [{ ...inicial.snapshot.unidades[0]!, diasAcima: 6 }],
+        },
+      });
+      expect(resultado.snapshot.unidades[0]?.diasAcima).toBe(1);
+      expect(resultado.tarefas).toHaveLength(0);
+    },
+  );
   it("conta dias acima da faixa, registra a mudança e só cria tarefa depois de 7 dias e 15%", () => {
     const d1 = analisarDia({
       dia: "2026-10-23",
