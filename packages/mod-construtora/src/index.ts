@@ -10,10 +10,15 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { carregarExemplo } from "./exemplo.ts";
-import { type ColetaFonteSuprimentos, type FonteSuprimentos, resultadoFonteSuprimentos } from "./fontes-suprimentos.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
-import { compararSuprimentos, entradaCompararSuprimentos } from "./suprimentos.ts";
+import {
+  type ColetaFonteSuprimentos,
+  compararSuprimentos,
+  entradaCompararSuprimentos,
+  type FonteSuprimentos,
+  resultadoFonteSuprimentos,
+} from "./suprimentos.ts";
 import {
   CLIMAS,
   compraEntrada,

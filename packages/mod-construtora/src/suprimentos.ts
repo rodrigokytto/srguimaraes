@@ -134,3 +134,5 @@ export function compararSuprimentos(bruto: z.input<typeof entradaCompararSuprime
       "Comparação de cotações informadas pela equipe, não conexão automática com fornecedores. Não reserva estoque nem compra. Frete e adicionais devem cobrir o lote inteiro, sem duplicar tributos já inclusos.",
   };
 }
+
+export { type ColetaFonteSuprimentos, type FonteSuprimentos, resultadoFonteSuprimentos } from "./fontes-suprimentos.ts";
