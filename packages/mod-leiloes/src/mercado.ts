@@ -291,6 +291,7 @@ export class RadarMercado {
         recebidos: e.recebidos ?? null,
         detalhe: e.detalhe ?? null,
         concluidaEm: e.concluidaEm ?? null,
+        iniciadaEm: e.iniciadaEm,
       }));
   }
   diaLocal() {

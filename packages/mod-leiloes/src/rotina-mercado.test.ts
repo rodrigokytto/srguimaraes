@@ -65,6 +65,19 @@ describe("sentinela das fontes", () => {
     ]);
     expect(alertas[1]!.texto).toMatch(/Estrutura pública mudou/);
   });
+  it("fonte em rodízio aceita a coleta de ontem e só acusa falta depois disso", () => {
+    const ex = (dia: string) => ({ fonte: "golin", dia, estado: "concluida" as const, recebidos: 20, detalhe: null });
+    expect(
+      sentinelaFontes({ dia: "2026-10-23", fontes: ["golin"], execucoes: [ex("2026-10-22")], rotativas: ["golin"] }),
+    ).toEqual([]);
+    expect(sentinelaFontes({ dia: "2026-10-23", fontes: ["golin"], execucoes: [ex("2026-10-22")] })[0]?.tipo).toBe(
+      "sem_coleta",
+    );
+    expect(
+      sentinelaFontes({ dia: "2026-10-23", fontes: ["golin"], execucoes: [ex("2026-10-21")], rotativas: ["golin"] })[0]
+        ?.texto,
+    ).toMatch(/24 a 48 h/);
+  });
 });
 
 describe("analista de mercado", () => {

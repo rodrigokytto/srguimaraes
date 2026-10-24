@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { AvisosEquipe } from "./AvisosEquipe";
 import { Carregando, Erro } from "./comum";
 import { CapturaConcorrente, ConstrutorasRegiao } from "./MercadoConcorrentes";
 import "./mercado-diario.css";
@@ -199,6 +200,7 @@ export function MercadoDiario() {
       </header>
       {aviso && <p className="mdi-aviso">{aviso}</p>}
       {erro && <p className="mdi-erro">{erro}</p>}
+      <AvisosEquipe />
       {!ultima ? (
         <p className="mdi-vazio">A rotina ainda não rodou. Ela roda sozinha depois da coleta diária.</p>
       ) : (

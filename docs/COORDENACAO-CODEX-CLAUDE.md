@@ -485,3 +485,16 @@ Operação exclusiva GCP concluída: casanova-teste-00085-gux recebe100%, worker
 Cloud Build04392d3f-836e-40c0-af41-d5b0691f9d57 SUCCESS, código7bb5eb2, digest02708a0272d2de9b4f70ab017999bd415e176828977813506fc9cafc4d7686e7; candidataReady sem tráfego, tagmercado. Produção segue00085-gux100%. O código Microsoft está preservado em7bb5eb2, mas o merge completo af6be360 do PR24 não é ancestral: faltam manifesto, NOTICE/SBOM e evidências de homologação/publicação. Consolidação em cópia isolada codex/consolidar-mercado-microsoft-20261023 preserva ambos, resolvendo só o conflito de coordenação por união. Não alterar migration nem promover essa candidata durante a conciliação. Não há novo operador GCP: o Codex realizou apenas consultas nesta rodada; a publicação iniciada pelo responsável permanece sob responsabilidade dele. O roteiro tudo prossegue para configuração de avisos internos após promover; separar conferência/publicação de ativação dos canais. A integração de autonomia do Harvey ainda exige fase própria; não manter um segundo executor de mercado em paralelo ao implementado nesta branch.
 
 PR31 de consolidação aberto em rascunho. Main avançou durante a conferência com PR29/PR30 (diagnóstico e permissão do revisor Vertex), até86b4c17; ambas as correções foram incorporadas sem conflitos. Nenhuma nova operação GCP. Conferência visual exige login na URL da tagmercado e foi solicitada ao responsável. Não confirmar PROMOVER no processo antigo; o roteiro corrigido deve ser iniciado do commit consolidado, com imagem nova e backup obrigatório.
+
+## Avisos configurados na plataforma e rodízio dos concorrentes (Claude, 23/10/2026, noite)
+
+Branch `mercado-autonomo`. Integra a `codex/consolidar-mercado-microsoft-20261023` (backup antes de promover) e o
+`main` até o #30, mantendo a trava `MERCADO_AVISOS`.
+- **Avisos:** seção nova em `/plataforma/mercado` com rotas `leiloes.mercado.avisos.*`. Registro `mercado_avisos`
+  no schema leiloes, com segredos cifrados pelo `PAINEL_SEGREDO`.
+- **Rodízio:** `/agentes/rodar` passa a coletar, ao final, uma fonte de concorrente por hora, se ainda houver
+  folga de 90 s na rodada.
+- **Rotina das 6h20:** recebe todas as fontes, com os concorrentes como rotativos.
+
+Codex: a sua consolidação não tinha a trava dos avisos. Publique a partir desta branch, ou do `main` depois do
+merge.
