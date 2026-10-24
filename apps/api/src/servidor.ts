@@ -512,7 +512,34 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>(
 );
 
 // Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
+/**
+ * Rodízio dos concorrentes sem Cloud Workflows: a cada rodada horária do agendador, coleta a fonte de concorrente
+ * mais atrasada (sem sucesso há mais de 20 h e sem tentativa nas últimas 3 h). Oito sites cabem numa madrugada.
+ */
+async function cicloConcorrentes(tenant: string, empresa: string) {
+  if (process.env.MERCADO_ETAPAS === "workflows") return null;
+  const ids = new Set(integracoes.radar.fontesIds());
+  const execucoes = await integracoes.radar.execucoes(tenant, empresa);
+  const agora = Date.now();
+  const momento = (s: string | null | undefined) => (s ? Date.parse(s) : 0);
+  const candidatos = SITES_CONCORRENTES.map((s) => s.id)
+    .filter((id) => ids.has(id))
+    .map((id) => {
+      const daFonte = execucoes.filter((e) => e.fonte === id);
+      const ok = Math.max(0, ...daFonte.filter((e) => e.estado === "concluida").map((e) => momento(e.concluidaEm)));
+      const tentativa = Math.max(0, ...daFonte.map((e) => momento(e.concluidaEm ?? e.iniciadaEm)));
+      return { id, ok, tentativa };
+    })
+    .filter((c) => agora - c.ok > 20 * 3_600_000 && agora - c.tentativa > 3 * 3_600_000)
+    .sort((a, b) => a.ok - b.ok);
+  const vez = candidatos[0];
+  if (!vez) return null;
+  await integracoes.radar.coletar(tenant, empresa, { fontes: [vez.id] });
+  return vez.id;
+}
+
 app.post("/agentes/rodar", async (req, reply) => {
+  const inicioRodada = Date.now();
   const esperado = process.env.AGENDADOR_TOKEN;
   const recebido = req.headers["x-agendador-token"];
   if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
@@ -574,6 +601,11 @@ app.post("/agentes/rodar", async (req, reply) => {
         if (!(await automacao.motor.processarUma(site.tenantId, site.empresaId))) break;
     }
   }
+  // Mercado: uma fonte de concorrente por rodada, só se a rodada ainda tem folga de tempo.
+  if (siteEventos && Date.now() - inicioRodada < 90_000)
+    await cicloConcorrentes(siteEventos.tenantId, siteEventos.empresaId).catch((e: Error) =>
+      app.log.error({ erro: e.name }, "Rodízio de concorrentes não concluído; tenta na próxima rodada."),
+    );
   return r;
 });
 
@@ -600,10 +632,13 @@ app.post("/leiloes/radar", async (req, reply) => {
   ]);
   const rotina = etapas
     ? { etapas: "workflows" }
-    : await leiloes.http.rotinaMercado(site.tenantId, site.empresaId, rapidas).then(
-        (r) => ({ dia: r.dia, alertas: r.alertas.length, novasTarefas: r.novasTarefas, envios: r.envios.length }),
-        () => ({ erro: "Rotina do mercado não concluída; tentar de novo pela Central." }),
-      );
+    : // Concorrentes entram em rodízio pela rodada horária (/agentes/rodar): a sentinela aceita a coleta de ontem.
+      await leiloes.http
+        .rotinaMercado(site.tenantId, site.empresaId, integracoes.radar.fontesIds(), [...concorrentes])
+        .then(
+          (r) => ({ dia: r.dia, alertas: r.alertas.length, novasTarefas: r.novasTarefas, envios: r.envios.length }),
+          () => ({ erro: "Rotina do mercado não concluída; tentar de novo pela Central." }),
+        );
   return {
     leiloes: resultadoLeiloes.status === "fulfilled" ? resultadoLeiloes.value : { erro: "Falha no radar de leilões." },
     mercado:

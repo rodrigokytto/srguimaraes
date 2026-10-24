@@ -145,6 +145,33 @@ export default function ControleColetas() {
                 </p>
                 {c.motivoIndisponivel && <p className="grupo-ajuda">{c.motivoIndisponivel}</p>}
                 <p className="grupo-ajuda">{c.rotina}</p>
+                <p>
+                  <strong>
+                    Saúde:{" "}
+                    {
+                      {
+                        atualizada: "coleta atualizada",
+                        desatualizada: "coleta atrasada",
+                        falha: "falha na última tentativa",
+                        executando: "em execução",
+                        sem_execucao: "sem execução comprovada",
+                        desabilitada: "desabilitada",
+                      }[c.saude]
+                    }
+                  </strong>
+                </p>
+                <p className="grupo-ajuda">
+                  Última coleta válida:{" "}
+                  {c.ultimaColetaValida
+                    ? new Date(c.ultimaColetaValida.concluidaEm ?? c.ultimaColetaValida.iniciadaEm).toLocaleString(
+                        "pt-BR",
+                        { timeZone: "America/Cuiaba" },
+                      )
+                    : "nenhuma registrada"}
+                  .
+                  {c.dadosDesatualizados &&
+                    " Dados sem atualização válida nas últimas 36 horas; confira a fonte antes de decidir."}
+                </p>
                 {c.ultimaExecucao?.detalhe && <p>{c.ultimaExecucao.detalhe}</p>}
                 {c.alteradoEm && (
                   <p className="grupo-ajuda">

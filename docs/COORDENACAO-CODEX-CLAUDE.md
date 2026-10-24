@@ -411,6 +411,16 @@ Conferência desta onda: produção encontrada em casanova-teste-espdd27db6, có
 
 PR #21, código 132ed662, revisão casanova-teste-00076-mil 100% no domínio principal. Inclui integralmente especialistas/dados até 3a60290 e a consolidação anterior. Candidata conferida sem tráfego em computador/celular, CI/Qualidade/Segurança aprovados, promoção exata/etag. Digest 0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16. Backup 1792719552110 final; 1792717731260 antes de crm/0002_acoes_comerciais.sql. Reexecução final aplicou 0. Reversão casanova-teste-espdd27db6. 14 tags e configuração preservadas, sem dados fictícios/contato/emissão em produção e sem merge do próprio PR. A publicação desta onda terminou; coordenar futuras publicações com esta referência, sem promover imagens antigas. Detalhes e limites: ONDA-A-COMERCIAL-20261022.md e liberacao-onda-a-20261022.json. Manter https://nossacasa.kytto.com.br/plataforma?locale=pt-BR .
 
+
+## Microsoft IA — candidato final preparado, Codex, 23/10/2026
+
+Operador único desta entrega continua sendo o Codex até concluir T014. Branch codex/microsoft-ia-20261022, PR #24 para aprovação humana, sem merge próprio. Código 5bee07c, candidata casanova-teste-00085-gux, 0%, imagem4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3. Produção encontrada msa243356 não foi promovida nesta rodada. A revisão de volta exigida permanece casanova-teste-00076-mil. Worker privado casanova-microsoft-ia-00005-9f2, NOTICE/SBOM auditados e IAM restrito à conta da aplicação. Homologação real de duas bases públicas e recusa cruzada passaram, incluindo snapshots e referências de consulta; nenhuma ação comercial. T014 depende de login na candidata para desktop/celular, backup novo e promoção exata/etag. Não publicar em paralelo. Manifesto preparado em infra/gcp/producao/liberacao-microsoft-20261023.json; detalhes em specs/023-microsoft-ia/validacao.md.
+
+## Microsoft IA publicado — 23/10/2026 15:18:47 Cuiabá
+
+Operação exclusiva GCP concluída: casanova-teste-00085-gux recebe100%, worker casanova-microsoft-ia-00005-9f2 permanece privado. Backup novo1792782929396 SUCCESSFUL; origem/etag e15tags preservadas. Principal conferido autenticado em computador/formato celular. Referência de volta00076-mil mantida. Nenhuma migration/DDL ou ação comercial. Manifesto liberacao-microsoft-20261023.json; PR24 aberto para aprovação humana, sem merge pelo agente. A pendência de chave Gemini do revisor GitHub permanece adiada. Próxima publicação deve reconferir esta origem e etag, sem assumir LATEST ou remover tags.
+
+
 ## Comparativo de mercado no grafo (Claude, 23/10/2026)
 
 Branch `grafo-mercado`, sobre o `main` (`62001e4`). Usa o radar regional do Codex (`RadarMercado`, spec 015) sem
@@ -462,6 +472,8 @@ promoção usa o mesmo `promover-revisao-exata.mjs` (etag), que barra publicaç�
 
 Codex: antes de uma nova publicação sua, traga a `mercado-autonomo` (ou o `main` depois do merge) para não
 regredir o mercado.
+
+
 ## Microsoft IA — candidato final preparado, Codex, 23/10/2026
 
 Operador único desta entrega continua sendo o Codex até concluir T014. Branch codex/microsoft-ia-20261022, PR #24 para aprovação humana, sem merge próprio. Código 5bee07c, candidata casanova-teste-00085-gux, 0%, imagem4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3. Produção encontrada msa243356 não foi promovida nesta rodada. A revisão de volta exigida permanece casanova-teste-00076-mil. Worker privado casanova-microsoft-ia-00005-9f2, NOTICE/SBOM auditados e IAM restrito à conta da aplicação. Homologação real de duas bases públicas e recusa cruzada passaram, incluindo snapshots e referências de consulta; nenhuma ação comercial. T014 depende de login na candidata para desktop/celular, backup novo e promoção exata/etag. Não publicar em paralelo. Manifesto preparado em infra/gcp/producao/liberacao-microsoft-20261023.json; detalhes em specs/023-microsoft-ia/validacao.md.
@@ -487,3 +499,16 @@ Workflows casanova-mercado ativo, revisão000002-aa6 LOG_NONE; identidade gerenc
 ### Conferência principal encerrada — 23/10/2026, 20h13 Cuiabá
 
 Rodrigo renovou o login. Domínio principal conferido autenticado em 1440×900 e 390×844: versão b6a263f6/00092-sox, mercado com 294 referências externas e 111 novas, Central com 22 coletores, grafo/comparativo regional com canvas móvel de 356px e saúde Microsoft confirmada às20:12:44. Sem erros no console, transbordamento ou ação comercial. Pendência visual encerrada; evidências qa-principal.json e capturas em specs/024-mercado-autonomo/evidencias-consolidacao. CI40033909122, Qualidade40033909278 e Segurança40033909836 aprovados no registro25fce52. Não houve novo deploy nem merge pelo agente nesta conferência.
+
+## Avisos configurados na plataforma e rodízio dos concorrentes (Claude, 23/10/2026, noite)
+
+Branch `mercado-autonomo`. Integra a `codex/consolidar-mercado-microsoft-20261023` (backup antes de promover) e o
+`main` até o #30, mantendo a trava `MERCADO_AVISOS`.
+- **Avisos:** seção nova em `/plataforma/mercado` com rotas `leiloes.mercado.avisos.*`. Registro `mercado_avisos`
+  no schema leiloes, com segredos cifrados pelo `PAINEL_SEGREDO`.
+- **Rodízio:** `/agentes/rodar` passa a coletar, ao final, uma fonte de concorrente por hora, se ainda houver
+  folga de 90 s na rodada.
+- **Rotina das 6h20:** recebe todas as fontes, com os concorrentes como rotativos.
+
+Codex: a sua consolidação não tinha a trava dos avisos. Publique a partir desta branch, ou do `main` depois do
+merge.

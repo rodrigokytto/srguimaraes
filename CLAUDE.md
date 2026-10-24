@@ -61,9 +61,11 @@ Regras:
   Use `fakerPT_BR` para dados de teste.
 - WhatsApp com cliente só pela Cloud API oficial da Meta (Baileys e Evolution API foram recusados).
 - Exceção decidida pelo responsável em 23/10/2026: avisos internos à equipe (resumo e alertas do radar de
-  mercado) saem pelo servidor WAHA da empresa (`apps/api/src/notificador.ts`). Só números da equipe, vindos do
-  Secret Manager; nunca cliente, lead ou oferta. Risco aceito: WAHA não é API oficial e o número pode ser
+  mercado) saem pelo servidor WAHA da empresa (`apps/api/src/notificador.ts`). Só números da equipe, cadastrados
+  por quem administra; nunca cliente, lead ou oferta. Risco aceito: WAHA não é API oficial e o número pode ser
   bloqueado pela Meta, então use um número dedicado e mantenha o e-mail como canal paralelo.
+  A configuração (destinatários, SMTP, WAHA e chave geral) fica em Integrações (`/plataforma/integracoes#whatsapp-waha`), por empresa, com
+  senha e chave cifradas (`apps/api/src/avisos-equipe.ts`); nada é enviado sem a chave geral ligada.
 
 ## IA da plataforma
 

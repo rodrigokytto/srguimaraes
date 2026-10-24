@@ -121,6 +121,38 @@ Como funciona:
 - Endereços e números ficam no Secret Manager (`casanova-equipe-emails`, `casanova-equipe-whatsapp`). A resposta
   da API e os registros guardam só a contagem.
 
+## Configurar e ativar pela plataforma (sem Terminal)
+
+Em **Integrações** (`/plataforma/integracoes`), seção **WhatsApp interno (WAHA) e e-mail da equipe** (permissão
+`integracoes.verificar`). A tela Mercado do dia mostra o estado dos avisos e um atalho para lá.
+1. **Configurar canais:**
+   - e-mails da equipe;
+   - WhatsApps da equipe (podem ficar em branco até o número chegar);
+   - SMTP: servidor, porta, usuário, remetente e senha de app;
+   - WAHA: endereço HTTPS, sessão e chave (`X-Api-Key`).
+   Senha e chave vão cifradas (AES-256-GCM, chave derivada do segredo do painel) para o banco, por empresa, e
+   depois só aparecem como "guardada".
+2. **Conexão do WhatsApp (WAHA):**
+   - "Conferir conexão" mostra o estado da sessão;
+   - "Iniciar sessão" cria a sessão, se ela ainda não existir;
+   - "Parear por QR code" mostra o QR, renovado a cada 20 s;
+   - "Gerar código" é o pareamento pelo número do aparelho.
+   Use um número dedicado.
+3. **Enviar teste:** manda uma mensagem de teste para os canais prontos, mesmo com os avisos desligados.
+4. **Ligar avisos**, com confirmação: o resumo das 6h20 e os alertas das fontes passam a sair todo dia.
+   "Desligar avisos" para tudo na hora.
+
+Regras:
+- Sem configuração na tela, valem as variáveis do serviço (`EQUIPE_*`, `SMTP_*`, `WAHA_*`, `MERCADO_AVISOS`).
+- O WAHA só aceita endereço HTTPS público. Localhost, IPs de rede interna e metadados da nuvem são recusados.
+
+**Coleta sem infraestrutura nova:**
+- A rodada horária que já existe (`casanova-agentes` → `/agentes/rodar`) coleta, a cada hora, a fonte de
+  concorrente mais atrasada (sem sucesso há mais de 20 h). Os oito sites cabem numa madrugada.
+- O radar das 6h20 (`casanova-leiloes`) coleta as fontes rápidas e roda a rotina. Para os concorrentes, a
+  sentinela aceita a coleta de ontem.
+- O Cloud Workflows (`mercado-autonomo.sh ligar`) continua opcional.
+
 ## Publicar e ligar (responsável, no Mac com git e gcloud logados)
 
 Autorizado pelo responsável em 23/10/2026. A publicação e a ligação dos avisos são etapas separadas.

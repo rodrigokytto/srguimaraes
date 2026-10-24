@@ -87,3 +87,54 @@ it("coletor novo pode exigir habilitação explícita sem mudar o padrão dos ex
   await c.executarAdicionais(T, E);
   expect(executar).toHaveBeenCalledOnce();
 });
+
+it("saúde distingue configuração habilitada de dados atuais e preserva última coleta válida", async () => {
+  const repo = new RegistrosMemoria();
+  const agora = new Date("2026-10-24T15:00:00Z");
+  await repo.transacao(T, async (tx) => {
+    for (const [id, estado, em] of [
+      ["antiga", "concluida", "2026-10-22T10:00:00Z"],
+      ["falha", "falha", "2026-10-24T10:00:00Z"],
+    ] as const)
+      await tx.salvar("coletor_execucao", id, E, {
+        id,
+        fonte: "ibge",
+        estado,
+        iniciadaEm: em,
+        concluidaEm: em,
+        recebidos: 3,
+      });
+  });
+  const c = new ControleColetas(repo, [{ id: "ibge", nome: "IBGE", grupo: "publica" }], () => agora);
+  const fonte = (await c.listar(T, E))[0]!;
+  expect(fonte.saude).toBe("falha");
+  expect(fonte.ultimaColetaValida?.iniciadaEm).toBe("2026-10-22T10:00:00Z");
+  expect(fonte.dadosDesatualizados).toBe(true);
+  expect(fonte.rotina).not.toContain("06:20");
+  await c.alterar(T, E, "ibge", false, "equipe", true);
+  expect((await c.listar(T, E))[0]?.saude).toBe("desabilitada");
+});
+it("fonte nunca executada não é considerada saudável; coleta antiga exige atenção", async () => {
+  const agora = new Date("2026-10-24T15:00:00Z");
+  const repo = new RegistrosMemoria();
+  const c = new ControleColetas(repo, [{ id: "ibge", nome: "IBGE", grupo: "publica" }], () => agora);
+  expect((await c.listar(T, E))[0]?.saude).toBe("sem_execucao");
+  await repo.transacao(T, (tx) =>
+    tx.salvar("coletor_execucao", "antiga", E, {
+      id: "antiga",
+      fonte: "ibge",
+      estado: "concluida",
+      iniciadaEm: "2026-10-22T10:00:00Z",
+      concluidaEm: "2026-10-22T10:00:00Z",
+      recebidos: 0,
+    }),
+  );
+  expect((await c.listar(T, E))[0]?.saude).toBe("desatualizada");
+});
+
+it("contagem inválida não vira coleta concluída", async () => {
+  const executar = vi.fn().mockResolvedValue(-1);
+  const c = new ControleColetas(new RegistrosMemoria(), [{ id: "ibge", nome: "IBGE", grupo: "publica", executar }]);
+  await c.executarAdicionais(T, E);
+  expect((await c.listar(T, E))[0]?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 0 });
+});

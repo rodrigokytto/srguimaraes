@@ -45,3 +45,23 @@ test("assistente público consulta o acervo e mantém a alternativa determiníst
   await dialogo.getByRole("button", { name: "Fechar o assistente" }).click();
   await expect(page.getByRole("button", { name: "Abrir o assistente do site" })).toBeVisible();
 });
+
+test("favoritos explicam custos e base de área sem prometer avaliação de mercado", async ({ page }) => {
+  await page.goto("/imoveis");
+  const cartoes = page.getByRole("region", { name: "Resultados" }).locator("article.cartao");
+  await cartoes
+    .nth(0)
+    .getByRole("button", { name: /favorit/i })
+    .click();
+  await cartoes
+    .nth(1)
+    .getByRole("button", { name: /favorit/i })
+    .click();
+  await page.goto("/favoritos");
+  await expect(page.getByRole("region", { name: "Guia de decisão" })).toBeVisible();
+  await page.getByRole("button", { name: /Comparar 2 imóveis/ }).click();
+  await expect(page.getByRole("rowheader", { name: "Venda por m²", exact: true })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Dados a confirmar", exact: true })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Aluguel + condomínio + IPTU/mês", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

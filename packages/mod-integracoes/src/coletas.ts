@@ -84,6 +84,28 @@ export class ControleColetas {
       return Promise.all(
         this.catalogo.map(async (c) => {
           const cfg = await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`);
+          const execucoesFonte = execucoes
+            .filter((e) => e.fonte === c.id)
+            .sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm));
+          const ultimaExecucao = execucoesFonte[0] ?? null;
+          const ultimaColetaValida = execucoesFonte.find((e) => e.estado === "concluida") ?? null;
+          const referencia = ultimaColetaValida?.concluidaEm ?? ultimaColetaValida?.iniciadaEm;
+          const idade = referencia ? this.agora().getTime() - Date.parse(referencia) : NaN;
+          const dadosDesatualizados = !Number.isFinite(idade) || idade < 0 || idade > 36 * 60 * 60 * 1000;
+          const saude =
+            c.disponivel === false || (cfg?.habilitado ?? c.habilitadoPorPadrao ?? true) === false
+              ? ("desabilitada" as const)
+              : !ultimaExecucao
+                ? ("sem_execucao" as const)
+                : ultimaExecucao.estado === "falha"
+                  ? ("falha" as const)
+                  : ultimaExecucao.estado === "executando"
+                    ? this.agora().getTime() - Date.parse(ultimaExecucao.iniciadaEm) > 600_000
+                      ? ("desatualizada" as const)
+                      : ("executando" as const)
+                    : dadosDesatualizados
+                      ? ("desatualizada" as const)
+                      : ("atualizada" as const);
           return {
             id: c.id,
             nome: c.nome,
@@ -93,9 +115,10 @@ export class ControleColetas {
             motivoIndisponivel: c.motivoIndisponivel ?? null,
             alteradoEm: cfg?.alteradoEm ?? null,
             alteradoPor: cfg?.alteradoPor ?? null,
-            ultimaExecucao:
-              execucoes.filter((e) => e.fonte === c.id).sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm))[0] ??
-              null,
+            ultimaExecucao,
+            ultimaColetaValida,
+            dadosDesatualizados,
+            saude,
             rotina:
               c.disponivel === false
                 ? "Sem execução enquanto a conexão estiver pendente"
@@ -154,6 +177,10 @@ export class ControleColetas {
             estado: "concluida" | "falha" = "concluida";
           try {
             recebidos = await c.executar!(tenant, empresa);
+            if (!Number.isSafeInteger(recebidos) || recebidos < 0) {
+              recebidos = 0;
+              throw Error("Quantidade de registros inválida.");
+            }
           } catch {
             estado = "falha";
           }
