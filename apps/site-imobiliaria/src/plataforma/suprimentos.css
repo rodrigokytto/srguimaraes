@@ -94,3 +94,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.sup-referencias {
+  overflow: auto;
+  max-width: 100%;
+}
+.sup-referencias table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.sup-referencias th,
+.sup-referencias td {
+  padding: 10px;
+  border-bottom: 1px solid var(--p-borda);
+  text-align: left;
+  vertical-align: top;
+  min-width: 120px;
+}
+.sup-referencias caption {
+  text-align: left;
+  padding: 10px 0;
+}

@@ -32,4 +32,19 @@ Saída final da simulação:
 {"ok":true,"postgresReal":true,"runtimeRestrito":true,"imagemEstruturaValidada":true,"bootstrapPreservaConfiguracao":true,"modo":"production","portalDesktopCelular":true,"em":"2026-10-24T19:14:04.427Z"}
 ```
 
-Validação documental: 25 fontes únicas/desligadas; dois JSON válidos; duas observações explicitamente inelegíveis como cotação e vinculadas ao catálogo; links relativos resolvidos. O teste inicial de domínio falhou pela ausência do motor e depois passou; não houve falha final de código. Sem merge/deploy, sem nova coleta automática e sem contato com fornecedores.
+Validação documental: 25 fontes únicas/desligadas; dois JSON válidos; duas observações explicitamente inelegíveis como cotação e vinculadas ao catálogo; links relativos resolvidos. O teste inicial de domínio falhou pela ausência do motor e depois passou; não houve falha final de código. Sem merge/deploy e sem contato com fornecedores. A evolução de coleta automática abaixo substitui o estado inicial de conectores planejados.
+
+
+## Evolução: coleta diária de suprimentos
+
+Implementados dois adaptadores públicos de Compras.gov.br: CATMAT grupo 56 e amostra de contratos públicos de MT/Brasil. Conectados ao despachante existente `integracoes.coletas.executarAdicionais`, chamado pelo radar diário protegido. A ativação no ambiente publicado depende da liberação desta branch; não houve alteração no agendamento GCP nem execução em produção.
+
+Coleta real de homologação em 24/10/2026, somente leitura: 3.203 materiais técnicos em sete páginas; 59 referências únicas de contratos para os códigos iniciais 454500, 441241 e 216954. A amostra de preços é parcial: seis consultas, 693 ocorrências informadas com sobreposição e 92 registros rejeitados. Não são 693 propostas nem preços de loja. Unidades de fornecimento são preservadas; preço sem unidade/data válida não entra. Marca ausente continua não informada.
+
+Central permite habilitar/desabilitar com confirmação e auditoria, no máximo uma conclusão por dia/agente/empresa, com retentativa de falha. Fontes sem adaptador homologado aparecem como aguardando conexão e não podem ser habilitadas: Nota MT, Todimo, Bigolin, fabricantes, Diário TGA e SEMA. Nenhuma dessas seis foi conectada. Fontes existentes de outros módulos permanecem preservadas.
+
+Administrador pode escolher de um a dez códigos presentes no catálogo coletado, por empresa. A confirmação registrada vale para a próxima coleta; não dispara coleta ou compra. A consulta de configuração e referências exige permissão de orçamento; alteração também exige administração de automações. Retratos são persistidos no repositório existente da construtora, isolados por empresa/tenant, sem migration. Falha não substitui o último retrato válido. A tela mostra data, cobertura parcial, total e amostra limitada a 30 registros por fonte.
+
+A API usa somente domínio público fixo, sem redirecionamentos, com timeout, tamanho e paginação limitados. Dados de fornecedor e documentos pessoais do retorno são descartados por lista branca; texto é higienizado. Nenhum corpus de clientes, contato comercial ou reserva de produto. Preços públicos não alimentam automaticamente o ranking de cotações entregues.
+
+Testes adicionados para disponibilidade dos agentes, preservação do retrato em falha, isolamento, autorização e confirmação de configuração, filtros e campos dos adaptadores. Homologação real não grava no banco. O arquivo de pesquisa `fontes.json` é inventário de oportunidades, não configuração de agentes ativos.

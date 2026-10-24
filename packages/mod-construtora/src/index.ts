@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import {
   type ContextoPlataforma,
@@ -10,6 +10,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { carregarExemplo } from "./exemplo.ts";
+import { type ColetaFonteSuprimentos, type FonteSuprimentos, resultadoFonteSuprimentos } from "./fontes-suprimentos.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
 import { compararSuprimentos, entradaCompararSuprimentos } from "./suprimentos.ts";
@@ -47,6 +48,7 @@ export {
   simularFinanciamento,
   taxaMensalEquivalente,
 } from "./financeiro.ts";
+export type { ColetaFonteSuprimentos, FonteSuprimentos } from "./fontes-suprimentos.ts";
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
 export * from "./tipos.ts";
@@ -99,6 +101,7 @@ export interface ConfigConstrutora {
   resolverEmpresa: (tenant: string) => Promise<{ id: string; nome: string } | null>;
   /** Carrega dados de exemplo identificados no primeiro acesso (só no modo em memória). */
   exemplo?: boolean;
+  coletarFonteSuprimentos?: (fonte: FonteSuprimentos, codigos: number[]) => Promise<ColetaFonteSuprimentos>;
   agora?: () => Date;
 }
 
@@ -123,6 +126,71 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       await p;
     }
     return e;
+  };
+  const codigosMonitorados = z
+    .array(z.number().int().positive().max(99_999_999))
+    .min(1)
+    .max(10)
+    .refine((c) => new Set(c).size === c.length, "Códigos repetidos.");
+  const fontesSuprimentos = {
+    async codigos(tenant: string) {
+      const e = await empresa(tenant);
+      return config.repositorio.transacao(
+        tenant,
+        async (tx) =>
+          (await tx.obter<{ codigos: number[]; alteradoEm: string | null }>("suprimentos_codigos", e.id, e.id)) ?? {
+            codigos: [454500, 441241, 216954],
+            alteradoEm: null,
+          },
+      );
+    },
+    async monitorar(tenant: string, codigos: number[], ator: string) {
+      const e = await empresa(tenant),
+        validados = codigosMonitorados.parse(codigos);
+      return config.repositorio.transacao(tenant, async (tx) => {
+        const catalogo = await tx.obter<ColetaFonteSuprimentos>(
+          "fonte_suprimentos",
+          `${e.id}:suprimentos_catalogo`,
+          e.id,
+        );
+        if (!catalogo || validados.some((c) => !catalogo.registros.some((r) => r.codigo === c)))
+          throw new ErroConstrutora(
+            "Colete o catálogo e escolha somente códigos presentes nos materiais de construção.",
+          );
+        const anterior = await tx.obter<{ codigos: number[] }>("suprimentos_codigos", e.id, e.id);
+        const registro = { codigos: validados, alteradoEm: (config.agora?.() ?? new Date()).toISOString() };
+        await tx.salvar("suprimentos_codigos", e.id, e.id, registro);
+        await tx.salvar("suprimentos_codigos_auditoria", randomUUID(), e.id, {
+          ...registro,
+          ator,
+          anterior: anterior?.codigos ?? [454500, 441241, 216954],
+        });
+        return registro;
+      });
+    },
+    async coletar(tenant: string, fonte: FonteSuprimentos) {
+      const e = await empresa(tenant);
+      if (!config.coletarFonteSuprimentos) throw Error("Fonte de suprimentos não configurada.");
+      const coleta = resultadoFonteSuprimentos.parse(
+        await config.coletarFonteSuprimentos(fonte, (await fontesSuprimentos.codigos(tenant)).codigos),
+      );
+      if (coleta.fonte !== fonte) throw Error("Origem da coleta não corresponde à fonte.");
+      await config.repositorio.transacao(tenant, (tx) =>
+        tx.salvar("fonte_suprimentos", `${e.id}:${fonte}`, e.id, coleta),
+      );
+      return coleta.registros.length;
+    },
+    async consultar(tenant: string) {
+      const e = await empresa(tenant);
+      return config.repositorio.transacao(tenant, async (tx) =>
+        (await tx.listar<ColetaFonteSuprimentos>("fonte_suprimentos", e.id)).map((c) => ({
+          ...c,
+          totalColetado: c.registros.length,
+          amostraLimitada: c.registros.length > 30,
+          registros: c.registros.slice(0, 30),
+        })),
+      );
+    },
   };
   const autor = (ctx: ContextoPlataforma) => ctx.usuarioId ?? "equipe";
   const id = z.object({ id: z.string().uuid() });
@@ -374,6 +442,18 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         return regra(() => servico.indicadores(ctx.tenantId, e.id, input.obraId, input.dataStatus));
       }),
     compras: router({
+      codigosMonitorados: procedimentoComPermissao("construtora.orcar").query(({ ctx }) =>
+        fontesSuprimentos.codigos(ctx.tenantId),
+      ),
+      monitorarMateriais: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ codigos: codigosMonitorados, confirmado: z.literal(true) }).strict())
+        .mutation(({ ctx, input }) => {
+          exigir(ctx, "automacao.administrar");
+          return regra(() => fontesSuprimentos.monitorar(ctx.tenantId, input.codigos, autor(ctx)));
+        }),
+      fontes: procedimentoComPermissao("construtora.orcar").query(({ ctx }) =>
+        fontesSuprimentos.consultar(ctx.tenantId),
+      ),
       comparar: procedimentoComPermissao("construtora.orcar")
         .input(entradaCompararSuprimentos)
         .mutation(async ({ ctx, input }) => {
@@ -639,6 +719,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
 
   return {
     servico,
+    fontesSuprimentos,
     comercial,
     router: r,
     modulo: definirModulo({

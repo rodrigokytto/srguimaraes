@@ -15,6 +15,6 @@
 - [ ] T013 — Homologação local, CI, UX e integração com o PR #36.
 - [ ] T014 — Publicação futura autorizada com backup, candidata, revisão e reversão conferidos.
 
-T005/T006 dependem de acesso e confirmação de fontes. Os itens assinalados só representam o aceite integral, nunca uma promessa de conector ativo. O progresso real será registrado em `implementacao.md`.
+T005 depende de acesso autorizado de fornecedores. T006 foi implementada para CATMAT/compras públicas; demais fontes aguardam homologação. Os itens assinalados só representam o aceite integral, nunca uma promessa de conector ativo. O progresso real será registrado em `implementacao.md`.
 
-T003/T004: implementados motor e tela para cotações informadas, com 18 testes de domínio/contrato. T013: validação local e UX realizadas; CI remoto e integração entre branches serão registrados em implementacao.md. Nenhum conector de T005/T006 foi ativado.
+T003/T004: implementados motor e tela para cotações informadas, com 18 testes de domínio/contrato. T013: validação local e UX realizadas; CI remoto e integração entre branches serão registrados em implementacao.md. T006: dois adaptadores públicos implementados e homologados por leitura real; pendente publicação/CI. T005 permanece pendente.

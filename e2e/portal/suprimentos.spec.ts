@@ -71,3 +71,50 @@ test("suprimentos: menor custo entregue, pendência de frete e resultado invalid
   expect(erros).toEqual([]);
   await resultado.screenshot({ path: info.outputPath("suprimentos-resultado.png") });
 });
+
+test("coletas: fonte pendente não habilita e alteração disponível exige confirmação", async ({ page, request }) => {
+  const resposta = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(resposta.ok()).toBe(true);
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    await resposta.json(),
+  );
+  await page.goto("/plataforma/integracoes");
+  const central = page.getByRole("region", { name: "Controle dos agentes de coleta" });
+  await central
+    .locator("summary")
+    .filter({ hasText: /^Configurar os/ })
+    .click();
+  const pendente = central
+    .locator("article")
+    .filter({ has: page.getByRole("heading", { name: "Nota MT · preços observados", exact: true }) });
+  await expect(pendente).toContainText("Aguardando conexão");
+  await expect(pendente.getByRole("button")).toBeDisabled();
+  const fonte = central.locator("article").filter({
+    has: page.getByRole("heading", {
+      name: "Compras.gov.br · catálogo técnico de materiais de construção",
+      exact: true,
+    }),
+  });
+  await expect(fonte).toContainText("Habilitado");
+  await fonte.getByRole("button").click();
+  const confirmacao = central.getByRole("region", { name: "Confirmar ação de coleta" });
+  await confirmacao.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(fonte).toContainText("Habilitado");
+  await fonte.getByRole("button").click();
+  await confirmacao.getByRole("button", { name: "Confirmar ação", exact: true }).click();
+  await expect(fonte).toContainText("Desabilitado");
+  await fonte.getByRole("button").click();
+  await confirmacao.getByRole("button", { name: "Confirmar ação", exact: true }).click();
+  await expect(fonte).toContainText("Habilitado");
+  await page.goto("/plataforma/construtora/suprimentos");
+  await expect(page.getByRole("heading", { name: "Materiais monitorados diariamente" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Materiais monitorados", exact: true })).toContainText(
+    "454500, 441241, 216954",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
+});

@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
+import { useCarregar } from "../lib/marca";
 import "./grupo.css";
 import "./suprimentos.css";
 
@@ -335,6 +336,7 @@ export default function SuprimentosConstrutora() {
           )}
         </section>
       )}
+      <ReferenciasSuprimentos />
       <section className="grupo-cartao">
         <h2>Conexões de preços e sinais territoriais</h2>
         <p>
@@ -344,10 +346,156 @@ export default function SuprimentosConstrutora() {
         </p>
         <Link to="/plataforma/integracoes">Conferir integrações existentes</Link>
         <p className="grupo-ajuda">
-          Conectores adicionais, estoque automático e otimização de cesta estão em homologação e planejamento. Preços e
-          prazos desconhecidos permanecem desconhecidos.
+          Os agentes CATMAT e compras públicas usam a rotina diária da instalação quando habilitados na Central. Lojas,
+          estoque automático e logística dependem de conexão autorizada. Preços e prazos desconhecidos permanecem
+          desconhecidos.
         </p>
       </section>
     </div>
+  );
+}
+
+function ReferenciasSuprimentos() {
+  const r = useCarregar(() => api.construtora.compras.fontes.query(), []);
+  return (
+    <section className="grupo-cartao" aria-label="Referências coletadas automaticamente">
+      <h2>Referências coletadas automaticamente</h2>
+      <p>
+        Catálogo e contratos públicos ajudam a pesquisar materiais. Não são ofertas de loja, estoque ou entrega
+        garantida na obra.
+      </p>
+      <MateriaisMonitorados />
+      {r.erro ? (
+        <p role="alert">
+          Não foi possível consultar as referências.{" "}
+          <button type="button" onClick={r.recarregar}>
+            Tentar novamente
+          </button>
+        </p>
+      ) : r.carregando ? (
+        <p>Consultando últimas coletas…</p>
+      ) : !r.dados?.length ? (
+        <p>Ainda sem coleta de suprimentos registrada. Confira os agentes na Central de Integrações.</p>
+      ) : (
+        r.dados.map((f) => (
+          <article key={f.fonte}>
+            <h3>
+              {f.fonte === "suprimentos_catalogo"
+                ? "Catálogo técnico CATMAT"
+                : "Preços contratados em compras públicas"}
+            </h3>
+            <p>
+              {f.totalColetado} registro(s) no retrato · coletado em{" "}
+              {new Date(f.coletadoEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })}
+            </p>
+            <p>{f.cobertura.descricao}</p>
+            {f.cobertura.parcial && <p className="grupo-ajuda">Cobertura parcial. Não representa todo o mercado.</p>}
+            {f.amostraLimitada && <p className="grupo-ajuda">Exibindo uma amostra de 30 registros.</p>}
+            <div className="sup-referencias">
+              <table>
+                <caption>Referências públicas com origem; sem cotação de frete</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Material / CATMAT</th>
+                    <th scope="col">Referência</th>
+                    <th scope="col">Fonte</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {f.registros.map((d) => (
+                    <tr key={d.id}>
+                      <th scope="row">
+                        {d.codigo} · {d.descricao}
+                      </th>
+                      <td>
+                        {d.valorOriginalReais === undefined ? (
+                          "Catálogo técnico, sem preço"
+                        ) : (
+                          <>
+                            {d.valorOriginalReais.toLocaleString("pt-BR", {
+                              style: "currency",
+                              currency: "BRL",
+                              maximumFractionDigits: 6,
+                            })}{" "}
+                            / {d.unidade}
+                            <br />
+                            {d.marca} · {d.municipio}/{d.uf} ·{" "}
+                            {d.dataFato ? dataExibida(d.dataFato) : "data não informada"}
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        <a href={d.url} target="_blank" rel="noreferrer">
+                          Abrir origem oficial
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        ))
+      )}
+    </section>
+  );
+}
+
+function MateriaisMonitorados() {
+  const ambiente = useAmbiente();
+  const consulta = useCarregar(() => api.construtora.compras.codigosMonitorados.query(), []);
+  const [mensagem, setMensagem] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  async function salvar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const dados = new FormData(evento.currentTarget);
+    const codigos = String(dados.get("codigos") ?? "")
+      .split(/[,;\s]+/)
+      .filter(Boolean)
+      .map(Number);
+    setOcupado(true);
+    setMensagem("");
+    try {
+      await api.construtora.compras.monitorarMateriais.mutate({ codigos, confirmado: true });
+      setMensagem("Materiais atualizados. A próxima coleta diária usará esta seleção.");
+      consulta.recarregar();
+    } catch {
+      setMensagem(
+        "Não foi possível salvar. Informe de 1 a 10 códigos distintos presentes no catálogo coletado e confirme a alteração.",
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <section aria-label="Materiais monitorados">
+      <h3>Materiais monitorados diariamente</h3>
+      {consulta.carregando ? (
+        <p>Consultando seleção…</p>
+      ) : consulta.erro ? (
+        <p role="alert">Não foi possível consultar os materiais.</p>
+      ) : (
+        <p>CATMAT: {consulta.dados?.codigos.join(", ")}</p>
+      )}
+      {temPermissao(ambiente, "automacao.administrar") && consulta.dados && (
+        <form onSubmit={salvar}>
+          <label>
+            Códigos CATMAT separados por vírgula (até 10)
+            <input name="codigos" required defaultValue={consulta.dados.codigos.join(", ")} />
+          </label>
+          <label>
+            <input type="checkbox" required /> Confirmo a mudança para as próximas coletas desta empresa.
+          </label>
+          <button type="submit" disabled={ocupado}>
+            {ocupado ? "Salvando…" : "Salvar materiais monitorados"}
+          </button>
+        </form>
+      )}
+      {mensagem && <p role="status">{mensagem}</p>}
+      <p className="grupo-ajuda">
+        A seleção deve existir no catálogo técnico coletado. O histórico anterior conserva sua cobertura original.
+        Habilite, desabilite e consulte falhas na Central de Integrações.
+      </p>
+    </section>
   );
 }

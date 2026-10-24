@@ -14,3 +14,5 @@ Primeiro resultado de produto: comparar ofertas informadas para o mesmo material
 - [Contrato de cotação e logística](contrato-cotacao.md)
 
 - [Primeira versão funcional e validação](implementacao.md)
+
+Evolução automática: dois coletores públicos implementados (CATMAT e contratos de MT/Brasil), configuração diária por empresa na Central e lista de até dez materiais monitorados. [Evidência da leitura real](evidencias/coleta-publica-20261024.json). Disponível nesta branch, ainda sem publicação em produção. As demais fontes permanecem pendentes conforme homologação.

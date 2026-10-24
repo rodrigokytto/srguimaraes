@@ -53,3 +53,37 @@ it("falha permite nova tentativa no mesmo dia e a conclusão impede uma terceira
   expect(executar).toHaveBeenCalledTimes(2);
   expect((await c.listar(T, E))[0]?.ultimaExecucao?.recebidos).toBe(142);
 });
+
+it("fonte pendente não pode ser habilitada ou executada, mesmo com callback", async () => {
+  const executar = vi.fn();
+  const c = new ControleColetas(new RegistrosMemoria(), [
+    {
+      id: "nota_mt",
+      nome: "Nota MT",
+      grupo: "publica",
+      disponivel: false,
+      motivoIndisponivel: "Acesso autorizado pendente",
+      executar,
+    },
+  ]);
+  expect(await c.habilitado(T, E, "nota_mt")).toBe(false);
+  await expect(c.alterar(T, E, "nota_mt", true, "equipe", true)).rejects.toThrow("pendente");
+  await c.executarAdicionais(T, E);
+  expect(executar).not.toHaveBeenCalled();
+  expect((await c.listar(T, E))[0]).toMatchObject({
+    habilitado: false,
+    disponivel: false,
+    motivoIndisponivel: "Acesso autorizado pendente",
+  });
+});
+it("coletor novo pode exigir habilitação explícita sem mudar o padrão dos existentes", async () => {
+  const executar = vi.fn().mockResolvedValue(2);
+  const c = new ControleColetas(new RegistrosMemoria(), [
+    { id: "novo", nome: "Novo", grupo: "publica", habilitadoPorPadrao: false, executar },
+  ]);
+  await c.executarAdicionais(T, E);
+  expect(executar).not.toHaveBeenCalled();
+  await c.alterar(T, E, "novo", true, "equipe", true);
+  await c.executarAdicionais(T, E);
+  expect(executar).toHaveBeenCalledOnce();
+});
