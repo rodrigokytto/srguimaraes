@@ -8,10 +8,10 @@ SEGREDO=$(md instance/attributes/segredo)
 WAHA_IMAGEM=$(md instance/attributes/waha-imagem)
 CADDY_IMAGEM=$(md instance/attributes/caddy-imagem)
 PROJETO=$(md project/project-id)
-TOKEN=$(md instance/service-accounts/default/token | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+TOKEN=$(md instance/service-accounts/default/token | sed -nE 's/.*"access_token":"([^"]+)".*/\1/p')
 CHAVE=$(curl -sf -H "Authorization: Bearer ${TOKEN}" \
   "https://secretmanager.googleapis.com/v1/projects/${PROJETO}/secrets/${SEGREDO}/versions/latest:access" |
-  sed -E 's/.*"data": *"([^"]+)".*/\1/' | base64 -d)
+  sed -nE 's/.*"data": *"([^"]+)".*/\1/p' | base64 -d)
 [[ -n "$CHAVE" ]] || { echo "Sem chave do WAHA no Secret Manager." >&2; exit 1; }
 
 # COS bloqueia entrada por padrão: libera só HTTP (certificado) e HTTPS.
