@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Duplex } from "node:stream";
 import { connect as conectarTls } from "node:tls";
 import type { MensagemEquipe, Notificador, ResultadoEnvio } from "@plataforma/mod-leiloes";
-import { requisitarHttpsPublico } from "./https-publico.ts";
+import { requisitarHttpsPublico, resolverIpv4Publico } from "./https-publico.ts";
 
 /*
  * Avisos à EQUIPE (nunca a clientes): e-mail por SMTP com TLS direto (porta 465, como o Google Workspace) e
@@ -182,6 +182,7 @@ export function criarNotificador(
       if (c.smtp && c.emails.length) {
         const s = c.smtp;
         try {
+          const ip = deps.abrirSmtp ? null : await resolverIpv4Publico(s.host);
           await enviarSmtp(
             {
               usuario: s.usuario,
@@ -197,7 +198,7 @@ export function criarNotificador(
                 agora: (deps.agora ?? (() => new Date()))(),
               }),
             },
-            deps.abrirSmtp ?? (() => conectarTls({ host: s.host, port: s.porta, servername: s.host })),
+            deps.abrirSmtp ?? (() => conectarTls({ host: ip ?? s.host, port: s.porta, servername: s.host })),
           );
           resultados.push({
             canal: "email",

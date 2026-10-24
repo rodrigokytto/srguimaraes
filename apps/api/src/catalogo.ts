@@ -461,6 +461,10 @@ async function sitesDoTenant(tenantId: string) {
 export const usuarios = new ServicoUsuarios(registros("acesso"));
 
 const avisosEquipe = criarServicoAvisos({
+  escopoAmbiente: async () => {
+    const site = await imobiliaria.repositorio.resolverSite("casanova");
+    return site ? { tenantId: site.tenantId, empresaId: site.empresaId } : null;
+  },
   repositorio: registros("leiloes"),
   segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
   env: process.env,

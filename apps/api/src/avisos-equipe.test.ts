@@ -167,6 +167,7 @@ describe("avisos à equipe configurados na plataforma", () => {
     const s = criarServicoAvisos({
       repositorio: new RegistrosMemoria(),
       segredo: SEGREDO,
+      escopoAmbiente: async () => ({ tenantId: T, empresaId: E }),
       env: { WAHA_URL: "https://waha.exemplo.com.br", WAHA_CHAVE: "k" },
     });
     expect((await s.servico.consultar(T, E)).waha).toMatchObject({ doServidor: true, chaveGuardada: true });
@@ -183,6 +184,7 @@ describe("avisos à equipe configurados na plataforma", () => {
     const s = criarServicoAvisos({
       repositorio: new RegistrosMemoria(),
       segredo: SEGREDO,
+      escopoAmbiente: async () => ({ tenantId: T, empresaId: E }),
       env: {
         EQUIPE_WHATSAPP: "5565900000001",
         WAHA_URL: "https://waha.exemplo.com.br",
@@ -194,4 +196,38 @@ describe("avisos à equipe configurados na plataforma", () => {
     expect(v).toMatchObject({ origem: "ambiente", ligado: true, canaisProntos: ["whatsapp"] });
     expect(await s.notificador.canais({ tenant: T, empresa: E })).toEqual(["whatsapp"]);
   });
+});
+
+it("credenciais globais valem só para a empresa vinculada e fixam a sessão", async () => {
+  const requisitar = vi.fn<typeof fetch>().mockResolvedValue(resposta({ status: "WORKING" }));
+  const s = criarServicoAvisos({
+    repositorio: new RegistrosMemoria(),
+    segredo: SEGREDO,
+    env: { WAHA_URL: "https://waha.exemplo.com.br", WAHA_CHAVE: "chave-global", WAHA_SESSAO: "casanova" },
+    escopoAmbiente: async () => ({ tenantId: T, empresaId: E }),
+    requisitar,
+  });
+  expect((await s.servico.consultar("outro-tenant", E)).waha).toBeNull();
+  expect((await s.servico.consultar(T, "outra-empresa")).waha).toBeNull();
+  await s.servico.salvar(
+    T,
+    E,
+    config({ waha: { url: "https://waha.exemplo.com.br", sessao: "outra-sessao" } }),
+    "gestor",
+  );
+  expect((await s.servico.consultar(T, E)).waha?.sessao).toBe("casanova");
+  await s.servico.waha(T, E, "status");
+  expect(String(requisitar.mock.calls[0]?.[0])).toContain("/sessions/casanova");
+  expect(await s.notificador.canais()).toEqual([]);
+});
+it("não leva chave guardada do WAHA para um novo domínio", async () => {
+  const s = criarServicoAvisos({ repositorio: new RegistrosMemoria(), segredo: SEGREDO, env: {} });
+  await s.servico.salvar(T, E, config(), "gestor");
+  const v = await s.servico.salvar(
+    T,
+    E,
+    config({ waha: { url: "https://outro.exemplo.com.br", sessao: "default" } }),
+    "gestor",
+  );
+  expect(v.waha?.chaveGuardada).toBe(false);
 });

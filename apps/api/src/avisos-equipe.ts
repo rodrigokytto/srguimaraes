@@ -67,6 +67,7 @@ export function criarServicoAvisos(c: {
   repositorio: RepositorioRegistros;
   segredo: string | undefined;
   env: NodeJS.ProcessEnv;
+  escopoAmbiente?: () => Promise<{ tenantId: string; empresaId: string } | null>;
   requisitar?: typeof fetch;
   abrirSmtp?: () => Duplex;
   agora?: () => Date;
@@ -82,6 +83,13 @@ export function criarServicoAvisos(c: {
   const gravar = (tenant: string, empresa: string, r: Registro) =>
     c.repositorio.transacao(tenant, (tx) => tx.salvar("mercado_avisos", empresa, empresa, r));
 
+  const ambienteDaEmpresa = async (tenant: string, empresa: string): Promise<ConfigNotificador> => {
+    const escopo = await c.escopoAmbiente?.();
+    return escopo?.tenantId === tenant && escopo.empresaId === empresa
+      ? lerConfigNotificador(c.env)
+      : { ligado: false, emails: [], whatsapp: [] };
+  };
+
   /** Configuração efetiva para envio (com segredos decifrados). */
   async function configEfetiva(
     tenant: string,
@@ -89,7 +97,7 @@ export function criarServicoAvisos(c: {
   ): Promise<{ config: ConfigNotificador; origem: VisaoAvisos["origem"]; reg: Registro | null }> {
     const reg = await ler(tenant, empresa);
     if (!reg) {
-      const env = lerConfigNotificador(c.env);
+      const env = await ambienteDaEmpresa(tenant, empresa);
       const vazio = !env.smtp && !env.waha && !env.emails.length && !env.whatsapp.length;
       return { config: env, origem: vazio ? "vazia" : "ambiente", reg: null };
     }
@@ -106,9 +114,8 @@ export function criarServicoAvisos(c: {
       config.waha = { url: reg.waha.url, sessao: reg.waha.sessao, chave: cofre.decifrar(reg.waha.chave) };
     else {
       // Servidor WAHA da empresa configurado no serviço (Secret Manager): vale sem digitar a chave na tela.
-      const doServidor = lerConfigNotificador(c.env).waha;
-      if (doServidor && (!reg.waha || reg.waha.url === doServidor.url))
-        config.waha = { ...doServidor, sessao: reg.waha?.sessao ?? doServidor.sessao };
+      const doServidor = (await ambienteDaEmpresa(tenant, empresa)).waha;
+      if (doServidor && (!reg.waha || reg.waha.url === doServidor.url)) config.waha = { ...doServidor };
     }
     return { config, origem: "plataforma", reg };
   }
@@ -210,14 +217,24 @@ export function criarServicoAvisos(c: {
               porta: e.smtp.porta,
               usuario: e.smtp.usuario,
               remetente: e.smtp.remetente,
-              senha: e.smtp.senha ? cofre.cifrar(e.smtp.senha) : (atual?.smtp?.senha ?? null),
+              senha: e.smtp.senha
+                ? cofre.cifrar(e.smtp.senha)
+                : atual?.smtp?.host === e.smtp.host &&
+                    atual.smtp.porta === e.smtp.porta &&
+                    atual.smtp.usuario === e.smtp.usuario
+                  ? atual.smtp.senha
+                  : null,
             }
           : null,
         waha: e.waha
           ? {
               url: e.waha.url.replace(/\/$/, ""),
               sessao: e.waha.sessao,
-              chave: e.waha.chave ? cofre.cifrar(e.waha.chave) : (atual?.waha?.chave ?? null),
+              chave: e.waha.chave
+                ? cofre.cifrar(e.waha.chave)
+                : atual?.waha?.url === e.waha.url.replace(/\/$/, "")
+                  ? atual.waha.chave
+                  : null,
             }
           : null,
         atualizadoEm: agora().toISOString(),
@@ -305,12 +322,13 @@ export function criarServicoAvisos(c: {
   /** Notificador da rotina: lê a configuração da empresa a cada envio (vale a tela, senão o ambiente). */
   const notificador: Notificador = {
     async canais(alvo) {
-      if (!alvo) return criarNotificador(lerConfigNotificador(c.env)).canais();
+      if (!alvo) return [];
       const { config } = await configEfetiva(alvo.tenant, alvo.empresa);
       return criarNotificador(config).canais();
     },
     async enviar(m, alvo) {
-      const config = alvo ? (await configEfetiva(alvo.tenant, alvo.empresa)).config : lerConfigNotificador(c.env);
+      if (!alvo) return [];
+      const config = (await configEfetiva(alvo.tenant, alvo.empresa)).config;
       return criarNotificador(config, { abrirSmtp: c.abrirSmtp, requisitar, agora }).enviar(m);
     },
   };

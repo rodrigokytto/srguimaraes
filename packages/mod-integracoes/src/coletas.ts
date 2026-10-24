@@ -91,7 +91,7 @@ export class ControleColetas {
       ];
       return Promise.all(
         this.catalogo.map(async (c) => {
-          const cfg = await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`);
+          const cfg = await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`, empresa);
           const execucoesFonte = execucoes
             .filter((e) => e.fonte === c.id)
             .sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm));
@@ -161,13 +161,13 @@ export class ControleColetas {
             if (recuo && Date.parse(recuo.retomarEm) > this.agora().getTime()) return false;
             if (
               !(
-                (await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`))?.habilitado ??
+                (await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`, empresa))?.habilitado ??
                 c.habilitadoPorPadrao ??
                 true
               )
             )
               return false;
-            const e = await tx.obter<ExecucaoColeta>("coletor_execucao", id);
+            const e = await tx.obter<ExecucaoColeta>("coletor_execucao", id, empresa);
             if (
               e?.estado === "concluida" ||
               (e?.estado === "executando" && this.agora().getTime() - Date.parse(e.iniciadaEm) < 600_000)
@@ -202,7 +202,7 @@ export class ControleColetas {
               retomarEm = new Date(erro.retomarEm).toISOString();
           }
           await this.repo.transacao(tenant, async (tx) => {
-            const atual = await tx.obter<ExecucaoColeta>("coletor_execucao", id);
+            const atual = await tx.obter<ExecucaoColeta>("coletor_execucao", id, empresa);
             if (atual?.posse === posse) {
               if (retomarEm) await tx.salvar("coletor_recuo", `${empresa}:${c.id}`, empresa, { retomarEm });
               await tx.salvar("coletor_execucao", id, empresa, {
