@@ -59,7 +59,7 @@ export const FONTES_PUBLICAS = {
   },
   bcb: {
     nome: "Banco Central · meta Selic",
-    url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
+    url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/7?formato=json",
   },
 } as const;
 
@@ -668,23 +668,32 @@ export function criarModuloIntegracoes(config: Config) {
   function avaliarVerificacao(v: Verificacao): Verificacao {
     if (v.id !== "bcb" || v.estado !== "validada") return v;
     const parsed = taxas.safeParse(v.dados);
-    let falha = parsed.success ? "" : "Banco Central retornou dados incompatíveis. Resultado não utilizado.";
+    const falhar = (detalhe: string): Verificacao => ({ ...v, estado: "falha", dados: null, detalhe });
+    if (!parsed.success) return falhar("Banco Central retornou dados incompatíveis. Resultado não utilizado.");
     const hoje = Date.parse(`${agora().toISOString().slice(0, 10)}T00:00:00Z`);
-    for (const item of parsed.success ? parsed.data : []) {
+    const datadas = [];
+    for (const item of parsed.data) {
       const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(item.data);
       const dia = Number(partes?.[1]),
         mes = Number(partes?.[2]),
         ano = Number(partes?.[3]);
       const data = new Date(Date.UTC(ano, mes - 1, dia));
       if (!partes || data.getUTCFullYear() !== ano || data.getUTCMonth() !== mes - 1 || data.getUTCDate() !== dia)
-        falha = "Banco Central retornou uma data inválida. Resultado não utilizado.";
-      else if (data.getTime() > hoje)
-        falha = "Banco Central retornou uma data posterior à data da consulta. Resultado não utilizado.";
-      else if (hoje - data.getTime() > 7 * 86_400_000)
-        falha = "A referência do Banco Central tem mais de sete dias. Verifique a atualização da fonte.";
-      if (falha) break;
+        return falhar("Banco Central retornou uma data inválida. Resultado não utilizado.");
+      datadas.push({ item, em: data.getTime() });
     }
-    return falha ? { ...v, estado: "falha", dados: null, detalhe: falha } : v;
+    const vigente = datadas.filter((d) => d.em <= hoje).sort((a, b) => b.em - a.em)[0];
+    if (!vigente)
+      return falhar("Banco Central retornou uma data posterior à data da consulta. Resultado não utilizado.");
+    if (hoje - vigente.em > 7 * 86_400_000)
+      return falhar("A referência do Banco Central tem mais de sete dias. Verifique a atualização da fonte.");
+    return {
+      ...v,
+      dados: [vigente.item],
+      detalhe: datadas.some((d) => d.em > hoje)
+        ? "Última referência vigente da fonte oficial; vigência futura não aplicada."
+        : v.detalhe,
+    };
   }
   async function verificarPublica(
     tenant: string,
