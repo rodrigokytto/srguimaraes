@@ -137,7 +137,7 @@ A tela segue quatro passos, todos visíveis:
 4. **Ligar avisos**, com confirmação: o resumo das 6h20 e os alertas das fontes passam a sair todo dia.
    "Desligar avisos" para tudo na hora.
 
-**Servidor WAHA da Casa Nova** (`infra/gcp/producao/waha-casanova.sh`): VM `casanova-waha` (e2-small, COS) com
+**Servidor WAHA da Casa Nova** (`infra/gcp/producao/waha-casanova.sh`): VM `casanova-waha` (e2-small, COS, rede própria isolada da uisa-vpc) com
 WAHA em Docker e sessão em disco persistente, atrás de Caddy com HTTPS automático (`<ip>.sslip.io`). A chave é
 gerada por `openssl` direto no Secret Manager; ninguém a digita ou vê. É separado do WAHA do Kytto.
 

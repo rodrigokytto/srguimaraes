@@ -15,6 +15,9 @@ ZONA=us-central1-a
 VM=casanova-waha
 IP_NOME=casanova-waha-ip
 SEGREDO=casanova-waha-chave
+# Rede própria e isolada: a VM fica exposta na internet (HTTPS) e não deve enxergar a uisa-vpc nem o on-premise.
+REDE=casanova-waha-rede
+SUBREDE=casanova-waha-sub
 CONTA="casanova-waha@${PROJETO}.iam.gserviceaccount.com"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 
@@ -41,8 +44,14 @@ criar)
     --member="serviceAccount:${CONTA}" --role=roles/secretmanager.secretAccessor >/dev/null
   gcloud compute addresses describe "$IP_NOME" --project="$PROJETO" --region="$REGIAO" >/dev/null 2>&1 ||
     gcloud compute addresses create "$IP_NOME" --project="$PROJETO" --region="$REGIAO"
+  gcloud compute networks describe "$REDE" --project="$PROJETO" >/dev/null 2>&1 ||
+    gcloud compute networks create "$REDE" --project="$PROJETO" --subnet-mode=custom \
+      --description="Rede isolada do WAHA da Casa Nova (sem peering com a uisa-vpc)"
+  gcloud compute networks subnets describe "$SUBREDE" --project="$PROJETO" --region="$REGIAO" >/dev/null 2>&1 ||
+    gcloud compute networks subnets create "$SUBREDE" --project="$PROJETO" --region="$REGIAO" \
+      --network="$REDE" --range=10.250.0.0/28
   gcloud compute firewall-rules describe casanova-waha-https --project="$PROJETO" >/dev/null 2>&1 ||
-    gcloud compute firewall-rules create casanova-waha-https --project="$PROJETO" --network=default \
+    gcloud compute firewall-rules create casanova-waha-https --project="$PROJETO" --network="$REDE" \
       --allow=tcp:80,tcp:443 --target-tags=casanova-waha --source-ranges=0.0.0.0/0 \
       --description="HTTPS do WAHA da Casa Nova (API protegida por chave)"
   H=$(host)
@@ -51,6 +60,7 @@ criar)
     gcloud compute instances create "$VM" --project="$PROJETO" --zone="$ZONA" \
       --machine-type=e2-small --image-family=cos-stable --image-project=cos-cloud \
       --boot-disk-size=20GB --boot-disk-type=pd-balanced --address="$IP" --tags=casanova-waha \
+      --network="$REDE" --subnet="$SUBREDE" \
       --service-account="$CONTA" --scopes=cloud-platform --shielded-secure-boot --shielded-vtpm \
       --labels=sistema=casanova,uso=avisos-equipe \
       --metadata="host=${H},segredo=${SEGREDO},waha-imagem=${WAHA_IMAGEM},caddy-imagem=${CADDY_IMAGEM}" \
