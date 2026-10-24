@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import {
   type ContextoPlataforma,
@@ -10,8 +10,16 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { carregarExemplo } from "./exemplo.ts";
+import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
+import {
+  type ColetaFonteSuprimentos,
+  compararSuprimentos,
+  entradaCompararSuprimentos,
+  type FonteSuprimentos,
+  resultadoFonteSuprimentos,
+} from "./suprimentos.ts";
 import {
   CLIMAS,
   compraEntrada,
@@ -46,6 +54,7 @@ export {
   simularFinanciamento,
   taxaMensalEquivalente,
 } from "./financeiro.ts";
+export type { ColetaFonteSuprimentos, FonteSuprimentos } from "./fontes-suprimentos.ts";
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
 export * from "./tipos.ts";
@@ -92,12 +101,15 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 export interface ConfigConstrutora {
+  coletarFonteSuprimentos?: (fonte: FonteSuprimentos, codigos: number[]) => Promise<ColetaFonteSuprimentos>;
   repositorio: RepositorioRegistros;
   sinapi: RepositorioSinapi;
   /** Empresa construtora do tenant da sessão. */
   resolverEmpresa: (tenant: string) => Promise<{ id: string; nome: string } | null>;
   /** Carrega dados de exemplo identificados no primeiro acesso (só no modo em memória). */
   exemplo?: boolean;
+  /** Serviço declarado do radar, resolvido na composição da API; nenhuma leitura de outro schema. */
+  mercado?: (ctx: ContextoPlataforma & { tenantId: string }, site: string) => Promise<MercadoConstrutora | null>;
   agora?: () => Date;
 }
 
@@ -123,13 +135,129 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     }
     return e;
   };
+  const codigosMonitorados = z
+    .array(z.number().int().positive().max(99_999_999))
+    .min(1)
+    .max(10)
+    .refine((c) => new Set(c).size === c.length, "Códigos repetidos.");
+  const fontesSuprimentos = {
+    async codigos(tenant: string) {
+      const e = await empresa(tenant);
+      return config.repositorio.transacao(
+        tenant,
+        async (tx) =>
+          (await tx.obter<{ codigos: number[]; alteradoEm: string | null }>("suprimentos_codigos", e.id, e.id)) ?? {
+            codigos: [454500, 441241, 216954],
+            alteradoEm: null,
+          },
+      );
+    },
+    async monitorar(tenant: string, codigos: number[], ator: string) {
+      const e = await empresa(tenant),
+        validados = codigosMonitorados.parse(codigos);
+      return config.repositorio.transacao(tenant, async (tx) => {
+        const catalogo = await tx.obter<ColetaFonteSuprimentos>(
+          "fonte_suprimentos",
+          `${e.id}:suprimentos_catalogo`,
+          e.id,
+        );
+        if (!catalogo || validados.some((c) => !catalogo.registros.some((r) => r.codigo === c)))
+          throw new ErroConstrutora(
+            "Colete o catálogo e escolha somente códigos presentes nos materiais de construção.",
+          );
+        const anterior = await tx.obter<{ codigos: number[] }>("suprimentos_codigos", e.id, e.id);
+        const registro = { codigos: validados, alteradoEm: (config.agora?.() ?? new Date()).toISOString() };
+        await tx.salvar("suprimentos_codigos", e.id, e.id, registro);
+        await tx.salvar("suprimentos_codigos_auditoria", randomUUID(), e.id, {
+          ...registro,
+          ator,
+          anterior: anterior?.codigos ?? [454500, 441241, 216954],
+        });
+        return registro;
+      });
+    },
+    async coletar(tenant: string, fonte: FonteSuprimentos) {
+      const e = await empresa(tenant);
+      if (!config.coletarFonteSuprimentos) throw Error("Fonte de suprimentos não configurada.");
+      const coleta = resultadoFonteSuprimentos.parse(
+        await config.coletarFonteSuprimentos(fonte, (await fontesSuprimentos.codigos(tenant)).codigos),
+      );
+      if (coleta.fonte !== fonte) throw Error("Origem da coleta não corresponde à fonte.");
+      await config.repositorio.transacao(tenant, (tx) =>
+        tx.salvar("fonte_suprimentos", `${e.id}:${fonte}`, e.id, coleta),
+      );
+      return coleta.registros.length;
+    },
+    async consultar(tenant: string) {
+      const e = await empresa(tenant);
+      return config.repositorio.transacao(tenant, async (tx) =>
+        (await tx.listar<ColetaFonteSuprimentos>("fonte_suprimentos", e.id)).map((c) => {
+          // Retratos anteriores podem ter capacidade ausente/zerada; preserve a origem, sem exibir referência ambígua.
+          const registros = c.registros.filter(
+            (r) =>
+              r.natureza !== "contrato_publico" ||
+              (r.unidade && !/· (?:0(?:\.0+)?|capacidade não informada) /.test(r.unidade)),
+          );
+          const ocultados = c.registros.length - registros.length;
+          return {
+            ...c,
+            cobertura: {
+              ...c.cobertura,
+              rejeitados: c.cobertura.rejeitados + ocultados,
+              descricao:
+                c.cobertura.descricao +
+                (ocultados ? ` ${ocultados} referências anteriores com embalagem inválida foram ocultadas.` : ""),
+            },
+            totalColetado: registros.length,
+            amostraLimitada: registros.length > 30,
+            registros: registros.slice(0, 30),
+          };
+        }),
+      );
+    },
+  };
   const autor = (ctx: ContextoPlataforma) => ctx.usuarioId ?? "equipe";
   const id = z.object({ id: z.string().uuid() });
   const obraId = z.object({ obraId: z.string().uuid() });
   const filtroObra = z.object({ obraId: z.string().uuid().optional() }).optional();
   const sinapiRef = z.object({ uf, mes, desoneracao: z.enum(["desonerado", "nao_desonerado"]) });
 
+  const entradaInteligencia = z
+    .object({
+      site: z.string().min(2).max(120),
+      cidade: z.string().trim().min(2).max(80).optional(),
+    })
+    .strict();
+  async function inteligencia(
+    ctx: ContextoPlataforma & { tenantId: string },
+    input: z.infer<typeof entradaInteligencia>,
+  ) {
+    const e = await empresa(ctx.tenantId);
+    const [obras, fonte] = await Promise.all([
+      servico.listarObras(ctx.tenantId, e.id),
+      config.mercado
+        ? config.mercado(ctx, input.site).then(
+            (mercado) => ({ mercado, falhou: false }),
+            () => ({ mercado: null, falhou: true }),
+          )
+        : Promise.resolve({ mercado: null, falhou: false }),
+    ]);
+    return {
+      ...construirInteligencia({
+        obras,
+        mercado: fonte.mercado,
+        falhaMercado: fonte.falhou,
+        cidade: input.cidade,
+        agora: config.agora?.() ?? new Date(),
+      }),
+      empresa: e,
+      exemplo,
+    };
+  }
   const r = router({
+    inteligencia: procedimentoComPermissao("construtora.ler")
+      .input(entradaInteligencia)
+      .query(({ ctx, input }) => inteligencia(ctx, input)),
     resumo: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
       const e = await empresa(ctx.tenantId);
       return {
@@ -373,6 +501,24 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         return regra(() => servico.indicadores(ctx.tenantId, e.id, input.obraId, input.dataStatus));
       }),
     compras: router({
+      codigosMonitorados: procedimentoComPermissao("construtora.orcar").query(({ ctx }) =>
+        fontesSuprimentos.codigos(ctx.tenantId),
+      ),
+      monitorarMateriais: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ codigos: codigosMonitorados, confirmado: z.literal(true) }).strict())
+        .mutation(({ ctx, input }) => {
+          exigir(ctx, "automacao.administrar");
+          return regra(() => fontesSuprimentos.monitorar(ctx.tenantId, input.codigos, autor(ctx)));
+        }),
+      fontes: procedimentoComPermissao("construtora.orcar").query(({ ctx }) =>
+        fontesSuprimentos.consultar(ctx.tenantId),
+      ),
+      comparar: procedimentoComPermissao("construtora.orcar")
+        .input(entradaCompararSuprimentos)
+        .mutation(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return regra(async () => compararSuprimentos(input, config.agora?.() ?? new Date()));
+        }),
       listar: procedimentoComPermissao("construtora.ler")
         .input(obraId)
         .query(async ({ ctx, input }) => {
@@ -632,6 +778,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
 
   return {
     servico,
+    fontesSuprimentos,
     comercial,
     router: r,
     modulo: definirModulo({
@@ -639,11 +786,35 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       versao: "0.1.0",
       descricao:
         "Construtora do grupo: obras, orçamento com SINAPI e BDI, cronograma com caminho crítico, diário, medições com curva S/EVM, compras e vendas na planta com INCC",
-      dependeDe: ["core", "pessoas"],
+      dependeDe: ["core", "pessoas", ...(config.mercado ? ["leiloes"] : [])],
       permissoes: [...PERMISSOES_CONSTRUTORA],
       eventosPublicados: [...EVENTOS_CONSTRUTORA],
       router: r,
-      ferramentas: [ferramentaStatus, ferramentaAtrasadas, ferramentaSimulacao],
+      ferramentas: [
+        ferramentaStatus,
+        ferramentaAtrasadas,
+        ferramentaSimulacao,
+        {
+          nome: "construtora_inteligencia_territorial",
+          descricao:
+            "Consulta obras próprias e referências públicas regionais, com cobertura e oportunidades de estudo. Não coleta, não estima vendas e não executa ações comerciais.",
+          entrada: entradaInteligencia,
+          permissao: "construtora.ler",
+          efeitoColateral: false,
+          async executar(ctx, entrada) {
+            exigir(ctx, "construtora.ler");
+            const r = await inteligencia(ctx, entradaInteligencia.parse(entrada));
+            return {
+              resumo: r.resumo,
+              cobertura: r.cobertura,
+              historicoProprio: r.historicoProprio,
+              oportunidades: r.oportunidades,
+              referencias: r.referencias,
+              exemplo: r.exemplo,
+            };
+          },
+        },
+      ],
       iniciar(deps) {
         deps.servicos.registrar("construtora.comercial", comercial);
       },

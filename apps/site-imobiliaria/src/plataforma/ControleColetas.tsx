@@ -130,7 +130,8 @@ export default function ControleColetas() {
               <div>
                 <h3>{c.nome}</h3>
                 <p>
-                  <strong>{c.habilitado ? "Habilitado" : "Desabilitado"}</strong> ·{" "}
+                  <strong>{!c.disponivel ? "Aguardando conexão" : c.habilitado ? "Habilitado" : "Desabilitado"}</strong>{" "}
+                  ·{" "}
                   {c.grupo === "mercado"
                     ? "Radar de mercado"
                     : c.grupo === "leiloes"
@@ -142,6 +143,8 @@ export default function ControleColetas() {
                     ? `Última execução: ${new Date(c.ultimaExecucao.iniciadaEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })} · ${c.ultimaExecucao.estado} · ${c.ultimaExecucao.recebidos ?? 0} registros recebidos`
                     : "Ainda sem execução registrada nesta central."}
                 </p>
+                {c.motivoIndisponivel && <p className="grupo-ajuda">{c.motivoIndisponivel}</p>}
+                <p className="grupo-ajuda">{c.rotina}</p>
                 <p>
                   <strong>
                     Saúde:{" "}
@@ -180,13 +183,13 @@ export default function ControleColetas() {
               <button
                 type="button"
                 className="plat-botao"
-                disabled={!pode || ocupado}
+                disabled={!pode || ocupado || !c.disponivel}
                 onClick={(e) => {
                   origemConfirmacao.current = e.currentTarget;
                   setConfirmacao({ id: c.id, nome: c.nome, habilitar: !c.habilitado });
                 }}
               >
-                {c.habilitado ? "Desabilitar" : "Habilitar"} {c.nome}
+                {!c.disponivel ? "Conexão pendente" : c.habilitado ? "Desabilitar" : "Habilitar"} {c.nome}
               </button>
             </article>
           ))}

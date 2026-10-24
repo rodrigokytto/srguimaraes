@@ -1586,6 +1586,16 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Coleta de construtoras não configurada." });
     return construtoras.gravar(tenantId, empresa, await opcoes.construtoras.coletar());
   }
+  /** Serviço público agregado para o negócio da construtora. Nunca dispara coleta ao consultar. */
+  const inteligenciaConstrutora = {
+    async consultar(tenant: string, site: string) {
+      const empresa = await mercadoEmpresa(tenant, site);
+      return {
+        regional: construtoras ? await construtoras.consultar(tenant, empresa) : null,
+        custo: sinapi?.valor ?? null,
+      };
+    },
+  };
   const rotina = opcoes.rotinaMercado
     ? new RotinaMercado({
         repositorio: opcoes.rotinaMercado.repositorio,
@@ -1851,6 +1861,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       },
     ],
     iniciar(deps) {
+      deps.servicos.registrar("leiloes.inteligenciaConstrutora", inteligenciaConstrutora);
       if (opcoes.mercado)
         deps.servicos.registrar("leiloes.comercial", {
           async ofertas(tenant: string, empresa: string) {
@@ -1905,5 +1916,5 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     },
   };
 
-  return { modulo, router: routerLeiloes, http, repositorio: repo };
+  return { modulo, router: routerLeiloes, http, repositorio: repo, inteligenciaConstrutora };
 }
