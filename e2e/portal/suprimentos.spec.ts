@@ -118,3 +118,47 @@ test("coletas: fonte pendente não habilita e alteração disponível exige conf
     true,
   );
 });
+
+test("marketplaces: prepara anúncios com confirmação e mantém conexões pendentes", async ({ page, request }) => {
+  const r = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(r.ok()).toBe(true);
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    await r.json(),
+  );
+  await page.goto("/plataforma/construtora/suprimentos");
+  const area = page.getByRole("region", { name: "Cotações automáticas em lojas e marketplaces" });
+  await expect(area).toContainText("aguardando aplicação autorizada");
+  const form = area.getByRole("form", { name: "Configurar monitoramentos de marketplaces" });
+  await form.getByRole("button", { name: "Adicionar anúncio monitorado" }).waitFor({ state: "visible" });
+  while (await form.getByRole("button", { name: /^Remover monitoramento/ }).count())
+    await form
+      .getByRole("button", { name: /^Remover monitoramento/ })
+      .last()
+      .click();
+  await form.getByRole("button", { name: "Adicionar anúncio monitorado" }).click();
+  await form.getByLabel("Nome para a equipe").fill("Material fictício para teste");
+  await form.getByLabel("Código do anúncio / SKU").fill("MLB123456");
+  await form.getByLabel("CEP de destino (8 números)").fill("78300000");
+  await form.getByRole("checkbox").check();
+  await form.getByRole("button", { name: "Salvar monitoramentos", exact: true }).click();
+  await expect(area.getByRole("status")).toContainText("Monitoramentos salvos");
+  await page.reload();
+  await expect(page.getByLabel("Código do anúncio / SKU")).toHaveValue("MLB123456");
+  await page.goto("/plataforma/integracoes");
+  const central = page.getByRole("region", { name: "Controle dos agentes de coleta" });
+  await central
+    .locator("summary")
+    .filter({ hasText: /^Configurar os/ })
+    .click();
+  const ml = central
+    .locator("article")
+    .filter({ has: page.getByRole("heading", { name: "Mercado Livre · itens e estimativa de frete", exact: true }) });
+  await expect(ml).toContainText("Aguardando conexão");
+  await expect(ml.getByRole("button")).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
+});

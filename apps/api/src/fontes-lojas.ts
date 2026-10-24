@@ -1,0 +1,243 @@
+import type { ColetaFonteSuprimentos, MonitoramentoLoja } from "@plataforma/mod-construtora";
+import { ErroColetaAdiada } from "@plataforma/mod-integracoes";
+import { z } from "zod";
+import { requisitarHttpsPublico } from "./https-publico.ts";
+import { permiteRobo } from "./robots-publicos.ts";
+
+const HIPER = "https://loja.hiperliga.com.br",
+  ML = "https://api.mercadolibre.com";
+const limpar = (s: string) =>
+  s
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[documento removido]")
+    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, "[contato removido]")
+    .replace(/(?:\+55\s*)?\(?\d{2}\)?[\s.-]*\d{4,5}[\s.-]*\d{4}\b/g, "[contato removido]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 1100);
+async function ler(url: string, buscar: typeof fetch, token?: string) {
+  const u = new URL(url);
+  if (![HIPER, ML].includes(u.origin)) throw Error("Origem não homologada.");
+  const r = await buscar(url, {
+    method: "GET",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      accept: "application/json",
+      "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  if (r.status === 429) {
+    const valor = r.headers.get("retry-after"),
+      segundos = valor && /^\d+$/.test(valor) ? Number(valor) : null;
+    const data = segundos !== null ? Date.now() + segundos * 1000 : valor ? Date.parse(valor) : NaN;
+    const fim = Number.isFinite(new Date(data).getTime()) && data > Date.now() ? data : Date.now() + 60 * 60 * 1000;
+    throw new ErroColetaAdiada(new Date(fim).toISOString());
+  }
+  if (!r.ok)
+    throw Error(
+      `Leitura da loja não concluída (HTTP ${r.status}); sem contorno ou retentativa automática nesta rodada.`,
+    );
+  if (Number(r.headers.get("content-length") ?? 0) > 1_500_000 || !r.body) throw Error("Resposta fora do limite.");
+  const leitor = r.body.getReader();
+  let total = 0;
+  const partes: Uint8Array[] = [];
+  while (true) {
+    const p = await leitor.read();
+    if (p.done) break;
+    total += p.value.length;
+    if (total > 1_500_000) {
+      await leitor.cancel();
+      throw Error("Resposta fora do limite.");
+    }
+    partes.push(p.value);
+  }
+  return { texto: Buffer.concat(partes).toString("utf8"), headers: r.headers };
+}
+const precoWoo = z.object({
+  price: z.string().regex(/^\d+$/),
+  currency_code: z.literal("BRL"),
+  currency_minor_unit: z.literal(2),
+  price_range: z.null(),
+});
+const produtoWoo = z.object({
+  id: z.number().int().positive(),
+  name: z.string().min(3),
+  sku: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^[A-Za-z0-9._-]+$/),
+  type: z.literal("simple"),
+  permalink: z.url().startsWith(`${HIPER}/product/`),
+  is_in_stock: z.boolean(),
+  is_purchasable: z.literal(true),
+  is_password_protected: z.literal(false).optional(),
+  prices: precoWoo,
+});
+export async function coletarHiperliga(buscar: typeof fetch = requisitarHttpsPublico): Promise<ColetaFonteSuprimentos> {
+  const caminho = "/wp-json/wc/store/v1/products",
+    robots = await ler(`${HIPER}/robots.txt`, buscar);
+  if (!permiteRobo(robots.texto, caminho)) throw Error("Coleta impedida pelo robots da fonte.");
+  const registros: ColetaFonteSuprimentos["registros"] = [];
+  let rejeitados = 0,
+    paginas = 0,
+    totalInformado = 0,
+    totalPaginas = 1;
+  for (let p = 1; p <= Math.min(totalPaginas, 3); p++) {
+    const consulta = `${caminho}?per_page=30&page=${p}&orderby=id&order=asc`;
+    if (!permiteRobo(robots.texto, consulta)) throw Error("Consulta impedida pelo robots da fonte.");
+    const r = await ler(`${HIPER}${consulta}`, buscar);
+    const itens = z.array(z.unknown()).max(30).parse(JSON.parse(r.texto));
+    paginas++;
+    totalInformado = Number(r.headers.get("x-wp-total") ?? itens.length);
+    totalPaginas = Number(r.headers.get("x-wp-totalpages") ?? 1);
+    if (
+      !Number.isSafeInteger(totalInformado) ||
+      totalInformado < 0 ||
+      !Number.isSafeInteger(totalPaginas) ||
+      totalPaginas < 1
+    )
+      throw Error("Paginação inválida.");
+    for (const bruto of itens) {
+      const v = produtoWoo.safeParse(bruto);
+      if (!v.success) {
+        rejeitados++;
+        continue;
+      }
+      const d = v.data,
+        centavos = Number(d.prices.price);
+      if (!Number.isSafeInteger(centavos) || centavos <= 0 || centavos > 100_000_000_000) {
+        rejeitados++;
+        continue;
+      }
+      registros.push({
+        id: `hiperliga:${d.id}`,
+        codigo: d.id,
+        descricao: limpar(d.name),
+        sku: limpar(d.sku),
+        natureza: "preco_anunciado",
+        url: d.permalink,
+        valorCentavos: centavos,
+        valorOriginalReais: centavos / 100,
+        unidade: "1 produto/embalagem do anúncio; conferir especificação",
+        disponibilidade: d.is_in_stock ? "anunciada" : "indisponivel",
+      });
+    }
+  }
+  const unicos = [...new Map(registros.map((r) => [r.id, r])).values()];
+  if (!unicos.length) throw Error("Nenhum produto simples com SKU e preço válido; retrato anterior preservado.");
+  return {
+    fonte: "suprimentos_hiperliga",
+    coletadoEm: new Date().toISOString(),
+    registros: unicos,
+    cobertura: {
+      descricao:
+        "Preços anunciados na loja Hiperliga, somente produtos simples com SKU. Variações e preços zerados excluídos. Não incluem frete, desconto negociado ou prazo para TGA. Disponibilidade é a anunciada, sem quantidade ou reserva.",
+      parcial: true,
+      paginas,
+      totalInformado,
+      rejeitados,
+    },
+  };
+}
+const itemMl = z.object({
+  id: z.string(),
+  site_id: z.literal("MLB"),
+  status: z.literal("active"),
+  condition: z.literal("new"),
+  currency_id: z.literal("BRL"),
+  price: z.number().positive().max(1_000_000_000),
+  available_quantity: z.number().nonnegative(),
+  title: z.string().min(3),
+  permalink: z.url().refine((v) => {
+    const u = new URL(v);
+    return (
+      ["https:", "http:"].includes(u.protocol) &&
+      !u.username &&
+      !u.password &&
+      !u.port &&
+      ["produto.mercadolivre.com.br", "www.mercadolivre.com.br"].includes(u.hostname)
+    );
+  }),
+  variations: z.array(z.unknown()).max(0),
+  attributes: z.array(z.object({ id: z.string(), value_name: z.string().nullish() })).default([]),
+});
+const fretes = z.object({
+  destination: z.object({ zip_code: z.string() }),
+  options: z
+    .array(
+      z.object({
+        currency_id: z.string(),
+        cost: z.number().nonnegative(),
+        shipping_option_type: z.string(),
+        estimated_delivery_time: z.object({ date: z.string().nullish() }).nullish(),
+      }),
+    )
+    .max(100),
+});
+export async function coletarMercadoLivre(
+  monitoramentos: MonitoramentoLoja[],
+  token: string,
+  buscar: typeof fetch = requisitarHttpsPublico,
+): Promise<ColetaFonteSuprimentos> {
+  if (!token) throw Error("Mercado Livre aguarda credencial autorizada.");
+  const itens = monitoramentos.filter((m) => m.provedor === "mercadolivre");
+  if (!itens.length || itens.length > 10) throw Error("Configure de um a dez itens Mercado Livre antes da coleta.");
+  const registros: ColetaFonteSuprimentos["registros"] = [];
+  for (const m of itens) {
+    if (!/^MLB\d{6,14}$/.test(m.codigo) || !/^\d{8}$/.test(m.cep)) throw Error("Monitoramento inválido.");
+    const bruto = await ler(`${ML}/items/${m.codigo}`, buscar, token),
+      d = itemMl.parse(JSON.parse(bruto.texto));
+    if (d.id !== m.codigo) throw Error("Item retornado não corresponde ao monitoramento.");
+    const centavos = Math.round(d.price * 100);
+    if (Math.abs(centavos / 100 - d.price) > 0.000001) throw Error("Preço fora da precisão monetária.");
+    const r: ColetaFonteSuprimentos["registros"][number] = {
+      id: `ml:${m.codigo}:${m.cep}`,
+      codigo: Number(m.codigo.slice(3)),
+      descricao: limpar(d.title),
+      sku: m.codigo,
+      natureza: "preco_anunciado",
+      url: d.permalink.replace(/^http:/, "https:"),
+      valorCentavos: centavos,
+      valorOriginalReais: d.price,
+      unidade: "1 artigo do anúncio; conferir embalagem",
+      cep: m.cep,
+      disponibilidade: d.available_quantity > 0 ? "anunciada" : "indisponivel",
+      marca: limpar(d.attributes.find((a) => a.id === "BRAND")?.value_name ?? "Não informada"),
+    };
+    if (d.available_quantity === 0) {
+      registros.push(r);
+      continue;
+    }
+    const entrega = fretes.parse(
+      JSON.parse((await ler(`${ML}/items/${m.codigo}/shipping_options?zip_code=${m.cep}`, buscar, token)).texto),
+    );
+    if (entrega.destination.zip_code !== m.cep) throw Error("Destino da estimativa não corresponde ao monitoramento.");
+    const op = entrega.options
+      .filter((o) => o.currency_id === "BRL" && o.shipping_option_type === "address" && o.cost <= 1_000_000_000)
+      .sort((a, b) => a.cost - b.cost)[0];
+    if (op) {
+      r.freteEstimadoCentavos = Math.round(op.cost * 100);
+      r.quantidadeFrete = 1;
+      const data = op.estimated_delivery_time?.date;
+      if (data && z.iso.datetime({ offset: true }).safeParse(data).success) r.entregaEstimada = data;
+    }
+    registros.push(r);
+  }
+  return {
+    fonte: "suprimentos_mercadolivre",
+    coletadoEm: new Date().toISOString(),
+    registros,
+    cobertura: {
+      descricao:
+        "API oficial, itens identificados e sem variação. Frete e prazo são estimativas para um único artigo/embalagem e CEP informado; não valem para o lote da obra. Sem benefícios personalizados de comprador, reserva ou compra.",
+      parcial: true,
+      paginas: itens.length * 2,
+      totalInformado: itens.length,
+      rejeitados: 0,
+    },
+  };
+}

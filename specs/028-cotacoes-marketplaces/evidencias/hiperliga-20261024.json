@@ -1,0 +1,51 @@
+{
+  "ambiente": "homologacao publica, sem banco",
+  "fonte": "suprimentos_hiperliga",
+  "coletadoEm": "2026-10-24T21:09:26.261Z",
+  "registros": 36,
+  "cobertura": {
+    "descricao": "Preços anunciados na loja Hiperliga, somente produtos simples com SKU. Variações e preços zerados excluídos. Não incluem frete, desconto negociado ou prazo para TGA. Disponibilidade é a anunciada, sem quantidade ou reserva.",
+    "parcial": true,
+    "paginas": 3,
+    "totalInformado": 61,
+    "rejeitados": 25
+  },
+  "amostra": [
+    {
+      "id": "hiperliga:2260",
+      "codigo": 2260,
+      "descricao": "Argamassa Polimérica Hiperliga Barrica 30kg – Cola Bloco Pronta para Uso",
+      "sku": "HP-ARG-30KG",
+      "natureza": "preco_anunciado",
+      "url": "https://loja.hiperliga.com.br/product/argamassa-polimerica-cola-bloco-30kg/",
+      "valorCentavos": 7500,
+      "valorOriginalReais": 75,
+      "unidade": "1 produto/embalagem do anúncio; conferir especificação",
+      "disponibilidade": "anunciada"
+    },
+    {
+      "id": "hiperliga:2312",
+      "codigo": 2312,
+      "descricao": "Cola Vidro Hiperliga 3kg",
+      "sku": "HP19001",
+      "natureza": "preco_anunciado",
+      "url": "https://loja.hiperliga.com.br/product/cola-vidro-hiperliga-3/",
+      "valorCentavos": 1200,
+      "valorOriginalReais": 12,
+      "unidade": "1 produto/embalagem do anúncio; conferir especificação",
+      "disponibilidade": "anunciada"
+    },
+    {
+      "id": "hiperliga:2400",
+      "codigo": 2400,
+      "descricao": "Argamassa Polimérica Cola Blocos E Tijolos Hiperliga 3kg",
+      "sku": "HP11003",
+      "natureza": "preco_anunciado",
+      "url": "https://loja.hiperliga.com.br/product/argamassa-polimerica-cola-blocos-e-tijolos-hiperliga-3kg/",
+      "valorCentavos": 900,
+      "valorOriginalReais": 9,
+      "unidade": "1 produto/embalagem do anúncio; conferir especificação",
+      "disponibilidade": "anunciada"
+    }
+  ]
+}

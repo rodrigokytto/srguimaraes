@@ -173,6 +173,12 @@ export default function ControleColetas() {
                     " Dados sem atualização válida nas últimas 36 horas; confira a fonte antes de decidir."}
                 </p>
                 {c.ultimaExecucao?.detalhe && <p>{c.ultimaExecucao.detalhe}</p>}
+                {c.ultimaExecucao?.retomarEm && (
+                  <p>
+                    Limite da fonte: nova tentativa somente após{" "}
+                    {new Date(c.ultimaExecucao.retomarEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })}.
+                  </p>
+                )}
                 {c.alteradoEm && (
                   <p className="grupo-ajuda">
                     Configuração alterada em{" "}

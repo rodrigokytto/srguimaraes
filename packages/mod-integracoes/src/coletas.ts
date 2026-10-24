@@ -11,6 +11,13 @@ export interface ColetorDefinido {
   habilitadoPorPadrao?: boolean;
   rotina?: string;
 }
+export class ErroColetaAdiada extends Error {
+  readonly retomarEm: string;
+  constructor(retomarEm: string) {
+    super("Fonte solicitou aguardar antes de nova tentativa.");
+    this.retomarEm = retomarEm;
+  }
+}
 type Configuracao = { habilitado: boolean; alteradoEm: string; alteradoPor: string };
 export type ExecucaoColeta = {
   id: string;
@@ -21,6 +28,7 @@ export type ExecucaoColeta = {
   recebidos?: number;
   detalhe?: string;
   posse?: string;
+  retomarEm?: string;
 };
 export class ControleColetas {
   private repo: RepositorioRegistros;
@@ -149,6 +157,8 @@ export class ControleColetas {
             id = `${empresa}:${dia}:${c.id}`,
             posse = randomUUID();
           const iniciar = await this.repo.transacao(tenant, async (tx) => {
+            const recuo = await tx.obter<{ retomarEm: string }>("coletor_recuo", `${empresa}:${c.id}`, empresa);
+            if (recuo && Date.parse(recuo.retomarEm) > this.agora().getTime()) return false;
             if (
               !(
                 (await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`))?.habilitado ??
@@ -173,6 +183,7 @@ export class ControleColetas {
             return true;
           });
           if (!iniciar) return { id: c.id, executado: false };
+          let retomarEm: string | undefined;
           let recebidos = 0,
             estado: "concluida" | "falha" = "concluida";
           try {
@@ -181,20 +192,29 @@ export class ControleColetas {
               recebidos = 0;
               throw Error("Quantidade de registros inválida.");
             }
-          } catch {
+          } catch (erro) {
             estado = "falha";
+            if (
+              erro instanceof ErroColetaAdiada &&
+              Number.isFinite(Date.parse(erro.retomarEm)) &&
+              Date.parse(erro.retomarEm) > this.agora().getTime()
+            )
+              retomarEm = new Date(erro.retomarEm).toISOString();
           }
           await this.repo.transacao(tenant, async (tx) => {
             const atual = await tx.obter<ExecucaoColeta>("coletor_execucao", id);
-            if (atual?.posse === posse)
+            if (atual?.posse === posse) {
+              if (retomarEm) await tx.salvar("coletor_recuo", `${empresa}:${c.id}`, empresa, { retomarEm });
               await tx.salvar("coletor_execucao", id, empresa, {
                 ...atual,
                 estado,
                 recebidos,
+                retomarEm,
                 concluidaEm: this.agora().toISOString(),
                 detalhe:
                   estado === "falha" ? "Fonte indisponível ou inválida. Dados anteriores preservados." : undefined,
               });
+            }
           });
           return { id: c.id, executado: true, estado, recebidos };
         }),
