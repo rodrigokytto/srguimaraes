@@ -25,7 +25,8 @@ case "${1:-}" in
     ALVO="https://workflowexecutions.googleapis.com/v1/projects/${PROJETO}/locations/${REGIAO}/workflows/${FLUXO}/executions"
     if gcloud scheduler jobs describe "$FLUXO" "${G[@]}" >/dev/null 2>&1; then
       gcloud scheduler jobs update http "$FLUXO" "${G[@]}" --schedule='*/10 * * * *' --time-zone=America/Cuiaba --uri="$ALVO" --http-method=POST --message-body='{}' --oauth-service-account-email="$CONTA" --quiet
-      gcloud scheduler jobs resume "$FLUXO" "${G[@]}" --quiet
+      ESTADO=$(gcloud scheduler jobs describe "$FLUXO" "${G[@]}" --format='value(state)')
+      if [[ "$ESTADO" == PAUSED ]]; then gcloud scheduler jobs resume "$FLUXO" "${G[@]}" --quiet; fi
     else
       gcloud scheduler jobs create http "$FLUXO" "${G[@]}" --schedule='*/10 * * * *' --time-zone=America/Cuiaba --uri="$ALVO" --http-method=POST --message-body='{}' --oauth-service-account-email="$CONTA" --quiet
     fi
