@@ -1,7 +1,7 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { CerebroDados } from "@plataforma/mod-dados";
 import { imoveisDemonstracao } from "@plataforma/mod-imobiliaria";
-import { anuncioMercado } from "@plataforma/mod-leiloes";
+import { anuncioMercado, RadarMercado } from "@plataforma/mod-leiloes";
 import { describe, expect, it, vi } from "vitest";
 import { anunciosAcervo, fonteCaixaMercado, projetarMercado } from "./radar-mercado.ts";
 
@@ -51,4 +51,41 @@ describe("Coletores e grafo do mercado", () => {
     expect(g.totalArestas).toBe(1);
     expect(g.nos.some((n) => n.tipo === "analise_mercado")).toBe(true);
   });
+});
+
+it("Caixa preserva identificação pública e não propaga parâmetros alheios", async () => {
+  const csv = [
+    "Data de geração:;24/10/2026",
+    "Nº do imóvel;UF;Cidade;Bairro;Endereço;Preço;Avaliação;Desconto;Financia;Descrição;Modalidade;Link",
+    ...["1234567890123", "1234567890124"].map(
+      (c) =>
+        `${c};MT;Cuiabá;Centro;endereço fictício;200.000,00;250.000,00;20;Sim;Casa, 80 de área privativa;Venda direta;https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=${c}&utm_source=teste`,
+    ),
+  ].join("\n");
+  const itens = await fonteCaixaMercado(
+    vi.fn<typeof fetch>().mockResolvedValue(new Response(Buffer.from(csv, "latin1"))),
+  ).coletar(T, E);
+  expect(itens).toHaveLength(2);
+  expect(new Set(itens.map((i) => i.url)).size).toBe(2);
+  for (const i of itens) {
+    expect(new URL(i.url).searchParams.get("hdnimovel")).toBe(i.referencia);
+    expect(i.url).not.toContain("utm_source");
+    expect(() => anuncioMercado.parse(i)).not.toThrow();
+  }
+});
+
+it("referência diária Caixa não fica no futuro durante a coleta das 06h40 em MT", async () => {
+  const csv = [
+    "Data de geração:;24/10/2026",
+    "Nº do imóvel;UF;Cidade;Bairro;Endereço;Preço;Avaliação;Desconto;Financia;Descrição;Modalidade;Link",
+    "1234567890123;MT;Tangará da Serra;Centro;endereço fictício;200.000,00;250.000,00;20;Sim;Casa, 80 de área privativa;Venda direta;https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=1234567890123",
+  ].join("\n");
+  const fonte = fonteCaixaMercado(vi.fn<typeof fetch>().mockResolvedValue(new Response(Buffer.from(csv, "latin1"))));
+  const radar = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes: [fonte],
+    agora: () => new Date("2026-10-24T10:40:00Z"),
+  });
+  await radar.coletar(T, E);
+  expect((await radar.execucoes(T, E))[0]).toMatchObject({ estado: "concluida", recebidos: 1 });
 });

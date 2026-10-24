@@ -1,5 +1,4 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
-import { isIP } from "node:net";
 import type { Duplex } from "node:stream";
 import type { RepositorioRegistros } from "@plataforma/db";
 import type {
@@ -10,6 +9,7 @@ import type {
   ServicoAvisos,
   VisaoAvisos,
 } from "@plataforma/mod-leiloes";
+import { enderecoHttpsPublico, requisitarHttpsPublico } from "./https-publico.ts";
 import { type ConfigNotificador, criarNotificador, lerConfigNotificador } from "./notificador.ts";
 
 /*
@@ -56,28 +56,7 @@ export function criarCofre(segredo: string | undefined) {
 }
 
 /** O WAHA precisa ser HTTPS público: nada de localhost, IP de rede interna ou metadados da nuvem. */
-export function enderecoWahaPermitido(url: string) {
-  const u = new URL(url);
-  if (u.protocol !== "https:") return false;
-  const h = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".internal") || h === "metadata.google.internal")
-    return false;
-  if (isIP(h)) {
-    if (isIP(h) === 6) return false;
-    const [a, b] = h.split(".").map(Number) as [number, number];
-    if (
-      a === 10 ||
-      a === 127 ||
-      a === 0 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 100 && b >= 64 && b <= 127)
-    )
-      return false;
-  }
-  return true;
-}
+export const enderecoWahaPermitido = enderecoHttpsPublico;
 
 const mascarar = (id: string | null | undefined) => {
   const n = (id ?? "").replace(/\D/g, "");
@@ -93,7 +72,7 @@ export function criarServicoAvisos(c: {
   agora?: () => Date;
 }) {
   const cofre = criarCofre(c.segredo);
-  const requisitar = c.requisitar ?? fetch;
+  const requisitar = c.requisitar ?? requisitarHttpsPublico;
   const agora = () => c.agora?.() ?? new Date();
   const ler = (tenant: string, empresa: string) =>
     c.repositorio.transacao(tenant, (tx) => tx.obter<Registro>("mercado_avisos", empresa));
