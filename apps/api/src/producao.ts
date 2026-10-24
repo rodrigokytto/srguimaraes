@@ -47,6 +47,7 @@ export async function validarPapelBanco(pool: Pool) {
     throw new Error("Runtime de produção exige papel de banco sem SUPERUSER/BYPASSRLS.");
 }
 export async function prontidao(pools: Pool[]) {
+  if (pools.length === 0) return false;
   try {
     await Promise.all([...new Set(pools)].map((p) => p.query("select 1")));
     return true;

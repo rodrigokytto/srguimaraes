@@ -270,10 +270,15 @@ export class CerebroIA {
       const motivo = await this.deps.limiteEmpresa(pedido.tenantId, pedido.empresaId);
       if (motivo) throw new Error(`Nenhum modelo disponível para "${rota.tarefa}": ${motivo}`);
     }
-    const moderada = rota.moderada === true && !!this.deps.moderar;
+    const moderada = rota.moderada === true;
     const cliente = moderada ? textoEntrada : "";
     const inicioModeracao = agora();
-    const modEntrada = moderada ? await this.moderar("entrada", cliente) : undefined;
+    const semGuarda = moderada && !this.deps.moderar;
+    const modEntrada: DecisaoGuarda | undefined = semGuarda
+      ? { nivel: "inseguro", categorias: [], acao: "bloquear", motivo: "Moderação obrigatória não configurada." }
+      : moderada
+        ? await this.moderar("entrada", cliente)
+        : undefined;
     if (modEntrada?.acao === "bloquear") {
       await this.observar({
         ...base,
@@ -295,7 +300,7 @@ export class CerebroIA {
         provedorId: "moderacao",
         modeloId: "",
         usouReserva: false,
-        exigeAprovacao: rota.exigeAprovacao,
+        exigeAprovacao: rota.exigeAprovacao || semGuarda,
         custoCentavos: 0,
         bloqueado: true,
         moderacao: { entrada: modEntrada },

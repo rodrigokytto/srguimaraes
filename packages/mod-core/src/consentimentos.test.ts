@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  autorizarDecisoes,
   baseLegalAceita,
+  type DecisaoConsentimento,
   possuiBaseVigente,
   type RegistroConsentimento,
   resolverConsentimentos,
@@ -10,6 +12,31 @@ const agora = new Date("2026-10-21T12:00:00Z");
 const ontem = new Date("2026-10-20T12:00:00Z");
 
 describe("consentimentos", () => {
+  it("decisão mais recente vence; empate restritivo, concessão futura não reautoriza", () => {
+    const concessao: DecisaoConsentimento = {
+      empresaId: "empresa-a",
+      finalidade: "marketing_proprio",
+      situacao: "concedido",
+      baseLegal: "consentimento",
+      em: ontem.toISOString(),
+    };
+    const revogacao: DecisaoConsentimento = { ...concessao, situacao: "revogado", em: agora.toISOString() };
+    expect(autorizarDecisoes([concessao, revogacao], "marketing_proprio", "empresa-a", agora)).toBe(false);
+    expect(
+      autorizarDecisoes(
+        [revogacao, { ...concessao, em: agora.toISOString() }],
+        "marketing_proprio",
+        "empresa-a",
+        agora,
+      ),
+    ).toBe(false);
+    const depois = new Date(agora.getTime() + 1000);
+    const nova = { ...concessao, em: depois.toISOString() };
+    expect(autorizarDecisoes([revogacao, nova], "marketing_proprio", "empresa-a", agora)).toBe(false);
+    expect(autorizarDecisoes([revogacao, nova], "marketing_proprio", "empresa-a", depois)).toBe(true);
+    expect(autorizarDecisoes([nova], "marketing_proprio", "empresa-b", depois)).toBe(false);
+    expect(autorizarDecisoes([{ ...concessao, empresaId: null }], "marketing_proprio", "empresa-a", agora)).toBe(false);
+  });
   it("compartilhamento no grupo e Open Finance só aceitam consentimento", () => {
     expect(baseLegalAceita("compartilhamento_grupo", "legitimo_interesse")).toBe(false);
     expect(baseLegalAceita("open_finance", "consentimento")).toBe(true);

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 
 /**
  * Proveniência mínima de um evento externo ou de uma projeção interna.
@@ -40,7 +41,7 @@ export type TratadorEvento<T = unknown> = (evento: EventoDominio<T>) => Promise<
 
 export interface BarramentoEventos {
   publicar<T>(tipo: string, tenantId: string, dados: T, opcoes?: OpcoesEvento): Promise<EventoDominio<T>>;
-  assinar<T>(tipo: string, tratador: TratadorEvento<T>): void;
+  assinar<T>(tipo: string, tratador: TratadorEvento<T>, consumidorId?: string): void;
 }
 
 export function novoEvento<T>(tipo: string, tenantId: string, dados: T, opcoes: OpcoesEvento = {}): EventoDominio<T> {
@@ -69,6 +70,10 @@ export interface RegistroOutbox<T = unknown> {
   erro: string | null;
   criadoEm: string;
   atualizadoEm: string;
+  /** Identifica o dono da reserva; impede um executor antigo de sobrescrever o resultado do novo. */
+  reservaId?: string;
+  consumidores?: string[];
+  consumidoresConfirmados?: string[];
 }
 
 export interface TransacaoDiarioEventos {
@@ -123,6 +128,14 @@ export class BarramentoOutbox implements BarramentoEventos {
   private readonly dispatcher = new BarramentoMemoria();
   private readonly diario: DiarioEventos;
   private readonly agora: () => Date;
+  private readonly consumidores = new Map<string, Map<string, TratadorEvento>>();
+  private disponivel(registro: RegistroOutbox): boolean {
+    return (
+      registro.estado === "pendente" ||
+      registro.estado === "falhou" ||
+      (registro.estado === "processando" && this.agora().getTime() - Date.parse(registro.atualizadoEm) >= 5 * 60_000)
+    );
+  }
   // Campos explícitos: o Node roda o código-fonte só removendo tipos (sem propriedades no construtor).
   constructor(diario: DiarioEventos, agora: () => Date = () => new Date()) {
     this.diario = diario;
@@ -133,26 +146,60 @@ export class BarramentoOutbox implements BarramentoEventos {
     return this.dispatcher.historico;
   }
 
-  assinar<T>(tipo: string, tratador: TratadorEvento<T>): void {
-    this.dispatcher.assinar(tipo, tratador);
+  assinar<T>(tipo: string, tratador: TratadorEvento<T>, consumidorId?: string): void {
+    const lista = this.consumidores.get(tipo) ?? new Map<string, TratadorEvento>();
+    const id = consumidorId ?? `legado:${tipo}:${lista.size}`;
+    if (lista.has(id)) throw new Error("Consumidor de evento duplicado.");
+    lista.set(id, tratador as TratadorEvento);
+    this.consumidores.set(tipo, lista);
+  }
+
+  private async entregarConfirmando(evento: EventoDominio, reservaId: string) {
+    const registro = await this.diario.transacao(evento.tenantId, async (tx) => {
+      const atual = await tx.obter<RegistroOutbox>("outbox", evento.id);
+      if (!atual || atual.reservaId !== reservaId) throw new Error("Reserva de evento expirada.");
+      atual.consumidores ??= [...(this.consumidores.get(evento.tipo)?.keys() ?? [])];
+      atual.consumidoresConfirmados ??= [];
+      await tx.salvar("outbox", evento.id, null, atual);
+      return atual;
+    });
+    for (const id of registro.consumidores!) {
+      if (registro.consumidoresConfirmados!.includes(id)) continue;
+      const tratar = this.consumidores.get(evento.tipo)?.get(id);
+      if (!tratar) throw new Error(`Consumidor indisponível: ${id}`);
+      await tratar(evento);
+      await this.atualizar(evento.tenantId, evento.id, reservaId, (r) => ({
+        ...r,
+        consumidoresConfirmados: [...new Set([...(r.consumidoresConfirmados ?? []), id])],
+      }));
+    }
   }
 
   async publicar<T>(tipo: string, tenantId: string, dados: T, opcoes?: OpcoesEvento): Promise<EventoDominio<T>> {
     const eventoNovo = novoEvento(tipo, tenantId, dados, opcoes);
     const em = this.agora().toISOString();
+    const reservaId = randomUUID();
     const reservado = await this.diario.transacao(tenantId, async (tx) => {
       const anterior = await tx.obter<RegistroOutbox<T>>("outbox", eventoNovo.id);
       if (anterior) {
-        if (
-          JSON.stringify(anterior.evento.dados) !== JSON.stringify(eventoNovo.dados) ||
-          anterior.evento.tipo !== eventoNovo.tipo
-        )
+        if (!isDeepStrictEqual(anterior.evento.dados, eventoNovo.dados) || anterior.evento.tipo !== eventoNovo.tipo)
           throw new Error("Id de evento já usado com outro conteúdo.");
-        return { evento: anterior.evento, entregar: anterior.estado !== "entregue" };
+        if (!this.disponivel(anterior)) return { evento: anterior.evento, entregar: false };
+        await tx.salvar("outbox", anterior.evento.id, null, {
+          ...anterior,
+          estado: "processando",
+          reservaId,
+          tentativas: anterior.tentativas + 1,
+          atualizadoEm: em,
+        } satisfies RegistroOutbox<T>);
+        return { evento: anterior.evento, entregar: true };
       }
       await tx.salvar("outbox", eventoNovo.id, null, {
         evento: eventoNovo,
-        estado: "pendente",
+        consumidores: [...(this.consumidores.get(tipo)?.keys() ?? [])],
+        consumidoresConfirmados: [],
+        estado: "processando",
+        reservaId,
         tentativas: 0,
         erro: null,
         criadoEm: em,
@@ -163,9 +210,9 @@ export class BarramentoOutbox implements BarramentoEventos {
     const evento = reservado.evento;
     if (!reservado.entregar) return evento;
     try {
-      await this.dispatcher.entregar(evento);
+      await this.entregarConfirmando(evento, reservaId);
     } catch (erro) {
-      await this.atualizar(tenantId, evento.id, (registro) => ({
+      await this.atualizar(tenantId, evento.id, reservaId, (registro) => ({
         ...registro,
         estado: "falhou",
         erro: erro instanceof Error ? erro.message.slice(0, 500) : "Falha desconhecida no consumidor.",
@@ -173,7 +220,7 @@ export class BarramentoOutbox implements BarramentoEventos {
       }));
       throw erro;
     }
-    await this.atualizar(tenantId, evento.id, (registro) => ({
+    await this.atualizar(tenantId, evento.id, reservaId, (registro) => ({
       ...registro,
       estado: "entregue",
       erro: null,
@@ -186,7 +233,7 @@ export class BarramentoOutbox implements BarramentoEventos {
     const quantidade = Math.max(1, Math.min(500, Math.floor(limite)));
     return this.diario.transacao(tenantId, async (tx) =>
       (await tx.listar<RegistroOutbox>("outbox"))
-        .filter((r) => r.estado === "pendente" || r.estado === "falhou")
+        .filter((r) => this.disponivel(r))
         .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
         .slice(0, quantidade),
     );
@@ -202,10 +249,11 @@ export class BarramentoOutbox implements BarramentoEventos {
     for (const item of itens) {
       const reservado = await this.diario.transacao(tenantId, async (tx) => {
         const atual = await tx.obter<RegistroOutbox>("outbox", item.evento.id);
-        if (!atual || (atual.estado !== "pendente" && atual.estado !== "falhou")) return null;
+        if (!atual || !this.disponivel(atual)) return null;
         const processamento: RegistroOutbox = {
           ...atual,
           estado: "processando",
+          reservaId: randomUUID(),
           tentativas: atual.tentativas + 1,
           atualizadoEm: this.agora().toISOString(),
         };
@@ -214,8 +262,8 @@ export class BarramentoOutbox implements BarramentoEventos {
       });
       if (!reservado) continue;
       try {
-        await this.dispatcher.entregar(reservado.evento);
-        await this.atualizar(tenantId, reservado.evento.id, (registro) => ({
+        await this.entregarConfirmando(reservado.evento, reservado.reservaId!);
+        await this.atualizar(tenantId, reservado.evento.id, reservado.reservaId!, (registro) => ({
           ...registro,
           estado: "entregue",
           erro: null,
@@ -223,7 +271,7 @@ export class BarramentoOutbox implements BarramentoEventos {
         }));
         entregues++;
       } catch (erro) {
-        await this.atualizar(tenantId, reservado.evento.id, (registro) => ({
+        await this.atualizar(tenantId, reservado.evento.id, reservado.reservaId!, (registro) => ({
           ...registro,
           estado: "falhou",
           erro: erro instanceof Error ? erro.message.slice(0, 500) : "Falha desconhecida no consumidor.",
@@ -238,11 +286,12 @@ export class BarramentoOutbox implements BarramentoEventos {
   private async atualizar(
     tenantId: string,
     id: string,
+    reservaId: string,
     transformar: (registro: RegistroOutbox) => RegistroOutbox,
   ): Promise<void> {
     await this.diario.transacao(tenantId, async (tx) => {
       const atual = await tx.obter<RegistroOutbox>("outbox", id);
-      if (atual) await tx.salvar("outbox", id, null, transformar(atual));
+      if (atual?.reservaId === reservaId) await tx.salvar("outbox", id, null, transformar(atual));
     });
   }
 }

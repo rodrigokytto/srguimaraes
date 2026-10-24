@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Banco } from "@plataforma/db";
+import { novoEvento } from "@plataforma/modulo-sdk";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CONFIG_PADRAO } from "./agentes.ts";
@@ -12,14 +13,17 @@ import { type Lead, STATUS_VISIVEIS } from "./tipos.ts";
 /** Postgres embutido (PGlite) rodando a migration real do módulo. */
 describe("repositório Postgres", () => {
   let repo: RepositorioPostgres;
+  let banco: PGlite;
   const agora = new Date("2026-10-21T12:00:00Z");
 
   beforeAll(async () => {
     const pg = new PGlite();
+    banco = pg;
     await pg.exec(readFileSync(new URL("../migrations/0001_imobiliaria.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0002_inteligencia.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0003_auditoria.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0004_proxima_acao.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0005_eventos_pedido.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
     await repo.salvarSite(siteCasaNova());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
@@ -96,6 +100,77 @@ describe("repositório Postgres", () => {
     ).not.toBeNull();
     await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, modelo.id, { status: "perdido" }, agora);
     await repo.atualizarLead(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, { status: "perdido" }, agora);
+  });
+
+  it("pedido e evento gravam juntos: colisão no outbox reverte o pedido e replay não duplica", async () => {
+    const [modelo] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+    const pedido = { ...modelo!, id: crypto.randomUUID() };
+    const evento = novoEvento(
+      "imobiliaria.lead.recebido",
+      DEMO_TENANT,
+      { leadId: pedido.id },
+      { id: "evento-atomico-teste", aggregateId: pedido.id },
+    );
+    await repo.criarPedidoComEvento(pedido, evento);
+    expect((await repo.criarPedidoComEvento(pedido, evento)).novo).toBe(false);
+    const segundo = { ...pedido, id: crypto.randomUUID() };
+    await expect(repo.criarPedidoComEvento(segundo, { ...evento, aggregateId: segundo.id })).rejects.toThrow();
+    expect(await repo.obterLead(DEMO_TENANT, segundo.id)).toBeNull();
+    expect(
+      (await repo.reservarEventosPendentes(DEMO_TENANT, 10)).filter((r) => r.evento.id === evento.id),
+    ).toHaveLength(1);
+    await repo.confirmarEvento(DEMO_TENANT, evento.id);
+    expect(
+      (await repo.reservarEventosPendentes(DEMO_TENANT, 10)).filter((r) => r.evento.id === evento.id),
+    ).toHaveLength(0);
+  });
+
+  it("fila de pedidos: reserva sem entrega dupla, recua após falha e apaga dados pessoais ao entregar", async () => {
+    const [modelo] = await repo.listarLeads(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+    const criar = async (n: string) => {
+      const pedido = { ...modelo!, id: crypto.randomUUID() };
+      const evento = novoEvento(
+        "imobiliaria.lead.recebido",
+        DEMO_TENANT,
+        { leadId: pedido.id, nome: "Pessoa Fictícia", telefone: "+5565900000000", email: "ficticio@exemplo.invalid" },
+        { id: `fila-teste-${n}`, aggregateId: pedido.id },
+      );
+      await repo.criarPedidoComEvento(pedido, evento);
+      return evento;
+    };
+    // Ids em ordem alfabética inversa à de chegada, para provar que a fila segue a chegada.
+    const primeiro = await criar("b");
+    const segundo = await criar("a");
+    const daFila = (lista: { evento: { id: string } }[]) =>
+      lista.map((r) => r.evento.id).filter((id) => id.startsWith("fila-teste-"));
+    // Dois reprocessadores ao mesmo tempo: cada evento sai para um só.
+    const [a, b] = await Promise.all([
+      repo.reservarEventosPendentes(DEMO_TENANT, 10),
+      repo.reservarEventosPendentes(DEMO_TENANT, 10),
+    ]);
+    expect([...daFila(a), ...daFila(b)].sort()).toEqual([segundo.id, primeiro.id]);
+    for (const lote of [daFila(a), daFila(b)]) if (lote.length === 2) expect(lote).toEqual([primeiro.id, segundo.id]);
+    await repo.falharEvento(DEMO_TENANT, primeiro.id, "Destino indisponível no teste");
+    await repo.confirmarEvento(DEMO_TENANT, segundo.id);
+    // O que falhou espera o recuo; o entregue não volta.
+    expect(daFila(await repo.reservarEventosPendentes(DEMO_TENANT, 10))).toEqual([]);
+    const linhas = (
+      await banco.query<{
+        id: string;
+        entregue: boolean;
+        tentativas: number;
+        ultimo_erro: string | null;
+        dados: string;
+      }>(
+        "select id, entregue, tentativas, ultimo_erro, (evento->'dados')::text as dados from imobiliaria.evento_pedido where id like 'fila-teste-%' order by id",
+      )
+    ).rows;
+    const falhou = linhas.find((l) => l.id === primeiro.id);
+    const entregue = linhas.find((l) => l.id === segundo.id);
+    expect(falhou).toMatchObject({ entregue: false, tentativas: 1, ultimo_erro: "Destino indisponível no teste" });
+    expect(entregue).toMatchObject({ entregue: true, ultimo_erro: null });
+    expect(entregue!.dados).not.toMatch(/Pessoa Fictícia|5565900000000|ficticio@/);
+    expect(entregue!.dados).toContain("leadId");
   });
 
   it("acha o site pela chave e pelo domínio", async () => {
