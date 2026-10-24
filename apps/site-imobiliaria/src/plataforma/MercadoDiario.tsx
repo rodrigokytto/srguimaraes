@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { ResumoAvisos } from "./AvisosEquipe";
 import { Carregando, Erro } from "./comum";
 import { CapturaConcorrente, ConstrutorasRegiao } from "./MercadoConcorrentes";
 import "./mercado-diario.css";
@@ -204,6 +205,7 @@ export function MercadoDiario() {
       </p>
       {aviso && <p className="mdi-aviso">{aviso}</p>}
       {erro && <p className="mdi-erro">{erro}</p>}
+      <ResumoAvisos />
       {!ultima ? (
         <p className="mdi-vazio">
           Ainda não há uma análise registrada. Confira a coleta e o agendamento em Integrações ou execute a rotina

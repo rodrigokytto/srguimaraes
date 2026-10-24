@@ -49,14 +49,29 @@ export interface AlertaFonte {
   texto: string;
 }
 
-/** Sentinela: fonte com falha hoje, sem execução hoje ou com volume muito abaixo do normal. */
-export function sentinelaFontes(p: { dia: string; fontes: string[]; execucoes: ExecucaoFonte[] }): AlertaFonte[] {
+/**
+ * Sentinela: fonte com falha hoje, sem execução hoje ou com volume muito abaixo do normal.
+ * `rotativas`: fontes coletadas em rodízio ao longo das horas (uma por rodada); valem as execuções de hoje ou de
+ * ontem, para não acusar falta de coleta só porque a vez dela ainda não chegou.
+ */
+export function sentinelaFontes(p: {
+  dia: string;
+  fontes: string[];
+  execucoes: ExecucaoFonte[];
+  rotativas?: string[];
+}): AlertaFonte[] {
   const alertas: AlertaFonte[] = [];
+  const ontem = new Date(Date.parse(`${p.dia}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   for (const fonte of p.fontes) {
     const daFonte = p.execucoes.filter((e) => e.fonte === fonte);
-    const hoje = daFonte.filter((e) => e.dia === p.dia).at(-1);
+    const rotativa = p.rotativas?.includes(fonte) ?? false;
+    const hoje = daFonte.filter((e) => e.dia === p.dia || (rotativa && e.dia === ontem)).at(-1);
     if (!hoje) {
-      alertas.push({ fonte, tipo: "sem_coleta", texto: `${fonte}: não houve coleta hoje.` });
+      alertas.push({
+        fonte,
+        tipo: "sem_coleta",
+        texto: rotativa ? `${fonte}: sem coleta nas últimas 24 a 48 h.` : `${fonte}: não houve coleta hoje.`,
+      });
       continue;
     }
     if (hoje.estado === "falha") {
@@ -68,7 +83,7 @@ export function sentinelaFontes(p: { dia: string; fontes: string[]; execucoes: E
       continue;
     }
     const anteriores = daFonte
-      .filter((e) => e.dia < p.dia && e.estado === "concluida" && typeof e.recebidos === "number")
+      .filter((e) => e.dia < hoje.dia && e.estado === "concluida" && typeof e.recebidos === "number")
       .slice(-7)
       .map((e) => e.recebidos!)
       .sort((a, b) => a - b);
@@ -270,9 +285,14 @@ export interface ResultadoEnvio {
   detalhe: string;
 }
 /** Porta de saída: a implementação (SMTP do Workspace e servidor WAHA) fica na API. */
+/** Empresa dona da mensagem: a configuração dos canais é por empresa (tela de avisos). */
+export interface AlvoAviso {
+  tenant: string;
+  empresa: string;
+}
 export interface Notificador {
-  canais(): ("email" | "whatsapp")[];
-  enviar(m: MensagemEquipe): Promise<ResultadoEnvio[]>;
+  canais(alvo?: AlvoAviso): ("email" | "whatsapp")[] | Promise<("email" | "whatsapp")[]>;
+  enviar(m: MensagemEquipe, alvo?: AlvoAviso): Promise<ResultadoEnvio[]>;
 }
 
 /** Template próprio do resumo diário (WhatsApp e e-mail). Sem dado pessoal: só imóveis, números e links. */
@@ -414,11 +434,12 @@ export class RotinaMercado {
     return r.sort((a, b) => b.dia.localeCompare(a.dia))[0] ?? null;
   }
   private async enviarUmaVez(tenant: string, empresa: string, m: MensagemEquipe): Promise<RegistroEnvio | null> {
-    if (!this.c.notificador?.canais().length) return null;
+    const alvo = { tenant, empresa };
+    if (!this.c.notificador || !(await this.c.notificador.canais(alvo)).length) return null;
     const id = `${empresa}:${m.chave}`;
     const ja = await this.c.repositorio.transacao(tenant, (tx) => tx.obter<RegistroEnvio>("mercado_envio", id));
     if (ja?.resultados.some((r) => r.ok)) return ja;
-    const resultados = await this.c.notificador.enviar(m);
+    const resultados = await this.c.notificador.enviar(m, alvo);
     const registro = { chave: m.chave, em: this.agora().toISOString(), resultados };
     await this.c.repositorio.transacao(tenant, (tx) => tx.salvar("mercado_envio", id, empresa, registro));
     return registro;
@@ -431,6 +452,7 @@ export class RotinaMercado {
     tenant: string;
     empresa: string;
     fontes: string[];
+    rotativas?: string[];
     execucoes: ExecucaoFonte[];
     nossos: AnuncioComparavel[];
     mercado: AnuncioComparavel[];
@@ -439,7 +461,7 @@ export class RotinaMercado {
   }) {
     const dia = diaCuiaba(this.agora());
     const { tenant, empresa } = p;
-    const alertas = sentinelaFontes({ dia, fontes: p.fontes, execucoes: p.execucoes });
+    const alertas = sentinelaFontes({ dia, fontes: p.fontes, execucoes: p.execucoes, rotativas: p.rotativas });
     const [anteriores, tarefasExistentes] = await Promise.all([
       this.c.repositorio.transacao(tenant, (tx) =>
         tx.listar<{ dia: string; snapshot: SnapshotDia }>("mercado_rotina", empresa),

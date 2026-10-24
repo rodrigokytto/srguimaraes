@@ -50,6 +50,7 @@ import { ArmazemPessoasMemoria, ArmazemPessoasPostgres, criarModuloPessoas } fro
 import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
+import { criarServicoAvisos } from "./avisos-equipe.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
@@ -59,7 +60,6 @@ import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
-import { criarNotificador, lerConfigNotificador } from "./notificador.ts";
 import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
@@ -370,16 +370,23 @@ async function sitesDoTenant(tenantId: string) {
 /** Usuários da equipe (schema "acesso"). O servidor usa esta mesma instância para login e administração. */
 export const usuarios = new ServicoUsuarios(registros("acesso"));
 
+const avisosEquipe = criarServicoAvisos({
+  repositorio: registros("leiloes"),
+  segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
+  env: process.env,
+});
 export const leiloes = criarModuloLeiloes({
   mercado: integracoes.radar,
   // Rotina diária: sentinela, analista e avisos à equipe (e-mail SMTP e WhatsApp pelo WAHA, se configurados).
   rotinaMercado: {
     repositorio: registros("leiloes"),
-    notificador: criarNotificador(lerConfigNotificador(process.env)),
+    // Configuração por empresa feita na tela (cofre com o segredo do painel); sem ela, valem as variáveis.
+    notificador: avisosEquipe.notificador,
     linkBase: process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
   },
   // Construtoras da região: dados abertos do MCMV (gov.br) e catálogo dos sites que permitem robôs.
   construtoras: { repositorio: registros("leiloes"), coletar: coletorConstrutoras() },
+  avisos: avisosEquipe.servico,
   resolverEmpresaMercado: resolverEmpresa,
   // Comparativo do grafo: acervo publicado agora, com especificações (não espera a coleta diária).
   anunciosProprios: async (tenant, empresa) =>

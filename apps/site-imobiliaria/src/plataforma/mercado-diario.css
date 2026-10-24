@@ -312,3 +312,56 @@
 .mdi-form textarea {
   resize: vertical;
 }
+
+.mdi-form .mdi-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mdi-form .mdi-check input {
+  width: auto;
+}
+.mdi-selo.ligado {
+  background: #e9f6ef;
+  color: #1f5f4a;
+}
+.mercado-diario details {
+  border: 1px solid #dbe2e0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 12px;
+}
+.mercado-diario details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mdi-waha {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+.mdi-qr {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.mdi-qr img {
+  border: 8px solid #fff;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #dbe2e0;
+  max-width: 100%;
+  height: auto;
+}
+
+.mdi-botoes .mdi-selo {
+  align-self: center;
+  white-space: nowrap;
+}
+
+.mdi-avisos {
+  margin-bottom: 24px;
+  border-top: 0;
+  padding-top: 0;
+}
