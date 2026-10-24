@@ -62,10 +62,10 @@ export default function InteligenciaCompras() {
           <details>
             <summary>Evidências usadas nesta análise</summary>
             <ul>
-              {analise.dados.evidencias.map((e) => (
+              {analise.dados.evidencias.map((e, i) => (
                 <li key={`${e.fonte}:${e.id}`}>
                   <a href={e.url} target="_blank" rel="noreferrer">
-                    {e.id} · {e.descricao}
+                    E{i + 1} · {e.id} · {e.descricao}
                   </a>{" "}
                   · coletado em {new Date(e.coletadoEm).toLocaleString("pt-BR")}
                 </li>
