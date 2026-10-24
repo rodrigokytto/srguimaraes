@@ -13,6 +13,39 @@ const numero = z
   .string()
   .transform((s) => s.replace(/\D/g, ""))
   .refine((s) => /^\d{12,13}$/.test(s), "Use DDI + DDD + número, ex.: 5565999990000.");
+/**
+ * Endereço interno não pode ser destino: o servidor da plataforma faria a chamada de dentro da rede
+ * (loopback, rede privada, link-local/metadados, CGNAT, nomes .local/.internal).
+ */
+export function enderecoInterno(host: string): boolean {
+  let h = host.trim().toLowerCase();
+  // Mesma normalização do cliente HTTP: "127.1", "2130706433" e "0x7f.1" viram 127.0.0.1.
+  try {
+    h = new URL(`http://${h.includes(":") && !h.startsWith("[") ? `[${h}]` : h}`).hostname;
+  } catch {
+    // Mantém o texto original; a validação abaixo segue conservadora.
+  }
+  h = h.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal"))
+    return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    );
+  }
+  if (h.includes(":"))
+    return h === "::" || h === "::1" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith("::ffff:");
+  return false;
+}
 const urlHttps = z
   .string()
   .trim()
@@ -21,7 +54,8 @@ const urlHttps = z
   .refine((s) => {
     const u = new URL(s);
     return u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash;
-  }, "Use o endereço HTTPS do servidor, sem usuário, senha ou parâmetros.");
+  }, "Use o endereço HTTPS do servidor, sem usuário, senha ou parâmetros.")
+  .refine((s) => !enderecoInterno(new URL(s).hostname), "Use um endereço público; rede interna não é aceita.");
 
 export const entradaAvisos = z
   .object({
@@ -34,7 +68,8 @@ export const entradaAvisos = z
           .trim()
           .min(3)
           .max(160)
-          .regex(/^[a-z0-9.-]+$/i),
+          .regex(/^[a-z0-9.-]+$/i)
+          .refine((h) => !enderecoInterno(h), "Use um servidor SMTP público; rede interna não é aceita."),
         porta: z.number().int().min(1).max(65535).default(465),
         usuario: z.string().trim().min(3).max(160),
         remetente: email,

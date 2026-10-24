@@ -67,9 +67,8 @@ describe("avisos à equipe configurados na plataforma", () => {
     expect(await s.notificador.canais({ tenant: T, empresa: E })).toEqual(["whatsapp"]);
     // Outra empresa não enxerga a configuração.
     expect((await s.servico.consultar(T, "00000000-0000-4000-8000-000000000099")).origem).toBe("vazia");
-    await expect(
-      s.servico.salvar(T, E, config({ waha: { url: "https://10.0.0.5", sessao: "default" } }), "gestor"),
-    ).rejects.toThrow(/não permitido/);
+    // Rede interna é recusada já na entrada, antes de chegar ao serviço.
+    expect(() => config({ waha: { url: "https://10.0.0.5", sessao: "default" } })).toThrow(/rede interna/);
     expect(() => config({ whatsapp: ["123"] })).toThrow();
   });
 
