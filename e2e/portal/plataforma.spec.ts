@@ -231,7 +231,7 @@ test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro
   await page.getByLabel(/Enviar por WhatsApp/).check();
   await page.getByLabel(/Endereço do WAHA/).fill("");
   await page.getByLabel(/Endereço do WAHA/).fill("https://waha.exemplo.com.br");
-  await page.getByLabel(/Chave da API/).fill("chave-ficticia-e2e");
+  await page.getByLabel(/Chave de acesso do WAHA/).fill("chave-ficticia-e2e");
   await page.getByRole("button", { name: "Salvar configuração" }).click();
   await expect(page.getByText(/Configuração salva/)).toBeVisible();
   await expect(page.getByText("chave-ficticia-e2e")).toHaveCount(0);
