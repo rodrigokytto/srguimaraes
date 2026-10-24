@@ -59,7 +59,7 @@ export const FONTES_PUBLICAS = {
   },
   bcb: {
     nome: "Banco Central · meta Selic",
-    url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/7?formato=json",
+    url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/20?formato=json",
   },
 } as const;
 
@@ -614,7 +614,7 @@ const municipios = z
 const taxas = z
   .array(z.object({ data: z.string(), valor: z.string().regex(/^\d+(\.\d+)?$/) }))
   .min(1)
-  .max(10);
+  .max(20);
 type Verificacao = {
   id: keyof typeof FONTES_PUBLICAS;
   verificadaEm: string;
@@ -670,7 +670,13 @@ export function criarModuloIntegracoes(config: Config) {
     const parsed = taxas.safeParse(v.dados);
     const falhar = (detalhe: string): Verificacao => ({ ...v, estado: "falha", dados: null, detalhe });
     if (!parsed.success) return falhar("Banco Central retornou dados incompatíveis. Resultado não utilizado.");
-    const hoje = Date.parse(`${agora().toISOString().slice(0, 10)}T00:00:00Z`);
+    const diaLocal = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Cuiaba",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(agora());
+    const hoje = Date.parse(`${diaLocal}T00:00:00Z`);
     const datadas = [];
     for (const item of parsed.data) {
       const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(item.data);
