@@ -26,7 +26,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
         (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       # Comentários de PR exigem escrita em pull-requests; não concede escrita em issues.
@@ -47,7 +47,7 @@ jobs:
           workload_identity_provider: projects/108835006988/locations/global/workloadIdentityPools/revisor-pr/providers/github
           service_account: revisor-pr-vertex@avd-uisa-sistema-vision.iam.gserviceaccount.com
           token_format: access_token
-          access_token_lifetime: 600s
+          access_token_lifetime: 900s
           create_credentials_file: false
           export_environment_variables: false
       - name: Analisa o diff pelo Vertex e publica comentário consultivo

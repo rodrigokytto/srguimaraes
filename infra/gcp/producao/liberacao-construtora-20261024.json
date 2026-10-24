@@ -1,0 +1,62 @@
+{
+  "estado": "promovida e conferida no domínio principal",
+  "em": "2026-10-24T16:42:18.379736-04:00",
+  "dominioPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "projeto": "avd-uisa-sistema-vision",
+  "servico": "casanova-teste",
+  "banco": "casanova-pg",
+  "revisao": "casanova-teste-00112-gap",
+  "trafegoPercentual": 100,
+  "revisaoReversao": "casanova-teste-00109-vij",
+  "commitImagem": "6f1f4c307afab6236ab9bc7ec31de41d41ab335a",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:f34f5bf347a433fbbeb87be56d22b194abcb8d22fd9424c8adc2088d82cd7918",
+  "build": "5b850a47-ce88-40d2-9856-0ed62978adff",
+  "backup": {
+    "id": "1792873156538",
+    "estado": "SUCCESSFUL",
+    "tipo": "ON_DEMAND"
+  },
+  "migrations": {
+    "historicoReal": 38,
+    "novas": 0,
+    "checksumsPreservados": true,
+    "ensaioRls": true
+  },
+  "testes": {
+    "verificar": "aprovado",
+    "prdNavegadorAprovados": 52,
+    "preexistentesDesativados": 4,
+    "CI": 40130214007,
+    "CIConclusao": "success",
+    "Qualidade": 40130214087,
+    "QualidadeConclusao": "success",
+    "Seguranca": 40130214243,
+    "SegurancaConclusao": "success",
+    "revisorConsultivo": "não concluído: diff supera limite de 160KB; limite preservado"
+  },
+  "validacao": {
+    "candidataDesktop": true,
+    "candidataCelular": true,
+    "saudePrincipal": true,
+    "rotasPrincipais": true,
+    "privadasSemSessaoNegadas": true,
+    "visualPrivadaPrincipal": true,
+    "principalDesktop": true,
+    "principalCelular": true,
+    "errosInterface": 0
+  },
+  "coletas": {
+    "agenda": "20 6 * * *",
+    "fuso": "America/Cuiaba",
+    "agendamentoExistente": "casanova-leiloes",
+    "novosHabilitados": ["suprimentos_catalogo", "suprimentos_precos"],
+    "catalogoUltimaColeta": 2771,
+    "catalogoCobertura": "parcial",
+    "referenciasPrecosExibiveis": 41,
+    "referenciasAnterioresOcultadas": 18,
+    "empreendimentosRegionaisObservados": 22,
+    "pendentes": ["Nota MT", "Todimo", "Bigolin TGA", "Fabricantes", "Diário TGA", "SEMA MT"]
+  },
+  "PR": "https://github.com/rrodrigogon-byte/Imob_facil/pull/37",
+  "mergeExecutadoNoGitHub": false
+}
