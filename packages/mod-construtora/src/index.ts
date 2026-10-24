@@ -191,12 +191,28 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     async consultar(tenant: string) {
       const e = await empresa(tenant);
       return config.repositorio.transacao(tenant, async (tx) =>
-        (await tx.listar<ColetaFonteSuprimentos>("fonte_suprimentos", e.id)).map((c) => ({
-          ...c,
-          totalColetado: c.registros.length,
-          amostraLimitada: c.registros.length > 30,
-          registros: c.registros.slice(0, 30),
-        })),
+        (await tx.listar<ColetaFonteSuprimentos>("fonte_suprimentos", e.id)).map((c) => {
+          // Retratos anteriores podem ter capacidade ausente/zerada; preserve a origem, sem exibir referência ambígua.
+          const registros = c.registros.filter(
+            (r) =>
+              r.natureza !== "contrato_publico" ||
+              (r.unidade && !/· (?:0(?:\.0+)?|capacidade não informada) /.test(r.unidade)),
+          );
+          const ocultados = c.registros.length - registros.length;
+          return {
+            ...c,
+            cobertura: {
+              ...c.cobertura,
+              rejeitados: c.cobertura.rejeitados + ocultados,
+              descricao:
+                c.cobertura.descricao +
+                (ocultados ? ` ${ocultados} referências anteriores com embalagem inválida foram ocultadas.` : ""),
+            },
+            totalColetado: registros.length,
+            amostraLimitada: registros.length > 30,
+            registros: registros.slice(0, 30),
+          };
+        }),
       );
     },
   };

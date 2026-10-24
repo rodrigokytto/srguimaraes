@@ -101,3 +101,37 @@ it("monitoramento exige administração, confirmação e código no catálogo", 
   const outro = modulo.router.createCaller(ctx(["construtora.orcar"], "00000000-0000-4000-8000-000000000002"));
   expect((await outro.compras.codigosMonitorados()).codigos).toHaveLength(3);
 });
+
+it("oculta embalagem zerada em retrato anterior sem apagar o registro armazenado", async () => {
+  const repositorio = new RegistrosMemoria();
+  await repositorio.transacao(T, (tx) =>
+    tx.salvar("fonte_suprimentos", `${T}:suprimentos_precos`, T, {
+      fonte: "suprimentos_precos",
+      coletadoEm: "2026-10-24T15:00:00Z",
+      registros: [
+        {
+          id: "antigo",
+          codigo: 454500,
+          descricao: "Referência pública",
+          natureza: "contrato_publico",
+          unidade: "Unidade · 0 KG",
+          valorCentavos: 3500,
+          url: "https://dadosabertos.compras.gov.br/modulo-pesquisa-preco/1_consultarMaterial",
+        },
+      ],
+      cobertura: { descricao: "Amostra", parcial: true, paginas: 1, totalInformado: 1, rejeitados: 0 },
+    }),
+  );
+  const modulo = criarModuloConstrutora({
+    repositorio,
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async (t) => ({ id: t, nome: "Construtora" }),
+  });
+  const fontes = await modulo.router.createCaller(ctx(["construtora.orcar"])).compras.fontes();
+  expect(fontes[0]?.registros).toEqual([]);
+  expect(fontes[0]?.cobertura.rejeitados).toBe(1);
+  const armazenado = await repositorio.transacao(T, (tx) =>
+    tx.listar<{ registros: unknown[] }>("fonte_suprimentos", T),
+  );
+  expect(armazenado[0]?.registros).toHaveLength(1);
+});

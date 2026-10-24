@@ -66,3 +66,21 @@ describe("fontes automáticas de suprimentos", () => {
     expect((await coletarPrecosConstrucao(buscar, new Date("2026-10-24T15:00:00Z"))).registros).toEqual([]);
   });
 });
+
+it("rejeita capacidade zerada ou ausente para não exibir preço por embalagem ambígua", async () => {
+  const buscar: typeof fetch = async () =>
+    resposta([
+      {
+        codigoItemCatalogo: 454500,
+        idCompra: 1,
+        idItemCompra: 2,
+        precoUnitario: 35,
+        dataCompra: "2026-09-20",
+        siglaUnidadeMedida: "KG",
+        nomeUnidadeFornecimento: "SACO",
+        capacidadeUnidadeFornecimento: 0,
+        estado: "MT",
+      },
+    ]);
+  expect((await coletarPrecosConstrucao(buscar, new Date("2026-10-24T15:00:00Z"))).registros).toEqual([]);
+});

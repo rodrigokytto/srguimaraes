@@ -156,6 +156,9 @@ export async function coletarPrecosConstrucao(
           d.codigoItemCatalogo !== codigo ||
           !centavos ||
           !sigla ||
+          !fornecimento ||
+          !d.capacidadeUnidadeFornecimento ||
+          d.capacidadeUnidadeFornecimento <= 0 ||
           !Number.isFinite(data.getTime()) ||
           data.toISOString().slice(0, 10) !== d.dataCompra ||
           d.dataCompra < desde ||
