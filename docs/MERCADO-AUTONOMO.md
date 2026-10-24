@@ -125,22 +125,21 @@ Como funciona:
 
 Em **Integrações** (`/plataforma/integracoes`), seção **WhatsApp interno (WAHA) e e-mail da equipe** (permissão
 `integracoes.verificar`). A tela Mercado do dia mostra o estado dos avisos e um atalho para lá.
-1. **Configurar canais:**
-   - e-mails da equipe;
-   - WhatsApps da equipe (podem ficar em branco até o número chegar);
-   - SMTP: servidor, porta, usuário, remetente e senha de app;
-   - WAHA: endereço HTTPS, sessão e chave (`X-Api-Key`).
-   Senha e chave vão cifradas (AES-256-GCM, chave derivada do segredo do painel) para o banco, por empresa, e
-   depois só aparecem como "guardada".
-2. **Conexão do WhatsApp (WAHA):**
-   - "Conferir conexão" mostra o estado da sessão;
-   - "Iniciar sessão" cria a sessão, se ela ainda não existir;
-   - "Parear por QR code" mostra o QR, renovado a cada 20 s;
-   - "Gerar código" é o pareamento pelo número do aparelho.
-   Use um número dedicado.
-3. **Enviar teste:** manda uma mensagem de teste para os canais prontos, mesmo com os avisos desligados.
+A tela segue quatro passos, todos visíveis:
+1. **Quem recebe:** WhatsApps e e-mails da equipe.
+2. **WhatsApp que envia:** o servidor WAHA da Casa Nova já vem configurado pelo serviço (endereço em `WAHA_URL`,
+   chave no Secret Manager `casanova-waha-chave`); a tela mostra "Servidor WAHA da empresa já configurado" e não
+   pede nada. Sem servidor no serviço, a tela pede endereço HTTPS, sessão e chave (cifrada, só "guardada" depois).
+   E-mail por SMTP é opcional, no mesmo formulário.
+3. **Conectar o aparelho e testar:** "Gerar QR code" cria ou inicia a sessão e mostra o QR (renovado a cada 20 s);
+   sem câmera, "Gerar código de pareamento" com o número que envia. "Enviar teste" manda uma mensagem aos canais
+   prontos, mesmo com os avisos desligados. Use um número dedicado.
 4. **Ligar avisos**, com confirmação: o resumo das 6h20 e os alertas das fontes passam a sair todo dia.
    "Desligar avisos" para tudo na hora.
+
+**Servidor WAHA da Casa Nova** (`infra/gcp/producao/waha-casanova.sh`): VM `casanova-waha` (e2-small, COS) com
+WAHA em Docker e sessão em disco persistente, atrás de Caddy com HTTPS automático (`<ip>.sslip.io`). A chave é
+gerada por `openssl` direto no Secret Manager; ninguém a digita ou vê. É separado do WAHA do Kytto.
 
 Regras:
 - Sem configuração na tela, valem as variáveis do serviço (`EQUIPE_*`, `SMTP_*`, `WAHA_*`, `MERCADO_AVISOS`).

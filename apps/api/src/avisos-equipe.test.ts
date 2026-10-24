@@ -164,6 +164,22 @@ describe("avisos à equipe configurados na plataforma", () => {
     await expect(s.servico.waha(T, E, "status")).rejects.toThrow(/Não foi possível falar com o servidor WAHA/);
   });
 
+  it("WAHA do servidor (Secret Manager) vale mesmo depois de salvar a tela sem chave", async () => {
+    const s = criarServicoAvisos({
+      repositorio: new RegistrosMemoria(),
+      segredo: SEGREDO,
+      env: { WAHA_URL: "https://waha.exemplo.com.br", WAHA_CHAVE: "k" },
+    });
+    expect((await s.servico.consultar(T, E)).waha).toMatchObject({ doServidor: true, chaveGuardada: true });
+    const v = await s.servico.salvar(
+      T,
+      E,
+      config({ waha: { url: "https://waha.exemplo.com.br", sessao: "default" } }),
+      "gestor",
+    );
+    expect(v).toMatchObject({ origem: "plataforma", canaisProntos: ["whatsapp"], waha: { doServidor: true } });
+  });
+
   it("sem configuração na tela vale o ambiente (MERCADO_AVISOS)", async () => {
     const s = criarServicoAvisos({
       repositorio: new RegistrosMemoria(),

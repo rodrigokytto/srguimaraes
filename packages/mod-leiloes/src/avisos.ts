@@ -66,7 +66,8 @@ export interface VisaoAvisos {
   emails: string[];
   whatsapp: string[];
   smtp: { host: string; porta: number; usuario: string; remetente: string; senhaGuardada: boolean } | null;
-  waha: { url: string; sessao: string; chaveGuardada: boolean } | null;
+  /** doServidor: endereço e chave vêm do serviço (Secret Manager), já prontos para parear. */
+  waha: { url: string; sessao: string; chaveGuardada: boolean; doServidor: boolean } | null;
   canaisProntos: ("email" | "whatsapp")[];
   cofreDisponivel: boolean;
   atualizadoEm: string | null;

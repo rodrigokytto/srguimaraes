@@ -104,6 +104,12 @@ export function criarServicoAvisos(c: {
       };
     if (reg.waha?.chave)
       config.waha = { url: reg.waha.url, sessao: reg.waha.sessao, chave: cofre.decifrar(reg.waha.chave) };
+    else {
+      // Servidor WAHA da empresa configurado no serviço (Secret Manager): vale sem digitar a chave na tela.
+      const doServidor = lerConfigNotificador(c.env).waha;
+      if (doServidor && (!reg.waha || reg.waha.url === doServidor.url))
+        config.waha = { ...doServidor, sessao: reg.waha?.sessao ?? doServidor.sessao };
+    }
     return { config, origem: "plataforma", reg };
   }
 
@@ -136,10 +142,15 @@ export function criarServicoAvisos(c: {
               senhaGuardada: true,
             }
           : null,
-      waha: reg?.waha
-        ? { url: reg.waha.url, sessao: reg.waha.sessao, chaveGuardada: !!reg.waha.chave }
-        : config.waha
-          ? { url: config.waha.url, sessao: config.waha.sessao, chaveGuardada: true }
+      waha: config.waha
+        ? {
+            url: config.waha.url,
+            sessao: config.waha.sessao,
+            chaveGuardada: true,
+            doServidor: !reg?.waha?.chave,
+          }
+        : reg?.waha
+          ? { url: reg.waha.url, sessao: reg.waha.sessao, chaveGuardada: !!reg.waha.chave, doServidor: false }
           : null,
       canaisProntos: prontos,
       cofreDisponivel: cofre.disponivel,

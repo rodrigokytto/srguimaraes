@@ -96,22 +96,36 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
       </fieldset>
       <fieldset id="avisos-passo-2">
         <legend>2. WhatsApp que envia (servidor WAHA da empresa)</legend>
-        <p className="grupo-ajuda inteiro">
-          Use um número de WhatsApp dedicado da empresa, só para estes avisos. Informe o endereço e a chave do servidor
-          WAHA, salve e, no passo 3, conecte o celular desse número pelo QR code.
-        </p>
-        <label className="inteiro">
-          Endereço do WAHA (HTTPS)
-          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
-        </label>
-        <label>
-          Nome da sessão no WAHA
-          <input value={sessao} onChange={(e) => setSessao(e.target.value)} />
-        </label>
-        <label>
-          Chave de acesso do WAHA {v.waha?.chaveGuardada ? "(guardada: deixe em branco para manter)" : ""}
-          <input type="password" value={chave} onChange={(e) => setChave(e.target.value)} autoComplete="new-password" />
-        </label>
+        {v.waha?.doServidor ? (
+          <p className="avisos-ok inteiro">
+            Servidor WAHA da empresa já configurado ({v.waha.url}, sessão {v.waha.sessao}). Não precisa preencher nada
+            aqui: vá direto ao passo 3 e gere o QR code com o celular do número dedicado.
+          </p>
+        ) : (
+          <>
+            <p className="grupo-ajuda inteiro">
+              Use um número de WhatsApp dedicado da empresa, só para estes avisos. Informe o endereço e a chave do
+              servidor WAHA, salve e, no passo 3, conecte o celular desse número pelo QR code.
+            </p>
+            <label className="inteiro">
+              Endereço do WAHA (HTTPS)
+              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+            </label>
+            <label>
+              Nome da sessão no WAHA
+              <input value={sessao} onChange={(e) => setSessao(e.target.value)} />
+            </label>
+            <label>
+              Chave de acesso do WAHA {v.waha?.chaveGuardada ? "(guardada: deixe em branco para manter)" : ""}
+              <input
+                type="password"
+                value={chave}
+                onChange={(e) => setChave(e.target.value)}
+                autoComplete="new-password"
+              />
+            </label>
+          </>
+        )}
       </fieldset>
       <fieldset>
         <legend>E-mail que envia (opcional)</legend>
