@@ -45,3 +45,8 @@ Saída final da simulação:
 ```
 
 Os quatro skips de navegador são os cenários existentes de dossiê de crédito e Cliente 360 em cada tamanho; não foram criados nem ampliados por esta mudança. Aprovação remota deve ser conferida no PR após o push; não é presumida a partir do resultado local. Não houve merge ou deploy.
+
+
+## Publicação da primeira vertical — 24/10/2026
+
+Esta vertical foi integrada ao PR37 com suprimentos e o commit já em produção f961c493022a. Revisão casanova-teste-00112-gap, 100% do tráfego; backup e digest no manifesto infra/gcp/producao/liberacao-construtora-20261024.json. Grafo com 22 empreendimentos observados na conferência; nenhum portfólio próprio foi inventado. Nomes extensos e rótulos acessíveis mantidos dentro da tabela rolável no celular. O escopo completo futuro e as lacunas de fontes permanecem explícitos em tasks.md. Conferência visual privada do principal ainda depende de sessão da equipe.
