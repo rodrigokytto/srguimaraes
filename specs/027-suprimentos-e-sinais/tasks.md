@@ -13,10 +13,10 @@
 - [ ] T011 — Cenários territoriais com cobertura, controles e nenhuma causalidade presumida.
 - [ ] T012 — Histórico privado de compras, entregas e qualidade por empresa.
 - [x] T013 — Homologação local, CI, UX e integração com o PR #36.
-- [ ] T014 — Publicação futura autorizada com backup, candidata, revisão e reversão conferidos.
+- [x] T014 — Publicação futura autorizada com backup, candidata, revisão e reversão conferidos.
 
 T005 depende de acesso autorizado de fornecedores. T006 foi implementada para CATMAT/compras públicas; demais fontes aguardam homologação. Os itens assinalados só representam o aceite integral, nunca uma promessa de conector ativo. O progresso real será registrado em `implementacao.md`.
 
 T003/T004: implementados motor e tela para cotações informadas, com 18 testes de domínio/contrato. T013: validação local e UX realizadas; CI remoto e integração entre branches serão registrados em implementacao.md. T006: dois adaptadores públicos implementados e homologados por leitura real; pendente publicação/CI. T005 permanece pendente.
 
-Publicação de 24/10/2026: grafo, suprimentos e controles das duas fontes homologadas promovidos em casanova-teste-00112-gap, preservando a revisão vigente. CI técnico do commit de imagem aprovado. T014 aguarda somente a conferência visual autenticada no domínio principal; saúde e proteção de sessão já conferidas. Demais fontes dependem de homologação/acesso, conforme manifesto.
+Publicação de 24/10/2026: grafo, suprimentos e controles das duas fontes homologadas promovidos em casanova-teste-00112-gap, preservando a revisão vigente. CI técnico do commit de imagem aprovado. T014 concluída: conferência visual autenticada no domínio principal em computador/celular, saúde e proteção de sessão aprovadas. Demais fontes dependem de homologação/acesso, conforme manifesto.

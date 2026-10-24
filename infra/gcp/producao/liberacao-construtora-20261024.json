@@ -1,5 +1,5 @@
 {
-  "estado": "promovida; conferência visual privada no domínio principal pendente de sessão",
+  "estado": "promovida e conferida no domínio principal",
   "em": "2026-10-24T16:42:18.379736-04:00",
   "dominioPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
   "projeto": "avd-uisa-sistema-vision",
@@ -40,7 +40,10 @@
     "saudePrincipal": true,
     "rotasPrincipais": true,
     "privadasSemSessaoNegadas": true,
-    "visualPrivadaPrincipal": false
+    "visualPrivadaPrincipal": true,
+    "principalDesktop": true,
+    "principalCelular": true,
+    "errosInterface": 0
   },
   "coletas": {
     "agenda": "20 6 * * *",

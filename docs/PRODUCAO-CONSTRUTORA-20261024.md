@@ -26,3 +26,10 @@ A revisão consultiva por IA não concluiu devido ao diff de aproximadamente 423
 casanova-teste-00112-gap, imagem do commit 6f1f4c307afab6236ab9bc7ec31de41d41ab335a. Saúde pronta e persistente, 14 módulos preservados; rotas privadas e agendador negam acesso sem sessão/token. Sessão da equipe usada para conferir Central, grafo e suprimentos. No celular, largura 390px e conteúdo 390px, sem vazamento lateral. Nenhum erro de console registrado.
 
 Consulta final: 2.771 materiais técnicos (cobertura parcial); 41 referências contratuais exibíveis, com 18 anteriores ocultadas por embalagem inválida; amostra visual limitada a 30. A coleta de origem e seu histórico permanecem preservados. Fontes de fornecedores e dados municipais não homologados continuam identificadas como pendentes.
+
+
+## Conferência final no domínio principal
+
+Login da equipe confirmado em nossacasa.kytto.com.br. A própria interface identifica Versão 6f1f4c30 / casanova-teste-00112-gap. Grafo, suprimentos e Central conferidos em computador e celular; largura do celular 390px/conteúdo 390px, sem erro de console. Central mostra os dois coletores habilitados, com última execução concluída. A consulta de compras mostra 2.771 materiais e 41 referências utilizáveis, com as 18 ambíguas explicitamente ocultadas. Nenhuma compra ou mensagem comercial foi executada.
+
+Publicação concluída; revisão de reversão casanova-teste-00109-vij. As 14 áreas anteriores permanecem habilitadas. Dados próprios de obras e conexões ainda pendentes não foram inventados. Aprovação/merge do PR37 no GitHub continuam com a equipe; os commits posteriores à imagem são somente documentação.
