@@ -1,6 +1,5 @@
 .ict-pagina {
   min-width: 0;
-  overflow-x: clip;
 }
 .ict-indicadores {
   display: grid;
@@ -82,6 +81,7 @@
   overflow-wrap: anywhere;
 }
 .ict-tabela {
+  position: relative;
   overflow: auto;
   max-width: 100%;
 }
