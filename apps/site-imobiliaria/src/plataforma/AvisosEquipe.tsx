@@ -1,4 +1,4 @@
-import { BellRing, CheckCircle2, Circle, Link2, QrCode, RefreshCw, Save, Send, Smartphone } from "lucide-react";
+import { BellRing, CheckCircle2, Circle, Link2, QrCode, Save, Send, Smartphone } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -44,7 +44,6 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
     [usuario, setUsuario] = useState(v.smtp?.usuario ?? ""),
     [remetente, setRemetente] = useState(v.smtp?.remetente ?? ""),
     [senha, setSenha] = useState(""),
-    [usarWaha, setUsarWaha] = useState(!!v.waha),
     [url, setUrl] = useState(v.waha?.url ?? ""),
     [sessao, setSessao] = useState(v.waha?.sessao ?? "default"),
     [chave, setChave] = useState(""),
@@ -69,7 +68,8 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
                 senha: senha || undefined,
               }
             : null,
-          waha: usarWaha ? { url: url.trim(), sessao: sessao.trim() || "default", chave: chave || undefined } : null,
+          // Sem endereço, o WhatsApp fica desligado; com endereço, vale o servidor informado.
+          waha: url.trim() ? { url: url.trim(), sessao: sessao.trim() || "default", chave: chave || undefined } : null,
         },
       });
       setSenha("");
@@ -83,77 +83,86 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
   };
   return (
     <form className="grupo-form avisos-form" onSubmit={salvar}>
-      <label className="inteiro">
-        E-mails da equipe (um por linha)
-        <textarea rows={3} value={emails} onChange={(e) => setEmails(e.target.value)} />
-      </label>
-      <label className="inteiro">
-        WhatsApp da equipe, com DDI e DDD (um por linha, ex.: 5565999990000)
-        <textarea
-          rows={2}
-          value={numeros}
-          onChange={(e) => setNumeros(e.target.value)}
-          placeholder="Pode deixar em branco por enquanto"
-        />
-      </label>
-      <label className="inteiro avisos-check">
-        <input type="checkbox" checked={usarSmtp} onChange={(e) => setUsarSmtp(e.target.checked)} /> Enviar por e-mail
-        (SMTP)
-      </label>
-      {usarSmtp && (
-        <>
-          <label>
-            Servidor SMTP
-            <input value={host} onChange={(e) => setHost(e.target.value)} required />
-          </label>
-          <label>
-            Porta (TLS direto)
-            <input inputMode="numeric" value={porta} onChange={(e) => setPorta(e.target.value)} />
-          </label>
-          <label>
-            Usuário
-            <input value={usuario} onChange={(e) => setUsuario(e.target.value)} required autoComplete="off" />
-          </label>
-          <label>
-            Remetente
-            <input type="email" value={remetente} onChange={(e) => setRemetente(e.target.value)} required />
-          </label>
-          <label className="inteiro">
-            Senha de app {v.smtp?.senhaGuardada ? "(guardada: deixe em branco para manter)" : ""}
-            <input
-              type="password"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              autoComplete="new-password"
-            />
-          </label>
-        </>
-      )}
-      <label className="inteiro avisos-check">
-        <input type="checkbox" checked={usarWaha} onChange={(e) => setUsarWaha(e.target.checked)} /> Enviar por WhatsApp
-        (WAHA da empresa)
-      </label>
-      {usarWaha && (
-        <>
-          <label className="inteiro">
-            Endereço do WAHA (HTTPS)
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} required placeholder="https://…" />
-          </label>
-          <label>
-            Nome da sessão no WAHA
-            <input value={sessao} onChange={(e) => setSessao(e.target.value)} />
-          </label>
-          <label>
-            Chave de acesso do WAHA {v.waha?.chaveGuardada ? "(guardada)" : ""}
-            <input
-              type="password"
-              value={chave}
-              onChange={(e) => setChave(e.target.value)}
-              autoComplete="new-password"
-            />
-          </label>
-        </>
-      )}
+      <fieldset id="avisos-passo-1">
+        <legend>1. Quem recebe os avisos</legend>
+        <label className="inteiro">
+          WhatsApp da equipe, com DDI e DDD (um por linha, ex.: 5565999990000)
+          <textarea rows={2} value={numeros} onChange={(e) => setNumeros(e.target.value)} />
+        </label>
+        <label className="inteiro">
+          E-mails da equipe (um por linha)
+          <textarea rows={2} value={emails} onChange={(e) => setEmails(e.target.value)} />
+        </label>
+      </fieldset>
+      <fieldset id="avisos-passo-2">
+        <legend>2. WhatsApp que envia (servidor WAHA da empresa)</legend>
+        {v.waha?.doServidor ? (
+          <p className="avisos-ok inteiro">
+            Servidor WAHA da empresa já configurado ({v.waha.url}, sessão {v.waha.sessao}). Não precisa preencher nada
+            aqui: vá direto ao passo 3 e gere o QR code com o celular do número dedicado.
+          </p>
+        ) : (
+          <>
+            <p className="grupo-ajuda inteiro">
+              Use um número de WhatsApp dedicado da empresa, só para estes avisos. Informe o endereço e a chave do
+              servidor WAHA, salve e, no passo 3, conecte o celular desse número pelo QR code.
+            </p>
+            <label className="inteiro">
+              Endereço do WAHA (HTTPS)
+              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+            </label>
+            <label>
+              Nome da sessão no WAHA
+              <input value={sessao} onChange={(e) => setSessao(e.target.value)} />
+            </label>
+            <label>
+              Chave de acesso do WAHA {v.waha?.chaveGuardada ? "(guardada: deixe em branco para manter)" : ""}
+              <input
+                type="password"
+                value={chave}
+                onChange={(e) => setChave(e.target.value)}
+                autoComplete="new-password"
+              />
+            </label>
+          </>
+        )}
+      </fieldset>
+      <fieldset>
+        <legend>E-mail que envia (opcional)</legend>
+        <label className="inteiro avisos-check">
+          <input type="checkbox" checked={usarSmtp} onChange={(e) => setUsarSmtp(e.target.checked)} /> Enviar também por
+          e-mail (SMTP)
+        </label>
+        {usarSmtp && (
+          <>
+            <label>
+              Servidor SMTP
+              <input value={host} onChange={(e) => setHost(e.target.value)} required />
+            </label>
+            <label>
+              Porta (TLS direto)
+              <input inputMode="numeric" value={porta} onChange={(e) => setPorta(e.target.value)} />
+            </label>
+            <label>
+              Usuário
+              <input value={usuario} onChange={(e) => setUsuario(e.target.value)} required autoComplete="off" />
+            </label>
+            <label>
+              Remetente
+              <input type="email" value={remetente} onChange={(e) => setRemetente(e.target.value)} required />
+            </label>
+            <label className="inteiro">
+              Senha de app {v.smtp?.senhaGuardada ? "(guardada: deixe em branco para manter)" : ""}
+              <input
+                type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                autoComplete="new-password"
+              />
+            </label>
+          </>
+        )}
+      </fieldset>
       {!v.cofreDisponivel && (
         <p role="alert" className="grupo-erro inteiro">
           O serviço está sem o segredo do painel: senhas e chaves não podem ser guardadas.
@@ -173,14 +182,14 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
   );
 }
 
-function PainelWaha() {
+function PainelWaha({ pronto }: { pronto: boolean }) {
   const [w, setW] = useState<Waha | null>(null),
-    [ocupado, setOcupado] = useState(false),
+    [ocupado, setOcupado] = useState<string | null>(null),
     [erro, setErro] = useState(""),
     [numero, setNumero] = useState("");
-  const chamar = async (acao: "status" | "iniciar" | "qr" | "codigo") => {
+  const chamar = async (acao: "status" | "qr" | "codigo") => {
     setErro("");
-    setOcupado(true);
+    setOcupado(acao);
     try {
       setW(
         await api.leiloes.mercado.avisos.waha.mutate({
@@ -192,7 +201,7 @@ function PainelWaha() {
     } catch (x) {
       setErro(mensagemErro(x));
     } finally {
-      setOcupado(false);
+      setOcupado(null);
     }
   };
   // Enquanto espera o pareamento, renova o QR a cada 20 s (o WhatsApp troca o código).
@@ -204,15 +213,20 @@ function PainelWaha() {
   }, [w]);
   return (
     <div className="avisos-waha">
+      {!pronto && (
+        <p className="grupo-aviso">Preencha e salve o passo 2 (endereço e chave do WAHA) para gerar o QR code.</p>
+      )}
       <div className="grupo-acoes">
-        <button type="button" className="plat-botao sec" disabled={ocupado} onClick={() => chamar("status")}>
-          <Link2 aria-hidden="true" /> Conferir conexão
+        <button type="button" className="plat-botao" disabled={!pronto || !!ocupado} onClick={() => chamar("qr")}>
+          <QrCode aria-hidden="true" /> {ocupado === "qr" ? "Gerando QR code…" : "Gerar QR code"}
         </button>
-        <button type="button" className="plat-botao sec" disabled={ocupado} onClick={() => chamar("iniciar")}>
-          <RefreshCw aria-hidden="true" /> Iniciar sessão
-        </button>
-        <button type="button" className="plat-botao sec" disabled={ocupado} onClick={() => chamar("qr")}>
-          <QrCode aria-hidden="true" /> Parear por QR code
+        <button
+          type="button"
+          className="plat-botao sec"
+          disabled={!pronto || !!ocupado}
+          onClick={() => chamar("status")}
+        >
+          <Link2 aria-hidden="true" /> {ocupado === "status" ? "Conferindo…" : "Conferir conexão"}
         </button>
       </div>
       {w && (
@@ -231,29 +245,36 @@ function PainelWaha() {
         <figure className="avisos-qr">
           <img src={w.qr} alt="QR code para parear o WhatsApp da empresa" width={240} height={240} />
           <figcaption className="grupo-ajuda">
-            No celular do número dedicado: WhatsApp → Aparelhos conectados → Conectar aparelho. O código se renova
-            sozinho a cada 20 segundos.
+            No celular do número dedicado: WhatsApp → Aparelhos conectados → Conectar aparelho → aponte para o QR code.
+            O código se renova sozinho a cada 20 segundos.
           </figcaption>
         </figure>
       )}
       <div className="grupo-form avisos-form">
         <label>
-          Ou parear por código: número do aparelho (DDI + DDD)
-          <input inputMode="numeric" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="5565…" />
+          Sem câmera? Número do WhatsApp que envia (DDI + DDD)
+          <input
+            inputMode="numeric"
+            value={numero}
+            onChange={(e) => setNumero(e.target.value)}
+            placeholder="5565…"
+            disabled={!pronto}
+          />
         </label>
         <div className="grupo-acoes">
           <button
             type="button"
             className="plat-botao sec"
-            disabled={ocupado || numero.replace(/\D/g, "").length < 12}
+            disabled={!pronto || !!ocupado || numero.replace(/\D/g, "").length < 12}
             onClick={() => chamar("codigo")}
           >
-            <Smartphone aria-hidden="true" /> Gerar código
+            <Smartphone aria-hidden="true" /> {ocupado === "codigo" ? "Gerando…" : "Gerar código de pareamento"}
           </button>
         </div>
         {w?.codigo && (
           <p role="status" className="grupo-aviso inteiro">
-            Código: <strong>{w.codigo}</strong> · no celular: Aparelhos conectados → Conectar com número de telefone.
+            Código: <strong>{w.codigo}</strong> · no celular: Aparelhos conectados → Conectar aparelho → Conectar com
+            número de telefone.
           </p>
         )}
       </div>
@@ -278,18 +299,13 @@ export function AvisosEquipe() {
     [ocupado, setOcupado] = useState(false),
     [erro, setErro] = useState(""),
     [resultado, setResultado] = useState(""),
-    [testeOk, setTesteOk] = useState(false),
-    [abrirCanais, setAbrirCanais] = useState<boolean | null>(null);
+    [testeOk, setTesteOk] = useState(false);
   // Link direto (/plataforma/integracoes#whatsapp-waha): rola até a seção quando ela carrega.
   useEffect(() => {
     if (v && window.location.hash === "#whatsapp-waha") document.getElementById("whatsapp-waha")?.scrollIntoView();
   }, [v]);
   useEffect(() => {
-    if (r.dados) {
-      setV(r.dados);
-      // Aberto na primeira vez se ainda não há canal pronto; depois, quem decide é a pessoa.
-      setAbrirCanais((a) => a ?? !r.dados!.canaisProntos.length);
-    }
+    if (r.dados) setV(r.dados);
   }, [r.dados]);
   if (!pode) return null;
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
@@ -324,12 +340,17 @@ export function AvisosEquipe() {
       setOcupado(false);
     }
   };
+  const semCanal = !v.canaisProntos.length;
   const passos = [
-    { feito: v.emails.length + v.whatsapp.length > 0, texto: "Cadastrar os e-mails e números de WhatsApp da equipe" },
-    { feito: v.canaisProntos.length > 0, texto: "Informar o servidor WAHA e/ou o e-mail de envio" },
+    { feito: v.emails.length + v.whatsapp.length > 0, texto: "Quem recebe: números e e-mails da equipe", ancora: 1 },
+    {
+      feito: !!v.waha?.chaveGuardada || !!v.smtp?.senhaGuardada,
+      texto: "WhatsApp que envia: servidor WAHA",
+      ancora: 2,
+    },
     // Só a própria tela sabe que o teste chegou; depois de ligado, o passo já foi cumprido.
-    { feito: testeOk || v.ligado, texto: "Parear o aparelho e enviar um teste" },
-    { feito: v.ligado, texto: "Ligar os avisos diários" },
+    { feito: testeOk || v.ligado, texto: "Conectar o aparelho (QR code) e enviar um teste", ancora: 3 },
+    { feito: v.ligado, texto: "Ligar os avisos diários", ancora: 4 },
   ];
   return (
     <section id="whatsapp-waha" className="grupo-cartao avisos-equipe" aria-labelledby="avisos-titulo">
@@ -362,51 +383,12 @@ export function AvisosEquipe() {
       <ol className="avisos-passos" aria-label="Como ativar">
         {passos.map((p) => (
           <li key={p.texto} className={p.feito ? "feito" : ""}>
-            {p.feito ? <CheckCircle2 aria-hidden="true" /> : <Circle aria-hidden="true" />} {p.texto}
+            <a href={`#avisos-passo-${p.ancora}`}>
+              {p.feito ? <CheckCircle2 aria-hidden="true" /> : <Circle aria-hidden="true" />} {p.texto}
+            </a>
           </li>
         ))}
       </ol>
-      <div className="grupo-acoes">
-        {v.ligado ? (
-          <button type="button" className="plat-botao sec" disabled={ocupado} onClick={() => ligar(false)}>
-            Desligar avisos
-          </button>
-        ) : (
-          !confirmar && (
-            <button
-              type="button"
-              className="plat-botao"
-              disabled={!v.canaisProntos.length}
-              onClick={() => setConfirmar(true)}
-            >
-              Ligar avisos
-            </button>
-          )
-        )}
-        <button type="button" className="plat-botao sec" disabled={ocupado || !v.canaisProntos.length} onClick={testar}>
-          <Send aria-hidden="true" /> Enviar teste
-        </button>
-      </div>
-      {confirmar && !v.ligado && (
-        <div className="coletas-confirmacao">
-          <p>
-            Ao ligar, o resumo das 6h20 e os alertas das fontes passam a ser enviados todo dia para os canais prontos.
-          </p>
-          <div className="grupo-acoes">
-            <button
-              type="button"
-              className="plat-botao"
-              disabled={ocupado || !v.canaisProntos.length}
-              onClick={() => ligar(true)}
-            >
-              <CheckCircle2 aria-hidden="true" /> Confirmar: ligar avisos
-            </button>
-            <button type="button" className="plat-botao sec" onClick={() => setConfirmar(false)}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
       {resultado && (
         <p role="status" className="avisos-ok">
           {resultado}
@@ -417,27 +399,67 @@ export function AvisosEquipe() {
           {erro}
         </p>
       )}
-      <details
-        className="avisos-detalhes"
-        open={!!abrirCanais}
-        onToggle={(e) => setAbrirCanais((e.target as HTMLDetailsElement).open)}
-      >
-        <summary>Configurar canais (e-mail, WhatsApp e WAHA)</summary>
-        <Formulario
-          key={v.atualizadoEm ?? "novo"}
-          v={v}
-          aoSalvar={(n) => {
-            setV(n);
-            setResultado("Configuração salva. Nada é enviado enquanto os avisos estiverem desligados.");
-          }}
-        />
-      </details>
-      {v.waha && (
-        <details className="avisos-detalhes">
-          <summary>Conexão do WhatsApp (WAHA): status, QR code e código de pareamento</summary>
-          <PainelWaha />
-        </details>
-      )}
+      <Formulario
+        key={v.atualizadoEm ?? "novo"}
+        v={v}
+        aoSalvar={(n) => {
+          setV(n);
+          setResultado(
+            n.waha
+              ? "Configuração salva. Agora conecte o aparelho no passo 3 (Gerar QR code). Nada é enviado com os avisos desligados."
+              : "Configuração salva. Nada é enviado enquanto os avisos estiverem desligados.",
+          );
+        }}
+      />
+      <div className="avisos-bloco" id="avisos-passo-3">
+        <h3>3. Conectar o aparelho e enviar um teste</h3>
+        <PainelWaha pronto={!!v.waha?.chaveGuardada} />
+        <div className="grupo-acoes">
+          <button type="button" className="plat-botao sec" disabled={ocupado || semCanal} onClick={testar}>
+            <Send aria-hidden="true" /> Enviar teste
+          </button>
+        </div>
+        {semCanal && (
+          <p className="grupo-ajuda">
+            O teste libera quando houver ao menos um canal completo: números da equipe + servidor WAHA salvos (ou
+            e-mails + SMTP).
+          </p>
+        )}
+      </div>
+      <div className="avisos-bloco" id="avisos-passo-4">
+        <h3>4. Ligar os avisos diários</h3>
+        <div className="grupo-acoes">
+          {v.ligado ? (
+            <button type="button" className="plat-botao sec" disabled={ocupado} onClick={() => ligar(false)}>
+              Desligar avisos
+            </button>
+          ) : (
+            !confirmar && (
+              <button type="button" className="plat-botao" disabled={semCanal} onClick={() => setConfirmar(true)}>
+                Ligar avisos
+              </button>
+            )
+          )}
+        </div>
+        {semCanal && !v.ligado && (
+          <p className="grupo-ajuda">Libera depois que um canal estiver completo (passos 1 a 3).</p>
+        )}
+        {confirmar && !v.ligado && (
+          <div className="coletas-confirmacao">
+            <p>
+              Ao ligar, o resumo das 6h20 e os alertas das fontes passam a ser enviados todo dia para os canais prontos.
+            </p>
+            <div className="grupo-acoes">
+              <button type="button" className="plat-botao" disabled={ocupado || semCanal} onClick={() => ligar(true)}>
+                <CheckCircle2 aria-hidden="true" /> Confirmar: ligar avisos
+              </button>
+              <button type="button" className="plat-botao sec" onClick={() => setConfirmar(false)}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

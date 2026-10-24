@@ -105,7 +105,13 @@ describe("avisos à equipe configurados na plataforma", () => {
       if (url.endsWith("/auth/request-code")) return resposta({ code: "ABCD-EFGH" });
       return resposta({}, 500);
     }) as typeof fetch;
-    const s = criarServicoAvisos({ repositorio: new RegistrosMemoria(), segredo: SEGREDO, env: {}, requisitar });
+    const s = criarServicoAvisos({
+      repositorio: new RegistrosMemoria(),
+      segredo: SEGREDO,
+      env: {},
+      requisitar,
+      esperar: async () => {},
+    });
     await s.servico.salvar(T, E, config(), "gestor");
     const qr = await s.servico.waha(T, E, "qr");
     expect(qr).toMatchObject({ status: "SCAN_QR_CODE", qr: "data:image/png;base64,iVBORw0KGgo=" });
@@ -119,11 +125,59 @@ describe("avisos à equipe configurados na plataforma", () => {
     expect(ok).toMatchObject({ status: "WORKING", conectadoComo: "5565•••••0001" });
   });
 
+  it("Gerar QR code com a sessão parada: inicia, espera ficar pronta e devolve o QR", async () => {
+    let estado = "STOPPED";
+    const chamadas: string[] = [];
+    const requisitar = (async (u: string | URL | Request, init?: RequestInit) => {
+      const url = String(u).replace("https://waha.exemplo.com.br", ""),
+        metodo = init?.method ?? "GET";
+      chamadas.push(`${metodo} ${url}`);
+      if (url === "/api/sessions/default" && metodo === "GET") {
+        const atual = estado;
+        if (estado === "STARTING") estado = "SCAN_QR_CODE";
+        return resposta({ status: atual });
+      }
+      if (url === "/api/sessions/default/start") {
+        estado = "STARTING";
+        return resposta({}, 201);
+      }
+      if (url === "/api/default/auth/qr?format=image") return resposta({ mimetype: "image/png", data: "QUJD" });
+      return resposta({}, 500);
+    }) as typeof fetch;
+    const s = criarServicoAvisos({
+      repositorio: new RegistrosMemoria(),
+      segredo: SEGREDO,
+      env: {},
+      requisitar,
+      esperar: async () => {},
+    });
+    await s.servico.salvar(T, E, config(), "gestor");
+    const r = await s.servico.waha(T, E, "qr");
+    expect(r).toMatchObject({ status: "SCAN_QR_CODE", qr: "data:image/png;base64,QUJD" });
+    expect(chamadas).toContain("POST /api/sessions/default/start");
+  });
+
   it("WAHA fora do ar: erro explicado em português", async () => {
     const requisitar = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"));
     const s = criarServicoAvisos({ repositorio: new RegistrosMemoria(), segredo: SEGREDO, env: {}, requisitar });
     await s.servico.salvar(T, E, config(), "gestor");
     await expect(s.servico.waha(T, E, "status")).rejects.toThrow(/Não foi possível falar com o servidor WAHA/);
+  });
+
+  it("WAHA do servidor (Secret Manager) vale mesmo depois de salvar a tela sem chave", async () => {
+    const s = criarServicoAvisos({
+      repositorio: new RegistrosMemoria(),
+      segredo: SEGREDO,
+      env: { WAHA_URL: "https://waha.exemplo.com.br", WAHA_CHAVE: "k" },
+    });
+    expect((await s.servico.consultar(T, E)).waha).toMatchObject({ doServidor: true, chaveGuardada: true });
+    const v = await s.servico.salvar(
+      T,
+      E,
+      config({ waha: { url: "https://waha.exemplo.com.br", sessao: "default" } }),
+      "gestor",
+    );
+    expect(v).toMatchObject({ origem: "plataforma", canaisProntos: ["whatsapp"], waha: { doServidor: true } });
   });
 
   it("sem configuração na tela vale o ambiente (MERCADO_AVISOS)", async () => {
