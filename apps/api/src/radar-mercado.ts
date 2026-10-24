@@ -102,7 +102,8 @@ export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercad
         throw Error("Contrato Caixa inválido ou sem referência temporal.");
       const data = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(lista.dataGeracao);
       if (!data) throw Error("Data Caixa inválida.");
-      const observadoEm = `${data[3]}-${data[2]}-${data[1]}T12:00:00Z`;
+      // A fonte informa só o dia: início do dia em MT, sem inventar um horário futuro na coleta matinal.
+      const observadoEm = `${data[3]}-${data[2]}-${data[1]}T04:00:00Z`;
       return lista.linhas.flatMap((i) => {
         if (!i.preco || !i.link || i.uf !== "MT") return [];
         const t = tipoDaDescricao(i.descricao),

@@ -1,19 +1,16 @@
-# Validação — 24/10/2026
+# Validação integrada — 24/10/2026
 
-- Verificação: 40/40 tarefas de testes e tipos; 874 testes aprovados.
-- Arquitetura: 516 módulos / 1772 dependências, nenhuma violação.
-- Biome: 18 arquivos verificados sem ajustes pendentes.
-- Código morto (Knip): aprovado.
-- Licenças: conferidas em 20 workspaces; verificação completa concluída com sucesso.
-- Jornadas públicas: 12/12 em computador e celular, incluindo favoritos e cálculo explicado.
-- Conferência visual via navegador local: valores R$, identificação da base de área, informação ausente e tabela sem estouro da página. Imóveis de demonstração, sem clientes reais.
-- Sem migrations, novas dependências ou alterações de infraestrutura.
-- Regressões reproduzidas antes da correção: saúde sem estado/último sucesso; identidades Caixa colapsadas; robots indisponível liberando listagens.
+- Produção 4deeb8d / 00097-top integralmente incorporada; configuração e canais preservados.
+- pnpm verificar: 40/40 tarefas, 884 testes aprovados, arquitetura sem violações (524 módulos/1797 dependências), licenças em 20 workspaces.
+- Biome e Knip aprovados na correção de segurança.
+- Site público: 12/12 jornadas em computador/celular; portal integrado: 48 aprovadas e 2 ignoradas. Sem dados reais nos testes.
+- Revisão Vertex do commit 27891b3 concluída no GitHub sem achados concretos em 45 arquivos.
+- Correção posterior com teste de regressão: data diária da Caixa usa início do dia em MT, evitando referência futura na execução das 06h40. Não afirma ser a única causa histórica de falha.
+- Arquivo público Caixa MT consultado sem contorno: HTTP 200, 164 registros lidos, 164 referências e links distintos; data de referência do arquivo 23/10/2026. Conteúdo de endereços não registrado neste relatório.
+- Candidata pública conferida com 355 imóveis e comparação dos favoritos em R$, base de área e custos ausentes explícitos.
+- Nenhuma migration, nova dependência ou mudança de permissão. Sem envio de mensagens ou transação financeira real.
+- Backup 1792863231269 confirmado SUCCESSFUL.
 
-## Limites reais
+## Limites e produção
 
-A revisão corrige código, não garante disponibilidade absoluta de terceiros. OLX/Caixa podem bloquear acesso; não se contorna essa restrição. Acesso contratado, homologação bancária e credenciais não são substituídos por APIs públicas. Comparação pública desta etapa usa favoritos do acervo, não publica dados internos dos concorrentes. A coleta parcial de sites externos ainda precisa ser acompanhada pela equipe; ausência de referência suficiente impede avaliação confiável.
-
-## Produção
-
-Não publicada nesta validação. Consulta ao GCP recusada por autenticação expirada; solicitada reautenticação local pelo responsável. Não foi alterado tráfego, agenda, contas ou dados de produção. Revisão base igual à main 47c6c5d; pasta e alterações paralelas preservadas.
+OLX teve bloqueio HTTP 401/403 na última coleta; isso não é contornado nem declarado como corrigido. Feeds/parcerias dependem de acesso autorizado; bancos dependem de contrato/homologação. Comparação pública desta entrega usa favoritos do acervo. Publicação final e conferência autenticada registradas no manifesto local output/validacao/estado-entrega.json.
