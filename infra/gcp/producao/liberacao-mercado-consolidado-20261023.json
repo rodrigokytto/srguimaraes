@@ -1,5 +1,5 @@
 {
-  "estado": "publicado_conferencia_privada_principal_pendente",
+  "estado": "publicado_validado",
   "projeto": "avd-uisa-sistema-vision",
   "servico": "casanova-teste",
   "regiao": "us-central1",
@@ -77,11 +77,19 @@
     "vulnerabilidadesAltasCriticasCorrigiveis": 0,
     "saudePersistentePrincipal": true,
     "candidataDesktopCelular": true,
-    "principalPrivado": "aguarda login",
+    "principalPrivado": "conferido autenticado em computador e celular",
     "modulos": 14,
     "ferramentasAgente": 24,
     "agendadorSemToken": 401,
-    "workerSemIdentidade": 403
+    "workerSemIdentidade": 403,
+    "principalEvidencia": "specs/024-mercado-autonomo/evidencias-consolidacao/qa-principal.json",
+    "ciRegistroPublicacao": {
+      "CI": 40033909122,
+      "Qualidade": 40033909278,
+      "Seguranca": 40033909836,
+      "estado": "SUCCESS",
+      "codigo": "25fce524c93b52512a03a55f1a2ea9dab9fac8dc"
+    }
   },
   "pr": "https://github.com/rrodrigogon-byte/Imob_facil/pull/31",
   "mergePeloAgente": false,

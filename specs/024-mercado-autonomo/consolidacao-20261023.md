@@ -46,3 +46,7 @@ Scheduler `casanova-mercado` ENABLED às 06h40 em America/Cuiaba, alvo domínio 
 Se houver falha desta entrega, pausar a agenda `casanova-mercado`, conferir origem atual e executar `scripts/promover-revisao-exata.mjs` da00092-sox para00088-jac com `--executar`. A ferramenta recusa mudança paralela por origem/etag e preserva tags. Conferir saúde persistente no link principal. Não reverter nem reescrever migrations; não houve alteração estrutural nesta entrega. A revisão00088 mantém o caminho anterior do radar 06h20.
 
 PR31 continua para aprovação humana, sem merge pelo agente. Harvey permanece importação/triagem, e não prospecção autônoma completa. Marketplace/feeds dependem de acesso autorizado; não foi feita conexão fictícia nem contorno de acesso.
+
+### Conferência principal encerrada — 23/10/2026, 20h13 Cuiabá
+
+Rodrigo renovou o login. Domínio principal conferido autenticado em 1440×900 e 390×844: versão b6a263f6/00092-sox, mercado com 294 referências externas e 111 novas, Central com 22 coletores, grafo/comparativo regional com canvas móvel de 356px e saúde Microsoft confirmada às20:12:44. Sem erros no console, transbordamento ou ação comercial. Pendência visual encerrada; evidências qa-principal.json e capturas em specs/024-mercado-autonomo/evidencias-consolidacao. CI40033909122, Qualidade40033909278 e Segurança40033909836 aprovados no registro25fce52. Não houve novo deploy nem merge pelo agente nesta conferência.

@@ -1,6 +1,6 @@
 {
   "data": "2026-10-23",
-  "estado": "publicado_aguarda_conferencia_privada_principal",
+  "estado": "publicado_validado",
   "mercado": "7bb5eb2e82785997dcf05f402b34f72cec72119c",
   "mainPR24": "af6be3607a86fc4c3381b5662a9afb9779f021f0",
   "candidataAnterior": "casanova-teste-00087-mig",
@@ -20,7 +20,6 @@
   "knip": true,
   "visualAutenticada": true,
   "pendencias": [
-    "Conferência privada no domínio principal: login solicitado ao responsável",
     "Aprovação humana do PR31",
     "Harvey: fase de prospecção autônoma com fonte/runtime autorizado ainda não implementada"
   ],
@@ -35,5 +34,6 @@
   "backup": "1792793801841",
   "agendaMercado": "ENABLED 40 6 * * * America/Cuiaba",
   "referenciasExternasAposColeta": 294,
-  "novasReferenciasHoje": 111
+  "novasReferenciasHoje": 111,
+  "conferenciaPrivadaPrincipal": true
 }
