@@ -336,32 +336,7 @@
   cursor: pointer;
   font-weight: 600;
 }
-.mdi-waha {
-  display: grid;
-  gap: 12px;
-  margin-top: 10px;
-}
-.mdi-qr {
-  margin: 0;
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-.mdi-qr img {
-  border: 8px solid #fff;
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px #dbe2e0;
-  max-width: 100%;
-  height: auto;
-}
-
 .mdi-botoes .mdi-selo {
   align-self: center;
   white-space: nowrap;
-}
-
-.mdi-avisos {
-  margin-bottom: 24px;
-  border-top: 0;
-  padding-top: 0;
 }

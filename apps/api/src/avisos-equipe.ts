@@ -156,13 +156,19 @@ export function criarServicoAvisos(c: {
     const { config } = await configEfetiva(tenant, empresa);
     if (!config.waha) throw Error("Configure o endereço e a chave do WAHA primeiro.");
     if (!enderecoWahaPermitido(config.waha.url)) throw Error("Endereço do WAHA não permitido.");
-    const r = await requisitar(`${config.waha.url}${caminho.replace("{s}", encodeURIComponent(config.waha.sessao))}`, {
-      method: metodo,
-      headers: { accept, "x-api-key": config.waha.chave, ...(corpo ? { "content-type": "application/json" } : {}) },
-      body: corpo ? JSON.stringify(corpo) : undefined,
-      redirect: "error",
-      signal: AbortSignal.timeout(15_000),
-    });
+    let r: Response;
+    try {
+      r = await requisitar(`${config.waha.url}${caminho.replace("{s}", encodeURIComponent(config.waha.sessao))}`, {
+        method: metodo,
+        headers: { accept, "x-api-key": config.waha.chave, ...(corpo ? { "content-type": "application/json" } : {}) },
+        body: corpo ? JSON.stringify(corpo) : undefined,
+        redirect: "error",
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch {
+      // Erro de rede vem em inglês do fetch ("fetch failed"); a tela recebe a explicação em português.
+      throw Error("Não foi possível falar com o servidor WAHA: confira o endereço e se ele está no ar.");
+    }
     const texto = await r.text();
     let json: Record<string, unknown> | null = null;
     try {

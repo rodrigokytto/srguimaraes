@@ -119,6 +119,13 @@ describe("avisos à equipe configurados na plataforma", () => {
     expect(ok).toMatchObject({ status: "WORKING", conectadoComo: "5565•••••0001" });
   });
 
+  it("WAHA fora do ar: erro explicado em português", async () => {
+    const requisitar = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"));
+    const s = criarServicoAvisos({ repositorio: new RegistrosMemoria(), segredo: SEGREDO, env: {}, requisitar });
+    await s.servico.salvar(T, E, config(), "gestor");
+    await expect(s.servico.waha(T, E, "status")).rejects.toThrow(/Não foi possível falar com o servidor WAHA/);
+  });
+
   it("sem configuração na tela vale o ambiente (MERCADO_AVISOS)", async () => {
     const s = criarServicoAvisos({
       repositorio: new RegistrosMemoria(),
