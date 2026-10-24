@@ -11,6 +11,8 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { carregarExemplo } from "./exemplo.ts";
 import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
+import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
+import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
 import {
@@ -101,7 +103,17 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 export interface ConfigConstrutora {
-  coletarFonteSuprimentos?: (fonte: FonteSuprimentos, codigos: number[]) => Promise<ColetaFonteSuprimentos>;
+  analisarCompras?: (
+    tenant: string,
+    empresa: string,
+    prompt: string,
+  ) => Promise<{ texto: string; provedorId: string; modeloId: string; bloqueado?: boolean }>;
+  lojasDisponiveis?: { mercadolivre: boolean; hiperliga: boolean };
+  coletarFonteSuprimentos?: (
+    fonte: FonteSuprimentos,
+    codigos: number[],
+    monitoramentos: MonitoramentoLoja[],
+  ) => Promise<ColetaFonteSuprimentos>;
   repositorio: RepositorioRegistros;
   sinapi: RepositorioSinapi;
   /** Empresa construtora do tenant da sessão. */
@@ -140,6 +152,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     .min(1)
     .max(10)
     .refine((c) => new Set(c).size === c.length, "Códigos repetidos.");
+  const lojasMonitoradas = criarMonitoramentosLojas(config.repositorio, empresa, config.agora);
   const fontesSuprimentos = {
     async codigos(tenant: string) {
       const e = await empresa(tenant);
@@ -180,39 +193,74 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       const e = await empresa(tenant);
       if (!config.coletarFonteSuprimentos) throw Error("Fonte de suprimentos não configurada.");
       const coleta = resultadoFonteSuprimentos.parse(
-        await config.coletarFonteSuprimentos(fonte, (await fontesSuprimentos.codigos(tenant)).codigos),
+        await config.coletarFonteSuprimentos(
+          fonte,
+          (await fontesSuprimentos.codigos(tenant)).codigos,
+          await lojasMonitoradas.listar(tenant),
+        ),
       );
       if (coleta.fonte !== fonte) throw Error("Origem da coleta não corresponde à fonte.");
-      await config.repositorio.transacao(tenant, (tx) =>
-        tx.salvar("fonte_suprimentos", `${e.id}:${fonte}`, e.id, coleta),
-      );
+      const tipoRetrato =
+        fonte === "suprimentos_hiperliga" || fonte === "suprimentos_mercadolivre"
+          ? "lojas_retrato"
+          : "fonte_suprimentos";
+      await config.repositorio.transacao(tenant, async (tx) => {
+        const anterior = await tx.obter<ColetaFonteSuprimentos>(tipoRetrato, `${e.id}:${fonte}`, e.id);
+        for (const r of coleta.registros) {
+          if (r.natureza !== "preco_anunciado") continue;
+          const antes = anterior?.registros.find(
+            (a) =>
+              a.id === r.id &&
+              a.sku === r.sku &&
+              a.descricao === r.descricao &&
+              a.unidade === r.unidade &&
+              a.cep === r.cep,
+          );
+          if (r.natureza === "preco_anunciado" && antes?.valorCentavos && r.valorCentavos) {
+            r.precoAnteriorCentavos = antes.valorCentavos;
+            r.variacaoCentavos = r.valorCentavos - antes.valorCentavos;
+          }
+        }
+        await tx.salvar(tipoRetrato, `${e.id}:${fonte}`, e.id, coleta);
+        if (coleta.registros.some((r) => r.natureza === "preco_anunciado")) {
+          const dia = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Cuiaba",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).format(new Date(coleta.coletadoEm));
+          await tx.salvar("lojas_historico", `${e.id}:${fonte}:${dia}`, e.id, coleta);
+        }
+      });
       return coleta.registros.length;
     },
     async consultar(tenant: string) {
       const e = await empresa(tenant);
       return config.repositorio.transacao(tenant, async (tx) =>
-        (await tx.listar<ColetaFonteSuprimentos>("fonte_suprimentos", e.id)).map((c) => {
-          // Retratos anteriores podem ter capacidade ausente/zerada; preserve a origem, sem exibir referência ambígua.
-          const registros = c.registros.filter(
-            (r) =>
-              r.natureza !== "contrato_publico" ||
-              (r.unidade && !/· (?:0(?:\.0+)?|capacidade não informada) /.test(r.unidade)),
-          );
-          const ocultados = c.registros.length - registros.length;
-          return {
-            ...c,
-            cobertura: {
-              ...c.cobertura,
-              rejeitados: c.cobertura.rejeitados + ocultados,
-              descricao:
-                c.cobertura.descricao +
-                (ocultados ? ` ${ocultados} referências anteriores com embalagem inválida foram ocultadas.` : ""),
-            },
-            totalColetado: registros.length,
-            amostraLimitada: registros.length > 30,
-            registros: registros.slice(0, 30),
-          };
-        }),
+        (await tx.listar<ColetaFonteSuprimentos>("fonte_suprimentos", e.id))
+          .concat(await tx.listar<ColetaFonteSuprimentos>("lojas_retrato", e.id))
+          .map((c) => {
+            // Retratos anteriores podem ter capacidade ausente/zerada; preserve a origem, sem exibir referência ambígua.
+            const registros = c.registros.filter(
+              (r) =>
+                r.natureza !== "contrato_publico" ||
+                (r.unidade && !/· (?:0(?:\.0+)?|capacidade não informada) /.test(r.unidade)),
+            );
+            const ocultados = c.registros.length - registros.length;
+            return {
+              ...c,
+              cobertura: {
+                ...c.cobertura,
+                rejeitados: c.cobertura.rejeitados + ocultados,
+                descricao:
+                  c.cobertura.descricao +
+                  (ocultados ? ` ${ocultados} referências anteriores com embalagem inválida foram ocultadas.` : ""),
+              },
+              totalColetado: registros.length,
+              amostraLimitada: registros.length > 30,
+              registros: registros.slice(0, 30),
+            };
+          }),
       );
     },
   };
@@ -501,6 +549,42 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         return regra(() => servico.indicadores(ctx.tenantId, e.id, input.obraId, input.dataStatus));
       }),
     compras: router({
+      inteligencia: procedimentoComPermissao("construtora.orcar").query(async ({ ctx }) =>
+        inteligenciaCompras(await fontesSuprimentos.consultar(ctx.tenantId), config.agora?.()),
+      ),
+      analisarInteligencia: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ confirmado: z.literal(true) }).strict())
+        .mutation(async ({ ctx }) => {
+          exigir(ctx, "ia.usar");
+          if (!config.analisarCompras)
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Cérebro não configurado para análise de compras.",
+            });
+          const e = await empresa(ctx.tenantId);
+          const dados = inteligenciaCompras(await fontesSuprimentos.consultar(ctx.tenantId), config.agora?.());
+          if (!dados.resumo.anuncios)
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Colete preços anunciados antes de analisar.",
+            });
+          const resultado = await config.analisarCompras(ctx.tenantId, e.id, promptCompras(dados));
+          return { ...resultado, geradoEm: (config.agora?.() ?? new Date()).toISOString(), dados };
+        }),
+      estadoLojas: procedimentoComPermissao("construtora.orcar").query(() => ({
+        mercadolivre: config.lojasDisponiveis?.mercadolivre ?? false,
+        hiperliga: config.lojasDisponiveis?.hiperliga ?? false,
+        magalu: false,
+      })),
+      monitoramentosLojas: procedimentoComPermissao("construtora.orcar").query(({ ctx }) =>
+        lojasMonitoradas.listar(ctx.tenantId),
+      ),
+      salvarMonitoramentosLojas: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ itens: monitoramentosLojas, confirmado: z.literal(true) }).strict())
+        .mutation(({ ctx, input }) => {
+          exigir(ctx, "automacao.administrar");
+          return regra(() => lojasMonitoradas.salvar(ctx.tenantId, input.itens, autor(ctx)));
+        }),
       codigosMonitorados: procedimentoComPermissao("construtora.orcar").query(({ ctx }) =>
         fontesSuprimentos.codigos(ctx.tenantId),
       ),
@@ -821,3 +905,5 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     }),
   };
 }
+
+export type { MonitoramentoLoja } from "./monitoramentos-lojas.ts";

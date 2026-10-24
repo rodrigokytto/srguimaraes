@@ -116,3 +116,48 @@
   text-align: left;
   padding: 10px 0;
 }
+
+.sup-monitoramento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.sup-monitoramento h4 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.sup-monitoramento label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.sup-monitoramento input,
+.sup-monitoramento select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+}
+@media (max-width: 700px) {
+  .sup-monitoramento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sup-marketplaces fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 12px;
+}
+.sup-marketplaces legend {
+  font-weight: 600;
+  margin-bottom: 12px;
+}

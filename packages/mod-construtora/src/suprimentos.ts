@@ -18,7 +18,7 @@ const quantidade = z
   .max(1_000_000)
   .refine((n) => Math.abs(n * 1000 - Math.round(n * 1000)) < 0.000001, "Use até três casas decimais.");
 const dinheiro = z.number().int().nonnegative().max(100_000_000_000);
-export const demandaMaterial = z
+const demandaMaterial = z
   .object({
     referenciaTecnica: texto,
     marca: texto,
@@ -30,7 +30,7 @@ export const demandaMaterial = z
     condicaoPagamento: pagamento,
   })
   .strict();
-export const cotacaoMaterial = z
+const cotacaoMaterial = z
   .object({
     id: z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/),
     fornecedor: texto,

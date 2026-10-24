@@ -67,17 +67,28 @@ export function criarServicoAvisos(c: {
   repositorio: RepositorioRegistros;
   segredo: string | undefined;
   env: NodeJS.ProcessEnv;
+  escopoAmbiente?: () => Promise<{ tenantId: string; empresaId: string } | null>;
   requisitar?: typeof fetch;
   abrirSmtp?: () => Duplex;
   agora?: () => Date;
+  /** Espera entre consultas ao WAHA enquanto a sessão inicia (nos testes, imediata). */
+  esperar?: (ms: number) => Promise<void>;
 }) {
   const cofre = criarCofre(c.segredo);
   const requisitar = c.requisitar ?? requisitarHttpsPublico;
   const agora = () => c.agora?.() ?? new Date();
+  const esperar = c.esperar ?? ((ms: number) => new Promise<void>((ok) => setTimeout(ok, ms)));
   const ler = (tenant: string, empresa: string) =>
     c.repositorio.transacao(tenant, (tx) => tx.obter<Registro>("mercado_avisos", empresa));
   const gravar = (tenant: string, empresa: string, r: Registro) =>
     c.repositorio.transacao(tenant, (tx) => tx.salvar("mercado_avisos", empresa, empresa, r));
+
+  const ambienteDaEmpresa = async (tenant: string, empresa: string): Promise<ConfigNotificador> => {
+    const escopo = await c.escopoAmbiente?.();
+    return escopo?.tenantId === tenant && escopo.empresaId === empresa
+      ? lerConfigNotificador(c.env)
+      : { ligado: false, emails: [], whatsapp: [] };
+  };
 
   /** Configuração efetiva para envio (com segredos decifrados). */
   async function configEfetiva(
@@ -86,7 +97,7 @@ export function criarServicoAvisos(c: {
   ): Promise<{ config: ConfigNotificador; origem: VisaoAvisos["origem"]; reg: Registro | null }> {
     const reg = await ler(tenant, empresa);
     if (!reg) {
-      const env = lerConfigNotificador(c.env);
+      const env = await ambienteDaEmpresa(tenant, empresa);
       const vazio = !env.smtp && !env.waha && !env.emails.length && !env.whatsapp.length;
       return { config: env, origem: vazio ? "vazia" : "ambiente", reg: null };
     }
@@ -101,6 +112,11 @@ export function criarServicoAvisos(c: {
       };
     if (reg.waha?.chave)
       config.waha = { url: reg.waha.url, sessao: reg.waha.sessao, chave: cofre.decifrar(reg.waha.chave) };
+    else {
+      // Servidor WAHA da empresa configurado no serviço (Secret Manager): vale sem digitar a chave na tela.
+      const doServidor = (await ambienteDaEmpresa(tenant, empresa)).waha;
+      if (doServidor && (!reg.waha || reg.waha.url === doServidor.url)) config.waha = { ...doServidor };
+    }
     return { config, origem: "plataforma", reg };
   }
 
@@ -133,10 +149,15 @@ export function criarServicoAvisos(c: {
               senhaGuardada: true,
             }
           : null,
-      waha: reg?.waha
-        ? { url: reg.waha.url, sessao: reg.waha.sessao, chaveGuardada: !!reg.waha.chave }
-        : config.waha
-          ? { url: config.waha.url, sessao: config.waha.sessao, chaveGuardada: true }
+      waha: config.waha
+        ? {
+            url: config.waha.url,
+            sessao: config.waha.sessao,
+            chaveGuardada: true,
+            doServidor: !reg?.waha?.chave,
+          }
+        : reg?.waha
+          ? { url: reg.waha.url, sessao: reg.waha.sessao, chaveGuardada: !!reg.waha.chave, doServidor: false }
           : null,
       canaisProntos: prontos,
       cofreDisponivel: cofre.disponivel,
@@ -196,14 +217,24 @@ export function criarServicoAvisos(c: {
               porta: e.smtp.porta,
               usuario: e.smtp.usuario,
               remetente: e.smtp.remetente,
-              senha: e.smtp.senha ? cofre.cifrar(e.smtp.senha) : (atual?.smtp?.senha ?? null),
+              senha: e.smtp.senha
+                ? cofre.cifrar(e.smtp.senha)
+                : atual?.smtp?.host === e.smtp.host &&
+                    atual.smtp.porta === e.smtp.porta &&
+                    atual.smtp.usuario === e.smtp.usuario
+                  ? atual.smtp.senha
+                  : null,
             }
           : null,
         waha: e.waha
           ? {
               url: e.waha.url.replace(/\/$/, ""),
               sessao: e.waha.sessao,
-              chave: e.waha.chave ? cofre.cifrar(e.waha.chave) : (atual?.waha?.chave ?? null),
+              chave: e.waha.chave
+                ? cofre.cifrar(e.waha.chave)
+                : atual?.waha?.url === e.waha.url.replace(/\/$/, "")
+                  ? atual.waha.chave
+                  : null,
             }
           : null,
         atualizadoEm: agora().toISOString(),
@@ -240,35 +271,49 @@ export function criarServicoAvisos(c: {
         codigo: null,
         detalhe: null,
       };
-      if (acao === "iniciar") {
+      const iniciar = async () => {
         let r = await chamarWaha(tenant, empresa, "POST", "/api/sessions/{s}/start");
         if (r.status === 404) {
           const { config } = await configEfetiva(tenant, empresa);
           r = await chamarWaha(tenant, empresa, "POST", "/api/sessions", { name: config.waha?.sessao, start: true });
         }
+        if (r.status === 401 || r.status === 403) throw Error("WAHA recusou a chave de acesso (HTTP 401/403).");
         if (r.status >= 400 && r.status !== 422) throw Error(`WAHA respondeu HTTP ${r.status} ao iniciar a sessão.`);
-      }
+      };
+      const lerStatus = async (): Promise<RespostaWaha> => {
+        const s = await chamarWaha(tenant, empresa, "GET", "/api/sessions/{s}");
+        if (s.status === 401 || s.status === 403) throw Error("WAHA recusou a chave de acesso (HTTP 401/403).");
+        if (s.status === 404)
+          return { ...vazio, status: "INEXISTENTE", detalhe: "Sessão ainda não existe: clique em Gerar QR code." };
+        if (s.status >= 400) throw Error(`WAHA respondeu HTTP ${s.status}.`);
+        const me = (s.json?.me ?? null) as { id?: string } | null;
+        return { ...vazio, status: String(s.json?.status ?? "DESCONHECIDO"), conectadoComo: mascarar(me?.id) };
+      };
       if (acao === "codigo") {
-        if (!numero) throw Error("Informe o número do aparelho que vai parear.");
+        if (!numero) throw Error("Informe o número do WhatsApp que vai enviar os avisos.");
+        if ((await lerStatus()).status !== "SCAN_QR_CODE") await iniciar();
         const r = await chamarWaha(tenant, empresa, "POST", "/api/{s}/auth/request-code", { phoneNumber: numero });
         if (r.status >= 400) throw Error(`WAHA respondeu HTTP ${r.status} ao pedir o código.`);
         return { ...vazio, status: "SCAN_QR_CODE", codigo: typeof r.json?.code === "string" ? r.json.code : null };
       }
-      const s = await chamarWaha(tenant, empresa, "GET", "/api/sessions/{s}");
-      if (s.status === 401 || s.status === 403) throw Error("WAHA recusou a chave (HTTP 401/403).");
-      if (s.status === 404)
-        return { ...vazio, status: "INEXISTENTE", detalhe: "Sessão ainda não existe: use Iniciar sessão." };
-      if (s.status >= 400) throw Error(`WAHA respondeu HTTP ${s.status}.`);
-      const status = String(s.json?.status ?? "DESCONHECIDO");
-      const me = (s.json?.me ?? null) as { id?: string } | null;
-      const resposta: RespostaWaha = { ...vazio, status, conectadoComo: mascarar(me?.id) };
-      if (acao === "qr" && status === "SCAN_QR_CODE") {
+      if (acao === "iniciar") await iniciar();
+      let resposta = await lerStatus();
+      if (acao === "qr") {
+        // Um clique só: cria/inicia a sessão parada e espera o WAHA ficar pronto para o pareamento.
+        if (["INEXISTENTE", "STOPPED", "STOPPED_BY_USER", "FAILED"].includes(resposta.status)) await iniciar();
+        for (let i = 0; i < 6 && !["SCAN_QR_CODE", "WORKING"].includes(resposta.status); i++) {
+          if (i > 0 || resposta.status !== "INEXISTENTE") await esperar(1_500);
+          resposta = await lerStatus();
+        }
+        if (resposta.status === "WORKING") return { ...resposta, detalhe: "O aparelho já está conectado." };
+        if (resposta.status !== "SCAN_QR_CODE")
+          return { ...resposta, detalhe: "O WAHA ainda está iniciando a sessão; clique de novo em alguns segundos." };
         const q = await chamarWaha(tenant, empresa, "GET", "/api/{s}/auth/qr?format=image");
         const data = q.json?.data,
           tipo = q.json?.mimetype;
         if (typeof data === "string" && /^image\/(png|jpeg)$/.test(String(tipo)) && data.length < 200_000)
-          resposta.qr = `data:${tipo};base64,${data}`;
-        else resposta.detalhe = "O WAHA não devolveu o QR code; tente de novo em alguns segundos.";
+          resposta = { ...resposta, qr: `data:${tipo};base64,${data}` };
+        else resposta = { ...resposta, detalhe: "O WAHA não devolveu o QR code; tente de novo em alguns segundos." };
       }
       return resposta;
     },
@@ -277,12 +322,13 @@ export function criarServicoAvisos(c: {
   /** Notificador da rotina: lê a configuração da empresa a cada envio (vale a tela, senão o ambiente). */
   const notificador: Notificador = {
     async canais(alvo) {
-      if (!alvo) return criarNotificador(lerConfigNotificador(c.env)).canais();
+      if (!alvo) return [];
       const { config } = await configEfetiva(alvo.tenant, alvo.empresa);
       return criarNotificador(config).canais();
     },
     async enviar(m, alvo) {
-      const config = alvo ? (await configEfetiva(alvo.tenant, alvo.empresa)).config : lerConfigNotificador(c.env);
+      if (!alvo) return [];
+      const config = (await configEfetiva(alvo.tenant, alvo.empresa)).config;
       return criarNotificador(config, { abrirSmtp: c.abrirSmtp, requisitar, agora }).enviar(m);
     },
   };

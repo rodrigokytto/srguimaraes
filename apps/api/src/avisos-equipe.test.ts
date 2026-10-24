@@ -67,9 +67,8 @@ describe("avisos à equipe configurados na plataforma", () => {
     expect(await s.notificador.canais({ tenant: T, empresa: E })).toEqual(["whatsapp"]);
     // Outra empresa não enxerga a configuração.
     expect((await s.servico.consultar(T, "00000000-0000-4000-8000-000000000099")).origem).toBe("vazia");
-    await expect(
-      s.servico.salvar(T, E, config({ waha: { url: "https://10.0.0.5", sessao: "default" } }), "gestor"),
-    ).rejects.toThrow(/não permitido/);
+    // Rede interna é recusada já na entrada, antes de chegar ao serviço.
+    expect(() => config({ waha: { url: "https://10.0.0.5", sessao: "default" } })).toThrow(/rede interna/);
     expect(() => config({ whatsapp: ["123"] })).toThrow();
   });
 
@@ -105,7 +104,13 @@ describe("avisos à equipe configurados na plataforma", () => {
       if (url.endsWith("/auth/request-code")) return resposta({ code: "ABCD-EFGH" });
       return resposta({}, 500);
     }) as typeof fetch;
-    const s = criarServicoAvisos({ repositorio: new RegistrosMemoria(), segredo: SEGREDO, env: {}, requisitar });
+    const s = criarServicoAvisos({
+      repositorio: new RegistrosMemoria(),
+      segredo: SEGREDO,
+      env: {},
+      requisitar,
+      esperar: async () => {},
+    });
     await s.servico.salvar(T, E, config(), "gestor");
     const qr = await s.servico.waha(T, E, "qr");
     expect(qr).toMatchObject({ status: "SCAN_QR_CODE", qr: "data:image/png;base64,iVBORw0KGgo=" });
@@ -119,6 +124,38 @@ describe("avisos à equipe configurados na plataforma", () => {
     expect(ok).toMatchObject({ status: "WORKING", conectadoComo: "5565•••••0001" });
   });
 
+  it("Gerar QR code com a sessão parada: inicia, espera ficar pronta e devolve o QR", async () => {
+    let estado = "STOPPED";
+    const chamadas: string[] = [];
+    const requisitar = (async (u: string | URL | Request, init?: RequestInit) => {
+      const url = String(u).replace("https://waha.exemplo.com.br", ""),
+        metodo = init?.method ?? "GET";
+      chamadas.push(`${metodo} ${url}`);
+      if (url === "/api/sessions/default" && metodo === "GET") {
+        const atual = estado;
+        if (estado === "STARTING") estado = "SCAN_QR_CODE";
+        return resposta({ status: atual });
+      }
+      if (url === "/api/sessions/default/start") {
+        estado = "STARTING";
+        return resposta({}, 201);
+      }
+      if (url === "/api/default/auth/qr?format=image") return resposta({ mimetype: "image/png", data: "QUJD" });
+      return resposta({}, 500);
+    }) as typeof fetch;
+    const s = criarServicoAvisos({
+      repositorio: new RegistrosMemoria(),
+      segredo: SEGREDO,
+      env: {},
+      requisitar,
+      esperar: async () => {},
+    });
+    await s.servico.salvar(T, E, config(), "gestor");
+    const r = await s.servico.waha(T, E, "qr");
+    expect(r).toMatchObject({ status: "SCAN_QR_CODE", qr: "data:image/png;base64,QUJD" });
+    expect(chamadas).toContain("POST /api/sessions/default/start");
+  });
+
   it("WAHA fora do ar: erro explicado em português", async () => {
     const requisitar = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"));
     const s = criarServicoAvisos({ repositorio: new RegistrosMemoria(), segredo: SEGREDO, env: {}, requisitar });
@@ -126,10 +163,28 @@ describe("avisos à equipe configurados na plataforma", () => {
     await expect(s.servico.waha(T, E, "status")).rejects.toThrow(/Não foi possível falar com o servidor WAHA/);
   });
 
+  it("WAHA do servidor (Secret Manager) vale mesmo depois de salvar a tela sem chave", async () => {
+    const s = criarServicoAvisos({
+      repositorio: new RegistrosMemoria(),
+      segredo: SEGREDO,
+      escopoAmbiente: async () => ({ tenantId: T, empresaId: E }),
+      env: { WAHA_URL: "https://waha.exemplo.com.br", WAHA_CHAVE: "k" },
+    });
+    expect((await s.servico.consultar(T, E)).waha).toMatchObject({ doServidor: true, chaveGuardada: true });
+    const v = await s.servico.salvar(
+      T,
+      E,
+      config({ waha: { url: "https://waha.exemplo.com.br", sessao: "default" } }),
+      "gestor",
+    );
+    expect(v).toMatchObject({ origem: "plataforma", canaisProntos: ["whatsapp"], waha: { doServidor: true } });
+  });
+
   it("sem configuração na tela vale o ambiente (MERCADO_AVISOS)", async () => {
     const s = criarServicoAvisos({
       repositorio: new RegistrosMemoria(),
       segredo: SEGREDO,
+      escopoAmbiente: async () => ({ tenantId: T, empresaId: E }),
       env: {
         EQUIPE_WHATSAPP: "5565900000001",
         WAHA_URL: "https://waha.exemplo.com.br",
@@ -141,4 +196,38 @@ describe("avisos à equipe configurados na plataforma", () => {
     expect(v).toMatchObject({ origem: "ambiente", ligado: true, canaisProntos: ["whatsapp"] });
     expect(await s.notificador.canais({ tenant: T, empresa: E })).toEqual(["whatsapp"]);
   });
+});
+
+it("credenciais globais valem só para a empresa vinculada e fixam a sessão", async () => {
+  const requisitar = vi.fn<typeof fetch>().mockResolvedValue(resposta({ status: "WORKING" }));
+  const s = criarServicoAvisos({
+    repositorio: new RegistrosMemoria(),
+    segredo: SEGREDO,
+    env: { WAHA_URL: "https://waha.exemplo.com.br", WAHA_CHAVE: "chave-global", WAHA_SESSAO: "casanova" },
+    escopoAmbiente: async () => ({ tenantId: T, empresaId: E }),
+    requisitar,
+  });
+  expect((await s.servico.consultar("outro-tenant", E)).waha).toBeNull();
+  expect((await s.servico.consultar(T, "outra-empresa")).waha).toBeNull();
+  await s.servico.salvar(
+    T,
+    E,
+    config({ waha: { url: "https://waha.exemplo.com.br", sessao: "outra-sessao" } }),
+    "gestor",
+  );
+  expect((await s.servico.consultar(T, E)).waha?.sessao).toBe("casanova");
+  await s.servico.waha(T, E, "status");
+  expect(String(requisitar.mock.calls[0]?.[0])).toContain("/sessions/casanova");
+  expect(await s.notificador.canais()).toEqual([]);
+});
+it("não leva chave guardada do WAHA para um novo domínio", async () => {
+  const s = criarServicoAvisos({ repositorio: new RegistrosMemoria(), segredo: SEGREDO, env: {} });
+  await s.servico.salvar(T, E, config(), "gestor");
+  const v = await s.servico.salvar(
+    T,
+    E,
+    config({ waha: { url: "https://outro.exemplo.com.br", sessao: "default" } }),
+    "gestor",
+  );
+  expect(v.waha?.chaveGuardada).toBe(false);
 });

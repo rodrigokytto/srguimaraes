@@ -138,3 +138,24 @@ it("contagem inválida não vira coleta concluída", async () => {
   await c.executarAdicionais(T, E);
   expect((await c.listar(T, E))[0]?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 0 });
 });
+
+it("persiste Retry-After por empresa e fonte inclusive ao mudar o dia", async () => {
+  const { ErroColetaAdiada } = await import("./coletas.ts");
+  let agora = new Date("2026-10-24T23:00:00-04:00");
+  const executar = vi
+    .fn()
+    .mockRejectedValueOnce(new ErroColetaAdiada("2026-10-25T02:00:00-04:00"))
+    .mockResolvedValue(1);
+  const c = new ControleColetas(
+    new RegistrosMemoria(),
+    [{ id: "loja", nome: "Loja", grupo: "publica", executar }],
+    () => agora,
+  );
+  await c.executarAdicionais(T, E);
+  agora = new Date("2026-10-25T01:00:00-04:00");
+  await c.executarAdicionais(T, E);
+  expect(executar).toHaveBeenCalledTimes(1);
+  agora = new Date("2026-10-25T02:01:00-04:00");
+  await c.executarAdicionais(T, E);
+  expect(executar).toHaveBeenCalledTimes(2);
+});

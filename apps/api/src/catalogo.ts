@@ -60,6 +60,7 @@ import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
 import { coletarCatalogoConstrucao, coletarPrecosConstrucao } from "./fonte-suprimentos.ts";
+import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 import { anunciosAcervo, fonteCaixaDaBase, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
@@ -181,13 +182,36 @@ const construtoraHabilitada =
   process.env.MODULOS_HABILITADOS.split(",")
     .map((m) => m.trim())
     .includes("construtora");
+const mercadoLivrePronto =
+  Boolean(process.env.MERCADO_LIVRE_ACCESS_TOKEN) && process.env.MERCADO_LIVRE_COTACOES_HOMOLOGADAS === "1";
 export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
   coletoresAdicionais: [
+    {
+      id: "suprimentos_mercadolivre",
+      nome: "Mercado Livre · itens e estimativa de frete",
+      grupo: "publica",
+      disponivel: construtoraHabilitada && mercadoLivrePronto,
+      motivoIndisponivel: mercadoLivrePronto
+        ? undefined
+        : "Aplicação autorizada, segredo e homologação da API pendentes. Configure os itens em Compras planejadas.",
+      rotina: "Diária pelo radar da instalação · America/Cuiaba",
+      executar: (tenant: string) => construtora.fontesSuprimentos.coletar(tenant, "suprimentos_mercadolivre"),
+    },
+    {
+      id: "suprimentos_magalu",
+      nome: "Magalu Empresas · catálogo e estimativa de frete",
+      grupo: "publica",
+      disponivel: false,
+      habilitadoPorPadrao: false,
+      motivoIndisponivel:
+        "Parceria/campanha B2B, credenciais e contrato de API pendentes. API seller não pesquisa o marketplace inteiro.",
+    },
     ...(
       [
         ["suprimentos_catalogo", "Compras.gov.br · catálogo técnico de materiais de construção"],
         ["suprimentos_precos", "Compras.gov.br · preços contratados MT e Brasil (amostra)"],
+        ["suprimentos_hiperliga", "Hiperliga · preços públicos de produtos com SKU"],
       ] as const
     ).map(([id, nome]) => ({
       id,
@@ -437,6 +461,10 @@ async function sitesDoTenant(tenantId: string) {
 export const usuarios = new ServicoUsuarios(registros("acesso"));
 
 const avisosEquipe = criarServicoAvisos({
+  escopoAmbiente: async () => {
+    const site = await imobiliaria.repositorio.resolverSite("casanova");
+    return site ? { tenantId: site.tenantId, empresaId: site.empresaId } : null;
+  },
   repositorio: registros("leiloes"),
   segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
   env: process.env,
@@ -549,6 +577,9 @@ export const otica = criarModuloOtica({
  * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
 export const construtora = criarModuloConstrutora({
+  analisarCompras: temIA
+    ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "copiloto", prompt })
+    : undefined,
   mercado: async (ctx, site) => {
     if (!ctx.servicos.existe("leiloes.inteligenciaConstrutora")) return null;
     return ctx.servicos
@@ -557,10 +588,14 @@ export const construtora = criarModuloConstrutora({
   },
   repositorio: registros("construtora"),
   sinapi: bancoGrupo ? new SinapiPostgres(bancoGrupo) : new SinapiMemoria(),
-  coletarFonteSuprimentos: (fonte, codigos) =>
-    fonte === "suprimentos_catalogo"
-      ? coletarCatalogoConstrucao()
-      : coletarPrecosConstrucao(fetch, new Date(), codigos),
+  lojasDisponiveis: { mercadolivre: mercadoLivrePronto, hiperliga: true },
+  coletarFonteSuprimentos: (fonte, codigos, monitoramentos) => {
+    if (fonte === "suprimentos_catalogo") return coletarCatalogoConstrucao();
+    if (fonte === "suprimentos_precos") return coletarPrecosConstrucao(fetch, new Date(), codigos);
+    if (fonte === "suprimentos_hiperliga") return coletarHiperliga();
+    if (!mercadoLivrePronto) throw Error("Mercado Livre aguarda autorização e homologação.");
+    return coletarMercadoLivre(monitoramentos, process.env.MERCADO_LIVRE_ACCESS_TOKEN ?? "");
+  },
   resolverEmpresa: async (tenant) => ({
     id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
     nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",

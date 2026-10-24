@@ -30,7 +30,7 @@ export type ObraInteligencia = Pick<
 > & {
   endereco: Pick<Obra["endereco"], "cidade" | "bairro" | "uf">;
 };
-export const CIDADES_INTELIGENCIA = [
+const CIDADES_INTELIGENCIA = [
   "Tangará da Serra",
   "Barra do Bugres",
   "Nova Olímpia",

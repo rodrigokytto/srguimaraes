@@ -1,0 +1,142 @@
+import { describe, expect, it, vi } from "vitest";
+import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
+
+const produto = {
+  id: 1,
+  name: "Material fictício 25 kg",
+  sku: "TESTE25",
+  type: "simple",
+  permalink: "https://loja.hiperliga.com.br/product/teste/",
+  is_in_stock: true,
+  is_purchasable: true,
+  is_password_protected: false,
+  prices: { price: "7500", currency_code: "BRL", currency_minor_unit: 2, price_range: null },
+};
+describe("leitura de lojas sem compra", () => {
+  it("Hiperliga respeita robots e publica somente preço de produto simples em reais", async () => {
+    const buscar = vi.fn<typeof fetch>(async (url) =>
+      String(url).endsWith("robots.txt")
+        ? new Response("User-agent: *\nDisallow: /wp-admin/")
+        : Response.json(
+            [
+              produto,
+              { ...produto, id: 2, type: "variable" },
+              { ...produto, id: 3, prices: { ...produto.prices, price: "0" } },
+              { ...produto, id: 4, description: "Dado privado descartado", name: "Outro produto" },
+            ],
+            { headers: { "x-wp-total": "4", "x-wp-totalpages": "1" } },
+          ),
+    );
+    const r = await coletarHiperliga(buscar);
+    expect(r.registros).toHaveLength(2);
+    expect(r.registros[0]?.valorCentavos).toBe(7500);
+    expect(r.cobertura.rejeitados).toBe(2);
+    expect(JSON.stringify(r)).not.toContain("Dado privado");
+  });
+  it("não contorna robots, bloqueios ou ausência de produtos elegíveis", async () => {
+    const negado = vi.fn<typeof fetch>(async () => new Response("User-agent: *\nDisallow: /"));
+    await expect(coletarHiperliga(negado)).rejects.toThrow();
+    expect(negado).toHaveBeenCalledTimes(1);
+    await expect(coletarHiperliga(async () => new Response("", { status: 403 }))).rejects.toThrow();
+  });
+  it("Mercado Livre sem credencial não faz requisição", async () => {
+    const buscar = vi.fn<typeof fetch>();
+    await expect(
+      coletarMercadoLivre(
+        [{ provedor: "mercadolivre", codigo: "MLB123456", rotulo: "Material", cep: "78300000" }],
+        "",
+        buscar,
+      ),
+    ).rejects.toThrow();
+    expect(buscar).not.toHaveBeenCalled();
+  });
+  it("Mercado Livre lê item e frete de um artigo, sem guardar vendedor ou assumir quantidade", async () => {
+    const buscar = vi.fn<typeof fetch>(async (url) =>
+      String(url).includes("shipping_options")
+        ? Response.json({
+            destination: { zip_code: "78300000" },
+            options: [
+              {
+                currency_id: "BRL",
+                cost: 15,
+                shipping_option_type: "address",
+                name: "Normal",
+                estimated_delivery_time: { date: "2026-11-01T12:00:00-04:00" },
+              },
+            ],
+          })
+        : Response.json({
+            id: "MLB123456",
+            site_id: "MLB",
+            status: "active",
+            condition: "new",
+            currency_id: "BRL",
+            price: 100,
+            available_quantity: 50,
+            title: "Material",
+            permalink: "http://produto.mercadolivre.com.br/MLB-123456-material-_JM",
+            variations: [],
+            seller_id: 999,
+            attributes: [{ id: "BRAND", value_name: "Marca" }],
+          }),
+    );
+    const r = await coletarMercadoLivre(
+      [{ provedor: "mercadolivre", codigo: "MLB123456", rotulo: "Material", cep: "78300000" }],
+      "credencial-ficticia",
+      buscar,
+    );
+    expect(r.registros[0]).toMatchObject({
+      valorCentavos: 10000,
+      freteEstimadoCentavos: 1500,
+      quantidadeFrete: 1,
+      cep: "78300000",
+    });
+    expect(JSON.stringify(r)).not.toMatch(/seller_id|available_quantity|credencial-ficticia/);
+    expect(r.registros[0]?.url).toMatch(/^https:/);
+    expect(buscar).toHaveBeenCalledTimes(2);
+  });
+  it("403 interrompe sem fallback e variação ambígua não vira preço simples", async () => {
+    const buscar = vi.fn<typeof fetch>(async () => new Response("", { status: 403 }));
+    await expect(
+      coletarMercadoLivre(
+        [{ provedor: "mercadolivre", codigo: "MLB123456", rotulo: "Material", cep: "78300000" }],
+        "teste",
+        buscar,
+      ),
+    ).rejects.toThrow();
+    expect(buscar).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("429 preserva o prazo do fornecedor e não repete a chamada", async () => {
+  const buscar = vi.fn<typeof fetch>(async () => new Response("", { status: 429, headers: { "retry-after": "7200" } }));
+  try {
+    await coletarHiperliga(buscar);
+    throw Error("deveria adiar");
+  } catch (e) {
+    expect(e).toHaveProperty("retomarEm");
+    expect(Date.parse((e as { retomarEm: string }).retomarEm)).toBeGreaterThan(Date.now() + 7_190_000);
+  }
+  expect(buscar).toHaveBeenCalledTimes(1);
+});
+it("variações Mercado Livre exigem revisão e indisponibilidade não consulta frete", async () => {
+  const item = {
+    id: "MLB123456",
+    site_id: "MLB",
+    status: "active",
+    condition: "new",
+    currency_id: "BRL",
+    price: 100,
+    available_quantity: 0,
+    title: "Material de teste",
+    permalink: "https://produto.mercadolivre.com.br/MLB-123456-material-_JM",
+    variations: [],
+  };
+  const config = [{ provedor: "mercadolivre" as const, codigo: "MLB123456", rotulo: "Material", cep: "78300000" }];
+  const buscar = vi.fn<typeof fetch>(async () => Response.json(item));
+  expect((await coletarMercadoLivre(config, "ficticio", buscar)).registros[0]?.disponibilidade).toBe("indisponivel");
+  expect(buscar).toHaveBeenCalledTimes(1);
+  await expect(
+    coletarMercadoLivre(config, "ficticio", async () => Response.json({ ...item, variations: [{ id: 1 }] })),
+  ).rejects.toThrow();
+});

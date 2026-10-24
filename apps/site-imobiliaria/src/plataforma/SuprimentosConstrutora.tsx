@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import InteligenciaCompras from "./InteligenciaCompras";
+import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./grupo.css";
 import "./suprimentos.css";
 
@@ -336,6 +338,8 @@ export default function SuprimentosConstrutora() {
           )}
         </section>
       )}
+      <MarketplacesSuprimentos />
+      <InteligenciaCompras />
       <ReferenciasSuprimentos />
       <section className="grupo-cartao">
         <h2>Conexões de preços e sinais territoriais</h2>
@@ -346,9 +350,9 @@ export default function SuprimentosConstrutora() {
         </p>
         <Link to="/plataforma/integracoes">Conferir integrações existentes</Link>
         <p className="grupo-ajuda">
-          Os agentes CATMAT e compras públicas usam a rotina diária da instalação quando habilitados na Central. Lojas,
-          estoque automático e logística dependem de conexão autorizada. Preços e prazos desconhecidos permanecem
-          desconhecidos.
+          Os agentes CATMAT, compras públicas e catálogo Hiperliga usam a rotina diária da instalação quando habilitados
+          na Central. Lojas, estoque automático e logística dependem de conexão autorizada. Preços e prazos
+          desconhecidos permanecem desconhecidos.
         </p>
       </section>
     </div>
@@ -380,9 +384,14 @@ function ReferenciasSuprimentos() {
         r.dados.map((f) => (
           <article key={f.fonte}>
             <h3>
-              {f.fonte === "suprimentos_catalogo"
-                ? "Catálogo técnico CATMAT"
-                : "Preços contratados em compras públicas"}
+              {
+                {
+                  suprimentos_catalogo: "Catálogo técnico CATMAT",
+                  suprimentos_precos: "Preços contratados em compras públicas",
+                  suprimentos_hiperliga: "Preços anunciados · Hiperliga",
+                  suprimentos_mercadolivre: "Preços e frete estimado · Mercado Livre",
+                }[f.fonte]
+              }
             </h3>
             <p>
               {f.totalColetado} registro(s) no retrato · coletado em{" "}
@@ -396,7 +405,7 @@ function ReferenciasSuprimentos() {
                 <caption>Referências públicas com origem; sem cotação de frete</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Material / CATMAT</th>
+                    <th scope="col">Material / código da fonte</th>
                     <th scope="col">Referência</th>
                     <th scope="col">Fonte</th>
                   </tr>
@@ -419,8 +428,30 @@ function ReferenciasSuprimentos() {
                             })}{" "}
                             / {d.unidade}
                             <br />
-                            {d.marca} · {d.municipio}/{d.uf} ·{" "}
-                            {d.dataFato ? dataExibida(d.dataFato) : "data não informada"}
+                            {d.marca ?? "Conferir marca na fonte"}
+                            {d.municipio ? ` · ${d.municipio}/${d.uf ?? "UF não informada"}` : ""}
+                            {d.dataFato ? ` · ${dataExibida(d.dataFato)}` : ""}
+                            {d.natureza === "preco_anunciado" && (
+                              <>
+                                <br />
+                                SKU: {d.sku ?? "Não informado"} ·{" "}
+                                {d.disponibilidade === "anunciada"
+                                  ? "Disponibilidade anunciada; sem reserva"
+                                  : "Indisponível na consulta"}
+                                <br />
+                                {d.freteEstimadoCentavos === undefined
+                                  ? "Frete e prazo não confirmados"
+                                  : `Frete estimado: ${reais(d.freteEstimadoCentavos)} para um artigo/embalagem · CEP ${d.cep}`}
+                                {d.entregaEstimada &&
+                                  ` · Entrega estimada: ${new Date(d.entregaEstimada).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" })}`}
+                                {d.variacaoCentavos !== undefined && (
+                                  <>
+                                    <br />
+                                    Variação desde a coleta anterior do mesmo anúncio: {reais(d.variacaoCentavos)}
+                                  </>
+                                )}
+                              </>
+                            )}
                           </>
                         )}
                       </td>
