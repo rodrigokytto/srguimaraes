@@ -30,6 +30,7 @@ import {
   registros,
   usuarios,
 } from "./catalogo.ts";
+import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
@@ -206,27 +207,17 @@ if (ativos.has("canais")) {
   });
 }
 
-/** Replay operacional protegido: scheduler/worker pode recuperar consumidores que falharam. */
-app.post("/interno/eventos/reprocessar", async (req, reply) => {
-  const esperado = process.env.AGENDADOR_TOKEN;
-  const recebido = req.headers["x-agendador-token"];
-  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
-    return reply.code(404).send({ erro: "Não encontrado." });
-  const corpo = z
-    .object({ tenantId: z.string().uuid(), limite: z.number().int().min(1).max(100).default(50) })
-    .safeParse(req.body ?? {});
-  if (!corpo.success) return reply.code(400).send({ erro: "Informe tenantId e um limite entre 1 e 100." });
-  const pedidos = await reprocessarEventosPedidos(
-    imobiliaria.repositorio,
-    eventos,
-    corpo.data.tenantId,
-    corpo.data.limite,
-  );
-  return { pedidos, barramento: await eventos.reprocessar(corpo.data.tenantId, corpo.data.limite) };
+registrarRecuperacaoEventos(app, {
+  segredo: () => process.env.AGENDADOR_TOKEN,
+  resolverSite: (site) => imobiliaria.repositorio.resolverSite(site),
+  pedidos: (tenant, limite) => reprocessarEventosPedidos(imobiliaria.repositorio, eventos, tenant, limite),
+  barramento: (tenant, limite, tipos) => eventos.reprocessar(tenant, limite, tipos),
 });
 // ---------- Imobiliária: login do painel, feed dos portais, sitemap ----------
 
 const PERMISSOES_EQUIPE = [
+  "crm.ler",
+  "crm.oportunidade.gravar",
   "crm.comercial.ler",
   "crm.comercial.gravar",
   "imobiliaria.ler",

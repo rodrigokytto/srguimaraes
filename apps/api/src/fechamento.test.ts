@@ -60,6 +60,13 @@ it("vincula contrato à pessoa correta e contabiliza somente receita liquidada, 
     const contexto = { tenantId: tenant, usuarioId: "teste", permissoes: new Set(["*"]), db, eventos, servicos };
     const chamar = crmRouter.createCaller(contexto);
     const [o] = await chamar.oportunidades.agenda({});
+    expect(await chamar.fechamento.listar({ empresaId: empresa })).toMatchObject([{ id: o!.id, contratoId: null }]);
+    expect(await chamar.fechamento.listar({ empresaId: faker.string.uuid() })).toEqual([]);
+    expect(
+      await crmRouter
+        .createCaller({ ...contexto, tenantId: faker.string.uuid() })
+        .fechamento.listar({ empresaId: empresa }),
+    ).toEqual([]);
     const cliente = await portal.convidar(escopo, {
       nome: faker.person.fullName(),
       login: "cliente-teste",
@@ -77,6 +84,9 @@ it("vincula contrato à pessoa correta e contabiliza somente receita liquidada, 
     const vinculado = await chamar.fechamento.vincular(vinculo);
     expect(vinculado).toMatchObject({ confirmado: false });
     expect(vinculado).not.toHaveProperty("receitaLiquidaCentavos");
+    expect(await chamar.fechamento.listar({ empresaId: empresa })).toMatchObject([
+      { id: o!.id, contratoId: contrato.id },
+    ]);
     await chamar.fechamento.vincular(vinculo);
     await portal.confirmarContrato(escopo, contrato.id, {
       data: "2026-10-01",

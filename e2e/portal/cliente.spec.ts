@@ -150,6 +150,7 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
   await page.getByLabel("Valor (R$)", { exact: true }).fill("1200");
   await page.getByLabel("Vencimento", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Natureza", { exact: true }).selectOption("repasse");
+  await page.getByLabel("Classificação financeira", { exact: true }).selectOption("terceiros");
   await page.getByLabel("Referência única da cobrança").fill(`repasse-${chave}`);
   await page.getByRole("button", { name: "Publicar registro" }).click();
   await expect(page.getByRole("heading", { name: `Repasse fictício ${chave}` })).toBeVisible();
