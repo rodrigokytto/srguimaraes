@@ -1,9 +1,11 @@
 import { BellRing, CheckCircle2, Link2, QrCode, RefreshCw, Save, Send, Smartphone } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import "./mercado-diario.css";
 
 /*
  * Avisos à equipe, configurados aqui: e-mails e WhatsApps da equipe, SMTP, servidor WAHA (pareamento do
@@ -256,6 +258,10 @@ export function AvisosEquipe() {
     [erro, setErro] = useState(""),
     [resultado, setResultado] = useState(""),
     [abrirCanais, setAbrirCanais] = useState<boolean | null>(null);
+  // Link direto (/plataforma/integracoes#whatsapp-waha): rola até a seção quando ela carrega.
+  useEffect(() => {
+    if (v && window.location.hash === "#whatsapp-waha") document.getElementById("whatsapp-waha")?.scrollIntoView();
+  }, [v]);
   useEffect(() => {
     if (r.dados) {
       setV(r.dados);
@@ -296,11 +302,11 @@ export function AvisosEquipe() {
     }
   };
   return (
-    <section className="mdi-bloco" aria-labelledby="mdi-avisos">
+    <section id="whatsapp-waha" className="mdi-bloco mercado-diario mdi-avisos" aria-labelledby="mdi-avisos">
       <div className="mdi-topo">
         <div>
           <h2 id="mdi-avisos">
-            <BellRing aria-hidden="true" className="mdi-ico-titulo" /> Avisos à equipe
+            <BellRing aria-hidden="true" className="mdi-ico-titulo" /> WhatsApp interno (WAHA) e e-mail da equipe
           </h2>
           <p>
             Resumo diário e alertas das fontes por e-mail e WhatsApp, só para a equipe. Canais prontos:{" "}
@@ -365,5 +371,27 @@ export function AvisosEquipe() {
         </details>
       )}
     </section>
+  );
+}
+
+/** Resumo curto para outras telas: estado dos avisos e atalho para a configuração em Integrações. */
+export function ResumoAvisos() {
+  const ambiente = useAmbiente(),
+    pode = temPermissao(ambiente, "integracoes.verificar");
+  const r = useCarregar(
+    () => (pode ? api.leiloes.mercado.avisos.consultar.query({ site: SITE }) : Promise.resolve(null)),
+    [pode],
+  );
+  if (!pode || !r.dados) return null;
+  const v = r.dados;
+  return (
+    <p className={v.ligado ? "mdi-aviso" : "mdi-vazio"}>
+      <BellRing aria-hidden="true" className="mdi-ico" /> Avisos à equipe:{" "}
+      <strong>{v.ligado ? "ligados" : "desligados"}</strong> · canais prontos:{" "}
+      {v.canaisProntos.length
+        ? v.canaisProntos.map((c) => (c === "email" ? "e-mail" : "WhatsApp")).join(" e ")
+        : "nenhum"}{" "}
+      · <Link to="/plataforma/integracoes#whatsapp-waha">configurar em Integrações</Link>
+    </p>
   );
 }

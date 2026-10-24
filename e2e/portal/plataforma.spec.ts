@@ -199,7 +199,11 @@ test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro
   await expect(page.getByText(/Anúncio de Grupo Moradda salvo/)).toBeVisible();
   await expect(page.getByRole("cell", { name: "Grupo Moradda" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Construtoras e lançamentos da região/ })).toBeVisible();
-  // Avisos à equipe: configura WhatsApp pelo WAHA (fictício), a chave não volta para a tela, e liga com confirmação.
+  // Avisos: resumo aqui e configuração completa em Integrações.
+  await expect(page.getByRole("link", { name: "configurar em Integrações" })).toBeVisible();
+  await page.getByRole("link", { name: "configurar em Integrações" }).click();
+  await expect(page.getByRole("heading", { name: /WhatsApp interno \(WAHA\)/ })).toBeVisible();
+  // WAHA nas integrações: configura WhatsApp pelo WAHA (fictício), a chave não volta para a tela, e liga com confirmação.
   await expect(page.getByText(/Avisos (des)?ligados/)).toBeVisible();
   if (await page.getByText("Avisos ligados").isVisible())
     await page.getByRole("button", { name: "Desligar avisos" }).click();
@@ -218,6 +222,7 @@ test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro
   await expect(page.getByText("Avisos ligados")).toBeVisible();
   await page.getByRole("button", { name: "Desligar avisos" }).click();
   await expect(page.getByText("Avisos desligados")).toBeVisible();
+  expect(await semRolagem(page)).toBe(true);
   expect(await semRolagem(page)).toBe(true);
   await page.screenshot({ path: `test-results/mercado-do-dia-${test.info().project.name}.png`, fullPage: true });
   expect(erros).toEqual([]);

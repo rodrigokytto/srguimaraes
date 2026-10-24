@@ -359,3 +359,9 @@
   align-self: center;
   white-space: nowrap;
 }
+
+.mdi-avisos {
+  margin-bottom: 24px;
+  border-top: 0;
+  padding-top: 0;
+}

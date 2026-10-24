@@ -64,7 +64,7 @@ Regras:
   mercado) saem pelo servidor WAHA da empresa (`apps/api/src/notificador.ts`). Só números da equipe, cadastrados
   por quem administra; nunca cliente, lead ou oferta. Risco aceito: WAHA não é API oficial e o número pode ser
   bloqueado pela Meta, então use um número dedicado e mantenha o e-mail como canal paralelo.
-  A configuração (destinatários, SMTP, WAHA e chave geral) fica na tela `/plataforma/mercado`, por empresa, com
+  A configuração (destinatários, SMTP, WAHA e chave geral) fica em Integrações (`/plataforma/integracoes#whatsapp-waha`), por empresa, com
   senha e chave cifradas (`apps/api/src/avisos-equipe.ts`); nada é enviado sem a chave geral ligada.
 
 ## IA da plataforma

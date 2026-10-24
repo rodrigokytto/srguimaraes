@@ -123,7 +123,8 @@ Como funciona:
 
 ## Configurar e ativar pela plataforma (sem Terminal)
 
-Em `/plataforma/mercado`, seção **Avisos à equipe** (permissão `integracoes.verificar`):
+Em **Integrações** (`/plataforma/integracoes`), seção **WhatsApp interno (WAHA) e e-mail da equipe** (permissão
+`integracoes.verificar`). A tela Mercado do dia mostra o estado dos avisos e um atalho para lá.
 1. **Configurar canais:**
    - e-mails da equipe;
    - WhatsApps da equipe (podem ficar em branco até o número chegar);
