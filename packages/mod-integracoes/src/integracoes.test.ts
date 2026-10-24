@@ -182,3 +182,20 @@ it("controle dos coletores exige administração, confirmação e empresa da ses
   ).rejects.toThrow();
   await expect(operador.coletas.executar({ site: "teste", confirmado: true })).rejects.toThrow();
 });
+
+it("Selic seleciona a referência vigente sem usar a taxa futura anunciada", async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+    new Response(
+      JSON.stringify([
+        { data: "22/10/2026", valor: "99.00" },
+        { data: "20/10/2026", valor: "14.00" },
+        { data: "21/10/2026", valor: "13.75" },
+      ]),
+    ),
+  );
+  const r = await criar(fetcher).verificarPublica(T, E, "bcb");
+  expect(r.estado).toBe("validada");
+  expect(r.dados).toEqual([{ data: "21/10/2026", valor: "13.75" }]);
+  expect(r.detalhe).toContain("futura");
+  expect(fetcher.mock.calls[0]?.[0]).toContain("ultimos/7");
+});

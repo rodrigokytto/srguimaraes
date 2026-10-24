@@ -60,7 +60,7 @@ import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
-import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
+import { anunciosAcervo, fonteCaixaDaBase, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
@@ -240,7 +240,12 @@ export const integracoes = criarModuloIntegracoes({
         );
       },
     },
-    fonteCaixaMercado(),
+    fonteCaixaDaBase(async (tenant) => ({
+      oportunidades: await leiloes.repositorio.listarOportunidades(tenant),
+      importacao: (await leiloes.repositorio.listarImportacoes(tenant, 100)).find(
+        (i) => i.fonte === "caixa" && i.lidos > 0 && i.erros.length === 0,
+      ),
+    })),
     fonteKcf(),
     fonteOlx(),
     fonteDenilson(),

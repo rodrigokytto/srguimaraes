@@ -7,7 +7,7 @@ import {
   ErroFonteMercado,
   type FonteMercado,
 } from "@plataforma/mod-integracoes";
-import { lerListaCaixa, tipoDaDescricao } from "@plataforma/mod-leiloes";
+import { type Importacao, lerListaCaixa, type Oportunidade, tipoDaDescricao } from "@plataforma/mod-leiloes";
 import { requisitarPublico } from "./leitura-publica.ts";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -226,4 +226,69 @@ export async function projetarMercado(
           });
       }
   }
+}
+
+/** Projeção da base oficial já importada: nenhuma nova chamada ao endereço regional recusado. */
+export function fonteCaixaDaBase(
+  ler: (tenant: string) => Promise<{
+    oportunidades: Pick<
+      Oportunidade,
+      | "fonte"
+      | "codigoFonte"
+      | "ativo"
+      | "uf"
+      | "cidade"
+      | "bairro"
+      | "tipo"
+      | "preco"
+      | "areaPrivativa"
+      | "areaTerreno"
+      | "quartos"
+      | "vagas"
+    >[];
+    importacao: Pick<Importacao, "fim" | "dataGeracaoFonte"> | undefined;
+  }>,
+  agora = () => new Date(),
+): FonteMercado {
+  return {
+    id: "caixa",
+    nome: "Caixa · base oficial já importada (recorte MT)",
+    async coletar(tenant) {
+      const base = await ler(tenant),
+        fim = base.importacao?.fim.getTime(),
+        momento = agora().getTime();
+      if (fim === undefined || !Number.isFinite(fim) || fim > momento + 60_000 || momento - fim > 36 * 60 * 60 * 1000)
+        throw Error("Base oficial Caixa precisa ser atualizada pelo radar de leilões.");
+      const data = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(base.importacao?.dataGeracaoFonte ?? "");
+      if (!data) throw Error("Referência da base Caixa inválida.");
+      const observadoEm = `${data[3]}-${data[2]}-${data[1]}T04:00:00Z`,
+        em = Date.parse(observadoEm);
+      if (!Number.isFinite(em) || em > momento + 60_000 || momento - em > 3 * 86_400_000)
+        throw Error("Referência da base Caixa precisa ser atualizada.");
+      return base.oportunidades
+        .filter(
+          (o) => o.fonte === "caixa" && o.ativo && o.uf === "MT" && o.preco > 0 && /^\d{1,30}$/.test(o.codigoFonte),
+        )
+        .map((o) => {
+          const terreno = o.tipo === "terreno" || o.tipo === "rural";
+          return {
+            id: o.codigoFonte,
+            fonte: "caixa",
+            referencia: o.codigoFonte,
+            titulo: `${o.tipo} · Caixa ${o.codigoFonte}`,
+            url: `https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=${o.codigoFonte}`,
+            cidade: o.cidade,
+            uf: "MT" as const,
+            bairro: o.bairro,
+            tipo: o.tipo,
+            operacao: "leilao" as const,
+            preco: o.preco,
+            area: (terreno ? o.areaTerreno : o.areaPrivativa) || null,
+            baseArea: terreno ? ("terreno" as const) : ("privativa" as const),
+            observadoEm,
+            ...(terreno ? {} : { quartos: o.quartos, vagas: o.vagas }),
+          };
+        });
+    },
+  };
 }
