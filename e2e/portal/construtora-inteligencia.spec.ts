@@ -14,6 +14,23 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   );
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(String(e)));
+  await page.route("**/trpc/construtora.inteligencia*", async (route) => {
+    const resposta = await route.fetch();
+    const envelope = await resposta.json();
+    for (const item of Array.isArray(envelope) ? envelope : [envelope]) {
+      const dados = item.result?.data;
+      if (dados?.empreendimentos)
+        dados.empreendimentos.push({
+          id: "regressao-ficticia",
+          nome: "EMPREENDIMENTO-FICTICIO-COM-NOME-EXTENSO-PARA-VALIDAR-LARGURA-DA-TABELA",
+          construtora: "Empresa fictícia",
+          cidade: "Tangará da Serra",
+          situacao: "Em estudo",
+          url: "https://example.com/empreendimento-ficticio",
+        });
+    }
+    await route.fulfill({ response: resposta, json: envelope });
+  });
   await page.goto("/plataforma/construtora");
   await page.getByRole("link", { name: /Inteligência da construtora: explorar/ }).click();
   await expect(page.getByRole("heading", { name: "Construir com visão de mercado" })).toBeVisible();
@@ -21,6 +38,9 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await page.getByRole("button", { name: "Grafo da construtora", exact: true }).click();
   await expect(page.getByRole("heading", { name: "O segundo grafo do negócio" })).toBeVisible();
   await expect(page.getByRole("img", { name: /Relações territoriais/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
   await page.screenshot({ path: info.outputPath("construtora-grafo.png"), fullPage: true });
   await page.getByRole("button", { name: "Fontes e referências", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Financiamento habitacional observado" })).toBeVisible();
