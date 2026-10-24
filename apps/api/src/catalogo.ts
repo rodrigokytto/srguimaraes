@@ -537,12 +537,12 @@ export const otica = criarModuloOtica({
  * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
 export const construtora = criarModuloConstrutora({
+  repositorio: registros("construtora"),
+  sinapi: bancoGrupo ? new SinapiPostgres(bancoGrupo) : new SinapiMemoria(),
   coletarFonteSuprimentos: (fonte, codigos) =>
     fonte === "suprimentos_catalogo"
       ? coletarCatalogoConstrucao()
       : coletarPrecosConstrucao(fetch, new Date(), codigos),
-  repositorio: registros("construtora"),
-  sinapi: bancoGrupo ? new SinapiPostgres(bancoGrupo) : new SinapiMemoria(),
   resolverEmpresa: async (tenant) => ({
     id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
     nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",

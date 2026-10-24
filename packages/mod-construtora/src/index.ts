@@ -95,13 +95,13 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 export interface ConfigConstrutora {
+  coletarFonteSuprimentos?: (fonte: FonteSuprimentos, codigos: number[]) => Promise<ColetaFonteSuprimentos>;
   repositorio: RepositorioRegistros;
   sinapi: RepositorioSinapi;
   /** Empresa construtora do tenant da sessão. */
   resolverEmpresa: (tenant: string) => Promise<{ id: string; nome: string } | null>;
   /** Carrega dados de exemplo identificados no primeiro acesso (só no modo em memória). */
   exemplo?: boolean;
-  coletarFonteSuprimentos?: (fonte: FonteSuprimentos, codigos: number[]) => Promise<ColetaFonteSuprimentos>;
   agora?: () => Date;
 }
 
