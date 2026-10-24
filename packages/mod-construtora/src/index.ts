@@ -10,6 +10,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { carregarExemplo } from "./exemplo.ts";
+import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
 import {
@@ -107,6 +108,8 @@ export interface ConfigConstrutora {
   resolverEmpresa: (tenant: string) => Promise<{ id: string; nome: string } | null>;
   /** Carrega dados de exemplo identificados no primeiro acesso (só no modo em memória). */
   exemplo?: boolean;
+  /** Serviço declarado do radar, resolvido na composição da API; nenhuma leitura de outro schema. */
+  mercado?: (ctx: ContextoPlataforma & { tenantId: string }, site: string) => Promise<MercadoConstrutora | null>;
   agora?: () => Date;
 }
 
@@ -203,7 +206,42 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   const filtroObra = z.object({ obraId: z.string().uuid().optional() }).optional();
   const sinapiRef = z.object({ uf, mes, desoneracao: z.enum(["desonerado", "nao_desonerado"]) });
 
+  const entradaInteligencia = z
+    .object({
+      site: z.string().min(2).max(120),
+      cidade: z.string().trim().min(2).max(80).optional(),
+    })
+    .strict();
+  async function inteligencia(
+    ctx: ContextoPlataforma & { tenantId: string },
+    input: z.infer<typeof entradaInteligencia>,
+  ) {
+    const e = await empresa(ctx.tenantId);
+    const [obras, fonte] = await Promise.all([
+      servico.listarObras(ctx.tenantId, e.id),
+      config.mercado
+        ? config.mercado(ctx, input.site).then(
+            (mercado) => ({ mercado, falhou: false }),
+            () => ({ mercado: null, falhou: true }),
+          )
+        : Promise.resolve({ mercado: null, falhou: false }),
+    ]);
+    return {
+      ...construirInteligencia({
+        obras,
+        mercado: fonte.mercado,
+        falhaMercado: fonte.falhou,
+        cidade: input.cidade,
+        agora: config.agora?.() ?? new Date(),
+      }),
+      empresa: e,
+      exemplo,
+    };
+  }
   const r = router({
+    inteligencia: procedimentoComPermissao("construtora.ler")
+      .input(entradaInteligencia)
+      .query(({ ctx, input }) => inteligencia(ctx, input)),
     resumo: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
       const e = await empresa(ctx.tenantId);
       return {
@@ -732,11 +770,35 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       versao: "0.1.0",
       descricao:
         "Construtora do grupo: obras, orçamento com SINAPI e BDI, cronograma com caminho crítico, diário, medições com curva S/EVM, compras e vendas na planta com INCC",
-      dependeDe: ["core", "pessoas"],
+      dependeDe: ["core", "pessoas", ...(config.mercado ? ["leiloes"] : [])],
       permissoes: [...PERMISSOES_CONSTRUTORA],
       eventosPublicados: [...EVENTOS_CONSTRUTORA],
       router: r,
-      ferramentas: [ferramentaStatus, ferramentaAtrasadas, ferramentaSimulacao],
+      ferramentas: [
+        ferramentaStatus,
+        ferramentaAtrasadas,
+        ferramentaSimulacao,
+        {
+          nome: "construtora_inteligencia_territorial",
+          descricao:
+            "Consulta obras próprias e referências públicas regionais, com cobertura e oportunidades de estudo. Não coleta, não estima vendas e não executa ações comerciais.",
+          entrada: entradaInteligencia,
+          permissao: "construtora.ler",
+          efeitoColateral: false,
+          async executar(ctx, entrada) {
+            exigir(ctx, "construtora.ler");
+            const r = await inteligencia(ctx, entradaInteligencia.parse(entrada));
+            return {
+              resumo: r.resumo,
+              cobertura: r.cobertura,
+              historicoProprio: r.historicoProprio,
+              oportunidades: r.oportunidades,
+              referencias: r.referencias,
+              exemplo: r.exemplo,
+            };
+          },
+        },
+      ],
       iniciar(deps) {
         deps.servicos.registrar("construtora.comercial", comercial);
       },

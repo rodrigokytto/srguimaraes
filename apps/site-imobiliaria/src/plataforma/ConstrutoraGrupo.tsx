@@ -187,6 +187,9 @@ export default function ConstrutoraGrupo() {
           )}
         </div>
       </header>
+      <Link className="grupo-link" to="/plataforma/construtora/inteligencia">
+        Inteligência da construtora: explorar região, referências e segundo grafo
+      </Link>
       {resumo.exemplo && (
         <p className="grupo-aviso" role="note">
           <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, esta
