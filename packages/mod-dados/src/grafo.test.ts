@@ -1,5 +1,5 @@
 import { RegistrosMemoria } from "@plataforma/db";
-import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
+import { BarramentoMemoria, novoEvento, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
 import { CerebroDados, identidadeEntidade } from "./grafo.ts";
 import { criarModuloDados } from "./index.ts";
@@ -22,6 +22,41 @@ function criar() {
   return new CerebroDados(new RegistrosMemoria(), () => agora);
 }
 describe("Grafo canônico do grupo", () => {
+  it("projeta os eventos reais de venda e devolução sem multiplicar centavos ou manter situação antiga", async () => {
+    const m = criarModuloDados({
+      repositorio: new RegistrosMemoria(),
+      resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+      fonteImobiliaria: { listar: async () => [] },
+    });
+    const consumidores = m.modulo.eventosConsumidos!;
+    expect(consumidores["otica.venda.registrada"]).toBeTypeOf("function");
+    expect(consumidores["otica.venda.devolvida"]).toBeTypeOf("function");
+    const criado = novoEvento("otica.venda.registrada", T, {
+      empresaId: E,
+      vendaId: "venda-1",
+      totalCentavos: 15000,
+      status: "pendente",
+    });
+    await consumidores[criado.tipo]!(criado);
+    await consumidores[criado.tipo]!(criado);
+    expect((await m.cerebro.consultar(T, E)).nos).toEqual([
+      expect.objectContaining({
+        tipo: "venda",
+        propriedades: expect.objectContaining({ valorCentavos: 15000, situacao: "pendente" }),
+      }),
+    ]);
+    const devolvido = novoEvento("otica.venda.devolvida", T, {
+      empresaId: E,
+      vendaId: "venda-1",
+      totalCentavos: 15000,
+      status: "devolvida",
+    });
+    await consumidores[devolvido.tipo]!(devolvido);
+    const grafo = await m.cerebro.consultar(T, E);
+    expect(grafo.totalNos).toBe(1);
+    expect(grafo.nos[0]?.propriedades.situacao).toBe("devolvida");
+    expect((await m.cerebro.consultar(OUTRO_T, E)).totalNos).toBe(0);
+  });
   it("deduplica entidades e repete um lote idempotente sem criar nós novos", async () => {
     const c = criar();
     const r = await c.importar(T, E, "lote-001", [entrada()]);

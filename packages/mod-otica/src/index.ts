@@ -477,6 +477,7 @@ export function criarModuloOtica(config: ConfigOtica) {
           if (r.nova)
             await ctx.eventos.publicar("otica.venda.registrada", ctx.tenantId, {
               empresaId: e.id,
+              status: r.venda.status,
               vendaId: r.venda.id,
               lojaId: r.venda.lojaId,
               pessoaId: r.venda.pessoaId,
@@ -489,7 +490,13 @@ export function criarModuloOtica(config: ConfigOtica) {
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           const r = await regra(() => otica.pagar(ctx.tenantId, e.id, autor(ctx), input.id));
-          if (r.mudou) await ctx.eventos.publicar("otica.venda.paga", ctx.tenantId, { vendaId: r.venda.id });
+          if (r.mudou)
+            await ctx.eventos.publicar("otica.venda.paga", ctx.tenantId, {
+              empresaId: e.id,
+              vendaId: r.venda.id,
+              totalCentavos: r.venda.totalCentavos,
+              status: r.venda.status,
+            });
           return r.venda;
         }),
       cancelar: procedimentoComPermissao("otica.vender")
@@ -499,7 +506,13 @@ export function criarModuloOtica(config: ConfigOtica) {
           const r = await regra(() =>
             otica.estornar(ctx.tenantId, e.id, autor(ctx), input.id, "cancelar", input.motivo),
           );
-          if (r.mudou) await ctx.eventos.publicar("otica.venda.cancelada", ctx.tenantId, { vendaId: r.venda.id });
+          if (r.mudou)
+            await ctx.eventos.publicar("otica.venda.cancelada", ctx.tenantId, {
+              empresaId: e.id,
+              vendaId: r.venda.id,
+              totalCentavos: r.venda.totalCentavos,
+              status: r.venda.status,
+            });
           return r.venda;
         }),
       devolver: procedimentoComPermissao("otica.vender")
@@ -509,7 +522,13 @@ export function criarModuloOtica(config: ConfigOtica) {
           const r = await regra(() =>
             otica.estornar(ctx.tenantId, e.id, autor(ctx), input.id, "devolver", input.motivo),
           );
-          if (r.mudou) await ctx.eventos.publicar("otica.venda.devolvida", ctx.tenantId, { vendaId: r.venda.id });
+          if (r.mudou)
+            await ctx.eventos.publicar("otica.venda.devolvida", ctx.tenantId, {
+              empresaId: e.id,
+              vendaId: r.venda.id,
+              totalCentavos: r.venda.totalCentavos,
+              status: r.venda.status,
+            });
           return r.venda;
         }),
     }),

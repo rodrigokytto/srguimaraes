@@ -57,10 +57,10 @@ export const baseLegal = core.enum("base_legal", [
  * Nunca é apagado: revogação preenche `revogadoEm`, mantendo a prova.
  */
 export const consentimentos = core.table("consentimentos", {
-  empresaId: uuid("empresa_id"),
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: uuid("tenant_id").notNull(),
   pessoaId: uuid("pessoa_id").notNull(),
+  empresaId: uuid("empresa_id"),
   finalidade: finalidadeTratamento("finalidade").notNull(),
   baseLegal: baseLegal("base_legal").notNull(),
   canal: text("canal").notNull(),

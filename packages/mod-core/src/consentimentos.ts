@@ -62,6 +62,50 @@ export interface ServicoConsentimentos {
   possuiBase(tenantId: string, pessoaId: string, finalidade: Finalidade, empresaId?: string): Promise<boolean>;
 }
 
+export interface DecisaoConsentimento {
+  empresaId: string | null;
+  finalidade: string;
+  situacao: "concedido" | "negado" | "revogado";
+  baseLegal: string;
+  em: string;
+}
+/** Contrato consumido por Core/CRM, implementado por Pessoas sem importação circular. */
+export interface ServicoIdentidade {
+  resolver(tenantId: string, pessoaId: string): Promise<{ pessoaId: string; aliases: string[] } | null>;
+  decisoes(tenantId: string, pessoaId: string): Promise<DecisaoConsentimento[]>;
+}
+export const NOME_SERVICO_IDENTIDADE = "pessoas.identidade";
+
+export function autorizarDecisoes(
+  decisoes: DecisaoConsentimento[],
+  finalidade: Finalidade,
+  empresaId?: string,
+  agora = new Date(),
+): boolean {
+  const validas = decisoes
+    .filter(
+      (d) =>
+        d.finalidade === finalidade &&
+        new Date(d.em) <= agora &&
+        (finalidade === "compartilhamento_grupo" ||
+          (empresaId
+            ? d.empresaId === empresaId || (d.empresaId === null && d.situacao !== "concedido")
+            : d.empresaId === null)),
+    )
+    .sort(
+      (a, b) => b.em.localeCompare(a.em) || Number(a.situacao === "concedido") - Number(b.situacao === "concedido"),
+    );
+  const ultima = validas[0];
+  return (
+    !!ultima &&
+    ultima.situacao === "concedido" &&
+    ["consentimento", "execucao_contrato", "legitimo_interesse", "obrigacao_legal", "protecao_credito"].includes(
+      ultima.baseLegal,
+    ) &&
+    baseLegalAceita(finalidade, ultima.baseLegal as BaseLegal)
+  );
+}
+
 export const NOME_SERVICO_CONSENTIMENTOS = "core.consentimentos";
 
 export const NOME_SERVICO_CONSENTIMENTOS_PESSOAS = "pessoas.consentimentos";
