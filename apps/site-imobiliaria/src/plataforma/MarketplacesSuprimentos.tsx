@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import MercadoLivreConexao from "./MercadoLivreConexao";
 
 type Item = Awaited<ReturnType<typeof api.construtora.compras.monitoramentosLojas.query>>[number];
 type Linha = Item & { chave: string };
@@ -79,6 +80,7 @@ export default function MarketplacesSuprimentos() {
         <p>Consultando monitoramentos…</p>
       ) : (
         <>
+          <MercadoLivreConexao />
           <h3>Anúncios que queremos acompanhar</h3>
           <p>
             Até dez combinações de anúncio e destino por empresa. É possível preparar a seleção antes da conexão. Salvar

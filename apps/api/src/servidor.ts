@@ -25,6 +25,7 @@ import {
   integracoes,
   leiloes,
   moduloCrm,
+  oauthMercadoLivre,
   poolGrupo,
   portal,
   registros,
@@ -33,6 +34,7 @@ import {
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { politicaIndexacao } from "./indexacao.ts";
+import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
@@ -393,6 +395,7 @@ await registrarPortal(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessaoEquipe: sessaoVigente,
 });
+registrarMercadoLivre(app, { oauth: oauthMercadoLivre, sessao: sessaoVigente });
 const tentativasLogin = new Map<string, number[]>();
 app.post("/painel/entrar", async (req, reply) => {
   const corpo = z

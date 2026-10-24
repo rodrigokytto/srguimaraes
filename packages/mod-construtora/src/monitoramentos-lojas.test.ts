@@ -144,3 +144,40 @@ it("análise exige ia.usar e recebe apenas o contexto da empresa resolvida", asy
   expect(chamada[2]).toContain('"referencia":"E1"');
   expect(chamada[2]).toContain('"valorCentavos":100');
 });
+
+it("análise considera o retrato inteiro, mas a tabela continua limitada e IA ausente é declarada", async () => {
+  const m = criarModuloConstrutora({
+    repositorio: new RegistrosMemoria(),
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async (t) => ({ id: t, nome: "Construtora" }),
+    agora: () => new Date("2026-10-24T12:00:00Z"),
+    coletarFonteSuprimentos: async (fonte) => ({
+      fonte,
+      coletadoEm: "2026-10-24T12:00:00Z",
+      cobertura: { descricao: "Parcial", parcial: true, paginas: 2, totalInformado: 36, rejeitados: 0 },
+      registros: Array.from({ length: 36 }, (_, i) => ({
+        id: `hiperliga:${i + 1}`,
+        codigo: i + 1,
+        descricao: "Material público",
+        natureza: "preco_anunciado" as const,
+        url: "https://loja.hiperliga.com.br/teste",
+        valorCentavos: 100,
+        disponibilidade: "anunciada" as const,
+      })),
+    }),
+  });
+  await m.fontesSuprimentos.coletar(T, "suprimentos_hiperliga");
+  const ctx = {
+    tenantId: T,
+    usuarioId: "equipe",
+    permissoes: new Set(["construtora.orcar"]),
+    servicos: new RegistroServicos(),
+    eventos: new BarramentoMemoria(),
+  } as unknown as ContextoPlataforma;
+  const caller = m.router.createCaller(ctx);
+  expect((await caller.compras.fontes())[0]?.registros).toHaveLength(30);
+  const r = await caller.compras.inteligencia();
+  expect(r.resumo.anuncios).toBe(36);
+  expect(r.evidencias).toHaveLength(15);
+  expect(r.iaDisponivel).toBe(false);
+});

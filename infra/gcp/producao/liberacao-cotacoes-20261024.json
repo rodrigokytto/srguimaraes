@@ -1,0 +1,53 @@
+{
+  "estado": "promovida e conferida no domínio principal",
+  "conferidoEm": "2026-10-24T18:54:14-04:00",
+  "dominioPrincipal": "https://nossacasa.kytto.com.br/plataforma?locale=pt-BR",
+  "projeto": "avd-uisa-sistema-vision",
+  "servico": "casanova-teste",
+  "banco": "casanova-pg",
+  "revisao": "casanova-teste-00119-vec",
+  "trafegoPercentual": 100,
+  "revisaoReversao": "casanova-teste-00079-4dv",
+  "digestReversao": "sha256:744d4f9ba5657d4dd902fcba35c60194c404dd90552ec24e97994c2fe5e3e654",
+  "commitImagem": "ae5926867f26dfc41f80f2f5a48353c5e73601e5",
+  "imagem": "us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:388d90104313b0ae4a5c3384f977a2de229ddccf3659d98fe5e054e93324d84d",
+  "build": "e50c2b02-418b-44e7-b088-fdf61b985bf6",
+  "backup": { "id": "1792878001978", "estado": "SUCCESSFUL" },
+  "PR": "https://github.com/rrodrigogon-byte/Imob_facil/pull/40",
+  "merge": "30b9428965d5a625efacdecd8356a56312f29138",
+  "promocaoOperacao": "ea48fa91-2822-4411-84a5-233cec62a8ac",
+  "validacao": {
+    "verificar": true,
+    "jornadasLocaisAprovadas": 54,
+    "preexistentesPuladas": 4,
+    "ciAprovados": 7,
+    "modulos": 14,
+    "candidataDesktop1365": true,
+    "candidataCelular390": true,
+    "principalDesktop1365": true,
+    "principalCelular390": true,
+    "semRolagemHorizontal": true,
+    "saude": true,
+    "prontidaoPersistente": true,
+    "historicoRealMigrations": 38,
+    "novasMigrations": 0,
+    "checksumsPreservados": true,
+    "rlsIsolado": true
+  },
+  "coletas": {
+    "hiperligaRecebidos": 36,
+    "hiperligaTotalInformado": 61,
+    "hiperligaRejeitados": 25,
+    "ultimaColetaCuiaba": "2026-10-24 17:55:57",
+    "agendaExistente": "casanova-leiloes",
+    "cron": "20 6 * * *",
+    "fuso": "America/Cuiaba",
+    "habilitavelPorEmpresa": true
+  },
+  "limites": {
+    "IACompras": "bloqueada: moderação obrigatória não configurada; não homologada como análise ativa",
+    "mercadoLivre": "conta vinculada ao DevCenter; logotipo enviado; aplicação, OAuth e homologação reais ainda pendentes",
+    "magalu": "parceria/campanha B2B e homologação pendentes",
+    "comprasEMensagensAutomaticas": false
+  }
+}

@@ -113,6 +113,7 @@ export interface ConfigConstrutora {
     fonte: FonteSuprimentos,
     codigos: number[],
     monitoramentos: MonitoramentoLoja[],
+    tenant: string,
   ) => Promise<ColetaFonteSuprimentos>;
   repositorio: RepositorioRegistros;
   sinapi: RepositorioSinapi;
@@ -197,6 +198,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           fonte,
           (await fontesSuprimentos.codigos(tenant)).codigos,
           await lojasMonitoradas.listar(tenant),
+          tenant,
         ),
       );
       if (coleta.fonte !== fonte) throw Error("Origem da coleta não corresponde à fonte.");
@@ -234,7 +236,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       });
       return coleta.registros.length;
     },
-    async consultar(tenant: string) {
+    async consultar(tenant: string, limitarAmostra = true) {
       const e = await empresa(tenant);
       return config.repositorio.transacao(tenant, async (tx) =>
         (await tx.listar<ColetaFonteSuprimentos>("fonte_suprimentos", e.id))
@@ -257,8 +259,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
                   (ocultados ? ` ${ocultados} referências anteriores com embalagem inválida foram ocultadas.` : ""),
               },
               totalColetado: registros.length,
-              amostraLimitada: registros.length > 30,
-              registros: registros.slice(0, 30),
+              amostraLimitada: limitarAmostra && registros.length > 30,
+              registros: limitarAmostra ? registros.slice(0, 30) : registros,
             };
           }),
       );
@@ -549,9 +551,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         return regra(() => servico.indicadores(ctx.tenantId, e.id, input.obraId, input.dataStatus));
       }),
     compras: router({
-      inteligencia: procedimentoComPermissao("construtora.orcar").query(async ({ ctx }) =>
-        inteligenciaCompras(await fontesSuprimentos.consultar(ctx.tenantId), config.agora?.()),
-      ),
+      inteligencia: procedimentoComPermissao("construtora.orcar").query(async ({ ctx }) => ({
+        ...inteligenciaCompras(await fontesSuprimentos.consultar(ctx.tenantId, false), config.agora?.()),
+        iaDisponivel: !!config.analisarCompras,
+      })),
       analisarInteligencia: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ confirmado: z.literal(true) }).strict())
         .mutation(async ({ ctx }) => {
@@ -562,7 +565,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
               message: "Cérebro não configurado para análise de compras.",
             });
           const e = await empresa(ctx.tenantId);
-          const dados = inteligenciaCompras(await fontesSuprimentos.consultar(ctx.tenantId), config.agora?.());
+          const dados = inteligenciaCompras(await fontesSuprimentos.consultar(ctx.tenantId, false), config.agora?.());
           if (!dados.resumo.anuncios)
             throw new TRPCError({
               code: "PRECONDITION_FAILED",
