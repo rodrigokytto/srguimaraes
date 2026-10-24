@@ -20,7 +20,7 @@ set -euo pipefail
 PROJETO=avd-uisa-sistema-vision
 REGIAO=us-central1
 SERVICO=casanova-teste
-BRANCH=mercado-autonomo
+BRANCH=${BRANCH:-mercado-autonomo}
 REPO=imob-facil
 IMAGEM_BASE=us-central1-docker.pkg.dev/${PROJETO}/${REPO}/casanova-producao
 G=(--project="$PROJETO" --region="$REGIAO")
@@ -81,6 +81,12 @@ imagem() {
   git fetch origin
   local prod alvo
   alvo=$(git rev-parse "$BRANCH")
+  # O commit da imagem não inclui necessariamente a documentação do merge já aprovado.
+  # Preservar a main inteira, inclusive NOTICE, SBOM, homologação e manifesto.
+  if ! git merge-base --is-ancestor origin/main "$alvo"; then
+    echo "A branch não contém a main completa. Integre origin/main antes de construir." >&2
+    exit 3
+  fi
   prod=$(commit_producao || true)
   if [[ -z "$prod" ]]; then
     echo "Não consegui descobrir o commit em produção pela tag da imagem."
@@ -157,6 +163,22 @@ candidata() {
 promover() {
   local rev=$1
   ANTERIOR=${ANTERIOR:-$(revisao_atual)}
+  # Conferir o commit da própria imagem candidata, não só o HEAD da pasta local.
+  local digest alvo referencia descricao backup
+  git fetch origin main
+  digest=$(gcloud run revisions describe "$rev" "${G[@]}" --format='value(status.imageDigest)')
+  [[ "$digest" == "${IMAGEM_BASE}@sha256:"* ]] || { echo "Imagem candidata inesperada." >&2; exit 3; }
+  referencia=$(gcloud artifacts docker tags list "$IMAGEM_BASE" --project="$PROJETO" \
+    --format='value(tag)' --filter="version~${digest##*@sha256:}" | sed -n 's#.*portal-\([0-9a-f]\{12\}\).*#\1#p' | head -1)
+  [[ -n "$referencia" ]] || { echo "Commit da candidata não identificável; nada promovido." >&2; exit 3; }
+  alvo=$(git rev-parse "${referencia}^{commit}")
+  git merge-base --is-ancestor origin/main "$alvo" || { echo "A imagem candidata não contém a main completa. Reconstrua após a integração." >&2; exit 3; }
+  descricao="pre-mercado-${rev}-$(date -u +%Y%m%dT%H%M%SZ)"
+  passo "Backup novo de casanova-pg antes da promoção"
+  gcloud sql backups create --instance=casanova-pg --project="$PROJETO" --description="$descricao" --quiet
+  backup=$(gcloud sql backups list --instance=casanova-pg --project="$PROJETO" --filter="description=$descricao" --format=json)
+  echo "$backup" | jq -e 'length == 1 and .[0].status == "SUCCESSFUL"' >/dev/null || { echo "Backup não confirmado; nada promovido." >&2; exit 3; }
+  echo "$backup" | jq '[.[] | {id, status, startTime, endTime, description}]'
   passo "Promover $rev (anterior: $ANTERIOR)"
   REVISAO_ANTERIOR="$ANTERIOR" bash "$RAIZ/infra/gcp/producao/trocar-para-unificada.sh" promover "$rev"
   curl -fsS https://nossacasa.kytto.com.br/saude/pronto && echo
@@ -195,7 +217,8 @@ case "${1:-}" in
     candidata "$IMAGEM"
     confirmar "Candidata $CANDIDATA testada. Promover para 100% do tráfego (anterior $ANTERIOR)?" PROMOVER
     promover "$CANDIDATA"
-    passo "Publicado"
+    passo "Publicação concluída; canais não ativados por esta etapa"
+    echo "A configuração de avisos internos é separada: bash $0 ligar"
     echo "No ar: https://nossacasa.kytto.com.br/plataforma/mercado · voltar: bash $0 voltar $ANTERIOR"
     echo "Nada foi enviado e nenhum canal foi ligado. Quando a equipe decidir, rode a etapa: bash $0 ligar"
     ;;

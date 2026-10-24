@@ -1,0 +1,64 @@
+
+verificar
+@plataforma/mod-core:test:  Test Files  2 passed (2)
+@plataforma/mod-core:test:       Tests  7 passed (7)
+@plataforma/modulo-sdk:test:  Test Files  2 passed (2)
+@plataforma/modulo-sdk:test:       Tests  7 passed (7)
+@plataforma/db:test:       Tests  3 skipped (3)
+@plataforma/mod-portal:test:       Tests  66 passed | 1 skipped (67)
+@plataforma/mod-documentos:test:  Test Files  4 passed (4)
+@plataforma/mod-documentos:test:       Tests  17 passed (17)
+@plataforma/mod-ia:test:  Test Files  7 passed (7)
+@plataforma/mod-ia:test:       Tests  67 passed (67)
+@plataforma/mod-construtora:test:  Test Files  5 passed (5)
+@plataforma/mod-construtora:test:       Tests  29 passed (29)
+@plataforma/mod-automacao:test:  Test Files  5 passed (5)
+@plataforma/mod-automacao:test:       Tests  18 passed (18)
+@plataforma/mod-dados:test:  Test Files  1 passed (1)
+@plataforma/mod-dados:test:       Tests  11 passed (11)
+@plataforma/mod-leiloes:test:  Test Files  10 passed (10)
+@plataforma/mod-leiloes:test:       Tests  71 passed (71)
+@plataforma/mod-crm:test:  Test Files  3 passed (3)
+@plataforma/mod-crm:test:       Tests  16 passed (16)
+@plataforma/mod-integracoes:test:  Test Files  5 passed (5)
+@plataforma/mod-integracoes:test:       Tests  45 passed (45)
+@plataforma/mod-otica:test:  Test Files  6 passed (6)
+@plataforma/mod-otica:test:       Tests  42 passed (42)
+@plataforma/mod-credito:test:  Test Files  4 passed (4)
+@plataforma/mod-credito:test:       Tests  21 passed (21)
+@plataforma/mod-canais:test:  Test Files  4 passed (4)
+@plataforma/mod-canais:test:       Tests  40 passed (40)
+@plataforma/mod-pessoas:test:  Test Files  8 passed (8)
+@plataforma/mod-pessoas:test:       Tests  77 passed (77)
+@plataforma/mod-imobiliaria:test:  Test Files  15 passed (15)
+@plataforma/mod-imobiliaria:test:       Tests  118 passed (118)
+@plataforma/mod-fiscal:test:  Test Files  2 passed (2)
+@plataforma/mod-fiscal:test:       Tests  19 passed (19)
+@plataforma/api:test:       Tests  102 passed | 8 skipped (110)
+@plataforma/site-imobiliaria:test:  Test Files  2 passed (2)
+@plataforma/site-imobiliaria:test:       Tests  30 passed (30)
+ Tasks:    40 successful, 40 total
+✔ no dependency violations found (499 modules, 1690 dependencies cruised)
+✓ Licenças conferidas em 20 workspaces.
+
+prd
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+ Tasks:    2 successful, 2 total
+  44 passed (45.4s)
+{"ok":true,"postgresReal":true,"runtimeRestrito":true,"imagemEstruturaValidada":true,"bootstrapPreservaConfiguracao":true,"modo":"production","portalDesktopCelular":true,"em":"2026-10-23T19:52:24.338Z"}
+
+guardas-red
+ℹ pass 0
+ℹ fail 4
+
+guardas
+✔ recusa imagem anterior ao merge completo da main sem tocar backup ou tráfego (555.502125ms)
+✔ backup falho impede promoção mesmo com main preservada (581.555834ms)
+✔ só promove depois de conferir backup bem-sucedido (882.197875ms)
+✔ publicação não chama ativação dos canais automaticamente (0.212417ms)
+ℹ pass 4
+ℹ fail 0
+
+knip
+> knip

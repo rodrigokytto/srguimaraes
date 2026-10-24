@@ -1,0 +1,29 @@
+{
+  "data": "2026-10-23",
+  "estado": "consolidacao_validada_localmente_sem_publicacao",
+  "mercado": "7bb5eb2e82785997dcf05f402b34f72cec72119c",
+  "mainPR24": "af6be3607a86fc4c3381b5662a9afb9779f021f0",
+  "candidataAnterior": "casanova-teste-00087-mig",
+  "candidataAnteriorDigest": "sha256:02708a0272d2de9b4f70ab017999bd415e176828977813506fc9cafc4d7686e7",
+  "producaoConferida": "casanova-teste-00085-gux",
+  "mudancasRuntimeComparadasCandidataAnterior": false,
+  "publicacaoGcpExecutada": false,
+  "migracoesNovas": false,
+  "testesNode": 803,
+  "apiPostgresReal": 8,
+  "jornadasPrd": 44,
+  "exclusivasDemonstracaoIgnoradas": 4,
+  "testesTravas": 4,
+  "arquiteturaModulos": 499,
+  "arquiteturaDependencias": 1690,
+  "licencasWorkspaces": 20,
+  "knip": true,
+  "visualAutenticada": false,
+  "pendencias": [
+    "Revisão humana do PR de consolidação",
+    "Conferência visual autenticada",
+    "Nova imagem com o commit consolidado, candidata sem tráfego, backup novo e promoção exata por etag pelo operador responsável"
+  ],
+  "canaisAtivados": false,
+  "harvey": "Triagem/importação existentes; nova prospecção autônoma ainda não implementada. Reutilizar o executor do mercado em fase própria."
+}
