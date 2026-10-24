@@ -13,6 +13,8 @@ describe("avisos à equipe: destino nunca é a rede interna", () => {
   it.each([
     "https://localhost:3000",
     "https://127.0.0.1",
+    "https://127.1",
+    "https://2130706433",
     "https://10.1.2.3",
     "https://172.20.0.1",
     "https://192.168.0.10",
@@ -27,7 +29,7 @@ describe("avisos à equipe: destino nunca é a rede interna", () => {
     expect(waha(url)).toBe(false);
   });
 
-  it("recusa SMTP interno e aceita SMTP público", () => {
+  it("recusa SMTP interno, inclusive em forma abreviada, e aceita SMTP público", () => {
     const smtp = (host: string) =>
       entradaAvisos.safeParse({
         ...base,
@@ -36,11 +38,14 @@ describe("avisos à equipe: destino nunca é a rede interna", () => {
     expect(smtp("smtp.exemplo.com.br")).toBe(true);
     expect(smtp("localhost")).toBe(false);
     expect(smtp("10.0.0.5")).toBe(false);
+    expect(smtp("127.1")).toBe(false);
+    expect(smtp("2130706433")).toBe(false);
   });
 
   it("classifica nomes e endereços", () => {
     expect(enderecoInterno("waha.exemplo.com.br")).toBe(false);
     expect(enderecoInterno("LOCALHOST.")).toBe(true);
     expect(enderecoInterno("172.32.0.1")).toBe(false);
+    expect(enderecoInterno("0x7f.1")).toBe(true);
   });
 });
