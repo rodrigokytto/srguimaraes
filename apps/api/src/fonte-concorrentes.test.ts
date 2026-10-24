@@ -161,3 +161,16 @@ describe("leitura de concorrentes", () => {
     await expect(bloqueado.coletar("t", "e")).rejects.toMatchObject({ motivo: "robots" });
   });
 });
+
+it("não consulta listagem quando não consegue verificar robots", async () => {
+  let chamadas = 0;
+  const f = fonteConcorrente(site, {
+    requisitar: (async () => {
+      chamadas++;
+      return new Response("indisponível", { status: 503 });
+    }) as typeof fetch,
+    esperar: async () => {},
+  });
+  await expect(f.coletar("t", "e")).rejects.toThrow();
+  expect(chamadas).toBe(2);
+});

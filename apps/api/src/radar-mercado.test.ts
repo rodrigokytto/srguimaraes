@@ -52,3 +52,24 @@ describe("Coletores e grafo do mercado", () => {
     expect(g.nos.some((n) => n.tipo === "analise_mercado")).toBe(true);
   });
 });
+
+it("Caixa preserva identificação pública e não propaga parâmetros alheios", async () => {
+  const csv = [
+    "Data de geração:;24/10/2026",
+    "Nº do imóvel;UF;Cidade;Bairro;Endereço;Preço;Avaliação;Desconto;Financia;Descrição;Modalidade;Link",
+    ...["1234567890123", "1234567890124"].map(
+      (c) =>
+        `${c};MT;Cuiabá;Centro;endereço fictício;200.000,00;250.000,00;20;Sim;Casa, 80 de área privativa;Venda direta;https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=${c}&utm_source=teste`,
+    ),
+  ].join("\n");
+  const itens = await fonteCaixaMercado(
+    vi.fn<typeof fetch>().mockResolvedValue(new Response(Buffer.from(csv, "latin1"))),
+  ).coletar(T, E);
+  expect(itens).toHaveLength(2);
+  expect(new Set(itens.map((i) => i.url)).size).toBe(2);
+  for (const i of itens) {
+    expect(new URL(i.url).searchParams.get("hdnimovel")).toBe(i.referencia);
+    expect(i.url).not.toContain("utm_source");
+    expect(() => anuncioMercado.parse(i)).not.toThrow();
+  }
+});
