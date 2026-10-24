@@ -44,6 +44,12 @@ export function anunciosAcervo(imoveis: Imovel[], origem: string, agora: Date): 
             area: (base === "terreno" ? i.areaTerreno : i.areaConstruida) || null,
             baseArea: base,
             observadoEm: agora.toISOString(),
+            ...(base === "terreno"
+              ? {}
+              : { quartos: i.quartos, suites: i.suites, banheiros: i.banheiros, vagas: i.vagas }),
+            condominioMensal: i.valorCondominio ?? null,
+            iptuAnual: i.iptuAnual ?? null,
+            anunciadoDesde: i.publicadoEm ? new Date(i.publicadoEm).toISOString() : null,
           },
         ];
       }),

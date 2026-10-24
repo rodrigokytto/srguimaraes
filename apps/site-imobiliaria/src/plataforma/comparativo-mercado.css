@@ -1,0 +1,228 @@
+.cmp {
+  margin-top: 16px;
+}
+.cmp .plat-painel-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.cmp-bloco {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--p-borda);
+}
+.cmp-bloco:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.cmp-bloco-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.cmp-bloco-topo h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.cmp-nota {
+  margin: 0;
+  color: var(--p-texto2);
+  font-size: 14px;
+}
+.cmp-insights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cmp-insight {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--p-fundo);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cmp-insight svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+.cmp-insight.atencao {
+  background: var(--p-alerta-fundo);
+}
+.cmp-insight.atencao svg {
+  color: var(--p-alerta);
+}
+.cmp-insight.oportunidade {
+  background: var(--p-aviso-fundo);
+}
+.cmp-insight.oportunidade svg {
+  color: var(--p-verde-escuro);
+}
+.cmp-faixa {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.cmp-faixa-barra {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--p-borda);
+}
+.cmp-faixa-quartis {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 7px;
+  background: var(--p-verde-claro);
+}
+.cmp-faixa-mediana,
+.cmp-faixa-nosso {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 22px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--p-verde-escuro);
+}
+.cmp-faixa-nosso {
+  width: 14px;
+  height: 14px;
+  top: 0;
+  margin-left: -7px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--p-tinta);
+  box-shadow: 0 0 0 1px var(--p-tinta);
+}
+.cmp-faixa-nosso.acima {
+  background: var(--p-alerta);
+}
+.cmp-faixa-nosso.abaixo {
+  background: #2f6fdb;
+}
+.cmp-faixa figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--p-texto3);
+}
+.cmp-custos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.cmp-custos section {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--p-cartao);
+}
+.cmp-custos h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.cmp-custos dl {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.cmp-custos dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cmp-custos dt {
+  color: var(--p-texto2);
+}
+.cmp-custos dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cmp-custos .total {
+  border-top: 1px solid var(--p-borda);
+  padding-top: 4px;
+  font-weight: 600;
+}
+.cmp-rolagem {
+  position: relative;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.cmp-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.cmp-tabela caption {
+  text-align: left;
+  padding: 0 0 6px;
+  color: var(--p-texto2);
+  font-size: 13px;
+}
+.cmp-tabela th,
+.cmp-tabela td {
+  text-align: left;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--p-borda);
+  white-space: nowrap;
+}
+.cmp-tabela thead th {
+  font-size: 12px;
+  color: var(--p-texto3);
+  font-weight: 600;
+}
+.cmp-tabela .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cmp-tabela tr.nosso {
+  background: var(--p-aviso-fundo);
+}
+.cmp-tabela tr.nosso th {
+  font-weight: 700;
+}
+.cmp-tabela a {
+  color: var(--p-verde-escuro);
+}
+.cmp-tabela svg {
+  width: 16px;
+  height: 16px;
+}
+.cmp-queda {
+  color: var(--p-alerta);
+}
+.cmp-filtro {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.cmp-filtro select {
+  min-height: 36px;
+}
+.cmp-fontes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.cmp-fontes ul {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 14px;
+  display: grid;
+  gap: 3px;
+}

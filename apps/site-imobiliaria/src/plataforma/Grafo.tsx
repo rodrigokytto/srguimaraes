@@ -2,12 +2,15 @@ import Graph from "graphology";
 import circular from "graphology-layout/circular";
 import forceAtlas2 from "graphology-layout-forceatlas2";
 import { Expand, ExternalLink, Maximize2, Minimize, Minus, Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Sigma from "sigma";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import type { AlvoComparativo } from "./ComparativoMercado";
 import { Carregando, Erro, type Plataforma } from "./comum";
+
+const ComparativoMercado = lazy(() => import("./ComparativoMercado"));
 
 type DadosGrafo = Plataforma["grafo"];
 type No = DadosGrafo["nos"][number];
@@ -42,7 +45,10 @@ export function Grafo() {
   const r = useCarregar(() => api.imobiliaria.admin.plataforma.grafo.query({ site: SITE }), []);
   const [visiveis, setVisiveis] = useState<Set<Tipo>>(new Set(PADRAO_VISIVEL));
   const [busca, setBusca] = useState("");
-  const [selecionado, setSelecionado] = useState<string | null>(null);
+  // `?no=bairro:centro` abre o grafo com o nó já selecionado (link direto para o comparativo).
+  const [selecionado, setSelecionado] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("no"),
+  );
 
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Montando o grafo com o acervo, os pedidos e os agentes…" />;
@@ -103,7 +109,31 @@ export function Grafo() {
       </fieldset>
 
       <TelaGrafo dados={d} visiveis={visiveis} busca={busca} selecionado={selecionado} aoSelecionar={setSelecionado} />
+      <ComparativoDoNo no={selecionado ? (d.nos.find((n) => n.id === selecionado) ?? null) : null} />
     </>
+  );
+}
+
+/** Imóvel, bairro, empresa e grupo abrem o comparativo com o mercado da região; os demais nós, não. */
+function alvoDoNo(no: No): AlvoComparativo | null {
+  if (no.tipo === "imovel") return { tipo: "imovel", id: no.id.slice("imovel:".length), rotulo: no.rotulo };
+  if (no.tipo === "bairro") return { tipo: "bairro", bairro: no.rotulo };
+  if (no.tipo === "empresa" || no.tipo === "grupo") return { tipo: "regiao" };
+  return null;
+}
+function ComparativoDoNo({ no }: { no: No | null }) {
+  const alvo = no ? alvoDoNo(no) : null;
+  if (!no) return null;
+  if (!alvo)
+    return (
+      <p className="plat-vazio" style={{ marginTop: 12 }}>
+        O comparativo de mercado abre ao clicar num imóvel, num bairro ou na empresa.
+      </p>
+    );
+  return (
+    <Suspense fallback={<Carregando texto="Abrindo o comparativo de mercado…" />}>
+      <ComparativoMercado key={no.id} alvo={alvo} />
+    </Suspense>
   );
 }
 
@@ -151,6 +181,8 @@ function TelaGrafo(props: {
   useEffect(() => {
     if (!caixa.current) return;
     const s = new Sigma(grafo, caixa.current, {
+      // Suspense oculta o painel durante transições; Sigma recalcula ao reaparecer.
+      allowInvalidContainer: true,
       renderEdgeLabels: false,
       labelRenderedSizeThreshold: 9,
       labelFont: "IBM Plex Sans, sans-serif",
@@ -320,6 +352,7 @@ function TelaGrafo(props: {
             </p>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, display: "flex", flexDirection: "column", gap: 4 }}>
               <li>Clique num nó para ver só ele e as ligações dele.</li>
+              <li>Num imóvel, bairro ou na empresa, o comparativo com o mercado da região aparece abaixo do grafo.</li>
               <li>Laranja: pedido sem resposta há mais de 2 horas.</li>
               <li>Amarelo: sugestão de agente esperando você, ou busca sem oferta.</li>
               <li>

@@ -30,6 +30,7 @@ import {
   Plug,
   ShieldCheck,
   Sun,
+  TrendingUp,
   UserRound,
   Users,
 } from "lucide-react";
@@ -218,6 +219,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         </Item>
         <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
           Grafo
+        </Item>
+        <Item para="/plataforma/mercado" icone={<TrendingUp aria-hidden="true" />} recolhido={recolhido}>
+          Mercado do dia
         </Item>
         <Item para="/plataforma/privacidade" icone={<ShieldCheck aria-hidden="true" />} recolhido={recolhido}>
           Privacidade e PLD

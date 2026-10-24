@@ -1,0 +1,314 @@
+.mercado-diario {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.mercado-diario h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(26px, 3.4vw, 36px);
+}
+.mercado-diario h2 {
+  margin: 8px 0 0;
+  font-size: clamp(19px, 2.4vw, 24px);
+}
+.mercado-diario p {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mercado-diario button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 600;
+  background: #1f5f4a;
+  color: #fff;
+  cursor: pointer;
+}
+.mercado-diario button.secundario {
+  background: #fff;
+  color: #1f5f4a;
+  border: 1px solid #1f5f4a;
+}
+.mercado-diario button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.mercado-diario button svg {
+  width: 18px;
+  height: 18px;
+}
+.mdi-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.mdi-topo > div {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.mdi-sobre {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5b6b64;
+}
+.mdi-resumo,
+.mdi-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.mdi-resumo > div,
+.mdi-numeros > div {
+  border: 1px solid #dbe2e0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: #f8faf9;
+}
+.mdi-resumo dt,
+.mdi-numeros dt {
+  font-size: 13px;
+  color: #5b6b64;
+}
+.mdi-resumo dd,
+.mdi-numeros dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mdi-numeros dd {
+  font-size: 17px;
+}
+.mdi-colunas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 18px;
+}
+.mdi-lista {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.mdi-lista li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3f6f5;
+}
+.mdi-lista li svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+}
+.mdi-lista li.atencao {
+  background: #fff4e5;
+}
+.mdi-lista li.oportunidade {
+  background: #e9f6ef;
+}
+.mdi-tarefas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+}
+.mdi-tarefa {
+  border: 1px solid #dbe2e0;
+  border-left: 5px solid #d97706;
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  background: #fff;
+}
+.mdi-tarefa.aprovada {
+  border-left-color: #1f8a5b;
+}
+.mdi-tarefa.recusada,
+.mdi-tarefa.expirada {
+  border-left-color: #9aa7a1;
+}
+.mdi-tarefa header {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.mdi-tarefa h3 {
+  margin: 0;
+  font-size: 17px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mdi-tarefa h3 svg {
+  width: 14px;
+  height: 14px;
+}
+.mdi-selo {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #fff4e5;
+  color: #92400e;
+}
+.mdi-comparaveis {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.mdi-decisao {
+  display: grid;
+  gap: 10px;
+}
+.mdi-decisao label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.mdi-decisao input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #b9c7c0;
+  border-radius: 9px;
+  padding: 9px 11px;
+  font: inherit;
+}
+.mdi-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mercado-diario small {
+  color: #5b6b64;
+  line-height: 1.5;
+}
+.mdi-tabela {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid #dbe2e0;
+  border-radius: 14px;
+}
+.mdi-tabela table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.mdi-tabela th,
+.mdi-tabela td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #edf1ef;
+  vertical-align: top;
+}
+.mdi-tabela th {
+  font-size: 13px;
+  color: #5b6b64;
+  background: #f8faf9;
+}
+.mdi-tabela tr.acima td:nth-child(5) {
+  color: #b45309;
+  font-weight: 600;
+}
+.mdi-tabela tr.abaixo td:nth-child(5) {
+  color: #1f8a5b;
+  font-weight: 600;
+}
+.mercado-diario button.mdi-link {
+  background: none;
+  color: #1f5f4a;
+  padding: 0;
+  text-decoration: underline;
+  justify-self: start;
+}
+.mdi-aviso {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #e9f6ef;
+}
+.mdi-erro {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fdecec;
+  color: #9b1c1c;
+}
+.mdi-vazio,
+.mdi-rodape {
+  color: #5b6b64;
+}
+
+.mdi-bloco {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid #dbe2e0;
+  padding-top: 18px;
+  min-width: 0;
+}
+.mercado-diario h3 {
+  margin: 6px 0 0;
+  font-size: 17px;
+}
+.mdi-ico-titulo {
+  width: 22px;
+  height: 22px;
+  vertical-align: -3px;
+}
+.mdi-ico {
+  width: 13px;
+  height: 13px;
+  vertical-align: -1px;
+}
+.mdi-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  border: 1px solid #dbe2e0;
+  border-radius: 14px;
+  padding: 14px;
+  background: #f8faf9;
+}
+.mdi-form .mdi-largo {
+  grid-column: 1 / -1;
+}
+.mdi-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+}
+.mdi-form input,
+.mdi-form select,
+.mdi-form textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #b9c7c0;
+  border-radius: 9px;
+  padding: 9px 11px;
+  font: inherit;
+  font-weight: 400;
+  background: #fff;
+}
+.mdi-form textarea {
+  resize: vertical;
+}

@@ -52,6 +52,12 @@ export function lerPaginaOlx(html: string, operacao: "venda" | "locacao", agora:
     const titulo = /title="([^"]+)"/.exec(link)?.[1] ?? campo("olx-adcard__title"),
       tipo = classificarTipoMercado(titulo);
     const area = /aria-label="([\d.,]+) metros quadrados"/.exec(bloco)?.[1];
+    // Detalhes acessíveis do cartão ("3 quartos", "2 banheiros", "1 vaga"); "5 ou mais" conta como 5.
+    const conta = (rotulo: string) => {
+      const m = new RegExp(`aria-label="(\\d{1,2})(?: ou mais)? ${rotulo}`, "i").exec(bloco);
+      return m ? Number(m[1]) : undefined;
+    };
+    const condominio = /Condom[ií]nio\s*R\$\s*([\d.]+(?:,\d{2})?)/i.exec(texto(bloco))?.[1];
     itens.push({
       id: referencia,
       fonte: "olx",
@@ -67,6 +73,14 @@ export function lerPaginaOlx(html: string, operacao: "venda" | "locacao", agora:
       area: area ? Number(area.replace(/\./g, "").replace(",", ".")) : null,
       baseArea: null,
       observadoEm: agora.toISOString(),
+      ...(tipo === "terreno" || tipo === "rural"
+        ? {}
+        : {
+            quartos: conta("quartos?"),
+            banheiros: conta("banheiros?"),
+            vagas: conta("vagas?"),
+          }),
+      ...(condominio ? { condominioMensal: Number(condominio.replace(/\./g, "").replace(",", ".")) } : {}),
     });
   }
   return { total, itens, cartoes: blocos.length };

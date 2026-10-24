@@ -53,10 +53,13 @@ import { montarAutomacao } from "./automacao.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
+import { fontesConcorrentes } from "./fonte-concorrentes.ts";
+import { coletorConstrutoras } from "./fonte-construtoras.ts";
 import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
+import { criarNotificador, lerConfigNotificador } from "./notificador.ts";
 import { anunciosAcervo, fonteCaixaMercado, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
@@ -187,17 +190,28 @@ export const integracoes = criarModuloIntegracoes({
         return (await leiloes.http.radarUniao(t)).importacao.lidos;
       },
     },
-    ...(["parceiros", "bcb", "detalhes"] as const).map((parte) => ({
+    ...(["parceiros", "bcb", "detalhes", "sinapi"] as const).map((parte) => ({
       id: `leiloes_${parte}`,
       nome:
         parte === "parceiros"
           ? "Leilões · feeds parceiros autorizados e ativos"
           : parte === "bcb"
             ? "Banco Central · taxas de financiamento e por banco"
-            : "Leilões · páginas dos imóveis acompanhados",
+            : parte === "sinapi"
+              ? "IBGE/SINAPI · custo médio do m² da construção em MT"
+              : "Leilões · páginas dos imóveis acompanhados",
       grupo: "leiloes" as const,
       executar: (t: string) => leiloes.http.radarComplementar(t, parte),
     })),
+    {
+      id: "leiloes_construtoras",
+      nome: "Construtoras · dados abertos do MCMV (Ministério das Cidades) e sites das construtoras",
+      grupo: "leiloes",
+      async executar(t: string, e: string): Promise<number> {
+        const r = await leiloes.http.coletarConstrutoras(t, e);
+        return r.empreendimentos + r.financiamentos;
+      },
+    },
     ...(["ibge", "bcb"] as const).map((id) => ({
       id,
       nome: id === "ibge" ? "IBGE · municípios MT" : "Banco Central · referência Selic",
@@ -226,6 +240,8 @@ export const integracoes = criarModuloIntegracoes({
     fonteKcf(),
     fonteOlx(),
     fonteDenilson(),
+    // Imobiliárias e construtoras da região com site próprio (robots respeitado, até 40 anúncios/site/dia).
+    ...fontesConcorrentes(),
   ],
   projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
@@ -352,7 +368,22 @@ export const usuarios = new ServicoUsuarios(registros("acesso"));
 
 export const leiloes = criarModuloLeiloes({
   mercado: integracoes.radar,
+  // Rotina diária: sentinela, analista e avisos à equipe (e-mail SMTP e WhatsApp pelo WAHA, se configurados).
+  rotinaMercado: {
+    repositorio: registros("leiloes"),
+    notificador: criarNotificador(lerConfigNotificador(process.env)),
+    linkBase: process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+  },
+  // Construtoras da região: dados abertos do MCMV (gov.br) e catálogo dos sites que permitem robôs.
+  construtoras: { repositorio: registros("leiloes"), coletar: coletorConstrutoras() },
   resolverEmpresaMercado: resolverEmpresa,
+  // Comparativo do grafo: acervo publicado agora, com especificações (não espera a coleta diária).
+  anunciosProprios: async (tenant, empresa) =>
+    anunciosAcervo(
+      await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
+      process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+      new Date(),
+    ),
   repositorio: repositorioLeiloes,
   nomeUsuario: (tenantId, id) => usuarios.nome(tenantId, id),
   async referenciaMercado(tenantId) {

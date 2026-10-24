@@ -29,6 +29,7 @@ import {
   registros,
   usuarios,
 } from "./catalogo.ts";
+import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
@@ -580,20 +581,80 @@ app.post("/leiloes/radar", async (req, reply) => {
     return reply.code(401).send({ erro: "Não autorizado." });
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
+  // Com MERCADO_ETAPAS=workflows, o mercado regional roda no Cloud Workflows (uma tarefa por fonte, depois
+  // /mercado/rotina) e aqui ficam só os leilões. Sem ele, este passo coleta as fontes rápidas e roda a rotina;
+  // os sites de concorrentes, mais lentos, ficam para o Workflows.
+  const etapas = process.env.MERCADO_ETAPAS === "workflows";
+  const concorrentes = new Set(SITES_CONCORRENTES.map((s) => s.id));
+  const rapidas = integracoes.radar.fontesIds().filter((f) => !concorrentes.has(f));
   const [resultadoLeiloes, resultadoMercado] = await Promise.allSettled([
     integracoes.coletas.executarAdicionais(site.tenantId, site.empresaId),
-    integracoes.radar.coletar(site.tenantId, site.empresaId),
+    etapas
+      ? Promise.resolve(null)
+      : // Índice e grafo do dia: a rotina abaixo chama fecharDia depois da coleta.
+        integracoes.radar.coletar(site.tenantId, site.empresaId, { fontes: rapidas }),
   ]);
+  const rotina = etapas
+    ? { etapas: "workflows" }
+    : await leiloes.http.rotinaMercado(site.tenantId, site.empresaId, rapidas).then(
+        (r) => ({ dia: r.dia, alertas: r.alertas.length, novasTarefas: r.novasTarefas, envios: r.envios.length }),
+        () => ({ erro: "Rotina do mercado não concluída; tentar de novo pela Central." }),
+      );
   return {
     leiloes: resultadoLeiloes.status === "fulfilled" ? resultadoLeiloes.value : { erro: "Falha no radar de leilões." },
     mercado:
-      resultadoMercado.status === "fulfilled"
-        ? {
-            total: resultadoMercado.value.anuncios.length,
-            execucoes: resultadoMercado.value.execucoes.slice(-4),
-            grafo: resultadoMercado.value.grafo,
-          }
-        : { erro: "Falha no radar regional; resultados anteriores preservados." },
+      resultadoMercado.status === "fulfilled" && !resultadoMercado.value
+        ? { etapas: "workflows" }
+        : resultadoMercado.status === "fulfilled" && resultadoMercado.value
+          ? {
+              total: resultadoMercado.value.anuncios.length,
+              execucoes: resultadoMercado.value.execucoes.slice(-4),
+              grafo: resultadoMercado.value.grafo,
+            }
+          : { erro: "Falha no radar regional; resultados anteriores preservados." },
+    rotina,
+  };
+});
+
+// Mercado regional por etapas (Cloud Workflows + Cloud Tasks): lista de fontes, uma coleta por fonte e a rotina
+// diária (índice, sentinela, analista e avisos). Mesmo token do agendador.
+const agendadorConfere = (req: { headers: Record<string, unknown> }) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  return !!esperado && typeof recebido === "string" && senhaConfere(recebido, esperado);
+};
+app.get("/mercado/fontes", async (req, reply) => {
+  if (!agendadorConfere(req)) return reply.code(401).send({ erro: "Não autorizado." });
+  return { fontes: integracoes.radar.fontesIds() };
+});
+app.post<{ Params: { fonte: string } }>("/mercado/coletar/:fonte", async (req, reply) => {
+  if (!agendadorConfere(req)) return reply.code(401).send({ erro: "Não autorizado." });
+  if (!integracoes.radar.fontesIds().includes(req.params.fonte))
+    return reply.code(404).send({ erro: "Fonte não encontrada." });
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
+  const r = await integracoes.radar.coletar(site.tenantId, site.empresaId, { fontes: [req.params.fonte] });
+  const execucao = r.execucoes
+    .filter((e) => e.fonte === req.params.fonte)
+    .sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm))
+    .at(-1);
+  // Falha da fonte devolve 500 para o Cloud Tasks tentar de novo (os dados anteriores ficam preservados).
+  if (execucao?.estado === "falha") return reply.code(500).send({ fonte: req.params.fonte, estado: "falha" });
+  return { fonte: req.params.fonte, estado: execucao?.estado ?? "sem_execucao", recebidos: execucao?.recebidos ?? 0 };
+});
+app.post("/mercado/rotina", async (req, reply) => {
+  if (!agendadorConfere(req)) return reply.code(401).send({ erro: "Não autorizado." });
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
+  const r = await leiloes.http.rotinaMercado(site.tenantId, site.empresaId);
+  // Sem conteúdo pessoal na resposta: contagens, alertas por fonte e canais com resultado.
+  return {
+    dia: r.dia,
+    alertas: r.alertas,
+    mudancas: r.mudancas.length,
+    novasTarefas: r.novasTarefas,
+    pendentes: r.pendentes,
+    envios: r.envios.map((e) => ({ chave: e.chave, resultados: e.resultados })),
   };
 });
 

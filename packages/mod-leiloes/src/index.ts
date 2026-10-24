@@ -1,8 +1,9 @@
-import type { RadarMercado } from "./mercado.ts";
+import type { AnuncioMercado, RadarMercado } from "./mercado.ts";
 
 export * from "./mercado.ts";
 
 import { createHash, randomUUID } from "node:crypto";
+import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -30,14 +31,26 @@ import {
 } from "./analise-humana.ts";
 import { baixarPadrao, previaResposta } from "./baixar.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
+import { anuncioCapturado, camposCaptura, lerAnuncioColado } from "./captura.ts";
+import {
+  type AnuncioComparavel,
+  compararBairro,
+  compararImovel,
+  compararRegiao,
+  type ParametrosComparativo,
+  referenciasDoComparativo,
+} from "./comparativo.ts";
+import { type ColetaConstrutoras, ConstrutorasRegiao } from "./construtoras.ts";
 import { buscarTaxas, simularParcela, type TaxasFinanciamento } from "./fontes/bcb.ts";
 import { type JurosImobiliario, lerJurosBcb, URL_JUROS_BCB } from "./fontes/bcb-bancos.ts";
 import { lerDetalheCaixa, URL_DETALHE_CAIXA } from "./fontes/caixa-detalhe.ts";
+import { type CustoConstrucao, lerSinapiIbge, URL_SINAPI_IBGE } from "./fontes/sinapi-ibge.ts";
 import { coletarUniao, type ImovelUniao, normalizarUniao, URL_IMOVEL_UNIAO } from "./fontes/uniao.ts";
 import { conciliar, type DadosFonte, dadosDaListaCaixa, dadosDaPlanilha, dadosDeJson } from "./importador.ts";
 import { Localidades, normalizarNome } from "./localidades.ts";
 import { ANO_POPULACAO } from "./populacao.ts";
 import type { RepositorioLeiloes } from "./repositorio.ts";
+import { type Notificador, RotinaMercado } from "./rotina-mercado.ts";
 import {
   type Acompanhamento,
   type BuscaSalva,
@@ -60,15 +73,21 @@ export * from "./analise.ts";
 export * from "./analise-humana.ts";
 export * from "./baixar.ts";
 export * from "./caixa.ts";
+export * from "./captura.ts";
+export * from "./comparativo.ts";
+export * from "./construtoras.ts";
+export * from "./custos-proprietario.ts";
 export * from "./fontes/bcb.ts";
 export * from "./fontes/bcb-bancos.ts";
 export * from "./fontes/caixa-detalhe.ts";
+export * from "./fontes/sinapi-ibge.ts";
 export * from "./fontes/uniao.ts";
 export * from "./importador.ts";
 export * from "./localidades.ts";
 export * from "./populacao.ts";
 export * from "./repositorio.ts";
 export * from "./repositorio-pg.ts";
+export * from "./rotina-mercado.ts";
 export * as schemaLeiloes from "./schema.ts";
 export * from "./tipos.ts";
 export * from "./xlsx.ts";
@@ -109,6 +128,15 @@ export interface OpcoesModuloLeiloes {
   encomendas?: (tenantId: string) => Promise<EncomendaResumo[]>;
   /** Nome de quem está na equipe, para a trilha e as anotações (sem ele, aparece o identificador). */
   nomeUsuario?: (tenantId: string, usuarioId: string) => Promise<string | null>;
+  /**
+   * Acervo publicado agora (com especificações), para o comparativo de mercado não esperar a coleta diária.
+   * Sem ele, o comparativo usa o acervo da última coleta do radar.
+   */
+  anunciosProprios?: (tenantId: string, empresaId: string) => Promise<AnuncioMercado[]>;
+  /** Rotina diária do mercado: onde gravar (registros do schema leiloes), como avisar a equipe e o link base. */
+  rotinaMercado?: { repositorio: RepositorioRegistros; notificador?: Notificador; linkBase: string };
+  /** Construtoras da região: dados abertos do MCMV e catálogo dos sites (coleta feita pela API). */
+  construtoras?: { repositorio: RepositorioRegistros; coletar: () => Promise<ColetaConstrutoras> };
 }
 
 /** CSV de planilha: UTF-8 quando válido, senão Latin-1 (Excel brasileiro). */
@@ -305,6 +333,33 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       /* mantém o último resultado */
     }
     return porBanco?.valor ?? null;
+  }
+
+  /** Custo do m² da construção em MT (SINAPI/IBGE, mensal): guardado por 12 h; falha mantém o último. */
+  let sinapi: { em: number; valor: CustoConstrucao | null } | null = null;
+  async function custoConstrucao(forcar = false): Promise<CustoConstrucao | null> {
+    if (!forcar && sinapi && agora().getTime() - sinapi.em < 12 * 3_600_000) return sinapi.valor;
+    try {
+      sinapi = { em: agora().getTime(), valor: lerSinapiIbge(await baixarJson(URL_SINAPI_IBGE()), agora()) };
+    } catch {
+      /* mantém o último resultado */
+    }
+    return sinapi?.valor ?? null;
+  }
+  let consultaSinapi: Promise<CustoConstrucao | null> | null = null;
+  async function custoSemEsperar(): Promise<CustoConstrucao | null> {
+    consultaSinapi ??= custoConstrucao().finally(() => {
+      consultaSinapi = null;
+    });
+    let limite: ReturnType<typeof setTimeout> | undefined;
+    const prazo = new Promise<CustoConstrucao | null>((ok) => {
+      limite = setTimeout(() => ok(sinapi?.valor ?? null), esperaFontes);
+    });
+    try {
+      return await Promise.race([consultaSinapi, prazo]);
+    } finally {
+      clearTimeout(limite);
+    }
   }
 
   /** As análises de todas as oportunidades ficam em cache por tenant até a próxima gravação. */
@@ -549,6 +604,17 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
         mensagem: t ? `financiamento a ${t.mercadoAa}% a.a. (${t.referencia})` : "o Banco Central não respondeu",
       });
       recebidos += (t ? 1 : 0) + (b?.modalidades.length ?? 0);
+    }
+    if (habilitada("sinapi")) {
+      const c = await custoConstrucao(true);
+      resultados.push({
+        fonte: "sinapi",
+        ok: !!c,
+        mensagem: c
+          ? `custo médio do m² em MT: R$ ${c.valorM2.toFixed(2).replace(".", ",")} (${c.referencia})`
+          : "o IBGE (SIDRA) não respondeu",
+      });
+      recebidos += c ? 1 : 0;
     }
     let detalhados = 0;
     let falhasDetalhes = 0;
@@ -1255,6 +1321,17 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
   });
 
   const entradaMercado = z.object({ site: z.string().min(2).max(120) });
+  const entradaComparar = entradaMercado.extend({
+    alvo: z.discriminatedUnion("tipo", [
+      z.object({ tipo: z.literal("imovel"), id: z.string().min(1).max(120) }),
+      z.object({
+        tipo: z.literal("bairro"),
+        bairro: z.string().trim().min(1).max(100),
+        cidade: z.string().trim().min(2).max(100).optional(),
+      }),
+      z.object({ tipo: z.literal("regiao") }),
+    ]),
+  });
   async function mercadoEmpresa(tenant: string, site: string) {
     const e = await opcoes.resolverEmpresaMercado?.(tenant, site);
     if (!e || !opcoes.mercado)
@@ -1296,7 +1373,253 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           throw new TRPCError({ code: "FORBIDDEN" });
         return opcoes.mercado!.projetar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site));
       }),
+    /**
+     * Comparativo para o grafo: imóvel (id do acervo), bairro ou região, contra os anúncios públicos do radar.
+     * Só leitura: não coleta, não grava e não chama fonte de anúncio (juros e SINAPI vêm do cache diário).
+     */
+    rotina: router({
+      ultima: procedimentoComPermissao("integracoes.ler")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) =>
+          rotina ? rotina.ultimoResumo(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)) : null,
+        ),
+      executar: procedimentoComPermissao("integracoes.verificar")
+        .input(entradaMercado.extend({ confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) => rotinaDiaria(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site))),
+    }),
+    tarefas: router({
+      listar: procedimentoComPermissao("integracoes.ler")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) =>
+          rotina ? rotina.tarefas(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)) : [],
+        ),
+      /** Só registra a decisão: o preço muda no cadastro do imóvel, pelo corretor ou gestor. */
+      decidir: procedimentoComPermissao("imobiliaria.imovel.gravar")
+        .input(
+          entradaMercado.extend({
+            id: z.string().min(3).max(300),
+            decisao: z.enum(["aprovada", "recusada"]),
+            motivo: z.string().trim().max(300).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          if (!rotina)
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Rotina do mercado não configurada." });
+          try {
+            return await rotina.decidir(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              input.id,
+              input.decisao,
+              ctx.usuarioId ?? "equipe",
+              input.motivo,
+            );
+          } catch (e) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: (e as Error).message });
+          }
+        }),
+    }),
+    /** Captura assistida: o corretor cola o texto de um anúncio que viu; o servidor não busca nada. */
+    capturar: router({
+      analisar: procedimentoComPermissao("imobiliaria.imovel.gravar")
+        .input(
+          entradaMercado.extend({
+            url: z.string().url().max(1000),
+            concorrente: z.string().trim().min(2).max(80),
+            texto: z.string().min(20).max(60_000),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          await mercadoEmpresa(ctx.tenantId, input.site);
+          try {
+            return lerAnuncioColado(input);
+          } catch (e) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: (e as Error).message });
+          }
+        }),
+      salvar: procedimentoComPermissao("imobiliaria.imovel.gravar")
+        .input(entradaMercado.extend({ campos: camposCaptura }))
+        .mutation(async ({ ctx, input }) => {
+          const empresa = await mercadoEmpresa(ctx.tenantId, input.site);
+          let anuncio: ReturnType<typeof anuncioCapturado>;
+          try {
+            anuncio = anuncioCapturado(input.campos, agora());
+          } catch {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Confira link, preço e área do anúncio." });
+          }
+          const r = await opcoes.mercado!.importar(
+            ctx.tenantId,
+            empresa,
+            "captura",
+            [anuncio],
+            ctx.usuarioId ?? "equipe",
+          );
+          if (!r.aceitos) throw new TRPCError({ code: "BAD_REQUEST", message: "Cidade fora da região do radar." });
+          return { id: anuncio.id, aceitos: r.aceitos };
+        }),
+      recentes: procedimentoComPermissao("integracoes.ler")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) => {
+          const r = await opcoes.mercado!.ativos(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site));
+          return r.anuncios
+            .filter((a) => a.fonte === "captura")
+            .sort((a, b) => b.observadoEm.localeCompare(a.observadoEm))
+            .slice(0, 50)
+            .map((a) => ({
+              id: a.id,
+              titulo: a.titulo,
+              concorrente: a.concorrente ?? null,
+              url: a.url,
+              cidade: a.cidade,
+              bairro: a.bairro,
+              tipo: a.tipo,
+              operacao: a.operacao,
+              preco: a.preco,
+              area: a.area,
+              observadoEm: a.observadoEm,
+            }));
+        }),
+    }),
+    construtoras: router({
+      consultar: procedimentoComPermissao("integracoes.ler")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) =>
+          construtoras ? construtoras.consultar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)) : null,
+        ),
+      atualizar: procedimentoComPermissao("integracoes.verificar")
+        .input(entradaMercado.extend({ confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) =>
+          coletarConstrutoras(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)),
+        ),
+    }),
+    comparar: procedimentoComPermissao("integracoes.ler")
+      .input(entradaComparar)
+      .query(async ({ ctx, input }) => compararMercado(ctx.tenantId, input.site, input.alvo)),
   });
+  const construtoras = opcoes.construtoras
+    ? new ConstrutorasRegiao({ repositorio: opcoes.construtoras.repositorio, agora })
+    : null;
+  async function coletarConstrutoras(tenantId: string, empresa: string) {
+    if (!construtoras || !opcoes.construtoras)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Coleta de construtoras não configurada." });
+    return construtoras.gravar(tenantId, empresa, await opcoes.construtoras.coletar());
+  }
+  const rotina = opcoes.rotinaMercado
+    ? new RotinaMercado({
+        repositorio: opcoes.rotinaMercado.repositorio,
+        notificador: opcoes.rotinaMercado.notificador,
+        agora,
+      })
+    : null;
+  /** Rotina diária: fecha o dia do radar (índice e grafo) e roda sentinela, analista, tarefas e avisos. */
+  /** `fontes`: as que deveriam ter rodado hoje (padrão: todas); a sentinela só cobra essas. */
+  async function rotinaDiaria(tenantId: string, empresa: string, fontes?: string[]) {
+    if (!rotina || !opcoes.mercado)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Rotina do mercado não configurada." });
+    await opcoes.mercado.fecharDia(tenantId, empresa);
+    const [radar, frescos, execucoes, t, c] = await Promise.all([
+      opcoes.mercado.ativos(tenantId, empresa),
+      opcoes.anunciosProprios?.(tenantId, empresa).catch(() => null) ?? Promise.resolve(null),
+      opcoes.mercado.execucoes(tenantId, empresa),
+      taxasSemEsperar(),
+      custoSemEsperar(),
+    ]);
+    const mercado = radar.anuncios as AnuncioComparavel[];
+    return rotina.executar({
+      tenant: tenantId,
+      empresa,
+      fontes: fontes ?? opcoes.mercado.fontesIds(),
+      execucoes,
+      nossos: frescos ?? mercado.filter((a) => a.fonte === "acervo"),
+      mercado,
+      parametros: {
+        agora: agora(),
+        taxaAa: t?.mercadoAa ?? null,
+        taxaReferencia: t?.referencia ?? null,
+        custoM2: c?.valorM2 ?? null,
+        custoM2Referencia: c?.referencia ?? null,
+      },
+      linkBase: opcoes.rotinaMercado!.linkBase,
+    });
+  }
+  async function compararMercado(
+    tenantId: string,
+    site: string,
+    alvo: { tipo: "imovel"; id: string } | { tipo: "bairro"; bairro: string; cidade?: string } | { tipo: "regiao" },
+  ) {
+    const empresa = await mercadoEmpresa(tenantId, site);
+    const [radar, frescos, indices, t, c] = await Promise.all([
+      opcoes.mercado!.ativos(tenantId, empresa),
+      opcoes.anunciosProprios?.(tenantId, empresa).catch(() => null) ?? Promise.resolve(null),
+      opcoes.mercado!.indices(tenantId, empresa, 120),
+      taxasSemEsperar(),
+      custoSemEsperar(),
+    ]);
+    const mercado = radar.anuncios as AnuncioComparavel[];
+    const nossos: AnuncioComparavel[] = frescos ?? mercado.filter((a) => a.fonte === "acervo");
+    const parametros: ParametrosComparativo = {
+      agora: agora(),
+      taxaAa: t?.mercadoAa ?? null,
+      taxaReferencia: t?.referencia ?? null,
+      custoM2: c?.valorM2 ?? null,
+      custoM2Referencia: c?.referencia ?? null,
+    };
+    const base = {
+      referencias: referenciasDoComparativo(parametros),
+      atualizacao: radar.execucoes,
+      fontes: radar.fontes,
+      consultadoEm: agora().toISOString(),
+      aviso:
+        "Compara preços anunciados em fontes públicas, atualizadas uma vez por dia. Não comprova valor de venda, não é laudo de avaliação e custos são estimativas com a fonte citada.",
+    };
+    if (alvo.tipo === "imovel") {
+      const unidades = nossos.filter((a) => a.id === alvo.id);
+      return {
+        ...base,
+        tipo: "imovel" as const,
+        encontrado: unidades.length > 0,
+        operacoes: unidades.map((a) => compararImovel({ alvo: a, mercado, parametros })),
+      };
+    }
+    if (alvo.tipo === "bairro") {
+      const norm = (s: string) => normalizarNome(s);
+      const cidade =
+        alvo.cidade ??
+        nossos.find((a) => norm(a.bairro) === norm(alvo.bairro))?.cidade ??
+        mercado.find((a) => norm(a.bairro) === norm(alvo.bairro))?.cidade ??
+        "Tangará da Serra";
+      return {
+        ...base,
+        tipo: "bairro" as const,
+        bairro: compararBairro({
+          bairro: alvo.bairro,
+          cidade,
+          nossos,
+          mercado,
+          indices: indices.map((i) => ({ dia: i.dia, itens: i.itens })),
+          parametros,
+        }),
+      };
+    }
+    const regiao = compararRegiao({ nossos, mercado, parametros });
+    // Imóveis novos: financiamentos MCMV por cidade (dados abertos), quando a coleta das construtoras já rodou.
+    const novos = construtoras ? await construtoras.consultar(tenantId, empresa).catch(() => null) : null;
+    const reais = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
+    for (const cidade of novos?.porCidade.filter((x) => x.unidades12m >= 5).slice(0, 3) ?? [])
+      regiao.insights.push({
+        tipo: "oferta",
+        nivel: "info",
+        texto: `Imóveis novos em ${cidade.cidade}: ${cidade.unidades12m} financiamentos MCMV com FGTS em 12 meses, média de ${reais(cidade.financiamentoMedio12m ?? 0)} financiados (Ministério das Cidades).`,
+      });
+    return {
+      ...base,
+      tipo: "regiao" as const,
+      regiao,
+      construtoras: novos
+        ? { janela: novos.janela, porCidade: novos.porCidade, construtoras: novos.construtoras.slice(0, 8) }
+        : null,
+    };
+  }
   const routerLeiloes = router({ admin, mercado });
 
   const modulo = definirModulo({
@@ -1309,6 +1632,72 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     eventosPublicados: Object.values(EVENTOS_LEILOES),
     router: routerLeiloes,
     ferramentas: [
+      {
+        nome: "mercado_comparar",
+        descricao:
+          "Compara um imóvel do acervo (id), um bairro ou a região com os anúncios públicos do radar no mesmo padrão: faixa do m², comparáveis, custos do comprador com fonte e insights. Só leitura; preços anunciados não comprovam venda.",
+        entrada: entradaComparar,
+        permissao: "integracoes.ler",
+        efeitoColateral: false,
+        async executar(ctx, e) {
+          if (!ctx.permissoes.has("integracoes.ler") && !ctx.permissoes.has("*"))
+            throw new TRPCError({ code: "FORBIDDEN" });
+          const i = entradaComparar.parse(e);
+          const r = await compararMercado(ctx.tenantId, i.site, i.alvo);
+          // Para o agente, sem links nem listas longas: só números e textos.
+          if (r.tipo === "imovel")
+            return {
+              encontrado: r.encontrado,
+              operacoes: r.operacoes.map((o) => ({
+                operacao: o.alvo.anuncio.operacao,
+                preco: o.alvo.anuncio.preco,
+                faixa: o.faixa,
+                posicao: o.posicao,
+                diferencaMedianaPct: o.diferencaMedianaPct,
+                insights: o.insights.map((x) => x.texto),
+              })),
+              aviso: r.aviso,
+            };
+          if (r.tipo === "bairro") return { insights: r.bairro.insights.map((x) => x.texto), aviso: r.aviso };
+          return { insights: r.regiao.insights.map((x) => x.texto), aviso: r.aviso };
+        },
+      },
+      {
+        nome: "mercado_construtoras",
+        descricao:
+          "Construtoras da região: financiamentos do Minha Casa Minha Vida por cidade (últimos 12 meses, valor médio financiado por faixa) e empreendimentos com construtora, unidades e valor contratado por unidade (dados abertos do Ministério das Cidades), mais o catálogo dos sites. Só leitura; valor financiado não é preço de tabela.",
+        entrada: entradaMercado,
+        permissao: "integracoes.ler",
+        efeitoColateral: false,
+        async executar(ctx, e) {
+          if (!ctx.permissoes.has("integracoes.ler") && !ctx.permissoes.has("*"))
+            throw new TRPCError({ code: "FORBIDDEN" });
+          const i = entradaMercado.parse(e);
+          const r = construtoras
+            ? await construtoras.consultar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, i.site))
+            : null;
+          if (!r) return { disponivel: false };
+          return {
+            disponivel: true,
+            referencias: r.referencias.map((x) => `${x.fonte}: ${x.referencia ?? "sem data"}`),
+            ate: r.janela.ate,
+            cidades: r.porCidade.map((x) => ({
+              cidade: x.cidade,
+              unidades12m: x.unidades12m,
+              financiamentoMedio12m: x.financiamentoMedio12m,
+            })),
+            empreendimentosRecentes: r.empreendimentos.slice(0, 10).map((x) => ({
+              construtora: x.construtora,
+              nome: x.nome,
+              cidade: x.cidade,
+              situacao: x.situacao,
+              unidades: x.unidades,
+              valorPorUnidade: x.valorPorUnidade,
+              assinadoEm: x.assinadoEm,
+            })),
+          };
+        },
+      },
       {
         nome: "leiloes_buscar_oportunidades",
         descricao:
@@ -1415,13 +1804,18 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
 
   /** Rotas fora do tRPC, chamadas pelo agendador com token (ver apps/api). */
   const http = {
-    async radarComplementar(tenantId: string, parte: "parceiros" | "bcb" | "detalhes") {
+    async radarComplementar(tenantId: string, parte: "parceiros" | "bcb" | "detalhes" | "sinapi") {
       const r = await radarCompleto(tenantId, new Set([parte]));
       if (r.resultados.some((f) => !f.ok)) throw Error("Uma ou mais fontes do grupo não foram validadas.");
       return r.recebidos;
     },
     radarCaixa: (tenantId: string) => importarCaixa(tenantId),
+    /** Rotina diária do mercado (Workflows/Scheduler): depois que todas as fontes rodaram. */
+    rotinaMercado: (tenantId: string, empresaId: string, fontes?: string[]) =>
+      rotinaDiaria(tenantId, empresaId, fontes),
     radarUniao: (tenantId: string) => importarUniao(tenantId),
+    /** Construtoras da região (MCMV + sites): semanal basta, a base do ministério é trimestral. */
+    coletarConstrutoras: (tenantId: string, empresaId: string) => coletarConstrutoras(tenantId, empresaId),
     /** Radar diário: todas as fontes automáticas, juros do BCB, páginas dos acompanhados e alertas. */
     async radarDiario(tenantId: string) {
       return radarCompleto(tenantId);

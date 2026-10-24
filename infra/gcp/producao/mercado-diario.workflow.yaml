@@ -1,0 +1,103 @@
+# Mercado regional diário (Cloud Workflows): uma coleta por fonte, em paralelo (até 3 por vez) e com nova
+# tentativa, depois a rotina do dia (índice, sentinela, analista e avisos à equipe por e-mail e WhatsApp/WAHA).
+# Publicado e agendado por: bash infra/gcp/producao/mercado-autonomo.sh ligar
+# Entrada: {"base": "https://<url do Cloud Run>"}. O token do agendador vem do Secret Manager, nunca da entrada.
+main:
+  params: [args]
+  steps:
+    - inicio:
+        assign:
+          - base: ${args.base}
+          - projeto: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+          - resultados: {}
+    - token:
+        call: googleapis.secretmanager.v1.projects.secrets.versions.accessString
+        args:
+          secret_id: casanova-agendador-token
+          project_id: ${projeto}
+        result: token
+    - fontes:
+        try:
+          call: http.get
+          args:
+            url: ${base + "/mercado/fontes"}
+            headers:
+              x-agendador-token: ${token}
+            timeout: 60
+          result: lista
+        retry:
+          predicate: ${repetir}
+          max_retries: 3
+          backoff:
+            initial_delay: 30
+            max_delay: 120
+            multiplier: 2
+    - coletar:
+        parallel:
+          shared: [resultados]
+          concurrency_limit: 3
+          for:
+            value: fonte
+            in: ${lista.body.fontes}
+            steps:
+              - uma_fonte:
+                  try:
+                    steps:
+                      - pedir:
+                          call: http.post
+                          args:
+                            url: ${base + "/mercado/coletar/" + fonte}
+                            headers:
+                              x-agendador-token: ${token}
+                            timeout: 900
+                          result: r
+                      - anotar:
+                          assign:
+                            - resultados[fonte]: ${r.body.estado}
+                  retry:
+                    predicate: ${repetir}
+                    max_retries: 2
+                    backoff:
+                      initial_delay: 120
+                      max_delay: 600
+                      multiplier: 2
+                  except:
+                    as: e
+                    steps:
+                      # A falha de uma fonte não para as outras: a sentinela da rotina avisa a equipe.
+                      - anotar_falha:
+                          assign:
+                            - resultados[fonte]: "falha"
+    - rotina:
+        try:
+          call: http.post
+          args:
+            url: ${base + "/mercado/rotina"}
+            headers:
+              x-agendador-token: ${token}
+            timeout: 600
+          result: dia
+        retry:
+          predicate: ${repetir}
+          max_retries: 2
+          backoff:
+            initial_delay: 60
+            max_delay: 300
+            multiplier: 2
+    - fim:
+        return:
+          fontes: ${resultados}
+          rotina: ${dia.body}
+
+# Nova tentativa para indisponibilidade, limite e falha da fonte (HTTP 500 do /mercado/coletar).
+repetir:
+  params: [e]
+  steps:
+    - avaliar:
+        switch:
+          - condition: ${"code" in e and (e.code == 429 or e.code == 500 or e.code == 502 or e.code == 503 or e.code == 504)}
+            return: true
+          - condition: ${"tags" in e and ("ConnectionError" in e.tags or "TimeoutError" in e.tags or "ConnectionFailedError" in e.tags)}
+            return: true
+    - nao:
+        return: false

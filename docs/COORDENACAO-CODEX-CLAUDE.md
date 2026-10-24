@@ -411,6 +411,57 @@ Conferência desta onda: produção encontrada em casanova-teste-espdd27db6, có
 
 PR #21, código 132ed662, revisão casanova-teste-00076-mil 100% no domínio principal. Inclui integralmente especialistas/dados até 3a60290 e a consolidação anterior. Candidata conferida sem tráfego em computador/celular, CI/Qualidade/Segurança aprovados, promoção exata/etag. Digest 0a550fecde2c8fe82d59122a6cc863a54cbd57b43daa049a4ec2ac1676d04c16. Backup 1792719552110 final; 1792717731260 antes de crm/0002_acoes_comerciais.sql. Reexecução final aplicou 0. Reversão casanova-teste-espdd27db6. 14 tags e configuração preservadas, sem dados fictícios/contato/emissão em produção e sem merge do próprio PR. A publicação desta onda terminou; coordenar futuras publicações com esta referência, sem promover imagens antigas. Detalhes e limites: ONDA-A-COMERCIAL-20261022.md e liberacao-onda-a-20261022.json. Manter https://nossacasa.kytto.com.br/plataforma?locale=pt-BR .
 
+## Comparativo de mercado no grafo (Claude, 23/10/2026)
+
+Branch `grafo-mercado`, sobre o `main` (`62001e4`). Usa o radar regional do Codex (`RadarMercado`, spec 015) sem
+mudar a coleta nem as fontes. Acrescenta:
+- campos opcionais no anúncio (`quartos`, `suites`, `banheiros`, `vagas`, `condominioMensal`, `iptuAnual`,
+  `anunciadoDesde`), num arquivo próprio `anuncio-mercado.ts`;
+- índice diário `radar_indice`;
+- `comparativo.ts` e `custos-proprietario.ts`;
+- fonte SINAPI/IBGE (coletor `leiloes_sinapi`);
+- rota `leiloes.mercado.comparar` e ferramenta `mercado_comparar`;
+- leitura de dormitórios, banheiros, vagas e condomínio nos cartões da KCF e da OLX;
+- tela `ComparativoMercado.tsx`, aberta pelo grafo, que também aceita `?no=`.
+
+Sem migration nova: os registros ficam no schema `leiloes` (registro genérico). Guia: `docs/COMPARATIVO-MERCADO.md`.
+
+## Mercado autônomo — onda A (Claude, 23/10/2026)
+
+Branch `mercado-autonomo`, sobre `grafo-mercado`. Tudo no schema `leiloes` (registro genérico), sem migration nova
+e sem dependência nova. Acrescenta:
+- rotina diária: sentinela, analista e tarefas de preço com aprovação humana;
+- notificador da equipe: SMTP próprio e WAHA;
+- 8 fontes de concorrentes (imobiliárias e construtoras) com robots respeitado;
+- rotas do agendador `/mercado/fontes`, `/mercado/coletar/:fonte` e `/mercado/rotina`;
+- Cloud Workflows `casanova-mercado` às 6h40;
+- tela `/plataforma/mercado`.
+
+Com `MERCADO_ETAPAS=workflows`, o `/leiloes/radar` passa a cuidar só dos leilões. Sem essa variável, nada muda
+para quem já opera o radar das 6h20, exceto que os concorrentes não rodam ali.
+
+O CLAUDE.md agora registra a exceção do WAHA, só para avisos internos à equipe, por decisão do responsável.
+Infra só pelo script `infra/gcp/producao/mercado-autonomo.sh`, rodado pelo responsável. Guia:
+`docs/MERCADO-AUTONOMO.md`; spec: `specs/024-mercado-autonomo`.
+
+## Captura assistida e construtoras (Claude, 23/10/2026)
+
+Mesma branch `mercado-autonomo`. Sem migration nem dependência nova.
+- **Fonte `captura`:** anúncio colado pelo corretor, com `concorrente`, válido por 30 dias.
+- **Coletor `leiloes_construtoras`:**
+  - dados abertos do MCMV (gov.br) lidos em fluxo de ZIP;
+  - catálogo da Lorenzetti, com robots respeitado.
+- **Também entram:** ferramenta `mercado_construtoras` e seções novas em `/plataforma/mercado`.
+- **Spec:** `specs/025-captura-e-construtoras`.
+
+## Publicação do mercado autônomo (autorizada pelo responsável em 23/10/2026)
+
+O responsável publica pelo próprio Mac, com `infra/gcp/producao/publicar-mercado-autonomo.sh tudo`. O script só
+segue se o commit em produção estiver contido na `mercado-autonomo` e se a branch não trouxer migration. A
+promoção usa o mesmo `promover-revisao-exata.mjs` (etag), que barra publicação paralela.
+
+Codex: antes de uma nova publicação sua, traga a `mercado-autonomo` (ou o `main` depois do merge) para não
+regredir o mercado.
 ## Microsoft IA — candidato final preparado, Codex, 23/10/2026
 
 Operador único desta entrega continua sendo o Codex até concluir T014. Branch codex/microsoft-ia-20261022, PR #24 para aprovação humana, sem merge próprio. Código 5bee07c, candidata casanova-teste-00085-gux, 0%, imagem4b43e880266638572207729296d2b7f711fefe857940ad787d434d53a61effd3. Produção encontrada msa243356 não foi promovida nesta rodada. A revisão de volta exigida permanece casanova-teste-00076-mil. Worker privado casanova-microsoft-ia-00005-9f2, NOTICE/SBOM auditados e IAM restrito à conta da aplicação. Homologação real de duas bases públicas e recusa cruzada passaram, incluindo snapshots e referências de consulta; nenhuma ação comercial. T014 depende de login na candidata para desktop/celular, backup novo e promoção exata/etag. Não publicar em paralelo. Manifesto preparado em infra/gcp/producao/liberacao-microsoft-20261023.json; detalhes em specs/023-microsoft-ia/validacao.md.
@@ -418,3 +469,21 @@ Operador único desta entrega continua sendo o Codex até concluir T014. Branch 
 ## Microsoft IA publicado — 23/10/2026 15:18:47 Cuiabá
 
 Operação exclusiva GCP concluída: casanova-teste-00085-gux recebe100%, worker casanova-microsoft-ia-00005-9f2 permanece privado. Backup novo1792782929396 SUCCESSFUL; origem/etag e15tags preservadas. Principal conferido autenticado em computador/formato celular. Referência de volta00076-mil mantida. Nenhuma migration/DDL ou ação comercial. Manifesto liberacao-microsoft-20261023.json; PR24 aberto para aprovação humana, sem merge pelo agente. A pendência de chave Gemini do revisor GitHub permanece adiada. Próxima publicação deve reconferir esta origem e etag, sem assumir LATEST ou remover tags.
+
+## Conferência da candidata 00087-mig — Codex, 23/10/2026
+
+Cloud Build04392d3f-836e-40c0-af41-d5b0691f9d57 SUCCESS, código7bb5eb2, digest02708a0272d2de9b4f70ab017999bd415e176828977813506fc9cafc4d7686e7; candidataReady sem tráfego, tagmercado. Produção segue00085-gux100%. O código Microsoft está preservado em7bb5eb2, mas o merge completo af6be360 do PR24 não é ancestral: faltam manifesto, NOTICE/SBOM e evidências de homologação/publicação. Consolidação em cópia isolada codex/consolidar-mercado-microsoft-20261023 preserva ambos, resolvendo só o conflito de coordenação por união. Não alterar migration nem promover essa candidata durante a conciliação. Não há novo operador GCP: o Codex realizou apenas consultas nesta rodada; a publicação iniciada pelo responsável permanece sob responsabilidade dele. O roteiro tudo prossegue para configuração de avisos internos após promover; separar conferência/publicação de ativação dos canais. A integração de autonomia do Harvey ainda exige fase própria; não manter um segundo executor de mercado em paralelo ao implementado nesta branch.
+
+PR31 de consolidação aberto em rascunho. Main avançou durante a conferência com PR29/PR30 (diagnóstico e permissão do revisor Vertex), até86b4c17; ambas as correções foram incorporadas sem conflitos. Nenhuma nova operação GCP. Conferência visual exige login na URL da tagmercado e foi solicitada ao responsável. Não confirmar PROMOVER no processo antigo; o roteiro corrigido deve ser iniciado do commit consolidado, com imagem nova e backup obrigatório.
+
+QA autenticada da candidata00087-mig concluída com rotina pública real, sem canais:183referências externas,72unidades acima da faixa,10alertas e zero tarefas. Sem mudança de preços/envios; snapshot público e projeção do grafo gravados na base compartilhada. Correções adicionais no PR31: textos não afirmam agenda0640 ativa (job ainda ausente), contagem de dias de propostas exige sequência sem interrupção, rótulo explicita referências externas.805testes e44jornadas locais passaram. Próxima imagem deve incluir essas correções e passar por candidata novamente; não reutilizar o prompt antigo. Sem deploy ou mudança de tráfego pelo Codex.
+
+## Mercado consolidado publicado pelo Codex — 23/10/2026, após 18h20 Cuiabá
+
+Rodrigo solicitou aplicar todas as correções. Produção já estava00088-jac/c3a08d6; a branch `mercado-autonomo` foi incorporada integralmente (incluindo a trava de avisos) na `codex/consolidar-mercado-microsoft-20261023`, PR31. Código publicado b6a263f, revisão00092-sox 100%, digest0926d1bd6e201386bc26dffa6d9a5ab37a64ff885037f10d770c38473c32fd86; backup1792793801841 SUCCESSFUL. Promoção exata/etag,16 tags mantidas; reversão imediata00088-jac, referências00085/00076 preservadas. CI/Qualidade/Segurança verdes;805 testes/8 API/44 jornadas. Sem migrations, DDL, envio ou mudança de preço.
+
+Workflows casanova-mercado ativo, revisão000002-aa6 LOG_NONE; identidade gerenciada/papel padrão explicitamente autorizados por Rodrigo após bloqueio de revisão automática. Scheduler ENABLED 06h40 America/Cuiaba, domínio principal; nenhuma nova concessão na conta da aplicação. Ensaio11 fontes concluídas e2 falhas externas,294 referências externas (111 novas),zero envios/tarefas/mudanças. Disparo pela própria agenda aceito, execução b1b9776e-a392-43a3-b035-2496896705d0 concluída SUCCEEDED em 22:28:04Z. Painel final conferido autenticado na candidata em computador/celular; a sessão principal expirou, login solicitado para última conferência. PR31 para aprovação humana, sem merge próprio. Fonte de evidência: liberacao-mercado-consolidado-20261023.json e evidencias-consolidacao. Não promover candidatas antigas nem remover a configuração do executor ao publicar outra frente.
+
+### Conferência principal encerrada — 23/10/2026, 20h13 Cuiabá
+
+Rodrigo renovou o login. Domínio principal conferido autenticado em 1440×900 e 390×844: versão b6a263f6/00092-sox, mercado com 294 referências externas e 111 novas, Central com 22 coletores, grafo/comparativo regional com canvas móvel de 356px e saúde Microsoft confirmada às20:12:44. Sem erros no console, transbordamento ou ação comercial. Pendência visual encerrada; evidências qa-principal.json e capturas em specs/024-mercado-autonomo/evidencias-consolidacao. CI40033909122, Qualidade40033909278 e Segurança40033909836 aprovados no registro25fce52. Não houve novo deploy nem merge pelo agente nesta conferência.

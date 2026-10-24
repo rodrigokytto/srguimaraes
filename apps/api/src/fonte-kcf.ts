@@ -56,9 +56,25 @@ export function lerPaginaKcf(html: string, agora: Date) {
     let area: number | null = null,
       baseArea: AnuncioMercado["baseArea"] = null;
     const t = classificarTipoMercado(ref[2]!);
+    const contagens: Partial<Record<"quartos" | "suites" | "banheiros" | "vagas", number>> = {};
     for (const f of bloco.matchAll(/class="imovelcard__info__feature"[^>]*>([\s\S]*?)<\/div>/gi)) {
-      const limpo = texto(f[1]!),
-        medida = /([\d.,]+)\s*m²\s*(Construído|Privativa|Terreno)/i.exec(limpo);
+      const limpo = texto(f[1]!);
+      // "2 Dormitórios", "1 Suíte", "1 Banheiro", "2 Vagas": só o que o cartão mostra.
+      const conta = /^(\d{1,2})\s*(Dormit|Quarto|Su[ií]te|Banheiro|Vaga)/i.exec(limpo);
+      if (conta) {
+        const n = Number(conta[1]),
+          rotulo = conta[2]!.toLowerCase();
+        const campo = /dormit|quarto/.test(rotulo)
+          ? "quartos"
+          : /su/.test(rotulo)
+            ? "suites"
+            : /banheiro/.test(rotulo)
+              ? "banheiros"
+              : "vagas";
+        contagens[campo] ??= n;
+        continue;
+      }
+      const medida = /([\d.,]+)\s*m²\s*(Construído|Privativa|Terreno)/i.exec(limpo);
       if (medida) {
         const base = /constru/i.test(medida[2]!)
           ? "construida"
@@ -66,9 +82,8 @@ export function lerPaginaKcf(html: string, agora: Date) {
             ? "privativa"
             : "terreno";
         if (t === "terreno" || t === "rural" ? base === "terreno" : base !== "terreno") {
-          area = numero(medida[1]!);
-          baseArea = base;
-          break;
+          area ??= numero(medida[1]!);
+          baseArea ??= base;
         }
       }
     }
@@ -87,6 +102,7 @@ export function lerPaginaKcf(html: string, agora: Date) {
       area,
       baseArea,
       observadoEm: agora.toISOString(),
+      ...(t === "terreno" || t === "rural" ? {} : contagens),
     });
   }
   return { itens, paginas };

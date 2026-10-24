@@ -143,3 +143,30 @@ it("sinaliza possíveis republicações da mesma fonte e não infla amostra com 
   );
   expect(repetidos[0]).toMatchObject({ amostra: 1, medianaM2: null, oportunidade: false });
 });
+it("coleta grava o índice diário do m² só com anúncios de terceiros e devolve os ativos com histórico", async () => {
+  const repositorio = new RegistrosMemoria();
+  const externos = [item("e1", 300000, "kcf"), item("e2", 320000, "kcf"), item("e3", 340000, "kcf")];
+  const radar = new RadarMercado({
+    repositorio,
+    agora,
+    fontes: [
+      { id: "kcf", nome: "KCF", coletar: async () => externos },
+      { id: "acervo", nome: "Acervo", coletar: async () => [item("n1", 999000)] },
+    ],
+  });
+  await radar.coletar(T, E);
+  const indices = await radar.indices(T, E);
+  expect(indices).toHaveLength(1);
+  expect(indices[0]!.dia).toBe("2026-10-22");
+  const centro = indices[0]!.itens.find((l) => l.bairro === "Centro" && l.tipo === "casa");
+  expect(centro).toMatchObject({ n: 3, mediana: 3200 });
+  const ativos = await radar.ativos(T, E);
+  expect(ativos.anuncios).toHaveLength(4);
+  expect(ativos.anuncios.find((a) => a.referencia === "e1")).toMatchObject({ primeiraVezEm: agora().toISOString() });
+  expect(ativos.execucoes.map((e) => [e.fonte, e.estado]).sort()).toEqual([
+    ["acervo", "concluida"],
+    ["kcf", "concluida"],
+  ]);
+  // Outra empresa não vê o índice.
+  expect(await radar.indices(T, "00000000-0000-4000-8000-000000000099")).toEqual([]);
+});

@@ -146,3 +146,78 @@ test("todas as telas da plataforma cabem na largura do aparelho", async ({ page,
   }
   expect(erros).toEqual([]);
 });
+
+test("grafo: imóvel, bairro e região abrem o comparativo de mercado sem erro nem rolagem lateral", async ({
+  page,
+  request,
+}, testInfo) => {
+  const erros = await entrar(page, request);
+  // Região pelo nó do grupo, direto pela URL.
+  await page.goto("/plataforma/grafo?no=grupo");
+  await expect(page.getByRole("heading", { level: 2, name: "Comparativo de mercado · região" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText(/Fontes, datas e limites/)).toBeVisible();
+  // Suspense e a troca de painéis podem ocultar temporariamente o canvas.
+  const canvas = page.locator(".plat-grafo-canvas");
+  await expect(canvas.locator("canvas").first()).toBeVisible();
+  const ocultar = await page.addStyleTag({ content: ".plat-grafo-canvas { display: none !important; }" });
+  await expect(canvas).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+  await ocultar.evaluate((el) => el.remove());
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await expect(canvas.locator("canvas").first()).toBeVisible();
+  await expect
+    .poll(() =>
+      canvas
+        .locator("canvas")
+        .first()
+        .evaluate((el) => el.width),
+    )
+    .toBeGreaterThan(1);
+  expect(await semRolagem(page)).toBe(true);
+  // Um nó sem comparativo explica quais têm.
+  await page.goto("/plataforma/grafo?no=agente:inexistente");
+  await expect(page.getByText(/O comparativo de mercado abre ao clicar/).or(page.locator("main h1"))).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("grafo-comparativo.png"), fullPage: true });
+  expect(erros).toEqual([]);
+});
+
+test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro nem rolagem", async ({
+  page,
+  request,
+}) => {
+  const erros = await entrar(page, request);
+  await page.goto("/plataforma/mercado");
+  await expect(page.getByRole("heading", { level: 1, name: /Mercado do dia/ })).toBeVisible();
+  await page.getByRole("button", { name: /Rodar a rotina agora/ }).click();
+  await expect(page.getByText(/Rotina de \d{2}\/\d{2}\/\d{4} concluída/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Tarefas de preço" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nossas unidades no mercado" })).toBeVisible();
+  // No celular o menu fica recolhido: basta o item existir.
+  await expect(page.locator('a[href="/plataforma/mercado"]')).toHaveCount(1);
+  expect(await semRolagem(page)).toBe(true);
+  // Captura assistida: cola o texto de um anúncio (fictício), confere e salva; o texto some da tela.
+  await page
+    .locator("select")
+    .filter({ has: page.locator("option", { hasText: "Grupo Moradda" }) })
+    .selectOption("Grupo Moradda");
+  await page.getByLabel("Link do anúncio").fill("https://www.exemplo.com.br/imovel/casa-jardim-europa-e2e");
+  await page
+    .getByLabel("Texto da página")
+    .fill(
+      "Casa à venda no bairro Jardim Europa, Tangará da Serra - MT. Valor de venda: R$ 685.000,00. 3 quartos (1 suíte), 2 banheiros, 2 vagas, 180 m² construída. Corretor (65) 99999-0000",
+    );
+  await page.getByRole("button", { name: "Ler anúncio" }).click();
+  await expect(page.getByLabel("Preço (R$)")).toHaveValue("685000");
+  await expect(page.getByLabel("Bairro")).toHaveValue("Jardim Europa");
+  await expect(page.getByText("99999-0000")).toHaveCount(0);
+  await page.getByRole("button", { name: "Salvar no radar" }).click();
+  await expect(page.getByText(/Anúncio de Grupo Moradda salvo/)).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Grupo Moradda" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Construtoras e lançamentos da região/ })).toBeVisible();
+  expect(await semRolagem(page)).toBe(true);
+  await page.screenshot({ path: `test-results/mercado-do-dia-${test.info().project.name}.png`, fullPage: true });
+  expect(erros).toEqual([]);
+});

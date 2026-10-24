@@ -1,6 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
+import { VALIDADE_CAPTURA_DIAS } from "./captura.ts";
+import { indiceDoDia, type LinhaIndice } from "./comparativo.ts";
+
+export { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
 
 export const CIDADES_RADAR = [
   "Tangará da Serra",
@@ -19,32 +24,6 @@ const normalizar = (s: string) =>
     .toLowerCase()
     .trim()
     .replace(/\s+/g, " ");
-export const anuncioMercado = z
-  .object({
-    id: z.string().min(1).max(160),
-    fonte: z.string().regex(/^[a-z][a-z0-9_-]{1,40}$/),
-    referencia: z.string().min(1).max(120),
-    titulo: z.string().trim().min(3).max(160),
-    url: z
-      .string()
-      .url()
-      .max(1000)
-      .refine((s) => {
-        const u = new URL(s);
-        return u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash;
-      }, "Use link HTTPS público, sem credencial ou parâmetros."),
-    cidade: z.string().min(2).max(100),
-    uf: z.literal("MT"),
-    bairro: z.string().trim().max(100),
-    tipo: z.enum(["casa", "apartamento", "terreno", "rural", "comercial", "galpao", "outro"]),
-    operacao: z.enum(["venda", "locacao", "leilao"]),
-    preco: z.number().positive().max(10_000_000_000),
-    area: z.number().positive().max(100_000_000).nullable(),
-    baseArea: z.enum(["construida", "privativa", "terreno"]).nullable(),
-    observadoEm: z.string().datetime(),
-  })
-  .strict();
-export type AnuncioMercado = z.infer<typeof anuncioMercado>;
 export type RegistroAnuncio = AnuncioMercado & {
   historico: { em: string; preco: number }[];
   primeiraVezEm: string;
@@ -212,7 +191,13 @@ export class RadarMercado {
   private async gravar(tenant: string, empresa: string, itens: AnuncioMercado[]) {
     return this.config.repositorio.transacao(tenant, (tx) => this.gravarTx(tx, empresa, itens));
   }
-  async importar(tenant: string, empresa: string, fonte: "parceiro" | "facebook", entradas: unknown[], ator: string) {
+  async importar(
+    tenant: string,
+    empresa: string,
+    fonte: "parceiro" | "facebook" | "captura",
+    entradas: unknown[],
+    ator: string,
+  ) {
     const itens = this.validar(entradas, fonte);
     await this.gravar(tenant, empresa, itens);
     await this.config.repositorio.transacao(tenant, (tx) =>
@@ -236,7 +221,10 @@ export class RadarMercado {
       execucoes: await tx.listar<Execucao>("radar_execucao", empresa),
       grafo: await tx.obter<{ estado: string; em: string }>("radar_grafo", empresa),
     }));
+    // Captura assistida não tem coleta diária: vale por VALIDADE_CAPTURA_DIAS desde a última captura.
+    const limiteCaptura = this.agora().getTime() - VALIDADE_CAPTURA_DIAS * 86_400_000;
     const ativos = salvo.anuncios.filter((a) => {
+      if (a.fonte === "captura") return Date.parse(a.observadoEm) >= limiteCaptura;
       const ultima = salvo.execucoes
         .filter((e) => e.fonte === a.fonte && e.estado === "concluida")
         .sort((x, y) => y.iniciadaEm.localeCompare(x.iniciadaEm))[0];
@@ -280,14 +268,51 @@ export class RadarMercado {
       return { grafo: "falha_reparavel" };
     }
   }
-  async coletar(tenant: string, empresa: string) {
+  /** Ids das fontes de coleta automática (para disparar uma tarefa por fonte). */
+  fontesIds() {
+    return this.config.fontes.map((f) => f.id);
+  }
+  /** Fecha o dia: índice do m² e projeção no grafo (a rotina chama depois que todas as fontes rodaram). */
+  async fecharDia(tenant: string, empresa: string) {
+    await this.gravarIndice(tenant, empresa, this.diaLocal());
+    return this.projetar(tenant, empresa);
+  }
+  /** Histórico de execuções de coleta (todas as fontes), do mais antigo ao mais recente. */
+  async execucoes(tenant: string, empresa: string) {
+    const lista = await this.config.repositorio.transacao(tenant, (tx) =>
+      tx.listar<Execucao>("radar_execucao", empresa),
+    );
+    return lista
+      .sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm))
+      .map((e) => ({
+        fonte: e.fonte,
+        dia: e.dia,
+        estado: e.estado,
+        recebidos: e.recebidos ?? null,
+        detalhe: e.detalhe ?? null,
+        concluidaEm: e.concluidaEm ?? null,
+      }));
+  }
+  diaLocal() {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Cuiaba",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(this.agora());
+  }
+  /**
+   * Coleta do dia. Com `fontes`, roda só essas (uma tarefa por fonte no Cloud Tasks) e não fecha o dia:
+   * o índice e o grafo ficam para `fecharDia`, chamado depois de todas.
+   */
+  async coletar(tenant: string, empresa: string, opcoes?: { fontes?: string[] }) {
     const dia = new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Cuiaba",
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
     }).format(this.agora());
-    for (const fonte of this.config.fontes) {
+    for (const fonte of this.config.fontes.filter((f) => !opcoes?.fontes || opcoes.fontes.includes(f.id))) {
       if (this.config.habilitado && !(await this.config.habilitado(tenant, empresa, fonte.id))) continue;
       const id = `${empresa}:${dia}:${fonte.id}`,
         posse = randomUUID();
@@ -342,7 +367,61 @@ export class RadarMercado {
         });
       });
     }
-    await this.projetar(tenant, empresa);
+    if (!opcoes?.fontes) {
+      await this.gravarIndice(tenant, empresa, dia);
+      await this.projetar(tenant, empresa);
+    }
     return this.consultar(tenant, empresa);
   }
+  /** Índice do dia (m² anunciado por cidade e bairro) só com anúncios de terceiros reobservados na coleta. */
+  private async gravarIndice(tenant: string, empresa: string, dia: string) {
+    const r = await this.consultar(tenant, empresa);
+    const itens = indiceDoDia(
+      r.analises.map((a) => a.anuncio).filter((a) => a.fonte !== "acervo"),
+      this.agora(),
+    );
+    await this.config.repositorio.transacao(tenant, (tx) =>
+      tx.salvar("radar_indice", `${empresa}:${dia}`, empresa, {
+        dia,
+        itens,
+        gravadoEm: this.agora().toISOString(),
+      } satisfies IndiceDiario),
+    );
+  }
+  /** Índices diários dos últimos `dias` (padrão 120), do mais antigo ao mais recente. */
+  async indices(tenant: string, empresa: string, dias = 120): Promise<IndiceDiario[]> {
+    const desde = new Date(this.agora().getTime() - dias * 86_400_000).toISOString().slice(0, 10);
+    const todos = await this.config.repositorio.transacao(tenant, (tx) =>
+      tx.listar<IndiceDiario>("radar_indice", empresa),
+    );
+    return todos.filter((i) => i.dia >= desde).sort((a, b) => a.dia.localeCompare(b.dia));
+  }
+  /** Anúncios ativos (reobservados na última coleta de cada fonte), com histórico e primeira vez no radar. */
+  async ativos(tenant: string, empresa: string) {
+    const r = await this.consultar(tenant, empresa);
+    const porChave = new Map(r.anuncios.map((a) => [chaveAnuncio(a), a]));
+    const ultimas = [
+      ...new Map(
+        [...r.execucoes].sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm)).map((e) => [e.fonte, e]),
+      ).values(),
+    ];
+    return {
+      anuncios: r.analises.map(
+        (a): AnuncioMercado & Partial<RegistroAnuncio> => porChave.get(chaveAnuncio(a.anuncio)) ?? { ...a.anuncio },
+      ),
+      execucoes: ultimas.map((e) => ({
+        fonte: e.fonte,
+        estado: e.estado,
+        dia: e.dia,
+        concluidaEm: e.concluidaEm ?? null,
+        recebidos: e.recebidos ?? null,
+      })),
+      fontes: r.fontes,
+    };
+  }
+}
+export interface IndiceDiario {
+  dia: string;
+  itens: LinhaIndice[];
+  gravadoEm: string;
 }
