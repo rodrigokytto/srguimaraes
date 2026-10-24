@@ -140,5 +140,7 @@ it("análise exige ia.usar e recebe apenas o contexto da empresa resolvida", asy
   const admin = modulo.router.createCaller(ctx(["construtora.orcar", "ia.usar"]));
   expect((await admin.compras.analisarInteligencia({ confirmado: true })).texto).toBe("Revisar");
   expect(chamada.slice(0, 2)).toEqual([T, T]);
-  expect(chamada[2]).toContain("Material público");
+  expect(chamada[2]).not.toContain("Material público");
+  expect(chamada[2]).toContain('"referencia":"E1"');
+  expect(chamada[2]).toContain('"valorCentavos":100');
 });
