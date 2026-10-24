@@ -48,3 +48,10 @@ Administrador pode escolher de um a dez códigos presentes no catálogo coletado
 A API usa somente domínio público fixo, sem redirecionamentos, com timeout, tamanho e paginação limitados. Dados de fornecedor e documentos pessoais do retorno são descartados por lista branca; texto é higienizado. Nenhum corpus de clientes, contato comercial ou reserva de produto. Preços públicos não alimentam automaticamente o ranking de cotações entregues.
 
 Testes adicionados para disponibilidade dos agentes, preservação do retrato em falha, isolamento, autorização e confirmação de configuração, filtros e campos dos adaptadores. Homologação real não grava no banco. O arquivo de pesquisa `fontes.json` é inventário de oportunidades, não configuração de agentes ativos.
+
+
+### Aceite local da coleta automática
+
+`pnpm verificar` aprovado (40 tarefas; arquitetura sem violações e licenças em 20 workspaces). `pnpm test:prd`: 50 jornadas aprovadas em computador/celular, quatro cenários preexistentes desativados, PostgreSQL temporário real e runtime sem DDL. Resultado de 24/10/2026 às 19:39:10 UTC. O teste novo de controles inicialmente falhou por seletor ambíguo do próprio teste; seletor corrigido, confirmação/cancelamento/desabilitação/reabilitação aprovados. Nenhuma chamada a fornecedor ou coleta externa é disparada por esses testes.
+
+Após reorganizar somente os contratos/importações, a simulação com o PR #36 voltou a concluir sem conflitos: árvore `365c9a08f23f5c535091da497fcb02136a8c2b96`, contraparte `6a050d492237a669ad7557b8f427b99efe980eb8`. Não é merge real nem validação funcional da árvore combinada. O CI remoto da nova cabeça ainda precisa concluir; nenhuma produção alterada.
