@@ -18,7 +18,14 @@ const numero = z
  * (loopback, rede privada, link-local/metadados, CGNAT, nomes .local/.internal).
  */
 export function enderecoInterno(host: string): boolean {
-  const h = host.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  let h = host.trim().toLowerCase();
+  // Mesma normalização do cliente HTTP: "127.1", "2130706433" e "0x7f.1" viram 127.0.0.1.
+  try {
+    h = new URL(`http://${h.includes(":") && !h.startsWith("[") ? `[${h}]` : h}`).hostname;
+  } catch {
+    // Mantém o texto original; a validação abaixo segue conservadora.
+  }
+  h = h.replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal"))
     return true;
   const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
