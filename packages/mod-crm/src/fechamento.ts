@@ -20,6 +20,24 @@ export const NOME_FONTE_FECHAMENTO = "portal.fechamento";
 const entrada = z.object({ oportunidadeId: z.string().uuid() });
 
 export const fechamentoRouter = router({
+  listar: procedimentoComPermissao("crm.ler")
+    .input(z.object({ empresaId: z.string().uuid() }))
+    .query(({ ctx, input }) =>
+      comTenant(ctx.db as Banco, ctx.tenantId, async (tx) => {
+        const r = await tx.execute(sql`select o.id,o.titulo,o.etapa,o.pessoa_id,o.criado_em,f.contrato_id
+        from crm.oportunidade o left join crm.fechamento f
+        on f.oportunidade_id=o.id and f.tenant_id=o.tenant_id and f.empresa_id=o.empresa_id
+        where o.empresa_id=${input.empresaId} order by o.atualizado_em desc,o.id limit 200`);
+        return r.rows.map((o) => ({
+          id: String(o.id),
+          titulo: String(o.titulo),
+          criadoEm: new Date(o.criado_em as string | Date).toISOString(),
+          etapa: String(o.etapa),
+          pessoaId: String(o.pessoa_id),
+          contratoId: o.contrato_id ? String(o.contrato_id) : null,
+        }));
+      }),
+    ),
   vincular: procedimentoComPermissao("crm.oportunidade.gravar")
     .input(entrada.extend({ contratoId: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {

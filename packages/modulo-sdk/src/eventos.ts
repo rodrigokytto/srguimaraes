@@ -229,11 +229,11 @@ export class BarramentoOutbox implements BarramentoEventos {
     return evento;
   }
 
-  async pendentes(tenantId: string, limite = 100): Promise<RegistroOutbox[]> {
+  async pendentes(tenantId: string, limite = 100, tipos?: readonly string[]): Promise<RegistroOutbox[]> {
     const quantidade = Math.max(1, Math.min(500, Math.floor(limite)));
     return this.diario.transacao(tenantId, async (tx) =>
       (await tx.listar<RegistroOutbox>("outbox"))
-        .filter((r) => this.disponivel(r))
+        .filter((r) => this.disponivel(r) && (!tipos || tipos.includes(r.evento.tipo)))
         .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
         .slice(0, quantidade),
     );
@@ -242,8 +242,9 @@ export class BarramentoOutbox implements BarramentoEventos {
   async reprocessar(
     tenantId: string,
     limite = 50,
+    tipos?: readonly string[],
   ): Promise<{ selecionados: number; entregues: number; falhas: number }> {
-    const itens = await this.pendentes(tenantId, limite);
+    const itens = await this.pendentes(tenantId, limite, tipos);
     let entregues = 0;
     let falhas = 0;
     for (const item of itens) {

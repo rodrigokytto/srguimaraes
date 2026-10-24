@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { type ConexaoBancaria, centavos, dia, moeda, nomes, type ResumoPortal, requisicao } from "./api";
 import { type Campo, Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import "./portal.css";
+
+const FechamentosPortal = lazy(() => import("./FechamentosPortal"));
 
 type Bancos = {
   instituicoes: { id: string; nome: string; fonte: string; interesse: readonly string[]; adaptador: string }[];
@@ -116,6 +118,7 @@ export default function GestaoPortal() {
             {[
               ["clientes", "Clientes"],
               ["contratos", "Contratos"],
+              ["fechamentos", "Fechamentos"],
               ["cobrancas", "Cobranças"],
               ["chamados", "Atendimento"],
               ["bancos", "Bancos"],
@@ -154,6 +157,17 @@ export default function GestaoPortal() {
                 Ocultar código
               </button>
             </section>
+          )}
+          {aba === "fechamentos" && (
+            <Suspense fallback={<p role="status">Abrindo fechamentos…</p>}>
+              <FechamentosPortal
+                portal={r}
+                aoCriarCliente={async (dados) => {
+                  const c = (await enviar("/clientes", dados)) as { codigo: string; expiraEm: number };
+                  setCodigo(c);
+                }}
+              />
+            </Suspense>
           )}
           {aba === "clientes" && (
             <section className="portal-duas-colunas">
@@ -298,6 +312,34 @@ export default function GestaoPortal() {
                       {r.clientes.find((x) => x.id === c.clienteId)?.nome} · {dia(c.inicio)}
                     </p>
                     <pre>{c.texto}</pre>
+                    {c.confirmacao ? (
+                      <p>
+                        Conferência administrativa registrada em {dia(c.confirmacao.data)}. Não comprova assinatura
+                        eletrônica.
+                      </p>
+                    ) : (
+                      <details>
+                        <summary>Registrar conferência do contrato</summary>
+                        <p>
+                          Registre somente depois de conferir a evidência. Esta operação não assina documentos nem
+                          movimenta dinheiro.
+                        </p>
+                        <Formulario
+                          campos={[
+                            { nome: "data", rotulo: "Data da conferência", tipo: "date" },
+                            {
+                              nome: "evidencia",
+                              rotulo: "Evidência da conferência",
+                              tipo: "textarea",
+                              min: 10,
+                              max: 500,
+                            },
+                          ]}
+                          botao="Registrar conferência administrativa"
+                          enviar={(f) => enviar(`/contratos/${c.id}/confirmar`, Object.fromEntries(f))}
+                        />
+                      </details>
+                    )}
                   </details>
                 ))}
                 {!r.contratos.length && <Vazio>Nenhum contrato publicado.</Vazio>}
@@ -323,6 +365,18 @@ export default function GestaoPortal() {
                     { nome: "valor", rotulo: "Valor (R$)", tipo: "number", min: 0.01, passo: "0.01" },
                     { nome: "vencimento", rotulo: "Vencimento", tipo: "date" },
                     { nome: "natureza", rotulo: "Natureza", tipo: "select", opcoes: opcoes(["receber", "repasse"]) },
+                    {
+                      nome: "classificacao",
+                      rotulo: "Classificação financeira",
+                      tipo: "select",
+                      opcoes: [
+                        { valor: "comissao", rotulo: "Comissão da empresa" },
+                        { valor: "taxa", rotulo: "Taxa da empresa" },
+                        { valor: "terceiros", rotulo: "Valor de terceiros" },
+                      ],
+                      ajuda:
+                        "Somente comissão ou taxa recebida e liquidada compõe a receita. Aluguéis e valores de terceiros ficam fora.",
+                    },
                     {
                       nome: "chave",
                       rotulo: "Referência única da cobrança",

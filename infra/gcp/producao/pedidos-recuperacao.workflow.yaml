@@ -1,0 +1,31 @@
+# Fluxo separado do mercado. Destino fixo evita encaminhar o token para endereço de entrada.
+# Sem logs de chamadas, sem payload pessoal e sem envio de comunicação.
+main:
+  steps:
+    - inicio:
+        assign:
+          - projeto: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+    - token:
+        call: googleapis.secretmanager.v1.projects.secrets.versions.accessString
+        args:
+          secret_id: casanova-agendador-token
+          project_id: ${projeto}
+        result: token
+    - recuperar:
+        call: http.post
+        args:
+          url: https://nossacasa.kytto.com.br/interno/eventos/reprocessar
+          headers:
+            x-agendador-token: ${token}
+          body:
+            site: casanova
+            escopo: pedidos
+            limite: 50
+          timeout: 120
+        result: resposta
+    - conferir:
+        switch:
+          - condition: ${resposta.body.pedidos.falhas > 0 or resposta.body.barramento.falhas > 0}
+            raise: Falha na recuperação interna de pedidos. Consulte a fila operacional.
+    - fim:
+        return: ${resposta.body}

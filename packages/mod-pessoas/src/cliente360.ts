@@ -919,11 +919,26 @@ export class ServicoCliente360 {
       if (!id) return null;
       const [pessoa] = await tx.listar<Pessoa360>("pessoa", { id });
       if (!pessoa || pessoa.status === "anonimizada") return null;
-      const aliases: string[] = [];
-      for (const p of await tx.listar<Pessoa360>("pessoa")) {
-        if ((await this.canonica(tx, p.id).catch(() => null)) === id) aliases.push(p.id);
+      const aliases = new Set([id]);
+      let fronteira = [id];
+      // Busca inversa só pelos vínculos da pessoa. Não carrega todos os cadastros do tenant
+      // nem resolve cada pessoa individualmente. Mantém o mesmo teto de 20 níveis da canônica.
+      for (let nivel = 1; nivel < 20 && fronteira.length; nivel++) {
+        const proximos: string[] = [];
+        for (let i = 0; i < fronteira.length; i += 500) {
+          const fundidas = await tx.listar<Pessoa360>("pessoa", {
+            fundidaEm: fronteira.slice(i, i + 500),
+            status: "fundida",
+          });
+          for (const p of fundidas)
+            if (!aliases.has(p.id)) {
+              aliases.add(p.id);
+              proximos.push(p.id);
+            }
+        }
+        fronteira = proximos;
       }
-      return { pessoaId: id, aliases };
+      return { pessoaId: id, aliases: [...aliases] };
     });
   }
 

@@ -787,6 +787,7 @@ export class ServicoPortal {
   async resumo(e: EscopoPortal) {
     return this.repositorio.transacao(e.tenant, async (tx) => ({
       ...(await this.dados(tx, e.empresa)),
+      empresaId: e.empresa,
       persistente: this.persistente,
       clientes: (await tx.listar<Cliente>("cliente", e.empresa)).map(publico),
       pagamentos: await tx.listar<Pagamento>("pagamento", e.empresa),

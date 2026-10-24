@@ -215,3 +215,20 @@ describe("barramento com outbox", () => {
     );
   });
 });
+
+it("replay restrito filtra o tipo antes do limite e preserva os demais eventos", async () => {
+  const diario = new DiarioTeste();
+  const eventos = new BarramentoOutbox(diario);
+  let falhar = true;
+  const chamadas: string[] = [];
+  for (const tipo of ["externo", "pedido"])
+    eventos.assinar(tipo, () => {
+      if (falhar) throw Error("Falha fictícia");
+      chamadas.push(tipo);
+    });
+  for (const tipo of ["externo", "pedido"]) await expect(eventos.publicar(tipo, TENANT, {})).rejects.toThrow();
+  falhar = false;
+  expect(await eventos.reprocessar(TENANT, 1, ["pedido"])).toMatchObject({ selecionados: 1, entregues: 1 });
+  expect(chamadas).toEqual(["pedido"]);
+  expect((await eventos.pendentes(TENANT)).map((r) => r.evento.tipo)).toEqual(["externo"]);
+});
