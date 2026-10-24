@@ -1,10 +1,10 @@
 # Plano de implementação
 
-Base analisada: `main` no commit `47c6c5dad7b62cc96f7ba1d39ae81630a083ac06` (PR #33). Esta branch acrescenta documentação; nenhum comportamento de produção é alterado.
+Base analisada: `main` no commit `47c6c5dad7b62cc96f7ba1d39ae81630a083ac06` (PR #33). Esta branch acrescenta desenho e primeira vertical de leitura; nenhum comportamento de produção foi alterado.
 
 ## Decisões
 
-Reutilizar módulos de construtora, radar regional, SINAPI, executor de integrações, auditoria, PostgreSQL/RLS, Graphology/Sigma e orçamento do Cérebro. MAF/GraphRAG explica e recupera evidências; cálculo e autorização permanecem determinísticos. Sem segundo operador no GCP e sem infraestrutura nova por padrão.
+Reutilizar módulos de construtora, radar regional, SINAPI, executor de integrações, auditoria, PostgreSQL/RLS, Graphology/Sigma disponíveis para evolução e orçamento do Cérebro. MAF/GraphRAG explica e recupera evidências; cálculo e autorização permanecem determinísticos. Sem segundo operador no GCP e sem infraestrutura nova por padrão.
 
 MapLibre GL JS é candidato BSD-3-Clause para mapa: https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt . Antes de instalar, fixar versão, auditar dependências/NOTICE e contratar ou hospedar mapas-base compatíveis com o orçamento. Licença do motor não concede direitos sobre tiles, geocodificação ou dados. Não copiar código de repositório sem rastrear licença. PostGIS/Neo4j não são dependências deste desenho.
 

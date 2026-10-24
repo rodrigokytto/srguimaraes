@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+
+test("construtora: inteligência navega por grafo, fontes e cidade sem inventar vendas", async ({
+  page,
+  request,
+}, info) => {
+  const resposta = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(resposta.ok()).toBe(true);
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    await resposta.json(),
+  );
+  const erros: string[] = [];
+  page.on("pageerror", (e) => erros.push(String(e)));
+  await page.goto("/plataforma/construtora");
+  await page.getByRole("link", { name: /Inteligência da construtora: explorar/ }).click();
+  await expect(page.getByRole("heading", { name: "Construir com visão de mercado" })).toBeVisible();
+  await expect(page.getByText("Sem base validada", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Grafo da construtora", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "O segundo grafo do negócio" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Relações territoriais/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("construtora-grafo.png"), fullPage: true });
+  await page.getByRole("button", { name: "Fontes e referências", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Financiamento habitacional observado" })).toBeVisible();
+  await expect(page.getByText(/Não há ranking de bairros mais vendidos/)).toBeVisible();
+  await page.getByLabel("Cidade", { exact: true }).selectOption("Sapezal");
+  await expect(page.getByText("Atualizando o recorte…")).toHaveCount(0);
+  await page.getByRole("button", { name: "Decisões e comparativos", exact: true }).click();
+  await expect(page.getByText("Conectar o portfólio deste recorte", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
+  expect(erros).toEqual([]);
+  await page.screenshot({ path: info.outputPath("construtora-celular-recorte.png"), fullPage: true });
+});

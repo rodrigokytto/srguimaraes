@@ -23,4 +23,4 @@
 
 ## Evidência desta entrega
 
-Somente pacote de especificação. A validação documental está em `validacao.md`. Não há migração, coleta nova, mudança de IAM, compra, deploy ou agente adicional ativado por esta branch.
+Desenho mais primeira vertical de leitura. A validação documental original está em `validacao.md`; a implementação e verificações posteriores estão em `implementacao.md`. Não há migração, coleta nova, mudança de IAM, compra ou deploy. Uma ferramenta declarada de consulta foi adicionada aos agentes, sem ações comerciais.

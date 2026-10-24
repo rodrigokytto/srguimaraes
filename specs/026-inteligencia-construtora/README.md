@@ -1,6 +1,6 @@
 # Inteligência da Construtora — desenho completo
 
-Proposta de segundo grafo para orientar localização, produto, concorrência, custos e momento de lançamento em TGA e região. Entrega de especificação em 24/10/2026; implementação e ativação ainda pendentes.
+Proposta de segundo grafo para orientar localização, produto, concorrência, custos e momento de lançamento em TGA e região. Desenho e primeira vertical funcional em 24/10/2026. Branch em homologação; sem publicação em produção. A implementação atual e seus limites estão em [implementacao.md](implementacao.md).
 
 ## Mapa de leitura
 

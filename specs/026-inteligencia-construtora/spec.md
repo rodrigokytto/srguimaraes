@@ -1,6 +1,6 @@
 # Inteligência competitiva da construtora
 
-Branch: `codex/inteligencia-construtora-20261024` · criada em 24/10/2026 · estado: desenho proposto, sem ativação de coletores ou alteração de produção.
+Branch: `codex/inteligencia-construtora-20261024` · criada em 24/10/2026 · estado: primeira vertical implementada em branch, sem ativação de novos coletores ou alteração de produção.
 
 ## Resultado pretendido
 
@@ -84,4 +84,4 @@ Licença renovada ou revogada; entrega parcial; empreendimento com múltiplos no
 
 ## Dependências e limites
 
-O portfólio completo da construtora será conectado depois. Dados municipais de alvará/habite-se e transações por bairro ainda dependem de obtenção e validação. Nenhum endpoint não documentado é considerado integração pronta. Pacote de desenho não representa implantação.
+O portfólio completo da construtora será conectado depois. Dados municipais de alvará/habite-se e transações por bairro ainda dependem de obtenção e validação. Nenhum endpoint não documentado é considerado integração pronta. Primeira vertical somente de leitura descrita em `implementacao.md`; não representa implantação.

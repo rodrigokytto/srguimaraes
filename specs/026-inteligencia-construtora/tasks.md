@@ -1,6 +1,6 @@
 # Tarefas de execução futura
 
-Todas as tarefas abaixo estão pendentes. A entrega atual conclui o desenho, não sua implementação. Desenvolver testes antes da regra de negócio e demonstrar cada vertical isoladamente.
+A primeira vertical de leitura está implementada conforme `implementacao.md`. As tarefas abaixo abrangem o escopo completo: permanecem desmarcadas quando o aceite integral ainda não foi atingido. Desenvolver testes antes da regra de negócio e demonstrar cada vertical isoladamente.
 
 - [ ] **T001 (F0)** — Auditar contratos e fontes existentes; amostra atual de MCMV/SINAPI, direitos e custos por fonte. Aceite: Amostras/dicionários com hash e decisão de inclusão.
 - [ ] **T002 (F0)** — Resolver códigos IBGE e cobertura de bairros das oito cidades. Aceite: Município não é inferido por nome livre; setor não vira bairro.
@@ -21,3 +21,7 @@ Todas as tarefas abaixo estão pendentes. A entrega atual conclui o desenho, nã
 - [ ] **T017 (F4)** — Publicar candidata e homologar antes da promoção autorizada. Aceite: Backup, digest, revisão exata, rollback e domínio principal conferidos.
 
 Dependências: T001–T003 precedem ativação de fontes; T004 antes de T005; T006 antes de qualquer corpus/consulta privada; T007/T008 formam primeiro valor; T009/T010/T011 dependem de amostras próprias; T012 depende de transações obtidas; T013 não depende de transações quando cenário é explicitamente hipotético; T014/T015 precedem autonomia; T016/T017 concluem publicação. Trabalho entre frentes deve evitar os mesmos arquivos e manter um único operador no GCP.
+
+## Progresso da primeira vertical
+
+T004/T005/T006/T008/T010/T011/T013/T016 têm partes implementadas: projeção descartável, serviço declarado regional, permissão de leitura, isolamento de portfólio e fonte, lista branca de campos, série anual própria, grafo limitado/tabela, referências e sinais determinísticos. Ainda faltam persistência de afirmações, histórico municipal, mapa geográfico, custos privados, cenários novos e coletores adicionais. T001/T002/T003 e as homologações de fontes não estão dispensadas por essa entrega.

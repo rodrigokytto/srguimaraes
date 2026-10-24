@@ -476,6 +476,12 @@ export const otica = criarModuloOtica({
  * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
 export const construtora = criarModuloConstrutora({
+  mercado: async (ctx, site) => {
+    if (!ctx.servicos.existe("leiloes.inteligenciaConstrutora")) return null;
+    return ctx.servicos
+      .obter<typeof leiloes.inteligenciaConstrutora>("leiloes.inteligenciaConstrutora")
+      .consultar(ctx.tenantId, site);
+  },
   repositorio: registros("construtora"),
   sinapi: bancoGrupo ? new SinapiPostgres(bancoGrupo) : new SinapiMemoria(),
   resolverEmpresa: async (tenant) => ({
