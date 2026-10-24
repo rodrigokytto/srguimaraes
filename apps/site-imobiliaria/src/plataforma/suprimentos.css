@@ -1,0 +1,96 @@
+.sup-pagina form {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.sup-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.sup-campos label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+.sup-campos input,
+.sup-campos select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+  color: var(--p-tinta);
+  box-sizing: border-box;
+}
+.sup-cotacoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.sup-cotacoes fieldset {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+}
+.sup-cotacoes legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.sup-campos .sup-confirmacao {
+  display: flex;
+  align-items: flex-start;
+  grid-column: 1 / -1;
+  line-height: 1.6;
+}
+.sup-confirmacao input {
+  width: auto;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+.sup-pagina button {
+  background: white;
+  color: var(--p-tinta);
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  font: inherit;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.sup-pagina button[type="submit"] {
+  background: var(--p-verde);
+  color: white;
+}
+.sup-pagina button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sup-pagina :focus-visible {
+  outline: 3px solid #24748e;
+  outline-offset: 3px;
+}
+.sup-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.sup-pagina p,
+.sup-pagina li {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .sup-cotacoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .sup-campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

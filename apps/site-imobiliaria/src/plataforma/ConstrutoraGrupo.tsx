@@ -1,6 +1,6 @@
 import { AlertTriangle, HardHat, Plus, Trash2 } from "lucide-react";
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -180,6 +180,11 @@ export default function ConstrutoraGrupo() {
             Obras próprias e por encomenda: orçamento com SINAPI, cronograma com caminho crítico, diário, medições com
             curva S, compras e vendas na planta.
           </p>
+          {resumo.permissoes.orcar && (
+            <Link className="grupo-link" to="/plataforma/construtora/suprimentos">
+              Compras planejadas: comparar materiais entregues na obra
+            </Link>
+          )}
         </div>
       </header>
       {resumo.exemplo && (

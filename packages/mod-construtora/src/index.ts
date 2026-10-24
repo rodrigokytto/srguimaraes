@@ -12,6 +12,7 @@ import { z } from "zod";
 import { carregarExemplo } from "./exemplo.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
+import { compararSuprimentos, entradaCompararSuprimentos } from "./suprimentos.ts";
 import {
   CLIMAS,
   compraEntrada,
@@ -373,6 +374,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         return regra(() => servico.indicadores(ctx.tenantId, e.id, input.obraId, input.dataStatus));
       }),
     compras: router({
+      comparar: procedimentoComPermissao("construtora.orcar")
+        .input(entradaCompararSuprimentos)
+        .mutation(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return regra(async () => compararSuprimentos(input, config.agora?.() ?? new Date()));
+        }),
       listar: procedimentoComPermissao("construtora.ler")
         .input(obraId)
         .query(async ({ ctx, input }) => {

@@ -1,0 +1,282 @@
+{
+  "versao": 1,
+  "pesquisadoEm": "2026-10-24",
+  "estado": "Pesquisa e desenho; não configura ativação",
+  "fontes": [
+    {
+      "id": "nota_mt",
+      "nome": "Menor Preço / Nota MT",
+      "url": "https://www.sefaz.mt.gov.br/notamt/duvida",
+      "estado": "documentacao_verificada_acesso_cadastrado",
+      "cobertura": "MT; filtros municipais e produto/GTIN",
+      "uso": "Valores de vendas recentes observadas em NF-e/NFC-e, estabelecimento e data",
+      "limite": "Não é oferta, estoque ou entrega garantida. Exige cadastro; API aberta de integração não confirmada. Não automatizar sessão pessoal.",
+      "proximoPasso": "Acesso autorizado/acordo ou consulta assistida; sem ativação automática",
+      "ativar": false
+    },
+    {
+      "id": "compras_api",
+      "nome": "Compras.gov.br — API oficial",
+      "url": "https://dadosabertos.compras.gov.br/swagger-ui/index.html",
+      "estado": "openapi_verificado",
+      "cobertura": "Brasil; filtros UF/município conforme endpoint",
+      "uso": "CATMAT, unidades e preços praticados em contratações públicas",
+      "limite": "Preço de contrato público não é cotação privada; entrega, tributos, quantidade e especificação podem diferir.",
+      "proximoPasso": "OpenAPI lido (148511 bytes); consultarMaterial/Detalhe documentados; amostra de catálogo HTTP 200, sem resultados para a descrição testada",
+      "ativar": false
+    },
+    {
+      "id": "compras_manual",
+      "nome": "Manual oficial da API Compras.gov.br",
+      "url": "https://www.gov.br/compras/pt-br/acesso-a-informacao/manuais/manual-dados-abertos/manual-api-compras.pdf",
+      "estado": "documentacao_verificada",
+      "cobertura": "Brasil",
+      "uso": "Semântica e parâmetros dos endpoints",
+      "limite": "Não usar portal catmat.com.br como se fosse governamental; ambiente -hml é homologação.",
+      "proximoPasso": "Preferir dadosabertos.compras.gov.br de produção",
+      "ativar": false
+    },
+    {
+      "id": "sinapi_caixa",
+      "nome": "SINAPI CAIXA — insumos e composições",
+      "url": "https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/paginas/default.aspx",
+      "estado": "pagina_verificada",
+      "cobertura": "27 UFs; frequência mensal da publicação",
+      "uso": "Descrição técnica, unidades, composições e referências de preço quando disponíveis",
+      "limite": "Referência estadual não identifica fornecedor, marca comercial, estoque ou frete para TGA. Preço ausente/zero não é material grátis.",
+      "proximoPasso": "Reutilizar importador existente; homologar competência e qualidade antes de comparar",
+      "ativar": false
+    },
+    {
+      "id": "sinapi_notas",
+      "nome": "SINAPI — histórico de notas",
+      "url": "https://www.caixa.gov.br/Downloads/sinapi-historico-de-encargos-e-notas/Notas_SINAPI.pdf",
+      "estado": "indice_encontrado_download_bloqueado",
+      "cobertura": "Conforme competência/nota",
+      "uso": "Avisos de suspensão/retificação/valores zerados",
+      "limite": "Índice de busca oficial aponta aviso de valores zerados; PDF retornou loop de redirecionamento. Não afirmar estado de todas as competências atuais sem arquivo verificado.",
+      "proximoPasso": "Revisão manual do arquivo oficial vigente antes de liberar importação",
+      "ativar": false
+    },
+    {
+      "id": "todimo",
+      "nome": "Todimo — lojas TGA e Cuiabá",
+      "url": "https://www.todimo.com.br/nossas-lojas",
+      "estado": "indice_oficial_verificado",
+      "cobertura": "TGA/Cuiabá e outras unidades",
+      "uso": "Candidatos locais/regionais para cotar a mesma cesta",
+      "limite": "Loja em uma cidade não comprova estoque/preço online nem entrega na obra. Conteúdo integral excedeu limite da ferramenta.",
+      "proximoPasso": "Parceiro/exportação/feed autorizado; conferir cada loja, seller e CEP",
+      "ativar": false
+    },
+    {
+      "id": "bigolin",
+      "nome": "Bigolin Tangará da Serra",
+      "url": "https://bigolin-tangara-da-serra.lojaintegrada.com.br/",
+      "estado": "pagina_verificada",
+      "cobertura": "TGA",
+      "uso": "Catálogo de categorias e fornecedor local identificado",
+      "limite": "Página contém placeholders de preço sem produto concreto; não extrair R$ -- como preço. Não foi obtida cotação válida.",
+      "proximoPasso": "Solicitar feed autorizado; Loja Integrada exige credenciais do lojista/provedor",
+      "ativar": false
+    },
+    {
+      "id": "california",
+      "nome": "California Materiais para Construção",
+      "url": "https://www.californiaconstrucao.com.br/",
+      "estado": "indice_verificado_http_502",
+      "cobertura": "TGA e região segundo página indexada",
+      "uso": "Candidato local de orçamento e entrega",
+      "limite": "Preço e prazo concretos não publicados/validados; página direta retornou 502.",
+      "proximoPasso": "Cotação autorizada; sem contato enviado nesta pesquisa",
+      "ativar": false
+    },
+    {
+      "id": "tigre",
+      "nome": "Tigre — catálogos técnicos",
+      "url": "https://www.tigre.com.br/catalogos-tecnicos/",
+      "estado": "pagina_verificada",
+      "cobertura": "Brasil; produto técnico",
+      "uso": "Família, código, aplicação, características e documentação",
+      "limite": "Catálogo técnico não é oferta nem aprovação automática de substituto.",
+      "proximoPasso": "Usar documentação/reutilização permitida; código do fabricante não é necessariamente GTIN",
+      "ativar": false
+    },
+    {
+      "id": "inmetro",
+      "nome": "Inmetro — fios/cabos e registro",
+      "url": "https://www.gov.br/inmetro/pt-br/acesso-a-informacao/perguntas-frequentes/avaliacao-da-conformidade/fios-e-cabos-eletricos/como-saber-se-alguma-empresa-ou-marca-de-fios-e-cabos-eletricos-esta-certificada-e-se-ela-esta-regular-para-a-comercializacao",
+      "estado": "pagina_verificada",
+      "cobertura": "Brasil; produtos sujeitos à regra aplicável",
+      "uso": "Verificação de conformidade/registro para modelo e aplicação",
+      "limite": "Não presumir que todo material exige mesmo registro, nem certificar produto por correspondência de marca apenas.",
+      "proximoPasso": "Consulta oficial; aprovação técnica pelo responsável",
+      "ativar": false
+    },
+    {
+      "id": "leroy",
+      "nome": "Leroy Merlin — entrega",
+      "url": "https://www.leroymerlin.com.br/institucional/politica-de-entrega",
+      "estado": "redirecionamento_verificado_conteudo_historico",
+      "cobertura": "Cobertura depende de loja, item e destino",
+      "uso": "Canal nacional candidato, política de frete por loja",
+      "limite": "Redirecionou a artigo institucional de 2013; não comprova entrega atual em TGA nem SLA. Confirmar carrinho/cotação atual.",
+      "proximoPasso": "Somente integração permitida ou orçamento; nunca assumir cobertura nacional integral",
+      "ativar": false
+    },
+    {
+      "id": "vtex",
+      "nome": "VTEX — simulação de entrega",
+      "url": "https://developers.vtex.com/docs/guides/vtexjs-for-checkout",
+      "estado": "documentacao_verificada",
+      "cobertura": "Lojas parceiras que adotem VTEX",
+      "uso": "Simulação por SKU, seller, quantidade, país e CEP; opções de frete/prazo",
+      "limite": "Documentação da plataforma não autoriza uso de qualquer loja. CEP sozinho não resolve todos os custos. Não criar pedido.",
+      "proximoPasso": "Conectar somente contas/lojas autorizadas; distinguir estimativa de compromisso contratual",
+      "ativar": false
+    },
+    {
+      "id": "lojaintegrada",
+      "nome": "Loja Integrada — API",
+      "url": "https://ajuda.lojaintegrada.com.br/pt-BR/articles/12500189-como-utilizar-a-api-da-loja-integrada-para-automacoes-e-integracoes",
+      "estado": "documentacao_verificada",
+      "cobertura": "Lojistas parceiros",
+      "uso": "Produtos, estoque e pedidos conforme escopo concedido",
+      "limite": "API da loja não é um agregador público irrestrito de todas as lojas.",
+      "proximoPasso": "Credencial fornecida pelo lojista no cofre, escopo só leitura; não pedir senha aqui",
+      "ativar": false
+    },
+    {
+      "id": "antt",
+      "nome": "ANTT — piso mínimo",
+      "url": "https://www.gov.br/antt/pt-br/assuntos/cargas/politica-nacional-de-pisos-minimos-de-frete",
+      "estado": "pagina_verificada",
+      "cobertura": "Transporte conforme enquadramento e norma vigente",
+      "uso": "Referência regulatória de piso e calculadora oficial",
+      "limite": "Piso mínimo não é proposta de transportadora nem prazo, e sua aplicabilidade exige análise da operação.",
+      "proximoPasso": "Não fixar coeficientes nesta spec; usar referência vigente e cotação efetiva",
+      "ativar": false
+    },
+    {
+      "id": "anp",
+      "nome": "ANP — preços de combustíveis",
+      "url": "https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos",
+      "estado": "pagina_verificada",
+      "cobertura": "Brasil, conforme municípios pesquisados",
+      "uso": "Contexto de diesel e custo logístico",
+      "limite": "Cobertura amostral; diesel não determina sozinho o frete.",
+      "proximoPasso": "Calibrar contexto de custos, não vender uma cotação calculada como real",
+      "ativar": false
+    },
+    {
+      "id": "inmet",
+      "nome": "INMET — BDMEP",
+      "url": "https://portal.inmet.gov.br/servicos/bdmep-dados-historicos",
+      "estado": "pagina_verificada",
+      "cobertura": "Estações com dados disponíveis",
+      "uso": "Histórico de chuva/temperatura para planejamento de etapas e recebimento",
+      "limite": "Histórico não é previsão da data de entrega; cobertura/estação precisam ser verificadas.",
+      "proximoPasso": "Agregados por estação/período; sem inferir medição exata da obra",
+      "ativar": false
+    },
+    {
+      "id": "sema_mt",
+      "nome": "SEMA MT — SIMLAM",
+      "url": "https://sema.mt.gov.br/site/index.php/simlam",
+      "estado": "portal_publico_identificado",
+      "cobertura": "MT",
+      "uso": "Processos e licenças ambientais públicas conforme consulta disponível",
+      "limite": "Requerimento não é licença concedida; licença ambiental não é alvará de obra ou entrega. API não validada.",
+      "proximoPasso": "Homologar canal público/exportação; filtrar documentos pessoais na extração",
+      "ativar": false
+    },
+    {
+      "id": "dom_tga",
+      "nome": "Diário Oficial TGA — exemplo de desdobro",
+      "url": "https://dom.tangaradaserra.mt.gov.br/materias/104190",
+      "estado": "ato_verificado",
+      "cobertura": "TGA; ato de 27/01/2026",
+      "uso": "Evento urbanístico de desdobro, referência normativa e localização territorial",
+      "limite": "Não é lançamento de loteamento inteiro, venda nem início de obra. Documento contém dados pessoais que devem ser excluídos do corpus.",
+      "proximoPasso": "Ingerir somente metadados não pessoais e afirmação mínima; versão certificada prevalece",
+      "ativar": false
+    },
+    {
+      "id": "iomat",
+      "nome": "IOMAT — publicações estaduais",
+      "url": "https://iomat.mt.gov.br/legislacao/diario_oficial/detalhes/1033750",
+      "estado": "indice_encontrado_payload_nao_obtido",
+      "cobertura": "MT; possível ato regional em setembro/2026",
+      "uso": "Pista de publicação ambiental/empreendimento a conferir",
+      "limite": "Resultado indexado não substitui ato integral; não criar projeto ativo a partir dele.",
+      "proximoPasso": "Fila de verificação; nenhuma alegação de empreendimento confirmado",
+      "ativar": false
+    },
+    {
+      "id": "sgb",
+      "nome": "SGB — suscetibilidade e dados",
+      "url": "https://www.sgb.gov.br/cartografia-de-suscetibilidade",
+      "estado": "pagina_verificada",
+      "cobertura": "Municípios/áreas mapeados; TGA a confirmar",
+      "uso": "Inundação, movimentos de massa e contexto geológico",
+      "limite": "Mapa regional não é laudo geotécnico do terreno; ausência de mapa não é ausência de risco.",
+      "proximoPasso": "Consultar cobertura/escala; API OGC em https://geoservicos.sgb.gov.br/ogcapi",
+      "ativar": false
+    },
+    {
+      "id": "caged",
+      "nome": "MTE — RAIS/Novo Caged",
+      "url": "https://www.gov.br/pt-br/servicos/solicitar-consulta-as-estatisticas-da-rais-e-do-caged?id=7839&origem=servico",
+      "estado": "documentacao_verificada",
+      "cobertura": "Agregados municipais conforme série",
+      "uso": "Emprego formal por atividade como sinal contextual de demanda",
+      "limite": "Admissão não é morador novo nem comprador; dados sujeitos a revisões. Não ingerir pessoas físicas.",
+      "proximoPasso": "Agregados e metadados; separar RAIS de Novo Caged",
+      "ativar": false
+    },
+    {
+      "id": "anatel",
+      "nome": "Anatel — dados abertos",
+      "url": "https://www.gov.br/anatel/pt-br/dados/dados-abertos",
+      "estado": "portal_verificado",
+      "cobertura": "Cobertura varia por conjunto",
+      "uso": "Infraestrutura/conectividade e contexto de serviços",
+      "limite": "Cobertura municipal ou modelada não garante sinal em um lote.",
+      "proximoPasso": "Homologar dataset, geografia e data antes de pontuar",
+      "ativar": false
+    },
+    {
+      "id": "aneel",
+      "nome": "ANEEL — SIGA",
+      "url": "https://www.gov.br/aneel/pt-br/centrais-de-conteudos/relatorios-e-indicadores/geracao",
+      "estado": "pagina_verificada",
+      "cobertura": "Empreendimentos de geração autorizados/registrados",
+      "uso": "Estágios de usinas e investimentos de geração",
+      "limite": "SIGA não é cadastro de ligações residenciais nem expansão de rede de distribuição por bairro.",
+      "proximoPasso": "Contexto industrial/energético; não afirmar capacidade de conexão de empreendimento",
+      "ativar": false
+    },
+    {
+      "id": "inpe",
+      "nome": "INPE — monitoramento ambiental",
+      "url": "https://www.gov.br/inpe/pt-br/acesso-a-informacao/dados-abertos/monitoramento-ambiental",
+      "estado": "portal_verificado",
+      "cobertura": "Conforme produto, resolução e revisão",
+      "uso": "Vegetação/fogo e contexto territorial",
+      "limite": "Supressão de vegetação não comprova loteamento; pixel/foco não é perícia de lote.",
+      "proximoPasso": "Corroborar sinais oficiais, sem concluir legalidade ou ocupação",
+      "ativar": false
+    },
+    {
+      "id": "hiperliga",
+      "nome": "Hiperliga — loja e canal para grandes volumes",
+      "url": "https://loja.hiperliga.com.br/",
+      "estado": "pagina_verificada_precos_no_indice",
+      "cobertura": "Canal nacional; entrega em TGA a confirmar por produto/lote/CEP",
+      "uso": "Catálogo da marca e canal direto anunciado para obras/revendas",
+      "limite": "Condição por volume não foi cotada; preço indexado não é preço entregue. Alegações de rendimento exigem validação técnica e não entram como ganho comprovado.",
+      "proximoPasso": "Solicitar cotação somente após autorização expressa; feed permitido ou importação de proposta. Nenhuma mensagem enviada.",
+      "ativar": false
+    }
+  ]
+}
