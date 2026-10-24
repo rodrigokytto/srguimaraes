@@ -5,6 +5,11 @@ export interface ColetorDefinido {
   nome: string;
   grupo: "mercado" | "leiloes" | "publica";
   executar?: (tenant: string, empresa: string) => Promise<number>;
+  /** Fontes sem acesso/contrato homologado não podem ser habilitadas. */
+  disponivel?: boolean;
+  motivoIndisponivel?: string;
+  habilitadoPorPadrao?: boolean;
+  rotina?: string;
 }
 type Configuracao = { habilitado: boolean; alteradoEm: string; alteradoPor: string };
 export type ExecucaoColeta = {
@@ -39,14 +44,19 @@ export class ControleColetas {
     return c;
   }
   async habilitado(tenant: string, empresa: string, id: string) {
-    this.exigir(id);
+    const coletor = this.exigir(id);
+    if (coletor.disponivel === false) return false;
     return this.repo.transacao(
       tenant,
-      async (tx) => (await tx.obter<Configuracao>("coletor_config", `${empresa}:${id}`))?.habilitado ?? true,
+      async (tx) =>
+        (await tx.obter<Configuracao>("coletor_config", `${empresa}:${id}`))?.habilitado ??
+        coletor.habilitadoPorPadrao ??
+        true,
     );
   }
   async alterar(tenant: string, empresa: string, id: string, habilitado: boolean, ator: string, confirmado: boolean) {
-    this.exigir(id);
+    const coletor = this.exigir(id);
+    if (habilitado && coletor.disponivel === false) throw Error("Conexão pendente: fonte indisponível para coleta.");
     if (!confirmado) throw Error("Confirme a alteração antes de salvar.");
     return this.repo.transacao(tenant, async (tx) => {
       const chave = `${empresa}:${id}`,
@@ -57,7 +67,7 @@ export class ControleColetas {
       await tx.salvar("coletor_alteracao", `${empresa}:${auditoriaId}`, empresa, {
         id: auditoriaId,
         coletor: id,
-        anterior: antes?.habilitado ?? true,
+        anterior: antes?.habilitado ?? coletor.habilitadoPorPadrao ?? true,
         ...c,
       });
       return c;
@@ -74,17 +84,45 @@ export class ControleColetas {
       return Promise.all(
         this.catalogo.map(async (c) => {
           const cfg = await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`);
+          const execucoesFonte = execucoes
+            .filter((e) => e.fonte === c.id)
+            .sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm));
+          const ultimaExecucao = execucoesFonte[0] ?? null;
+          const ultimaColetaValida = execucoesFonte.find((e) => e.estado === "concluida") ?? null;
+          const referencia = ultimaColetaValida?.concluidaEm ?? ultimaColetaValida?.iniciadaEm;
+          const idade = referencia ? this.agora().getTime() - Date.parse(referencia) : NaN;
+          const dadosDesatualizados = !Number.isFinite(idade) || idade < 0 || idade > 36 * 60 * 60 * 1000;
+          const saude =
+            c.disponivel === false || (cfg?.habilitado ?? c.habilitadoPorPadrao ?? true) === false
+              ? ("desabilitada" as const)
+              : !ultimaExecucao
+                ? ("sem_execucao" as const)
+                : ultimaExecucao.estado === "falha"
+                  ? ("falha" as const)
+                  : ultimaExecucao.estado === "executando"
+                    ? this.agora().getTime() - Date.parse(ultimaExecucao.iniciadaEm) > 600_000
+                      ? ("desatualizada" as const)
+                      : ("executando" as const)
+                    : dadosDesatualizados
+                      ? ("desatualizada" as const)
+                      : ("atualizada" as const);
           return {
             id: c.id,
             nome: c.nome,
             grupo: c.grupo,
-            habilitado: cfg?.habilitado ?? true,
+            habilitado: c.disponivel !== false && (cfg?.habilitado ?? c.habilitadoPorPadrao ?? true),
+            disponivel: c.disponivel !== false,
+            motivoIndisponivel: c.motivoIndisponivel ?? null,
             alteradoEm: cfg?.alteradoEm ?? null,
             alteradoPor: cfg?.alteradoPor ?? null,
-            ultimaExecucao:
-              execucoes.filter((e) => e.fonte === c.id).sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm))[0] ??
-              null,
-            rotina: "06:20 · America/Cuiaba",
+            ultimaExecucao,
+            ultimaColetaValida,
+            dadosDesatualizados,
+            saude,
+            rotina:
+              c.disponivel === false
+                ? "Sem execução enquanto a conexão estiver pendente"
+                : (c.rotina ?? "Agenda da instalação · America/Cuiaba"),
           };
         }),
       );
@@ -100,7 +138,7 @@ export class ControleColetas {
   async executarAdicionais(tenant: string, empresa: string, ids?: string[]) {
     return Promise.all(
       this.catalogo
-        .filter((c) => c.executar && (!ids || ids.includes(c.id)))
+        .filter((c) => c.disponivel !== false && c.executar && (!ids || ids.includes(c.id)))
         .map(async (c) => {
           const dia = new Intl.DateTimeFormat("en-CA", {
               timeZone: "America/Cuiaba",
@@ -111,7 +149,13 @@ export class ControleColetas {
             id = `${empresa}:${dia}:${c.id}`,
             posse = randomUUID();
           const iniciar = await this.repo.transacao(tenant, async (tx) => {
-            if ((await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`))?.habilitado === false)
+            if (
+              !(
+                (await tx.obter<Configuracao>("coletor_config", `${empresa}:${c.id}`))?.habilitado ??
+                c.habilitadoPorPadrao ??
+                true
+              )
+            )
               return false;
             const e = await tx.obter<ExecucaoColeta>("coletor_execucao", id);
             if (
@@ -133,6 +177,10 @@ export class ControleColetas {
             estado: "concluida" | "falha" = "concluida";
           try {
             recebidos = await c.executar!(tenant, empresa);
+            if (!Number.isSafeInteger(recebidos) || recebidos < 0) {
+              recebidos = 0;
+              throw Error("Quantidade de registros inválida.");
+            }
           } catch {
             estado = "falha";
           }

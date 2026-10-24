@@ -1,4 +1,5 @@
 import { type AnuncioMercado, ErroFonteMercado, type FonteMercado } from "@plataforma/mod-integracoes";
+import { requisitarPublico } from "./leitura-publica.ts";
 import { classificarTipoMercado } from "./radar-mercado.ts";
 import { permiteRobo } from "./robots-publicos.ts";
 
@@ -325,11 +326,12 @@ export function lerDetalheConcorrente(
 }
 
 async function lerTexto(requisitar: typeof fetch, url: string) {
-  const r = await requisitar(url, {
+  const r = await requisitarPublico(requisitar, url, {
     headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
+  if ([401, 403].includes(r.status)) throw new ErroFonteMercado("acesso_negado");
   if (!r.ok || !r.body) throw Error("Fonte indisponível.");
   const leitor = r.body.getReader();
   const partes: Uint8Array[] = [];
@@ -366,7 +368,7 @@ export function fonteConcorrente(
     id: site.id,
     nome: `${site.nome} · ${site.segmento === "construtora" ? "construtora/lançamentos" : "imobiliária"} (${site.cidade}, até ${limite}/dia)`,
     async coletar() {
-      const robots = await lerTexto(requisitar, `${site.origem}/robots.txt`).catch(() => "");
+      const robots = await lerTexto(requisitar, `${site.origem}/robots.txt`);
       const agora = (deps.agora ?? (() => new Date()))();
       const candidatos = new Map<string, number | null>();
       let listagensLidas = 0;

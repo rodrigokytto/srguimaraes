@@ -123,27 +123,30 @@ describe("construtoras por dados abertos", () => {
     expect(c[0]?.url).toBe("https://www.exemplo.com.br/residencial-um");
   });
 
-  it("coleta completa: catálogo do site só com robots liberado", async () => {
-    const pedidos: string[] = [];
-    const requisitar = (async (u: string | URL | Request) => {
-      const url = String(u);
-      pedidos.push(url);
-      if (url.includes("bases-de-dados"))
-        return new Response(
-          `<a href="https://www.gov.br/a/mcmv_subsidiado_20260630.zip">s</a><a href="https://www.gov.br/a/mcmv_financ_sintetico_20260724_v2.zip">f</a>`,
-        );
-      if (url.endsWith("mcmv_subsidiado_20260630.zip")) return new Response(zip("s.csv", SUBSIDIADO));
-      if (url.endsWith("sintetico_20260724_v2.zip")) return new Response(zip("f.csv", SINTETICO));
-      if (url.endsWith("robots.txt")) return new Response("User-agent: *\nDisallow: /");
-      return new Response("não", { status: 404 });
-    }) as typeof fetch;
-    const r = await coletorConstrutoras(requisitar)();
-    expect(r.empreendimentos).toHaveLength(2);
-    expect(r.financiamentos).toHaveLength(2);
-    expect(r.referencias.map((x) => [x.fonte, x.referencia])).toEqual([
-      ["mcmv_subsidiado", "2026-06-30"],
-      ["mcmv_sintetico", "2026-07-24"],
-    ]);
-    expect(pedidos.some((p) => p.includes("encontre-o-seu-novo-lar"))).toBe(false);
-  });
+  it.each([200, 503])(
+    "coleta preserva bases e não consulta catálogo com robots bloqueado ou indisponível (%s)",
+    async (status) => {
+      const pedidos: string[] = [];
+      const requisitar = (async (u: string | URL | Request) => {
+        const url = String(u);
+        pedidos.push(url);
+        if (url.includes("bases-de-dados"))
+          return new Response(
+            `<a href="https://www.gov.br/a/mcmv_subsidiado_20260630.zip">s</a><a href="https://www.gov.br/a/mcmv_financ_sintetico_20260724_v2.zip">f</a>`,
+          );
+        if (url.endsWith("mcmv_subsidiado_20260630.zip")) return new Response(zip("s.csv", SUBSIDIADO));
+        if (url.endsWith("sintetico_20260724_v2.zip")) return new Response(zip("f.csv", SINTETICO));
+        if (url.endsWith("robots.txt")) return new Response("User-agent: *\nDisallow: /", { status });
+        return new Response("não", { status: 404 });
+      }) as typeof fetch;
+      const r = await coletorConstrutoras(requisitar)();
+      expect(r.empreendimentos).toHaveLength(2);
+      expect(r.financiamentos).toHaveLength(2);
+      expect(r.referencias.map((x) => [x.fonte, x.referencia])).toEqual([
+        ["mcmv_subsidiado", "2026-06-30"],
+        ["mcmv_sintetico", "2026-07-24"],
+      ]);
+      expect(pedidos.some((p) => p.includes("encontre-o-seu-novo-lar"))).toBe(false);
+    },
+  );
 });

@@ -1,8 +1,14 @@
 import { createHash } from "node:crypto";
 import { type CerebroDados, type EntradaEntidade, identidadeEntidade } from "@plataforma/mod-dados";
 import type { Imovel } from "@plataforma/mod-imobiliaria";
-import type { AnaliseMercado, AnuncioMercado, FonteMercado } from "@plataforma/mod-integracoes";
-import { lerListaCaixa, tipoDaDescricao } from "@plataforma/mod-leiloes";
+import {
+  type AnaliseMercado,
+  type AnuncioMercado,
+  ErroFonteMercado,
+  type FonteMercado,
+} from "@plataforma/mod-integracoes";
+import { type Importacao, lerListaCaixa, type Oportunidade, tipoDaDescricao } from "@plataforma/mod-leiloes";
+import { requisitarPublico } from "./leitura-publica.ts";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const classificarTipoMercado = (s: string): AnuncioMercado["tipo"] =>
@@ -61,11 +67,16 @@ export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercad
     id: "caixa",
     nome: "Caixa · lista pública MT (venda especial/leilão)",
     async coletar() {
-      const r = await requisitar("https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_MT.csv", {
-        redirect: "error",
-        signal: AbortSignal.timeout(25_000),
-        headers: { accept: "text/csv", "user-agent": "CasaNovaRadar/1.0" },
-      });
+      const r = await requisitarPublico(
+        requisitar,
+        "https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_MT.csv",
+        {
+          redirect: "error",
+          signal: AbortSignal.timeout(25_000),
+          headers: { accept: "text/csv", "user-agent": "CasaNovaRadar/1.0" },
+        },
+      );
+      if ([401, 403].includes(r.status)) throw new ErroFonteMercado("acesso_negado");
       if (!r.ok) throw Error("Fonte Caixa indisponível.");
       const limite = 2_000_000;
       let tamanho = 0;
@@ -91,16 +102,26 @@ export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercad
         throw Error("Contrato Caixa inválido ou sem referência temporal.");
       const data = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(lista.dataGeracao);
       if (!data) throw Error("Data Caixa inválida.");
-      const observadoEm = `${data[3]}-${data[2]}-${data[1]}T12:00:00Z`;
+      // A fonte informa só o dia: início do dia em MT, sem inventar um horário futuro na coleta matinal.
+      const observadoEm = `${data[3]}-${data[2]}-${data[1]}T04:00:00Z`;
       return lista.linhas.flatMap((i) => {
         if (!i.preco || !i.link || i.uf !== "MT") return [];
         const t = tipoDaDescricao(i.descricao),
           base = t === "terreno" || t === "rural" ? "terreno" : "privativa";
         const u = new URL(i.link);
-        if (u.hostname !== "venda-imoveis.caixa.gov.br") return [];
-        // Link canônico sem parâmetros; referência permite localizar no site oficial.
+        if (
+          u.protocol !== "https:" ||
+          u.hostname !== "venda-imoveis.caixa.gov.br" ||
+          u.username ||
+          u.password ||
+          u.port
+        )
+          return [];
+        // Preserva somente o identificador público; descarta rastreadores e parâmetros alheios.
         u.search = "";
         u.hash = "";
+        u.pathname = "/sistema/detalhe-imovel.asp";
+        u.searchParams.set("hdnimovel", i.codigoFonte);
         return [
           {
             id: i.codigoFonte,
@@ -205,4 +226,69 @@ export async function projetarMercado(
           });
       }
   }
+}
+
+/** Projeção da base oficial já importada: nenhuma nova chamada ao endereço regional recusado. */
+export function fonteCaixaDaBase(
+  ler: (tenant: string) => Promise<{
+    oportunidades: Pick<
+      Oportunidade,
+      | "fonte"
+      | "codigoFonte"
+      | "ativo"
+      | "uf"
+      | "cidade"
+      | "bairro"
+      | "tipo"
+      | "preco"
+      | "areaPrivativa"
+      | "areaTerreno"
+      | "quartos"
+      | "vagas"
+    >[];
+    importacao: Pick<Importacao, "fim" | "dataGeracaoFonte"> | undefined;
+  }>,
+  agora = () => new Date(),
+): FonteMercado {
+  return {
+    id: "caixa",
+    nome: "Caixa · base oficial já importada (recorte MT)",
+    async coletar(tenant) {
+      const base = await ler(tenant),
+        fim = base.importacao?.fim.getTime(),
+        momento = agora().getTime();
+      if (fim === undefined || !Number.isFinite(fim) || fim > momento + 60_000 || momento - fim > 36 * 60 * 60 * 1000)
+        throw Error("Base oficial Caixa precisa ser atualizada pelo radar de leilões.");
+      const data = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(base.importacao?.dataGeracaoFonte ?? "");
+      if (!data) throw Error("Referência da base Caixa inválida.");
+      const observadoEm = `${data[3]}-${data[2]}-${data[1]}T04:00:00Z`,
+        em = Date.parse(observadoEm);
+      if (!Number.isFinite(em) || em > momento + 60_000 || momento - em > 3 * 86_400_000)
+        throw Error("Referência da base Caixa precisa ser atualizada.");
+      return base.oportunidades
+        .filter(
+          (o) => o.fonte === "caixa" && o.ativo && o.uf === "MT" && o.preco > 0 && /^\d{1,30}$/.test(o.codigoFonte),
+        )
+        .map((o) => {
+          const terreno = o.tipo === "terreno" || o.tipo === "rural";
+          return {
+            id: o.codigoFonte,
+            fonte: "caixa",
+            referencia: o.codigoFonte,
+            titulo: `${o.tipo} · Caixa ${o.codigoFonte}`,
+            url: `https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=${o.codigoFonte}`,
+            cidade: o.cidade,
+            uf: "MT" as const,
+            bairro: o.bairro,
+            tipo: o.tipo,
+            operacao: "leilao" as const,
+            preco: o.preco,
+            area: (terreno ? o.areaTerreno : o.areaPrivativa) || null,
+            baseArea: terreno ? ("terreno" as const) : ("privativa" as const),
+            observadoEm,
+            ...(terreno ? {} : { quartos: o.quartos, vagas: o.vagas }),
+          };
+        });
+    },
+  };
 }

@@ -296,7 +296,7 @@ export function coletorConstrutoras(requisitar: typeof fetch = fetch) {
     // Catálogo da Lorenzetti: só se o robots permitir; falha aqui não derruba as bases do ministério.
     const origem = "https://www.construtoralorenzetti.com.br";
     try {
-      const robots = await texto(requisitar, `${origem}/robots.txt`).catch(() => "");
+      const robots = await texto(requisitar, `${origem}/robots.txt`);
       if (permiteRobo(robots, "/encontre-o-seu-novo-lar")) {
         const catalogo = lerCatalogoLorenzetti(await texto(requisitar, `${origem}/encontre-o-seu-novo-lar`), origem);
         empreendimentos.push(...catalogo);

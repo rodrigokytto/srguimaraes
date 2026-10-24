@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Duplex } from "node:stream";
 import { connect as conectarTls } from "node:tls";
 import type { MensagemEquipe, Notificador, ResultadoEnvio } from "@plataforma/mod-leiloes";
+import { requisitarHttpsPublico } from "./https-publico.ts";
 
 /*
  * Avisos à EQUIPE (nunca a clientes): e-mail por SMTP com TLS direto (porta 465, como o Google Workspace) e
@@ -146,7 +147,7 @@ export async function enviarSmtp(
 /** WAHA (WhatsApp HTTP API): POST /api/sendText com a chave do servidor. */
 async function enviarWaha(
   p: { url: string; chave: string; sessao: string; numero: string; texto: string },
-  requisitar: typeof fetch = fetch,
+  requisitar: typeof fetch = requisitarHttpsPublico,
 ) {
   const r = await requisitar(`${p.url}/api/sendText`, {
     method: "POST",
@@ -154,7 +155,10 @@ async function enviarWaha(
     body: JSON.stringify({ session: p.sessao, chatId: `${p.numero}@c.us`, text: p.texto }),
     redirect: "error",
     signal: AbortSignal.timeout(15_000),
+  }).catch(() => {
+    throw Error("Não foi possível falar com o servidor WAHA: confira o endereço e se ele está no ar.");
   });
+  if (r.status === 401 || r.status === 403) throw Error("WAHA recusou a chave de acesso (HTTP 401/403).");
   if (!r.ok) throw Error(`WAHA respondeu HTTP ${r.status}.`);
 }
 
@@ -201,7 +205,15 @@ export function criarNotificador(
             detalhe: `Enviado para ${c.emails.length} endereço(s) da equipe.`,
           });
         } catch (e) {
-          resultados.push({ canal: "email", ok: false, detalhe: (e as Error).message });
+          // Erros de rede do Node vêm em inglês (ECONNREFUSED, ENOTFOUND); os do protocolo já são nossos.
+          const msg = (e as Error).message;
+          resultados.push({
+            canal: "email",
+            ok: false,
+            detalhe: msg.startsWith("SMTP")
+              ? msg
+              : "Não foi possível conectar ao servidor de e-mail: confira o servidor SMTP e a porta.",
+          });
         }
       }
       if (c.waha && c.whatsapp.length) {

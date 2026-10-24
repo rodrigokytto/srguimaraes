@@ -1,0 +1,29 @@
+{
+  "ambiente": "homologacao somente leitura; sem gravação em produção",
+  "resultados": [
+    {
+      "fonte": "suprimentos_catalogo",
+      "registros": 3203,
+      "cobertura": {
+        "descricao": "CATMAT, grupo 56: materiais para construção ativos. Catálogo técnico nacional, sem preço, estoque ou entrega.",
+        "parcial": false,
+        "paginas": 7,
+        "totalInformado": 3203,
+        "rejeitados": 0
+      },
+      "coletadoEm": "2026-10-24T19:29:13.867Z"
+    },
+    {
+      "fonte": "suprimentos_precos",
+      "registros": 59,
+      "cobertura": {
+        "descricao": "Amostra de contratos públicos dos últimos 12 meses, MT e Brasil, códigos 454500, 441241, 216954. Até 50 por consulta. Não são ofertas de loja nem preço entregue em TGA. Totais das consultas têm sobreposição.",
+        "parcial": true,
+        "paginas": 6,
+        "totalInformado": 693,
+        "rejeitados": 92
+      },
+      "coletadoEm": "2026-10-24T19:29:11.768Z"
+    }
+  ]
+}
