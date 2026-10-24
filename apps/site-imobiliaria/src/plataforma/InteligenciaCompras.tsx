@@ -39,10 +39,22 @@ export default function InteligenciaCompras() {
             {r.dados.resumo.semFrete} sem frete informado · {r.dados.resumo.desatualizados} observações com mais de 48h.
           </p>
           <p>{r.dados.limites}</p>
+          {!r.dados.iaDisponivel && (
+            <p role="status">
+              Análise com IA aguarda modelo e moderação configurados e homologados. Os alertas por regras continuam
+              disponíveis.
+            </p>
+          )}
           <button
             type="button"
             onClick={analisar}
-            disabled={ocupado || !r.dados.resumo.anuncios || !ambiente || !temPermissao(ambiente, "ia.usar")}
+            disabled={
+              ocupado ||
+              !r.dados.resumo.anuncios ||
+              !r.dados.iaDisponivel ||
+              !ambiente ||
+              !temPermissao(ambiente, "ia.usar")
+            }
           >
             {ocupado ? "Cérebro analisando…" : "Analisar evidências com IA"}
           </button>

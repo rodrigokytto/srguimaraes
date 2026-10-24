@@ -61,6 +61,7 @@ import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
 import { coletarCatalogoConstrucao, coletarPrecosConstrucao } from "./fonte-suprimentos.ts";
 import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
+import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 import { anunciosAcervo, fonteCaixaDaBase, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
@@ -182,8 +183,16 @@ const construtoraHabilitada =
   process.env.MODULOS_HABILITADOS.split(",")
     .map((m) => m.trim())
     .includes("construtora");
-const mercadoLivrePronto =
-  Boolean(process.env.MERCADO_LIVRE_ACCESS_TOKEN) && process.env.MERCADO_LIVRE_COTACOES_HOMOLOGADAS === "1";
+export const oauthMercadoLivre = criarOAuthMercadoLivre({
+  repo: registros("integracoes"),
+  segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
+  clientId: process.env.MERCADO_LIVRE_CLIENT_ID,
+  clientSecret: process.env.MERCADO_LIVRE_CLIENT_SECRET,
+  empresa: async (tenant) => construtora.comercial.empresa(tenant),
+  validarAtor: async (tenant, ator) =>
+    (await usuarios.listar(tenant, "casanova")).some((u) => u.id === ator && u.ativo && u.perfil === "administrador"),
+});
+const mercadoLivrePronto = oauthMercadoLivre.configurado && process.env.MERCADO_LIVRE_COTACOES_HOMOLOGADAS === "1";
 export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
   coletoresAdicionais: [
@@ -577,9 +586,10 @@ export const otica = criarModuloOtica({
  * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
 export const construtora = criarModuloConstrutora({
-  analisarCompras: temIA
-    ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "copiloto", prompt })
-    : undefined,
+  analisarCompras:
+    temIA && process.env.IA_GUARDA_URL && process.env.IA_COMPRAS_HOMOLOGADA === "1"
+      ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "copiloto", prompt })
+      : undefined,
   mercado: async (ctx, site) => {
     if (!ctx.servicos.existe("leiloes.inteligenciaConstrutora")) return null;
     return ctx.servicos
@@ -589,12 +599,12 @@ export const construtora = criarModuloConstrutora({
   repositorio: registros("construtora"),
   sinapi: bancoGrupo ? new SinapiPostgres(bancoGrupo) : new SinapiMemoria(),
   lojasDisponiveis: { mercadolivre: mercadoLivrePronto, hiperliga: true },
-  coletarFonteSuprimentos: (fonte, codigos, monitoramentos) => {
+  coletarFonteSuprimentos: async (fonte, codigos, monitoramentos, tenant) => {
     if (fonte === "suprimentos_catalogo") return coletarCatalogoConstrucao();
     if (fonte === "suprimentos_precos") return coletarPrecosConstrucao(fetch, new Date(), codigos);
     if (fonte === "suprimentos_hiperliga") return coletarHiperliga();
     if (!mercadoLivrePronto) throw Error("Mercado Livre aguarda autorização e homologação.");
-    return coletarMercadoLivre(monitoramentos, process.env.MERCADO_LIVRE_ACCESS_TOKEN ?? "");
+    return coletarMercadoLivre(monitoramentos, await oauthMercadoLivre.credencial(tenant));
   },
   resolverEmpresa: async (tenant) => ({
     id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),

@@ -131,6 +131,9 @@ test("marketplaces: prepara anúncios com confirmação e mantém conexões pend
   await page.goto("/plataforma/construtora/suprimentos");
   const area = page.getByRole("region", { name: "Cotações automáticas em lojas e marketplaces" });
   await expect(area).toContainText("aguardando aplicação autorizada");
+  await expect(area.getByRole("heading", { name: "Conectar a conta Mercado Livre", exact: true })).toBeVisible();
+  await expect(area.getByRole("button", { name: "Autorizar no Mercado Livre", exact: true })).toBeDisabled();
+  await expect(page.getByText(/Análise com IA aguarda modelo e moderação/)).toBeVisible();
   const form = area.getByRole("form", { name: "Configurar monitoramentos de marketplaces" });
   await form.getByRole("button", { name: "Adicionar anúncio monitorado" }).waitFor({ state: "visible" });
   while (await form.getByRole("button", { name: /^Remover monitoramento/ }).count())
