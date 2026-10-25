@@ -40,11 +40,10 @@ type MotivoOAuthMercadoLivre =
   | "rede"
   | "resposta";
 export class ErroOAuthMercadoLivre extends Error {
-  constructor(
-    readonly motivo: MotivoOAuthMercadoLivre,
-    mensagem: string,
-  ) {
+  readonly motivo: MotivoOAuthMercadoLivre;
+  constructor(motivo: MotivoOAuthMercadoLivre, mensagem: string) {
     super(mensagem);
+    this.motivo = motivo;
   }
 }
 class ErroProvedor extends ErroOAuthMercadoLivre {

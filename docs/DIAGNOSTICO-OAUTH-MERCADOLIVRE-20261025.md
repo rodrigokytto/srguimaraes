@@ -19,3 +19,7 @@ Revisão `casanova-teste-00124-dif`, imagem `sha256:691d06d1e9a9533acdcc2d794769
 ## Validação necessária da correção
 
 Testes de protocolo, não vazamento de segredos e alertas no computador/celular; verificações completas; CI remoto; candidata sem tráfego; backup; promoção da revisão exata e conferência no domínio principal. O sucesso desses testes não equivale a conexão real homologada. Depois da publicação, uma nova tentativa do titular permitirá correlacionar a referência e identificar a causa específica.
+
+## Checagem privada do provedor
+
+Uma única requisição ao endpoint oficial, executada em job privado com as duas referências de segredo já autorizadas e um código inteiramente fictício, retornou HTTP 400 com `invalid_client`; nenhum token foi recebido. A documentação oficial define essa categoria como Client ID e/ou Client Secret inválidos: https://developers.mercadolivre.com.br/autenticacao-e-autorizacao . O responsável foi solicitado a guardar novamente a chave atual da aplicação no cofre. O valor não foi lido nem exibido pelo agente. Essa evidência confirma recusa das credenciais no diagnóstico, mas a tentativa original ainda precisa de correlação após o novo retorno.
