@@ -71,3 +71,106 @@ it("rotas exigem sessão, ambas permissões, origem principal e confirmação; c
   expect(JSON.stringify(diagnostico.mock.calls)).not.toContain("segredo-injetado");
   await app.close();
 });
+
+it("teste de leitura exige ambas permissões, valida item, separa tenant e limita rodadas sem revelar erros", async () => {
+  const app = Fastify();
+  const permissoes = ["construtora.orcar"];
+  const ler = vi
+    .fn()
+    .mockResolvedValue({ registros: [{ sku: "MLB123456", valorCentavos: 100 }], coletadoEm: "2026-10-25T12:00:00Z" });
+  const oauth = { credencial: vi.fn().mockResolvedValue("token-ficticio") } as unknown as ReturnType<
+    typeof criarOAuthMercadoLivre
+  >;
+  registrarMercadoLivre(app, {
+    oauth,
+    sessao: async () => ({
+      tenantId: "empresa-A",
+      usuarioId: "equipe",
+      site: "casanova",
+      permissoes,
+      expiraEm: Date.now() + 1000,
+    }),
+    testarLeitura: ler,
+  });
+  const req = {
+    method: "POST" as const,
+    url: "/painel/mercadolivre/testar",
+    headers: { authorization: "Bearer ficticio" },
+    payload: { codigo: "MLB123456", cep: "78300000", confirmado: true },
+  };
+  expect((await app.inject(req)).statusCode).toBe(403);
+  permissoes.push("automacao.administrar");
+  expect((await app.inject({ ...req, payload: { ...req.payload, codigo: "https://evil.test" } })).statusCode).toBe(400);
+  const r = await app.inject(req);
+  expect(r.statusCode).toBe(200);
+  expect(r.body).not.toContain("token-ficticio");
+  expect(oauth.credencial).toHaveBeenCalledWith("empresa-A");
+  expect(ler).toHaveBeenCalledWith(
+    [expect.objectContaining({ codigo: "MLB123456", cep: "78300000" })],
+    "token-ficticio",
+  );
+  expect((await app.inject(req)).statusCode).toBe(429);
+  await app.close();
+});
+
+it("falha do provedor não revela token/corpo e não impede teste de outra empresa", async () => {
+  const app = Fastify();
+  let tenantId = "empresa-A";
+  const oauth = { credencial: vi.fn().mockResolvedValue("token-ficticio-nao-retornar") } as unknown as ReturnType<
+    typeof criarOAuthMercadoLivre
+  >;
+  const testarLeitura = vi.fn().mockRejectedValue(Error("corpo-sigiloso-do-provedor"));
+  registrarMercadoLivre(app, {
+    oauth,
+    sessao: async () => ({
+      tenantId,
+      usuarioId: "equipe",
+      site: "casanova",
+      permissoes: ["construtora.orcar", "automacao.administrar"],
+      expiraEm: Date.now() + 1000,
+    }),
+    testarLeitura,
+  });
+  const req = {
+    method: "POST" as const,
+    url: "/painel/mercadolivre/testar",
+    headers: { authorization: "Bearer ficticio" },
+    payload: { codigo: "MLB123456", cep: "78300000", confirmado: true },
+  };
+  const r = await app.inject(req);
+  expect(r.statusCode).toBe(409);
+  expect(r.body).not.toMatch(/corpo-sigiloso|token-ficticio/);
+  expect(r.headers["cache-control"]).toBe("no-store");
+  tenantId = "empresa-B";
+  expect((await app.inject(req)).statusCode).toBe(409);
+  expect(oauth.credencial).toHaveBeenLastCalledWith("empresa-B");
+  await app.close();
+});
+
+it("diagnóstico identifica recusa de acesso sem refletir corpo do provedor", async () => {
+  const { ErroLeituraLoja } = await import("./fontes-lojas.ts");
+  const app = Fastify();
+  registrarMercadoLivre(app, {
+    oauth: { credencial: async () => "ficticio" } as unknown as ReturnType<typeof criarOAuthMercadoLivre>,
+    sessao: async () => ({
+      tenantId: "empresa-A",
+      usuarioId: "equipe",
+      site: "casanova",
+      permissoes: ["*"],
+      expiraEm: Date.now() + 1000,
+    }),
+    testarLeitura: async () => {
+      throw new ErroLeituraLoja(403);
+    },
+  });
+  const r = await app.inject({
+    method: "POST",
+    url: "/painel/mercadolivre/testar",
+    headers: { authorization: "Bearer ficticio" },
+    payload: { codigo: "MLB123456", cep: "78300000", confirmado: true },
+  });
+  expect(r.statusCode).toBe(409);
+  expect(r.json()).toMatchObject({ motivo: "acesso" });
+  expect(r.body).not.toContain("ficticio");
+  await app.close();
+});

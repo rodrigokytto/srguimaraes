@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
+import { coletarMercadoLivre, ErroLeituraLoja } from "./fontes-lojas.ts";
 import type { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { ErroOAuthMercadoLivre, RETORNO_MERCADO_LIVRE } from "./mercadolivre-oauth.ts";
 
@@ -10,6 +12,7 @@ export function registrarMercadoLivre(
   app: FastifyInstance,
   c: {
     oauth: ReturnType<typeof criarOAuthMercadoLivre>;
+    testarLeitura?: typeof coletarMercadoLivre;
     sessao: (header: string | undefined) => Promise<Sessao | null>;
   },
 ) {
@@ -19,6 +22,85 @@ export function registrarMercadoLivre(
     const tem = (p: string) => s.permissoes.includes("*") || s.permissoes.includes(p);
     return tem("construtora.orcar") && (!escrita || tem("automacao.administrar")) ? s : null;
   };
+  const testesRecentes = new Map<string, number>();
+  const entradaTeste = z
+    .object({
+      codigo: z.string().regex(/^MLB\d{6,14}$/),
+      cep: z.string().regex(/^\d{8}$/),
+      confirmado: z.literal(true),
+    })
+    .strict();
+  app.post("/painel/mercadolivre/testar", { logLevel: "silent" }, async (req, reply) => {
+    reply.header("cache-control", "no-store");
+    const sessao = await autorizar(req.headers.authorization, true);
+    if (!sessao) return reply.code(403).send({ erro: "Acesso de orçamento e administração necessário." });
+    const entrada = entradaTeste.safeParse(req.body);
+    if (!entrada.success)
+      return reply.code(400).send({ erro: "Confirme um código MLB válido e o CEP com oito números." });
+    const agora = Date.now();
+    for (const [t, expira] of testesRecentes) if (expira <= agora) testesRecentes.delete(t);
+    if (testesRecentes.has(sessao.tenantId))
+      return reply
+        .code(429)
+        .header("retry-after", "60")
+        .send({ erro: "Aguarde um minuto entre testes desta empresa." });
+    if (testesRecentes.size >= 10_000) return reply.code(503).send({ erro: "Diagnóstico ocupado. Tente mais tarde." });
+    testesRecentes.set(sessao.tenantId, agora + 60_000);
+    const referencia = randomUUID();
+    try {
+      const coleta = await (c.testarLeitura ?? coletarMercadoLivre)(
+        [
+          {
+            provedor: "mercadolivre",
+            codigo: entrada.data.codigo,
+            cep: entrada.data.cep,
+            rotulo: "Teste de leitura solicitado pela equipe",
+          },
+        ],
+        await c.oauth.credencial(sessao.tenantId),
+      );
+      const r = coleta.registros[0];
+      if (!r) throw Error("Sem registro válido.");
+      app.log.info(
+        { evento: "mercadolivre.leitura.testada", referencia, sucesso: true },
+        "Teste consultivo, sem compra ou alteração de monitoramentos.",
+      );
+      return {
+        referencia,
+        coletadoEm: coleta.coletadoEm,
+        registro: {
+          descricao: r.descricao,
+          sku: r.sku,
+          marca: r.marca,
+          url: r.url,
+          valorCentavos: r.valorCentavos,
+          unidade: r.unidade,
+          cep: r.cep,
+          disponibilidade: r.disponibilidade,
+          freteEstimadoCentavos: r.freteEstimadoCentavos,
+          entregaEstimada: r.entregaEstimada,
+        },
+        homologacaoAutomatica: false,
+      };
+    } catch (erro) {
+      const motivo = erro instanceof ErroLeituraLoja ? erro.motivo : erro instanceof z.ZodError ? "formato" : "interna";
+      app.log.warn(
+        {
+          evento: "mercadolivre.leitura.testada",
+          referencia,
+          sucesso: false,
+          motivo,
+          ...(erro instanceof ErroLeituraLoja ? { statusHttp: erro.statusHttp } : {}),
+        },
+        "Leitura não homologada.",
+      );
+      return reply.code(409).send({
+        erro: "Não foi possível validar este anúncio e destino. Confira se o item está ativo, novo, sem variações e acessível à aplicação. Bloqueios do provedor não são contornados.",
+        motivo,
+        referencia,
+      });
+    }
+  });
   app.get("/painel/mercadolivre", async (req, reply) => {
     const s = await autorizar(req.headers.authorization);
     if (!s) return reply.code(401).send({ erro: "Acesso de orçamento necessário." });

@@ -203,7 +203,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       );
       if (coleta.fonte !== fonte) throw Error("Origem da coleta não corresponde à fonte.");
       const tipoRetrato =
-        fonte === "suprimentos_hiperliga" || fonte === "suprimentos_mercadolivre"
+        fonte === "suprimentos_hiperliga" || fonte === "suprimentos_telhanorte" || fonte === "suprimentos_mercadolivre"
           ? "lojas_retrato"
           : "fonte_suprimentos";
       await config.repositorio.transacao(tenant, async (tx) => {

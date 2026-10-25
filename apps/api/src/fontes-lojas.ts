@@ -15,6 +15,16 @@ const limpar = (s: string) =>
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 1100);
+/** Categoria controlada: o corpo e a URL do provedor nunca integram o erro. */
+export class ErroLeituraLoja extends Error {
+  readonly statusHttp: number;
+  readonly motivo: "acesso" | "anuncio" | "provedor";
+  constructor(status: number) {
+    super("A leitura foi recusada pelo provedor.");
+    this.statusHttp = status;
+    this.motivo = status === 401 || status === 403 ? "acesso" : status === 404 ? "anuncio" : "provedor";
+  }
+}
 async function ler(url: string, buscar: typeof fetch, token?: string) {
   const u = new URL(url);
   if (![HIPER, ML].includes(u.origin)) throw Error("Origem não homologada.");
@@ -35,10 +45,7 @@ async function ler(url: string, buscar: typeof fetch, token?: string) {
     const fim = Number.isFinite(new Date(data).getTime()) && data > Date.now() ? data : Date.now() + 60 * 60 * 1000;
     throw new ErroColetaAdiada(new Date(fim).toISOString());
   }
-  if (!r.ok)
-    throw Error(
-      `Leitura da loja não concluída (HTTP ${r.status}); sem contorno ou retentativa automática nesta rodada.`,
-    );
+  if (!r.ok) throw new ErroLeituraLoja(r.status);
   if (Number(r.headers.get("content-length") ?? 0) > 1_500_000 || !r.body) throw Error("Resposta fora do limite.");
   const leitor = r.body.getReader();
   let total = 0;

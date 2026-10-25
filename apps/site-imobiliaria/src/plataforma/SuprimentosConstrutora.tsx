@@ -389,6 +389,7 @@ function ReferenciasSuprimentos() {
                   suprimentos_catalogo: "Catálogo técnico CATMAT",
                   suprimentos_precos: "Preços contratados em compras públicas",
                   suprimentos_hiperliga: "Preços anunciados · Hiperliga",
+                  suprimentos_telhanorte: "Preços anunciados · Telhanorte (sem frete)",
                   suprimentos_mercadolivre: "Preços e frete estimado · Mercado Livre",
                 }[f.fonte]
               }

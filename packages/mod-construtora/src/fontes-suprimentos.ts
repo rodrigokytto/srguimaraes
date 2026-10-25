@@ -4,6 +4,7 @@ const fonteSuprimentos = z.enum([
   "suprimentos_catalogo",
   "suprimentos_precos",
   "suprimentos_hiperliga",
+  "suprimentos_telhanorte",
   "suprimentos_mercadolivre",
 ]);
 export type FonteSuprimentos = z.infer<typeof fonteSuprimentos>;
@@ -22,6 +23,7 @@ const registro = z
         [
           "dadosabertos.compras.gov.br",
           "loja.hiperliga.com.br",
+          "www.telhanorte.com.br",
           "produto.mercadolivre.com.br",
           "www.mercadolivre.com.br",
         ].includes(u.hostname) &&

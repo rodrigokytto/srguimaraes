@@ -137,7 +137,7 @@ test("marketplaces: prepara anúncios com confirmação e mantém conexões pend
   await expect(page.getByRole("alert")).toContainText("O cookie da autorização não chegou ou não confere");
   await expect(page.getByRole("alert")).toContainText("00000000-0000-4000-8000-000000000099");
   const area = page.getByRole("region", { name: "Cotações automáticas em lojas e marketplaces" });
-  await expect(area).toContainText("aguardando aplicação autorizada");
+  await expect(area).toContainText("coleta automática ainda não homologada");
   await expect(area.getByRole("heading", { name: "Conectar a conta Mercado Livre", exact: true })).toBeVisible();
   await expect(area.getByRole("button", { name: "Autorizar no Mercado Livre", exact: true })).toBeDisabled();
   await expect(page.getByText(/Análise com IA aguarda modelo e moderação/)).toBeVisible();
@@ -168,6 +168,65 @@ test("marketplaces: prepara anúncios com confirmação e mantém conexões pend
     .filter({ has: page.getByRole("heading", { name: "Mercado Livre · itens e estimativa de frete", exact: true }) });
   await expect(ml).toContainText("Aguardando conexão");
   await expect(ml.getByRole("button")).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
+});
+
+test("marketplaces: diagnóstico não salva monitoramento e outras redes mostram dependências reais", async ({
+  page,
+  request,
+}) => {
+  const r = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(r.ok()).toBe(true);
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    await r.json(),
+  );
+  let corpo: unknown;
+  await page.route("**/painel/mercadolivre/testar", async (rota) => {
+    corpo = rota.request().postDataJSON();
+    await rota.fulfill({
+      json: {
+        referencia: "00000000-0000-4000-8000-000000000099",
+        coletadoEm: "2026-10-25T12:00:00Z",
+        registro: {
+          descricao: "Material fictício",
+          sku: "MLB123456",
+          valorCentavos: 1000,
+          unidade: "1 artigo",
+          cep: "78300000",
+          disponibilidade: "anunciada",
+        },
+      },
+    });
+  });
+  await page.goto("/plataforma/construtora/suprimentos");
+  const f = page.getByRole("form", { name: "Testar anúncio e frete Mercado Livre" });
+  await f.getByLabel("Código MLB para teste").fill("MLB123456");
+  await f.getByLabel("CEP para teste").fill("78300000");
+  await f.getByRole("checkbox").check();
+  await f.getByRole("button", { name: "Testar leitura e frete" }).click();
+  expect(corpo).toEqual({ codigo: "MLB123456", cep: "78300000", confirmado: true });
+  const diagnostico = page.getByRole("region", { name: "Teste de leitura Mercado Livre" });
+  await expect(diagnostico.getByRole("status")).toContainText("Leitura concluída");
+  await expect(diagnostico.getByRole("status")).toContainText("Não informado");
+  await expect(diagnostico).toContainText("Este teste não habilita a rotina automática.");
+  await page.route("**/painel/mercadolivre/testar", async (rota) =>
+    rota.fulfill({ status: 409, json: { motivo: "acesso", erro: "texto remoto não exibido" } }),
+  );
+  await f.getByRole("button", { name: "Testar leitura e frete" }).click();
+  await expect(diagnostico.getByRole("alert")).toContainText("recusou o acesso da aplicação");
+  await expect(diagnostico).not.toContainText("texto remoto não exibido");
+  await expect(diagnostico.getByRole("status")).toHaveCount(0);
+
+  await page.getByText("Conectar outras redes: requisitos e acesso oficial", { exact: true }).click();
+  await expect(page.getByRole("link", { name: "Magalu Empresas", exact: true })).toHaveAttribute(
+    "href",
+    "https://institucional.magaluempresas.com.br/api-gateway-externo",
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
     true,
   );

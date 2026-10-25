@@ -4,6 +4,7 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import MercadoLivreConexao from "./MercadoLivreConexao";
+import TesteMercadoLivre from "./TesteMercadoLivre";
 
 type Item = Awaited<ReturnType<typeof api.construtora.compras.monitoramentosLojas.query>>[number];
 type Linha = Item & { chave: string };
@@ -60,14 +61,56 @@ export default function MarketplacesSuprimentos() {
           <strong>Mercado Livre:</strong>{" "}
           {consulta.dados?.[1].mercadolivre
             ? "conexão disponível; confira a execução na Central"
-            : "aguardando aplicação autorizada, credencial no servidor e homologação"}
+            : "coleta automática ainda não homologada; confira abaixo o estado da conta"}
           . Frete estimado somente para um artigo/embalagem e o CEP informado.
+        </li>
+        <li>
+          <strong>Telhanorte:</strong> amostra pública de cimento, argamassa e vergalhão integrada à Central e ao
+          histórico. Preço por SKU/vendedor; frete e entrega em TGA desconhecidos.
         </li>
         <li>
           <strong>Magalu Empresas:</strong> aguardando parceria/campanha B2B, credenciais e contrato de API homologado.
           A API seller administra o catálogo do vendedor e não equivale a pesquisar todas as ofertas.
         </li>
       </ul>
+      <details>
+        <summary>Conectar outras redes: requisitos e acesso oficial</summary>
+        <p>
+          Conexões adicionais dependem do acesso autorizado de cada rede. Nenhuma chave é solicitada nesta tela e nenhum
+          cadastro externo foi realizado automaticamente.
+        </p>
+        <ul>
+          <li>
+            <a href="https://institucional.magaluempresas.com.br/api-gateway-externo" target="_blank" rel="noreferrer">
+              Magalu Empresas
+            </a>
+            : catálogo e estimativa de frete para parceiros; falta onboarding comercial, campanha e credenciais. A
+            conexão de vendedor Magalu não substitui esse acesso.
+          </li>
+          <li>
+            <a
+              href="https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Amazon Creators API
+            </a>
+            : exige programa Associates, credenciais e elegibilidade. Condições de exibição e uso precisam ser
+            conferidas para esta finalidade; sem integração ativa.
+          </li>
+          <li>
+            <a href="https://portalseller.leroymerlin.com.br/" target="_blank" rel="noreferrer">
+              Leroy Merlin
+            </a>
+            : portal de parceiros vendedores; não oferece por este acesso uma busca geral homologada para compras da
+            construtora.
+          </li>
+          <li>
+            Lojas e fabricantes locais: podemos conectar feed ou API autorizados, preservando SKU, marca, unidade, data
+            e cobertura. Solicite acesso comercial; senha de consumidor não é usada como API.
+          </li>
+        </ul>
+      </details>
       <Link to="/plataforma/integracoes">Habilitar, desabilitar e conferir execuções na Central</Link>
       {consulta.erro ? (
         <p role="alert">
@@ -81,6 +124,7 @@ export default function MarketplacesSuprimentos() {
       ) : (
         <>
           <MercadoLivreConexao />
+          <TesteMercadoLivre />
           <h3>Anúncios que queremos acompanhar</h3>
           <p>
             Até dez combinações de anúncio e destino por empresa. É possível preparar a seleção antes da conexão. Salvar

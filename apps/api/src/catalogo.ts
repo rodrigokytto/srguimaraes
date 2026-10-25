@@ -60,6 +60,7 @@ import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
 import { coletarCatalogoConstrucao, coletarPrecosConstrucao } from "./fonte-suprimentos.ts";
+import { coletarTelhanorte } from "./fonte-telhanorte.ts";
 import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
@@ -221,6 +222,7 @@ export const integracoes = criarModuloIntegracoes({
         ["suprimentos_catalogo", "Compras.gov.br · catálogo técnico de materiais de construção"],
         ["suprimentos_precos", "Compras.gov.br · preços contratados MT e Brasil (amostra)"],
         ["suprimentos_hiperliga", "Hiperliga · preços públicos de produtos com SKU"],
+        ["suprimentos_telhanorte", "Telhanorte · catálogo público de materiais (sem frete)"],
       ] as const
     ).map(([id, nome]) => ({
       id,
@@ -603,6 +605,7 @@ export const construtora = criarModuloConstrutora({
     if (fonte === "suprimentos_catalogo") return coletarCatalogoConstrucao();
     if (fonte === "suprimentos_precos") return coletarPrecosConstrucao(fetch, new Date(), codigos);
     if (fonte === "suprimentos_hiperliga") return coletarHiperliga();
+    if (fonte === "suprimentos_telhanorte") return coletarTelhanorte();
     if (!mercadoLivrePronto) throw Error("Mercado Livre aguarda autorização e homologação.");
     return coletarMercadoLivre(monitoramentos, await oauthMercadoLivre.credencial(tenant));
   },
