@@ -174,3 +174,40 @@ it("diagnóstico identifica recusa de acesso sem refletir corpo do provedor", as
   expect(r.body).not.toContain("ficticio");
   await app.close();
 });
+
+it("diagnóstico da aplicação usa ID do servidor, sessão e confirmação, sem aceitar outro app", async () => {
+  const app = Fastify();
+  let permissoes = ["construtora.orcar"];
+  const diagnosticar = vi
+    .fn()
+    .mockResolvedValue({ conta: { http: 200, ativa: true }, aplicacao: { http: 403, ativa: null, escopos: [] } });
+  const credencial = vi.fn().mockResolvedValue("credencial-ficticia");
+  registrarMercadoLivre(app, {
+    oauth: { credencial } as unknown as ReturnType<typeof criarOAuthMercadoLivre>,
+    aplicacaoId: "123456",
+    diagnosticar,
+    sessao: async () => ({
+      tenantId: "empresa-A",
+      usuarioId: "equipe",
+      site: "casanova",
+      permissoes,
+      expiraEm: Date.now() + 1000,
+    }),
+  });
+  const req = {
+    method: "POST" as const,
+    url: "/painel/mercadolivre/diagnostico",
+    headers: { authorization: "Bearer ficticio" },
+    payload: { confirmado: true },
+  };
+  expect((await app.inject(req)).statusCode).toBe(403);
+  permissoes = ["*"];
+  expect((await app.inject({ ...req, payload: { confirmado: true, appId: "999" } as never })).statusCode).toBe(400);
+  const r = await app.inject(req);
+  expect(r.statusCode).toBe(200);
+  expect(r.body).not.toContain("credencial");
+  expect(credencial).toHaveBeenCalledWith("empresa-A");
+  expect(diagnosticar).toHaveBeenCalledWith("123456", "credencial-ficticia");
+  expect((await app.inject(req)).statusCode).toBe(429);
+  await app.close();
+});

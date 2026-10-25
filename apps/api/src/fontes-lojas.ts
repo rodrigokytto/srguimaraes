@@ -18,10 +18,12 @@ const limpar = (s: string) =>
 /** Categoria controlada: o corpo e a URL do provedor nunca integram o erro. */
 export class ErroLeituraLoja extends Error {
   readonly statusHttp: number;
+  readonly etapa: "anuncio" | "frete" | "fonte";
   readonly motivo: "acesso" | "anuncio" | "provedor";
-  constructor(status: number) {
+  constructor(status: number, etapa: "anuncio" | "frete" | "fonte" = "fonte") {
     super("A leitura foi recusada pelo provedor.");
     this.statusHttp = status;
+    this.etapa = etapa;
     this.motivo = status === 401 || status === 403 ? "acesso" : status === 404 ? "anuncio" : "provedor";
   }
 }
@@ -45,7 +47,11 @@ async function ler(url: string, buscar: typeof fetch, token?: string) {
     const fim = Number.isFinite(new Date(data).getTime()) && data > Date.now() ? data : Date.now() + 60 * 60 * 1000;
     throw new ErroColetaAdiada(new Date(fim).toISOString());
   }
-  if (!r.ok) throw new ErroLeituraLoja(r.status);
+  if (!r.ok)
+    throw new ErroLeituraLoja(
+      r.status,
+      u.pathname.endsWith("/shipping_options") ? "frete" : u.pathname.startsWith("/items/") ? "anuncio" : "fonte",
+    );
   if (Number(r.headers.get("content-length") ?? 0) > 1_500_000 || !r.body) throw Error("Resposta fora do limite.");
   const leitor = r.body.getReader();
   let total = 0;
@@ -245,6 +251,50 @@ export async function coletarMercadoLivre(
       paginas: itens.length * 2,
       totalInformado: itens.length,
       rejeitados: 0,
+    },
+  };
+}
+
+/** Metadados de acesso da aplicação própria; não devolve identidade, segredo ou corpo bruto. */
+export async function diagnosticarAplicacaoMercadoLivre(
+  appId: string,
+  token: string,
+  buscar: typeof fetch = requisitarHttpsPublico,
+) {
+  if (!/^\d{1,25}$/.test(appId) || !token) throw Error("Aplicação não configurada.");
+  async function consultar(caminho: string) {
+    try {
+      return { http: 200, dados: JSON.parse((await ler(`${ML}${caminho}`, buscar, token)).texto) as unknown };
+    } catch (e) {
+      if (e instanceof ErroLeituraLoja) return { http: e.statusHttp, dados: null };
+      throw Error("Diagnóstico não concluído.");
+    }
+  }
+  const conta = await consultar("/users/me");
+  const perfil = z.object({ status: z.object({ site_status: z.string() }).optional() }).safeParse(conta.dados);
+  const app = await consultar(`/applications/${appId}`);
+  const dados = z
+    .object({
+      active: z.boolean().optional(),
+      sandbox_mode: z.boolean().optional(),
+      scopes: z.array(z.string().max(200)).max(100).optional(),
+      certification_status: z.string().max(50).optional(),
+    })
+    .safeParse(app.dados);
+  return {
+    conta: {
+      http: conta.http,
+      ativa: perfil.success && perfil.data.status ? perfil.data.status.site_status === "active" : null,
+    },
+    aplicacao: {
+      http: app.http,
+      ativa: dados.success ? (dados.data.active ?? null) : null,
+      modoTeste: dados.success ? (dados.data.sandbox_mode ?? null) : null,
+      certificada:
+        dados.success && dados.data.certification_status ? dados.data.certification_status === "certified" : null,
+      escopos: dados.success
+        ? (dados.data.scopes ?? []).filter((s) => /^(read|write|offline_access|urn:ml:[a-zA-Z0-9:._-]{1,150})$/.test(s))
+        : [],
     },
   };
 }

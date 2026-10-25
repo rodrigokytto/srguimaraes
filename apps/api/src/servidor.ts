@@ -395,7 +395,11 @@ await registrarPortal(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessaoEquipe: sessaoVigente,
 });
-registrarMercadoLivre(app, { oauth: oauthMercadoLivre, sessao: sessaoVigente });
+registrarMercadoLivre(app, {
+  oauth: oauthMercadoLivre,
+  sessao: sessaoVigente,
+  aplicacaoId: process.env.MERCADO_LIVRE_CLIENT_ID,
+});
 const tentativasLogin = new Map<string, number[]>();
 app.post("/painel/entrar", async (req, reply) => {
   const corpo = z

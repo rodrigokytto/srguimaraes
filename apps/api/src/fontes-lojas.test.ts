@@ -140,3 +140,57 @@ it("variações Mercado Livre exigem revisão e indisponibilidade não consulta 
     coletarMercadoLivre(config, "ficticio", async () => Response.json({ ...item, variations: [{ id: 1 }] })),
   ).rejects.toThrow();
 });
+
+it("identifica se a recusa veio do anúncio ou do frete sem descartar diagnóstico", async () => {
+  const { ErroLeituraLoja } = await import("./fontes-lojas.ts");
+  const monitorados = [{ provedor: "mercadolivre" as const, codigo: "MLB123456", rotulo: "Teste", cep: "78300000" }];
+  const item = {
+    id: "MLB123456",
+    site_id: "MLB",
+    status: "active",
+    condition: "new",
+    currency_id: "BRL",
+    price: 100,
+    available_quantity: 1,
+    title: "Material fictício",
+    permalink: "https://produto.mercadolivre.com.br/MLB-123456-teste-_JM",
+    variations: [],
+  };
+  for (const etapa of ["anuncio", "frete"]) {
+    try {
+      await coletarMercadoLivre(monitorados, "ficticio", async (u) =>
+        etapa === "frete" && !String(u).includes("shipping_options")
+          ? Response.json(item)
+          : new Response("", { status: 403 }),
+      );
+      throw Error("deveria recusar");
+    } catch (e) {
+      expect(e).toBeInstanceOf(ErroLeituraLoja);
+      expect(e).toMatchObject({ statusHttp: 403, etapa });
+    }
+  }
+});
+
+it("diagnóstico da aplicação consulta somente metadados necessários e descarta dados privados", async () => {
+  const { diagnosticarAplicacaoMercadoLivre } = await import("./fontes-lojas.ts");
+  const buscar = vi.fn<typeof fetch>(async (u) =>
+    String(u).endsWith("/users/me")
+      ? Response.json({ id: 123, email: "privado-nao-retornar", status: { site_status: "active" } })
+      : Response.json({
+          active: true,
+          sandbox_mode: false,
+          client_secret: "nao-retornar",
+          scopes: ["read", "offline_access", "urn:ml:mktp:read", "token-nao-retornar"],
+          certification_status: "not_certified",
+        }),
+  );
+  const r = await diagnosticarAplicacaoMercadoLivre("123456", "ficticio", buscar);
+  expect(r).toMatchObject({
+    conta: { http: 200, ativa: true },
+    aplicacao: { http: 200, ativa: true, escopos: ["read", "offline_access", "urn:ml:mktp:read"] },
+  });
+  expect(JSON.stringify(r)).not.toMatch(/privado|client_secret|nao-retornar|ficticio/);
+  expect(
+    buscar.mock.calls.every(([u, o]) => String(u).startsWith("https://api.mercadolibre.com/") && o?.method === "GET"),
+  ).toBe(true);
+});
