@@ -128,7 +128,14 @@ test("marketplaces: prepara anúncios com confirmação e mantém conexões pend
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     await r.json(),
   );
-  await page.goto("/plataforma/construtora/suprimentos");
+  await page.goto("/plataforma/construtora/suprimentos?mercadolivre=erro&motivo=__proto__");
+  await expect(page.getByRole("heading", { name: "Conectar a conta Mercado Livre", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.goto(
+    "/plataforma/construtora/suprimentos?mercadolivre=erro&motivo=navegador&referencia=00000000-0000-4000-8000-000000000099",
+  );
+  await expect(page.getByRole("alert")).toContainText("O cookie da autorização não chegou ou não confere");
+  await expect(page.getByRole("alert")).toContainText("00000000-0000-4000-8000-000000000099");
   const area = page.getByRole("region", { name: "Cotações automáticas em lojas e marketplaces" });
   await expect(area).toContainText("aguardando aplicação autorizada");
   await expect(area.getByRole("heading", { name: "Conectar a conta Mercado Livre", exact: true })).toBeVisible();

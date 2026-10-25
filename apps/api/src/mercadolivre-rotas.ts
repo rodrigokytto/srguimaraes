@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { Sessao } from "./acesso.ts";
 import type { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
-import { RETORNO_MERCADO_LIVRE } from "./mercadolivre-oauth.ts";
+import { ErroOAuthMercadoLivre, RETORNO_MERCADO_LIVRE } from "./mercadolivre-oauth.ts";
 
 const COOKIE = "__Secure-casanova-ml";
 const PATH = "/integracoes/mercadolivre/callback";
@@ -75,15 +76,25 @@ export function registrarMercadoLivre(
           .map((x) => x.trim())
           .find((x) => x.startsWith(`${COOKIE}=`))
           ?.slice(COOKIE.length + 1) ?? "";
+    const falhar = (motivo: string) => {
+      const referencia = randomUUID();
+      // Somente categoria controlada e referência aleatória: nunca código, state, cookie, corpo ou erro bruto.
+      app.log.warn({ evento: "mercadolivre.oauth.falhou", motivo, referencia }, "Autorização não concluída.");
+      return reply
+        .code(303)
+        .header(
+          "location",
+          `/plataforma/construtora/suprimentos?mercadolivre=erro&motivo=${motivo}&referencia=${referencia}`,
+        )
+        .send();
+    };
     if (q.error || typeof q.state !== "string" || typeof q.code !== "string")
-      return reply.code(400).send({ erro: "Autorização não concluída. Inicie novamente pela plataforma." });
+      return falhar(q.error ? "provedor" : "invalida");
     try {
       await c.oauth.concluir(q.state, q.code, cookie);
       return reply.code(303).header("location", "/plataforma/construtora/suprimentos?mercadolivre=conectado").send();
-    } catch {
-      return reply.code(400).send({
-        erro: "Não foi possível concluir esta autorização. Inicie novamente pela plataforma; códigos e tokens não são exibidos.",
-      });
+    } catch (erro) {
+      return falhar(erro instanceof ErroOAuthMercadoLivre ? erro.motivo : "interna");
     }
   });
 }

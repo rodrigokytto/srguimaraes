@@ -2,10 +2,12 @@ import Fastify from "fastify";
 import { expect, it, vi } from "vitest";
 import type { Sessao } from "./acesso.ts";
 import type { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
+import { ErroOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 
 it("rotas exigem sessão, ambas permissões, origem principal e confirmação; callback não vaza código", async () => {
   const app = Fastify();
+  const diagnostico = vi.spyOn(app.log, "warn");
   let permissoes = ["construtora.orcar"];
   const oauth = {
     estado: vi.fn().mockResolvedValue({ configurado: false }),
@@ -48,8 +50,24 @@ it("rotas exigem sessão, ambas permissões, origem principal e confirmação; c
     url: "/integracoes/mercadolivre/callback?state=x&code=segredo-do-codigo",
     headers: { cookie: "__Secure-casanova-ml=nonce-seguro" },
   });
-  expect(fim.statusCode).toBe(400);
+  expect(fim.statusCode).toBe(303);
+  expect(fim.headers.location).toMatch(/mercadolivre=erro&motivo=interna&referencia=/);
+  expect(fim.headers.location).not.toMatch(/segredo-do-codigo|segredo-nunca-expor|state=/);
+  expect(fim.headers["cache-control"]).toBe("no-store");
   expect(fim.body).not.toMatch(/segredo-do-codigo|segredo-nunca-expor/);
   expect(oauth.concluir).toHaveBeenCalledWith("x", "segredo-do-codigo", "nonce-seguro");
+  expect(JSON.stringify(diagnostico.mock.calls)).not.toMatch(/segredo-do-codigo|segredo-nunca-expor|nonce-seguro/);
+  expect(diagnostico).toHaveBeenCalledWith(
+    expect.objectContaining({ evento: "mercadolivre.oauth.falhou", motivo: "interna" }),
+    expect.any(String),
+  );
+  vi.mocked(oauth.concluir).mockRejectedValue(new ErroOAuthMercadoLivre("expirada", "mensagem-interna-nao-refletida"));
+  const expirado = await app.inject({ url: "/integracoes/mercadolivre/callback?state=x&code=outro-codigo" });
+  expect(expirado.statusCode).toBe(303);
+  expect(expirado.headers.location).toContain("motivo=expirada");
+  expect(expirado.headers.location).not.toContain("mensagem-interna");
+  const negado = await app.inject({ url: "/integracoes/mercadolivre/callback?error=segredo-injetado" });
+  expect(negado.headers.location).toContain("motivo=provedor");
+  expect(JSON.stringify(diagnostico.mock.calls)).not.toContain("segredo-injetado");
   await app.close();
 });
