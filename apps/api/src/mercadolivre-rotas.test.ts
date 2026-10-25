@@ -146,3 +146,31 @@ it("falha do provedor não revela token/corpo e não impede teste de outra empre
   expect(oauth.credencial).toHaveBeenLastCalledWith("empresa-B");
   await app.close();
 });
+
+it("diagnóstico identifica recusa de acesso sem refletir corpo do provedor", async () => {
+  const { ErroLeituraLoja } = await import("./fontes-lojas.ts");
+  const app = Fastify();
+  registrarMercadoLivre(app, {
+    oauth: { credencial: async () => "ficticio" } as unknown as ReturnType<typeof criarOAuthMercadoLivre>,
+    sessao: async () => ({
+      tenantId: "empresa-A",
+      usuarioId: "equipe",
+      site: "casanova",
+      permissoes: ["*"],
+      expiraEm: Date.now() + 1000,
+    }),
+    testarLeitura: async () => {
+      throw new ErroLeituraLoja(403);
+    },
+  });
+  const r = await app.inject({
+    method: "POST",
+    url: "/painel/mercadolivre/testar",
+    headers: { authorization: "Bearer ficticio" },
+    payload: { codigo: "MLB123456", cep: "78300000", confirmado: true },
+  });
+  expect(r.statusCode).toBe(409);
+  expect(r.json()).toMatchObject({ motivo: "acesso" });
+  expect(r.body).not.toContain("ficticio");
+  await app.close();
+});

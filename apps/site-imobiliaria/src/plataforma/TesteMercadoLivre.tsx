@@ -21,6 +21,14 @@ const moeda = (v: number | undefined) =>
   v === undefined
     ? "Não informado"
     : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v / 100);
+const motivos: Record<string, string> = {
+  acesso:
+    "A API do Mercado Livre recusou o acesso da aplicação ao anúncio. A conta está conectada, mas a permissão de leitura precisa ser liberada pelo provedor; a coleta permanece desabilitada.",
+  anuncio: "O anúncio não foi encontrado na API. Confira o código MLB de um anúncio ativo.",
+  provedor: "O Mercado Livre não concluiu a leitura. Tente mais tarde; nenhum bloqueio será contornado.",
+  formato:
+    "O anúncio ou frete retornou um formato não elegível. Use item novo, ativo, em reais e sem variações; frete depende do destino.",
+};
 export default function TesteMercadoLivre() {
   const pode = temPermissao(useAmbiente(), "automacao.administrar");
   const [codigo, setCodigo] = useState(""),
@@ -40,10 +48,14 @@ export default function TesteMercadoLivre() {
         body: JSON.stringify({ codigo, cep, confirmado: true }),
       });
       if (!r.ok) {
+        const falha = await r.json().catch(() => null);
+        const detalhe =
+          typeof falha?.motivo === "string" && Object.hasOwn(motivos, falha.motivo) ? motivos[falha.motivo] : undefined;
         setErro(
           r.status === 429
             ? "Aguarde um minuto entre testes da empresa."
-            : "Leitura não validada. Confira a conexão, o código do anúncio, ausência de variações e acesso da aplicação. A coleta continua sem homologação.",
+            : (detalhe ??
+                "Leitura não validada. Confira a conexão, o código do anúncio, ausência de variações e acesso da aplicação. A coleta continua sem homologação."),
         );
         return;
       }

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
-import { coletarMercadoLivre } from "./fontes-lojas.ts";
+import { coletarMercadoLivre, ErroLeituraLoja } from "./fontes-lojas.ts";
 import type { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { ErroOAuthMercadoLivre, RETORNO_MERCADO_LIVRE } from "./mercadolivre-oauth.ts";
 
@@ -82,10 +82,21 @@ export function registrarMercadoLivre(
         },
         homologacaoAutomatica: false,
       };
-    } catch {
-      app.log.warn({ evento: "mercadolivre.leitura.testada", referencia, sucesso: false }, "Leitura não homologada.");
+    } catch (erro) {
+      const motivo = erro instanceof ErroLeituraLoja ? erro.motivo : erro instanceof z.ZodError ? "formato" : "interna";
+      app.log.warn(
+        {
+          evento: "mercadolivre.leitura.testada",
+          referencia,
+          sucesso: false,
+          motivo,
+          ...(erro instanceof ErroLeituraLoja ? { statusHttp: erro.statusHttp } : {}),
+        },
+        "Leitura não homologada.",
+      );
       return reply.code(409).send({
         erro: "Não foi possível validar este anúncio e destino. Confira se o item está ativo, novo, sem variações e acessível à aplicação. Bloqueios do provedor não são contornados.",
+        motivo,
         referencia,
       });
     }
