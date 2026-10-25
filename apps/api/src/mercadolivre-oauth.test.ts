@@ -127,3 +127,38 @@ it("desconexão local invalida tokens e autorizações em andamento sem chamar o
   expect(http).toHaveBeenCalledTimes(1);
   expect((await s.estado(T)).conectado).toBe(false);
 });
+
+it("distingue expiração e cookie ausente sem consultar o fornecedor", async () => {
+  const { s, http, avancar } = montar();
+  const a = await s.iniciar(T, "equipe");
+  const state = new URL(a.url).searchParams.get("state")!;
+  await expect(s.concluir(state, "codigo", "")).rejects.toMatchObject({ motivo: "navegador" });
+  avancar();
+  await expect(s.concluir(state, "codigo", a.cookie)).rejects.toMatchObject({ motivo: "expirada" });
+  expect(http).not.toHaveBeenCalled();
+});
+
+it("classifica recusa do aplicativo sem expor resposta do provedor", async () => {
+  const { s, http } = montar();
+  const a = await s.iniciar(T, "equipe");
+  http.mockResolvedValue(
+    new Response(JSON.stringify({ error: "invalid_client", message: "segredo-do-provedor" }), { status: 401 }),
+  );
+  await expect(s.concluir(new URL(a.url).searchParams.get("state")!, "codigo", a.cookie)).rejects.toMatchObject({
+    motivo: "aplicacao",
+  });
+  expect((await s.estado(T)).conectado).toBe(false);
+});
+
+it("separa falha de rede de resposta incompatível sem persistir uma conexão", async () => {
+  for (const caso of ["rede", "resposta"] as const) {
+    const { s, http } = montar();
+    const a = await s.iniciar(T, "equipe");
+    if (caso === "rede") http.mockRejectedValue(Error("corpo-ou-endereco-sensivel"));
+    else http.mockResolvedValue(new Response("nao-e-json-sensivel"));
+    await expect(s.concluir(new URL(a.url).searchParams.get("state")!, "codigo", a.cookie)).rejects.toMatchObject({
+      motivo: caso,
+    });
+    expect((await s.estado(T)).conectado).toBe(false);
+  }
+});

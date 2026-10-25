@@ -26,10 +26,31 @@ type Conexao = {
   reconectar?: boolean;
 };
 type Pedido = { verificador: string; cookieHash: string; usado: boolean; ator: string };
-class ErroProvedor extends Error {
+type MotivoOAuthMercadoLivre =
+  | "expirada"
+  | "navegador"
+  | "substituida"
+  | "utilizada"
+  | "permissao"
+  | "aplicacao"
+  | "codigo"
+  | "provedor"
+  | "invalida"
+  | "interna"
+  | "rede"
+  | "resposta";
+export class ErroOAuthMercadoLivre extends Error {
+  constructor(
+    readonly motivo: MotivoOAuthMercadoLivre,
+    mensagem: string,
+  ) {
+    super(mensagem);
+  }
+}
+class ErroProvedor extends ErroOAuthMercadoLivre {
   revogado: boolean;
-  constructor(revogado: boolean) {
-    super("Mercado Livre não autorizou a conexão. Reconecte a conta ou confira a aplicação.");
+  constructor(revogado: boolean, motivo: MotivoOAuthMercadoLivre = "provedor") {
+    super(motivo, "Mercado Livre não autorizou a conexão. Reconecte a conta ou confira a aplicação.");
     this.revogado = revogado;
   }
 }
@@ -54,14 +75,18 @@ export function criarOAuthMercadoLivre(c: {
       .digest("base64url");
   const validar = (state: string) => {
     if (!configurado || state.length > 1000)
-      throw Error("Autorização inválida ou expirada. Inicie novamente pela plataforma.");
+      throw new ErroOAuthMercadoLivre(
+        "invalida",
+        "Autorização inválida ou expirada. Inicie novamente pela plataforma.",
+      );
     const [dados, assinatura, extra] = state.split(".");
     const esperado = Buffer.from(assinar(dados ?? "")),
       recebido = Buffer.from(assinatura ?? "");
     if (extra || !dados || esperado.length !== recebido.length || !timingSafeEqual(esperado, recebido))
-      throw Error("Autorização inválida ou expirada.");
+      throw new ErroOAuthMercadoLivre("invalida", "Autorização inválida ou expirada.");
     const e = estadoEntrada.parse(JSON.parse(Buffer.from(dados, "base64url").toString()));
-    if (e.expira < agora() || e.expira > agora() + 600_000) throw Error("Autorização expirada. Inicie novamente.");
+    if (e.expira < agora()) throw new ErroOAuthMercadoLivre("expirada", "Autorização expirada. Inicie novamente.");
+    if (e.expira > agora() + 600_000) throw new ErroOAuthMercadoLivre("invalida", "Autorização inválida.");
     return e;
   };
   const trocar = async (campos: Record<string, string>): Promise<Token> => {
@@ -72,16 +97,28 @@ export function criarOAuthMercadoLivre(c: {
       body: new URLSearchParams({ ...campos, client_id: c.clientId!, client_secret: c.clientSecret! }).toString(),
       signal: AbortSignal.timeout(15_000),
       redirect: "error",
+    }).catch(() => {
+      throw new ErroOAuthMercadoLivre("rede", "Falha de transporte ao autorizar no provedor.");
     });
     if (!r.ok) {
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
-      throw new ErroProvedor(j?.error === "invalid_grant");
+      throw new ErroProvedor(
+        j?.error === "invalid_grant",
+        j?.error === "invalid_client" ? "aplicacao" : j?.error === "invalid_grant" ? "codigo" : "provedor",
+      );
     }
-    if (Number(r.headers.get("content-length") ?? 0) > 20000) throw Error("Resposta de autorização incompatível.");
+    if (Number(r.headers.get("content-length") ?? 0) > 20000)
+      throw new ErroOAuthMercadoLivre("resposta", "Resposta de autorização incompatível.");
     const texto = await r.text();
-    if (texto.length > 20000) throw Error("Resposta de autorização incompatível.");
-    const t = respostaToken.safeParse(JSON.parse(texto));
-    if (!t.success) throw Error("Resposta de autorização incompatível.");
+    if (texto.length > 20000) throw new ErroOAuthMercadoLivre("resposta", "Resposta de autorização incompatível.");
+    let dados: unknown;
+    try {
+      dados = JSON.parse(texto);
+    } catch {
+      throw new ErroOAuthMercadoLivre("resposta", "Resposta de autorização incompatível.");
+    }
+    const t = respostaToken.safeParse(dados);
+    if (!t.success) throw new ErroOAuthMercadoLivre("resposta", "Resposta de autorização incompatível.");
     return t.data;
   };
   return {
@@ -131,15 +168,22 @@ export function criarOAuthMercadoLivre(c: {
     },
     async concluir(state: string, code: string, cookie: string) {
       const e = validar(state);
-      if (!cookie || cookie.length > 100 || !code || code.length > 4000) throw Error("Autorização inválida.");
+      if (!cookie || cookie.length > 100)
+        throw new ErroOAuthMercadoLivre("navegador", "Cookie da autorização ausente ou inválido.");
+      if (!code || code.length > 4000) throw new ErroOAuthMercadoLivre("invalida", "Autorização inválida.");
       const empresa = await c.empresa(e.tenant);
       if (empresa.id !== e.empresa) throw Error("Empresa da autorização não confere.");
       const verificador = await c.repo.transacao(e.tenant, async (tx) => {
         const p = await tx.obter<Pedido>("ml_oauth_pedido", hash(state), e.empresa),
           g = await tx.obter<{ nonce: string }>("ml_oauth_geracao", e.empresa, e.empresa);
-        if (!p || p.usado || p.cookieHash !== hash(cookie) || g?.nonce !== e.nonce)
-          throw Error("Autorização inválida, substituída ou já utilizada.");
-        if (!(await c.validarAtor?.(e.tenant, p.ator))) throw Error("Permissão de conexão revogada.");
+        if (!p) throw new ErroOAuthMercadoLivre("invalida", "Autorização não encontrada.");
+        if (p.usado) throw new ErroOAuthMercadoLivre("utilizada", "Autorização já utilizada.");
+        if (p.cookieHash !== hash(cookie))
+          throw new ErroOAuthMercadoLivre("navegador", "Cookie da autorização não confere.");
+        if (g?.nonce !== e.nonce)
+          throw new ErroOAuthMercadoLivre("substituida", "Outra tentativa substituiu esta autorização.");
+        if (!(await c.validarAtor?.(e.tenant, p.ator)))
+          throw new ErroOAuthMercadoLivre("permissao", "Permissão de conexão revogada.");
         await tx.salvar("ml_oauth_pedido", hash(state), e.empresa, { ...p, usado: true, verificador: "" });
         return cofre.decifrar(p.verificador);
       });
@@ -151,7 +195,8 @@ export function criarOAuthMercadoLivre(c: {
       });
       await c.repo.transacao(e.tenant, async (tx) => {
         const g = await tx.obter<{ nonce: string }>("ml_oauth_geracao", e.empresa, e.empresa);
-        if (g?.nonce !== e.nonce) throw Error("Uma autorização mais recente substituiu esta tentativa.");
+        if (g?.nonce !== e.nonce)
+          throw new ErroOAuthMercadoLivre("substituida", "Uma autorização mais recente substituiu esta tentativa.");
         await tx.salvar("ml_oauth_conexao", e.empresa, e.empresa, {
           appId: c.clientId!,
           cifrado: cofre.cifrar(JSON.stringify(token)),
