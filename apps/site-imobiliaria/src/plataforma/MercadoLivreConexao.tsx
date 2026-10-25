@@ -49,7 +49,10 @@ export default function MercadoLivreConexao() {
     [erro, setErro] = useState("");
   const retorno = new URLSearchParams(window.location.search);
   const motivoRetorno = retorno.get("motivo") ?? "";
-  const avisoRetorno = retorno.get("mercadolivre") === "erro" ? mensagensRetorno[motivoRetorno] : undefined;
+  const avisoRetorno =
+    retorno.get("mercadolivre") === "erro" && Object.hasOwn(mensagensRetorno, motivoRetorno)
+      ? mensagensRetorno[motivoRetorno]
+      : undefined;
   const referenciaRetorno = retorno.get("referencia") ?? "";
   const principal = window.location.origin === "https://nossacasa.kytto.com.br";
   async function conectar() {

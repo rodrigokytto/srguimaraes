@@ -128,6 +128,9 @@ test("marketplaces: prepara anúncios com confirmação e mantém conexões pend
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     await r.json(),
   );
+  await page.goto("/plataforma/construtora/suprimentos?mercadolivre=erro&motivo=__proto__");
+  await expect(page.getByRole("heading", { name: "Conectar a conta Mercado Livre", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await page.goto(
     "/plataforma/construtora/suprimentos?mercadolivre=erro&motivo=navegador&referencia=00000000-0000-4000-8000-000000000099",
   );
