@@ -12,7 +12,15 @@ export const ORGAOS: Record<string, { cidade: string; cnpj: string }> = {
   "5101308": { cidade: "Arenápolis", cnpj: "24977654000138" },
 };
 export type FonteProjeto = "obrasgov" | "contratos" | "pca" | "transferegov";
+export interface ProgressoProjetos {
+  tipo: "projetos" | "paginas";
+  iniciadoEm: string;
+  concluidos: number;
+  pendentes: number;
+  paginas?: Record<string, number>;
+}
 export interface ProjetoPublico {
+  observadoEm?: string;
   id: string;
   fonte: FonteProjeto;
   municipios: { codigoIbge: string; cidade: string }[];
@@ -255,8 +263,20 @@ export function lerProjetoObrasgov(bruto: unknown, fisica: unknown, id: string, 
 }
 const BASE_OBRAS = "https://api-publica.obrasgov.gestao.gov.br/obras";
 /** Limites explícitos evitam varreduras ilimitadas em uma solicitação autenticada. */
-export async function coletarProjetos(fonte: FonteProjeto, baixar: (url: string) => Promise<unknown>, agora: Date) {
-  const registros = new Map<string, ProjetoPublico>();
+export async function coletarProjetos(
+  fonte: FonteProjeto,
+  baixar: (url: string) => Promise<unknown>,
+  agora: Date,
+  continuacao?: { dados: ProjetoPublico[]; progresso?: ProgressoProjetos },
+) {
+  if (continuacao && fonte !== "obrasgov" && fonte !== "pca") throw Error("Fonte sem continuação.");
+  if (continuacao && fonte === "pca" && !continuacao.progresso?.paginas)
+    throw Error("Reinicie a coleta de planejamento.");
+  const registros = new Map<string, ProjetoPublico>(
+    (continuacao?.dados ?? []).filter((p) => p.fonte === fonte).map((p) => [p.id, p]),
+  );
+  const iniciadoEm = continuacao?.progresso?.iniciadoEm ?? agora.toISOString();
+  let progresso: ProgressoProjetos | undefined;
   let parcial = false;
   const codigos = Object.keys(ORGAOS);
   if (fonte === "obrasgov") {
@@ -283,7 +303,12 @@ export async function coletarProjetos(fonte: FonteProjeto, baixar: (url: string)
         }),
       );
     // Distribui a amostra entre os oito municípios quando a API excede o teto da coleta.
-    const ids = [...projetos.keys()].sort();
+    for (const [id, p] of registros) {
+      const municipios = projetos.get(id);
+      if (!municipios) registros.delete(id);
+      else registros.set(id, { ...p, municipios: territorio([...municipios]) });
+    }
+    const ids = [...projetos.keys()].filter((id) => !registros.has(id)).sort();
     const escolhidos = new Set<string>();
     for (let pos = 0; pos < ids.length && escolhidos.size < 96; pos++) {
       for (const codigo of codigos) {
@@ -291,7 +316,7 @@ export async function coletarProjetos(fonte: FonteProjeto, baixar: (url: string)
         if (id && escolhidos.size < 96) escolhidos.add(id);
       }
     }
-    if (escolhidos.size < projetos.size) parcial = true;
+
     const lista = [...escolhidos];
     for (let i = 0; i < lista.length; i += 8)
       await Promise.all(
@@ -305,21 +330,35 @@ export async function coletarProjetos(fonte: FonteProjeto, baixar: (url: string)
             ]);
             const fisica = paginaFederal.parse(f);
             if (fisica.total_pages > 1) parcial = true;
-            registros.set(id, lerProjetoObrasgov(p, f, id, [...projetos.get(id)!]));
+            registros.set(id, {
+              ...lerProjetoObrasgov(p, f, id, [...projetos.get(id)!]),
+              observadoEm: agora.toISOString(),
+            });
           } catch {
             parcial = true;
           }
         }),
       );
-    if (lista.length && !registros.size) throw Error("Nenhum detalhe de projeto disponível.");
+    if (lista.length && !lista.some((id) => registros.has(id))) throw Error("Nenhum detalhe de projeto disponível.");
+    progresso = { tipo: "projetos", iniciadoEm, concluidos: registros.size, pendentes: projetos.size - registros.size };
+    if (progresso.pendentes > 0) parcial = true;
   } else {
     const compacta = (d: Date) => d.toISOString().slice(0, 10).replaceAll("-", "");
-    const fim = compacta(agora),
-      inicio = compacta(new Date(agora.getTime() - (fonte === "contratos" ? 90 : 365) * 86400000));
-    for (let i = 0; i < codigos.length; i += 4)
+    const janela = new Date(iniciadoEm);
+    const fim = compacta(janela),
+      inicio = compacta(new Date(janela.getTime() - (fonte === "contratos" ? 90 : 365) * 86400000));
+    const paginas: Record<string, number> = {};
+    let concluidas = continuacao?.progresso?.concluidos ?? 0,
+      pendentes = 0;
+    const selecionados = continuacao
+      ? Object.keys(continuacao.progresso?.paginas ?? {}).filter((c) => !!ORGAOS[c])
+      : codigos;
+    for (let i = 0; i < selecionados.length; i += 4)
       await Promise.all(
-        codigos.slice(i, i + 4).map(async (codigo) => {
-          for (let pagina = 1; pagina <= 3; pagina++) {
+        selecionados.slice(i, i + 4).map(async (codigo) => {
+          const primeira = continuacao?.progresso?.paginas?.[codigo] ?? 1;
+          if (!Number.isSafeInteger(primeira) || primeira < 1 || primeira > 10000) throw Error("Progresso inválido.");
+          for (let pagina = primeira; pagina < primeira + 3; pagina++) {
             const cnpj = ORGAOS[codigo]!.cnpj;
             const url =
               fonte === "contratos"
@@ -328,6 +367,7 @@ export async function coletarProjetos(fonte: FonteProjeto, baixar: (url: string)
                   ? `https://pncp.gov.br/api/consulta/v1/pca/atualizacao?dataInicio=${inicio}&dataFim=${fim}&cnpj=${cnpj}&pagina=${pagina}&tamanhoPagina=200`
                   : `https://api-publica.transferegov.gestao.gov.br/parcerias/proposta?cd_ibge_recebedor=${codigo}&pagina=${pagina}&tamanho_da_pagina=200`;
             const raw = await baixar(url);
+            concluidas++;
             if (raw === null) break;
             const p =
               fonte === "contratos"
@@ -336,14 +376,21 @@ export async function coletarProjetos(fonte: FonteProjeto, baixar: (url: string)
                   ? lerPca(raw, codigo)
                   : lerPropostas(raw, codigo);
             if (p.pagina !== pagina) throw Error("Paginação inconsistente.");
-            for (const item of p.itens) registros.set(item.id, item);
+            for (const item of p.itens) registros.set(item.id, { ...item, observadoEm: agora.toISOString() });
+            if (registros.size > 5000) throw Error("Limite de registros por ciclo atingido.");
             if (p.paginas <= pagina) break;
-            if (pagina === 3) parcial = true;
+            if (pagina === primeira + 2) {
+              parcial = true;
+              paginas[codigo] = pagina + 1;
+              pendentes += p.paginas - pagina;
+            }
           }
         }),
       );
+    if (fonte === "pca") progresso = { tipo: "paginas", iniciadoEm, concluidos: concluidas, pendentes, paginas };
   }
   return {
+    progresso,
     dados: [...registros.values()].sort(
       (a, b) => (b.referencia ?? "").localeCompare(a.referencia ?? "") || a.id.localeCompare(b.id),
     ),

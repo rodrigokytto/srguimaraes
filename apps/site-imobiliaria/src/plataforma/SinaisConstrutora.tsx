@@ -23,11 +23,16 @@ export default function SinaisConstrutora({ dados: d, recarregar }: { dados: Dad
     [mensagem, setMensagem] = useState("");
   const [pagina, setPagina] = useState(0);
   const s = d.sinais;
-  async function atualizar(fonte: keyof typeof nomes) {
+  async function atualizar(fonte: keyof typeof nomes, continuar = false) {
     setOcupado(fonte);
     setMensagem("");
     try {
-      const r = await api.leiloes.mercado.sinaisConstrutora.atualizar.mutate({ site: SITE, fonte, confirmado: true });
+      const r = await api.leiloes.mercado.sinaisConstrutora.atualizar.mutate({
+        site: SITE,
+        fonte,
+        continuar,
+        confirmado: true,
+      });
       setMensagem(
         r.fontes[fonte]?.estado === "sucesso"
           ? `${nomes[fonte]}: coleta concluída.`
@@ -47,6 +52,10 @@ export default function SinaisConstrutora({ dados: d, recarregar }: { dados: Dad
       <p>
         Atualização por fonte para os oito municípios. Censo e custos usam referência própria; editais cobrem prazos dos
         próximos 90 dias. As datas abaixo estão no horário de Mato Grosso.
+      </p>
+      <p>
+        Continuar coleta preserva o lote anterior e avança nas pendências conhecidas. Coletar inicia um novo ciclo; após
+        sucesso, substitui o ciclo anterior. A conclusão cobre somente o recorte consultado na fonte.
       </p>
       <div className="ict-estudos">
         {s.fontes.map((f) => (
@@ -71,6 +80,18 @@ export default function SinaisConstrutora({ dados: d, recarregar }: { dados: Dad
                 Cobertura parcial por limites de páginas, projetos ou detalhes indisponíveis. A lista não cobre todas as
                 respostas do portal.
               </p>
+            )}
+            {f.progresso && (
+              <p>
+                {f.progresso.concluidos}{" "}
+                {f.progresso.tipo === "projetos" ? "projetos detalhados" : "páginas consultadas"} ·{" "}
+                {f.progresso.pendentes} pendentes conhecidos. Ciclo iniciado em {data(f.progresso.iniciadoEm)}.
+              </p>
+            )}
+            {f.podeContinuar && temPermissao(ambiente, "integracoes.verificar") && (
+              <button type="button" disabled={!!ocupado} onClick={() => atualizar(f.id, true)}>
+                Continuar coleta {nomes[f.id]}
+              </button>
             )}
             {temPermissao(ambiente, "integracoes.verificar") && (
               <button type="button" disabled={!!ocupado} onClick={() => atualizar(f.id)}>

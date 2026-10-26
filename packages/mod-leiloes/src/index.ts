@@ -1579,12 +1579,13 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           entradaMercado.extend({
             confirmado: z.literal(true),
             fonte: z.enum(["ibge", "sinapi", "pncp", "obrasgov", "contratos", "pca", "transferegov"]),
+            continuar: z.boolean().optional(),
           }),
         )
         .mutation(async ({ ctx, input }) => {
           const empresa = await mercadoEmpresa(ctx.tenantId, input.site);
           if (!sinais) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Fontes não configuradas." });
-          return sinais.atualizar(ctx.tenantId, empresa, input.fonte);
+          return sinais.atualizar(ctx.tenantId, empresa, input.fonte, input.continuar);
         }),
     }),
     construtoras: router({

@@ -1,7 +1,12 @@
 import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { type CustoConstrucao, lerSinapiIbge, URL_SINAPI_IBGE } from "./fontes/sinapi-ibge.ts";
-import { coletarProjetos, type FonteProjeto, type ProjetoPublico } from "./projetos-publicos.ts";
+import {
+  coletarProjetos,
+  type FonteProjeto,
+  type ProgressoProjetos,
+  type ProjetoPublico,
+} from "./projetos-publicos.ts";
 
 /** Códigos conferidos no cadastro oficial de municípios do IBGE. */
 export const MUNICIPIOS: Record<string, string> = {
@@ -36,6 +41,7 @@ export interface EditalRegional {
   url: string;
 }
 interface Fonte<T> {
+  progresso?: ProgressoProjetos;
   dados: T | null;
   coletadoEm: string | null;
   tentativaEm: string;
@@ -150,7 +156,7 @@ export function lerPaginaPncp(bruto: unknown, codigo: string, agora: Date) {
 /** Rede limitada a endereços construídos pelo coletor, sem URL fornecida pelo usuário. */
 export async function baixarSinal(url: string): Promise<unknown> {
   const r = await fetch(url, {
-    signal: AbortSignal.timeout(url.startsWith("https://pncp.gov.br/api/consulta/v1/contratos?") ? 35_000 : 12_000),
+    signal: AbortSignal.timeout(url.startsWith("https://pncp.gov.br/api/consulta/v1/") ? 35_000 : 12_000),
     redirect: "error",
     headers: { accept: "application/json", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
   });
@@ -231,16 +237,39 @@ export class SinaisConstrutora {
     }
     return { dados: [...encontrados.values()].sort((a, b) => a.encerraEm.localeCompare(b.encerraEm)), parcial };
   }
-  async atualizar(tenant: string, empresa: string, fonte: FonteSinal) {
+  async atualizar(tenant: string, empresa: string, fonte: FonteSinal, continuar = false) {
     const em = this.agora();
+    const base = continuar ? (await this.consultar(tenant, empresa))?.fontes[fonte] : undefined;
+    if (
+      continuar &&
+      ((fonte !== "obrasgov" && fonte !== "pca") ||
+        !base ||
+        !Array.isArray(base.dados) ||
+        !base.parcial ||
+        (fonte === "pca" && !base.progresso?.pendentes))
+    ) {
+      throw Error("Não há coleta parcial disponível para continuar nesta empresa.");
+    }
+    const versaoBase = JSON.stringify(base);
+    const continuacao =
+      continuar && base
+        ? {
+            dados: (base.dados as ProjetoPublico[]).map((p) => ({
+              ...p,
+              observadoEm: p.observadoEm ?? base.coletadoEm ?? undefined,
+            })),
+            progresso: base.progresso,
+          }
+        : undefined;
     let resultado: {
+      progresso?: ProgressoProjetos;
       dados: PopulacaoMunicipal[] | CustoConstrucao | EditalRegional[] | ProjetoPublico[];
       parcial: boolean;
     } | null = null;
     try {
       resultado =
         fonte === "obrasgov" || fonte === "contratos" || fonte === "pca" || fonte === "transferegov"
-          ? await coletarProjetos(fonte, this.baixar, em)
+          ? await coletarProjetos(fonte, this.baixar, em, continuacao)
           : fonte === "pncp"
             ? await this.pncp(em)
             : {
@@ -257,10 +286,12 @@ export class SinaisConstrutora {
       const salvo = (await tx.obter<SinaisRegionais>("sinais_construtora", empresa, empresa)) ?? inicial();
       const anterior = salvo.fontes[fonte] ?? vazia<ProjetoPublico[]>();
       // Uma resposta lenta não substitui uma tentativa iniciada depois dela.
-      if (anterior.tentativaEm > em.toISOString()) return salvo;
+      if (anterior.tentativaEm > em.toISOString() || (continuar && JSON.stringify(anterior) !== versaoBase))
+        return salvo;
       const estado = resultado ? "sucesso" : "falha";
       const dados = resultado?.dados ?? anterior.dados;
       const novo = {
+        progresso: resultado ? resultado.progresso : anterior.progresso,
         dados,
         coletadoEm: resultado ? em.toISOString() : anterior.coletadoEm,
         tentativaEm: em.toISOString(),
