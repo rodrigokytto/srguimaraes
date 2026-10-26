@@ -65,3 +65,5 @@ O progresso mostra projetos detalhados ou páginas consultadas e pendências con
 - PCA com contratação desejada em até 180 dias: verificar demanda, orçamento e edital antes de mobilizar recursos.
 
 A ordem é prazo, conferência de situação e planejamento, seguida da data mais antiga dentro de cada grupo. Não há pontuação de rentabilidade ou probabilidade de contratação. Coletas antigas recebem aviso (um dia para editais; 30 para projetos). Os filtros, evidências e a exportação do diagnóstico incluem o acompanhamento; abrir o painel não faz coleta externa nem envia mensagens.
+
+Validação em produção em 26/10/2026: 235 registros documentais (175 Obrasgov, 10 contratos, 48 PCA, 2 propostas), 30 verificações sugeridas e grafo histórico com 333 nós e 834 ligações. PCA: 23 páginas consultadas, sem pendências conhecidas no ciclo iniciado às 16h38 de Mato Grosso. Os totais são uma fotografia da coleta, sujeitos à atualização e aos filtros.
