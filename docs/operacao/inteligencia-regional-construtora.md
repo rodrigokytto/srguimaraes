@@ -78,3 +78,6 @@ O dossiê aceita **referências HTTPS** de projetos, implantação, memoriais, l
 Os custos documentados distinguem estimativa, orçamento, contratado e pago. Cada referência de custo exige documento do mesmo projeto; confirmação exige que a evidência esteja marcada como conferida. O cadastro não realiza pagamento nem movimenta o financeiro e não soma naturezas ou versões diferentes. Para controlar orçamento, compras, medições e pagamentos operacionais, use os módulos existentes da obra vinculada.
 
 A leitura dos custos e documentos financeiros exige `construtora.orcar`; o cadastro e os documentos técnicos exigem `construtora.planejar`. Tenant e empresa são resolvidos no servidor. Grafo e exportação recebem somente o recorte autorizado, sem conteúdos de arquivos ou contatos pessoais. Alterações do cadastro exigem revisão vigente; versões documentais repetidas são recusadas.
+
+
+Em 26/10/2026 foram cadastrados quatro dossiês privados e três referências de mapas de implantação, após publicação da revisão `casanova-teste-00160-nel`. A conferência autenticada confirmou persistência após recarregar, 235 registros públicos preservados e grafo histórico com 347 nós e 849 ligações. Os mapas permanecem pendentes de conferência técnica; nenhum custo privado foi inventado. O cadastro aceita novas referências e custos documentados conforme as permissões descritas acima.
