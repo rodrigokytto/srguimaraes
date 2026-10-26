@@ -3,6 +3,7 @@ import { imobiliaria, oauthMercadoLivre, poolGrupo } from "./catalogo.ts";
 import {
   coletarMercadoLivre,
   diagnosticarAplicacaoMercadoLivre,
+  diagnosticarCenariosMercadoLivre,
   diagnosticarPrecoMercadoLivre,
   ErroLeituraLoja,
 } from "./fontes-lojas.ts";
@@ -19,6 +20,11 @@ async function executar() {
   const token = await oauthMercadoLivre.credencial(site.tenantId);
   const d = await diagnosticarAplicacaoMercadoLivre(process.env.MERCADO_LIVRE_CLIENT_ID, token);
   console.log(JSON.stringify({ evento: "mercadolivre.diagnostico.metadados", ...d }));
+  if (process.env.MERCADO_LIVRE_DIAGNOSTICO_CENARIOS === "leituras-oficiais") {
+    const cenarios = await diagnosticarCenariosMercadoLivre(token);
+    console.log(JSON.stringify({ evento: "mercadolivre.diagnostico.cenarios", cenarios }));
+    return;
+  }
   const preco = await diagnosticarPrecoMercadoLivre("MLB4477246229", token);
   console.log(JSON.stringify({ evento: "mercadolivre.diagnostico.preco", ...preco }));
   try {

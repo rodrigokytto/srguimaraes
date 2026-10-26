@@ -1,5 +1,39 @@
 import { describe, expect, it, vi } from "vitest";
-import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
+import { coletarHiperliga, coletarMercadoLivre, diagnosticarCenariosMercadoLivre } from "./fontes-lojas.ts";
+
+describe("cenários privados de leitura Mercado Livre", () => {
+  it("separa capacidades e usa somente GET autenticado, sem registrar identidade ou resposta bruta", async () => {
+    const buscar = vi.fn<typeof fetch>(async (url) => {
+      const u = new URL(String(url));
+      if (u.pathname === "/users/me") return Response.json({ id: 123456, email: "privado@example.test" });
+      if (u.pathname === "/items/bulk")
+        return Response.json([{ status_code: 403, id: "MLB4477246229", body: { segredo: "privado" } }]);
+      if (u.pathname.endsWith("/sale_price"))
+        return Response.json({ error: "access_denied", token: "privado" }, { status: 403 });
+      return Response.json({ results: [], paging: { total: 0 } });
+    });
+    const r = await diagnosticarCenariosMercadoLivre("token-ficticio", buscar);
+    expect(r.find((c) => c.cenario === "preco")).toMatchObject({ http: 403, recusa: "acesso_negado" });
+    expect(r.find((c) => c.cenario === "lote")).toMatchObject({ http: 200, statusItens: [403] });
+    expect(r.find((c) => c.cenario === "itens_proprios")).toMatchObject({ http: 200, quantidade: 0 });
+    expect(
+      buscar.mock.calls.every(
+        ([u, op]) =>
+          String(u).startsWith("https://api.mercadolibre.com/") &&
+          op?.method === "GET" &&
+          new Headers(op.headers).get("authorization") === "Bearer token-ficticio",
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(r)).not.toMatch(/123456|privado|token-ficticio|example/);
+  });
+
+  it("interrompe em limitação do provedor e não tenta outra credencial ou rota para o mesmo recurso", async () => {
+    const buscar = vi.fn<typeof fetch>(async () => Response.json({}, { status: 429 }));
+    const r = await diagnosticarCenariosMercadoLivre("token-ficticio", buscar);
+    expect(buscar).toHaveBeenCalledTimes(1);
+    expect(r).toEqual([{ cenario: "conta", http: 429, recusa: "limite" }]);
+  });
+});
 
 const produto = {
   id: 1,

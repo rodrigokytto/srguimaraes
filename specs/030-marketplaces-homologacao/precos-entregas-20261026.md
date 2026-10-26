@@ -57,3 +57,13 @@ Data: 26/10/2026, America/Cuiaba. Esta análise separa capacidade documentada, t
 - https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction
 - https://affiliate-program.amazon.com/creatorsapi/docs/en-us/api-reference/resources/offersV2
 - https://developers.vtex.com/docs/guides/orderform-fields
+
+## Continuação autorizada: cenários independentes de leitura
+
+Em 26/10/2026, o responsável autorizou cenários adicionais para investigar o 403. O diagnóstico privado existente ganhou a opção `MERCADO_LIVRE_DIAGNOSTICO_CENARIOS=leituras-oficiais`: conta, busca limitada a uma resposta de argamassa, catálogo técnico, anúncio conhecido, lote, preço, frete para o CEP geral de TGA e listagem da própria conta como controle. Não há troca de identidade, IP, escopo ou credencial para contornar a recusa de um recurso.
+
+A documentação de Busca de itens atualizada em 31/08/2026 estabelece `/items/bulk?ids=` como substituto de `/items?ids=` e `status_code` como código de cada elemento. O teste usa o recurso novo; HTTP 200 externo não transforma uma recusa 403 interna em sucesso. Referência: https://developers.mercadolivre.com.br/pt_br/itens-e-buscas.
+
+O relatório contém somente cenário, HTTP, categoria de recusa, quantidade da amostra e códigos dos elementos do lote. Identidade da conta, contatos, tokens e corpos brutos são descartados. Cada recurso é consultado uma vez, por GET, com o token da conexão da empresa; 429 encerra a matriz. O diagnóstico não salva ofertas nem monitoramentos, não homologa ou habilita agentes e não envia compras ou mensagens. A renovação normal da conexão continua a cargo do componente OAuth existente.
+
+Os testes verificam ausência de dados pessoais e segredos na saída, separação de capacidades, recusa interna no lote e interrupção por limite. A imagem de diagnóstico e a execução são registradas nas evidências operacionais locais; nenhuma promoção do serviço público é necessária para esse ensaio.

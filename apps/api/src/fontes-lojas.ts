@@ -353,3 +353,64 @@ export async function diagnosticarPrecoMercadoLivre(
     throw Error("Não foi possível validar o preço oficial.");
   }
 }
+
+/** Matriz operacional limitada. Cada recurso é independente; não autoriza coleta ou compra. */
+export async function diagnosticarCenariosMercadoLivre(token: string, buscar: typeof fetch = requisitarHttpsPublico) {
+  if (!token) throw Error("Diagnóstico aguarda conexão autorizada.");
+  const resultados: {
+    cenario: string;
+    http: number | null;
+    recusa?: ErroLeituraLoja["recusa"] | "limite" | "formato_ou_rede";
+    quantidade?: number;
+    statusItens?: number[];
+  }[] = [];
+  let usuario: number | undefined;
+  const codigo = "MLB4477246229";
+  const cenarios = [
+    ["conta", "/users/me"],
+    ["busca", "/sites/MLB/search?q=argamassa&limit=1"],
+    ["catalogo", "/products/search?site_id=MLB&q=argamassa&limit=1"],
+    ["anuncio", `/items/${codigo}`],
+    ["lote", `/items/bulk?ids=${codigo}&attributes=body.id,body.status`],
+    ["preco", `/items/${codigo}/sale_price?context=channel_marketplace`],
+    ["frete", `/items/${codigo}/shipping_options?zip_code=78300000`],
+    ["itens_proprios", ""],
+  ] as const;
+  for (const [cenario, caminho] of cenarios) {
+    if (cenario === "itens_proprios" && !usuario) continue;
+    try {
+      const bruto = await ler(
+        `${ML}${cenario === "itens_proprios" ? `/users/${usuario}/items/search?limit=1` : caminho}`,
+        buscar,
+        token,
+      );
+      const d: unknown = JSON.parse(bruto.texto);
+      if (cenario === "conta") {
+        const perfil = z.object({ id: z.number().int().positive().safe() }).safeParse(d);
+        if (perfil.success) usuario = perfil.data.id;
+      }
+      const lista = z.object({ results: z.array(z.unknown()).max(100) }).safeParse(d);
+      const lote = z
+        .array(z.object({ status_code: z.number().int().min(100).max(599) }))
+        .max(20)
+        .safeParse(d);
+      resultados.push({
+        cenario,
+        http: 200,
+        ...(lista.success ? { quantidade: lista.data.results.length } : {}),
+        ...(cenario === "lote" && lote.success ? { statusItens: lote.data.map((i) => i.status_code) } : {}),
+      });
+    } catch (e) {
+      if (e instanceof ErroColetaAdiada) {
+        resultados.push({ cenario, http: 429, recusa: "limite" });
+        break;
+      }
+      resultados.push({
+        cenario,
+        http: e instanceof ErroLeituraLoja ? e.statusHttp : null,
+        recusa: e instanceof ErroLeituraLoja ? e.recusa : "formato_ou_rede",
+      });
+    }
+  }
+  return resultados;
+}
