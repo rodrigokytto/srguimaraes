@@ -1,0 +1,7 @@
+- [x] T001 Importação JSON/CSV limitada e validação adversarial.
+- [x] T002 Persistência, revisão, idempotência, auditoria e isolamento.
+- [x] T003 Rotas privadas e integração com comparador.
+- [x] T004 Interface responsiva e modelos de importação.
+- [x] T005 Central de habilitação de fontes e caminhos externos oficiais.
+- [ ] T006 Homologação local/CI e PR com evidências.
+- [ ] T007 Backup, candidata, conferência e publicação autorizada.
