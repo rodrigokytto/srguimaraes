@@ -23,6 +23,7 @@
     "ia:subir": "docker compose -f infra/ia/docker-compose.yml up -d",
     "e2e:portal": "playwright test --config playwright.portal.config.ts",
     "test:prd": "node scripts/testar-producao-local.mjs",
+    "e2e:demanda": "playwright test --config playwright.demanda.config.ts",
     "e2e:cadastro": "playwright test --config playwright.cadastro.config.ts"
   },
   "devDependencies": {

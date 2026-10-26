@@ -337,3 +337,37 @@ describe("plataforma da imobiliária", () => {
     expect(r.portais.noFeed + r.portais.foraDoFeed.length).toBe(r.resumo.total);
   });
 });
+
+describe("acesso ao radar de demanda", () => {
+  it("recusa visitante e outro tenant e valida cidade", async () => {
+    const { visitante, outro, equipe } = montar();
+    await expect(visitante.admin.plataforma.demanda({ site: "casanova" })).rejects.toThrow();
+    await expect(outro.admin.plataforma.demanda({ site: "casanova" })).rejects.toThrow();
+    await expect(
+      equipe.admin.plataforma.demanda({ site: "casanova", cidade: "cidade inválida" as never }),
+    ).rejects.toThrow();
+  });
+  it("perfil de leitura não acessa pedidos nem os agrega silenciosamente", async () => {
+    const { leitor, equipe, repo } = montar();
+    await equipe.publico.enviarPedido({
+      ...pedido,
+      tipo: "encomenda",
+      encomenda: { tipos: ["casa"], precoMax: 450000 },
+    });
+    const original = repo.listarLeads.bind(repo);
+    let leituras = 0;
+    repo.listarLeads = async (...args) => {
+      leituras++;
+      return original(...args);
+    };
+    const restrito = await leitor.admin.plataforma.demanda({ site: "casanova" });
+    expect(restrito.permitePedidos).toBe(false);
+    expect(leituras).toBe(0);
+    expect(restrito.segmentos).toHaveLength(0);
+    const completo = await equipe.admin.plataforma.demanda({ site: "casanova" });
+    expect(completo.permitePedidos).toBe(true);
+    expect(completo.segmentos[0]?.encomendasAbertas).toBe(1);
+    expect(JSON.stringify(completo)).not.toContain(pedido.telefone);
+    expect(JSON.stringify(completo)).not.toContain(pedido.nome);
+  });
+});

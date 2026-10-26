@@ -27,6 +27,7 @@ import {
   resumoAcervo,
   situacaoPortais,
 } from "./inteligencia.ts";
+import { CIDADES_RADAR, radarDemanda } from "./radar-demanda.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
 import { type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS } from "./tipos.ts";
 import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitular, pseudonimo } from "./titular.ts";
@@ -542,6 +543,36 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           return decidirSugestao(s, sug, "recusar", {}, ctx.usuarioId ?? "equipe", true);
         }),
     }),
+
+    demanda: procedimentoComPermissao("imobiliaria.ler")
+      .input(
+        entradaSite.extend({
+          dias: z.number().int().min(7).max(90).default(30),
+          cidade: z.enum(CIDADES_RADAR).optional(),
+        }),
+      )
+      .query(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId);
+        const agora = d.agora();
+        const permitePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const [buscas, imoveis, leads] = await Promise.all([
+          d.repo.listarBuscas(s.tenantId, s.empresaId, new Date(+agora - input.dias * 2 * DIA)),
+          d.repo.listarImoveis(s.tenantId, s.empresaId),
+          permitePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId) : Promise.resolve([]),
+        ]);
+        return {
+          ...radarDemanda({
+            site: s,
+            agora,
+            dias: input.dias,
+            cidade: input.cidade,
+            buscas,
+            imoveis,
+            leads,
+          }),
+          permitePedidos,
+        };
+      }),
 
     grafo: procedimentoComPermissao("imobiliaria.ler")
       .input(entradaSite.extend({ minimoItem: z.number().int().min(1).max(500).default(25) }))

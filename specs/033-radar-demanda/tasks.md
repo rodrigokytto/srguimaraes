@@ -1,0 +1,5 @@
+- [ ] Domínio e testes de isolamento, filtros, datas, duplicidade e inventário
+- [ ] Consulta e testes de permissões
+- [ ] Tela, painel geral e grafo regional
+- [ ] Verificação técnica e navegação
+- [ ] Imagem, candidata, validação e publicação
