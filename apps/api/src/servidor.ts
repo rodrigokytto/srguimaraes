@@ -126,7 +126,8 @@ app.addHook("onRoute", (rota) => {
 app.addHook("onRequest", async (req, reply) => {
   const caminho = req.url.split("?")[0] ?? "";
   if (!caminho.startsWith("/trpc/") || ROTAS_CORPO_GRANDE.has(caminho)) return;
-  if (Number(req.headers["content-length"] ?? 0) > 1024 * 1024)
+  const limite = caminho === "/trpc/fiscal.documentos.anexar" ? 3 * 1024 * 1024 : 1024 * 1024;
+  if (Number(req.headers["content-length"] ?? 0) > limite)
     return reply.code(413).send({ erro: "Requisição grande demais." });
 });
 app.get("/saude/pronto", async (_req, reply) => {

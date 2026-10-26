@@ -62,7 +62,7 @@ test("cadastro único preenche o documento e envia PDF adicional para a fila", a
   await page.getByLabel("Arquivo PDF (até 2 MB)").setInputFiles({
     name: "declaracao-teste.pdf",
     mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF-1.4\nDocumento fictício\n%%EOF"),
+    buffer: Buffer.concat([Buffer.from("%PDF-1.4\nDocumento fictício\n"), Buffer.alloc(1_999_900, 32), Buffer.from("\n%%EOF")]),
   });
   await page.getByRole("button", { name: "Registrar documento e envio", exact: true }).click();
   await expect(page.getByRole("heading", { name: `Declaração fictícia ${rotulo}`, exact: true })).toBeVisible();
