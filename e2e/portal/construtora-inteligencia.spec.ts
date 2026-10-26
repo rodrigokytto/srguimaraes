@@ -35,6 +35,8 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await page.getByRole("link", { name: /Inteligência da construtora: explorar/ }).click();
   await expect(page.getByRole("heading", { name: "Construir com visão de mercado" })).toBeVisible();
   await expect(page.getByText("Sem base validada", { exact: true })).toBeVisible();
+  await page.getByLabel("Período", { exact: true }).selectOption("historico");
+  await expect(page.getByText("Atualizando o recorte…")).toHaveCount(0);
   await page.getByRole("button", { name: "Grafo da construtora", exact: true }).click();
   await expect(page.getByRole("heading", { name: "O segundo grafo do negócio" })).toBeVisible();
   await expect(page.getByRole("img", { name: /Relações territoriais/ })).toBeVisible();

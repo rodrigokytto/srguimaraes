@@ -18,12 +18,13 @@ const data = (v: string | null) =>
     : "Não informada";
 
 export default function InteligenciaConstrutora() {
+  const [periodo, setPeriodo] = useState<"historico" | "60_meses">("60_meses");
   const [cidade, setCidade] = useState("");
   const [aba, setAba] = useState<"visao" | "grafo" | "referencias">("visao");
   const [pagina, setPagina] = useState(0);
   const r = useCarregar(
-    () => api.construtora.inteligencia.query({ site: SITE, ...(cidade ? { cidade } : {}) }),
-    [cidade],
+    () => api.construtora.inteligencia.query({ site: SITE, periodo, ...(cidade ? { cidade } : {}) }),
+    [cidade, periodo],
   );
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Conectando obras e referências da região…" />;
@@ -63,6 +64,20 @@ export default function InteligenciaConstrutora() {
             ))}
           </select>
         </div>
+        <div>
+          <label htmlFor="ict-periodo">Período</label>
+          <select
+            id="ict-periodo"
+            value={periodo}
+            onChange={(e) => {
+              setPeriodo(e.target.value as "historico" | "60_meses");
+              setPagina(0);
+            }}
+          >
+            <option value="60_meses">Últimos 60 meses</option>
+            <option value="historico">Todo o histórico disponível</option>
+          </select>
+        </div>
         <button type="button" onClick={r.recarregar} disabled={r.carregando}>
           {r.carregando ? "Consultando…" : "Atualizar visão"}
         </button>
@@ -72,6 +87,12 @@ export default function InteligenciaConstrutora() {
         <Carregando texto="Atualizando o recorte…" />
       ) : (
         <>
+          <p role="note">
+            {periodo === "60_meses"
+              ? `Recorte de ${d.cobertura.temporal.de} a ${d.cobertura.temporal.ate}. ${d.cobertura.temporal.excluidos} registros externos fora do recorte, incluindo ${d.cobertura.temporal.semData} sem data válida.`
+              : "Exibindo todo o histórico disponível, incluindo registros sem data."}{" "}
+            {d.cobertura.temporal.criterio}
+          </p>
           <section className="ict-indicadores" aria-label="Resumo do recorte">
             <article className="grupo-cartao">
               <span>Obras próprias cadastradas</span>
@@ -225,14 +246,14 @@ export default function InteligenciaConstrutora() {
             </>
           )}
           {aba === "grafo" && (
-            <section className="grupo-cartao">
+            <section className="ict-painel-grafo">
               <h2>O segundo grafo do negócio</h2>
               <p>
                 Cidades conectam nossas obras às empresas e empreendimentos observados. Proximidade no grafo indica
                 relação territorial, sem comprovar concorrência direta.
               </p>
               <Suspense fallback={<Carregando texto="Organizando o grafo…" />}>
-                <GrafoConstrutora dados={d.grafo} />
+                <GrafoConstrutora dados={d.grafo} empreendimentos={d.empreendimentos} obras={d.obras} />
               </Suspense>
               <p className="grupo-ajuda">
                 A tabela abaixo oferece os mesmos empreendimentos e fontes, sem depender do desenho.

@@ -145,3 +145,49 @@
   display: grid;
   gap: 6px;
 }
+
+.ict-pagina .plat-grafo {
+  max-width: 100%;
+  min-width: 0;
+}
+.ict-pagina .plat-grafo-lado select {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+}
+.ict-pagina .plat-grafo-lado {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ict-pagina input.plat-campo {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.ict-pagina .plat-filtros {
+  margin: 16px 0;
+  gap: 8px;
+}
+.ict-pagina .plat-filtros button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.ict-pagina .plat-filtros button[aria-pressed="true"] {
+  background: var(--p-tinta);
+  border-color: var(--p-tinta);
+}
+.grafo-cor {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.plat-grafo-lado select {
+  max-width: 100%;
+  width: 100%;
+  padding: 10px;
+}

@@ -280,6 +280,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     .object({
       site: z.string().min(2).max(120),
       cidade: z.string().trim().min(2).max(80).optional(),
+      periodo: z.enum(["historico", "60_meses"]).optional(),
     })
     .strict();
   async function inteligencia(
@@ -302,6 +303,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         mercado: fonte.mercado,
         falhaMercado: fonte.falhou,
         cidade: input.cidade,
+        periodo: input.periodo,
         agora: config.agora?.() ?? new Date(),
       }),
       empresa: e,
