@@ -47,3 +47,5 @@ export const moduloPessoas = definirModulo({
     servicos.registrar(NOME_SERVICO_VINCULOS, servico);
   },
 });
+
+export * from "./cadastro-fiscal.ts";

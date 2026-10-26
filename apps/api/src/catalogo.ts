@@ -17,8 +17,14 @@ import { bancosPadrao, criarModuloCredito } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import { AntivirusClamd, ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
-import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
-import { configPorAmbiente, criarLeitorImagem, criarModuloIA, lerConfigLeitorImagem } from "@plataforma/mod-ia";
+import { criarModuloFiscal, emailFiscalPorAmbiente, FocusNfse } from "@plataforma/mod-fiscal";
+import {
+  configPorAmbiente,
+  criarLeitorImagem,
+  criarModuloIA,
+  lerConfigLeitorImagem,
+  pesquisaDocumentalPostgres,
+} from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
   criarModuloImobiliaria,
@@ -46,7 +52,12 @@ import {
   ReceitasMemoria,
   ReceitasPostgres,
 } from "@plataforma/mod-otica";
-import { ArmazemPessoasMemoria, ArmazemPessoasPostgres, criarModuloPessoas } from "@plataforma/mod-pessoas";
+import {
+  ArmazemPessoasMemoria,
+  ArmazemPessoasPostgres,
+  criarModuloPessoas,
+  fonteCadastrosFiscal,
+} from "@plataforma/mod-pessoas";
 import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
@@ -84,6 +95,9 @@ export const registros = (schema: SchemaRegistro) =>
 const ia = criarModuloIA({
   ...configPorAmbiente(),
   repositorio: registros("ia"),
+  pesquisaDocumental: bancoGrupo ? pesquisaDocumentalPostgres(bancoGrupo) : undefined,
+  producao: process.env.NODE_ENV === "production",
+  resolverEmpresa: (tenant, site) => resolverEmpresa(tenant, site),
   exemplo: process.env.NODE_ENV !== "production" && process.env.IA_EXEMPLO !== "0",
 });
 
@@ -163,7 +177,43 @@ export const dados = criarModuloDados({
   resolverEmpresa,
   fonteImobiliaria: { listar: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa) },
 });
+export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
 export const fiscal = criarModuloFiscal({
+  cadastros: bancoGrupo ? fonteCadastrosFiscal(bancoGrupo) : undefined,
+  transporteEmail: emailFiscalPorAmbiente(process.env),
+  pagamentos:
+    !process.env.MODULOS_HABILITADOS ||
+    process.env.MODULOS_HABILITADOS.split(",")
+      .map((m) => m.trim())
+      .includes("portal")
+      ? {
+          async listar(tenant, empresa) {
+            const r = await portal.resumo({ tenant, empresa, ator: "fiscal" });
+            return {
+              clientes: r.clientes.map((c) => ({ id: c.id, nome: c.nome })),
+              movimentos: r.movimentos.flatMap((m) => {
+                const c = r.cobrancas.find((c) => c.id === m.cobrancaId);
+                return c
+                  ? [
+                      {
+                        id: m.id,
+                        cobrancaId: c.id,
+                        clienteId: m.clienteId,
+                        descricao: c.descricao,
+                        natureza: c.natureza,
+                        tipo: m.tipo,
+                        valorCentavos: m.valorCentavos,
+                        data: m.data,
+                        origem: m.origem,
+                      },
+                    ]
+                  : [];
+              }),
+            };
+          },
+        }
+      : undefined,
+
   validarPedido: async (tenant, empresa, id) =>
     (await imobiliaria.repositorio.obterLead(tenant, id))?.empresaId === empresa,
   repositorio: registros("fiscal"),
@@ -766,7 +816,7 @@ export const pessoas = criarModuloPessoas({
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
-export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
+
 export const catalogoModulos = [
   moduloPortal,
   moduloCore,

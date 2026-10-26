@@ -25,13 +25,23 @@ export async function gerarPdfRecibo(r: Recibo): Promise<Uint8Array> {
     pdf.moveDown(0.45);
   };
   texto(
-    r.estado === "rascunho" ? "RASCUNHO - SEM QUITACAO" : r.estado === "cancelado" ? "RECIBO CANCELADO" : "RECIBO",
+    r.estado === "rascunho"
+      ? "RASCUNHO - SEM QUITACAO"
+      : r.estado === "cancelado"
+        ? "RECIBO CANCELADO"
+        : r.direcao === "pagamento"
+          ? "COMPROVANTE DE PAGAMENTO"
+          : "RECIBO",
     22,
     true,
   );
   texto(r.numero ? `Numero: ${r.numero}` : `Identificador: ${r.id}`);
   texto(`${r.emitente.nome} - CNPJ ${r.emitente.cnpj}`, 12, true);
-  texto(`Pagador: ${r.pagador.nome} - Documento ${r.pagador.documento}`);
+  texto(
+    `${r.direcao === "pagamento" ? "Beneficiario" : "Pagador"}: ${r.pagador.nome} - Documento ${r.pagador.documento}`,
+  );
+  if (r.direcao === "pagamento")
+    texto("Pagamento declarado pela empresa emitente. Nao representa quitacao assinada pelo beneficiario.", 10);
   texto(`Valor: ${(r.valorCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`, 16, true);
   texto(`Referencia: ${r.referente}`);
   texto(`Categoria: ${r.categoria} - Competencia: ${r.competencia}`);

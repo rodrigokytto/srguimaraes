@@ -269,6 +269,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <span className="rotulo">Ver o site</span>
         </a>
         <div className="plat-secao">Cérebro e documentos</div>
+        <Item para="/plataforma/conhecimento" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>Base de documentos</Item>
         <Item para="/plataforma/cerebro" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
           Cérebro e IA
         </Item>
@@ -373,6 +374,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
 
 /** Permissão de leitura exigida por tela (primeiro trecho que casar com o endereço). */
 const PERMISSAO_DA_TELA: [string, string][] = [
+  ["/conhecimento", "ia.documentos.ler"],
   ["/cerebro", "ia.ler"],
   ["/cliente-360", "pessoas.ler"],
   ["/usuarios", "acesso.gerenciar"],

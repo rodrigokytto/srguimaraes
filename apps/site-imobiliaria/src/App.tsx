@@ -56,6 +56,7 @@ const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default
 const Automacoes = lazy(() => import("./plataforma/Automacoes"));
 const Usuarios = lazy(() => import("./plataforma/Usuarios"));
 const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
+const Conhecimento = lazy(() => import("./plataforma/Conhecimento"));
 const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
 const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
 const PortalCliente = lazy(() => import("./portal/PortalCliente"));
@@ -194,6 +195,10 @@ export function App() {
               <DadosGrupo />
             </Suspense>
           }
+        />
+        <Route
+          path="conhecimento"
+          element={<Suspense fallback={<p role="status">Abrindo documentos…</p>}><Conhecimento /></Suspense>}
         />
         <Route
           path="fiscal"
