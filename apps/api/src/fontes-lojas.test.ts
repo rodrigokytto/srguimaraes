@@ -10,7 +10,10 @@ describe("cenários privados de leitura Mercado Livre", () => {
         expect(u.searchParams.has("attributes")).toBe(false);
         return Response.json([{ status_code: 403, body: { error: "access_denied" } }]);
       }
-      if (u.pathname === "/products/search") return Response.json({ results: [{ id: "MLB123456789" }] });
+      if (u.pathname === "/products/search") {
+        expect(u.searchParams.get("status")).toBe("active");
+        return Response.json({ results: [{ id: "MLB123456789" }] });
+      }
       if (u.pathname === "/products/MLB123456789")
         return Response.json({
           status: "active",

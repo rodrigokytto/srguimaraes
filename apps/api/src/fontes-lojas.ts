@@ -373,7 +373,7 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
   const cenarios: [string, string][] = [
     ["conta", "/users/me"],
     ["busca", "/sites/MLB/search?q=argamassa&limit=1"],
-    ["catalogo", "/products/search?site_id=MLB&q=argamassa&limit=1"],
+    ["catalogo", "/products/search?status=active&site_id=MLB&q=argamassa&limit=1"],
     ["anuncio", `/items/${codigo}`],
     ["lote", `/items/bulk?ids=${codigo}`],
     ["preco", `/items/${codigo}/sale_price?context=channel_marketplace`],
