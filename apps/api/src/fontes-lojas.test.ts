@@ -214,3 +214,28 @@ it("classifica a recusa oficial sem propagar corpo, mensagem ou chave", async ()
     }
   }
 });
+
+it("diagnóstico de preço usa recurso oficial e contexto público, sem retornar metadados privados", async () => {
+  const { diagnosticarPrecoMercadoLivre } = await import("./fontes-lojas.ts");
+  const buscar = vi.fn<typeof fetch>(async () =>
+    Response.json({ amount: 49.9, currency_id: "BRL", metadata: { segredo: "descartar" } }),
+  );
+  expect(await diagnosticarPrecoMercadoLivre("MLB123456", "ficticio", buscar)).toEqual({
+    http: 200,
+    valorCentavos: 4990,
+    moeda: "BRL",
+  });
+  expect(String(buscar.mock.calls[0]?.[0])).toBe(
+    "https://api.mercadolibre.com/items/MLB123456/sale_price?context=channel_marketplace",
+  );
+  expect(
+    await diagnosticarPrecoMercadoLivre("MLB123456", "ficticio", async () =>
+      Response.json({ error: "access_denied", segredo: "descartar" }, { status: 403 }),
+    ),
+  ).toEqual({ http: 403, recusa: "acesso_negado" });
+  await expect(
+    diagnosticarPrecoMercadoLivre("MLB123456", "ficticio", async () =>
+      Response.json({ amount: 49.999, currency_id: "BRL" }),
+    ),
+  ).rejects.toThrow();
+});

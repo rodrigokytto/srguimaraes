@@ -332,3 +332,24 @@ export async function diagnosticarAplicacaoMercadoLivre(
     },
   };
 }
+
+/** Consulta de capacidade do recurso oficial de preço; não substitui acesso negado ao anúncio. */
+export async function diagnosticarPrecoMercadoLivre(
+  codigo: string,
+  token: string,
+  buscar: typeof fetch = requisitarHttpsPublico,
+) {
+  if (!/^MLB\d{6,14}$/.test(codigo) || !token) throw Error("Diagnóstico de preço inválido.");
+  try {
+    const r = await ler(`${ML}/items/${codigo}/sale_price?context=channel_marketplace`, buscar, token);
+    const d = z
+      .object({ amount: z.number().positive().max(1_000_000_000), currency_id: z.literal("BRL") })
+      .parse(JSON.parse(r.texto));
+    const valorCentavos = Math.round(d.amount * 100);
+    if (Math.abs(valorCentavos / 100 - d.amount) > 0.000001) throw Error("Preço fora da precisão monetária.");
+    return { http: 200, valorCentavos, moeda: d.currency_id };
+  } catch (e) {
+    if (e instanceof ErroLeituraLoja) return { http: e.statusHttp, recusa: e.recusa };
+    throw Error("Não foi possível validar o preço oficial.");
+  }
+}

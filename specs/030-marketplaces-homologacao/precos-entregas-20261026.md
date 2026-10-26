@@ -1,0 +1,59 @@
+# Análise de preços e entregas para compras da construtora
+
+Data: 26/10/2026, America/Cuiaba. Esta análise separa capacidade documentada, teste real e integração homologada. Não autoriza compra, mensagem a fornecedor, ampliação de escopo ou aceitação de contrato.
+
+## Situação comprovada
+
+- Mercado Livre: OAuth válido; `/users/me` e aplicação própria retornam 200, conta/aplicação ativas. Leitura do anúncio público de homologação retorna 403 `access_denied`. Leitura de publicações e de vendas/envios selecionadas no DevCenter. Nenhuma permissão ampliada. `sandbox_mode=true` e ausência de certificação não comprovam a causa da recusa. Não habilitar coleta automaticamente enquanto anúncio/preço/frete não tiverem cobertura validada.
+- Hiperliga e Telhanorte: adaptadores públicos já entregues. Catálogo anunciado não equivale a estoque reservado, orçamento de lote ou compromisso de entrega em Tangará da Serra. O histórico de cada execução continua sendo a evidência da disponibilidade da fonte.
+- Comparador existente: exige mesma referência técnica, marca/modelo/unidade, CEP e condição de pagamento; arredonda para embalagens inteiras, aplica mínimo, verifica estoque, validade, prazo e custo entregue do lote. Frete desconhecido não vira zero. Hoje usa cotações informadas pela equipe, ainda sem ponte automática entre catálogo e cotação confirmada.
+
+## Mercado Livre: recursos corretos
+
+1. Identidade e especificação do anúncio: `GET /items/{id}`. Não tentar variantes de rede/credencial para contornar 403. Conferir ID, condição nova, marca/modelo, embalagem e variação exata.
+2. Preço vigente: `GET /items/{id}/sale_price?context=channel_marketplace`. A documentação anuncia a descontinuação de `price/base_price/original_price` em `/items`. O adaptador atual ainda lê `price`: precisa migrar, com testes, após validar o acesso oficial. A documentação de preços admite token de outro vendedor, retirando metadados privados da promoção; isso não garante acesso à aplicação atual. O diagnóstico testa o recurso como capacidade independente, sem substituir a leitura negada nem habilitar coleta.
+3. Escalas de quantidade: quando aplicável e elegível, consultar preço por quantidade no contexto `channel_marketplace,user_type_business` e `quantity`. Não presumir que conta/fornecedor tenham condições B2B ou que descontos sejam universais.
+4. Frete/entrega para CEP: `GET /items/{id}/shipping_options?zip_code={cep}`. A documentação descreve estimativa de UM artigo. Não multiplicar frete ou prometer entrega do lote. Não confundir endpoint de custo do vendedor com custo do comprador.
+5. Para homologar: anúncio válido; preço oficial BRL com precisão de centavos; resposta de frete com CEP correspondente; disponibilidade/variação explícitas; data/hora e escopo de quantidade. Se o frete não estiver disponível, mostrar pendência e excluir de ranking de custo entregue.
+6. Critério de ativação: testar na aplicação real e CEP do destino, registrar evidência sem token/PII, ativar somente capacidade validada. A conexão OAuth sozinha não satisfaz o critério. Se persistir 403, levar evidência ao canal oficial de integradores para confirmar elegibilidade, escopo e alcance sobre anúncios de terceiros. Não ampliar escrita como tentativa de reparo.
+
+## Fontes adicionais
+
+| Fonte | Uso possível | Dependência e limite |
+|---|---|---|
+| Hiperliga / Telhanorte | Preços anunciados e especificação de amostras de materiais | Cobertura parcial; frete e prazo de lote para a obra precisam de confirmação. Respeitar robots e regras de cada loja; não usar checkout bloqueado. |
+| Magalu Empresas B2B | Catálogo e cotação contratada | Necessita parceria/campanha e credenciais próprias. API de seller não é catálogo aberto para comprador. Homologar contrato do frete e prazo antes de ativar. |
+| Amazon Creators API | Pesquisa, ofertas, marca e disponibilidade anunciada | Programa de afiliados, elegibilidade e regras de exibição/retenção; não garante prazo para CEP de obra. Não tratar como API irrestrita de compras corporativas. |
+| Loja VTEX com autorização | Catálogo e simulação de logística por SKU, quantidade, vendedor e CEP | A plataforma suporta SLA/preço/prazo, mas a permissão precisa ser da loja. A capacidade técnica não autoriza acessar checkout bloqueado. |
+| Fabricantes, distribuidores e lojas locais | Tabela de preço, estoque e cotação por lote | API/feed por acordo, importação CSV/JSON ou proposta recebida. Priorizar TGA, região e Cuiabá para materiais pesados. Sem envio automático de solicitação a fornecedor nesta entrega. |
+| SINAPI / índices de construção | Referência de orçamento e evolução de custo | Índice de referência, não oferta executável nem promessa de estoque/frete. Manter separado do ranking de fornecedores. |
+
+## Dados necessários para decisão de compra
+
+- Demanda: obra/etapa, material técnico, marca/modelo aceitáveis, norma/classe/resistência quando relevante, quantidade/unidade base, tolerância de excedente, CEP e data de necessidade.
+- Oferta: fornecedor/origem, SKU/EAN quando existente, variação, embalagem/conteúdo, mínimo, preço e escala, moeda, condição de pagamento e tributos incluídos ou pendentes.
+- Logística: quantidade efetivamente cotada, frete total, descarga/acesso de caminhão, retirada/entrega, prazo confirmado versus estimado e validade.
+- Evidência: fonte/URL, instante de consulta, versão da resposta mínima, confirmação do fornecedor, frescor, motivo de indisponibilidade e confiança. Nunca guardar CPF, dados pessoais do vendedor ou tokens junto à oferta.
+- Resultado: custo entregue do lote e por unidade útil, excedente, economia frente à compra anterior/orçamento, cumprimento da janela e pendências. Ranking de ofertas confirmadas separado de oportunidades anunciadas.
+
+## Sequência de implementação
+
+1. Finalizar diagnóstico independente de preço oficial ML; manter agente bloqueado se capacidade negada.
+2. Migrar leitura de preço para `sale_price` sem fallback para campo em descontinuação e sem presumir benefício pessoal/B2B.
+3. Separar falha de catálogo/preço e frete, preservando evidência parcial sem atribuir preço confirmado ao lote; relatar cobertura por etapa.
+4. Conectar catálogo a uma proposta de cotação com lacunas visíveis. A equipe confirma embalagem, lote, frete e prazo antes de entrar no comparador existente.
+5. Ligar demanda ao cronograma da obra: data limite para cotar/comprar a partir de prazo confirmado + margem configurável, com alertas internos auditados e sem pedido comercial automático.
+6. Homologar cada parceiro com casos reais autorizados; só depois habilitar coleta recorrente. Pausa, último sucesso, próxima execução e histórico permanecem na Central.
+7. Medir cobertura de demandas, cotações completas, economia efetiva, diferença anunciado/confirmado e cumprimento do prazo. Não estimar economia em ofertas tecnicamente diferentes.
+
+## Fontes oficiais consultadas
+
+- https://developers.mercadolivre.com.br/pt_br/api-de-precos
+- https://developers.mercadolivre.com.br/pt_br/precos-por-quantidade
+- https://developers.mercadolivre.com.br/pt_br/produto-consulta-de-usuarios/custos-de-envio
+- https://developers.mercadolivre.com.br/pt_br/autenticacao-e-autorizacao/erro-403
+- https://institucional.magaluempresas.com.br/api-gateway-externo
+- https://b2b-platform-docs.luizalabs.com/introduction (referência já documentada no projeto; indisponível para releitura pelo buscador nesta análise)
+- https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction
+- https://affiliate-program.amazon.com/creatorsapi/docs/en-us/api-reference/resources/offersV2
+- https://developers.vtex.com/docs/guides/orderform-fields

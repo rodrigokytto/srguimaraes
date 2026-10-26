@@ -1,6 +1,11 @@
 /** Execução operacional privada e explícita; não habilita coleta nem grava monitoramentos. */
 import { imobiliaria, oauthMercadoLivre, poolGrupo } from "./catalogo.ts";
-import { coletarMercadoLivre, diagnosticarAplicacaoMercadoLivre, ErroLeituraLoja } from "./fontes-lojas.ts";
+import {
+  coletarMercadoLivre,
+  diagnosticarAplicacaoMercadoLivre,
+  diagnosticarPrecoMercadoLivre,
+  ErroLeituraLoja,
+} from "./fontes-lojas.ts";
 
 async function executar() {
   if (
@@ -14,6 +19,8 @@ async function executar() {
   const token = await oauthMercadoLivre.credencial(site.tenantId);
   const d = await diagnosticarAplicacaoMercadoLivre(process.env.MERCADO_LIVRE_CLIENT_ID, token);
   console.log(JSON.stringify({ evento: "mercadolivre.diagnostico.metadados", ...d }));
+  const preco = await diagnosticarPrecoMercadoLivre("MLB4477246229", token);
+  console.log(JSON.stringify({ evento: "mercadolivre.diagnostico.preco", ...preco }));
   try {
     const c = await coletarMercadoLivre(
       [
