@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { cnpjValido, normalizarDocumento } from "@plataforma/mod-pessoas";
 import { z } from "zod";
+import { type AnexoFiscal, destinatarioSchema, enfileirarDocumento } from "./saida.ts";
 
 export const emitenteSchema = z
   .object({
@@ -16,7 +17,6 @@ export const origemDocumento = z.object({ tipo: z.literal("pedido"), id: z.strin
 export const reciboEntrada = z
   .object({
     chave: z.string().regex(/^[a-zA-Z0-9_-]{8,100}$/),
-    origem: origemDocumento.optional(),
     emitente: emitenteSchema,
     pagador: z
       .object({
@@ -28,6 +28,9 @@ export const reciboEntrada = z
     referente: z.string().trim().min(5).max(3000),
     competencia: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
     categoria: z.enum(["comissao", "administracao", "aluguel", "caucao", "outro"]),
+    direcao: z.enum(["recebimento", "pagamento"]).optional(),
+    destinatario: destinatarioSchema.optional(),
+    origem: z.union([z.string().min(3).max(200), origemDocumento]).optional(),
   })
   .strict();
 export type EventoDocumento = { acao: string; autor: string; em: string; motivo?: string };
@@ -145,9 +148,16 @@ export class ServicoRecibos {
         numero: r.numero,
         pagoEm: r.pagoEm,
         comprovante: r.comprovante,
+        ...(r.direcao ? { direcao: r.direcao } : {}),
+        ...(r.destinatario ? { destinatario: r.destinatario } : {}),
       });
       await tx.salvar("sequencia_recibo", seqId, empresa, { valor: seq + 1 });
       await tx.salvar("recibo", id, empresa, r);
+      await enfileirarDocumento(
+        tx,
+        { empresaId: empresa, tipo: "recibo", documentoId: id, destinatario: r.destinatario, autor },
+        this.agora(),
+      );
       return r;
     });
   }
@@ -177,7 +187,6 @@ export class ServicoRecibos {
 export const nfseEntrada = z
   .object({
     chave: z.string().regex(/^[a-zA-Z0-9_-]{8,100}$/),
-    origem: origemDocumento.optional(),
     emitente: emitenteSchema,
     inscricaoMunicipal: z.string().min(1).max(30),
     codigoMunicipio: z.string().regex(/^\d{7}$/),
@@ -197,6 +206,8 @@ export const nfseEntrada = z
     optanteSimples: z.boolean(),
     naturezaOperacao: z.number().int().min(1).max(6),
     dataEmissao: z.string().datetime(),
+    destinatario: destinatarioSchema.optional(),
+    origem: z.union([z.string().min(3).max(200), origemDocumento]).optional(),
   })
   .strict();
 export type Nfse = z.output<typeof nfseEntrada> & {
@@ -213,6 +224,7 @@ export type Nfse = z.output<typeof nfseEntrada> & {
 export interface ProvedorNfse {
   enviar(ref: string, documento: Nfse): Promise<RetornoNfse>;
   consultar(ref: string): Promise<RetornoNfse>;
+  arquivos?(ref: string, cnpj?: string): Promise<AnexoFiscal[]>;
 }
 export type RetornoNfse = {
   estado: "processando" | "autorizada" | "rejeitada" | "incerta" | "cancelada";
@@ -329,10 +341,41 @@ export class ServicoNfse {
       d.mensagem = retorno.mensagem ?? null;
       d.historico.push({ acao: `provedor_${d.estado}`, autor, em: this.agora().toISOString() });
       await tx.salvar("nfse", id, empresa, d);
+      if (d.estado === "autorizada")
+        await enfileirarDocumento(
+          tx,
+          {
+            empresaId: empresa,
+            tipo: "nfse",
+            documentoId: id,
+            destinatario: d.destinatario ?? { nome: d.tomador.nome, email: d.tomador.email },
+            autor,
+          },
+          this.agora(),
+        );
       return d;
     });
   }
   listar(tenant: string, empresa: string) {
     return this.repo.transacao(tenant, (tx) => tx.listar<Nfse>("nfse", empresa));
+  }
+  obter(tenant: string, empresa: string, id: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      const d = await tx.obter<Nfse>("nfse", id);
+      return d?.empresaId === empresa ? d : null;
+    });
+  }
+  async arquivos(tenant: string, empresa: string, id: string) {
+    const d = await this.obter(tenant, empresa, id);
+    if (d?.estado !== "autorizada") throw new Error("Arquivos disponíveis somente para NFS-e autorizada.");
+    if (
+      this.config.tenantId !== tenant ||
+      this.config.empresaId !== empresa ||
+      d.ambiente !== this.config.ambiente ||
+      d.emitente.cnpj !== this.config.cnpj
+    )
+      throw new Error("Credencial não corresponde ao documento.");
+    if (!this.config.provedor?.arquivos) throw new Error("Provedor sem recuperação de arquivos oficiais.");
+    return this.config.provedor.arquivos(id, d.emitente.cnpj);
   }
 }

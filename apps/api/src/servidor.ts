@@ -21,6 +21,7 @@ import {
   credito,
   dadosIniciais,
   estadoPersistente,
+  fiscal,
   imobiliaria,
   integracoes,
   leiloes,
@@ -32,6 +33,7 @@ import {
   usuarios,
 } from "./catalogo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
+import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
@@ -234,6 +236,9 @@ const PERMISSOES_EQUIPE = [
   "portal.financeiro",
   "fiscal.ler",
   "fiscal.rascunho.gravar",
+  "fiscal.email.enviar",
+  "fiscal.configurar",
+  "fiscal.automacao.executar",
   "fiscal.recibo.confirmar",
   "fiscal.recibo.cancelar",
   "fiscal.nfse.homologacao",
@@ -319,6 +324,9 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "crm.comercial.configurar",
       "portal.gerenciar",
       "ia.usar",
+      "ia.documentos.ler",
+      "ia.documentos.gerenciar",
+      "ia.documentos.restritos",
       ...PERMISSOES_IA_GESTAO,
       "automacao.ler",
       "automacao.executar",
@@ -401,6 +409,15 @@ registrarMercadoLivre(app, {
   aplicacaoId: process.env.MERCADO_LIVRE_CLIENT_ID,
 });
 const tentativasLogin = new Map<string, number[]>();
+app.addHook("onRequest", async (req, reply) => {
+  if (req.url.startsWith("/trpc/") && req.url.includes("ia.conhecimento")) reply.header("cache-control", "no-store");
+});
+await registrarEmailFiscal(app, {
+  fiscal,
+  ambiente: process.env,
+  habilitado: () => ativos.has("fiscal"),
+  persistente: fiscal.saida.repo.modo === "postgres",
+});
 app.post("/painel/entrar", async (req, reply) => {
   const corpo = z
     .object({
@@ -545,6 +562,28 @@ async function cicloConcorrentes(tenant: string, empresa: string) {
   return vez.id;
 }
 
+// Mesmo autenticador do agendador; processamento fiscal independente da rodada dos agentes.
+app.post("/fiscal/rodar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
+    return reply.code(401).send({ erro: "Não autorizado." });
+  if (!ativos.has("fiscal") || process.env.FISCAL_AUTOMACAO_AGENDADA !== "1")
+    return reply.code(409).send({ erro: "Automação fiscal agendada não habilitada." });
+  const corpo = z
+    .object({ site: z.string().min(2).max(120) })
+    .safeParse(req.body ?? { site: process.env.IMOB_SITE_PADRAO ?? "casanova" });
+  if (!corpo.success) return reply.code(400).send({ erro: "Site inválido." });
+  const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
+  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
+  try {
+    return await fiscal.rodar(site.tenantId, site.empresaId);
+  } catch {
+    return reply.code(503).send({ erro: "Processamento fiscal indisponível. Confira persistência e configuração." });
+  }
+});
+
+// Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
 app.post("/agentes/rodar", async (req, reply) => {
   const inicioRodada = Date.now();
   const esperado = process.env.AGENDADOR_TOKEN;

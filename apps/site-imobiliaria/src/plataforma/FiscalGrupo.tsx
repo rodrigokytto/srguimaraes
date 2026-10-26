@@ -1,10 +1,13 @@
 import { Download, FileText, Plus } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar, useSite } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
+import { FiscalAutomacao, FiscalEntregas } from "./FiscalAutomacao";
+import { FiscalCampos } from "./FiscalCampos";
+import { FiscalContatos, type SelecaoFiscal } from "./FiscalContatos";
+import { baixarArquivoFiscal, FiscalDocumentos } from "./FiscalDocumentos";
 
 type ResumoFiscal = Awaited<ReturnType<typeof api.fiscal.resumo.query>>;
 type Recibo = ResumoFiscal["recibos"][number];
@@ -32,10 +35,8 @@ function centavos(texto: string) {
 }
 
 export default function FiscalGrupo() {
-  const [params] = useSearchParams();
-  const pedidoOrigem = params.get("pedido") ?? "";
-  const [aba, setAba] = useState<"recibos" | "nfse">("recibos");
-  const [formulario, setFormulario] = useState(params.get("novo") === "1");
+  const [aba, setAba] = useState<"recibos" | "nfse" | "entregas" | "documentos">("recibos");
+  const [formulario, setFormulario] = useState(false);
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -49,7 +50,7 @@ export default function FiscalGrupo() {
       setMensagem(sucesso);
       r.recarregar();
     } catch (e) {
-      setErro(mensagemErro(e));
+      setErro(e instanceof Error && e.name === "Error" ? e.message : mensagemErro(e));
     } finally {
       setOcupado(false);
     }
@@ -74,19 +75,22 @@ export default function FiscalGrupo() {
         <div>
           <span className="grupo-eyebrow">Documentos da imobiliária</span>
           <h1>NFS-e e recibos</h1>
-          <p>Rascunhos, numeração, histórico e conferência do retorno fiscal no mesmo sistema.</p>
+          <p>Cadastros, documentos, pagamentos e entregas por e-mail no mesmo sistema.</p>
         </div>
-        <button type="button" className="plat-botao" onClick={() => setFormulario(!formulario)}>
-          <Plus size={16} aria-hidden="true" />
-          {formulario ? "Fechar formulário" : aba === "recibos" ? "Novo recibo" : "Nova NFS-e"}
-        </button>
+        {(aba === "recibos" || aba === "nfse") && (
+          <button type="button" className="plat-botao" onClick={() => setFormulario(!formulario)}>
+            <Plus size={16} aria-hidden="true" />
+            {formulario ? "Fechar formulário" : aba === "recibos" ? "Novo recibo" : "Nova NFS-e"}
+          </button>
+        )}
       </header>
       <p className="grupo-aviso">
         {d.modo === "memoria"
           ? "Ambiente temporário: rascunhos desaparecem ao reiniciar. A transmissão de NFS-e exige banco persistente."
-          : "Documentos gravados no banco e separados por grupo e empresa."}{" "}
+          : "Documentos armazenados em Postgres com isolamento por empresa e tenant."}{" "}
         Ambiente fiscal: <strong>{d.ambienteFiscal}</strong>. Recibo não substitui nota fiscal.
       </p>
+      <FiscalAutomacao resumo={d} ocupado={ocupado} acao={acao} />
       <fieldset className="grupo-modo" aria-label="Tipo de documento">
         <button
           type="button"
@@ -110,6 +114,28 @@ export default function FiscalGrupo() {
         >
           NFS-e ({d.notas.length})
         </button>
+        <button
+          type="button"
+          className="plat-botao sec"
+          aria-pressed={aba === "entregas"}
+          onClick={() => {
+            setAba("entregas");
+            setFormulario(false);
+          }}
+        >
+          Entregas ({d.entregas.length})
+        </button>
+        <button
+          type="button"
+          className="plat-botao sec"
+          aria-pressed={aba === "documentos"}
+          onClick={() => {
+            setAba("documentos");
+            setFormulario(false);
+          }}
+        >
+          Outros documentos ({d.documentos.length})
+        </button>
       </fieldset>
       {mensagem && <p role="status">{mensagem}</p>}
       {erro && (
@@ -131,11 +157,11 @@ export default function FiscalGrupo() {
           </p>
         </section>
       )}
-      {formulario && (
+      {formulario && (aba === "recibos" || aba === "nfse") && (
         <FormularioDocumento
           key={aba}
-          pedidoOrigem={pedidoOrigem}
           tipo={aba}
+          resumo={d}
           ocupado={ocupado}
           aoSalvar={async (enviar) => {
             let salvo = false;
@@ -147,7 +173,11 @@ export default function FiscalGrupo() {
           }}
         />
       )}
-      {aba === "recibos" ? (
+      {aba === "entregas" ? (
+        <FiscalEntregas resumo={d} ocupado={ocupado} acao={acao} />
+      ) : aba === "documentos" ? (
+        <FiscalDocumentos resumo={d} ocupado={ocupado} acao={acao} />
+      ) : aba === "recibos" ? (
         <section className="grupo-documentos" aria-label="Recibos">
           {d.recibos.length ? (
             [...d.recibos]
@@ -159,6 +189,7 @@ export default function FiscalGrupo() {
                   podeConfirmar={d.confirmacaoReciboDisponivel}
                   ocupado={ocupado}
                   aoBaixar={() => baixar(recibo.id)}
+                  temEntrega={d.entregas.some((e) => e.tipo === "recibo" && e.documentoId === recibo.id)}
                   aoExecutar={acao}
                 />
               ))
@@ -222,6 +253,36 @@ export default function FiscalGrupo() {
                     </button>
                   )}
                 </div>
+                {n.estado === "autorizada" && !d.entregas.some((e) => e.tipo === "nfse" && e.documentoId === n.id) && (
+                  <button
+                    type="button"
+                    className="plat-botao sec"
+                    disabled={ocupado}
+                    onClick={() =>
+                      acao(
+                        () => api.fiscal.entregas.preparar.mutate({ site: SITE, tipo: "nfse", id: n.id }),
+                        "Entrega preparada. Confira o destinatário na aba Entregas.",
+                      )
+                    }
+                  >
+                    Preparar envio por e-mail
+                  </button>
+                )}
+                {n.estado === "autorizada" && (
+                  <button
+                    type="button"
+                    className="plat-botao sec"
+                    disabled={ocupado}
+                    onClick={() =>
+                      acao(async () => {
+                        for (const arquivo of await api.fiscal.nfse.arquivos.query({ site: SITE, id: n.id }))
+                          baixarArquivoFiscal(arquivo);
+                      }, "Arquivos fiscais preparados.")
+                    }
+                  >
+                    Baixar PDF e XML oficiais
+                  </button>
+                )}
                 <details>
                   <summary>Histórico do documento</summary>
                   <ul>
@@ -253,12 +314,14 @@ function CartaoRecibo({
   recibo: r,
   ocupado,
   podeConfirmar,
+  temEntrega,
   aoBaixar,
   aoExecutar,
 }: {
   recibo: Recibo;
   ocupado: boolean;
   podeConfirmar: boolean;
+  temEntrega: boolean;
   aoBaixar: () => void;
   aoExecutar: (executar: () => Promise<unknown>, sucesso: string) => Promise<void>;
 }) {
@@ -274,7 +337,6 @@ function CartaoRecibo({
             {r.numero ? `Recibo ${r.numero}` : "Rascunho de recibo"} · {r.pagador.nome}
           </h3>
           <p>{r.referente}</p>
-          {r.origem && <Link to={`/plataforma/pedidos?id=${r.origem.id}`}>Abrir atendimento de origem</Link>}
         </div>
         <strong>{valor(r.valorCentavos)}</strong>
       </div>
@@ -287,6 +349,21 @@ function CartaoRecibo({
           Baixar PDF
         </button>
       </div>
+      {r.estado === "confirmado" && !temEntrega && (
+        <button
+          type="button"
+          className="plat-botao sec"
+          disabled={ocupado}
+          onClick={() =>
+            aoExecutar(
+              () => api.fiscal.entregas.preparar.mutate({ site: SITE, tipo: "recibo", id: r.id }),
+              "Entrega preparada. Confira o contato na aba Entregas.",
+            )
+          }
+        >
+          Preparar envio por e-mail
+        </button>
+      )}
       {r.estado === "rascunho" && (
         <form
           className="grupo-acoes"
@@ -370,18 +447,19 @@ function CartaoRecibo({
 }
 
 function FormularioDocumento({
-  pedidoOrigem,
+  resumo,
   tipo,
   ocupado,
   aoSalvar,
 }: {
-  pedidoOrigem: string;
+  resumo: ResumoFiscal;
   tipo: "recibos" | "nfse";
   ocupado: boolean;
   aoSalvar: (enviar: () => Promise<unknown>) => Promise<void>;
 }) {
   const site = useSite();
   const chave = useRef(crypto.randomUUID());
+  const [selecao, setSelecao] = useState<SelecaoFiscal | null>(null);
   const [erro, setErro] = useState("");
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -390,17 +468,21 @@ function FormularioDocumento({
     try {
       const emitente = { nome: campo(f, "emitente"), cnpj: campo(f, "cnpj") };
       const valorCentavos = centavos(campo(f, "valor"));
+      const destinatario = selecao
+        ? { pessoaId: selecao.pessoa.id, contatoId: selecao.contatoId, nome: selecao.pessoa.nome }
+        : campo(f, "email")
+          ? { nome: campo(f, "pagador"), email: campo(f, "email") }
+          : undefined;
       if (tipo === "recibos")
         await aoSalvar(() =>
           api.fiscal.recibos.criar.mutate({
             site: SITE,
             dados: {
               chave: chave.current,
-              ...(campo(f, "pedidoOrigem")
-                ? { origem: { tipo: "pedido" as const, id: campo(f, "pedidoOrigem") } }
-                : {}),
               emitente,
               pagador: { nome: campo(f, "pagador"), documento: campo(f, "documento") },
+              destinatario,
+              direcao: campo(f, "direcao") as "recebimento" | "pagamento",
               valorCentavos,
               referente: campo(f, "referente"),
               competencia: campo(f, "competencia"),
@@ -414,10 +496,8 @@ function FormularioDocumento({
             site: SITE,
             dados: {
               chave: chave.current,
-              ...(campo(f, "pedidoOrigem")
-                ? { origem: { tipo: "pedido" as const, id: campo(f, "pedidoOrigem") } }
-                : {}),
               emitente,
+              destinatario,
               tomador: {
                 nome: campo(f, "pagador"),
                 documento: campo(f, "documento"),
@@ -448,34 +528,62 @@ function FormularioDocumento({
         Os dados são gravados como rascunho. Confirmação de pagamento e envio fiscal são ações separadas.
       </p>
       <form className="grupo-form" onSubmit={enviar}>
-        <label>
-          Identificador do atendimento de origem (opcional)
-          <input
-            name="pedidoOrigem"
-            defaultValue={pedidoOrigem}
-            pattern="[0-9a-fA-F-]{36}"
-            placeholder="Identificador exibido no link do pedido"
-          />
-        </label>
-        <p className="grupo-ajuda">
-          O vínculo é conferido na empresa atual. Ele não confirma pagamento, contrato ou transmissão fiscal.
-        </p>
+        <FiscalContatos
+          aoSelecionar={setSelecao}
+          empresaId={resumo.empresa.id}
+          disponivel={resumo.cadastroDisponivel}
+        />
         <label>
           Nome / razão social do emitente
-          <input name="emitente" required maxLength={160} defaultValue={site.marca.nome} />
+          <input
+            name="emitente"
+            required
+            maxLength={160}
+            defaultValue={resumo.perfil?.emitente.nome ?? site.marca.nome}
+          />
         </label>
         <label>
           CNPJ do emitente
-          <input name="cnpj" required maxLength={20} inputMode="numeric" />
+          <input name="cnpj" required maxLength={20} inputMode="numeric" defaultValue={resumo.perfil?.emitente.cnpj} />
         </label>
-        <label>
-          {tipo === "recibos" ? "Pagador" : "Tomador do serviço"}
-          <input name="pagador" required minLength={2} maxLength={160} />
-        </label>
-        <label>
-          CPF/CNPJ do pagador ou tomador
-          <input name="documento" required maxLength={20} inputMode="numeric" />
-        </label>
+        <div className="grupo-form inteiro" key={selecao?.pessoa.id ?? "manual"}>
+          <label>
+            {tipo === "recibos" ? "Pagador ou beneficiário" : "Tomador do serviço"}
+            <input
+              name="pagador"
+              required
+              minLength={2}
+              maxLength={160}
+              defaultValue={selecao?.pessoa.nome}
+              readOnly={!!selecao}
+            />
+          </label>
+          <label>
+            CPF/CNPJ do pagador ou tomador
+            <input
+              name="documento"
+              required
+              maxLength={20}
+              defaultValue={selecao?.pessoa.documento ?? ""}
+              readOnly={!!selecao}
+            />
+          </label>
+        </div>
+        {!selecao && (
+          <label>
+            E-mail para envio automático (opcional)
+            <input name="email" type="email" maxLength={160} />
+          </label>
+        )}
+        {tipo === "recibos" && (
+          <label>
+            Direção do documento
+            <select name="direcao" defaultValue="recebimento">
+              <option value="recebimento">Recebimento — cliente pagou à empresa</option>
+              <option value="pagamento">Pagamento — empresa pagou ao beneficiário</option>
+            </select>
+          </label>
+        )}
         <label>
           Valor em reais
           <input name="valor" inputMode="decimal" placeholder="1.250,50" required />
@@ -501,61 +609,7 @@ function FormularioDocumento({
             </label>
           </>
         ) : (
-          <>
-            <label>
-              E-mail do tomador (opcional)
-              <input name="email" type="email" />
-            </label>
-            <label>
-              Inscrição municipal do prestador
-              <input name="inscricao" required maxLength={30} />
-            </label>
-            <label>
-              Código IBGE do município (7 dígitos)
-              <input name="municipio" required pattern="[0-9]{7}" inputMode="numeric" />
-            </label>
-            <label>
-              Item da lista de serviços
-              <input
-                name="item"
-                required
-                placeholder="Código informado pela contabilidade"
-                pattern="[0-9]{1,2}\.[0-9]{2}"
-              />
-            </label>
-            <label>
-              Código tributário municipal
-              <input name="codigoServico" required maxLength={30} />
-            </label>
-            <label>
-              Alíquota de ISS (%)
-              <input name="aliquota" type="number" min="0" max="5" step="0.01" required />
-            </label>
-            <label>
-              Natureza da operação (código da contabilidade)
-              <input name="natureza" type="number" min="1" max="6" required />
-            </label>
-            <label>
-              ISS retido?
-              <select name="retido" required defaultValue="">
-                <option value="" disabled>
-                  Selecione
-                </option>
-                <option value="sim">Sim</option>
-                <option value="nao">Não</option>
-              </select>
-            </label>
-            <label>
-              Optante pelo Simples Nacional?
-              <select name="simples" required defaultValue="">
-                <option value="" disabled>
-                  Selecione
-                </option>
-                <option value="sim">Sim</option>
-                <option value="nao">Não</option>
-              </select>
-            </label>
-          </>
+          <FiscalCampos servico={resumo.perfil?.servico} />
         )}
         <label className="inteiro">
           {tipo === "recibos" ? "Referência do pagamento" : "Discriminação do serviço"}

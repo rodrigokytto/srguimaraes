@@ -220,6 +220,6 @@ it("a API fiscal recusa vínculo de outra empresa antes de gravar", async () => 
     site: "casanova",
     dados: { ...recibo("vinculo-002"), origem: { tipo: "pedido", id: "00000000-0000-4000-8000-000000000099" } },
   });
-  expect(valido.origem?.tipo).toBe("pedido");
+  expect(typeof valido.origem === "object" ? valido.origem.tipo : undefined).toBe("pedido");
   expect(validarPedido).toHaveBeenCalledWith(T, E, "00000000-0000-4000-8000-000000000098");
 });
