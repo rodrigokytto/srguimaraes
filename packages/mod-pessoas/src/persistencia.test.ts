@@ -15,7 +15,7 @@ describe("Cliente 360 no Postgres (PGlite + migrations + RLS)", () => {
   let pg: PGlite;
   beforeAll(async () => {
     pg = new PGlite();
-    for (const m of ["0001_pessoas.sql", "0002_cliente360.sql"])
+    for (const m of ["0001_pessoas.sql", "0001_pessoas.sql", "0002_cliente360.sql"])
       await pg.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), "utf8"));
     // Papel sem privilégio: superusuário ignora RLS.
     await pg.exec(`
