@@ -21,7 +21,8 @@
       "env": [
         "TESTES_INTEGRACAO",
         "TESTES_IA_POSTGRES_URL",
-        "TESTES_FISCAL_POSTGRES_URL"
+        "TESTES_FISCAL_POSTGRES_URL",
+        "TESTES_NEGOCIOS_POSTGRES_URL"
       ],
       "passThroughEnv": [
         "DOCKER_HOST",

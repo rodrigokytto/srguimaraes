@@ -289,9 +289,9 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.perfil === "construtora_engenheiro") return PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender");
+  if (u.perfil === "construtora_engenheiro") return [...PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender"), "crm.comercial.ler", "crm.comercial.gravar"];
   if (u.perfil === "construtora_mestre") return ["construtora.ler", "construtora.diario", "construtora.medir"];
-  if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender"];
+  if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender", "crm.comercial.ler", "crm.comercial.gravar"];
   if (u.perfil === "atendente") return PERMISSOES_ATENDIMENTO;
   if (u.perfil === "analista_credito") return PERMISSOES_ANALISTA_CREDITO;
   // O balcão lança a receita trazida pelo cliente (digitada ou lida da foto, sempre conferida) e registra
