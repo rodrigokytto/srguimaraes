@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowLeft, Download, GitMerge, Search, ShieldCheck, Undo2, Users } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type KeyboardEvent, lazy, type ReactNode, Suspense, useState } from "react";
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -13,7 +13,8 @@ type Conflito = Awaited<ReturnType<typeof api.pessoas.clientes.conflitos.query>>
 type Lado = Conflito["a"];
 type Campo = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.campos.query>>[number];
 type Segmento = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.listar.query>>[number];
-type Tela = "lista" | "perfil" | "revisao" | "segmentos";
+const CadastroInicial = lazy(() => import("./CadastroInicial"));
+type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
 const BASE = "/plataforma/cliente-360";
 const EMPRESA: Record<string, string> = {
@@ -181,9 +182,15 @@ export default function Clientes360({ tela }: { tela: Tela }) {
         <NavLink to={BASE} end>
           Clientes <span className="c360-contagem">{r.pessoas}</span>
         </NavLink>
+        <NavLink to={`${BASE}/inicial`}>Cadastro inicial</NavLink>
         <NavLink to={`${BASE}/revisao`}>Fila de revisão</NavLink>
         <NavLink to={`${BASE}/segmentos`}>Segmentos</NavLink>
       </nav>
+      {tela === "inicial" && (
+        <Suspense fallback={<Carregando texto="Abrindo cadastro inicial…" />}>
+          <CadastroInicial />
+        </Suspense>
+      )}
       {tela === "lista" && <Lista resumo={r} />}
       {tela === "perfil" && <PerfilCliente resumo={r} />}
       {tela === "revisao" && <Revisao resumo={r} />}

@@ -244,7 +244,7 @@ export function lerCatalogoLorenzetti(html: string, origem: string): Empreendime
       origem: "site",
       construtora: "Construtora Lorenzetti",
       nome,
-      cidade: CIDADES.find((c) => sem(endereco).includes(sem(c))) ?? "Tangará da Serra",
+      cidade: CIDADES.find((c) => sem(endereco).includes(sem(c))) ?? "Município não identificado",
       endereco: endereco.slice(0, 160),
       situacao: m[1]!,
       modalidade: terreno ? "Loteamento" : null,

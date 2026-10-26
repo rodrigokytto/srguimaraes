@@ -70,6 +70,7 @@ export function construirInteligencia(c: {
   obras: ObraInteligencia[];
   mercado: MercadoConstrutora | null;
   cidade?: string;
+  periodo?: "historico" | "60_meses";
   agora: Date;
   falhaMercado: boolean;
 }) {
@@ -83,6 +84,11 @@ export function construirInteligencia(c: {
     month: "2-digit",
     day: "2-digit",
   }).format(c.agora);
+  const inicio = new Date(`${hoje}T12:00:00Z`);
+  inicio.setUTCMonth(inicio.getUTCMonth() - 60);
+  if (inicio.getUTCMonth() !== Number(hoje.slice(5, 7)) - 1) inicio.setUTCDate(0);
+  const de = inicio.toISOString().slice(0, 10);
+  const noPeriodo = (d: string | null) => c.periodo !== "60_meses" || Boolean(d && d >= de && d <= hoje);
   const dataValida = (d: string | null) => {
     if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return null;
     const dia = d.slice(0, 10),
@@ -90,7 +96,7 @@ export function construirInteligencia(c: {
     return Number.isFinite(t.getTime()) && t.toISOString().slice(0, 10) === dia && dia <= hoje ? dia : null;
   };
   // Lista branca impede que nomes, contatos e endereço exato das obras entrem no grafo/corpus.
-  const obras = c.obras
+  const obrasTerritorio = c.obras
     .filter((o) => o.endereco.uf === "MT" && pertence(o.endereco.cidade))
     .map((o) => ({
       id: o.id,
@@ -106,8 +112,11 @@ export function construirInteligencia(c: {
       entregueEm: dataValida(o.entregueEm),
       link: `/plataforma/construtora?obra=${encodeURIComponent(o.id)}`,
     }));
+  const obras = obrasTerritorio.filter(
+    (o) => c.periodo !== "60_meses" || noPeriodo(o.entregueEm) || noPeriodo(o.fimReal),
+  );
   const vistos = new Set<string>();
-  const empreendimentos = (regional?.empreendimentos ?? [])
+  const empreendimentosTerritorio = (regional?.empreendimentos ?? [])
     .filter((e) => {
       if (!pertence(e.cidade) || vistos.has(e.id)) return false;
       vistos.add(e.id);
@@ -126,12 +135,14 @@ export function construirInteligencia(c: {
       url: linkPublico(e.url) ?? (e.origem === "mcmv" ? URL_MCMV : null),
       area: e.area,
       quartos: e.quartos,
+      assinadoEm: dataValida(e.assinadoEm),
     }));
+  const empreendimentos = empreendimentosTerritorio.filter((e) => noPeriodo(e.assinadoEm));
   const anos = new Map<number, { ano: number; concluidas: number; entregues: number }>();
   for (const o of obras)
     for (const campo of ["fimReal", "entregueEm"] as const) {
       const d = o[campo];
-      if (!d) continue;
+      if (!d || !noPeriodo(d)) continue;
       const ano = Number(d.slice(0, 4)),
         r = anos.get(ano) ?? { ano, concluidas: 0, entregues: 0 };
       r[campo === "fimReal" ? "concluidas" : "entregues"]++;
@@ -197,6 +208,7 @@ export function construirInteligencia(c: {
     atualizadoEm: c.agora.toISOString(),
     cidades: CIDADES_INTELIGENCIA,
     cidade: c.cidade ?? null,
+    periodo: c.periodo ?? "historico",
     resumo: {
       obrasProprias: obras.length,
       empreendimentosObservados: regional ? empreendimentos.length : null,
@@ -208,6 +220,14 @@ export function construirInteligencia(c: {
         : regional
           ? ("amostra_observada" as const)
           : ("sem_coleta" as const),
+      temporal: {
+        de,
+        ate: hoje,
+        criterio:
+          "Empreendimentos: assinatura do contrato; obras próprias: conclusão ou entrega real. Assinatura não é conclusão.",
+        excluidos: empreendimentosTerritorio.length - empreendimentos.length,
+        semData: empreendimentosTerritorio.filter((e) => !e.assinadoEm).length,
+      },
       coletadoEm: regional?.coletadoEm ?? null,
       referenciaFinanciamentos: regional?.janela.ate ?? null,
       limitacoes: [

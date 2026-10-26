@@ -31,6 +31,7 @@ import {
 } from "./analise-humana.ts";
 import { entradaAvisos, type ServicoAvisos } from "./avisos.ts";
 import { baixarPadrao, previaResposta } from "./baixar.ts";
+import { CadastroInicial, entradaCadastroInicial } from "./cadastro-inicial.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
 import { anuncioCapturado, camposCaptura, lerAnuncioColado } from "./captura.ts";
 import {
@@ -1548,6 +1549,29 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           ),
         ),
     }),
+    cadastroInicial: router({
+      listar: procedimentoComPermissao("pessoas.ler")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) => {
+          if (!cadastroInicial)
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Cadastro inicial indisponível." });
+          return cadastroInicial.listar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site));
+        }),
+      importar: procedimentoComPermissao("pessoas.gravar")
+        .input(entradaMercado.extend({ registros: z.array(entradaCadastroInicial).min(1).max(200) }))
+        .mutation(({ ctx, input }) =>
+          comErro(async () => {
+            if (!cadastroInicial)
+              throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Cadastro inicial indisponível." });
+            return cadastroInicial.importar(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              input.registros,
+              ctx.usuarioId ?? "equipe",
+            );
+          }),
+        ),
+    }),
     construtoras: router({
       consultar: procedimentoComPermissao("integracoes.ler")
         .input(entradaMercado)
@@ -1578,6 +1602,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       throw new TRPCError({ code: "BAD_REQUEST", message: (e as Error).message.slice(0, 300) });
     }
   }
+  const cadastroInicial = opcoes.construtoras ? new CadastroInicial(opcoes.construtoras.repositorio, agora) : null;
   const construtoras = opcoes.construtoras
     ? new ConstrutorasRegiao({ repositorio: opcoes.construtoras.repositorio, agora })
     : null;

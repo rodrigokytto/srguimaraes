@@ -260,6 +260,14 @@ export function App() {
           }
         />
         <Route
+          path="cliente-360/inicial"
+          element={
+            <Suspense fallback={espera}>
+              <Clientes360 tela="inicial" />
+            </Suspense>
+          }
+        />
+        <Route
           path="cliente-360/revisao"
           element={
             <Suspense fallback={espera}>

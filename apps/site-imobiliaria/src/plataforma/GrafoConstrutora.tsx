@@ -1,71 +1,95 @@
-import { useId } from "react";
+import { useMemo, useState } from "react";
 import type { api } from "../lib/api";
+import TelaGrafo from "./TelaGrafo";
 
-type Grafo = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>["grafo"];
-const tipos = ["construtora", "empreendimento", "cidade", "obra"] as const;
-const cores = { construtora: "#6b4e8e", empreendimento: "#24748e", cidade: "#365d40", obra: "#95621f" };
-const nomes = {
-  construtora: "Empresas na fonte",
-  empreendimento: "Empreendimentos",
-  cidade: "Cidades",
-  obra: "Nossas obras",
+type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
+const categorias = {
+  construtora: { nome: "Empresas na fonte", cor: "#0E6B57" },
+  empreendimento: { nome: "Empreendimentos", cor: "#8FB0F2" },
+  cidade: { nome: "Cidades", cor: "#2F6FDB" },
+  obra: { nome: "Nossas obras", cor: "#E0892E" },
 };
-export default function GrafoConstrutora({ dados }: { dados: Grafo }) {
-  const id = useId();
-  if (!dados.nos.length)
-    return <p>Sem relações disponíveis neste recorte. Conecte obras ou confira as fontes na Central.</p>;
-  const grupos = tipos.map((tipo) => dados.nos.filter((n) => n.tipo === tipo));
-  const altura = Math.max(300, ...grupos.map((g) => g.length * 55 + 70));
-  const pontos = new Map(
-    grupos.flatMap((g, col) =>
-      g.map(
-        (n, i) => [n.id, { x: 125 + col * 245, y: 70 + ((i + 0.5) * (altura - 90)) / Math.max(1, g.length) }] as const,
-      ),
-    ),
+type Tipo = keyof typeof categorias;
+export default function GrafoConstrutora({
+  dados,
+  empreendimentos,
+  obras,
+}: {
+  dados: Dados["grafo"];
+  empreendimentos: Dados["empreendimentos"];
+  obras: Dados["obras"];
+}) {
+  const [busca, setBusca] = useState("");
+  const [visiveis, setVisiveis] = useState<Set<string>>(new Set(Object.keys(categorias)));
+  const [selecionado, setSelecionado] = useState<string | null>(null);
+  const grafo = useMemo(
+    () => ({
+      nos: dados.nos.map((n) => {
+        const empreendimento = empreendimentos.find((e) => n.id === `externo:${e.id}` || n.id === `empresa:${e.id}`);
+        const obra = obras.find((o) => n.id === `obra:${o.id}`);
+        return {
+          ...n,
+          peso: Math.min(7, 3 + dados.arestas.filter((a) => a.origem === n.id || a.destino === n.id).length),
+          detalhe: empreendimento
+            ? `${empreendimento.cidade} · ${empreendimento.situacaoFonte}. Empresa atribuída pela fonte; identidade não conciliada. Assinatura: ${empreendimento.assinadoEm ?? "não informada"}.`
+            : obra
+              ? `${obra.cidade} · ${obra.situacao}`
+              : "Relação territorial observada; não comprova venda ou entrega.",
+          link: empreendimento?.url ?? obra?.link ?? null,
+        };
+      }),
+      arestas: dados.arestas.map((a) => ({ de: a.origem, para: a.destino, tipo: a.relacao })),
+    }),
+    [dados, empreendimentos, obras],
   );
+  const ativo = selecionado && dados.nos.some((n) => n.id === selecionado && visiveis.has(n.tipo)) ? selecionado : null;
+  if (!dados.nos.length)
+    return <p>Sem relações disponíveis neste recorte. Consulte o histórico ou confira as fontes.</p>;
   return (
-    <div className="ict-grafo">
-      <svg viewBox={`0 0 1000 ${altura}`} role="img" aria-labelledby={`${id}-titulo ${id}-desc`}>
-        <title id={`${id}-titulo`}>Relações territoriais da construtora</title>
-        <desc id={`${id}-desc`}>
-          Empresas e empreendimentos observados ligados às cidades e às nossas obras. Os detalhes e links estão nas
-          tabelas da página. Nenhuma linha representa venda ou entrega.
-        </desc>
-        {tipos.map((t, i) => (
-          <text key={t} x={125 + i * 245} y="25" textAnchor="middle" fontSize="16" fontWeight="600">
-            {nomes[t]}
-          </text>
+    <>
+      <label>
+        Procurar no grafo da construtora
+        <input
+          className="plat-campo"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Empresa, empreendimento, cidade ou obra"
+        />
+      </label>
+      <fieldset className="plat-filtros" aria-label="Tipos de nó da construtora">
+        {(Object.keys(categorias) as Tipo[]).map((tipo) => (
+          <button
+            key={tipo}
+            type="button"
+            aria-pressed={visiveis.has(tipo)}
+            onClick={() =>
+              setVisiveis((atual) => {
+                const novo = new Set(atual);
+                if (novo.has(tipo)) novo.delete(tipo);
+                else novo.add(tipo);
+                return novo;
+              })
+            }
+          >
+            <span className="grafo-cor" style={{ background: categorias[tipo].cor }} aria-hidden="true" />
+            {categorias[tipo].nome} {dados.nos.filter((n) => n.tipo === tipo).length}
+          </button>
         ))}
-        {dados.arestas.map((a) => {
-          const de = pontos.get(a.origem),
-            ate = pontos.get(a.destino);
-          return de && ate ? (
-            <line
-              key={`${a.origem}:${a.destino}`}
-              x1={de.x}
-              y1={de.y}
-              x2={ate.x}
-              y2={ate.y}
-              stroke="#b7c4bd"
-              strokeWidth="1.5"
-            >
-              <title>{a.relacao}</title>
-            </line>
-          ) : null;
-        })}
-        {dados.nos.map((n) => {
-          const pt = pontos.get(n.id)!;
-          return (
-            <g key={n.id}>
-              <rect x={pt.x - 104} y={pt.y - 17} width="208" height="34" rx="8" fill={cores[n.tipo]} />
-              <text x={pt.x} y={pt.y + 5} textAnchor="middle" fill="white" fontSize="13">
-                {n.rotulo.length > 26 ? `${n.rotulo.slice(0, 25)}…` : n.rotulo}
-              </text>
-              <title>{n.rotulo}</title>
-            </g>
-          );
-        })}
-      </svg>
-    </div>
+      </fieldset>
+      <TelaGrafo
+        dados={grafo}
+        categorias={categorias}
+        visiveis={visiveis}
+        busca={busca}
+        selecionado={ativo}
+        aoSelecionar={setSelecionado}
+        orientacao={
+          <p>
+            Selecione um nó para explorar as relações e abrir a fonte. Empresas com o mesmo nome permanecem separadas
+            até confirmar a identidade. Proximidade territorial não comprova concorrência, venda ou entrega.
+          </p>
+        }
+      />
+    </>
   );
 }
