@@ -25,7 +25,14 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
           nome: "EMPREENDIMENTO-FICTICIO-COM-NOME-EXTENSO-PARA-VALIDAR-LARGURA-DA-TABELA",
           construtora: "Empresa fictícia",
           cidade: "Tangará da Serra",
-          situacao: "Em estudo",
+          situacaoFonte: "Em estudo",
+          origem: "site",
+          unidades: null,
+          valorPorUnidade: null,
+          naturezaValor: null,
+          area: null,
+          quartos: null,
+          assinadoEm: null,
           url: "https://example.com/empreendimento-ficticio",
         });
     }
@@ -35,17 +42,35 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await page.getByRole("link", { name: /Inteligência da construtora: explorar/ }).click();
   await expect(page.getByRole("heading", { name: "Construir com visão de mercado" })).toBeVisible();
   await expect(page.getByText("Sem base validada", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Diagnóstico territorial" })).toBeVisible();
+  await page.getByLabel("Ordenar municípios").selectOption("unidades");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar diagnóstico e fontes" }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe("diagnostico-construtora.json");
   await page.getByLabel("Período", { exact: true }).selectOption("historico");
   await expect(page.getByText("Atualizando o recorte…")).toHaveCount(0);
   await page.getByRole("button", { name: "Grafo da construtora", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "O segundo grafo do negócio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Grafo estratégico da construtora" })).toBeVisible();
   await expect(page.getByRole("img", { name: /Relações territoriais/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
     true,
   );
+  await page.getByRole("button", { name: "Contexto de demanda", exact: true }).click();
+  await page.getByLabel("Selecionar nó do grafo").selectOption("evidencia:aeroporto-diamantino");
+  await expect(
+    page.getByRole("heading", { name: "Novo aeroporto · investimento estimado de R$ 26,95 milhões" }),
+  ).toBeVisible();
+  await expect(page.getByText("2026-10-24", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Limpar filtros do grafo" }).click();
+  await expect(page.getByRole("heading", { name: "Como ler", exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("construtora-grafo.png"), fullPage: true });
   await page.getByRole("button", { name: "Fontes e referências", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Financiamento habitacional observado" })).toBeVisible();
+  await page.getByLabel("Tema da fonte").selectOption("Contratações");
+  await expect(page.getByRole("heading", { name: "PNCP · Contratações públicas" })).toBeVisible();
+  await page.getByText("Dados, acesso e próximo passo", { exact: true }).click();
+  await expect(page.getByText("API pública documentada", { exact: false })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("fontes-estrategicas.png"), fullPage: true });
   await expect(page.getByText(/Não há ranking de bairros mais vendidos/)).toBeVisible();
   await page.getByLabel("Cidade", { exact: true }).selectOption("Sapezal");
   await expect(page.getByText("Atualizando o recorte…")).toHaveCount(0);

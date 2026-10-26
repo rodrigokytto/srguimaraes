@@ -12,6 +12,7 @@ export type NoInterativo = {
   peso?: number;
   alerta?: boolean;
   detalhe?: string;
+  campos?: { nome: string; valor: string }[];
   link?: string | null;
 };
 type Tipo = string;
@@ -229,6 +230,16 @@ export default function TelaGrafo(props: {
             </span>
             <h2>{sel.rotulo}</h2>
             <p style={{ margin: 0 }}>{sel.detalhe}</p>
+            {sel.campos && sel.campos.length > 0 && (
+              <dl className="ict-detalhes">
+                {sel.campos.map((campo) => (
+                  <div key={campo.nome}>
+                    <dt>{campo.nome}</dt>
+                    <dd>{campo.valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             {sel.link &&
               (sel.link.startsWith("/") ? (
                 <Link className="plat-botao sec peq" to={sel.link}>

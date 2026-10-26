@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import { DiagnosticoTerritorial, FontesEstrategicas } from "./EstrategiaConstrutora";
 import "./grupo.css";
 import "./inteligencia-construtora.css";
 
@@ -146,6 +147,7 @@ export default function InteligenciaConstrutora() {
           </nav>
           {aba === "visao" && (
             <>
+              <DiagnosticoTerritorial dados={d} />
               <section className="grupo-cartao">
                 <h2>Próximos estudos</h2>
                 <p className="grupo-ajuda">
@@ -247,13 +249,14 @@ export default function InteligenciaConstrutora() {
           )}
           {aba === "grafo" && (
             <section className="ict-painel-grafo">
-              <h2>O segundo grafo do negócio</h2>
+              <h2>Grafo estratégico da construtora</h2>
               <p>
-                Cidades conectam nossas obras às empresas e empreendimentos observados. Proximidade no grafo indica
-                relação territorial, sem comprovar concorrência direta.
+                Explore o território, as empresas atribuídas pelas fontes, a situação dos empreendimentos e seus
+                indicadores. Cada ligação informa a natureza da relação; empresas homônimas continuam separadas até
+                confirmar sua identidade.
               </p>
               <Suspense fallback={<Carregando texto="Organizando o grafo…" />}>
-                <GrafoConstrutora dados={d.grafo} empreendimentos={d.empreendimentos} obras={d.obras} />
+                <GrafoConstrutora dados={d.grafo} />
               </Suspense>
               <p className="grupo-ajuda">
                 A tabela abaixo oferece os mesmos empreendimentos e fontes, sem depender do desenho.
@@ -347,6 +350,7 @@ export default function InteligenciaConstrutora() {
 function Referencias({ dados: d }: { dados: Dados }) {
   return (
     <>
+      <FontesEstrategicas dados={d} />
       <section className="grupo-cartao">
         <h2>Financiamento habitacional observado</h2>
         <p>

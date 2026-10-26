@@ -1,3 +1,4 @@
+import { enriquecerInteligencia } from "./inteligencia-estrategica.ts";
 import type { Obra, StatusObra } from "./tipos.ts";
 
 /** Contrato de leitura entre negócios: só dados públicos e referências agregadas. */
@@ -204,7 +205,7 @@ export function construirInteligencia(c: {
         link: "/plataforma/construtora/inteligencia",
       });
   }
-  return {
+  const resultado = {
     atualizadoEm: c.agora.toISOString(),
     cidades: CIDADES_INTELIGENCIA,
     cidade: c.cidade ?? null,
@@ -248,4 +249,5 @@ export function construirInteligencia(c: {
     oportunidades,
     grafo: { nos: [...nos.values()], arestas, limitado },
   };
+  return { ...resultado, ...enriquecerInteligencia(resultado) };
 }
