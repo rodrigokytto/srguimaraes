@@ -45,7 +45,7 @@ export function projetarSinais(
     const limite = id === "pncp" ? 86400000 : 30 * 86400000;
     return {
       id,
-      estado: f?.estado ?? "pendente",
+      estado: f?.tentativaEm ? f.estado : "pendente",
       coletadoEm: f?.coletadoEm ?? null,
       tentativaEm: f?.tentativaEm ?? null,
       parcial: f?.parcial ?? false,

@@ -137,3 +137,17 @@ it("sinais respeitam cidade e prazo, sem depender do filtro de empreendimentos",
   expect(d.populacao).toHaveLength(1);
   expect(d.fontes.find((f) => f.id === "pncp")?.desatualizada).toBe(true);
 });
+
+it("fonte ainda não consultada permanece pendente após coleta de outra fonte", async () => {
+  const { projetarSinais } = await import("./sinais-publicos.ts");
+  const vazia = {
+    dados: null,
+    coletadoEm: null,
+    tentativaEm: "",
+    estado: "falha" as const,
+    parcial: false,
+    historico: [],
+  };
+  const s = { fontes: { ibge: vazia, sinapi: vazia, pncp: vazia } };
+  expect(projetarSinais(s, () => true, new Date()).fontes.every((f) => f.estado === "pendente")).toBe(true);
+});
