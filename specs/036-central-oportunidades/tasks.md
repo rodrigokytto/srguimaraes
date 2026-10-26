@@ -8,5 +8,5 @@
 - [x] Interface completa
 - [x] Proposta, contrato, recebimentos, custos e estornos
 - [x] Testes PostgreSQL/RLS e jornadas
-- [ ] Publicação da imagem validada e conferência no domínio público
+- [x] Publicação da imagem validada e conferência no domínio público
 - [x] Documentação operacional e verificação geral
