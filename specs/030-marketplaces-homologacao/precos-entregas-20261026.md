@@ -11,7 +11,7 @@ Data: 26/10/2026, America/Cuiaba. Esta análise separa capacidade documentada, t
 ## Mercado Livre: recursos corretos
 
 1. Identidade e especificação do anúncio: `GET /items/{id}`. Não tentar variantes de rede/credencial para contornar 403. Conferir ID, condição nova, marca/modelo, embalagem e variação exata.
-2. Preço vigente: `GET /items/{id}/sale_price?context=channel_marketplace`. A documentação anuncia a descontinuação de `price/base_price/original_price` em `/items`. O adaptador atual ainda lê `price`: precisa migrar, com testes, após validar o acesso oficial. A documentação de preços admite token de outro vendedor, retirando metadados privados da promoção; isso não garante acesso à aplicação atual. O diagnóstico testa o recurso como capacidade independente, sem substituir a leitura negada nem habilitar coleta.
+2. Preço vigente: `GET /items/{id}/sale_price?context=channel_marketplace`. O adaptador passa a exigir o preço oficial BRL em centavos desse recurso, sem depender do campo legado `price` em `/items`. Recusa no preço interrompe a coleta, com etapa `preco`, sem reaproveitar valor antigo. A documentação admite token de outro vendedor, retirando metadados privados da promoção; isso não garante acesso à aplicação atual. Testes de contrato não substituem homologação real de anúncio, preço e frete.
 3. Escalas de quantidade: quando aplicável e elegível, consultar preço por quantidade no contexto `channel_marketplace,user_type_business` e `quantity`. Não presumir que conta/fornecedor tenham condições B2B ou que descontos sejam universais.
 4. Frete/entrega para CEP: `GET /items/{id}/shipping_options?zip_code={cep}`. A documentação descreve estimativa de UM artigo. Não multiplicar frete ou prometer entrega do lote. Não confundir endpoint de custo do vendedor com custo do comprador.
 5. Para homologar: anúncio válido; preço oficial BRL com precisão de centavos; resposta de frete com CEP correspondente; disponibilidade/variação explícitas; data/hora e escopo de quantidade. Se o frete não estiver disponível, mostrar pendência e excluir de ranking de custo entregue.
@@ -67,6 +67,16 @@ A documentação de Busca de itens atualizada em 31/08/2026 estabelece `/items/b
 O relatório contém somente cenário, HTTP, categoria de recusa, quantidade da amostra e códigos dos elementos do lote. Identidade da conta, contatos, tokens e corpos brutos são descartados. Cada recurso é consultado uma vez, por GET, com o token da conexão da empresa; 429 encerra a matriz. O diagnóstico não salva ofertas nem monitoramentos, não homologa ou habilita agentes e não envia compras ou mensagens. A renovação normal da conexão continua a cargo do componente OAuth existente.
 
 Os testes verificam ausência de dados pessoais e segredos na saída, separação de capacidades, recusa interna no lote e interrupção por limite. A imagem de diagnóstico e a execução são registradas nas evidências operacionais locais; nenhuma promoção do serviço público é necessária para esse ensaio.
+
+### Continuidade das integrações completas
+
+O responsável confirmou o escopo de todas as categorias de materiais. Isso permite ampliar a pesquisa e os adaptadores permitidos, mas não representa consentimento dos titulares de contas de fornecedores. Novas fontes seguem pendentes até teste real autorizado.
+
+O diagnóstico agora informa `estadoCatalogo`: `sem_oferta` somente quando o produto está ativo e `buy_box_winner` é explicitamente nulo; `produto_inativo` quando o provedor informa inatividade; `formato_desconhecido` para estrutura incompatível ou campos ausentes; `oferta_sem_preco` e `oferta_com_preco` para ofertas interpretadas. O retorno continua sem identidade, corpo bruto ou valor comercial. Fonte oficial: https://developers.mercadolivre.com.br/buscador-de-produtos.
+
+O caminho oficial de Magalu com gateway próprio exige onboarding comercial, campanha B2B e credenciais associadas à campanha antes do acesso. A documentação recomenda credenciais distintas entre campanhas e homologação em staging. A construtora ainda precisa informar titular comercial e confirmar elegibilidade para compras internas. Não implementar endpoints adivinhados nem misturar API seller e programa de catálogo. Fontes: https://institucional.magaluempresas.com.br/api-gateway-interno e https://b2b-platform-docs.luizalabs.com/.
+
+Próximas homologações externas: campanha Magalu; fornecedor com consentimento para o próprio catálogo ML; catálogo ou arquivo de fornecedor local; cobertura de entrega em TGA por produto e quantidade. Nenhuma delas é marcada ativa apenas por preparação da interface.
 
 ### Esclarecer lote e referência atual de catálogo
 

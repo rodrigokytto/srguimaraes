@@ -19,11 +19,11 @@ const limpar = (s: string) =>
 export class ErroLeituraLoja extends Error {
   readonly statusHttp: number;
   readonly recusa: "politica" | "acesso_negado" | "escopos" | "desconhecido";
-  readonly etapa: "anuncio" | "frete" | "fonte";
+  readonly etapa: "anuncio" | "preco" | "frete" | "fonte";
   readonly motivo: "acesso" | "anuncio" | "provedor";
   constructor(
     status: number,
-    etapa: "anuncio" | "frete" | "fonte" = "fonte",
+    etapa: ErroLeituraLoja["etapa"] = "fonte",
     recusa: ErroLeituraLoja["recusa"] = "desconhecido",
   ) {
     super("A leitura foi recusada pelo provedor.");
@@ -82,7 +82,13 @@ async function ler(url: string, buscar: typeof fetch, token?: string) {
     }
     throw new ErroLeituraLoja(
       r.status,
-      u.pathname.endsWith("/shipping_options") ? "frete" : u.pathname.startsWith("/items/") ? "anuncio" : "fonte",
+      u.pathname.endsWith("/shipping_options")
+        ? "frete"
+        : u.pathname.endsWith("/sale_price")
+          ? "preco"
+          : u.pathname.startsWith("/items/")
+            ? "anuncio"
+            : "fonte",
       recusa,
     );
   }
@@ -196,7 +202,6 @@ const itemMl = z.object({
   status: z.literal("active"),
   condition: z.literal("new"),
   currency_id: z.literal("BRL"),
-  price: z.number().positive().max(1_000_000_000),
   available_quantity: z.number().nonnegative(),
   title: z.string().min(3),
   permalink: z.url().refine((v) => {
@@ -234,13 +239,17 @@ export async function coletarMercadoLivre(
   const itens = monitoramentos.filter((m) => m.provedor === "mercadolivre");
   if (!itens.length || itens.length > 10) throw Error("Configure de um a dez itens Mercado Livre antes da coleta.");
   const registros: ColetaFonteSuprimentos["registros"] = [];
+  let paginas = 0;
   for (const m of itens) {
     if (!/^MLB\d{6,14}$/.test(m.codigo) || !/^\d{8}$/.test(m.cep)) throw Error("Monitoramento inválido.");
     const bruto = await ler(`${ML}/items/${m.codigo}`, buscar, token),
       d = itemMl.parse(JSON.parse(bruto.texto));
     if (d.id !== m.codigo) throw Error("Item retornado não corresponde ao monitoramento.");
-    const centavos = Math.round(d.price * 100);
-    if (Math.abs(centavos / 100 - d.price) > 0.000001) throw Error("Preço fora da precisão monetária.");
+    const preco = await diagnosticarPrecoMercadoLivre(m.codigo, token, buscar);
+    if (preco.http !== 200 || preco.valorCentavos === undefined)
+      throw new ErroLeituraLoja(preco.http, "preco", preco.recusa);
+    const centavos = preco.valorCentavos;
+    paginas += 2;
     const r: ColetaFonteSuprimentos["registros"][number] = {
       id: `ml:${m.codigo}:${m.cep}`,
       codigo: Number(m.codigo.slice(3)),
@@ -249,7 +258,7 @@ export async function coletarMercadoLivre(
       natureza: "preco_anunciado",
       url: d.permalink.replace(/^http:/, "https:"),
       valorCentavos: centavos,
-      valorOriginalReais: d.price,
+      valorOriginalReais: centavos / 100,
       unidade: "1 artigo do anúncio; conferir embalagem",
       cep: m.cep,
       disponibilidade: d.available_quantity > 0 ? "anunciada" : "indisponivel",
@@ -262,6 +271,7 @@ export async function coletarMercadoLivre(
     const entrega = fretes.parse(
       JSON.parse((await ler(`${ML}/items/${m.codigo}/shipping_options?zip_code=${m.cep}`, buscar, token)).texto),
     );
+    paginas++;
     if (entrega.destination.zip_code !== m.cep) throw Error("Destino da estimativa não corresponde ao monitoramento.");
     const op = entrega.options
       .filter((o) => o.currency_id === "BRL" && o.shipping_option_type === "address" && o.cost <= 1_000_000_000)
@@ -282,7 +292,7 @@ export async function coletarMercadoLivre(
       descricao:
         "API oficial, itens identificados e sem variação. Frete e prazo são estimativas para um único artigo/embalagem e CEP informado; não valem para o lote da obra. Sem benefícios personalizados de comprador, reserva ou compra.",
       parcial: true,
-      paginas: itens.length * 2,
+      paginas,
       totalInformado: itens.length,
       rejeitados: 0,
     },
@@ -350,6 +360,7 @@ export async function diagnosticarPrecoMercadoLivre(
     return { http: 200, valorCentavos, moeda: d.currency_id };
   } catch (e) {
     if (e instanceof ErroLeituraLoja) return { http: e.statusHttp, recusa: e.recusa };
+    if (e instanceof ErroColetaAdiada) throw e;
     throw Error("Não foi possível validar o preço oficial.");
   }
 }
@@ -367,6 +378,12 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
     chavesLote?: string[];
     ofertaCatalogoPresente?: boolean;
     precoCatalogoInformado?: boolean;
+    estadoCatalogo?:
+      | "sem_oferta"
+      | "produto_inativo"
+      | "formato_desconhecido"
+      | "oferta_sem_preco"
+      | "oferta_com_preco";
   }[] = [];
   let usuario: number | undefined;
   const codigo = "MLB4477246229";
@@ -428,6 +445,21 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
           );
       }
       const envelope = z.record(z.string(), z.unknown()).safeParse(d);
+      const precoCatalogoInformado =
+        produto.success &&
+        produto.data.buy_box_winner.currency_id === "BRL" &&
+        produto.data.buy_box_winner.price !== undefined &&
+        Math.abs(Math.round(produto.data.buy_box_winner.price * 100) / 100 - produto.data.buy_box_winner.price) <
+          0.000001;
+      const estadoCatalogo = produto.success
+        ? precoCatalogoInformado
+          ? ("oferta_com_preco" as const)
+          : ("oferta_sem_preco" as const)
+        : envelope.success && envelope.data.status === "inactive"
+          ? ("produto_inativo" as const)
+          : envelope.success && envelope.data.status === "active" && envelope.data.buy_box_winner === null
+            ? ("sem_oferta" as const)
+            : ("formato_desconhecido" as const);
       const chaveLista = envelope.success
         ? ["results", "items", "data"].find((chave) => Array.isArray(envelope.data[chave]))
         : undefined;
@@ -448,13 +480,8 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
         ...(cenario === "produto_catalogo"
           ? {
               ofertaCatalogoPresente: produto.success,
-              precoCatalogoInformado:
-                produto.success &&
-                produto.data.buy_box_winner.currency_id === "BRL" &&
-                produto.data.buy_box_winner.price !== undefined &&
-                Math.abs(
-                  Math.round(produto.data.buy_box_winner.price * 100) / 100 - produto.data.buy_box_winner.price,
-                ) < 0.000001,
+              precoCatalogoInformado,
+              estadoCatalogo,
             }
           : {}),
         ...(cenario === "lote"
