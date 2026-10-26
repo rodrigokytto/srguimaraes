@@ -35,3 +35,7 @@ Somente nova migration `ia/0003_pesquisa_documental.sql`, que cria índice parci
 - Fiscal com PostgreSQL real: seis jornadas aprovadas.
 - Conhecimento: duas jornadas aprovadas; três testes PostgreSQL nativo para busca, isolamento e identificadores SQL.
 - Construção em nuvem: smoke da imagem, scanner de vulnerabilidades e inventário de componentes antes da publicação. Resultado e identificadores registrados no manifesto de liberação ao concluir.
+
+## Conciliação da publicação paralela
+
+Antes da promoção, a proteção por revisão detectou a atualização `casanova-teste-00150-fax`, commit `d2d654256e05d9bef811194c9fa9a0f040ab86b3`. A promoção foi impedida sem alterar o tráfego. Os 20 arquivos dessa atualização foram incorporados: acompanhamento regional, novas coletas, inteligência da construtora e testes correspondentes. Nenhuma migration adicional. A revisão de reversão passa a ser `casanova-teste-00150-fax`. A imagem final é novamente construída e examinada sobre essa conciliação.

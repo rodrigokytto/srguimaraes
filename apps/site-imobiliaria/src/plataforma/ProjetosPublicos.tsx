@@ -109,6 +109,12 @@ export default function ProjetosPublicos({ projetos }: { projetos: Projeto[] }) 
                         {p.municipios.map((m) => m.cidade).join(" · ")} · {p.orgao}
                       </small>
                       <small>ID: {p.id}</small>
+                      <small>
+                        Observado em:{" "}
+                        {p.observadoEm
+                          ? new Date(p.observadoEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })
+                          : "coleta anterior sem data individual"}
+                      </small>
                     </td>
                     <td>
                       {p.etapa}

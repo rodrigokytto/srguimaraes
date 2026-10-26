@@ -25,6 +25,7 @@ export function DiagnosticoTerritorial({ dados: d }: { dados: Dados }) {
               coletadoEm: d.cobertura.coletadoEm,
               diagnosticos: d.diagnosticos,
               sinaisPublicos: d.sinais,
+              acompanhamento: d.acompanhamento,
               operacaoPropria: d.operacao,
               fontes: d.fontesEstrategicas,
               contextoEditorial: d.contextoVerificado,
