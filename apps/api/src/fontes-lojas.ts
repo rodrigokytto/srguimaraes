@@ -365,6 +365,8 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
     statusItens?: number[];
     estruturaLote?: string;
     chavesLote?: string[];
+    ofertaCatalogoPresente?: boolean;
+    precoCatalogoInformado?: boolean;
   }[] = [];
   let usuario: number | undefined;
   const codigo = "MLB4477246229";
@@ -373,7 +375,7 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
     ["busca", "/sites/MLB/search?q=argamassa&limit=1"],
     ["catalogo", "/products/search?site_id=MLB&q=argamassa&limit=1"],
     ["anuncio", `/items/${codigo}`],
-    ["lote", `/items/bulk?ids=${codigo}&attributes=body.id,body.status`],
+    ["lote", `/items/bulk?ids=${codigo}`],
     ["preco", `/items/${codigo}/sale_price?context=channel_marketplace`],
     ["frete", `/items/${codigo}/shipping_options?zip_code=78300000`],
     ["itens_proprios", ""],
@@ -392,6 +394,28 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
         if (perfil.success) usuario = perfil.data.id;
       }
       const lista = z.object({ results: z.array(z.unknown()).max(100) }).safeParse(d);
+      if (cenario === "catalogo" && lista.success) {
+        const produto = z.object({ id: z.string().regex(/^MLB\d{6,14}$/) }).safeParse(lista.data.results[0]);
+        if (produto.success) cenarios.push(["produto_catalogo", `/products/${produto.data.id}`]);
+      }
+      const produto = z
+        .object({
+          status: z.literal("active"),
+          buy_box_winner: z.object({
+            item_id: z.string().regex(/^MLB\d{6,14}$/),
+            price: z.number().positive().max(1_000_000_000).optional(),
+            currency_id: z.string().optional(),
+          }),
+        })
+        .safeParse(d);
+      if (cenario === "produto_catalogo" && produto.success) {
+        const item = produto.data.buy_box_winner.item_id;
+        cenarios.push(
+          ["anuncio_catalogo", `/items/${item}`],
+          ["preco_catalogo", `/items/${item}/sale_price?context=channel_marketplace`],
+          ["frete_catalogo", `/items/${item}/shipping_options?zip_code=78300000`],
+        );
+      }
       if (cenario === "itens_proprios" && lista.success) {
         const proprio = z
           .string()
@@ -421,6 +445,18 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
         cenario,
         http: 200,
         ...(lista.success ? { quantidade: lista.data.results.length } : {}),
+        ...(cenario === "produto_catalogo"
+          ? {
+              ofertaCatalogoPresente: produto.success,
+              precoCatalogoInformado:
+                produto.success &&
+                produto.data.buy_box_winner.currency_id === "BRL" &&
+                produto.data.buy_box_winner.price !== undefined &&
+                Math.abs(
+                  Math.round(produto.data.buy_box_winner.price * 100) / 100 - produto.data.buy_box_winner.price,
+                ) < 0.000001,
+            }
+          : {}),
         ...(cenario === "lote"
           ? {
               estruturaLote: Array.isArray(d) ? "lista" : (chaveLista ?? "outro"),

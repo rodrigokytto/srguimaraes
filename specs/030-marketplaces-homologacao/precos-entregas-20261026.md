@@ -67,3 +67,9 @@ A documentação de Busca de itens atualizada em 31/08/2026 estabelece `/items/b
 O relatório contém somente cenário, HTTP, categoria de recusa, quantidade da amostra e códigos dos elementos do lote. Identidade da conta, contatos, tokens e corpos brutos são descartados. Cada recurso é consultado uma vez, por GET, com o token da conexão da empresa; 429 encerra a matriz. O diagnóstico não salva ofertas nem monitoramentos, não homologa ou habilita agentes e não envia compras ou mensagens. A renovação normal da conexão continua a cargo do componente OAuth existente.
 
 Os testes verificam ausência de dados pessoais e segredos na saída, separação de capacidades, recusa interna no lote e interrupção por limite. A imagem de diagnóstico e a execução são registradas nas evidências operacionais locais; nenhuma promoção do serviço público é necessária para esse ensaio.
+
+### Esclarecer lote e referência atual de catálogo
+
+O primeiro ensaio em lote respondeu 200, mas a projeção `attributes=body.id,body.status` não permitiu identificar o resultado individual. A continuação remove essa projeção, conservando os limites de tamanho da resposta e sem registrar o corpo bruto. Não interpretar ausência de código como sucesso.
+
+Como o catálogo técnico respondeu, a matriz pode consultar o primeiro produto retornado e seu `buy_box_winner`, conforme a documentação de Buscador de produtos. Somente um produto ativo e com anúncio identificado pelo provedor gera os controles de detalhe, preço e frete; o relatório guarda apenas presença de oferta/preço válido e códigos HTTP, nunca identidade de vendedor ou conteúdo bruto. Isso verifica se a referência anterior era um caso isolado e não presume direito irrestrito de leitura. São no máximo 14 consultas GET na mesma conexão; 429 encerra o ensaio. Fonte: https://developers.mercadolivre.com.br/pt_br/publicacao-de-produtos/buscador-de-produtos.

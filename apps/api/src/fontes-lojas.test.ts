@@ -2,6 +2,34 @@ import { describe, expect, it, vi } from "vitest";
 import { coletarHiperliga, coletarMercadoLivre, diagnosticarCenariosMercadoLivre } from "./fontes-lojas.ts";
 
 describe("cenários privados de leitura Mercado Livre", () => {
+  it("confere lote sem projeção de campos e oferta do catálogo, sem divulgar produto ou vendedor", async () => {
+    const buscar = vi.fn<typeof fetch>(async (url) => {
+      const u = new URL(String(url));
+      if (u.pathname === "/users/me") return Response.json({ id: 123456 });
+      if (u.pathname === "/items/bulk") {
+        expect(u.searchParams.has("attributes")).toBe(false);
+        return Response.json([{ status_code: 403, body: { error: "access_denied" } }]);
+      }
+      if (u.pathname === "/products/search") return Response.json({ results: [{ id: "MLB123456789" }] });
+      if (u.pathname === "/products/MLB123456789")
+        return Response.json({
+          status: "active",
+          buy_box_winner: { item_id: "MLB987654321", price: 29.9, currency_id: "BRL" },
+          seller_id: 654321,
+        });
+      return Response.json({ results: [] });
+    });
+    const r = await diagnosticarCenariosMercadoLivre("token-ficticio", buscar);
+    expect(r.find((c) => c.cenario === "lote")).toMatchObject({ statusItens: [403] });
+    expect(r.find((c) => c.cenario === "produto_catalogo")).toMatchObject({
+      ofertaCatalogoPresente: true,
+      precoCatalogoInformado: true,
+    });
+    expect(r.find((c) => c.cenario === "anuncio_catalogo")).toMatchObject({ http: 200 });
+    expect(r.find((c) => c.cenario === "frete_catalogo")).toMatchObject({ http: 200 });
+    expect(JSON.stringify(r)).not.toMatch(/MLB123456789|MLB987654321|654321|123456|29\.9/);
+  });
+
   it("separa capacidades e usa somente GET autenticado, sem registrar identidade ou resposta bruta", async () => {
     const buscar = vi.fn<typeof fetch>(async (url) => {
       const u = new URL(String(url));
