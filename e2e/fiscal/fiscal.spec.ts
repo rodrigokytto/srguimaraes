@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
+test.afterEach(async ({ page }) => {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((page.viewportSize()?.width ?? 0) + 2);
+});
+
 test("recibo confirmado cria entrega e mantém rascunho sem envio", async ({ page }, info) => {
   const rotulo = `${info.project.name}-${randomUUID().slice(0, 8)}`;
   await page.goto("/plataforma/fiscal");
