@@ -33,6 +33,26 @@ describe("cenários privados de leitura Mercado Livre", () => {
     expect(buscar).toHaveBeenCalledTimes(1);
     expect(r).toEqual([{ cenario: "conta", http: 429, recusa: "limite" }]);
   });
+
+  it("reconhece envelope de lote sem confundir HTTP externo com acesso e usa anúncio próprio somente como controle", async () => {
+    const buscar = vi.fn<typeof fetch>(async (url) => {
+      const u = new URL(String(url));
+      if (u.pathname === "/users/me") return Response.json({ id: 123456 });
+      if (u.pathname === "/items/bulk")
+        return Response.json({ results: [{ code: 403, body: { contato: "privado" } }] });
+      if (u.pathname === "/users/123456/items/search") return Response.json({ results: ["MLB99999999"] });
+      return Response.json({});
+    });
+    const r = await diagnosticarCenariosMercadoLivre("token-ficticio", buscar);
+    expect(r.find((c) => c.cenario === "lote")).toMatchObject({
+      http: 200,
+      statusItens: [403],
+      estruturaLote: "results",
+    });
+    expect(r.find((c) => c.cenario === "anuncio_proprio")).toMatchObject({ http: 200 });
+    expect(r.find((c) => c.cenario === "preco_proprio")).toMatchObject({ http: 200 });
+    expect(JSON.stringify(r)).not.toMatch(/MLB99999999|privado|123456/);
+  });
 });
 
 const produto = {

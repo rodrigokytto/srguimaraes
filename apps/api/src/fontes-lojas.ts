@@ -363,10 +363,12 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
     recusa?: ErroLeituraLoja["recusa"] | "limite" | "formato_ou_rede";
     quantidade?: number;
     statusItens?: number[];
+    estruturaLote?: string;
+    chavesLote?: string[];
   }[] = [];
   let usuario: number | undefined;
   const codigo = "MLB4477246229";
-  const cenarios = [
+  const cenarios: [string, string][] = [
     ["conta", "/users/me"],
     ["busca", "/sites/MLB/search?q=argamassa&limit=1"],
     ["catalogo", "/products/search?site_id=MLB&q=argamassa&limit=1"],
@@ -375,7 +377,7 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
     ["preco", `/items/${codigo}/sale_price?context=channel_marketplace`],
     ["frete", `/items/${codigo}/shipping_options?zip_code=78300000`],
     ["itens_proprios", ""],
-  ] as const;
+  ];
   for (const [cenario, caminho] of cenarios) {
     if (cenario === "itens_proprios" && !usuario) continue;
     try {
@@ -390,15 +392,55 @@ export async function diagnosticarCenariosMercadoLivre(token: string, buscar: ty
         if (perfil.success) usuario = perfil.data.id;
       }
       const lista = z.object({ results: z.array(z.unknown()).max(100) }).safeParse(d);
+      if (cenario === "itens_proprios" && lista.success) {
+        const proprio = z
+          .string()
+          .regex(/^MLB\d{6,14}$/)
+          .safeParse(lista.data.results[0]);
+        if (proprio.success)
+          cenarios.push(
+            ["anuncio_proprio", `/items/${proprio.data}`],
+            ["preco_proprio", `/items/${proprio.data}/sale_price?context=channel_marketplace`],
+          );
+      }
+      const envelope = z.record(z.string(), z.unknown()).safeParse(d);
+      const chaveLista = envelope.success
+        ? ["results", "items", "data"].find((chave) => Array.isArray(envelope.data[chave]))
+        : undefined;
+      const valoresLote = Array.isArray(d) ? d : chaveLista && envelope.success ? envelope.data[chaveLista] : null;
       const lote = z
-        .array(z.object({ status_code: z.number().int().min(100).max(599) }))
+        .array(
+          z.union([
+            z.object({ status_code: z.number().int().min(100).max(599) }).transform((v) => v.status_code),
+            z.object({ code: z.number().int().min(100).max(599) }).transform((v) => v.code),
+          ]),
+        )
         .max(20)
-        .safeParse(d);
+        .safeParse(valoresLote);
       resultados.push({
         cenario,
         http: 200,
         ...(lista.success ? { quantidade: lista.data.results.length } : {}),
-        ...(cenario === "lote" && lote.success ? { statusItens: lote.data.map((i) => i.status_code) } : {}),
+        ...(cenario === "lote"
+          ? {
+              estruturaLote: Array.isArray(d) ? "lista" : (chaveLista ?? "outro"),
+              chavesLote: envelope.success
+                ? [
+                    "results",
+                    "items",
+                    "data",
+                    "body",
+                    "status_code",
+                    "code",
+                    "id",
+                    "error",
+                    "message",
+                    "paging",
+                  ].filter((chave) => Object.hasOwn(envelope.data, chave))
+                : [],
+              ...(lote.success ? { statusItens: lote.data } : {}),
+            }
+          : {}),
       });
     } catch (e) {
       if (e instanceof ErroColetaAdiada) {
