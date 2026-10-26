@@ -20,6 +20,25 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
     for (const item of Array.isArray(envelope) ? envelope : [envelope]) {
       const dados = item.result?.data;
       if (dados?.sinais) {
+        dados.sinais.projetos = [
+          {
+            id: "projeto-ficticio",
+            fonte: "obrasgov",
+            municipios: [{ cidade: "Tangará da Serra", codigoIbge: "5107958" }],
+            objeto: "Pavimentação fictícia de teste",
+            orgao: "Órgão fictício",
+            etapa: "Em execução",
+            referencia: "2026-01-01",
+            previsao: null,
+            valor: 123456,
+            naturezaValor: "Investimento previsto",
+            execucaoPct: 35,
+            execucaoEm: "2026-10-01",
+            url: "https://example.com/projeto",
+            compraId: null,
+            projetoObrasgovId: "projeto-ficticio",
+          },
+        ];
         dados.sinais.populacao = [
           {
             codigoIbge: "5107958",
@@ -75,6 +94,14 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
     "href",
     "https://pncp.gov.br/app/editais/00000000000000/2026/1",
   );
+  await expect(page.getByRole("heading", { name: "Projetos, planejamento e execução pública" })).toBeVisible();
+  await page.getByLabel("Fonte dos projetos", { exact: true }).selectOption("obrasgov");
+  await expect(page.getByRole("cell", { name: /Pavimentação fictícia de teste/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /35% declarados/ })).toBeVisible();
+  await page.getByLabel("Etapa do projeto", { exact: true }).selectOption("Em execução");
+  await page.getByLabel("Buscar projeto ou órgão", { exact: true }).fill("inexistente");
+  await expect(page.getByText("Sem registros disponíveis neste recorte.", { exact: false })).toBeVisible();
+  await page.getByLabel("Buscar projeto ou órgão", { exact: true }).fill("");
   await page.screenshot({ path: info.outputPath("fontes-integradas.png"), fullPage: true });
   await page.getByLabel("Ordenar municípios").selectOption("unidades");
   const downloadPromise = page.waitForEvent("download");
@@ -116,8 +143,8 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await expect(page.getByRole("heading", { name: "Financiamento habitacional observado" })).toBeVisible();
   await page.getByLabel("Tema da fonte").selectOption("Contratações");
   await expect(page.getByRole("heading", { name: "PNCP · Contratações públicas" })).toBeVisible();
-  await page.getByText("Dados, acesso e próximo passo", { exact: true }).click();
-  await expect(page.getByText("API pública documentada", { exact: false })).toBeVisible();
+  await page.getByText("Dados, acesso e próximo passo", { exact: true }).first().click();
+  await expect(page.getByText("API pública documentada", { exact: false }).first()).toBeVisible();
   await page.screenshot({ path: info.outputPath("fontes-estrategicas.png"), fullPage: true });
   await expect(page.getByText(/Não há ranking de bairros mais vendidos/)).toBeVisible();
   await page.getByLabel("Cidade", { exact: true }).selectOption("Sapezal");

@@ -1,4 +1,5 @@
 import { contextoVerificado, fontesEstrategicas } from "./fontes-estrategicas.ts";
+import type { resumirOperacao } from "./operacao-inteligencia.ts";
 import type { projetarSinais } from "./sinais-publicos.ts";
 
 type No = {
@@ -10,6 +11,7 @@ type No = {
   campos?: { nome: string; valor: string }[];
 };
 type Entrada = {
+  operacao?: ReturnType<typeof resumirOperacao>;
   sinais?: ReturnType<typeof projetarSinais>;
   cidades: readonly string[];
   cidade: string | null;
@@ -129,7 +131,7 @@ export function enriquecerInteligencia(d: Entrada) {
   let limitado = d.grafo.limitado;
   const ligar = (origem: string, n: No, relacao: string) => {
     if (!nos.has(origem)) return;
-    if (!nos.has(n.id) && nos.size >= 200) {
+    if (!nos.has(n.id) && nos.size >= 400) {
       limitado = true;
       return;
     }
@@ -184,10 +186,38 @@ export function enriquecerInteligencia(d: Entrada) {
         "localizada no bairro",
       );
   }
+  for (const o of d.operacao ?? []) {
+    const obra = obras.get(o.obraId);
+    ligar(
+      `obra:${o.obraId}`,
+      {
+        id: `operacao:${o.obraId}`,
+        rotulo: `Custos · ${obra?.codigo ?? "Obra"}`,
+        tipo: "indicador",
+        detalhe:
+          "Totais registrados na empresa. Recebimentos documentados não incluem todos os custos; consumo de orçamento não é avanço físico nem lucro. Medições aprovadas e pagas são somadas uma única vez.",
+        campos: [
+          {
+            nome: "Orçamento direto aprovado",
+            valor: dinheiro(o.orcamentoCentavos === null ? null : o.orcamentoCentavos / 100),
+          },
+          { nome: "Compras recebidas com documento", valor: dinheiro(o.recebidoDocumentadoCentavos / 100) },
+          { nome: "Pedidos pendentes", valor: dinheiro(o.pedidosCentavos / 100) },
+          { nome: "Medições aprovadas, sem BDI", valor: dinheiro(o.medidoAprovadoCentavos / 100) },
+          {
+            nome: "Consumo registrado do orçamento",
+            valor: o.consumoOrcamentoPct === null ? "Sem orçamento comparável" : `${numero(o.consumoOrcamentoPct)}%`,
+          },
+          { nome: "Recebimentos sem documento", valor: numero(o.recebimentosSemDocumento) },
+        ],
+      },
+      "custos e medições registrados",
+    );
+  }
   for (const t of diagnosticos) {
     const id = `cidade:${normalizar(t.cidade)}`;
     if (!nos.has(id) && t.financiamentos12m !== null) {
-      if (nos.size < 199)
+      if (nos.size < 399)
         nos.set(id, {
           id,
           rotulo: t.cidade,
@@ -224,7 +254,7 @@ export function enriquecerInteligencia(d: Entrada) {
   for (const e of evidencias) {
     const cidadeId = `cidade:${normalizar(e.cidade)}`;
     if (!nos.has(cidadeId)) {
-      if (nos.size >= 199) {
+      if (nos.size >= 399) {
         limitado = true;
         continue;
       }
@@ -255,7 +285,10 @@ export function enriquecerInteligencia(d: Entrada) {
   }
   const garantirCidade = (cidade: string) => {
     const id = `cidade:${normalizar(cidade)}`;
-    if (!nos.has(id) && nos.size < 199) nos.set(id, { id, rotulo: cidade, tipo: "cidade" });
+    if (!nos.has(id)) {
+      if (nos.size < 399) nos.set(id, { id, rotulo: cidade, tipo: "cidade" });
+      else limitado = true;
+    }
     return id;
   };
   for (const p of d.sinais?.populacao ?? []) {
@@ -299,6 +332,75 @@ export function enriquecerInteligencia(d: Entrada) {
       "unidade compradora no município",
     );
   }
+  for (const p of d.sinais?.projetos ?? []) {
+    const id = `projeto_publico:${p.fonte}:${p.id}`;
+    const no: No = {
+      id,
+      rotulo: p.objeto.slice(0, 75),
+      tipo: "projeto_publico",
+      link: p.url,
+      detalhe:
+        "Registro documental público. Valores previstos, propostos e contratados não são somados. Situação e execução são declarações da fonte; referências independentes do filtro de empreendimentos.",
+      campos: [
+        { nome: "Objeto", valor: p.objeto },
+        { nome: "Identificador oficial", valor: p.id },
+        { nome: "Órgão", valor: p.orgao },
+        { nome: "Etapa declarada", valor: p.etapa },
+        { nome: p.naturezaValor, valor: dinheiro(p.valor) },
+        { nome: "Referência", valor: p.referencia ?? "Não informada" },
+        { nome: "Previsão na fonte", valor: p.previsao ?? "Não informada" },
+        {
+          nome: "Execução física",
+          valor:
+            p.execucaoPct === null ? "Não consolidada" : `${numero(p.execucaoPct)}% · ${p.execucaoEm ?? "sem data"}`,
+        },
+      ],
+    };
+    for (const m of p.municipios.filter((m) => cidades.some((c) => normalizar(c) === normalizar(m.cidade))))
+      ligar(
+        garantirCidade(m.cidade),
+        no,
+        p.fonte === "obrasgov" ? "município associado à geometria" : "órgão recebedor ou comprador no município",
+      );
+    ligar(
+      id,
+      {
+        id: `situacao:publica:${normalizar(p.etapa)}`,
+        rotulo: p.etapa,
+        tipo: "situacao",
+        detalhe: "Etapa literal da fonte, sem inferência de receita ou entrega.",
+      },
+      "etapa declarada",
+    );
+    ligar(
+      id,
+      {
+        id: `fonte:${p.fonte}`,
+        rotulo:
+          p.fonte === "pca"
+            ? "PNCP · Planejamento"
+            : p.fonte === "contratos"
+              ? "PNCP · Contratos"
+              : p.fonte === "obrasgov"
+                ? "Obrasgov"
+                : "Transferegov · Propostas",
+        tipo: "fonte",
+        link: fontesEstrategicas.find((f) => f.id === p.fonte)?.url ?? p.url,
+      },
+      "publicado na fonte",
+    );
+  }
+  // Somente identificadores explicitamente informados ligam registros de fontes diferentes.
+  for (const p of d.sinais?.projetos ?? []) {
+    const origem = `projeto_publico:${p.fonte}:${p.id}`;
+    const destinos = [
+      p.compraId ? `edital:${p.compraId}` : null,
+      p.fonte !== "obrasgov" && p.projetoObrasgovId ? `projeto_publico:obrasgov:${p.projetoObrasgovId}` : null,
+    ];
+    for (const destino of destinos)
+      if (destino && nos.has(origem) && nos.has(destino))
+        arestas.push({ origem, destino, relacao: "identificador oficial informado pela fonte" });
+  }
   if (d.sinais?.custo) {
     const c = d.sinais.custo;
     for (const cidade of cidades)
@@ -332,16 +434,18 @@ export function enriquecerInteligencia(d: Entrada) {
           : coleta.estado === "falha"
             ? "Última tentativa falhou; confira a coleta anterior"
             : coleta.parcial
-              ? "Coleta parcial; limite de páginas atingido"
+              ? "Coleta parcial; confira limites e detalhes indisponíveis"
               : coleta.desatualizada
                 ? "Dados coletados; atualização recomendada"
                 : "Dados coletados e persistidos",
       proximoPasso:
-        f.id === "pncp"
-          ? "Atualizar propostas e conferir prazo, local de execução e requisitos no edital original."
-          : f.id === "ibge"
-            ? "Comparar o Censo com emprego, renda e domicílios; não inferir compradores."
-            : "Conferir orçamento e composições locais; custo médio não inclui todos os custos do empreendimento.",
+        f.id === "obrasgov" || f.id === "contratos" || f.id === "pca" || f.id === "transferegov"
+          ? f.proximoPasso
+          : f.id === "pncp"
+            ? "Atualizar propostas e conferir prazo, local de execução e requisitos no edital original."
+            : f.id === "ibge"
+              ? "Comparar o Censo com emprego, renda e domicílios; não inferir compradores."
+              : "Conferir orçamento e composições locais; custo médio não inclui todos os custos do empreendimento.",
     };
   });
   return {

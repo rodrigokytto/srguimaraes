@@ -1,3 +1,20 @@
+export interface ProjetoPublico {
+  id: string;
+  fonte: "obrasgov" | "contratos" | "pca" | "transferegov";
+  municipios: { codigoIbge: string; cidade: string }[];
+  objeto: string;
+  orgao: string;
+  etapa: string;
+  referencia: string | null;
+  previsao: string | null;
+  valor: number | null;
+  naturezaValor: string;
+  execucaoPct: number | null;
+  execucaoEm: string | null;
+  url: string;
+  compraId: string | null;
+  projetoObrasgovId: string | null;
+}
 /** Contrato público do serviço de mercado; nenhum contato ou cadastro individual. */
 interface Fonte<T> {
   dados: T | null;
@@ -9,6 +26,10 @@ interface Fonte<T> {
 }
 export interface SinaisPublicos {
   fontes: {
+    obrasgov?: Fonte<ProjetoPublico[]>;
+    contratos?: Fonte<ProjetoPublico[]>;
+    pca?: Fonte<ProjetoPublico[]>;
+    transferegov?: Fonte<ProjetoPublico[]>;
     ibge: Fonte<{ codigoIbge: string; cidade: string; habitantes: number; referencia: string; url: string }[]>;
     sinapi: Fonte<{
       uf: string;
@@ -40,7 +61,7 @@ export function projetarSinais(
   pertence: (cidade: string) => boolean,
   agora: Date,
 ) {
-  const fontes = (["ibge", "sinapi", "pncp"] as const).map((id) => {
+  const fontes = (["ibge", "sinapi", "pncp", "obrasgov", "contratos", "pca", "transferegov"] as const).map((id) => {
     const f = s?.fontes[id];
     const limite = id === "pncp" ? 86400000 : 30 * 86400000;
     return {
@@ -57,6 +78,9 @@ export function projetarSinais(
   const editais = (s?.fontes.pncp.dados ?? []).filter((e) => pertence(e.cidade));
   return {
     fontes,
+    projetos: (["obrasgov", "contratos", "pca", "transferegov"] as const)
+      .flatMap((id) => s?.fontes[id]?.dados ?? [])
+      .filter((p) => p.municipios.some((m) => pertence(m.cidade))),
     populacao,
     editais: editais.filter((e) => Date.parse(e.encerraEm) > agora.getTime()),
     prazosEncerrados: editais.filter((e) => Date.parse(e.encerraEm) <= agora.getTime()).length,

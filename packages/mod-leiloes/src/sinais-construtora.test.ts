@@ -77,3 +77,21 @@ it("paginação PNCP é limitada e duplicatas não ampliam oportunidades", async
   expect(r.fontes.pncp.parcial).toBe(true);
   expect(baixar).toHaveBeenCalledTimes(24);
 });
+it("fontes novas preservam snapshots anteriores e não alteram o Censo", async () => {
+  const repo = new RegistrosMemoria();
+  const baixar = vi.fn(
+    async (url: string): Promise<unknown> =>
+      url.includes("4714") ? populacao : { data: [], total_pages: 1, page_number: 1 },
+  );
+  const s = new SinaisConstrutora(repo, baixar, agora);
+  await s.atualizar(tenant, "empresa", "ibge");
+  const r = await s.atualizar(tenant, "empresa", "transferegov");
+  expect(r.fontes.transferegov?.estado).toBe("sucesso");
+  expect(r.fontes.transferegov?.dados).toEqual([]);
+  baixar.mockRejectedValue(Error("falha"));
+  const falha = await s.atualizar(tenant, "empresa", "transferegov");
+  expect(falha.fontes.transferegov?.estado).toBe("falha");
+  expect(falha.fontes.transferegov?.coletadoEm).toBe(agora().toISOString());
+  expect(falha.fontes.ibge.dados).toHaveLength(8);
+  expect(await s.consultar(tenant, "outra")).toBeNull();
+});

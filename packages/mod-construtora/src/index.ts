@@ -288,7 +288,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     input: z.infer<typeof entradaInteligencia>,
   ) {
     const e = await empresa(ctx.tenantId);
-    const [obras, fonte] = await Promise.all([
+    const [obras, fonte, operacao] = await Promise.all([
       servico.listarObras(ctx.tenantId, e.id),
       config.mercado
         ? config.mercado(ctx, input.site).then(
@@ -296,10 +296,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             () => ({ mercado: null, falhou: true }),
           )
         : Promise.resolve({ mercado: null, falhou: false }),
+      servico.operacaoInteligencia(ctx.tenantId, e.id),
     ]);
     return {
       ...construirInteligencia({
         obras,
+        operacao,
         mercado: fonte.mercado,
         falhaMercado: fonte.falhou,
         cidade: input.cidade,

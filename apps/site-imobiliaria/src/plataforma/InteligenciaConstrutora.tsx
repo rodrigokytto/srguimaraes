@@ -266,7 +266,7 @@ export default function InteligenciaConstrutora() {
               </p>
               {d.grafo.limitado && (
                 <p className="grupo-aviso">
-                  Grafo limitado a 200 nós. Filtre uma cidade para aprofundar; a tabela continua disponível.
+                  Grafo limitado a 400 nós. Filtre uma cidade para aprofundar; a tabela continua disponível.
                 </p>
               )}
             </section>

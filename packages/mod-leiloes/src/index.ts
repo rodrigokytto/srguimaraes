@@ -1575,7 +1575,12 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     }),
     sinaisConstrutora: router({
       atualizar: procedimentoComPermissao("integracoes.verificar")
-        .input(entradaMercado.extend({ confirmado: z.literal(true), fonte: z.enum(["ibge", "sinapi", "pncp"]) }))
+        .input(
+          entradaMercado.extend({
+            confirmado: z.literal(true),
+            fonte: z.enum(["ibge", "sinapi", "pncp", "obrasgov", "contratos", "pca", "transferegov"]),
+          }),
+        )
         .mutation(async ({ ctx, input }) => {
           const empresa = await mercadoEmpresa(ctx.tenantId, input.site);
           if (!sinais) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Fontes não configuradas." });

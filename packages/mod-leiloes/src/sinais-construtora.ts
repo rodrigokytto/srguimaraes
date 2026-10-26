@@ -1,6 +1,7 @@
 import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { type CustoConstrucao, lerSinapiIbge, URL_SINAPI_IBGE } from "./fontes/sinapi-ibge.ts";
+import { coletarProjetos, type FonteProjeto, type ProjetoPublico } from "./projetos-publicos.ts";
 
 /** Códigos conferidos no cadastro oficial de municípios do IBGE. */
 export const MUNICIPIOS: Record<string, string> = {
@@ -14,7 +15,7 @@ export const MUNICIPIOS: Record<string, string> = {
   "5101308": "Arenápolis",
 };
 export const URL_POPULACAO = `https://apisidra.ibge.gov.br/values/t/4714/n6/${Object.keys(MUNICIPIOS).join(",")}/v/93/p/2022`;
-export type FonteSinal = "ibge" | "sinapi" | "pncp";
+export type FonteSinal = "ibge" | "sinapi" | "pncp" | FonteProjeto;
 export interface PopulacaoMunicipal {
   codigoIbge: string;
   cidade: string;
@@ -43,7 +44,15 @@ interface Fonte<T> {
   historico: { em: string; estado: "sucesso" | "falha"; quantidade: number; parcial: boolean }[];
 }
 export interface SinaisRegionais {
-  fontes: { ibge: Fonte<PopulacaoMunicipal[]>; sinapi: Fonte<CustoConstrucao>; pncp: Fonte<EditalRegional[]> };
+  fontes: {
+    ibge: Fonte<PopulacaoMunicipal[]>;
+    sinapi: Fonte<CustoConstrucao>;
+    pncp: Fonte<EditalRegional[]>;
+    obrasgov?: Fonte<ProjetoPublico[]>;
+    contratos?: Fonte<ProjetoPublico[]>;
+    pca?: Fonte<ProjetoPublico[]>;
+    transferegov?: Fonte<ProjetoPublico[]>;
+  };
 }
 const linhaPopulacao = z.object({
   D1C: z.string(),
@@ -141,7 +150,7 @@ export function lerPaginaPncp(bruto: unknown, codigo: string, agora: Date) {
 /** Rede limitada a endereços construídos pelo coletor, sem URL fornecida pelo usuário. */
 export async function baixarSinal(url: string): Promise<unknown> {
   const r = await fetch(url, {
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(url.startsWith("https://pncp.gov.br/api/consulta/v1/contratos?") ? 35_000 : 12_000),
     redirect: "error",
     headers: { accept: "application/json", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
   });
@@ -224,24 +233,29 @@ export class SinaisConstrutora {
   }
   async atualizar(tenant: string, empresa: string, fonte: FonteSinal) {
     const em = this.agora();
-    let resultado: { dados: PopulacaoMunicipal[] | CustoConstrucao | EditalRegional[]; parcial: boolean } | null = null;
+    let resultado: {
+      dados: PopulacaoMunicipal[] | CustoConstrucao | EditalRegional[] | ProjetoPublico[];
+      parcial: boolean;
+    } | null = null;
     try {
       resultado =
-        fonte === "pncp"
-          ? await this.pncp(em)
-          : {
-              dados:
-                fonte === "ibge"
-                  ? lerPopulacao(await this.baixar(URL_POPULACAO))
-                  : lerSinapiIbge(await this.baixar(URL_SINAPI_IBGE()), em),
-              parcial: false,
-            };
+        fonte === "obrasgov" || fonte === "contratos" || fonte === "pca" || fonte === "transferegov"
+          ? await coletarProjetos(fonte, this.baixar, em)
+          : fonte === "pncp"
+            ? await this.pncp(em)
+            : {
+                dados:
+                  fonte === "ibge"
+                    ? lerPopulacao(await this.baixar(URL_POPULACAO))
+                    : lerSinapiIbge(await this.baixar(URL_SINAPI_IBGE()), em),
+                parcial: false,
+              };
     } catch {
       /* Mensagens e corpos externos nunca entram no histórico. */
     }
     return this.repo.transacao(tenant, async (tx) => {
       const salvo = (await tx.obter<SinaisRegionais>("sinais_construtora", empresa, empresa)) ?? inicial();
-      const anterior = salvo.fontes[fonte];
+      const anterior = salvo.fontes[fonte] ?? vazia<ProjetoPublico[]>();
       // Uma resposta lenta não substitui uma tentativa iniciada depois dela.
       if (anterior.tentativaEm > em.toISOString()) return salvo;
       const estado = resultado ? "sucesso" : "falha";

@@ -1,9 +1,18 @@
 import { useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, SITE } from "../lib/api";
+import ProjetosPublicos from "./ProjetosPublicos";
 
 type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
-const nomes = { ibge: "Censo IBGE", sinapi: "SINAPI MT", pncp: "Editais PNCP" };
+const nomes = {
+  ibge: "Censo IBGE",
+  sinapi: "SINAPI MT",
+  pncp: "Editais PNCP",
+  obrasgov: "Obrasgov",
+  contratos: "Contratos PNCP",
+  pca: "Planejamento PCA",
+  transferegov: "Propostas Transferegov",
+};
 const data = (s: string | null) =>
   s ? new Date(s).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" }) : "Ainda não coletado";
 const reais = (v: number | null) =>
@@ -14,13 +23,13 @@ export default function SinaisConstrutora({ dados: d, recarregar }: { dados: Dad
     [mensagem, setMensagem] = useState("");
   const [pagina, setPagina] = useState(0);
   const s = d.sinais;
-  async function atualizar(fonte: "ibge" | "sinapi" | "pncp") {
+  async function atualizar(fonte: keyof typeof nomes) {
     setOcupado(fonte);
     setMensagem("");
     try {
       const r = await api.leiloes.mercado.sinaisConstrutora.atualizar.mutate({ site: SITE, fonte, confirmado: true });
       setMensagem(
-        r.fontes[fonte].estado === "sucesso"
+        r.fontes[fonte]?.estado === "sucesso"
           ? `${nomes[fonte]}: coleta concluída.`
           : `${nomes[fonte]} indisponível nesta tentativa. A última coleta válida foi preservada.`,
       );
@@ -57,7 +66,12 @@ export default function SinaisConstrutora({ dados: d, recarregar }: { dados: Dad
             <p>Último sucesso: {data(f.coletadoEm)}</p>
             {f.tentativaEm && <small>Última tentativa: {data(f.tentativaEm)}</small>}
             {f.desatualizada && f.coletadoEm && <p role="note">Atualização recomendada antes de decidir.</p>}
-            {f.parcial && <p>Limite de páginas atingido. A lista não cobre todas as respostas do portal.</p>}
+            {f.parcial && (
+              <p>
+                Cobertura parcial por limites de páginas, projetos ou detalhes indisponíveis. A lista não cobre todas as
+                respostas do portal.
+              </p>
+            )}
             {temPermissao(ambiente, "integracoes.verificar") && (
               <button type="button" disabled={!!ocupado} onClick={() => atualizar(f.id)}>
                 {ocupado === f.id ? "Consultando fonte…" : `Coletar ${nomes[f.id]}`}
@@ -82,6 +96,7 @@ export default function SinaisConstrutora({ dados: d, recarregar }: { dados: Dad
         ))}
       </div>
       {mensagem && <p role="status">{mensagem}</p>}
+      <ProjetosPublicos projetos={s.projetos} />
       <h3>População residente · Censo 2022</h3>
       <p>Base territorial histórica. Não representa população atual, famílias compradoras ou demanda contratada.</p>
       {s.populacao.length ? (

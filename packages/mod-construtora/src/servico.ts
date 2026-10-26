@@ -15,6 +15,7 @@ import {
   taxaMensalEquivalente,
   totalItem,
 } from "./financeiro.ts";
+import { resumirOperacao } from "./operacao-inteligencia.ts";
 import { type Desoneracao, lerTabelaSinapi, type RepositorioSinapi, type TipoSinapi } from "./sinapi.ts";
 import {
   type Compra,
@@ -349,6 +350,16 @@ export class ServicoConstrutora {
       obra.atualizadaEm = this.instante();
       await tx.salvar("obra", obra.id, empresa, obra);
       return { obra, mudou: true };
+    });
+  }
+
+  async operacaoInteligencia(tenant: string, empresa: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      const obras = await tx.listar<Obra>("obra", empresa);
+      const orcamentos = await tx.listar<Orcamento>("orcamento", empresa);
+      const compras = await tx.listar<Compra>("compra", empresa);
+      const medicoes = await tx.listar<Medicao>("medicao", empresa);
+      return resumirOperacao(obras, orcamentos, compras, medicoes);
     });
   }
 

@@ -109,7 +109,7 @@ describe("inteligência territorial da construtora", () => {
       construtora: `C${i}`,
     }));
     const r = montar([], m);
-    expect(r.grafo.nos.length).toBeLessThanOrEqual(200);
+    expect(r.grafo.nos.length).toBeLessThanOrEqual(400);
     expect(r.grafo.limitado).toBe(true);
     expect(r.empreendimentos).toHaveLength(250);
     const ids = new Set(r.grafo.nos.map((n) => n.id));

@@ -12,6 +12,7 @@ const categorias = {
   situacao: { nome: "Situações", cor: "#B04D97" },
   fonte: { nome: "Fontes", cor: "#7655D6" },
   indicador: { nome: "Indicadores", cor: "#B77E16" },
+  projeto_publico: { nome: "Projetos e contratos públicos", cor: "#9C613C" },
   edital: { nome: "Editais públicos", cor: "#A84B20" },
   evidencia: { nome: "Evidências verificadas", cor: "#186F83" },
 };
@@ -41,7 +42,7 @@ export default function GrafoConstrutora({ dados }: { dados: Dados["grafo"] }) {
           { nome: "Visão completa", tipos: Object.keys(categorias) },
           { nome: "Território e empresas", tipos: ["cidade", "construtora", "empreendimento", "obra", "bairro"] },
           { nome: "Situação e evidências", tipos: ["empreendimento", "obra", "situacao", "fonte"] },
-          { nome: "Obras públicas", tipos: ["cidade", "edital"] },
+          { nome: "Obras públicas", tipos: ["cidade", "edital", "projeto_publico", "situacao", "fonte"] },
           { nome: "Contexto de demanda", tipos: ["cidade", "indicador", "evidencia"] },
         ].map((m) => (
           <button
