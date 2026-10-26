@@ -103,10 +103,7 @@ test("Cliente 360: lista clientes, abre perfil sem dado de saúde", async ({ pag
   const erros = await entrar(page, request);
   await page.goto("/plataforma/cliente-360");
   await expect(page.getByRole("heading", { level: 1, name: "Cliente 360 do grupo" })).toBeVisible();
-  const perfil = page
-    .locator('a[href^="/plataforma/cliente-360/"]')
-    .filter({ hasNotText: /revis|segment/i })
-    .first();
+  const perfil = page.getByRole("table", { name: "Clientes do grupo" }).getByRole("link").first();
   await perfil.click();
   await expect(page).toHaveURL(/\/plataforma\/cliente-360\/[0-9a-f-]{8,}/);
   await expect(page.locator("main")).not.toContainText(/dioptria|esf[ée]rico|cil[ií]ndrico|\bDNP\b|\bOD\b.*\bOE\b/i);
