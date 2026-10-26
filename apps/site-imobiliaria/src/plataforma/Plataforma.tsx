@@ -269,7 +269,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <span className="rotulo">Ver o site</span>
         </a>
         <div className="plat-secao">Cérebro e documentos</div>
-        <Item para="/plataforma/conhecimento" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>Base de documentos</Item>
+        <Item para="/plataforma/conhecimento" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
+          Base de documentos
+        </Item>
         <Item para="/plataforma/cerebro" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
           Cérebro e IA
         </Item>

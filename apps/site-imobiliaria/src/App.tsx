@@ -198,7 +198,11 @@ export function App() {
         />
         <Route
           path="conhecimento"
-          element={<Suspense fallback={<p role="status">Abrindo documentos…</p>}><Conhecimento /></Suspense>}
+          element={
+            <Suspense fallback={<p role="status">Abrindo documentos…</p>}>
+              <Conhecimento />
+            </Suspense>
+          }
         />
         <Route
           path="fiscal"
