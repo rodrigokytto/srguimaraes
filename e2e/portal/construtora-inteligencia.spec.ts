@@ -63,6 +63,21 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await expect(page.getByText("2026-10-24", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Limpar filtros do grafo" }).click();
   await expect(page.getByRole("heading", { name: "Como ler", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tela cheia", exact: true }).click();
+  // A troca de tamanho é aplicada depois do clique; conferir pixels após esse ciclo.
+  await page.waitForTimeout(200);
+  await expect
+    .poll(() =>
+      page.locator("canvas.sigma-labels").evaluate((c: HTMLCanvasElement) => {
+        const contexto = c.getContext("2d");
+        return contexto
+          ? contexto.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0)
+          : false;
+      }),
+    )
+    .toBe(true);
+  await page.screenshot({ path: info.outputPath("grafo-tela-cheia.png") });
+  await page.getByRole("button", { name: "Sair da tela cheia (Esc)", exact: true }).click();
   await page.screenshot({ path: info.outputPath("construtora-grafo.png"), fullPage: true });
   await page.getByRole("button", { name: "Fontes e referências", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Financiamento habitacional observado" })).toBeVisible();
