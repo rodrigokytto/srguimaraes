@@ -67,7 +67,7 @@ describe("Autorização das oportunidades", () => {
     );
   });
   it("retira livro financeiro da resposta de leitura e exige permissão financeira para movimentos", async () => {
-    const { admin, leitor } = preparar();
+    const { admin, leitor, financeiro } = preparar();
     let n = await admin.negocios.criar({ empresaId: E, dados: entrada() });
     n = await admin.negocios.qualificar({
       empresaId: E,
@@ -94,7 +94,7 @@ describe("Autorização das oportunidades", () => {
         validade: "2026-11-01",
       },
     });
-    n = await admin.negocios.contratar({
+    n = await financeiro.negocios.contratar({
       empresaId: E,
       id: n.id,
       dados: {

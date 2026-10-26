@@ -97,7 +97,13 @@ export function criarRotasNegocios(central: CentralNegocios, config: ConfigNegoc
             confirmadoPor: contrato.confirmadoPor,
             consultadoEm: contrato.consultadoEm,
             contratoPortalId: contrato.contratoPortalId,
-            ...(tem(ctx, "portal.financeiro") ? { receitaCentavos: contrato.receitaCentavos } : {}),
+            ...(tem(ctx, "portal.financeiro")
+              ? {
+                  receitaCentavos: contrato.receitaCentavos,
+                  evidencia: contrato.evidencia,
+                  confirmadoEm: contrato.confirmadoEm,
+                }
+              : {}),
           }
         : null,
       movimentos: tem(ctx, "portal.financeiro") ? movimentos : [],
@@ -146,7 +152,8 @@ export function criarRotasNegocios(central: CentralNegocios, config: ConfigNegoc
       oportunidades: lista
         .sort(
           (a, b) =>
-            (a.prazo ?? "9999").localeCompare(b.prazo ?? "9999") || b.atualizadaEm.localeCompare(a.atualizadaEm),
+            (a.prazo ?? a.prazoFonte ?? "9999").localeCompare(b.prazo ?? b.prazoFonte ?? "9999") ||
+            b.atualizadaEm.localeCompare(a.atualizadaEm),
         )
         .map((n) => resposta(ctx, n)),
     };
@@ -213,8 +220,7 @@ export function criarRotasNegocios(central: CentralNegocios, config: ConfigNegoc
     ),
     contratar: financeiro.input(item.extend({ dados: contratoNegocioSchema })).mutation(({ ctx, input }) =>
       seguro(async () => {
-        if (!tem(ctx, "crm.comercial.gravar")) throw new TRPCError({ code: "FORBIDDEN" });
-        const { e, escopo } = await acesso(ctx, input, true);
+        const { e, escopo } = await acesso(ctx, input);
         if (e.origem === "imobiliaria" && ["servico_obra", "venda_propria"].includes(input.dados.naturezaReceita))
           throw new ErroNegocio("Use a receita própria da imobiliária, como comissão ou taxa.");
         if (input.dados.modo === "portal" && !["comissao", "taxa_administracao"].includes(input.dados.naturezaReceita))
@@ -257,7 +263,7 @@ export function criarRotasNegocios(central: CentralNegocios, config: ConfigNegoc
     ),
     concluirMelhoria: financeiro.input(item.extend({ dados: melhoriaNegocioSchema })).mutation(({ ctx, input }) =>
       seguro(async () => {
-        const { e, escopo } = await acesso(ctx, input, true);
+        const { e, escopo } = await acesso(ctx, input);
         if (e.origem !== "construtora") throw new ErroNegocio("Melhoria de margem exige empresa construtora.");
         return resposta(ctx, await central.concluirMelhoria(escopo, input.id, ctx.usuarioId ?? "equipe", input.dados));
       }),

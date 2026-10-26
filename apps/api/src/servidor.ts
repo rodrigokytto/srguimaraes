@@ -344,6 +344,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       ...PERMISSOES_PESSOAS_ADMIN,
     ];
   const leitura = [
+    "crm.comercial.ler",
     "automacao.ler",
     "imobiliaria.ler",
     "imobiliaria.lead.ler",

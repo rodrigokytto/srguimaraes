@@ -35,8 +35,8 @@ export function configurarNegocios(d: {
       const lista = await d.usuarios.listar(ctx.tenantId, d.site);
       const perfis =
         e.origem === "imobiliaria"
-          ? ["administrador", "operacao", "financeiro"]
-          : ["administrador", "operacao", "financeiro", "construtora_comercial", "construtora_engenheiro"];
+          ? ["administrador", "operacao"]
+          : ["administrador", "operacao", "construtora_comercial", "construtora_engenheiro"];
       return lista.filter((u) => u.ativo && perfis.includes(u.perfil)).map((u) => ({ id: u.id, nome: u.nome }));
     },
     async pessoaValida(ctx, e, id) {
@@ -56,7 +56,16 @@ export function configurarNegocios(d: {
         try {
           return sinaisConstrutora(await d.construtora.comercial.diagnosticoNegocios(ctx, d.site));
         } catch {
-          return ["estoque", "operacao", "pncp", "obrasgov", "contratos", "pca", "transferegov"].map((id) => ({
+          return [
+            "estoque",
+            "operacao",
+            "projetos_privados",
+            "pncp",
+            "obrasgov",
+            "contratos",
+            "pca",
+            "transferegov",
+          ].map((id) => ({
             id: `construtora_${id}`,
             disponivel: false,
             sinais: [],

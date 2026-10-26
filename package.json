@@ -26,7 +26,8 @@
     "e2e:demanda": "playwright test --config playwright.demanda.config.ts",
     "e2e:cadastro": "playwright test --config playwright.cadastro.config.ts",
     "e2e:fiscal": "playwright test --config playwright.fiscal.config.ts",
-    "e2e:conhecimento": "playwright test --config playwright.conhecimento.config.ts"
+    "e2e:conhecimento": "playwright test --config playwright.conhecimento.config.ts",
+    "e2e:negocios": "playwright test --config playwright.negocios.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.2",

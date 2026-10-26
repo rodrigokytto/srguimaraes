@@ -946,7 +946,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         obras:obras.map(o=>({id:o.id,codigo:o.codigo,tipo:o.tipo,status:o.status,cidade:o.endereco.cidade,clientePessoaId:o.clientePessoaId})),
         unidades:unidades.map(u=>({id:u.id,obraId:u.obraId,status:u.status,precoTabelaCentavos:u.precoTabelaCentavos,atualizadaEm:u.atualizadaEm})),
         propostas:propostas.map(p=>({id:p.id,obraId:p.obraId,unidadeId:p.unidadeId,status:p.status,pessoaId:p.pessoaId,valorCentavos:p.condicoes.valorCentavos,criadaEm:p.criadaEm,decididaEm:p.decididaEm})),
-        operacao:diagnostico.operacao,sinais:diagnostico.sinais,
+        operacao:diagnostico.operacao,sinais:diagnostico.sinais,projetosPrivados:diagnostico.projetosPrivados,
       };
     },
     async ofertas(tenant: string) {

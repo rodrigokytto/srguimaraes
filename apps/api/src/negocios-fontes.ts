@@ -77,9 +77,16 @@ export function sinaisCarteira(c: Carteira, pessoas: Map<string, string>, agora:
         descricao:
           "Pedido próprio de anúncio para locação. Conferir titularidade, interesse e condições da administração; nenhuma contratação é presumida.",
       });
-    if (l.procura && !l.compativeis.length && pessoas.has(l.id)) {
+    if (
+      l.procura &&
+      !l.procura.textoLivre &&
+      !l.compativeis.length &&
+      pessoas.has(l.id) &&
+      Date.parse(agora) - Date.parse(l.atualizadoEm) <= 30 * 86400000
+    ) {
       const f = l.procura;
       const requisitos = {
+        criteriosHash: f.criteriosHash,
         cidade: normalizar(cidade),
         bairros: f.bairros?.map(normalizar).sort(),
         tipos: f.tipos?.slice().sort(),
@@ -226,7 +233,27 @@ export function sinaisConstrutora(d: Construtora): FonteNegocios[] {
         : {}),
     });
   }
+  const privados: SinalNegocio[] = [];
+  for (const p of d.projetosPrivados ?? []) {
+    if (/conclu[ií]d|entregue|cancelad|arquivad/i.test(p.etapa)) continue;
+    const url = linkFonte(p.fonteUrl);
+    if (!url) continue;
+    privados.push({
+      chave: p.id,
+      frente: p.origem === "proprio" ? "obra_privada" : "servico_complementar",
+      titulo: `Avaliar projeto ${p.nome}`.slice(0, 180),
+      descricao: `Projeto ${p.origem} registrado em dossiê da empresa, etapa declarada: ${p.etapa}. Conferir escopo, direitos de acesso e demanda disponível antes da proposta; a referência não presume contratação.`,
+      cidade: p.cidade,
+      referencia: `Dossiê ${p.id}`,
+      url,
+      observadoEm: new Date(`${p.referencia}T12:00:00Z`).toISOString(),
+      versao: hash([p.revisao, p.etapa, p.referencia]),
+      natureza: "referencia_privada",
+      pendencias: ["Conferir documentos e interesse atual do responsável pelo projeto."],
+    });
+  }
   const fontes: FonteNegocios[] = [
+    { id: "construtora_projetos_privados", disponivel: true, sinais: privados },
     { id: "construtora_estoque", disponivel: true, sinais: estoque },
     { id: "construtora_operacao", disponivel: true, sinais: internos },
   ];
@@ -274,7 +301,7 @@ export function sinaisConstrutora(d: Construtora): FonteNegocios[] {
           referencia: `${id} ${p.id}`,
           url,
           observadoEm: p.observadoEm ?? fonte!.coletadoEm!,
-          versao: hash(p),
+          versao: hash({ ...p, observadoEm: undefined }),
           natureza: "referencia_publica",
           pendencias: ["Confirmar atualidade, demanda acessível e forma de contratação."],
           ...(centavos(p.valor) !== undefined

@@ -178,9 +178,9 @@ export function NegocioEditor({
           ...(podeEditar && qualificavel ? [["qualificar", "Qualificar"]] : []),
           ...(podeEditar && propostaDisponivel ? [["proposta", "Preparar proposta"]] : []),
           ...(podeEditar && !n.contrato && n.etapa !== "perdida" ? [["estudo", "Estudo de viabilidade"]] : []),
-          ...(podeEditar && d.podeFinanceiro && n.etapa === "proposta" ? [["contrato", "Confirmar contrato"]] : []),
+          ...(d.podeFinanceiro && n.etapa === "proposta" ? [["contrato", "Confirmar contrato"]] : []),
           ...(d.podeFinanceiro && n.contrato ? [["financeiro", "Recebimentos e custos"]] : []),
-          ...(podeEditar && d.podeFinanceiro && n.frente === "margem_obra" && n.etapa === "qualificada"
+          ...(d.podeFinanceiro && n.frente === "margem_obra" && n.etapa === "qualificada"
             ? [["melhoria", "Conferir economia"]]
             : []),
         ].map(([id, nome]) => (
@@ -241,6 +241,11 @@ export function NegocioEditor({
             <p className="grupo-aviso">
               Economia de custo declarada pela equipe: {dinheiroNegocio(n.melhoria.economiaCentavos)}. Escopo e
               condições conferidos: {n.melhoria.evidencia}. Valor separado do faturamento.
+            </p>
+          )}
+          {n.qualificacao && (
+            <p>
+              <strong>Próxima ação:</strong> {n.qualificacao.proximaAcao}
             </p>
           )}
           <h3>Histórico auditado</h3>
@@ -309,6 +314,7 @@ export function NegocioEditor({
                     versao: n.versao,
                     responsavelId: valor(f, "responsavel"),
                     prazo: valor(f, "prazo"),
+                    proximaAcao: valor(f, "proximaAcao"),
                     criterios: criterios.map((c) => ({ chave: c.chave, evidencia: valor(f, c.chave) })),
                   },
                 }),
@@ -337,6 +343,18 @@ export function NegocioEditor({
           <label>
             Prazo da próxima ação
             <input type="date" name="prazo" required min={hoje()} defaultValue={n.prazo ?? hoje()} />
+          </label>
+          <label className="inteiro">
+            Próxima ação concreta
+            <textarea
+              name="proximaAcao"
+              required
+              minLength={5}
+              maxLength={500}
+              defaultValue={
+                n.qualificacao?.proximaAcao ?? "Conferir evidências e combinar o próximo passo com o interessado."
+              }
+            />
           </label>
           <fieldset className="inteiro">
             <legend>Conferências exigidas para esta frente</legend>
@@ -490,6 +508,7 @@ export function NegocioEditor({
               ? "movimentos declarados e conferidos pela equipe"
               : "recebimentos de comissão/taxa conciliados no portal"}
           </p>
+          {n.contrato.evidencia && <p>Evidência da confirmação: {n.contrato.evidencia}</p>}
           {n.financeiro && (
             <dl className="negocios-financeiro">
               <div>

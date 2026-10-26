@@ -244,3 +244,31 @@ describe("Estudos e economia sem receita fictícia", () => {
     expect(c.indicadores([m]).receitaRecebidaCentavos).toBe(0);
   });
 });
+describe("Repetição de comandos e fontes parciais", () => {
+  it("devolve o mesmo cadastro manual em duas requisições concorrentes", async () => {
+    const c = montar();
+    const s = { ...sinal(randomUUID()), natureza: "manual" as const };
+    const r = await Promise.all([c.criar(escopo, U, s), c.criar(escopo, U, s)]);
+    expect(r[0]!.id).toBe(r[1]!.id);
+    expect(await c.listar(escopo)).toHaveLength(1);
+  });
+  it("preserva candidatos ausentes em página parcial e bloqueia avanço quando a fonte falha", async () => {
+    const c = montar();
+    await c.sincronizar(escopo, "carteira", [sinal("a"), sinal("b")]);
+    await c.sincronizar(escopo, "carteira", [sinal("a")], true);
+    expect((await c.listar(escopo)).filter((n) => n.ativa)).toHaveLength(2);
+    await c.indisponivel(escopo, "carteira");
+    const n = (await c.listar(escopo))[0]!;
+    await expect(
+      c.qualificar(escopo, n.id, U, {
+        versao: n.versao,
+        responsavelId: U,
+        prazo: "2026-11-01",
+        criterios: CRITERIOS_FRENTE[n.frente].map((chave) => ({
+          chave,
+          evidencia: "Conferência fictícia documentada",
+        })),
+      }),
+    ).rejects.toThrow();
+  });
+});

@@ -12,6 +12,8 @@ const pedido = (id: string) => ({
   atualizadoEm: "2026-10-26T12:00:00Z",
   criadoEm: "2026-10-26T12:00:00Z",
   procura: {
+    criteriosHash: "perfil-ficticio",
+    textoLivre: false,
     cidade: "Tangará da Serra",
     bairros: ["Centro"],
     tipos: ["casa" as const],

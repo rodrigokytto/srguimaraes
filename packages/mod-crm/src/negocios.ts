@@ -82,7 +82,14 @@ export const sinalNegocioSchema = z
     url: linkNegocio,
     observadoEm: z.string().datetime({ offset: true }),
     versao: texto(1, 200),
-    natureza: z.enum(["demanda_propria", "oferta_propria", "referencia_publica", "operacao_propria", "manual"]),
+    natureza: z.enum([
+      "demanda_propria",
+      "oferta_propria",
+      "referencia_publica",
+      "referencia_privada",
+      "operacao_propria",
+      "manual",
+    ]),
     pendencias: z.array(texto(3, 300)).max(20).default([]),
     valorReferenciaCentavos: dinheiro.optional(),
     naturezaValor: z.enum(["preco_anunciado", "preco_tabela", "estimativa_publica", "orcamento"]).optional(),
@@ -106,6 +113,7 @@ export const qualificarNegocioSchema = z
     versao: z.number().int().positive(),
     responsavelId: uuid,
     prazo: data,
+    proximaAcao: texto(5, 500).default("Conferir evidências e registrar a próxima ação comercial."),
     criterios: z
       .array(
         z
@@ -406,16 +414,40 @@ export class CentralNegocios {
     const s = sinalNegocioSchema.parse(entrada);
     if (s.natureza !== "manual") falha("Cadastro manual exige natureza manual.");
     const id = identidade(`${e.tenantId}:${e.empresaId}:manual:${s.chave}:${s.chave}`);
-    const anteriores = await this.listar(e);
-    const antigo = anteriores.find((n) => n.id === id);
-    if (antigo) {
-      if (hash(this.sinal(antigo)) !== hash(s)) falha("Chave manual já usada com outros dados.");
-      return antigo;
-    }
-    await this.sincronizar(e, `manual:${s.chave}`, [s]);
-    const n = (await this.listar(e)).find((n) => n.fonteId === `manual:${s.chave}`)!;
-    return this.editar(e, n.id, n.versao, autor, "cadastro_manual", () => {});
+    texto(1, 160).parse(autor);
+    if (Date.parse(s.observadoEm) > this.agora().getTime() + 300000) falha("Data da fonte no futuro.");
+    return this.repo.transacao(e.tenantId, async (tx) => {
+      const antigo = await tx.obter<OportunidadeNegocio>("negocio", id, e.empresaId);
+      if (antigo) {
+        if (hash(this.sinal(antigo)) !== hash(s)) falha("Chave manual já usada com outros dados.");
+        return antigo;
+      }
+      const em = this.agora().toISOString();
+      const n: OportunidadeNegocio = {
+        ...s,
+        id,
+        empresaId: e.empresaId,
+        fonteId: `manual:${s.chave}`,
+        versaoFonte: s.versao,
+        versao: 1,
+        etapa: "sinal",
+        ativa: true,
+        revisaoPendente: false,
+        responsavelId: null,
+        prazo: null,
+        criadaEm: em,
+        atualizadaEm: em,
+        qualificacao: null,
+        proposta: null,
+        contrato: null,
+        movimentos: [],
+        historico: [{ id: randomUUID(), acao: "cadastro_manual", autor, em }],
+      };
+      await tx.salvar("negocio", id, e.empresaId, n);
+      return n;
+    });
   }
+
   private async editar(
     e: EscopoNegocio,
     id: string,
@@ -449,6 +481,8 @@ export class CentralNegocios {
         n.revisaoPendente = revisao;
         throw err;
       }
+      if (n.prazoFonte && d.prazo > n.prazoFonte)
+        falha("A próxima ação deve ocorrer até o prazo informado pela fonte.");
       if (d.prazo < this.hoje()) falha("Prazo não pode estar vencido.");
       if (!CRITERIOS_FRENTE[n.frente].every((c) => d.criterios.some((v) => v.chave === c)))
         falha("Confira todos os critérios desta frente.");
@@ -463,6 +497,8 @@ export class CentralNegocios {
     const d = propostaNegocioSchema.parse(entrada);
     return this.editar(e, id, d.versao, autor, "proposta_registrada", (n) => {
       this.conferirAtual(n);
+      if (n.frente === "margem_obra")
+        falha("Melhoria de custo exige conferência de economia, sem proposta de receita.");
       if (!n.qualificacao || !["qualificada", "proposta"].includes(n.etapa))
         falha("Qualifique a oportunidade antes da proposta.");
       if (d.validade < this.hoje()) falha("Proposta vencida.");
