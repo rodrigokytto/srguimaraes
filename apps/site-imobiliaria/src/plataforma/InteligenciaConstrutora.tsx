@@ -7,6 +7,8 @@ import { DiagnosticoTerritorial, FontesEstrategicas } from "./EstrategiaConstrut
 import "./grupo.css";
 import "./inteligencia-construtora.css";
 
+import SinaisConstrutora from "./SinaisConstrutora";
+
 const GrafoConstrutora = lazy(() => import("./GrafoConstrutora"));
 type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
 const reais = (v: number | null) =>
@@ -148,6 +150,7 @@ export default function InteligenciaConstrutora() {
           {aba === "visao" && (
             <>
               <DiagnosticoTerritorial dados={d} />
+              <SinaisConstrutora key={cidade} dados={d} recarregar={r.recarregar} />
               <section className="grupo-cartao">
                 <h2>Próximos estudos</h2>
                 <p className="grupo-ajuda">
@@ -400,7 +403,7 @@ function Referencias({ dados: d }: { dados: Dados }) {
             </a>
           </>
         ) : (
-          <p>SINAPI não disponível no cache desta instância. A consulta desta tela não inicia uma coleta externa.</p>
+          <p>SINAPI ainda sem referência disponível. Colete a fonte em Decisões e comparativos.</p>
         )}
       </section>
       <section className="grupo-cartao">

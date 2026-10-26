@@ -4,6 +4,7 @@ import { type Banco, RegistrosPostgres } from "@plataforma/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { expect, it } from "vitest";
 import { CadastroInicial } from "./cadastro-inicial.ts";
+import { MUNICIPIOS, SinaisConstrutora } from "./sinais-construtora.ts";
 
 it("cadastro inicial persiste no schema existente e respeita RLS com papel restrito", async () => {
   const pg = new PGlite();
@@ -40,6 +41,15 @@ it("cadastro inicial persiste no schema existente e respeita RLS com papel restr
     );
     expect((await montar().listar(tenant, empresa)).registros).toHaveLength(1);
     expect((await montar().listar(outro, empresa)).registros).toHaveLength(0);
+    const sinais = () =>
+      new SinaisConstrutora(new RegistrosPostgres(banco, "leiloes"), async () => [
+        {},
+        ...Object.keys(MUNICIPIOS).map((D1C) => ({ D1C, D2C: "93", D3C: "2022", V: "12345" })),
+      ]);
+    await sinais().atualizar(tenant, empresa, "ibge");
+    expect((await sinais().consultar(tenant, empresa))?.fontes.ibge.dados).toHaveLength(8);
+    expect(await sinais().consultar(outro, empresa)).toBeNull();
+    expect(await sinais().consultar(tenant, "00000000-0000-4000-8000-000000000004")).toBeNull();
     await expect(pg.query("SELECT * FROM leiloes.registro")).rejects.toThrow();
   } finally {
     await pg.close();

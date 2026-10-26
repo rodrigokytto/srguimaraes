@@ -1,4 +1,5 @@
 import { contextoVerificado, fontesEstrategicas } from "./fontes-estrategicas.ts";
+import type { projetarSinais } from "./sinais-publicos.ts";
 
 type No = {
   id: string;
@@ -9,6 +10,7 @@ type No = {
   campos?: { nome: string; valor: string }[];
 };
 type Entrada = {
+  sinais?: ReturnType<typeof projetarSinais>;
   cidades: readonly string[];
   cidade: string | null;
   obras: {
@@ -251,9 +253,100 @@ export function enriquecerInteligencia(d: Entrada) {
       "contexto editorial verificado; período próprio",
     );
   }
+  const garantirCidade = (cidade: string) => {
+    const id = `cidade:${normalizar(cidade)}`;
+    if (!nos.has(id) && nos.size < 199) nos.set(id, { id, rotulo: cidade, tipo: "cidade" });
+    return id;
+  };
+  for (const p of d.sinais?.populacao ?? []) {
+    ligar(
+      garantirCidade(p.cidade),
+      {
+        id: `populacao:${p.codigoIbge}`,
+        rotulo: `Censo · ${p.cidade}`,
+        tipo: "indicador",
+        link: p.url,
+        detalhe: `${numero(p.habitantes)} habitantes no Censo ${p.referencia}. Referência histórica; população não representa compradores.`,
+        campos: [
+          { nome: "Código IBGE", valor: p.codigoIbge },
+          { nome: "Referência", valor: p.referencia },
+        ],
+      },
+      "população residente no Censo",
+    );
+  }
+  for (const e of d.sinais?.editais ?? []) {
+    ligar(
+      garantirCidade(e.cidade),
+      {
+        id: `edital:${e.id}`,
+        rotulo: e.objeto.slice(0, 75),
+        tipo: "edital",
+        link: e.url,
+        detalhe:
+          "Triagem textual de engenharia, sujeita à leitura do edital. Município da unidade compradora pode diferir do local da obra. Prazo interpretado em Brasília; confirmar no portal.",
+        campos: [
+          { nome: "Objeto", valor: e.objeto },
+          { nome: "Órgão", valor: e.orgao },
+          { nome: "Modalidade", valor: e.modalidade },
+          { nome: "Valor estimado", valor: dinheiro(e.valorEstimado) },
+          {
+            nome: "Encerramento (Brasília)",
+            valor: new Date(e.encerraEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }),
+          },
+        ],
+      },
+      "unidade compradora no município",
+    );
+  }
+  if (d.sinais?.custo) {
+    const c = d.sinais.custo;
+    for (const cidade of cidades)
+      ligar(
+        garantirCidade(cidade),
+        {
+          id: "custo:sinapi-mt",
+          rotulo: `SINAPI MT · ${c.referencia}`,
+          tipo: "indicador",
+          link: c.url,
+          detalhe: `${dinheiro(c.valorM2)} / m². Referência estadual, sem terreno, BDI ou orçamento específico.`,
+          campos: [
+            { nome: "Referência", valor: c.referencia },
+            {
+              nome: "Variação em 12 meses",
+              valor: c.variacao12mPct === null ? "Não informada" : `${numero(c.variacao12mPct)}%`,
+            },
+          ],
+        },
+        "referência estadual de custo",
+      );
+  }
+  const fontesAtualizadas = fontesEstrategicas.map((f) => {
+    const coleta = d.sinais?.fontes.find((x) => x.id === f.id);
+    if (!coleta) return f;
+    return {
+      ...f,
+      estado:
+        coleta.estado === "pendente"
+          ? "Coletor disponível; aguardando primeira coleta"
+          : coleta.estado === "falha"
+            ? "Última tentativa falhou; confira a coleta anterior"
+            : coleta.parcial
+              ? "Coleta parcial; limite de páginas atingido"
+              : coleta.desatualizada
+                ? "Dados coletados; atualização recomendada"
+                : "Dados coletados e persistidos",
+      proximoPasso:
+        f.id === "pncp"
+          ? "Atualizar propostas e conferir prazo, local de execução e requisitos no edital original."
+          : f.id === "ibge"
+            ? "Comparar o Censo com emprego, renda e domicílios; não inferir compradores."
+            : "Conferir orçamento e composições locais; custo médio não inclui todos os custos do empreendimento.",
+    };
+  });
   return {
     diagnosticos,
-    fontesEstrategicas,
+    fontesEstrategicas: fontesAtualizadas,
     contextoVerificado: evidencias,
     grafo: { nos: [...nos.values()], arestas, limitado },
   };

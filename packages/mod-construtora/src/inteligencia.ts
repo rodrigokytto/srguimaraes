@@ -1,8 +1,10 @@
 import { enriquecerInteligencia } from "./inteligencia-estrategica.ts";
+import { projetarSinais, type SinaisPublicos } from "./sinais-publicos.ts";
 import type { Obra, StatusObra } from "./tipos.ts";
 
 /** Contrato de leitura entre negócios: só dados públicos e referências agregadas. */
 export interface MercadoConstrutora {
+  sinais?: SinaisPublicos | null;
   regional: {
     coletadoEm: string;
     janela: { ate: string };
@@ -245,6 +247,7 @@ export function construirInteligencia(c: {
       .map((f) => ({ cidade: f.cidade, unidades12m: f.unidades12m, financiamentoMedio12m: f.financiamentoMedio12m })),
     historicoProprio: [...anos.values()].sort((a, b) => a.ano - b.ano),
     referencias: regional?.referencias ?? [],
+    sinais: projetarSinais(c.mercado?.sinais, pertence, c.agora),
     custo: c.mercado?.custo ?? null,
     oportunidades,
     grafo: { nos: [...nos.values()], arestas, limitado },

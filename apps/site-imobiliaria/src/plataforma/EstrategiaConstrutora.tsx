@@ -24,6 +24,7 @@ export function DiagnosticoTerritorial({ dados: d }: { dados: Dados }) {
               janelaFinanciamentos: d.cobertura.referenciaFinanciamentos,
               coletadoEm: d.cobertura.coletadoEm,
               diagnosticos: d.diagnosticos,
+              sinaisPublicos: d.sinais,
               fontes: d.fontesEstrategicas,
               contextoEditorial: d.contextoVerificado,
             },

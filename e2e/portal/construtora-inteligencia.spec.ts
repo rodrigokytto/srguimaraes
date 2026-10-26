@@ -19,6 +19,31 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
     const envelope = await resposta.json();
     for (const item of Array.isArray(envelope) ? envelope : [envelope]) {
       const dados = item.result?.data;
+      if (dados?.sinais) {
+        dados.sinais.populacao = [
+          {
+            codigoIbge: "5107958",
+            cidade: "Tangará da Serra",
+            habitantes: 12345,
+            referencia: "2022",
+            url: "https://sidra.ibge.gov.br/tabela/4714",
+          },
+        ];
+        dados.sinais.editais = [
+          {
+            id: "ficticio",
+            cidade: "Tangará da Serra",
+            codigoIbge: "5107958",
+            objeto: "Reforma fictícia para teste de navegação",
+            orgao: "Órgão fictício",
+            modalidade: "Concorrência",
+            valorEstimado: 123456,
+            publicadoEm: "2026-10-20",
+            encerraEm: "2026-11-20T12:00:00Z",
+            url: "https://pncp.gov.br/app/editais/00000000000000/2026/1",
+          },
+        ];
+      }
       if (dados?.empreendimentos)
         dados.empreendimentos.push({
           id: "regressao-ficticia",
@@ -43,6 +68,14 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await expect(page.getByRole("heading", { name: "Construir com visão de mercado" })).toBeVisible();
   await expect(page.getByText("Sem base validada", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Diagnóstico territorial" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dados públicos para decisões" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "População residente · Censo 2022" })).toBeVisible();
+  await expect(page.getByText("12.345", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Abrir edital", exact: true })).toHaveAttribute(
+    "href",
+    "https://pncp.gov.br/app/editais/00000000000000/2026/1",
+  );
+  await page.screenshot({ path: info.outputPath("fontes-integradas.png"), fullPage: true });
   await page.getByLabel("Ordenar municípios").selectOption("unidades");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar diagnóstico e fontes" }).click();

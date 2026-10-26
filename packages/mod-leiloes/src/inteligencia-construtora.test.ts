@@ -31,6 +31,7 @@ describe("ponte pública para inteligência da construtora", () => {
     await modulo.modulo.iniciar?.({ db: null, eventos: new BarramentoMemoria(), servicos });
     const ponte = servicos.obter<typeof modulo.inteligenciaConstrutora>("leiloes.inteligenciaConstrutora");
     expect(await ponte.consultar("00000000-0000-4000-8000-000000000001", "casanova")).toEqual({
+      sinais: null,
       regional: null,
       custo: null,
     });
@@ -94,4 +95,34 @@ it("cadastro inicial exige permissões e empresa válida", async () => {
       ],
     }),
   ).rejects.toThrow();
+});
+
+it("coleta estratégica exige permissão, confirmação e empresa do tenant", async () => {
+  const m = criarModuloLeiloes({
+    repositorio: new RepositorioMemoriaLeiloes(),
+    mercado: {} as never,
+    resolverEmpresaMercado: async () => null,
+    construtoras: {
+      repositorio: new RegistrosMemoria(),
+      coletar: async () => ({ empreendimentos: [], financiamentos: [], referencias: [] }),
+    },
+  });
+  const contexto = (permissoes: string[]) => ({
+    tenantId: "00000000-0000-4000-8000-000000000001",
+    usuarioId: "equipe",
+    permissoes: new Set(permissoes),
+    db: null,
+    eventos: new BarramentoMemoria(),
+    servicos: new RegistroServicos(),
+  });
+  await expect(
+    m.router
+      .createCaller(contexto(["integracoes.ler"]))
+      .mercado.sinaisConstrutora.atualizar({ site: "casanova", confirmado: true, fonte: "pncp" }),
+  ).rejects.toThrow();
+  await expect(
+    m.router
+      .createCaller(contexto(["integracoes.verificar"]))
+      .mercado.sinaisConstrutora.atualizar({ site: "casanova", confirmado: true, fonte: "pncp" }),
+  ).rejects.toThrow("Radar indisponível");
 });
