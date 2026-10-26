@@ -1,6 +1,7 @@
 import { construirAcompanhamento } from "./acompanhamento-inteligencia.ts";
 import { enriquecerInteligencia } from "./inteligencia-estrategica.ts";
 import type { resumirOperacao } from "./operacao-inteligencia.ts";
+import type { ProjetoPrivado } from "./projetos-privados.ts";
 import { projetarSinais, type SinaisPublicos } from "./sinais-publicos.ts";
 import type { Obra, StatusObra } from "./tipos.ts";
 
@@ -73,6 +74,7 @@ function linkPublico(url: string | null): string | null {
 /** Projeção descartável e determinística: não grava, não coleta e não estima vendas. */
 export function construirInteligencia(c: {
   obras: ObraInteligencia[];
+  projetosPrivados?: ProjetoPrivado[];
   operacao?: ReturnType<typeof resumirOperacao>;
   mercado: MercadoConstrutora | null;
   cidade?: string;
@@ -211,6 +213,7 @@ export function construirInteligencia(c: {
       });
   }
   const resultado = {
+    projetosPrivados: (c.projetosPrivados ?? []).filter((p) => pertence(p.cidade)),
     operacao: (c.operacao ?? []).filter((o) => obras.some((obra) => obra.id === o.obraId)),
     atualizadoEm: c.agora.toISOString(),
     cidades: CIDADES_INTELIGENCIA,

@@ -110,6 +110,42 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await page.getByRole("link", { name: /Inteligência da construtora: explorar/ }).click();
   await expect(page.getByRole("heading", { name: "Construir com visão de mercado" })).toBeVisible();
   await expect(page.getByText("Sem base validada", { exact: true })).toBeVisible();
+  const privados = page.getByRole("region", { name: "Projetos privados e documentos", exact: true });
+  await privados.getByText("Cadastrar projeto privado", { exact: true }).click();
+  const cadastroPrivado = privados.getByRole("form", { name: "Cadastrar projeto privado", exact: true });
+  await cadastroPrivado
+    .getByLabel("Nome do projeto privado", { exact: true })
+    .fill(`Projeto privado E2E ${info.project.name}`);
+  await cadastroPrivado.getByLabel("Empresa informada pela fonte", { exact: true }).fill("Parceiro fictício");
+  await cadastroPrivado
+    .getByLabel("Fonte HTTPS do projeto", { exact: true })
+    .fill("https://example.com/projeto-ficticio");
+  await cadastroPrivado.getByRole("button", { name: "Salvar projeto privado", exact: true }).click();
+  const ficha = privados
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: `Projeto privado E2E ${info.project.name}`, exact: true }) });
+  await expect(ficha).toBeVisible();
+  await ficha.getByText(`Documentos e custos de Projeto privado E2E ${info.project.name}`, { exact: true }).click();
+  await ficha.getByText("Vincular documento ao projeto", { exact: true }).click();
+  await ficha.getByLabel("Título do documento", { exact: true }).fill("Orçamento de teste");
+  await ficha.getByLabel("Tipo do documento", { exact: true }).selectOption("orcamento");
+  await ficha
+    .getByLabel("Endereço HTTPS do documento", { exact: true })
+    .fill("https://example.com/orcamento-ficticio.pdf");
+  await ficha.getByLabel("Versão do documento", { exact: true }).fill("1");
+  await ficha.getByLabel("Conferi o conteúdo e a versão desta referência", { exact: true }).check();
+  await ficha.getByRole("button", { name: "Salvar referência documental", exact: true }).click();
+  await expect(ficha.getByRole("link", { name: "Orçamento de teste", exact: true })).toBeVisible();
+  await ficha.getByText("Registrar custo documentado", { exact: true }).click();
+  await ficha.getByLabel("Descrição do custo", { exact: true }).fill("Estrutura fictícia");
+  await ficha.getByLabel("Natureza do custo", { exact: true }).selectOption("orcamento");
+  await ficha.getByLabel("Valor informado (R$)", { exact: true }).fill("1234.56");
+  await ficha
+    .getByLabel("Evidência do custo", { exact: true })
+    .selectOption({ label: "Orçamento de teste · 1 (conferido)" });
+  await ficha.getByLabel("Conferi o valor na evidência", { exact: true }).check();
+  await ficha.getByRole("button", { name: "Salvar referência de custo", exact: true }).click();
+  await expect(ficha.getByText(/Estrutura fictícia · orcamento/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "O que acompanhar agora" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conferir edital fictício" })).toBeVisible();
   await page.getByLabel("Critério de acompanhamento", { exact: true }).selectOption("execucao");

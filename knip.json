@@ -9,23 +9,14 @@
         "playwright.fiscal.config.ts",
         "playwright.conhecimento.config.ts"
       ],
-      "ignoreDependencies": [
-        "license-checker-rseidelsohn"
-      ],
-      "ignoreBinaries": [
-        "pg_config",
-        "gcloud"
-      ]
+      "ignoreDependencies": ["license-checker-rseidelsohn"],
+      "ignoreBinaries": ["pg_config", "gcloud"]
     },
     "apps/site-imobiliaria": {
-      "ignore": [
-        "src/lib/transporte-estatico.ts"
-      ]
+      "ignore": ["src/lib/transporte-estatico.ts"]
     },
     "packages/mod-imobiliaria": {
-      "entry": [
-        "scripts/**/*.ts"
-      ]
+      "entry": ["scripts/**/*.ts"]
     },
     "apps/api": {
       "entry": [

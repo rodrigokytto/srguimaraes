@@ -48,6 +48,7 @@ function TelaGestao({ modo }: { modo: "funil" | "clientes" | "agenda" }) {
 const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ default: m.Plataforma })));
 const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Hoje })));
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
+const RadarDemanda = lazy(() => import("./plataforma/RadarDemanda"));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const MercadoDiario = lazy(() => import("./plataforma/MercadoDiario").then((m) => ({ default: m.MercadoDiario })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
@@ -203,7 +204,11 @@ export function App() {
         />
         <Route
           path="conhecimento"
-          element={<Suspense fallback={<p role="status">Abrindo documentos…</p>}><Conhecimento /></Suspense>}
+          element={
+            <Suspense fallback={<p role="status">Abrindo documentos…</p>}>
+              <Conhecimento />
+            </Suspense>
+          }
         />
         <Route
           path="fiscal"
@@ -330,6 +335,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Agentes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="demanda"
+          element={
+            <Suspense fallback={espera}>
+              <RadarDemanda />
             </Suspense>
           }
         />

@@ -1,15 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-test.afterEach(async ({ page }) => {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((page.viewportSize()?.width ?? 0) + 2);
+test.afterEach(async ({ page }, info) => {
+  if (info.status === "skipped") return;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    (page.viewportSize()?.width ?? 0) + 2,
+  );
 });
 
 test("recibo confirmado cria entrega e mantém rascunho sem envio", async ({ page }, info) => {
   const rotulo = `${info.project.name}-${randomUUID().slice(0, 8)}`;
   await page.goto("/plataforma/fiscal");
   await page.getByLabel("Usuário", { exact: true }).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-fiscal");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "NFS-e e recibos" })).toBeVisible();
   await page.getByRole("button", { name: "Novo recibo", exact: true }).click();
@@ -50,7 +53,7 @@ test("cadastro único preenche o documento e envia PDF adicional para a fila", a
   test.skip(!process.env.TESTES_FISCAL_POSTGRES_URL, "Cadastro único requer PostgreSQL de teste.");
   await page.goto("/plataforma/fiscal");
   await page.getByLabel("Usuário", { exact: true }).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-fiscal");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.getByRole("button", { name: /^Outros documentos \(/ }).click();
   await page.getByRole("button", { name: "Cadastrar pessoa", exact: true }).click();
@@ -66,7 +69,11 @@ test("cadastro único preenche o documento e envia PDF adicional para a fila", a
   await page.getByLabel("Arquivo PDF (até 2 MB)").setInputFiles({
     name: "declaracao-teste.pdf",
     mimeType: "application/pdf",
-    buffer: Buffer.concat([Buffer.from("%PDF-1.4\nDocumento fictício\n"), Buffer.alloc(1_999_900, 32), Buffer.from("\n%%EOF")]),
+    buffer: Buffer.concat([
+      Buffer.from("%PDF-1.4\nDocumento fictício\n"),
+      Buffer.alloc(1_999_900, 32),
+      Buffer.from("\n%%EOF"),
+    ]),
   });
   await page.getByRole("button", { name: "Registrar documento e envio", exact: true }).click();
   await expect(page.getByRole("heading", { name: `Declaração fictícia ${rotulo}`, exact: true })).toBeVisible();
@@ -86,7 +93,7 @@ test("liquidação do portal gera recibo pelo vínculo cadastral sem duplicaçã
   test.skip(!process.env.TESTES_FISCAL_POSTGRES_URL, "Automação integrada requer PostgreSQL de teste.");
   const ref = randomUUID().slice(0, 8);
   const login = await request.post("/painel/entrar", {
-    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-fiscal" },
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
   expect(login.ok()).toBe(true);
   const headers = { authorization: `Bearer ${(await login.json()).token}`, "x-portal-request": "1" };
@@ -116,7 +123,7 @@ test("liquidação do portal gera recibo pelo vínculo cadastral sem duplicaçã
   });
   await page.goto("/plataforma/fiscal");
   await page.getByLabel("Usuário", { exact: true }).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-fiscal");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.getByRole("button", { name: "Configurar automação", exact: true }).click();
   await page.getByLabel("Nome / razão social do emitente", { exact: true }).fill("Empresa fictícia E2E");
