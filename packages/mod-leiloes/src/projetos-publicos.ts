@@ -33,13 +33,20 @@ const texto = z.string().min(1).max(30000);
 const valor = z.number().finite().nonnegative().nullish();
 const data = z.string().nullish();
 const codigoSchema = z.union([z.string(), z.number()]).transform(String);
-const engenharia = (s: string) =>
-  /\b(construcao|reforma|engenharia|pavimentacao|drenagem|edificacao|urbanizacao|saneamento|ampliacao|iluminacao publica|projeto arquitetonico|ponte|asfalto|reservatorio|esgotamento)\b/.test(
-    s
-      .normalize("NFD")
-      .replace(/\p{Diacritic}/gu, "")
-      .toLowerCase(),
+const engenharia = (s: string) => {
+  const t = s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+  // A palavra construção também ocorre em pneus, processos e produtos de informática.
+  if (/\b(pneu|pneus|software|computador|computadores|medicina do trabalho|engenharia de seguranca)\b/.test(t))
+    return false;
+  if (/construcao[\s\S]{0,120}\b(fluxo|protocolo|metodologia|conhecimento)\b/.test(t)) return false;
+  if (/\breforma (administrativa|tributaria|previdenciaria)\b/.test(t)) return false;
+  return /\b(construcao|reforma|engenharia|pavimentacao|drenagem|edificacao|urbanizacao|saneamento|ampliacao|iluminacao publica|projeto arquitetonico|ponte|asfalto|reservatorio|esgotamento)\b/.test(
+    t,
   );
+};
 const territorio = (codigos: string[]) =>
   [...new Set(codigos)].map((c) => {
     if (!ORGAOS[c]) throw Error("Município fora da cobertura.");

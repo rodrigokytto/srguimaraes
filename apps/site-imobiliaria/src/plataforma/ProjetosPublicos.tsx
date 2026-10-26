@@ -32,13 +32,14 @@ export default function ProjetosPublicos({ projetos }: { projetos: Projeto[] }) 
       <h3>Projetos, planejamento e execução pública</h3>
       <p>
         Obrasgov: município associado à geometria cadastrada. PNCP: oito prefeituras, sem autarquias; município da
-        unidade compradora não comprova local da obra. Contratos publicados nos últimos 90 dias; PCA atualizado nos
-        últimos 365 dias. Obrasgov e propostas têm referência própria, independente do filtro de empreendimentos.
+        unidade compradora não comprova local da obra. Na data da coleta: contratos publicados em 90 dias; PCA
+        atualizado nos últimos 365 dias. Obrasgov e propostas têm referência própria, independente do filtro de
+        empreendimentos.
       </p>
       <p>
-        Planejamento e propostas podem não avançar. Contrato não comprova início ou conclusão. Valores têm naturezas
-        diferentes e não são somados. Registros de fontes diferentes permanecem separados; vínculos só aparecem quando
-        há identificador oficial comum.
+        Triagem textual de obras, insumos e serviços: confirme o escopo na fonte. Planejamento e propostas podem não
+        avançar. Contrato não comprova início ou conclusão. Valores têm naturezas diferentes e não são somados.
+        Registros de fontes diferentes permanecem separados; vínculos só aparecem quando há identificador oficial comum.
       </p>
       <div className="ict-filtros">
         <label>

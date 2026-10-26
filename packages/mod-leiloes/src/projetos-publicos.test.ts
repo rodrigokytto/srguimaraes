@@ -182,3 +182,36 @@ it("PCA limita páginas sem declarar cobertura completa", async () => {
   expect(chamadas).toBe(24);
   expect(r.parcial).toBe(true);
 });
+it("triagem descarta construção figurada, pneus e compras de informática", () => {
+  const objetos = [
+    "Construção, organização e implantação do fluxo e protocolo de atendimento",
+    "PNEU CONSTRUÇÃO RADIAL 265/65",
+    "Aquisição de licença do software para serviços de engenharia",
+    "COMPUTADOR COMPLETO COM PLACA DE VÍDEO (ENGENHARIA)",
+    "Engenharia de segurança e medicina do trabalho",
+    "Construção de vestiário",
+    "Materiais de construção civil",
+  ];
+  const r = lerPca(
+    {
+      data: [
+        {
+          idPcaPncp: `${cnpj}-0-000001/2026`,
+          orgaoEntidadeCnpj: cnpj,
+          orgaoEntidadeRazaoSocial: "Município",
+          anoPca: 2026,
+          itens: objetos.map((descricaoItem, i) => ({
+            numeroItem: i + 1,
+            descricaoItem,
+            valorTotal: 10,
+            dataDesejada: null,
+          })),
+        },
+      ],
+      totalPaginas: 1,
+      numeroPagina: 1,
+    },
+    codigo,
+  );
+  expect(r.itens.map((x) => x.objeto)).toEqual(["Construção de vestiário", "Materiais de construção civil"]);
+});
