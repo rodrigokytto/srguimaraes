@@ -12,10 +12,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS vinculo_unico ON pessoas.vinculo(pessoa_id,emp
 DO $$ DECLARE tabela text; BEGIN FOREACH tabela IN ARRAY ARRAY['pessoa','contato','vinculo'] LOOP
  EXECUTE format('ALTER TABLE pessoas.%I ENABLE ROW LEVEL SECURITY',tabela);
  EXECUTE format('ALTER TABLE pessoas.%I FORCE ROW LEVEL SECURITY',tabela);
- BEGIN
  EXECUTE format('CREATE POLICY isolamento_tenant ON pessoas.%I USING(tenant_id=nullif(current_setting(''app.tenant_id'',true),'''')::uuid) WITH CHECK(tenant_id=nullif(current_setting(''app.tenant_id'',true),'''')::uuid)',tabela);
- EXCEPTION WHEN duplicate_object THEN NULL; END;
- BEGIN
  EXECUTE format('CREATE POLICY barreira_tenant ON pessoas.%I AS RESTRICTIVE USING(tenant_id=nullif(current_setting(''app.tenant_id'',true),'''')::uuid) WITH CHECK(tenant_id=nullif(current_setting(''app.tenant_id'',true),'''')::uuid)',tabela);
- EXCEPTION WHEN duplicate_object THEN NULL; END;
 END LOOP; END $$;

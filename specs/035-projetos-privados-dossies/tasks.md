@@ -1,4 +1,4 @@
 - [x] Serviço e testes de isolamento, custos, revisão e referências.
 - [x] Interface, grafo e exportação.
-- [ ] Verificação local e navegação.
+- [x] Verificação local e navegação.
 - [ ] Publicação autorizada, cadastro das referências verificadas e conferência real.

@@ -7,7 +7,7 @@ test("cadastra, revisa, consulta a fonte e retira documento", async ({ page }, i
   const texto = `O repasse ${ref} deve ocorrer após a conciliação do pagamento de aluguel.`;
   await page.goto("/plataforma/conhecimento");
   await page.getByLabel("Usuário", { exact: true }).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-ficticia-conhecimento");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Base de conhecimento", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Novo documento", exact: true }).click();

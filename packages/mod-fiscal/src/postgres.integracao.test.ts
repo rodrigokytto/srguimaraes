@@ -28,7 +28,7 @@ describe.skipIf(!process.env.TESTES_INTEGRACAO && !process.env.TESTES_FISCAL_POS
       // Banco deve ser descartável e exclusivo para a suíte.
       await conexao.pool.query(readFileSync(new URL("../migrations/0001_registros.sql", import.meta.url), "utf8"));
       const pessoas = readFileSync(new URL("../../mod-pessoas/migrations/0001_pessoas.sql", import.meta.url), "utf8");
-      await conexao.pool.query(pessoas);
+      // Migrações versionadas são aplicadas uma única vez pelo executor.
       await conexao.pool.query(pessoas);
       const papel = `fiscal_teste_${randomUUID().replaceAll("-", "")}`;
       await conexao.pool.query(
