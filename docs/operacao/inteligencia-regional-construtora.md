@@ -48,3 +48,20 @@ Para alvarás e habite-se, o conjunto mínimo a solicitar é: código IBGE, mês
 - Identificar despesas recebidas sem documento e compromissos de compras nas próprias obras.
 
 O painel não produz previsão de valorização, parecer de viabilidade, ranking de compradores ou promessa de receita. Não há busca nominal de proprietários nem disparo de contato comercial.
+
+## Continuação de coleta e acompanhamento
+
+Em **Decisões e comparativos**, use **Continuar coleta Obrasgov** para detalhar mais 96 projetos conhecidos por tentativa, preservando os anteriores. A geometria municipal é conferida novamente. **Continuar coleta Planejamento PCA** avança até três páginas por município pendente e conserva a janela de datas do início do ciclo. Bases PCA coletadas antes desta funcionalidade precisam de uma nova coleta para registrar a paginação.
+
+O botão **Coletar** inicia outro ciclo e substitui o anterior somente após sucesso. Uma falha preserva dados e progresso. Coletas concorrentes não podem fazer uma continuação antiga apagar um ciclo mais recente. Cada registro novo guarda sua própria data de observação; o último sucesso da fonte não representa a atualização simultânea de todos os registros.
+
+O progresso mostra projetos detalhados ou páginas consultadas e pendências conhecidas. Zero pendências não prova cobertura de todo o mercado: continuam os limites de municípios, órgãos, janela, geometrias e detalhes da API. Obrasgov consulta até três páginas de geometrias por município; detalhes com mais de uma página de execução continuam sinalizados como cobertura parcial. PCA mantém até 5.000 itens triados por ciclo; a janela fixa reduz, mas não elimina alterações na paginação de uma fonte viva.
+
+**O que acompanhar agora** aplica regras verificáveis ao recorte selecionado:
+- Edital com encerramento futuro em até 15 dias: conferir prazo, retificações e habilitação.
+- Projeto declarado paralisado ou inacabado: verificar situação atual e eventual contratação para retomada.
+- Projeto em execução sem data de execução consolidada ou com referência há mais de 90 dias: buscar atualização documental.
+- Contrato com fim previsto de vigência anterior ao dia atual: conferir aditivos e situação; não representa conclusão ou atraso físico.
+- PCA com contratação desejada em até 180 dias: verificar demanda, orçamento e edital antes de mobilizar recursos.
+
+A ordem é prazo, conferência de situação e planejamento, seguida da data mais antiga dentro de cada grupo. Não há pontuação de rentabilidade ou probabilidade de contratação. Coletas antigas recebem aviso (um dia para editais; 30 para projetos). Os filtros, evidências e a exportação do diagnóstico incluem o acompanhamento; abrir o painel não faz coleta externa nem envia mensagens.

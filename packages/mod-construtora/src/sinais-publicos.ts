@@ -1,4 +1,5 @@
 export interface ProjetoPublico {
+  observadoEm?: string;
   id: string;
   fonte: "obrasgov" | "contratos" | "pca" | "transferegov";
   municipios: { codigoIbge: string; cidade: string }[];
@@ -17,6 +18,13 @@ export interface ProjetoPublico {
 }
 /** Contrato público do serviço de mercado; nenhum contato ou cadastro individual. */
 interface Fonte<T> {
+  progresso?: {
+    tipo: "projetos" | "paginas";
+    iniciadoEm: string;
+    concluidos: number;
+    pendentes: number;
+    paginas?: Record<string, number>;
+  };
   dados: T | null;
   coletadoEm: string | null;
   tentativaEm: string;
@@ -66,6 +74,12 @@ export function projetarSinais(
     const limite = id === "pncp" ? 86400000 : 30 * 86400000;
     return {
       id,
+      progresso: f?.progresso ?? null,
+      podeContinuar:
+        !!f?.parcial &&
+        (id === "obrasgov"
+          ? Array.isArray(f.dados) && (!f.progresso || f.progresso.pendentes > 0)
+          : id === "pca" && !!f.progresso?.pendentes),
       estado: f?.tentativaEm ? f.estado : "pendente",
       coletadoEm: f?.coletadoEm ?? null,
       tentativaEm: f?.tentativaEm ?? null,

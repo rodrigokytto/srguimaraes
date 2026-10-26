@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import AcompanhamentoConstrutora from "./AcompanhamentoConstrutora";
 import { Carregando, Erro } from "./comum";
 import { DiagnosticoTerritorial, FontesEstrategicas } from "./EstrategiaConstrutora";
 import "./grupo.css";
@@ -149,6 +150,7 @@ export default function InteligenciaConstrutora() {
           </nav>
           {aba === "visao" && (
             <>
+              <AcompanhamentoConstrutora key={cidade} dados={d} />
               <DiagnosticoTerritorial dados={d} />
               <SinaisConstrutora key={cidade} dados={d} recarregar={r.recarregar} />
               <section className="grupo-cartao">

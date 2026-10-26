@@ -2,7 +2,13 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["e2e/**/*.spec.ts", "scripts/*.mjs", "playwright.prd.config.ts"],
+      "entry": [
+        "e2e/**/*.spec.ts",
+        "scripts/*.mjs",
+        "playwright.prd.config.ts",
+        "playwright.fiscal.config.ts",
+        "playwright.conhecimento.config.ts"
+      ],
       "ignoreDependencies": ["license-checker-rseidelsohn"],
       "ignoreBinaries": ["pg_config", "gcloud"]
     },

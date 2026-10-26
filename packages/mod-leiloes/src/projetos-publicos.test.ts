@@ -215,3 +215,52 @@ it("triagem descarta construção figurada, pneus e compras de informática", ()
   );
   expect(r.itens.map((x) => x.objeto)).toEqual(["Construção de vestiário", "Materiais de construção civil"]);
 });
+it("continuação Obrasgov coleta o restante sem repetir o primeiro lote", async () => {
+  const detalhes: string[] = [];
+  const baixar = async (url: string) => {
+    const u = new URL(url),
+      id = u.searchParams.get("id_projeto_investimento");
+    if (u.pathname.endsWith("/geometria"))
+      return {
+        data:
+          u.searchParams.get("cod_ibge") === codigo
+            ? Array.from({ length: 100 }, (_, i) => ({ id_projeto_investimento: String(i + 1000), cod_ibge: codigo }))
+            : [],
+        total_pages: 1,
+        page_number: 1,
+      };
+    if (u.pathname.endsWith("/execucao-fisica")) return { data: [], total_pages: 1, page_number: 1 };
+    detalhes.push(id!);
+    return {
+      data: [
+        { id_projeto_investimento: id, desc_nome: "Obra fictícia", situacao: "Cadastrada", organizacao_resp: "Órgão" },
+      ],
+    };
+  };
+  const primeira = await coletarProjetos("obrasgov", baixar, new Date("2026-10-26"));
+  expect(primeira.dados).toHaveLength(96);
+  expect(primeira.progresso).toMatchObject({ tipo: "projetos", concluidos: 96, pendentes: 4 });
+  const segunda = await coletarProjetos("obrasgov", baixar, new Date("2026-10-27"), primeira);
+  expect(segunda.dados).toHaveLength(100);
+  expect(segunda.parcial).toBe(false);
+  expect(segunda.progresso?.pendentes).toBe(0);
+  expect(new Set(detalhes).size).toBe(detalhes.length);
+  expect(segunda.dados.find((p) => p.id === "1000")?.observadoEm).toBe("2026-10-26T00:00:00.000Z");
+});
+it("continuação PCA usa a janela original e avança páginas sem perder itens", async () => {
+  const urls: string[] = [];
+  const baixar = async (url: string) => {
+    urls.push(url);
+    const u = new URL(url),
+      pagina = Number(u.searchParams.get("pagina"));
+    return { data: [], numeroPagina: pagina, totalPaginas: u.searchParams.get("cnpj") === cnpj ? 4 : 1 };
+  };
+  const primeira = await coletarProjetos("pca", baixar, new Date("2026-10-26"));
+  expect(primeira.progresso?.paginas).toEqual({ [codigo]: 4 });
+  const antes = urls.length;
+  const segunda = await coletarProjetos("pca", baixar, new Date("2026-10-27"), primeira);
+  expect(urls.length - antes).toBe(1);
+  expect(new URL(urls.at(-1)!).searchParams.get("dataFim")).toBe("20261026");
+  expect(segunda.parcial).toBe(false);
+  expect(segunda.progresso?.pendentes).toBe(0);
+});

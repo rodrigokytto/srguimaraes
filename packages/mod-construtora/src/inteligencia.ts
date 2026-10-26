@@ -1,3 +1,4 @@
+import { construirAcompanhamento } from "./acompanhamento-inteligencia.ts";
 import { enriquecerInteligencia } from "./inteligencia-estrategica.ts";
 import type { resumirOperacao } from "./operacao-inteligencia.ts";
 import { projetarSinais, type SinaisPublicos } from "./sinais-publicos.ts";
@@ -255,5 +256,9 @@ export function construirInteligencia(c: {
     oportunidades,
     grafo: { nos: [...nos.values()], arestas, limitado },
   };
-  return { ...resultado, ...enriquecerInteligencia(resultado) };
+  return {
+    ...resultado,
+    acompanhamento: construirAcompanhamento(resultado.sinais, c.agora),
+    ...enriquecerInteligencia(resultado),
+  };
 }

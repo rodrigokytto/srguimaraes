@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Nfse, ProvedorNfse, RetornoNfse } from "./documentos.ts";
+import type { AnexoFiscal } from "./saida.ts";
 
 export function payloadFocus(d: Nfse) {
   const doc = d.tomador.documento.replace(/\D/g, "");
@@ -93,5 +94,70 @@ export class FocusNfse implements ProvedorNfse {
   }
   consultar(ref: string) {
     return this.chamar(`/v2/nfse/${encodeURIComponent(ref)}`, "GET");
+  }
+  async arquivos(ref: string, cnpj?: string): Promise<AnexoFiscal[]> {
+    const r = await this.requisitar(`${this.base}/v2/nfse/${encodeURIComponent(ref)}`, {
+      redirect: "error",
+      signal: AbortSignal.timeout(20_000),
+      headers: {
+        authorization: `Basic ${Buffer.from(`${this.token}:`).toString("base64")}`,
+        accept: "application/json",
+      },
+    });
+    if (!r.ok) throw new Error("Não foi possível consultar os arquivos fiscais.");
+    const d = z
+      .object({
+        status: z.literal("autorizado"),
+        url_danfse: z.string().min(1),
+        caminho_xml_nota_fiscal: z.string().min(1),
+      })
+      .parse(await r.json());
+    const baixar = async (caminho: string, tipo: AnexoFiscal["tipo"], extensao: string) => {
+      const url = new URL(caminho, this.base);
+      const mesmaApi = url.origin === this.base;
+      // Bucket oficial documentado pela Focus; nunca recebe o token da API.
+      const bucketOficial =
+        url.origin === "https://focusnfe.s3.sa-east-1.amazonaws.com" &&
+        /^\/arquivos(?:_development)?\//.test(url.pathname) &&
+        (!cnpj || url.pathname.includes(`/${cnpj}/`));
+      if ((!mesmaApi && !bucketOficial) || url.username || url.password || url.hash)
+        throw new Error("Arquivo fora do host fiscal autorizado. Confira a disponibilização pelo provedor.");
+      const resposta = await this.requisitar(url.toString(), {
+        redirect: "error",
+        signal: AbortSignal.timeout(20_000),
+        headers: {
+          ...(mesmaApi ? { authorization: `Basic ${Buffer.from(`${this.token}:`).toString("base64")}` } : {}),
+          accept: tipo,
+        },
+      });
+      if (!resposta.ok || !resposta.body) throw new Error("Arquivo fiscal indisponível.");
+      const reader = resposta.body.getReader();
+      const partes: Uint8Array[] = [];
+      let tamanho = 0;
+      try {
+        while (true) {
+          const parte = await reader.read();
+          if (parte.done) break;
+          tamanho += parte.value.length;
+          if (tamanho > 2_000_000) throw new Error("Arquivo fiscal excede o limite de 2 MB.");
+          partes.push(parte.value);
+        }
+      } finally {
+        await reader.cancel();
+      }
+      const bytes = Buffer.concat(partes);
+      const xml = bytes.toString("utf8");
+      if (
+        tipo === "application/pdf"
+          ? !bytes.subarray(0, 5).equals(Buffer.from("%PDF-"))
+          : !/^\s*(?:<\?xml[^>]*>\s*)?</.test(xml) || /<!DOCTYPE|<!ENTITY|<html\b/i.test(xml)
+      )
+        throw new Error("Formato de arquivo fiscal inválido.");
+      return { nome: `nfse-${ref}.${extensao}`, tipo, base64: bytes.toString("base64") };
+    };
+    return Promise.all([
+      baixar(d.url_danfse, "application/pdf", "pdf"),
+      baixar(d.caminho_xml_nota_fiscal, "application/xml", "xml"),
+    ]);
   }
 }

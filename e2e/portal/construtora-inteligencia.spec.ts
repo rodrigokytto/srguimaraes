@@ -20,6 +20,30 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
     for (const item of Array.isArray(envelope) ? envelope : [envelope]) {
       const dados = item.result?.data;
       if (dados?.sinais) {
+        dados.acompanhamento = [
+          {
+            id: "prazo:ficticio",
+            registroId: "ficticio",
+            tipo: "prazo",
+            prioridade: "Prazo próximo",
+            titulo: "Conferir edital fictício",
+            cidades: ["Tangará da Serra"],
+            fonte: "Editais PNCP",
+            motivo: "Encerramento informado nos próximos 7 dias.",
+            acao: "Conferir retificações e habilitação.",
+            data: "2026-10-28T12:00:00Z",
+            observadoEm: "2026-10-26T12:00:00Z",
+            confirmarAtualidade: false,
+            url: "https://pncp.gov.br/app/editais/00000000000000/2026/1",
+          },
+        ];
+        const obras = dados.sinais.fontes.find((f: { id: string }) => f.id === "obrasgov");
+        if (obras)
+          Object.assign(obras, {
+            parcial: true,
+            podeContinuar: true,
+            progresso: { tipo: "projetos", iniciadoEm: "2026-10-26T12:00:00Z", concluidos: 96, pendentes: 4 },
+          });
         dados.sinais.projetos = [
           {
             id: "projeto-ficticio",
@@ -86,6 +110,13 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await page.getByRole("link", { name: /Inteligência da construtora: explorar/ }).click();
   await expect(page.getByRole("heading", { name: "Construir com visão de mercado" })).toBeVisible();
   await expect(page.getByText("Sem base validada", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "O que acompanhar agora" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Conferir edital fictício" })).toBeVisible();
+  await page.getByLabel("Critério de acompanhamento", { exact: true }).selectOption("execucao");
+  await expect(page.getByText("Nenhum registro coletado atende a este critério.", { exact: false })).toBeVisible();
+  await page.getByLabel("Critério de acompanhamento", { exact: true }).selectOption("");
+  await expect(page.getByRole("button", { name: "Continuar coleta Obrasgov", exact: true })).toBeVisible();
+  await expect(page.getByText("96 projetos detalhados · 4 pendentes conhecidos.", { exact: false })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Diagnóstico territorial" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Dados públicos para decisões" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "População residente · Censo 2022" })).toBeVisible();

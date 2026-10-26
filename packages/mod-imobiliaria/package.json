@@ -14,7 +14,7 @@
     "@plataforma/mod-pessoas": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
     "@trpc/server": "^11.4.0",
-    "drizzle-orm": "^0.44.0",
+    "drizzle-orm": "0.45.2",
     "fast-xml-parser": "^5.2.0",
     "zod": "^4.1.0"
   },
