@@ -85,6 +85,16 @@ export function Grafo() {
         </div>
       </header>
 
+      <section className="grupo-cartao">
+        <h2>Antecipar procura e lacunas de oferta</h2>
+        <p>
+          Cruze buscas estruturadas, encomendas abertas e imóveis compatíveis com o contexto territorial, com evidências
+          e limites por fonte.
+        </p>
+        <Link className="plat-botao sec" to="/plataforma/demanda">
+          Abrir radar de demanda e grafo
+        </Link>
+      </section>
       <fieldset className="plat-filtros" aria-label="Tipos de nó">
         {(Object.keys(TIPOS) as Tipo[]).map((t) => (
           <button key={t} type="button" aria-pressed={visiveis.has(t)} onClick={() => alternar(t)}>
