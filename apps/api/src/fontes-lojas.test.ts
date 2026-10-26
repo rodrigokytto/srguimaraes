@@ -194,3 +194,23 @@ it("diagnóstico da aplicação consulta somente metadados necessários e descar
     buscar.mock.calls.every(([u, o]) => String(u).startsWith("https://api.mercadolibre.com/") && o?.method === "GET"),
   ).toBe(true);
 });
+
+it("classifica a recusa oficial sem propagar corpo, mensagem ou chave", async () => {
+  for (const [code, esperado] of [
+    ["PA_UNAUTHORIZED_RESULT_FROM_POLICIES", "politica"],
+    ["access_denied", "acesso_negado"],
+    ["segredo-nao-propagar", "desconhecido"],
+  ]) {
+    try {
+      await coletarMercadoLivre(
+        [{ provedor: "mercadolivre", codigo: "MLB123456", rotulo: "Teste", cep: "78300000" }],
+        "ficticio",
+        async () => Response.json({ code, message: "segredo-nao-propagar" }, { status: 403 }),
+      );
+      throw Error("deveria recusar");
+    } catch (e) {
+      expect(e).toMatchObject({ statusHttp: 403, recusa: esperado });
+      expect(JSON.stringify(e)).not.toContain("segredo-nao-propagar");
+    }
+  }
+});

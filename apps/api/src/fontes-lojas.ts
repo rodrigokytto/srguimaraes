@@ -18,11 +18,17 @@ const limpar = (s: string) =>
 /** Categoria controlada: o corpo e a URL do provedor nunca integram o erro. */
 export class ErroLeituraLoja extends Error {
   readonly statusHttp: number;
+  readonly recusa: "politica" | "acesso_negado" | "escopos" | "desconhecido";
   readonly etapa: "anuncio" | "frete" | "fonte";
   readonly motivo: "acesso" | "anuncio" | "provedor";
-  constructor(status: number, etapa: "anuncio" | "frete" | "fonte" = "fonte") {
+  constructor(
+    status: number,
+    etapa: "anuncio" | "frete" | "fonte" = "fonte",
+    recusa: ErroLeituraLoja["recusa"] = "desconhecido",
+  ) {
     super("A leitura foi recusada pelo provedor.");
     this.statusHttp = status;
+    this.recusa = recusa;
     this.etapa = etapa;
     this.motivo = status === 401 || status === 403 ? "acesso" : status === 404 ? "anuncio" : "provedor";
   }
@@ -47,11 +53,39 @@ async function ler(url: string, buscar: typeof fetch, token?: string) {
     const fim = Number.isFinite(new Date(data).getTime()) && data > Date.now() ? data : Date.now() + 60 * 60 * 1000;
     throw new ErroColetaAdiada(new Date(fim).toISOString());
   }
-  if (!r.ok)
+  if (!r.ok) {
+    let recusa: ErroLeituraLoja["recusa"] = "desconhecido";
+    // Corpo limitado e descartado: somente códigos oficiais conhecidos viram categorias.
+    if (u.origin === ML && r.status === 403 && r.body) {
+      const leitor = r.body.getReader();
+      const partes: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const p = await leitor.read();
+          if (p.done) break;
+          total += p.value.length;
+          if (total > 16384) break;
+          partes.push(p.value);
+        }
+        if (total <= 16384) {
+          const d = JSON.parse(Buffer.concat(partes).toString("utf8"));
+          if (d?.code === "PA_UNAUTHORIZED_RESULT_FROM_POLICIES") recusa = "politica";
+          else if (d?.code === "access_denied" || d?.error === "access_denied") recusa = "acesso_negado";
+          else if (d?.error === "Invalid scopes") recusa = "escopos";
+        }
+      } catch {
+        /* Resposta desconhecida continua sem corpo bruto. */
+      } finally {
+        await leitor.cancel().catch(() => {});
+      }
+    }
     throw new ErroLeituraLoja(
       r.status,
       u.pathname.endsWith("/shipping_options") ? "frete" : u.pathname.startsWith("/items/") ? "anuncio" : "fonte",
+      recusa,
     );
+  }
   if (Number(r.headers.get("content-length") ?? 0) > 1_500_000 || !r.body) throw Error("Resposta fora do limite.");
   const leitor = r.body.getReader();
   let total = 0;

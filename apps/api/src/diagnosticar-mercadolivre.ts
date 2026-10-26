@@ -44,6 +44,7 @@ async function executar() {
         motivo: e instanceof ErroLeituraLoja ? e.motivo : "formato_ou_rede",
         etapa: e instanceof ErroLeituraLoja ? e.etapa : "resposta",
         statusHttp: e instanceof ErroLeituraLoja ? e.statusHttp : undefined,
+        recusa: e instanceof ErroLeituraLoja ? e.recusa : "desconhecido",
       }),
     );
   }
