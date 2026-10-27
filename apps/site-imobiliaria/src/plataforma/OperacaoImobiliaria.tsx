@@ -112,13 +112,7 @@ export default function OperacaoImobiliaria() {
                   {s.cidade} · {s.buscas} buscas · {s.encomendasAbertas} encomendas abertas · {s.oferta} ofertas
                   publicadas · {s.ofertaConfirmada} com conferência recente.
                 </p>
-                <strong>
-                  {s.oferta === 0
-                    ? "Captação para validar com a equipe"
-                    : s.ofertaConfirmada === 0
-                      ? "Conferir o estoque antes de prometer atendimento"
-                      : "Revisar opções e necessidades no atendimento autorizado"}
-                </strong>
+                <strong>{s.orientacao}</strong>
                 <p>
                   {s.cobertura}. Último sinal: {data(s.ultimaEm)}.
                 </p>

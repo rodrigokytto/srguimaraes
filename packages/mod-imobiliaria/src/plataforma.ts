@@ -32,6 +32,7 @@ import {
   fontesConferencia,
   lerArquivoEstoque,
   medirPedidos,
+  orientarCaptacao,
   reconciliarEstoque,
 } from "./operacao-confiavel.ts";
 import { CIDADES_RADAR, radarDemanda } from "./radar-demanda.ts";
@@ -583,10 +584,10 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           captacao: radar.segmentos
             .filter((s) => s.buscas + s.encomendasAbertas > 0)
             .slice(0, 30)
-            .map((s) => ({
-              ...s,
-              ofertaConfirmada: radarConfirmado.segmentos.find((x) => x.id === s.id)?.oferta ?? 0,
-            })),
+            .map((s) => {
+              const ofertaConfirmada = radarConfirmado.segmentos.find((x) => x.id === s.id)?.oferta ?? 0;
+              return { ...s, ofertaConfirmada, orientacao: orientarCaptacao({ ...s, ofertaConfirmada }) };
+            }),
           pedidos: permitePedidos ? medirPedidos({ site: s, agora, dias: input.dias, leads }) : null,
           acoes: permitePedidos
             ? priorizarPedidos(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora })
