@@ -540,7 +540,7 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>(
 // Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
 /**
  * Rodízio dos concorrentes sem Cloud Workflows: a cada rodada horária do agendador, coleta a fonte de concorrente
- * mais atrasada (sem sucesso há mais de 20 h e sem tentativa nas últimas 3 h). Oito sites cabem numa madrugada.
+ * mais atrasada (sem sucesso há mais de 20 h e sem tentativa nas últimas 3 h). A cobertura acompanha o catálogo de fontes configurado.
  */
 async function cicloConcorrentes(tenant: string, empresa: string) {
   if (process.env.MERCADO_ETAPAS === "workflows") return null;

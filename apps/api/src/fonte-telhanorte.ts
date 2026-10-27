@@ -42,7 +42,7 @@ async function ler(url: string, buscar: typeof fetch) {
     method: "GET",
     redirect: "error",
     signal: AbortSignal.timeout(15_000),
-    headers: { accept: "application/json", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
+    headers: { accept: "application/json", "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)" },
   });
   if (r.status === 429) {
     const n = r.headers.get("retry-after"),

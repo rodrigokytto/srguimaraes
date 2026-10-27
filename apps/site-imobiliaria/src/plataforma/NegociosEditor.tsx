@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { hojeLocal } from "../painel/gestao/operacao";
 import { type AcaoNegocio, dinheiroNegocio, ETAPAS_NEGOCIO, type Negocio, type PainelNegocios } from "./negocios-tipos";
 
 const valor = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const centavos = (f: FormData, k: string) => Math.round(Number(f.get(k) ?? 0) * 100);
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = hojeLocal;
 function Dinheiro({
   nome,
   rotulo,
