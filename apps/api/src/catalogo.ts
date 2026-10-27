@@ -1,4 +1,3 @@
-import { configurarNegocios } from "./negocios-config.ts";
 import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
   AGENTE_ATENDENTE,
@@ -76,6 +75,7 @@ import { coletarTelhanorte } from "./fonte-telhanorte.ts";
 import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
+import { configurarNegocios } from "./negocios-config.ts";
 import { anunciosAcervo, fonteCaixaDaBase, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
@@ -382,7 +382,7 @@ export const integracoes = criarModuloIntegracoes({
       async coletar(tenant, empresa) {
         return anunciosAcervo(
           await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
-          process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+          process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
           new Date(),
         );
       },
@@ -538,7 +538,7 @@ export const leiloes = criarModuloLeiloes({
     repositorio: registros("leiloes"),
     // Configuração por empresa feita na tela (cofre com o segredo do painel); sem ela, valem as variáveis.
     notificador: avisosEquipe.notificador,
-    linkBase: process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+    linkBase: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
   },
   // Construtoras da região: dados abertos do MCMV (gov.br) e catálogo dos sites que permitem robôs.
   construtoras: { repositorio: registros("leiloes"), coletar: coletorConstrutoras() },
@@ -548,7 +548,7 @@ export const leiloes = criarModuloLeiloes({
   anunciosProprios: async (tenant, empresa) =>
     anunciosAcervo(
       await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
-      process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+      process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
       new Date(),
     ),
   repositorio: repositorioLeiloes,
@@ -670,7 +670,15 @@ export const construtora = criarModuloConstrutora({
 /** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */
 export const moduloCrm = criarModuloCrm({
   producao: process.env.NODE_ENV === "production",
-  negocios: configurarNegocios({imobiliaria, construtora, pessoas: () => pessoas, usuarios, portal, site: process.env.IMOB_SITE_PADRAO ?? "casanova", resolverEmpresa}),
+  negocios: configurarNegocios({
+    imobiliaria,
+    construtora,
+    pessoas: () => pessoas,
+    usuarios,
+    portal,
+    site: process.env.IMOB_SITE_PADRAO ?? "casanova",
+    resolverEmpresa,
+  }),
   repositorio: registros("crm"),
   nomeResponsavel: (tenant, id) => usuarios.nome(tenant, id),
   async prepararContato(ctx, empresa, acao) {
