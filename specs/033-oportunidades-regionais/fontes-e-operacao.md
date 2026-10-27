@@ -5,7 +5,7 @@
 - Instagram Casa Nova: https://www.instagram.com/casanovaimoveistga/ . Nome Casa Nova Imobiliária | Tangará da Serra MT, CRECI J6949; link de apresentação aponta a casanovaimoveistga.com.br/imoveis-venda. A vinculação administrativa à conta atual ainda não foi comprovada.
 - Facebook público localizado: https://www.facebook.com/casanovaimoveistga/ . Resultado de pesquisa aponta Tangará da Serra e o domínio oficial; não aparece na lista administrada desta sessão.
 - Páginas administradas na sessão: Rodrigo Ribeiro Gonçalves. Não presumir que seja a Casa Nova nem escolher como destinatária de leads imobiliários.
-- Caso de uso Lead Ads disponível no app: “Capturar e gerenciar leads de anúncios com a API de Marketing”. Configuração selecionada, aguardando aprovação específica antes de salvar.
+- Caso de uso Lead Ads disponível no app: “Capturar e gerenciar leads de anúncios com a API de Marketing”. Salvo após autorização específica do responsável em 27/10/2026; confirmado na lista de casos de uso. Permissão leads_retrieval aparece como Pronto para teste; pages_manage_metadata ainda mostra Adicionar. Nenhum token, assinatura de página ou webhook ativado. Não interpretar o caso de uso salvo como acesso concedido aos ativos dos negócios.
 
 ## Grupos descobertos, não conectados
 Pesquisa autenticada por “compra venda Tangará da Serra”; visibilidade pública informada pela interface. Links canônicos sem rastreamento:
