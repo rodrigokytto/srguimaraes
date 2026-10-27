@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { CoberturaMercado } from "./CoberturaMercado";
 import { Carregando, Erro, numero } from "./comum";
 import { cruzarGrafos } from "./grafo-demanda";
 
@@ -295,6 +296,9 @@ export default function RadarDemanda() {
             </Suspense>
           </section>
         )
+      )}
+      {ambiente && temPermissao(ambiente, "integracoes.ler") && ambiente.modulos.includes("integracoes") && (
+        <CoberturaMercado cidade={cidade} />
       )}
       <section className="grupo-cartao">
         <h2>Contexto público e lacunas de informação</h2>
