@@ -76,7 +76,13 @@ import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 import { configurarNegocios } from "./negocios-config.ts";
-import { anunciosAcervo, fonteCaixaDaBase, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
+import {
+  anunciosAcervo,
+  fonteCaixaDaBase,
+  identidadeAnaliseMercado,
+  projetarMercado,
+  ultimaImportacaoCaixaMercado,
+} from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
@@ -389,9 +395,7 @@ export const integracoes = criarModuloIntegracoes({
     },
     fonteCaixaDaBase(async (tenant) => ({
       oportunidades: await leiloes.repositorio.listarOportunidades(tenant),
-      importacao: (await leiloes.repositorio.listarImportacoes(tenant, 100)).find(
-        (i) => i.fonte === "caixa" && i.lidos > 0 && i.erros.length === 0,
-      ),
+      importacao: ultimaImportacaoCaixaMercado(await leiloes.repositorio.listarImportacoes(tenant, 100)),
     })),
     fonteKcf(),
     fonteOlx(),
