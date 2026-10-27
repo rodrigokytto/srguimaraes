@@ -31,6 +31,7 @@ function acervo(): Imovel[] {
 function montar(
   redigir?: (t: string, p: string) => Promise<string>,
   atenderPublico?: OpcoesModuloImobiliaria["atenderPublico"],
+  ordenarDescoberta?: OpcoesModuloImobiliaria["ordenarDescoberta"],
 ) {
   const repo = new RepositorioMemoria({ sites: [site], imoveis: acervo() });
   let n = 0;
@@ -40,6 +41,7 @@ function montar(
     gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,
     redigir,
     atenderPublico,
+    ordenarDescoberta,
     segredoProprietario: "segredo-teste",
   });
   const ctx = (tenantId: string | null, p: string[]): ContextoPlataforma => ({
@@ -297,8 +299,8 @@ it("descoberta pública só devolve cartão público e evento estruturado sem co
   const buscas = await repo.listarBuscas(DEMO_TENANT, site.empresaId, new Date("2026-10-01T00:00:00Z"));
   expect(buscas.at(-1)?.texto).toBe("Descoberta guiada");
 });
-it("descoberta não usa saída de IA sem moderação liberada", async () => {
-  const { visitante } = montar(undefined, async () => ({
+it("descoberta respeita aprovação exigida pelo roteador específico", async () => {
+  const { visitante } = montar(undefined, undefined, async () => ({
     texto: JSON.stringify({ ordem: ["CA900", "CA901", "CA902", "CA903", "CA904", "CA905"] }),
     exigeAprovacao: true,
   }));
@@ -310,13 +312,13 @@ it("descoberta não usa saída de IA sem moderação liberada", async () => {
   expect(r.cartoes).toHaveLength(3);
 });
 
-it("descoberta aceita somente ordem moderada e completa dos códigos elegíveis", async () => {
+it("descoberta aceita somente ordem completa do roteador específico", async () => {
   const atender = vi.fn(async () => ({
     texto: JSON.stringify({ ordem: ["CA905", "CA904", "CA903", "CA902", "CA901", "CA900"] }),
     exigeAprovacao: false,
     moderacao: { entrada: { acao: "seguir" }, saida: { acao: "seguir" } },
   }));
-  const { visitante } = montar(undefined, atender);
+  const { visitante } = montar(undefined, undefined, atender);
   const r = await visitante.publico.descobrir({
     site: "casanova",
     preferencias: { finalidade: "venda", bairros: ["Jardim Teste"], objetivo: "equilibrio" },
@@ -324,4 +326,15 @@ it("descoberta aceita somente ordem moderada e completa dos códigos elegíveis"
   expect(r.origem).toBe("ia");
   expect(r.cartoes[0]?.codigo).toBe("CA905");
   expect(atender).toHaveBeenCalledWith(DEMO_TENANT, site.empresaId, expect.any(String));
+});
+
+it("descoberta não chama atendimento de texto livre", async () => {
+  const atender = vi.fn();
+  const { visitante } = montar(undefined, atender);
+  const r = await visitante.publico.descobrir({
+    site: "casanova",
+    preferencias: { finalidade: "venda", objetivo: "equilibrio" },
+  });
+  expect(atender).not.toHaveBeenCalled();
+  expect(r.origem).toBe("regra");
 });

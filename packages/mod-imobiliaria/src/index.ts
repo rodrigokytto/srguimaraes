@@ -112,6 +112,12 @@ export interface OpcoesModuloImobiliaria {
     bloqueado?: boolean;
     moderacao?: { entrada?: { acao: string }; saida?: { acao: string } };
   }>;
+  /** Ordenação de catálogo público: o domínio aceita somente permutação de códigos elegíveis, sem texto livre. */
+  ordenarDescoberta?: (
+    tenantId: string,
+    empresaId: string,
+    prompt: string,
+  ) => Promise<{ texto: string; exigeAprovacao: boolean; bloqueado?: boolean }>;
   validarResponsavel?: (site: SiteImobiliaria, id: string) => Promise<boolean>;
   /** Segredo dos links privados do proprietário (o mesmo do painel serve). Sem ele, os links mudam a cada reinício. */
   segredoProprietario?: string;
@@ -593,16 +599,11 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           imoveis,
           input.preferencias,
           s,
-          opcoes.atenderPublico
+          opcoes.ordenarDescoberta
             ? async (prompt) => {
-                const resposta = await opcoes.atenderPublico!(s.tenantId, s.empresaId, prompt);
-                if (
-                  resposta.bloqueado ||
-                  resposta.exigeAprovacao ||
-                  resposta.moderacao?.entrada?.acao !== "seguir" ||
-                  resposta.moderacao?.saida?.acao !== "seguir"
-                )
-                  throw Error("Resposta não liberada para atendimento público.");
+                const resposta = await opcoes.ordenarDescoberta!(s.tenantId, s.empresaId, prompt);
+                if (resposta.bloqueado || resposta.exigeAprovacao)
+                  throw Error("Ordenação não liberada pelo roteador de IA.");
                 return resposta.texto;
               }
             : undefined,
