@@ -41,3 +41,8 @@ Nenhuma solicitação de participação, mensagem, publicação ou coleta de mem
 
 ## Limites da entrega
 Classificação atual é de imóveis de venda; não criar prioridade vermelha de materiais ou produtos ópticos usando comparáveis imobiliários. Outros modelos exigem produto/SKU, quantidade, tributos, frete, prazo e dados próprios validados. Sem avaliação financeira, promessa de valorização ou abordagem automática.
+
+## Direcionamento confirmado pelo responsável
+Em 27/10/2026 o responsável definiu foco em oportunidades de sites, marketplaces e publicações gerais de TGA/região, sem solicitar administração das páginas Casa Nova. Outro agente está publicando: não alterar serviço ou tráfego até coordenação explícita. A CLI GitHub foi autorizada com workflow e a árvore preservada foi enviada no PR #64.
+
+Rodada local real de 27/10: 23 anúncios em Pompeu (6), MP (6), Kalari (5) e Casarão (6), 12 de Tangará da Serra e 11 de Sapezal. São 18 com área informada. Limite de seis detalhes por fonte, com robots e pausas. Nada gravado em produção; não representa cobertura completa. Ensaio local do grafo com empresa fictícia: 46 nós e 23 relações. Sem acervo próprio recente no ensaio, não há alerta vermelho certificado. Não inferir lead pessoal nem desconto de mercado a partir de menor preço total.
