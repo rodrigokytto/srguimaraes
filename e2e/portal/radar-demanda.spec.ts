@@ -40,5 +40,7 @@ test("radar liga procura à oferta e ao território sem inventar pessoas", async
     true,
   );
   await page.screenshot({ path: info.outputPath("radar-demanda.png"), fullPage: true });
+  await expect(page.getByRole("heading", { name: "Cobertura da concorrência", exact: true })).toBeVisible();
+  await expect(page.getByText(/Preço anunciado não é preço de venda/)).toBeVisible();
   expect(erros).toEqual([]);
 });
