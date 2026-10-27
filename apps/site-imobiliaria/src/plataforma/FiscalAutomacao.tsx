@@ -53,7 +53,7 @@ export function FiscalAutomacao({
         </div>
       </div>
       {mostrar && (
-        <Configuracao key={resumo.perfil?.atualizadoEm ?? "novo"} resumo={resumo} ocupado={ocupado} acao={acao} />
+        <Configuracao key={resumo.empresa.id} resumo={resumo} ocupado={ocupado} acao={acao} />
       )}
     </section>
   );
