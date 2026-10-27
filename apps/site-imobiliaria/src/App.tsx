@@ -49,6 +49,7 @@ const Descobrir = lazy(() => import("./pages/Descobrir"));
 const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ default: m.Plataforma })));
 const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Hoje })));
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
+const OperacaoImobiliaria = lazy(() => import("./plataforma/OperacaoImobiliaria"));
 const RadarDemanda = lazy(() => import("./plataforma/RadarDemanda"));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const MercadoDiario = lazy(() => import("./plataforma/MercadoDiario").then((m) => ({ default: m.MercadoDiario })));
@@ -58,6 +59,7 @@ const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default
 const Automacoes = lazy(() => import("./plataforma/Automacoes"));
 const Usuarios = lazy(() => import("./plataforma/Usuarios"));
 const DadosGrupo = lazy(() => import("./plataforma/DadosGrupo"));
+const Negocios = lazy(() => import("./plataforma/Negocios"));
 const Conhecimento = lazy(() => import("./plataforma/Conhecimento"));
 const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
 const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
@@ -199,6 +201,14 @@ export function App() {
           }
         />
         <Route
+          path="negocios"
+          element={
+            <Suspense fallback={<p role="status">Abrindo oportunidades…</p>}>
+              <Negocios />
+            </Suspense>
+          }
+        />
+        <Route
           path="conhecimento"
           element={
             <Suspense fallback={<p role="status">Abrindo documentos…</p>}>
@@ -335,6 +345,14 @@ export function App() {
           }
         />
         <Route
+          path="operacao-imobiliaria"
+          element={
+            <Suspense fallback={espera}>
+              <OperacaoImobiliaria />
+            </Suspense>
+          }
+        />
+        <Route
           path="demanda"
           element={
             <Suspense fallback={espera}>
@@ -431,7 +449,14 @@ export function App() {
       </Route>
       <Route element={<SitePublico />}>
         <Route index element={<Inicio />} />
-        <Route path="descobrir" element={<Suspense fallback={espera}><Descobrir /></Suspense>} />
+        <Route
+          path="descobrir"
+          element={
+            <Suspense fallback={espera}>
+              <Descobrir />
+            </Suspense>
+          }
+        />
         <Route path="imoveis" element={<Busca />} />
         <Route path="imovel/:slug" element={<Detalhe />} />
         <Route path="favoritos" element={<Favoritos />} />

@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src/painel/gestao/operacao.test.ts src/portal/moeda.test.ts src/lib/comparacao.test.ts src/plataforma/grafo-demanda.test.ts"
+    "test": "vitest run src/painel/gestao/operacao.test.ts src/portal/moeda.test.ts src/lib/comparacao.test.ts src/plataforma/grafo-demanda.test.ts src/plataforma/prioridades-operacao.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",

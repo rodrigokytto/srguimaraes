@@ -26,7 +26,7 @@ export default defineConfig({
         GRUPO_REPOSITORIO: process.env.TESTES_IA_POSTGRES_URL ? "postgres" : "memoria",
         DATABASE_URL:
           process.env.TESTES_IA_POSTGRES_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma",
-        IMOB_SENHA_PAINEL: "Senha-ficticia-conhecimento",
+        IMOB_SENHA_PAINEL: "Senha-equipe-ficticia-E2E",
         IMOB_USUARIO_PAINEL: "admin",
         AUTOMACAO_AGENDADA: "0",
         FISCAL_AUTOMACAO_AGENDADA: "0",

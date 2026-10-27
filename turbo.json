@@ -9,9 +9,19 @@
       "dependsOn": ["^typecheck"]
     },
     "test": {
-      "dependsOn": ["^typecheck"],
-      "env": ["TESTES_INTEGRACAO", "TESTES_IA_POSTGRES_URL", "TESTES_FISCAL_POSTGRES_URL"],
-      "passThroughEnv": ["DOCKER_HOST", "TESTCONTAINERS_*"]
+      "dependsOn": [
+        "^typecheck"
+      ],
+      "env": [
+        "TESTES_INTEGRACAO",
+        "TESTES_IA_POSTGRES_URL",
+        "TESTES_FISCAL_POSTGRES_URL",
+        "TESTES_NEGOCIOS_POSTGRES_URL"
+      ],
+      "passThroughEnv": [
+        "DOCKER_HOST",
+        "TESTCONTAINERS_*"
+      ]
     },
     "dev": {
       "cache": false,

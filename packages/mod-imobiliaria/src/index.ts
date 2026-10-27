@@ -1209,6 +1209,54 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   ];
 
   const comercial = {
+    async diagnosticoNegocios(tenant: string, empresa: string) {
+      const [pedidos, estoque] = await Promise.all([
+        repo.listarLeads(tenant, empresa, { status: ["novo", "em_atendimento", "visita_agendada", "proposta"] }),
+        repo.listarImoveis(tenant, empresa, ["publicado"]),
+      ]);
+      const imoveis = estoque.slice(0, 1000);
+      return {
+        parcial: pedidos.length > 1000 || estoque.length > 1000,
+        pedidos: pedidos.slice(0, 1000).map((l) => ({
+          id: l.id,
+          protocolo: l.protocolo,
+          tipo: l.tipo,
+          status: l.status,
+          imovelId: l.imovelId,
+          responsavelId: l.responsavelId,
+          atualizadoEm: new Date(l.atualizadoEm).toISOString(),
+          criadoEm: new Date(l.criadoEm).toISOString(),
+          procura: l.encomenda
+            ? {
+                criteriosHash: createHash("sha256").update(JSON.stringify(l.encomenda)).digest("hex"),
+                textoLivre: !!l.encomenda.texto?.trim(),
+                cidade: l.encomenda.cidade,
+                bairros: l.encomenda.bairros,
+                tipos: l.encomenda.tipos,
+                finalidade: l.encomenda.finalidade,
+                precoMin: l.encomenda.precoMin,
+                precoMax: l.encomenda.precoMax,
+                quartosMin: l.encomenda.quartosMin,
+                areaMin: l.encomenda.areaMin,
+              }
+            : null,
+          anuncio: l.anuncio,
+          compativeis: l.encomenda ? imoveis.filter((i) => atendeFiltros(i, l.encomenda!)).map((i) => i.id) : [],
+        })),
+        imoveis: imoveis.map((i) => ({
+          id: i.id,
+          codigo: i.codigo,
+          tipo: i.tipo,
+          cidade: i.cidade,
+          bairro: i.bairro,
+          finalidades: i.finalidades,
+          precoVenda: i.precoVenda,
+          precoAluguel: i.precoAluguel,
+          aceitaPermuta: i.aceitaPermuta,
+          atualizadoEm: new Date(i.atualizadoEm).toISOString(),
+        })),
+      };
+    },
     async acoesExternas(tenant: string, empresa: string, ofertas: OfertaComparavel[]) {
       const leads = await repo.listarLeads(tenant, empresa, {
         tipo: ["encomenda"],
@@ -1369,6 +1417,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   return {
     modulo,
     router: routerImobiliaria,
+    comercial,
     http,
     repositorio: repo,
     definirValidadorResponsavel: (validar: NonNullable<OpcoesModuloImobiliaria["validarResponsavel"]>) => {

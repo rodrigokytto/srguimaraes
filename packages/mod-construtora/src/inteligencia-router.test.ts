@@ -59,3 +59,69 @@ describe("acesso à inteligência da construtora", () => {
     ).rejects.toThrow("construtora.ler");
   });
 });
+it("dossiês privados protegem custos, validam vínculo e entram no grafo sem consultar outra empresa", async () => {
+  const { modulo } = montar();
+  const admin = modulo.router.createCaller(ctx(A, ["*"]));
+  const entrada = {
+    nome: "Projeto fictício",
+    cidade: "Tangará da Serra",
+    empresaFonte: "Empresa fictícia",
+    origem: "proprio" as const,
+    etapa: "Em estudo",
+    fonteUrl: "https://example.com/projeto",
+    referencia: "2026-01-01",
+  };
+  const p = await admin.projetosPrivados.salvar(entrada);
+  await expect(admin.projetosPrivados.salvar({ ...entrada, obraId: B })).rejects.toThrow(/Obra/);
+  const d = await admin.projetosPrivados.documento({
+    projetoId: p.id,
+    documento: {
+      titulo: "Orçamento fictício",
+      tipo: "orcamento",
+      url: "https://example.com/privado.pdf",
+      versao: "1",
+      referencia: "2026-01-01",
+      conferido: true,
+    },
+  });
+  await admin.projetosPrivados.custo({
+    projetoId: p.id,
+    custo: {
+      descricao: "Estrutura",
+      natureza: "orcamento",
+      valorCentavos: 123456,
+      referencia: "2026-01-01",
+      documentoId: d.documentos[0]!.id,
+      confirmado: true,
+    },
+  });
+  const leitura = modulo.router.createCaller(ctx(A));
+  const r = await leitura.inteligencia({ site: "casanova" });
+  expect(r.projetosPrivados).toHaveLength(1);
+  expect(r.grafo.nos.some((n) => n.tipo === "projeto_privado")).toBe(true);
+  expect(JSON.stringify(r)).not.toContain("privado.pdf");
+  expect(r.grafo.nos.some((n) => n.tipo === "custo_projeto")).toBe(false);
+  const completo = await admin.inteligencia({ site: "casanova" });
+  expect(completo.grafo.nos.some((n) => n.tipo === "custo_projeto")).toBe(true);
+  expect((await modulo.router.createCaller(ctx(B)).projetosPrivados.listar()).length).toBe(0);
+  await expect(leitura.projetosPrivados.salvar(entrada)).rejects.toThrow("construtora.planejar");
+  const planejador = modulo.router.createCaller(ctx(A, ["construtora.planejar"]));
+  await expect(
+    planejador.projetosPrivados.documento({
+      projetoId: p.id,
+      documento: {
+        titulo: "Custo",
+        tipo: "orcamento",
+        url: "https://example.com/outro",
+        versao: "1",
+        referencia: "2026-01-01",
+        conferido: false,
+      },
+    }),
+  ).rejects.toThrow("construtora.orcar");
+  await admin.projetosPrivados.importarReferencias({ confirmado: true });
+  const observado = (await admin.projetosPrivados.listar()).find((x) => x.origem === "observado")!;
+  await expect(
+    admin.projetosPrivados.salvar({ ...entrada, id: observado.id, revisao: observado.revisao }),
+  ).resolves.toBeTruthy();
+});

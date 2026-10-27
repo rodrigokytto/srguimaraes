@@ -27,6 +27,7 @@
     "e2e:cadastro": "playwright test --config playwright.cadastro.config.ts",
     "e2e:fiscal": "playwright test --config playwright.fiscal.config.ts",
     "e2e:conhecimento": "playwright test --config playwright.conhecimento.config.ts",
+    "e2e:negocios": "playwright test --config playwright.negocios.config.ts",
     "e2e:descoberta": "playwright test --config playwright.descoberta.config.ts"
   },
   "devDependencies": {
