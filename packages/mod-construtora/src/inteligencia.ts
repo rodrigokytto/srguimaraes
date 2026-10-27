@@ -1,7 +1,13 @@
+import { construirAcompanhamento } from "./acompanhamento-inteligencia.ts";
+import { enriquecerInteligencia } from "./inteligencia-estrategica.ts";
+import type { resumirOperacao } from "./operacao-inteligencia.ts";
+import type { ProjetoPrivado } from "./projetos-privados.ts";
+import { projetarSinais, type SinaisPublicos } from "./sinais-publicos.ts";
 import type { Obra, StatusObra } from "./tipos.ts";
 
 /** Contrato de leitura entre negócios: só dados públicos e referências agregadas. */
 export interface MercadoConstrutora {
+  sinais?: SinaisPublicos | null;
   regional: {
     coletadoEm: string;
     janela: { ate: string };
@@ -68,6 +74,8 @@ function linkPublico(url: string | null): string | null {
 /** Projeção descartável e determinística: não grava, não coleta e não estima vendas. */
 export function construirInteligencia(c: {
   obras: ObraInteligencia[];
+  projetosPrivados?: ProjetoPrivado[];
+  operacao?: ReturnType<typeof resumirOperacao>;
   mercado: MercadoConstrutora | null;
   cidade?: string;
   periodo?: "historico" | "60_meses";
@@ -204,7 +212,9 @@ export function construirInteligencia(c: {
         link: "/plataforma/construtora/inteligencia",
       });
   }
-  return {
+  const resultado = {
+    projetosPrivados: (c.projetosPrivados ?? []).filter((p) => pertence(p.cidade)),
+    operacao: (c.operacao ?? []).filter((o) => obras.some((obra) => obra.id === o.obraId)),
     atualizadoEm: c.agora.toISOString(),
     cidades: CIDADES_INTELIGENCIA,
     cidade: c.cidade ?? null,
@@ -244,8 +254,14 @@ export function construirInteligencia(c: {
       .map((f) => ({ cidade: f.cidade, unidades12m: f.unidades12m, financiamentoMedio12m: f.financiamentoMedio12m })),
     historicoProprio: [...anos.values()].sort((a, b) => a.ano - b.ano),
     referencias: regional?.referencias ?? [],
+    sinais: projetarSinais(c.mercado?.sinais, pertence, c.agora),
     custo: c.mercado?.custo ?? null,
     oportunidades,
     grafo: { nos: [...nos.values()], arestas, limitado },
+  };
+  return {
+    ...resultado,
+    acompanhamento: construirAcompanhamento(resultado.sinais, c.agora),
+    ...enriquecerInteligencia(resultado),
   };
 }

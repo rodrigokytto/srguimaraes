@@ -217,6 +217,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/cliente-360" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
           Cliente 360
         </Item>
+        <Item para="/plataforma/demanda" icone={<TrendingUp aria-hidden="true" />} recolhido={recolhido}>
+          Radar de demanda
+        </Item>
         <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
           Grafo
         </Item>
@@ -261,6 +264,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           Feed e importação
         </Item>
         <div className="plat-secao">Oportunidades</div>
+        <Item para="/plataforma/negocios" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>
+          Central de negócios
+        </Item>
         <Item para="/plataforma/oportunidades" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
           Radar de oportunidades
         </Item>
@@ -269,6 +275,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <span className="rotulo">Ver o site</span>
         </a>
         <div className="plat-secao">Cérebro e documentos</div>
+        <Item para="/plataforma/conhecimento" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
+          Base de documentos
+        </Item>
         <Item para="/plataforma/cerebro" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
           Cérebro e IA
         </Item>
@@ -373,6 +382,8 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
 
 /** Permissão de leitura exigida por tela (primeiro trecho que casar com o endereço). */
 const PERMISSAO_DA_TELA: [string, string][] = [
+  ["/negocios", "crm.comercial.ler"],
+  ["/conhecimento", "ia.documentos.ler"],
   ["/cerebro", "ia.ler"],
   ["/cliente-360", "pessoas.ler"],
   ["/usuarios", "acesso.gerenciar"],

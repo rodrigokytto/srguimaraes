@@ -15,6 +15,13 @@ import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitaca
 import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
+import {
+  entradaCustoProjeto,
+  entradaDocumentoProjeto,
+  entradaProjetoPrivado,
+  ProjetosPrivados,
+  visaoProjeto,
+} from "./projetos-privados.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
 import {
@@ -132,6 +139,8 @@ export interface ConfigConstrutora {
 export const LIMITE_LOTE_SINAPI = 800_000;
 
 export function criarModuloConstrutora(config: ConfigConstrutora) {
+  const privados = new ProjetosPrivados(config.repositorio, config.agora);
+  const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const carregando = new Map<string, Promise<void>>();
@@ -288,7 +297,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     input: z.infer<typeof entradaInteligencia>,
   ) {
     const e = await empresa(ctx.tenantId);
-    const [obras, fonte] = await Promise.all([
+    const [obras, fonte, operacao, projetosPrivados] = await Promise.all([
       servico.listarObras(ctx.tenantId, e.id),
       config.mercado
         ? config.mercado(ctx, input.site).then(
@@ -296,10 +305,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             () => ({ mercado: null, falhou: true }),
           )
         : Promise.resolve({ mercado: null, falhou: false }),
+      servico.operacaoInteligencia(ctx.tenantId, e.id),
+      privados.listar(ctx.tenantId, e.id, podeCustos(ctx)),
     ]);
     return {
       ...construirInteligencia({
         obras,
+        projetosPrivados,
+        operacao,
         mercado: fonte.mercado,
         falhaMercado: fonte.falhou,
         cidade: input.cidade,
@@ -311,6 +324,48 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     };
   }
   const r = router({
+    projetosPrivados: router({
+      listar: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) =>
+        privados.listar(ctx.tenantId, (await empresa(ctx.tenantId)).id, podeCustos(ctx)),
+      ),
+      salvar: procedimentoComPermissao("construtora.planejar")
+        .input(entradaProjetoPrivado)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return visaoProjeto(
+            await regra(() => privados.salvar(ctx.tenantId, e.id, autor(ctx), input)),
+            podeCustos(ctx),
+          );
+        }),
+      documento: procedimentoComPermissao("construtora.planejar")
+        .input(z.object({ projetoId: z.string().uuid(), documento: entradaDocumentoProjeto }).strict())
+        .mutation(async ({ ctx, input }) => {
+          if (["orcamento", "contrato", "comprovante"].includes(input.documento.tipo) && !podeCustos(ctx))
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "É necessária a permissão construtora.orcar para documentos financeiros.",
+            });
+          const e = await empresa(ctx.tenantId);
+          return visaoProjeto(
+            await regra(() => privados.documento(ctx.tenantId, e.id, autor(ctx), input.projetoId, input.documento)),
+            podeCustos(ctx),
+          );
+        }),
+      custo: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ projetoId: z.string().uuid(), custo: entradaCustoProjeto }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return visaoProjeto(
+            await regra(() => privados.custo(ctx.tenantId, e.id, autor(ctx), input.projetoId, input.custo)),
+            true,
+          );
+        }),
+      importarReferencias: procedimentoComPermissao("construtora.planejar")
+        .input(z.object({ confirmado: z.literal(true) }).strict())
+        .mutation(async ({ ctx }) =>
+          privados.importarReferencias(ctx.tenantId, (await empresa(ctx.tenantId)).id, autor(ctx)),
+        ),
+    }),
     inteligencia: procedimentoComPermissao("construtora.ler")
       .input(entradaInteligencia)
       .query(({ ctx, input }) => inteligencia(ctx, input)),
@@ -881,6 +936,49 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
 
   const comercial = {
     empresa,
+    async diagnosticoNegocios(ctx: ContextoPlataforma & { tenantId: string }, site: string) {
+      exigir(ctx, "construtora.ler");
+      const e = await empresa(ctx.tenantId);
+      const [obras, unidades, propostas, diagnostico] = await Promise.all([
+        servico.listarObras(ctx.tenantId, e.id),
+        servico.unidades(ctx.tenantId, e.id),
+        servico.propostas(ctx.tenantId, e.id),
+        inteligencia(ctx, { site }),
+      ]);
+      return {
+        empresa: e,
+        exemplo,
+        observadoEm: (config.agora?.() ?? new Date()).toISOString(),
+        obras: obras.map((o) => ({
+          id: o.id,
+          codigo: o.codigo,
+          tipo: o.tipo,
+          status: o.status,
+          cidade: o.endereco.cidade,
+          clientePessoaId: o.clientePessoaId,
+        })),
+        unidades: unidades.map((u) => ({
+          id: u.id,
+          obraId: u.obraId,
+          status: u.status,
+          precoTabelaCentavos: u.precoTabelaCentavos,
+          atualizadaEm: u.atualizadaEm,
+        })),
+        propostas: propostas.map((p) => ({
+          id: p.id,
+          obraId: p.obraId,
+          unidadeId: p.unidadeId,
+          status: p.status,
+          pessoaId: p.pessoaId,
+          valorCentavos: p.condicoes.valorCentavos,
+          criadaEm: p.criadaEm,
+          decididaEm: p.decididaEm,
+        })),
+        operacao: diagnostico.operacao,
+        sinais: diagnostico.sinais,
+        projetosPrivados: diagnostico.projetosPrivados,
+      };
+    },
     async ofertas(tenant: string) {
       const e = await empresa(tenant);
       const [obras, unidades] = await Promise.all([servico.listarObras(tenant, e.id), servico.unidades(tenant, e.id)]);

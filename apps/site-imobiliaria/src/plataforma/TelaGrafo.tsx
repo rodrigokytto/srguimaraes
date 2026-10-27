@@ -12,6 +12,7 @@ export type NoInterativo = {
   peso?: number;
   alerta?: boolean;
   detalhe?: string;
+  campos?: { nome: string; valor: string }[];
   link?: string | null;
 };
 type Tipo = string;
@@ -134,7 +135,11 @@ export default function TelaGrafo(props: {
   // Tela cheia: o canvas muda de tamanho, o sigma precisa recalcular.
   // biome-ignore lint/correctness/useExhaustiveDependencies: roda de novo a cada troca de tela cheia
   useEffect(() => {
-    const t = setTimeout(() => sigma.current?.resize(), 50);
+    const t = setTimeout(() => {
+      sigma.current?.resize();
+      // Redimensionar limpa os canvases; repintar evita tela cheia em branco.
+      sigma.current?.refresh();
+    }, 50);
     const sair = (e: KeyboardEvent) => e.key === "Escape" && setCheia(false);
     window.addEventListener("keydown", sair);
     return () => {
@@ -229,6 +234,16 @@ export default function TelaGrafo(props: {
             </span>
             <h2>{sel.rotulo}</h2>
             <p style={{ margin: 0 }}>{sel.detalhe}</p>
+            {sel.campos && sel.campos.length > 0 && (
+              <dl className="ict-detalhes">
+                {sel.campos.map((campo) => (
+                  <div key={campo.nome}>
+                    <dt>{campo.nome}</dt>
+                    <dd>{campo.valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             {sel.link &&
               (sel.link.startsWith("/") ? (
                 <Link className="plat-botao sec peq" to={sel.link}>

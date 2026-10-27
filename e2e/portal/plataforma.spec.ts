@@ -188,6 +188,10 @@ test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro
   const erros = await entrar(page, request);
   await page.goto("/plataforma/mercado");
   await expect(page.getByRole("heading", { level: 1, name: /Mercado do dia/ })).toBeVisible();
+  const saude = page.getByRole("region", { name: "Saúde das fontes", exact: true });
+  await expect(saude.getByRole("heading", { name: "Saúde das fontes", exact: true })).toBeVisible();
+  await saude.getByText(/Ver \d+ fontes e próximos passos/).click();
+  await expect(saude.getByText("Captura assistida", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Rodar a rotina agora/ }).click();
   await expect(page.getByText(/Rotina de \d{2}\/\d{2}\/\d{4} concluída/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Tarefas de preço" })).toBeVisible();

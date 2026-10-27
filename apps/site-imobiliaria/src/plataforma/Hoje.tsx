@@ -67,6 +67,24 @@ export function Hoje() {
         </div>
       </header>
       <AvisoTeste />
+      <section className="grupo-cartao">
+        <h2>Oportunidades comerciais</h2>
+        <p>Qualifique sinais, acompanhe propostas e registre resultados da imobiliária e da construtora.</p>
+        <Link className="plat-botao" to="/plataforma/negocios">
+          Abrir central de negócios
+        </Link>
+      </section>
+      <section className="grupo-cartao">
+        <h2>Antecipar procura e lacunas de oferta</h2>
+        <p>
+          Cruze buscas estruturadas, encomendas abertas e imóveis compatíveis com o contexto territorial, com evidências
+          e limites por fonte.
+        </p>
+        <Link className="plat-botao sec" to="/plataforma/demanda">
+          Abrir radar de demanda e grafo
+        </Link>
+      </section>
+
       <AcoesDoGrupo />
       <details>
         <summary>Fila operacional da imobiliária</summary>

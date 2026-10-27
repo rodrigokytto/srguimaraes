@@ -77,6 +77,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql
       - name: Produção local com PostgreSQL real
         run: pnpm test:prd
+      - name: Central de negócios com API real
+        run: pnpm e2e:negocios
       - name: Plano de produção
         run: node --test scripts/preparar-producao.test.mjs scripts/promover-revisao-exata.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

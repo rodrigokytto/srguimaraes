@@ -199,6 +199,7 @@
   cursor: pointer;
 }
 .grupo-modo {
+  flex-wrap: wrap;
   display: flex;
   gap: 8px;
 }
@@ -569,6 +570,73 @@
   .avisos-passos {
     grid-template-columns: 1fr;
   }
+}
+
+.fiscal-cadastro {
+  padding: 14px;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  background: #f8faf9;
+  min-width: 0;
+}
+.fiscal-resultados {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  overflow: auto;
+}
+.fiscal-resultados button {
+  text-align: left;
+  white-space: normal;
+}
+.fiscal-configuracao {
+  margin-top: 20px;
+  border-top: 1px solid var(--p-borda);
+  padding-top: 16px;
+  display: grid;
+  gap: 16px;
+}
+.fiscal-configuracao h3 {
+  margin: 10px 0 0;
+}
+.fiscal-opcao {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fiscal-opcao input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+.fiscal-novo-cadastro {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+}
+.grupo-status.aceito,
+.grupo-status.entregue {
+  background: #e1f4e6;
+  color: #1e5732;
+}
+.grupo-status.incerto,
+.grupo-status.atrasado,
+.grupo-status.sem_email,
+.grupo-status.pendente {
+  background: #fff1cf;
+  color: #72500d;
+}
+.grupo-status.bloqueado,
+.grupo-status.devolvido,
+.grupo-status.reclamado,
+.grupo-status.falhou {
+  background: #ffe5e0;
+  color: #8f2e19;
 }
 
 .mercado-alerta-vermelho {

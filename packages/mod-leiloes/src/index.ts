@@ -53,6 +53,7 @@ import { Localidades, normalizarNome } from "./localidades.ts";
 import { ANO_POPULACAO } from "./populacao.ts";
 import type { RepositorioLeiloes } from "./repositorio.ts";
 import { type Notificador, RotinaMercado } from "./rotina-mercado.ts";
+import { SinaisConstrutora } from "./sinais-construtora.ts";
 import {
   type Acompanhamento,
   type BuscaSalva,
@@ -1572,6 +1573,21 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           }),
         ),
     }),
+    sinaisConstrutora: router({
+      atualizar: procedimentoComPermissao("integracoes.verificar")
+        .input(
+          entradaMercado.extend({
+            confirmado: z.literal(true),
+            fonte: z.enum(["ibge", "sinapi", "pncp", "obrasgov", "contratos", "pca", "transferegov"]),
+            continuar: z.boolean().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const empresa = await mercadoEmpresa(ctx.tenantId, input.site);
+          if (!sinais) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Fontes não configuradas." });
+          return sinais.atualizar(ctx.tenantId, empresa, input.fonte, input.continuar);
+        }),
+    }),
     construtoras: router({
       consultar: procedimentoComPermissao("integracoes.ler")
         .input(entradaMercado)
@@ -1602,6 +1618,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       throw new TRPCError({ code: "BAD_REQUEST", message: (e as Error).message.slice(0, 300) });
     }
   }
+  const sinais = opcoes.construtoras ? new SinaisConstrutora(opcoes.construtoras.repositorio, undefined, agora) : null;
   const cadastroInicial = opcoes.construtoras ? new CadastroInicial(opcoes.construtoras.repositorio, agora) : null;
   const construtoras = opcoes.construtoras
     ? new ConstrutorasRegiao({ repositorio: opcoes.construtoras.repositorio, agora })
@@ -1615,9 +1632,11 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
   const inteligenciaConstrutora = {
     async consultar(tenant: string, site: string) {
       const empresa = await mercadoEmpresa(tenant, site);
+      const publicos = sinais ? await sinais.consultar(tenant, empresa) : null;
       return {
+        sinais: publicos,
         regional: construtoras ? await construtoras.consultar(tenant, empresa) : null,
-        custo: sinapi?.valor ?? null,
+        custo: publicos?.fontes.sinapi.dados ?? sinapi?.valor ?? null,
       };
     },
   };

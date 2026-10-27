@@ -27,6 +27,26 @@ export interface SiteConcorrente {
 /** Levantamento de 23/10/2026: sites com listagem estática e robots que permite leitura. */
 export const SITES_CONCORRENTES: SiteConcorrente[] = [
   {
+    id: "pompeu",
+    nome: "Pompeu Imobiliária",
+    segmento: "imobiliaria",
+    origem: "https://www.pompeuimobiliaria.com.br",
+    cidade: "Tangará da Serra",
+    listagens: ["/vendas"],
+    detalhe: /^\/vendas\/\d+-[a-z0-9-]+$/,
+    limite: 15,
+  },
+  {
+    id: "mp",
+    nome: "MP Imobiliária",
+    segmento: "imobiliaria",
+    origem: "https://mpimobiliaria.com",
+    cidade: "Tangará da Serra",
+    listagens: ["/imoveis"],
+    detalhe: /^\/imoveis\/[a-z0-9-]+$/,
+    limite: 15,
+  },
+  {
     id: "golin",
     nome: "Golin Imobiliária",
     segmento: "imobiliaria",
@@ -233,6 +253,8 @@ export function lerDetalheConcorrente(
   const imovel = nos.find((o) =>
     tipos(o).some((t) => /RealEstateListing|Product|Accommodation|House|Apartment|Residence/.test(t)),
   );
+  const ofertas = [imovel?.offers].flat().filter(Boolean) as No[];
+  if (ofertas.some((o) => /SoldOut|OutOfStock|Discontinued/i.test(String(o.availability ?? "")))) return null;
   const acao = nos.find((o) => tipos(o).includes("BuyAction"));
   const sobre = (imovel?.about ?? {}) as No;
   // Alguns sites põem só o código no `name` do JSON-LD ("840"): aí vale o og:title.
@@ -240,10 +262,13 @@ export function lerDetalheConcorrente(
   const legivel = (s: string) => (/[a-zà-ú]{3}/i.test(s) ? s : "");
   const tituloPagina = textoHtml(/<title>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "");
   const titulo = legivel(nomeLd) || legivel(meta(html, "og:title")) || tituloPagina;
+  // Estado do próprio título, sem contaminar a decisão com anúncios relacionados no rodapé.
+  if (/\b(?:vendid[oa]s?|alugad[oa]s?)\b/i.test(titulo)) return null;
+  if (/\b(?:aluga(?:-se)?|aluguel|loca[çc][aã]o)\b/i.test(titulo) && !/\bvend[ae]\b/i.test(titulo)) return null;
   const descricao = textoHtml(String(imovel?.description ?? ""));
   const pagina = textoHtml(html);
   // Preço: Offer do JSON-LD, BuyAction, og:title ("Venda: R$ ..."), "Valor: R$" no texto e, por fim, o da listagem.
-  const precoTexto = /valor(?:\s+de\s+venda)?\s*:?\s*R\$\s*([\d.]+(?:,\d{2})?)/i.exec(pagina);
+  const precoTexto = /(?:valor(?:\s+de\s+venda)?|venda)\s*:?\s*R\$\s*([\d.]+(?:,\d{2})?)/i.exec(pagina);
   let preco =
     precoDe(imovel) ??
     precoDe(acao) ??
@@ -271,8 +296,12 @@ export function lerDetalheConcorrente(
     /(terreno\s*:?\s*)?([\d.]+(?:,\d+)?)\s*(?:m²|m2\b)/i.exec(janela);
   const areaEstruturada =
     numeroBr((sobre.floorSize as No | undefined)?.value as string | undefined) ?? prop(/área|area/);
-  const area = areaEstruturada ?? numeroBr(medida?.[2]);
-  const areaDeTerreno = semComodosTipo(tipo) || (!areaEstruturada && !!medida?.[1]);
+  const construida =
+    /(?:constru[çc][aã]o|[aá]rea\s+constru[ií]da|[aá]rea\s+privativa)\s*:?\s*([\d.]+(?:,\d+)?)\s*(?:m²|m2\b)/i.exec(
+      `${titulo} ${descricao}`,
+    );
+  const area = areaEstruturada ?? numeroBr(construida?.[1]) ?? numeroBr(medida?.[2]);
+  const areaDeTerreno = semComodosTipo(tipo) || (!areaEstruturada && !construida && !!medida?.[1]);
   const quartos =
     numeroBr(sobre.numberOfBedrooms as string | undefined) ??
     prop(/dormit|quarto/) ??
@@ -325,12 +354,17 @@ export function lerDetalheConcorrente(
   return anuncio;
 }
 
-async function lerTexto(requisitar: typeof fetch, url: string) {
+async function lerTexto(requisitar: typeof fetch, url: string, robots = false) {
   const r = await requisitarPublico(requisitar, url, {
-    headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
+    headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)" },
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
+  // RFC 9309 §2.3.1.3: ausência confirmada de robots não é indisponibilidade do servidor.
+  if (robots && [404, 410].includes(r.status)) {
+    await r.body?.cancel();
+    return "";
+  }
   if ([401, 403].includes(r.status)) throw new ErroFonteMercado("acesso_negado");
   if (!r.ok || !r.body) throw Error("Fonte indisponível.");
   const leitor = r.body.getReader();
@@ -368,7 +402,7 @@ export function fonteConcorrente(
     id: site.id,
     nome: `${site.nome} · ${site.segmento === "construtora" ? "construtora/lançamentos" : "imobiliária"} (${site.cidade}, até ${limite}/dia)`,
     async coletar() {
-      const robots = await lerTexto(requisitar, `${site.origem}/robots.txt`);
+      const robots = await lerTexto(requisitar, `${site.origem}/robots.txt`, true);
       const agora = (deps.agora ?? (() => new Date()))();
       const candidatos = new Map<string, number | null>();
       let listagensLidas = 0;

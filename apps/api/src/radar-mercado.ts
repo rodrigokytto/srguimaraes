@@ -239,6 +239,20 @@ export async function projetarMercado(
   }
 }
 
+/** Releitura do mesmo arquivo comprova consulta; erros de conteúdo continuam impedindo uso. */
+export function ultimaImportacaoCaixaMercado(
+  importacoes: Pick<Importacao, "fonte" | "lidos" | "erros" | "fim" | "dataGeracaoFonte">[],
+) {
+  return importacoes
+    .filter(
+      (i) =>
+        i.fonte === "caixa" &&
+        i.lidos > 0 &&
+        i.erros.every((erro) => erro === "Arquivo idêntico ao da importação anterior."),
+    )
+    .sort((a, b) => b.fim.getTime() - a.fim.getTime())[0];
+}
+
 /** Projeção da base oficial já importada: nenhuma nova chamada ao endereço regional recusado. */
 export function fonteCaixaDaBase(
   ler: (tenant: string) => Promise<{

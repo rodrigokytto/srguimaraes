@@ -30,6 +30,30 @@ const agente = ld({
 });
 
 describe("leitura de concorrentes", () => {
+  it("prioriza área construída sobre terreno e reconhece preço de venda", () => {
+    const html = `<title>Casa à venda</title>${ld({ "@type": "RealEstateListing", description: "Terreno: 250m² Construção: 129,88m²" })}<p>Venda R$ 730.000,00</p>`;
+    const a = lerDetalheConcorrente(html, `${site.origem}/imovel/1/casa`, site, agora);
+    expect(a?.preco).toBe(730000);
+    expect(a?.area).toBe(129.88);
+    expect(a?.baseArea).toBe("construida");
+  });
+
+  it("não importa oferta estruturada encerrada", () => {
+    const html = ld({
+      "@type": "RealEstateListing",
+      name: "Casa à venda",
+      offers: { price: 730000, availability: "https://schema.org/SoldOut" },
+    });
+    expect(lerDetalheConcorrente(html, `${site.origem}/imovel/1/casa`, site, agora)).toBeNull();
+  });
+
+  it("não transforma anúncio de locação ou vendido em venda disponível", () => {
+    for (const name of ["ALUGA-SE GALPÃO", "Casa vendida", "Terreno vendido"]) {
+      const html = ld({ "@type": "RealEstateListing", name, offers: { price: 250000 } });
+      expect(lerDetalheConcorrente(html, `${site.origem}/imovel/1/casa`, site, agora)).toBeNull();
+    }
+  });
+
   it("números no formato brasileiro e entidades HTML", () => {
     expect(numeroBr("1.500.000,00")).toBe(1_500_000);
     expect(numeroBr("400000.00")).toBe(400_000);
@@ -173,4 +197,39 @@ it("não consulta listagem quando não consegue verificar robots", async () => {
   });
   await expect(f.coletar("t", "e")).rejects.toThrow();
   expect(chamadas).toBe(2);
+});
+
+it.each([404, 410])(
+  "coleta páginas públicas quando robots está ausente (%s), sem confundir ausência com bloqueio",
+  async (status) => {
+    const pedidos: string[] = [];
+    const f = fonteConcorrente(
+      { ...site, listagens: ["/imoveis-venda"] },
+      {
+        requisitar: (async (url) => {
+          const caminho = new URL(String(url)).pathname;
+          pedidos.push(caminho);
+          if (caminho === "/robots.txt") return new Response("Não encontrado", { status });
+          if (caminho === "/imoveis-venda") return new Response('<a href="/imovel/1/casa-a">Casa</a>');
+          return new Response("<p>Valor: R$ 300.000,00</p>");
+        }) as typeof fetch,
+        esperar: async () => {},
+      },
+    );
+    expect((await f.coletar("t", "e"))[0]?.preco).toBe(300000);
+    expect(pedidos).toEqual(["/robots.txt", "/imoveis-venda", "/imovel/1/casa-a"]);
+  },
+);
+
+it.each([401, 403, 429, 503])("não consulta listagem com robots bloqueado ou indisponível (%s)", async (status) => {
+  const pedidos: string[] = [];
+  const f = fonteConcorrente(site, {
+    requisitar: (async (url) => {
+      pedidos.push(String(url));
+      return new Response("Indisponível", { status, headers: { "retry-after": "60" } });
+    }) as typeof fetch,
+    esperar: async () => {},
+  });
+  await expect(f.coletar("t", "e")).rejects.toThrow();
+  expect(pedidos.every((u) => u.endsWith("/robots.txt"))).toBe(true);
 });

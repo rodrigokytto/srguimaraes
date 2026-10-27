@@ -1,0 +1,31 @@
+.conhecimento-consulta {
+  flex: 1;
+  min-width: 0;
+}
+.conhecimento-busca {
+  align-items: flex-end;
+}
+.conhecimento-pagina {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  padding: 16px;
+}
+.conhecimento-trecho {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+blockquote.conhecimento-trecho {
+  border-left: 3px solid var(--p-borda);
+  padding-left: 14px;
+}
+.conhecimento-hash {
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  font-size: 0.8rem;
+}

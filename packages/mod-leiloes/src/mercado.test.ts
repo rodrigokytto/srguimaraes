@@ -171,6 +171,44 @@ it("coleta grava o índice diário do m² só com anúncios de terceiros e devol
   expect(await radar.indices(T, "00000000-0000-4000-8000-000000000099")).toEqual([]);
 });
 
+it("saúde das fontes isola empresa e tenant e não devolve anúncios nem dispara coleta", async () => {
+  const repo = new RegistrosMemoria();
+  const coletar = vi.fn(async () => [item("publico", 200000, "teste")]);
+  const radar = new RadarMercado({
+    repositorio: repo,
+    fontes: [{ id: "teste", nome: "Fonte de teste", coletar }],
+    agora,
+  });
+  await radar.coletar(T, E);
+  coletar.mockClear();
+  const saude = await radar.saude(T, E);
+  expect(saude.fontes[0]).toMatchObject({
+    id: "teste",
+    ultima: { estado: "concluida", recebidos: 1 },
+    sucesso: { estado: "concluida" },
+  });
+  expect(saude).not.toHaveProperty("anuncios");
+  expect(JSON.stringify(saude)).not.toContain("example.com/imovel");
+  expect((await radar.saude(T, "outra")).fontes[0]?.ultima).toBeUndefined();
+  expect((await radar.saude("00000000-0000-4000-8000-000000000099", E)).fontes[0]?.ultima).toBeUndefined();
+  expect(coletar).not.toHaveBeenCalled();
+});
+
+it("diagnóstico diferencia coletor desabilitado de importação manual sem expor seu autor", async () => {
+  const repo = new RegistrosMemoria();
+  const radar = new RadarMercado({
+    repositorio: repo,
+    fontes: [{ id: "teste", nome: "Teste", coletar: async () => [] }],
+    habilitado: async () => false,
+    agora,
+  });
+  await radar.importar(T, E, "parceiro", [item("parceiro", 200000, "parceiro")], "autor-ficticio-privado");
+  const d = await radar.saude(T, E);
+  expect(d.fontes[0]?.habilitado).toBe(false);
+  expect(d.fontes.find((f) => f.id === "parceiro")?.sucesso?.recebidos).toBe(1);
+  expect(JSON.stringify(d)).not.toContain("autor-ficticio-privado");
+});
+
 describe("Prioridade regional explicável", () => {
   const pares = () => [200000, 205000, 210000, 215000, 220000].map((p, n) => item(`ref-${n}`, p));
   it("reserva vermelho à venda externa recente e consistente, com validade de 24 horas", () => {

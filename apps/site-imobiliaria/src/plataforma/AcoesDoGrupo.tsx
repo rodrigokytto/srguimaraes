@@ -286,7 +286,14 @@ function Empresas() {
               ))}
             </select>
           </label>
-          <Fila key={empresa.id} empresaId={empresa.id} />
+          {empresa.origem === "construtora" ? (
+            <p>
+              As oportunidades próprias da construtora estão na{" "}
+              <Link to="/plataforma/negocios">Central de negócios</Link>, com qualificação, proposta e resultado.
+            </p>
+          ) : (
+            <Fila key={empresa.id} empresaId={empresa.id} />
+          )}
         </>
       )}
     </section>

@@ -247,6 +247,57 @@ export class RadarMercado {
       ...(await this.projetar(tenant, empresa)),
     };
   }
+  /** Somente catálogo e duas evidências por fonte; não lê anúncios nem executa coletas. */
+  async saude(tenant: string, empresa: string) {
+    const salvo = await this.config.repositorio.transacao(tenant, async (tx) => ({
+      execucoes: await tx.listar<Execucao>("radar_execucao", empresa),
+      importacoes: await tx.listar<{ fonte: string; em: string; aceitos: number }>("radar_importacao", empresa),
+    }));
+    const catalogo = [
+      ...this.config.fontes.map((f) => ({ id: f.id, nome: f.nome, modo: "coleta_diaria" })),
+      { id: "parceiro", nome: "Feeds parceiros", modo: "importacao_autorizada" },
+      { id: "facebook", nome: "Facebook Marketplace · importação autorizada", modo: "importacao_autorizada" },
+      { id: "captura", nome: "Captura assistida", modo: "importacao_autorizada" },
+    ];
+    const evidencia = (e: Execucao | undefined) =>
+      e
+        ? {
+            estado: e.estado,
+            iniciadaEm: e.iniciadaEm,
+            concluidaEm: e.concluidaEm,
+            recebidos: e.recebidos,
+            detalhe: e.detalhe,
+          }
+        : undefined;
+    const fontes = await Promise.all(
+      catalogo.map(async (f) => {
+        const registros = salvo.execucoes
+          .filter((e) => e.fonte === f.id)
+          .sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm));
+        const importacao = salvo.importacoes
+          .filter((i) => i.fonte === f.id)
+          .sort((a, b) => b.em.localeCompare(a.em))[0];
+        const manual = importacao
+          ? {
+              estado: "concluida" as const,
+              iniciadaEm: importacao.em,
+              concluidaEm: importacao.em,
+              recebidos: importacao.aceitos,
+            }
+          : undefined;
+        return {
+          ...f,
+          habilitado:
+            f.modo === "coleta_diaria" && this.config.habilitado
+              ? await this.config.habilitado(tenant, empresa, f.id)
+              : true,
+          ultima: manual ?? evidencia(registros[0]),
+          sucesso: manual ?? evidencia(registros.find((e) => e.estado === "concluida")),
+        };
+      }),
+    );
+    return { fontes, consultadoEm: this.agora().toISOString() };
+  }
   async consultar(tenant: string, empresa: string) {
     const salvo = await this.config.repositorio.transacao(tenant, async (tx) => ({
       anuncios: await tx.listar<RegistroAnuncio>("radar_anuncio", empresa),
