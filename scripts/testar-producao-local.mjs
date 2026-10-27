@@ -37,7 +37,9 @@ try {
   rodar("pnpm", ["--filter", "@plataforma/api", "exec", "vitest", "run", "src/producao.integracao.test.ts"], {
     POSTGRES_TESTE_URL: url,
   });
-  rodar("pnpm", ["build"]);
+  // Executa as mesmas duas compilações sem depender do encerramento do daemon do monorepo.
+  rodar("pnpm", ["--filter", "@plataforma/api", "build"]);
+  rodar("pnpm", ["--filter", "@plataforma/site-imobiliaria", "build"]);
   const imagem = join(dir, "imagem");
   cpSync(join(raiz, "apps/api/dist"), join(imagem, "dist"), { recursive: true });
   cpSync(join(raiz, "packages/mod-imobiliaria/dados"), join(imagem, "dados"), { recursive: true });
