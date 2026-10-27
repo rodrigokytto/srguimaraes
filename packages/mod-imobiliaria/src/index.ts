@@ -112,6 +112,12 @@ export interface OpcoesModuloImobiliaria {
     bloqueado?: boolean;
     moderacao?: { entrada?: { acao: string }; saida?: { acao: string } };
   }>;
+  /** Ordenação de catálogo público: o domínio aceita somente permutação de códigos elegíveis, sem texto livre. */
+  ordenarDescoberta?: (
+    tenantId: string,
+    empresaId: string,
+    prompt: string,
+  ) => Promise<{ texto: string; exigeAprovacao: boolean; bloqueado?: boolean }>;
   validarResponsavel?: (site: SiteImobiliaria, id: string) => Promise<boolean>;
   /** Segredo dos links privados do proprietário (o mesmo do painel serve). Sem ele, os links mudam a cada reinício. */
   segredoProprietario?: string;
@@ -593,16 +599,11 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           imoveis,
           input.preferencias,
           s,
-          opcoes.atenderPublico
+          opcoes.ordenarDescoberta
             ? async (prompt) => {
-                const resposta = await opcoes.atenderPublico!(s.tenantId, s.empresaId, prompt);
-                if (
-                  resposta.bloqueado ||
-                  resposta.exigeAprovacao ||
-                  resposta.moderacao?.entrada?.acao !== "seguir" ||
-                  resposta.moderacao?.saida?.acao !== "seguir"
-                )
-                  throw Error("Resposta não liberada para atendimento público.");
+                const resposta = await opcoes.ordenarDescoberta!(s.tenantId, s.empresaId, prompt);
+                if (resposta.bloqueado || resposta.exigeAprovacao)
+                  throw Error("Ordenação não liberada pelo roteador de IA.");
                 return resposta.texto;
               }
             : undefined,
@@ -1216,34 +1217,32 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       const imoveis = estoque.slice(0, 1000);
       return {
         parcial: pedidos.length > 1000 || estoque.length > 1000,
-        pedidos: pedidos
-          .slice(0, 1000)
-          .map((l) => ({
-            id: l.id,
-            protocolo: l.protocolo,
-            tipo: l.tipo,
-            status: l.status,
-            imovelId: l.imovelId,
-            responsavelId: l.responsavelId,
-            atualizadoEm: new Date(l.atualizadoEm).toISOString(),
-            criadoEm: new Date(l.criadoEm).toISOString(),
-            procura: l.encomenda
-              ? {
-                  criteriosHash: createHash("sha256").update(JSON.stringify(l.encomenda)).digest("hex"),
-                  textoLivre: !!l.encomenda.texto?.trim(),
-                  cidade: l.encomenda.cidade,
-                  bairros: l.encomenda.bairros,
-                  tipos: l.encomenda.tipos,
-                  finalidade: l.encomenda.finalidade,
-                  precoMin: l.encomenda.precoMin,
-                  precoMax: l.encomenda.precoMax,
-                  quartosMin: l.encomenda.quartosMin,
-                  areaMin: l.encomenda.areaMin,
-                }
-              : null,
-            anuncio: l.anuncio,
-            compativeis: l.encomenda ? imoveis.filter((i) => atendeFiltros(i, l.encomenda!)).map((i) => i.id) : [],
-          })),
+        pedidos: pedidos.slice(0, 1000).map((l) => ({
+          id: l.id,
+          protocolo: l.protocolo,
+          tipo: l.tipo,
+          status: l.status,
+          imovelId: l.imovelId,
+          responsavelId: l.responsavelId,
+          atualizadoEm: new Date(l.atualizadoEm).toISOString(),
+          criadoEm: new Date(l.criadoEm).toISOString(),
+          procura: l.encomenda
+            ? {
+                criteriosHash: createHash("sha256").update(JSON.stringify(l.encomenda)).digest("hex"),
+                textoLivre: !!l.encomenda.texto?.trim(),
+                cidade: l.encomenda.cidade,
+                bairros: l.encomenda.bairros,
+                tipos: l.encomenda.tipos,
+                finalidade: l.encomenda.finalidade,
+                precoMin: l.encomenda.precoMin,
+                precoMax: l.encomenda.precoMax,
+                quartosMin: l.encomenda.quartosMin,
+                areaMin: l.encomenda.areaMin,
+              }
+            : null,
+          anuncio: l.anuncio,
+          compativeis: l.encomenda ? imoveis.filter((i) => atendeFiltros(i, l.encomenda!)).map((i) => i.id) : [],
+        })),
         imoveis: imoveis.map((i) => ({
           id: i.id,
           codigo: i.codigo,

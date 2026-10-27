@@ -182,6 +182,12 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
     };
   };
   const rotas = [
+    // Tarefa sem resposta livre: o chamador só aceita permutação dos códigos públicos previamente elegíveis.
+    // Não substitui a moderação do atendimento, copiloto ou WhatsApp.
+    rota(
+      "ordenacao_catalogo",
+      "Ordene somente os códigos do catálogo público fornecido. Retorne apenas JSON com a chave ordem e todos os códigos exatamente uma vez. Não produza texto livre, fatos, preços, dados de pessoas, concessão de crédito ou ações externas. O chamador valida integralmente o contrato antes de usar a ordem.",
+    ),
     rota(
       "atendimento_site",
       "Você atende visitantes do site imobiliário em português do Brasil. Use somente os dados fornecidos, preserve os códigos dos imóveis e nunca prometa aprovação de crédito ou condições não verificadas.",

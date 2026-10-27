@@ -168,6 +168,10 @@ export const imobiliaria = criarModuloImobiliaria({
   redigir: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "redacao_anuncio", prompt })).texto
     : undefined,
+  ordenarDescoberta: temIA
+    ? (tenantId, empresaId, prompt) =>
+        ia.cerebro.executar({ tenantId, empresaId, tarefa: "ordenacao_catalogo", prompt })
+    : undefined,
   atenderPublico: temIA
     ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "atendimento_site", prompt })
     : undefined,
