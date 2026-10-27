@@ -547,7 +547,15 @@ function Reconciliacao() {
               </li>
             ))}
           </ul>
-          <p>Até cem divergências exibidas. Revise cada cadastro antes de alterar.</p>
+          <details>
+            <summary>Códigos não cadastrados na plataforma ({resultado.naoCadastrados.length})</summary>
+            <p>{resultado.naoCadastrados.slice(0, 100).join(", ") || "Nenhum neste arquivo."}</p>
+          </details>
+          <details>
+            <summary>Códigos ausentes no arquivo ({resultado.ausentesDoArquivo.length})</summary>
+            <p>{resultado.ausentesDoArquivo.slice(0, 100).join(", ") || "Nenhum neste recorte."}</p>
+          </details>
+          <p>Até cem divergências e cem códigos por lista exibidos. Revise cada cadastro antes de alterar.</p>
         </div>
       )}
     </section>
