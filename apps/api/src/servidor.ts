@@ -36,7 +36,6 @@ import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { politicaIndexacao } from "./indexacao.ts";
-import { criarLimiteDescoberta } from "./limite-descoberta.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
@@ -123,23 +122,6 @@ const ROTAS_CORPO_GRANDE = new Set([
 ]);
 app.addHook("onRoute", (rota) => {
   if (rota.url.startsWith("/trpc")) rota.bodyLimit = 20 * 1024 * 1024;
-});
-const permitirDescoberta = criarLimiteDescoberta();
-app.addHook("onRequest", async (req, reply) => {
-  const rota = req.url.split("?")[0] ?? "";
-  if (!rota.startsWith("/trpc/")) return;
-  let procedimentos: string;
-  try {
-    procedimentos = decodeURIComponent(rota.slice(6));
-  } catch {
-    return reply.code(400).send({ erro: "Endereço inválido." });
-  }
-  const quantidade = procedimentos.split(",").filter((p) => p === "imobiliaria.publico.descobrir").length;
-  if (quantidade && !permitirDescoberta(req.ip, quantidade))
-    return reply
-      .header("retry-after", "60")
-      .code(429)
-      .send({ erro: "Muitas seleções em sequência. Aguarde um minuto e tente novamente." });
 });
 app.addHook("onRequest", async (req, reply) => {
   const caminho = req.url.split("?")[0] ?? "";
