@@ -1,0 +1,187 @@
+.negocios-pagina {
+  overflow-wrap: anywhere;
+}
+.negocios-pagina input,
+.negocios-pagina select,
+.negocios-pagina textarea {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.negocios-empresa {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  font-weight: 600;
+}
+.negocios-empresa select,
+.negocios-filtros select {
+  padding: 10px;
+  border: 1px solid var(--p-borda);
+  border-radius: 7px;
+  background: white;
+}
+.negocios-numeros {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.negocios-numeros > div {
+  background: white;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+}
+.negocios-numeros strong {
+  font-size: 28px;
+}
+.negocios-numeros span {
+  font-size: 13px;
+}
+.negocios-financeiro {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 16px 0;
+}
+.negocios-financeiro dt {
+  font-size: 13px;
+  color: #526159;
+}
+.negocios-financeiro dd {
+  margin: 5px 0 0;
+  font-weight: 700;
+  font-size: 20px;
+}
+.negocios-frentes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.negocios-frentes button {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  white-space: normal;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  padding: 12px;
+  background: #fff;
+  color: #263b31;
+}
+.negocios-frentes button[aria-pressed="true"] {
+  background: #e4f2e9;
+  border-color: #086959;
+}
+.negocios-frentes span {
+  background: #edf1ee;
+  border-radius: 20px;
+  padding: 3px 8px;
+}
+.negocios-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+}
+.negocios-filtros label {
+  display: grid;
+  gap: 6px;
+  max-width: 100%;
+}
+.negocios-lista {
+  display: grid;
+  gap: 14px;
+}
+.negocios-lista h3 {
+  margin-top: 10px;
+}
+.negocios-lista p {
+  line-height: 1.6;
+}
+.negocios-editor {
+  border: 2px solid #0c7562;
+}
+.negocios-editor h3 {
+  margin-top: 24px;
+}
+.negocios-editor fieldset {
+  min-width: 0;
+}
+.negocios-criterio {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.negocios-criterio textarea {
+  min-height: 65px;
+}
+.negocios-historico {
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.negocios-movimento {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--p-borda);
+}
+.negocios-editor .grupo-form {
+  margin-top: 14px;
+}
+.negocios-editor textarea {
+  width: 100%;
+}
+.negocios-editor .grupo-ajuda {
+  line-height: 1.6;
+}
+.negocios-tabela {
+  overflow: auto;
+}
+.negocios-tabela table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.negocios-tabela th,
+.negocios-tabela td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--p-borda);
+}
+@media (max-width: 1000px) {
+  .negocios-numeros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .negocios-frentes,
+  .negocios-financeiro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .negocios-numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .negocios-frentes,
+  .negocios-financeiro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .negocios-filtros {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .negocios-editor .grupo-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.negocios-etapas {
+  border: 0;
+  padding: 0;
+  margin: 16px 0;
+}
+.negocios-etapas legend {
+  font-size: 13px;
+  margin-bottom: 8px;
+}

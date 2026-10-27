@@ -264,6 +264,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           Feed e importação
         </Item>
         <div className="plat-secao">Oportunidades</div>
+        <Item para="/plataforma/negocios" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>Central de negócios</Item>
         <Item para="/plataforma/oportunidades" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
           Radar de oportunidades
         </Item>
@@ -379,6 +380,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
 
 /** Permissão de leitura exigida por tela (primeiro trecho que casar com o endereço). */
 const PERMISSAO_DA_TELA: [string, string][] = [
+  ["/negocios", "crm.comercial.ler"],
   ["/conhecimento", "ia.documentos.ler"],
   ["/cerebro", "ia.ler"],
   ["/cliente-360", "pessoas.ler"],

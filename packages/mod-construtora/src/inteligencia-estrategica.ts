@@ -1,5 +1,6 @@
 import { contextoVerificado, fontesEstrategicas } from "./fontes-estrategicas.ts";
 import type { resumirOperacao } from "./operacao-inteligencia.ts";
+import type { ProjetoPrivado } from "./projetos-privados.ts";
 import type { projetarSinais } from "./sinais-publicos.ts";
 
 type No = {
@@ -11,6 +12,7 @@ type No = {
   campos?: { nome: string; valor: string }[];
 };
 type Entrada = {
+  projetosPrivados?: ProjetoPrivado[];
   operacao?: ReturnType<typeof resumirOperacao>;
   sinais?: ReturnType<typeof projetarSinais>;
   cidades: readonly string[];
@@ -291,6 +293,77 @@ export function enriquecerInteligencia(d: Entrada) {
     }
     return id;
   };
+  for (const p of d.projetosPrivados ?? []) {
+    const id = `projeto_privado:${p.id}`;
+    ligar(
+      garantirCidade(p.cidade),
+      {
+        id,
+        rotulo: p.nome,
+        tipo: "projeto_privado",
+        link: p.fonteUrl,
+        detalhe:
+          "Projeto privado cadastrado; etapa atribuída à fonte. Aprovação, licença, execução e entrega precisam de evidências próprias.",
+        campos: [
+          { nome: "Origem", valor: p.origem },
+          { nome: "Etapa declarada", valor: p.etapa },
+          { nome: "Referência observada", valor: p.referencia },
+          { nome: "Área informada (m²)", valor: numero(p.areaM2) },
+          { nome: "Unidades informadas", valor: numero(p.unidades) },
+          { nome: "Observações", valor: p.observacoes || "Sem observações" },
+        ],
+      },
+      "projeto privado observado no município",
+    );
+    ligar(
+      id,
+      {
+        id: `empresa_privada:${p.id}`,
+        rotulo: p.empresaFonte,
+        tipo: "construtora",
+        detalhe: "Empresa atribuída ao projeto pela fonte, sem conciliação automática por nome.",
+      },
+      "empresa declarada pela fonte",
+    );
+    ligar(id, { id: `etapa_privada:${normalizar(p.etapa)}`, rotulo: p.etapa, tipo: "situacao" }, "etapa declarada");
+    if (p.obraId && nos.has(`obra:${p.obraId}`))
+      ligar(id, nos.get(`obra:${p.obraId}`)!, "vínculo validado com obra própria");
+    for (const doc of p.documentos)
+      ligar(
+        id,
+        {
+          id: `documento_projeto:${doc.id}`,
+          rotulo: doc.titulo,
+          tipo: "documento_projeto",
+          link: doc.url,
+          detalhe: doc.conferido
+            ? "Referência marcada como conferida pela equipe; não equivale a aprovação legal."
+            : "Referência documental pendente de conferência.",
+          campos: [
+            { nome: "Tipo", valor: doc.tipo },
+            { nome: "Versão", valor: doc.versao },
+            { nome: "Referência", valor: doc.referencia },
+          ],
+        },
+        "referência documental",
+      );
+    for (const custo of p.custos) {
+      const no = {
+        id: `custo_projeto:${custo.id}`,
+        rotulo: `${custo.natureza} · ${custo.descricao}`,
+        tipo: "custo_projeto",
+        campos: [
+          { nome: "Valor informado", valor: dinheiro(custo.valorCentavos / 100) },
+          { nome: "Referência", valor: custo.referencia },
+          { nome: "Conferência", valor: custo.confirmado ? "Confirmado pela equipe" : "Pendente" },
+        ],
+        detalhe:
+          "Registro documental, sem gerar lançamento financeiro. Valores de naturezas ou versões diferentes não são somados.",
+      };
+      ligar(id, no, "referência de custo");
+      ligar(`documento_projeto:${custo.documentoId}`, no, "evidência do custo");
+    }
+  }
   for (const p of d.sinais?.populacao ?? []) {
     ligar(
       garantirCidade(p.cidade),

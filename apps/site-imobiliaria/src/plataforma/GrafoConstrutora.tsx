@@ -4,6 +4,9 @@ import TelaGrafo from "./TelaGrafo";
 
 type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
 const categorias = {
+  projeto_privado: { nome: "Projetos privados", cor: "#168B88" },
+  documento_projeto: { nome: "Documentos de projetos", cor: "#64748B" },
+  custo_projeto: { nome: "Custos documentados", cor: "#BD8530" },
   construtora: { nome: "Empresas na fonte", cor: "#0E6B57" },
   empreendimento: { nome: "Empreendimentos", cor: "#8FB0F2" },
   cidade: { nome: "Cidades", cor: "#2F6FDB" },
@@ -42,6 +45,18 @@ export default function GrafoConstrutora({ dados }: { dados: Dados["grafo"] }) {
           { nome: "Visão completa", tipos: Object.keys(categorias) },
           { nome: "Território e empresas", tipos: ["cidade", "construtora", "empreendimento", "obra", "bairro"] },
           { nome: "Situação e evidências", tipos: ["empreendimento", "obra", "situacao", "fonte"] },
+          {
+            nome: "Projetos privados e documentos",
+            tipos: [
+              "cidade",
+              "projeto_privado",
+              "documento_projeto",
+              "custo_projeto",
+              "construtora",
+              "situacao",
+              "obra",
+            ],
+          },
           { nome: "Obras públicas", tipos: ["cidade", "edital", "projeto_publico", "situacao", "fonte"] },
           { nome: "Contexto de demanda", tipos: ["cidade", "indicador", "evidencia"] },
         ].map((m) => (

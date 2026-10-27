@@ -1,3 +1,4 @@
+import { configurarNegocios } from "./negocios-config.ts";
 import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
   AGENTE_ATENDENTE,
@@ -668,6 +669,8 @@ export const construtora = criarModuloConstrutora({
 
 /** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */
 export const moduloCrm = criarModuloCrm({
+  producao: process.env.NODE_ENV === "production",
+  negocios: configurarNegocios({imobiliaria, construtora, pessoas: () => pessoas, usuarios, portal, site: process.env.IMOB_SITE_PADRAO ?? "casanova", resolverEmpresa}),
   repositorio: registros("crm"),
   nomeResponsavel: (tenant, id) => usuarios.nome(tenant, id),
   async prepararContato(ctx, empresa, acao) {
