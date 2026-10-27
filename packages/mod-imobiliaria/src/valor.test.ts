@@ -276,3 +276,52 @@ describe("agentes novos", () => {
     expect(r[0]!.titulo).toMatch(/19\/10\/2026/);
   });
 });
+
+it("descoberta pública só devolve cartão público e evento estruturado sem contato", async () => {
+  const { visitante, repo } = montar();
+  const r = await visitante.publico.descobrir({
+    site: "casanova",
+    preferencias: {
+      finalidade: "venda",
+      tipos: ["casa"],
+      precoMax: 500000,
+      bairros: ["Jardim Teste"],
+      objetivo: "equilibrio",
+    },
+  });
+  expect(r.total).toBeGreaterThan(0);
+  expect(r.cartoes).toHaveLength(3);
+  expect(r.cartoes[0]).not.toHaveProperty("proprietarioPessoaId");
+  expect(r.cartoes[0]).not.toHaveProperty("tenantId");
+  expect(r.cartoes.every((i) => (i.precoVenda ?? Infinity) <= 500000)).toBe(true);
+  const buscas = await repo.listarBuscas(DEMO_TENANT, site.empresaId, new Date("2026-10-01T00:00:00Z"));
+  expect(buscas.at(-1)?.texto).toBe("Descoberta guiada");
+});
+it("descoberta não usa saída de IA sem moderação liberada", async () => {
+  const { visitante } = montar(undefined, async () => ({
+    texto: JSON.stringify({ ordem: ["CA900", "CA901", "CA902", "CA903", "CA904", "CA905"] }),
+    exigeAprovacao: true,
+  }));
+  const r = await visitante.publico.descobrir({
+    site: "casanova",
+    preferencias: { finalidade: "venda", bairros: ["Jardim Teste"], objetivo: "equilibrio" },
+  });
+  expect(r.origem).toBe("regra");
+  expect(r.cartoes).toHaveLength(3);
+});
+
+it("descoberta aceita somente ordem moderada e completa dos códigos elegíveis", async () => {
+  const atender = vi.fn(async () => ({
+    texto: JSON.stringify({ ordem: ["CA905", "CA904", "CA903", "CA902", "CA901", "CA900"] }),
+    exigeAprovacao: false,
+    moderacao: { entrada: { acao: "seguir" }, saida: { acao: "seguir" } },
+  }));
+  const { visitante } = montar(undefined, atender);
+  const r = await visitante.publico.descobrir({
+    site: "casanova",
+    preferencias: { finalidade: "venda", bairros: ["Jardim Teste"], objetivo: "equilibrio" },
+  });
+  expect(r.origem).toBe("ia");
+  expect(r.cartoes[0]?.codigo).toBe("CA905");
+  expect(atender).toHaveBeenCalledWith(DEMO_TENANT, site.empresaId, expect.any(String));
+});

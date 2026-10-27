@@ -9,6 +9,7 @@ import {
   procedimentoPublico,
   router,
 } from "@plataforma/modulo-sdk";
+import { descobrirImoveis, preferenciasDescoberta } from "./descoberta.ts";
 import { reprocessarEventosPedidos } from "./eventos-pedido.ts";
 
 export { reprocessarEventosPedidos } from "./eventos-pedido.ts";
@@ -580,6 +581,53 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       .query(async ({ input }) => {
         const s = await site(input.site);
         return estimarValor(input, await repo.listarImoveis(s.tenantId, s.empresaId));
+      }),
+
+    /** Seleção guiada: critérios verificáveis; modelo restrito à ordem de candidatos elegíveis. */
+    descobrir: procedimentoPublico
+      .input(entradaSite.extend({ preferencias: preferenciasDescoberta }))
+      .mutation(async ({ input }) => {
+        const s = await site(input.site);
+        const imoveis = await repo.listarImoveis(s.tenantId, s.empresaId, ["publicado"]);
+        const r = await descobrirImoveis(
+          imoveis,
+          input.preferencias,
+          s,
+          opcoes.atenderPublico
+            ? async (prompt) => {
+                const resposta = await opcoes.atenderPublico!(s.tenantId, s.empresaId, prompt);
+                if (
+                  resposta.bloqueado ||
+                  resposta.exigeAprovacao ||
+                  resposta.moderacao?.entrada?.acao !== "seguir" ||
+                  resposta.moderacao?.saida?.acao !== "seguir"
+                )
+                  throw Error("Resposta não liberada para atendimento público.");
+                return resposta.texto;
+              }
+            : undefined,
+        );
+        await repo.registrarBusca({
+          id: gerarId(),
+          tenantId: s.tenantId,
+          empresaId: s.empresaId,
+          texto: "Descoberta guiada",
+          filtros: r.filtros,
+          total: r.total,
+          criadoEm: agora(),
+        });
+        const porCodigo = new Map(
+          imoveis.filter((i) => i.tenantId === s.tenantId && i.empresaId === s.empresaId).map((i) => [i.codigo, i]),
+        );
+        const mercado = indicadoresMercado(imoveis);
+        return {
+          ...r,
+          consultadoEm: agora().toISOString(),
+          cartoes: comMercado(
+            r.selecao.map((i) => paraPublico(porCodigo.get(i.codigo)!)),
+            mercado,
+          ),
+        };
       }),
 
     /** Assistente do site: conversa sobre o acervo e oferece o próximo passo. Não guarda a conversa. */
@@ -1301,6 +1349,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         `${base}/imoveis?finalidade=venda`,
         `${base}/imoveis?finalidade=aluguel`,
         `${base}/financiamento`,
+        `${base}/descobrir`,
         `${base}/anunciar`,
         `${base}/encomendar`,
         `${base}/a-imobiliaria`,
