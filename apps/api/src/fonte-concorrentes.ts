@@ -262,6 +262,9 @@ export function lerDetalheConcorrente(
   const legivel = (s: string) => (/[a-zà-ú]{3}/i.test(s) ? s : "");
   const tituloPagina = textoHtml(/<title>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "");
   const titulo = legivel(nomeLd) || legivel(meta(html, "og:title")) || tituloPagina;
+  // Estado do próprio título, sem contaminar a decisão com anúncios relacionados no rodapé.
+  if (/\b(?:vendid[oa]s?|alugad[oa]s?)\b/i.test(titulo)) return null;
+  if (/\b(?:aluga(?:-se)?|aluguel|loca[çc][aã]o)\b/i.test(titulo) && !/\bvend[ae]\b/i.test(titulo)) return null;
   const descricao = textoHtml(String(imovel?.description ?? ""));
   const pagina = textoHtml(html);
   // Preço: Offer do JSON-LD, BuyAction, og:title ("Venda: R$ ..."), "Valor: R$" no texto e, por fim, o da listagem.
