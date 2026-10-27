@@ -47,6 +47,13 @@ describe("leitura de concorrentes", () => {
     expect(lerDetalheConcorrente(html, `${site.origem}/imovel/1/casa`, site, agora)).toBeNull();
   });
 
+  it("não transforma anúncio de locação ou vendido em venda disponível", () => {
+    for (const name of ["ALUGA-SE GALPÃO", "Casa vendida", "Terreno vendido"]) {
+      const html = ld({ "@type": "RealEstateListing", name, offers: { price: 250000 } });
+      expect(lerDetalheConcorrente(html, `${site.origem}/imovel/1/casa`, site, agora)).toBeNull();
+    }
+  });
+
   it("números no formato brasileiro e entidades HTML", () => {
     expect(numeroBr("1.500.000,00")).toBe(1_500_000);
     expect(numeroBr("400000.00")).toBe(400_000);
