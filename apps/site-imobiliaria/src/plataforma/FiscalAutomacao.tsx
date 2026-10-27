@@ -43,7 +43,8 @@ export function FiscalAutomacao({
             onClick={() =>
               acao(async () => {
                 const r = await api.fiscal.automacao.processar.mutate({ site: SITE });
-                if (r.pendencias.length) throw new Error(r.pendencias.join(" "));
+                if (r.pendencias.length)
+                  return `Rodada concluída com pendências: ${[...new Set(r.pendencias)].join(" ")} Confira os documentos gerados e os vínculos restantes.`;
               }, "Rodada concluída. Confira os documentos e a situação de cada entrega.")
             }
           >
@@ -52,7 +53,7 @@ export function FiscalAutomacao({
         </div>
       </div>
       {mostrar && (
-        <Configuracao key={resumo.perfil?.atualizadoEm ?? "novo"} resumo={resumo} ocupado={ocupado} acao={acao} />
+        <Configuracao key={resumo.empresa.id} resumo={resumo} ocupado={ocupado} acao={acao} />
       )}
     </section>
   );

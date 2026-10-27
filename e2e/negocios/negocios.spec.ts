@@ -45,6 +45,7 @@ test("imobiliária: sinal chega a contrato, recebimento, custo e estorno com his
   await entrar(page);
   const titulo = `Negócio fictício ${info.project.name} ${randomUUID().slice(0, 8)}`;
   let editor = await criar(page, titulo, "recuperar_carteira");
+  await expect(page.getByRole("region", { name: "Próximas ações comerciais", exact: true })).toContainText(titulo);
   await qualificar(page, ["Interesse confirmado", "Oferta disponível"]);
   await editor.getByRole("button", { name: "Preparar proposta", exact: true }).click();
   await editor.getByLabel("Referência da proposta", { exact: true }).fill("Proposta fictícia 001");

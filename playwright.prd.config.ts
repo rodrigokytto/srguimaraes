@@ -5,7 +5,7 @@ if (process.env.E2E_PRD_LOCAL_CONFIRMADO !== "1" || !url || new URL(url).hostnam
   throw new Error("Use o runner local de produção. Este teste não deve apontar para um ambiente remoto.");
 export default defineConfig({
   testDir: "e2e",
-  testMatch: ["**/portal/**/*.spec.ts", "**/negocios/**/*.spec.ts"],
+  testMatch: ["**/portal/**/*.spec.ts", "**/negocios/**/*.spec.ts", "**/fiscal/**/*.spec.ts"],
   fullyParallel: false,
   workers: 1,
   timeout: 60000,

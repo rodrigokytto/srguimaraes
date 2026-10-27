@@ -9,6 +9,8 @@ import { FiscalCampos } from "./FiscalCampos";
 import { FiscalContatos, type SelecaoFiscal } from "./FiscalContatos";
 import { baixarArquivoFiscal, FiscalDocumentos } from "./FiscalDocumentos";
 
+import { ConferenciaFiscal } from "./PrioridadesOperacionais";
+
 type ResumoFiscal = Awaited<ReturnType<typeof api.fiscal.resumo.query>>;
 type Recibo = ResumoFiscal["recibos"][number];
 const valor = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -46,8 +48,8 @@ export default function FiscalGrupo() {
     setErro("");
     setMensagem("");
     try {
-      await executar();
-      setMensagem(sucesso);
+      const resultado = await executar();
+      setMensagem(typeof resultado === "string" ? resultado : sucesso);
       r.recarregar();
     } catch (e) {
       setErro(e instanceof Error && e.name === "Error" ? e.message : mensagemErro(e));
@@ -90,6 +92,13 @@ export default function FiscalGrupo() {
           : "Documentos armazenados em Postgres com isolamento por empresa e tenant."}{" "}
         Ambiente fiscal: <strong>{d.ambienteFiscal}</strong>. Recibo não substitui nota fiscal.
       </p>
+      <ConferenciaFiscal
+        dados={d}
+        abrir={(aba) => {
+          setAba(aba);
+          setFormulario(false);
+        }}
+      />
       <FiscalAutomacao resumo={d} ocupado={ocupado} acao={acao} />
       <fieldset className="grupo-modo" aria-label="Tipo de documento">
         <button

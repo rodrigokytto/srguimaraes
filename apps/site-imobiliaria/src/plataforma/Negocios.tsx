@@ -4,6 +4,7 @@ import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import { NegocioEditor } from "./NegociosEditor";
+import { PrioridadesNegocios } from "./PrioridadesOperacionais";
 import "./grupo.css";
 import "./negocios.css";
 import { type AcaoNegocio, dinheiroNegocio, ETAPAS_NEGOCIO } from "./negocios-tipos";
@@ -182,6 +183,16 @@ function Painel({ empresaId }: { empresaId: string }) {
           </p>
         </section>
       )}
+      <PrioridadesNegocios
+        painel={d}
+        abrir={(id) => {
+          setFrente("");
+          setEtapa("");
+          setResponsavel("");
+          setSelecionado(id);
+          setNovo(false);
+        }}
+      />
       <section className="grupo-cartao" aria-label="Frentes de negócio">
         <h2>Frentes de trabalho</h2>
         <div className="negocios-frentes">
