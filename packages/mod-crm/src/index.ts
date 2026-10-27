@@ -559,13 +559,20 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
             tipo: z.string().max(40),
             imovelId: z.string().uuid().nullable(),
             origem: z.string().max(40),
+            negocio: z.enum(["imobiliaria", "otica", "construtora", "outra"]).default("imobiliaria"),
           })
           .parse(evento.dados);
         const qualificacao = await comercialRepositorio.transacao(evento.tenantId, (tx) =>
           tx.obter<{ proximaAcao: string }>("qualificacao_lead", d.leadId, d.empresaId),
         );
         let pessoaDaOportunidade = d.pessoaId;
-        const funilId = identidade(`${evento.tenantId}:${d.empresaId}:imobiliaria:entrada`),
+        const nomeFunil = {
+          imobiliaria: "Atendimento imobiliário",
+          otica: "Atendimento da ótica",
+          construtora: "Atendimento da construtora",
+          outra: "Atendimento comercial",
+        }[d.negocio];
+        const funilId = identidade(`${evento.tenantId}:${d.empresaId}:${d.negocio}:entrada`),
           oportunidadeId = identidade(`${evento.tenantId}:${d.empresaId}:lead:${d.leadId}`);
         if (config.repositorio?.modo === "memoria") {
           const nova = await comercialRepositorio.transacao(evento.tenantId, async (tx) => {
@@ -575,7 +582,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
                 id: funilId,
                 tenantId: evento.tenantId,
                 empresaId: d.empresaId,
-                nome: "Atendimento imobiliário",
+                nome: nomeFunil,
                 etapas: [{ chave: "novo", nome: "Novo interesse", tipo: "aberta" }],
                 criadoEm: new Date(),
               } satisfies typeof funis.$inferSelect);
@@ -609,7 +616,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
                 id: funilId,
                 tenantId: evento.tenantId,
                 empresaId: d.empresaId,
-                nome: "Atendimento imobiliário",
+                nome: nomeFunil,
                 etapas: [
                   { chave: "novo", nome: "Novo interesse", tipo: "aberta" },
                   { chave: "atendimento", nome: "Em atendimento", tipo: "aberta" },

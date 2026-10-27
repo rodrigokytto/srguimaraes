@@ -24,7 +24,12 @@ test("cadastro inicial importa sem duplicar, mantém pendência e navega pelo gr
       tipoEvidencia: "ato_preparatorio",
       evidencia: "Ato fictício prevê futura contratação; falta confirmar o contrato.",
       fonteUrl: "https://example.com/documento-ficticio",
-      dataEvidencia: new Date().toISOString().slice(0, 10),
+      dataEvidencia: new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Cuiaba",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date()),
       pendencias: ["Conferir contrato assinado"],
     },
   ];

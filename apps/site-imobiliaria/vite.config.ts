@@ -32,6 +32,7 @@ export default defineConfig(({ mode }) => ({
       "/api/gestao-portal": api,
       "/painel/entrar": api,
       "/painel/mercadolivre": api,
+      "/painel/meta": api,
       "/integracoes/mercadolivre": api,
       "/painel/sessao": api,
       "/painel/ambiente": api,

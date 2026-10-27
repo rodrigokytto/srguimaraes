@@ -26,6 +26,7 @@ import {
   leiloes,
   moduloCrm,
   oauthMercadoLivre,
+  pessoas,
   poolGrupo,
   portal,
   registros,
@@ -35,6 +36,9 @@ import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
+import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
+import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
+import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
@@ -399,6 +403,36 @@ registrarMercadoLivre(app, {
   oauth: oauthMercadoLivre,
   sessao: sessaoVigente,
   aplicacaoId: process.env.MERCADO_LIVRE_CLIENT_ID,
+});
+const rotasMeta = lerRotasLeadsMeta(process.env.META_LEADS_ROTAS_JSON);
+const metaConfigurada =
+  ativos.has("integracoes") &&
+  ativos.has("pessoas") &&
+  ativos.has("crm") &&
+  rotasMeta.length > 0 &&
+  !!process.env.META_LEADS_APP_SECRET &&
+  !!process.env.META_LEADS_VERIFY_TOKEN &&
+  !!process.env.META_LEADS_GRAPH_VERSAO;
+const entradaMeta = metaConfigurada
+  ? criarEntradaLeadsMeta({
+      repo: registros("integracoes"),
+      rotas: rotasMeta,
+      appSecret: process.env.META_LEADS_APP_SECRET!,
+      verifyToken: process.env.META_LEADS_VERIFY_TOKEN!,
+      versao: process.env.META_LEADS_GRAPH_VERSAO!,
+      segredo: (ref) => process.env[ref],
+      entregar: criarPonteLeadsMeta({ pessoas: pessoas.servico, eventos }),
+    })
+  : undefined;
+await registrarLeadsMeta(app, {
+  entrada: entradaMeta,
+  sessao: sessaoVigente,
+  workerToken: process.env.META_LEADS_WORKER_TOKEN,
+  empresas: [
+    ...new Map(
+      rotasMeta.map((r) => [`${r.tenantId}:${r.empresaId}`, { tenantId: r.tenantId, empresaId: r.empresaId }]),
+    ).values(),
+  ],
 });
 const tentativasLogin = new Map<string, number[]>();
 app.post("/painel/entrar", async (req, reply) => {
