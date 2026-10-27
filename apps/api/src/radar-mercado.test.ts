@@ -1,7 +1,7 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { CerebroDados } from "@plataforma/mod-dados";
 import { imoveisDemonstracao } from "@plataforma/mod-imobiliaria";
-import { anuncioMercado, RadarMercado } from "@plataforma/mod-leiloes";
+import { analisarAnuncios, anuncioMercado, RadarMercado } from "@plataforma/mod-leiloes";
 import { describe, expect, it, vi } from "vitest";
 import { anunciosAcervo, fonteCaixaDaBase, fonteCaixaMercado, projetarMercado } from "./radar-mercado.ts";
 
@@ -30,20 +30,7 @@ describe("Coletores e grafo do mercado", () => {
   it("projeta análise, preço e ligação ao anúncio com identidade idempotente", async () => {
     const c = new CerebroDados(new RegistrosMemoria());
     const anuncio = anunciosAcervo(imoveisDemonstracao(), "https://nossacasa.kytto.com.br", new Date())[0]!;
-    const analises = [
-      {
-        anuncio,
-        precoM2: 2000,
-        medianaM2: null,
-        amostra: 0,
-        diferencaPct: null,
-        comparaveis: [],
-        versaoComparaveis: "teste",
-        oportunidade: false,
-        motivo: "Sem amostra",
-        possiveisDuplicados: [],
-      },
-    ];
+    const analises = analisarAnuncios([anuncio], new Date());
     await projetarMercado(c, T, E, analises);
     await projetarMercado(c, T, E, analises);
     const g = await c.consultar(T, E);
@@ -122,4 +109,41 @@ it("Caixa regional usa base oficial importada, mantém data de origem e não bus
     importacao: { fim: new Date("2026-10-20T10:20:00Z"), dataGeracaoFonte: "20/10/2026" },
   });
   await expect(f.coletar(T, E)).rejects.toThrow(/atualizada/);
+});
+
+it("projeta alerta vermelho com validade e evidências e mantém isolamento por empresa", async () => {
+  const c = new CerebroDados(new RegistrosMemoria());
+  const agora = new Date("2026-10-27T12:00:00Z");
+  const base = {
+    id: "externo",
+    referencia: "externo",
+    fonte: "parceiro",
+    titulo: "Casa de teste fictícia",
+    url: "https://example.com/oferta",
+    cidade: "Tangará da Serra",
+    uf: "MT" as const,
+    bairro: "Centro",
+    tipo: "casa" as const,
+    operacao: "venda" as const,
+    preco: 150000,
+    area: 100,
+    baseArea: "construida" as const,
+    observadoEm: agora.toISOString(),
+  };
+  const refs = [200000, 205000, 210000, 215000, 220000].map((preco, i) => ({
+    ...base,
+    id: `ref-${i}`,
+    referencia: `ref-${i}`,
+    fonte: "acervo",
+    preco,
+  }));
+  const analises = analisarAnuncios([base, ...refs], agora);
+  await projetarMercado(c, T, E, analises);
+  await projetarMercado(c, T, E, analises);
+  const g = await c.consultar(T, E);
+  const alertas = g.nos.filter((n) => n.propriedades.alertaMercado?.nivel === "vermelho");
+  expect(alertas).toHaveLength(1);
+  expect(alertas[0]?.propriedades.alertaMercado?.validoAte).toBe("2026-10-28T12:00:00.000Z");
+  expect(g.arestas.filter((a) => a.de === alertas[0]?.id && a.tipo === "BASEIA_SE")).toHaveLength(5);
+  expect((await c.consultar(T, "00000000-0000-4000-8000-000000000012")).nos).toHaveLength(0);
 });

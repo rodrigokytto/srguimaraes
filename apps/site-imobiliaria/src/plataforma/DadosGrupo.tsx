@@ -4,11 +4,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import AlertaMercado, { alertaVermelhoAtivo, useRelogioMercado } from "./AlertaMercado";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 
 export default function DadosGrupo() {
   const ambiente = useAmbiente();
+  const agora = useRelogioMercado();
   const [parametros] = useSearchParams();
   const [raiz, setRaiz] = useState<string | undefined>(() => parametros.get("raiz") ?? undefined);
   const [termo, setTermo] = useState("");
@@ -177,7 +179,8 @@ export default function DadosGrupo() {
             )}
           </div>
           <p className="grupo-ajuda">
-            Visão resumida de até 16 entidades. Use a lista para consultar qualquer entidade disponível.
+            Visão resumida de até 16 entidades. Vermelho indica revisão prioritária com evidências ainda válidas, nunca
+            compra garantida. Use a lista para consultar qualquer entidade disponível.
           </p>
           <svg
             className="grupo-grafo"
@@ -192,14 +195,24 @@ export default function DadosGrupo() {
               return (
                 <g key={n.id}>
                   <line x1="420" y1="190" x2={x} y2={y} stroke="#ccd9d2" />
-                  <circle cx={x} cy={y} r="8" fill="#4c9d87" />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r="8"
+                    fill={alertaVermelhoAtivo(n.propriedades.alertaMercado, agora) ? "#B42318" : "#4c9d87"}
+                  />
                   <text x={x} y={y + 23} textAnchor="middle" fontSize="10">
                     {n.propriedades.codigo ?? n.rotulo.slice(0, 20)}
                   </text>
                 </g>
               );
             })}
-            <circle cx="420" cy="190" r="33" fill="#0e6b57" />
+            <circle
+              cx="420"
+              cy="190"
+              r="33"
+              fill={alertaVermelhoAtivo(centro.propriedades.alertaMercado, agora) ? "#B42318" : "#0e6b57"}
+            />
             <text x="420" y="194" fill="white" textAnchor="middle" fontSize="10">
               {centro.tipo}
             </text>
@@ -207,6 +220,7 @@ export default function DadosGrupo() {
               {centro.rotulo.slice(0, 44)}
             </text>
           </svg>
+          <AlertaMercado alerta={centro.propriedades.alertaMercado} agora={agora} />
           {centro.propriedades.mercado && (
             <section aria-label="Evidência da análise de mercado">
               <h3>Análise de mercado · preço anunciado</h3>
@@ -277,6 +291,9 @@ export default function DadosGrupo() {
                     <button type="button" className="grupo-link" onClick={() => setRaiz(n.id)}>
                       {n.propriedades.codigo ? `${n.propriedades.codigo} · ` : ""}
                       {n.rotulo}
+                      {alertaVermelhoAtivo(n.propriedades.alertaMercado, agora) && (
+                        <strong className="mercado-alerta-etiqueta"> · Alerta vermelho</strong>
+                      )}
                     </button>
                   </td>
                   <td>{n.tipo}</td>

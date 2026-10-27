@@ -37,6 +37,13 @@ export type AnaliseMercado = {
   diferencaPct: number | null;
   comparaveis: string[];
   versaoComparaveis: string;
+  alerta: {
+    nivel: "vermelho" | "amarelo" | "nenhum";
+    motivo: string;
+    avaliadoEm: string;
+    validoAte: string;
+    versao: "prioridade_regional_v1";
+  };
   oportunidade: boolean;
   motivo: string;
   possiveisDuplicados: string[];
@@ -121,7 +128,32 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
       diferencaPct !== null &&
       diferencaPct <= -15 &&
       possiveisDuplicados.length === 0;
+    const datas = [a, ...pares].map((p) => Date.parse(p.observadoEm));
+    const limiteRecencia = Math.min(...datas) + 7 * 86_400_000;
+    const vermelho =
+      oportunidade &&
+      a.operacao === "venda" &&
+      pares.length >= 5 &&
+      diferencaPct !== null &&
+      diferencaPct <= -25 &&
+      diferencaPct >= -60 &&
+      limiteRecencia > agora.getTime() &&
+      valores[valores.length - 1]! / valores[0]! <= 1.5;
+    const alerta: AnaliseMercado["alerta"] = {
+      nivel: vermelho ? "vermelho" : oportunidade ? "amarelo" : "nenhum",
+      motivo: vermelho
+        ? "Prioridade de revisão: 25% a 60% abaixo da mediana anunciada, cinco ou mais comparáveis recentes e consistentes. Conferir existência, estado, documentação e custos antes de negociar."
+        : oportunidade
+          ? "Sinal para revisão; não atende à evidência adicional do alerta vermelho. Preços extremos exigem verificação."
+          : "Sem sinal de prioridade suficiente neste recorte.",
+      avaliadoEm: agora.toISOString(),
+      validoAte: new Date(
+        vermelho ? Math.min(agora.getTime() + 86_400_000, limiteRecencia) : agora.getTime() + 86_400_000,
+      ).toISOString(),
+      versao: "prioridade_regional_v1",
+    };
     return {
+      alerta,
       anuncio: a,
       precoM2: precoM2 === null ? null : Math.round(precoM2 * 100) / 100,
       amostra: pares.length,

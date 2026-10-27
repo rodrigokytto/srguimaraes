@@ -1,0 +1,43 @@
+# Fontes e operação regional — 27/10/2026
+
+## Verificado diretamente no navegador
+- App Meta RR Social Publisher 1111696947748598: publicado, administrador, caso de uso Instagram existente. Não foi revelada chave nem gerado token.
+- Instagram Casa Nova: https://www.instagram.com/casanovaimoveistga/ . Nome Casa Nova Imobiliária | Tangará da Serra MT, CRECI J6949; link de apresentação aponta a casanovaimoveistga.com.br/imoveis-venda. A vinculação administrativa à conta atual ainda não foi comprovada.
+- Facebook público localizado: https://www.facebook.com/casanovaimoveistga/ . Resultado de pesquisa aponta Tangará da Serra e o domínio oficial; não aparece na lista administrada desta sessão.
+- Páginas administradas na sessão: Rodrigo Ribeiro Gonçalves. Não presumir que seja a Casa Nova nem escolher como destinatária de leads imobiliários.
+- Caso de uso Lead Ads disponível no app: “Capturar e gerenciar leads de anúncios com a API de Marketing”. Configuração selecionada, aguardando aprovação específica antes de salvar.
+
+## Grupos descobertos, não conectados
+Pesquisa autenticada por “compra venda Tangará da Serra”; visibilidade pública informada pela interface. Links canônicos sem rastreamento:
+- Vendas em Tangará da Serra - MT: https://www.facebook.com/groups/678313962283114/
+- Compra e Vendas Tangará da Serra - MT: https://www.facebook.com/groups/651533469018490/
+- Compra e Venda Marketplace Tangará: https://www.facebook.com/groups/716895115128661/
+- Bom Negócio Tangará da Serra: https://www.facebook.com/groups/1502851989968331/
+- Tangará da serra compra venda aluga: https://www.facebook.com/groups/2396515573850815/
+- TANGARÁ DA SERRA/MT & REGIÃO - CLASSIFICADOS I: https://www.facebook.com/groups/220793564639260/
+
+Nenhuma solicitação de participação, mensagem, publicação ou coleta de membros realizada. Os grupos não são parceiros confirmados. A lista permite abrir e conferir uma oferta; não oferece uma API de varredura. Não reutilizar cookies do navegador em robôs de produção.
+
+## Fluxos operacionais
+| Negócio | Sinal útil | Transformação autorizada | Limite |
+| --- | --- | --- | --- |
+| Imobiliária | imóvel à venda/locação, redução de preço | oferta pública normalizada → radar → análise → grafo da empresa | anúncio não prova venda; autor não vira contato |
+| Construtora | terreno, infraestrutura anunciada, empreendimento, oferta de material | comparar área/base, localização, custo total e data; revisão por comprador | não misturar terreno com área construída ou preço sem frete com custo entregue |
+| Ótica | pedido explícito de orçamento/atendimento em formulário próprio | Meta webhook → fila → Pessoas → CRM da ótica | sem receita, diagnóstico ou inferência de saúde |
+| Outros negócios | formulário administrado da empresa correta | rota por página/formulário/empresa | sem compartilhamento entre empresas por inferência |
+
+## Sequência para ativar com segurança
+1. Confirmar administrador e ativos de cada negócio; identificação pública de perfil não concede acesso.
+2. Habilitar apenas casos de uso e permissões necessários, sem contratar anúncios ou ampliar escrita de campanhas.
+3. Configurar segredos no cofre e rotas por formulário na candidata consolidada; o webhook Lead Ads é de página/leadgen, não de mensagens do Instagram.
+4. Cadastrar URL real de política e pergunta explícita de autorização para atendimento.
+5. Testar assinatura, lead oficial de teste, empresa A/B, repetição, pausa, retomada, revogação e acesso negado.
+6. Configurar rotina autenticada, rate limit e observabilidade sem conteúdo pessoal. Hoje não há agendador Meta ativado.
+7. Para grupos: obter meio de acesso efetivamente suportado/autorizado; enquanto não existir, usar conferência assistida e importador de ofertas. Não afirmar que grupos estão sincronizados.
+8. Promover somente candidata consolidada com produção atual, backup e validação. Não publicar esta branch antiga sobre trabalho paralelo.
+
+## Alerta vermelho
+É uma prioridade interna, nunca “compra garantida”. Regras, validade e limitações estão na spec. Relações BASEIA_SE mostram comparáveis; a projeção preserva empresa e origem. Validade é conferida no cliente a cada 30 segundos. Atualizar o radar após alterações de preço: o alerta não rastreia mudanças da fonte em tempo real.
+
+## Limites da entrega
+Classificação atual é de imóveis de venda; não criar prioridade vermelha de materiais ou produtos ópticos usando comparáveis imobiliários. Outros modelos exigem produto/SKU, quantidade, tributos, frete, prazo e dados próprios validados. Sem avaliação financeira, promessa de valorização ou abordagem automática.

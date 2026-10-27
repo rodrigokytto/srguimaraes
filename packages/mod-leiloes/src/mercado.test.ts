@@ -170,3 +170,29 @@ it("coleta grava o índice diário do m² só com anúncios de terceiros e devol
   // Outra empresa não vê o índice.
   expect(await radar.indices(T, "00000000-0000-4000-8000-000000000099")).toEqual([]);
 });
+
+describe("Prioridade regional explicável", () => {
+  const pares = () => [200000, 205000, 210000, 215000, 220000].map((p, n) => item(`ref-${n}`, p));
+  it("reserva vermelho à venda externa recente e consistente, com validade de 24 horas", () => {
+    const r = analisarAnuncios([item("externo", 150000, "parceiro"), ...pares()], agora())[0]!;
+    expect(r.alerta).toMatchObject({
+      nivel: "vermelho",
+      avaliadoEm: agora().toISOString(),
+      validoAte: "2026-10-23T14:00:00.000Z",
+    });
+    expect(r.alerta.motivo).toContain("revisão");
+  });
+  it("não promove amostra fraca, preço extremo, locação, dispersão, duplicidade ou data antiga", () => {
+    const externo = item("externo", 150000, "parceiro");
+    const casos = [
+      [externo, ...pares().slice(0, 3)],
+      [{ ...externo, preco: 1000 }, ...pares()],
+      [externo, ...pares().map((p, i) => (i === 0 ? { ...p, preco: 50000 } : p))],
+      [externo, ...pares().map((p, i) => (i === 0 ? { ...p, observadoEm: "2026-10-10T14:00:00Z" } : p))],
+      [externo, { ...externo, id: "dup", referencia: "dup" }, ...pares()],
+      [{ ...externo, observadoEm: "2026-10-23T14:00:00Z" }, ...pares()],
+      [externo, ...pares()].map((p) => ({ ...p, operacao: "locacao" as const })),
+    ];
+    for (const anuncios of casos) expect(analisarAnuncios(anuncios, agora())[0]?.alerta.nivel).not.toBe("vermelho");
+  });
+});

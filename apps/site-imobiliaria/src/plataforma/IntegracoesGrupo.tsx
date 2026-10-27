@@ -7,6 +7,7 @@ import { useCarregar } from "../lib/marca";
 import { AvisosEquipe } from "./AvisosEquipe";
 import ControleColetas from "./ControleColetas";
 import { Carregando, Erro } from "./comum";
+import FontesSociaisRegionais from "./FontesSociaisRegionais";
 import HabilitacaoCompras from "./HabilitacaoCompras";
 import MetaLeads from "./MetaLeads";
 import RadarMercado from "./RadarMercado";
@@ -101,6 +102,7 @@ export default function IntegracoesGrupo() {
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <ControleColetas />
       <MetaLeads />
+      <FontesSociaisRegionais />
       <RadarMercado />
       <section className="conexoes-resumo" aria-label="Situação das conexões">
         <div>

@@ -32,6 +32,16 @@ export const entidadeEntrada = z
     }),
     propriedades: z
       .object({
+        alertaMercado: z
+          .object({
+            nivel: z.enum(["vermelho", "amarelo", "nenhum"]),
+            motivo: z.string().max(600),
+            avaliadoEm: z.string().datetime(),
+            validoAte: z.string().datetime(),
+            versao: z.literal("prioridade_regional_v1"),
+          })
+          .strict()
+          .optional(),
         mercado: z
           .object({
             cidade: z.string().max(100),

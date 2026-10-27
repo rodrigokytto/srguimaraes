@@ -570,3 +570,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+.mercado-alerta-vermelho {
+  border: 2px solid #b42318;
+  border-left-width: 6px;
+  border-radius: 12px;
+  padding: 1rem;
+  background: #fff4f2;
+  color: #7a271a;
+}
+.mercado-alerta-etiqueta {
+  color: #b42318;
+}
