@@ -45,6 +45,7 @@ function TelaGestao({ modo }: { modo: "funil" | "clientes" | "agenda" }) {
 }
 
 // A plataforma carrega à parte: quem só visita o site não baixa as telas da equipe.
+const Descobrir = lazy(() => import("./pages/Descobrir"));
 const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ default: m.Plataforma })));
 const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Hoje })));
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
@@ -200,7 +201,11 @@ export function App() {
         />
         <Route
           path="negocios"
-          element={<Suspense fallback={<p role="status">Abrindo oportunidades…</p>}><Negocios /></Suspense>}
+          element={
+            <Suspense fallback={<p role="status">Abrindo oportunidades…</p>}>
+              <Negocios />
+            </Suspense>
+          }
         />
         <Route
           path="conhecimento"
@@ -435,6 +440,14 @@ export function App() {
       </Route>
       <Route element={<SitePublico />}>
         <Route index element={<Inicio />} />
+        <Route
+          path="descobrir"
+          element={
+            <Suspense fallback={espera}>
+              <Descobrir />
+            </Suspense>
+          }
+        />
         <Route path="imoveis" element={<Busca />} />
         <Route path="imovel/:slug" element={<Detalhe />} />
         <Route path="favoritos" element={<Favoritos />} />
