@@ -233,3 +233,19 @@ export function medirPedidos(e: { site: SiteImobiliaria; agora: Date; dias: numb
       "Pedidos criados no período, por status atual; não são pessoas únicas nem visitas realizadas. Ganho no pedido não comprova contrato ou receita. Sem atribuição entre buscas anônimas e clientes.",
   };
 }
+
+/** Um evento isolado não sustenta uma orientação de captação. É uma regra de triagem, não previsão de demanda. */
+export function orientarCaptacao(s: {
+  oferta: number;
+  ofertaConfirmada: number;
+  encomendasAbertas: number;
+  diasComSinal: number;
+}) {
+  if (s.oferta > 0)
+    return s.ofertaConfirmada === 0
+      ? "Conferir o estoque antes de prometer atendimento"
+      : "Revisar opções e necessidades no atendimento autorizado";
+  if (s.encomendasAbertas === 0 && s.diasComSinal < 2)
+    return "Acumular evidências e conferir critérios antes de orientar captação";
+  return "Captação para validar com a equipe";
+}
