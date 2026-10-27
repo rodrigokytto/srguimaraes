@@ -221,9 +221,37 @@ export default function DadosGrupo() {
             </text>
           </svg>
           <AlertaMercado alerta={centro.propriedades.alertaMercado} agora={agora} />
+          {centro.propriedades.evidenciaMercado && (
+            <p>
+              <a href={centro.propriedades.evidenciaMercado.url} target="_blank" rel="noreferrer">
+                Conferir anúncio na fonte original
+              </a>{" "}
+              · {centro.propriedades.evidenciaMercado.fonte} · referência{" "}
+              {centro.propriedades.evidenciaMercado.referencia}
+            </p>
+          )}
           {centro.propriedades.mercado && (
             <section aria-label="Evidência da análise de mercado">
               <h3>Análise de mercado · preço anunciado</h3>
+              <ul aria-label="Fontes da análise">
+                {vizinhos
+                  .filter((n) => n.propriedades.evidenciaMercado)
+                  .map((n) => (
+                    <li key={n.id}>
+                      {d.arestas.some((a) => a.de === centro.id && a.para === n.id && a.tipo === "BASEIA_SE")
+                        ? "Comparável"
+                        : "Anúncio analisado"}
+                      :{" "}
+                      <a href={n.propriedades.evidenciaMercado!.url} target="_blank" rel="noreferrer">
+                        {n.rotulo}
+                      </a>{" "}
+                      · observado em{" "}
+                      {new Date(n.propriedades.evidenciaMercado!.observadoEm).toLocaleString("pt-BR", {
+                        timeZone: "America/Cuiaba",
+                      })}
+                    </li>
+                  ))}
+              </ul>
               <p>
                 {centro.propriedades.mercado.cidade} · {centro.propriedades.mercado.bairro} ·{" "}
                 {centro.propriedades.mercado.tipo} · {centro.propriedades.mercado.operacao}

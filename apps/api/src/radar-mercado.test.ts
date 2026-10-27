@@ -163,6 +163,7 @@ it("projeta alerta vermelho com validade e evidências e mantém isolamento por 
     id: `ref-${i}`,
     referencia: `ref-${i}`,
     fonte: "acervo",
+    url: `https://example.com/ref-${i}`,
     preco,
   }));
   const analises = analisarAnuncios([base, ...refs], agora);
@@ -171,6 +172,9 @@ it("projeta alerta vermelho com validade e evidências e mantém isolamento por 
   const g = await c.consultar(T, E);
   const alertas = g.nos.filter((n) => n.propriedades.alertaMercado?.nivel === "vermelho");
   expect(alertas).toHaveLength(1);
+  expect(
+    g.nos.find((n) => n.tipo === "imovel" && n.propriedades.codigo === "externo")?.propriedades.evidenciaMercado,
+  ).toMatchObject({ url: base.url, fonte: "parceiro", referencia: "externo", observadoEm: agora.toISOString() });
   expect(alertas[0]?.propriedades.alertaMercado?.validoAte).toBe("2026-10-28T12:00:00.000Z");
   expect(g.arestas.filter((a) => a.de === alertas[0]?.id && a.tipo === "BASEIA_SE")).toHaveLength(5);
   expect((await c.consultar(T, "00000000-0000-4000-8000-000000000012")).nos).toHaveLength(0);

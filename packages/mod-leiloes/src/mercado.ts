@@ -83,13 +83,14 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
     const candidatos = unicos.filter(
       (b) =>
         chaveAnuncio(b) !== chaveAnuncio(a) &&
+        b.url !== a.url &&
         b.fonte === "acervo" &&
         a.operacao !== "leilao" &&
         b.operacao === a.operacao &&
         b.tipo === a.tipo &&
         b.uf === a.uf &&
         normalizar(b.cidade) === normalizar(a.cidade) &&
-        !!a.bairro &&
+        normalizar(a.bairro).length > 0 &&
         normalizar(b.bairro) === normalizar(a.bairro) &&
         !!a.area &&
         !!b.area &&
@@ -99,13 +100,19 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
         b.area <= a.area * 1.3 &&
         recente(b),
     );
-    const pares = [...new Map(candidatos.map((b) => [`${b.preco}|${b.area}`, b])).values()];
+    const paginas = [
+      ...new Map(
+        [...candidatos].sort((a, b) => Date.parse(a.observadoEm) - Date.parse(b.observadoEm)).map((b) => [b.url, b]),
+      ).values(),
+    ];
+    const pares = [...new Map(paginas.map((b) => [`${b.preco}|${b.area}`, b])).values()];
     const valores = pares.map((b) => b.preco / b.area!).sort((a, b) => a - b);
     const meio = Math.floor(valores.length / 2);
     const medianaM2 =
       valores.length >= 3 ? (valores.length % 2 ? valores[meio]! : (valores[meio - 1]! + valores[meio]!) / 2) : null;
     const precoM2 = a.area && a.baseArea ? a.preco / a.area : null;
-    const diferencaPct = medianaM2 && precoM2 ? Math.round((precoM2 / medianaM2 - 1) * 1000) / 10 : null;
+    const diferencaReal = medianaM2 && precoM2 ? (precoM2 / medianaM2 - 1) * 100 : null;
+    const diferencaPct = diferencaReal === null ? null : Math.round(diferencaReal * 10) / 10;
     const possiveisDuplicados = unicos
       .filter(
         (b) =>
@@ -114,7 +121,7 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
           b.tipo === a.tipo &&
           b.operacao === a.operacao &&
           normalizar(b.cidade) === normalizar(a.cidade) &&
-          !!a.bairro &&
+          normalizar(a.bairro).length > 0 &&
           normalizar(b.bairro) === normalizar(a.bairro) &&
           a.area !== null &&
           b.area === a.area &&
@@ -125,8 +132,8 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
       recente(a) &&
       a.fonte !== "acervo" &&
       a.operacao !== "leilao" &&
-      diferencaPct !== null &&
-      diferencaPct <= -15 &&
+      diferencaReal !== null &&
+      diferencaReal <= -15 &&
       possiveisDuplicados.length === 0;
     const datas = [a, ...pares].map((p) => Date.parse(p.observadoEm));
     const limiteRecencia = Math.min(...datas) + 7 * 86_400_000;
@@ -134,9 +141,9 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
       oportunidade &&
       a.operacao === "venda" &&
       pares.length >= 5 &&
-      diferencaPct !== null &&
-      diferencaPct <= -25 &&
-      diferencaPct >= -60 &&
+      diferencaReal !== null &&
+      diferencaReal <= -25 &&
+      diferencaReal >= -60 &&
       limiteRecencia > agora.getTime() &&
       valores[valores.length - 1]! / valores[0]! <= 1.5;
     const alerta: AnaliseMercado["alerta"] = {

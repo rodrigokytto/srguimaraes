@@ -234,3 +234,32 @@ describe("Prioridade regional explicável", () => {
     for (const anuncios of casos) expect(analisarAnuncios(anuncios, agora())[0]?.alerta.nivel).not.toBe("vermelho");
   });
 });
+
+it("não inventa prioridade arredondando um desconto menor que o limite nem agrupando bairro vazio", () => {
+  const refs = [200000, 205000, 210000, 215000, 220000].map((p, n) => item(`ref-${n}`, p));
+  // 24,96% é mostrado como -25%, mas não alcança o critério real de 25%.
+  const oferta = item("externo", 157584, "parceiro");
+  expect(analisarAnuncios([oferta, ...refs], agora())[0]?.alerta.nivel).not.toBe("vermelho");
+  const semBairro = [item("externo", 150000, "parceiro"), ...refs].map((p) => ({ ...p, bairro: "   " }));
+  expect(analisarAnuncios(semBairro, agora())[0]).toMatchObject({ oportunidade: false, amostra: 0 });
+});
+
+it("não conta a mesma página de evidência como cinco comparáveis", () => {
+  const refs = [200000, 205000, 210000, 215000, 220000].map((preco, n) => ({
+    ...item(`ref-${n}`, preco),
+    url: "https://example.com/imovel/mesma-pagina",
+  }));
+  expect(analisarAnuncios([item("externo", 150000, "parceiro"), ...refs], agora())[0]).toMatchObject({
+    amostra: 1,
+    oportunidade: false,
+  });
+});
+
+it("exclui a própria página da oferta mesmo quando reaparece com outra referência", () => {
+  const oferta = item("externo", 150000, "parceiro");
+  const refs = [200000, 205000, 210000, 215000, 220000].map((preco, n) => ({
+    ...item(`ref-${n}`, preco),
+    ...(n === 0 ? { url: oferta.url } : {}),
+  }));
+  expect(analisarAnuncios([oferta, ...refs], agora())[0]).toMatchObject({ amostra: 4, alerta: { nivel: "amarelo" } });
+});

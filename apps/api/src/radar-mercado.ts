@@ -185,7 +185,12 @@ export async function projetarMercado(
         observadoEm: i.observadoEm,
         confianca: i.fonte === "acervo" ? 1 : 0.8,
       },
-      propriedades: { codigo: i.referencia, valorCentavos: Math.round(i.preco * 100), situacao: "preco_anunciado" },
+      propriedades: {
+        codigo: i.referencia.slice(0, 80),
+        valorCentavos: Math.round(i.preco * 100),
+        situacao: "preco_anunciado",
+        evidenciaMercado: { fonte: i.fonte, referencia: i.referencia, observadoEm: i.observadoEm, url: i.url },
+      },
     });
   }
   const evidencias = analises.map((a) => {
