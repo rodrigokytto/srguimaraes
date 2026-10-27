@@ -683,6 +683,54 @@ export class CentralNegocios {
     }
     return { recebidoCentavos, custoCentavos, resultadoDeclaradoCentavos: recebidoCentavos - custoCentavos };
   }
+  /** Coorte de criação, com eventos comerciais conferidos; preço de referência não integra conversão ou receita. */
+  funil(lista: OportunidadeNegocio[], escopo: EscopoNegocio, dias: number) {
+    const agora = this.agora().getTime(),
+      desde = agora - dias * 86400000;
+    const vistos = new Set<string>();
+    const coorte = lista.filter((n) => {
+      const em = Date.parse(n.criadaEm);
+      if (
+        n.empresaId !== escopo.empresaId ||
+        n.frente === "margem_obra" ||
+        vistos.has(n.id) ||
+        !Number.isFinite(em) ||
+        em < desde ||
+        em > agora
+      )
+        return false;
+      vistos.add(n.id);
+      return true;
+    });
+    const evento = (n: OportunidadeNegocio, acao: string) =>
+      n.historico
+        .filter((h) => h.acao === acao && Date.parse(h.em) >= Date.parse(n.criadaEm) && Date.parse(h.em) <= agora)
+        .sort((a, b) => a.em.localeCompare(b.em))[0];
+    const tempos = coorte
+      .flatMap((n) => {
+        const h = evento(n, "contrato_confirmado");
+        return h ? [(Date.parse(h.em) - Date.parse(n.criadaEm)) / 86400000] : [];
+      })
+      .sort((a, b) => a - b);
+    const contratos = coorte.filter((n) => !!evento(n, "contrato_confirmado")).length;
+    return {
+      dias,
+      desde: new Date(desde).toISOString(),
+      ate: new Date(agora).toISOString(),
+      total: coorte.length,
+      qualificadas: coorte.filter((n) => !!evento(n, "qualificacao_conferida")).length,
+      propostas: coorte.filter((n) => !!evento(n, "proposta_registrada")).length,
+      contratos,
+      conversaoContratoPct: coorte.length ? Math.round((contratos / coorte.length) * 10000) / 100 : null,
+      medianaDiasAteContrato: tempos.length
+        ? Math.round(
+            ((tempos[Math.floor((tempos.length - 1) / 2)]! + tempos[Math.floor(tempos.length / 2)]!) / 2) * 100,
+          ) / 100
+        : null,
+      limite:
+        "Oportunidades criadas no período; cada etapa conta a primeira evidência histórica. Tempo até registro da confirmação do contrato, não até assinatura ou pagamento. Coortes recentes ainda podem converter. Melhorias de custo não entram no funil de receita.",
+    };
+  }
   indicadores(lista: OportunidadeNegocio[]) {
     const f = lista.map((n) => this.financeiro(n));
     return {

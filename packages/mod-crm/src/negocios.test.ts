@@ -272,3 +272,18 @@ describe("Repetição de comandos e fontes parciais", () => {
     ).rejects.toThrow();
   });
 });
+
+it("mede coorte comercial pelo histórico, sem somar preço do imóvel como comissão e sem misturar empresas", async () => {
+  const c = montar();
+  const n = await contratado(c);
+  const d = c.funil([n, { ...n, id: "outra", empresaId: U }], escopo, 30);
+  expect(d.total).toBe(1);
+  expect(d.qualificadas).toBe(1);
+  expect(d.propostas).toBe(1);
+  expect(d.contratos).toBe(1);
+  expect(d.conversaoContratoPct).toBe(100);
+  expect(d.medianaDiasAteContrato).toBe(0);
+  const antigo = { ...n, id: "antigo", criadaEm: "2025-01-01T00:00:00Z" };
+  expect(c.funil([antigo], escopo, 30).total).toBe(0);
+  expect(c.funil([], escopo, 30).conversaoContratoPct).toBeNull();
+});

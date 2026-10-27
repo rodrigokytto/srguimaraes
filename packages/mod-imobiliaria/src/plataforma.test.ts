@@ -371,3 +371,56 @@ describe("acesso ao radar de demanda", () => {
     expect(JSON.stringify(completo)).not.toContain(pedido.nome);
   });
 });
+
+it("operação confiável separa permissões, grava prova sem alterar imóvel e rejeita versão antiga", async () => {
+  const { repo, equipe, leitor, outro, visitante } = montar();
+  const dados = await equipe.admin.plataforma.operacao({ site: "casanova", dias: 30 });
+  const item = dados.estoque.itens.find((i) => i.status === "publicado")!;
+  const antes = structuredClone(await repo.obterImovel(DEMO_TENANT, item.id));
+  await expect(
+    leitor.admin.plataforma.conferirEstoque({
+      site: "casanova",
+      id: item.id,
+      assinatura: item.assinatura,
+      fonte: "proprietario",
+      conferido: true,
+    }),
+  ).rejects.toThrow();
+  await expect(visitante.admin.plataforma.operacao({ site: "casanova", dias: 30 })).rejects.toThrow();
+  await expect(outro.admin.plataforma.operacao({ site: "casanova", dias: 30 })).rejects.toThrow();
+  expect((await leitor.admin.plataforma.operacao({ site: "casanova", dias: 30 })).pedidos).toBeNull();
+  await equipe.admin.plataforma.conferirEstoque({
+    site: "casanova",
+    id: item.id,
+    assinatura: item.assinatura,
+    fonte: "proprietario",
+    conferido: true,
+  });
+  expect(await repo.obterImovel(DEMO_TENANT, item.id)).toEqual(antes);
+  expect((await equipe.admin.plataforma.operacao({ site: "casanova", dias: 30 })).estoque.resumo.confirmados).toBe(1);
+  await repo.salvarImovel({ ...antes!, precoVenda: 123 });
+  await expect(
+    equipe.admin.plataforma.conferirEstoque({
+      site: "casanova",
+      id: item.id,
+      assinatura: item.assinatura,
+      fonte: "proprietario",
+      conferido: true,
+    }),
+  ).rejects.toThrow(/mudou/);
+  expect((await equipe.admin.plataforma.operacao({ site: "casanova", dias: 30 })).estoque.resumo.confirmados).toBe(0);
+});
+it("prévia da origem não grava preços ou status e rejeita arquivo com dados fora do modelo", async () => {
+  const { repo, equipe } = montar();
+  const i = [...repo.imoveis.values()].find((i) => i.status === "publicado")!;
+  const antes = structuredClone(i);
+  const d = await equipe.admin.plataforma.reconciliarEstoque({
+    site: "casanova",
+    arquivo: `codigo;status;precoVenda;precoAluguel\n${i.codigo};vendido;123,00;`,
+  });
+  expect(d.divergencias[0]!.campos).toContain("status");
+  expect(await repo.obterImovel(DEMO_TENANT, i.id)).toEqual(antes);
+  await expect(
+    equipe.admin.plataforma.reconciliarEstoque({ site: "casanova", arquivo: "codigo;nome;telefone" }),
+  ).rejects.toThrow(/cabeçalho/);
+});
