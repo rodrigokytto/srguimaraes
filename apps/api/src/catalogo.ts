@@ -73,6 +73,7 @@ import { fonteOlx } from "./fonte-olx.ts";
 import { coletarCatalogoConstrucao, coletarPrecosConstrucao } from "./fonte-suprimentos.ts";
 import { coletarTelhanorte } from "./fonte-telhanorte.ts";
 import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
+import { criarLimiteDescoberta } from "./limite-descoberta.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 import { anunciosAcervo, fonteCaixaDaBase, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
@@ -139,6 +140,7 @@ export const estadoPersistente = repositorio instanceof RepositorioArquivo ? rep
 
 /** O redator de anúncios usa o Cérebro quando há um provedor de IA ligado (chave no cofre). */
 const temIA = configPorAmbiente().provedores.length > 0;
+const permitirOrdenacao = criarLimiteDescoberta();
 let referenciaImobiliaria: { em: number; dados: MercadoCredito } | null = null;
 let consultaReferencia: Promise<MercadoCredito> | null = null;
 async function referenciasFinanciamento() {
@@ -162,8 +164,11 @@ export const imobiliaria = criarModuloImobiliaria({
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "redacao_anuncio", prompt })).texto
     : undefined,
   ordenarDescoberta: temIA
-    ? (tenantId, empresaId, prompt) =>
-        ia.cerebro.executar({ tenantId, empresaId, tarefa: "ordenacao_catalogo", prompt })
+    ? async (tenantId, empresaId, prompt) => {
+        if (!permitirOrdenacao(`${tenantId}:${empresaId}`))
+          throw new Error("Ordenação por IA temporariamente ocupada.");
+        return ia.cerebro.executar({ tenantId, empresaId, tarefa: "ordenacao_catalogo", prompt });
+      }
     : undefined,
   atenderPublico: temIA
     ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "atendimento_site", prompt })

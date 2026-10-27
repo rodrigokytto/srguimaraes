@@ -45,7 +45,7 @@ try {
   cpSync(join(raiz, "apps/api/dist"), join(imagem, "dist"), {
     recursive: true,
     // O runtime resolve apenas fontes .cjs; cópias locais numeradas e mapas não pertencem à imagem validada.
-    filter: (arquivo) => !arquivo.includes("/standard-fonts/") || /^[A-Za-z]+\.cjs$/.test(basename(arquivo)),
+    filter: (arquivo) => !arquivo.includes("/standard-fonts/") || !/ \d+\./.test(basename(arquivo)),
   });
   cpSync(join(raiz, "packages/mod-imobiliaria/dados"), join(imagem, "dados"), { recursive: true });
   // Imita a estrutura de migrations da imagem final sem mudar os arquivos do projeto.

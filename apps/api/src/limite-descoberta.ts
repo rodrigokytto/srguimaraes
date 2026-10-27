@@ -1,4 +1,4 @@
-/** Proteção por instância. Chaves de rede só em memória, com expiração; nunca em logs ou banco. */
+/** Cota de IA por organização e instância, em memória e com expiração. A busca permanece disponível. */
 export function criarLimiteDescoberta(agora = () => Date.now(), limite = 12, maximo = 10000) {
   const usos = new Map<string, { inicio: number; total: number }>();
   return (origem: string, quantidade = 1) => {
