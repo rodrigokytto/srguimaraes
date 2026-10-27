@@ -174,3 +174,38 @@ it("não consulta listagem quando não consegue verificar robots", async () => {
   await expect(f.coletar("t", "e")).rejects.toThrow();
   expect(chamadas).toBe(2);
 });
+
+it.each([404, 410])(
+  "coleta páginas públicas quando robots está ausente (%s), sem confundir ausência com bloqueio",
+  async (status) => {
+    const pedidos: string[] = [];
+    const f = fonteConcorrente(
+      { ...site, listagens: ["/imoveis-venda"] },
+      {
+        requisitar: (async (url) => {
+          const caminho = new URL(String(url)).pathname;
+          pedidos.push(caminho);
+          if (caminho === "/robots.txt") return new Response("Não encontrado", { status });
+          if (caminho === "/imoveis-venda") return new Response('<a href="/imovel/1/casa-a">Casa</a>');
+          return new Response("<p>Valor: R$ 300.000,00</p>");
+        }) as typeof fetch,
+        esperar: async () => {},
+      },
+    );
+    expect((await f.coletar("t", "e"))[0]?.preco).toBe(300000);
+    expect(pedidos).toEqual(["/robots.txt", "/imoveis-venda", "/imovel/1/casa-a"]);
+  },
+);
+
+it.each([401, 403, 429, 503])("não consulta listagem com robots bloqueado ou indisponível (%s)", async (status) => {
+  const pedidos: string[] = [];
+  const f = fonteConcorrente(site, {
+    requisitar: (async (url) => {
+      pedidos.push(String(url));
+      return new Response("Indisponível", { status, headers: { "retry-after": "60" } });
+    }) as typeof fetch,
+    esperar: async () => {},
+  });
+  await expect(f.coletar("t", "e")).rejects.toThrow();
+  expect(pedidos.every((u) => u.endsWith("/robots.txt"))).toBe(true);
+});

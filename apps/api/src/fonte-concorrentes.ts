@@ -325,12 +325,17 @@ export function lerDetalheConcorrente(
   return anuncio;
 }
 
-async function lerTexto(requisitar: typeof fetch, url: string) {
+async function lerTexto(requisitar: typeof fetch, url: string, robots = false) {
   const r = await requisitarPublico(requisitar, url, {
     headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
+  // RFC 9309 §2.3.1.3: ausência confirmada de robots não é indisponibilidade do servidor.
+  if (robots && [404, 410].includes(r.status)) {
+    await r.body?.cancel();
+    return "";
+  }
   if ([401, 403].includes(r.status)) throw new ErroFonteMercado("acesso_negado");
   if (!r.ok || !r.body) throw Error("Fonte indisponível.");
   const leitor = r.body.getReader();
@@ -368,7 +373,7 @@ export function fonteConcorrente(
     id: site.id,
     nome: `${site.nome} · ${site.segmento === "construtora" ? "construtora/lançamentos" : "imobiliária"} (${site.cidade}, até ${limite}/dia)`,
     async coletar() {
-      const robots = await lerTexto(requisitar, `${site.origem}/robots.txt`);
+      const robots = await lerTexto(requisitar, `${site.origem}/robots.txt`, true);
       const agora = (deps.agora ?? (() => new Date()))();
       const candidatos = new Map<string, number | null>();
       let listagensLidas = 0;

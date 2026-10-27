@@ -1,4 +1,3 @@
-import { configurarNegocios } from "./negocios-config.ts";
 import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
   AGENTE_ATENDENTE,
@@ -76,7 +75,14 @@ import { coletarTelhanorte } from "./fonte-telhanorte.ts";
 import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
-import { anunciosAcervo, fonteCaixaDaBase, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
+import { configurarNegocios } from "./negocios-config.ts";
+import {
+  anunciosAcervo,
+  fonteCaixaDaBase,
+  identidadeAnaliseMercado,
+  projetarMercado,
+  ultimaImportacaoCaixaMercado,
+} from "./radar-mercado.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
@@ -389,9 +395,7 @@ export const integracoes = criarModuloIntegracoes({
     },
     fonteCaixaDaBase(async (tenant) => ({
       oportunidades: await leiloes.repositorio.listarOportunidades(tenant),
-      importacao: (await leiloes.repositorio.listarImportacoes(tenant, 100)).find(
-        (i) => i.fonte === "caixa" && i.lidos > 0 && i.erros.length === 0,
-      ),
+      importacao: ultimaImportacaoCaixaMercado(await leiloes.repositorio.listarImportacoes(tenant, 100)),
     })),
     fonteKcf(),
     fonteOlx(),
@@ -670,7 +674,15 @@ export const construtora = criarModuloConstrutora({
 /** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */
 export const moduloCrm = criarModuloCrm({
   producao: process.env.NODE_ENV === "production",
-  negocios: configurarNegocios({imobiliaria, construtora, pessoas: () => pessoas, usuarios, portal, site: process.env.IMOB_SITE_PADRAO ?? "casanova", resolverEmpresa}),
+  negocios: configurarNegocios({
+    imobiliaria,
+    construtora,
+    pessoas: () => pessoas,
+    usuarios,
+    portal,
+    site: process.env.IMOB_SITE_PADRAO ?? "casanova",
+    resolverEmpresa,
+  }),
   repositorio: registros("crm"),
   nomeResponsavel: (tenant, id) => usuarios.nome(tenant, id),
   async prepararContato(ctx, empresa, acao) {

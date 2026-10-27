@@ -3,7 +3,13 @@ import { CerebroDados } from "@plataforma/mod-dados";
 import { imoveisDemonstracao } from "@plataforma/mod-imobiliaria";
 import { anuncioMercado, RadarMercado } from "@plataforma/mod-leiloes";
 import { describe, expect, it, vi } from "vitest";
-import { anunciosAcervo, fonteCaixaDaBase, fonteCaixaMercado, projetarMercado } from "./radar-mercado.ts";
+import {
+  anunciosAcervo,
+  fonteCaixaDaBase,
+  fonteCaixaMercado,
+  projetarMercado,
+  ultimaImportacaoCaixaMercado,
+} from "./radar-mercado.ts";
 
 const T = "00000000-0000-4000-8000-000000000001",
   E = "00000000-0000-4000-8000-000000000011";
@@ -122,4 +128,26 @@ it("Caixa regional usa base oficial importada, mantém data de origem e não bus
     importacao: { fim: new Date("2026-10-20T10:20:00Z"), dataGeracaoFonte: "20/10/2026" },
   });
   await expect(f.coletar(T, E)).rejects.toThrow(/atualizada/);
+});
+
+it("usa conferência idêntica da base Caixa sem aceitar importação com erro de leitura", () => {
+  const anterior = {
+    fonte: "caixa" as const,
+    lidos: 10,
+    fim: new Date("2026-10-24T12:00:00Z"),
+    dataGeracaoFonte: "23/10/2026",
+    erros: [],
+  };
+  const repetida = {
+    ...anterior,
+    fim: new Date("2026-10-26T12:00:00Z"),
+    erros: ["Arquivo idêntico ao da importação anterior."],
+  };
+  const invalida = {
+    ...repetida,
+    fim: new Date("2026-10-26T13:00:00Z"),
+    erros: [...repetida.erros, "Linha incompleta"],
+  };
+  expect(ultimaImportacaoCaixaMercado([invalida, anterior, repetida])).toBe(repetida);
+  expect(ultimaImportacaoCaixaMercado([invalida])).toBeUndefined();
 });
