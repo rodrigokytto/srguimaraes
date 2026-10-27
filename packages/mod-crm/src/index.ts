@@ -1,5 +1,3 @@
-import { CentralNegocios } from "./negocios.ts";
-import { criarRotasNegocios, type ConfigNegocios } from "./negocios-router.ts";
 import { createHash } from "node:crypto";
 import { type Banco, comTenant, RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
@@ -23,6 +21,8 @@ import {
 } from "./acoes-comerciais.ts";
 import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import { fechamentoRouter } from "./fechamento.ts";
+import { CentralNegocios } from "./negocios.ts";
+import { type ConfigNegocios, criarRotasNegocios } from "./negocios-router.ts";
 import { exigeConsentimentoGrupo } from "./regras.ts";
 import { funis, oportunidades, reservasContato } from "./schema.ts";
 
@@ -51,9 +51,9 @@ interface ConfigComercial {
   fontes?: (ctx: Ctx, empresa: string) => Promise<FonteComercial[]>;
 }
 
-export * from "./regras.ts";
 export * from "./negocios.ts";
 export * from "./negocios-router.ts";
+export * from "./regras.ts";
 export * as schemaCrm from "./schema.ts";
 
 /** Nome do serviço de vínculos do módulo pessoas (evita dependência de pacote só pelo nome). */
@@ -126,7 +126,11 @@ async function criarOportunidade(ctx: Ctx, input: z.infer<typeof entradaOportuni
   return registro;
 }
 
-function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial, negocios: ReturnType<typeof criarRotasNegocios>["rotas"]) {
+function criarRouterCrm(
+  comercial: AcoesComerciais,
+  config: ConfigComercial,
+  negocios: ReturnType<typeof criarRotasNegocios>["rotas"],
+) {
   const empresas = (ctx: Ctx) => config.empresas?.(ctx) ?? Promise.resolve([]);
   const autorizar = async (ctx: Ctx, empresa: string) => {
     if (!(await empresas(ctx)).some((e) => e.id === empresa))
@@ -456,7 +460,10 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
   const comercialRepositorio = config.repositorio ?? new RegistrosMemoria();
   const comercial = new AcoesComerciais(comercialRepositorio, config.agora);
   const centralNegocios = new CentralNegocios(comercialRepositorio, config.agora, config.producao);
-  const negocios = criarRotasNegocios(centralNegocios, config.negocios ?? { empresas: async () => [], fontes: async () => [], responsaveis: async () => [] });
+  const negocios = criarRotasNegocios(
+    centralNegocios,
+    config.negocios ?? { empresas: async () => [], fontes: async () => [], responsaveis: async () => [] },
+  );
   const { roteador, atualizar, empresas } = criarRouterCrm(comercial, config, negocios.rotas);
   let deps: DependenciasModulo | undefined;
   const identidade = (valor: string) => {
@@ -496,7 +503,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
     ],
     eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
     router: roteador,
-    ferramentas: [negocios.ferramenta,ferramentaPodeContatar, ferramentaRegistrarInteresse],
+    ferramentas: [negocios.ferramenta, ferramentaPodeContatar, ferramentaRegistrarInteresse],
     iniciar(d) {
       deps = d;
       d.servicos.registrar("crm.acoes.comerciais", { atualizar, empresas });
@@ -661,6 +668,13 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
       },
     },
   });
-  return { ...modulo, router: roteador, comercial, centralNegocios, atualizarComercial: atualizar, empresasComerciais: empresas };
+  return {
+    ...modulo,
+    router: roteador,
+    comercial,
+    centralNegocios,
+    atualizarComercial: atualizar,
+    empresasComerciais: empresas,
+  };
 }
 export const moduloCrm = criarModuloCrm();
