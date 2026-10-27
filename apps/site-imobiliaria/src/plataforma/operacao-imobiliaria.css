@@ -96,3 +96,6 @@
     flex: 1 1 45%;
   }
 }
+.operacao-imobiliaria [aria-label="Coorte de pedidos"] table {
+  min-width: 0;
+}
