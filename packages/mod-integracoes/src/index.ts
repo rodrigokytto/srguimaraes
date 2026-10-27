@@ -899,6 +899,9 @@ export function criarModuloIntegracoes(config: Config) {
         }),
     }),
     mercado: router({
+      saude: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => radar.saude(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id)),
       consultar: procedimentoComPermissao("integracoes.ler")
         .input(entrada)
         .query(async ({ ctx, input }) => radar.consultar(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id)),
