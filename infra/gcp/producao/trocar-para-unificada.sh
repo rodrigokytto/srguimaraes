@@ -65,7 +65,7 @@ case "${1:-}" in
     exigir_imagem "${2:-}"
     # Mesma configuração, segredos e domínio do serviço; muda a imagem e a lista de módulos. Sem tráfego.
     gcloud run deploy "$SERVICO" "${G[@]}" --image="$2" --no-traffic --tag="$TAG" \
-      --update-env-vars="^|^MODULOS_HABILITADOS=${MODULOS}|IMOB_NAO_INDEXAR=0|SITE_URL_PUBLICA=https://nossacasa.kytto.com.br" --quiet
+      --update-env-vars="^|^MODULOS_HABILITADOS=${MODULOS}|IMOB_NAO_INDEXAR=0|SITE_URL_PUBLICA=https://casanova.kytto.com.br" --quiet
     URL=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
       jq -r --arg t "$TAG" '.status.traffic[] | select(.tag == $t) | .url')
     REV=$(gcloud run services describe "$SERVICO" "${G[@]}" --format=json |
@@ -78,7 +78,7 @@ case "${1:-}" in
   dominio)
     exigir_imagem "${2:-}"; exigir_segredo "${3:-}"; config_servico
     job casanova-unificada-dominio "$2" "$3" --args=/app/dist/atualizar-url-publica.mjs \
-      --set-env-vars="CONFIRMAR_URL_PUBLICA=https://nossacasa.kytto.com.br"
+      --set-env-vars="CONFIRMAR_URL_PUBLICA=https://casanova.kytto.com.br"
     ;;
   promover)
     [[ "${2:-}" =~ ^${SERVICO}-[0-9]{5}-[a-z0-9]{3}$ ]] || { echo "Informe a revisão candidata exata." >&2; exit 2; }

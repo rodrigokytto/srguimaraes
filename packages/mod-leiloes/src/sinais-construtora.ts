@@ -158,7 +158,7 @@ export async function baixarSinal(url: string): Promise<unknown> {
   const r = await fetch(url, {
     signal: AbortSignal.timeout(url.startsWith("https://pncp.gov.br/api/consulta/v1/") ? 35_000 : 12_000),
     redirect: "error",
-    headers: { accept: "application/json", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
+    headers: { accept: "application/json", "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)" },
   });
   if (!r.ok) throw Error("Fonte pública indisponível.");
   if (r.status === 204) return null;

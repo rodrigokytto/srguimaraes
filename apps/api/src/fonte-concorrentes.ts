@@ -356,7 +356,7 @@ export function lerDetalheConcorrente(
 
 async function lerTexto(requisitar: typeof fetch, url: string) {
   const r = await requisitarPublico(requisitar, url, {
-    headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
+    headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)" },
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });

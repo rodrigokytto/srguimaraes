@@ -381,7 +381,7 @@ export const integracoes = criarModuloIntegracoes({
       async coletar(tenant, empresa) {
         return anunciosAcervo(
           await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
-          process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+          process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
           new Date(),
         );
       },
@@ -537,7 +537,7 @@ export const leiloes = criarModuloLeiloes({
     repositorio: registros("leiloes"),
     // Configuração por empresa feita na tela (cofre com o segredo do painel); sem ela, valem as variáveis.
     notificador: avisosEquipe.notificador,
-    linkBase: process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+    linkBase: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
   },
   // Construtoras da região: dados abertos do MCMV (gov.br) e catálogo dos sites que permitem robôs.
   construtoras: { repositorio: registros("leiloes"), coletar: coletorConstrutoras() },
@@ -547,7 +547,7 @@ export const leiloes = criarModuloLeiloes({
   anunciosProprios: async (tenant, empresa) =>
     anunciosAcervo(
       await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
-      process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+      process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
       new Date(),
     ),
   repositorio: repositorioLeiloes,
