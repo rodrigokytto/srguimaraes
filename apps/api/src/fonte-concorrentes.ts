@@ -283,7 +283,7 @@ export function lerDetalheConcorrente(
   const props = new Map(
     ([imovel?.additionalProperty, sobre.additionalProperty].flat().filter(Boolean) as No[]).map((p) => [
       textoHtml(String(p.name ?? "")).toLowerCase(),
-      numeroBr(String(p.value ?? "").replace(/[^\d.,]/g, "")),
+      /\d\s*[x×]\s*\d/i.test(String(p.value ?? "")) ? null : numeroBr(String(p.value ?? "").replace(/[^\d.,]/g, "")),
     ]),
   );
   const prop = (re: RegExp) => [...props.entries()].find(([k]) => re.test(k))?.[1] ?? null;
@@ -291,9 +291,11 @@ export function lerDetalheConcorrente(
   const pelaUrl = classificarTipoMercado(new URL(url).pathname.replace(/[-/]/g, " "));
   const tipo = pelaUrl === "outro" ? classificarTipoMercado(titulo) : pelaUrl;
   const semComodos = semComodosTipo(tipo);
+  // Lados como 12 x 45 m² não são uma área declarada; só aceitamos o total explícito.
+  const semDimensoes = (s: string) => s.replace(/\d[\d.,]*\s*[x×]\s*\d[\d.,]*\s*(?:m²|m2\b|metros)/gi, " ");
   const medida =
-    /(terreno\s*:?\s*)?([\d.]+(?:,\d+)?)\s*(?:m²|m2\b|metros)/i.exec(`${titulo} ${descricao}`) ??
-    /(terreno\s*:?\s*)?([\d.]+(?:,\d+)?)\s*(?:m²|m2\b)/i.exec(janela);
+    /(terreno\s*:?\s*)?([\d.]+(?:,\d+)?)\s*(?:m²|m2\b|metros)/i.exec(semDimensoes(`${titulo} ${descricao}`)) ??
+    /(terreno\s*:?\s*)?([\d.]+(?:,\d+)?)\s*(?:m²|m2\b)/i.exec(semDimensoes(janela));
   const areaEstruturada =
     numeroBr((sobre.floorSize as No | undefined)?.value as string | undefined) ?? prop(/área|area/);
   const construida =

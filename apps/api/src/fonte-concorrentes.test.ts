@@ -233,3 +233,24 @@ it.each([401, 403, 429, 503])("não consulta listagem com robots bloqueado ou in
   await expect(f.coletar("t", "e")).rejects.toThrow();
   expect(pedidos.every((u) => u.endsWith("/robots.txt"))).toBe(true);
 });
+
+it("não confunde medidas laterais 12x45 com área de 45 m²", () => {
+  const h = `<title>Terreno à venda no Jardim Itália</title>${ld({ "@type": "RealEstateListing", name: "Terreno no Jardim Itália", description: "Terreno: 12x45 m² (540m²)", offers: { price: 220000 } })}`;
+  expect(lerDetalheConcorrente(h, `${site.origem}/imovel/107/terreno-italia`, site, agora)).toMatchObject({
+    area: 540,
+    baseArea: "terreno",
+  });
+  for (const medida of ["12x45 m²", "12 x 45 m²", "12 × 45 m2"]) {
+    const html = ld({
+      "@type": "RealEstateListing",
+      name: "Terreno à venda",
+      description: medida,
+      offers: { price: 220000 },
+      additionalProperty: [{ name: "Área", value: medida }],
+    });
+    expect(lerDetalheConcorrente(html, `${site.origem}/imovel/107/terreno-italia`, site, agora)).toMatchObject({
+      area: null,
+      baseArea: null,
+    });
+  }
+});

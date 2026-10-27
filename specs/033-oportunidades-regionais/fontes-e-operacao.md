@@ -46,3 +46,11 @@ Classificação atual é de imóveis de venda; não criar prioridade vermelha de
 Em 27/10/2026 o responsável definiu foco em oportunidades de sites, marketplaces e publicações gerais de TGA/região, sem solicitar administração das páginas Casa Nova. Outro agente está publicando: não alterar serviço ou tráfego até coordenação explícita. A CLI GitHub foi autorizada com workflow e a árvore preservada foi enviada no PR #64.
 
 Rodada local real de 27/10: 23 anúncios em Pompeu (6), MP (6), Kalari (5) e Casarão (6), 12 de Tangará da Serra e 11 de Sapezal. São 18 com área informada. Limite de seis detalhes por fonte, com robots e pausas. Nada gravado em produção; não representa cobertura completa. Ensaio local do grafo com empresa fictícia: 46 nós e 23 relações. Sem acervo próprio recente no ensaio, não há alerta vermelho certificado. Não inferir lead pessoal nem desconto de mercado a partir de menor preço total.
+
+## Pesquisa adicional — 27/10/2026
+
+Amostra local de 50 anúncios de dez fontes: Tangará da Serra (29), Sapezal (11), Campo Novo do Parecis (5), Diamantino (4) e Barra do Bugres (1). São 34 anúncios com área; não é censo nem total deduplicado de imóveis. Comparação com 354 referências válidas do acervo observado em 21/10/2026, preservando a data original: maior amostra comparável de um anúncio, zero alertas vermelhos. Disponibilidade do acervo não reconfirmada.
+
+A conferência de anúncio real encontrou “12 × 45 m² (540 m²)” interpretado incorretamente como 45 m². O leitor agora descarta medidas laterais antes de extrair área explícita; sem total declarado, deixa área ausente. Teste cobre os separadores x e ×, com e sem total explícito. Os 16 testes específicos e `pnpm verificar` passaram.
+
+O caderno de oito casos reais inclui anúncios, infraestrutura e planejamento público de compras. Planejamento não é edital aberto; notícia de obra não comprova entrega ou valorização; preço anunciado não comprova preço de transação. Relações propostas para o grafo não equivalem a dados já importados. Pesquisa sem escrita em produção ou alteração do GCP, preservando o outro publicador.
