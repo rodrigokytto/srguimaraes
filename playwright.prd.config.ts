@@ -8,7 +8,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   timeout: 60000,
-  outputDir: "test-results-prd",
+  outputDir: `test-results-prd/${new URL(url).port}`,
   use: { baseURL: url, locale: "pt-BR", trace: "retain-on-failure" },
   projects: [
     { name: "prd-desktop", use: { ...devices["Desktop Chrome"] } },

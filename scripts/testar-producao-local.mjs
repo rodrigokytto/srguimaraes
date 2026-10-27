@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createServer } from "node:net";
+import { basename, join, resolve } from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 
 const raiz = resolve(import.meta.dirname, "..");
@@ -41,7 +42,11 @@ try {
   rodar("pnpm", ["--filter", "@plataforma/api", "build"]);
   rodar("pnpm", ["--filter", "@plataforma/site-imobiliaria", "build"]);
   const imagem = join(dir, "imagem");
-  cpSync(join(raiz, "apps/api/dist"), join(imagem, "dist"), { recursive: true });
+  cpSync(join(raiz, "apps/api/dist"), join(imagem, "dist"), {
+    recursive: true,
+    // O runtime resolve apenas fontes .cjs; cópias locais numeradas e mapas não pertencem à imagem validada.
+    filter: (arquivo) => !arquivo.includes("/standard-fonts/") || /^[A-Za-z]+\.cjs$/.test(basename(arquivo)),
+  });
   cpSync(join(raiz, "packages/mod-imobiliaria/dados"), join(imagem, "dados"), { recursive: true });
   // Imita a estrutura de migrations da imagem final sem mudar os arquivos do projeto.
   for (const modulo of [
@@ -118,8 +123,19 @@ try {
     IMOB_USUARIO_PAINEL: "admin",
   });
   if (assinatura() !== antes) throw new Error("Bootstrap alterou configuração existente.");
+  // Reserva uma porta livre logo antes de iniciar: testes de outros checkouts não compartilham o servidor.
+  const portaHttp = await new Promise((resolver, rejeitar) => {
+    const reserva = createServer();
+    reserva.once("error", rejeitar);
+    reserva.listen(0, "127.0.0.1", () => {
+      const endereco = reserva.address();
+      if (!endereco || typeof endereco === "string")
+        return reserva.close(() => rejeitar(Error("Porta local indisponível.")));
+      reserva.close((erro) => (erro ? rejeitar(erro) : resolver(endereco.port)));
+    });
+  });
   const runtime = url.replace("postgres@", "plataforma_app@"),
-    endereco = "http://localhost:3198";
+    endereco = `http://localhost:${portaHttp}`;
   servidor = spawn(process.execPath, [join(imagem, "dist/servidor.mjs")], {
     cwd: raiz,
     env: {
@@ -134,7 +150,7 @@ try {
       GRUPO_REPOSITORIO: "postgres",
       SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
       PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
-      PORT: "3198",
+      PORT: String(portaHttp),
       SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
       IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
       MODULOS_HABILITADOS:
@@ -154,7 +170,7 @@ try {
   for (let i = 0; i < 100; i++) {
     if (servidor.exitCode !== null) throw new Error("Servidor de produção encerrou antes da prontidão.");
     try {
-      const r = await fetch(`${endereco}/saude/pronto`);
+      const r = await fetch(`${endereco}/saude/pronto`, { signal: AbortSignal.timeout(2000) });
       const j = await r.json();
       if (r.ok && j.persistente) {
         pronto = true;
