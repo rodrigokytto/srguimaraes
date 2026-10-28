@@ -38,8 +38,14 @@ test("conexões reais e cenários por instituição distinguem simulação de co
   await page.goto("/plataforma/credito");
   const conexoes = page.getByRole("region", { name: "Conexões e automação de crédito" });
   await conexoes.getByRole("button", { name: "Conferir conexões de crédito" }).click();
-  await expect(conexoes).toContainText("0 de 8 conectores disponíveis para envio");
-  await expect(conexoes.getByRole("table")).toContainText("Bloqueado");
+  if (info.project.name.startsWith("prd-")) {
+    // Perfil sem bucket mantém Crédito nativo desativado; não inventar diagnóstico de conector.
+    await expect(conexoes).toContainText("Não foi possível conferir as conexões de crédito");
+    await expect(conexoes.getByRole("table")).toHaveCount(0);
+  } else {
+    await expect(conexoes).toContainText("0 de 8 conectores disponíveis para envio");
+    await expect(conexoes.getByRole("table")).toContainText("Bloqueado");
+  }
   await page
     .getByRole("button")
     .filter({ hasText: `Comparação fictícia ${chave}` })
