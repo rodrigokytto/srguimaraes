@@ -181,11 +181,18 @@ try {
   }
   if (!pronto) throw new Error("Servidor de produção não ficou pronto.");
   const navegadorExecutado = !process.argv.includes("--sem-navegador");
+  // Permite repetir somente a jornada afetada após uma falha, mantendo o banco real isolado.
+  const indiceFiltro = process.argv.indexOf("--grep");
+  const filtro = indiceFiltro >= 0 ? process.argv[indiceFiltro + 1] : undefined;
   if (navegadorExecutado)
-    rodar("pnpm", ["exec", "playwright", "test", "--config", "playwright.prd.config.ts"], {
-      E2E_PRD_URL: endereco,
-      E2E_PRD_LOCAL_CONFIRMADO: "1",
-    });
+    rodar(
+      "pnpm",
+      ["exec", "playwright", "test", "--config", "playwright.prd.config.ts", ...(filtro ? ["--grep", filtro] : [])],
+      {
+        E2E_PRD_URL: endereco,
+        E2E_PRD_LOCAL_CONFIRMADO: "1",
+      },
+    );
   const registro = {
     ok: true,
     postgresReal: true,
@@ -194,6 +201,7 @@ try {
     bootstrapPreservaConfiguracao: true,
     modo: "production",
     portalDesktopCelular: navegadorExecutado,
+    filtroJornadas: filtro ?? null,
     em: new Date().toISOString(),
   };
   mkdirSync(join(raiz, "output/producao"), { recursive: true });

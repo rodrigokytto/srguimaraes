@@ -19,12 +19,14 @@ import { CartaoImovel } from "../components/CartaoImovel";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { Foto } from "../components/Foto";
 import { Simulador } from "../components/Simulador";
+import { VideosImovel } from "../components/VideosImovel";
 import { api, type ImovelPublico, SITE } from "../lib/api";
 import { useFavoritos } from "../lib/favoritos";
 import { area, linkWhatsApp, num, precos, reais, TIPOS } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { noBairro } from "../lib/texto";
+import { videosDoImovel } from "../lib/videos";
 import { NaoEncontrado } from "./NaoEncontrado";
 
 export function Detalhe() {
@@ -243,6 +245,11 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
 
       <div className="conteudo detalhe-grade">
         <div className="detalhe-principal">
+          {videosDoImovel(i).length > 0 && (
+            <a className="botao botao-contorno" href="#videos-imovel">
+              Assistir aos vídeos do imóvel ({videosDoImovel(i).length})
+            </a>
+          )}
           <header className="detalhe-cabeca">
             <p className="detalhe-local">
               <MapPin aria-hidden="true" /> {i.bairro}, {i.cidade} - {i.uf}
@@ -286,6 +293,63 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
               <p key={n}>{p}</p>
             ))}
           </section>
+
+          <div className="detalhe-midia">
+            <VideosImovel key={i.id} videos={videosDoImovel(i)} />
+            {i.fichaDetalhada && (
+              <section className="ficha-publica" aria-labelledby="ficha-titulo">
+                <h2 id="ficha-titulo">Mais detalhes para escolher seu imóvel</h2>
+                <dl className="ficha-dados">
+                  {Object.entries({
+                    Condição: (
+                      {
+                        novo: "Novo",
+                        usado: "Usado",
+                        em_construcao: "Em construção",
+                        na_planta: "Na planta",
+                      } as Record<string, string>
+                    )[i.fichaDetalhada.condicao ?? ""],
+                    Conservação: (
+                      { excelente: "Excelente", boa: "Boa", requer_reforma: "Requer reforma" } as Record<string, string>
+                    )[i.fichaDetalhada.conservacao ?? ""],
+                    Mobiliado: ({ sim: "Sim", parcial: "Parcialmente", nao: "Não" } as Record<string, string>)[
+                      i.fichaDetalhada.mobiliado ?? ""
+                    ],
+                    Acessibilidade: ({ sim: "Sim", parcial: "Parcial", nao: "Não" } as Record<string, string>)[
+                      i.fichaDetalhada.acessibilidade ?? ""
+                    ],
+                    "Ano de construção": i.fichaDetalhada.anoConstrucao,
+                    Andar: i.fichaDetalhada.andar === 0 ? "Térreo" : i.fichaDetalhada.andar,
+                    Elevador:
+                      i.fichaDetalhada.elevador === undefined ? undefined : i.fichaDetalhada.elevador ? "Sim" : "Não",
+                    "Orientação solar": i.fichaDetalhada.orientacaoSolar,
+                  })
+                    .filter(([, v]) => v !== undefined)
+                    .map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                </dl>
+                {(i.fichaDetalhada.ambientes?.length ?? 0) > 0 && (
+                  <>
+                    <h3>Conheça os ambientes</h3>
+                    <ul className="ambientes-publicos">
+                      {i.fichaDetalhada.ambientes?.map((a, n) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: lista pública sem estado; ambientes podem ter o mesmo nome.
+                        <li key={`${a.nome}-${n}`}>
+                          <strong>{a.nome}</strong>
+                          {a.area ? ` · ${a.area.toLocaleString("pt-BR")} m²` : ""}
+                          {a.descricao && <p>{a.descricao}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </section>
+            )}
+          </div>
 
           {i.caracteristicas.length > 0 && (
             <section className="detalhe-secao">

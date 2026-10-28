@@ -342,6 +342,21 @@ export function lerDetalheConcorrente(
     baseArea: area ? (areaDeTerreno ? "terreno" : "construida") : null,
     observadoEm: agora.toISOString(),
   };
+  // Nunca usa geo de RealEstateAgent/Organization ou do rodapé como se fosse a localização do imóvel.
+  const geo = (sobre.geo ?? imovel?.geo) as No | undefined;
+  if (geo && geo.latitude !== undefined && geo.longitude !== undefined) {
+    const latitude = Number(String(geo.latitude).replace(",", "."));
+    const longitude = Number(String(geo.longitude).replace(",", "."));
+    if (
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180
+    )
+      anuncio.localizacao = { latitude, longitude, precisao: "nao_confirmada" };
+  }
   for (const [k, v] of [
     ["quartos", quartos],
     ["suites", suites],

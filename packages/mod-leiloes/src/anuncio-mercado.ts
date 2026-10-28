@@ -38,6 +38,15 @@ export const anuncioMercado = z
     iptuAnual: z.number().nonnegative().max(10_000_000).nullable().optional(),
     /** Desde quando está anunciado, quando a própria fonte informa (o acervo informa a publicação). */
     anunciadoDesde: z.string().datetime().nullable().optional(),
+    /** Somente coordenada divulgada no anúncio; casas decimais não comprovam precisão ou endereço. */
+    localizacao: z
+      .object({
+        latitude: z.number().min(-90).max(90),
+        longitude: z.number().min(-180).max(180),
+        precisao: z.enum(["nao_confirmada", "aproximada"]),
+      })
+      .strict()
+      .optional(),
     /** Empresa concorrente que publicou (nome comercial, nunca pessoa): captura assistida. */
     concorrente: z.string().trim().min(2).max(80).optional(),
   })

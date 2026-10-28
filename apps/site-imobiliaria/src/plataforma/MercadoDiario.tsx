@@ -9,6 +9,7 @@ import { Carregando, Erro } from "./comum";
 import { CapturaConcorrente, ConstrutorasRegiao } from "./MercadoConcorrentes";
 import "./mercado-diario.css";
 import { SaudeFontesMercado } from "./PrioridadesOperacionais";
+import { TerritorioTga } from "./TerritorioTga";
 
 /*
  * Mercado do dia: o que a rotina diária (6h40, Cuiabá) viu no radar regional, o estado de cada fonte e as
@@ -208,6 +209,7 @@ export function MercadoDiario() {
       {erro && <p className="mdi-erro">{erro}</p>}
       <ResumoAvisos />
       <SaudeFontesMercado />
+      <TerritorioTga />
       {!ultima ? (
         <p className="mdi-vazio">
           Ainda não há uma análise registrada. Confira a coleta e o agendamento em Integrações ou execute a rotina

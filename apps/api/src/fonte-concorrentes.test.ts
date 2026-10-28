@@ -117,6 +117,23 @@ describe("leitura de concorrentes", () => {
     expect(JSON.stringify(a)).not.toMatch(/90000|@exemplo|Fictício/);
   });
 
+  it("guarda somente a coordenada publicada do imóvel, sem inferir precisão ou usar a sede do agente", () => {
+    const agencia = ld({ "@type": "RealEstateAgent", geo: { latitude: -14.1, longitude: -57.1 } });
+    const anuncio = {
+      "@type": "RealEstateListing",
+      name: "Casa à venda",
+      offers: { price: 350000 },
+      about: { "@type": "House", geo: { latitude: "-14.62", longitude: "-57.49" } },
+    };
+    expect(
+      lerDetalheConcorrente(agencia + ld(anuncio), `${site.origem}/imovel/1/casa`, site, agora)?.localizacao,
+    ).toEqual({ latitude: -14.62, longitude: -57.49, precisao: "nao_confirmada" });
+    expect(
+      lerDetalheConcorrente(agencia + ld({ ...anuncio, about: {} }), `${site.origem}/imovel/1/casa`, site, agora)
+        ?.localizacao,
+    ).toBeUndefined();
+  });
+
   it("detalhe sem JSON-LD: preço por 'Valor', contagem perto do preço (não a dos filtros) e terreno sem cômodos", () => {
     const html = `<html><head><meta property="og:title" content="Casa em Sapezal"></head><body>
       <form>Dormitórios 2 dormitórios 3 dormitórios 4 dormitórios</form>

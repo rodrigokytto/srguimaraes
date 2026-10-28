@@ -9,10 +9,14 @@ import { linkWhatsApp } from "./lib/formato";
 import { useSite } from "./lib/marca";
 import { Anunciar } from "./pages/Anunciar";
 import { Busca } from "./pages/Busca";
-import { Detalhe } from "./pages/Detalhe";
+
+const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
+
 import { Empresa } from "./pages/Empresa";
 import { Encomendar } from "./pages/Encomendar";
-import { Favoritos } from "./pages/Favoritos";
+
+const Favoritos = lazy(() => import("./pages/Favoritos").then((m) => ({ default: m.Favoritos })));
+
 import { Financiamento } from "./pages/Financiamento";
 import { Inicio } from "./pages/Inicio";
 import { NaoEncontrado } from "./pages/NaoEncontrado";
@@ -28,10 +32,10 @@ function Cliente360Legado() {
 const EditarImovel = lazy(() => import("./painel/EditarImovel").then((m) => ({ default: m.EditarImovel })));
 const Imoveis = lazy(() => import("./painel/Imoveis").then((m) => ({ default: m.Imoveis })));
 
-import { Importar } from "./painel/Importar";
-import { Painel } from "./painel/Painel";
-import { Pedidos } from "./painel/Pedidos";
-import { Resumo } from "./painel/Resumo";
+const Importar = lazy(() => import("./painel/Importar").then((m) => ({ default: m.Importar })));
+const Painel = lazy(() => import("./painel/Painel").then((m) => ({ default: m.Painel })));
+const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
+const Resumo = lazy(() => import("./painel/Resumo").then((m) => ({ default: m.Resumo })));
 
 const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
 const Central = lazy(() => import("./painel/gestao/Central"));
@@ -394,7 +398,14 @@ export function App() {
           <Route path="funil" element={<TelaGestao modo="funil" />} />
           <Route path="agenda" element={<TelaGestao modo="agenda" />} />
           <Route path="clientes" element={<TelaGestao modo="clientes" />} />
-          <Route path="pedidos" element={<Pedidos />} />
+          <Route
+            path="pedidos"
+            element={
+              <Suspense fallback={espera}>
+                <Pedidos />
+              </Suspense>
+            }
+          />
           <Route
             path="imoveis"
             element={
@@ -411,11 +422,32 @@ export function App() {
               </Suspense>
             }
           />
-          <Route path="importar" element={<Importar />} />
-          <Route path="indicadores" element={<Resumo />} />
+          <Route
+            path="importar"
+            element={
+              <Suspense fallback={espera}>
+                <Importar />
+              </Suspense>
+            }
+          />
+          <Route
+            path="indicadores"
+            element={
+              <Suspense fallback={espera}>
+                <Resumo />
+              </Suspense>
+            }
+          />
         </Route>
       </Route>
-      <Route path="/painel" element={<Painel />}>
+      <Route
+        path="/painel"
+        element={
+          <Suspense fallback={espera}>
+            <Painel />
+          </Suspense>
+        }
+      >
         <Route
           index
           element={
@@ -424,7 +456,14 @@ export function App() {
             </Suspense>
           }
         />
-        <Route path="indicadores" element={<Resumo />} />
+        <Route
+          path="indicadores"
+          element={
+            <Suspense fallback={espera}>
+              <Resumo />
+            </Suspense>
+          }
+        />
         <Route path="funil" element={<TelaGestao modo="funil" />} />
         <Route path="clientes" element={<TelaGestao modo="clientes" />} />
         <Route path="agenda" element={<TelaGestao modo="agenda" />} />
@@ -444,8 +483,22 @@ export function App() {
             </Suspense>
           }
         />
-        <Route path="pedidos" element={<Pedidos />} />
-        <Route path="importar" element={<Importar />} />
+        <Route
+          path="pedidos"
+          element={
+            <Suspense fallback={espera}>
+              <Pedidos />
+            </Suspense>
+          }
+        />
+        <Route
+          path="importar"
+          element={
+            <Suspense fallback={espera}>
+              <Importar />
+            </Suspense>
+          }
+        />
       </Route>
       <Route element={<SitePublico />}>
         <Route index element={<Inicio />} />
@@ -458,8 +511,22 @@ export function App() {
           }
         />
         <Route path="imoveis" element={<Busca />} />
-        <Route path="imovel/:slug" element={<Detalhe />} />
-        <Route path="favoritos" element={<Favoritos />} />
+        <Route
+          path="imovel/:slug"
+          element={
+            <Suspense fallback={espera}>
+              <Detalhe />
+            </Suspense>
+          }
+        />
+        <Route
+          path="favoritos"
+          element={
+            <Suspense fallback={espera}>
+              <Favoritos />
+            </Suspense>
+          }
+        />
         <Route path="financiamento" element={<Financiamento />} />
         <Route path="anunciar" element={<Anunciar />} />
         <Route path="encomendar" element={<Encomendar />} />

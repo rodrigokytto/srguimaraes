@@ -421,7 +421,14 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     if (id && (!existente || existente.empresaId !== s.empresaId)) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel não encontrado." });
     }
-    const base = { ...dados, bairro: formatarBairro(dados.bairro), uf: dados.uf.toUpperCase() };
+    const base = {
+      ...dados,
+      // Clientes anteriores que não conhecem a ficha nova não apagam mídias ou detalhes já cadastrados.
+      videos: dados.videos ?? existente?.videos ?? [],
+      fichaDetalhada: dados.fichaDetalhada ?? existente?.fichaDetalhada,
+      bairro: formatarBairro(dados.bairro),
+      uf: dados.uf.toUpperCase(),
+    };
     const codigo = existente?.codigo ?? gerarCodigo(dados.tipo, await repo.proximoSequencial(s.tenantId, s.empresaId));
     const imovel: Imovel = {
       ...base,

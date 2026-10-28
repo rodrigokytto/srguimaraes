@@ -78,6 +78,19 @@ export default function OperacaoImobiliaria() {
           </div>
         ))}
       </section>
+      <section className="grupo-cartao" aria-label="Apresentação e dados dos imóveis">
+        <h2>Apresentação e dados para decidir</h2>
+        <p>
+          Entre os {numero(d.estoque.resumo.total)} anúncios visíveis deste recorte:{" "}
+          {numero(d.estoque.resumo.comVideos)} têm vídeo, {numero(d.estoque.resumo.comAmbientes)} descrevem os
+          ambientes, {numero(d.estoque.resumo.comConservacao)} informam conservação e{" "}
+          {numero(d.estoque.resumo.comAcessibilidadeInformada)} informam acessibilidade.
+        </p>
+        <p>
+          Esses números medem preenchimento. Não comprovam qualidade do conteúdo, acessibilidade verificada ou aumento
+          de conversão. Use a edição de imóveis para completar informações conferidas.
+        </p>
+      </section>
       <nav className="plat-filtros" aria-label="Áreas da operação">
         {[
           ["estoque", "Estoque e origem"],

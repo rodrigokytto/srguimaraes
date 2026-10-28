@@ -2,7 +2,13 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { coberturaTga } from "./cobertura-tga.ts";
 import { type ColetorDefinido, ControleColetas } from "./coletas.ts";
+import { TerritorioTga } from "./territorio-tga.ts";
+
+export * from "./cobertura-tga.ts";
+export * from "./territorio-tga.ts";
+
 import { IndicadoresEconomicos } from "./economia.ts";
 
 export * from "./coletas.ts";
@@ -630,6 +636,7 @@ interface Config {
   iaConfigurada: boolean;
   requisitar?: typeof fetch;
   requisitarEconomia?: typeof fetch;
+  requisitarTerritorio?: typeof fetch;
   prazoConsultaMs?: number;
   agora?: () => Date;
   fontesMercado?: FonteMercado[];
@@ -639,11 +646,19 @@ interface Config {
   projetarMercado?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
 }
 export function criarModuloIntegracoes(config: Config) {
+  const territorio = new TerritorioTga(config.repositorio, config.requisitarTerritorio ?? fetch, config.agora);
   const coletas: ControleColetas = new ControleColetas(
     config.repositorio,
     [
       ...(config.fontesMercado ?? []).map((f) => ({ id: f.id, nome: f.nome, grupo: "mercado" as const })),
       ...(config.coletoresAdicionais ?? []),
+      {
+        id: "territorio_ibge_tga",
+        nome: "IBGE · população agregada, distritos e malha de TGA",
+        grupo: "publica",
+        rotina: "Diária pela rotina da instalação; período do indicador exibido separadamente",
+        executar: (t, e) => territorio.atualizar(t, e),
+      },
     ],
     config.agora,
     async (t, e) => (await radar.consultar(t, e)).execucoes,
@@ -898,6 +913,31 @@ export function criarModuloIntegracoes(config: Config) {
           }
         }),
     }),
+    territorio: router({
+      consultar: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          const [contexto, mercado] = await Promise.all([
+            territorio.consultar(ctx.tenantId, e.id),
+            radar.consultar(ctx.tenantId, e.id),
+          ]);
+          return { ...contexto, cobertura: coberturaTga(mercado.anuncios, agora()) };
+        }),
+      atualizar: procedimentoComPermissao("integracoes.verificar")
+        .input(entrada.extend({ confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          try {
+            return { camadas: await territorio.atualizar(ctx.tenantId, e.id) };
+          } catch {
+            throw new TRPCError({
+              code: "SERVICE_UNAVAILABLE",
+              message: "Algumas camadas não responderam. As leituras válidas foram preservadas; confira o painel.",
+            });
+          }
+        }),
+    }),
     mercado: router({
       saude: procedimentoComPermissao("integracoes.ler")
         .input(entrada)
@@ -1016,6 +1056,7 @@ export function criarModuloIntegracoes(config: Config) {
     },
   };
   return {
+    territorio,
     coletas,
     economia,
     radar,
