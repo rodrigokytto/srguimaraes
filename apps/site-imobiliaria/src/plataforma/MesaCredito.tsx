@@ -6,6 +6,8 @@ import FilaCreditoUnificada from "./FilaCreditoUnificada";
 import "../portal/portal.css";
 import "./credito.css";
 import { AnexosCreditoEquipe } from "./AnexosCreditoEquipe";
+import { ComparacaoBancariaCredito } from "./ComparacaoBancariaCredito";
+import { ConexoesCredito } from "./ConexoesCredito";
 import DiagnosticoCredito from "./DiagnosticoCredito";
 import EmprestimosCredito from "./EmprestimosCredito";
 import InteligenciaCredito from "./InteligenciaCredito";
@@ -133,6 +135,12 @@ export default function MesaCredito() {
           Clientes e documentos
         </a>
       </header>
+      {import.meta.env.DEV && ["localhost", "127.0.0.1"].includes(window.location.hostname) && (
+        <p className="portal-aviso" role="note">
+          Ambiente local de validação · dados fictícios · sem propostas ou operações bancárias reais.
+        </p>
+      )}
+      <ConexoesCredito />
       <FilaCreditoUnificada selecionar={setSelecionado} versao={dossies.map((d) => `${d.id}:${d.versao}`).join("|")} />
       <Mensagem texto={aviso} />
       {erro && (
@@ -326,6 +334,7 @@ export default function MesaCredito() {
                 <InteligenciaCredito key={`analise-${d.id}-${d.versao}`} dossie={d} />
               )}
               {!["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) && <SimulacaoCredito d={d} />}
+              <ComparacaoBancariaCredito key={`instituicoes-${d.id}-${d.versao}`} dossie={d} />
               <AnexosCreditoEquipe key={d.id} dossie={d.id} />
               <h3>Documentação e conferência</h3>
               <p>

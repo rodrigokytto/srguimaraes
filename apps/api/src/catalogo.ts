@@ -938,11 +938,11 @@ export type {
   AnaliseCredito,
   AnaliseEmprestimo,
   CobrancaExterna,
+  ComparacaoInstituicoes,
   ConexaoBancaria,
   DossieCredito,
   PainelCliente,
   PlanoDossie,
   ResumoPortal,
 } from "@plataforma/mod-portal";
-
 export type { PainelDocumentosCreditoCliente, ResultadoEnvioDocumentoCliente } from "./documentos-credito-cliente.ts";

@@ -1,0 +1,7 @@
+- [x] Testar cálculo, modalidade incompatível, instituição ausente e referência defasada
+- [x] Calcular comparação determinística em centavos com premissas explícitas
+- [x] Endpoint autenticado por dossiê/versão e taxas consultadas no servidor
+- [x] Painel de conexões reais e comparador no dossiê
+- [x] Testes de isolamento e de falha externa
+- [x] Jornada desktop/celular, build e pnpm verificar
+- [ ] Publicação/homologação após renovar a sessão GCP

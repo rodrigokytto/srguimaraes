@@ -17,6 +17,7 @@ import {
   type ConexaoBancaria,
   ConexoesBancarias,
   comandoCredito,
+  compararInstituicoes,
   decisaoPagamento,
   decisaoProposta,
   EmissoesCobranca,
@@ -26,6 +27,7 @@ import {
   entradaChamado,
   entradaCliente,
   entradaCobranca,
+  entradaComparacaoInstituicoes,
   entradaConciliacao,
   entradaConexao,
   entradaContrato,
@@ -439,6 +441,47 @@ export async function registrarPortal(
         return dados;
       } catch {
         throw new ErroPortal("Taxas públicas indisponíveis ou incompatíveis. Nenhuma oferta foi criada.", 503);
+      }
+    });
+    rotas.post("/api/gestao-portal/credito/:id/comparar-instituicoes", async (req) => {
+      const e = await escopoCredito(req);
+      const dados = corpo(
+        entradaComparacaoInstituicoes
+          .extend({
+            versao: z.number().int().positive(),
+            modalidade: z.enum(Object.keys(modalidadesMercado) as [ModalidadeMercado, ...ModalidadeMercado[]]),
+          })
+          .strict(),
+        req,
+      );
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      if (d.versao !== dados.versao) throw new ErroPortal("O dossiê mudou. Recarregue antes de comparar.", 409);
+      if (["cancelada", "recusada_internamente"].includes(d.situacao)) throw new ErroPortal("Dossiê encerrado.", 409);
+      const chave = dados.modalidade;
+      let referencia = mercadoCache.get(chave)?.dados;
+      if (!referencia || Date.now() - (mercadoCache.get(chave)?.em ?? 0) >= 15 * 60_000) {
+        try {
+          referencia = await (config.consultarMercado ?? consultarMercadoCredito)(chave);
+          mercadoCache.set(chave, { em: Date.now(), dados: referencia });
+        } catch {
+          throw new ErroPortal("Referência pública indisponível. Nenhum envio ou aprovação foi realizado.", 503);
+        }
+      }
+      try {
+        return {
+          ...compararInstituicoes(d, referencia, {
+            prazoMeses: dados.prazoMeses,
+            sistema: dados.sistema,
+            instituicoes: dados.instituicoes,
+          }),
+          dossie: { id: d.id, versao: d.versao },
+        };
+      } catch {
+        throw new ErroPortal(
+          "Confira modalidade, prazo, instituições e a vigência da referência. A comparação não está disponível para este cenário.",
+          400,
+        );
       }
     });
     let referenciaCache: { em: number; dados: ReferenciaCreditoPessoal } | undefined;
