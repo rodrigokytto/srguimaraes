@@ -35,6 +35,8 @@ import {
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
+import { registrarImoveisMidia } from "./imoveis-midia.ts";
+import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
@@ -393,6 +395,13 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, sessao.versaoUsuario);
   return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
 }
+await registrarImoveisMidia(app, {
+  repo: imobiliaria.repositorio,
+  registros: registros("integracoes"),
+  armazenamento: process.env.IMOB_VIDEOS_GCS ? videosGcs(process.env.IMOB_VIDEOS_GCS) : undefined,
+  sessao: sessaoVigente,
+  habilitado: () => ativos.has("imobiliaria"),
+});
 await registrarPortal(app, {
   creditoIntegrado: {
     ativo: () => ativos.has("credito") && ativos.has("documentos"),

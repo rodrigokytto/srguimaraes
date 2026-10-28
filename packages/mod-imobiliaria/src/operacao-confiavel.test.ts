@@ -29,6 +29,39 @@ describe("operação imobiliária com evidências", () => {
     expect(ler([imovel], [prova(8)]).itens[0]!.conferencia.estado).toBe("vencida");
     expect(ler([imovel], [{ ...prova(), criadoEm: new Date(+agora + 1) }]).resumo.confirmados).toBe(0);
   });
+  it("mede cobertura editorial sem confundir ausência com não possui ou misturar empresa", () => {
+    const preenchido = {
+      ...imovel,
+      videos: [
+        {
+          url: "https://exemplo.com/tour.mp4",
+          titulo: "Tour",
+          descricao: "",
+          categoria: "visita_completa" as const,
+          ordem: 0,
+        },
+      ],
+      fichaDetalhada: {
+        conservacao: "boa" as const,
+        acessibilidade: "nao" as const,
+        ambientes: [{ nome: "Sala", descricao: "" }],
+      },
+    };
+    const d = diagnosticarEstoque({
+      site,
+      agora,
+      auditoria: [],
+      imoveis: [preenchido, { ...preenchido, id: "outro", empresaId: "outro" }],
+    });
+    expect(d.resumo).toMatchObject({
+      total: 1,
+      comVideos: 1,
+      comAmbientes: 1,
+      comConservacao: 1,
+      comAcessibilidadeInformada: 1,
+      confirmados: 0,
+    });
+  });
   it("isola provas, não expõe dados pessoais e aponta possível duplicidade sem fundir", () => {
     const outro = { ...imovel, id: "outro", codigo: "OUTRO", enderecoPrivado: "Endereço fictício para teste" };
     const a = { ...imovel, enderecoPrivado: outro.enderecoPrivado };

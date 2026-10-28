@@ -2,7 +2,13 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { coberturaTga } from "./cobertura-tga.ts";
 import { type ColetorDefinido, ControleColetas } from "./coletas.ts";
+import { TerritorioTga } from "./territorio-tga.ts";
+
+export * from "./cobertura-tga.ts";
+export * from "./territorio-tga.ts";
+
 import { IndicadoresEconomicos } from "./economia.ts";
 
 export * from "./coletas.ts";
@@ -630,20 +636,30 @@ interface Config {
   iaConfigurada: boolean;
   requisitar?: typeof fetch;
   requisitarEconomia?: typeof fetch;
+  requisitarTerritorio?: typeof fetch;
   prazoConsultaMs?: number;
   agora?: () => Date;
   fontesMercado?: FonteMercado[];
+  fontesAcompanhadas?: { id: string; nome: string; origem?: string; pendencia?: string }[];
   repositorioMercado?: RepositorioRegistros;
   coletoresAdicionais?: ColetorDefinido[];
   identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
   projetarMercado?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
 }
 export function criarModuloIntegracoes(config: Config) {
+  const territorio = new TerritorioTga(config.repositorio, config.requisitarTerritorio ?? fetch, config.agora);
   const coletas: ControleColetas = new ControleColetas(
     config.repositorio,
     [
       ...(config.fontesMercado ?? []).map((f) => ({ id: f.id, nome: f.nome, grupo: "mercado" as const })),
       ...(config.coletoresAdicionais ?? []),
+      {
+        id: "territorio_ibge_tga",
+        nome: "IBGE · população agregada, distritos e malha de TGA",
+        grupo: "publica",
+        rotina: "Diária pela rotina da instalação; período do indicador exibido separadamente",
+        executar: (t, e) => territorio.atualizar(t, e),
+      },
     ],
     config.agora,
     async (t, e) => (await radar.consultar(t, e)).execucoes,
@@ -898,7 +914,98 @@ export function criarModuloIntegracoes(config: Config) {
           }
         }),
     }),
+    territorio: router({
+      consultar: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          const [contexto, mercado] = await Promise.all([
+            territorio.consultar(ctx.tenantId, e.id),
+            radar.referencias(ctx.tenantId, e.id),
+          ]);
+          return { ...contexto, cobertura: coberturaTga(mercado.ativos, agora()) };
+        }),
+      atualizar: procedimentoComPermissao("integracoes.verificar")
+        .input(entrada.extend({ confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          try {
+            return { camadas: await territorio.atualizar(ctx.tenantId, e.id) };
+          } catch {
+            throw new TRPCError({
+              code: "SERVICE_UNAVAILABLE",
+              message: "Algumas camadas não responderam. As leituras válidas foram preservadas; confira o painel.",
+            });
+          }
+        }),
+    }),
     mercado: router({
+      ofertasPublicas: procedimentoComPermissao("integracoes.ler")
+        .input(
+          entrada.extend({
+            fonte: z.string().max(80).optional(),
+            operacao: z.enum(["venda", "locacao"]).optional(),
+            pagina: z.number().int().min(1).max(1000).default(1),
+          }),
+        )
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site),
+            resultado = await radar.referencias(ctx.tenantId, e.id);
+          const fontes = new Set((config.fontesAcompanhadas ?? []).map((f) => f.id));
+          const ultimas = new Map<string, string>();
+          for (const e of resultado.execucoes)
+            if (!ultimas.has(e.fonte) || e.iniciadaEm > ultimas.get(e.fonte)!) ultimas.set(e.fonte, e.iniciadaEm);
+          const instante = +agora();
+          const anuncios = resultado.ativos
+            .filter(
+              (a) =>
+                fontes.has(a.fonte) &&
+                instante - Date.parse(a.observadoEm) >= 0 &&
+                instante - Date.parse(a.observadoEm) <= 30 * 86400000 &&
+                (!input.fonte || a.fonte === input.fonte) &&
+                (!input.operacao || a.operacao === input.operacao),
+            )
+            .sort((a, b) => b.observadoEm.localeCompare(a.observadoEm) || a.url.localeCompare(b.url));
+          return {
+            total: anuncios.length,
+            paginas: Math.ceil(anuncios.length / 20),
+            itens: anuncios.slice((input.pagina - 1) * 20, input.pagina * 20).map((a) => ({
+              fonte: a.fonte,
+              referencia: a.referencia,
+              titulo: a.titulo,
+              url: a.url,
+              cidade: a.cidade,
+              bairro: a.bairro,
+              operacao: a.operacao,
+              preco: a.preco,
+              area: a.area,
+              baseArea: a.baseArea,
+              observadoEm: a.observadoEm,
+              reobservadoNaUltimaTentativa: ultimas.has(a.fonte) ? a.observadoEm >= ultimas.get(a.fonte)! : null,
+            })),
+            aviso:
+              "Referências de anúncios públicos. Confirme disponibilidade e condições na fonte; observação não comprova venda ou exclusividade.",
+          };
+        }),
+      fontesAcompanhadas: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          const [estados, mercado] = await Promise.all([
+            coletas.listar(ctx.tenantId, e.id),
+            radar.referencias(ctx.tenantId, e.id),
+          ]);
+          return (config.fontesAcompanhadas ?? []).map((f) => ({
+            ...f,
+            coletor: estados.find((c) => c.id === f.id) ?? null,
+            ultimaExecucao:
+              mercado.execucoes
+                .filter((x) => x.fonte === f.id)
+                .sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm))
+                .at(-1) ?? null,
+            referencias: mercado.ativos.filter((a) => a.fonte === f.id).length,
+          }));
+        }),
       saude: procedimentoComPermissao("integracoes.ler")
         .input(entrada)
         .query(async ({ ctx, input }) => radar.saude(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id)),
@@ -1016,6 +1123,7 @@ export function criarModuloIntegracoes(config: Config) {
     },
   };
   return {
+    territorio,
     coletas,
     economia,
     radar,

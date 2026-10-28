@@ -36,6 +36,52 @@ export const foto = z.object({
 });
 export type Foto = z.infer<typeof foto>;
 
+/** Somente URLs de mídia navegáveis; não aceita protocolos executáveis ou credenciais. */
+const urlMidia = z
+  .string()
+  .max(2000)
+  .refine((v) => {
+    try {
+      const u = new URL(v, "https://midia.local");
+      return (
+        !u.username &&
+        !u.password &&
+        (v.startsWith("/api/imoveis-midia/") || (u.protocol === "https:" && !v.startsWith("/")))
+      );
+    } catch {
+      return false;
+    }
+  }, "Informe um endereço HTTPS de vídeo ou um arquivo enviado pelo sistema.");
+export const videoImovel = z.object({
+  url: urlMidia,
+  titulo: z.string().trim().min(2).max(120),
+  descricao: z.string().trim().max(1500).default(""),
+  categoria: z
+    .enum(["visita_completa", "ambientes", "fachada", "drone", "entorno", "outro"])
+    .default("visita_completa"),
+  ordem: z.number().int().nonnegative(),
+});
+export const fichaDetalhada = z.object({
+  condicao: z.enum(["novo", "usado", "em_construcao", "na_planta"]).optional(),
+  conservacao: z.enum(["excelente", "boa", "requer_reforma"]).optional(),
+  anoConstrucao: z.number().int().min(1800).max(2200).optional(),
+  andar: z.number().int().min(-5).max(200).optional(),
+  elevador: z.boolean().optional(),
+  acessibilidade: z.enum(["sim", "parcial", "nao"]).optional(),
+  mobiliado: z.enum(["sim", "parcial", "nao"]).optional(),
+  orientacaoSolar: z.enum(["norte", "sul", "leste", "oeste", "nordeste", "noroeste", "sudeste", "sudoeste"]).optional(),
+  ambientes: z
+    .array(
+      z.object({
+        nome: z.string().trim().min(2).max(80),
+        area: z.number().positive().max(100000).optional(),
+        descricao: z.string().trim().max(500).default(""),
+      }),
+    )
+    .max(40)
+    .default([]),
+});
+
 /** Dados editáveis do imóvel (o que o painel envia). */
 export const dadosImovel = z.object({
   tipo: tipoImovel,
@@ -63,7 +109,10 @@ export const dadosImovel = z.object({
   areaTerreno: z.number().nonnegative().optional(),
   caracteristicas: z.array(z.string().min(2).max(60)).max(60).default([]),
   fotos: z.array(foto).max(60).default([]),
+  /** Link legado preservado; novos cadastros podem ter vários vídeos. */
   videoUrl: z.string().url().optional(),
+  videos: z.array(videoImovel).max(20).optional(),
+  fichaDetalhada: fichaDetalhada.optional(),
   tourUrl: z.string().url().optional(),
   destaque: z.boolean().default(false),
   aceitaFinanciamento: z.boolean().default(false),

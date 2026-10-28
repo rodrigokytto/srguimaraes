@@ -226,6 +226,42 @@ describe("painel da imobiliária", () => {
     expect(busca.itens[0]?.codigo).toBe("AP2711");
   });
 
+  it("preserva vídeos e ficha em clientes legados, permite limpar vídeos e bloqueia URL executável", async () => {
+    const { equipe, visitante } = montar();
+    const dados = {
+      ...novo,
+      videos: [{ titulo: "Visita detalhada", url: "https://exemplo.com/tour.mp4", ordem: 0 }],
+      fichaDetalhada: {
+        conservacao: "boa" as const,
+        elevador: false,
+        andar: 0,
+        ambientes: [{ nome: "Sala", area: 20, descricao: "Integrada" }],
+      },
+    };
+    const { imovel } = await equipe.admin.imoveis.salvar({ site: "casanova", dados });
+    await equipe.admin.imoveis.salvar({ site: "casanova", id: imovel.id, dados: novo });
+    const salvo = await equipe.admin.imoveis.obter({ site: "casanova", id: imovel.id });
+    expect(salvo.imovel.videos?.[0]?.titulo).toBe("Visita detalhada");
+    expect(salvo.imovel.fichaDetalhada).toMatchObject({ elevador: false, andar: 0 });
+    await equipe.admin.imoveis.alterarStatus({ site: "casanova", id: imovel.id, status: "publicado" });
+    const publico = await visitante.publico.detalhe({ site: "casanova", chave: salvo.imovel.codigo });
+    expect(publico.imovel.videos).toHaveLength(1);
+    expect(publico.imovel).not.toHaveProperty("enderecoPrivado");
+    await expect(
+      equipe.admin.imoveis.salvar({
+        site: "casanova",
+        id: imovel.id,
+        dados: { ...novo, videos: [{ titulo: "Inválido", url: "javascript:alert(1)", ordem: 0 }] },
+      }),
+    ).rejects.toThrow();
+    const limpo = await equipe.admin.imoveis.salvar({
+      site: "casanova",
+      id: imovel.id,
+      dados: { ...novo, videos: [] },
+    });
+    expect(limpo.imovel.videos).toHaveLength(0);
+  });
+
   it("não publica imóvel sem foto", async () => {
     const { equipe } = montar();
     const { imovel } = await equipe.admin.imoveis.salvar({ site: "casanova", dados: { ...novo, fotos: [] } });

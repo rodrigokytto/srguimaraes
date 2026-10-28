@@ -317,7 +317,7 @@ export function montarPainelProprietario(
   const rec: string[] = [];
   if (imovel.fotos.length < 8)
     rec.push(
-      `Anúncios com 8 fotos ou mais recebem mais visitas. Hoje são ${imovel.fotos.length}: o corretor pode ir fotografar.`,
+      `O anúncio tem ${imovel.fotos.length} fotos. Confira se mostram os ambientes e características; a quantidade sozinha não comprova melhor resultado.`,
     );
   if (imovel.descricao.trim().length < 300)
     rec.push("A descrição está curta. O redator da imobiliária prepara um texto completo para você aprovar.");

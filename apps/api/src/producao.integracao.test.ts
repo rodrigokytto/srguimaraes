@@ -1,9 +1,11 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { conectar, RegistrosPostgres } from "@plataforma/db";
+import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
 import { AcoesComerciais } from "@plataforma/mod-crm";
+import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
@@ -56,9 +58,36 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await expect(app.pool.query("create table portal.proibida(id int)")).rejects.toThrow();
     expect(await prontidao([app.pool])).toBe(true);
   });
+  it("persiste a ficha de mídia no Postgres real e isola leituras por tenant", async () => {
+    const repo = new RepositorioPostgres(app.banco);
+    const original = imoveisDemonstracao()[0]!;
+    const imovel = {
+      ...original,
+      id: "00000000-0000-4000-8000-000000000051",
+      tenantId: tenant,
+      empresaId: empresa,
+      videos: [
+        {
+          url: "https://example.com/video-ficticio.mp4",
+          titulo: "Visita fictícia",
+          descricao: "Ambientes fictícios",
+          categoria: "visita_completa" as const,
+          ordem: 0,
+        },
+      ],
+      fichaDetalhada: { andar: 0, elevador: false, ambientes: [{ nome: "Sala fictícia", area: 20, descricao: "" }] },
+    };
+    await repo.salvarImovel(imovel);
+    expect((await repo.obterImovel(tenant, imovel.id))?.videos).toEqual(imovel.videos);
+    expect((await repo.obterImovel(tenant, imovel.id))?.fichaDetalhada).toEqual(imovel.fichaDetalhada);
+    expect(await repo.obterImovel(outroTenant, imovel.id)).toBeNull();
+  });
   it("runtime consulta os schemas IA e Cliente 360 sem receber DDL", async () => {
-    await expect(app.pool.query("select count(*) from ia.registro")).resolves.toBeDefined();
-    await expect(app.pool.query("select count(*) from pessoas.registro_fonte")).resolves.toBeDefined();
+    // O pool pode reutilizar uma conexão cuja configuração local de tenant foi limpa no commit anterior.
+    await comTenant(app.banco, tenant, async (b) => {
+      await expect(b.execute(sql`select count(*) from ia.registro`)).resolves.toBeDefined();
+      await expect(b.execute(sql`select count(*) from pessoas.registro_fonte`)).resolves.toBeDefined();
+    });
     await expect(app.pool.query("create table ia.nao_permitida(id int)")).rejects.toThrow();
     await expect(app.pool.query("create table pessoas.nao_permitida(id int)")).rejects.toThrow();
   });
