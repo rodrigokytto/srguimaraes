@@ -189,6 +189,13 @@ function AnaliseRegional() {
                     : "Identificado, sem anúncio coletado"}
               </span>
               <small>{data(c.ultimaObservacaoEm)}</small>
+              <small>
+                {c.naturezaReferencia === "documental"
+                  ? "Referência documental da Câmara de 13/11/2025, sujeita a conferência atual."
+                  : c.naturezaReferencia === "catalogo_existente"
+                    ? "Referência do catálogo de captura assistida, sem conector automático presumido."
+                    : "Site público identificado para pesquisa."}
+              </small>
             </li>
           ))}
         </ul>

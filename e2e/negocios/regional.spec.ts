@@ -25,8 +25,10 @@ test("análise regional mostra cobertura parcial, municípios, concorrentes e fo
   await r.getByText("Cobertura por município", { exact: true }).click();
   await expect(r.getByRole("rowheader", { name: "Nortelândia", exact: true })).toBeVisible();
   await r.getByLabel("Município da análise").selectOption("");
-  await r.getByText("Concorrentes identificados e observados (16)", { exact: true }).click();
+  await r.getByText(/^Concorrentes identificados e observados \(\d+\)$/).click();
   await expect(r.getByRole("link", { name: "Ramall", exact: true })).toBeVisible();
+  await expect(r.getByRole("link", { name: "Aí Achei Imóveis", exact: true })).toBeVisible();
+  await expect(r.getByRole("link", { name: "Construtora Lorenzetti", exact: true })).toBeVisible();
   await expect(r.getByRole("link", { name: "CONTRAT / TDM", exact: true })).toBeVisible();
   await expect(r).toContainText("Identificado, sem anúncio coletado");
   await r.getByText("Saúde das fontes e critérios", { exact: true }).click();

@@ -8,7 +8,7 @@ A atualização da central consumia apenas carteira e estoques próprios. As lei
 
 ## Concorrentes
 
-O catálogo de pesquisa contém 16 empresas. Dez referências vêm do levantamento anterior, registrado em `apps/api/src/fonte-concorrentes.ts`; seis foram identificadas ou revalidadas em fontes públicas nesta revisão. A existência do site não comprova coleta ativa, habilitação no ambiente, cobertura completa ou anúncio disponível.
+O catálogo de pesquisa reúne 39 referências de empresas. Dez referências vêm do levantamento anterior, registrado em `apps/api/src/fonte-concorrentes.ts`; seis foram identificadas ou revalidadas em fontes públicas nesta revisão. A existência do site não comprova coleta ativa, habilitação no ambiente, cobertura completa ou anúncio disponível.
 
 | Empresa | Município de referência | Página própria |
 |---|---|---|
@@ -57,3 +57,7 @@ Essas referências documentais não foram apresentadas como novos conectores ati
 ## Próximas ampliações verificáveis
 
 Homologar novos sites/feeds mediante acesso permitido, contrato técnico, teste de extração e observabilidade. Buscar parcerias autorizadas para lacunas de municípios. Cruzar sinais de estoque/oferta com interesse estruturado e identidade canônica antes de qualificar captação. Acompanhar prazo até ação, qualificação, proposta, contrato e receita própria, sem usar contagem de anúncios como sucesso comercial.
+
+## Consolidação da cobertura existente
+
+Foram incorporadas as 19 empresas citadas na relação da Câmara de 13/11/2025 (excluída a própria Casa Nova), o catálogo já existente de captura assistida e a Corpal. Com a deduplicação por nome das referências anteriores, o catálogo reúne 39 nomes comerciais de pesquisa, não 39 integrações ou pessoas jurídicas únicas comprovadas. Referência oficial: https://sapl.tangaradaserra.mt.leg.br/media/sapl/public/materialegislativa/2025/11012/mocao_imobiliarias.pdf . Datas e natureza documental permanecem visíveis. A investigação atual do Mercado do dia mostrou 328 referências externas e falhas em OLX/Consorte em 27/10/2026; nenhum bloqueio foi contornado.

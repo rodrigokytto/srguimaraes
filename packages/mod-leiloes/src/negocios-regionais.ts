@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { CONCORRENTES_CAPTURA } from "./captura.ts";
 import { type AnaliseMercado, CIDADES_RADAR } from "./mercado.ts";
 
 export interface ConcorrenteRegional {
@@ -8,6 +9,7 @@ export interface ConcorrenteRegional {
   url: string;
   verificadoEm: string;
   segmento: "imobiliaria" | "construtora";
+  naturezaReferencia?: "site" | "documental" | "catalogo_existente";
 }
 export interface SaudeFonteRegional {
   id: string;
@@ -49,6 +51,63 @@ const normalizar = (s: string) =>
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ");
+const RELACAO_OFICIAL =
+  "https://sapl.tangaradaserra.mt.leg.br/media/sapl/public/materialegislativa/2025/11012/mocao_imobiliarias.pdf";
+const nomesOficiais = [
+  "Aí Achei Imóveis",
+  "Pompeu Imobiliária",
+  "Remax Tga Imóveis",
+  "Realize Imobiliária",
+  "KCF Imobiliária",
+  "Grupo Moradda",
+  "Mais Imóveis Imobiliária",
+  "Diego Rocha Imobiliária",
+  "Golin Imobiliária",
+  "Denilson Imobiliária",
+  "Consorte Imobiliária",
+  "FV Imóveis",
+  "Bem Mais Imobiliária",
+  "Vilar Imobiliária",
+  "Andry Imobiliária",
+  "Édna Telles Imobiliária",
+  "Versare Imóveis",
+  "HabitaBem Imobiliária",
+  "Potencial Administradora",
+];
+for (const nome of nomesOficiais) {
+  if (CONCORRENTES_REGIONAIS.some((c) => normalizar(c.nome) === normalizar(nome))) continue;
+  CONCORRENTES_REGIONAIS.push({
+    id: `oficial-${createHash("sha256").update(nome).digest("hex").slice(0, 12)}`,
+    nome,
+    cidade: "Tangará da Serra",
+    url: RELACAO_OFICIAL,
+    verificadoEm: "2025-11-13",
+    segmento: "imobiliaria",
+    naturezaReferencia: "documental",
+  });
+}
+for (const nome of CONCORRENTES_CAPTURA) {
+  if (nome === "Imobiliária Contrat" || CONCORRENTES_REGIONAIS.some((c) => normalizar(c.nome) === normalizar(nome)))
+    continue;
+  CONCORRENTES_REGIONAIS.push({
+    id: `captura-${createHash("sha256").update(nome).digest("hex").slice(0, 12)}`,
+    nome,
+    cidade: "Tangará da Serra",
+    url: nome === "Construtora Lorenzetti" ? "https://www.construtoralorenzetti.com.br" : "/plataforma/mercado",
+    verificadoEm: "2026-10-23",
+    segmento: /Construtora/.test(nome) ? "construtora" : "imobiliaria",
+    naturezaReferencia: "catalogo_existente",
+  });
+}
+CONCORRENTES_REGIONAIS.push({
+  id: "corpal",
+  nome: "Corpal Incorporadora",
+  cidade: "Tangará da Serra",
+  url: "https://www.corpalincorporadora.com.br/royale-premium-tangara-da-serra",
+  verificadoEm: "2026-10-27",
+  segmento: "construtora",
+  naturezaReferencia: "site",
+});
 const host = (s: string) => {
   try {
     return new URL(s).hostname.toLowerCase().replace(/^www\./, "");
@@ -122,7 +181,12 @@ export function diagnosticarRegiao(d: {
     }))
     .sort((a, b) => a.diferencaPct - b.diferencaPct || a.id.localeCompare(b.id));
   const concorrentes = catalogo.map((c) => {
-    const todos = unicos.filter((a) => a.anuncio.fonte !== "acervo" && host(a.anuncio.url) === host(c.url));
+    const todos = unicos.filter(
+      (a) =>
+        a.anuncio.fonte !== "acervo" &&
+        ((c.naturezaReferencia !== "documental" && host(c.url) !== "" && host(a.anuncio.url) === host(c.url)) ||
+          (!!a.anuncio.concorrente && normalizar(a.anuncio.concorrente) === normalizar(c.nome))),
+    );
     const recentes = todos.filter((a) => recente(a.anuncio.observadoEm, d.agora));
     const datas = todos
       .map((a) => a.anuncio.observadoEm)
@@ -163,6 +227,7 @@ export function diagnosticarRegiao(d: {
     },
     limites: [
       "Amostra das fontes consultadas, não todos os concorrentes ou negócios da região.",
+      "Catálogo por nome comercial, sujeito a homônimos, filiais e marcas relacionadas. Referência documental não comprova atuação atual.",
       "Anúncio não confirma disponibilidade, titularidade, autorização de parceria ou interesse de comprador.",
       "Comparação usa preços anunciados do próprio acervo. Não é avaliação, preço de transação nem receita.",
       "Somente fontes com sucesso nas últimas 48 horas e sem falha posterior produzem candidatos.",
