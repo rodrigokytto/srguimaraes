@@ -8,6 +8,7 @@ import { ResumoAvisos } from "./AvisosEquipe";
 import { Carregando, Erro } from "./comum";
 import { CapturaConcorrente, ConstrutorasRegiao } from "./MercadoConcorrentes";
 import "./mercado-diario.css";
+import { OfertasImobiliarias } from "./OfertasImobiliarias";
 import { SaudeFontesMercado } from "./PrioridadesOperacionais";
 import { TerritorioTga } from "./TerritorioTga";
 
@@ -210,6 +211,7 @@ export function MercadoDiario() {
       <ResumoAvisos />
       <SaudeFontesMercado />
       <TerritorioTga />
+      <OfertasImobiliarias />
       {!ultima ? (
         <p className="mdi-vazio">
           Ainda não há uma análise registrada. Confira a coleta e o agendamento em Integrações ou execute a rotina

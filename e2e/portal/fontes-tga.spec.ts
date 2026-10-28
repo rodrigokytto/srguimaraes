@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+
+test("diretório das 19 imobiliárias mostra pendências e filtros sem disparar coleta", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Somente ambiente local isolado.");
+  const r = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(r.ok()).toBeTruthy();
+  const sessao = await r.json();
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    sessao,
+  );
+  const coletas: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("mercado.coletar")) coletas.push(r.url());
+  });
+  await page.goto("/plataforma/mercado");
+  await expect(page.getByRole("heading", { name: "Ofertas públicas das 19 imobiliárias", exact: true })).toBeVisible();
+  const filtro = page.getByLabel("Imobiliária da oferta", { exact: true });
+  await expect(filtro.locator("option")).toHaveCount(20);
+  await page.getByText("Conferir as 19 fontes e pendências", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Potencial Administradora", exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Empresa de Tangará identificada; domínio/feed oficial de anúncios não confirmado.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await filtro.selectOption("denilson");
+  await page.getByLabel("Finalidade da oferta", { exact: true }).selectOption("locacao");
+  await expect(page.getByText("Ainda não há referências para esse filtro.", { exact: false })).toBeVisible();
+  expect(coletas).toHaveLength(0);
+});

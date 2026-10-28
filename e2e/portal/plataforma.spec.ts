@@ -200,10 +200,7 @@ test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro
   await expect(page.locator('a[href="/plataforma/mercado"]')).toHaveCount(1);
   expect(await semRolagem(page)).toBe(true);
   // Captura assistida: cola o texto de um anúncio (fictício), confere e salva; o texto some da tela.
-  await page
-    .locator("select")
-    .filter({ has: page.locator("option", { hasText: "Grupo Moradda" }) })
-    .selectOption("Grupo Moradda");
+  await page.getByLabel("Concorrente da captura", { exact: true }).selectOption("Grupo Moradda");
   await page.getByLabel("Link do anúncio").fill("https://www.exemplo.com.br/imovel/casa-jardim-europa-e2e");
   await page
     .getByLabel("Texto da página")

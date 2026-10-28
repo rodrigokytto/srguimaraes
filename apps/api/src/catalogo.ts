@@ -65,14 +65,15 @@ import { criarServicoAvisos } from "./avisos-equipe.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
+import { fonteAiAchei } from "./fonte-ai-achei.ts";
 import { fontesConcorrentes } from "./fonte-concorrentes.ts";
 import { coletorConstrutoras } from "./fonte-construtoras.ts";
-import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
 import { coletarCatalogoConstrucao, coletarPrecosConstrucao } from "./fonte-suprimentos.ts";
 import { coletarTelhanorte } from "./fonte-telhanorte.ts";
 import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
+import { FONTES_TGA_SOLICITADAS } from "./fontes-tga-catalogo.ts";
 import { criarLimiteDescoberta } from "./limite-descoberta.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
@@ -262,7 +263,16 @@ export const oauthMercadoLivre = criarOAuthMercadoLivre({
 const mercadoLivrePronto = oauthMercadoLivre.configurado && process.env.MERCADO_LIVRE_COTACOES_HOMOLOGADAS === "1";
 export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
+  fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
+    ...FONTES_TGA_SOLICITADAS.filter((f) => f.pendencia).map((f) => ({
+      id: f.id,
+      nome: f.nome,
+      grupo: "mercado" as const,
+      disponivel: false,
+      habilitadoPorPadrao: false,
+      motivoIndisponivel: f.pendencia,
+    })),
     {
       id: "suprimentos_mercadolivre",
       nome: "Mercado Livre · itens e estimativa de frete",
@@ -407,9 +417,9 @@ export const integracoes = criarModuloIntegracoes({
       importacao: ultimaImportacaoCaixaMercado(await leiloes.repositorio.listarImportacoes(tenant, 100)),
     })),
     fonteKcf(),
+    fonteAiAchei(),
     fonteOlx(),
-    fonteDenilson(),
-    // Imobiliárias e construtoras da região com site próprio (robots respeitado, até 40 anúncios/site/dia).
+    // Imobiliárias e construtoras da região com site próprio (robots respeitado e cobertura registrada).
     ...fontesConcorrentes(),
   ],
   projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),

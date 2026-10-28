@@ -1,5 +1,6 @@
 import { type AnuncioMercado, ErroFonteMercado, type FonteMercado } from "@plataforma/mod-integracoes";
 import { requisitarPublico } from "./leitura-publica.ts";
+import { paginasConcorrente } from "./paginacao-concorrentes.ts";
 import { classificarTipoMercado } from "./radar-mercado.ts";
 import { permiteRobo } from "./robots-publicos.ts";
 
@@ -22,6 +23,8 @@ export interface SiteConcorrente {
   /** Caminho de página de imóvel no site (comparado ao `pathname`). */
   detalhe: RegExp;
   limite?: number;
+  maxPaginas?: number;
+  sitemaps?: string[];
 }
 
 /** Levantamento de 23/10/2026: sites com listagem estática e robots que permite leitura. */
@@ -34,7 +37,83 @@ export const SITES_CONCORRENTES: SiteConcorrente[] = [
     cidade: "Tangará da Serra",
     listagens: ["/vendas"],
     detalhe: /^\/vendas\/\d+-[a-z0-9-]+$/,
-    limite: 15,
+    limite: 500,
+  },
+  {
+    id: "realize",
+    nome: "Realize Imobiliária",
+    segmento: "imobiliaria",
+    origem: "https://realizeimobiliariatga.com.br",
+    cidade: "Tangará da Serra",
+    listagens: ["/todos-os-imoveis/"],
+    detalhe: /^\/imoveis\/[a-z0-9-]+\/?$/,
+  },
+  {
+    id: "mais-imoveis",
+    nome: "Mais Imóveis Imobiliária",
+    segmento: "imobiliaria",
+    origem: "https://maisimoveismt.com.br",
+    cidade: "Tangará da Serra",
+    listagens: ["/imoveis"],
+    detalhe: /^\/imovel\/[a-z0-9-]+\/?$/,
+  },
+  {
+    id: "diego-rocha",
+    nome: "Diego Rocha Imobiliária",
+    segmento: "imobiliaria",
+    origem: "https://diegorochaimoveis.com.br",
+    cidade: "Tangará da Serra",
+    listagens: [
+      "/2019/",
+      "/2019/categoria/casa",
+      "/2019/categoria/terreno",
+      "/2019/categoria/apartamento",
+      "/2019/categoria/chacara",
+      "/2019/categoria/fazenda",
+      "/2019/categoria/sitio",
+      "/2019/categoria/kit-net",
+      "/2019/categoria/pesqueiro",
+      "/2019/categoria/imovel-comercial",
+      "/2019/locacao/aluguel",
+    ],
+    detalhe: /^\/2019\/imovel\/[a-z0-9-]+\/?$/,
+  },
+  {
+    id: "fv",
+    nome: "FV Imóveis",
+    segmento: "imobiliaria",
+    origem: "https://fvimoveistga.com",
+    sitemaps: ["/sitemap_index.xml"],
+    cidade: "Tangará da Serra",
+    listagens: ["/", "/encontre-seu-imovel/"],
+    detalhe: /^\/imoveis\/[a-z0-9-]+\/?$/,
+  },
+  {
+    id: "andry",
+    nome: "Andry Imobiliária",
+    segmento: "imobiliaria",
+    origem: "https://www.imobiliariaandry.com.br",
+    cidade: "Tangará da Serra",
+    listagens: ["/imoveis.php"],
+    detalhe: /^\/\d+\/imoveis\/[a-z0-9-]+\/?$/,
+  },
+  {
+    id: "edna-telles",
+    nome: "Édna Telles Imobiliária",
+    segmento: "imobiliaria",
+    origem: "https://ednatellesimoveis.com.br",
+    cidade: "Tangará da Serra",
+    listagens: ["/"],
+    detalhe: /^\/imovel\/[a-z0-9-]+\/\d+\/?$/,
+  },
+  {
+    id: "denilson",
+    nome: "Denilson Imobiliária",
+    segmento: "imobiliaria",
+    origem: "https://www.denilsonimobiliaria.com.br",
+    cidade: "Tangará da Serra",
+    listagens: ["/imoveis.php"],
+    detalhe: /^\/\d+\/imoveis\/[a-z0-9-]+\/?$/,
   },
   {
     id: "mp",
@@ -44,7 +123,7 @@ export const SITES_CONCORRENTES: SiteConcorrente[] = [
     cidade: "Tangará da Serra",
     listagens: ["/imoveis"],
     detalhe: /^\/imoveis\/[a-z0-9-]+$/,
-    limite: 15,
+    limite: 500,
   },
   {
     id: "golin",
@@ -207,7 +286,12 @@ export function linksListagem(html: string, site: SiteConcorrente) {
   const aceitar = (bruto: string, preco: number | null) => {
     try {
       const u = new URL(bruto.startsWith("//") ? `https:${bruto}` : bruto, site.origem);
-      if (u.origin !== new URL(site.origem).origin || !site.detalhe.test(u.pathname)) return;
+      if (
+        u.origin !== new URL(site.origem).origin ||
+        (u.search && u.search !== "?sh=1") ||
+        !site.detalhe.test(u.pathname)
+      )
+        return;
       const chave = `${u.origin}${u.pathname}`;
       if (!achados.has(chave) || (preco && !achados.get(chave))) achados.set(chave, preco);
     } catch {
@@ -221,7 +305,8 @@ export function linksListagem(html: string, site: SiteConcorrente) {
         const url = typeof item === "string" ? item : ((item?.url ?? el?.url) as string | undefined);
         if (url) aceitar(url, typeof item === "object" ? precoDe(item) : null);
       }
-  for (const m of html.matchAll(/(?:href|data-link)="([^"#?]+)"/gi)) aceitar(m[1]!, null);
+  for (const m of html.matchAll(/(?:href|data-link)="([^"#]+)"/gi)) aceitar(m[1]!, null);
+  for (const m of html.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)) aceitar(m[1]!.replaceAll("&amp;", "&"), null);
   return achados;
 }
 
@@ -264,21 +349,27 @@ export function lerDetalheConcorrente(
   const titulo = legivel(nomeLd) || legivel(meta(html, "og:title")) || tituloPagina;
   // Estado do próprio título, sem contaminar a decisão com anúncios relacionados no rodapé.
   if (/\b(?:vendid[oa]s?|alugad[oa]s?)\b/i.test(titulo)) return null;
-  if (/\b(?:aluga(?:-se)?|aluguel|loca[çc][aã]o)\b/i.test(titulo) && !/\bvend[ae]\b/i.test(titulo)) return null;
+  const locacao =
+    /\b(?:aluga(?:-se)?|aluguel|loca[çc][aã]o)\b/i.test(`${titulo} ${new URL(url).pathname.replaceAll("-", " ")}`) &&
+    !/\bvend[ae]\b/i.test(titulo);
   const descricao = textoHtml(String(imovel?.description ?? ""));
   const pagina = textoHtml(html);
   // Preço: Offer do JSON-LD, BuyAction, og:title ("Venda: R$ ..."), "Valor: R$" no texto e, por fim, o da listagem.
   const precoTexto = /(?:valor(?:\s+de\s+venda)?|venda)\s*:?\s*R\$\s*([\d.]+(?:,\d{2})?)/i.exec(pagina);
+  const precoRealize =
+    site.id === "realize" ? /Ficha Técnica[\s\S]{0,240}?R\$\s*([\d.]+(?:,\d{2})?)/i.exec(pagina) : null;
   let preco =
     precoDe(imovel) ??
     precoDe(acao) ??
     numeroBr(/R\$\s*([\d.]+(?:,\d{2})?)/.exec(meta(html, "og:title"))?.[1]) ??
     numeroBr(precoTexto?.[1]) ??
+    numeroBr(precoRealize?.[1]) ??
     precoLista;
-  if (!preco || preco < 20_000) return null;
+  if (!preco || preco < (locacao ? 50 : 20_000)) return null;
   preco = Math.round(preco);
   // Especificações só do trecho do próprio imóvel (a página costuma listar outros imóveis abaixo).
-  const janela = precoTexto ? pagina.slice(Math.max(0, precoTexto.index - 500), precoTexto.index + 120) : "";
+  const precoProprio = precoTexto ?? precoRealize;
+  const janela = precoProprio ? pagina.slice(Math.max(0, precoProprio.index - 500), precoProprio.index + 120) : "";
   const specs = `${titulo} · ${descricao} · ${meta(html, "og:title")} · ${janela}`;
   const props = new Map(
     ([imovel?.additionalProperty, sobre.additionalProperty].flat().filter(Boolean) as No[]).map((p) => [
@@ -292,7 +383,7 @@ export function lerDetalheConcorrente(
   const tipo = pelaUrl === "outro" ? classificarTipoMercado(titulo) : pelaUrl;
   const semComodos = semComodosTipo(tipo);
   const medida =
-    /(terreno\s*:?\s*)?([\d.]+(?:,\d+)?)\s*(?:m²|m2\b|metros)/i.exec(`${titulo} ${descricao}`) ??
+    /(terreno\s*:?\s*)?([\d.]+(?:,\d+)?)\s*(?:m²|m2\b|metros\s+quadrados)/i.exec(`${titulo} ${descricao}`) ??
     /(terreno\s*:?\s*)?([\d.]+(?:,\d+)?)\s*(?:m²|m2\b)/i.exec(janela);
   const areaEstruturada =
     numeroBr((sobre.floorSize as No | undefined)?.value as string | undefined) ?? prop(/área|area/);
@@ -312,16 +403,29 @@ export function lerDetalheConcorrente(
     conta(specs, [/banheiros?\s*:\s*(\d{1,2})/, /(?<![\d.,])(\d{1,2})\s*banheiros?/]);
   const vagas =
     prop(/vaga|garag/) ?? conta(specs, [/(?:vagas?|garage[mn]s?)\s*:\s*(\d{1,2})/, /(?<![\d.,])(\d{1,2})\s*vagas?/]);
-  const endereco = ((imovel?.address ?? (acao?.object as No | undefined)?.address ?? {}) as No).addressLocality;
+  const endereco = ((sobre.address ?? imovel?.address ?? (acao?.object as No | undefined)?.address ?? {}) as No)
+    .addressLocality;
   const cidade = regioes(`${titulo} ${String(endereco ?? "")}`) ?? site.cidade;
+  const bairroCampo =
+    textoHtml(/<(?:p|div|span|dd)[^>]*>\s*Bairro\s*:\s*([^<]{2,60})<\//i.exec(html)?.[1] ?? "") || undefined;
+  const bairroProprio =
+    /\bBairro\s*:?\s*([A-Za-zÀ-ú0-9 .'-]{2,60}?)\s+(?:Lavabos|Área construída|Área total|Conheça o bairro|Cidade)\b/i
+      .exec(pagina)?.[1]
+      ?.trim();
+  const bairroTitulo = /^(?:casa|apartamento|terreno|lote)\s+(?:no|na|em)\s+([^|,·]{2,45}?)(?:\s+[àa]\s+venda|$)/i
+    .exec(titulo)?.[1]
+    ?.trim();
+  const bairroRealize = site.id === "realize" ? titulo.split(" - ").at(-1)?.split("|")[0]?.trim() : undefined;
   const bairro =
+    bairroCampo ??
+    bairroProprio ??
+    (bairroTitulo?.toLowerCase() === cidade.toLowerCase() ? undefined : bairroTitulo) ??
+    bairroRealize ??
     // "Lote | Dona Julia, Tangará da Serra, Mato Grosso | Imobiliária" (título da página no Apresenta.me)
     new RegExp(`\\|\\s*([^|,]{3,40}),\\s*${cidade}\\b`, "i").exec(tituloPagina)?.[1]?.trim() ??
     // "Casa à venda em Sapezal, Água Clara V, com 3 quartos"
     new RegExp(`em ${cidade},\\s*([^,]{3,40}),\\s*com`, "i").exec(titulo)?.[1]?.trim() ??
-    /bairro\s*:?\s*([A-Za-zÀ-ú0-9 .'-]{3,40}?)(?:,|\s+em\s|\s+-|\s+Entre|\s+Cidade|$)/i
-      .exec(`${titulo} · ${janela}`)?.[1]
-      ?.trim() ??
+    /bairro\s*:?\s*([A-Za-zÀ-ú0-9 .'-]{3,40}?)(?:,|\s+em\s|\s+-|\s+Entre|\s+Cidade|$)/i.exec(titulo)?.[1]?.trim() ??
     "";
   const u = new URL(url);
   const referencia = String(imovel?.sku ?? u.pathname.split("/").filter(Boolean).at(-1) ?? u.pathname).slice(0, 120);
@@ -336,7 +440,7 @@ export function lerDetalheConcorrente(
     uf: "MT",
     bairro: bairro.slice(0, 100),
     tipo,
-    operacao: "venda",
+    operacao: locacao ? "locacao" : "venda",
     preco,
     area: area && area > 0 && area <= 100_000_000 ? area : null,
     baseArea: area ? (areaDeTerreno ? "terreno" : "construida") : null,
@@ -369,12 +473,33 @@ export function lerDetalheConcorrente(
   return anuncio;
 }
 
-async function lerTexto(requisitar: typeof fetch, url: string, robots = false) {
+async function lerTexto(
+  requisitar: typeof fetch,
+  url: string,
+  robots = false,
+  regras = "",
+  saltos = 0,
+): Promise<string> {
   const r = await requisitarPublico(requisitar, url, {
     headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)" },
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(10_000),
   });
+  if ([301, 302, 307, 308].includes(r.status)) {
+    const alvo = new URL(r.headers.get("location") ?? "", url);
+    await r.body?.cancel();
+    if (
+      saltos >= 3 ||
+      alvo.origin !== new URL(url).origin ||
+      alvo.search ||
+      alvo.username ||
+      alvo.password ||
+      /^\/(?:api|admin|painel|login)(?:\/|$)/.test(alvo.pathname)
+    )
+      throw new ErroFonteMercado("contrato");
+    if (!permiteRobo(regras, alvo.pathname)) throw new ErroFonteMercado("robots");
+    return lerTexto(requisitar, alvo.href, false, regras, saltos + 1);
+  }
   // RFC 9309 §2.3.1.3: ausência confirmada de robots não é indisponibilidade do servidor.
   if (robots && [404, 410].includes(r.status)) {
     await r.body?.cancel();
@@ -412,38 +537,103 @@ export function fonteConcorrente(
 ): FonteMercado {
   const requisitar = deps.requisitar ?? fetch;
   const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((ok) => setTimeout(ok, ms)));
-  const limite = site.limite ?? 40;
+  const limite = Math.min(site.limite ?? 500, 1000);
+  const coletarDetalhado = async () => {
+    const inicio = Date.now();
+    const robots = await lerTexto(requisitar, `${site.origem}/robots.txt`, true);
+    const agora = (deps.agora ?? (() => new Date()))();
+    const candidatos = new Map<string, number | null>();
+    const sitemapsRobots = [...robots.matchAll(/^Sitemap:\s*(https:\/\/\S+)/gim)].flatMap((m) => {
+      try {
+        const u = new URL(m[1]!);
+        return u.origin === site.origem && !u.search && /\.xml$/.test(u.pathname) ? [u.pathname] : [];
+      } catch {
+        return [];
+      }
+    });
+    const fila = [...site.listagens, ...(site.sitemaps ?? []), ...sitemapsRobots],
+      visitadas = new Set<string>();
+    const maxPaginas = Math.min(site.maxPaginas ?? 50, 100);
+    let falhas = 0,
+      lidos = 0,
+      semDados = 0,
+      bloqueadas = 0;
+    while (fila.length && visitadas.size < maxPaginas && Date.now() - inicio < 600000) {
+      const caminho = fila.shift()!;
+      if (visitadas.has(caminho)) continue;
+      visitadas.add(caminho);
+      if (!permiteRobo(robots, caminho)) {
+        bloqueadas++;
+        continue;
+      }
+      try {
+        const html = await lerTexto(requisitar, `${site.origem}${caminho}`, false, robots);
+        for (const [u, p] of linksListagem(html, site)) if (!candidatos.has(u) || p) candidatos.set(u, p);
+        for (const m of html.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)) {
+          try {
+            const u = new URL(m[1]!.replaceAll("&amp;", "&"));
+            if (
+              u.origin === site.origem &&
+              !u.search &&
+              /(?:imove|propert|listing)[^/]*sitemap[^/]*\.xml$/i.test(u.pathname) &&
+              !visitadas.has(u.pathname) &&
+              !fila.includes(u.pathname)
+            )
+              fila.push(u.pathname);
+          } catch {
+            /* Sitemap inválido. */
+          }
+        }
+        for (const p of paginasConcorrente(html, site.origem, site.listagens))
+          if (!visitadas.has(p) && !fila.includes(p)) fila.push(p);
+      } catch (e) {
+        if (e instanceof ErroFonteMercado && e.motivo === "acesso_negado") throw e;
+        falhas++;
+      }
+      await esperar(800);
+    }
+    if (bloqueadas === visitadas.size) throw new ErroFonteMercado("robots");
+    if (!candidatos.size) throw new ErroFonteMercado("contrato");
+    const itens: AnuncioMercado[] = [];
+    for (const [url, precoLista] of [...candidatos].slice(0, limite)) {
+      if (Date.now() - inicio >= 600000) break;
+      if (!permiteRobo(robots, new URL(url).pathname)) {
+        bloqueadas++;
+        continue;
+      }
+      try {
+        const a = lerDetalheConcorrente(await lerTexto(requisitar, url, false, robots), url, site, agora, precoLista);
+        lidos++;
+        if (a) itens.push(a);
+        else semDados++;
+      } catch (e) {
+        if (e instanceof ErroFonteMercado && e.motivo === "acesso_negado") throw e;
+        falhas++;
+      }
+      await esperar(800);
+    }
+    if (!itens.length) throw new ErroFonteMercado("contrato");
+    return {
+      anuncios: [...new Map(itens.map((i) => [i.referencia, i])).values()],
+      cobertura: {
+        estado:
+          fila.length || candidatos.size > lidos || falhas || bloqueadas || semDados
+            ? ("parcial" as const)
+            : ("percorrida" as const),
+        paginas: visitadas.size,
+        descobertos: candidatos.size,
+        lidos,
+        semDados,
+        falhas: falhas + bloqueadas,
+        limite,
+      },
+    };
+  };
   return {
     id: site.id,
-    nome: `${site.nome} · ${site.segmento === "construtora" ? "construtora/lançamentos" : "imobiliária"} (${site.cidade}, até ${limite}/dia)`,
-    async coletar() {
-      const robots = await lerTexto(requisitar, `${site.origem}/robots.txt`, true);
-      const agora = (deps.agora ?? (() => new Date()))();
-      const candidatos = new Map<string, number | null>();
-      let listagensLidas = 0;
-      for (const caminho of site.listagens) {
-        if (!permiteRobo(robots, caminho)) continue;
-        const html = await lerTexto(requisitar, `${site.origem}${caminho}`);
-        listagensLidas++;
-        for (const [u, p] of linksListagem(html, site)) if (!candidatos.has(u) || p) candidatos.set(u, p);
-        await esperar(800);
-      }
-      if (!listagensLidas) throw new ErroFonteMercado("robots");
-      if (!candidatos.size) throw Error("Contrato público alterado: nenhuma página de imóvel na listagem.");
-      const itens: AnuncioMercado[] = [];
-      for (const [url, precoLista] of [...candidatos].slice(0, limite)) {
-        if (!permiteRobo(robots, new URL(url).pathname)) continue;
-        try {
-          const a = lerDetalheConcorrente(await lerTexto(requisitar, url), url, site, agora, precoLista);
-          if (a) itens.push(a);
-        } catch {
-          // Página isolada fora do ar não derruba a coleta do site.
-        }
-        await esperar(800);
-      }
-      if (!itens.length) throw Error("Contrato público alterado: nenhum preço legível.");
-      return [...new Map(itens.map((i) => [i.referencia, i])).values()];
-    },
+    nome: `${site.nome} · catálogo público (${site.cidade}, até ${limite} anúncios e ${site.maxPaginas ?? 50} páginas/dia)`,
+    coletarDetalhado,
+    coletar: async () => (await coletarDetalhado()).anuncios,
   };
 }
 
