@@ -24,11 +24,10 @@ interface Envio extends z.infer<typeof entrada> {
   concluido?: boolean;
 }
 class ErroMidia extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
+  status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 export async function registrarImoveisMidia(
