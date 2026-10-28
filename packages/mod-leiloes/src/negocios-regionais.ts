@@ -173,3 +173,18 @@ export type DiagnosticoRegional = ReturnType<typeof diagnosticarRegiao>;
 export interface ServicoNegociosRegionais {
   diagnosticoRegional: (tenant: string, empresa: string) => Promise<DiagnosticoRegional>;
 }
+/** Identidade prevista não comprova que o nó já foi projetado com esta versão. */
+export function referenciasGrafoConfirmadas<T extends AnaliseMercado & { grafoId?: string | null }>(
+  analises: T[],
+  grafo: { estado: string; em: string } | null | undefined,
+) {
+  return analises.map((a) => ({
+    ...a,
+    grafoId:
+      grafo?.estado === "sincronizado" &&
+      Number.isFinite(Date.parse(grafo.em)) &&
+      Date.parse(grafo.em) >= Date.parse(a.anuncio.observadoEm)
+        ? (a.grafoId ?? null)
+        : null,
+  }));
+}

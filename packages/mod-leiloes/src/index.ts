@@ -1,4 +1,4 @@
-import { diagnosticarRegiao } from "./negocios-regionais.ts";
+import { diagnosticarRegiao, referenciasGrafoConfirmadas } from "./negocios-regionais.ts";
 
 export * from "./negocios-regionais.ts";
 
@@ -1355,7 +1355,11 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       opcoes.mercado.consultar(tenant, empresa),
       opcoes.mercado.saude(tenant, empresa),
     ]);
-    return diagnosticarRegiao({ analises: dados.analises, fontes: saude.fontes, agora: agora() });
+    return diagnosticarRegiao({
+      analises: referenciasGrafoConfirmadas(dados.analises, dados.grafo),
+      fontes: saude.fontes,
+      agora: agora(),
+    });
   }
   const mercado = router({
     regional: procedimentoComPermissao("integracoes.ler")
