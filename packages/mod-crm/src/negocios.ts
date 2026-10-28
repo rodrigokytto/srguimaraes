@@ -21,6 +21,7 @@ export const FRENTES_NEGOCIO = {
 export type FrenteNegocio = keyof typeof FRENTES_NEGOCIO;
 export const frenteSchema = z.enum(Object.keys(FRENTES_NEGOCIO) as [FrenteNegocio, ...FrenteNegocio[]]);
 export const CRITERIOS_NEGOCIO = {
+  autorizacao: "Autorização de parceria",
   interesse: "Interesse confirmado",
   disponibilidade: "Oferta disponível",
   demanda: "Demanda comprovada",
@@ -36,7 +37,7 @@ export const CRITERIOS_NEGOCIO = {
 } as const;
 export type CriterioNegocio = keyof typeof CRITERIOS_NEGOCIO;
 export const CRITERIOS_FRENTE: Record<FrenteNegocio, CriterioNegocio[]> = {
-  parceria_mercado: ["interesse", "disponibilidade", "documentacao"],
+  parceria_mercado: ["interesse", "disponibilidade", "documentacao", "autorizacao"],
   recuperar_carteira: ["interesse", "disponibilidade"],
   captar_demanda: ["demanda"],
   retomar_negociacao: ["interesse"],
