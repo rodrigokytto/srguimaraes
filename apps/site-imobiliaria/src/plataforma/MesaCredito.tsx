@@ -5,6 +5,7 @@ import { type Campo, Formulario, Mensagem } from "../portal/comum";
 import FilaCreditoUnificada from "./FilaCreditoUnificada";
 import "../portal/portal.css";
 import "./credito.css";
+import { AnexosCreditoEquipe } from "./AnexosCreditoEquipe";
 import DiagnosticoCredito from "./DiagnosticoCredito";
 import EmprestimosCredito from "./EmprestimosCredito";
 import InteligenciaCredito from "./InteligenciaCredito";
@@ -325,6 +326,7 @@ export default function MesaCredito() {
                 <InteligenciaCredito key={`analise-${d.id}-${d.versao}`} dossie={d} />
               )}
               {!["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) && <SimulacaoCredito d={d} />}
+              <AnexosCreditoEquipe key={d.id} dossie={d.id} />
               <h3>Documentação e conferência</h3>
               <p>
                 Os documentos privados são publicados em Clientes e documentos. A dispensa exige justificativa; a

@@ -20,6 +20,7 @@ import {
   conexaoPostgres,
   credito,
   dadosIniciais,
+  documentos,
   estadoPersistente,
   fiscal,
   imobiliaria,
@@ -27,6 +28,7 @@ import {
   leiloes,
   moduloCrm,
   oauthMercadoLivre,
+  pessoas,
   poolGrupo,
   portal,
   registros,
@@ -403,6 +405,11 @@ await registrarImoveisMidia(app, {
   habilitado: () => ativos.has("imobiliaria"),
 });
 await registrarPortal(app, {
+  documentosCredito: {
+    servico: documentos.servico,
+    habilitado: () => ativos.has("documentos") && (!producaoEstrita || portal.persistente),
+    pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
+  },
   creditoIntegrado: {
     ativo: () => ativos.has("credito") && ativos.has("documentos"),
     receber: (t, e, d) => credito.entradaPortal.receber(t, e, d),
