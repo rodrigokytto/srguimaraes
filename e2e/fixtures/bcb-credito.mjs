@@ -1,4 +1,4 @@
-// Somente executor local de testes: nunca é carregado pelo servidor ou imagem de produção.
+// Somente executor local de testes: nunca é incluído na imagem ou carregado no serviço remoto de produção.
 import { modalidadesMercado } from "../../packages/mod-integracoes/src/mercado-credito.ts";
 
 const original = globalThis.fetch;

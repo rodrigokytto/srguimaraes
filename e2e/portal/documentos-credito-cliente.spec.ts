@@ -69,6 +69,25 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
   await page.getByRole("button", { name: "Financiamento", exact: true }).click();
   const canal = page.getByRole("region", { name: "Documentos deste processo" });
   await canal.getByRole("button", { name: "Abrir canal de documentos" }).click();
+  if (info.project.name.startsWith("prd-")) {
+    // O perfil PostgreSQL local não possui bucket privado; produção deve recusar o recebimento.
+    await expect(canal.getByRole("alert")).toContainText("Canal privado de documentos indisponível");
+    await expect(canal.getByRole("button", { name: "Enviar pelo canal privado" })).toHaveCount(0);
+    const consulta = await page.request.get(`/api/cliente/credito/${d.id}/anexos`);
+    expect(consulta.status()).toBe(503);
+    const envio = await page.request.post(`/api/cliente/credito/${d.id}/anexos`, {
+      headers: { "x-portal-request": "1" },
+      data: {
+        tipo: "rg",
+        nomeArquivo: "ficticio.pdf",
+        mime: "application/pdf",
+        conteudoBase64: "JVBERi0xLjQ=",
+        consentimentoConferencia: true,
+      },
+    });
+    expect(envio.status()).toBe(503);
+    return;
+  }
   await expect(canal.getByText(/Os arquivos aguardam verificação de segurança/)).toBeVisible();
   await expect(canal.getByText(/A conferência dos dados será feita pela equipe/)).toBeVisible();
   await canal.getByLabel("Arquivo PDF, JPG ou PNG").setInputFiles({

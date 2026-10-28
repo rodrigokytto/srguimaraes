@@ -15,3 +15,7 @@ Antes da importação, registrar: URL e mantenedor; natureza PF/PJ/agregada; fin
 Prioridade: dados fornecidos pelo próprio cliente, cadastro empresarial oficial estritamente necessário e indicadores agregados de território/mercado. Não importar listas de CPF, telefone, endereço residencial ou dados sensíveis para maximizar cadastros. Não incluir dados de saúde no CRM, grafo ou IA. Dados públicos não dispensam finalidade e necessidade. Consentimento para atendimento não equivale a oferta cruzada nem consulta bancária.
 
 Uma fonte aprovada ainda exige conector, campos permitidos, teste de qualidade e escopo de coleta. O formulário acima é um roteiro de avaliação, não um coletor ativo. Nenhuma base adicional de pessoas foi ativada nesta entrega.
+
+## Validação reproduzível
+
+`pnpm build` e depois `pnpm exec playwright test --config playwright.credito.config.ts` executam os três fluxos novos em computador e celular, com dados fictícios e respostas determinísticas do BCB. O preload só é usado pelos executores locais e não entra na imagem exportada. `pnpm test:prd` usa Postgres temporário, verifica RLS e cobre também o bloqueio de anexos quando não existe armazenamento privado. O teste de recebimento positivo permanece no perfil local específico; um ambiente sem bucket não deve aceitar documentos.
