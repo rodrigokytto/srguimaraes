@@ -62,6 +62,7 @@ import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
+import { opcoesPoolBanco } from "./capacidade-banco.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
@@ -88,7 +89,9 @@ import {
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
-  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL
+    ? conectar(process.env.DATABASE_URL, opcoesPoolBanco())
+    : null;
 export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
@@ -132,7 +135,10 @@ export function dadosIniciais() {
 
 function repositorioImobiliaria(): RepositorioImobiliaria {
   if (process.env.IMOB_REPOSITORIO === "postgres") {
-    const c = conectar(process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma");
+    const c = conectar(
+      process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma",
+      opcoesPoolBanco(),
+    );
     conexaoPostgres = c.pool;
     bancoPostgres = c.banco;
     return new RepositorioPostgres(c.banco);
