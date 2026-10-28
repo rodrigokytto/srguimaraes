@@ -78,3 +78,40 @@ it("sem identidade válida não chama conector e nunca aceita URL arbitrária", 
   await expect(chamar("http://metadata.google.internal/qualquer")).rejects.toThrow("Fonte não autorizada");
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+
+it("conector territorial aceita somente as cinco camadas fixas e não envia identidade à fonte", async () => {
+  const { FONTES_TERRITORIO } = await import("@plataforma/mod-integracoes");
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: 5107958, nome: "Tangará da Serra" }));
+  const app = criarServidorFontes(fetcher);
+  try {
+    expect(
+      (await app.inject({ method: "GET", url: "/ibge/territorio/municipio?url=http://metadata.google.internal" }))
+        .statusCode,
+    ).toBe(200);
+    expect(fetcher.mock.calls[0]?.[0]).toBe(FONTES_TERRITORIO.municipio);
+    expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).has("authorization")).toBe(false);
+    expect((await app.inject({ method: "GET", url: "/ibge/territorio/desconhecida" })).statusCode).toBe(404);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  } finally {
+    await app.close();
+  }
+  const transporte = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response("identidade-ficticia"))
+    .mockResolvedValueOnce(Response.json({ id: 5107958, nome: "Tangará da Serra" }));
+  await requisitadorPublico(GATEWAY, transporte)(FONTES_TERRITORIO.municipio);
+  expect(transporte.mock.calls[1]?.[0]).toBe(`${GATEWAY}/ibge/territorio/municipio`);
+  expect(new Headers(transporte.mock.calls[1]?.[1]?.headers).get("authorization")).toBe("Bearer identidade-ficticia");
+});
+it("camada de outro município falha sem expor a resposta upstream", async () => {
+  const app = criarServidorFontes(
+    vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: 9999999, nome: "Outra cidade" })),
+  );
+  try {
+    const r = await app.inject({ method: "GET", url: "/ibge/territorio/municipio" });
+    expect(r.statusCode).toBe(503);
+    expect(r.body).not.toContain("9999999");
+  } finally {
+    await app.close();
+  }
+});

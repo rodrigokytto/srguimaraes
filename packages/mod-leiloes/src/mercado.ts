@@ -16,6 +16,10 @@ export const CIDADES_RADAR = [
   "Sapezal",
   "Diamantino",
   "Arenápolis",
+  "Nortelândia",
+  "Santo Afonso",
+  "Nova Marilândia",
+  "Brasnorte",
 ];
 const normalizar = (s: string) =>
   s
@@ -55,10 +59,23 @@ export class ErroFonteMercado extends Error {
     this.motivo = motivo;
   }
 }
+export interface CoberturaColetaMercado {
+  estado: "percorrida" | "parcial";
+  paginas: number;
+  descobertos: number;
+  lidos: number;
+  semDados: number;
+  falhas: number;
+  limite: number;
+}
 export interface FonteMercado {
   id: string;
   nome: string;
   coletar: (tenant: string, empresa: string) => Promise<AnuncioMercado[]>;
+  coletarDetalhado?: (
+    tenant: string,
+    empresa: string,
+  ) => Promise<{ anuncios: AnuncioMercado[]; cobertura: CoberturaColetaMercado }>;
 }
 type Execucao = {
   id: string;
@@ -69,6 +86,7 @@ type Execucao = {
   concluidaEm?: string;
   recebidos?: number;
   detalhe?: string;
+  cobertura?: CoberturaColetaMercado;
   posse: string;
 };
 const chaveAnuncio = (a: AnuncioMercado) => `${a.fonte}:${a.referencia}`;
@@ -305,7 +323,7 @@ export class RadarMercado {
     );
     return { fontes, consultadoEm: this.agora().toISOString() };
   }
-  async consultar(tenant: string, empresa: string) {
+  async referencias(tenant: string, empresa: string) {
     const salvo = await this.config.repositorio.transacao(tenant, async (tx) => ({
       anuncios: await tx.listar<RegistroAnuncio>("radar_anuncio", empresa),
       execucoes: await tx.listar<Execucao>("radar_execucao", empresa),
@@ -313,16 +331,29 @@ export class RadarMercado {
     }));
     // Captura assistida não tem coleta diária: vale por VALIDADE_CAPTURA_DIAS desde a última captura.
     const limiteCaptura = this.agora().getTime() - VALIDADE_CAPTURA_DIAS * 86_400_000;
+    const ultimas = new Map<string, Execucao>();
+    for (const e of salvo.execucoes)
+      if (e.estado === "concluida" && (!ultimas.has(e.fonte) || e.iniciadaEm > ultimas.get(e.fonte)!.iniciadaEm))
+        ultimas.set(e.fonte, e);
     const ativos = salvo.anuncios.filter((a) => {
       if (a.fonte === "captura") return Date.parse(a.observadoEm) >= limiteCaptura;
-      const ultima = salvo.execucoes
-        .filter((e) => e.fonte === a.fonte && e.estado === "concluida")
-        .sort((x, y) => y.iniciadaEm.localeCompare(x.iniciadaEm))[0];
-      return !ultima || a.ultimaColetaEm >= ultima.iniciadaEm;
+      const ultima = ultimas.get(a.fonte);
+      return !ultima || ultima.cobertura?.estado === "parcial" || a.ultimaColetaEm >= ultima.iniciadaEm;
     });
     return {
       ...salvo,
-      naoReobservados: salvo.anuncios.length - ativos.length,
+      ativos,
+      naoReobservados: salvo.anuncios.filter((a) =>
+        a.fonte === "captura"
+          ? Date.parse(a.observadoEm) < limiteCaptura
+          : !!ultimas.get(a.fonte) && a.ultimaColetaEm < ultimas.get(a.fonte)!.iniciadaEm,
+      ).length,
+    };
+  }
+  async consultar(tenant: string, empresa: string) {
+    const { ativos, ...salvo } = await this.referencias(tenant, empresa);
+    return {
+      ...salvo,
       analises: analisarAnuncios(ativos, this.agora()).map((a) => ({
         ...a,
         grafoId: this.config.identidadeAnalise?.(tenant, empresa, a) ?? null,
@@ -413,7 +444,7 @@ export class RadarMercado {
         const atual = await tx.obter<Execucao>("radar_execucao", id);
         if (
           atual?.estado === "concluida" ||
-          (atual?.estado === "executando" && this.agora().getTime() - Date.parse(atual.iniciadaEm) < 300_000)
+          (atual?.estado === "executando" && this.agora().getTime() - Date.parse(atual.iniciadaEm) < 1_200_000)
         )
           return false;
         await tx.salvar("radar_execucao", id, empresa, {
@@ -428,10 +459,25 @@ export class RadarMercado {
       });
       if (!liberada) continue;
       let itens: AnuncioMercado[] = [];
+      let cobertura: CoberturaColetaMercado | undefined;
       let falha = false;
       let motivo = "Fonte indisponível ou contrato inválido; dados anteriores preservados.";
       try {
-        itens = this.validar(await fonte.coletar(tenant, empresa), fonte.id);
+        if (fonte.coletarDetalhado) {
+          const resultado = await fonte.coletarDetalhado(tenant, empresa);
+          itens = this.validar(resultado.anuncios, fonte.id);
+          cobertura = z
+            .object({
+              estado: z.enum(["percorrida", "parcial"]),
+              paginas: z.number().int().nonnegative().max(100),
+              descobertos: z.number().int().nonnegative().max(5000),
+              lidos: z.number().int().nonnegative().max(5000),
+              semDados: z.number().int().nonnegative().max(5000),
+              falhas: z.number().int().nonnegative().max(5000),
+              limite: z.number().int().positive().max(5000),
+            })
+            .parse(resultado.cobertura);
+        } else itens = this.validar(await fonte.coletar(tenant, empresa), fonte.id);
       } catch (e) {
         falha = true;
         if (e instanceof ErroFonteMercado)
@@ -454,7 +500,12 @@ export class RadarMercado {
           estado: falha ? "falha" : "concluida",
           concluidaEm: this.agora().toISOString(),
           recebidos: falha ? 0 : itens.length,
-          detalhe: falha ? motivo : undefined,
+          detalhe: falha
+            ? motivo
+            : cobertura?.estado === "parcial"
+              ? "Cobertura parcial: há páginas ou anúncios pendentes; não representa todo o catálogo."
+              : undefined,
+          cobertura: falha ? undefined : cobertura,
         });
       });
     }

@@ -146,3 +146,23 @@ describe("Autorização das oportunidades", () => {
     ).rejects.toThrow("natureza manual");
   });
 });
+it("parceria externa exige autorização documentada antes de qualificar", async () => {
+  const { admin } = preparar();
+  const n = await admin.negocios.criar({ empresaId: E, dados: { ...entrada(), frente: "parceria_mercado" } });
+  await expect(
+    admin.negocios.qualificar({
+      empresaId: E,
+      id: n.id,
+      dados: {
+        versao: n.versao,
+        responsavelId: U,
+        prazo: "2026-11-01",
+        proximaAcao: "Conferir parceria fictícia",
+        criterios: ["interesse", "disponibilidade", "documentacao"].map((chave) => ({
+          chave: chave as "interesse" | "disponibilidade" | "documentacao",
+          evidencia: "Conferência fictícia documentada",
+        })),
+      },
+    }),
+  ).rejects.toThrow("Confira todos os critérios");
+});

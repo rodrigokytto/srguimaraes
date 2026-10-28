@@ -7,6 +7,7 @@ import { useSite } from "../lib/marca";
 import { Logo } from "./Logo";
 
 const LINKS = [
+  { para: "/descobrir", texto: "Minha seleção" },
   { para: "/imoveis?finalidade=venda", texto: "Comprar" },
   { para: "/imoveis?finalidade=aluguel", texto: "Alugar" },
   { para: "/financiamento", texto: "Financiamento" },

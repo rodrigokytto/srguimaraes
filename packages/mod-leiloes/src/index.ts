@@ -1,3 +1,7 @@
+import { diagnosticarRegiao, referenciasGrafoConfirmadas } from "./negocios-regionais.ts";
+
+export * from "./negocios-regionais.ts";
+
 import type { AnuncioMercado, RadarMercado } from "./mercado.ts";
 
 export * from "./mercado.ts";
@@ -1344,7 +1348,25 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Radar indisponível para esta empresa." });
     return e.id;
   }
+  async function diagnosticoRegional(tenant: string, empresa: string) {
+    if (!opcoes.mercado)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Mercado regional não configurado." });
+    const [dados, saude] = await Promise.all([
+      opcoes.mercado.consultar(tenant, empresa),
+      opcoes.mercado.saude(tenant, empresa),
+    ]);
+    return diagnosticarRegiao({
+      analises: referenciasGrafoConfirmadas(dados.analises, dados.grafo),
+      fontes: saude.fontes,
+      agora: agora(),
+    });
+  }
   const mercado = router({
+    regional: procedimentoComPermissao("integracoes.ler")
+      .input(entradaMercado)
+      .query(async ({ ctx, input }) =>
+        diagnosticoRegional(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)),
+      ),
     consultar: procedimentoComPermissao("integracoes.ler")
       .input(entradaMercado)
       .query(async ({ ctx, input }) =>
@@ -1908,6 +1930,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       deps.servicos.registrar("leiloes.inteligenciaConstrutora", inteligenciaConstrutora);
       if (opcoes.mercado)
         deps.servicos.registrar("leiloes.comercial", {
+          diagnosticoRegional,
           async ofertas(tenant: string, empresa: string) {
             const resultado = await opcoes.mercado!.consultar(tenant, empresa);
             return resultado.analises

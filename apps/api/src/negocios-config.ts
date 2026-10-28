@@ -5,6 +5,7 @@ import type { criarModuloImobiliaria } from "@plataforma/mod-imobiliaria";
 import type { criarModuloPessoas } from "@plataforma/mod-pessoas";
 import type { ServicoPortal } from "@plataforma/mod-portal";
 import { sinaisCarteira, sinaisConstrutora } from "./negocios-fontes.ts";
+import { fonteRegionalNegocios } from "./negocios-regional.ts";
 import type { ServicoUsuarios } from "./usuarios.ts";
 
 export function configurarNegocios(d: {
@@ -128,7 +129,7 @@ export function configurarNegocios(d: {
         } catch {
           ofertas.disponivel = false;
         }
-      return [...fontes, ofertas];
+      return [...fontes, ofertas, await fonteRegionalNegocios(ctx, e)];
     },
   };
 }

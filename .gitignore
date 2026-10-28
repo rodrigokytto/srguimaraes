@@ -17,3 +17,6 @@ __pycache__/
 # Evidências locais de produção
 output/producao/
 test-results-prd/
+
+# Evidências da seleção guiada
+test-results-descoberta/

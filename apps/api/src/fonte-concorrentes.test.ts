@@ -48,7 +48,7 @@ describe("leitura de concorrentes", () => {
   });
 
   it("não transforma anúncio de locação ou vendido em venda disponível", () => {
-    for (const name of ["ALUGA-SE GALPÃO", "Casa vendida", "Terreno vendido"]) {
+    for (const name of ["Casa vendida", "Terreno vendido", "Casa alugada"]) {
       const html = ld({ "@type": "RealEstateListing", name, offers: { price: 250000 } });
       expect(lerDetalheConcorrente(html, `${site.origem}/imovel/1/casa`, site, agora)).toBeNull();
     }
@@ -117,6 +117,23 @@ describe("leitura de concorrentes", () => {
     expect(JSON.stringify(a)).not.toMatch(/90000|@exemplo|Fictício/);
   });
 
+  it("guarda somente a coordenada publicada do imóvel, sem inferir precisão ou usar a sede do agente", () => {
+    const agencia = ld({ "@type": "RealEstateAgent", geo: { latitude: -14.1, longitude: -57.1 } });
+    const anuncio = {
+      "@type": "RealEstateListing",
+      name: "Casa à venda",
+      offers: { price: 350000 },
+      about: { "@type": "House", geo: { latitude: "-14.62", longitude: "-57.49" } },
+    };
+    expect(
+      lerDetalheConcorrente(agencia + ld(anuncio), `${site.origem}/imovel/1/casa`, site, agora)?.localizacao,
+    ).toEqual({ latitude: -14.62, longitude: -57.49, precisao: "nao_confirmada" });
+    expect(
+      lerDetalheConcorrente(agencia + ld({ ...anuncio, about: {} }), `${site.origem}/imovel/1/casa`, site, agora)
+        ?.localizacao,
+    ).toBeUndefined();
+  });
+
   it("detalhe sem JSON-LD: preço por 'Valor', contagem perto do preço (não a dos filtros) e terreno sem cômodos", () => {
     const html = `<html><head><meta property="og:title" content="Casa em Sapezal"></head><body>
       <form>Dormitórios 2 dormitórios 3 dormitórios 4 dormitórios</form>
@@ -176,7 +193,7 @@ describe("leitura de concorrentes", () => {
     // Limite 3 candidatos: 1, 2 (fora do ar) e 3 (proibido); o 4 não chega a ser lido.
     expect(itens.map((i) => i.preco)).toEqual([300_000]);
     expect(esperas).toBeGreaterThanOrEqual(2);
-    expect(f.nome).toMatch(/até 3\/dia/);
+    expect(f.nome).toContain("até 3 anúncios");
 
     const bloqueado = fonteConcorrente(site, {
       requisitar: (async () => new Response("User-agent: *\nDisallow: /", { status: 200 })) as typeof fetch,
@@ -253,4 +270,75 @@ it("não confunde medidas laterais 12x45 com área de 45 m²", () => {
       baseArea: null,
     });
   }
+});
+
+it("percorre paginação permitida e registra limite parcial sem contornar origem", async () => {
+  const pedidos: string[] = [];
+  const f = fonteConcorrente(
+    { ...site, listagens: ["/imoveis-venda"], limite: 1 },
+    {
+      agora: () => agora,
+      esperar: async () => {},
+      requisitar: (async (url) => {
+        const u = new URL(String(url));
+        pedidos.push(u.pathname + u.search);
+        if (u.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /");
+        if (u.pathname === "/imoveis-venda")
+          return new Response(
+            u.search
+              ? '<a href="/imovel/2/casa-b">Casa</a>'
+              : '<a href="/imovel/1/casa-a">Casa</a><a href="/imoveis-venda?pagina=2">2</a><a href="https://externo.com/imoveis-venda?pagina=3">3</a>',
+          );
+        return new Response("<title>Casa à venda</title><p>Valor: R$ 300.000,00</p>");
+      }) as typeof fetch,
+    },
+  );
+  const r = await f.coletarDetalhado!("t", "e");
+  expect(r.anuncios).toHaveLength(1);
+  expect(r.cobertura).toMatchObject({ estado: "parcial", paginas: 2, descobertos: 2, lidos: 1, limite: 1 });
+  expect(pedidos).toContain("/imoveis-venda?pagina=2");
+  expect(pedidos.some((p) => p.includes("externo"))).toBe(false);
+});
+it("separa aluguel mensal de venda e não usa metragem linear como área", () => {
+  const html = "<title>Casa para aluguel</title><p>Valor: R$ 1.500,00</p><p>Frente 9 metros</p>";
+  expect(lerDetalheConcorrente(html, `${site.origem}/imovel/1/casa`, site, agora)).toMatchObject({
+    operacao: "locacao",
+    preco: 1500,
+    area: null,
+  });
+});
+it("descobre detalhes no sitemap público anunciado em robots e recusa redirecionamento para área bloqueada", async () => {
+  const pedidos: string[] = [];
+  const f = fonteConcorrente(
+    { ...site, listagens: ["/imoveis-venda"] },
+    {
+      esperar: async () => {},
+      agora: () => agora,
+      requisitar: (async (url) => {
+        const p = new URL(String(url)).pathname;
+        pedidos.push(p);
+        if (p === "/robots.txt")
+          return new Response("User-agent: *\nDisallow: /privado\nSitemap: https://www.exemplo.com.br/sitemap.xml");
+        if (p === "/sitemap.xml")
+          return new Response(
+            "<urlset><url><loc>https://www.exemplo.com.br/imovel/1/casa-a</loc></url><url><loc>https://externo.com/imovel/2/casa-b</loc></url></urlset>",
+          );
+        if (p === "/imoveis-venda") return new Response("<p>Catálogo</p>");
+        return new Response("<title>Casa</title><p>Valor: R$ 300.000,00</p>");
+      }) as typeof fetch,
+    },
+  );
+  expect(await f.coletar("t", "e")).toHaveLength(1);
+  expect(pedidos).toContain("/sitemap.xml");
+  const bloqueado = fonteConcorrente(
+    { ...site, listagens: ["/imoveis-venda"] },
+    {
+      esperar: async () => {},
+      requisitar: (async (url) =>
+        new URL(String(url)).pathname === "/robots.txt"
+          ? new Response("User-agent: *\nDisallow: /privado")
+          : new Response(null, { status: 301, headers: { location: "/privado" } })) as typeof fetch,
+    },
+  );
+  await expect(bloqueado.coletar("t", "e")).rejects.toThrow();
 });

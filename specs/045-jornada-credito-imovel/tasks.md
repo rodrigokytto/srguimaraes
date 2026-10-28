@@ -1,0 +1,8 @@
+- [x] Teste da triagem (renda, dívidas, entrada, capacidade, valores inválidos)
+- [x] Serviço e endpoint vinculado ao imóvel
+- [x] CTA e formulário com moeda BRL e resultado explicável
+- [x] Cadastro ligado ao imóvel e verificado no servidor
+- [x] Jornada E2E e pnpm verificar
+- [ ] Sessão individual/documentos privados com vínculo confirmado
+- [ ] Extração e conferência documental com evidência
+- [ ] Conectores homologados e propostas idempotentes por banco

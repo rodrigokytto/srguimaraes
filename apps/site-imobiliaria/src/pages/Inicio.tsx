@@ -1,4 +1,14 @@
-import { ArrowUpRight, BellRing, Calculator, KeyRound, SearchCheck } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BellRing,
+  Calculator,
+  Compass,
+  KeyRound,
+  SearchCheck,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bolso } from "../components/Bolso";
@@ -12,6 +22,7 @@ import { useCarregar, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { noBairro } from "../lib/texto";
 import { ultimaVisita } from "../lib/visita";
+import "./inicio-editorial.css";
 
 export function Inicio() {
   const site = useSite();
@@ -66,11 +77,42 @@ export function Inicio() {
 
   return (
     <>
-      <section className="abertura">
+      <section className="abertura abertura-editorial">
         <div className="conteudo abertura-grade">
           <div className="abertura-busca">
-            <h1>Encontre seu imóvel em {site.contatos.cidade} escrevendo do seu jeito.</h1>
-            <BuscaNatural escuro />
+            <span className="inicio-local">
+              <span aria-hidden="true" /> {site.contatos.cidade} e região
+            </span>
+            <h1>
+              Encontre seu imóvel.
+              <br />
+              <em>Viva seu próximo capítulo.</em>
+            </h1>
+            <p className="inicio-introducao">
+              Mais do que ver anúncios. Descubra o que combina com seus planos, entenda os custos e escolha com a Casa
+              Nova ao seu lado.
+            </p>
+            <nav className="inicio-caminhos" aria-label="Como você quer começar">
+              <Link to="/imoveis?finalidade=venda">Comprar</Link>
+              <Link to="/imoveis?finalidade=aluguel">Alugar</Link>
+              <Link to="/anunciar">
+                Vender ou anunciar <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            </nav>
+            <div className="inicio-selecao">
+              <Link className="botao" to="/descobrir">
+                <Sparkles size={18} aria-hidden="true" />
+                Criar minha seleção
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <span>
+                Suas prioridades. Imóveis reais.
+                <br />
+                Motivos para escolher.
+              </span>
+            </div>
+            <span className="inicio-busca-rotulo">Já sabe o que procura? Escreva do seu jeito.</span>
+            <BuscaNatural />
             {novidades.dados && novidades.dados.total > 0 && (
               <Link to="/imoveis?ordem=recentes" className="novidades">
                 <BellRing aria-hidden="true" />
@@ -82,25 +124,72 @@ export function Inicio() {
               {todos.dados ? `${todos.dados.total} imóveis disponíveis para consultar.` : " "}
             </p>
           </div>
-          <div className="mosaico" aria-hidden={capa.length === 0}>
-            {capa.map((i, n) => (
-              <Link
-                key={i.id}
-                to={`/imovel/${i.slug}`}
-                className={`mosaico-item mosaico-${n}`}
-                tabIndex={n === 0 ? 0 : -1}
-              >
-                <Foto src={i.fotos[0]?.url} alt={i.titulo} prioridade={n === 0} />
-                {n === 0 && (
-                  <span className="mosaico-legenda">
-                    <span>{i.bairro}</span>
-                    <strong>{precos(i)[0]?.valor}</strong>
-                  </span>
-                )}
-              </Link>
-            ))}
+          <div className="inicio-vitrine">
+            <div className="mosaico" aria-hidden={capa.length === 0}>
+              {capa.map((i, n) => (
+                <Link
+                  key={i.id}
+                  to={`/imovel/${i.slug}`}
+                  className={`mosaico-item mosaico-${n}`}
+                  tabIndex={n === 0 ? 0 : -1}
+                >
+                  <Foto src={i.fotos[0]?.url} alt={i.titulo} prioridade={n === 0} />
+                  {n === 0 && (
+                    <span className="mosaico-legenda">
+                      <span>{i.bairro}</span>
+                      <strong>{precos(i)[0]?.valor}</strong>
+                    </span>
+                  )}
+                </Link>
+              ))}
+            </div>
+            <div className="inicio-vitrine-nota">
+              <Compass size={23} aria-hidden="true" />
+              <div>
+                <strong>Uma escolha com mais contexto.</strong>
+                <span>Compare opções. Entenda o que falta confirmar.</span>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
+      <section className="conteudo inicio-inteligencia" aria-label="Inteligência para sua próxima escolha">
+        <div className="inicio-inteligencia-titulo">
+          <span className="inicio-sobretitulo">TECNOLOGIA QUE AJUDA A DECIDIR</span>
+          <h2>
+            Menos dúvida.
+            <br />
+            Mais direção.
+          </h2>
+          <p>Ferramentas para dar o próximo passo com informação.</p>
+        </div>
+        <Link to="/descobrir">
+          <Sparkles aria-hidden="true" />
+          <span>01 · DESCOBRIR</span>
+          <h3>Uma seleção que faz sentido</h3>
+          <p>Orçamento, bairro e prioridades cruzados com o acervo. Com apoio de IA quando disponível.</p>
+          <strong>
+            Montar minha seleção <ArrowUpRight size={16} aria-hidden="true" />
+          </strong>
+        </Link>
+        <Link to="/favoritos">
+          <SearchCheck aria-hidden="true" />
+          <span>02 · COMPARAR</span>
+          <h3>Olhe além da foto</h3>
+          <p>Guarde favoritos e compare área, preço por m² e despesas informadas, com as lacunas à vista.</p>
+          <strong>
+            Comparar minhas escolhas <ArrowUpRight size={16} aria-hidden="true" />
+          </strong>
+        </Link>
+        <Link to="/financiamento">
+          <ShieldCheck aria-hidden="true" />
+          <span>03 · PLANEJAR</span>
+          <h3>Decida com os pés no chão</h3>
+          <p>Explore entrada e parcelas estimadas. A análise e a aprovação continuam com a instituição financeira.</p>
+          <strong>
+            Planejar meu próximo passo <ArrowUpRight size={16} aria-hidden="true" />
+          </strong>
+        </Link>
       </section>
 
       <section className="secao conteudo">

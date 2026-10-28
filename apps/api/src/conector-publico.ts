@@ -1,4 +1,4 @@
-import { FONTES_PUBLICAS } from "@plataforma/mod-integracoes";
+import { FONTES_PUBLICAS, FONTES_TERRITORIO } from "@plataforma/mod-integracoes";
 
 /** Somente fontes fixas; identidade da instância nunca sai para IBGE ou BCB. */
 export function requisitadorPublico(gatewayUrl?: string, requisitar: typeof fetch = fetch): typeof fetch {
@@ -19,8 +19,11 @@ export function requisitadorPublico(gatewayUrl?: string, requisitar: typeof fetc
   }
   return async (entrada, opcoes) => {
     const alvo = typeof entrada === "string" ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
-    if (!Object.values(FONTES_PUBLICAS).some((f) => f.url === alvo)) throw new Error("Fonte não autorizada.");
-    if (!origem || alvo !== FONTES_PUBLICAS.ibge.url) return requisitar(entrada, opcoes);
+    const camada = Object.entries(FONTES_TERRITORIO).find(([, url]) => url === alvo)?.[0];
+    if (!camada && !Object.values(FONTES_PUBLICAS).some((f) => f.url === alvo))
+      throw new Error("Fonte não autorizada.");
+    if (!origem || (!camada && alvo !== FONTES_PUBLICAS.ibge.url)) return requisitar(entrada, opcoes);
+    const caminho = camada ? `/ibge/territorio/${camada}` : "/ibge/municipios-mt";
     const identidade = await requisitar(
       `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=${encodeURIComponent(origem)}&format=full`,
       { headers: { "Metadata-Flavor": "Google" }, redirect: "error", signal: AbortSignal.timeout(3000) },
@@ -28,7 +31,7 @@ export function requisitadorPublico(gatewayUrl?: string, requisitar: typeof fetc
     if (!identidade.ok) throw new Error("Identidade de serviço indisponível.");
     const token = (await identidade.text()).trim();
     if (!token || token.length > 16_000) throw new Error("Identidade de serviço indisponível.");
-    return requisitar(`${origem}/ibge/municipios-mt`, {
+    return requisitar(`${origem}${caminho}`, {
       method: "GET",
       headers: { accept: "application/json", authorization: `Bearer ${token}` },
       redirect: "error",

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 export class ErroNegocio extends Error {}
 export const FRENTES_NEGOCIO = {
+  parceria_mercado: "Parcerias e ofertas do mercado",
   recuperar_carteira: "Recuperar interessados",
   captar_demanda: "Captar para procura existente",
   retomar_negociacao: "Retomar visitas e propostas",
@@ -20,6 +21,7 @@ export const FRENTES_NEGOCIO = {
 export type FrenteNegocio = keyof typeof FRENTES_NEGOCIO;
 export const frenteSchema = z.enum(Object.keys(FRENTES_NEGOCIO) as [FrenteNegocio, ...FrenteNegocio[]]);
 export const CRITERIOS_NEGOCIO = {
+  autorizacao: "Autorização de parceria",
   interesse: "Interesse confirmado",
   disponibilidade: "Oferta disponível",
   demanda: "Demanda comprovada",
@@ -35,6 +37,7 @@ export const CRITERIOS_NEGOCIO = {
 } as const;
 export type CriterioNegocio = keyof typeof CRITERIOS_NEGOCIO;
 export const CRITERIOS_FRENTE: Record<FrenteNegocio, CriterioNegocio[]> = {
+  parceria_mercado: ["interesse", "disponibilidade", "documentacao", "autorizacao"],
   recuperar_carteira: ["interesse", "disponibilidade"],
   captar_demanda: ["demanda"],
   retomar_negociacao: ["interesse"],
@@ -682,6 +685,54 @@ export class CentralNegocios {
       if (origem?.tipo === "custo") custoCentavos += valor;
     }
     return { recebidoCentavos, custoCentavos, resultadoDeclaradoCentavos: recebidoCentavos - custoCentavos };
+  }
+  /** Coorte de criação, com eventos comerciais conferidos; preço de referência não integra conversão ou receita. */
+  funil(lista: OportunidadeNegocio[], escopo: EscopoNegocio, dias: number) {
+    const agora = this.agora().getTime(),
+      desde = agora - dias * 86400000;
+    const vistos = new Set<string>();
+    const coorte = lista.filter((n) => {
+      const em = Date.parse(n.criadaEm);
+      if (
+        n.empresaId !== escopo.empresaId ||
+        n.frente === "margem_obra" ||
+        vistos.has(n.id) ||
+        !Number.isFinite(em) ||
+        em < desde ||
+        em > agora
+      )
+        return false;
+      vistos.add(n.id);
+      return true;
+    });
+    const evento = (n: OportunidadeNegocio, acao: string) =>
+      n.historico
+        .filter((h) => h.acao === acao && Date.parse(h.em) >= Date.parse(n.criadaEm) && Date.parse(h.em) <= agora)
+        .sort((a, b) => a.em.localeCompare(b.em))[0];
+    const tempos = coorte
+      .flatMap((n) => {
+        const h = evento(n, "contrato_confirmado");
+        return h ? [(Date.parse(h.em) - Date.parse(n.criadaEm)) / 86400000] : [];
+      })
+      .sort((a, b) => a - b);
+    const contratos = coorte.filter((n) => !!evento(n, "contrato_confirmado")).length;
+    return {
+      dias,
+      desde: new Date(desde).toISOString(),
+      ate: new Date(agora).toISOString(),
+      total: coorte.length,
+      qualificadas: coorte.filter((n) => !!evento(n, "qualificacao_conferida")).length,
+      propostas: coorte.filter((n) => !!evento(n, "proposta_registrada")).length,
+      contratos,
+      conversaoContratoPct: coorte.length ? Math.round((contratos / coorte.length) * 10000) / 100 : null,
+      medianaDiasAteContrato: tempos.length
+        ? Math.round(
+            ((tempos[Math.floor((tempos.length - 1) / 2)]! + tempos[Math.floor(tempos.length / 2)]!) / 2) * 100,
+          ) / 100
+        : null,
+      limite:
+        "Oportunidades criadas no período; cada etapa conta a primeira evidência histórica. Tempo até registro da confirmação do contrato, não até assinatura ou pagamento. Coortes recentes ainda podem converter. Melhorias de custo não entram no funil de receita.",
+    };
   }
   indicadores(lista: OportunidadeNegocio[]) {
     const f = lista.map((n) => this.financeiro(n));

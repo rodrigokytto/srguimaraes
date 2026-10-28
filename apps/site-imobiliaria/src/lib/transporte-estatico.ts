@@ -6,6 +6,7 @@
 import type { AppRouter } from "@plataforma/api/catalogo";
 import type { createTRPCClient } from "@trpc/client";
 import { siteCasaNova } from "../../../../packages/mod-imobiliaria/src/casanova.ts";
+import { descobrirImoveis } from "../../../../packages/mod-imobiliaria/src/descoberta.ts";
 import { simularFinanciamento } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
 import { interpretarBusca } from "../../../../packages/mod-imobiliaria/src/linguagem.ts";
 import { indicadoresMercado } from "../../../../packages/mod-imobiliaria/src/mercado.ts";
@@ -217,6 +218,21 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     avaliar: consulta(async (e: { tipo: never; bairro: string; area: number; quartos?: number }) =>
       estimarValor(e, (await carregar()).imoveis),
     ),
+    descobrir: {
+      mutate: async ({
+        preferencias,
+      }: {
+        preferencias: import("../../../../packages/mod-imobiliaria/src/descoberta.ts").PreferenciasDescoberta;
+      }) => {
+        const { imoveis } = await carregar();
+        const r = await descobrirImoveis(imoveis, preferencias, site);
+        return {
+          ...r,
+          consultadoEm: new Date().toISOString(),
+          cartoes: r.selecao.map((i) => paraPublico(imoveis.find((x) => x.codigo === i.codigo)!)),
+        };
+      },
+    },
     assistente: {
       mutate: async (e: { mensagem: string; historico?: { papel: "pessoa" | "assistente"; texto: string }[] }) => {
         const a = await carregar();

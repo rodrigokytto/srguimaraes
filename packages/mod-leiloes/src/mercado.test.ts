@@ -263,3 +263,69 @@ it("exclui a própria página da oferta mesmo quando reaparece com outra referê
   }));
   expect(analisarAnuncios([oferta, ...refs], agora())[0]).toMatchObject({ amostra: 4, alerta: { nivel: "amarelo" } });
 });
+
+it("persiste cobertura parcial e não repete fonte concluída no mesmo dia", async () => {
+  const cobertura = {
+    estado: "parcial" as const,
+    paginas: 2,
+    descobertos: 3,
+    lidos: 1,
+    semDados: 0,
+    falhas: 0,
+    limite: 1,
+  };
+  const detalhado = vi.fn().mockResolvedValue({ anuncios: [item("a")], cobertura });
+  const r = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes: [{ id: "acervo", nome: "Teste", coletar: vi.fn(), coletarDetalhado: detalhado }],
+    agora,
+  });
+  await r.coletar(T, E);
+  await r.coletar(T, E);
+  expect(detalhado).toHaveBeenCalledTimes(1);
+  expect((await r.consultar(T, E)).execucoes[0]).toMatchObject({
+    estado: "concluida",
+    cobertura,
+    detalhe: expect.stringContaining("parcial"),
+  });
+});
+
+it("uma leitura parcial não retira do histórico anúncios que não conseguiu rever", async () => {
+  let dia = new Date("2026-10-21T14:00:00Z"),
+    parcial = false;
+  const anuncios = () => [
+    { ...item("a"), observadoEm: dia.toISOString() },
+    ...(!parcial ? [{ ...item("b"), observadoEm: dia.toISOString() }] : []),
+  ];
+  const r = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    agora: () => dia,
+    fontes: [
+      {
+        id: "acervo",
+        nome: "Teste",
+        coletar: async () => anuncios(),
+        coletarDetalhado: async () => ({
+          anuncios: anuncios(),
+          cobertura: {
+            estado: parcial ? "parcial" : "percorrida",
+            paginas: 1,
+            descobertos: 2,
+            lidos: parcial ? 1 : 2,
+            semDados: 0,
+            falhas: 0,
+            limite: 2,
+          },
+        }),
+      },
+    ],
+  });
+  await r.coletar(T, E);
+  dia = new Date("2026-10-22T14:00:00Z");
+  parcial = true;
+  await r.coletar(T, E);
+  const referencias = await r.referencias(T, E);
+  expect(referencias.anuncios).toHaveLength(2);
+  expect(referencias.ativos).toHaveLength(2);
+  expect(referencias.naoReobservados).toBe(1);
+});

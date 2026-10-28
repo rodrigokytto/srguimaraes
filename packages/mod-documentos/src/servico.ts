@@ -258,9 +258,23 @@ export class ServicoDocumentos {
     if (!real) throw new ErroDocumentos("Tipo de arquivo não aceito. Envie PDF, JPG ou PNG.");
     if (real !== e.mime) throw new ErroDocumentos("O conteúdo do arquivo não corresponde ao tipo informado.");
     const sha256 = createHash("sha256").update(conteudo).digest("hex");
+    // O mesmo conteúdo em outro cadastro/processo é outro documento privado. Nunca reutilizar
+    // metadados ou identificador de outra pessoa, empresa, finalidade ou tipo pelo hash do arquivo.
+    const hashEscopo = createHash("sha256")
+      .update(
+        JSON.stringify([
+          e.pessoaId,
+          e.empresaId ?? null,
+          e.processo?.tipo ?? null,
+          e.processo?.id ?? null,
+          e.tipo,
+          sha256,
+        ]),
+      )
+      .digest("hex");
 
     const existente = await this.repo.transacao(tenant, async (tx) => {
-      const h = await tx.obter<{ documentoId: string }>("hash", sha256);
+      const h = await tx.obter<{ documentoId: string }>("hash", hashEscopo);
       return h ? tx.obter<Documento>("documento", h.documentoId) : null;
     });
     if (existente && existente.estado !== "descartado") return { documento: existente, duplicado: true };
@@ -282,7 +296,7 @@ export class ServicoDocumentos {
 
     try {
       return await this.repo.transacao(tenant, async (tx) => {
-        const h = await tx.obter<{ documentoId: string }>("hash", sha256);
+        const h = await tx.obter<{ documentoId: string }>("hash", hashEscopo);
         if (h) {
           const outro = await tx.obter<Documento>("documento", h.documentoId);
           if (outro && outro.estado !== "descartado") {
@@ -355,7 +369,7 @@ export class ServicoDocumentos {
           detalhe: antivirus.situacao === "nao_verificado" ? "sem antivírus configurado" : antivirus.situacao,
         });
         await this.gravarTx(tx, d);
-        await tx.salvar("hash", sha256, d.empresaId, { documentoId: d.id });
+        await tx.salvar("hash", hashEscopo, d.empresaId, { documentoId: d.id });
         return { documento: d, duplicado: false };
       });
     } catch (erro) {

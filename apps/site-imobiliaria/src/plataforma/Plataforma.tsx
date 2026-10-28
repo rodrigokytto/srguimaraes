@@ -217,6 +217,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         <Item para="/plataforma/cliente-360" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
           Cliente 360
         </Item>
+        <Item para="/plataforma/operacao-imobiliaria" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>
+          Operação imobiliária
+        </Item>
         <Item para="/plataforma/demanda" icone={<TrendingUp aria-hidden="true" />} recolhido={recolhido}>
           Radar de demanda
         </Item>

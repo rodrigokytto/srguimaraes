@@ -31,6 +31,7 @@ export interface ConfigNegocios {
   contratoPortal?: (ctx: Ctx, empresa: EmpresaNegocios, id: string) => Promise<ContratoPortalNegocio | null>;
 }
 const construtora = new Set([
+  "parceria_mercado",
   "vender_unidade",
   "obra_privada",
   "licitacao",
@@ -110,7 +111,7 @@ export function criarRotasNegocios(central: CentralNegocios, config: ConfigNegoc
       financeiro: tem(ctx, "portal.financeiro") ? central.financeiro(n) : null,
     };
   };
-  async function painel(ctx: Ctx, input: z.infer<typeof base>) {
+  async function painel(ctx: Ctx, input: z.infer<typeof base> & { dias?: number }) {
     const { e, escopo } = await acesso(ctx, input);
     const lista = await central.listar(escopo);
     const indicadores = central.indicadores(lista);
@@ -139,6 +140,7 @@ export function criarRotasNegocios(central: CentralNegocios, config: ConfigNegoc
       podeFinanceiro: tem(ctx, "portal.financeiro"),
       usuarioId: ctx.usuarioId,
       indicadores: contagens,
+      funil: central.funil(lista, escopo, input.dias ?? 30),
       financeiro: tem(ctx, "portal.financeiro")
         ? {
             economiaDeclaradaCentavos,
@@ -163,7 +165,9 @@ export function criarRotasNegocios(central: CentralNegocios, config: ConfigNegoc
     financeiro = procedimentoComPermissao("portal.financeiro");
   const rotas = router({
     empresas: ler.query(({ ctx }) => seguro(() => config.empresas(ctx))),
-    painel: ler.input(base).query(({ ctx, input }) => seguro(() => painel(ctx, input))),
+    painel: ler
+      .input(base.extend({ dias: z.number().int().min(7).max(90).default(30) }))
+      .query(({ ctx, input }) => seguro(() => painel(ctx, input))),
     atualizar: gravar.input(base).mutation(({ ctx, input }) =>
       seguro(async () => {
         const { e, escopo } = await acesso(ctx, input);
