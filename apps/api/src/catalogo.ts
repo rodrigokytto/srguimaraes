@@ -709,6 +709,41 @@ export const moduloCrm = criarModuloCrm({
     site: process.env.IMOB_SITE_PADRAO ?? "casanova",
     resolverEmpresa,
   }),
+  fichaCliente: {
+    acesso: configurarNegocios({
+      imobiliaria,
+      construtora,
+      pessoas: () => pessoas,
+      usuarios,
+      portal,
+      site: process.env.IMOB_SITE_PADRAO ?? "casanova",
+      resolverEmpresa,
+    }),
+    async ofertas(ctx, empresaId) {
+      const empresa = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "casanova");
+      if (empresa?.id !== empresaId) return [];
+      const estoque = await imobiliaria.repositorio.listarImoveis(ctx.tenantId, empresaId, ["publicado"]);
+      return estoque.map((i) => ({
+        id: i.id,
+        codigo: i.codigo,
+        tipo: i.tipo,
+        cidade: i.cidade,
+        bairro: i.bairro,
+        finalidades: i.finalidades,
+        precoVenda: i.precoVenda,
+        precoAluguel: i.precoAluguel,
+        valorCondominio: i.valorCondominio,
+        iptuAnual: i.iptuAnual,
+        quartos: i.quartos,
+        vagas: i.vagas,
+        areaConstruida: i.areaConstruida,
+        areaTerreno: i.areaTerreno,
+        caracteristicas: i.caracteristicas,
+        aceitaFinanciamento: i.aceitaFinanciamento,
+        atualizadoEm: new Date(i.atualizadoEm).toISOString(),
+      }));
+    },
+  },
   repositorio: registros("crm"),
   nomeResponsavel: (tenant, id) => usuarios.nome(tenant, id),
   async prepararContato(ctx, empresa, acao) {

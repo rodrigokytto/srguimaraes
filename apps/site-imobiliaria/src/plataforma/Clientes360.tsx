@@ -13,6 +13,9 @@ type Conflito = Awaited<ReturnType<typeof api.pessoas.clientes.conflitos.query>>
 type Lado = Conflito["a"];
 type Campo = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.campos.query>>[number];
 type Segmento = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.listar.query>>[number];
+const FilaCrm360 = lazy(() => import("./FilaCrm360"));
+const NovoCliente360 = lazy(() => import("./NovoCliente360"));
+const FichaCliente360 = lazy(() => import("./FichaCliente360"));
 const CadastroInicial = lazy(() => import("./CadastroInicial"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
@@ -191,6 +194,16 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           <CadastroInicial />
         </Suspense>
       )}
+      {(tela === "lista" || tela === "inicial") && r.dadosCompletos && (
+        <Suspense fallback={<Carregando texto="Abrindo cadastro…" />}>
+          <NovoCliente360 />
+        </Suspense>
+      )}
+      {(tela === "lista" || tela === "inicial") && r.dadosCompletos && (
+        <Suspense fallback={<Carregando texto="Abrindo esteira…" />}>
+          <FilaCrm360 />
+        </Suspense>
+      )}
       {tela === "lista" && <Lista resumo={r} />}
       {tela === "perfil" && <PerfilCliente resumo={r} />}
       {tela === "revisao" && <Revisao resumo={r} />}
@@ -306,7 +319,7 @@ function Lista({ resumo }: { resumo: Resumo }) {
 
 // ---------------------------------------------------------------- perfil
 
-type Aba = "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico";
+type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico";
 
 function PerfilCliente({ resumo }: { resumo: Resumo }) {
   const { id = "" } = useParams();
@@ -320,6 +333,7 @@ function PerfilCliente({ resumo }: { resumo: Resumo }) {
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
   const abas: [Aba, string][] = [
     ["geral", "Visão geral"],
+    ["ficha", "Ficha e oportunidades"],
     ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
     ["scores", "Scores e próximas ações"],
     ["familia", `Família (${p.familia.length})`],
@@ -396,6 +410,11 @@ function PerfilCliente({ resumo }: { resumo: Resumo }) {
         ))}
       </div>
       <section role="tabpanel" id={`painel-c360-${aba}`} aria-labelledby={`aba-c360-${aba}`} className="c360-painel">
+        {aba === "ficha" && (
+          <Suspense fallback={<Carregando texto="Abrindo ficha comercial…" />}>
+            <FichaCliente360 pessoaId={p.pessoa.id} empresas={empresas} />
+          </Suspense>
+        )}
         {aba === "geral" && <VisaoGeral p={p} resumo={resumo} recarregar={perfil.recarregar} />}
         {aba === "linha" && <LinhaDoTempo p={p} />}
         {aba === "scores" && <Scores p={p} />}

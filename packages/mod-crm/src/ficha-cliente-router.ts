@@ -1,0 +1,229 @@
+import type { RepositorioRegistros } from "@plataforma/db";
+import {
+  NOME_SERVICO_CONSENTIMENTOS,
+  NOME_SERVICO_IDENTIDADE,
+  type ServicoConsentimentos,
+  type ServicoIdentidade,
+} from "@plataforma/mod-core";
+import { type ContextoPlataforma, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
+import {
+  analisarFicha,
+  type FichaCliente,
+  FichasCliente,
+  fichaClienteSchema,
+  interacaoFichaSchema,
+  type OfertaFicha,
+} from "./ficha-cliente.ts";
+import type { ConfigNegocios } from "./negocios-router.ts";
+
+type Ctx = ContextoPlataforma & { tenantId: string };
+export interface ConfigFichaCliente {
+  acesso: ConfigNegocios;
+  ofertas: (ctx: Ctx, empresaId: string) => Promise<OfertaFicha[]>;
+}
+export function criarRotasFichaCliente(
+  repo: RepositorioRegistros,
+  config: ConfigFichaCliente | undefined,
+  agora = () => new Date(),
+) {
+  const fichas = new FichasCliente(repo, agora),
+    base = z.object({ empresaId: z.string().uuid(), pessoaId: z.string().uuid() });
+  const tem = (ctx: Ctx, p: string) => ctx.permissoes.has("*") || ctx.permissoes.has(p);
+  async function acesso(ctx: Ctx, input: z.infer<typeof base>, gravar = false) {
+    if (!tem(ctx, "pessoas.ler") || !tem(ctx, "pessoas.ver_dados_completos"))
+      throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para o Cliente 360." });
+    if (!config) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Ficha comercial não configurada." });
+    const empresa = (await config.acesso.empresas(ctx)).find((e) => e.id === input.empresaId);
+    const identidade = ctx.servicos.existe(NOME_SERVICO_IDENTIDADE)
+      ? await ctx.servicos.obter<ServicoIdentidade>(NOME_SERVICO_IDENTIDADE).resolver(ctx.tenantId, input.pessoaId)
+      : null;
+    const pessoaId = identidade?.pessoaId ?? input.pessoaId;
+    if (!empresa || !(await config.acesso.pessoaValida?.(ctx, empresa, pessoaId)))
+      throw new TRPCError({ code: "NOT_FOUND", message: "Cliente não disponível nesta empresa." });
+    if (gravar && !tem(ctx, "pessoas.ver_dados_completos"))
+      throw new TRPCError({ code: "FORBIDDEN", message: "A edição exige acesso aos dados completos do cliente." });
+    return { empresa, pessoaId, aliases: identidade?.aliases ?? [pessoaId] };
+  }
+  return router({
+    fila: procedimentoComPermissao("crm.comercial.ler")
+      .input(z.object({ empresaId: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        if (!config || !tem(ctx, "pessoas.ler") || !tem(ctx, "pessoas.ver_dados_completos"))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Sem acesso à fila de clientes." });
+        const empresa = (await config.acesso.empresas(ctx)).find((e) => e.id === input.empresaId);
+        if (!empresa) throw new TRPCError({ code: "FORBIDDEN", message: "Empresa indisponível." });
+        const lista = await fichas.listarEmpresa(ctx.tenantId, empresa.id),
+          retorno: {
+            id: string;
+            pessoaId: string;
+            objetivo: string;
+            etapa: string;
+            proximaAcao: string;
+            prazo: string;
+            vencida: boolean;
+          }[] = [];
+        for (const f of lista.slice(0, 500)) {
+          let pessoa = f.pessoaId;
+          if (ctx.servicos.existe(NOME_SERVICO_IDENTIDADE)) {
+            const r = await ctx.servicos
+              .obter<ServicoIdentidade>(NOME_SERVICO_IDENTIDADE)
+              .resolver(ctx.tenantId, pessoa);
+            if (!r) continue;
+            pessoa = r.pessoaId;
+          }
+          if (!(await config.acesso.pessoaValida?.(ctx, empresa, pessoa))) continue;
+          retorno.push({
+            id: f.id,
+            pessoaId: pessoa,
+            objetivo: f.dados.objetivo,
+            etapa: f.dados.etapa,
+            proximaAcao: f.dados.proximaAcao,
+            prazo: f.dados.prazoAcao,
+            vencida:
+              !["suspenso", "concluido"].includes(f.dados.etapa) && Date.parse(f.dados.prazoAcao) < agora().getTime(),
+          });
+        }
+        retorno.sort((a, b) => Number(b.vencida) - Number(a.vencida) || a.prazo.localeCompare(b.prazo));
+        return { itens: retorno, parcial: lista.length > 500 };
+      }),
+    painel: procedimentoComPermissao("crm.comercial.ler")
+      .input(base)
+      .query(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input),
+          ofertas = await config!.ofertas(ctx, a.empresa.id);
+        const lista = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))).flat();
+        let contato: { permitido: boolean; motivo?: string; liberadoEm?: string } = {
+          permitido: false,
+          motivo: "Limite de contato indisponível; conferir antes de abordar.",
+        };
+        if (ctx.servicos.existe(NOME_SERVICO_CONTATOS)) {
+          try {
+            const r = await ctx.servicos
+              .obter<ServicoContatos>(NOME_SERVICO_CONTATOS)
+              .consultar(ctx.tenantId, a.pessoaId);
+            contato = { permitido: r.permitido, motivo: r.motivo, liberadoEm: r.liberadoEm?.toISOString() };
+          } catch {
+            /* Mantém bloqueio se o diário do grupo estiver indisponível. */
+          }
+        }
+        const baseContato = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
+          ? await ctx.servicos
+              .obter<ServicoConsentimentos>(NOME_SERVICO_CONSENTIMENTOS)
+              .possuiBase(ctx.tenantId, a.pessoaId, "atendimento", a.empresa.id)
+              .catch(() => false)
+          : false;
+        if (!baseContato)
+          contato = { permitido: false, motivo: "Confirmar a base de atendimento no Cliente 360 antes de abordar." };
+        return {
+          interacoes: (await Promise.all(a.aliases.map((p) => fichas.interacoes(ctx.tenantId, a.empresa.id, p))))
+            .flat()
+            .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm))
+            .slice(0, 200),
+          empresa: a.empresa,
+          pessoaId: a.pessoaId,
+          podeGravar: tem(ctx, "crm.comercial.gravar") && tem(ctx, "pessoas.ver_dados_completos"),
+          responsaveis: await config!.acesso.responsaveis(ctx, a.empresa),
+          fichas: lista.map((f) => {
+            const analise = analisarFicha(f.dados, ofertas, agora());
+            const agendado = f.dados.naoContatarAntes && Date.parse(f.dados.naoContatarAntes) > agora().getTime();
+            const momento = agendado
+              ? `Aguardar o momento combinado: ${new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Cuiaba", dateStyle: "short", timeStyle: "short" }).format(new Date(f.dados.naoContatarAntes!))} (Cuiabá).`
+              : analise.encerrada
+                ? "Acompanhamento suspenso ou concluído."
+                : !f.dados.consentimentoContato
+                  ? "Confirmar autorização de contato com o cliente."
+                  : !contato.permitido
+                    ? (contato.motivo ?? "Aguardar limite de contato do grupo.")
+                    : `Pode preparar abordagem pelo canal e horário combinados (${f.dados.horarioContato || "horário a confirmar"}); confira disponibilidade antes do envio.`;
+            return {
+              ...f,
+              analise,
+              momentoContato: momento,
+              podePrepararContato: !agendado && !analise.encerrada && f.dados.consentimentoContato && contato.permitido,
+            };
+          }),
+          contato,
+          enviosExecutados: false,
+        };
+      }),
+    salvar: procedimentoComPermissao("crm.comercial.gravar")
+      .input(
+        base.extend({ chave: z.string().uuid(), versao: z.number().int().nonnegative(), dados: fichaClienteSchema }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        const responsaveis = await config!.acesso.responsaveis(ctx, a.empresa);
+        if (!responsaveis.some((r) => r.id === input.dados.responsavelId))
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Escolha um responsável ativo da empresa." });
+        const anteriores = (
+          await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))
+        ).flat();
+        const anterior = anteriores.find((f) => f.id === input.chave);
+        if (
+          anterior &&
+          anterior.autor !== ctx.usuarioId &&
+          anterior.dados.responsavelId !== ctx.usuarioId &&
+          !tem(ctx, "crm.comercial.configurar")
+        )
+          throw new TRPCError({ code: "FORBIDDEN", message: "Somente responsável ou gestor pode alterar esta ficha." });
+        let f: FichaCliente;
+        try {
+          f = await fichas.salvar(
+            ctx.tenantId,
+            a.empresa.id,
+            anterior?.pessoaId ?? a.pessoaId,
+            ctx.usuarioId ?? "equipe",
+            input,
+          );
+        } catch (e) {
+          if (e instanceof z.ZodError)
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Confira os campos da ficha." });
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Ficha indisponível ou alterada. Atualize antes de salvar.",
+          });
+        }
+        await ctx.eventos.publicar("crm.ficha.atualizada", ctx.tenantId, {
+          fichaId: f.id,
+          pessoaId: a.pessoaId,
+          empresaId: a.empresa.id,
+          versao: f.versao,
+        });
+        return f;
+      }),
+    registrarInteracao: procedimentoComPermissao("crm.comercial.gravar")
+      .input(base.extend({ dados: interacaoFichaSchema }))
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        let interacao: Awaited<ReturnType<typeof fichas.registrarInteracao>>;
+        try {
+          interacao = await fichas.registrarInteracao(
+            ctx.tenantId,
+            a.empresa.id,
+            a.pessoaId,
+            ctx.usuarioId ?? "equipe",
+            input.dados,
+          );
+        } catch {
+          throw new TRPCError({ code: "CONFLICT", message: "Confira a data e a chave desta interação." });
+        }
+        await ctx.eventos.publicar("crm.ficha.interacao", ctx.tenantId, {
+          pessoaId: a.pessoaId,
+          empresaId: a.empresa.id,
+          interacaoId: interacao.chave,
+        });
+        return interacao;
+      }),
+    historico: procedimentoComPermissao("crm.comercial.ler")
+      .input(base.extend({ id: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input);
+        return (
+          await Promise.all(a.aliases.map((p) => fichas.historico(ctx.tenantId, a.empresa.id, p, input.id)))
+        ).flat();
+      }),
+  });
+}

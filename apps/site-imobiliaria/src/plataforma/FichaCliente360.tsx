@@ -1,0 +1,775 @@
+import { type FormEvent, useState } from "react";
+import { Link } from "react-router-dom";
+import { api, mensagemErro } from "../lib/api";
+import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
+import { useCarregar } from "../lib/marca";
+import { Carregando, Erro } from "./comum";
+
+type Painel = Awaited<ReturnType<typeof api.crm.fichas.painel.query>>;
+type Ficha = Painel["fichas"][number];
+type Dados = Parameters<typeof api.crm.fichas.salvar.mutate>[0]["dados"];
+const dinheiro = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const objetivos = {
+  comprar: "Comprar",
+  alugar: "Alugar",
+  vender: "Vender imóvel",
+  locar: "Disponibilizar para locação",
+};
+const etapas = {
+  qualificar: "A qualificar",
+  busca: "Em busca / captação",
+  opcoes: "Opções apresentadas",
+  visita: "Visita",
+  proposta: "Proposta",
+  concluido: "Concluído",
+  suspenso: "Suspenso",
+};
+export default function FichaCliente360({
+  pessoaId,
+  empresas,
+}: {
+  pessoaId: string;
+  empresas: { empresaId: string; empresaNome: string; empresaTipo: string }[];
+}) {
+  const [empresa, setEmpresa] = useState(
+    empresas.find((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))?.empresaId ?? "",
+  );
+  return (
+    <section>
+      <h2>Ficha e oportunidades do cliente</h2>
+      <p>Demandas, captações, próximos passos e opções do acervo próprio. Cada demanda tem seu acompanhamento.</p>
+      <label>
+        Empresa do atendimento
+        <select value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
+          <option value="">Selecione</option>
+          {empresas
+            .filter((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))
+            .map((e) => (
+              <option key={e.empresaId} value={e.empresaId}>
+                {e.empresaNome}
+              </option>
+            ))}
+        </select>
+      </label>
+      {empresa ? (
+        <PainelFicha key={`${pessoaId}:${empresa}`} empresaId={empresa} pessoaId={pessoaId} />
+      ) : (
+        <p>É necessário vínculo confirmado com a empresa para abrir a ficha.</p>
+      )}
+    </section>
+  );
+}
+function PainelFicha({ empresaId, pessoaId }: { empresaId: string; pessoaId: string }) {
+  const r = useCarregar(() => api.crm.fichas.painel.query({ empresaId, pessoaId }), [empresaId, pessoaId]);
+  const [editor, setEditor] = useState<Ficha | "novo" | null>(null);
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando texto="Conferindo ficha e oportunidades…" />;
+  const p = r.dados;
+  return (
+    <>
+      <p>As opções são recalculadas ao abrir ou atualizar esta ficha. Nenhuma mensagem é enviada por esta tela.</p>
+      {p.podeGravar && (
+        <button className="plat-botao" type="button" onClick={() => setEditor("novo")}>
+          Nova demanda ou captação
+        </button>
+      )}
+      {editor && (
+        <EditorFicha
+          key={typeof editor === "string" ? "novo" : `${editor.id}:${editor.versao}`}
+          ficha={editor === "novo" ? undefined : editor}
+          painel={p}
+          aoSalvar={() => {
+            setEditor(null);
+            r.recarregar();
+          }}
+          cancelar={() => setEditor(null)}
+        />
+      )}
+      <InteracoesCliente painel={p} recarregar={r.recarregar} />
+      {!p.fichas.length && (
+        <p>Nenhuma ficha registrada. Cadastre o que este cliente procura ou o imóvel que deseja oferecer.</p>
+      )}
+      {p.fichas.map((f) => (
+        <article className="grupo-cartao" key={f.id}>
+          <h3>
+            {objetivos[f.dados.objetivo]} · {etapas[f.dados.etapa ?? "qualificar"]}
+          </h3>
+          <p>
+            {f.dados.cidade || "Cidade a confirmar"} · {f.dados.bairros?.join(", ") || "Bairros a confirmar"} ·{" "}
+            {f.dados.orcamentoMax ? `Limite ${dinheiro(f.dados.orcamentoMax)}` : "Orçamento a confirmar"}
+          </p>
+          <p>
+            <strong>Próxima ação:</strong> {f.dados.proximaAcao} · {new Date(f.dados.prazoAcao).toLocaleString("pt-BR")}{" "}
+            {f.analise.acaoVencida && <strong> · Vencida</strong>}
+          </p>
+          <p>
+            Responsável: {p.responsaveis.find((u) => u.id === f.dados.responsavelId)?.nome ?? "Revisar responsável"}
+          </p>
+          <p>
+            <strong>O que fazer:</strong> {f.analise.proximaAcao}
+          </p>
+          <p>
+            <strong>Quando abordar:</strong> {f.momentoContato}
+          </p>
+          {f.analise.perguntas.length > 0 && (
+            <ul>
+              {f.analise.perguntas.map((q) => (
+                <li key={q}>{q}</li>
+              ))}
+            </ul>
+          )}
+          {f.analise.captacao && f.dados.captacao && (
+            <dl>
+              {(
+                [
+                  ["proprietarioNome", "Proprietário"],
+                  ["proprietarioTelefone", "Telefone do proprietário"],
+                  ["enderecoPrivado", "Endereço privado"],
+                  ["energiaUc", "UC Energisa"],
+                  ["samaeUc", "UC SAMAE"],
+                  ["chaves", "Chaves"],
+                  ["situacaoImovel", "Situação interna"],
+                  ["negociacaoInterna", "Negociação interna"],
+                ] as const
+              ).map(([campo, rotulo]) => (
+                <div key={campo}>
+                  <dt>{rotulo}</dt>
+                  <dd>{f.dados.captacao?.[campo] || "A confirmar"}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {f.analise.captacao && (
+            <p>
+              Matrícula: {f.dados.captacao?.matricula ?? "pendente"} · Autorização:{" "}
+              {f.dados.captacao?.autorizacao ?? "pendente"}. Documento recebido exige conferência.
+            </p>
+          )}
+          {!f.analise.captacao && (
+            <>
+              <h4>Opções para conferir ({f.analise.totalCompativeis})</h4>
+              {f.analise.opcoes.length ? (
+                <ul>
+                  {f.analise.opcoes.map((o) => (
+                    <li key={o.id}>
+                      <Link to={`/plataforma/imoveis/${o.id}`}>
+                        {o.codigo} · {o.bairro}
+                      </Link>{" "}
+                      · {dinheiro(o.valorComparado)}
+                      <ul>
+                        {o.motivos.map((m) => (
+                          <li key={m}>{m}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Nenhuma opção confirmada para estes critérios. Revise as pendências e a necessidade de captação.</p>
+              )}
+              <p>
+                {f.analise.pendentes} imóveis com informação pendente · {f.analise.incompativeis} fora dos critérios.
+                Exigências não são ampliadas automaticamente.
+              </p>
+            </>
+          )}
+          {p.podeGravar && (
+            <button type="button" className="plat-botao sec" onClick={() => setEditor(f)}>
+              Editar ficha e próxima ação
+            </button>
+          )}
+          <HistoricoFicha empresaId={empresaId} pessoaId={pessoaId} id={f.id} />
+          <small>
+            Revisão {f.versao} · {new Date(f.atualizadoEm).toLocaleString("pt-BR")}
+          </small>
+        </article>
+      ))}
+      <Link to="/plataforma/documentos">Abrir documentos privados e conferência</Link>
+    </>
+  );
+}
+function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarregar: () => void }) {
+  const [tipo, setTipo] = useState<"ligacao" | "conversa" | "visita" | "email" | "anotacao">("ligacao"),
+    [direcao, setDirecao] = useState<"recebido" | "realizado" | "interno">("recebido"),
+    [texto, setTexto] = useState(""),
+    [erro, setErro] = useState(""),
+    [ocupado, setOcupado] = useState(false);
+  const [chave, setChave] = useState(() => crypto.randomUUID()),
+    [quando, setQuando] = useState(() => new Date().toISOString());
+  async function registrar(e: FormEvent) {
+    e.preventDefault();
+    if (ocupado) return;
+    setOcupado(true);
+    setErro("");
+    try {
+      await api.crm.fichas.registrarInteracao.mutate({
+        empresaId: p.empresa.id,
+        pessoaId: p.pessoaId,
+        dados: { chave, tipo, direcao, resumo: texto, ocorridoEm: quando },
+      });
+      setTexto("");
+      setChave(crypto.randomUUID());
+      setQuando(new Date().toISOString());
+      recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <section className="grupo-cartao">
+      <h3>Conversas e ligações</h3>
+      <p>Registre o atendimento realizado ou recebido. O registro é interno e não envia mensagens.</p>
+      {p.podeGravar && (
+        <form className="c360-ficha-editor" onSubmit={registrar}>
+          <fieldset disabled={ocupado}>
+            <legend>Novo registro de atendimento</legend>
+            <label>
+              Tipo de interação
+              <select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
+                {["ligacao", "conversa", "visita", "email", "anotacao"].map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Direção do atendimento
+              <select value={direcao} onChange={(e) => setDirecao(e.target.value as typeof direcao)}>
+                <option value="recebido">Recebido do cliente</option>
+                <option value="realizado">Contato realizado pela equipe</option>
+                <option value="interno">Anotação interna</option>
+              </select>
+            </label>
+            <label>
+              Data e hora do atendimento
+              <input
+                type="datetime-local"
+                required
+                value={new Date(new Date(quando).getTime() - new Date(quando).getTimezoneOffset() * 60000)
+                  .toISOString()
+                  .slice(0, 16)}
+                onChange={(e) => {
+                  if (e.target.value) setQuando(new Date(e.target.value).toISOString());
+                }}
+              />
+            </label>
+            <label>
+              Resumo da conversa
+              <textarea
+                required
+                minLength={3}
+                maxLength={2000}
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+              />
+            </label>
+          </fieldset>
+          {erro && <p role="alert">{erro}</p>}
+          <button type="submit" disabled={ocupado}>
+            Registrar atendimento
+          </button>
+        </form>
+      )}
+      <ol>
+        {p.interacoes.map((i) => (
+          <li key={i.chave}>
+            <strong>
+              {i.tipo} · {i.direcao}
+            </strong>{" "}
+            · {new Date(i.ocorridoEm).toLocaleString("pt-BR")}
+            <p>{i.resumo}</p>
+          </li>
+        ))}
+      </ol>
+      {p.interacoes.length === 0 && <p>Nenhuma interação registrada nesta ficha.</p>}
+    </section>
+  );
+}
+function HistoricoFicha(props: { empresaId: string; pessoaId: string; id: string }) {
+  const [abrir, setAbrir] = useState(false);
+  return (
+    <details onToggle={(e) => setAbrir(e.currentTarget.open)}>
+      <summary>Histórico da ficha</summary>
+      {abrir && <HistoricoDados {...props} />}
+    </details>
+  );
+}
+function HistoricoDados(props: { empresaId: string; pessoaId: string; id: string }) {
+  const r = useCarregar(() => api.crm.fichas.historico.query(props), [props.id]);
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  return (
+    <ol>
+      {r.dados?.map((f) => (
+        <li key={f.versao}>
+          Revisão {f.versao} · {new Date(f.atualizadoEm).toLocaleString("pt-BR")} · {f.dados.proximaAcao} · origem{" "}
+          {f.dados.origem}
+        </li>
+      ))}
+    </ol>
+  );
+}
+function EditorFicha({
+  ficha,
+  painel,
+  aoSalvar,
+  cancelar,
+}: {
+  ficha?: Ficha;
+  painel: Painel;
+  aoSalvar: () => void;
+  cancelar: () => void;
+}) {
+  const [chave] = useState(() => ficha?.id ?? crypto.randomUUID());
+  const [d, setD] = useState<Dados>(
+    () =>
+      ficha?.dados ?? {
+        objetivo: "comprar",
+        cidade: "Tangará da Serra",
+        responsavelId: painel.responsaveis[0]?.id ?? "",
+        proximaAcao: "Confirmar critérios com o cliente",
+        prazoAcao: new Date(Date.now() + 86400000).toISOString(),
+        etapa: "qualificar",
+        bairros: [],
+        tipos: [],
+        caracteristicas: [],
+        consentimentoContato: false,
+      },
+  );
+  const [ocupado, setOcupado] = useState(false),
+    [erro, setErro] = useState(""),
+    [previa, setPrevia] = useState<ReturnType<typeof extrairPreviaFicha> | null>(null),
+    [nomeArquivo, setNomeArquivo] = useState("");
+  const [origem, setOrigem] = useState<"pdf" | "texto" | "json">("texto");
+  const mudar = <K extends keyof Dados>(k: K, v: Dados[K]) => setD((atual) => ({ ...atual, [k]: v }));
+  const numero = (k: "orcamentoMin" | "orcamentoMax" | "quartosMin" | "vagasMin" | "areaMin", rotulo: string) => (
+    <label>
+      {rotulo}
+      <input
+        type="number"
+        min="0"
+        step={k.includes("Min") && ["quartosMin", "vagasMin"].includes(k) ? "1" : "0.01"}
+        value={d[k] ?? ""}
+        onChange={(e) => mudar(k, e.target.value === "" ? undefined : Number(e.target.value))}
+      />
+    </label>
+  );
+  async function salvar(e: FormEvent) {
+    e.preventDefault();
+    if (ocupado) return;
+    setOcupado(true);
+    setErro("");
+    try {
+      await api.crm.fichas.salvar.mutate({
+        empresaId: painel.empresa.id,
+        pessoaId: painel.pessoaId,
+        chave,
+        versao: ficha?.versao ?? 0,
+        dados: d,
+      });
+      aoSalvar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  async function importar(arquivo: File) {
+    setOcupado(true);
+    setErro("");
+    setPrevia(null);
+    try {
+      const texto = await lerArquivoFicha(arquivo);
+      setPrevia(extrairPreviaFicha(texto));
+      setNomeArquivo(arquivo.name);
+      setOrigem(/\.pdf$/i.test(arquivo.name) ? "pdf" : /\.json$/i.test(arquivo.name) ? "json" : "texto");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível ler a ficha.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+  const aplicar = () => {
+    if (!previa) return;
+    const c: CamposImportados = previa.campos;
+    setD((atual) => ({
+      ...atual,
+      ...c,
+      origem,
+      referenciaOrigem: nomeArquivo,
+      captacao: c.captacao ? { ...atual.captacao, ...c.captacao } : atual.captacao,
+    }));
+    setPrevia(null);
+  };
+  return (
+    <form className="grupo-cartao c360-ficha-editor" onSubmit={salvar}>
+      <h3>{ficha ? "Revisar ficha" : "Nova ficha"}</h3>
+      <fieldset disabled={ocupado}>
+        <legend>Digitação ou importação assistida</legend>
+        <label>
+          Importar ficha (PDF textual, TXT ou JSON; até 10 MB)
+          <input
+            type="file"
+            accept=".pdf,.txt,.json"
+            onChange={(e) => {
+              const a = e.target.files?.[0];
+              if (a) void importar(a);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <p>
+          A leitura ocorre no navegador. O arquivo não é anexado automaticamente. Confira os campos antes de aplicar e
+          salvar.
+        </p>
+        {previa && (
+          <section aria-label="Prévia da importação">
+            <h4>Campos encontrados</h4>
+            {previa.evidencias.length ? (
+              <>
+                <ul>
+                  {previa.evidencias.map((v) => (
+                    <li key={v.campo}>{v.trecho}</li>
+                  ))}
+                </ul>
+                <button type="button" onClick={aplicar}>
+                  Aplicar campos revisados ao formulário
+                </button>
+              </>
+            ) : (
+              <p>
+                Nenhum campo preenchido reconhecido. Complete a ficha abaixo; modelos vazios e imagens não são
+                transformados em dados inventados.
+              </p>
+            )}
+            <button type="button" onClick={() => setPrevia(null)}>
+              Descartar prévia
+            </button>
+          </section>
+        )}
+      </fieldset>
+      <fieldset disabled={ocupado}>
+        <legend>Necessidade e acompanhamento</legend>
+        <label>
+          Objetivo
+          <select value={d.objetivo} onChange={(e) => mudar("objetivo", e.target.value as Dados["objetivo"])}>
+            {Object.entries(objetivos).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Etapa
+          <select value={d.etapa} onChange={(e) => mudar("etapa", e.target.value as Dados["etapa"])}>
+            {Object.entries(etapas).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Cidade
+          <input maxLength={200} value={d.cidade ?? ""} onChange={(e) => mudar("cidade", e.target.value)} />
+        </label>
+        <label>
+          Bairros aceitos (separados por vírgula)
+          <input
+            value={d.bairros?.join(", ") ?? ""}
+            onChange={(e) =>
+              mudar(
+                "bairros",
+                e.target.value
+                  .split(",")
+                  .map((v) => v.trim())
+                  .filter(Boolean),
+              )
+            }
+          />
+        </label>
+        <label>
+          Tipo principal
+          <select
+            value={d.tipos?.[0] ?? ""}
+            onChange={(e) =>
+              mudar("tipos", e.target.value ? [e.target.value as NonNullable<Dados["tipos"]>[number]] : [])
+            }
+          >
+            <option value="">A confirmar</option>
+            {[
+              "casa",
+              "apartamento",
+              "terreno",
+              "sitio",
+              "chacara",
+              "fazenda",
+              "sala_comercial",
+              "casa_condominio",
+              "predio_comercial",
+              "outro",
+              "barracao",
+              "sobrado",
+              "kitnet",
+            ].map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        {numero(
+          "orcamentoMax",
+          d.objetivo === "alugar" ? "Teto mensal com condomínio e IPTU (R$)" : "Orçamento máximo (R$)",
+        )}
+        {numero("orcamentoMin", "Orçamento mínimo opcional (R$)")}
+        {numero("quartosMin", "Quartos mínimos")}
+        {numero("vagasMin", "Vagas mínimas")}
+        {numero("areaMin", "Área construída mínima (m²)")}
+        <label>
+          Características obrigatórias (separadas por vírgula)
+          <input
+            value={d.caracteristicas?.join(", ") ?? ""}
+            onChange={(e) =>
+              mudar(
+                "caracteristicas",
+                e.target.value
+                  .split(",")
+                  .map((v) => v.trim())
+                  .filter(Boolean),
+              )
+            }
+          />
+        </label>
+        <label>
+          Preferências negociáveis
+          <textarea
+            maxLength={1000}
+            value={d.preferencias ?? ""}
+            onChange={(e) => mudar("preferencias", e.target.value)}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={d.necessitaFinanciamento ?? false}
+            onChange={(e) => mudar("necessitaFinanciamento", e.target.checked)}
+          />
+          Precisa de financiamento (sujeito à análise, sem aprovação presumida)
+        </label>
+        <label>
+          Data pretendida
+          <input
+            type="date"
+            value={d.prazoPretendido ?? ""}
+            onChange={(e) => mudar("prazoPretendido", e.target.value || undefined)}
+          />
+        </label>
+      </fieldset>
+      {["vender", "locar"].includes(d.objetivo) && (
+        <fieldset disabled={ocupado}>
+          <legend>Captação do imóvel — uso interno da equipe</legend>
+          {(
+            [
+              ["proprietarioNome", "Nome do proprietário"],
+              ["proprietarioTelefone", "Telefone do proprietário"],
+              ["enderecoPrivado", "Endereço privado do imóvel"],
+              ["energiaUc", "UC Energisa"],
+              ["samaeUc", "UC SAMAE"],
+              ["chaves", "Chaves e acesso para visita"],
+              ["situacaoImovel", "Situação interna do imóvel"],
+              ["negociacaoInterna", "Observações privadas da negociação"],
+              ["pintura", "Condições de pintura"],
+            ] as const
+          ).map(([campo, rotulo]) => (
+            <label key={campo}>
+              {rotulo}
+              <input
+                maxLength={
+                  campo === "situacaoImovel" || campo === "negociacaoInterna"
+                    ? 1000
+                    : campo === "enderecoPrivado" || campo === "pintura"
+                      ? 500
+                      : 200
+                }
+                value={d.captacao?.[campo] ?? ""}
+                onChange={(e) => mudar("captacao", { ...d.captacao, [campo]: e.target.value })}
+              />
+            </label>
+          ))}
+          {(
+            [
+              ["valorPretendido", "Valor pretendido (R$)"],
+              ["condominio", "Condomínio (R$)"],
+              ["iptuAnual", "IPTU anual (R$)"],
+              ["areaTerreno", "Área do terreno (m²)"],
+              ["areaConstruida", "Área construída (m²)"],
+            ] as const
+          ).map(([campo, rotulo]) => (
+            <label key={campo}>
+              {rotulo}
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={d.captacao?.[campo] ?? ""}
+                onChange={(e) =>
+                  mudar("captacao", {
+                    ...d.captacao,
+                    [campo]: e.target.value === "" ? undefined : Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+          ))}
+          <label>
+            Referência do imóvel (código)
+            <input
+              value={d.captacao?.codigoImovel ?? ""}
+              onChange={(e) => mudar("captacao", { ...d.captacao, codigoImovel: e.target.value })}
+            />
+          </label>
+          <label>
+            Situação da matrícula
+            <select
+              value={d.captacao?.matricula ?? "pendente"}
+              onChange={(e) =>
+                mudar("captacao", {
+                  ...d.captacao,
+                  matricula: e.target.value as "pendente" | "recebida" | "conferida" | "nao_aplicavel",
+                })
+              }
+            >
+              {["pendente", "recebida", "conferida", "nao_aplicavel"].map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Autorização do proprietário
+            <select
+              value={d.captacao?.autorizacao ?? "pendente"}
+              onChange={(e) =>
+                mudar("captacao", {
+                  ...d.captacao,
+                  autorizacao: e.target.value as "pendente" | "recebida" | "conferida",
+                })
+              }
+            >
+              {["pendente", "recebida", "conferida"].map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
+      )}
+      <fieldset disabled={ocupado}>
+        <legend>Quem atende e quando</legend>
+        <label>
+          Responsável
+          <select required value={d.responsavelId} onChange={(e) => mudar("responsavelId", e.target.value)}>
+            <option value="">Selecione</option>
+            {painel.responsaveis.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Próxima ação
+          <input
+            required
+            minLength={3}
+            maxLength={300}
+            value={d.proximaAcao}
+            onChange={(e) => mudar("proximaAcao", e.target.value)}
+          />
+        </label>
+        <label>
+          Prazo da ação
+          <input
+            type="datetime-local"
+            required
+            value={new Date(new Date(d.prazoAcao).getTime() - new Date(d.prazoAcao).getTimezoneOffset() * 60000)
+              .toISOString()
+              .slice(0, 16)}
+            onChange={(e) => {
+              if (e.target.value) mudar("prazoAcao", new Date(e.target.value).toISOString());
+            }}
+          />
+        </label>
+        <label>
+          Canal preferido
+          <select value={d.canal ?? "whatsapp"} onChange={(e) => mudar("canal", e.target.value as Dados["canal"])}>
+            {["whatsapp", "email", "telefone", "presencial"].map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Não contatar antes de
+          <input
+            type="datetime-local"
+            value={
+              d.naoContatarAntes
+                ? new Date(
+                    new Date(d.naoContatarAntes).getTime() - new Date(d.naoContatarAntes).getTimezoneOffset() * 60000,
+                  )
+                    .toISOString()
+                    .slice(0, 16)
+                : ""
+            }
+            onChange={(e) =>
+              mudar("naoContatarAntes", e.target.value ? new Date(e.target.value).toISOString() : undefined)
+            }
+          />
+        </label>
+        <label>
+          Horário combinado
+          <input
+            maxLength={200}
+            value={d.horarioContato ?? ""}
+            onChange={(e) => mudar("horarioContato", e.target.value)}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={d.consentimentoContato ?? false}
+            onChange={(e) => mudar("consentimentoContato", e.target.checked)}
+          />
+          Cliente autorizou contato sobre esta demanda (confirmado pela equipe)
+        </label>
+        <label>
+          Observações do atendimento
+          <textarea
+            maxLength={2000}
+            value={d.observacoes ?? ""}
+            onChange={(e) => mudar("observacoes", e.target.value)}
+          />
+        </label>
+        <p>
+          Use Documentos para CPF, RG, comprovantes e dados financeiros privados. Esta ficha não autoriza ofertas de
+          outras empresas.
+        </p>
+      </fieldset>
+      {erro && <p role="alert">{erro}</p>}
+      <button className="plat-botao" disabled={ocupado} type="submit">
+        {ocupado ? "Processando…" : "Salvar ficha revisada"}
+      </button>
+      <button className="plat-botao sec" type="button" disabled={ocupado} onClick={cancelar}>
+        Cancelar edição
+      </button>
+    </form>
+  );
+}
