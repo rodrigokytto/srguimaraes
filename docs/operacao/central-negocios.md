@@ -76,3 +76,15 @@ Configurações e homologações já exigidas pelos canais, fontes e financeiro 
 ## Verificação da entrega
 
 Foram incluídos testes de domínio, autorização, fontes comerciais, concorrência e isolamento em PostgreSQL, além de jornadas de computador e celular para imobiliária, construtora e terrenos. A publicação só deve usar a imagem examinada e preservar a revisão vigente, com conferência autenticada de leitura após a promoção. O relatório de publicação registra os identificadores e resultados efetivos.
+
+## Inteligência regional e concorrência
+
+A central imobiliária apresenta o recorte de 12 municípios de Tangará da Serra e região. A consulta usa somente os registros persistidos do radar de mercado. **Reanalisar dados disponíveis** não busca novos anúncios nem envia mensagens. A leitura exige `integracoes.ler` além do acesso à central.
+
+Os indicadores distinguem anúncios próprios, anúncios externos recentes, empresas identificadas no catálogo e empresas com anúncios observados. O catálogo inicial contém 16 referências públicas e pode ser ampliado após pesquisa. Essas contagens não representam todos os concorrentes, imóveis únicos ou compradores do mercado. Municípios sem ofertas externas são lacunas de cobertura, não ausência de negócios.
+
+Fontes desligadas, sem sucesso, com mais de 48 horas ou falha posterior ficam explícitas. Os candidatos de parceria usam comparação já existente com pelo menos três anúncios do próprio acervo, mesmo recorte e diferença por m² de pelo menos 15%, sem possível duplicado ou leilão. Isso não é laudo nem garantia de preço ou margem. O botão **Atualizar oportunidades** leva os candidatos atuais para a frente **Parcerias e ofertas do mercado**, com disponibilidade, interesse, documentação e autorização pendentes de conferência. Nenhuma oferta de terceiros vira automaticamente imóvel da carteira.
+
+O filtro de município mostra cobertura e empresas do catálogo naquele município de referência. Uma empresa pode atuar em outras cidades. Links da evidência e, quando existente, do nó já projetado no grafo permitem aprofundar a investigação. A nova consulta não cria nós nem declara sincronização inexistente. O serviço regional respeita tenant e empresa; nenhum cliente é compartilhado entre empresas.
+
+Pesquisa e limites: `docs/pesquisa/NEGOCIOS-REGIONAIS-20261027.md`. As fontes complementares de planejamento público continuam referências documentais, sem serem apresentadas como novas APIs ativas nesta entrega.

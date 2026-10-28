@@ -4,6 +4,7 @@ import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import { NegocioEditor } from "./NegociosEditor";
+import { NegociosRegional } from "./NegociosRegional";
 import { PrioridadesNegocios } from "./PrioridadesOperacionais";
 import "./grupo.css";
 import "./negocios.css";
@@ -46,6 +47,7 @@ export default function Negocios() {
               ))}
             </select>
           </label>
+          {empresa.origem === "imobiliaria" && <NegociosRegional key={`regional:${empresa.id}`} />}
           <Painel key={empresa.id} empresaId={empresa.id} />
         </>
       )}
