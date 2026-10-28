@@ -5,6 +5,7 @@ import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { type CobrancaExterna, centavos, dia, moeda, nomes, type PainelCliente, requisicao } from "./api";
 import { Formulario, Mensagem, Situacao, Vazio } from "./comum";
+import { DocumentosCreditoCliente } from "./DocumentosCreditoCliente";
 import "./portal.css";
 
 const abas = [
@@ -633,6 +634,7 @@ export default function PortalCliente() {
                               }[d.situacao]
                             }
                           </p>
+                          <DocumentosCreditoCliente dossie={d.id} />
                           {d.instituicoes.map((i) => (
                             <p key={i.instituicao}>
                               {i.instituicao} ·{" "}

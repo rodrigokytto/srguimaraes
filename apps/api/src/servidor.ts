@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
   type AppRouter,
   appRouter,
@@ -20,6 +21,7 @@ import {
   conexaoPostgres,
   credito,
   dadosIniciais,
+  documentos,
   estadoPersistente,
   fiscal,
   imobiliaria,
@@ -62,8 +64,15 @@ const habilitados = (
   .filter(Boolean);
 
 // Eventos com outbox no schema integracoes: o que falhar num consumidor pode ser reprocessado.
-const { banco, pool: poolBase } = conectar(urlBanco);
-if (producaoEstrita) await validarPapelBanco(poolBase);
+const { banco, pool: poolBase } = conectar(urlBanco, opcoesPoolBanco());
+if (producaoEstrita) {
+  await validarPapelBanco(poolBase);
+  try {
+    console.info(JSON.stringify({ evento: "capacidade_banco", ...(await capacidadeBanco(poolBase)) }));
+  } catch {
+    console.info(JSON.stringify({ evento: "capacidade_banco", estado: "diagnostico_indisponivel" }));
+  }
+}
 const eventos = new BarramentoOutbox(registros("integracoes"));
 const servicos = new RegistroServicos();
 servicos.registrar("portal.fechamento", { obter: (t: string, e: string, c: string) => portal.fechamento(t, e, c) });
@@ -407,6 +416,19 @@ await registrarImoveisMidia(app, {
   habilitado: () => ativos.has("imobiliaria"),
 });
 await registrarPortal(app, {
+  relacionamentoCredito: async (tenant, andamento) => {
+    if (!ativos.has("pessoas") || !ativos.has("crm")) throw new Error("Relacionamento indisponível.");
+    const identidade = await pessoas.servico.identidade(tenant, andamento.pessoaId);
+    if (!identidade) throw new Error("Titular indisponível.");
+    const dado = { ...andamento, pessoaId: identidade.pessoaId };
+    await pessoas.servico.registrarAndamentoCredito(tenant, dado);
+    await moduloCrm.andamentosCredito.receber(tenant, dado);
+  },
+  documentosCredito: {
+    servico: documentos.servico,
+    habilitado: () => ativos.has("documentos") && (!producaoEstrita || portal.persistente),
+    pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
+  },
   creditoIntegrado: {
     ativo: () => ativos.has("credito") && ativos.has("documentos"),
     receber: (t, e, d) => credito.entradaPortal.receber(t, e, d),
@@ -876,6 +898,7 @@ if (pastaSite && existsSync(pastaSite)) {
   const tipos: Record<string, string> = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript",
+    ".mjs": "text/javascript",
     ".css": "text/css",
     ".svg": "image/svg+xml",
     ".woff2": "font/woff2",

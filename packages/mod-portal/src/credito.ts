@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { ErroPortal } from "./erro.ts";
 import type { EscopoPortal } from "./tipos-bancarios.ts";
@@ -94,6 +94,17 @@ export type DossieCredito = z.infer<typeof entradaDossie> & {
   instituicoes: (Omit<Retorno, "acao" | "versao"> & { registradoPor: string; registradoEm: string })[];
   historico: { ator: string; acao: string; evidencia: string; em: string; versao: number; detalhes?: unknown }[];
 };
+/** Projeção operacional: nunca contém renda, documentos, parecer ou decisão bancária. */
+export type AndamentoCredito = {
+  dossieId: string;
+  empresaId: string;
+  pessoaId: string;
+  versao: number;
+  ocorridoEm: string;
+  etapa: "documentacao" | "revisao" | "acompanhamento" | "encerrado";
+};
+type PendenciaRelacionamento = { dossieId: string; versao: number; entregue: number };
+
 /** Orquestração interna. Não consulta bureau nem executa concessão ou transação bancária. */
 export class MesaCredito {
   private repo: RepositorioRegistros;
@@ -107,6 +118,69 @@ export class MesaCredito {
   private verificar() {
     if (this.producao && this.repo.modo !== "postgres")
       throw new ErroPortal("Mesa de crédito exige persistência em produção.", 503);
+  }
+  private async agendarRelacionamento(tx: TransacaoRegistros, d: DossieCredito) {
+    const anterior = await tx.obter<PendenciaRelacionamento>("credito_relacionamento", d.id, d.empresa);
+    await tx.salvar("credito_relacionamento", d.id, d.empresa, {
+      dossieId: d.id,
+      versao: d.versao,
+      entregue: anterior?.entregue ?? 0,
+    } satisfies PendenciaRelacionamento);
+  }
+  /** Reconcilia também dossiês anteriores à integração. Falha de destino mantém a entrega pendente. */
+  async sincronizarRelacionamento(e: EscopoPortal, entregar: (d: AndamentoCredito) => Promise<void>) {
+    this.verificar();
+    const fila = await this.repo.transacao(e.tenant, async (tx) => {
+      const saida: AndamentoCredito[] = [];
+      let semVinculo = 0;
+      for (const d of await tx.listar<DossieCredito>("credito_dossie", e.empresa)) {
+        const anterior = await tx.obter<PendenciaRelacionamento>("credito_relacionamento", d.id, e.empresa);
+        if (anterior && anterior.entregue >= d.versao) continue;
+        if (!anterior) await this.agendarRelacionamento(tx, d);
+        const cliente = await tx.obter<{ empresa: string; ativo: boolean; pessoaId?: string }>(
+          "cliente",
+          d.clienteId,
+          e.empresa,
+        );
+        if (!cliente?.ativo || cliente.empresa !== e.empresa || !cliente.pessoaId) {
+          semVinculo++;
+          continue;
+        }
+        saida.push({
+          dossieId: d.id,
+          empresaId: e.empresa,
+          pessoaId: cliente.pessoaId,
+          versao: d.versao,
+          ocorridoEm: d.atualizadoEm,
+          etapa:
+            d.situacao === "aprovada_internamente"
+              ? "acompanhamento"
+              : ["cancelada", "recusada_internamente"].includes(d.situacao)
+                ? "encerrado"
+                : (d.situacao as "documentacao" | "revisao"),
+        });
+      }
+      return { saida, semVinculo };
+    });
+    let sincronizados = 0,
+      falhas = 0;
+    for (const item of fila.saida) {
+      try {
+        await entregar(item);
+        await this.repo.transacao(e.tenant, async (tx) => {
+          const registro = await tx.obter<PendenciaRelacionamento>("credito_relacionamento", item.dossieId, e.empresa);
+          if (registro)
+            await tx.salvar("credito_relacionamento", item.dossieId, e.empresa, {
+              ...registro,
+              entregue: Math.max(registro.entregue, item.versao),
+            });
+        });
+        sincronizados++;
+      } catch {
+        falhas++;
+      }
+    }
+    return { sincronizados, semVinculo: fila.semVinculo, falhas, pendente: fila.semVinculo + falhas > 0 };
   }
   async listar(e: EscopoPortal) {
     this.verificar();
@@ -144,6 +218,7 @@ export class MesaCredito {
         historico: [{ ator: e.ator, acao: "criar", evidencia: "Dossiê criado pela equipe financeira.", em, versao: 1 }],
       };
       await tx.salvar("credito_dossie", r.id, e.empresa, r);
+      await this.agendarRelacionamento(tx, r);
       return r;
     });
   }
@@ -274,6 +349,7 @@ export class MesaCredito {
         detalhes: c,
       });
       await tx.salvar("credito_dossie", id, e.empresa, d);
+      await this.agendarRelacionamento(tx, d);
       return d;
     });
   }

@@ -527,3 +527,34 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.c360-ficha-editor fieldset {
+  border: 1px solid var(--plat-borda, #cbd5d1);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+.c360-ficha-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.c360-ficha-editor input:not([type="checkbox"]),
+.c360-ficha-editor select,
+.c360-ficha-editor textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem;
+  border: 1px solid #b7c8c0;
+  border-radius: 6px;
+  font: inherit;
+}
+.c360-ficha-editor fieldset > p,
+.c360-ficha-editor fieldset > section {
+  grid-column: 1 / -1;
+}

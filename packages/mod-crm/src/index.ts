@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import { type Banco, comTenant, RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
-import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
+import {
+  NOME_SERVICO_CONSENTIMENTOS,
+  NOME_SERVICO_IDENTIDADE,
+  type ServicoConsentimentos,
+  type ServicoIdentidade,
+} from "@plataforma/mod-core";
 import {
   type ContextoPlataforma,
   type DependenciasModulo,
@@ -19,14 +24,18 @@ import {
   type EntradaAcaoComercial,
   motivoAcaoComercial,
 } from "./acoes-comerciais.ts";
+import { AndamentosCreditoCrm } from "./andamento-credito.ts";
 import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import { fechamentoRouter } from "./fechamento.ts";
+import type { InteracaoFicha } from "./ficha-cliente.ts";
+import { type ConfigFichaCliente, criarRotasFichaCliente } from "./ficha-cliente-router.ts";
 import { CentralNegocios } from "./negocios.ts";
 import { type ConfigNegocios, criarRotasNegocios } from "./negocios-router.ts";
 import { exigeConsentimentoGrupo } from "./regras.ts";
 import { funis, oportunidades, reservasContato } from "./schema.ts";
 
 export { type AcaoComercial, AcoesComerciais, type EntradaAcaoComercial } from "./acoes-comerciais.ts";
+export * from "./andamento-credito.ts";
 export * from "./contatos.ts";
 export * from "./fechamento.ts";
 
@@ -35,6 +44,7 @@ export type FonteComercial =
   | { origem: EntradaAcaoComercial["origem"]; indisponivel: true };
 
 interface ConfigComercial {
+  fichaCliente?: ConfigFichaCliente;
   negocios?: ConfigNegocios;
   producao?: boolean;
   prepararContato?: (
@@ -51,6 +61,8 @@ interface ConfigComercial {
   fontes?: (ctx: Ctx, empresa: string) => Promise<FonteComercial[]>;
 }
 
+export * from "./ficha-cliente.ts";
+export * from "./ficha-cliente-router.ts";
 export * from "./negocios.ts";
 export * from "./negocios-router.ts";
 export * from "./regras.ts";
@@ -128,6 +140,7 @@ async function criarOportunidade(ctx: Ctx, input: z.infer<typeof entradaOportuni
 
 function criarRouterCrm(
   comercial: AcoesComerciais,
+  andamentosCredito: AndamentosCreditoCrm,
   config: ConfigComercial,
   negocios: ReturnType<typeof criarRotasNegocios>["rotas"],
 ) {
@@ -285,6 +298,20 @@ function criarRouterCrm(
   });
   const roteador = router({
     negocios,
+    andamentosCredito: procedimentoComPermissao("crm.ler")
+      .input(z.strictObject({ empresaId: z.string().uuid(), pessoaId: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        await autorizar(ctx, input.empresaId);
+        const vinculos = ctx.servicos.obter<ServicoVinculos>(SERVICO_VINCULOS);
+        if (!(await vinculos.empresasDaPessoa(ctx.tenantId, input.pessoaId)).includes(input.empresaId))
+          throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa não disponível nesta empresa." });
+        const identidade = await ctx.servicos
+          .obter<ServicoIdentidade>(NOME_SERVICO_IDENTIDADE)
+          .resolver(ctx.tenantId, input.pessoaId);
+        if (!identidade) throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa indisponível." });
+        return andamentosCredito.listar(ctx.tenantId, input.empresaId, identidade.aliases);
+      }),
+    fichas: criarRotasFichaCliente(config.repositorio ?? new RegistrosMemoria(), config.fichaCliente, config.agora),
     comercial: comercialRouter,
     fechamento: fechamentoRouter,
     funis: router({
@@ -459,12 +486,13 @@ const ferramentaRegistrarInteresse: FerramentaAgente = {
 export function criarModuloCrm(config: ConfigComercial = {}) {
   const comercialRepositorio = config.repositorio ?? new RegistrosMemoria();
   const comercial = new AcoesComerciais(comercialRepositorio, config.agora);
+  const andamentosCredito = new AndamentosCreditoCrm(comercialRepositorio);
   const centralNegocios = new CentralNegocios(comercialRepositorio, config.agora, config.producao);
   const negocios = criarRotasNegocios(
     centralNegocios,
     config.negocios ?? { empresas: async () => [], fontes: async () => [], responsaveis: async () => [] },
   );
-  const { roteador, atualizar, empresas } = criarRouterCrm(comercial, config, negocios.rotas);
+  const { roteador, atualizar, empresas } = criarRouterCrm(comercial, andamentosCredito, config, negocios.rotas);
   let deps: DependenciasModulo | undefined;
   const identidade = (valor: string) => {
     const h = createHash("sha256").update(valor).digest("hex");
@@ -501,12 +529,30 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
       "crm.comercial.configurar",
       "crm.contato.gravar",
     ],
-    eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
+    eventosPublicados: [
+      "crm.oportunidade.criada",
+      "crm.oportunidade.movida",
+      "crm.ficha.atualizada",
+      "crm.ficha.interacao",
+    ],
     router: roteador,
     ferramentas: [negocios.ferramenta, ferramentaPodeContatar, ferramentaRegistrarInteresse],
     iniciar(d) {
       deps = d;
       d.servicos.registrar("crm.acoes.comerciais", { atualizar, empresas });
+      d.servicos.registrar("crm.fichas.contatos", {
+        listar: (tenantId: string, pessoas: string[]) =>
+          comercialRepositorio.transacao(tenantId, async (tx) =>
+            (await tx.listar<InteracaoFicha>("ficha_cliente_interacao"))
+              .filter((i) => pessoas.includes(i.pessoaId) && i.direcao === "realizado" && i.tipo !== "anotacao")
+              .map((i) => ({
+                chave: `ficha:${i.chave}`,
+                pessoaId: i.pessoaId,
+                empresaId: i.empresaId,
+                ocorridaEm: new Date(i.ocorridoEm),
+              })),
+          ),
+      });
       // Diário único de contatos do grupo: Canais e CRM reservam aqui (4 em 30 dias, 48 h).
       d.servicos.registrar(NOME_SERVICO_CONTATOS, criarServicoContatos(d.db as Banco, d.servicos));
     },
@@ -679,6 +725,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
     ...modulo,
     router: roteador,
     comercial,
+    andamentosCredito,
     centralNegocios,
     atualizarComercial: atualizar,
     empresasComerciais: empresas,

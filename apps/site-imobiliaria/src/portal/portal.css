@@ -535,3 +535,33 @@
   display: grid;
   gap: 6px;
 }
+
+.portal-anexos-credito {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #b7cbd1;
+  border-radius: 0.75rem;
+  background: #f6faf9;
+  overflow-wrap: anywhere;
+}
+.portal-anexos-credito input[type="file"] {
+  max-width: 100%;
+  min-width: 0;
+}
+.portal-anexos-credito details {
+  margin-top: 1rem;
+}
+.portal-anexos-credito summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.portal-marcar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  line-height: 1.5;
+}
+.portal-marcar input {
+  margin-top: 0.35rem;
+  flex: 0 0 auto;
+}

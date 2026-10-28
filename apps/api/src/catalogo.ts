@@ -62,6 +62,7 @@ import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
+import { opcoesPoolBanco } from "./capacidade-banco.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
@@ -88,7 +89,9 @@ import {
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
-  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL
+    ? conectar(process.env.DATABASE_URL, opcoesPoolBanco())
+    : null;
 export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
@@ -132,7 +135,10 @@ export function dadosIniciais() {
 
 function repositorioImobiliaria(): RepositorioImobiliaria {
   if (process.env.IMOB_REPOSITORIO === "postgres") {
-    const c = conectar(process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma");
+    const c = conectar(
+      process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma",
+      opcoesPoolBanco(),
+    );
     conexaoPostgres = c.pool;
     bancoPostgres = c.banco;
     return new RepositorioPostgres(c.banco);
@@ -703,6 +709,41 @@ export const moduloCrm = criarModuloCrm({
     site: process.env.IMOB_SITE_PADRAO ?? "casanova",
     resolverEmpresa,
   }),
+  fichaCliente: {
+    acesso: configurarNegocios({
+      imobiliaria,
+      construtora,
+      pessoas: () => pessoas,
+      usuarios,
+      portal,
+      site: process.env.IMOB_SITE_PADRAO ?? "casanova",
+      resolverEmpresa,
+    }),
+    async ofertas(ctx, empresaId) {
+      const empresa = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "casanova");
+      if (empresa?.id !== empresaId) return [];
+      const estoque = await imobiliaria.repositorio.listarImoveis(ctx.tenantId, empresaId, ["publicado"]);
+      return estoque.map((i) => ({
+        id: i.id,
+        codigo: i.codigo,
+        tipo: i.tipo,
+        cidade: i.cidade,
+        bairro: i.bairro,
+        finalidades: i.finalidades,
+        precoVenda: i.precoVenda,
+        precoAluguel: i.precoAluguel,
+        valorCondominio: i.valorCondominio,
+        iptuAnual: i.iptuAnual,
+        quartos: i.quartos,
+        vagas: i.vagas,
+        areaConstruida: i.areaConstruida,
+        areaTerreno: i.areaTerreno,
+        caracteristicas: i.caracteristicas,
+        aceitaFinanciamento: i.aceitaFinanciamento,
+        atualizadoEm: new Date(i.atualizadoEm).toISOString(),
+      }));
+    },
+  },
   repositorio: registros("crm"),
   nomeResponsavel: (tenant, id) => usuarios.nome(tenant, id),
   async prepararContato(ctx, empresa, acao) {
@@ -938,9 +979,11 @@ export type {
   AnaliseCredito,
   AnaliseEmprestimo,
   CobrancaExterna,
+  ComparacaoInstituicoes,
   ConexaoBancaria,
   DossieCredito,
   PainelCliente,
   PlanoDossie,
   ResumoPortal,
 } from "@plataforma/mod-portal";
+export type { PainelDocumentosCreditoCliente, ResultadoEnvioDocumentoCliente } from "./documentos-credito-cliente.ts";

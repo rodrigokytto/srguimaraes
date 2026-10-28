@@ -55,9 +55,13 @@ export function criarServicoContatos(db: Banco, servicos: RegistroServicos, agor
   }
   async function decidir(t: string, pessoaId: string, pedido?: PedidoContato): Promise<ResultadoContato> {
     const pessoa = await identidade(t, pessoaId);
+    const registrosFicha = servicos.existe("crm.fichas.contatos")
+      ? await servicos.obter<HistoricoCanais>("crm.fichas.contatos").listar(t, pessoa.aliases)
+      : [];
     const externo = servicos.existe(NOME_HISTORICO_CANAIS)
       ? await servicos.obter<HistoricoCanais>(NOME_HISTORICO_CANAIS).listar(t, pessoa.aliases)
       : [];
+    externo.push(...registrosFicha);
     return comTenant(db, t, async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`crm:contato:${t}:${pessoa.pessoaId}`},0))`);
       const [anterior] = pedido

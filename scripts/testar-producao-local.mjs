@@ -136,34 +136,39 @@ try {
   });
   const runtime = url.replace("postgres@", "plataforma_app@"),
     endereco = `http://localhost:${portaHttp}`;
-  servidor = spawn(process.execPath, [join(imagem, "dist/servidor.mjs")], {
-    cwd: raiz,
-    env: {
-      ...process.env,
-      ...envBase,
-      DATABASE_URL: runtime,
-      MIGRACAO_DATABASE_URL: "",
-      AMBIENTE_IMPLANTACAO: "producao",
-      NODE_ENV: "production",
-      MIGRACOES_MODO: "verificar",
-      IMOB_REPOSITORIO: "postgres",
-      GRUPO_REPOSITORIO: "postgres",
-      SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
-      PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
-      PORT: String(portaHttp),
-      SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
-      IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
-      MODULOS_HABILITADOS:
-        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes",
-      IMOB_ESTADO_GCS: "",
-      IMOB_ACERVO: "",
-      AUTOMACAO_AGENDADA: "0",
-      // Lista efetiva de produção sem bucket: Documentos e Crédito aguardam ativação conjunta.
-      DOCUMENTOS_GCS: "",
-      LEILOES_CARGA_INICIAL: "0",
+  // Respostas externas determinísticas somente neste processo de teste local. A imagem não inclui fixtures.
+  servidor = spawn(
+    process.execPath,
+    ["--import", join(raiz, "e2e/fixtures/bcb-credito.mjs"), join(imagem, "dist/servidor.mjs")],
+    {
+      cwd: raiz,
+      env: {
+        ...process.env,
+        ...envBase,
+        DATABASE_URL: runtime,
+        MIGRACAO_DATABASE_URL: "",
+        AMBIENTE_IMPLANTACAO: "producao",
+        NODE_ENV: "production",
+        MIGRACOES_MODO: "verificar",
+        IMOB_REPOSITORIO: "postgres",
+        GRUPO_REPOSITORIO: "postgres",
+        SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
+        PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
+        PORT: String(portaHttp),
+        SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
+        IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
+        MODULOS_HABILITADOS:
+          "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes",
+        IMOB_ESTADO_GCS: "",
+        IMOB_ACERVO: "",
+        AUTOMACAO_AGENDADA: "0",
+        // Lista efetiva de produção sem bucket: Documentos e Crédito aguardam ativação conjunta.
+        DOCUMENTOS_GCS: "",
+        LEILOES_CARGA_INICIAL: "0",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
     },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  );
   servidor.stdout.on("data", (b) => logApp.push(b));
   servidor.stderr.on("data", (b) => logApp.push(b));
   let pronto = false;

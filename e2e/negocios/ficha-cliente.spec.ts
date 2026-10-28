@@ -1,0 +1,105 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+
+function pdfFicha() {
+  const linhas = ["Objetivo: alugar", "Cidade: Tangara da Serra", "Orcamento maximo: R$ 2.200,00", "Quartos: 2"];
+  const conteudo = `BT /F1 12 Tf 40 780 Td ${linhas.map((s, i) => `${i ? "0 -24 Td " : ""}(${s}) Tj`).join("\n")} ET`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Length ${Buffer.byteLength(conteudo)} >>\nstream\n${conteudo}\nendstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (let i = 0; i < objs.length; i++) {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += `${i + 1} 0 obj\n${objs[i]}\nendobj\n`;
+  }
+  const x = Buffer.byteLength(pdf);
+  pdf += `xref\n0 6\n0000000000 65535 f \n${offsets
+    .slice(1)
+    .map((o) => `${String(o).padStart(10, "0")} 00000 n \n`)
+    .join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+  return Buffer.from(pdf);
+}
+test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada e registra conversa", async ({
+  page,
+  request,
+}, info) => {
+  const login = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(login.ok()).toBeTruthy();
+  const sessao = await login.json();
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    sessao,
+  );
+  const erros: string[] = [];
+  page.on("pageerror", (e) => erros.push(e.message));
+  await page.goto("/plataforma/cliente-360");
+  await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
+  const nome = `Cliente fictício CRM ${randomUUID().slice(0, 8)}`;
+  await page.getByLabel("Nome do cliente", { exact: true }).fill(nome);
+  await page.getByLabel("Telefone do cliente", { exact: true }).fill("(65) 99999-0000");
+  await page.getByLabel("E-mail do cliente", { exact: true }).fill("cliente-ficticio@example.invalid");
+  await page.getByLabel("Cliente autorizou contato para este atendimento, confirmado pela equipe").check();
+  await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
+  await expect(page).toHaveURL(/cliente-360\/[0-9a-f-]{36}$/);
+  await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
+  await page.getByRole("button", { name: "Nova demanda ou captação" }).click();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "demanda-ficticia.pdf", mimeType: "application/pdf", buffer: pdfFicha() });
+  await expect(page.getByRole("region", { name: "Prévia da importação" })).toContainText("2.200,00");
+  await page.getByRole("button", { name: "Aplicar campos revisados ao formulário" }).click();
+  await expect(page.getByRole("combobox", { name: "Objetivo", exact: true })).toHaveValue("alugar");
+  await expect(page.getByLabel("Teto mensal com condomínio e IPTU (R$)", { exact: true })).toHaveValue("2200");
+  await page.getByRole("combobox", { name: "Tipo principal", exact: true }).selectOption("casa");
+  await page.getByLabel("Próxima ação", { exact: true }).fill("Conferir opções fictícias");
+  await page.getByRole("button", { name: "Salvar ficha revisada" }).click();
+  await expect(page.getByRole("heading", { name: /Alugar · A qualificar/ })).toBeVisible();
+  await page.getByLabel("Resumo da conversa").fill("Cliente confirmou preferência por dois quartos e visita futura.");
+  await page.getByRole("button", { name: "Registrar atendimento", exact: true }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Cliente confirmou preferência por dois quartos e visita futura." }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ hasText: "Cliente confirmou preferência por dois quartos e visita futura." })
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByText("Conferir opções fictícias", { exact: false }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Nova demanda ou captação" }).click();
+  await page.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption("locar");
+  await page.getByLabel("Nome do proprietário", { exact: true }).fill("Proprietário fictício interno");
+  await page.getByLabel("UC Energisa", { exact: true }).fill("UC-ENERGIA-PRIVADA-FICTICIA");
+  await page.getByLabel("UC SAMAE", { exact: true }).fill("UC-SAMAE-PRIVADA-FICTICIA");
+  await page.getByLabel("Endereço privado do imóvel", { exact: true }).fill("Endereço fictício restrito à equipe");
+  await page.getByRole("button", { name: "Salvar ficha revisada" }).click();
+  await expect(page.getByRole("heading", { name: /Disponibilizar para locação/ })).toBeVisible();
+  await page
+    .locator("article")
+    .filter({ has: page.getByRole("heading", { name: /Disponibilizar para locação/ }) })
+    .getByRole("button", { name: "Editar ficha e próxima ação" })
+    .click();
+  await expect(page.getByLabel("UC Energisa", { exact: true })).toHaveValue("UC-ENERGIA-PRIVADA-FICTICIA");
+  await page.getByRole("button", { name: "Cancelar edição" }).click();
+  const pessoaId = page.url().split("/").pop()!;
+  const empresaId = await page.getByRole("combobox", { name: "Empresa do atendimento", exact: true }).inputValue();
+  const publico = await request.get(
+    `/trpc/crm.fichas.painel?input=${encodeURIComponent(JSON.stringify({ empresaId, pessoaId }))}`,
+  );
+  expect(publico.ok()).toBe(false);
+  expect(await publico.text()).not.toContain("UC-ENERGIA-PRIVADA-FICTICIA");
+  await page.screenshot({ path: info.outputPath("crm-ficha-360.png"), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    (page.viewportSize()?.width ?? 0) + 2,
+  );
+  expect(erros).toEqual([]);
+});
