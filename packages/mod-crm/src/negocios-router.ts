@@ -31,6 +31,7 @@ export interface ConfigNegocios {
   contratoPortal?: (ctx: Ctx, empresa: EmpresaNegocios, id: string) => Promise<ContratoPortalNegocio | null>;
 }
 const construtora = new Set([
+  "parceria_mercado",
   "vender_unidade",
   "obra_privada",
   "licitacao",

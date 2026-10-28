@@ -4,6 +4,7 @@ import { z } from "zod";
 
 export class ErroNegocio extends Error {}
 export const FRENTES_NEGOCIO = {
+  parceria_mercado: "Parcerias e ofertas do mercado",
   recuperar_carteira: "Recuperar interessados",
   captar_demanda: "Captar para procura existente",
   retomar_negociacao: "Retomar visitas e propostas",
@@ -35,6 +36,7 @@ export const CRITERIOS_NEGOCIO = {
 } as const;
 export type CriterioNegocio = keyof typeof CRITERIOS_NEGOCIO;
 export const CRITERIOS_FRENTE: Record<FrenteNegocio, CriterioNegocio[]> = {
+  parceria_mercado: ["interesse", "disponibilidade", "documentacao"],
   recuperar_carteira: ["interesse", "disponibilidade"],
   captar_demanda: ["demanda"],
   retomar_negociacao: ["interesse"],

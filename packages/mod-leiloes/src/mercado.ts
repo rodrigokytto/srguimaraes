@@ -16,6 +16,10 @@ export const CIDADES_RADAR = [
   "Sapezal",
   "Diamantino",
   "Arenápolis",
+  "Nortelândia",
+  "Santo Afonso",
+  "Nova Marilândia",
+  "Brasnorte",
 ];
 const normalizar = (s: string) =>
   s

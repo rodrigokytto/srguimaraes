@@ -136,6 +136,7 @@ const CIDADES_REGIAO = [
   "Nova Marilândia",
   "Arenápolis",
   "Brasnorte",
+  "Nortelândia",
 ];
 
 const entidades: Record<string, string> = { nbsp: " ", amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", sup2: "²" };
