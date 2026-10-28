@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type AnuncioMercado, analisarAnuncios } from "./mercado.ts";
-import { diagnosticarRegiao } from "./negocios-regionais.ts";
+import { diagnosticarRegiao, referenciasGrafoConfirmadas } from "./negocios-regionais.ts";
 
 const agora = new Date("2026-10-27T15:00:00Z");
 const anuncio = (id: string, preco = 200000, fonte = "acervo"): AnuncioMercado => ({
@@ -102,4 +102,17 @@ describe("Negócios regionais por evidência", () => {
     expect(d.cidades.find((c) => c.cidade === "Nortelândia")?.ofertasExternas).toBe(1);
     expect(d.concorrentes[0]?.recentes).toBe(0);
   });
+});
+it("só liga oferta ao grafo depois de sincronização confirmada que cubra a observação", () => {
+  const a = { ...analisarAnuncios([anuncio("a")], agora)[0]!, grafoId: "no-ficticio" };
+  expect(referenciasGrafoConfirmadas([a], null)[0]?.grafoId).toBeNull();
+  expect(
+    referenciasGrafoConfirmadas([a], { estado: "falha_reparavel", em: agora.toISOString() })[0]?.grafoId,
+  ).toBeNull();
+  expect(
+    referenciasGrafoConfirmadas([a], { estado: "sincronizado", em: "2026-10-26T00:00:00Z" })[0]?.grafoId,
+  ).toBeNull();
+  expect(referenciasGrafoConfirmadas([a], { estado: "sincronizado", em: agora.toISOString() })[0]?.grafoId).toBe(
+    "no-ficticio",
+  );
 });
