@@ -18,6 +18,7 @@ export function AndamentosCreditoCliente({ pessoa, empresa, nome }: { pessoa: st
       <p>Contexto do CRM para orientar o atendimento. Documentos, renda e pareceres permanecem no processo privado.</p>
       <button
         type="button"
+        className="plat-botao sec peq"
         disabled={ocupado}
         onClick={async () => {
           setOcupado(true);
