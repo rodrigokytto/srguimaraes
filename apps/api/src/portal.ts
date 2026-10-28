@@ -11,6 +11,7 @@ import {
 } from "@plataforma/mod-integracoes";
 import {
   type AdaptadorCobranca,
+  type AndamentoCredito,
   AsaasConsulta,
   analisarCredito,
   analisarEmprestimo,
@@ -91,6 +92,7 @@ export async function registrarPortal(
   config: {
     portal: ServicoPortal;
     documentosCredito?: Pick<ConfigDocumentosCreditoCliente, "servico" | "habilitado" | "pessoaNaEmpresa">;
+    relacionamentoCredito?: (tenant: string, andamento: AndamentoCredito) => Promise<void>;
     creditoIntegrado?: {
       ativo: () => boolean;
       receber: (tenant: string, empresa: string, dados: PropostaEntradaPortal) => Promise<DossieEntradaPortal>;
@@ -366,6 +368,13 @@ export async function registrarPortal(
       ];
     }
     async function sincronizarCredito(e: EscopoPortal) {
+      const relacionamento = config.relacionamentoCredito
+        ? await mesaCredito.sincronizarRelacionamento(e, (d) => config.relacionamentoCredito!(e.tenant, d))
+        : { sincronizados: 0, semVinculo: 0, falhas: 0, pendente: true };
+      const resultado = await sincronizarAnaliseCredito(e);
+      return { ...resultado, relacionamento };
+    }
+    async function sincronizarAnaliseCredito(e: EscopoPortal) {
       if (!config.creditoIntegrado?.ativo()) return { sincronizados: 0, pendente: true };
       let sincronizados = 0;
       try {

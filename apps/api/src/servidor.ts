@@ -405,6 +405,14 @@ await registrarImoveisMidia(app, {
   habilitado: () => ativos.has("imobiliaria"),
 });
 await registrarPortal(app, {
+  relacionamentoCredito: async (tenant, andamento) => {
+    if (!ativos.has("pessoas") || !ativos.has("crm")) throw new Error("Relacionamento indisponível.");
+    const identidade = await pessoas.servico.identidade(tenant, andamento.pessoaId);
+    if (!identidade) throw new Error("Titular indisponível.");
+    const dado = { ...andamento, pessoaId: identidade.pessoaId };
+    await pessoas.servico.registrarAndamentoCredito(tenant, dado);
+    await moduloCrm.andamentosCredito.receber(tenant, dado);
+  },
   documentosCredito: {
     servico: documentos.servico,
     habilitado: () => ativos.has("documentos") && (!producaoEstrita || portal.persistente),

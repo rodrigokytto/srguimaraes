@@ -3,6 +3,7 @@ import { type FormEvent, type KeyboardEvent, lazy, type ReactNode, Suspense, use
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { AndamentosCreditoCliente } from "./AndamentosCreditoCliente";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./cliente360.css";
@@ -396,7 +397,19 @@ function PerfilCliente({ resumo }: { resumo: Resumo }) {
         ))}
       </div>
       <section role="tabpanel" id={`painel-c360-${aba}`} aria-labelledby={`aba-c360-${aba}`} className="c360-painel">
-        {aba === "geral" && <VisaoGeral p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+        {aba === "geral" && (
+          <>
+            <VisaoGeral p={p} resumo={resumo} recarregar={perfil.recarregar} />
+            {empresas.map((e) => (
+              <AndamentosCreditoCliente
+                key={`${p.pessoa.id}:${e.empresaId}`}
+                pessoa={p.pessoa.id}
+                empresa={e.empresaId}
+                nome={e.empresaNome}
+              />
+            ))}
+          </>
+        )}
         {aba === "linha" && <LinhaDoTempo p={p} />}
         {aba === "scores" && <Scores p={p} />}
         {aba === "familia" && <Familia p={p} />}
