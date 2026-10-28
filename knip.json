@@ -8,7 +8,9 @@
         "playwright.prd.config.ts",
         "playwright.fiscal.config.ts",
         "playwright.conhecimento.config.ts",
-        "playwright.negocios.config.ts"
+        "playwright.negocios.config.ts",
+        "playwright.credito.config.ts",
+        "e2e/fixtures/bcb-credito.mjs"
       ],
       "ignoreDependencies": ["license-checker-rseidelsohn"],
       "ignoreBinaries": ["pg_config", "gcloud"]
