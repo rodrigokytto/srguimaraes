@@ -8,7 +8,17 @@ import "./pre-analise-compra.css";
 
 type Dados = Entradas["publico"]["preAnalisarCompra"]["dados"];
 type Resultado = Saidas["publico"]["preAnalisarCompra"];
-export function PreAnaliseCompra({ imovel, codigo, valor }: { imovel: string; codigo: string; valor: number }) {
+export function PreAnaliseCompra({
+  imovel,
+  codigo,
+  valor,
+  financiamentoInformado,
+}: {
+  imovel: string;
+  codigo: string;
+  valor: number;
+  financiamentoInformado?: boolean;
+}) {
   const id = useId();
   const { financiamento } = useSite();
   const [entrada, setEntrada] = useState(
@@ -77,6 +87,12 @@ export function PreAnaliseCompra({ imovel, codigo, valor }: { imovel: string; co
         Imóvel {codigo} · <strong>{reais(valor)}</strong>. Faça a pré-análise e cadastre seu interesse para a equipe
         orientar a documentação e as cotações.
       </p>
+      {!financiamentoInformado && (
+        <p className="nota">
+          A aceitação de financiamento deste imóvel ainda precisa ser confirmada pela equipe. A triagem avalia somente o
+          cenário informado, sem garantir a elegibilidade do imóvel.
+        </p>
+      )}
       <ol className="pre-analise-passos">
         <li>Confira seu cenário</li>
         <li>Cadastre seu interesse</li>

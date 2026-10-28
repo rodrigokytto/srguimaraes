@@ -119,6 +119,8 @@ describe("site público", () => {
   it("triagem usa o valor vigente do imóvel e gera tarefa sem guardar renda, dívidas ou documentos", async () => {
     const { visitante, repo, recebidos } = montar();
     const i = [...repo.imoveis.values()].find((i) => i.codigo === "CA2615")!;
+    i.aceitaFinanciamento = false;
+    await repo.salvarImovel(i);
     const dados = {
       entrada: i.precoVenda! / 2,
       rendaMensal: 98765,
@@ -129,6 +131,7 @@ describe("site público", () => {
     };
     const r = await visitante.publico.preAnalisarCompra({ site: "casanova", imovel: i.slug, dados });
     expect(r.valorImovel).toBe(i.precoVenda);
+    expect(r.financiamentoInformado).toBe(false);
     expect(r.aprovacaoBancaria).toBe(false);
     expect(repo.leads.size).toBe(0);
     await visitante.publico.enviarPedido({ ...pedidoBase, tipo: "simulacao", imovel: i.slug, preAnalise: dados });

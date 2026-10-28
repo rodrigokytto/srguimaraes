@@ -434,8 +434,14 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             </ul>
           </section>
 
-          {vende && i.precoVenda && i.aceitaFinanciamento && !reservado ? (
-            <PreAnaliseCompra key={i.id} imovel={i.slug} codigo={i.codigo} valor={i.precoVenda} />
+          {vende && i.precoVenda && !reservado ? (
+            <PreAnaliseCompra
+              key={i.id}
+              imovel={i.slug}
+              codigo={i.codigo}
+              valor={i.precoVenda}
+              financiamentoInformado={i.aceitaFinanciamento}
+            />
           ) : null}
 
           {vende && i.precoVenda && i.aceitaFinanciamento ? (
@@ -473,7 +479,7 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                 </p>
               ))}
             </div>
-            {vende && i.precoVenda && i.aceitaFinanciamento && !reservado && (
+            {vende && i.precoVenda && !reservado && (
               <a className="botao botao-largo" href="#credito-imovel">
                 Gostei! Quero analisar meu financiamento
               </a>

@@ -321,7 +321,6 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         entrada.tipo !== "simulacao" ||
         !imovel ||
         !imovel.precoVenda ||
-        !imovel.aceitaFinanciamento ||
         !imovel.finalidades.includes("venda") ||
         imovel.status === "reservado"
       )
@@ -598,7 +597,6 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           !STATUS_VISIVEIS.includes(imovel.status) ||
           imovel.status === "reservado" ||
           !imovel.finalidades.includes("venda") ||
-          !imovel.aceitaFinanciamento ||
           !imovel.precoVenda
         )
           throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel indisponível para esta pré-análise." });
@@ -607,6 +605,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
             ...preAnalisarCompra(imovel.precoVenda, input.dados, s.financiamento),
             imovelCodigo: imovel.codigo,
             valorImovel: imovel.precoVenda,
+            financiamentoInformado: imovel.aceitaFinanciamento,
           };
         } catch {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Confira renda, entrada e prazo informados." });
