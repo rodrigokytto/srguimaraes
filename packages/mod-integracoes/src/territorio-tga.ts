@@ -137,11 +137,14 @@ async function lerLimitado(r: Response) {
 type Registro = { fonte: string; coletadoEm: string; dados: DadosTerritorio };
 type Tentativa = { em: string; estado: "sucesso" | "falha" };
 export class TerritorioTga {
-  constructor(
-    private repo: RepositorioRegistros,
-    private requisitar: typeof fetch = fetch,
-    private agora = () => new Date(),
-  ) {}
+  private repo: RepositorioRegistros;
+  private requisitar: typeof fetch;
+  private agora: () => Date;
+  constructor(repo: RepositorioRegistros, requisitar: typeof fetch = fetch, agora = () => new Date()) {
+    this.repo = repo;
+    this.requisitar = requisitar;
+    this.agora = agora;
+  }
   async consultar(tenant: string, empresa: string) {
     const agora = this.agora();
     return this.repo.transacao(tenant, async (tx) => ({
