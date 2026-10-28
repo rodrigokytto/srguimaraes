@@ -18,6 +18,7 @@ import { Link, useParams } from "react-router-dom";
 import { CartaoImovel } from "../components/CartaoImovel";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { Foto } from "../components/Foto";
+import { PreAnaliseCompra } from "../components/PreAnaliseCompra";
 import { Simulador } from "../components/Simulador";
 import { api, type ImovelPublico, SITE } from "../lib/api";
 import { useFavoritos } from "../lib/favoritos";
@@ -369,6 +370,10 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             </ul>
           </section>
 
+          {vende && i.precoVenda && i.aceitaFinanciamento && !reservado ? (
+            <PreAnaliseCompra key={i.id} imovel={i.slug} codigo={i.codigo} valor={i.precoVenda} />
+          ) : null}
+
           {vende && i.precoVenda && i.aceitaFinanciamento ? (
             <section className="detalhe-secao">
               <h2>Quanto fica a parcela</h2>
@@ -404,6 +409,11 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                 </p>
               ))}
             </div>
+            {vende && i.precoVenda && i.aceitaFinanciamento && !reservado && (
+              <a className="botao botao-largo" href="#credito-imovel">
+                Gostei! Quero analisar meu financiamento
+              </a>
+            )}
             {whats && (
               <a className="botao botao-whats botao-largo" href={whats} target="_blank" rel="noreferrer">
                 <MessageCircle aria-hidden="true" /> Conversar no WhatsApp

@@ -100,6 +100,29 @@ describe("central de documentos", () => {
     await expect(chamar(TUDO, null).listar()).rejects.toThrow("Tenant");
   });
 
+  it("não devolve documento de outra pessoa, empresa ou processo pelo mesmo hash", async () => {
+    const { chamar, armazenamento } = montar({ antivirus: antivirusFalso });
+    const c = chamar(TUDO);
+    const e = {
+      ...envio(faker.string.uuid()),
+      empresaId: faker.string.uuid(),
+      processo: { tipo: "credito" as const, id: "dossie-a" },
+    };
+    const primeiro = await c.enviar(e);
+    for (const outro of [
+      { ...e, pessoaId: faker.string.uuid() },
+      { ...e, empresaId: faker.string.uuid() },
+      { ...e, processo: { tipo: "credito" as const, id: "dossie-b" } },
+      { ...e, tipo: "rg" as const },
+    ]) {
+      const r = await c.enviar(outro);
+      expect(r.duplicado).toBe(false);
+      expect(r.documento.id).not.toBe(primeiro.documento.id);
+    }
+    expect((await c.enviar(e)).duplicado).toBe(true);
+    expect(armazenamento.quantidade).toBe(5);
+  });
+
   it("detecta duplicado pelo SHA-256 sem guardar o arquivo de novo", async () => {
     const { chamar, armazenamento, publicados } = montar({ antivirus: antivirusFalso });
     const c = chamar(TUDO);

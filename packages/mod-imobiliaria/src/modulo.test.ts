@@ -116,6 +116,38 @@ describe("site público", () => {
     ).rejects.toThrow("pedido de simulação");
   });
 
+  it("triagem usa o valor vigente do imóvel e gera tarefa sem guardar renda, dívidas ou documentos", async () => {
+    const { visitante, repo, recebidos } = montar();
+    const i = [...repo.imoveis.values()].find((i) => i.codigo === "CA2615")!;
+    const dados = {
+      entrada: i.precoVenda! / 2,
+      rendaMensal: 98765,
+      compromissosMensais: 1234,
+      prazoMeses: 360,
+      taxaAnual: 10,
+      capacidadeCivilDeclarada: true,
+    };
+    const r = await visitante.publico.preAnalisarCompra({ site: "casanova", imovel: i.slug, dados });
+    expect(r.valorImovel).toBe(i.precoVenda);
+    expect(r.aprovacaoBancaria).toBe(false);
+    expect(repo.leads.size).toBe(0);
+    await visitante.publico.enviarPedido({ ...pedidoBase, tipo: "simulacao", imovel: i.slug, preAnalise: dados });
+    const lead = [...repo.leads.values()][0]!;
+    expect(lead.imovelId).toBe(i.id);
+    expect(lead.proximaAcao?.descricao).toContain("ativar acesso individual");
+    expect(JSON.stringify([lead, recebidos])).not.toContain("98765");
+    expect(JSON.stringify([lead, recebidos])).not.toContain('"compromissosMensais"');
+    await expect(visitante.publico.preAnalisarCompra({ site: "outro-site", imovel: i.slug, dados })).rejects.toThrow();
+    await expect(
+      visitante.publico.enviarPedido({ ...pedidoBase, tipo: "interesse", imovel: i.slug, preAnalise: dados }),
+    ).rejects.toThrow("pré-análise exige");
+    i.status = "reservado";
+    await repo.salvarImovel(i);
+    await expect(visitante.publico.preAnalisarCompra({ site: "casanova", imovel: i.slug, dados })).rejects.toThrow(
+      "indisponível",
+    );
+  });
+
   it("recusa pedido sem consentimento, de robô, sem dados obrigatórios e para imóvel reservado", async () => {
     const { visitante } = montar();
     await expect(

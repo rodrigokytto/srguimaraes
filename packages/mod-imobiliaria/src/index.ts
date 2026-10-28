@@ -21,6 +21,7 @@ import { entradaSimulacao, simularFinanciamento } from "./financiamento.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { type IndicadorMercado, indicadoresMercado } from "./mercado.ts";
 import { criarRouterPlataforma } from "./plataforma.ts";
+import { entradaPreAnalise, preAnalisarCompra } from "./pre-analise.ts";
 import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
 import {
   atendeFiltros,
@@ -128,6 +129,7 @@ const entradaSite = z.object({ site: z.string().min(2).max(120) });
 const entradaLead = entradaSite.extend({
   tipo: tipoLead,
   qualificacao: entradaSimulacao.optional(),
+  preAnalise: entradaPreAnalise.optional(),
   imovel: z.string().max(160).optional(),
   nome: z.string().trim().min(2).max(100),
   telefone: z.string().min(8).max(30),
@@ -313,6 +315,26 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         });
       }
     }
+    let triagem: ReturnType<typeof preAnalisarCompra> | null = null;
+    if (entrada.preAnalise) {
+      if (
+        entrada.tipo !== "simulacao" ||
+        !imovel ||
+        !imovel.precoVenda ||
+        !imovel.aceitaFinanciamento ||
+        !imovel.finalidades.includes("venda") ||
+        imovel.status === "reservado"
+      )
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "A pré-análise exige imóvel à venda, disponível para financiamento e pedido de simulação.",
+        });
+      try {
+        triagem = preAnalisarCompra(imovel.precoVenda, entrada.preAnalise, s.financiamento);
+      } catch {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Confira os valores da pré-análise." });
+      }
+    }
     const qualificacao = entrada.qualificacao ? simularFinanciamento(entrada.qualificacao) : null;
     if (qualificacao && entrada.tipo !== "simulacao")
       throw new TRPCError({ code: "BAD_REQUEST", message: "Qualificação financeira exige pedido de simulação." });
@@ -356,7 +378,16 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       origem,
       utm: entrada.utm ?? null,
       responsavelId: manual?.responsavelId ?? null,
-      proximaAcao: manual?.proximaAcao ?? null,
+      proximaAcao:
+        manual?.proximaAcao ??
+        (triagem
+          ? {
+              id: gerarId(),
+              descricao: `Crédito do imóvel: ${triagem.situacao === "enquadramento_preliminar" ? "enquadramento preliminar" : "ajustes necessários"}. Confirmar identidade, ativar acesso individual e solicitar documentação privada. Nenhuma aprovação bancária.`,
+              prazo: new Date(momento.getTime() + 86_400_000),
+              concluidaEm: null,
+            }
+          : null),
       observacoesInternas: null,
       criadoEm: momento,
       atualizadoEm: momento,
@@ -548,6 +579,31 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         const codigos = new Set(input.codigos.map((c) => c.toUpperCase()));
         return comMercado(todos.filter((i) => codigos.has(i.codigo)).map(paraPublico), indicadoresMercado(todos));
+      }),
+
+    preAnalisarCompra: procedimentoPublico
+      .input(entradaSite.extend({ imovel: z.string().min(1).max(160), dados: entradaPreAnalise }))
+      .mutation(async ({ input }) => {
+        const s = await site(input.site);
+        const imovel = await repo.obterImovelPorChave(s.tenantId, s.empresaId, input.imovel);
+        if (
+          !imovel ||
+          !STATUS_VISIVEIS.includes(imovel.status) ||
+          imovel.status === "reservado" ||
+          !imovel.finalidades.includes("venda") ||
+          !imovel.aceitaFinanciamento ||
+          !imovel.precoVenda
+        )
+          throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel indisponível para esta pré-análise." });
+        try {
+          return {
+            ...preAnalisarCompra(imovel.precoVenda, input.dados, s.financiamento),
+            imovelCodigo: imovel.codigo,
+            valorImovel: imovel.precoVenda,
+          };
+        } catch {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Confira renda, entrada e prazo informados." });
+        }
       }),
 
     simularFinanciamento: procedimentoPublico.input(entradaSimulacao).mutation(({ input }) => {
