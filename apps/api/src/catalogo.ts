@@ -424,6 +424,7 @@ export const integracoes = criarModuloIntegracoes({
   ],
   projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
+  requisitarTerritorio: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
   prazoConsultaMs: process.env.IBGE_GATEWAY_URL ? 30_000 : 10_000,
   repositorio: registros("integracoes"),
   resolverEmpresa,
