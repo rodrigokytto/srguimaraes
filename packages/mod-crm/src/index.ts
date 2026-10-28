@@ -27,6 +27,8 @@ import {
 import { AndamentosCreditoCrm } from "./andamento-credito.ts";
 import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import { fechamentoRouter } from "./fechamento.ts";
+import type { InteracaoFicha } from "./ficha-cliente.ts";
+import { type ConfigFichaCliente, criarRotasFichaCliente } from "./ficha-cliente-router.ts";
 import { CentralNegocios } from "./negocios.ts";
 import { type ConfigNegocios, criarRotasNegocios } from "./negocios-router.ts";
 import { exigeConsentimentoGrupo } from "./regras.ts";
@@ -42,6 +44,7 @@ export type FonteComercial =
   | { origem: EntradaAcaoComercial["origem"]; indisponivel: true };
 
 interface ConfigComercial {
+  fichaCliente?: ConfigFichaCliente;
   negocios?: ConfigNegocios;
   producao?: boolean;
   prepararContato?: (
@@ -58,6 +61,8 @@ interface ConfigComercial {
   fontes?: (ctx: Ctx, empresa: string) => Promise<FonteComercial[]>;
 }
 
+export * from "./ficha-cliente.ts";
+export * from "./ficha-cliente-router.ts";
 export * from "./negocios.ts";
 export * from "./negocios-router.ts";
 export * from "./regras.ts";
@@ -306,6 +311,7 @@ function criarRouterCrm(
         if (!identidade) throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa indisponível." });
         return andamentosCredito.listar(ctx.tenantId, input.empresaId, identidade.aliases);
       }),
+    fichas: criarRotasFichaCliente(config.repositorio ?? new RegistrosMemoria(), config.fichaCliente, config.agora),
     comercial: comercialRouter,
     fechamento: fechamentoRouter,
     funis: router({
@@ -523,12 +529,30 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
       "crm.comercial.configurar",
       "crm.contato.gravar",
     ],
-    eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
+    eventosPublicados: [
+      "crm.oportunidade.criada",
+      "crm.oportunidade.movida",
+      "crm.ficha.atualizada",
+      "crm.ficha.interacao",
+    ],
     router: roteador,
     ferramentas: [negocios.ferramenta, ferramentaPodeContatar, ferramentaRegistrarInteresse],
     iniciar(d) {
       deps = d;
       d.servicos.registrar("crm.acoes.comerciais", { atualizar, empresas });
+      d.servicos.registrar("crm.fichas.contatos", {
+        listar: (tenantId: string, pessoas: string[]) =>
+          comercialRepositorio.transacao(tenantId, async (tx) =>
+            (await tx.listar<InteracaoFicha>("ficha_cliente_interacao"))
+              .filter((i) => pessoas.includes(i.pessoaId) && i.direcao === "realizado" && i.tipo !== "anotacao")
+              .map((i) => ({
+                chave: `ficha:${i.chave}`,
+                pessoaId: i.pessoaId,
+                empresaId: i.empresaId,
+                ocorridaEm: new Date(i.ocorridoEm),
+              })),
+          ),
+      });
       // Diário único de contatos do grupo: Canais e CRM reservam aqui (4 em 30 dias, 48 h).
       d.servicos.registrar(NOME_SERVICO_CONTATOS, criarServicoContatos(d.db as Banco, d.servicos));
     },

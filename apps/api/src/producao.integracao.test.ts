@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
-import { AcoesComerciais } from "@plataforma/mod-crm";
+import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
 import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import { sql } from "drizzle-orm";
@@ -298,5 +298,36 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     } finally {
       await limitado.pool.end();
     }
+  });
+  it("ficha CRM persiste revisões e interações com RLS e conflito concorrente", async () => {
+    const repo = new RegistrosPostgres(app.banco, "crm"),
+      fichas = new FichasCliente(repo),
+      pessoa = "00000000-0000-4000-8000-000000000081",
+      id = "00000000-0000-4000-8000-000000000082";
+    const dados = fichaClienteSchema.parse({
+      objetivo: "locar",
+      responsavelId: pessoa,
+      proximaAcao: "Conferir UC fictícia",
+      prazoAcao: new Date().toISOString(),
+      captacao: { energiaUc: "UC-FICTICIA-PG", samaeUc: "UC-SAMAE-FICTICIA-PG" },
+    });
+    await fichas.salvar(tenant, empresa, pessoa, pessoa, { chave: id, versao: 0, dados });
+    const outraInstancia = new FichasCliente(new RegistrosPostgres(app.banco, "crm"));
+    expect((await outraInstancia.listar(tenant, empresa, pessoa))[0]?.dados.captacao?.energiaUc).toBe("UC-FICTICIA-PG");
+    expect(await outraInstancia.listar(outroTenant, empresa, pessoa)).toHaveLength(0);
+    expect(await outraInstancia.listar(tenant, outroTenant, pessoa)).toHaveLength(0);
+    const resultados = await Promise.allSettled(
+      [1, 2].map(() => fichas.salvar(tenant, empresa, pessoa, pessoa, { chave: id, versao: 1, dados })),
+    );
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await fichas.historico(tenant, empresa, pessoa, id)).toHaveLength(2);
+    await fichas.registrarInteracao(tenant, empresa, pessoa, pessoa, {
+      chave: pessoa,
+      tipo: "ligacao",
+      direcao: "recebido",
+      resumo: "Conversa fictícia persistente",
+      ocorridoEm: new Date().toISOString(),
+    });
+    expect(await outraInstancia.interacoes(tenant, empresa, pessoa)).toHaveLength(1);
   });
 });
