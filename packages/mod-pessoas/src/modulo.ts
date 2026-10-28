@@ -105,6 +105,7 @@ export function criarModuloPessoas(config: ConfigPessoas) {
       return {
         ...(await servico.resumo(ctx.tenantId)),
         dadosCompletos: tem(ctx, "pessoas.ver_dados_completos"),
+        podeCaptar: tem(ctx, "crm.ficha.captar"),
         podeRevisar: tem(ctx, "pessoas.revisar"),
         podeConsentimento: tem(ctx, "pessoas.consentimento"),
         podeSegmentos: tem(ctx, "pessoas.segmentos"),

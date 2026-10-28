@@ -558,3 +558,23 @@
 .c360-ficha-editor fieldset > section {
   grid-column: 1 / -1;
 }
+
+/* Campos e ações de captação confortáveis para toque no celular/tablet. */
+.c360-ficha-editor input:not([type="checkbox"]),
+.c360-ficha-editor select,
+.c360-ficha-editor textarea {
+  font-size: 16px;
+  min-height: 44px;
+}
+.c360-ficha-editor textarea {
+  min-height: 96px;
+}
+.c360-ficha-editor button,
+.c360 details > summary {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.c360 details > summary {
+  padding: 0.6rem 0;
+  cursor: pointer;
+}

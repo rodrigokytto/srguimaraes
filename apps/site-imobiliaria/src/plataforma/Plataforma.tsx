@@ -214,6 +214,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         >
           Agentes e processos
         </Item>
+        <Item para="/plataforma/captacao" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
+          Captação pelo celular
+        </Item>
         <Item para="/plataforma/cliente-360" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
           Cliente 360
         </Item>
@@ -389,6 +392,7 @@ const PERMISSAO_DA_TELA: [string, string][] = [
   ["/conhecimento", "ia.documentos.ler"],
   ["/cerebro", "ia.ler"],
   ["/cliente-360", "pessoas.ler"],
+  ["/captacao", "crm.ficha.captar"],
   ["/usuarios", "acesso.gerenciar"],
   ["/fiscal", "fiscal.ler"],
   ["/integracoes", "integracoes.ler"],

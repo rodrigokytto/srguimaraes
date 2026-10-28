@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extrairPreviaFicha } from "./importar-ficha";
+import { extrairCadastroDocumento, extrairPreviaFicha } from "./importar-ficha";
 
 describe("prévia de ficha documental", () => {
   it("extrai só rótulos explícitos e valores numéricos sem executar instruções", () => {
@@ -42,5 +42,24 @@ describe("prévia de ficha documental", () => {
       samaeUc: "SAMAE-FICTICIA",
     });
     expect(JSON.stringify(r.campos)).not.toContain("NAO-IMPORTAR");
+  });
+  it("cadastro por documento é sugestão limitada a nome e contatos explícitos", () => {
+    expect(
+      extrairCadastroDocumento(
+        "Nome: Cliente Fictício\nTelefone: (65) 99999-0000\nE-mail: teste@example.invalid\nConsentimento: sim",
+      ),
+    ).toEqual({ nome: "Cliente Fictício", telefone: "(65) 99999-0000", email: "teste@example.invalid" });
+    expect(extrairCadastroDocumento("Nome: ____\nCPF: DADO FICTICIO")).toEqual({});
+  });
+  it("digitaliza identificação e cônjuge em campos privados sem considerar CPF validado", () => {
+    const r = extrairPreviaFicha(
+      "CPF: 123.456.789-00\nRG: RG FICTICIO\nEstado civil: Informado\nNome do cônjuge: Cônjuge Fictício",
+    );
+    expect(r.campos.captacao).toMatchObject({
+      cpf: "123.456.789-00",
+      rg: "RG FICTICIO",
+      conjugeNome: "Cônjuge Fictício",
+    });
+    expect(Object.keys(r.campos)).not.toContain("verificado");
   });
 });

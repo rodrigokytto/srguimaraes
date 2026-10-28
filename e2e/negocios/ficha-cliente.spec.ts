@@ -51,7 +51,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
   await page.getByRole("button", { name: "Nova demanda ou captação" }).click();
   await page
-    .locator('input[type="file"]')
+    .getByLabel("Importar ficha ou documento (PDF, foto, TXT ou JSON; até 10 MB)", { exact: true })
     .setInputFiles({ name: "demanda-ficticia.pdf", mimeType: "application/pdf", buffer: pdfFicha() });
   await expect(page.getByRole("region", { name: "Prévia da importação" })).toContainText("2.200,00");
   await page.getByRole("button", { name: "Aplicar campos revisados ao formulário" }).click();
