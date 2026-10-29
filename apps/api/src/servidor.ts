@@ -746,6 +746,8 @@ app.post("/agentes/rodar", async (req, reply) => {
           "otica.ler",
           "construtora.ler",
           "leiloes.ler",
+          // A rodada comercial consulta apenas os sinais públicos já salvos, sem iniciar coleta ou contato.
+          "integracoes.ler",
         ]),
         db: banco,
         eventos,
