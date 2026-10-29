@@ -1269,7 +1269,15 @@ export function criarModuloIntegracoes(config: Config) {
             if (!ctx.permissoes.has("integracoes.ler") && !ctx.permissoes.has("*"))
               throw new TRPCError({ code: "FORBIDDEN" });
             const i = entrada.parse(bruto);
-            return prospeccao.comercial(ctx.tenantId, (await empresa(ctx.tenantId, i.site)).id);
+            const r = await prospeccao.comercial(ctx.tenantId, (await empresa(ctx.tenantId, i.site)).id);
+            return {
+              parcial: r.parcial,
+              total: r.candidatos.length,
+              candidatos: r.candidatos.slice(0, 30),
+              limite: 30,
+              aviso:
+                "Resumo limitado a 30 estabelecimentos. Consulte e filtre a central para qualificar; nenhum interesse ou contato está confirmado.",
+            };
           },
         },
       ],
