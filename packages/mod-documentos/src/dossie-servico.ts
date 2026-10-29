@@ -56,6 +56,7 @@ function camposAlterados(antes: unknown, depois: unknown, caminho = ""): string[
 export function resumirDossie(d: Dossie, parecer: Parecer) {
   return {
     id: d.id,
+    numero: d.numero ?? null,
     jornada: d.jornada,
     titulo: d.titulo,
     estado: d.estado,
@@ -98,7 +99,65 @@ export class ServicoDossies {
     if (!d) throw new ErroDocumentos("Dossiê não encontrado.", "nao_encontrado");
     return d;
   }
+  private async limiteNumeracao(tx: TransacaoRegistros, empresaId: string | null) {
+    const chave = empresaId ?? "sem-empresa";
+    const contador = await tx.obter<{ ultimoNumero: number }>("dossie_numeracao", chave);
+    const existentes = (await tx.listar<Dossie>("dossie")).filter((d) => d.empresaId === empresaId);
+    let ultimoNumero = contador?.ultimoNumero ?? 0;
+    for (const d of existentes) {
+      if (d.numero !== undefined) {
+        if (!Number.isSafeInteger(d.numero) || d.numero < 1)
+          throw new ErroDocumentos("Numeração histórica inválida; confira o cadastro antes de continuar.");
+        ultimoNumero = Math.max(ultimoNumero, d.numero);
+      }
+    }
+    return { chave, ultimoNumero };
+  }
+
+  private async numerarLegados(tx: TransacaoRegistros, empresaId: string | null) {
+    const legados = (await tx.listar<Dossie>("dossie"))
+      .filter((d) => d.empresaId === empresaId && d.numero === undefined)
+      .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm) || a.id.localeCompare(b.id));
+    for (const d of legados) await this.gravarTx(tx, d);
+  }
+
+  /** Reserva o histórico sem criar dossiês fictícios nem interpretar códigos de imóveis como dossiês. */
+  async continuarNumeracao(
+    tenant: string,
+    autor: string,
+    entrada: { ultimoNumero: number; referencia: string; empresaId?: string | null },
+  ) {
+    if (
+      !Number.isSafeInteger(entrada.ultimoNumero) ||
+      entrada.ultimoNumero < 0 ||
+      entrada.ultimoNumero >= Number.MAX_SAFE_INTEGER
+    )
+      throw new ErroDocumentos("Informe um último número inteiro válido.");
+    const referencia = entrada.referencia.trim();
+    if (referencia.length < 5 || referencia.length > 240)
+      throw new ErroDocumentos("Informe a referência do livro ou sistema histórico (5 a 240 caracteres).");
+    return this.repo.transacao(tenant, async (tx) => {
+      const empresaId = entrada.empresaId ?? null;
+      const limite = await this.limiteNumeracao(tx, empresaId);
+      if (entrada.ultimoNumero < limite.ultimoNumero)
+        throw new ErroDocumentos(
+          "O número informado é inferior ao último já utilizado. A sequência não pode retroceder.",
+        );
+      const registro = { ultimoNumero: entrada.ultimoNumero, referencia, autor, em: this.agoraIso() };
+      await tx.salvar("dossie_numeracao_historico", randomUUID(), empresaId, registro);
+      await tx.salvar("dossie_numeracao", limite.chave, empresaId, registro);
+      return { ultimoNumero: entrada.ultimoNumero, proximoNumero: entrada.ultimoNumero + 1 };
+    });
+  }
+
   private async gravarTx(tx: TransacaoRegistros, d: Dossie) {
+    if (d.numero === undefined) {
+      const limite = await this.limiteNumeracao(tx, d.empresaId);
+      if (limite.ultimoNumero >= Number.MAX_SAFE_INTEGER) throw new ErroDocumentos("Limite da numeração atingido.");
+      d.numero = limite.ultimoNumero + 1;
+      await tx.salvar("dossie_numeracao", limite.chave, d.empresaId, { ultimoNumero: d.numero });
+      d.historico.push({ em: this.agoraIso(), autor: "sistema", acao: "numero_atribuido", detalhe: String(d.numero) });
+    }
     d.atualizadoEm = this.agoraIso();
     d.versaoRegistro += 1;
     await tx.salvar("dossie", d.id, d.empresaId, d);
@@ -181,7 +240,10 @@ export class ServicoDossies {
 
   async criar(tenant: string, autor: string, e: EntradaDossie) {
     const d = this.prepararNovo(autor, e);
-    await this.repo.transacao(tenant, (tx) => this.gravarTx(tx, d));
+    await this.repo.transacao(tenant, async (tx) => {
+      await this.numerarLegados(tx, d.empresaId);
+      await this.gravarTx(tx, d);
+    });
     return d;
   }
 
@@ -198,6 +260,7 @@ export class ServicoDossies {
         const d = await this.obterTx(tx, ref.id);
         return { id: d.id, criado: false, versaoOrigemDivergente: d.origemCrm?.versao !== origem.versao };
       }
+      await this.numerarLegados(tx, origem.empresaId);
       const d = this.prepararNovo(autor, {
         jornada: origem.jornada,
         empresaId: origem.empresaId,

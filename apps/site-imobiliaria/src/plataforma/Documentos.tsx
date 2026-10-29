@@ -123,7 +123,9 @@ export default function Documentos() {
             aria-labelledby={`aba-doc-${atual}`}
             className="cred-painel"
           >
-            {atual === "dossies" && <Dossies podeEditar={p.enviar} podeDecidir={p.revisar} />}
+            {atual === "dossies" && (
+              <Dossies podeEditar={p.enviar} podeDecidir={p.revisar} podeAdministrar={p.administrar} />
+            )}
             {atual === "revisao" && <FilaRevisao resumo={resumo} />}
             {atual === "enviar" && <Enviar resumo={resumo} />}
             {atual === "todos" && <Todos resumo={resumo} />}

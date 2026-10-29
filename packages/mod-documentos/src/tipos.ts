@@ -151,7 +151,8 @@ export const DEFINICAO_TIPO: Record<TipoDocumento, DefinicaoTipo> = {
   },
   ficha_captacao: {
     rotulo: "Ficha de captação (venda ou locação) preenchida",
-    categoria: "pessoal",
+    // O original pode conter conta/Pix; acesso segue a mesma política do comprovante bancário.
+    categoria: "financeiro",
     retencaoAnos: 5,
     campos: [
       "tipo_negocio",

@@ -104,7 +104,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
     await expect(abrirDossie).toBeVisible();
     const hrefDossie = await abrirDossie.getAttribute("href");
     await abrirDossie.click();
-    await expect(page.getByRole("heading", { name: /^Captação CRM/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Dossiê nº [1-9]\d* · Captação CRM/ })).toBeVisible();
     await page.getByRole("button", { name: "Editar", exact: true }).click();
     await expect(page.getByLabel("Nome completo", { exact: true }).first()).toHaveValue(
       "Proprietário fictício interno",

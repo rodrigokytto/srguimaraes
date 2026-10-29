@@ -84,7 +84,15 @@ function lerBase64(arquivo: File): Promise<string> {
 
 // ---------- Lista e criação ----------
 
-export default function Dossies({ podeEditar, podeDecidir }: { podeEditar: boolean; podeDecidir: boolean }) {
+export default function Dossies({
+  podeEditar,
+  podeDecidir,
+  podeAdministrar = false,
+}: {
+  podeEditar: boolean;
+  podeDecidir: boolean;
+  podeAdministrar?: boolean;
+}) {
   const cat = useCarregar(async () => api.documentos.dossies.catalogo.query(), []);
   const [arquivados, setArquivados] = useState(false);
   const lista = useCarregar(
@@ -166,6 +174,48 @@ export default function Dossies({ podeEditar, podeDecidir }: { podeEditar: boole
           indícios; quem decide é uma pessoa.
         </p>
         {acao.avisos}
+        {podeAdministrar && (
+          <details className="grupo-ajuda">
+            <summary>Continuar a numeração do arquivo histórico</summary>
+            <p>
+              Informe o último número de dossiê utilizado no arquivo da imobiliária, inclusive físico. Não use o código
+              do imóvel. Números já atribuídos são preservados e a sequência nunca retrocede.
+            </p>
+            <form
+              className="grupo-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const formulario = e.currentTarget;
+                const dados = new FormData(formulario);
+                void acao.executar(async () => {
+                  await api.documentos.dossies.continuarNumeracao.mutate({
+                    ultimoNumero: Number(dados.get("ultimoNumero")),
+                    referencia: String(dados.get("referencia") ?? ""),
+                  });
+                  formulario.reset();
+                }, "Histórico registrado. Os próximos dossiês continuarão após o último número utilizado.");
+              }}
+            >
+              <label>
+                Último número utilizado
+                <input name="ultimoNumero" type="number" min="0" max={Number.MAX_SAFE_INTEGER - 1} step="1" required />
+              </label>
+              <label>
+                Referência do arquivo histórico
+                <input
+                  name="referencia"
+                  minLength={5}
+                  maxLength={240}
+                  required
+                  placeholder="Livro de dossiês ou sistema de origem"
+                />
+              </label>
+              <button type="submit" className="plat-botao sec" disabled={acao.ocupado}>
+                Registrar continuidade
+              </button>
+            </form>
+          </details>
+        )}
         {criando && (
           <form className="grupo-form dossie-novo" onSubmit={(e) => void criar(e)}>
             <label>
@@ -178,6 +228,9 @@ export default function Dossies({ podeEditar, podeDecidir }: { podeEditar: boole
                 ))}
               </select>
             </label>
+            <p className="grupo-ajuda inteiro">
+              Número do dossiê: gerado automaticamente ao criar, em sequência. O número não é o código do imóvel.
+            </p>
             <label>
               Título
               <input
@@ -227,7 +280,10 @@ export default function Dossies({ podeEditar, podeDecidir }: { podeEditar: boole
                 {lista.dados.map((d) => (
                   <tr key={d.id}>
                     <td>
-                      <strong>{d.titulo}</strong>
+                      <strong>
+                        {d.numero ? `Dossiê nº ${d.numero} · ` : ""}
+                        {d.titulo}
+                      </strong>
                       <div className="grupo-ajuda">
                         {d.documentos} documento(s){d.exemplo ? " · exemplo" : ""}
                       </div>
@@ -309,7 +365,10 @@ function DetalheDossie(props: {
           <button type="button" className="plat-botao sec peq" onClick={props.voltar}>
             ← Dossiês
           </button>
-          <h2 id="titulo-dossie">{dossie.titulo}</h2>
+          <h2 id="titulo-dossie">
+            {dossie.numero ? `Dossiê nº ${dossie.numero} · ` : ""}
+            {dossie.titulo}
+          </h2>
           <p className="grupo-ajuda">
             {props.catalogo.jornadas.find((j) => j.jornada === dossie.jornada)?.rotulo} · {ESTADO[dossie.estado]}
             {dossie.imovelId ? ` · imóvel ${dossie.imovelId}` : ""}

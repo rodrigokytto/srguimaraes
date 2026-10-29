@@ -41,6 +41,7 @@ import { contarPaginas, gerarPdfTexto, montarPdfFinal } from "./assinatura-pdf.t
 import type { CertificadoCarregado } from "./selo-icp.ts";
 import { selarPdf } from "./selo-icp.ts";
 import { aptoUsoDecisivo, type Documento, ErroDocumentos, type ServicoDocumentos } from "./servico.ts";
+import { DEFINICAO_TIPO } from "./tipos.ts";
 import { cpfValido } from "./validacao.ts";
 
 export interface Signatario {
@@ -65,6 +66,7 @@ export interface Signatario {
   motivoRecusa: string | null;
 }
 export interface Envelope {
+  sigilosoFinanceiro?: boolean;
   /** Ausente somente em envelopes anteriores à separação da chave. */
   chaveId?: string;
   consentimento?: { versao: string; texto: string };
@@ -93,6 +95,8 @@ export interface Envelope {
 }
 
 export interface EntradaEnvelope {
+  /** Classificação interna da minuta; o navegador não escolhe esta permissão. */
+  sigilosoFinanceiro?: boolean;
   titulo: string;
   dossieId?: string | null;
   /** Documento da central (PDF aprovado) ou texto da minuta gerada pelo dossiê. */
@@ -143,6 +147,8 @@ export function resumirEnvelope(e: Envelope) {
     codigo: formatarCodigo(e.codigo),
     titulo: e.titulo,
     dossieId: e.dossieId,
+    documentoId: e.documentoId,
+    sigilosoFinanceiro: e.sigilosoFinanceiro,
     estado: e.estado,
     ordem: e.ordem,
     expiraEm: e.expiraEm,
@@ -262,8 +268,10 @@ export class ServicoAssinaturas {
     }
     let pdf: Uint8Array;
     let nomeArquivo: string;
+    let sigilosoFinanceiro = entrada.sigilosoFinanceiro ?? false;
     if (entrada.documentoId) {
       const doc: Documento = await this.d.documentos.obter(tenant, entrada.documentoId);
+      sigilosoFinanceiro ||= DEFINICAO_TIPO[doc.tipo].categoria === "financeiro";
       if (!aptoUsoDecisivo(doc))
         throw new ErroDocumentos(
           "O PDF precisa estar aprovado na revisão e com antivírus limpo antes de ir para assinatura.",
@@ -320,6 +328,7 @@ export class ServicoAssinaturas {
     });
     let codigo = gerarCodigoEnvelope();
     const env: Envelope = {
+      sigilosoFinanceiro,
       chaveId: this.d.chaveId ?? "principal",
       consentimento: { versao: VERSAO_CONSENTIMENTO, texto: TEXTO_CONSENTIMENTO },
       id,

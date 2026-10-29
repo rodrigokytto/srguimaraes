@@ -676,3 +676,30 @@ describe("captação canônica do CRM", () => {
     expect(outroTenant.id).not.toBe(id);
   });
 });
+
+it("dossiê com banco exige a mesma permissão dos documentos financeiros, inclusive em minutas e alterações", async () => {
+  const { chamar } = montar(),
+    admin = chamar(TUDO),
+    operacional = chamar(["documentos.ler", "documentos.enviar"]);
+  const d = await admin.criar({ jornada: "captacao_locacao", titulo: "Captação fictícia restrita" });
+  await expect(operacional.detalhar({ id: d.id })).resolves.toBeTruthy();
+  await expect(
+    operacional.salvar({
+      id: d.id,
+      versaoRegistro: d.versaoRegistro,
+      alteracao: { bancario: { banco: "BANCO-PRIVADO-FICTICIO" } },
+    }),
+  ).rejects.toThrow("financeir");
+  const salvo = await admin.salvar({
+    id: d.id,
+    versaoRegistro: d.versaoRegistro,
+    alteracao: { bancario: { banco: "BANCO-PRIVADO-FICTICIO", conta: "CONTA-PRIVADA-FICTICIA" } },
+  });
+  await expect(operacional.detalhar({ id: d.id })).rejects.toThrow("financeir");
+  await expect(operacional.minuta({ id: d.id })).rejects.toThrow("financeir");
+  await expect(operacional.preenchimento({ id: d.id })).rejects.toThrow("financeir");
+  await expect(
+    operacional.arquivar({ id: d.id, versaoRegistro: salvo.versaoRegistro, motivo: "Teste" }),
+  ).rejects.toThrow("financeir");
+  expect((await admin.detalhar({ id: d.id })).dossie.ficha.bancario.banco).toBe("BANCO-PRIVADO-FICTICIO");
+});

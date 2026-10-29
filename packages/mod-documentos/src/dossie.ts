@@ -215,6 +215,8 @@ export interface DecisaoDossie {
   em: string;
 }
 export interface Dossie {
+  /** Número imutável, por empresa; ausente somente em registros legados ainda não numerados. */
+  numero?: number;
   origemCrm?: { fichaId: string; versao: number; pessoaId: string; empresaId: string };
   id: string;
   empresaId: string | null;
@@ -1169,6 +1171,7 @@ export function minutaAutorizacao(dossie: Dossie, imobiliaria: { nome: string; c
   if (dossie.jornada === "captacao_locacao")
     return [
       "AUTORIZAÇÃO PARA LOCAÇÃO E ADMINISTRAÇÃO (minuta para revisão)",
+      `Dossiê nº ${dossie.numero ?? "pendente de numeração"}`,
       `${qualificacao}, autoriza(m) ${imobiliaria.nome} (${imobiliaria.creci}) a anunciar e locar o ${imovel}.`,
       `Aluguel pretendido: ${reais(c.aluguel)}. Condomínio: ${reais(f.imovel.valorCondominio)}. IPTU por conta do ${c.iptuPor ?? "____"}.`,
       `Honorários: ${pct(c.pctPrimeiroAluguel)} do primeiro aluguel; taxa de administração de ${pct(c.pctAdministracao)} ao mês; ${pct(c.pctRenovacao)} na renovação.`,
@@ -1178,6 +1181,7 @@ export function minutaAutorizacao(dossie: Dossie, imobiliaria: { nome: string; c
     ].join("\n\n");
   return [
     "AUTORIZAÇÃO DE VENDA COM EXCLUSIVIDADE (minuta para revisão)",
+    `Dossiê nº ${dossie.numero ?? "pendente de numeração"}`,
     `${qualificacao}, autoriza(m) ${imobiliaria.nome} (${imobiliaria.creci}) a promover a venda do ${imovel}.`,
     `Preço: ${reais(c.valor)}, ${c.formaPagamento === "a_vista" ? "à vista" : c.formaPagamento === "financiado" ? "com financiamento" : c.formaPagamento === "parcelado" ? "parcelado" : "forma de pagamento ____"}.`,
     `Comissão: ${pct(c.comissaoPct)} sobre o valor da venda, devida na assinatura do compromisso de compra e venda.`,
