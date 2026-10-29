@@ -76,7 +76,7 @@ export function criarServicoProducaoGpu(c: {
             estado: "pronto",
             arquivo: t.arquivoId,
             tamanho: video.length,
-            legendas: legendasSrt(atual),
+            legendas: estado.legendas ?? legendasSrt(atual),
             iniciadoEm: new Date(t.inicio).toISOString(),
             revisao: t.revisao,
             formato: atual.formato,
@@ -86,7 +86,12 @@ export function criarServicoProducaoGpu(c: {
         });
       }
       const pronto = await c.registros.transacao(tenant, (tx) => tx.obter<Projeto>(projetoTipo, p.id, empresa));
-      if (pronto?.render?.id === t.id && t.publicar && c.redes) await c.redes.enfileirar(tenant, empresa, pronto);
+      if (pronto?.render?.id === t.id && estado.legendas && pronto.render.legendas !== estado.legendas) {
+        pronto.render.legendas = estado.legendas;
+        await c.registros.transacao(tenant, (tx) => tx.salvar(projetoTipo, pronto.id, empresa, pronto));
+      }
+      if (pronto?.render?.id === t.id && !t.finalizado && t.publicar && c.redes)
+        await c.redes.enfileirar(tenant, empresa, pronto);
       t.finalizado = true;
       await gravar(tenant, empresa, t);
     } else
@@ -120,6 +125,7 @@ export function criarServicoProducaoGpu(c: {
           legenda: p.cenas.find((c) => c.ativoId === a!.id)?.legenda ?? "",
           prompt: p.cenas.find((c) => c.ativoId === a!.id)?.prompt ?? "",
           movimento: p.cenas.find((c) => c.ativoId === a!.id)?.movimento ?? "aproximar",
+          enquadramento: p.cenas.find((c) => c.ativoId === a!.id)?.enquadramento ?? "inteiro",
         })),
         marca: {
           nome: site.marca.nomeCurto,

@@ -39,7 +39,7 @@ it("conclui filme privado e enfileira redes uma vez, preservando mudanças poste
       id = String(m.id);
       return { id, estado: "aguardando" as const };
     }),
-    consultar: vi.fn(async () => ({ id, estado: "pronto" as const })),
+    consultar: vi.fn(async () => ({ id, estado: "pronto" as const, legendas: "SRT sincronizado fictício" })),
     filme: vi.fn(async () => Buffer.from("filme-ficticio")),
   };
   p.ativos.push({
@@ -70,12 +70,18 @@ it("conclui filme privado e enfileira redes uma vez, preservando mudanças poste
     tx.obter<Projeto>("imobiliaria.estudio.projeto", p.id, p.empresaId),
   );
   expect(pronto?.render?.estado).toBe("pronto");
+  expect(pronto?.render?.legendas).toBe("SRT sincronizado fictício");
   expect(salvar).toHaveBeenCalledTimes(1);
   expect(enfileirar).toHaveBeenCalledTimes(1);
   expect(gpu.iniciar.mock.calls[0]![0]).toMatchObject({
     simularConstrucao: true,
     fontes: [{ chave: expect.stringContaining(p.id) }],
   });
+  gpu.consultar.mockResolvedValueOnce({ id, estado: "pronto", legendas: "SRT atualizado sem nova inferência" });
+  const revisto = await s.consultar(site.tenantId, site.empresaId, pronto!);
+  expect(revisto.render?.legendas).toBe("SRT atualizado sem nova inferência");
+  expect(salvar).toHaveBeenCalledTimes(1);
+  expect(enfileirar).toHaveBeenCalledTimes(1);
   const outro = await s.iniciar(site.tenantId, site, pronto!, false, true);
   await registros.transacao(site.tenantId, async (tx) => {
     outro.revisao++;

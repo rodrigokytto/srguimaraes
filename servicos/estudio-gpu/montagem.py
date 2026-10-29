@@ -13,6 +13,17 @@ def executar(args):
     if r.returncode:raise RuntimeError('A montagem de vídeo não foi concluída')
 
 
+def preparar_referencia(caminho,formato,enquadramento):
+    """Enquadra a cópia de trabalho sem deformar as proporções do original."""
+    from PIL import Image,ImageOps
+    tamanho={'vertical':(1152,2048),'horizontal':(2048,1152),'quadrado':(1152,1152)}[formato]
+    with Image.open(caminho)as original:
+        orientada=ImageOps.exif_transpose(original)
+        if orientada.size==tamanho and original.getexif().get(274,1)==1:return
+        imagem=orientada.convert('RGB')
+        saida=ImageOps.fit(imagem,tamanho,method=Image.Resampling.LANCZOS)if enquadramento=='preencher'else ImageOps.pad(imagem,tamanho,method=Image.Resampling.LANCZOS,color='#15232d')
+    saida.save(caminho,format='PNG')
+
 def transformar_fiel(inicio,final,destino,segundos,formato):
     """Acabamento entre referências alinhadas, sem síntese de estruturas novas."""
     w,h={'vertical':(720,1280),'horizontal':(1280,720),'quadrado':(720,720)}[formato]

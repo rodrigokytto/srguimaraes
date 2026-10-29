@@ -27,6 +27,8 @@ def validar_manifesto(m):
     if not 1<=len(fontes)<=9:raise ValueError('Selecione de uma a nove referências')
     for f in fontes:
         if not isinstance(f,dict) or not CHAVE.fullmatch(f.get('chave','')) or len(f.get('legenda',''))>180 or len(f.get('prompt',''))>2500:raise ValueError('Referência inválida')
+    for f in fontes:
+        if f.get('enquadramento','preencher')not in ['inteiro','preencher']:raise ValueError('Enquadramento inválido')
     marca=m.get('marca',{})
     if not isinstance(marca,dict) or not re.fullmatch(r'#[a-fA-F0-9]{6}',marca.get('cor','')):raise ValueError('Marca inválida')
     if marca.get('destaque')and not re.fullmatch(r'#[a-fA-F0-9]{6}',marca['destaque']):raise ValueError('Cor inválida')
@@ -45,6 +47,16 @@ def planejar(m):
         tempos=[base+(i<resto) for i in range(n)]
     fontes=m['fontes']
     return [{'segundos':s,'fonte':min([0,0,2,1][i],len(fontes)-1) if m['duracao']==23 else (0 if i<2 else (i-1)%len(fontes)),'tipo':'transformacao' if i==0 and m.get('simularConstrucao')else 'camera'}for i,s in enumerate(tempos)]
+
+def legendas_producao(m):
+    def tempo(s):
+        ms=round(s*1000);return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
+    linhas=[];inicio=0
+    for c in planejar(m):
+        fim=inicio+c['segundos'];texto=m['fontes'][c['fonte']].get('legenda','')
+        linhas.append(f'{len(linhas)+1}\n{tempo(inicio)} --> {tempo(fim)}\n{texto}\n');inicio=fim
+    linhas.append(f'{len(linhas)+1}\n{tempo(inicio)} --> {tempo(m["duracao"])}\n{m["marca"].get("chamada","")}\n')
+    return '\n'.join(linhas)
 
 class Produtor:
     def __init__(self,raiz,originais,ler_json):
@@ -93,7 +105,9 @@ class Produtor:
             p=self.caminho(id)
             if id not in self.salvos and not p.exists():return None
             d=self.salvos.get(id) or json.loads(p.read_text())
-            return {k:d[k]for k in ['id','estado','etapa','progresso','inicio','fim','erro','arquivo','tamanho']if k in d}
+            resultado={k:d[k]for k in ['id','estado','etapa','progresso','inicio','fim','erro','arquivo','tamanho']if k in d}
+            if d.get('estado')=='pronto'and d.get('manifesto'):resultado['legendas']=legendas_producao(d['manifesto'])
+            return resultado
     def criar(self,m):
         validar_manifesto(m);assinatura=hashlib.sha256(json.dumps(m,sort_keys=True).encode()).hexdigest();p=self.caminho(m['id'])
         with self.trava:
@@ -158,7 +172,8 @@ class Produtor:
         raise RuntimeError('Tempo máximo da cena excedido')
     def recuperar_camera(self,d,chave,indice,imagem):
         """Reaproveita etapa concluída da mesma edição e mesmas imagens tratadas."""
-        def identidade(m):return {k:v for k,v in m.items()if k not in ['id','logo']}
+        def identidade(m):
+            return {'duracao':m['duracao'],'formato':m['formato'],'simularConstrucao':m.get('simularConstrucao',False),'fontes':[{k:f.get(k,padrao)for k,padrao in [('chave',''),('prompt',''),('movimento','aproximar'),('enquadramento','preencher')]}for f in m['fontes']]}
         atual=identidade(d['manifesto']);fonte=self.raiz/'input'/imagem
         for p in sorted(self.pasta.glob('*.json')):
             if p.stem==d['id']:continue
@@ -179,6 +194,8 @@ class Produtor:
         for i,f in enumerate(m['fontes']):
             etapa(f'Tratando referência {i+1} de {len(m["fontes"])}',round(5+25*i/len(m['fontes'])))
             nome=d['id']+f'-fonte-{i}.png';self.copiar(f['chave'],input/nome)
+            from montagem import preparar_referencia
+            preparar_referencia(input/nome,m['formato'],f.get('enquadramento','preencher'))
             cache=self.raiz/'cache';cache.mkdir(parents=True,exist_ok=True)
             identidade=hashlib.sha256((f['chave']+preservar+m['formato']+'klein4b-fotografia-v1').encode()+(input/nome).read_bytes()).hexdigest()
             reutilizavel=cache/(identidade+'.png')
