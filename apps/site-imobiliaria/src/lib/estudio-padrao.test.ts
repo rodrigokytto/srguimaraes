@@ -65,3 +65,14 @@ describe("padrão Casa Nova dos filmes de referência", () => {
     expect(p.cenas).toHaveLength(12);
   });
 });
+
+it("prefere visitas de fachada e entrada em vez de vista superior na seleção automática", async () => {
+  const { selecionarCamerasVisuais } = await import("./estudio-padrao");
+  const cameras = [
+    { eye: [0, 0, 2], target: [0, 20, 2] },
+    { eye: [0, 0, 30], target: [0, 0, 0] },
+    { eye: [0, 0, 2], target: [5, 20, 3] },
+    { eye: [0, 0, 2], target: [-5, 20, 2] },
+  ];
+  expect(selecionarCamerasVisuais(cameras)).toEqual([0, 2, 3]);
+});

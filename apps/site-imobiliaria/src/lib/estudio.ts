@@ -48,7 +48,7 @@ export const roteiroInicial: Roteiro = {
   titulo: "Meu novo projeto",
   objetivo: "projeto",
   duracao: 47,
-  edicao: { padrao: "reels", legendas: false, gerarAoImportar: true },
+  edicao: { padrao: "reels", legendas: false, gerarAoImportar: true, motor: "nossacasa" },
   formato: "vertical",
   chamada: "Seu sonho tem endereço.",
   narracao: "",

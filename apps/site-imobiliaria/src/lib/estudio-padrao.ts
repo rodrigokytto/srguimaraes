@@ -77,3 +77,15 @@ export function direcaoVisualCasaNova(imagem: boolean) {
     ? `Fotografia arquitetônica editorial. ${fidelidade} Melhore somente luz e acabamento: texturas naturais de madeira e pedra, reboco com microtextura discreta, sombras de contato, reflexos coerentes e iluminação indireta. Luz lateral suave de fim de tarde com preenchimento natural. Verticais corrigidas, nitidez equilibrada, cores fiéis. Use condicionamento de profundidade/arestas quando disponível no fluxo. Não redesenhe a casa.`
     : `Plano arquitetônico contínuo, movimento lento e estável de câmera, deslocamento pequeno e perspectiva coerente. ${fidelidade} Materiais e formas devem permanecer estáveis durante todo o clipe. Sem deformação, cintilação, cortes, derretimento ou mudanças de layout. Luz natural, sombras consistentes e movimento com início e fim suaves. Não simule obra real ou transformação estrutural sem referências inicial e final comprovadas.`;
 }
+
+export function selecionarCamerasVisuais(cameras: { eye: number[]; target: number[] }[]) {
+  const visitas = cameras
+    .map((c, i) => ({
+      i,
+      inclinacao:
+        Math.abs(c.target[2]! - c.eye[2]!) / Math.max(0.001, Math.hypot(...c.target.map((v, j) => v - c.eye[j]!))),
+    }))
+    .filter((c) => c.inclinacao < 0.65)
+    .map((c) => c.i);
+  return (visitas.length ? visitas : cameras.map((_, i) => i)).slice(0, 3);
+}

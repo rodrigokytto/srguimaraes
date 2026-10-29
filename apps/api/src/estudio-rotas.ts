@@ -611,6 +611,7 @@ export async function registrarEstudio(
       const geracao = {
         id: randomUUID(),
         cenaId: cena.id,
+        ativoOrigemId: a.id,
         provedor: d.provedor,
         estado: "enviando",
         em: new Date().toISOString(),
@@ -706,6 +707,7 @@ export async function registrarEstudio(
           if (p.ativos.length >= 80 || p.ativos.reduce((n, a) => n + a.tamanho, 0) + ativo.tamanho > 400 * 1024 * 1024)
             throw new ErroEstudio(429, "Projeto sem espaço para esta geração.");
           p.ativos.push(ativo);
+          atual.ativoResultadoId = ativo.id;
           p.revisao++;
         }
       });

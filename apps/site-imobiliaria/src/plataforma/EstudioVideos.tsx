@@ -189,6 +189,46 @@ export default function EstudioVideos() {
     setLista((l) => [{ ...d, cenas: 0 }, ...l]);
     setParams({ projeto: d.id });
   }
+  const gpuPronta = ["comfyui_archviz", "comfyui_wan"].every((id) =>
+    caps?.provedores.some((v) => v.id === id && v.configurado),
+  );
+  async function prepararGpu(atual: Projeto) {
+    if (!gpuPronta)
+      throw Error(
+        "O modo GPU aguarda servidor, modelos e fluxos configurados. O modo Nossa Casa está disponível agora.",
+      );
+    const necessarias = Math.ceil((atual.duracao - 4) / 6);
+    if (
+      necessarias > atual.cenas.length &&
+      atual.cenas.length &&
+      atual.cenas.every((c) => {
+        const a = atual.ativos.find((a) => a.id === c.ativoId);
+        return a?.tipo === "imagem" && !/\.pdf.*página/i.test(a.nome);
+      })
+    ) {
+      const bases = atual.cenas;
+      atual = await estudio<Projeto>(`/projetos/${atual.id}`, "PUT", {
+        ...atual,
+        cenas: Array.from({ length: necessarias }, (_, i) =>
+          i < bases.length ? bases[i]! : { ...bases[i % bases.length]!, id: crypto.randomUUID() },
+        ),
+      });
+      setP(atual);
+    }
+    const controller = new AbortController();
+    cancelamento.current = controller;
+    try {
+      const { produzirComGpu } = await import("../lib/estudio-gpu");
+      return await produzirComGpu(atual, {
+        chamar: (path, method, body) => estudio<Projeto>(path, method, body, undefined, controller.signal),
+        atualizar: setP,
+        progresso: setOcupado,
+        signal: controller.signal,
+      });
+    } finally {
+      cancelamento.current = null;
+    }
+  }
   async function exportar(projeto: Projeto) {
     const p = projeto;
     setOcupado("Preparando a exportação automática…");
@@ -273,6 +313,10 @@ export default function EstudioVideos() {
       setSujo(false);
       setAviso("Arquivos importados. Revise cenas, enquadramentos e legendas.");
       if (atual.edicao?.gerarAoImportar) {
+        if (atual.edicao.motor === "gpu" && !gpuPronta) {
+          setAviso("Arquivos salvos. O modo GPU aguarda configuração; selecione Nossa Casa para gerar agora.");
+          return;
+        }
         const modelo = atual.ativos.filter((a) => a.tipo === "modelo").at(-1);
         if (modelo && selecionados.some((f) => /[.](skp|glb)(?:[ ]+[0-9]+)?$/i.test(f.name))) {
           setOcupado("Preparando as câmeras do modelo para criar o filme…");
@@ -286,7 +330,10 @@ export default function EstudioVideos() {
             const a = atual.ativos.find((a) => a.id === c.ativoId);
             return a?.tipo === "imagem" && !a.aviso?.startsWith("Miniatura do SketchUp");
           });
-          const gerado = await modeloAutomatico.current.criarSequencia();
+          const gerado =
+            atual.edicao?.motor === "gpu"
+              ? await modeloAutomatico.current.criarPerspectivas()
+              : await modeloAutomatico.current.criarSequencia();
           if (!gerado) throw Error("A sequência automática não pôde ser concluída. Confira o modelo.");
           atual = gerado;
           if (extras.length) {
@@ -304,7 +351,7 @@ export default function EstudioVideos() {
           atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", selecionarCenasAutomaticas(atual));
           setP(atual);
         }
-        if (atual.cenas.length) await exportar(atual);
+        if (atual.cenas.length) await exportar(atual.edicao?.motor === "gpu" ? await prepararGpu(atual) : atual);
       }
     });
   }
@@ -451,6 +498,41 @@ export default function EstudioVideos() {
                   <strong>Padrão Casa Nova · referências v2</strong>
                   <p>Imagens em destaque, movimentos suaves e encerramento com a nossa marca.</p>
                   <label>
+                    Modo de produção
+                    <select
+                      value={p.edicao?.motor ?? "nossacasa"}
+                      onChange={(e) =>
+                        editar({
+                          edicao: {
+                            ...p.edicao,
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: p.edicao?.legendas ?? false,
+                            motor: e.target.value as "nossacasa" | "gpu",
+                          },
+                        })
+                      }
+                    >
+                      <option value="nossacasa">Nossa Casa · sem servidor GPU</option>
+                      <option value="gpu">GPU própria · tratamento e animação</option>
+                    </select>
+                  </label>
+                  <p className="ev-muted">
+                    {p.edicao?.motor === "gpu"
+                      ? gpuPronta
+                        ? "A GPU configurada tratará as perspectivas e animará as cenas. O Nossa Casa aplica marca, áudio e montagem final. Mantenha a aba aberta; use Gerar com GPU para retomar um trabalho interrompido."
+                        : "GPU aguardando configuração. Suas referências ficam salvas; o modo Nossa Casa permite gerar agora."
+                      : "Renderização do modelo, edição e montagem no próprio Nossa Casa. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
+                  </p>
+                  {p.edicao?.motor === "gpu" && (
+                    <button
+                      type="button"
+                      disabled={somenteSalvo || !gpuPronta || !p.cenas.length}
+                      onClick={() => agir("Preparando o filme com GPU…", async () => exportar(await prepararGpu(p)))}
+                    >
+                      Gerar com GPU
+                    </button>
+                  )}
+                  <label>
                     Modelo de edição
                     <select
                       value={p.edicao?.padrao ?? "livre"}
@@ -468,6 +550,7 @@ export default function EstudioVideos() {
                       onChange={(e) =>
                         editar({
                           edicao: {
+                            ...p.edicao,
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? true,
                             gerarAoImportar: e.target.checked,

@@ -7,9 +7,9 @@ Cliente HTTP independente para um servidor compatível com a API do ComfyUI. Nã
 - `comfyui_archviz`: recebe uma perspectiva e devolve uma imagem tratada à biblioteca privada.
 - `comfyui_wan`: recebe uma perspectiva e devolve um clipe à biblioteca privada.
 
-O botão **Usar direção visual Casa Nova** preenche uma orientação editorial sobre materiais, luz, estabilidade e preservação do projeto. O texto continua editável. A pessoa revisa a mídia recebida e seleciona a imagem tratada ou o clipe para o filme. O enquadramento escolhido não é substituído silenciosamente. Condicionamento por profundidade/arestas depende dos nós do workflow do servidor; não equivale a garantia de geometria exata.
+O botão **Usar direção visual Casa Nova** preenche uma orientação editorial sobre materiais, luz, estabilidade e preservação do projeto. O texto continua editável. Na geração individual, a pessoa revisa a mídia recebida e seleciona a imagem tratada ou o clipe para o filme. No modo GPU solicitado, o encadeamento substitui somente as cenas que está processando e preserva os originais na biblioteca; versões concorrentes continuam protegidas pelo servidor. Condicionamento por profundidade/arestas depende dos nós do workflow do servidor; não equivale a garantia de geometria exata.
 
-Não foi instalado servidor GPU nem executado Wan/Qwen nesta entrega. As ferramentas aparecem com configuração pendente sem servidor, autenticação e fluxo. Os testes usam somente dados fictícios e respostas simuladas. Não há encadeamento automático de tratamento → animação nem suporte de referência final nesta primeira conexão. A automação de fotos/SKP e a composição atual continuam no navegador.
+Não foi instalado servidor GPU nem executado Wan/Qwen nesta entrega. As ferramentas aparecem com configuração pendente sem servidor, autenticação e fluxo. Os testes usam somente dados fictícios e respostas simuladas. O modo GPU encadeia tratamento → animação e reutiliza tratamentos já concluídos da mesma perspectiva. Não há suporte de referência final nesta conexão. A captura do modelo, acompanhamento do encadeamento e composição final continuam no navegador; manter a aba aberta. Os pedidos de inferência já enviados continuam no motor quando a aba fecha e podem ser retomados pelo botão Gerar com GPU, sem repetir respostas incertas.
 
 ## Configuração no servidor
 
@@ -43,3 +43,13 @@ Antes de instalar, confirmar a licença dos pesos, todos os nós e dependências
 A documentação oficial do Wan descreve 24 GB para TI2V-5B com offload e 80 GB para os comandos I2V-A14B apresentados. Otimizações podem mudar requisitos; precisam de benchmark próprio. Não prometer a mesma qualidade/tempo/resolução com 6–8 GB. GPUs e armazenamento continuam tendo custo mesmo com licença de modelo gratuita. Nenhuma GPU nova foi provisionada.
 
 Fontes oficiais: [rotas do ComfyUI](https://docs.comfy.org/development/comfyui-server/comms_routes), [Wan 2.2](https://github.com/Wan-Video/Wan2.2), [Qwen Image Edit 2509](https://huggingface.co/Qwen/Qwen-Image-Edit-2509), [Wan TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B).
+
+## Dois modos permanentes
+
+Decisão do usuário em 29/10/2026: manter Nossa Casa e GPU própria. A seleção fica salva no projeto em `edicao.motor`; registros anteriores e novos projetos começam no modo Nossa Casa.
+
+**Nossa Casa** usa o navegador para renderizar o GLB, montar fotos/plantas, áudio e marca. Não exige servidor GPU nem créditos externos. A qualidade de iluminação e materiais depende das fontes; o tratamento fotorrealista realizado nesta conversa não foi incluído como modelo local sem GPU.
+
+**GPU própria** fica disponível como opção, mas não executa inferência sem os dois fluxos configurados. Importações são preservadas mesmo sem motor pronto. Com motor pronto, o SKP gera perspectivas estáticas da geometria real antes do tratamento; imagens viram perspectivas tratadas e depois clipes. Páginas PDF são preservadas. Cenas com vídeo já pronto não são reenviadas ao tratamento de imagem. O compositor Nossa Casa finaliza marca, áudio e exportação.
+
+Quando há poucas perspectivas estáticas, o modo GPU distribui os cortes para aproximadamente seis segundos por plano e reutiliza o tratamento da perspectiva entre cortes. A duração real do motor deve ser conferida antes da publicação; a revisão de fontes continua avisando clipes curtos. O limite existente de gerações por projeto permanece em vigor. Nenhum fluxo aciona todos os 22 projetos indiscriminadamente: há ferramentas redundantes, licenças diferentes e modelos alternativos.
