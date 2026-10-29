@@ -51,7 +51,6 @@ export default function EstudioVideos() {
   const [p, setP] = useState<Projeto | null>(null),
     [lista, setLista] = useState<ResumoEstudio[]>([]),
     [caps, setCaps] = useState<CapacidadesEstudio | null>(null);
-  const [simularConstrucao, setSimularConstrucao] = useState(false);
   const [qualidade, setQualidade] = useState<RevisaoFonte[]>([]);
   const [erro, setErro] = useState(""),
     [aviso, setAviso] = useState(""),
@@ -210,6 +209,18 @@ export default function EstudioVideos() {
     const d = await estudio<Projeto>("/projetos", "POST", {
       ...roteiroInicial,
       chamada: marca.marca.slogan || roteiroInicial.chamada,
+      ...(caps?.producaoGpu
+        ? {
+            duracao: 23,
+            edicao: {
+              padrao: "whatsapp",
+              legendas: false,
+              gerarAoImportar: true,
+              motor: "gpu",
+              simularConstrucao: true,
+            },
+          }
+        : {}),
     });
     setLista((l) => [{ ...d, cenas: 0 }, ...l]);
     setParams({ projeto: d.id });
@@ -221,7 +232,7 @@ export default function EstudioVideos() {
     if (caps?.producaoGpu) {
       const pronto = await estudio<Projeto>(`/projetos/${atual.id}/produzir-gpu`, "POST", {
         revisao: atual.revisao,
-        simularConstrucao,
+        simularConstrucao: atual.edicao?.simularConstrucao ?? atual.objetivo === "projeto",
       });
       setP(pronto);
       setAviso("Produção iniciada no servidor. Você pode fechar esta página e voltar para acompanhar o filme.");
@@ -264,8 +275,8 @@ export default function EstudioVideos() {
     }
   }
   async function exportar(projeto: Projeto) {
-    const p = projeto;
-    if (caps?.producaoGpu && p.producaoGpu && p.edicao?.motor === "gpu") return;
+    const p = projeto.edicao?.motor === "gpu" ? await prepararGpu(projeto) : projeto;
+    if (caps?.producaoGpu && p.edicao?.motor === "gpu") return;
     setOcupado("Preparando a exportação automática…");
     const { comporFilme, verificarExportacao } = await import("../lib/estudio-composicao");
     await verificarExportacao(p.formato);
@@ -386,7 +397,7 @@ export default function EstudioVideos() {
           atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", selecionarCenasAutomaticas(atual));
           setP(atual);
         }
-        if (atual.cenas.length) await exportar(atual.edicao?.motor === "gpu" ? await prepararGpu(atual) : atual);
+        if (atual.cenas.length) await exportar(atual);
       }
     });
   }
@@ -564,8 +575,17 @@ export default function EstudioVideos() {
                     <label className="ev-check">
                       <input
                         type="checkbox"
-                        checked={simularConstrucao}
-                        onChange={(e) => setSimularConstrucao(e.target.checked)}
+                        checked={p.edicao?.simularConstrucao ?? p.objetivo === "projeto"}
+                        onChange={(e) =>
+                          editar({
+                            edicao: {
+                              ...p.edicao,
+                              padrao: p.edicao?.padrao ?? "livre",
+                              legendas: p.edicao?.legendas ?? false,
+                              simularConstrucao: e.target.checked,
+                            },
+                          })
+                        }
                       />
                       Incluir simulação ilustrativa da construção até a casa pronta
                     </label>
@@ -585,7 +605,7 @@ export default function EstudioVideos() {
                         !p.cenas.length ||
                         !!(p.producaoGpu && !["pronto", "falhou"].includes(p.producaoGpu.estado))
                       }
-                      onClick={() => agir("Preparando o filme com GPU…", async () => exportar(await prepararGpu(p)))}
+                      onClick={() => agir("Preparando o filme com GPU…", async () => exportar(p))}
                     >
                       Gerar com GPU
                     </button>

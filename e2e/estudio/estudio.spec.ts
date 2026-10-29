@@ -356,3 +356,53 @@ test("dois modos preservam a opção GPU futura sem impedir a criação local", 
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Exportar filme", exact: true })).toBeEnabled();
 });
+
+test("produção GPU completa segue no servidor e reaparece ao reabrir o módulo", async ({ page }) => {
+  await criarManual(page);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([
+      { name: "fachada-gpu.png", mimeType: "image/png", buffer: foto("#397a8b", "Referência GPU fictícia") },
+    ]);
+  await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
+  await page.route("**/api/estudio/capacidades?*", async (route) => {
+    const r = await route.fetch();
+    const caps = await r.json();
+    caps.producaoGpu = true;
+    caps.provedores = caps.provedores.map((p: { id: string }) => ({ ...p, configurado: p.id.startsWith("comfyui_") }));
+    await route.fulfill({ json: caps });
+  });
+  let iniciado = false,
+    exportacoes = 0;
+  const id = "11111111-1111-4111-8111-111111111111";
+  await page.route("**/api/estudio/projetos/*/produzir-gpu?*", async (route) => {
+    iniciado = true;
+    expect(route.request().postDataJSON().simularConstrucao).toBe(true);
+    const r = await page.request.get(route.request().url().replace("/produzir-gpu", ""), {
+      headers: { authorization: (await route.request().allHeaders()).authorization ?? "" },
+    });
+    const p = await r.json();
+    p.producaoGpu = { id, estado: "processando", etapa: "Animando cena 1 de 4", progresso: 35 };
+    await route.fulfill({ json: p });
+  });
+  await page.route("**/api/estudio/projetos/*/producao-gpu/consultar?*", async (route) => {
+    const r = await page.request.get(route.request().url().replace("/producao-gpu/consultar", ""), {
+      headers: { authorization: (await route.request().allHeaders()).authorization ?? "" },
+    });
+    const p = await r.json();
+    p.producaoGpu = { id, estado: "processando", etapa: "Animando cena 1 de 4", progresso: 35 };
+    await route.fulfill({ json: p });
+  });
+  page.on("request", (r) => {
+    if (r.url().includes("/renderizar?")) exportacoes++;
+  });
+  await page.reload();
+  await page.getByLabel("Modo de produção").selectOption("gpu");
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await page.getByLabel("Incluir simulação ilustrativa da construção até a casa pronta").check();
+  await page.getByRole("button", { name: "Gerar com GPU", exact: true }).click();
+  await expect(page.getByText(/Você pode fechar esta página/)).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Animando cena 1 de 4");
+  expect(iniciado).toBe(true);
+  expect(exportacoes).toBe(0);
+});

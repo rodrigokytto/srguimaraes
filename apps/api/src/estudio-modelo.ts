@@ -27,6 +27,7 @@ export const projetoSchema = z.object({
       legendas: z.boolean().default(true),
       gerarAoImportar: z.boolean().optional(),
       motor: z.enum(["nossacasa", "gpu"]).optional(),
+      simularConstrucao: z.boolean().optional(),
     })
     .optional(),
 });

@@ -123,7 +123,7 @@ class Rotas(BaseHTTPRequestHandler):
 if __name__=="__main__":
     for p in [RAIZ/"input",RAIZ/"output",pathlib.Path("/tmp/comfy")]:p.mkdir(parents=True,exist_ok=True)
     log=open("/tmp/comfy-interno.log","a",buffering=1)
-    args=["python","/opt/comfy/main.py","--listen","127.0.0.1","--port","8188","--disable-all-custom-nodes","--use-pytorch-cross-attention","--normalvram","--reserve-vram","3","--disable-metadata","--input-directory",str(RAIZ/"input"),"--output-directory",str(RAIZ/"output"),"--temp-directory","/tmp/comfy","--extra-model-paths-config","/app/pesos.yaml"]
+    args=["python","/opt/comfy/main.py","--listen","127.0.0.1","--port","8188","--disable-all-custom-nodes","--use-pytorch-cross-attention","--reserve-vram","3","--disable-metadata","--input-directory",str(RAIZ/"input"),"--output-directory",str(RAIZ/"output"),"--temp-directory","/tmp/comfy","--extra-model-paths-config","/app/pesos.yaml"]
     subprocess.Popen(args,stdout=log,stderr=subprocess.STDOUT,cwd="/opt/comfy")
     threading.Thread(target=monitorar,daemon=True).start()
     from producao import Produtor
