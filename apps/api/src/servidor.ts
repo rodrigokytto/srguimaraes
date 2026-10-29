@@ -37,6 +37,7 @@ import {
   usuarios,
 } from "./catalogo.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
+import { motoresComfy } from "./estudio-comfy.ts";
 import { higgsfieldApi } from "./estudio-higgsfield.ts";
 import { criarRedesEstudio } from "./estudio-redes.ts";
 import { registrarAgendadorRedes } from "./estudio-redes-agendador.ts";
@@ -452,8 +453,8 @@ await registrarEstudio(app, {
   habilitado: () => ativos.has("imobiliaria"),
   raizSite: process.env.SITE_DIR ?? "../site-imobiliaria/public",
   cinema: process.env.HF_API_KEY ? higgsfieldApi(process.env.HF_API_KEY) : undefined,
-  cinemas:
-    process.env.ESTUDIO_VERTEX_VEO === "1" && process.env.ESTUDIO_GCS && process.env.GOOGLE_CLOUD_PROJECT
+  cinemas: {
+    ...(process.env.ESTUDIO_VERTEX_VEO === "1" && process.env.ESTUDIO_GCS && process.env.GOOGLE_CLOUD_PROJECT
       ? {
           google_veo: googleVeo({ projeto: process.env.GOOGLE_CLOUD_PROJECT, armazenamento: process.env.ESTUDIO_GCS }),
           google_veo_fast: googleVeo({
@@ -462,7 +463,9 @@ await registrarEstudio(app, {
             rapido: true,
           }),
         }
-      : {},
+      : {}),
+    ...(await motoresComfy(process.env)),
+  },
 });
 await registrarImoveisMidia(app, {
   repo: imobiliaria.repositorio,

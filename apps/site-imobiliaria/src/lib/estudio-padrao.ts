@@ -68,3 +68,12 @@ export function selecionarCenasAutomaticas<T extends Roteiro>(p: T): T {
     cenas: Array.from({ length: maximo }, (_, i) => p.cenas[Math.round((i * (p.cenas.length - 1)) / (maximo - 1))]!),
   };
 }
+
+/** Direção editorial explícita: aplicada somente pelo botão, preservando textos editados até essa ação. */
+export function direcaoVisualCasaNova(imagem: boolean) {
+  const fidelidade =
+    "Use a referência como projeto arquitetônico obrigatório. Preserve volumes, proporções, implantação, portas, janelas e materiais identificáveis. Não invente piscina, interiores, etapas executadas ou áreas ausentes na referência. Não adicione pessoas, veículos, textos, marcas ou logotipos. Resultado ilustrativo, sujeito à conferência arquitetônica.";
+  return imagem
+    ? `Fotografia arquitetônica editorial. ${fidelidade} Melhore somente luz e acabamento: texturas naturais de madeira e pedra, reboco com microtextura discreta, sombras de contato, reflexos coerentes e iluminação indireta. Luz lateral suave de fim de tarde com preenchimento natural. Verticais corrigidas, nitidez equilibrada, cores fiéis. Use condicionamento de profundidade/arestas quando disponível no fluxo. Não redesenhe a casa.`
+    : `Plano arquitetônico contínuo, movimento lento e estável de câmera, deslocamento pequeno e perspectiva coerente. ${fidelidade} Materiais e formas devem permanecer estáveis durante todo o clipe. Sem deformação, cintilação, cortes, derretimento ou mudanças de layout. Luz natural, sombras consistentes e movimento com início e fim suaves. Não simule obra real ou transformação estrutural sem referências inicial e final comprovadas.`;
+}

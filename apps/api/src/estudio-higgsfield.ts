@@ -1,6 +1,6 @@
 export interface ProvedorCinema {
   gerar(bytes: Buffer, mime: string, prompt: string, duracao: number, formato?: string): Promise<string>;
-  consultar(id: string): Promise<{ estado: string; video?: Buffer }>;
+  consultar(id: string): Promise<{ estado: string; video?: Buffer; imagem?: Buffer }>;
   cancelar(id: string): Promise<void>;
 }
 /** REST para o produto. O MCP OAuth do agente é uma conexão separada. */

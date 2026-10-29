@@ -230,6 +230,18 @@ export async function registrarEstudio(
           { id: "higgsfield", nome: "Higgsfield · Kling 4.0", configurado: !!provedores.higgsfield, cancelavel: true },
           { id: "google_veo", nome: "Google Veo 3.1", configurado: !!provedores.google_veo, cancelavel: false },
           {
+            id: "comfyui_archviz",
+            nome: "Motor próprio · tratamento arquitetônico",
+            configurado: !!provedores.comfyui_archviz,
+            cancelavel: false,
+          },
+          {
+            id: "comfyui_wan",
+            nome: "Motor próprio · animação Wan",
+            configurado: !!provedores.comfyui_wan,
+            cancelavel: false,
+          },
+          {
             id: "google_veo_fast",
             nome: "Google Veo 3.1 Fast",
             configurado: !!provedores.google_veo_fast,
@@ -585,7 +597,9 @@ export async function registrarEstudio(
           .object({
             cenaId: z.uuid(),
             revisao: z.number().int(),
-            provedor: z.enum(["higgsfield", "google_veo", "google_veo_fast"]).default("higgsfield"),
+            provedor: z
+              .enum(["higgsfield", "google_veo", "google_veo_fast", "comfyui_archviz", "comfyui_wan"])
+              .default("higgsfield"),
             confirmoEnvio: z.literal(true),
           })
           .parse(req.body);
@@ -662,6 +676,27 @@ export async function registrarEstudio(
           aviso: "Cena gerada por IA: revise a fidelidade ao projeto antes de usar.",
         };
         await armazem().salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, ativo.id), r.video, ativo.mime);
+      }
+      if (r.imagem) {
+        const mime = assinatura(r.imagem);
+        if (!mime || !["image/png", "image/jpeg", "image/webp"].includes(mime))
+          throw new ErroEstudio(415, "O motor retornou uma imagem inválida.");
+        const imagem = await loadImage(r.imagem);
+        if (imagem.width < 16 || imagem.height < 16 || imagem.width * imagem.height > 40000000)
+          throw new ErroEstudio(415, "Imagem do motor acima do limite.");
+        const fator = Math.min(1, 2560 / Math.max(imagem.width, imagem.height));
+        const canvas = createCanvas(Math.round(imagem.width * fator), Math.round(imagem.height * fator));
+        canvas.getContext("2d").drawImage(imagem, 0, 0, canvas.width, canvas.height);
+        const bytes = await canvas.encode("png");
+        ativo = {
+          id: randomUUID(),
+          nome: `Perspectiva tratada · ${g.provedor ?? "motor próprio"}`,
+          mime: "image/png",
+          tamanho: bytes.length,
+          tipo: "imagem",
+          aviso: "Perspectiva tratada por IA: confira geometria, materiais e iluminação antes de usar.",
+        };
+        await armazem().salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, ativo.id), bytes, ativo.mime);
       }
       return alterar(ctx, (p) => {
         const atual = p.geracoes.find((q) => q.id === geracaoId)!;

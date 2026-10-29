@@ -65,6 +65,13 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect(page.getByLabel("Legenda na tela")).toHaveValue("Um novo olhar para o projeto.");
   await page.locator("summary").filter({ hasText: "Animar esta imagem com IA" }).click();
   await expect(page.getByRole("button", { name: "Gerar clipe com IA" })).toBeDisabled();
+  await expect(page.getByRole("option", { name: /Motor próprio.*tratamento arquitetônico/ })).toBeAttached();
+  await page.getByLabel("Ferramenta de geração").selectOption("comfyui_archviz");
+  await expect(page.getByRole("button", { name: "Tratar perspectiva com IA" })).toBeDisabled();
+  await page.getByRole("button", { name: "Usar direção visual Casa Nova" }).click();
+  await expect(page.getByLabel("Direção da câmera e fidelidade")).toHaveValue(/Fotografia arquitetônica editorial/);
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
   await page.screenshot({ path: info.outputPath("estudio-roteiro.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     (page.viewportSize()?.width ?? 0) + 2,

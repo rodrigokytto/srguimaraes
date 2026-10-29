@@ -28,7 +28,13 @@ import {
   roteiroInicial,
   sugerirRoteiro,
 } from "../lib/estudio";
-import { aplicarPadrao, formatarContato, type PadraoFilme, selecionarCenasAutomaticas } from "../lib/estudio-padrao";
+import {
+  aplicarPadrao,
+  direcaoVisualCasaNova,
+  formatarContato,
+  type PadraoFilme,
+  selecionarCenasAutomaticas,
+} from "../lib/estudio-padrao";
 import type { RevisaoFonte } from "../lib/estudio-qualidade";
 import { useSite } from "../lib/marca";
 import "./estudio-videos.css";
@@ -744,11 +750,12 @@ export default function EstudioVideos() {
                     </div>
                     <details>
                       <summary>
-                        <Sparkles size={15} /> Animar esta imagem com IA
+                        <Sparkles size={15} /> Animar esta imagem com IA ou melhorar o acabamento
                       </summary>
                       <p>
                         Escolha a ferramenta. Higgsfield cria clipes de 3 a 30 segundos; Google Veo cria clipes de 8
-                        segundos. Cada cena pode usar uma ferramenta diferente.
+                        segundos. Motores próprios podem tratar perspectivas e animá-las com modelos abertos, quando o
+                        servidor GPU estiver configurado. Cada cena pode usar uma ferramenta diferente.
                       </p>
                       <label>
                         Ferramenta de geração
@@ -779,6 +786,24 @@ export default function EstudioVideos() {
                           }
                         />
                       </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          editar({
+                            cenas: p.cenas.map((c) =>
+                              c.id === cena.id
+                                ? { ...c, prompt: direcaoVisualCasaNova(provedor === "comfyui_archviz") }
+                                : c,
+                            ),
+                          })
+                        }
+                      >
+                        Usar direção visual Casa Nova
+                      </button>
+                      <p className="ev-muted">
+                        Perspectivas tratadas voltam à biblioteca do projeto. Selecione a nova imagem para revisá-la ou
+                        animá-la. A geometria precisa ser conferida, mesmo quando houver controle de profundidade.
+                      </p>
                       <label className="ev-check">
                         <input
                           type="checkbox"
@@ -809,7 +834,7 @@ export default function EstudioVideos() {
                           })
                         }
                       >
-                        Gerar clipe com IA
+                        {provedor === "comfyui_archviz" ? "Tratar perspectiva com IA" : "Gerar clipe com IA"}
                       </button>
                       {!caps?.provedores.find((v) => v.id === provedor)?.configurado && (
                         <p>

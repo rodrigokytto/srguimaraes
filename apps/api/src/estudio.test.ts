@@ -87,6 +87,32 @@ async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; 
   return { app, req, headers, criar, importar, arquivos, objetos, registros, png };
 }
 describe("estúdio — isolamento, versões e montagem", () => {
+  it("guarda perspectiva tratada como imagem privada, sem trocar a cena do editor", async () => {
+    const png = await createCanvas(1080, 1920).encode("png");
+    const cinema: ProvedorCinema = {
+      gerar: async () => "pedido-imagem",
+      consultar: async () => ({ estado: "completed", imagem: png }),
+      cancelar: async () => {},
+    };
+    const { req, criar, importar } = await montar({ cinema });
+    const p = await importar(await criar());
+    const q = (
+      await req(`/projetos/${p.id}/geracoes`, "POST", {
+        cenaId: p.cenas[0]!.id,
+        revisao: p.revisao,
+        confirmoEnvio: true,
+      })
+    ).json<Projeto>();
+    const r = await req(`/projetos/${p.id}/geracoes/${q.geracoes[0]!.id}/consultar`, "POST", {});
+    expect(r.statusCode).toBe(200);
+    const pronto = r.json<Projeto>();
+    expect(pronto.ativos).toHaveLength(p.ativos.length + 1);
+    expect(pronto.ativos.at(-1)?.mime).toBe("image/png");
+    expect(pronto.cenas[0]!.ativoId).toBe(p.cenas[0]!.ativoId);
+    expect(pronto.geracoes[0]!.estado).toBe("completed");
+    const outra = await req(`/projetos/${p.id}/geracoes/${q.geracoes[0]!.id}/consultar`, "POST", {});
+    expect(outra.json<Projeto>().ativos).toHaveLength(pronto.ativos.length);
+  });
   it("valida duração, formatos e legendas sem interpretar texto como instruções", () => {
     for (const duracao of [0, 19, 121, 20.5])
       expect(projetoSchema.safeParse({ ...inicial, duracao }).success).toBe(false);
