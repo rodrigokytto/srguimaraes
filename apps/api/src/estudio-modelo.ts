@@ -28,7 +28,7 @@ export interface Ativo {
   nome: string;
   mime: string;
   tamanho: number;
-  tipo: "imagem" | "video" | "audio" | "original";
+  tipo: "imagem" | "video" | "audio" | "original" | "modelo";
   aviso?: string;
 }
 export interface Projeto extends Roteiro {
@@ -52,6 +52,7 @@ export interface Projeto extends Roteiro {
   geracoes: {
     id: string;
     cenaId: string;
+    provedor?: string;
     estado: string;
     requestId?: string;
     em: string;
@@ -72,6 +73,7 @@ export function legendasSrt(p: Roteiro) {
   ].join("\n");
 }
 export function assinatura(b: Buffer): string | null {
+  if (b.toString("ascii", 0, 4) === "glTF") return "model/gltf-binary";
   if (b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
   if (b[0] === 255 && b[1] === 216 && b[2] === 255) return "image/jpeg";
   if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") return "image/webp";
@@ -96,4 +98,24 @@ export function miniaturaSketchup(b: Buffer) {
     if (tipo === "IEND") return b.subarray(inicio, fim);
   }
   throw Error("Miniatura inválida. Exporte imagens do projeto.");
+}
+
+/** GLB deve ser autocontido: não permite que o visualizador faça requisições para URLs inseridas no arquivo. */
+export function validarModeloGlb(b: Buffer) {
+  if (b.length < 28 || b.readUInt32LE(4) !== 2 || b.readUInt32LE(8) !== b.length || b.readUInt32LE(16) !== 0x4e4f534a)
+    throw Error("Modelo GLB inválido.");
+  const n = b.readUInt32LE(12);
+  if (n > 4000000 || n + 20 > b.length) throw Error("Estrutura do modelo acima do limite.");
+  const j = JSON.parse(b.toString("utf8", 20, 20 + n)) as {
+    buffers?: { uri?: string }[];
+    images?: { uri?: string }[];
+    nodes?: unknown[];
+    accessors?: { count: number }[];
+  };
+  if (
+    [...(j.buffers ?? []), ...(j.images ?? [])].some((x) => x.uri !== undefined) ||
+    (j.nodes?.length ?? 0) > 100000 ||
+    (j.accessors ?? []).some((a) => !Number.isFinite(a.count) || a.count > 10000000)
+  )
+    throw Error("Use GLB com recursos incorporados e até 100 mil elementos.");
 }

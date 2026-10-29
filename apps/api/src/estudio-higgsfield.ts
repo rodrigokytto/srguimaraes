@@ -1,5 +1,5 @@
 export interface ProvedorCinema {
-  gerar(bytes: Buffer, mime: string, prompt: string, duracao: number): Promise<string>;
+  gerar(bytes: Buffer, mime: string, prompt: string, duracao: number, formato?: string): Promise<string>;
   consultar(id: string): Promise<{ estado: string; video?: Buffer }>;
   cancelar(id: string): Promise<void>;
 }

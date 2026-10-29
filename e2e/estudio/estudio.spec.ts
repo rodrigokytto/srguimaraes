@@ -57,8 +57,8 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page.reload();
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
   await expect(page.getByLabel("Legenda na tela")).toHaveValue("Um novo olhar para o projeto.");
-  await page.locator("summary").filter({ hasText: "Animar esta imagem com Higgsfield" }).click();
-  await expect(page.getByRole("button", { name: "Gerar clipe com Higgsfield" })).toBeDisabled();
+  await page.locator("summary").filter({ hasText: "Animar esta imagem com IA" }).click();
+  await expect(page.getByRole("button", { name: "Gerar clipe com IA" })).toBeDisabled();
   await page.screenshot({ path: info.outputPath("estudio-roteiro.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     (page.viewportSize()?.width ?? 0) + 2,
@@ -205,16 +205,18 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible({
     timeout: 30000,
   });
-  await expect(page.getByText(/Miniatura do SketchUp/)).toBeVisible();
-  await page.getByRole("button", { name: "Sugerir roteiro" }).click();
-  await page.getByLabel("Legenda na tela").fill("Imagine a sua casa. Conheça o projeto.");
-  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByRole("heading", { name: "Modelo 3D do seu documento" })).toBeVisible();
+  await expect(page.getByText(/524 componentes.*176 materiais.*5 câmeras/)).toBeVisible({ timeout: 60000 });
+  await page.screenshot({ path: info.outputPath("geometria-real.png"), fullPage: true });
+  await page.getByRole("button", { name: "Criar sequência de 20s só do modelo" }).click();
+  await expect(page.getByText("Sequência do documento pronta.", { exact: false })).toBeVisible({ timeout: 180000 });
+  await expect(page.getByText("3 cenas", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
   const baixar = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar MP4" }).click();
-  await (await baixar).saveAs(info.outputPath("CasaNova-estudo-SketchUp.mp4"));
+  await (await baixar).saveAs(info.outputPath("CasaNova-documento-3D-20s.mp4"));
   await page.screenshot({ path: info.outputPath("sketchup-estudio.png"), fullPage: true });
 });

@@ -15,7 +15,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   arquivoEstudio,
@@ -29,6 +29,8 @@ import {
 } from "../lib/estudio";
 import { useSite } from "../lib/marca";
 import "./estudio-videos.css";
+
+const EstudioModelo3D = lazy(() => import("./EstudioModelo3D"));
 
 export default function EstudioVideos() {
   const marca = useSite(),
@@ -44,7 +46,8 @@ export default function EstudioVideos() {
   const [cenaIdx, setCenaIdx] = useState(0),
     [tocando, setTocando] = useState(false),
     [comentario, setComentario] = useState(""),
-    [consentimento, setConsentimento] = useState(false);
+    [consentimento, setConsentimento] = useState(false),
+    [provedor, setProvedor] = useState("higgsfield");
   const [imagens, setImagens] = useState<Record<string, string>>({}),
     [filme, setFilme] = useState<string | null>(null);
   const arquivo = useRef<HTMLInputElement>(null),
@@ -178,6 +181,12 @@ export default function EstudioVideos() {
         if (f.size > 40 * 1024 * 1024) throw Error(`${f.name}: limite de 40 MB por arquivo.`);
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         setP(atualizado);
+        if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
+          setOcupado("Lendo a geometria e os materiais do SketchUp…");
+          const { converterSketchup } = await import("../lib/estudio-skp");
+          const convertido = await converterSketchup(f);
+          setP(await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido }));
+        }
         if (f.name.toLowerCase().endsWith(".pdf")) {
           const { paginasDoProjeto } = await import("../lib/estudio-composicao");
           for (const pagina of await paginasDoProjeto(f))
@@ -387,15 +396,15 @@ export default function EstudioVideos() {
                     type="file"
                     hidden
                     multiple
-                    accept=".jpg,.jpeg,.png,.webp,.pdf,.skp,.mp4,.mp3,.wav,.m4a"
+                    accept=".jpg,.jpeg,.png,.webp,.pdf,.skp,.mp4,.mp3,.wav,.m4a,.glb"
                     onChange={(e) => {
                       importar(e.target.files);
                       e.target.value = "";
                     }}
                   />
                   <small>
-                    Até 40 MB por arquivo. PDF: primeiras 12 páginas. SKP: miniatura incorporada; exporte perspectivas
-                    para maior qualidade.
+                    Até 40 MB por arquivo. PDF: primeiras 12 páginas. SKP: geometria, materiais e câmeras; exporte
+                    perspectivas para maior qualidade.
                   </small>
                 </div>
                 <div className="ev-assets">
@@ -413,6 +422,19 @@ export default function EstudioVideos() {
                   ))}
                 </div>
               </section>
+              {p.ativos.some((a) => a.tipo === "modelo") && !sujo && (
+                <Suspense fallback={<p>Abrindo ferramentas 3D…</p>}>
+                  <EstudioModelo3D
+                    projeto={p}
+                    atualizar={(d) => {
+                      setP(d);
+                      setSujo(false);
+                      setCenaIdx(0);
+                    }}
+                    bloquear={(v) => setOcupado(v ? "Criando cenas a partir do modelo 3D…" : "")}
+                  />
+                </Suspense>
+              )}
               <section className="ev-card">
                 <div className="ev-section-title">
                   <h2>Roteiro e cenas</h2>
@@ -564,12 +586,29 @@ export default function EstudioVideos() {
                     </div>
                     <details>
                       <summary>
-                        <Sparkles size={15} /> Animar esta imagem com Higgsfield
+                        <Sparkles size={15} /> Animar esta imagem com IA
                       </summary>
                       <p>
-                        Envie a referência ao Higgsfield para gerar um clipe de 3 a 30 segundos com Kling 4.0. A
-                        montagem combina os clipes no filme completo.
+                        Escolha a ferramenta. Higgsfield cria clipes de 3 a 30 segundos; Google Veo cria clipes de 8
+                        segundos. Cada cena pode usar uma ferramenta diferente.
                       </p>
+                      <label>
+                        Ferramenta de geração
+                        <select
+                          value={provedor}
+                          onChange={(e) => {
+                            setProvedor(e.target.value);
+                            setConsentimento(false);
+                          }}
+                        >
+                          {caps?.provedores.map((v) => (
+                            <option key={v.id} value={v.id}>
+                              {v.nome}
+                              {v.configurado ? "" : " · configuração pendente"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                       <label>
                         Direção da câmera e fidelidade
                         <textarea
@@ -588,16 +627,23 @@ export default function EstudioVideos() {
                           checked={consentimento}
                           onChange={(e) => setConsentimento(e.target.checked)}
                         />{" "}
-                        Autorizo enviar esta imagem ao Higgsfield e consumir os créditos da conta configurada.
+                        Autorizo enviar esta imagem ao provedor selecionado e consumir os créditos ou custos da conta
+                        configurada.
                       </label>
                       <button
                         type="button"
-                        disabled={somenteSalvo || !caps?.higgsfield || !consentimento || ativo?.tipo !== "imagem"}
+                        disabled={
+                          somenteSalvo ||
+                          !caps?.provedores.find((v) => v.id === provedor)?.configurado ||
+                          !consentimento ||
+                          ativo?.tipo !== "imagem"
+                        }
                         onClick={() =>
-                          agir("Enviando ao Higgsfield…", async () => {
+                          agir("Enviando ao provedor selecionado…", async () => {
                             setP(
                               await estudio<Projeto>(`/projetos/${p.id}/geracoes`, "POST", {
                                 cenaId: cena.id,
+                                provedor,
                                 revisao: p.revisao,
                                 confirmoEnvio: true,
                               }),
@@ -605,12 +651,12 @@ export default function EstudioVideos() {
                           })
                         }
                       >
-                        Gerar clipe com Higgsfield
+                        Gerar clipe com IA
                       </button>
-                      {!caps?.higgsfield && (
+                      {!caps?.provedores.find((v) => v.id === provedor)?.configurado && (
                         <p>
-                          Conexão da plataforma pendente. A equipe deve configurar a credencial Higgsfield no servidor.
-                          A conexão MCP do assistente é separada.
+                          A conexão desta ferramenta na plataforma está pendente. A conexão do assistente é separada.
+                          Você pode usar a renderização do modelo 3D e a montagem com fotos agora.
                         </p>
                       )}
                     </details>
@@ -928,14 +974,16 @@ export default function EstudioVideos() {
               </section>
               {p.geracoes.length > 0 && (
                 <section className="ev-card">
-                  <h2>Gerações Higgsfield</h2>
+                  <h2>Gerações com IA</h2>
                   {p.geracoes.map((g) => (
                     <div className="ev-generation" key={g.id}>
-                      <strong>{g.estado}</strong>
+                      <strong>
+                        {g.estado} · {g.provedor ?? "higgsfield"}
+                      </strong>
                       <small>{new Date(g.em).toLocaleString("pt-BR")}</small>
                       {g.estado === "incerto" && (
                         <p>
-                          Resposta não confirmada. Confira sua conta Higgsfield antes de repetir, para evitar cobrança
+                          Resposta não confirmada. Confira sua conta no provedor antes de repetir, para evitar cobrança
                           duplicada.
                         </p>
                       )}
@@ -956,14 +1004,18 @@ export default function EstudioVideos() {
                           </button>
                           <button
                             type="button"
-                            disabled={!!ocupado || sujo}
+                            disabled={
+                              !!ocupado ||
+                              sujo ||
+                              !caps?.provedores.find((v) => v.id === (g.provedor ?? "higgsfield"))?.cancelavel
+                            }
                             onClick={() =>
                               agir("Solicitando cancelamento…", async () => {
                                 setP(await estudio<Projeto>(`/projetos/${p.id}/geracoes/${g.id}/cancelar`, "POST", {}));
                               })
                             }
                           >
-                            Cancelar no Higgsfield
+                            Cancelar no provedor
                           </button>
                         </>
                       )}

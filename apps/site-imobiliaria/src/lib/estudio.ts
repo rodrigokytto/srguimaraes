@@ -6,6 +6,7 @@ export type CapacidadesEstudio = {
   armazenamento: boolean;
   persistente: boolean;
   higgsfield: boolean;
+  provedores: { id: string; nome: string; configurado: boolean; cancelavel: boolean }[];
   mcp: string;
   limiteArquivo: number;
 };

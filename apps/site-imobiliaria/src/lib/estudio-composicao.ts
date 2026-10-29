@@ -350,6 +350,13 @@ export async function comporFilme(
         c.fillText(new URL(site.urlPublica).hostname, w / 2, h * 0.82);
         c.fillText(site.marca.creci, w / 2, h * 0.86);
       }
+      if (!final) {
+        const topo = c.createLinearGradient(0, 0, 0, h * 0.18);
+        topo.addColorStop(0, "#00000070");
+        topo.addColorStop(1, "#00000000");
+        c.fillStyle = topo;
+        c.fillRect(0, 0, w, h * 0.18);
+      }
       if (logo) {
         const lw = w * (final ? 0.56 : 0.26),
           lh = (logo.height / logo.width) * lw;

@@ -614,3 +614,17 @@
 .ev-page .ev-hero h1 {
   color: #ffffff;
 }
+
+.ev-modelo-canvas {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e9eef0;
+}
+.ev-modelo-canvas canvas {
+  width: 100% !important;
+  height: auto !important;
+  display: block;
+  touch-action: none;
+}

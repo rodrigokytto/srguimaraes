@@ -14,6 +14,7 @@ import {
   miniaturaSketchup,
   type Projeto,
   projetoSchema,
+  validarModeloGlb,
 } from "./estudio-modelo.ts";
 
 class ErroEstudio extends Error {
@@ -35,8 +36,13 @@ export async function registrarEstudio(
     habilitado: () => boolean;
     raizSite: string;
     cinema?: ProvedorCinema;
+    cinemas?: Record<string, ProvedorCinema>;
   },
 ) {
+  const provedores: Record<string, ProvedorCinema | undefined> = {
+    ...(config.cinema ? { higgsfield: config.cinema } : {}),
+    ...config.cinemas,
+  };
   await app.register(async (rotas) => {
     rotas.setErrorHandler((e, _req, reply) => {
       if (e instanceof ErroEstudio) return reply.code(e.status).send({ erro: e.message });
@@ -96,7 +102,17 @@ export async function registrarEstudio(
       return {
         armazenamento: !!config.arquivos,
         persistente: config.registros.modo === "postgres",
-        higgsfield: !!config.cinema,
+        higgsfield: !!provedores.higgsfield,
+        provedores: [
+          { id: "higgsfield", nome: "Higgsfield · Kling 4.0", configurado: !!provedores.higgsfield, cancelavel: true },
+          { id: "google_veo", nome: "Google Veo 3.1", configurado: !!provedores.google_veo, cancelavel: false },
+          {
+            id: "google_veo_fast",
+            nome: "Google Veo 3.1 Fast",
+            configurado: !!provedores.google_veo_fast,
+            cancelavel: false,
+          },
+        ],
         mcp: "https://mcp.higgsfield.ai/mcp",
         duracaoMin: 20,
         duracaoMax: 120,
@@ -217,7 +233,23 @@ export async function registrarEstudio(
                 : undefined),
           );
         }
-        if (mime.startsWith("image/")) await imagem(bytes);
+        if (mime === "model/gltf-binary") {
+          try {
+            validarModeloGlb(bytes);
+          } catch {
+            throw new ErroEstudio(
+              415,
+              "Modelo GLB inválido ou com recursos externos. Exporte com texturas incorporadas.",
+            );
+          }
+          adicionar(
+            bytes,
+            mime,
+            "modelo",
+            "",
+            "Geometria importada do projeto. Confira materiais, câmeras e elementos ocultos antes de usar.",
+          );
+        } else if (mime.startsWith("image/")) await imagem(bytes);
         else if (mime === "application/vnd.sketchup.skp") {
           adicionar(bytes, mime, "original");
           await imagem(
@@ -346,14 +378,23 @@ export async function registrarEstudio(
     });
     rotas.post("/api/estudio/projetos/:id/geracoes", { bodyLimit: 4096 }, async (req) => {
       const ctx = await projeto(req),
-        d = z.object({ cenaId: z.uuid(), revisao: z.number().int(), confirmoEnvio: z.literal(true) }).parse(req.body);
-      if (!config.cinema) throw new ErroEstudio(503, "Configure a credencial Higgsfield no servidor para gerar cenas.");
+        d = z
+          .object({
+            cenaId: z.uuid(),
+            revisao: z.number().int(),
+            provedor: z.enum(["higgsfield", "google_veo", "google_veo_fast"]).default("higgsfield"),
+            confirmoEnvio: z.literal(true),
+          })
+          .parse(req.body);
+      const cinema = provedores[d.provedor];
+      if (!cinema) throw new ErroEstudio(503, "Este provedor ainda não foi configurado no servidor.");
       const cena = ctx.p.cenas.find((c) => c.id === d.cenaId),
         a = ctx.p.ativos.find((a) => a.id === cena?.ativoId && a.tipo === "imagem");
       if (!cena || !a) throw new ErroEstudio(400, "Selecione uma cena com imagem.");
       const geracao = {
         id: randomUUID(),
         cenaId: cena.id,
+        provedor: d.provedor,
         estado: "enviando",
         em: new Date().toISOString(),
         prompt: cena.prompt,
@@ -371,11 +412,12 @@ export async function registrarEstudio(
         p.geracoes.push(geracao);
       });
       try {
-        const requestId = await config.cinema.gerar(
+        const requestId = await cinema.gerar(
           await armazem().ler(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, a.id)),
           a.mime,
           `${cena.prompt}\n${ctx.p.objetivo === "projeto" ? "Architectural visualization, illustrative project." : "Preserve the exact source property."}`,
           (ctx.p.duracao - 4) / ctx.p.cenas.length,
+          ctx.p.formato,
         );
         return alterar(ctx, (p) => {
           const g = p.geracoes.find((g) => g.id === geracao.id)!;
@@ -394,22 +436,23 @@ export async function registrarEstudio(
           .object({ geracaoId: z.uuid(), acao: z.enum(["consultar", "cancelar"]) })
           .parse(req.params);
       const g = ctx.p.geracoes.find((g) => g.id === geracaoId);
-      if (!g?.requestId || !config.cinema)
+      const cinema = provedores[g?.provedor ?? "higgsfield"];
+      if (!g?.requestId || !cinema)
         throw new ErroEstudio(409, "Sem identificador para consultar. Confira sua conta Higgsfield antes de repetir.");
       if (["completed", "canceled", "failed", "nsfw"].includes(g.estado)) return ctx.p;
       if (acao === "cancelar") {
-        await config.cinema.cancelar(g.requestId);
+        await cinema.cancelar(g.requestId);
         return alterar(ctx, (p) => {
           p.geracoes.find((q) => q.id === geracaoId)!.estado = "cancelamento_solicitado";
         });
       }
-      const r = await config.cinema.consultar(g.requestId);
+      const r = await cinema.consultar(g.requestId);
       let ativo: Ativo | undefined;
       if (r.video) {
         if (assinatura(r.video) !== "video/mp4") throw new ErroEstudio(415, "O provedor retornou um vídeo inválido.");
         ativo = {
           id: randomUUID(),
-          nome: "Cena Higgsfield · Kling 4.0",
+          nome: `Cena IA · ${g.provedor ?? "higgsfield"}`,
           mime: "video/mp4",
           tamanho: r.video.length,
           tipo: "video",

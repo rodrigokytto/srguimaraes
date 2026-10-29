@@ -63,3 +63,20 @@ Fontes oficiais consultadas em 29/10/2026:
 - O componente `mp4-muxer` 5.2.2 é MIT, mas foi descontinuado em favor do Mediabunny. O Mediabunny consultado declara MPL-2.0, recusada pela constituição do repositório. A versão MIT está fixada; uma substituição futura exige preservar a política de licenças e repetir os testes de codecs e duração.
 - Armazenamento GCS e chamadas Higgsfield reais dependem de configuração e homologação com a conta responsável. Os testes de integração do adaptador REST do produto usam respostas simuladas; a geração real homologada ocorreu pelo MCP do assistente, não pela credencial do servidor da plataforma.
 - Não há publicação em Instagram/Facebook/WhatsApp, geração automática de fala, conversão completa de SKP ou edição colaborativa em tempo real. A cocriação implementada é por versões e comentários.
+
+
+## Atualização autorizada — geometria real e múltiplas ferramentas
+
+O fluxo agora converte SKP em GLB no dispositivo por OpenSKP 1.4.0 (MIT), com texturas incorporadas, componentes e câmeras salvas. O documento PERSPECTIVA fornecido foi lido como SketchUp 22.0.316, com 524 definições de componentes, 176 materiais e cinco câmeras; o GLB tem aproximadamente 16 MB. Não é mais necessário depender da miniatura para criar o filme desse arquivo.
+
+A visualização Three.js (MIT) permite escolher câmeras, girar/aproximar, salvar uma vista e escolher até três câmeras para gerar uma sequência de 20 segundos a partir da geometria. A renderização é local, com sombras e texturas, sem consumo de créditos de IA. O botão substitui a sequência de cenas do roteiro, preservando os ativos importados. Formatos da sequência acompanham vertical, quadrado ou horizontal; o encerramento recebe a marca do cadastro do site.
+
+O resultado deve ser conferido: recursos do SketchUp que o importador não compreende, linhas soltas, materiais especiais e visibilidades por cena podem diferir. Não usar o filme como levantamento técnico ou validação de medidas. O GLB é autocontido; URIs externas de imagens/buffers são recusadas antes de abrir o modelo.
+
+As ferramentas de IA disponíveis na interface são Higgsfield/Kling 4.0, Google Veo 3.1 e Veo 3.1 Fast. Uma ferramenta não configurada permanece identificada como pendente e não recebe pedidos. O provedor escolhido é persistido em cada geração; consultas e importação de resultados continuam vinculadas ao tenant/empresa/projeto. O fluxo nativo 3D, PDF.js, câmera, áudio importado e compositor MP4 não depende desses provedores.
+
+Veo usa a conta de serviço existente do GCP, com `ESTUDIO_VERTEX_VEO=1`, `GOOGLE_CLOUD_PROJECT` e `ESTUDIO_GCS`. Cada pedido produz um clipe de 8 segundos em 1080p; a montagem ajusta a duração final de 20 a 120 segundos. A referência é enviada somente após consentimento na tela; há custo do Google por geração. O sistema não promete cancelamento do processamento Veo. A leitura do resultado só aceita objetos dentro do prefixo privado configurado. Não há ampliação automática de permissões IAM.
+
+Contratos oficiais: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/generate-videos-from-an-image . Leitor aberto: https://github.com/iamahsanmehmood/openskp . A opção de Veo está implementada e testada com respostas controladas; habilitação da configuração não comprova geração real ou cota no provedor.
+
+A autorização de publicação foi recebida em 29/10/2026. A fonte preserva as atualizações de captação/coleta presentes na candidata 8a63013. A publicação usa imagem imutável, candidata antes do tráfego e comparação de revisão/etag antes da promoção; nenhuma migração de negócio nova foi criada pelo estúdio.

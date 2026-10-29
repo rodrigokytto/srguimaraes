@@ -9,6 +9,9 @@ const api = process.env.API_URL ?? "http://localhost:3000";
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  optimizeDeps: {
+    include: ["openskp", "three", "three/addons/loaders/GLTFLoader.js", "three/addons/controls/OrbitControls.js"],
+  },
   publicDir: process.env.VITE_E2E_DEMO === "1" ? join(tmpdir(), "imob-facil-e2e-public") : "public",
   // Protótipo estático (mode "estatico"): sem servidor, caminhos relativos.
   base: mode === "estatico" ? "./" : "/",
