@@ -38,4 +38,38 @@ describe("armazenamento de documentos no Cloud Storage (fetch simulado)", () => 
     await expect(a.ler("../../outro")).rejects.toThrow("inválida");
     expect(() => armazenamentoGcs("https://publico")).toThrow("inválido");
   });
+  it("aceita somente os caminhos privados previstos para PDFs de assinatura", async () => {
+    const requisicoes: string[] = [];
+    const buscar = (async (url: string) => {
+      requisicoes.push(url);
+      if (url.includes("metadata.google.internal"))
+        return new Response(JSON.stringify({ access_token: "teste", expires_in: 3600 }));
+      return new Response(new Uint8Array([37, 80, 68, 70]));
+    }) as typeof fetch;
+    const a = armazenamentoGcs("gs://bucket-privado/documentos", buscar);
+    const id = "00000000-0000-4000-8000-000000000002";
+    const chaves = [
+      `${T}/assinaturas/${id}/original.pdf`,
+      `${T}/assinaturas/${id}/final-${id}.pdf`,
+      `${T}/assinaturas/${id}/final.pdf`,
+    ];
+    for (const chave of chaves) {
+      await a.gravar(chave, new Uint8Array([37, 80, 68, 70]), "application/pdf");
+      expect(await a.ler(chave)).not.toBeNull();
+      await a.remover(chave);
+    }
+    for (const chave of [
+      `${T}/assinaturas/${id}/../outro.pdf`,
+      `${T}/assinaturas/${id}/original.pdf/extra`,
+      `${T}/assinaturas/${id}/segredo.txt`,
+      `${T}/assinaturas/nao-uuid/original.pdf`,
+      `${T}/assinaturas/${id}/final-%2e%2e.pdf`,
+    ]) {
+      const antes = requisicoes.length;
+      await expect(a.gravar(chave, new Uint8Array([1]), "application/pdf")).rejects.toThrow("inválida");
+      await expect(a.ler(chave)).rejects.toThrow("inválida");
+      await expect(a.remover(chave)).rejects.toThrow("inválida");
+      expect(requisicoes.length).toBe(antes);
+    }
+  });
 });

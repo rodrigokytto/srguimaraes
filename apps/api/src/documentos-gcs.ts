@@ -26,7 +26,13 @@ export function armazenamentoGcs(destino: string, buscar: typeof fetch = fetch):
     return token.valor;
   }
   const objeto = (chave: string) => {
-    if (!/^[0-9a-f-]{36}\/[A-Za-z0-9-]{8,80}$/.test(chave)) throw new Error("Chave de arquivo inválida.");
+    const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+    const documento = /^[0-9a-f-]{36}\/[A-Za-z0-9-]{8,80}$/.test(chave);
+    // Caminhos produzidos pelo serviço de assinatura. final.pdf mantém leitura do legado.
+    const assinatura = new RegExp(`^${uuid}/assinaturas/${uuid}/(?:original|final|final-${uuid})\\.pdf$`, "i").test(
+      chave,
+    );
+    if (!documento && !assinatura) throw new Error("Chave de arquivo inválida.");
     return encodeURIComponent(prefixo ? `${prefixo}/${chave}` : chave);
   };
   const base = `https://storage.googleapis.com/storage/v1/b/${bucket}/o`;

@@ -11,6 +11,15 @@ export default defineConfig({
     { name: "dossie-ipad-ios", use: { ...devices["iPad Pro 11"] } },
   ],
   webServer: (negocios.webServer as { env: Record<string, string>; [key: string]: unknown }[]).map((s, i) =>
-    i === 0 ? { ...s, env: { ...s.env, MODULOS_HABILITADOS: `${s.env.MODULOS_HABILITADOS},documentos` } } : s,
+    i === 0
+      ? {
+          ...s,
+          env: {
+            ...s.env,
+            ASSINATURA_PIMENTA: "Chave-ficticia-local-para-homologacao-32-caracteres",
+            MODULOS_HABILITADOS: `${s.env.MODULOS_HABILITADOS},documentos`,
+          },
+        }
+      : s,
   ),
 });

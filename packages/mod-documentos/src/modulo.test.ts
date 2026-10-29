@@ -432,3 +432,23 @@ describe("extrator pelo CerebroIA", () => {
     expect(lista[0]).not.toHaveProperty("campos");
   });
 });
+
+it("exige leitura antes de extrair dados financeiros e não chama a IA sem acesso", async () => {
+  let chamadas = 0;
+  const { chamar } = montar({
+    extrator: {
+      nome: "ficticio",
+      extrair: async () => {
+        chamadas++;
+        return { classificacao: "documento", campos: [] };
+      },
+    },
+  });
+  const admin = chamar(TUDO);
+  const { documento } = await admin.enviar(envio(faker.string.uuid(), { tipo: "comprovante_bancario" }));
+  const antes = chamadas;
+  await expect(chamar(["documentos.revisar"]).extrair({ id: documento.id })).rejects.toThrow("Acesso negado");
+  expect(chamadas).toBe(antes);
+  await admin.extrair({ id: documento.id });
+  expect(chamadas).toBe(antes + 1);
+});

@@ -25,9 +25,13 @@ Certificado real/validação da cadeia ICP-Brasil; ativação do antivírus; con
 
 Solicitação do responsável: gerar número sequencial automaticamente e continuar o arquivo histórico da imobiliária.
 
-- Número inteiro imutável separado de UUID interno, título e código do imóvel. Uma sequência por empresa dentro do tenant, compartilhada por todas as jornadas; sem reinício anual.
+- Número inteiro imutável separado de UUID interno, título e código do imóvel. Uma sequência única por tenant/grupo, compartilhada por todas as empresas, jornadas e entradas (central e CRM); sem reinício anual.
 - Criar pela central ou pelo CRM reserva o próximo número na mesma transação do dossiê. O repositório já serializa transações por tenant/schema com advisory lock no PostgreSQL.
 - Maior número existente, incluindo arquivados, e contador persistido determinam o próximo. Números não são reutilizados. Registros antigos sem número recebem um novo número, por ordem de criação, antes de criar o próximo; UUID, documentos e números já presentes são preservados. Essa atribuição fica no histórico e incrementa a versão do registro.
 - Arquivo externo/físico: administração pode registrar o último número utilizado e a referência da fonte, com trilha de auditoria e proibição de retrocesso. Não inferir número de dossiê de matrícula, CPF, título ou código de imóvel. A fonte histórica externa ainda precisa ser localizada; não declarar importação integral realizada.
 - Número aparece na lista, no detalhe e nas minutas. Não é editável no formulário. A continuidade histórica não altera dossiês já numerados.
 - Sem nova migration nem alteração em migrations aplicadas. Testar concorrência, reinício, RLS, autorização, legado e transação abortada.
+
+Em complemento, o responsável indicou explicitamente o catálogo da plataforma e o site oficial Casa Nova como referência inicial. Com aprovação específica do piso, o maior sufixo numérico de código público de imóvel pode ser registrado como referência inicial, com fonte e data: isso não prova que existam dossiês para esses imóveis. A revisão automática bloqueou o registro de 2680 antes dessa aprovação específica; nenhum piso foi gravado. Preservar todos os números de dossiê efetivamente cadastrados, não criar dossiês a partir de anúncios e não alterar códigos de imóveis. Coleta pública não comprova códigos de imóveis retirados, privados ou ainda não publicados.
+
+A sequência lê como piso também os contadores antigos, inclusive sem empresa, e o maior número de dossiê de todo o tenant. A empresa proprietária dos documentos permanece preservada. Duplicidades preexistentes bloqueiam novas atribuições sem renumerar registros silenciosamente. Legados são reservados em lote em uma transação, sem reler o acervo a cada atribuição.

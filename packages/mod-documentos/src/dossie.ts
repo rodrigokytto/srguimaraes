@@ -215,7 +215,7 @@ export interface DecisaoDossie {
   em: string;
 }
 export interface Dossie {
-  /** Número imutável, por empresa; ausente somente em registros legados ainda não numerados. */
+  /** Número imutável na sequência do grupo/tenant; ausente somente em registros legados ainda não numerados. */
   numero?: number;
   origemCrm?: { fichaId: string; versao: number; pessoaId: string; empresaId: string };
   id: string;
