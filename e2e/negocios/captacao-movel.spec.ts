@@ -180,11 +180,25 @@ test("captação móvel: documento preenche cadastro e PDF escaneado passa por O
   );
   await page.getByRole("button", { name: "Aplicar campos revisados ao formulário" }).click();
   await expect(page.getByRole("combobox", { name: "Objetivo", exact: true })).toHaveValue("vender");
+  const acao = `Conferir originais fictícios ${randomUUID()}`;
+  await page.getByLabel("Próxima ação", { exact: true }).fill(acao);
+  const guardaOriginais = await page
+    .getByLabel("Guardar também o original privado ao salvar a ficha", { exact: true })
+    .count();
   await page.getByRole("button", { name: "Salvar ficha revisada" }).click();
-  await expect(page.getByRole("heading", { name: /Vender imóvel · A qualificar/ }).first()).toBeVisible();
-  await page.getByText("Documentos privados desta ficha", { exact: true }).click();
-  await expect(page.getByRole("button", { name: "Baixar documento privado", exact: true })).toHaveCount(2);
-  await expect(page.getByText("Coleta com localização registrada na versão privada.", { exact: false })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Salvar ficha revisada" })).toHaveCount(0);
+  const fichaCriada = page.getByRole("article").filter({ hasText: acao });
+  await expect(fichaCriada.getByRole("heading", { name: /Vender imóvel · A qualificar/ })).toBeVisible();
+  await fichaCriada.getByText("Documentos privados desta ficha", { exact: true }).click();
+  if (guardaOriginais) {
+    await expect(fichaCriada.getByRole("button", { name: "Baixar documento privado", exact: true })).toHaveCount(2);
+    await expect(
+      fichaCriada.getByText("Coleta com localização registrada na versão privada.", { exact: false }),
+    ).toHaveCount(2);
+  } else {
+    // O ensaio do runtime de produção não conecta GCS real nem finge arquivar em memória.
+    await expect(fichaCriada.getByText("Armazenamento privado ainda não disponível nesta instalação.")).toBeVisible();
+  }
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.screenshot({ path: info.outputPath("captacao-tablet.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(822);
