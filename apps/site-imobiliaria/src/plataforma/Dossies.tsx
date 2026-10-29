@@ -178,8 +178,9 @@ export default function Dossies({
           <details className="grupo-ajuda">
             <summary>Continuar a numeração do arquivo histórico</summary>
             <p>
-              Informe o último número de dossiê utilizado no arquivo da imobiliária, inclusive físico. Não use o código
-              do imóvel. Números já atribuídos são preservados e a sequência nunca retrocede.
+              Informe o último número utilizado. Para iniciar a sequência a partir do acervo, registre o maior número
+              confirmado e sua fonte; isso não altera os códigos dos imóveis. Números já atribuídos são preservados e a
+              sequência nunca retrocede.
             </p>
             <form
               className="grupo-form"
