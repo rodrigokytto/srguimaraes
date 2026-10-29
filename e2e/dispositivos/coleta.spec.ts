@@ -65,3 +65,15 @@ test("permissão de localização negada bloqueia câmera e arquivo sem inventar
   await expect(page.getByLabel("Fotografar identificação do cliente", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("Importar documento do cliente", { exact: true })).toBeDisabled();
 });
+
+test("Central de Documentos abre diretamente com controles de toque e câmera protegida", async ({ page }) => {
+  await page.goto("/plataforma/documentos");
+  await page.getByRole("tab", { name: "Enviar documento", exact: true }).click();
+  const local = page.getByRole("button", { name: "Confirmar localização para este documento", exact: true });
+  await expect(local).toBeVisible();
+  expect(await local.evaluate((el) => Number.parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(48);
+  await expect(page.getByLabel("Fotografar documento na central", { exact: true })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
+});
