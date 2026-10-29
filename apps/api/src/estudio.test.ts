@@ -210,6 +210,25 @@ describe("estúdio — isolamento, versões e montagem", () => {
     expect(miniaturaSketchup(skp)).toEqual(png);
     expect(() => miniaturaSketchup(Buffer.from("SKP sem miniatura"))).toThrow(/Exporte/);
   });
+  it("baixa o SRT da exportação pronta e usa roteiro atual apenas após nova edição", async () => {
+    const { req, criar, registros } = await montar();
+    const p = await criar();
+    p.render = {
+      id: randomUUID(),
+      estado: "pronto",
+      legendas: "SRT sincronizado das tomadas GPU",
+      iniciadoEm: new Date().toISOString(),
+      revisao: p.revisao,
+      formato: p.formato,
+    };
+    await registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
+    const arquivo = await req(`/projetos/${p.id}/legendas`);
+    expect(arquivo.statusCode).toBe(200);
+    expect(arquivo.body).toBe(p.render.legendas);
+    p.revisao++;
+    await registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
+    expect((await req(`/projetos/${p.id}/legendas`)).body).toBe(legendasSrt(p));
+  });
   it("reserva exportação sem duplicar e guarda resultado privado", async () => {
     const { req, criar, importar, headers } = await montar(),
       p = await importar(await criar());

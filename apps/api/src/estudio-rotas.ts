@@ -446,7 +446,7 @@ export async function registrarEstudio(
       return reply
         .type("application/x-subrip; charset=utf-8")
         .header("content-disposition", "attachment; filename=legendas.srt")
-        .send(legendasSrt(p));
+        .send(p.render?.estado === "pronto" && p.render.revisao === p.revisao ? p.render.legendas : legendasSrt(p));
     });
     rotas.post("/api/estudio/projetos/:id/produzir-gpu", { bodyLimit: 1024 }, async (req) => {
       const ctx = await projeto(req),
