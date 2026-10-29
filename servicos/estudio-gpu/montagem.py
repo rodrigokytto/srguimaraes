@@ -68,7 +68,8 @@ def montar(m,clipes,destino,originais):
             cd=ImageDraw.Draw(camada);cd.rectangle((0,h*.72,w,h*.86),fill=(0,0,0,145));central(cd,legenda,h*.755,.041)
         marca_cena=pasta/f'marca-{i}.png';camada.save(marca_cena)
         p=pasta/f'cena-{i}.mp4'
-        filtro=f'[0:v]scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1,fps=30[v];[v][1:v]overlay=0:0:format=auto,format=yuv420p[out]'
+        movimento=f'trim=duration={segundos/2},setpts=2*(PTS-STARTPTS),minterpolate=fps=30:mi_mode=mci:mc_mode=obmc:vsbmc=1,tpad=stop_mode=clone:stop_duration=0.3,'if len(clipe)>3 and clipe[3]=='camera'else''
+        filtro=f'[0:v]{movimento}scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1,fps=30[v];[v][1:v]overlay=0:0:format=auto,format=yuv420p[out]'
         executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(arquivo),'-i',str(marca_cena),'-filter_complex',filtro,'-map','[out]','-an','-t',str(segundos),'-c:v','libx264','-preset','fast','-crf','18','-maxrate',teto,'-bufsize','16M','-threads','8',str(p)])
         partes.append(p)
     p=pasta/'encerramento.mp4';executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-loop','1','-i',str(pasta/'encerramento.png'),'-t','4','-r','30','-c:v','libx264','-preset','fast','-crf','18','-maxrate',teto,'-bufsize','16M','-pix_fmt','yuv420p','-threads','8',str(p)]);partes.append(p)

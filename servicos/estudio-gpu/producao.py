@@ -202,7 +202,7 @@ class Produtor:
             else:
                 arquivo=self.recuperar_camera(d,f'video-{i}',c['fonte'],nome) or self.executar_fluxo(d,f'video-{i}',fluxo,nome,texto,c['segundos'],final)
                 d['tarefas'].setdefault(f'video-{i}',{})['arquivo']=arquivo;self.salvar(d)
-            clipes.append((self.raiz/'output'/arquivo,c['segundos'],m['fontes'][c['fonte']].get('legenda','')))
+            clipes.append((self.raiz/'output'/arquivo,c['segundos'],m['fontes'][c['fonte']].get('legenda',''),c['tipo']))
         etapa('Montando filme com marca e áudio',85)
         from montagem import montar
         resultado=self.raiz/'output'/'producoes'/(d['id']+'.mp4');resultado.parent.mkdir(parents=True,exist_ok=True)
