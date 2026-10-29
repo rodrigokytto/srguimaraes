@@ -2,10 +2,25 @@ import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { CATALOGO_SUGERIDO, type ModeloIntegracao } from "./catalogo-sugerido.ts";
 import { type ColetorDefinido, ControleColetas } from "./coletas.ts";
+import {
+  type CampoConfig,
+  type ConfigIntegracao,
+  camposDa,
+  personalizacao as esquemaPersonalizacao,
+  faltasObrigatorias,
+  type HistoricoConfig,
+  type Personalizacao,
+  slugIntegracao,
+  urlWeb,
+  validarValores,
+} from "./configuracoes.ts";
 import { IndicadoresEconomicos } from "./economia.ts";
 
+export * from "./catalogo-sugerido.ts";
 export * from "./coletas.ts";
+export * from "./configuracoes.ts";
 
 import { type AnaliseMercado, type FonteMercado, RadarMercado } from "@plataforma/mod-leiloes";
 
@@ -36,6 +51,17 @@ export interface Integracao {
   dominios: string[];
   baseLegal: string;
   automatico: boolean;
+  /** Adicionada pela equipe (não vem do catálogo do sistema). */
+  propria?: boolean;
+  /** A equipe reescreveu algum campo do cartão. */
+  personalizada?: boolean;
+  /** Ligada na configuração da empresa (null quando nunca foi configurada). */
+  ligada?: boolean | null;
+  configuradaEm?: string | null;
+  /** Resultado do último "Testar conexão", em texto. */
+  ultimoTeste?: string | null;
+  modelo?: string | null;
+  licenca?: string | null;
 }
 interface CatalogoItem {
   id: string;
@@ -743,7 +769,10 @@ export function criarModuloIntegracoes(config: Config) {
     await config.repositorio.transacao(tenant, (tx) => tx.salvar("verificacao", chave, empresaId, resultado));
     return resultado;
   }
-  async function listar(tenant: string, site: string): Promise<Integracao[]> {
+  async function listarBase(
+    tenant: string,
+    site: string,
+  ): Promise<{ e: { id: string; nome: string }; lista: Integracao[] }> {
     const e = await empresa(tenant, site);
     const checks = await config.repositorio.transacao(tenant, (tx) => tx.listar<Verificacao>("verificacao", e.id));
     const lista = CATALOGO_INTEGRACOES.map((c): Integracao => {
@@ -819,12 +848,158 @@ export function criarModuloIntegracoes(config: Config) {
       baseLegal: "LGPD, avaliação e minimização",
       automatico: false,
     });
-    const responsaveis = await config.repositorio.transacao(tenant, (tx) =>
-      tx.listar<{ id: string; nome: string }>("responsavel", e.id),
+    return { e, lista };
+  }
+
+  type Propria = CatalogoItem & {
+    modelo: string | null;
+    licenca: string | null;
+    campos: CampoConfig[];
+    arquivada: boolean;
+    criadaEm: string;
+    autor: string;
+  };
+  type ResultadoTeste = {
+    id: string;
+    quando: string;
+    estado: "validada" | "falha" | "local";
+    detalhe: string;
+    itens: { texto: string; ok: boolean }[];
+  };
+  const DIA_MS = 86_400_000;
+  const modeloDe = (p?: Propria | null): ModeloIntegracao | undefined =>
+    p?.modelo ? CATALOGO_SUGERIDO.find((m) => m.modelo === p.modelo) : undefined;
+
+  async function lerExtras(tenant: string, empresaId: string) {
+    return config.repositorio.transacao(tenant, async (tx) => ({
+      configs: await tx.listar<ConfigIntegracao>("config", empresaId),
+      proprias: await tx.listar<Propria>("propria", empresaId),
+      testes: await tx.listar<ResultadoTeste>("teste", empresaId),
+      responsaveis: await tx.listar<{ id: string; nome: string }>("responsavel", empresaId),
+    }));
+  }
+  const camposDe = (id: string, propria?: Propria | null) => (propria ? camposDa(id, propria.campos) : camposDa(id));
+  const itemDaPropria = (p: Propria): Integracao => ({
+    id: p.id,
+    nome: p.nome,
+    categoria: p.categoria,
+    capacidade: p.capacidade,
+    detalhe: p.detalhe,
+    via: p.via,
+    frequencia: p.frequencia,
+    documentacao: p.documentacao,
+    referenciasGit: p.referenciasGit,
+    dominios: p.dominios,
+    baseLegal: p.baseLegal,
+    automatico: p.automatico,
+    pendencias: p.pendencias,
+    estado: "pendente",
+    verificadaEm: null,
+    propria: true,
+    modelo: p.modelo,
+    licenca: p.licenca,
+  });
+
+  /** Catálogo do sistema + integrações da equipe, com a configuração e o último teste de cada uma. */
+  async function listar(tenant: string, site: string): Promise<Integracao[]> {
+    const { e, lista } = await listarBase(tenant, site);
+    const x = await lerExtras(tenant, e.id);
+    for (const p of x.proprias) if (!p.arquivada) lista.push(itemDaPropria(p));
+    for (const i of lista) {
+      const cfg = x.configs.find((c) => c.id === i.id);
+      const propria = x.proprias.find((p) => p.id === i.id);
+      i.ligada = cfg ? cfg.ligada : null;
+      i.configuradaEm = cfg?.atualizadoEm ?? null;
+      i.personalizada = !!cfg && Object.keys(cfg.personalizacao).length > 0;
+      if (cfg) Object.assign(i, cfg.personalizacao);
+      if (
+        cfg &&
+        i.estado === "pendente" &&
+        cfg.ligada &&
+        !faltasObrigatorias(camposDe(i.id, propria), cfg.valores).length
+      )
+        i.estado = "configurada";
+      const teste = x.testes.find((t) => t.id === i.id);
+      i.ultimoTeste = teste ? `${teste.detalhe} (${new Date(teste.quando).toLocaleString("pt-BR")})` : null;
+      // Só um teste real e recente muda o estado; a conferência local nunca vira "validada".
+      if (
+        teste &&
+        teste.estado !== "local" &&
+        i.id !== "ibge" &&
+        i.id !== "bcb" &&
+        Date.parse(teste.quando) > agora().getTime() - DIA_MS
+      ) {
+        i.estado = teste.estado;
+        i.verificadaEm = teste.quando;
+      }
+    }
+    return lista.map((i) => ({ ...i, responsavel: x.responsaveis.find((r) => r.id === i.id)?.nome || null }));
+  }
+
+  const CAMPOS_CARTAO = [
+    "nome",
+    "categoria",
+    "capacidade",
+    "detalhe",
+    "via",
+    "frequencia",
+    "baseLegal",
+    "dominios",
+    "documentacao",
+    "referenciasGit",
+    "pendencias",
+  ] as const;
+  /** Guarda só o que difere do padrão, para "restaurar" voltar ao catálogo e o catálogo novo continuar chegando. */
+  function diferencas(base: Integracao, nova: Partial<Personalizacao>): Partial<Personalizacao> {
+    const saida: Record<string, unknown> = {};
+    for (const k of CAMPOS_CARTAO) {
+      const v = nova[k];
+      if (v !== undefined && JSON.stringify(v) !== JSON.stringify(base[k])) saida[k] = v;
+    }
+    return saida as Partial<Personalizacao>;
+  }
+
+  async function detalhar(tenant: string, site: string, id: string) {
+    const { e, lista: base } = await listarBase(tenant, site);
+    const x = await lerExtras(tenant, e.id);
+    const propria = x.proprias.find((p) => p.id === id && !p.arquivada) ?? null;
+    const padrao = propria ? itemDaPropria(propria) : base.find((i) => i.id === id);
+    const integracao = (await listar(tenant, site)).find((i) => i.id === id);
+    if (!padrao || !integracao) throw new TRPCError({ code: "NOT_FOUND", message: "Conexão não encontrada." });
+    const cfg = x.configs.find((c) => c.id === id) ?? null;
+    const historico = await config.repositorio.transacao(tenant, (tx) =>
+      tx.listar<HistoricoConfig>("config-historico", e.id),
     );
-    return lista.map((i) => ({ ...i, responsavel: responsaveis.find((r) => r.id === i.id)?.nome || null }));
+    const modelo = modeloDe(propria);
+    return {
+      e,
+      propria,
+      cfg,
+      integracao,
+      padrao,
+      campos: camposDe(id, propria),
+      valores: cfg?.valores ?? { ambiente: "teste" },
+      ligada: cfg?.ligada ?? false,
+      notas: cfg?.notas ?? "",
+      passosConcluidos: cfg?.passosConcluidos ?? [],
+      versao: cfg?.versao ?? 0,
+      historico: historico
+        .filter((h) => h.integracaoId === id)
+        .sort((a, b) => b.quando.localeCompare(a.quando))
+        .slice(0, 30),
+      ultimoTeste: x.testes.find((t) => t.id === id) ?? null,
+      testeReal: id === "ibge" || id === "bcb" || !!modelo?.testePublico,
+      descricaoTeste:
+        id === "ibge" || id === "bcb" ? "Consulta a fonte oficial." : (modelo?.testePublico?.descricao ?? null),
+    };
+  }
+  async function registrar(tenant: string, empresaId: string, h: HistoricoConfig) {
+    await config.repositorio.transacao(tenant, (tx) =>
+      tx.salvar("config-historico", `${empresaId}:${h.integracaoId}:${h.quando}:${h.acao}`, empresaId, h),
+    );
   }
   const entrada = z.object({ site: z.string().min(2).max(120) });
+  const idConexao = z.string().min(2).max(40);
   const diagnosticar = async (tenant: string, site: string) => {
     const conexoes = await listar(tenant, site);
     return {
@@ -961,6 +1136,324 @@ export function criarModuloIntegracoes(config: Config) {
     diagnostico: procedimentoComPermissao("integracoes.ler")
       .input(entrada)
       .query(({ ctx, input }) => diagnosticar(ctx.tenantId, input.site)),
+    configuracao: procedimentoComPermissao("integracoes.ler")
+      .input(entrada.extend({ id: idConexao }))
+      .query(async ({ ctx, input }) => {
+        const { e: _e, propria: _p, cfg: _c, ...d } = await detalhar(ctx.tenantId, input.site, input.id);
+        return d;
+      }),
+    salvarConfiguracao: procedimentoComPermissao("integracoes.verificar")
+      .input(
+        entrada.extend({
+          id: idConexao,
+          versao: z.number().int().min(0),
+          ligada: z.boolean(),
+          valores: z.record(z.string().max(40), z.string().max(400)),
+          personalizacao: esquemaPersonalizacao.partial(),
+          passosConcluidos: z.array(z.string().max(300)).max(30),
+          notas: z.string().max(2000),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const d = await detalhar(ctx.tenantId, input.site, input.id);
+        if (d.versao !== input.versao)
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Outra pessoa salvou esta integração. Recarregue e refaça a mudança.",
+          });
+        const valores = Object.fromEntries(
+          Object.entries(input.valores)
+            .map(([k, v]) => [k, v.trim()])
+            .filter(([, v]) => v),
+        );
+        const erros = validarValores(d.campos, valores);
+        if (erros.length) throw new TRPCError({ code: "BAD_REQUEST", message: erros.join(" ") });
+        const faltas = faltasObrigatorias(d.campos, valores);
+        if (input.ligada && faltas.length)
+          throw new TRPCError({ code: "BAD_REQUEST", message: `Para ligar, preencha: ${faltas.join(", ")}.` });
+        const personalizada = diferencas(d.padrao, input.personalizacao);
+        const quando = agora().toISOString();
+        const autor = ctx.usuarioId ?? "equipe";
+        const novo: ConfigIntegracao = {
+          id: input.id,
+          ligada: input.ligada,
+          valores,
+          personalizacao: personalizada,
+          passosConcluidos: input.passosConcluidos,
+          notas: input.notas.trim(),
+          versao: d.versao + 1,
+          atualizadoEm: quando,
+          autor,
+        };
+        const mudou = [
+          ...Object.keys(personalizada).filter(
+            (k) =>
+              JSON.stringify(personalizada[k as keyof Personalizacao]) !==
+              JSON.stringify(d.cfg?.personalizacao[k as keyof Personalizacao]),
+          ),
+          ...[...new Set([...Object.keys(valores), ...Object.keys(d.valores)])].filter(
+            (k) => valores[k] !== d.valores[k],
+          ),
+          ...(d.ligada !== input.ligada ? ["ligada"] : []),
+          ...(JSON.stringify(d.passosConcluidos) !== JSON.stringify(input.passosConcluidos) ? ["passos"] : []),
+          ...(d.notas !== novo.notas ? ["notas"] : []),
+        ];
+        await config.repositorio.transacao(ctx.tenantId, async (tx) => {
+          // Confere a versão de novo dentro da transação: dois salvamentos ao mesmo tempo não se sobrescrevem.
+          const atual = await tx.obter<ConfigIntegracao>("config", `${d.e.id}:${input.id}`, d.e.id);
+          if ((atual?.versao ?? 0) !== input.versao)
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Outra pessoa salvou esta integração. Recarregue e refaça a mudança.",
+            });
+          await tx.salvar("config", `${d.e.id}:${input.id}`, d.e.id, novo);
+        });
+        await registrar(ctx.tenantId, d.e.id, {
+          integracaoId: input.id,
+          quando,
+          autor,
+          acao: "configurada",
+          campos: mudou,
+          resumo: mudou.length ? `Alterou ${mudou.join(", ")}.` : "Salvou sem mudanças.",
+        });
+        const { e: _e, propria: _p, cfg: _c, ...r } = await detalhar(ctx.tenantId, input.site, input.id);
+        return r;
+      }),
+    restaurarPadrao: procedimentoComPermissao("integracoes.verificar")
+      .input(entrada.extend({ id: idConexao, confirmado: z.literal(true) }))
+      .mutation(async ({ ctx, input }) => {
+        const d = await detalhar(ctx.tenantId, input.site, input.id);
+        const quando = agora().toISOString();
+        const autor = ctx.usuarioId ?? "equipe";
+        if (d.cfg)
+          await config.repositorio.transacao(ctx.tenantId, (tx) =>
+            tx.salvar("config", `${d.e.id}:${input.id}`, d.e.id, {
+              ...d.cfg!,
+              personalizacao: {},
+              versao: d.versao + 1,
+              atualizadoEm: quando,
+              autor,
+            }),
+          );
+        await registrar(ctx.tenantId, d.e.id, {
+          integracaoId: input.id,
+          quando,
+          autor,
+          acao: "restaurada",
+          campos: Object.keys(d.cfg?.personalizacao ?? {}),
+          resumo: "Voltou o cartão ao texto do catálogo; a configuração de conexão foi mantida.",
+        });
+        return { ok: true };
+      }),
+    testarConexao: procedimentoComPermissao("integracoes.verificar")
+      .input(entrada.extend({ id: idConexao }))
+      .mutation(async ({ ctx, input }) => {
+        const d = await detalhar(ctx.tenantId, input.site, input.id);
+        const quando = agora().toISOString();
+        let resultado: ResultadoTeste;
+        const publico = modeloDe(d.propria)?.testePublico;
+        if (input.id === "ibge" || input.id === "bcb") {
+          const v = await verificarPublica(ctx.tenantId, d.e.id, input.id, true);
+          resultado = {
+            id: input.id,
+            quando,
+            estado: v.estado,
+            detalhe: v.detalhe,
+            itens: [{ texto: "Fonte oficial consultada", ok: v.estado === "validada" }],
+          };
+        } else if (publico) {
+          // URL fixa do catálogo: o usuário nunca escolhe o endereço que o servidor chama.
+          let ok = false;
+          try {
+            const r = await fetcher(publico.url, {
+              signal: AbortSignal.timeout(config.prazoConsultaMs ?? 10_000),
+              redirect: "error",
+              headers: { accept: "application/json" },
+            });
+            const texto = r.ok ? await r.text() : "";
+            ok = r.ok && texto.length < 200_000 && typeof JSON.parse(texto) === "object";
+          } catch {
+            ok = false;
+          }
+          resultado = {
+            id: input.id,
+            quando,
+            estado: ok ? "validada" : "falha",
+            detalhe: ok
+              ? `Consulta pública respondeu: ${publico.descricao}`
+              : "A consulta pública não respondeu com o formato esperado.",
+            itens: [{ texto: publico.descricao, ok }],
+          };
+        } else {
+          const itens = [
+            { texto: "Configuração salva", ok: !!d.cfg },
+            ...d.campos
+              .filter((c) => c.obrigatorio)
+              .map((c) => ({ texto: `${c.rotulo} preenchido`, ok: !!d.valores[c.chave] })),
+            ...(d.campos.some((c) => c.tipo === "segredo")
+              ? [
+                  {
+                    texto: "Segredo apontado no cofre",
+                    ok: d.campos.some((c) => c.tipo === "segredo" && !!d.valores[c.chave]),
+                  },
+                ]
+              : []),
+            { texto: "Integração ligada", ok: d.ligada },
+          ];
+          const faltam = itens.filter((i) => !i.ok).length;
+          resultado = {
+            id: input.id,
+            quando,
+            estado: "local",
+            detalhe: faltam
+              ? `Conferência local: ${faltam} ${faltam === 1 ? "item pendente" : "itens pendentes"}. O teste real depende do conector.`
+              : "Conferência local completa. O teste real com o fornecedor depende do conector (PR com teste).",
+            itens,
+          };
+        }
+        await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.salvar("teste", `${d.e.id}:${input.id}`, d.e.id, resultado),
+        );
+        await registrar(ctx.tenantId, d.e.id, {
+          integracaoId: input.id,
+          quando,
+          autor: ctx.usuarioId ?? "equipe",
+          acao: "testada",
+          campos: [],
+          resumo: resultado.detalhe,
+        });
+        return resultado;
+      }),
+    modelos: procedimentoComPermissao("integracoes.ler")
+      .input(entrada)
+      .query(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const proprias = await config.repositorio.transacao(ctx.tenantId, (tx) => tx.listar<Propria>("propria", e.id));
+        const usados = new Set(proprias.filter((p) => !p.arquivada).map((p) => p.modelo));
+        return CATALOGO_SUGERIDO.map(({ testePublico, ...m }) => ({
+          ...m,
+          testeReal: !!testePublico,
+          adicionada: usados.has(m.modelo),
+        }));
+      }),
+    adicionar: procedimentoComPermissao("integracoes.verificar")
+      .input(
+        entrada.extend({
+          modelo: z.string().min(2).max(40).optional(),
+          manual: z
+            .object({
+              nome: z.string().trim().min(3).max(120),
+              categoria: z.string().trim().min(2).max(60),
+              capacidade: z.string().trim().min(3).max(300),
+              detalhe: z.string().trim().max(1000).default(""),
+              via: z.string().trim().max(120).default("A definir"),
+              documentacao: z.array(urlWeb).max(20).default([]),
+              referenciasGit: z.array(urlWeb).max(20).default([]),
+            })
+            .optional(),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        if (!!input.modelo === !!input.manual)
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Escolha um modelo do catálogo ou preencha a integração própria.",
+          });
+        const m = input.modelo ? CATALOGO_SUGERIDO.find((x) => x.modelo === input.modelo) : undefined;
+        if (input.modelo && !m) throw new TRPCError({ code: "NOT_FOUND", message: "Modelo não encontrado." });
+        if (input.manual?.referenciasGit.some((u) => !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(u)))
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Repositório deve ser um endereço https://github.com/dono/projeto.",
+          });
+        const e = await empresa(ctx.tenantId, input.site);
+        const existentes = await listar(ctx.tenantId, input.site);
+        const proprias = await config.repositorio.transacao(ctx.tenantId, (tx) => tx.listar<Propria>("propria", e.id));
+        if (m && proprias.some((p) => p.modelo === m.modelo && !p.arquivada))
+          throw new TRPCError({ code: "CONFLICT", message: "Esta integração já foi adicionada." });
+        const nome = m?.nome ?? input.manual!.nome;
+        let id = slugIntegracao(m?.modelo ?? nome);
+        for (let n = 2; existentes.some((i) => i.id === id) || proprias.some((p) => p.id === id); n++)
+          id = `${slugIntegracao(nome).slice(0, 36)}-${n}`;
+        const quando = agora().toISOString();
+        const autor = ctx.usuarioId ?? "equipe";
+        const propria: Propria = m
+          ? {
+              id,
+              nome: m.nome,
+              categoria: m.categoria,
+              capacidade: m.capacidade,
+              detalhe: m.detalhe,
+              via: m.via,
+              frequencia: m.frequencia,
+              documentacao: m.documentacao,
+              referenciasGit: m.referenciasGit,
+              dominios: m.dominios,
+              baseLegal: m.baseLegal,
+              automatico: false,
+              pendencias: m.pendencias,
+              modelo: m.modelo,
+              licenca: m.licenca,
+              campos: m.campos,
+              arquivada: false,
+              criadaEm: quando,
+              autor,
+            }
+          : {
+              id,
+              ...input.manual!,
+              frequencia: "A definir",
+              dominios: ["grupo"],
+              baseLegal: "A definir com o encarregado de dados",
+              automatico: false,
+              pendencias: [
+                "Conferir a licença do repositório (só MIT, Apache-2.0, BSD ou ISC).",
+                "Definir base legal e dados que trafegam.",
+              ],
+              modelo: null,
+              licenca: null,
+              campos: [],
+              arquivada: false,
+              criadaEm: quando,
+              autor,
+            };
+        await config.repositorio.transacao(ctx.tenantId, (tx) => tx.salvar("propria", `${e.id}:${id}`, e.id, propria));
+        await registrar(ctx.tenantId, e.id, {
+          integracaoId: id,
+          quando,
+          autor,
+          acao: "adicionada",
+          campos: [],
+          resumo: m ? `Adicionada do catálogo (${m.licenca}).` : "Integração própria criada.",
+        });
+        return { id };
+      }),
+    arquivar: procedimentoComPermissao("integracoes.verificar")
+      .input(entrada.extend({ id: idConexao, confirmado: z.literal(true) }))
+      .mutation(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const p = await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.obter<Propria>("propria", `${e.id}:${input.id}`, e.id),
+        );
+        if (!p || p.arquivada)
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Só integrações adicionadas pela equipe podem ser arquivadas.",
+          });
+        const quando = agora().toISOString();
+        await config.repositorio.transacao(ctx.tenantId, (tx) =>
+          tx.salvar("propria", `${e.id}:${input.id}`, e.id, { ...p, arquivada: true }),
+        );
+        await registrar(ctx.tenantId, e.id, {
+          integracaoId: input.id,
+          quando,
+          autor: ctx.usuarioId ?? "equipe",
+          acao: "arquivada",
+          campos: [],
+          resumo: "Arquivada; o histórico continua guardado.",
+        });
+        return { ok: true };
+      }),
     responsavel: procedimentoComPermissao("integracoes.verificar")
       .input(entrada.extend({ id: z.string().min(2).max(40), nome: z.string().trim().max(80) }))
       .mutation(async ({ ctx, input }) => {
@@ -1018,7 +1511,7 @@ export function criarModuloIntegracoes(config: Config) {
     radar,
     modulo: definirModulo({
       nome: "integracoes",
-      versao: "0.3.0",
+      versao: "0.4.0",
       descricao: "Catálogo de capacidades e verificação real de fontes e conectores",
       dependeDe: ["core", "imobiliaria", "fiscal", "leiloes"],
       permissoes: ["integracoes.ler", "integracoes.verificar"],
