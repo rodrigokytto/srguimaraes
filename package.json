@@ -29,7 +29,8 @@
     "e2e:conhecimento": "playwright test --config playwright.conhecimento.config.ts",
     "e2e:negocios": "playwright test --config playwright.negocios.config.ts",
     "e2e:descoberta": "playwright test --config playwright.descoberta.config.ts",
-    "e2e:dispositivos": "playwright test --config playwright.dispositivos.config.ts"
+    "e2e:dispositivos": "playwright test --config playwright.dispositivos.config.ts",
+    "e2e:estudio": "playwright test --config playwright.estudio.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.2",
