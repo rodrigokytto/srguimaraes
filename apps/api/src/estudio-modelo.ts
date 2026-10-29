@@ -27,6 +27,7 @@ export const projetoSchema = z.object({
       legendas: z.boolean().default(true),
       gerarAoImportar: z.boolean().optional(),
       motor: z.enum(["nossacasa", "gpu"]).optional(),
+      simularConstrucao: z.boolean().optional(),
     })
     .optional(),
 });
@@ -58,6 +59,13 @@ export interface Projeto extends Roteiro {
     arquivo?: string;
     tamanho?: number;
     partes?: { total: number; itens: { indice: number; arquivo: string; tamanho: number; hash: string }[] };
+  };
+  producaoGpu?: {
+    id: string;
+    estado: "aguardando" | "processando" | "pronto" | "falhou";
+    etapa?: string;
+    progresso?: number;
+    erro?: string;
   };
   geracoes: {
     id: string;

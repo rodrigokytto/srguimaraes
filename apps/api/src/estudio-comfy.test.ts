@@ -38,6 +38,30 @@ describe("motor próprio — protocolo ComfyUI", () => {
     expect(workflow.prompt["1"].inputs.image).toBe("");
     expect(buscar.mock.calls[0]![1].headers.authorization).toBe("Bearer segredo-ficticio");
   });
+  it("exige e envia o último quadro da transformação antes de criar o pedido", async () => {
+    const duplo = {
+      ...workflow,
+      prompt: { ...workflow.prompt, "5": { class_type: "LoadImage", inputs: { image: "" } } },
+      vinculos: { ...workflow.vinculos, imagemFinal: { no: "5", entrada: "image" } },
+    };
+    const buscar = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ name: "inicio.png", type: "input" }))
+      .mockResolvedValueOnce(Response.json({ name: "fim.png", type: "input" }))
+      .mockResolvedValueOnce(Response.json({ prompt_id: "transformacao" }));
+    const v = comfyApi({ ...cfg, workflow: duplo }, buscar);
+    await expect(v.gerar(Buffer.from("inicio"), "image/png", "Transformar", 5)).rejects.toThrow(/último quadro/);
+    expect(buscar).not.toHaveBeenCalled();
+    expect(
+      await v.gerar(Buffer.from("inicio"), "image/png", "Transformar", 5, "vertical", {
+        bytes: Buffer.from("fim"),
+        mime: "image/png",
+      }),
+    ).toBe("transformacao");
+    const pedido = JSON.parse(buscar.mock.calls[2]![1].body);
+    expect(pedido.prompt["1"].inputs.image).toBe("inicio.png");
+    expect(pedido.prompt["5"].inputs.image).toBe("fim.png");
+  });
   it("consulta somente a saída declarada e baixa resultado na mesma origem", async () => {
     const video = Buffer.from("video-ficticio");
     const buscar = vi
@@ -47,7 +71,7 @@ describe("motor próprio — protocolo ComfyUI", () => {
           "pedido-ficticio": {
             status: { completed: true, status_str: "success" },
             outputs: {
-              "4": { videos: [{ filename: "resultado.mp4", subfolder: "privado", type: "output" }] },
+              "4": { images: [{ filename: "resultado.mp4", subfolder: "privado", type: "output" }] },
               "5": { images: [{ filename: "outra.png" }] },
             },
           },

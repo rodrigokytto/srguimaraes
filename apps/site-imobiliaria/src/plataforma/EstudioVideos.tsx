@@ -104,6 +104,30 @@ export default function EstudioVideos() {
       vivo = false;
     };
   }, [selecionado]);
+  const producaoPendente = p?.producaoGpu && !["pronto", "falhou"].includes(p.producaoGpu.estado) ? p.id : null;
+  useEffect(() => {
+    if (!producaoPendente || !caps?.producaoGpu) return;
+    let vivo = true,
+      consultando = false;
+    const consultar = async () => {
+      if (consultando) return;
+      consultando = true;
+      try {
+        const atual = await estudio<Projeto>(`/projetos/${producaoPendente}/producao-gpu/consultar`, "POST", {});
+        if (vivo && !alteracoes.current) setP(atual);
+      } catch {
+        /* O servidor continua a produção; a próxima consulta acompanha novamente. */
+      } finally {
+        consultando = false;
+      }
+    };
+    void consultar();
+    const intervalo = setInterval(() => void consultar(), 10000);
+    return () => {
+      vivo = false;
+      clearInterval(intervalo);
+    };
+  }, [producaoPendente, caps?.producaoGpu]);
   const ativosChave =
     p?.ativos
       .filter((a) => a.tipo === "imagem")
@@ -185,6 +209,18 @@ export default function EstudioVideos() {
     const d = await estudio<Projeto>("/projetos", "POST", {
       ...roteiroInicial,
       chamada: marca.marca.slogan || roteiroInicial.chamada,
+      ...(caps?.producaoGpu
+        ? {
+            duracao: 23,
+            edicao: {
+              padrao: "whatsapp",
+              legendas: false,
+              gerarAoImportar: true,
+              motor: "gpu",
+              simularConstrucao: true,
+            },
+          }
+        : {}),
     });
     setLista((l) => [{ ...d, cenas: 0 }, ...l]);
     setParams({ projeto: d.id });
@@ -193,6 +229,15 @@ export default function EstudioVideos() {
     caps?.provedores.some((v) => v.id === id && v.configurado),
   );
   async function prepararGpu(atual: Projeto) {
+    if (caps?.producaoGpu) {
+      const pronto = await estudio<Projeto>(`/projetos/${atual.id}/produzir-gpu`, "POST", {
+        revisao: atual.revisao,
+        simularConstrucao: atual.edicao?.simularConstrucao ?? atual.objetivo === "projeto",
+      });
+      setP(pronto);
+      setAviso("Produção iniciada no servidor. Você pode fechar esta página e voltar para acompanhar o filme.");
+      return pronto;
+    }
     if (!gpuPronta)
       throw Error(
         "O modo GPU aguarda servidor, modelos e fluxos configurados. O modo Nossa Casa está disponível agora.",
@@ -230,7 +275,8 @@ export default function EstudioVideos() {
     }
   }
   async function exportar(projeto: Projeto) {
-    const p = projeto;
+    const p = projeto.edicao?.motor === "gpu" ? await prepararGpu(projeto) : projeto;
+    if (caps?.producaoGpu && p.edicao?.motor === "gpu") return;
     setOcupado("Preparando a exportação automática…");
     const { comporFilme, verificarExportacao } = await import("../lib/estudio-composicao");
     await verificarExportacao(p.formato);
@@ -351,7 +397,7 @@ export default function EstudioVideos() {
           atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", selecionarCenasAutomaticas(atual));
           setP(atual);
         }
-        if (atual.cenas.length) await exportar(atual.edicao?.motor === "gpu" ? await prepararGpu(atual) : atual);
+        if (atual.cenas.length) await exportar(atual);
       }
     });
   }
@@ -519,15 +565,47 @@ export default function EstudioVideos() {
                   <p className="ev-muted">
                     {p.edicao?.motor === "gpu"
                       ? gpuPronta
-                        ? "A GPU configurada tratará as perspectivas e animará as cenas. O Nossa Casa aplica marca, áudio e montagem final. Mantenha a aba aberta; use Gerar com GPU para retomar um trabalho interrompido."
+                        ? caps?.producaoGpu
+                          ? "O servidor trata as referências, anima as cenas e monta o filme completo com marca e áudio. Você pode fechar a página durante a produção."
+                          : "A GPU configurada tratará as perspectivas e animará as cenas. Mantenha a aba aberta durante a montagem."
                         : "GPU aguardando configuração. Suas referências ficam salvas; o modo Nossa Casa permite gerar agora."
                       : "Renderização do modelo, edição e montagem no próprio Nossa Casa. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
                   </p>
+                  {p.edicao?.motor === "gpu" && caps?.producaoGpu && (
+                    <label className="ev-check">
+                      <input
+                        type="checkbox"
+                        checked={p.edicao?.simularConstrucao ?? p.objetivo === "projeto"}
+                        onChange={(e) =>
+                          editar({
+                            edicao: {
+                              ...p.edicao,
+                              padrao: p.edicao?.padrao ?? "livre",
+                              legendas: p.edicao?.legendas ?? false,
+                              simularConstrucao: e.target.checked,
+                            },
+                          })
+                        }
+                      />
+                      Incluir simulação ilustrativa da construção até a casa pronta
+                    </label>
+                  )}
+                  {p.producaoGpu && (
+                    <p role="status">
+                      {p.producaoGpu.etapa ?? "Produção GPU"} · {p.producaoGpu.progresso ?? 0}%
+                      {p.producaoGpu.erro ? ` — ${p.producaoGpu.erro}` : ""}
+                    </p>
+                  )}
                   {p.edicao?.motor === "gpu" && (
                     <button
                       type="button"
-                      disabled={somenteSalvo || !gpuPronta || !p.cenas.length}
-                      onClick={() => agir("Preparando o filme com GPU…", async () => exportar(await prepararGpu(p)))}
+                      disabled={
+                        somenteSalvo ||
+                        !gpuPronta ||
+                        !p.cenas.length ||
+                        !!(p.producaoGpu && !["pronto", "falhou"].includes(p.producaoGpu.estado))
+                      }
+                      onClick={() => agir("Preparando o filme com GPU…", async () => exportar(p))}
                     >
                       Gerar com GPU
                     </button>

@@ -87,5 +87,6 @@ export function selecionarCamerasVisuais(cameras: { eye: number[]; target: numbe
     }))
     .filter((c) => c.inclinacao < 0.65)
     .map((c) => c.i);
-  return (visitas.length ? visitas : cameras.map((_, i) => i)).slice(0, 3);
+  const validas = visitas.length ? visitas : cameras.map((_, i) => i);
+  return validas.length <= 3 ? validas : [validas[0]!, validas[Math.round((validas.length - 1) / 2)]!, validas.at(-1)!];
 }

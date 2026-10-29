@@ -5,6 +5,7 @@ export async function registrarAgendadorRedes(
   app: FastifyInstance,
   c: {
     conta?: string;
+    caminho?: "/api/estudio/producoes/agendar";
     audiencia: string;
     habilitado: () => boolean;
     processar: () => Promise<boolean>;
@@ -29,7 +30,7 @@ export async function registrarAgendadorRedes(
         })
         .parse(ticket.getPayload() ?? {});
     });
-  app.post("/api/estudio/redes/agendar", { bodyLimit: 1024 }, async (req, reply) => {
+  app.post(c.caminho ?? "/api/estudio/redes/agendar", { bodyLimit: 1024 }, async (req, reply) => {
     reply.header("cache-control", "no-store");
     if (!c.habilitado() || !c.conta) return reply.code(404).send({ erro: "Agendador não configurado." });
     const auth = req.headers.authorization;
