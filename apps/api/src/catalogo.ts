@@ -963,7 +963,10 @@ const siteDoTenant = async (tenant: string) => {
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   return site?.tenantId === tenant ? site : null;
 };
-const segredoAssinatura = process.env.ASSINATURA_PIMENTA ?? process.env.PAINEL_SEGREDO;
+const chaveAssinaturaDedicada = process.env.ASSINATURA_PIMENTA?.trim();
+const segredoAssinatura = chaveAssinaturaDedicada || process.env.PAINEL_SEGREDO;
+const derivarChaveAssinatura = (segredo: string) =>
+  createHmac("sha256", segredo).update("assinatura-eletronica").digest("hex");
 
 export const documentos = criarModuloDocumentos({
   repositorio: registros("documentos"),
@@ -981,7 +984,10 @@ export const documentos = criarModuloDocumentos({
   imobiliaria: { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
   assinatura: segredoAssinatura
     ? {
-        pimenta: createHmac("sha256", segredoAssinatura).update("assinatura-eletronica").digest("hex"),
+        pimenta: derivarChaveAssinatura(segredoAssinatura),
+        chaveId: process.env.ASSINATURA_CHAVE_ID || (chaveAssinaturaDedicada ? "assinatura-v1" : "painel-legado"),
+        pimentaLegada: process.env.PAINEL_SEGREDO ? derivarChaveAssinatura(process.env.PAINEL_SEGREDO) : undefined,
+        permitirNovos: (chaveAssinaturaDedicada?.length ?? 0) >= 32 || process.env.NODE_ENV === "test",
         urlPublica: async (tenant) =>
           (await siteDoTenant(tenant))?.urlPublica ?? process.env.SITE_URL_PUBLICA ?? "http://localhost:5173",
         certificado: certificadoAssinatura,

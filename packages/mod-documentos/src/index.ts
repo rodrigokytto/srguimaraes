@@ -470,6 +470,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
   const envelopesRouter = router({
     situacao: procedimentoComPermissao("documentos.ler").query(async ({ ctx }) => ({
       ligada: !!assinaturas,
+      novosEnvelopesHabilitados: !!assinaturas?.novosEnvelopesHabilitados,
       envioPorEmail: assinaturas ? await assinaturas.envioPorEmail(ctx.tenantId) : false,
       certificado: assinaturas?.certificadoInfo ?? null,
     })),
@@ -529,6 +530,9 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       .mutation(({ ctx, input }) =>
         regra(() => comAssinatura().cancelar(ctx.tenantId, autor(ctx), input.id, input.motivo)),
       ),
+    finalizar: procedimentoComPermissao("documentos.enviar")
+      .input(z.object({ id: uuid }))
+      .mutation(({ ctx, input }) => regra(() => comAssinatura().finalizar(ctx.tenantId, input.id))),
     baixar: procedimentoComPermissao("documentos.ler")
       .input(z.object({ id: uuid, qual: z.enum(["original", "final"]) }))
       .mutation(async ({ ctx, input }) => {

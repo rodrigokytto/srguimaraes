@@ -1,0 +1,3 @@
+# Plano
+
+Começar por regressões nos serviços puros, depois contratos tRPC e tela. Armazenar chaveId no JSON do envelope; manter resolução explícita para legados, sem migration. Usar o componente ColetaDocumento e o contrato do SDK no ingresso do dossiê. A ponte CRM usa serviço declarado de Documentos e autorização da mesma empresa/pessoa, sem SQL cruzado. Importações e vinculações são idempotentes. A integração com o modelo permanece explicitamente separada da aprovação e da configuração de orçamento. Documentar bloqueios verificáveis e não promover a candidata anterior se as correções exigirem nova imagem.

@@ -1,7 +1,7 @@
 /**
  * Regras puras da assinatura eletrônica própria (mesmo desenho do provedor do NossaGente, adaptado à imobiliária).
  *
- * Cada signatário faz assinatura eletrônica AVANÇADA (Lei 14.063/2020, art. 4º, II; MP 2.200-2/2001, art. 10, § 2º):
+ * O serviço registra assinatura eletrônica com código e evidências; não certifica classificação AVANÇADA (Lei 14.063/2020, art. 4º, II; MP 2.200-2/2001, art. 10, § 2º):
  *  - identificação: CPF conferido por hash + código de uso único enviado ao e-mail cadastrado (ou entregue em mãos
  *    pelo corretor, registrado como tal na evidência);
  *  - integridade: SHA-256 do PDF original no envio e do PDF final; manifesto com a verificação pública;
@@ -11,13 +11,22 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 export const BASE_LEGAL_ASSINATURA =
-  "Assinatura eletrônica avançada (Lei 14.063/2020, art. 4º, II; MP 2.200-2/2001, art. 10, § 2º).";
-export const VERSAO_CONSENTIMENTO = "2026-10-29";
+  "Assinatura eletrônica com código e trilha de evidências. Referências: Lei 14.063/2020 e MP 2.200-2/2001, art. 10, § 2º. A classificação jurídica não é certificada automaticamente pela plataforma.";
+export const VERSAO_CONSENTIMENTO = "2026-10-29-v2";
 export const TEXTO_CONSENTIMENTO =
   "Declaro que li o documento, que sou a pessoa identificada pelo CPF informado e que concordo em assiná-lo " +
-  "eletronicamente. Reconheço esta assinatura eletrônica avançada como meio válido de comprovação de autoria e " +
-  "integridade, nos termos da Lei 14.063/2020 e da MP 2.200-2/2001 (art. 10, § 2º). Autorizo o registro do meu IP, " +
-  "do navegador e da data e hora como evidência desta assinatura.";
+  "eletronicamente mediante o código de uso único. Reconheço os registros de autoria e integridade desta assinatura, " +
+  "nos termos da Lei 14.063/2020 e da MP 2.200-2/2001 (art. 10, § 2º). Autorizo o registro do meu IP, do navegador " +
+  "e da data e hora como evidência. Este procedimento não é assinatura qualificada com certificado pessoal ICP-Brasil.";
+/** Mantém o termo dos envios antigos; não substitui silenciosamente o texto enviado às partes. */
+export const CONSENTIMENTO_LEGADO = {
+  versao: "2026-10-29",
+  texto:
+    "Declaro que li o documento, que sou a pessoa identificada pelo CPF informado e que concordo em assiná-lo " +
+    "eletronicamente. Reconheço esta assinatura eletrônica avançada como meio válido de comprovação de autoria e " +
+    "integridade, nos termos da Lei 14.063/2020 e da MP 2.200-2/2001 (art. 10, § 2º). Autorizo o registro do meu IP, " +
+    "do navegador e da data e hora como evidência desta assinatura.",
+};
 
 export const HASH_INICIAL = "0".repeat(64);
 export const CODIGO_VALIDADE_MS = 10 * 60 * 1000;

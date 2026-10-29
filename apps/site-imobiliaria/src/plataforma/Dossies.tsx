@@ -1541,7 +1541,7 @@ function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
   );
   const acao = useAcao();
   // Enquanto há assinatura pendente, a lista se atualiza sozinha (o corretor acompanha a assinatura presencial).
-  const pendente = (lista.dados ?? []).some((e) => e.estado === "enviado");
+  const pendente = (lista.dados ?? []).some((e) => e.estado === "enviado" || e.finalizacaoPendente);
   const recarregarLista = lista.recarregar;
   useEffect(() => {
     if (!pendente) return;
@@ -1624,12 +1624,19 @@ function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
         </button>
       </div>
       <p className="grupo-ajuda">
-        Cada pessoa assina pelo link com CPF e código de uso único (assinatura eletrônica avançada, Lei 14.063/2020).
+        Cada pessoa assina pelo link com CPF e código de uso único, com trilha de evidências. O sistema não certifica
+        automaticamente o nível jurídico da assinatura.
         {s.certificado
-          ? ` No fim, o PDF recebe o selo ICP-Brasil de ${s.certificado.titular} (válido até ${s.certificado.validoAte.slice(0, 10)}).`
+          ? ` O certificado da empresa ${s.certificado.titular} está carregado (válido até ${s.certificado.validoAte.slice(0, 10)}); a cadeia ICP-Brasil exige validação específica.`
           : " Selo ICP-Brasil pendente: falta configurar o certificado e-CNPJ A1 da imobiliária."}
         {s.envioPorEmail ? "" : " Envio de código por e-mail desligado: use o código entregue pelo corretor."}
       </p>
+      {!s.novosEnvelopesHabilitados && (
+        <p className="grupo-aviso" role="status">
+          Novos envios bloqueados até configurar a chave dedicada de assinatura. Os envelopes anteriores permanecem
+          disponíveis.
+        </p>
+      )}
       {acao.avisos}
       {links.length > 0 && (
         <ul className="dossie-links">
@@ -1663,7 +1670,7 @@ function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
                 <div className="grupo-ajuda">
                   Criado em {dataHora(e.criadoEm)} · prazo {dataHora(e.expiraEm)} ·{" "}
                   {e.ordem === "sequencial" ? "em ordem" : "em qualquer ordem"}
-                  {e.seloIcp ? " · selo ICP-Brasil aplicado" : ""}
+                  {e.seloIcp ? " · certificado da empresa aplicado; cadeia ICP não validada" : ""}
                 </div>
               </div>
               <span className={`cred-selo ${classe}`}>{rotulo}</span>
@@ -1718,6 +1725,20 @@ function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
               >
                 Baixar original
               </button>
+              {e.finalizacaoPendente && props.podeEnviar && (
+                <button
+                  type="button"
+                  className="plat-botao sec peq"
+                  disabled={acao.ocupado}
+                  onClick={() =>
+                    void acao
+                      .executar(() => api.documentos.envelopes.finalizar.mutate({ id: e.id }), "Finalização conferida.")
+                      .then((ok) => ok && lista.recarregar())
+                  }
+                >
+                  Retomar geração do PDF assinado
+                </button>
+              )}
               {e.sha256Final && (
                 <button
                   type="button"
@@ -1749,7 +1770,7 @@ function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
           </div>
         );
       })}
-      {props.podeEnviar && !novo && (
+      {props.podeEnviar && s.novosEnvelopesHabilitados && !novo && (
         <button
           type="button"
           className="plat-botao peq"
