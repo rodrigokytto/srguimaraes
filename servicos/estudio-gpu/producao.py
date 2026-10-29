@@ -12,6 +12,8 @@ import threading
 import time
 import uuid
 import urllib.request
+import urllib.error
+import traceback
 from urllib.parse import quote
 
 UUID=r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}'
@@ -73,7 +75,16 @@ class Produtor:
                     self.token_gcs=ModelosLocais.token();self.token_ate=time.time()+300
                 url='https://storage.googleapis.com/upload/storage/v1/b/'+bucket+'/o?uploadType=media&name='+quote('producoes/'+p.name,safe='')
                 q=urllib.request.Request(url,data=texto.encode(),headers={'Authorization':'Bearer '+self.token_gcs,'Content-Type':'application/json'},method='POST')
-                with urllib.request.urlopen(q,timeout=30)as r:r.read(16000)
+                for tentativa in range(3):
+                    try:
+                        with urllib.request.urlopen(q,timeout=30)as r:r.read(16000)
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code not in [408,429,500,502,503,504]or tentativa==2:raise
+                        time.sleep(1+tentativa)
+                    except (urllib.error.URLError,TimeoutError):
+                        if tentativa==2:raise
+                        time.sleep(1+tentativa)
             else:
                 t=p.with_suffix('.'+uuid.uuid4().hex+'.tmp');t.write_text(texto);t.replace(p)
             self.salvos[d['id']]=json.loads(texto)
@@ -220,6 +231,7 @@ class Produtor:
                     try:
                         self.ocupado=True;self.processar(d)
                     except Exception as e:
+                        print(json.dumps({'evento':'falha-producao','id':d['id'],'tipo':type(e).__name__,'pilha':[{'arquivo':pathlib.Path(f.filename).name,'linha':f.lineno,'funcao':f.name}for f in traceback.extract_tb(e.__traceback__)]}),flush=True)
                         d.update(estado='falhou',etapa='Produção interrompida',erro=str(e) if isinstance(e,RuntimeError)else'Confira as referências e a disponibilidade do motor',fim=time.time());self.salvar(d)
                     finally:self.ocupado=False
             except Exception:pass

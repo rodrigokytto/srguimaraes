@@ -41,6 +41,16 @@ class RecuperacaoTest(unittest.TestCase):
             self.assertIsNone(produtor.recuperar_camera(d,'video-1',0,'atual.png'))
 
 class PersistenciaTest(unittest.TestCase):
+    def test_upload_estado_repete_erro_transitorio_sem_repetir_inferencia(self):
+        import io,urllib.error
+        from producao import Produtor
+        id='11111111-1111-4111-8111-111111111111'
+        with tempfile.TemporaryDirectory()as pasta,patch.dict('os.environ',{'ESTUDIO_DADOS_GCS':'1'}),patch('modelos_locais.ModelosLocais.token',return_value='ficticio'),patch('producao.time.sleep'),patch('producao.urllib.request.urlopen',side_effect=[urllib.error.HTTPError('ficticio',503,'indisponivel',{},None),io.BytesIO(b'{}')])as enviar:
+            produtor=Produtor(pasta,pasta,lambda *_:self.fail('Não pode executar inferência'))
+            produtor.salvar({'id':id,'estado':'aguardando'})
+            self.assertEqual(enviar.call_count,2)
+            self.assertEqual(produtor.consultar(id)['estado'],'aguardando')
+
     def test_gcs_publica_sem_remover_objeto_e_consulta_aguarda_upload(self):
         import io,threading,json
         from producao import Produtor
