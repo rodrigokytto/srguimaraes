@@ -79,6 +79,17 @@ export const entidadeEntrada = z
           })
           .strict()
           .optional(),
+        empresaPublica: z
+          .object({
+            municipioIbge: z.literal(5107958),
+            bairro: z.string().max(200),
+            cnae: z.number().int().positive(),
+            atividade: z.string().max(200),
+            dataBase: z.string().date(),
+            natureza: z.literal("cadastro_publico_sem_interesse_confirmado"),
+          })
+          .strict()
+          .optional(),
         codigo: z.string().max(80).optional(),
         situacao: z.string().max(50).optional(),
         valorCentavos: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),

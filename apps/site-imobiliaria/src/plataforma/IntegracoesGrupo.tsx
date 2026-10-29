@@ -10,6 +10,7 @@ import { Carregando, Erro } from "./comum";
 import FontesSociaisRegionais from "./FontesSociaisRegionais";
 import HabilitacaoCompras from "./HabilitacaoCompras";
 import MetaLeads from "./MetaLeads";
+import ProspeccaoEmpresas from "./ProspeccaoEmpresas";
 import RadarMercado from "./RadarMercado";
 import "./grupo.css";
 
@@ -101,6 +102,7 @@ export default function IntegracoesGrupo() {
       <AvisosEquipe />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <ControleColetas />
+      <ProspeccaoEmpresas />
       <MetaLeads />
       <FontesSociaisRegionais />
       <RadarMercado />

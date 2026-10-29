@@ -6,6 +6,7 @@ import type { criarModuloPessoas } from "@plataforma/mod-pessoas";
 import type { ServicoPortal } from "@plataforma/mod-portal";
 import { sinaisCarteira, sinaisConstrutora } from "./negocios-fontes.ts";
 import { fonteRegionalNegocios } from "./negocios-regional.ts";
+import { fonteEmpresasTga } from "./prospeccao-negocios.ts";
 import type { ServicoUsuarios } from "./usuarios.ts";
 
 export function configurarNegocios(d: {
@@ -55,7 +56,10 @@ export function configurarNegocios(d: {
     async fontes(ctx, e) {
       if (e.origem === "construtora") {
         try {
-          return sinaisConstrutora(await d.construtora.comercial.diagnosticoNegocios(ctx, d.site));
+          return [
+            ...sinaisConstrutora(await d.construtora.comercial.diagnosticoNegocios(ctx, d.site)),
+            ...(await fonteEmpresasTga(ctx, e.id)),
+          ];
         } catch {
           return [
             "estoque",
@@ -129,7 +133,7 @@ export function configurarNegocios(d: {
         } catch {
           ofertas.disponivel = false;
         }
-      return [...fontes, ofertas, await fonteRegionalNegocios(ctx, e)];
+      return [...fontes, ofertas, await fonteRegionalNegocios(ctx, e), ...(await fonteEmpresasTga(ctx, e.id))];
     },
   };
 }

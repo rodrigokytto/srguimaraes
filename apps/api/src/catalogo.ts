@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
   AGENTE_ATENDENTE,
@@ -439,6 +439,53 @@ export const integracoes = criarModuloIntegracoes({
     ...fontesConcorrentes(),
   ],
   projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),
+  async projetarEmpresas(tenant, empresa, registros) {
+    for (let inicio = 0; inicio < registros.length; inicio += 100) {
+      const grupo = registros.slice(inicio, inicio + 100);
+      const resultado = await dados.cerebro.importar(
+        tenant,
+        empresa,
+        `empresas_tga_${createHash("sha256").update(JSON.stringify(grupo)).digest("hex")}`,
+        grupo.map((x) => ({
+          tipo: "empresa",
+          rotulo: x.nome.slice(0, 160),
+          fonte: {
+            sistema: "empresas_tga",
+            registroId: x.cnpj,
+            versao: "1",
+            observadoEm: x.observadoEm,
+            confianca: 0.8,
+          },
+          propriedades: {
+            codigo: x.cnpj,
+            empresaPublica: {
+              municipioIbge: 5107958,
+              bairro: x.bairro,
+              cnae: x.cnae,
+              atividade: x.atividade,
+              dataBase: x.dataBase,
+              natureza: "cadastro_publico_sem_interesse_confirmado",
+            },
+            situacao: x.suprimida
+              ? "nao_prospectar"
+              : x.defasada
+                ? "base_defasada"
+                : x.situacao === 2
+                  ? "cadastro_ativo_sem_interesse"
+                  : "cadastro_inativo",
+            data: x.dataBase,
+            evidenciaMercado: {
+              fonte: "minha_receita",
+              referencia: `CNPJ ${x.cnpj}`,
+              url: x.url,
+              observadoEm: x.observadoEm,
+            },
+          },
+        })),
+      );
+      if (resultado.rejeitados) throw Error("Projeção empresarial incompleta.");
+    }
+  },
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
   requisitarTerritorio: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
   prazoConsultaMs: process.env.IBGE_GATEWAY_URL ? 30_000 : 10_000,

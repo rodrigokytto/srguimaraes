@@ -227,3 +227,45 @@ it("Selic não antecipa o dia seguinte quando UTC já virou mas Cuiabá ainda n�
   const r = await criar(fetcher, () => new Date("2026-10-25T01:00:00Z")).verificarPublica(T, E, "bcb");
   expect(r.dados).toEqual([{ data: "24/10/2026", valor: "13.75" }]);
 });
+it("prospecção exige permissão, habilitação e não coleta em consulta nem no agente", async () => {
+  const f = vi.fn<typeof fetch>();
+  const m = criarModuloIntegracoes({
+    repositorio: new RegistrosMemoria(),
+    resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+    pendenciasFiscal: () => [],
+    feedValido: async () => true,
+    iaConfigurada: false,
+    requisitarEmpresas: f,
+  });
+  const admin = m.router.createCaller(contexto());
+  expect((await admin.prospeccao.consultar({ site: "teste" })).total).toBe(0);
+  await expect(admin.prospeccao.coletar({ site: "teste", confirmado: true })).rejects.toThrow("Habilite");
+  await expect(m.router.createCaller(contexto([])).prospeccao.consultar({ site: "teste" })).rejects.toThrow();
+  const ferramenta = m.modulo.ferramentas!.find((f) => f.nome === "integracoes_empresas_tga")!;
+  await expect(ferramenta.executar(contexto([]), { site: "teste" })).rejects.toThrow();
+  await ferramenta.executar(contexto(), { site: "teste" });
+  expect(f).not.toHaveBeenCalled();
+});
+it("rotina automática projeta somente empresas do escopo e permite pausar sem apagar histórico", async () => {
+  const projetar = vi.fn(async () => {});
+  const requisitarEmpresas = (async (u: string | URL | Request) =>
+    String(u).endsWith("/updated")
+      ? Response.json({ message: "2026-10" })
+      : Response.json({ data: [] })) as typeof fetch;
+  const m = criarModuloIntegracoes({
+    repositorio: new RegistrosMemoria(),
+    resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+    pendenciasFiscal: () => [],
+    feedValido: async () => true,
+    iaConfigurada: false,
+    requisitarEmpresas,
+    projetarEmpresas: projetar,
+    agora: () => new Date("2026-10-29T12:00:00Z"),
+  });
+  await m.coletas.alterar(T, E, "empresas_tga", true, "teste", true);
+  await m.coletas.executarAdicionais(T, E, ["empresas_tga"]);
+  expect(projetar).toHaveBeenCalledWith(T, E, []);
+  await m.coletas.alterar(T, E, "empresas_tga", false, "teste", true);
+  await m.coletas.executarAdicionais(T, E, ["empresas_tga"]);
+  expect(projetar).toHaveBeenCalledTimes(1);
+});

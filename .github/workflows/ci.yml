@@ -83,6 +83,8 @@ jobs:
         run: pnpm exec playwright install --with-deps webkit
       - name: Ponte CRM e dossiê em computador, celular e tablets
         run: pnpm e2e:dossie
+      - name: Prospecção empresarial em computador, celular e tablets
+        run: pnpm e2e:prospeccao
       - name: Coleta em tablets Android e iPad/iOS
         run: pnpm e2e:dispositivos
       - name: Plano de produção

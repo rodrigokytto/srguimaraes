@@ -650,3 +650,25 @@
 .mercado-alerta-etiqueta {
   color: #b42318;
 }
+
+/* Prospecção empresarial: cartões limitados à largura disponível. */
+.prospeccao-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+#prospeccao {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#prospeccao input:not([type="checkbox"]) {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#prospeccao nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
