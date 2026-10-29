@@ -24,6 +24,22 @@ class ProducaoTest(unittest.TestCase):
         m['simularConstrucao']=True
         self.assertEqual(planejar(m)[0]['tipo'],'transformacao')
 
+class RecuperacaoTest(unittest.TestCase):
+    def test_camera_so_reaproveita_mesma_edicao_e_bytes_tratados(self):
+        import pathlib,json
+        from producao import Produtor
+        with tempfile.TemporaryDirectory()as pasta:
+            r=pathlib.Path(pasta);(r/'input').mkdir();(r/'output').mkdir()
+            antigo='11111111-1111-4111-8111-111111111111';novo='22222222-2222-4222-8222-222222222222'
+            produtor=Produtor(r,r,lambda *_:None);m=ProducaoTest().base();d={'id':novo,'manifesto':dict(m,id=novo)}
+            (r/'input/atual.png').write_bytes(b'imagem-aprovada');(r/'input'/f'{antigo}-tratada-0.png').write_bytes(b'imagem-aprovada');(r/'output/cena.mp4').write_bytes(b'video-ficticio')
+            produtor.caminho(antigo).write_text(json.dumps({'id':antigo,'manifesto':dict(m,id=antigo),'tarefas':{'video-1':{'arquivo':'cena.mp4'}}}))
+            self.assertEqual(produtor.recuperar_camera(d,'video-1',0,'atual.png'),'cena.mp4')
+            (r/'input/atual.png').write_bytes(b'imagem-diferente')
+            self.assertIsNone(produtor.recuperar_camera(d,'video-1',0,'atual.png'))
+            (r/'input/atual.png').write_bytes(b'imagem-aprovada');d['manifesto']['duracao']=47
+            self.assertIsNone(produtor.recuperar_camera(d,'video-1',0,'atual.png'))
+
 class PersistenciaTest(unittest.TestCase):
     def test_gcs_publica_sem_remover_objeto_e_consulta_aguarda_upload(self):
         import io,threading,json

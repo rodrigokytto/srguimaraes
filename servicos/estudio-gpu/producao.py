@@ -145,6 +145,22 @@ class Produtor:
                 tarefa['arquivo']=caminho;self.salvar(d);return caminho
             time.sleep(3)
         raise RuntimeError('Tempo máximo da cena excedido')
+    def recuperar_camera(self,d,chave,indice,imagem):
+        """Reaproveita etapa concluída da mesma edição e mesmas imagens tratadas."""
+        def identidade(m):return {k:v for k,v in m.items()if k not in ['id','logo']}
+        atual=identidade(d['manifesto']);fonte=self.raiz/'input'/imagem
+        for p in sorted(self.pasta.glob('*.json')):
+            if p.stem==d['id']:continue
+            try:
+                anterior=json.loads(p.read_text())
+                if identidade(anterior['manifesto'])!=atual:continue
+                tarefa=anterior.get('tarefas',{}).get(chave,{})
+                tratada=self.raiz/'input'/(anterior['id']+f'-tratada-{indice}.png')
+                if not tarefa.get('arquivo')or not tratada.exists()or tratada.read_bytes()!=fonte.read_bytes():continue
+                arquivo=self.raiz/'output'/tarefa['arquivo']
+                if arquivo.is_file():return tarefa['arquivo']
+            except (OSError,ValueError,KeyError):continue
+        return None
     def processar(self,d):
         m=d['manifesto'];plano=planejar(m);input=self.raiz/'input';tratadas=[]
         preservar='Convert this SketchUp architectural visualization into a professional full-frame DSLR photograph of the completed building. Replace the flat computer-rendered appearance with physically realistic materials: painted plaster with subtle surface texture, authentic timber grain, natural stone, glass reflections, natural grass blades, realistic pavement. Add soft directional daylight and believable ambient shadows. Keep the identical facade massing, roof outline, all opening positions and sizes, walls, viewpoint and framing. Preserve the design faithfully. High-end real estate architectural photography, crisp material detail, natural color grading. No text, watermark, new rooms or structural additions.'
@@ -178,7 +194,14 @@ class Produtor:
                 final=nome;nome=inicio;fluxo='transicao'
                 texto='Locked camera architectural construction timelapse. The exact unfinished building gradually becomes the finished house in the final frame. Preserve the identical geometry, roof, all openings and perspective throughout. Smooth realistic material completion, no camera cuts, no new structures, no text.'
             etapa(f'Animando cena {i+1} de {len(plano)}',round(30+50*i/len(plano)))
-            arquivo=self.executar_fluxo(d,f'video-{i}',fluxo,nome,texto,c['segundos'],final)
+            if c['tipo']=='transformacao':
+                from montagem import transformar_fiel
+                relativo='casanova/'+d['id']+'/transformacao-fiel.mp4';destino=self.raiz/'output'/relativo;destino.parent.mkdir(parents=True,exist_ok=True)
+                if not destino.exists():transformar_fiel(input/nome,input/final,destino,c['segundos'],m['formato'])
+                arquivo=relativo;d['tarefas'][f'video-{i}']={'arquivo':arquivo,'modo':'geometria-preservada'};self.salvar(d)
+            else:
+                arquivo=self.recuperar_camera(d,f'video-{i}',c['fonte'],nome) or self.executar_fluxo(d,f'video-{i}',fluxo,nome,texto,c['segundos'],final)
+                d['tarefas'].setdefault(f'video-{i}',{})['arquivo']=arquivo;self.salvar(d)
             clipes.append((self.raiz/'output'/arquivo,c['segundos'],m['fontes'][c['fonte']].get('legenda','')))
         etapa('Montando filme com marca e áudio',85)
         from montagem import montar

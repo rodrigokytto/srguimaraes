@@ -13,6 +13,14 @@ def executar(args):
     if r.returncode:raise RuntimeError('A montagem de vídeo não foi concluída')
 
 
+def transformar_fiel(inicio,final,destino,segundos,formato):
+    """Acabamento entre referências alinhadas, sem síntese de estruturas novas."""
+    w,h={'vertical':(720,1280),'horizontal':(1280,720),'quadrado':(720,720)}[formato]
+    duracao=max(.5,segundos-.8);entrada=.4
+    filtro=f'[0:v]scale={w}:{h}:flags=lanczos,setsar=1,fps=30,format=yuv420p,setpts=PTS-STARTPTS[a];[1:v]scale={w}:{h}:flags=lanczos,setsar=1,fps=30,format=yuv420p,setpts=PTS-STARTPTS[b];[a][b]xfade=transition=smoothleft:duration={duracao}:offset={entrada},format=yuv420p[out]'
+    executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-loop','1','-i',str(inicio),'-loop','1','-i',str(final),'-filter_complex',filtro,'-map','[out]','-t',str(segundos),'-an','-c:v','libx264','-preset','fast','-crf','18','-threads','8',str(destino)])
+
+
 def montar(m,clipes,destino,originais):
     from PIL import Image,ImageDraw,ImageFont
     pasta=destino.parent/(destino.stem+'-montagem');pasta.mkdir(parents=True,exist_ok=True)
