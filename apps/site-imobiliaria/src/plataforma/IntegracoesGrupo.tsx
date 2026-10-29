@@ -1,12 +1,13 @@
-import { ExternalLink, Plug, RefreshCw, Search } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { Link } from "react-router-dom";
+import { ExternalLink, Plug, Plus, RefreshCw, Search, Settings } from "lucide-react";
+import { type FormEvent, type MouseEvent, useCallback, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { AvisosEquipe } from "./AvisosEquipe";
 import ControleColetas from "./ControleColetas";
 import { Carregando, Erro } from "./comum";
+import { AdicionarIntegracao, ConfiguracaoIntegracao } from "./IntegracaoConfiguracao";
 import RadarMercado from "./RadarMercado";
 import "./grupo.css";
 
@@ -38,6 +39,30 @@ export default function IntegracoesGrupo() {
   const [estado, setEstado] = useState("");
   const [fonte, setFonte] = useState<{ id: string; resultado: Fonte } | null>(null);
   const r = useCarregar(() => api.integracoes.listar.query({ site: SITE }), []);
+  // ?configurar=<id> abre a configuração (link direto); ?adicionar=1 abre o catálogo.
+  const [parametros, setParametros] = useSearchParams();
+  const configurando = parametros.get("configurar");
+  const adicionando = parametros.get("adicionar") === "1";
+  const abrir = useCallback(
+    (chave: "configurar" | "adicionar", valor: string | null) =>
+      setParametros(
+        (atual) => {
+          const novo = new URLSearchParams(atual);
+          novo.delete("configurar");
+          novo.delete("adicionar");
+          if (valor) novo.set(chave, valor);
+          return novo;
+        },
+        { replace: false },
+      ),
+    [setParametros],
+  );
+  const fecharGaveta = useCallback(() => abrir("configurar", null), [abrir]);
+  /** Clique no cartão abre a configuração, menos quando o clique foi num link, botão ou campo. */
+  const clicarCartao = (e: MouseEvent<HTMLElement>, id: string) => {
+    if ((e.target as HTMLElement).closest("a, button, input, select, textarea, label, summary, form, details")) return;
+    abrir("configurar", id);
+  };
   const verificar = async (id?: "ibge" | "bcb") => {
     setOcupado(id ?? "todas");
     setErro("");
@@ -90,11 +115,40 @@ export default function IntegracoesGrupo() {
           <h1>Central de integrações</h1>
           <p>Encontre o que precisa de atenção, defina quem acompanha e confira a evidência de cada conexão.</p>
         </div>
-        <button type="button" className="plat-botao" disabled={!!ocupado || !podeVerificar} onClick={() => verificar()}>
-          <RefreshCw size={16} aria-hidden="true" />
-          {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
-        </button>
+        <div className="conexoes-topo-acoes">
+          {podeVerificar && (
+            <button type="button" className="plat-botao" onClick={() => abrir("adicionar", "1")}>
+              <Plus size={16} aria-hidden="true" /> Adicionar integração
+            </button>
+          )}
+          <button
+            type="button"
+            className="plat-botao sec"
+            disabled={!!ocupado || !podeVerificar}
+            onClick={() => verificar()}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
+          </button>
+        </div>
       </header>
+      {configurando && (
+        <ConfiguracaoIntegracao
+          id={configurando}
+          podeEditar={podeVerificar}
+          fechar={fecharGaveta}
+          mudou={r.recarregar}
+        />
+      )}
+      {adicionando && (
+        <AdicionarIntegracao
+          fechar={fecharGaveta}
+          adicionada={(id) => {
+            r.recarregar();
+            abrir("configurar", id);
+          }}
+        />
+      )}
       <AvisosEquipe />
       <ControleColetas />
       <RadarMercado />
@@ -186,13 +240,21 @@ export default function IntegracoesGrupo() {
       )}
       <section className="grupo-integracoes" aria-label="Conexões" aria-busy={r.carregando}>
         {visiveis.map((i) => (
-          <article className="grupo-cartao" key={i.id}>
+          // biome-ignore lint/a11y/useKeyWithClickEvents: o teclado usa o botão "Configurar" do próprio cartão.
+          <article className="grupo-cartao conexao-cartao" key={i.id} onClick={(e) => clicarCartao(e, i.id)}>
             <div className="grupo-topo">
               <Plug size={20} aria-hidden="true" />
               <span className={`grupo-status ${i.estado}`}>
                 {i.id === "vrsync" && i.estado === "validada" ? "XML local disponível" : ESTADO[i.estado]}
               </span>
             </div>
+            {(i.propria || i.personalizada || i.ligada) && (
+              <p className="conexao-selos">
+                {i.ligada && <span className="conexao-selo">Ligada</span>}
+                {i.propria && <span className="conexao-selo">Adicionada pela equipe</span>}
+                {i.personalizada && <span className="conexao-selo">Personalizada</span>}
+              </p>
+            )}
             <p className="grupo-eyebrow">{i.categoria}</p>
             <h2>{i.nome}</h2>
             <p>{i.capacidade}</p>
@@ -245,7 +307,16 @@ export default function IntegracoesGrupo() {
                 r.recarregar();
               }}
             />
+            {i.ultimoTeste && <p className="grupo-ajuda">Último teste: {i.ultimoTeste}</p>}
             <div className="conexoes-acoes">
+              <button
+                type="button"
+                className="plat-botao"
+                onClick={() => abrir("configurar", i.id)}
+                aria-label={`Configurar ${i.nome}`}
+              >
+                <Settings size={14} aria-hidden="true" /> {podeVerificar ? "Configurar" : "Ver configuração"}
+              </button>
               {(i.id === "ibge" || i.id === "bcb") && (
                 <>
                   <button
