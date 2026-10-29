@@ -20,7 +20,34 @@ import {
 import type { ConfigNegocios } from "./negocios-router.ts";
 
 type Ctx = ContextoPlataforma & { tenantId: string };
+export interface AnexoFicha {
+  id: string;
+  nomeArquivo: string;
+  tipo: string;
+  estado: string;
+  tamanhoBytes: number;
+  antivirus: string;
+  criadoEm: string;
+}
 export interface ConfigFichaCliente {
+  arquivos?: {
+    disponivel: () => boolean;
+    listar: (ctx: Ctx, e: string, pessoas: string[], fichaId: string) => Promise<AnexoFicha[]>;
+    enviar: (
+      ctx: Ctx,
+      e: string,
+      p: string,
+      fichaId: string,
+      objetivo: string,
+      dados: {
+        nomeArquivo: string;
+        mime: "application/pdf" | "image/jpeg" | "image/png";
+        tipo: "rg" | "cnh" | "cin" | "comprovante_residencia" | "matricula_imovel" | "contrato" | "outros";
+        conteudoBase64: string;
+      },
+    ) => Promise<AnexoFicha>;
+    baixar: (ctx: Ctx, id: string) => Promise<{ nomeArquivo: string; mime: string; conteudoBase64: string }>;
+  };
   acesso: ConfigNegocios;
   ofertas: (ctx: Ctx, empresaId: string) => Promise<OfertaFicha[]>;
 }
@@ -33,7 +60,7 @@ export function criarRotasFichaCliente(
     base = z.object({ empresaId: z.string().uuid(), pessoaId: z.string().uuid() });
   const tem = (ctx: Ctx, p: string) => ctx.permissoes.has("*") || ctx.permissoes.has(p);
   async function acesso(ctx: Ctx, input: z.infer<typeof base>, gravar = false) {
-    if (!tem(ctx, "pessoas.ler") || !tem(ctx, "pessoas.ver_dados_completos"))
+    if (!tem(ctx, "pessoas.ler") || !(tem(ctx, "pessoas.ver_dados_completos") || tem(ctx, "crm.ficha.captar")))
       throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para o Cliente 360." });
     if (!config) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Ficha comercial não configurada." });
     const empresa = (await config.acesso.empresas(ctx)).find((e) => e.id === input.empresaId);
@@ -43,15 +70,29 @@ export function criarRotasFichaCliente(
     const pessoaId = identidade?.pessoaId ?? input.pessoaId;
     if (!empresa || !(await config.acesso.pessoaValida?.(ctx, empresa, pessoaId)))
       throw new TRPCError({ code: "NOT_FOUND", message: "Cliente não disponível nesta empresa." });
-    if (gravar && !tem(ctx, "pessoas.ver_dados_completos"))
+    if (gravar && !(tem(ctx, "pessoas.ver_dados_completos") || tem(ctx, "crm.ficha.captar")))
       throw new TRPCError({ code: "FORBIDDEN", message: "A edição exige acesso aos dados completos do cliente." });
     return { empresa, pessoaId, aliases: identidade?.aliases ?? [pessoaId] };
   }
+  const financeiro = (ctx: Ctx, f: FichaCliente): FichaCliente =>
+    tem(ctx, "portal.financeiro")
+      ? f
+      : {
+          ...f,
+          dados: {
+            ...f.dados,
+            captacao: f.dados.captacao ? { ...f.dados.captacao, financeiro: undefined } : undefined,
+          },
+        };
   return router({
     fila: procedimentoComPermissao("crm.comercial.ler")
       .input(z.object({ empresaId: z.string().uuid() }))
       .query(async ({ ctx, input }) => {
-        if (!config || !tem(ctx, "pessoas.ler") || !tem(ctx, "pessoas.ver_dados_completos"))
+        if (
+          !config ||
+          !tem(ctx, "pessoas.ler") ||
+          !(tem(ctx, "pessoas.ver_dados_completos") || tem(ctx, "crm.ficha.captar"))
+        )
           throw new TRPCError({ code: "FORBIDDEN", message: "Sem acesso à fila de clientes." });
         const empresa = (await config.acesso.empresas(ctx)).find((e) => e.id === input.empresaId);
         if (!empresa) throw new TRPCError({ code: "FORBIDDEN", message: "Empresa indisponível." });
@@ -124,7 +165,12 @@ export function criarRotasFichaCliente(
             .slice(0, 200),
           empresa: a.empresa,
           pessoaId: a.pessoaId,
-          podeGravar: tem(ctx, "crm.comercial.gravar") && tem(ctx, "pessoas.ver_dados_completos"),
+          usuarioId: ctx.usuarioId,
+          podeAnexar: !!config?.arquivos?.disponivel() && tem(ctx, "documentos.enviar"),
+          podeFinanceiro: tem(ctx, "portal.financeiro"),
+          podeGravar:
+            tem(ctx, "crm.comercial.gravar") &&
+            (tem(ctx, "pessoas.ver_dados_completos") || tem(ctx, "crm.ficha.captar")),
           responsaveis: await config!.acesso.responsaveis(ctx, a.empresa),
           fichas: lista.map((f) => {
             const analise = analisarFicha(f.dados, ofertas, agora());
@@ -139,7 +185,7 @@ export function criarRotasFichaCliente(
                     ? (contato.motivo ?? "Aguardar limite de contato do grupo.")
                     : `Pode preparar abordagem pelo canal e horário combinados (${f.dados.horarioContato || "horário a confirmar"}); confira disponibilidade antes do envio.`;
             return {
-              ...f,
+              ...financeiro(ctx, f),
               analise,
               momentoContato: momento,
               podePrepararContato: !agendado && !analise.encerrada && f.dados.consentimentoContato && contato.permitido,
@@ -169,6 +215,11 @@ export function criarRotasFichaCliente(
           !tem(ctx, "crm.comercial.configurar")
         )
           throw new TRPCError({ code: "FORBIDDEN", message: "Somente responsável ou gestor pode alterar esta ficha." });
+        if (input.dados.captacao?.financeiro !== undefined && !tem(ctx, "portal.financeiro"))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Dados bancários exigem acesso financeiro." });
+        if (!tem(ctx, "portal.financeiro") && anterior?.dados.captacao?.financeiro) {
+          input.dados.captacao = { ...input.dados.captacao!, financeiro: anterior.dados.captacao.financeiro };
+        }
         let f: FichaCliente;
         try {
           f = await fichas.salvar(
@@ -192,7 +243,71 @@ export function criarRotasFichaCliente(
           empresaId: a.empresa.id,
           versao: f.versao,
         });
-        return f;
+        return financeiro(ctx, f);
+      }),
+    anexos: procedimentoComPermissao("crm.comercial.ler")
+      .input(base.extend({ fichaId: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input);
+        const f = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p))))
+          .flat()
+          .find((f) => f.id === input.fichaId);
+        if (!f) throw new TRPCError({ code: "NOT_FOUND", message: "Ficha não encontrada." });
+        const disponivel = !!config?.arquivos?.disponivel();
+        if (!tem(ctx, "documentos.ler"))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Sem acesso aos documentos." });
+        return {
+          disponivel,
+          podeEnviar: disponivel && tem(ctx, "documentos.enviar"),
+          itens: disponivel ? await config!.arquivos!.listar(ctx, a.empresa.id, a.aliases, f.id) : [],
+        };
+      }),
+    anexarDocumento: procedimentoComPermissao("crm.comercial.gravar")
+      .input(
+        base.extend({
+          fichaId: z.string().uuid(),
+          nomeArquivo: z.string().trim().min(1).max(160),
+          mime: z.enum(["application/pdf", "image/jpeg", "image/png"]),
+          tipo: z.enum(["rg", "cnh", "cin", "comprovante_residencia", "matricula_imovel", "contrato", "outros"]),
+          conteudoBase64: z
+            .string()
+            .max(11184812)
+            .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        if (!tem(ctx, "documentos.enviar"))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para anexar documentos." });
+        if (!config?.arquivos?.disponivel())
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Armazenamento privado não configurado." });
+        const f = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p))))
+          .flat()
+          .find((f) => f.id === input.fichaId);
+        if (!f) throw new TRPCError({ code: "NOT_FOUND", message: "Salve a ficha antes de anexar documentos." });
+        try {
+          return await config.arquivos.enviar(ctx, a.empresa.id, a.pessoaId, f.id, f.dados.objetivo, input);
+        } catch {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              "Não foi possível anexar. Confira tamanho (até 8 MB), tipo e associação do arquivo; não reenvie conteúdo de outra ficha.",
+          });
+        }
+      }),
+    baixarDocumento: procedimentoComPermissao("crm.comercial.ler")
+      .input(base.extend({ fichaId: z.string().uuid(), documentoId: z.string().uuid() }))
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input);
+        if (!tem(ctx, "documentos.ler") || !config?.arquivos?.disponivel())
+          throw new TRPCError({ code: "FORBIDDEN", message: "Documento indisponível." });
+        const f = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p))))
+          .flat()
+          .find((f) => f.id === input.fichaId);
+        if (!f) throw new TRPCError({ code: "NOT_FOUND", message: "Ficha não encontrada." });
+        if (!(await config.arquivos.listar(ctx, a.empresa.id, a.aliases, f.id)).some((d) => d.id === input.documentoId))
+          throw new TRPCError({ code: "NOT_FOUND", message: "Documento não pertence a esta ficha." });
+        return config.arquivos.baixar(ctx, input.documentoId);
       }),
     registrarInteracao: procedimentoComPermissao("crm.comercial.gravar")
       .input(base.extend({ dados: interacaoFichaSchema }))
@@ -221,9 +336,9 @@ export function criarRotasFichaCliente(
       .input(base.extend({ id: z.string().uuid() }))
       .query(async ({ ctx, input }) => {
         const a = await acesso(ctx, input);
-        return (
-          await Promise.all(a.aliases.map((p) => fichas.historico(ctx.tenantId, a.empresa.id, p, input.id)))
-        ).flat();
+        return (await Promise.all(a.aliases.map((p) => fichas.historico(ctx.tenantId, a.empresa.id, p, input.id))))
+          .flat()
+          .map((f) => financeiro(ctx, f));
       }),
   });
 }

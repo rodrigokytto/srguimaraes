@@ -1,25 +1,44 @@
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
+import { extrairCadastroDocumento, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
-export default function NovoCliente360() {
+export default function NovoCliente360({ destinoCaptacao = false }: { destinoCaptacao?: boolean } = {}) {
   const [abrir, setAbrir] = useState(false);
   return (
     <section className="grupo-cartao">
       <button type="button" className="plat-botao" onClick={() => setAbrir(!abrir)}>
         {abrir ? "Fechar cadastro" : "Cadastrar cliente / interessado"}
       </button>
-      {abrir && <Formulario />}
+      {abrir && <Formulario destinoCaptacao={destinoCaptacao} />}
     </section>
   );
 }
-function Formulario() {
+function Formulario({ destinoCaptacao }: { destinoCaptacao: boolean }) {
   const r = useCarregar(() => api.crm.comercial.empresas.query(), []),
     ir = useNavigate();
   const [ocupado, setOcupado] = useState(false),
     [erro, setErro] = useState("");
   const [chave] = useState(() => crypto.randomUUID());
+  const [cadastro, setCadastro] = useState({ nome: "", telefone: "", email: "" }),
+    [sugerido, setSugerido] = useState<ReturnType<typeof extrairCadastroDocumento> | null>(null),
+    [leitura, setLeitura] = useState("");
+  async function digitalizar(arquivo: File) {
+    if (ocupado) return;
+    setOcupado(true);
+    setErro("");
+    try {
+      const texto = await lerArquivoFicha(arquivo, setLeitura);
+      setSugerido(extrairCadastroDocumento(texto));
+      setLeitura("Leitura concluída. Confira os dados antes de aplicar.");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível ler o documento.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando />;
   const empresas = r.dados;
@@ -49,7 +68,7 @@ function Formulario() {
           ? [{ finalidade: "atendimento", situacao: "concedido", canal: "cadastro_equipe", baseLegal: "consentimento" }]
           : [],
       });
-      ir(`/plataforma/cliente-360/${c.pessoaId}`);
+      ir(destinoCaptacao ? `/plataforma/captacao?cliente=${c.pessoaId}` : `/plataforma/cliente-360/${c.pessoaId}`);
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -59,6 +78,65 @@ function Formulario() {
   return (
     <form className="c360-ficha-editor" onSubmit={salvar}>
       <h3>Novo cliente ou interessado</h3>
+      <fieldset disabled={ocupado}>
+        <legend>Digitalizar dados do cliente</legend>
+        <label>
+          Fotografar identificação do cliente
+          <input
+            type="file"
+            capture="environment"
+            accept="image/jpeg,image/png"
+            onChange={(e) => {
+              const a = e.target.files?.[0];
+              if (a) void digitalizar(a);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <label>
+          Importar documento do cliente
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            onChange={(e) => {
+              const a = e.target.files?.[0];
+              if (a) void digitalizar(a);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <p role="status">{leitura}</p>
+        {sugerido && (
+          <section aria-label="Cadastro sugerido pelo documento">
+            <h4>Conferir dados reconhecidos</h4>
+            <dl>
+              {Object.entries(sugerido).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {Object.keys(sugerido).length ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCadastro((c) => ({ ...c, ...sugerido }));
+                  setSugerido(null);
+                }}
+              >
+                Aplicar dados conferidos do cliente
+              </button>
+            ) : (
+              <p>Não foram encontrados rótulos suficientes. Digite os dados abaixo.</p>
+            )}
+          </section>
+        )}
+        <p>
+          O documento é lido no aparelho. A leitura não confirma identidade nem autorização de contato e não arquiva o
+          original neste passo.
+        </p>
+      </fieldset>
       <fieldset disabled={ocupado}>
         <legend>Dados para começar o atendimento</legend>
         <label>
@@ -73,15 +151,37 @@ function Formulario() {
         </label>
         <label>
           Nome do cliente
-          <input name="nome" minLength={2} maxLength={200} required autoComplete="name" />
+          <input
+            name="nome"
+            minLength={2}
+            maxLength={200}
+            required
+            autoComplete="name"
+            value={cadastro.nome}
+            onChange={(e) => setCadastro((c) => ({ ...c, nome: e.target.value }))}
+          />
         </label>
         <label>
           Telefone do cliente
-          <input name="telefone" maxLength={30} type="tel" autoComplete="tel" />
+          <input
+            name="telefone"
+            maxLength={30}
+            type="tel"
+            autoComplete="tel"
+            value={cadastro.telefone}
+            onChange={(e) => setCadastro((c) => ({ ...c, telefone: e.target.value }))}
+          />
         </label>
         <label>
           E-mail do cliente
-          <input name="email" maxLength={254} type="email" autoComplete="email" />
+          <input
+            name="email"
+            maxLength={254}
+            type="email"
+            autoComplete="email"
+            value={cadastro.email}
+            onChange={(e) => setCadastro((c) => ({ ...c, email: e.target.value }))}
+          />
         </label>
         <label>
           <input type="checkbox" name="contato" />

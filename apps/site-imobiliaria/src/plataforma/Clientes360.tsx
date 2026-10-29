@@ -195,12 +195,12 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           <CadastroInicial />
         </Suspense>
       )}
-      {(tela === "lista" || tela === "inicial") && r.dadosCompletos && (
+      {(tela === "lista" || tela === "inicial") && (r.dadosCompletos || r.podeCaptar) && (
         <Suspense fallback={<Carregando texto="Abrindo cadastro…" />}>
           <NovoCliente360 />
         </Suspense>
       )}
-      {(tela === "lista" || tela === "inicial") && r.dadosCompletos && (
+      {(tela === "lista" || tela === "inicial") && (r.dadosCompletos || r.podeCaptar) && (
         <Suspense fallback={<Carregando texto="Abrindo esteira…" />}>
           <FilaCrm360 />
         </Suspense>
