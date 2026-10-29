@@ -24,13 +24,15 @@
     "graphology-layout-forceatlas2": "0.10.1",
     "lucide-react": "^0.540.0",
     "mp4-muxer": "5.2.2",
+    "openskp": "1.4.0",
     "pdfjs-dist": "5.4.624",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "7.18.2",
     "sigma": "3.0.2",
     "tesseract.js": "6.0.1",
-    "tesseract.js-core": "6.1.2"
+    "tesseract.js-core": "6.1.2",
+    "three": "0.186.0"
   },
   "devDependencies": {
     "@plataforma/api": "workspace:*",
@@ -38,6 +40,7 @@
     "@types/dom-webcodecs": "0.1.17",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
+    "@types/three": "0.186.0",
     "@vitejs/plugin-react": "^4.7.0",
     "vite": "^6.3.0"
   }
