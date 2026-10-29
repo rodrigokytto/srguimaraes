@@ -31,11 +31,13 @@
     "@plataforma/modulo-sdk": "workspace:*",
     "@trpc/server": "^11.4.0",
     "fastify": "^5.4.0",
+    "google-auth-library": "11.3.2",
     "zod": "^4.1.0"
   },
   "exports": {
     "./catalogo": "./src/catalogo.ts",
-    "./estudio": "./src/estudio-modelo.ts"
+    "./estudio": "./src/estudio-modelo.ts",
+    "./estudio-redes": "./src/estudio-redes-modelo.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "~0.3.16",

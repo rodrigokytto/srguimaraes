@@ -1,9 +1,14 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 
 export interface ArquivosEstudio {
   salvar(chave: string, bytes: Buffer, mime: string): Promise<void>;
   ler(chave: string): Promise<Buffer>;
+  abrir?(chave: string): Promise<Readable>;
+  compor?(chaves: string[], destino: string, mime: string): Promise<void>;
+  apagar?(chave: string): Promise<void>;
 }
 function validar(chave: string) {
   if (!/^[a-f0-9-]{36}\/[a-f0-9-]{36}\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(chave)) throw Error("Arquivo inválido.");
@@ -17,6 +22,16 @@ export function arquivosLocais(raiz: string): ArquivosEstudio {
       await writeFile(p, bytes, { mode: 0o600 });
     },
     ler: (chave) => readFile(join(raiz, validar(chave))),
+    abrir: async (chave) => createReadStream(join(raiz, validar(chave))),
+    compor: async (chaves, destino) => {
+      const bytes = Buffer.concat(await Promise.all(chaves.map((c) => readFile(join(raiz, validar(c))))));
+      const p = join(raiz, validar(destino));
+      await mkdir(join(p, ".."), { recursive: true });
+      await writeFile(p, bytes, { mode: 0o600 });
+    },
+    apagar: async (chave) => {
+      await unlink(join(raiz, validar(chave))).catch(() => {});
+    },
   };
 }
 export function arquivosGcs(destino: string, buscar: typeof fetch = fetch): ArquivosEstudio {
@@ -49,6 +64,54 @@ export function arquivosGcs(destino: string, buscar: typeof fetch = fetch): Arqu
         },
       );
       if (!r.ok) throw Error("Falha ao guardar arquivo privado.");
+    },
+    async abrir(chave) {
+      const r = await buscar(`https://storage.googleapis.com/storage/v1/b/${m[1]}/o/${nome(chave)}?alt=media`, {
+        headers: await headers(),
+        redirect: "error",
+        signal: AbortSignal.timeout(120000),
+      });
+      if (!r.ok || !r.body) throw Error("Arquivo indisponível.");
+      return Readable.from(
+        (async function* () {
+          const leitor = r.body!.getReader();
+          try {
+            while (true) {
+              const v = await leitor.read();
+              if (v.done) break;
+              yield v.value;
+            }
+          } finally {
+            leitor.releaseLock();
+          }
+        })(),
+      );
+    },
+    async compor(chaves, destino, mime) {
+      if (!chaves.length || chaves.length > 20) throw Error("Quantidade de partes inválida.");
+      const r = await buscar(
+        `https://storage.googleapis.com/storage/v1/b/${m[1]}/o/${nome(destino)}/compose?ifGenerationMatch=0`,
+        {
+          method: "POST",
+          headers: { ...(await headers()), "content-type": "application/json" },
+          redirect: "error",
+          signal: AbortSignal.timeout(120000),
+          body: JSON.stringify({
+            sourceObjects: chaves.map((c) => ({ name: [m[2], validar(c)].filter(Boolean).join("/") })),
+            destination: { contentType: mime },
+          }),
+        },
+      );
+      if (!r.ok) throw Error("Não foi possível concluir o arquivo privado.");
+    },
+    async apagar(chave) {
+      const r = await buscar(`https://storage.googleapis.com/storage/v1/b/${m[1]}/o/${nome(chave)}`, {
+        method: "DELETE",
+        headers: await headers(),
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!r.ok && r.status !== 404) throw Error("Limpeza indisponível.");
     },
     async ler(chave) {
       const r = await buscar(`https://storage.googleapis.com/storage/v1/b/${m[1]}/o/${nome(chave)}?alt=media`, {

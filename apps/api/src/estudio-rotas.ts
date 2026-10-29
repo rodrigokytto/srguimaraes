@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { Readable } from "node:stream";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { RepositorioImobiliaria } from "@plataforma/mod-imobiliaria";
@@ -16,6 +17,7 @@ import {
   projetoSchema,
   validarModeloGlb,
 } from "./estudio-modelo.ts";
+import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 
 class ErroEstudio extends Error {
   status: number;
@@ -36,6 +38,7 @@ export async function registrarEstudio(
     habilitado: () => boolean;
     raizSite: string;
     cinema?: ProvedorCinema;
+    redes?: ServicoRedesEstudio;
     cinemas?: Record<string, ProvedorCinema>;
   },
 ) {
@@ -61,7 +64,10 @@ export async function registrarEstudio(
       const { site } = z.object({ site: z.string().min(2).max(120) }).parse(req.query);
       const s = await config.sessao(req.headers.authorization);
       if (!s) throw new ErroEstudio(401, "Entre novamente para abrir o estúdio.");
-      if (!s.permissoes.includes("*") && !s.permissoes.includes("imobiliaria.imovel.gravar"))
+      if (
+        !s.permissoes.includes("*") &&
+        !s.permissoes.some((p) => ["imobiliaria.imovel.gravar", "imobiliaria.midia.publicar"].includes(p))
+      )
         throw new ErroEstudio(403, "Sem permissão para criar mídias.");
       const [alvo, origem] = await Promise.all([config.repo.resolverSite(site), config.repo.resolverSite(s.site)]);
       if (
@@ -92,6 +98,123 @@ export async function registrarEstudio(
         await tx.salvar(tipoRegistro, p.id, p.empresaId, p);
         return p;
       });
+    }
+    const redes = () => {
+      if (!config.redes) throw new ErroEstudio(503, "Integração social indisponível.");
+      return config.redes;
+    };
+    async function gestor(req: FastifyRequest) {
+      const ctx = await escopo(req);
+      if (!ctx.s.permissoes.some((p) => ["*", "imobiliaria.midia.publicar"].includes(p)))
+        throw new ErroEstudio(403, "Sem permissão para configurar publicações.");
+      return ctx;
+    }
+    rotas.get("/api/estudio/redes", async (req) => {
+      const ctx = await escopo(req);
+      return {
+        ...(await redes().visao(ctx.s.tenantId, ctx.alvo.empresaId)),
+        podeGerir: ctx.s.permissoes.some((p) => ["*", "imobiliaria.midia.publicar"].includes(p)),
+      };
+    });
+    rotas.post("/api/estudio/redes/regras", { bodyLimit: 10000 }, async (req) => {
+      const ctx = await gestor(req);
+      await redes().salvarRegras(
+        ctx.s.tenantId,
+        ctx.alvo.empresaId,
+        regrasRedesSchema.parse(req.body),
+        ctx.s.usuarioId,
+      );
+      return { ok: true };
+    });
+    rotas.post("/api/estudio/redes/aplicativos/:provedor", { bodyLimit: 10000 }, async (req) => {
+      const ctx = await gestor(req),
+        { provedor } = z.object({ provedor: z.enum(["meta", "tiktok"]) }).parse(req.params);
+      const d = z
+        .object({
+          id: z.string(),
+          segredo: z.string(),
+          versao: z.string().optional(),
+          auditado: z.boolean().optional(),
+          dominioVerificado: z.boolean().optional(),
+        })
+        .parse(req.body);
+      await redes().salvarAplicativo(ctx.s.tenantId, ctx.alvo.empresaId, provedor, d, ctx.s.usuarioId);
+      return { ok: true };
+    });
+    rotas.post("/api/estudio/redes/conectar/:provedor", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await gestor(req),
+        { provedor } = z.object({ provedor: z.enum(["meta", "tiktok"]) }).parse(req.params);
+      const { projeto } = z.object({ projeto: z.uuid().optional() }).parse(req.body ?? {});
+      return redes().conectar(ctx.s.tenantId, ctx.alvo.empresaId, provedor, ctx.s.usuarioId, projeto);
+    });
+    rotas.get("/api/estudio/redes/oauth/:provedor/retorno", async (req, reply) => {
+      const { provedor } = z.object({ provedor: z.enum(["meta", "tiktok"]) }).parse(req.params),
+        q = z.object({ code: z.string(), state: z.string() }).parse(req.query);
+      const destino = await redes().retorno(provedor, q.code, q.state);
+      return reply.redirect(destino);
+    });
+    rotas.get("/api/estudio/redes/midia", { exposeHeadRoute: false }, async (req, reply) => {
+      const { autorizacao } = z.object({ autorizacao: z.string().max(4000) }).parse(req.query);
+      try {
+        const m = await redes().midia(autorizacao);
+        return reply.type("video/mp4").send(await m.abrir());
+      } catch {
+        throw new ErroEstudio(403, "Vídeo privado ou autorização expirada.");
+      }
+    });
+    rotas.head("/api/estudio/redes/midia", async (req, reply) => {
+      const { autorizacao } = z.object({ autorizacao: z.string().max(4000) }).parse(req.query);
+      try {
+        const m = await redes().midia(autorizacao);
+        return reply.header("content-length", m.tamanho).type("video/mp4").send();
+      } catch {
+        throw new ErroEstudio(403, "Vídeo privado ou autorização expirada.");
+      }
+    });
+    rotas.post("/api/estudio/redes/contas/:conta/desconectar", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await gestor(req),
+        { conta } = z.object({ conta: z.string().regex(/^[a-f0-9]{64}$/) }).parse(req.params);
+      await redes().desconectar(ctx.s.tenantId, ctx.alvo.empresaId, conta);
+      return { ok: true };
+    });
+    rotas.post("/api/estudio/redes/processar", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await gestor(req);
+      return { processado: await redes().processar(ctx.s.tenantId, ctx.alvo.empresaId) };
+    });
+    rotas.post("/api/estudio/redes/publicacoes/:publicacao/cancelar", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await gestor(req),
+        { publicacao } = z.object({ publicacao: z.string().regex(/^[a-f0-9]{64}$/) }).parse(req.params);
+      await redes().cancelar(ctx.s.tenantId, ctx.alvo.empresaId, publicacao);
+      return { ok: true };
+    });
+    rotas.get("/api/estudio/redes/publicacoes/:publicacao/video", async (req, reply) => {
+      const ctx = await escopo(req),
+        { publicacao } = z.object({ publicacao: z.string().regex(/^[a-f0-9]{64}$/) }).parse(req.params);
+      return reply.type("video/mp4").send(await redes().preview(ctx.s.tenantId, ctx.alvo.empresaId, publicacao));
+    });
+    rotas.get("/api/estudio/redes/publicacoes/:publicacao/tiktok", async (req) => {
+      const ctx = await gestor(req),
+        { publicacao } = z.object({ publicacao: z.string().regex(/^[a-f0-9]{64}$/) }).parse(req.params);
+      return redes().prepararTikTok(ctx.s.tenantId, ctx.alvo.empresaId, publicacao);
+    });
+    rotas.post("/api/estudio/redes/publicacoes/:publicacao/tiktok", { bodyLimit: 6000 }, async (req) => {
+      const ctx = await gestor(req),
+        { publicacao } = z.object({ publicacao: z.string().regex(/^[a-f0-9]{64}$/) }).parse(req.params),
+        d = z.object({ opcoes: preferenciasTikTokSchema, legenda: z.string().max(2200) }).parse(req.body);
+      await redes().confirmarTikTok(
+        ctx.s.tenantId,
+        ctx.alvo.empresaId,
+        publicacao,
+        d.opcoes,
+        d.legenda,
+        ctx.s.usuarioId,
+      );
+      return { ok: true };
+    });
+    async function aposFilme(ctx: Awaited<ReturnType<typeof projeto>>, p: Projeto) {
+      if (config.redes && ctx.s.permissoes.some((v) => ["*", "imobiliaria.midia.publicar"].includes(v)))
+        await config.redes.enfileirar(ctx.s.tenantId, ctx.alvo.empresaId, p);
+      return p;
     }
     const armazem = () => {
       if (!config.arquivos) throw new ErroEstudio(503, "Armazenamento privado do estúdio ainda não configurado.");
@@ -299,7 +422,9 @@ export async function registrarEstudio(
       reply
         .header("content-type", render ? "video/mp4" : a!.mime)
         .header("content-disposition", `attachment; filename="${render ? "filme.mp4" : "midia"}"`);
-      return reply.send(await armazem().ler(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, arquivoId)));
+      const store = armazem(),
+        chave = chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, arquivoId);
+      return reply.send(store.abrir ? await store.abrir(chave) : Readable.from(await store.ler(chave)));
     });
     rotas.get("/api/estudio/projetos/:id/legendas", async (req, reply) => {
       const { p } = await projeto(req);
@@ -349,6 +474,82 @@ export async function registrarEstudio(
         { parseAs: "buffer", bodyLimit: maximo },
         (_req, b, done) => done(null, b),
       );
+      exportacoes.put(
+        "/api/estudio/projetos/:id/exportacoes/:renderId/partes/:indice",
+        { bodyLimit: 8 * 1024 * 1024 },
+        async (req) => {
+          const ctx = await projeto(req),
+            { renderId, indice } = z
+              .object({ renderId: z.uuid(), indice: z.coerce.number().int().min(0).max(19) })
+              .parse(req.params);
+          const { total } = z.object({ total: z.coerce.number().int().min(1).max(20) }).parse(req.query);
+          const bytes = req.body as Buffer;
+          if (
+            indice >= total ||
+            !Buffer.isBuffer(bytes) ||
+            !bytes.length ||
+            (indice === 0 && assinatura(bytes) !== "video/mp4")
+          )
+            throw new ErroEstudio(400, "Parte de vídeo inválida.");
+          const hash = createHash("sha256").update(bytes).digest("hex");
+          function validarAtiva(p: Projeto) {
+            if (p.render?.id !== renderId || p.render.estado !== "renderizando" || p.render.revisao !== p.revisao)
+              throw new ErroEstudio(409, "Exportação não está mais ativa.");
+          }
+          validarAtiva(ctx.p);
+          const anterior = ctx.p.render!.partes;
+          if (anterior && anterior.total !== total) throw new ErroEstudio(409, "Quantidade de partes alterada.");
+          const existente = anterior?.itens.find((i) => i.indice === indice);
+          if (existente) {
+            if (existente.hash !== hash) throw new ErroEstudio(409, "Parte já recebida com outro conteúdo.");
+            return ctx.p;
+          }
+          const arquivo = randomUUID(),
+            chave = chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, arquivo);
+          await armazem().salvar(chave, bytes, "application/octet-stream");
+          return alterar(ctx, (p) => {
+            validarAtiva(p);
+            p.render!.partes ??= { total, itens: [] };
+            const repetida = p.render!.partes.itens.find((i) => i.indice === indice);
+            if (repetida) {
+              if (repetida.hash !== hash) throw new ErroEstudio(409, "Conteúdo concorrente diferente.");
+              return;
+            }
+            p.render!.partes.itens.push({ indice, arquivo, tamanho: bytes.length, hash });
+          });
+        },
+      );
+      exportacoes.post("/api/estudio/projetos/:id/exportacoes/:renderId/concluir", { bodyLimit: 1024 }, async (req) => {
+        const ctx = await projeto(req),
+          { renderId } = z.object({ renderId: z.uuid() }).parse(req.params),
+          r = ctx.p.render;
+        if (r?.id === renderId && r.estado === "pronto") return aposFilme(ctx, ctx.p);
+        if (!r || r.id !== renderId || r.estado !== "renderizando" || r.revisao !== ctx.p.revisao)
+          throw new ErroEstudio(409, "Exportação não está mais ativa.");
+        const partes = r.partes;
+        if (!partes || partes.itens.length !== partes.total)
+          throw new ErroEstudio(409, "Ainda faltam partes do filme.");
+        const itens = [...partes.itens].sort((a, b) => a.indice - b.indice);
+        if (itens.some((v, i) => v.indice !== i) || itens.reduce((n, v) => n + v.tamanho, 0) > maximo)
+          throw new ErroEstudio(400, "Partes inválidas.");
+        const store = armazem(),
+          arquivo = randomUUID(),
+          chaves = itens.map((v) => chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, v.arquivo)),
+          destino = chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, arquivo);
+        if (store.compor) await store.compor(chaves, destino, "video/mp4");
+        else
+          await store.salvar(destino, Buffer.concat(await Promise.all(chaves.map((c) => store.ler(c)))), "video/mp4");
+        const pronto = await alterar(ctx, (p) => {
+          if (p.render?.id !== renderId || p.render.estado !== "renderizando" || p.render.revisao !== p.revisao)
+            throw new ErroEstudio(409, "Exportação substituída.");
+          p.render.estado = "pronto";
+          p.render.arquivo = arquivo;
+          p.render.tamanho = itens.reduce((n, v) => n + v.tamanho, 0);
+          delete p.render.partes;
+        });
+        if (store.apagar) await Promise.allSettled(chaves.map((c) => store.apagar!(c)));
+        return aposFilme(ctx, pronto);
+      });
       exportacoes.put("/api/estudio/projetos/:id/exportacoes/:renderId", { bodyLimit: maximo }, async (req) => {
         const ctx = await projeto(req),
           { renderId } = z.object({ renderId: z.uuid() }).parse(req.params),
@@ -359,11 +560,13 @@ export async function registrarEstudio(
           throw new ErroEstudio(415, "Envie o filme em MP4.");
         const arquivo = randomUUID();
         await armazem().salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, arquivo), bytes, "video/mp4");
-        return alterar(ctx, (p) => {
+        const pronto = await alterar(ctx, (p) => {
           if (p.render?.id !== renderId) throw new ErroEstudio(409, "Exportação substituída.");
           p.render.estado = "pronto";
           p.render.arquivo = arquivo;
+          p.render.tamanho = bytes.length;
         });
+        return aposFilme(ctx, pronto);
       });
     });
     rotas.post("/api/estudio/projetos/:id/exportacoes/:renderId/falha", async (req) => {

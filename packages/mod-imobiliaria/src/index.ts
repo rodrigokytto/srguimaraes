@@ -1403,6 +1403,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     permissoes: [
       "imobiliaria.ler",
       "imobiliaria.imovel.gravar",
+      "imobiliaria.midia.publicar",
       "imobiliaria.imovel.publicar",
       "imobiliaria.lead.ler",
       "imobiliaria.lead.gravar",

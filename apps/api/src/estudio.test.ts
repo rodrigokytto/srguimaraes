@@ -67,7 +67,12 @@ async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; 
   });
   const headers = { authorization: "Bearer teste", "x-estudio-request": "1" };
   const req = (path: string, method: "GET" | "POST" | "PUT" = "GET", payload?: unknown, h = headers) =>
-    app.inject({ method, url: `/api/estudio${path}?site=${site.chave}`, headers: h, payload: payload as string });
+    app.inject({
+      method,
+      url: `/api/estudio${path}${path.includes("?") ? "&" : "?"}site=${site.chave}`,
+      headers: h,
+      payload: payload as string,
+    });
   const criar = async () => (await req("/projetos", "POST", inicial)).json<Projeto>();
   const png = await createCanvas(100, 100).encode("png");
   async function importar(p: Projeto) {
@@ -202,6 +207,25 @@ describe("estúdio — isolamento, versões e montagem", () => {
         } as typeof headers)
       ).statusCode,
     ).toBe(409);
+  });
+  it("monta exportação em partes ordenadas, tolera repetição idêntica e recusa troca de conteúdo", async () => {
+    const { req, criar, importar, headers } = await montar();
+    const p = await importar(await criar());
+    const q = (await req(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao })).json<Projeto>();
+    const raiz = `/projetos/${p.id}/exportacoes/${q.render!.id}`;
+    const h = { ...headers, "content-type": "application/octet-stream" } as typeof headers;
+    const a = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom0000")]),
+      b = Buffer.from("conteudo-final");
+    expect((await req(`${raiz}/partes/0?total=2`, "PUT", a, h)).statusCode).toBe(200);
+    expect((await req(`${raiz}/partes/0?total=2`, "PUT", a, h)).statusCode).toBe(200);
+    expect((await req(`${raiz}/partes/0?total=2`, "PUT", Buffer.concat([a, b]), h)).statusCode).toBe(409);
+    expect((await req(`${raiz}/concluir`, "POST", {})).statusCode).toBe(409);
+    expect((await req(`${raiz}/partes/1?total=2`, "PUT", b, h)).statusCode).toBe(200);
+    const pronto = (await req(`${raiz}/concluir`, "POST", {})).json<Projeto>();
+    expect(pronto.render?.estado).toBe("pronto");
+    const arquivo = await req(`/projetos/${p.id}/arquivos/${pronto.render!.arquivo}`);
+    expect(arquivo.rawPayload).toEqual(Buffer.concat([a, b]));
+    expect((await req(`${raiz}/concluir`, "POST", {})).json<Projeto>().render?.arquivo).toBe(pronto.render?.arquivo);
   });
   it("retoma projeto em outra instância com o mesmo repositório", async () => {
     const registros = new RegistrosMemoria(),

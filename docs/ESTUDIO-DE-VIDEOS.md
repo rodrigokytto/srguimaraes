@@ -11,7 +11,7 @@ Rota da equipe: `/plataforma/estudio-videos`, acessível na Operação imobiliá
 - Duração de 20 a 120 segundos, incluindo quatro segundos de encerramento. Formatos 1080×1920, 1080×1080 e 1920×1080, H.264/AAC, 30 fps, metadados no início do MP4.
 - Marca, logo, cores, contato e CRECI vêm do cadastro do site. Logo e textos são sobrepostos na composição, não gerados pelo modelo de imagem.
 - Música instrumental sintetizada pelo próprio compositor ou trilha importada; locução importada com ajuste de nível e redução da música. O texto da narração pode ser preparado e baixado, mas não vira fala automaticamente. Áudio original de clipes é descartado para evitar mistura acidental.
-- Filme, legendas SRT e texto da narração disponíveis para download. Prévia de composição e revisão do filme final na tela. Não publica anúncios nem envia mensagens automaticamente.
+- Filme, legendas SRT e texto da narração disponíveis para download. Prévia de composição e revisão do filme final na tela. A publicação orgânica pode entrar automaticamente na fila das redes conectadas, conforme regras salvas e permissão de publicação; não cria anúncios.
 - Higgsfield REST: referência privada transferida apenas após autorização explícita na tela; Kling 4.0 image-to-video, 1080p, 3–30 segundos por geração; consultar/importar e solicitar cancelamento no provedor. O resultado entra como novo ativo, preservando a referência e exigindo seleção editorial na cena.
 
 ## Configuração da plataforma
@@ -62,7 +62,7 @@ Fontes oficiais consultadas em 29/10/2026:
 - GLB autocontido é aceito; GLTF com arquivos externos, RVT e DWG não são aceitos. A tela não promete importação universal.
 - O componente `mp4-muxer` 5.2.2 é MIT, mas foi descontinuado em favor do Mediabunny. O Mediabunny consultado declara MPL-2.0, recusada pela constituição do repositório. A versão MIT está fixada; uma substituição futura exige preservar a política de licenças e repetir os testes de codecs e duração.
 - Armazenamento GCS e chamadas Higgsfield reais dependem de configuração e homologação com a conta responsável. Os testes de integração do adaptador REST do produto usam respostas simuladas; a geração real homologada ocorreu pelo MCP do assistente, não pela credencial do servidor da plataforma.
-- Não há publicação em Instagram/Facebook/WhatsApp, geração automática de fala ou edição colaborativa em tempo real. A cocriação implementada é por versões e comentários.
+- Instagram e Facebook possuem fila de publicação oficial, condicionada à configuração dos aplicativos e autorização das contas. TikTok Direct Post possui revisão por vídeo exigida pelo serviço e aprovação do aplicativo para alcance público. WhatsApp continua por exportação do arquivo; não há envio automático a clientes. Geração automática de fala e edição colaborativa em tempo real ainda não estão implementadas. A cocriação é por versões e comentários.
 
 
 ## Atualização autorizada — geometria real e múltiplas ferramentas

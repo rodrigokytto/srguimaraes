@@ -22,16 +22,20 @@ import {
   baixarBlob,
   type CapacidadesEstudio,
   estudio,
+  guardarFilme,
   type Projeto,
   type ResumoEstudio,
   roteiroInicial,
   sugerirRoteiro,
 } from "../lib/estudio";
-import { aplicarPadrao, formatarContato, type PadraoFilme } from "../lib/estudio-padrao";
+import { aplicarPadrao, formatarContato, type PadraoFilme, selecionarCenasAutomaticas } from "../lib/estudio-padrao";
 import type { RevisaoFonte } from "../lib/estudio-qualidade";
 import { useSite } from "../lib/marca";
 import "./estudio-videos.css";
 
+import type { ControlesModelo3D } from "./EstudioModelo3D";
+
+const EstudioRedes = lazy(() => import("./EstudioRedes"));
 const EstudioModelo3D = lazy(() => import("./EstudioModelo3D"));
 
 export default function EstudioVideos() {
@@ -53,6 +57,7 @@ export default function EstudioVideos() {
     [provedor, setProvedor] = useState("higgsfield");
   const [imagens, setImagens] = useState<Record<string, string>>({}),
     [filme, setFilme] = useState<string | null>(null);
+  const modeloAutomatico = useRef<ControlesModelo3D>(null);
   const arquivo = useRef<HTMLInputElement>(null),
     alteracoes = useRef(false),
     cancelamento = useRef<AbortController | null>(null);
@@ -144,7 +149,7 @@ export default function EstudioVideos() {
   const cena = p?.cenas[cenaIdx],
     final = p && cenaIdx >= p.cenas.length,
     ativo = p?.ativos.find((a) => a.id === cena?.ativoId);
-  async function agir(texto: string, fn: () => Promise<void>) {
+  async function agir(texto: string, fn: () => Promise<unknown>) {
     setErro("");
     setAviso("");
     setOcupado(texto);
@@ -168,6 +173,7 @@ export default function EstudioVideos() {
     setP(novo);
     setSujo(false);
     setAviso("Versão salva para a equipe.");
+    return novo;
   }
   async function novo() {
     const d = await estudio<Projeto>("/projetos", "POST", {
@@ -177,29 +183,123 @@ export default function EstudioVideos() {
     setLista((l) => [{ ...d, cenas: 0 }, ...l]);
     setParams({ projeto: d.id });
   }
+  async function exportar(projeto: Projeto) {
+    const p = projeto;
+    setOcupado("Preparando a exportação automática…");
+    const { comporFilme, verificarExportacao } = await import("../lib/estudio-composicao");
+    await verificarExportacao(p.formato);
+    const { revisarQualidade } = await import("../lib/estudio-qualidade");
+    setQualidade(await revisarQualidade(p));
+    const d = await estudio<Projeto>(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao });
+    setP(d);
+    const controller = new AbortController();
+    cancelamento.current = controller;
+    try {
+      const arquivo = await comporFilme(
+        p,
+        marca,
+        (pct) => setOcupado(`Compondo filme Full HD · ${pct}%. Mantenha a página aberta.`),
+        controller.signal,
+      );
+      setOcupado("Guardando o filme no projeto…");
+      try {
+        setP(
+          await guardarFilme(
+            p.id,
+            d.render!.id,
+            arquivo,
+            (pct) => setOcupado(`Guardando o filme no projeto · ${pct}%`),
+            controller.signal,
+          ),
+        );
+      } catch {
+        baixarBlob(arquivo, "filme-recuperado.mp4");
+        throw Error(
+          "O filme foi baixado neste dispositivo, mas a plataforma não confirmou o armazenamento. Reabra o projeto antes de tentar outra exportação.",
+        );
+      }
+      setAviso("Filme pronto. Confira a reprodução antes de publicar.");
+    } catch (e) {
+      await estudio<Projeto>(`/projetos/${p.id}/exportacoes/${d.render!.id}/falha`, "POST", {})
+        .then(setP)
+        .catch(() => {});
+      throw e;
+    } finally {
+      cancelamento.current = null;
+    }
+  }
   async function importar(files: FileList | null) {
     if (!p || !files) return;
     const selecionados = Array.from(files);
     await agir("Importando referências…", async () => {
-      if (sujo) await salvar();
+      let atual = (sujo ? await salvar() : p)!;
       for (const f of selecionados) {
         if (f.size > 40 * 1024 * 1024) throw Error(`${f.name}: limite de 40 MB por arquivo.`);
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
-        setP(atualizado);
+        atual = atualizado;
+        setP(atual);
         if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
           setOcupado("Lendo a geometria e os materiais do SketchUp…");
           const { converterSketchup } = await import("../lib/estudio-skp");
           const convertido = await converterSketchup(f);
-          setP(await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido }));
+          atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido });
+          setP(atual);
         }
         if (f.name.toLowerCase().endsWith(".pdf")) {
           const { paginasDoProjeto } = await import("../lib/estudio-composicao");
-          for (const pagina of await paginasDoProjeto(f))
-            setP(await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: pagina }));
+          for (const pagina of await paginasDoProjeto(f)) {
+            atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: pagina });
+            setP(atual);
+          }
         }
+      }
+      const plantas = selecionados.filter((f) => /[.]pdf$/i.test(f.name)).map((f) => f.name);
+      if (plantas.length) {
+        const cenas = atual.cenas.map((c) => {
+          const a = atual.ativos.find((a) => a.id === c.ativoId);
+          return a && plantas.some((n) => a.nome.startsWith(`${n} · página`))
+            ? { ...c, enquadramento: "inteiro" as const, movimento: "fixo" as const }
+            : c;
+        });
+        atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", { ...atual, cenas });
+        setP(atual);
       }
       setSujo(false);
       setAviso("Arquivos importados. Revise cenas, enquadramentos e legendas.");
+      if (atual.edicao?.gerarAoImportar) {
+        const modelo = atual.ativos.filter((a) => a.tipo === "modelo").at(-1);
+        if (modelo && selecionados.some((f) => /[.](skp|glb)(?:[ ]+[0-9]+)?$/i.test(f.name))) {
+          setOcupado("Preparando as câmeras do modelo para criar o filme…");
+          const inicio = Date.now();
+          do {
+            await new Promise((r) => setTimeout(r, 100));
+          } while (!modeloAutomatico.current?.pronto(modelo.id) && Date.now() - inicio < 90000);
+          if (!modeloAutomatico.current?.pronto(modelo.id))
+            throw Error("O modelo não pôde ser aberto automaticamente. Confira a visualização 3D.");
+          const extras = atual.cenas.filter((c) => {
+            const a = atual.ativos.find((a) => a.id === c.ativoId);
+            return a?.tipo === "imagem" && !a.aviso?.startsWith("Miniatura do SketchUp");
+          });
+          const gerado = await modeloAutomatico.current.criarSequencia();
+          if (!gerado) throw Error("A sequência automática não pôde ser concluída. Confira o modelo.");
+          atual = gerado;
+          if (extras.length) {
+            atual = await estudio<Projeto>(
+              `/projetos/${p.id}`,
+              "PUT",
+              selecionarCenasAutomaticas({
+                ...atual,
+                cenas: atual.objetivo === "obra" ? [...extras, ...atual.cenas] : [...atual.cenas, ...extras],
+              }),
+            );
+            setP(atual);
+          }
+        } else if (atual.cenas.length) {
+          atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", selecionarCenasAutomaticas(atual));
+          setP(atual);
+        }
+        if (atual.cenas.length) await exportar(atual);
+      }
     });
   }
   async function verFilme() {
@@ -355,6 +455,26 @@ export default function EstudioVideos() {
                       <option value="livre">Personalizado · 20 a 120 segundos</option>
                     </select>
                   </label>
+                  <label className="ev-check">
+                    <input
+                      type="checkbox"
+                      checked={p.edicao?.gerarAoImportar ?? false}
+                      onChange={(e) =>
+                        editar({
+                          edicao: {
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: p.edicao?.legendas ?? true,
+                            gerarAoImportar: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                    Gerar filme automaticamente ao concluir a importação
+                  </label>
+                  <small>
+                    Mantenha esta aba aberta até concluir. A montagem usa até cinco cenas no WhatsApp ou nove no Reels;
+                    seus originais continuam privados.
+                  </small>
                   <small>
                     Aplicar um modelo ajusta duração, formato, movimentos e enquadramento. Confira os recortes; suas
                     mídias e textos são preservados.
@@ -383,7 +503,7 @@ export default function EstudioVideos() {
                       onChange={(e) =>
                         editar({
                           duracao: Number(e.target.value),
-                          edicao: { padrao: "livre", legendas: p.edicao?.legendas ?? true },
+                          edicao: { ...p.edicao, padrao: "livre", legendas: p.edicao?.legendas ?? true },
                         })
                       }
                     >
@@ -401,7 +521,7 @@ export default function EstudioVideos() {
                       onChange={(e) =>
                         editar({
                           formato: e.target.value as Projeto["formato"],
-                          edicao: { padrao: "livre", legendas: p.edicao?.legendas ?? true },
+                          edicao: { ...p.edicao, padrao: "livre", legendas: p.edicao?.legendas ?? true },
                         })
                       }
                     >
@@ -462,6 +582,7 @@ export default function EstudioVideos() {
               {p.ativos.some((a) => a.tipo === "modelo") && !sujo && (
                 <Suspense fallback={<p>Abrindo ferramentas 3D…</p>}>
                   <EstudioModelo3D
+                    ref={modeloAutomatico}
                     projeto={p}
                     atualizar={(d) => {
                       setP(d);
@@ -792,7 +913,9 @@ export default function EstudioVideos() {
                     type="checkbox"
                     checked={p.edicao?.legendas ?? true}
                     onChange={(e) =>
-                      editar({ edicao: { padrao: p.edicao?.padrao ?? "livre", legendas: e.target.checked } })
+                      editar({
+                        edicao: { ...p.edicao, padrao: p.edicao?.padrao ?? "livre", legendas: e.target.checked },
+                      })
                     }
                   />
                   Mostrar legendas sobre as imagens
@@ -814,6 +937,9 @@ export default function EstudioVideos() {
                   não entra na montagem; selecione a locução e a trilha aqui.
                 </p>
               </section>
+              <Suspense fallback={<p>Abrindo publicação nas redes…</p>}>
+                <EstudioRedes projeto={p} />
+              </Suspense>
               <section className="ev-card">
                 <h2>
                   <MessageSquare size={18} /> Cocriação com a equipe
@@ -986,47 +1112,7 @@ export default function EstudioVideos() {
                     !caps?.armazenamento ||
                     (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
                   }
-                  onClick={() =>
-                    agir("Compondo o filme em Full HD. Mantenha esta página aberta…", async () => {
-                      const { comporFilme, verificarExportacao } = await import("../lib/estudio-composicao");
-                      await verificarExportacao(p.formato);
-                      const { revisarQualidade } = await import("../lib/estudio-qualidade");
-                      setQualidade(await revisarQualidade(p));
-                      const d = await estudio<Projeto>(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao });
-                      setP(d);
-                      const controller = new AbortController();
-                      cancelamento.current = controller;
-                      try {
-                        const arquivo = await comporFilme(
-                          p,
-                          marca,
-                          (pct) => setOcupado(`Compondo filme Full HD · ${pct}%. Mantenha a página aberta.`),
-                          controller.signal,
-                        );
-                        setOcupado("Guardando o filme no projeto…");
-                        try {
-                          setP(
-                            await estudio<Projeto>(`/projetos/${p.id}/exportacoes/${d.render!.id}`, "PUT", undefined, {
-                              arquivo,
-                            }),
-                          );
-                        } catch {
-                          baixarBlob(arquivo, "filme-recuperado.mp4");
-                          throw Error(
-                            "O filme foi gerado e baixado neste dispositivo, mas não foi possível guardá-lo na plataforma. Confira sua conexão.",
-                          );
-                        }
-                        setAviso("Filme pronto. Confira a reprodução antes de publicar.");
-                      } catch (e) {
-                        await estudio<Projeto>(`/projetos/${p.id}/exportacoes/${d.render!.id}/falha`, "POST", {})
-                          .then(setP)
-                          .catch(() => {});
-                        throw e;
-                      } finally {
-                        cancelamento.current = null;
-                      }
-                    })
-                  }
+                  onClick={() => agir("Compondo o filme em Full HD. Mantenha esta página aberta…", () => exportar(p))}
                 >
                   <Clapperboard size={18} /> Exportar filme
                 </button>

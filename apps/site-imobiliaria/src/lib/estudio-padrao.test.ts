@@ -1,6 +1,12 @@
 import type { Roteiro } from "@plataforma/api/estudio";
 import { describe, expect, it } from "vitest";
-import { aplicarPadrao, avaliarFonte, formatarContato, parametrosEntrega } from "./estudio-padrao";
+import {
+  aplicarPadrao,
+  avaliarFonte,
+  formatarContato,
+  parametrosEntrega,
+  selecionarCenasAutomaticas,
+} from "./estudio-padrao";
 
 const roteiroInicial = { titulo: "", formato: "vertical", duracao: 20, chamada: "", cenas: [] } as unknown as Roteiro;
 describe("padrão Casa Nova dos filmes de referência", () => {
@@ -45,5 +51,17 @@ describe("padrão Casa Nova dos filmes de referência", () => {
     expect(parametrosEntrega("whatsapp").bitrate).toBeLessThan(parametrosEntrega("reels").bitrate);
     expect(formatarContato("+5565999025800")).toBe("(65) 99902-5800");
     expect(formatarContato("")).toBe("");
+  });
+  it("distribui a seleção automática sem descartar os originais", () => {
+    const p = {
+      ...roteiroInicial,
+      edicao: { padrao: "whatsapp" as const, legendas: false },
+      cenas: Array.from({ length: 12 }, (_, i) => ({ id: String(i) })),
+    } as unknown as Roteiro;
+    const r = selecionarCenasAutomaticas(p);
+    expect(r.cenas).toHaveLength(5);
+    expect(r.cenas[0]?.id).toBe("0");
+    expect(r.cenas.at(-1)?.id).toBe("11");
+    expect(p.cenas).toHaveLength(12);
   });
 });

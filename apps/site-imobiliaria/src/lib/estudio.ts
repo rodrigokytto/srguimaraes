@@ -11,9 +11,16 @@ export type CapacidadesEstudio = {
   limiteArquivo: number;
 };
 export type ResumoEstudio = Pick<Projeto, "id" | "titulo" | "atualizadoEm" | "duracao" | "revisao"> & { cenas: number };
-export async function estudio<T>(path: string, method = "GET", body?: unknown, binario?: { arquivo: File }) {
+export async function estudio<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  binario?: { arquivo: File },
+  signal?: AbortSignal,
+) {
   const r = await fetch(`/api/estudio${path}${path.includes("?") ? "&" : "?"}site=${encodeURIComponent(SITE)}`, {
     method,
+    signal,
     headers: {
       authorization: `Bearer ${lerTokenPainel() ?? ""}`,
       "x-estudio-request": "1",
@@ -41,7 +48,7 @@ export const roteiroInicial: Roteiro = {
   titulo: "Meu novo projeto",
   objetivo: "projeto",
   duracao: 47,
-  edicao: { padrao: "reels", legendas: false },
+  edicao: { padrao: "reels", legendas: false, gerarAoImportar: true },
   formato: "vertical",
   chamada: "Seu sonho tem endereço.",
   narracao: "",
@@ -84,4 +91,28 @@ export function baixarBlob(blob: Blob, nome: string) {
   a.download = nome;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Cada envio fica abaixo do limite de requisição da hospedagem; a composição é privada no armazenamento. */
+export async function guardarFilme(
+  projetoId: string,
+  renderId: string,
+  arquivo: File,
+  progresso?: (pct: number) => void,
+  signal?: AbortSignal,
+) {
+  const base = `/projetos/${projetoId}/exportacoes/${renderId}`,
+    passo = 8 * 1024 * 1024;
+  if (arquivo.size <= passo) return estudio<Projeto>(base, "PUT", undefined, { arquivo }, signal);
+  if (arquivo.size > 160 * 1024 * 1024)
+    throw Error("O filme excede 160 MB. Reduza a duração ou escolha um perfil mais compacto.");
+  const total = Math.ceil(arquivo.size / passo);
+  for (let i = 0; i < total; i++) {
+    const parte = new File([arquivo.slice(i * passo, (i + 1) * passo)], `parte-${i}.mp4`, {
+      type: "application/octet-stream",
+    });
+    await estudio<Projeto>(`${base}/partes/${i}?total=${total}`, "PUT", undefined, { arquivo: parte }, signal);
+    progresso?.(Math.round(((i + 1) / total) * 100));
+  }
+  return estudio<Projeto>(`${base}/concluir`, "POST", {}, undefined, signal);
 }
