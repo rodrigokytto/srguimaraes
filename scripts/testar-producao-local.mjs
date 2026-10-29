@@ -139,7 +139,13 @@ try {
   // Respostas externas determinísticas somente neste processo de teste local. A imagem não inclui fixtures.
   servidor = spawn(
     process.execPath,
-    ["--import", join(raiz, "e2e/fixtures/bcb-credito.mjs"), join(imagem, "dist/servidor.mjs")],
+    [
+      "--import",
+      join(raiz, "e2e/fixtures/bcb-credito.mjs"),
+      "--import",
+      join(raiz, "e2e/fixtures/empresas-tga.mjs"),
+      join(imagem, "dist/servidor.mjs"),
+    ],
     {
       cwd: raiz,
       env: {
