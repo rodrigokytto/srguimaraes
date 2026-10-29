@@ -5,6 +5,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { arquivoEstudio, estudio, type Projeto } from "../lib/estudio";
+import { selecionarCamerasVisuais } from "../lib/estudio-padrao";
 
 type CameraOrigem = {
   name: string;
@@ -29,6 +30,7 @@ type Motor = {
 export type ControlesModelo3D = {
   pronto: (id?: string) => boolean;
   criarSequencia: () => Promise<Projeto | undefined>;
+  criarPerspectivas: () => Promise<Projeto | undefined>;
 };
 const EstudioModelo3D = forwardRef<
   ControlesModelo3D,
@@ -165,9 +167,7 @@ const EstudioModelo3D = forwardRef<
         `${origem?.componentes ?? gltf.scene.children.length} componentes · ${origem?.materiais ?? 0} materiais · ${cameras.length} câmeras do arquivo`,
       );
       setCameraIdx(0);
-      setCamerasSequencia(
-        cameras.length >= 3 ? [0, Math.floor(cameras.length / 2), cameras.length - 1] : cameras.map((_, i) => i),
-      );
+      setCamerasSequencia(selecionarCamerasVisuais(cameras));
       setEstado("");
       disposicoes.push(() => {
         controls.dispose();
@@ -223,6 +223,51 @@ const EstudioModelo3D = forwardRef<
     } finally {
       m.renderer.setSize(960, 540, false);
       m.desenhar();
+      setEstado("");
+      bloquear(false);
+    }
+  }
+  async function perspectivas() {
+    const m = motor.current;
+    if (!m) return;
+    bloquear(true);
+    m.controls.enabled = false;
+    let atual = projeto;
+    const ids: string[] = [];
+    try {
+      const escolhidas = camerasSequencia.length ? camerasSequencia.slice(0, 3) : [-1];
+      for (const [i, idx] of escolhidas.entries()) {
+        setEstado(`Salvando perspectiva ${i + 1}/${escolhidas.length} para a GPU…`);
+        m.aplicar(idx);
+        const [w, h] =
+          projeto.formato === "vertical" ? [1152, 2048] : projeto.formato === "quadrado" ? [1536, 1536] : [2048, 1152];
+        m.renderer.setSize(w!, h!, false);
+        m.camera.aspect = w! / h!;
+        m.camera.updateProjectionMatrix();
+        m.desenhar();
+        const blob = await new Promise<Blob>((ok, erro) =>
+          m.renderer.domElement.toBlob((b) => (b ? ok(b) : erro(Error("Falha ao capturar perspectiva."))), "image/png"),
+        );
+        const antes = new Set(atual.ativos.map((a) => a.id));
+        atual = await importar(
+          new File([blob], `Perspectiva do modelo · ${m.cameras[idx]?.name ?? "vista geral"}.png`, {
+            type: "image/png",
+          }),
+        );
+        ids.push(...atual.ativos.filter((a) => !antes.has(a.id) && a.tipo === "imagem").map((a) => a.id));
+      }
+      const salvo = await estudio<Projeto>(`/projetos/${projeto.id}`, "PUT", {
+        ...atual,
+        edicao: projeto.edicao,
+        cenas: atual.cenas.filter((c) => ids.includes(c.ativoId)),
+      });
+      atualizar(salvo);
+      return salvo;
+    } finally {
+      m.renderer.setSize(960, 540, false);
+      m.camera.aspect = 16 / 9;
+      m.aplicar(cameraIdx);
+      m.controls.enabled = true;
       setEstado("");
       bloquear(false);
     }
@@ -351,6 +396,7 @@ const EstudioModelo3D = forwardRef<
   useImperativeHandle(ref, () => ({
     pronto: (id?: string) => !!motor.current && motor.current.modeloId === (id ?? modeloId),
     criarSequencia: sequencia,
+    criarPerspectivas: perspectivas,
   }));
   const trabalhando = estado.startsWith("Criando") || estado.startsWith("Salvando") || estado.startsWith("Abrindo");
   return (

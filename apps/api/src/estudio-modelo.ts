@@ -26,6 +26,7 @@ export const projetoSchema = z.object({
       padrao: z.enum(["whatsapp", "reels", "livre"]),
       legendas: z.boolean().default(true),
       gerarAoImportar: z.boolean().optional(),
+      motor: z.enum(["nossacasa", "gpu"]).optional(),
     })
     .optional(),
 });
@@ -64,6 +65,8 @@ export interface Projeto extends Roteiro {
     provedor?: string;
     estado: string;
     requestId?: string;
+    ativoOrigemId?: string;
+    ativoResultadoId?: string;
     em: string;
     prompt: string;
     usuarioId: string;

@@ -65,6 +65,13 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect(page.getByLabel("Legenda na tela")).toHaveValue("Um novo olhar para o projeto.");
   await page.locator("summary").filter({ hasText: "Animar esta imagem com IA" }).click();
   await expect(page.getByRole("button", { name: "Gerar clipe com IA" })).toBeDisabled();
+  await expect(page.getByRole("option", { name: /Motor próprio.*tratamento arquitetônico/ })).toBeAttached();
+  await page.getByLabel("Ferramenta de geração").selectOption("comfyui_archviz");
+  await expect(page.getByRole("button", { name: "Tratar perspectiva com IA" })).toBeDisabled();
+  await page.getByRole("button", { name: "Usar direção visual Casa Nova" }).click();
+  await expect(page.getByLabel("Direção da câmera e fidelidade")).toHaveValue(/Fotografia arquitetônica editorial/);
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
   await page.screenshot({ path: info.outputPath("estudio-roteiro.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     (page.viewportSize()?.width ?? 0) + 2,
@@ -326,4 +333,26 @@ test("conexão social é explícita e não expõe os segredos do aplicativo", as
   expect(link.searchParams.has("client_secret")).toBe(false);
   expect((await request.get("/api/estudio/redes?site=casanova")).status()).toBe(401);
   await page.screenshot({ path: info.outputPath("publicacao-redes.png"), fullPage: true });
+});
+
+test("dois modos preservam a opção GPU futura sem impedir a criação local", async ({ page }) => {
+  await criarManual(page);
+  await expect(page.getByLabel("Modo de produção")).toHaveValue("nossacasa");
+  await page.getByLabel("Modo de produção").selectOption("gpu");
+  await expect(page.getByText("GPU aguardando configuração.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gerar com GPU", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Modo de produção")).toHaveValue("gpu");
+  await page.getByLabel("Modo de produção").selectOption("nossacasa");
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "fachada-ficticia.png",
+    mimeType: "image/png",
+    buffer: foto("#507575", "Projeto fictício"),
+  });
+  await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Exportar filme", exact: true })).toBeEnabled();
 });
