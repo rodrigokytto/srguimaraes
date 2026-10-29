@@ -202,6 +202,16 @@ test("captação móvel: corretor operacional cadastra ficha sem acesso bancári
     await auth.json(),
   );
   await page.goto("/plataforma/captacao");
+  await page.getByLabel("Buscar cliente pelo nome ou contato", { exact: true }).fill("busca-ficticia@example.invalid");
+  const buscaSegura = page.waitForRequest(
+    (r) =>
+      r.method() === "POST" &&
+      r.url().includes("pessoas.clientes.pesquisar") &&
+      (r.postData() ?? "").includes("busca-ficticia@example.invalid"),
+  );
+  await page.getByRole("button", { name: "Buscar cliente", exact: true }).click();
+  const busca = await buscaSegura;
+  expect(busca.url()).not.toContain("example.invalid");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado" }).click();
   await page
     .getByLabel("Nome do cliente", { exact: true })

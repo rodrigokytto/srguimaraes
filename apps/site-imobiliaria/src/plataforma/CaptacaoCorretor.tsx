@@ -11,7 +11,10 @@ export default function CaptacaoCorretor() {
     [termo, setTermo] = useState(""),
     [busca, setBusca] = useState("");
   const cliente = params.get("cliente");
-  const r = useCarregar(() => api.pessoas.clientes.listar.query({ termo: busca || undefined, limite: 50 }), [busca]);
+  const r = useCarregar(
+    () => api.pessoas.clientes.pesquisar.mutate({ termo: busca || undefined, limite: 50 }),
+    [busca],
+  );
   return (
     <div className="grupo-pagina c360">
       <header className="plat-topo">

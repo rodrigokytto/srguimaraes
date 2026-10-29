@@ -118,6 +118,13 @@ export function criarModuloPessoas(config: ConfigPessoas) {
         await preparar(ctx.tenantId);
         return servico.listar(ctx.tenantId, input.termo, input.limite);
       }),
+    /** Busca com dados de contato pelo corpo da requisição, sem CPF/telefone/e-mail na URL. */
+    pesquisar: ler
+      .input(z.object({ termo: z.string().max(120).optional(), limite: z.number().int().min(1).max(200).default(50) }))
+      .mutation(async ({ ctx, input }) => {
+        await preparar(ctx.tenantId);
+        return servico.listar(ctx.tenantId, input.termo, input.limite);
+      }),
     perfil: ler.input(z.object({ pessoaId: id })).query(async ({ ctx, input }) => {
       await preparar(ctx.tenantId);
       return regra(() =>
