@@ -28,7 +28,7 @@ O build da API copia o pacote nativo Canvas e somente os binários instalados pa
 
 ## Higgsfield MCP e API são conexões distintas
 
-O MCP solicitado é `https://mcp.higgsfield.ai/mcp`, com autenticação OAuth da conta. No assistente, adicione/conecte o plugin oficial Higgsfield. A autorização depende do titular da conta; esta entrega não registra tokens OAuth nem afirma conexão sem confirmação. A autenticação do plugin não configura automaticamente a credencial da plataforma.
+O MCP solicitado é `https://mcp.higgsfield.ai/mcp`, com autenticação OAuth da conta. No assistente, adicione/conecte o plugin oficial Higgsfield. A conexão MCP foi confirmada e uma geração real de 6 segundos em 1080×1920 foi concluída em 29/10/2026, pelo Seedance 2.5. Esta entrega não registra tokens OAuth. A autenticação do plugin não configura automaticamente a credencial da plataforma.
 
 O produto utiliza REST no servidor porque é o caminho documentado para incorporar geração a um aplicativo próprio. A interface `ProvedorCinema` permite outros adaptadores sem alterar o roteiro ou a identidade visual. Não há modelo alternativo substituído silenciosamente.
 
@@ -61,5 +61,5 @@ Fontes oficiais consultadas em 29/10/2026:
 - O SKP fornecido contém uma perspectiva de 256×256 pixels. O exemplo é um estudo da montagem. A miniatura não permite detalhe Full HD nem navegação tridimensional. Para o filme final de alta qualidade, envie perspectivas/renderizações maiores, cenas exportadas do SketchUp ou um conversor 3D licenciado e homologado. PDF não se transforma automaticamente em geometria 3D fiel.
 - GLB/GLTF, RVT, DWG e outros formatos não estão implementados nesta versão. A tela não promete importação universal.
 - O componente `mp4-muxer` 5.2.2 é MIT, mas foi descontinuado em favor do Mediabunny. O Mediabunny consultado declara MPL-2.0, recusada pela constituição do repositório. A versão MIT está fixada; uma substituição futura exige preservar a política de licenças e repetir os testes de codecs e duração.
-- Armazenamento GCS e chamadas Higgsfield reais dependem de configuração e homologação com a conta responsável. Os testes de integração do adaptador usam respostas simuladas; não comprovam geração no provedor.
+- Armazenamento GCS e chamadas Higgsfield reais dependem de configuração e homologação com a conta responsável. Os testes de integração do adaptador REST do produto usam respostas simuladas; a geração real homologada ocorreu pelo MCP do assistente, não pela credencial do servidor da plataforma.
 - Não há publicação em Instagram/Facebook/WhatsApp, geração automática de fala, conversão completa de SKP ou edição colaborativa em tempo real. A cocriação implementada é por versões e comentários.
