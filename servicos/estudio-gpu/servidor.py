@@ -30,7 +30,7 @@ def ler_json(caminho, dados=None):
         if r.status!=200:raise RuntimeError("Motor ainda indisponível")
         dados=r.read(3*1024*1024+1)
         if len(dados)>3*1024*1024:raise ValueError("Resposta acima do limite")
-        return json.loads(dados)
+        return json.loads(dados)if dados else{}
     finally:c.close()
 
 def persistir(id,dados):
@@ -48,6 +48,26 @@ def monitorar():
                     persistir(id,d)
                     with TRAVA:ATIVOS.discard(id)
             except Exception:pass
+
+def acompanhar_inicializacao(processo):
+    pasta=RAIZ/"diagnostico";pasta.mkdir(parents=True,exist_ok=True)
+    anterior=None
+    padrao=re.compile(r"^(loaded |Requested to load |model weight |Using |Loading |CLIP |VAE |Detected |got prompt|Prompt executed|FETCH |[A-Za-z.]*Error:)")
+    while True:
+        try:
+            p=pathlib.Path("/tmp/comfy-interno.log")
+            if p.exists():
+                with p.open("rb")as f:
+                    f.seek(max(0,p.stat().st_size-32000));linhas=f.read().decode("utf8",errors="replace").splitlines()
+                normalizadas=[re.sub(r"\x1b\[[0-9;]*m","",re.sub(r"^(?:\[[^\]]*\]\s*)+","",l)).strip()for l in linhas]
+                mensagens=[l[:500]for l in normalizadas if padrao.match(l)][-20:]
+                if os.environ.get("ESTUDIO_GPU_DIAGNOSTICO")=="1":mensagens=[l.replace(SEGREDO,"[segredo removido]")[:500]for l in normalizadas[-20:]]
+                d={"processo":processo.poll(),"bytesLog":p.stat().st_size,"mensagens":mensagens}
+                texto=json.dumps(d,ensure_ascii=False)
+                if texto!=anterior:
+                    (pasta/(os.environ.get("ESTUDIO_CODIGO_REVISAO","imagem")+".json")).write_text(texto);anterior=texto
+        except Exception:pass
+        time.sleep(10)
 
 class Rotas(BaseHTTPRequestHandler):
     protocol_version="HTTP/1.1"
@@ -87,6 +107,11 @@ class Rotas(BaseHTTPRequestHandler):
                 if n<1 or n>maximo:self.resposta(413,{"erro":"Solicitação acima do limite"});return
                 corpo=self.rfile.read(n);cabecalhos={"Content-Type":self.headers.get("Content-Type","application/json")}
                 if caminho=="/prompt":
+                    if PRODUTOR and PRODUTOR.ocupado:self.resposta(409,{"erro":"Aguarde a produção completa em andamento"});return
+                    if PRODUTOR and PRODUTOR.modelos:
+                        fluxo=validar_prompt(json.loads(corpo));nomes=[n['inputs'].get('unet_name','')for n in fluxo['prompt'].values()]
+                        familia='wan'if any('wan'in n.lower()for n in nomes)else('klein'if any('klein'in n.lower()for n in nomes)else'qwen')
+                        PRODUTOR.modelos.progresso=lambda *_:None;PRODUTOR.modelos.preparar(familia)
                     with TRAVA:
                         if len(ATIVOS)>=8:self.resposta(429,{"erro":"Fila do motor temporariamente cheia"});return
                     d=validar_prompt(json.loads(corpo));corpo=json.dumps(d).encode()
@@ -123,8 +148,13 @@ class Rotas(BaseHTTPRequestHandler):
 if __name__=="__main__":
     for p in [RAIZ/"input",RAIZ/"output",pathlib.Path("/tmp/comfy")]:p.mkdir(parents=True,exist_ok=True)
     log=open("/tmp/comfy-interno.log","a",buffering=1)
-    args=["python","/opt/comfy/main.py","--listen","127.0.0.1","--port","8188","--disable-all-custom-nodes","--use-pytorch-cross-attention","--reserve-vram","3","--disable-metadata","--input-directory",str(RAIZ/"input"),"--output-directory",str(RAIZ/"output"),"--temp-directory","/tmp/comfy","--extra-model-paths-config",str(pathlib.Path(__file__).resolve().parent/"pesos.yaml")]
-    subprocess.Popen(args,stdout=log,stderr=subprocess.STDOUT,cwd="/opt/comfy")
+    config_modelos=pathlib.Path(__file__).resolve().parent/"pesos.yaml"
+    if os.environ.get("ESTUDIO_MODELOS_LOCAIS"):
+        for nome in ["diffusion_models","text_encoders","vae","loras"]:(pathlib.Path(os.environ["ESTUDIO_MODELOS_LOCAIS"])/nome).mkdir(parents=True,exist_ok=True)
+        config_modelos=pathlib.Path("/tmp/pesos-locais.yaml");config_modelos.write_text((pathlib.Path(__file__).resolve().parent/"pesos.yaml").read_text().replace("/modelos/pesos",os.environ["ESTUDIO_MODELOS_LOCAIS"]))
+    args=["python","-u","/opt/comfy/main.py","--listen","127.0.0.1","--port","8188","--disable-all-custom-nodes","--use-pytorch-cross-attention","--disable-dynamic-vram","--disable-mmap","--reserve-vram","3","--disable-metadata","--input-directory",str(RAIZ/"input"),"--output-directory",str(RAIZ/"output"),"--temp-directory","/tmp/comfy","--extra-model-paths-config",str(config_modelos)]
+    processo=subprocess.Popen(args,stdout=log,stderr=subprocess.STDOUT,cwd="/opt/comfy")
+    threading.Thread(target=acompanhar_inicializacao,args=(processo,),daemon=True).start()
     threading.Thread(target=monitorar,daemon=True).start()
     from producao import Produtor
     PRODUTOR=Produtor(RAIZ,os.environ.get("ESTUDIO_ORIGINAIS","/dados/originais/estudio"),ler_json)

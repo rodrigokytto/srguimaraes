@@ -147,15 +147,7 @@
       "inputs": {
         "video": ["16", 0],
         "filename_prefix": "casanova/clipe",
-        "format": {
-          "format": "mp4",
-          "codec": {
-            "codec": "h264",
-            "encoding": {
-              "crf": 18
-            }
-          }
-        }
+        "format": "mp4"
       }
     },
     "18": {

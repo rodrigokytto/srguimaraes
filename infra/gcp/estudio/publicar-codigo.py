@@ -5,7 +5,7 @@ import pathlib
 import subprocess
 
 raiz=pathlib.Path(__file__).resolve().parents[3]/'servicos/estudio-gpu'
-nomes=['servidor.py','politica.py','producao.py','montagem.py','pesos.yaml','fluxos/arquitetura.json','fluxos/wan.json','fluxos/transicao.json']
+nomes=['servidor.py','politica.py','producao.py','montagem.py','pesos.yaml','modelos_locais.py','modelos.json','fluxos/arquitetura.json','fluxos/arquitetura_qwen.json','fluxos/wan.json','fluxos/transicao.json']
 resumos={n:hashlib.sha256((raiz/n).read_bytes()).hexdigest()for n in nomes}
 versao=hashlib.sha256(json.dumps(resumos,sort_keys=True).encode()).hexdigest()[:20]
 bucket='gs://avd-uisa-sistema-vision-casanova-gpu-modelos/servico/'+versao

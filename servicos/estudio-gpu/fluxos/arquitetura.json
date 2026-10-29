@@ -1,4 +1,5 @@
 {
+  "familia": "klein",
   "prompt": {
     "1": {
       "class_type": "LoadImage",
@@ -19,98 +20,124 @@
     "3": {
       "class_type": "UNETLoader",
       "inputs": {
-        "unet_name": "qwen_image_edit_2509_fp8_e4m3fn.safetensors",
+        "unet_name": "flux-2-klein-base-4b-fp8.safetensors",
         "weight_dtype": "default"
       }
     },
     "4": {
       "class_type": "CLIPLoader",
       "inputs": {
-        "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
-        "type": "qwen_image",
+        "clip_name": "qwen_3_4b.safetensors",
+        "type": "flux2",
         "device": "default"
       }
     },
     "5": {
       "class_type": "VAELoader",
       "inputs": {
-        "vae_name": "qwen_image_vae.safetensors"
+        "vae_name": "full_encoder_small_decoder.safetensors"
       }
     },
     "6": {
-      "class_type": "LoraLoaderModelOnly",
+      "class_type": "CLIPTextEncode",
       "inputs": {
-        "model": ["3", 0],
-        "lora_name": "Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors",
-        "strength_model": 1.0
+        "clip": ["4", 0],
+        "text": "Transform this architectural drawing into a professional architectural photograph. Preserve the exact building geometry."
       }
     },
     "7": {
-      "class_type": "ModelSamplingAuraFlow",
+      "class_type": "CLIPTextEncode",
       "inputs": {
-        "model": ["6", 0],
-        "shift": 3.0
+        "clip": ["4", 0],
+        "text": ""
       }
     },
     "8": {
-      "class_type": "CFGNorm",
-      "inputs": {
-        "model": ["7", 0],
-        "strength": 1.0
-      }
-    },
-    "9": {
-      "class_type": "TextEncodeQwenImageEditPlus",
-      "inputs": {
-        "clip": ["4", 0],
-        "vae": ["5", 0],
-        "image1": ["2", 0],
-        "prompt": "Preserve the exact architecture and improve realistic materials and lighting."
-      }
-    },
-    "10": {
-      "class_type": "TextEncodeQwenImageEditPlus",
-      "inputs": {
-        "clip": ["4", 0],
-        "vae": ["5", 0],
-        "image1": ["2", 0],
-        "prompt": ""
-      }
-    },
-    "11": {
       "class_type": "VAEEncode",
       "inputs": {
         "pixels": ["2", 0],
         "vae": ["5", 0]
       }
     },
-    "12": {
-      "class_type": "KSampler",
+    "9": {
+      "class_type": "ReferenceLatent",
       "inputs": {
-        "model": ["8", 0],
-        "seed": 314159,
-        "steps": 4,
-        "cfg": 1.0,
-        "sampler_name": "euler",
-        "scheduler": "simple",
+        "conditioning": ["6", 0],
+        "latent": ["8", 0]
+      }
+    },
+    "10": {
+      "class_type": "ReferenceLatent",
+      "inputs": {
+        "conditioning": ["7", 0],
+        "latent": ["8", 0]
+      }
+    },
+    "11": {
+      "class_type": "CFGGuider",
+      "inputs": {
+        "model": ["3", 0],
         "positive": ["9", 0],
         "negative": ["10", 0],
-        "latent_image": ["11", 0],
-        "denoise": 1.0
+        "cfg": 5.0
+      }
+    },
+    "12": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
       }
     },
     "13": {
-      "class_type": "VAEDecode",
+      "class_type": "GetImageSize",
       "inputs": {
-        "samples": ["12", 0],
-        "vae": ["5", 0]
+        "image": ["2", 0]
       }
     },
     "14": {
+      "class_type": "Flux2Scheduler",
+      "inputs": {
+        "steps": 20,
+        "width": ["13", 0],
+        "height": ["13", 1]
+      }
+    },
+    "15": {
+      "class_type": "EmptyFlux2LatentImage",
+      "inputs": {
+        "width": ["13", 0],
+        "height": ["13", 1],
+        "batch_size": 1
+      }
+    },
+    "16": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 314159
+      }
+    },
+    "17": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": ["16", 0],
+        "guider": ["11", 0],
+        "sampler": ["12", 0],
+        "sigmas": ["14", 0],
+        "latent_image": ["15", 0]
+      }
+    },
+    "18": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["17", 0],
+        "vae": ["5", 0]
+      }
+    },
+    "19": {
       "class_type": "SaveImage",
       "inputs": {
-        "images": ["13", 0],
-        "filename_prefix": "casanova/perspectiva"
+        "images": ["18", 0],
+        "filename_prefix": "casanova/fotografia"
       }
     }
   },
@@ -120,8 +147,8 @@
       "entrada": "image"
     },
     "texto": {
-      "no": "9",
-      "entrada": "prompt"
+      "no": "6",
+      "entrada": "text"
     },
     "largura": {
       "no": "2",
@@ -132,7 +159,7 @@
       "entrada": "height"
     }
   },
-  "saida": "14",
+  "saida": "19",
   "fps": 24,
   "maxSegundos": 8
 }

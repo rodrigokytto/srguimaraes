@@ -11,7 +11,7 @@ RUN python -m pip install --no-cache-dir -r /opt/comfy/requirements.txt
 RUN python -m pip uninstall -y pip && /usr/bin/python3 -m pip uninstall --break-system-packages -y pip
 RUN python -c "import torch, PIL, aiohttp; print('Runtime validado:', torch.__version__, PIL.__version__)"
 WORKDIR /app
-COPY politica.py servidor.py producao.py montagem.py pesos.yaml /app/
+COPY politica.py servidor.py producao.py montagem.py modelos_locais.py modelos.json pesos.yaml /app/
 COPY fluxos /app/fluxos
 RUN mkdir -p /dados/input /dados/output /dados/historico /modelos /app/licencas && cp /opt/comfy/LICENSE /app/licencas/ComfyUI-GPL-3.0.txt
 ENV PORT=8080 ESTUDIO_DADOS=/dados NVIDIA_DRIVER_CAPABILITIES=compute,utility,video

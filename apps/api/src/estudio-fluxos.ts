@@ -1,6 +1,171 @@
 /** Grafos próprios; gerados por servicos/estudio-gpu/gerar_fluxos.py. */
 export const fluxosEstudio = {
   arquitetura: {
+    familia: "klein",
+    prompt: {
+      "1": {
+        class_type: "LoadImage",
+        inputs: {
+          image: "entrada.png",
+        },
+      },
+      "2": {
+        class_type: "ImageScale",
+        inputs: {
+          image: ["1", 0],
+          upscale_method: "lanczos",
+          width: 1152,
+          height: 2048,
+          crop: "disabled",
+        },
+      },
+      "3": {
+        class_type: "UNETLoader",
+        inputs: {
+          unet_name: "flux-2-klein-base-4b-fp8.safetensors",
+          weight_dtype: "default",
+        },
+      },
+      "4": {
+        class_type: "CLIPLoader",
+        inputs: {
+          clip_name: "qwen_3_4b.safetensors",
+          type: "flux2",
+          device: "default",
+        },
+      },
+      "5": {
+        class_type: "VAELoader",
+        inputs: {
+          vae_name: "full_encoder_small_decoder.safetensors",
+        },
+      },
+      "6": {
+        class_type: "CLIPTextEncode",
+        inputs: {
+          clip: ["4", 0],
+          text: "Transform this architectural drawing into a professional architectural photograph. Preserve the exact building geometry.",
+        },
+      },
+      "7": {
+        class_type: "CLIPTextEncode",
+        inputs: {
+          clip: ["4", 0],
+          text: "",
+        },
+      },
+      "8": {
+        class_type: "VAEEncode",
+        inputs: {
+          pixels: ["2", 0],
+          vae: ["5", 0],
+        },
+      },
+      "9": {
+        class_type: "ReferenceLatent",
+        inputs: {
+          conditioning: ["6", 0],
+          latent: ["8", 0],
+        },
+      },
+      "10": {
+        class_type: "ReferenceLatent",
+        inputs: {
+          conditioning: ["7", 0],
+          latent: ["8", 0],
+        },
+      },
+      "11": {
+        class_type: "CFGGuider",
+        inputs: {
+          model: ["3", 0],
+          positive: ["9", 0],
+          negative: ["10", 0],
+          cfg: 5.0,
+        },
+      },
+      "12": {
+        class_type: "KSamplerSelect",
+        inputs: {
+          sampler_name: "euler",
+        },
+      },
+      "13": {
+        class_type: "GetImageSize",
+        inputs: {
+          image: ["2", 0],
+        },
+      },
+      "14": {
+        class_type: "Flux2Scheduler",
+        inputs: {
+          steps: 20,
+          width: ["13", 0],
+          height: ["13", 1],
+        },
+      },
+      "15": {
+        class_type: "EmptyFlux2LatentImage",
+        inputs: {
+          width: ["13", 0],
+          height: ["13", 1],
+          batch_size: 1,
+        },
+      },
+      "16": {
+        class_type: "RandomNoise",
+        inputs: {
+          noise_seed: 314159,
+        },
+      },
+      "17": {
+        class_type: "SamplerCustomAdvanced",
+        inputs: {
+          noise: ["16", 0],
+          guider: ["11", 0],
+          sampler: ["12", 0],
+          sigmas: ["14", 0],
+          latent_image: ["15", 0],
+        },
+      },
+      "18": {
+        class_type: "VAEDecode",
+        inputs: {
+          samples: ["17", 0],
+          vae: ["5", 0],
+        },
+      },
+      "19": {
+        class_type: "SaveImage",
+        inputs: {
+          images: ["18", 0],
+          filename_prefix: "casanova/fotografia",
+        },
+      },
+    },
+    vinculos: {
+      imagem: {
+        no: "1",
+        entrada: "image",
+      },
+      texto: {
+        no: "6",
+        entrada: "text",
+      },
+      largura: {
+        no: "2",
+        entrada: "width",
+      },
+      altura: {
+        no: "2",
+        entrada: "height",
+      },
+    },
+    saida: "19",
+    fps: 24,
+    maxSegundos: 8,
+  },
+  arquitetura_qwen: {
     prompt: {
       "1": {
         class_type: "LoadImage",
@@ -286,15 +451,7 @@ export const fluxosEstudio = {
         inputs: {
           video: ["16", 0],
           filename_prefix: "casanova/clipe",
-          format: {
-            format: "mp4",
-            codec: {
-              codec: "h264",
-              encoding: {
-                crf: 18,
-              },
-            },
-          },
+          format: "mp4",
         },
       },
     },
@@ -473,15 +630,7 @@ export const fluxosEstudio = {
         inputs: {
           video: ["16", 0],
           filename_prefix: "casanova/clipe",
-          format: {
-            format: "mp4",
-            codec: {
-              codec: "h264",
-              encoding: {
-                crf: 18,
-              },
-            },
-          },
+          format: "mp4",
         },
       },
       "18": {

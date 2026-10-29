@@ -22,6 +22,29 @@ def tratamento():
       "14":no("SaveImage",images=["13",0],filename_prefix="casanova/perspectiva")}
     return {"prompt":p,"vinculos":{"imagem":vinc(1,"image"),"texto":vinc(9,"prompt"),"largura":vinc(2,"width"),"altura":vinc(2,"height")},"saida":"14","fps":24,"maxSegundos":8}
 
+def tratamento_klein():
+    p={
+      "1":no("LoadImage",image="entrada.png"),
+      "2":no("ImageScale",image=["1",0],upscale_method="lanczos",width=1152,height=2048,crop="disabled"),
+      "3":no("UNETLoader",unet_name="flux-2-klein-base-4b-fp8.safetensors",weight_dtype="default"),
+      "4":no("CLIPLoader",clip_name="qwen_3_4b.safetensors",type="flux2",device="default"),
+      "5":no("VAELoader",vae_name="full_encoder_small_decoder.safetensors"),
+      "6":no("CLIPTextEncode",clip=["4",0],text="Transform this architectural drawing into a professional architectural photograph. Preserve the exact building geometry."),
+      "7":no("CLIPTextEncode",clip=["4",0],text=""),
+      "8":no("VAEEncode",pixels=["2",0],vae=["5",0]),
+      "9":no("ReferenceLatent",conditioning=["6",0],latent=["8",0]),
+      "10":no("ReferenceLatent",conditioning=["7",0],latent=["8",0]),
+      "11":no("CFGGuider",model=["3",0],positive=["9",0],negative=["10",0],cfg=5.0),
+      "12":no("KSamplerSelect",sampler_name="euler"),
+      "13":no("GetImageSize",image=["2",0]),
+      "14":no("Flux2Scheduler",steps=20,width=["13",0],height=["13",1]),
+      "15":no("EmptyFlux2LatentImage",width=["13",0],height=["13",1],batch_size=1),
+      "16":no("RandomNoise",noise_seed=314159),
+      "17":no("SamplerCustomAdvanced",noise=["16",0],guider=["11",0],sampler=["12",0],sigmas=["14",0],latent_image=["15",0]),
+      "18":no("VAEDecode",samples=["17",0],vae=["5",0]),
+      "19":no("SaveImage",images=["18",0],filename_prefix="casanova/fotografia")}
+    return {"familia":"klein","prompt":p,"vinculos":{"imagem":vinc(1,"image"),"texto":vinc(6,"text"),"largura":vinc(2,"width"),"altura":vinc(2,"height")},"saida":"19","fps":24,"maxSegundos":8}
+
 def video(final=False):
     p={
       "1":no("LoadImage",image="entrada.png"),
@@ -40,14 +63,14 @@ def video(final=False):
       "14":no("KSamplerAdvanced",model=["9",0],add_noise="disable",noise_seed=0,steps=4,cfg=1.0,sampler_name="euler",scheduler="simple",positive=["12",0],negative=["12",1],latent_image=["13",0],start_at_step=2,end_at_step=10000,return_with_leftover_noise="disable"),
       "15":no("VAEDecode",samples=["14",0],vae=["5",0]),
       "16":no("CreateVideo",images=["15",0],fps=24.0),
-      "17":no("SaveVideo",video=["16",0],filename_prefix="casanova/clipe",format={"format":"mp4","codec":{"codec":"h264","encoding":{"crf":18}}})}
+      "17":no("SaveVideo",video=["16",0],filename_prefix="casanova/clipe",format="mp4")}
     v={"imagem":vinc(1,"image"),"texto":vinc(10,"text"),"quadros":vinc(12,"length"),"largura":vinc(12,"width"),"altura":vinc(12,"height")}
     if final:p["18"]=no("LoadImage",image="final.png");p["12"]["inputs"]["end_image"]=["18",0];v["imagemFinal"]=vinc(18,"image")
     return {"prompt":p,"vinculos":v,"saida":"17","fps":24,"maxSegundos":8}
 
 if __name__=="__main__":
     raiz=pathlib.Path(__file__).resolve().parent
-    fluxos={"arquitetura":tratamento(),"wan":video(),"transicao":video(True)}
+    fluxos={"arquitetura":tratamento_klein(),"arquitetura_qwen":tratamento(),"wan":video(),"transicao":video(True)}
     for nome,f in fluxos.items():(raiz/"fluxos"/(nome+".json")).write_text(json.dumps(f,ensure_ascii=False,indent=2)+"\n")
     destino=raiz.parent.parent/"apps/api/src/estudio-fluxos.ts"
     destino.write_text('/** Grafos próprios; gerados por servicos/estudio-gpu/gerar_fluxos.py. */\nexport const fluxosEstudio = '+json.dumps(fluxos,ensure_ascii=False,indent=2)+' as const;\n')

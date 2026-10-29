@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from unittest.mock import patch
 from producao import validar_manifesto, planejar
 
 class ProducaoTest(unittest.TestCase):
@@ -21,5 +23,20 @@ class ProducaoTest(unittest.TestCase):
         self.assertNotEqual(planejar(m)[0]['tipo'],'transformacao')
         m['simularConstrucao']=True
         self.assertEqual(planejar(m)[0]['tipo'],'transformacao')
+
+class RetomadaTest(unittest.TestCase):
+    def test_nao_reenvia_cena_de_motor_reiniciado(self):
+        from producao import Produtor
+        with tempfile.TemporaryDirectory()as pasta:
+            chamadas=[]
+            def ler(path):
+                chamadas.append(path)
+                return {'queue_running':[],'queue_pending':[]}if path=='/queue'else{}
+            produtor=Produtor(pasta,pasta,ler)
+            d={'tarefas':{'imagem':{'pedido':'pedido-anterior','saida':'14'}}}
+            with patch('producao.time.time',side_effect=[0,1,17]):
+                with self.assertRaisesRegex(RuntimeError,'reiniciado'):
+                    produtor.executar_fluxo(d,'imagem','arquitetura','entrada.png','texto')
+            self.assertNotIn('/prompt',chamadas)
 
 if __name__=='__main__':unittest.main()

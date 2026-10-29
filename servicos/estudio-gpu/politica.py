@@ -2,7 +2,7 @@
 import hmac
 import re
 
-NOS = {"LoadImage", "ImageScale", "FluxKontextImageScale", "UNETLoader", "CLIPLoader", "VAELoader", "LoraLoaderModelOnly", "ModelSamplingAuraFlow", "CFGNorm", "TextEncodeQwenImageEditPlus", "VAEEncode", "VAEDecode", "KSampler", "KSamplerAdvanced", "CLIPTextEncode", "ModelSamplingSD3", "WanImageToVideo", "WanFirstLastFrameToVideo", "CreateVideo", "SaveVideo", "SaveImage", "ImageUpscaleWithModel", "UpscaleModelLoader"}
+NOS = {"ReferenceLatent","CFGGuider","KSamplerSelect","GetImageSize","Flux2Scheduler","EmptyFlux2LatentImage","RandomNoise","SamplerCustomAdvanced","LoadImage", "ImageScale", "FluxKontextImageScale", "UNETLoader", "CLIPLoader", "VAELoader", "LoraLoaderModelOnly", "ModelSamplingAuraFlow", "CFGNorm", "TextEncodeQwenImageEditPlus", "VAEEncode", "VAEDecode", "KSampler", "KSamplerAdvanced", "CLIPTextEncode", "ModelSamplingSD3", "WanImageToVideo", "WanFirstLastFrameToVideo", "CreateVideo", "SaveVideo", "SaveImage", "ImageUpscaleWithModel", "UpscaleModelLoader"}
 
 def autorizado(header, segredo):
     return bool(segredo) and hmac.compare_digest((header or "").encode(), ("Bearer " + segredo).encode())
