@@ -21,7 +21,13 @@ export const projetoSchema = z.object({
   volumeMusica: z.number().min(0).max(1).default(0.18),
   ilustrativo: z.boolean().default(true),
   cenas: z.array(cenaSchema).max(30),
-  edicao: z.object({ padrao: z.enum(["whatsapp", "reels", "livre"]), legendas: z.boolean().default(true) }).optional(),
+  edicao: z
+    .object({
+      padrao: z.enum(["whatsapp", "reels", "livre"]),
+      legendas: z.boolean().default(true),
+      gerarAoImportar: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type Roteiro = z.infer<typeof projetoSchema>;
 export interface Ativo {
@@ -49,6 +55,8 @@ export interface Projeto extends Roteiro {
     formato: Roteiro["formato"];
     erro?: string;
     arquivo?: string;
+    tamanho?: number;
+    partes?: { total: number; itens: { indice: number; arquivo: string; tamanho: number; hash: string }[] };
   };
   geracoes: {
     id: string;

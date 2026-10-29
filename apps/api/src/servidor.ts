@@ -38,6 +38,8 @@ import {
 } from "./catalogo.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { higgsfieldApi } from "./estudio-higgsfield.ts";
+import { criarRedesEstudio } from "./estudio-redes.ts";
+import { registrarAgendadorRedes } from "./estudio-redes-agendador.ts";
 import { registrarEstudio } from "./estudio-rotas.ts";
 import { googleVeo } from "./estudio-veo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
@@ -350,6 +352,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
   if (u.perfil === "administrador")
     return [
       ...PERMISSOES_EQUIPE,
+      "imobiliaria.midia.publicar",
       "acesso.gerenciar",
       "crm.comercial.configurar",
       "portal.gerenciar",
@@ -416,14 +419,35 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, sessao.versaoUsuario);
   return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
 }
+const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
+  ? arquivosGcs(process.env.ESTUDIO_GCS)
+  : process.env.NODE_ENV !== "production" && process.env.ESTUDIO_DIR
+    ? arquivosLocais(process.env.ESTUDIO_DIR)
+    : undefined;
+const redesEstudio = criarRedesEstudio({
+  repo: registros("integracoes"),
+  arquivos: arquivosEstudioPrivados,
+  segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
+  origem: process.env.ESTUDIO_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+  env: process.env,
+});
+await registrarAgendadorRedes(app, {
+  conta: process.env.ESTUDIO_AGENDADOR_CONTA,
+  audiencia: new URL(
+    "/api/estudio/redes/agendar",
+    process.env.ESTUDIO_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+  ).toString(),
+  habilitado: () => process.env.ESTUDIO_REDES_AGENDADAS === "1" && ativos.has("imobiliaria"),
+  processar: async () => {
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    return site ? redesEstudio.processar(site.tenantId, site.empresaId) : false;
+  },
+});
 await registrarEstudio(app, {
   repo: imobiliaria.repositorio,
   registros: registros("integracoes"),
-  arquivos: process.env.ESTUDIO_GCS
-    ? arquivosGcs(process.env.ESTUDIO_GCS)
-    : process.env.NODE_ENV !== "production" && process.env.ESTUDIO_DIR
-      ? arquivosLocais(process.env.ESTUDIO_DIR)
-      : undefined,
+  arquivos: arquivosEstudioPrivados,
+  redes: redesEstudio,
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
   raizSite: process.env.SITE_DIR ?? "../site-imobiliaria/public",

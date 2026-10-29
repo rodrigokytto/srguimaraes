@@ -681,3 +681,44 @@
   margin-top: 34px;
   font-size: 8px;
 }
+
+.ev-social-account,
+.ev-social-job,
+.ev-tiktok-review {
+  border: 1px solid #d2e1e4;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.ev-social-account small {
+  display: block;
+  margin-bottom: 12px;
+  color: #4e6e79;
+}
+.ev-social-config {
+  border-top: 1px solid #d2e1e4;
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.ev-social-config summary {
+  cursor: pointer;
+  margin-bottom: 14px;
+  font-weight: 650;
+}
+.ev-social-config code {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.ev-social-job p {
+  white-space: pre-line;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.ev-social-job a {
+  display: inline-block;
+  margin-right: 14px;
+}
+.ev-tiktok-review {
+  background: #f0f7f7;
+}

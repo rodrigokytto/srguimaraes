@@ -1,5 +1,5 @@
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -15,6 +15,7 @@ type CameraOrigem = {
   parallel: boolean;
 };
 type Motor = {
+  modeloId: string;
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -25,15 +26,25 @@ type Motor = {
   componentes: number;
   materiais: number;
 };
-export default function EstudioModelo3D({
-  projeto,
-  atualizar,
-  bloquear,
-}: {
-  projeto: Projeto;
-  atualizar: (p: Projeto) => void;
-  bloquear: (v: boolean) => void;
-}) {
+export type ControlesModelo3D = {
+  pronto: (id?: string) => boolean;
+  criarSequencia: () => Promise<Projeto | undefined>;
+};
+const EstudioModelo3D = forwardRef<
+  ControlesModelo3D,
+  { projeto: Projeto; atualizar: (p: Projeto) => void; bloquear: (v: boolean) => void }
+>(function EstudioModelo3D(
+  {
+    projeto,
+    atualizar,
+    bloquear,
+  }: {
+    projeto: Projeto;
+    atualizar: (p: Projeto) => void;
+    bloquear: (v: boolean) => void;
+  },
+  ref,
+) {
   const modelos = projeto.ativos.filter((a) => a.tipo === "modelo");
   const [modeloId, setModeloId] = useState(modelos.at(-1)?.id ?? ""),
     [erro, setErro] = useState(""),
@@ -41,6 +52,10 @@ export default function EstudioModelo3D({
     [cameraIdx, setCameraIdx] = useState(0),
     [resumo, setResumo] = useState(""),
     [camerasSequencia, setCamerasSequencia] = useState<number[]>([]);
+  const ultimoModelo = modelos.at(-1)?.id;
+  useEffect(() => {
+    if (ultimoModelo) setModeloId(ultimoModelo);
+  }, [ultimoModelo]);
   const local = useRef<HTMLDivElement>(null),
     motor = useRef<Motor | null>(null),
     vivo = useRef(true);
@@ -135,6 +150,7 @@ export default function EstudioModelo3D({
       controls.addEventListener("change", desenhar);
       aplicar(cameras.length ? 0 : -1);
       motor.current = {
+        modeloId,
         renderer,
         scene,
         camera,
@@ -314,16 +330,16 @@ export default function EstudioModelo3D({
           movimento: "fixo" as const,
           enquadramento: "inteiro" as const,
         }));
-      atualizar(
-        await estudio<Projeto>(`/projetos/${projeto.id}`, "PUT", {
-          ...atual,
-          duracao: projeto.duracao,
-          cenas,
-          ilustrativo: true,
-          narracao: "Conheça este projeto e explore os espaços do modelo. Fale com a nossa equipe para saber mais.",
-        }),
-      );
+      const salvo = await estudio<Projeto>(`/projetos/${projeto.id}`, "PUT", {
+        ...atual,
+        duracao: projeto.duracao,
+        cenas,
+        ilustrativo: true,
+        narracao: "Conheça este projeto e explore os espaços do modelo. Fale com a nossa equipe para saber mais.",
+      });
+      atualizar(salvo);
       setEstado("Sequência do documento pronta. Revise e clique em Exportar filme para aplicar marca e áudio.");
+      return salvo;
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falha ao criar clipes do modelo.");
       setEstado("");
@@ -332,6 +348,10 @@ export default function EstudioModelo3D({
       bloquear(false);
     }
   }
+  useImperativeHandle(ref, () => ({
+    pronto: (id?: string) => !!motor.current && motor.current.modeloId === (id ?? modeloId),
+    criarSequencia: sequencia,
+  }));
   const trabalhando = estado.startsWith("Criando") || estado.startsWith("Salvando") || estado.startsWith("Abrindo");
   return (
     <section className="ev-card">
@@ -405,4 +425,5 @@ export default function EstudioModelo3D({
       </p>
     </section>
   );
-}
+});
+export default EstudioModelo3D;

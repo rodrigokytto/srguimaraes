@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const requireApi = createRequire(resolve("apps/api/package.json"));
 const { createCanvas } = requireApi("@napi-rs/canvas");
@@ -20,6 +20,12 @@ function foto(cor: string, texto: string) {
   c.fillText(texto, 120, 180);
   return cv.encodeSync("png");
 }
+async function criarManual(page: Page) {
+  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await page.getByLabel("Gerar filme automaticamente ao concluir a importação").uncheck();
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
+}
 test.beforeEach(async ({ page, request, baseURL }) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Teste somente local.");
   const r = await request.post("/painel/entrar", {
@@ -33,7 +39,7 @@ test.beforeEach(async ({ page, request, baseURL }) => {
 test("criação, cocriação, áudio, exportação real e proteção do resultado", async ({ page, request }, info) => {
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));
-  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await criarManual(page);
   await expect(page.getByLabel("Nome do projeto")).toBeVisible();
   await page.getByLabel("Nome do projeto").fill(`Filme de homologação ${info.project.name}`);
   await page.getByLabel("Duração total").selectOption("20");
@@ -129,7 +135,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
   som.write("data", 36);
   som.writeUInt32LE(hz * 2, 40);
   for (let i = 0; i < hz; i++) som.writeInt16LE(Math.round(Math.sin((i / hz) * Math.PI * 2 * 440) * 10000), 44 + i * 2);
-  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await criarManual(page);
   await page.locator('input[type="file"]').setInputFiles([
     { name: "projeto.pdf", mimeType: "application/pdf", buffer: pdf },
     { name: "locucao-teste.wav", mimeType: "audio/wav", buffer: som },
@@ -192,26 +198,26 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
     !process.env.ESTUDIO_SKP_EXEMPLO || info.project.name !== "estudio-computador",
     "Exemplo usa arquivo local fornecido explicitamente.",
   );
-  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await criarManual(page);
   await page.getByLabel("Nome do projeto").fill("Casa Nova · estudo da fachada");
   await page.getByLabel("Duração total").selectOption("20");
   await page.getByLabel("Chamada de encerramento").fill("Seu sonho tem endereço.");
+  await page.getByLabel("Gerar filme automaticamente ao concluir a importação").check();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "PERSPECTIVA.skp",
     mimeType: "application/octet-stream",
     buffer: await readFile(process.env.ESTUDIO_SKP_EXEMPLO!),
   });
-  await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible({
-    timeout: 30000,
+  await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
+    timeout: 180000,
   });
   await expect(page.getByRole("heading", { name: "Modelo 3D do seu documento" })).toBeVisible();
   await expect(page.getByText(/524 componentes.*176 materiais.*5 câmeras/)).toBeVisible({ timeout: 60000 });
   await page.screenshot({ path: info.outputPath("geometria-real.png"), fullPage: true });
-  await page.getByRole("button", { name: "Criar sequência de 20s só do modelo" }).click();
-  await expect(page.getByText("Sequência do documento pronta.", { exact: false })).toBeVisible({ timeout: 180000 });
+  await expect(page.getByText("Sequência do documento pronta.", { exact: false })).toBeVisible();
   await expect(page.getByText("3 cenas", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
+
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
@@ -223,7 +229,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
 
 test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async ({ page }, info) => {
   test.skip(info.project.name !== "estudio-computador", "Exportações v2 adicionais no computador.");
-  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await criarManual(page);
   await page.getByLabel("Modelo de edição").selectOption("whatsapp");
   await expect(page.getByLabel("Duração total")).toHaveValue("23");
   await expect(page.getByLabel("Mostrar legendas sobre as imagens")).not.toBeChecked();
@@ -272,4 +278,52 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
     }
   }
   await page.screenshot({ path: info.outputPath("padrao-v2.png"), fullPage: true });
+});
+
+test("gera o filme automaticamente após receber as fotos", async ({ page }, info) => {
+  test.skip(info.project.name !== "estudio-computador", "Fluxo automático completo no computador.");
+  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await page.getByLabel("Modelo de edição").selectOption("whatsapp");
+  await expect(page.getByLabel("Gerar filme automaticamente ao concluir a importação")).toBeChecked();
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "obra-autorizada.png", mimeType: "image/png", buffer: foto("#438075", "Obra ilustrativa") });
+  await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
+    timeout: 180000,
+  });
+  await expect(page.getByRole("button", { name: "Baixar MP4" })).toBeEnabled();
+  await page.screenshot({ path: info.outputPath("filme-automatico.png"), fullPage: true });
+});
+
+test("conexão social é explícita e não expõe os segredos do aplicativo", async ({ page, request }, info) => {
+  test.skip(info.project.name !== "estudio-computador", "Configuração de integração na jornada desktop.");
+  await criarManual(page);
+  const painel = page.locator("#publicacao-redes");
+  await expect(painel.getByRole("heading", { name: "Publicação automática nas redes" })).toBeVisible();
+  await expect(painel.getByRole("button", { name: "Conectar Instagram e Facebook" })).toBeDisabled();
+  await painel.locator("summary").filter({ hasText: "Configuração dos aplicativos oficiais" }).click();
+  await painel.getByLabel("Identificador do aplicativo").fill("123456789");
+  await painel.getByLabel("Segredo do aplicativo").fill("segredo-app-ficticio-para-teste");
+  await painel.getByRole("button", { name: "Salvar aplicativo com segurança" }).click();
+  await expect(painel.getByText("Aplicativo salvo. Agora conecte as contas pelas telas oficiais.")).toBeVisible();
+  await expect(painel.getByLabel("Segredo do aplicativo")).toHaveValue("");
+  await expect(painel.getByRole("button", { name: "Conectar Instagram e Facebook" })).toBeEnabled();
+  const login = await request.post("/painel/entrar", {
+      data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+    }),
+    sessao = await login.json();
+  const cabecalhos = { authorization: `Bearer ${sessao.token}`, "x-estudio-request": "1" };
+  const estado = await request.get("/api/estudio/redes?site=casanova", { headers: cabecalhos });
+  expect(await estado.text()).not.toContain("segredo-app-ficticio-para-teste");
+  const conectar = await request.post("/api/estudio/redes/conectar/meta?site=casanova", {
+    headers: cabecalhos,
+    data: {},
+  });
+  expect(conectar.ok()).toBeTruthy();
+  const link = new URL((await conectar.json()).url);
+  expect(link.hostname).toBe("www.facebook.com");
+  expect(link.searchParams.has("client_secret")).toBe(false);
+  expect((await request.get("/api/estudio/redes?site=casanova")).status()).toBe(401);
+  await page.screenshot({ path: info.outputPath("publicacao-redes.png"), fullPage: true });
 });

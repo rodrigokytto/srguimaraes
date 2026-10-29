@@ -10,7 +10,7 @@ export function aplicarPadrao<T extends Roteiro>(p: T, padrao: PadraoFilme): T {
     formato: "vertical",
     duracao: padrao === "whatsapp" ? 23 : 47,
     chamada: "Seu sonho tem endereço.",
-    edicao: { padrao, legendas: false },
+    edicao: { ...p.edicao, padrao, legendas: false },
     cenas: p.cenas.map((c) => ({ ...c, enquadramento: "preencher", movimento: "aproximar" })),
   };
 }
@@ -58,4 +58,13 @@ export function avaliarFonte(
         "Clipe abaixo de 23 quadros por segundo. A exportação em 30 fps não recupera movimentos que faltam na origem.",
     });
   return avisos;
+}
+
+export function selecionarCenasAutomaticas<T extends Roteiro>(p: T): T {
+  const maximo = Math.max(1, Math.min(p.edicao?.padrao === "whatsapp" ? 5 : 9, Math.floor((p.duracao - 4) / 3)));
+  if (p.cenas.length <= maximo) return p;
+  return {
+    ...p,
+    cenas: Array.from({ length: maximo }, (_, i) => p.cenas[Math.round((i * (p.cenas.length - 1)) / (maximo - 1))]!),
+  };
 }
