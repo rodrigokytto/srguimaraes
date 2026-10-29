@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { Antivirus, ArmazenamentoDocumentos, ExtratorDocumentos } from "./adaptadores.ts";
 import { ErroAssinatura } from "./assinatura.ts";
 import { type DependenciasAssinatura, ServicoAssinaturas } from "./assinatura-servico.ts";
+import { type CofreSegredos, LIMITE_PFX_BYTES, ServicoCertificados } from "./certificado-servico.ts";
 import {
   CHECKLIST,
   ESTADOS_CIVIS,
@@ -44,6 +45,7 @@ export * from "./assinatura.ts";
 export * from "./assinatura-pdf.ts";
 export * from "./assinatura-servico.ts";
 export * from "./autenticidade.ts";
+export * from "./certificado-servico.ts";
 export * from "./dossie.ts";
 export * from "./dossie-servico.ts";
 export { PESSOA_EXEMPLO } from "./exemplo.ts";
@@ -65,6 +67,7 @@ export const EVENTOS_DOCUMENTOS = [
   "documentos.documento.recebido",
   "documentos.documento.revisado",
   "documentos.dossie.decidido",
+  "documentos.certificado.atualizado",
 ] as const;
 
 /** Serviço para outros módulos (mesa de crédito): situação dos documentos, sem valores de campos. */
@@ -85,6 +88,13 @@ export interface ConfigDocumentos {
   agora?: () => Date;
   /** Nome e CRECI da imobiliária na minuta da autorização. */
   imobiliaria?: { nome: string; creci: string };
+  /**
+   * Cofre para o certificado ICP-Brasil enviado pela tela (AES-256-GCM com o segredo do serviço). Com ele, o
+   * certificado da empresa é enviado e trocado pela própria plataforma; sem ele, só vale o do ambiente.
+   */
+  cofreCertificado?: CofreSegredos;
+  /** Aceitar certificado fora da cadeia ICP-Brasil (só testes e homologação). */
+  certificadoTeste?: boolean;
   /** Assinatura eletrônica própria (sem isto, o envio para assinatura fica desligado). */
   assinatura?: Omit<DependenciasAssinatura, "repositorio" | "armazenamento" | "documentos" | "agora">;
 }
@@ -216,9 +226,23 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
   const agora = config.agora ?? (() => new Date());
   const servico = new ServicoDocumentos({ ...config, agora });
   const dossies = new ServicoDossies({ repositorio: config.repositorio, documentos: servico, agora });
+  const certificados = config.cofreCertificado
+    ? new ServicoCertificados({
+        repositorio: config.repositorio,
+        cofre: config.cofreCertificado,
+        ambiente: () => {
+          const c = config.assinatura?.certificado?.("");
+          return c && !(c instanceof Promise) ? c : null;
+        },
+        exigirIcp: !config.certificadoTeste,
+        agora,
+      })
+    : null;
   const assinaturas = config.assinatura
     ? new ServicoAssinaturas({
         ...config.assinatura,
+        // Certificado enviado pela plataforma primeiro; sem ele, o do ambiente.
+        certificado: certificados ? (tenant) => certificados.carregar(tenant) : config.assinatura.certificado,
         repositorio: config.repositorio,
         armazenamento: config.armazenamento,
         documentos: servico,
@@ -472,7 +496,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       ligada: !!assinaturas,
       novosEnvelopesHabilitados: !!assinaturas?.novosEnvelopesHabilitados,
       envioPorEmail: assinaturas ? await assinaturas.envioPorEmail(ctx.tenantId) : false,
-      certificado: assinaturas?.certificadoInfo ?? null,
+      certificado: assinaturas ? await assinaturas.certificadoInfo(ctx.tenantId) : null,
     })),
     listar: procedimentoComPermissao("documentos.ler")
       .input(z.object({ dossieId: uuid.optional() }).optional())
@@ -545,7 +569,52 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       }),
   });
 
+  const comCertificados = () => {
+    if (!certificados)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Cofre de certificados não configurado." });
+    return certificados;
+  };
+  const certificadoRouter = router({
+    situacao: procedimentoComPermissao("documentos.ler").query(async ({ ctx }) =>
+      certificados
+        ? { ligado: true, ...(await certificados.situacao(ctx.tenantId)) }
+        : { ligado: false, origem: null, certificado: null, situacao: "ausente" as const, historico: [] },
+    ),
+    enviar: procedimentoComPermissao("documentos.administrar")
+      .input(
+        z
+          .object({
+            nomeArquivo: z
+              .string()
+              .trim()
+              .regex(/\.(pfx|p12)$/i, "Envie o arquivo .pfx ou .p12."),
+            conteudoBase64: z
+              .string()
+              .max(Math.ceil((LIMITE_PFX_BYTES * 4) / 3) + 8)
+              .regex(/^[A-Za-z0-9+/]*={0,2}$/),
+            senha: z.string().min(1).max(200),
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const info = await regra(() =>
+          comCertificados().enviar(
+            ctx.tenantId,
+            autor(ctx),
+            new Uint8Array(Buffer.from(input.conteudoBase64, "base64")),
+            input.senha,
+          ),
+        );
+        await ctx.eventos.publicar("documentos.certificado.atualizado", ctx.tenantId, { validoAte: info.validoAte });
+        return info;
+      }),
+    remover: procedimentoComPermissao("documentos.administrar")
+      .input(z.object({ motivo: z.string().trim().max(300) }).strict())
+      .mutation(({ ctx, input }) => regra(() => comCertificados().remover(ctx.tenantId, autor(ctx), input.motivo))),
+  });
+
   const documentosRouter = router({
+    certificado: certificadoRouter,
     dossies: dossiesRouter,
     envelopes: envelopesRouter,
     resumo: procedimentoComPermissao("documentos.ler").query(async ({ ctx }) => {
@@ -713,6 +782,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     dossies,
     /** Serviço das rotas públicas de assinatura e verificação (a API liga em /assinar e /verificar-assinatura). */
     assinaturas,
+    certificados,
     situacao,
     router: documentosRouter,
     modulo: definirModulo({

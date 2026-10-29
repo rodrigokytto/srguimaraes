@@ -69,7 +69,7 @@ import {
 import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
-import { criarServicoAvisos } from "./avisos-equipe.ts";
+import { criarCofre, criarServicoAvisos } from "./avisos-equipe.ts";
 import { opcoesPoolBanco } from "./capacidade-banco.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
@@ -982,6 +982,10 @@ export const documentos = criarModuloDocumentos({
     : undefined,
   exemplo: process.env.NODE_ENV !== "production" && process.env.DOCUMENTOS_EXEMPLO !== "0",
   imobiliaria: { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+  // Certificado ICP-Brasil enviado pela tela (Documentos → Certificado ICP), guardado cifrado no banco.
+  cofreCertificado: criarCofre(process.env.CERTIFICADO_SEGREDO ?? process.env.PAINEL_SEGREDO, "certificado-icp"),
+  // Fora de produção aceita certificado de teste (autoassinado) para homologar o fluxo.
+  certificadoTeste: process.env.AMBIENTE_IMPLANTACAO !== "producao",
   assinatura: segredoAssinatura
     ? {
         pimenta: derivarChaveAssinatura(segredoAssinatura),

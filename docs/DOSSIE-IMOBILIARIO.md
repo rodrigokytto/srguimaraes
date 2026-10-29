@@ -96,7 +96,13 @@ pela IA. O que não for reconhecido volta como "sem classificação" para a pess
   signing-certificate-v2) cobrindo o arquivo inteiro. Validado com pyHanko ("VALID", "covers the entire file").
 - Verificação pública em `/verificar-assinatura/<código>`, com conferência do arquivo (igual ao final, ao original
   ou alterado). O selo também pode ser conferido em validar.iti.gov.br.
-- Configuração: `DOCUMENTOS_CERT_P12_B64` e `DOCUMENTOS_CERT_SENHA` (e-CNPJ A1 em Secret Manager). Sem eles, o PDF
+- **Certificado pela própria plataforma (padrão):** Documentos → aba **Certificado ICP** → Enviar/Trocar certificado
+  (.pfx ou .p12 + senha; permissão `documentos.administrar`). O arquivo é conferido (abre, tem chave, está no prazo,
+  é da cadeia ICP-Brasil em produção) e guardado **cifrado** (AES-256-GCM, chave derivada de `CERTIFICADO_SEGREDO`
+  ou do segredo do painel) no banco do módulo; nunca volta para a tela. A tela mostra titular, CNPJ, emissor,
+  validade, aviso 20 dias antes de vencer e histórico de envio, troca e remoção. Renovação anual = enviar o novo.
+- Alternativa de servidor: `DOCUMENTOS_CERT_P12_B64` e `DOCUMENTOS_CERT_SENHA`, usados só se a plataforma não tiver
+  certificado. Sem nenhum dos dois, o PDF sai com manifesto e trilha, sem selo.
   sai com manifesto e trilha, sem selo. A pimenta dos hashes vem de `ASSINATURA_PIMENTA` ou do segredo do painel.
 - O que **não** é: assinatura qualificada de cada cliente (exige o certificado ICP do próprio cliente). Para
   escritura e registro, segue o cartório (e-Notariado).

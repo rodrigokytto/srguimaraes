@@ -1628,7 +1628,7 @@ function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
         automaticamente o nível jurídico da assinatura.
         {s.certificado
           ? ` O certificado da empresa ${s.certificado.titular} está carregado (válido até ${s.certificado.validoAte.slice(0, 10)}); a cadeia ICP-Brasil exige validação específica.`
-          : " Selo ICP-Brasil pendente: falta configurar o certificado e-CNPJ A1 da imobiliária."}
+          : " Certificado pendente: envie o e-CNPJ A1 da imobiliária na aba Certificado ICP desta central."}
         {s.envioPorEmail ? "" : " Envio de código por e-mail desligado: use o código entregue pelo corretor."}
       </p>
       {!s.novosEnvelopesHabilitados && (

@@ -116,7 +116,7 @@ export interface DependenciasAssinatura {
   /** Endereço público do site (para os links e o QR code). */
   urlPublica: (tenant: string) => Promise<string>;
   /** Certificado ICP-Brasil da empresa para o selo final; null quando não configurado. */
-  certificado?: () => CertificadoCarregado | null;
+  certificado?: (tenant: string) => CertificadoCarregado | null | Promise<CertificadoCarregado | null>;
   /** Envio do código por e-mail (SMTP da empresa). Sem ele, só o canal presencial funciona. */
   enviarEmail?: (tenant: string, para: string, assunto: string, texto: string) => Promise<void>;
   /** Se o envio de e-mail está configurado para a empresa (SMTP). Sem isto, vale a presença de enviarEmail. */
@@ -184,9 +184,9 @@ export class ServicoAssinaturas {
   private iso() {
     return this.agora().toISOString();
   }
-  get certificadoInfo() {
+  async certificadoInfo(tenant: string) {
     try {
-      return this.d.certificado?.()?.info ?? null;
+      return (await this.d.certificado?.(tenant))?.info ?? null;
     } catch {
       return null;
     }
@@ -639,7 +639,7 @@ export class ServicoAssinaturas {
     if (!original) throw new ErroDocumentos("Original não encontrado no armazenamento.");
     let cert: CertificadoCarregado | null = null;
     try {
-      cert = this.d.certificado?.() ?? null;
+      cert = (await this.d.certificado?.(tenant)) ?? null;
     } catch {
       cert = null;
     }

@@ -174,3 +174,24 @@
   font-size: 1.3rem;
   letter-spacing: 0.2em;
 }
+.dossie-certificado {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 6px 16px;
+  margin: 12px 0;
+}
+.dossie-certificado dt {
+  color: var(--p-texto3);
+}
+.dossie-certificado dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .dossie-certificado {
+    grid-template-columns: 1fr;
+  }
+  .dossie-certificado dd {
+    margin-bottom: 6px;
+  }
+}
