@@ -3,15 +3,18 @@ import {
   type ContextoPlataforma,
   coletaDocumentoSchema,
   definirModulo,
+  NOME_SERVICO_DOSSIE_CAPTACAO,
   procedimentoComPermissao,
   procedimentoTenant,
   router,
+  type ServicoDossieCaptacao,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { Antivirus, ArmazenamentoDocumentos, ExtratorDocumentos } from "./adaptadores.ts";
 import { ErroAssinatura } from "./assinatura.ts";
 import { type DependenciasAssinatura, ServicoAssinaturas } from "./assinatura-servico.ts";
+import { type CofreSegredos, LIMITE_PFX_BYTES, ServicoCertificados } from "./certificado-servico.ts";
 import {
   CHECKLIST,
   ESTADOS_CIVIS,
@@ -44,6 +47,7 @@ export * from "./assinatura.ts";
 export * from "./assinatura-pdf.ts";
 export * from "./assinatura-servico.ts";
 export * from "./autenticidade.ts";
+export * from "./certificado-servico.ts";
 export * from "./dossie.ts";
 export * from "./dossie-servico.ts";
 export { PESSOA_EXEMPLO } from "./exemplo.ts";
@@ -65,6 +69,7 @@ export const EVENTOS_DOCUMENTOS = [
   "documentos.documento.recebido",
   "documentos.documento.revisado",
   "documentos.dossie.decidido",
+  "documentos.certificado.atualizado",
 ] as const;
 
 /** Serviço para outros módulos (mesa de crédito): situação dos documentos, sem valores de campos. */
@@ -85,6 +90,13 @@ export interface ConfigDocumentos {
   agora?: () => Date;
   /** Nome e CRECI da imobiliária na minuta da autorização. */
   imobiliaria?: { nome: string; creci: string };
+  /**
+   * Cofre para o certificado ICP-Brasil enviado pela tela (AES-256-GCM com o segredo do serviço). Com ele, o
+   * certificado da empresa é enviado e trocado pela própria plataforma; sem ele, só vale o do ambiente.
+   */
+  cofreCertificado?: CofreSegredos;
+  /** Aceitar certificado fora da cadeia ICP-Brasil (só testes e homologação). */
+  certificadoTeste?: boolean;
   /** Assinatura eletrônica própria (sem isto, o envio para assinatura fica desligado). */
   assinatura?: Omit<DependenciasAssinatura, "repositorio" | "armazenamento" | "documentos" | "agora">;
 }
@@ -216,9 +228,20 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
   const agora = config.agora ?? (() => new Date());
   const servico = new ServicoDocumentos({ ...config, agora });
   const dossies = new ServicoDossies({ repositorio: config.repositorio, documentos: servico, agora });
+  const certificados = config.cofreCertificado
+    ? new ServicoCertificados({
+        repositorio: config.repositorio,
+        cofre: config.cofreCertificado,
+        ambiente: (tenant) => config.assinatura?.certificado?.(tenant) ?? null,
+        exigirIcp: !config.certificadoTeste,
+        agora,
+      })
+    : null;
   const assinaturas = config.assinatura
     ? new ServicoAssinaturas({
         ...config.assinatura,
+        // Certificado enviado pela plataforma primeiro; sem ele, o do ambiente.
+        certificado: certificados ? (tenant) => certificados.carregar(tenant) : config.assinatura.certificado,
         repositorio: config.repositorio,
         armazenamento: config.armazenamento,
         documentos: servico,
@@ -246,8 +269,60 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     await p;
   };
 
+  const acessoFinanceiro = (ctx: ContextoPlataforma) => podeAbrir(ctx.permissoes, "comprovante_bancario").ok;
+  const autorizarDossieFinanceiro = async (ctx: ContextoPlataforma & { tenantId: string }, id: string) => {
+    if (!tem(ctx, "documentos.ler"))
+      throw new TRPCError({ code: "FORBIDDEN", message: "Acesso exige documentos.ler." });
+    if (acessoFinanceiro(ctx)) return;
+    const r = await regra(() => dossies.obter(ctx.tenantId, id));
+    if (
+      Object.values(r.dossie.ficha.bancario).some((valor) => valor.trim()) ||
+      r.documentos.some((doc) => !podeAbrir(ctx.permissoes, doc.tipo).ok)
+    )
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message:
+          "Este dossiê contém dados financeiros. Acesso exige revisão documental ou análise de crédito, como nos arquivos financeiros.",
+      });
+  };
+  const procedimentoDossie = (permissao: string) =>
+    procedimentoComPermissao(permissao).use(async ({ ctx, getRawInput, next }) => {
+      if (!acessoFinanceiro(ctx)) {
+        const raw = await getRawInput();
+        if (raw && typeof raw === "object") {
+          const input = raw as { id?: unknown; alteracao?: { bancario?: unknown } };
+          if (
+            input.alteracao?.bancario &&
+            typeof input.alteracao.bancario === "object" &&
+            Object.values(input.alteracao.bancario).some((v) => typeof v === "string" && v.trim())
+          )
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "Dados financeiros exigem revisão documental ou análise de crédito.",
+            });
+          if (uuid.safeParse(input.id).success) await autorizarDossieFinanceiro(ctx, input.id as string);
+        }
+      }
+      return next();
+    });
+
   const dossiesRouter = router({
-    catalogo: procedimentoComPermissao("documentos.ler").query(() => ({
+    continuarNumeracao: procedimentoComPermissao("documentos.administrar")
+      .input(
+        z
+          .object({
+            ultimoNumero: z
+              .number()
+              .int()
+              .nonnegative()
+              .max(Number.MAX_SAFE_INTEGER - 1),
+            referencia: z.string().trim().min(5).max(240),
+            empresaId: uuid.nullable().optional(),
+          })
+          .strict(),
+      )
+      .mutation(({ ctx, input }) => regra(() => dossies.continuarNumeracao(ctx.tenantId, autor(ctx), input))),
+    catalogo: procedimentoDossie("documentos.ler").query(() => ({
       jornadas: JORNADAS.map((j) => ({ jornada: j, rotulo: ROTULO_JORNADA[j] })),
       papeis: PAPEIS.map((p) => ({ papel: p, rotulo: ROTULO_PAPEL[p] })),
       estados: ESTADOS_DOSSIE,
@@ -264,7 +339,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         ]),
       ),
     })),
-    listar: procedimentoComPermissao("documentos.ler")
+    listar: procedimentoDossie("documentos.ler")
       .input(
         z
           .object({
@@ -278,7 +353,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         await preparar(ctx.tenantId);
         return dossies.listar(ctx.tenantId, input ?? {});
       }),
-    detalhar: procedimentoComPermissao("documentos.ler")
+    detalhar: procedimentoDossie("documentos.ler")
       .input(z.object({ id: uuid }))
       .query(async ({ ctx, input }) => {
         await preparar(ctx.tenantId);
@@ -289,7 +364,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           documentos: r.documentos.map((d) => ({ ...resumir(d), podeAbrir: podeAbrir(ctx.permissoes, d.tipo).ok })),
         };
       }),
-    criar: procedimentoComPermissao("documentos.enviar")
+    criar: procedimentoDossie("documentos.enviar")
       .input(
         z
           .object({
@@ -302,12 +377,12 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           .strict(),
       )
       .mutation(({ ctx, input }) => regra(() => dossies.criar(ctx.tenantId, autor(ctx), input))),
-    salvar: procedimentoComPermissao("documentos.enviar")
+    salvar: procedimentoDossie("documentos.enviar")
       .input(z.object({ id: uuid, versaoRegistro: versao, alteracao: esquemaAlteracao }).strict())
       .mutation(({ ctx, input }) =>
         regra(() => dossies.salvar(ctx.tenantId, autor(ctx), input.id, input.versaoRegistro, input.alteracao)),
       ),
-    vincular: procedimentoComPermissao("documentos.enviar")
+    vincular: procedimentoDossie("documentos.enviar")
       .input(
         z
           .object({
@@ -323,19 +398,19 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         const { id, versaoRegistro, ...v } = input;
         return regra(() => dossies.vincular(ctx.tenantId, autor(ctx), id, versaoRegistro, v));
       }),
-    desvincular: procedimentoComPermissao("documentos.enviar")
+    desvincular: procedimentoDossie("documentos.enviar")
       .input(z.object({ id: uuid, versaoRegistro: versao, documentoId: uuid, item: z.string().max(40) }).strict())
       .mutation(({ ctx, input }) =>
         regra(() =>
           dossies.desvincular(ctx.tenantId, autor(ctx), input.id, input.versaoRegistro, input.documentoId, input.item),
         ),
       ),
-    sugerir: procedimentoComPermissao("documentos.ler")
+    sugerir: procedimentoDossie("documentos.ler")
       .input(z.object({ jornada: z.enum(JORNADAS), nomes: z.array(z.string().max(160)).max(100) }))
       .query(({ input }) =>
         input.nomes.map((n) => ({ nomeArquivo: n, sugestao: sugerirClassificacao(n, input.jornada) })),
       ),
-    importar: procedimentoComPermissao("documentos.enviar")
+    importar: procedimentoDossie("documentos.enviar")
       .input(
         z
           .object({
@@ -347,6 +422,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
                     nomeArquivo: z.string().trim().min(1).max(160),
                     mime: z.enum(MIMES),
                     conteudoBase64: base64,
+                    coleta: coletaDocumentoSchema,
                     item: z.string().trim().max(40).optional(),
                     tipo: z.enum(TIPOS_DOCUMENTO).optional(),
                     parteId: uuid.nullable().optional(),
@@ -378,12 +454,12 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
             });
         return r;
       }),
-    analisarAutenticidade: procedimentoComPermissao("documentos.revisar")
+    analisarAutenticidade: procedimentoDossie("documentos.revisar")
       .input(z.object({ id: uuid, documentoId: uuid }))
       .mutation(({ ctx, input }) =>
         regra(() => dossies.analisarAutenticidade(ctx.tenantId, autor(ctx), input.id, input.documentoId)),
       ),
-    conferir: procedimentoComPermissao("documentos.revisar")
+    conferir: procedimentoDossie("documentos.revisar")
       .input(
         z
           .object({
@@ -399,7 +475,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         const { id, versaoRegistro, ...c } = input;
         return regra(() => dossies.registrarConferencia(ctx.tenantId, autor(ctx), id, versaoRegistro, c));
       }),
-    decidir: procedimentoComPermissao("documentos.revisar")
+    decidir: procedimentoDossie("documentos.revisar")
       .input(
         z
           .object({
@@ -416,20 +492,20 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         await ctx.eventos.publicar("documentos.dossie.decidido", ctx.tenantId, { dossieId: d.id, estado: d.estado });
         return d;
       }),
-    arquivar: procedimentoComPermissao("documentos.enviar")
+    arquivar: procedimentoDossie("documentos.enviar")
       .input(z.object({ id: uuid, versaoRegistro: versao, motivo: z.string().trim().max(300) }).strict())
       .mutation(({ ctx, input }) =>
         regra(() => dossies.arquivar(ctx.tenantId, autor(ctx), input.id, input.versaoRegistro, input.motivo)),
       ),
-    reabrir: procedimentoComPermissao("documentos.enviar")
+    reabrir: procedimentoDossie("documentos.enviar")
       .input(z.object({ id: uuid, versaoRegistro: versao }).strict())
       .mutation(({ ctx, input }) =>
         regra(() => dossies.reabrir(ctx.tenantId, autor(ctx), input.id, input.versaoRegistro)),
       ),
-    preenchimento: procedimentoComPermissao("documentos.ler")
+    preenchimento: procedimentoDossie("documentos.ler")
       .input(z.object({ id: uuid }))
       .query(({ ctx, input }) => regra(() => dossies.preenchimento(ctx.tenantId, input.id))),
-    aplicarPreenchimento: procedimentoComPermissao("documentos.enviar")
+    aplicarPreenchimento: procedimentoDossie("documentos.enviar")
       .input(
         z
           .object({
@@ -445,7 +521,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         );
         return { aplicados: r.aplicados, versaoRegistro: r.dossie.versaoRegistro };
       }),
-    minuta: procedimentoComPermissao("documentos.ler")
+    minuta: procedimentoDossie("documentos.ler")
       .input(z.object({ id: uuid }))
       .query(({ ctx, input }) =>
         regra(() =>
@@ -467,19 +543,52 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       email: z.string().trim().max(200).nullable().optional(),
     })
     .strict();
+  const autorizarEnvelope = async (ctx: ContextoPlataforma & { tenantId: string }, id: string) => {
+    if (!tem(ctx, "documentos.ler"))
+      throw new TRPCError({ code: "FORBIDDEN", message: "Acesso exige documentos.ler." });
+    if (acessoFinanceiro(ctx)) return;
+    const env = await regra(() => comAssinatura().detalhar(ctx.tenantId, id));
+    if (env.sigilosoFinanceiro === true)
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Envelope financeiro exige revisão documental ou análise de crédito.",
+      });
+    if (env.documentoId) {
+      const doc = await regra(() => servico.obter(ctx.tenantId, env.documentoId as string));
+      if (!podeAbrir(ctx.permissoes, doc.tipo).ok)
+        throw new TRPCError({ code: "FORBIDDEN", message: "Envelope financeiro com acesso restrito." });
+    }
+    if (env.dossieId) {
+      await autorizarDossieFinanceiro(ctx, env.dossieId);
+      if (
+        env.sigilosoFinanceiro === undefined &&
+        (await dossies.obter(ctx.tenantId, env.dossieId)).dossie.jornada === "captacao_locacao"
+      )
+        throw new TRPCError({ code: "FORBIDDEN", message: "Envelope legado de locação exige revisão financeira." });
+    }
+  };
+  const procedimentoEnvelope = (permissao: string) =>
+    procedimentoComPermissao(permissao).use(async ({ ctx, getRawInput, next }) => {
+      const raw = await getRawInput();
+      if (raw && typeof raw === "object" && "id" in raw && uuid.safeParse(raw.id).success)
+        await autorizarEnvelope(ctx, raw.id as string);
+      return next();
+    });
+
   const envelopesRouter = router({
-    situacao: procedimentoComPermissao("documentos.ler").query(async ({ ctx }) => ({
+    situacao: procedimentoEnvelope("documentos.ler").query(async ({ ctx }) => ({
       ligada: !!assinaturas,
+      novosEnvelopesHabilitados: !!assinaturas?.novosEnvelopesHabilitados,
       envioPorEmail: assinaturas ? await assinaturas.envioPorEmail(ctx.tenantId) : false,
-      certificado: assinaturas?.certificadoInfo ?? null,
+      certificado: assinaturas ? await assinaturas.certificadoInfo(ctx.tenantId) : null,
     })),
-    listar: procedimentoComPermissao("documentos.ler")
+    listar: procedimentoEnvelope("documentos.ler")
       .input(z.object({ dossieId: uuid.optional() }).optional())
       .query(({ ctx, input }) => regra(() => comAssinatura().listar(ctx.tenantId, input ?? {}))),
-    detalhar: procedimentoComPermissao("documentos.ler")
+    detalhar: procedimentoEnvelope("documentos.ler")
       .input(z.object({ id: uuid }))
       .query(({ ctx, input }) => regra(() => comAssinatura().detalhar(ctx.tenantId, input.id))),
-    criar: procedimentoComPermissao("documentos.enviar")
+    criar: procedimentoEnvelope("documentos.enviar")
       .input(
         z
           .object({
@@ -494,10 +603,14 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           .strict(),
       )
       .mutation(async ({ ctx, input }) => {
+        if (!tem(ctx, "documentos.ler"))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Acesso exige documentos.ler." });
         const { usarMinuta, ...e } = input;
         let textoMinuta: string | null = null;
+        let sigilosoFinanceiro = false;
         if (usarMinuta) {
           if (!e.dossieId) throw new TRPCError({ code: "BAD_REQUEST", message: "A minuta vem de um dossiê." });
+          await autorizarDossieFinanceiro(ctx, e.dossieId);
           const m = await regra(() =>
             dossies.minuta(
               ctx.tenantId,
@@ -506,30 +619,37 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
             ),
           );
           textoMinuta = m.texto;
+          const origem = await dossies.obter(ctx.tenantId, e.dossieId as string);
+          sigilosoFinanceiro = Object.values(origem.dossie.ficha.bancario).some((valor) => valor.trim());
         }
         if (e.documentoId) {
           const doc = await regra(() => servico.obter(ctx.tenantId, e.documentoId as string));
           if (!podeAbrir(ctx.permissoes, doc.tipo).ok)
             throw new TRPCError({ code: "FORBIDDEN", message: "Acesso negado a este documento." });
         }
-        return regra(() => comAssinatura().criar(ctx.tenantId, autor(ctx), { ...e, texto: textoMinuta }));
+        return regra(() =>
+          comAssinatura().criar(ctx.tenantId, autor(ctx), { ...e, texto: textoMinuta, sigilosoFinanceiro }),
+        );
       }),
-    novoLink: procedimentoComPermissao("documentos.enviar")
+    novoLink: procedimentoEnvelope("documentos.enviar")
       .input(z.object({ id: uuid, signatarioId: uuid }))
       .mutation(({ ctx, input }) =>
         regra(() => comAssinatura().novoLink(ctx.tenantId, autor(ctx), input.id, input.signatarioId)),
       ),
-    codigoPresencial: procedimentoComPermissao("documentos.enviar")
+    codigoPresencial: procedimentoEnvelope("documentos.enviar")
       .input(z.object({ id: uuid, signatarioId: uuid }))
       .mutation(({ ctx, input }) =>
         regra(() => comAssinatura().codigoPresencial(ctx.tenantId, autor(ctx), input.id, input.signatarioId)),
       ),
-    cancelar: procedimentoComPermissao("documentos.enviar")
+    cancelar: procedimentoEnvelope("documentos.enviar")
       .input(z.object({ id: uuid, motivo: z.string().trim().max(300) }))
       .mutation(({ ctx, input }) =>
         regra(() => comAssinatura().cancelar(ctx.tenantId, autor(ctx), input.id, input.motivo)),
       ),
-    baixar: procedimentoComPermissao("documentos.ler")
+    finalizar: procedimentoEnvelope("documentos.enviar")
+      .input(z.object({ id: uuid }))
+      .mutation(({ ctx, input }) => regra(() => comAssinatura().finalizar(ctx.tenantId, input.id))),
+    baixar: procedimentoEnvelope("documentos.ler")
       .input(z.object({ id: uuid, qual: z.enum(["original", "final"]) }))
       .mutation(async ({ ctx, input }) => {
         const r = await regra(() => comAssinatura().arquivoInterno(ctx.tenantId, input.id, input.qual));
@@ -541,7 +661,52 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       }),
   });
 
+  const comCertificados = () => {
+    if (!certificados)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Cofre de certificados não configurado." });
+    return certificados;
+  };
+  const certificadoRouter = router({
+    situacao: procedimentoComPermissao("documentos.ler").query(async ({ ctx }) =>
+      certificados
+        ? { ligado: true, ...(await certificados.situacao(ctx.tenantId)) }
+        : { ligado: false, origem: null, certificado: null, situacao: "ausente" as const, historico: [] },
+    ),
+    enviar: procedimentoComPermissao("documentos.administrar")
+      .input(
+        z
+          .object({
+            nomeArquivo: z
+              .string()
+              .trim()
+              .regex(/\.(pfx|p12)$/i, "Envie o arquivo .pfx ou .p12."),
+            conteudoBase64: z
+              .string()
+              .max(Math.ceil((LIMITE_PFX_BYTES * 4) / 3) + 8)
+              .regex(/^[A-Za-z0-9+/]*={0,2}$/),
+            senha: z.string().min(1).max(200),
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const info = await regra(() =>
+          comCertificados().enviar(
+            ctx.tenantId,
+            autor(ctx),
+            new Uint8Array(Buffer.from(input.conteudoBase64, "base64")),
+            input.senha,
+          ),
+        );
+        await ctx.eventos.publicar("documentos.certificado.atualizado", ctx.tenantId, { validoAte: info.validoAte });
+        return info;
+      }),
+    remover: procedimentoComPermissao("documentos.administrar")
+      .input(z.object({ motivo: z.string().trim().max(300) }).strict())
+      .mutation(({ ctx, input }) => regra(() => comCertificados().remover(ctx.tenantId, autor(ctx), input.motivo))),
+  });
+
   const documentosRouter = router({
+    certificado: certificadoRouter,
     dossies: dossiesRouter,
     envelopes: envelopesRouter,
     resumo: procedimentoComPermissao("documentos.ler").query(async ({ ctx }) => {
@@ -709,6 +874,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     dossies,
     /** Serviço das rotas públicas de assinatura e verificação (a API liga em /assinar e /verificar-assinatura). */
     assinaturas,
+    certificados,
     situacao,
     router: documentosRouter,
     modulo: definirModulo({
@@ -722,6 +888,21 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       router: documentosRouter,
       iniciar({ servicos }) {
         if (!servicos.existe(NOME_SERVICO_DOCUMENTOS)) servicos.registrar(NOME_SERVICO_DOCUMENTOS, situacao);
+        if (!servicos.existe(NOME_SERVICO_DOSSIE_CAPTACAO)) {
+          servicos.registrar<ServicoDossieCaptacao>(NOME_SERVICO_DOSSIE_CAPTACAO, {
+            async abrir(ctx, origem) {
+              if (
+                !ctx.tenantId ||
+                !ctx.usuarioId ||
+                !["documentos.enviar", "documentos.ler", "crm.comercial.gravar"].every(
+                  (p) => ctx.permissoes.has("*") || ctx.permissoes.has(p),
+                )
+              )
+                throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para continuar no dossiê." });
+              return dossies.abrirCaptacao(ctx.tenantId, ctx.usuarioId, origem);
+            },
+          });
+        }
       },
     }),
   };

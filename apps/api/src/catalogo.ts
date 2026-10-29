@@ -71,6 +71,8 @@ import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plata
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
 import { opcoesPoolBanco } from "./capacidade-banco.ts";
+import { lerChavesAnteriores } from "./chaves-versionadas.ts";
+import { criarCofreCertificado } from "./cofre-certificado.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
@@ -935,7 +937,7 @@ export const canais = criarModuloCanais({
 /**
  * Leitura de documentos por modelo de visão: DOCUMENTOS_LEITOR="vertex:<projeto>/<região>:<modelo>" (Gemini na
  * Vertex AI do próprio GCP, conta de serviço) ou "compativel:https://servidor/v1:<modelo>" (modelo aberto nosso).
- * O PDF ou a foto vai direto ao modelo, sem o Cérebro: documento pessoal não entra em rastros de IA.
+ * O conteúdo vai direto ao modelo; o Cérebro recebe apenas limites, tokens e custo, sem documento nem resultado.
  */
 const configLeitorDocumentos = lerConfigLeitorImagem(
   process.env.DOCUMENTOS_LEITOR,
@@ -945,7 +947,8 @@ const leitorDocumentos = configLeitorDocumentos ? criarLeitorImagem(configLeitor
 
 /** Certificado e-CNPJ A1 (ICP-Brasil) da imobiliária para o selo dos PDFs assinados; aberto uma vez e guardado. */
 let certificadoEmpresa: ReturnType<typeof carregarCertificado> | null | undefined;
-const certificadoAssinatura = () => {
+const certificadoAssinatura = async (tenant: string) => {
+  if (!(await siteDoTenant(tenant))) return null;
   if (certificadoEmpresa === undefined) {
     try {
       certificadoEmpresa = process.env.DOCUMENTOS_CERT_P12_B64
@@ -963,7 +966,10 @@ const siteDoTenant = async (tenant: string) => {
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   return site?.tenantId === tenant ? site : null;
 };
-const segredoAssinatura = process.env.ASSINATURA_PIMENTA ?? process.env.PAINEL_SEGREDO;
+const chaveAssinaturaDedicada = process.env.ASSINATURA_PIMENTA?.trim();
+const segredoAssinatura = chaveAssinaturaDedicada || process.env.PAINEL_SEGREDO;
+const derivarChaveAssinatura = (segredo: string) =>
+  createHmac("sha256", segredo).update("assinatura-eletronica").digest("hex");
 
 export const documentos = criarModuloDocumentos({
   repositorio: registros("documentos"),
@@ -973,15 +979,50 @@ export const documentos = criarModuloDocumentos({
     : undefined,
   extrator: leitorDocumentos
     ? criarExtratorVisao(
-        (instrucao, conteudo, mime) => leitorDocumentos.ler(instrucao, conteudo, mime, { maxTokens: 8192 }),
+        (instrucao, conteudo, mime, contexto) =>
+          ia.cerebro.executarPrivado(
+            {
+              tenantId: contexto.tenantId,
+              empresaId: contexto.empresaId,
+              tarefa: "leitura_documentos",
+              modeloId: configLeitorDocumentos!.modelo,
+              tipo: configLeitorDocumentos!.tipo,
+              destino: configLeitorDocumentos!.destino,
+            },
+            async () => {
+              const r = await leitorDocumentos.lerComUso(instrucao, conteudo, mime, { maxTokens: 8192 });
+              return { valor: r.texto, tokensEntrada: r.tokensEntrada, tokensSaida: r.tokensSaida };
+            },
+          ),
         `visao:${leitorDocumentos.descricao}`,
       )
     : undefined,
   exemplo: process.env.NODE_ENV !== "production" && process.env.DOCUMENTOS_EXEMPLO !== "0",
   imobiliaria: { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+  // Certificado ICP-Brasil enviado pela tela (Documentos → Certificado ICP), guardado cifrado no banco.
+  cofreCertificado: criarCofreCertificado({
+    segredo: process.env.CERTIFICADO_SEGREDO,
+    chaveId: process.env.CERTIFICADO_CHAVE_ID,
+    segredoLegado: process.env.CERTIFICADO_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO,
+    anteriores: lerChavesAnteriores(process.env.CERTIFICADO_CHAVES_ANTERIORES),
+  }),
+  // Fora de produção aceita certificado de teste (autoassinado) para homologar o fluxo.
+  certificadoTeste: process.env.NODE_ENV !== "production" && process.env.AMBIENTE_IMPLANTACAO !== "producao",
   assinatura: segredoAssinatura
     ? {
-        pimenta: createHmac("sha256", segredoAssinatura).update("assinatura-eletronica").digest("hex"),
+        pimenta: derivarChaveAssinatura(segredoAssinatura),
+        chaveId: process.env.ASSINATURA_CHAVE_ID || (chaveAssinaturaDedicada ? "assinatura-v1" : "painel-legado"),
+        pimentaLegada:
+          (process.env.ASSINATURA_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO)
+            ? derivarChaveAssinatura((process.env.ASSINATURA_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO)!)
+            : undefined,
+        pimentasAnteriores: Object.fromEntries(
+          Object.entries(lerChavesAnteriores(process.env.ASSINATURA_CHAVES_ANTERIORES)).map(([id, chave]) => [
+            id,
+            derivarChaveAssinatura(chave),
+          ]),
+        ),
+        permitirNovos: (chaveAssinaturaDedicada?.length ?? 0) >= 32 || process.env.NODE_ENV === "test",
         urlPublica: async (tenant) =>
           (await siteDoTenant(tenant))?.urlPublica ?? process.env.SITE_URL_PUBLICA ?? "http://localhost:5173",
         certificado: certificadoAssinatura,

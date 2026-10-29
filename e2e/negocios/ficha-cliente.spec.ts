@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { confirmarLocalColeta, permitirColetaFicticia } from "../fixtures/coleta";
+import { confirmarLocalColeta, imagemDocumentoFicticio, permitirColetaFicticia } from "../fixtures/coleta";
 
 function pdfFicha() {
   const linhas = ["Objetivo: alugar", "Cidade: Tangara da Serra", "Orcamento maximo: R$ 2.200,00", "Quartos: 2"];
@@ -45,8 +45,10 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   const nome = `Cliente fictício CRM ${randomUUID().slice(0, 8)}`;
   await page.getByLabel("Nome do cliente", { exact: true }).fill(nome);
-  await page.getByLabel("Telefone do cliente", { exact: true }).fill("(65) 99999-0000");
-  await page.getByLabel("E-mail do cliente", { exact: true }).fill("cliente-ficticio@example.invalid");
+  await page
+    .getByLabel("Telefone do cliente", { exact: true })
+    .fill(`(65) 9${randomUUID().replace(/\D/g, "").padEnd(8, "0").slice(0, 8)}`);
+  await page.getByLabel("E-mail do cliente", { exact: true }).fill(`cliente-ficticio-${randomUUID()}@example.invalid`);
   await page.getByLabel("Cliente autorizou contato para este atendimento, confirmado pela equipe").check();
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
   await expect(page).toHaveURL(/cliente-360\/[0-9a-f-]{36}$/);
@@ -95,6 +97,47 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
     .click();
   await expect(page.getByLabel("UC Energisa", { exact: true })).toHaveValue("UC-ENERGIA-PRIVADA-FICTICIA");
   await page.getByRole("button", { name: "Cancelar edição" }).click();
+  if (info.project.name.startsWith("dossie-")) {
+    const urlFicha = page.url();
+    await page.getByRole("button", { name: "Continuar captação no dossiê", exact: true }).click();
+    const abrirDossie = page.getByRole("link", { name: "Abrir dossiê documental", exact: true });
+    await expect(abrirDossie).toBeVisible();
+    const hrefDossie = await abrirDossie.getAttribute("href");
+    await abrirDossie.click();
+    await expect(page.getByRole("heading", { name: /^Dossiê nº [1-9]\d* · Captação CRM/ })).toBeVisible();
+    await page.getByRole("button", { name: "Editar", exact: true }).click();
+    await expect(page.getByLabel("Nome completo", { exact: true }).first()).toHaveValue(
+      "Proprietário fictício interno",
+    );
+    await expect(page.getByLabel("UC de energia (Energisa)", { exact: true })).toHaveValue(
+      "UC-ENERGIA-PRIVADA-FICTICIA",
+    );
+    await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await page.getByRole("tab", { name: /^Documentos \(/ }).click();
+    const camera = page.getByLabel("Fotografar documento", { exact: true });
+    await expect(camera).toBeDisabled();
+    await page.getByRole("button", { name: "Confirmar localização", exact: true }).click();
+    await expect(camera).toBeEnabled();
+    await expect(camera).toHaveAttribute("capture", "environment");
+    await camera.setInputFiles({
+      name: "CNH proprietario.png",
+      mimeType: "image/png",
+      buffer: await imagemDocumentoFicticio(page),
+    });
+    await expect(page.locator(".dossie-resultado")).toContainText("importado");
+    await expect(camera).toBeDisabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      (page.viewportSize()?.width ?? 0) + 2,
+    );
+    await page.screenshot({ path: info.outputPath("dossie-coleta-com-gps.png"), fullPage: true });
+    await page.goto(urlFicha);
+    await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
+    await page.getByRole("button", { name: "Continuar captação no dossiê", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Abrir dossiê documental", exact: true })).toHaveAttribute(
+      "href",
+      hrefDossie!,
+    );
+  }
   const pessoaId = page.url().split("/").pop()!;
   const empresaId = await page.getByRole("combobox", { name: "Empresa do atendimento", exact: true }).inputValue();
   const publico = await request.get(

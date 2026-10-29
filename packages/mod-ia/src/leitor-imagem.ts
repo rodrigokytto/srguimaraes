@@ -40,6 +40,12 @@ export function lerConfigLeitorImagem(texto: string | undefined, chave?: string)
 export interface LeitorImagem {
   readonly descricao: string;
   /** PDF vai como arquivo; foto, como imagem. `maxTokens` aumenta a resposta (documentos longos). */
+  lerComUso(
+    instrucao: string,
+    dados: Uint8Array,
+    mime: string,
+    opcoes?: { maxTokens?: number },
+  ): Promise<{ texto: string; tokensEntrada: number; tokensSaida: number }>;
   ler(instrucao: string, dados: Uint8Array, mime: string, opcoes?: { maxTokens?: number }): Promise<string>;
 }
 
@@ -63,6 +69,9 @@ export function criarLeitorImagem(
   return {
     descricao: `${cfg.modelo} (${cfg.tipo === "vertex" ? "Vertex AI do GCP" : "servidor próprio"})`,
     async ler(instrucao, dados, mime, opcoes) {
+      return (await this.lerComUso(instrucao, dados, mime, opcoes)).texto;
+    },
+    async lerComUso(instrucao, dados, mime, opcoes) {
       modelo ??= resolver(cfg);
       const r = await generateText({
         model: await modelo,
@@ -82,7 +91,11 @@ export function criarLeitorImagem(
         maxRetries: 1,
         abortSignal: AbortSignal.timeout(opcoes?.maxTokens ? 180_000 : 90_000),
       });
-      return r.text;
+      const tokensEntrada = r.totalUsage.inputTokens,
+        tokensSaida = r.totalUsage.outputTokens;
+      if (tokensEntrada === undefined || tokensSaida === undefined)
+        throw new Error("O provedor não informou o uso da leitura privada.");
+      return { texto: r.text, tokensEntrada, tokensSaida };
     },
   };
 }

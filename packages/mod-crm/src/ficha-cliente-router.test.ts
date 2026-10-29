@@ -326,3 +326,43 @@ describe("rotina interna do assistente", () => {
     await expect(c.prepararAutorizacao({ ...base, empresaId: P, id: f.id, versao: 2 })).rejects.toThrow();
   });
 });
+
+describe("ponte declarada da captação para o dossiê", () => {
+  it("confere vínculo, permissão e versão sem encaminhar dados bancários", async () => {
+    const { chamar, servicos } = montar();
+    const c = chamar();
+    const chave = randomUUID();
+    await c.salvar({
+      empresaId: E,
+      pessoaId: P,
+      chave,
+      versao: 0,
+      dados: {
+        ...dados(),
+        captacao: {
+          ...dados().captacao,
+          financeiro: { banco: "Banco fictício privado", agencia: "1234", conta: "12345", pix: "pix-ficticio" },
+        },
+      },
+    });
+    const f = (await c.painel({ empresaId: E, pessoaId: P })).fichas[0]!;
+    const abrir = vi.fn(async (_ctx: unknown, _origem: unknown) => ({
+      id: randomUUID(),
+      criado: true,
+      versaoOrigemDivergente: false,
+    }));
+    servicos.registrar("documentos.dossie-captacao", { abrir });
+    const entrada = { empresaId: E, pessoaId: P, id: f.id, versao: f.versao };
+    await expect(
+      chamar(["crm.comercial.gravar", "pessoas.ler", "crm.ficha.captar"]).abrirDossie(entrada),
+    ).rejects.toThrow("central de documentos");
+    await expect(c.abrirDossie({ ...entrada, versao: f.versao + 1 })).rejects.toThrow("Ficha alterada");
+    await expect(c.abrirDossie({ ...entrada, empresaId: P })).rejects.toThrow("Cliente não disponível");
+    expect(abrir).not.toHaveBeenCalled();
+    await c.abrirDossie(entrada);
+    const origem = abrir.mock.calls[0]?.[1];
+    expect(origem).toMatchObject({ fichaId: f.id, empresaId: E, pessoaId: P, jornada: "captacao_locacao" });
+    expect(JSON.stringify(origem)).not.toContain("Banco fictício privado");
+    expect(JSON.stringify(origem)).not.toContain("pix-ficticio");
+  });
+});

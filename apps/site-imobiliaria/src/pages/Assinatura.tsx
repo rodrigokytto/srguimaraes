@@ -17,6 +17,8 @@ type Abertura = {
   signatarios: { nome: string; papel: string; estado: string }[];
   consentimento: { versao: string; texto: string };
   concluido: boolean;
+  pdfPronto: boolean;
+  finalizacaoPendente: boolean;
 };
 type Verificacao = {
   codigo: string;
@@ -59,7 +61,7 @@ const ESTADO: Record<string, string> = {
 };
 const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
 
-/** Página pública de assinatura: abre o PDF, pede o código e registra a assinatura eletrônica avançada. */
+/** Página pública de assinatura: abre o PDF, pede o código e registra a assinatura eletrônica com código e evidências. */
 export function AssinarDocumento() {
   const { token = "" } = useParams();
   const site = useSite();
@@ -125,12 +127,19 @@ export function AssinarDocumento() {
         Código do documento <strong>{d.codigo}</strong> · {d.paginas} página(s). Olá, {d.voce.nome}: você assina como{" "}
         <strong>{d.voce.papel}</strong>.
       </p>
-      <div className="assinatura-documento">
-        <a className="botao botao-contorno" href={`${base}/pdf`} target="_blank" rel="noopener">
-          <FileText aria-hidden="true" /> Abrir o documento {d.concluido ? "assinado" : "para leitura"}
-        </a>
-        <iframe title="Documento para assinatura" src={`${base}/pdf`} />
-      </div>
+      {d.finalizacaoPendente && (
+        <p role="status" className="nota">
+          Sua assinatura está registrada. O PDF final ainda está em preparação; a equipe precisa concluir esta etapa.
+        </p>
+      )}
+      {!d.finalizacaoPendente && !["cancelado", "recusado", "expirado"].includes(d.estado) && (
+        <div className="assinatura-documento">
+          <a className="botao botao-contorno" href={`${base}/pdf`} target="_blank" rel="noopener">
+            <FileText aria-hidden="true" /> Abrir o documento {d.concluido ? "assinado" : "para leitura"}
+          </a>
+          <iframe title="Documento para assinatura" src={`${base}/pdf`} />
+        </div>
+      )}
       {erro && (
         <p role="alert" className="assinatura-erro">
           {erro}
@@ -145,7 +154,9 @@ export function AssinarDocumento() {
         <p className="assinatura-ok">
           <CheckCircle2 aria-hidden="true" /> Você já assinou este documento.
           {d.concluido
-            ? " Todos assinaram: o arquivo acima já é a versão final."
+            ? d.pdfPronto
+              ? " Todos assinaram: o arquivo acima já é a versão final."
+              : " Todos assinaram; a finalização do arquivo está pendente."
             : ` Aguardando: ${d.aguardando.join(", ")}.`}
         </p>
       ) : d.estado !== "enviado" ? (
@@ -262,8 +273,8 @@ export function AssinarDocumento() {
         ))}
       </ul>
       <p className="nota">
-        Assinatura eletrônica avançada (Lei 14.063/2020, art. 4º, II). Registramos CPF, código, IP, navegador, data e
-        hora. Confira a autenticidade a qualquer momento em{" "}
+        Assinatura eletrônica com código e trilha de evidências (Lei 14.063/2020). Registramos CPF, código, IP,
+        navegador, data e hora. Confira a autenticidade a qualquer momento em{" "}
         <Link to={`/verificar-assinatura/${d.codigo}`}>verificar assinatura</Link>.
       </p>
     </div>
@@ -375,7 +386,7 @@ export function VerificarAssinatura() {
           </ul>
           <p className="nota">
             {r.seloIcp
-              ? `Selo ICP-Brasil de ${r.seloIcp.titular} (emitido por ${r.seloIcp.emissor}). Confira também no validador oficial: validar.iti.gov.br.`
+              ? `Assinatura digital da empresa ${r.seloIcp.titular} (emitida por ${r.seloIcp.emissor}). A cadeia ICP-Brasil não foi validada pela plataforma; confira no validador oficial: validar.iti.gov.br.`
               : "Documento sem selo ICP-Brasil."}
           </p>
           <p className="nota assinatura-hash">

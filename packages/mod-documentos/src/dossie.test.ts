@@ -1,6 +1,7 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import {
   type Antivirus,
@@ -24,6 +25,17 @@ import {
 const T = "00000000-0000-4000-8000-000000000001";
 const HOJE = "2026-10-28";
 const TUDO = [...PERMISSOES_DOCUMENTOS];
+
+const coleta = () => ({
+  origem: "arquivo" as const,
+  localizacao: { latitude: 0, longitude: 0, precisaoMetros: 10, obtidaEm: `${HOJE}T15:00:00Z` },
+});
+async function pdfImportacao(corpo: string) {
+  const d = await PDFDocument.create();
+  d.addPage();
+  d.setProducer(corpo);
+  return Buffer.from(await d.save({ useObjectStreams: false }));
+}
 
 /** CPF fictício válido (dígitos calculados), nunca dado real. */
 function gerarCpf(): string {
@@ -372,18 +384,25 @@ describe("dossiê pela API (criar, editar, salvar, importar, conferir, decidir)"
     const c = montar(extrator).chamar(TUDO);
     const d = await c.criar({ jornada: "captacao_venda", titulo: "Lote" });
     const s = await c.salvar({ id: d.id, versaoRegistro: d.versaoRegistro, alteracao: { partes: [dono] } });
-    const arquivo = (nome: string, corpo: string) => ({
+    const arquivo = async (nome: string, corpo: string) => ({
       nomeArquivo: nome,
       mime: "application/pdf" as const,
-      conteudoBase64: pdf(corpo).toString("base64"),
+      conteudoBase64: (await pdfImportacao(corpo)).toString("base64"),
+      coleta: coleta(),
     });
+    const semGps = { ...(await arquivo("teste.pdf", "teste")), coleta: undefined as never };
+    await expect(c.importar({ id: s.id, arquivos: [semGps] })).rejects.toThrow("coleta");
+    const antiga = await arquivo("CNH antiga.pdf", "antiga");
+    antiga.coleta.localizacao.obtidaEm = "2020-01-01T00:00:00Z";
+    const recusada = await c.importar({ id: s.id, arquivos: [antiga] });
+    expect(recusada[0]?.situacao).toBe("recusado");
     const r = await c.importar({
       id: s.id,
       arquivos: [
-        arquivo("CNH do proprietario.pdf", faker.string.alphanumeric(12)),
-        arquivo("matricula atualizada.pdf", `/Producer (iLovePDF) ${faker.string.alphanumeric(12)}`),
-        arquivo("scan001.pdf", faker.string.alphanumeric(12)),
-        arquivo("receita do oftalmologista.pdf", faker.string.alphanumeric(12)),
+        await arquivo("CNH do proprietario.pdf", faker.string.alphanumeric(12)),
+        await arquivo("matricula atualizada.pdf", `/Producer (iLovePDF) ${faker.string.alphanumeric(12)}`),
+        await arquivo("scan001.pdf", faker.string.alphanumeric(12)),
+        await arquivo("receita do oftalmologista.pdf", faker.string.alphanumeric(12)),
       ],
     });
     // Sem pista no nome, a IA lê o arquivo; dado de saúde é recusado já no recebimento.
@@ -396,11 +415,14 @@ describe("dossiê pela API (criar, editar, salvar, importar, conferir, decidir)"
     // A CNH foi lida pela IA e ainda aguarda revisão humana.
     expect(det.parecer.checklist.find((i) => i.chave === "identificacao")?.situacao).toBe("aguardando_revisao");
     // Arquivo sem classificação pode ser importado escolhendo o item; dado de saúde é recusado pela central.
-    const manual = await c.importar({ id: s.id, arquivos: [{ ...arquivo("scan002.pdf", "iptu"), item: "iptu" }] });
+    const manual = await c.importar({
+      id: s.id,
+      arquivos: [{ ...(await arquivo("scan002.pdf", "iptu")), item: "iptu" }],
+    });
     expect(manual[0]?.situacao).toBe("importado");
     const saude = await c.importar({
       id: s.id,
-      arquivos: [{ ...arquivo("receita do oftalmologista.pdf", "x"), item: "identificacao" }],
+      arquivos: [{ ...(await arquivo("receita do oftalmologista.pdf", "x")), item: "identificacao" }],
     });
     expect(saude[0]?.situacao).toBe("recusado");
   });
@@ -557,7 +579,12 @@ describe("preenchimento automático pela leitura dos documentos", () => {
     const r = await c.importar({
       id: s.id,
       arquivos: [
-        { nomeArquivo: "scan da ficha.pdf", mime: "application/pdf", conteudoBase64: pdf("ficha").toString("base64") },
+        {
+          nomeArquivo: "scan da ficha.pdf",
+          mime: "application/pdf",
+          conteudoBase64: (await pdfImportacao("ficha")).toString("base64"),
+          coleta: coleta(),
+        },
       ],
     });
     expect(r[0]).toMatchObject({ situacao: "importado", item: "ficha" });
@@ -584,4 +611,95 @@ describe("preenchimento automático pela leitura dos documentos", () => {
     expect(depois.dossie.ficha.imovel.matricula).toBe("12345");
     expect(JSON.stringify(depois.dossie.historico)).not.toContain(dono.cpf);
   });
+});
+
+describe("captação canônica do CRM", () => {
+  it("abre uma única vez, reutiliza arquivos sem reler IA e preserva edições", async () => {
+    let leituras = 0;
+    const { m } = montar({
+      nome: "teste",
+      extrair: async () => {
+        leituras++;
+        return { classificacao: "documento", campos: [] };
+      },
+    });
+    const pessoaId = faker.string.uuid(),
+      empresaId = faker.string.uuid(),
+      fichaId = faker.string.uuid();
+    const doc = await m.servico.enviar(
+      T,
+      "equipe",
+      {
+        pessoaId,
+        empresaId,
+        tipo: "cnh",
+        nomeArquivo: "CNH proprietario.pdf",
+        mime: "application/pdf",
+        coleta: coleta(),
+        processo: { tipo: "venda", id: fichaId },
+      },
+      await pdfImportacao("Fictício"),
+    );
+    const origem = {
+      fichaId,
+      versao: 1,
+      pessoaId,
+      empresaId,
+      jornada: "captacao_venda" as const,
+      titulo: "Captação CRM fictícia",
+      proprietario: { nome: "Pessoa fictícia", cpf: "", rg: "", profissao: "", telefone: "", endereco: "" },
+      imovel: { codigoImovel: "FICTICIO", endereco: "Endereço de teste", descricao: "", ucEnergia: "", ucAgua: "" },
+      valorPretendido: 1234.56,
+    };
+    const resultados = await Promise.all([
+      m.dossies.abrirCaptacao(T, "equipe", origem),
+      m.dossies.abrirCaptacao(T, "equipe", origem),
+    ]);
+    expect(new Set(resultados.map((r) => r.id)).size).toBe(1);
+    expect(resultados.filter((r) => r.criado)).toHaveLength(1);
+    const id = resultados[0]!.id;
+    let d = (await m.dossies.obter(T, id)).dossie;
+    expect(d.documentos.map((v) => v.documentoId)).toContain(doc.documento.id);
+    expect(d.ficha.condicoes.valor).toBe(123456);
+    expect(d.ficha.bancario.banco).toBe("");
+    expect(d.estado).toBe("rascunho");
+    await m.dossies.salvar(T, "equipe", id, d.versaoRegistro, { imovel: { endereco: "Conferido depois" } });
+    const repetido = await m.dossies.abrirCaptacao(T, "equipe", { ...origem, versao: 2 });
+    expect(repetido).toMatchObject({ id, criado: false, versaoOrigemDivergente: true });
+    d = (await m.dossies.obter(T, id)).dossie;
+    expect(d.ficha.imovel.endereco).toBe("Conferido depois");
+    expect(leituras).toBe(0);
+    const outraEmpresa = await m.dossies.abrirCaptacao(T, "equipe", { ...origem, empresaId: faker.string.uuid() });
+    expect(outraEmpresa.id).not.toBe(id);
+    expect((await m.dossies.obter(T, outraEmpresa.id)).dossie.documentos).toHaveLength(0);
+    const outroTenant = await m.dossies.abrirCaptacao(faker.string.uuid(), "equipe", origem);
+    expect(outroTenant.id).not.toBe(id);
+  });
+});
+
+it("dossiê com banco exige a mesma permissão dos documentos financeiros, inclusive em minutas e alterações", async () => {
+  const { chamar } = montar(),
+    admin = chamar(TUDO),
+    operacional = chamar(["documentos.ler", "documentos.enviar"]);
+  const d = await admin.criar({ jornada: "captacao_locacao", titulo: "Captação fictícia restrita" });
+  await expect(operacional.detalhar({ id: d.id })).resolves.toBeTruthy();
+  await expect(
+    operacional.salvar({
+      id: d.id,
+      versaoRegistro: d.versaoRegistro,
+      alteracao: { bancario: { banco: "BANCO-PRIVADO-FICTICIO" } },
+    }),
+  ).rejects.toThrow("financeir");
+  const salvo = await admin.salvar({
+    id: d.id,
+    versaoRegistro: d.versaoRegistro,
+    alteracao: { bancario: { banco: "BANCO-PRIVADO-FICTICIO", conta: "CONTA-PRIVADA-FICTICIA" } },
+  });
+  await expect(operacional.detalhar({ id: d.id })).rejects.toThrow("financeir");
+  await expect(operacional.minuta({ id: d.id })).rejects.toThrow("financeir");
+  await expect(operacional.preenchimento({ id: d.id })).rejects.toThrow("financeir");
+  await expect(
+    operacional.arquivar({ id: d.id, versaoRegistro: salvo.versaoRegistro, motivo: "Teste" }),
+  ).rejects.toThrow("financeir");
+  expect((await admin.detalhar({ id: d.id })).dossie.ficha.bancario.banco).toBe("BANCO-PRIVADO-FICTICIO");
 });

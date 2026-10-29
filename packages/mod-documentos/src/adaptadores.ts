@@ -117,6 +117,7 @@ export interface ExtratorDocumentos {
   readonly nome: string;
   extrair(entrada: {
     tenantId: string;
+    empresaId?: string;
     tipo: TipoDocumento;
     mime: Mime;
     conteudo: Uint8Array;

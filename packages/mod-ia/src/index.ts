@@ -307,7 +307,7 @@ export function criarModuloIA(config: ConfigModuloIA) {
       try {
         return await governanca.motivoLimite(tenantId, empresaId);
       } catch {
-        return null;
+        return "Controle de orçamento indisponível. Tente novamente após conferir a governança.";
       }
     },
     observar: async (evento) => {

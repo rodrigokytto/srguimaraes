@@ -235,8 +235,7 @@ export async function lerArquivoFicha(
         const pagina = await doc.getPage(i);
         const conteudo = await pagina.getTextContent();
         const textoPagina = conteudo.items.map((item) => ("str" in item ? item.str : "")).join(" ");
-        texto +=
-          conteudo.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "")).join("") + "\n";
+        texto += `${conteudo.items.map((item) => ("str" in item ? `${item.str}${item.hasEOL ? "\n" : " "}` : "")).join("")}\n`;
         if (textoPagina.trim().length < 20) {
           if (doc.numPages > 5)
             throw new Error(

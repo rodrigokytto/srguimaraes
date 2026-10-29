@@ -175,6 +175,93 @@ export class CerebroIA {
     this.deps = deps;
   }
 
+  /** Aplica rota, limites e custo sem receber ou persistir conteúdo de documentos privados. */
+  async executarPrivado<T>(
+    pedido: {
+      tenantId: string;
+      empresaId?: string;
+      tarefa: string;
+      modeloId: string;
+      tipo: ConfigProvedor["tipo"];
+      destino: string;
+    },
+    executar: () => Promise<{ valor: T; tokensEntrada: number; tokensSaida: number }>,
+  ): Promise<T> {
+    const rota = await this.rotaDe(pedido.tenantId, pedido.tarefa);
+    if (rota.principal.modeloId !== pedido.modeloId)
+      throw new Error("O modelo de documentos difere da rota aprovada no Cérebro.");
+    const disponivel = await this.disponivel(pedido.tenantId, rota.principal);
+    if (!disponivel.ok) throw new Error("O provedor da leitura privada está pausado ou sem orçamento.");
+    const p = disponivel.provedor;
+    if (
+      p.tipo !== pedido.tipo ||
+      (p.tipo === "vertex" ? p.segredoRef !== pedido.destino : p.baseURL !== pedido.destino)
+    )
+      throw new Error("O destino de documentos difere do provedor aprovado no Cérebro.");
+    if (!this.deps.precos[pedido.modeloId])
+      throw new Error("Cadastre o preço do modelo no Cérebro antes da leitura privada.");
+    const motivo = await this.deps.limiteEmpresa?.(pedido.tenantId, pedido.empresaId);
+    if (motivo) throw new Error("O orçamento da empresa bloqueou a leitura privada.");
+    const inicio = (this.deps.agora ?? Date.now)();
+    let resultado: { valor: T; tokensEntrada: number; tokensSaida: number };
+    try {
+      resultado = await executar();
+    } catch {
+      await this.deps.registrarUso({
+        tenantId: pedido.tenantId,
+        empresaId: pedido.empresaId,
+        tarefa: pedido.tarefa,
+        provedorId: p.id,
+        modeloId: pedido.modeloId,
+        tokensEntrada: 0,
+        tokensSaida: 0,
+        custoCentavos: 0,
+        ms: (this.deps.agora ?? Date.now)() - inicio,
+        sucesso: false,
+        erro: "Leitura privada indisponível; consumo não confirmado.",
+        usouReserva: false,
+      });
+      throw new Error("Leitura privada indisponível. O conteúdo não foi registrado no Cérebro.");
+    }
+    if (![resultado.tokensEntrada, resultado.tokensSaida].every((n) => Number.isSafeInteger(n) && n >= 0))
+      throw new Error("Uso de tokens inválido na leitura privada.");
+    const custo = this.custoExato(pedido.modeloId, resultado.tokensEntrada, resultado.tokensSaida);
+    const fim = (this.deps.agora ?? Date.now)();
+    await this.deps.registrarUso({
+      tenantId: pedido.tenantId,
+      empresaId: pedido.empresaId,
+      tarefa: pedido.tarefa,
+      provedorId: p.id,
+      modeloId: pedido.modeloId,
+      tokensEntrada: resultado.tokensEntrada,
+      tokensSaida: resultado.tokensSaida,
+      custoCentavos: Math.round(custo),
+      custoExatoCentavos: custo,
+      ms: fim - inicio,
+      sucesso: true,
+      usouReserva: false,
+    });
+    await this.observar({
+      tenantId: pedido.tenantId,
+      empresaId: pedido.empresaId,
+      tarefa: pedido.tarefa,
+      origem: "producao",
+      rota: "principal",
+      provedorId: p.id,
+      modeloId: pedido.modeloId,
+      tokensEntrada: resultado.tokensEntrada,
+      tokensSaida: resultado.tokensSaida,
+      custoExatoCentavos: custo,
+      inicioEm: inicio,
+      fimEm: fim,
+      sucesso: true,
+      entrada: "[Documento privado: conteúdo não registrado]",
+      saida: "[Extração privada: resultado não registrado]",
+      bloqueado: false,
+    });
+    return resultado.valor;
+  }
+
   /** Rota efetiva da tarefa para o tenant. */
   async rotaDe(tenantId: string, tarefa: string): Promise<RotaTarefa> {
     const efetiva = this.deps.resolverRota ? await this.deps.resolverRota(tenantId, tarefa) : undefined;

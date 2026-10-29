@@ -6,6 +6,7 @@ import {
   CODIGO_ENVIOS,
   CODIGO_TENTATIVAS,
   CODIGO_VALIDADE_MS,
+  CONSENTIMENTO_LEGADO,
   codigoConfere,
   conferirAberto,
   ErroAssinatura,
@@ -39,7 +40,8 @@ import {
 import { contarPaginas, gerarPdfTexto, montarPdfFinal } from "./assinatura-pdf.ts";
 import type { CertificadoCarregado } from "./selo-icp.ts";
 import { selarPdf } from "./selo-icp.ts";
-import { type Documento, ErroDocumentos, type ServicoDocumentos } from "./servico.ts";
+import { aptoUsoDecisivo, type Documento, ErroDocumentos, type ServicoDocumentos } from "./servico.ts";
+import { DEFINICAO_TIPO } from "./tipos.ts";
 import { cpfValido } from "./validacao.ts";
 
 export interface Signatario {
@@ -64,6 +66,10 @@ export interface Signatario {
   motivoRecusa: string | null;
 }
 export interface Envelope {
+  sigilosoFinanceiro?: boolean;
+  /** Ausente somente em envelopes anteriores à separação da chave. */
+  chaveId?: string;
+  consentimento?: { versao: string; texto: string };
   id: string;
   codigo: string;
   empresaId: string | null;
@@ -77,7 +83,7 @@ export interface Envelope {
   final: {
     chave: string;
     sha256: string;
-    seloIcp: { titular: string; emissor: string; validoAte: string } | null;
+    seloIcp: { titular: string; emissor: string; validoAte: string; icpBrasilValidada?: boolean } | null;
   } | null;
   signatarios: Signatario[];
   eventos: EventoAssinatura[];
@@ -89,6 +95,8 @@ export interface Envelope {
 }
 
 export interface EntradaEnvelope {
+  /** Classificação interna da minuta; o navegador não escolhe esta permissão. */
+  sigilosoFinanceiro?: boolean;
   titulo: string;
   dossieId?: string | null;
   /** Documento da central (PDF aprovado) ou texto da minuta gerada pelo dossiê. */
@@ -105,10 +113,14 @@ export interface DependenciasAssinatura {
   documentos: ServicoDocumentos;
   /** Pimenta dos hashes de CPF e código (segredo do serviço). */
   pimenta: string;
+  chaveId?: string;
+  pimentaLegada?: string;
+  pimentasAnteriores?: Readonly<Record<string, string>>;
+  permitirNovos?: boolean;
   /** Endereço público do site (para os links e o QR code). */
   urlPublica: (tenant: string) => Promise<string>;
   /** Certificado ICP-Brasil da empresa para o selo final; null quando não configurado. */
-  certificado?: () => CertificadoCarregado | null;
+  certificado?: (tenant: string) => CertificadoCarregado | null | Promise<CertificadoCarregado | null>;
   /** Envio do código por e-mail (SMTP da empresa). Sem ele, só o canal presencial funciona. */
   enviarEmail?: (tenant: string, para: string, assunto: string, texto: string) => Promise<void>;
   /** Se o envio de e-mail está configurado para a empresa (SMTP). Sem isto, vale a presença de enviarEmail. */
@@ -135,12 +147,16 @@ export function resumirEnvelope(e: Envelope) {
     codigo: formatarCodigo(e.codigo),
     titulo: e.titulo,
     dossieId: e.dossieId,
+    documentoId: e.documentoId,
+    sigilosoFinanceiro: e.sigilosoFinanceiro,
     estado: e.estado,
     ordem: e.ordem,
     expiraEm: e.expiraEm,
     paginas: e.original.paginas,
     sha256Original: e.original.sha256,
     sha256Final: e.final?.sha256 ?? null,
+    pdfPronto: !!e.final,
+    finalizacaoPendente: e.estado === "concluido" && !e.final,
     seloIcp: e.final?.seloIcp ?? null,
     signatarios: e.signatarios.map(publico),
     eventos: e.eventos.map(({ hash, hashAnterior, ...ev }) => ({ ...ev, hash: hash.slice(0, 12) })),
@@ -157,12 +173,26 @@ export class ServicoAssinaturas {
     this.d = d;
     this.agora = d.agora ?? (() => new Date());
   }
+  get novosEnvelopesHabilitados() {
+    return this.d.permitirNovos !== false;
+  }
+  private pimentaDo(e: Envelope): string {
+    if (!e.chaveId) return this.d.pimentaLegada ?? this.d.pimenta;
+    if (e.chaveId === (this.d.chaveId ?? "principal")) return this.d.pimenta;
+    const chave = this.d.pimentasAnteriores?.[e.chaveId];
+    if (!chave)
+      throw new ErroAssinatura(
+        "chave",
+        "Chave histórica de assinatura indisponível. A equipe precisa conferir a configuração.",
+      );
+    return chave;
+  }
   private iso() {
     return this.agora().toISOString();
   }
-  get certificadoInfo() {
+  async certificadoInfo(tenant: string) {
     try {
-      return this.d.certificado?.()?.info ?? null;
+      return (await this.d.certificado?.(tenant))?.info ?? null;
     } catch {
       return null;
     }
@@ -215,6 +245,8 @@ export class ServicoAssinaturas {
 
   /** Cria o envelope com o PDF (documento da central ou minuta) e devolve os links de assinatura uma única vez. */
   async criar(tenant: string, autor: string, entrada: EntradaEnvelope, empresaId: string | null = null) {
+    if (!this.novosEnvelopesHabilitados)
+      throw new ErroDocumentos("Configure uma chave dedicada de assinatura antes de criar novos envios.");
     const titulo = entrada.titulo.trim();
     if (titulo.length < 3) throw new ErroDocumentos("Dê um título ao documento.");
     if (!entrada.signatarios.length) throw new ErroDocumentos("Inclua ao menos um signatário.");
@@ -236,13 +268,20 @@ export class ServicoAssinaturas {
     }
     let pdf: Uint8Array;
     let nomeArquivo: string;
+    let sigilosoFinanceiro = entrada.sigilosoFinanceiro ?? false;
     if (entrada.documentoId) {
       const doc: Documento = await this.d.documentos.obter(tenant, entrada.documentoId);
+      sigilosoFinanceiro ||= DEFINICAO_TIPO[doc.tipo].categoria === "financeiro";
+      if (!aptoUsoDecisivo(doc))
+        throw new ErroDocumentos(
+          "O PDF precisa estar aprovado na revisão e com antivírus limpo antes de ir para assinatura.",
+        );
       const v = doc.versoes[doc.versoes.length - 1];
       if (!v?.chave || v.mime !== "application/pdf")
         throw new ErroDocumentos("Só um documento PDF disponível pode ir para assinatura.");
       const bytes = await this.d.armazenamento.ler(v.chave);
       if (!bytes) throw new ErroDocumentos("Arquivo não encontrado no armazenamento.");
+      if (sha256(bytes) !== v.sha256) throw new ErroDocumentos("O PDF não confere com a versão revisada.");
       pdf = bytes;
       nomeArquivo = v.nomeArquivo;
     } else if (entrada.texto?.trim()) {
@@ -289,6 +328,9 @@ export class ServicoAssinaturas {
     });
     let codigo = gerarCodigoEnvelope();
     const env: Envelope = {
+      sigilosoFinanceiro,
+      chaveId: this.d.chaveId ?? "principal",
+      consentimento: { versao: VERSAO_CONSENTIMENTO, texto: TEXTO_CONSENTIMENTO },
       id,
       codigo,
       empresaId,
@@ -340,6 +382,7 @@ export class ServicoAssinaturas {
       if (s.estado === "assinado") throw new ErroDocumentos("Este signatário já assinou.");
       await tx.salvar("assinatura_token", s.tokenHash, null, { revogado: true });
       s.tokenHash = hashToken(token);
+      s.codigo = null;
       await tx.salvar("assinatura_token", s.tokenHash, null, { envelopeId: id, signatarioId: s.id });
       this.evento(e, "link_renovado", autor, s.id);
       await this.gravarTx(tx, e);
@@ -357,7 +400,7 @@ export class ServicoAssinaturas {
       if (!s) throw new ErroDocumentos("Signatário não encontrado.", "nao_encontrado");
       if (s.canal !== "presencial") throw new ErroDocumentos("Este signatário recebe o código por e-mail.");
       s.codigo = {
-        hash: hashCodigo(this.d.pimenta, s.id, codigo),
+        hash: hashCodigo(this.pimentaDo(e), s.id, codigo),
         expiraEm: new Date(this.agora().getTime() + CODIGO_VALIDADE_MS).toISOString(),
         tentativas: 0,
       };
@@ -430,14 +473,24 @@ export class ServicoAssinaturas {
         podeAssinar: !expirado && e.estado === "enviado" && podeAssinarAgora(e.ordem, s, e.signatarios),
         aguardando: e.signatarios.filter((x) => x.estado !== "assinado").map((x) => mascararNome(x.nome)),
         signatarios: e.signatarios.map((x) => ({ nome: mascararNome(x.nome), papel: x.papel, estado: x.estado })),
-        consentimento: { versao: VERSAO_CONSENTIMENTO, texto: TEXTO_CONSENTIMENTO },
+        consentimento: e.consentimento ?? CONSENTIMENTO_LEGADO,
         concluido: e.estado === "concluido",
+        pdfPronto: !!e.final,
+        finalizacaoPendente: e.estado === "concluido" && !e.final,
       };
     });
   }
 
   async pdfPublico(tenant: string, token: string) {
     const { e } = await this.d.repositorio.transacao(tenant, (tx) => this.porToken(tx, token));
+    if (["cancelado", "recusado"].includes(e.estado))
+      throw new ErroAssinatura("acesso", "Acesso ao arquivo encerrado: documento cancelado ou recusado.");
+    if (e.estado === "enviado") conferirAberto(e, this.agora());
+    if (e.estado === "concluido" && !e.final)
+      throw new ErroAssinatura(
+        "finalizacao",
+        "O PDF assinado está em preparação. A equipe precisa concluir a finalização.",
+      );
     const ref = e.final ?? e.original;
     const bytes = await this.d.armazenamento.ler(ref.chave);
     if (!bytes) throw new ErroAssinatura("arquivo", "Arquivo indisponível.");
@@ -448,6 +501,8 @@ export class ServicoAssinaturas {
   }
 
   async enviarCodigo(tenant: string, token: string) {
+    if (!(await this.envioPorEmail(tenant)) || !this.d.enviarEmail)
+      throw new ErroAssinatura("email", "Envio por e-mail indisponível. A equipe precisa conferir a configuração.");
     const codigo = gerarCodigoUnico();
     const envio = await this.d.repositorio.transacao(tenant, async (tx) => {
       const { e, s } = await this.porToken(tx, token);
@@ -457,21 +512,39 @@ export class ServicoAssinaturas {
       if (s.enviosCodigo >= CODIGO_ENVIOS)
         throw new ErroAssinatura("limite", "Limite de envios do código atingido. Fale com o corretor.");
       s.codigo = {
-        hash: hashCodigo(this.d.pimenta, s.id, codigo),
+        hash: hashCodigo(this.pimentaDo(e), s.id, codigo),
         expiraEm: new Date(this.agora().getTime() + CODIGO_VALIDADE_MS).toISOString(),
         tentativas: 0,
       };
       s.enviosCodigo += 1;
-      this.evento(e, "codigo_enviado", "sistema", s.id, { canal: "email" });
+      this.evento(e, "codigo_preparado", "sistema", s.id, { canal: "email" });
       await this.gravarTx(tx, e);
-      return { email: s.email, titulo: e.titulo };
+      return { email: s.email, titulo: e.titulo, id: e.id, signatarioId: s.id, hash: s.codigo.hash };
     });
-    await this.d.enviarEmail?.(
-      tenant,
-      envio.email,
-      "Código para assinar o documento",
-      `Seu código para assinar "${envio.titulo}" é ${codigo}. Ele vale por ${CODIGO_VALIDADE_MS / 60_000} minutos. Se você não pediu, ignore esta mensagem.`,
-    );
+    let enviado = false;
+    try {
+      await this.d.enviarEmail(
+        tenant,
+        envio.email,
+        "Código para assinar o documento",
+        `Seu código para assinar "${envio.titulo}" é ${codigo}. Ele vale por ${CODIGO_VALIDADE_MS / 60_000} minutos. Se você não pediu, ignore esta mensagem.`,
+      );
+      enviado = true;
+    } catch {
+      throw new ErroAssinatura(
+        "email",
+        "Não foi possível enviar o código. A equipe precisa conferir o e-mail configurado.",
+      );
+    } finally {
+      await this.d.repositorio.transacao(tenant, async (tx) => {
+        const e = await this.obterTx(tx, envio.id),
+          s = e.signatarios.find((x) => x.id === envio.signatarioId);
+        if (!s || s.codigo?.hash !== envio.hash) return;
+        if (!enviado) s.codigo = null;
+        this.evento(e, enviado ? "codigo_enviado" : "codigo_falha_envio", "sistema", s.id, { canal: "email" });
+        await this.gravarTx(tx, e);
+      });
+    }
     return { emailMascarado: mascararEmail(envio.email) };
   }
 
@@ -490,7 +563,10 @@ export class ServicoAssinaturas {
           "ordem",
           s.estado === "assinado" ? "Você já assinou este documento." : "Ainda não é a sua vez de assinar.",
         );
-      if (hashCpf(this.d.pimenta, a.cpf) !== s.cpfHash) {
+      if (s.codigo && s.codigo.tentativas >= CODIGO_TENTATIVAS)
+        return { erro: "Tentativas esgotadas. Peça um novo código." };
+      if (hashCpf(this.pimentaDo(e), a.cpf) !== s.cpfHash) {
+        if (s.codigo) s.codigo.tentativas += 1;
         this.evento(e, "cpf_nao_confere", "signatario", s.id, { ip: rede.ip });
         await this.gravarTx(tx, e);
         return { erro: "O CPF informado não é o do signatário deste link." };
@@ -498,7 +574,7 @@ export class ServicoAssinaturas {
       if (!s.codigo || Date.parse(s.codigo.expiraEm) < this.agora().getTime())
         return { erro: "Código expirado ou não solicitado. Peça um novo código." };
       if (s.codigo.tentativas >= CODIGO_TENTATIVAS) return { erro: "Tentativas esgotadas. Peça um novo código." };
-      if (!codigoConfere(this.d.pimenta, s.codigo.hash, s.id, a.codigo.trim())) {
+      if (!codigoConfere(this.pimentaDo(e), s.codigo.hash, s.id, a.codigo.trim())) {
         s.codigo.tentativas += 1;
         this.evento(e, "codigo_incorreto", "signatario", s.id, { tentativas: s.codigo.tentativas });
         await this.gravarTx(tx, e);
@@ -525,15 +601,27 @@ export class ServicoAssinaturas {
       this.evento(e, "assinado", "signatario", s.id, {
         evidencia: s.evidencia,
         ip: s.ip,
-        consentimento: VERSAO_CONSENTIMENTO,
+        consentimento: (e.consentimento ?? CONSENTIMENTO_LEGADO).versao,
       });
       e.estado = estadoDoEnvelope(e.estado, e.signatarios);
       await this.gravarTx(tx, e);
       return { erro: null, concluido: e.estado === "concluido", id: e.id };
     });
     if (resultado.erro) throw new ErroAssinatura("validacao", resultado.erro);
-    if (resultado.concluido) await this.finalizar(tenant, resultado.id ?? "");
-    return { assinado: true, concluido: !!resultado.concluido };
+    let pdfPronto = false;
+    if (resultado.concluido) {
+      try {
+        pdfPronto = !!(await this.finalizar(tenant, resultado.id ?? "")).sha256Final;
+      } catch {
+        /* Consentimento permanece gravado; a equipe pode retomar somente a finalização. */
+      }
+    }
+    return {
+      assinado: true,
+      concluido: !!resultado.concluido,
+      pdfPronto,
+      finalizacaoPendente: !!resultado.concluido && !pdfPronto,
+    };
   }
 
   async recusar(tenant: string, token: string, motivo: string, rede: { ip: string | null }) {
@@ -560,12 +648,17 @@ export class ServicoAssinaturas {
     if (!original) throw new ErroDocumentos("Original não encontrado no armazenamento.");
     let cert: CertificadoCarregado | null = null;
     try {
-      cert = this.d.certificado?.() ?? null;
+      cert = (await this.d.certificado?.(tenant)) ?? null;
     } catch {
       cert = null;
     }
     const seloIcp = cert
-      ? { titular: cert.info.titular, emissor: cert.info.emissor, validoAte: cert.info.validoAte }
+      ? {
+          titular: cert.info.titular,
+          emissor: cert.info.emissor,
+          validoAte: cert.info.validoAte,
+          icpBrasilValidada: false,
+        }
       : null;
     const concluidoEm = this.iso();
     let pdf = await montarPdfFinal(original, {
@@ -593,15 +686,23 @@ export class ServicoAssinaturas {
         local: "Brasil",
         contato: await this.urlVerificacao(tenant, e.codigo),
       });
-    const chave = `${tenant}/assinaturas/${id}/final.pdf`;
+    const chave = `${tenant}/assinaturas/${id}/final-${randomUUID()}.pdf`;
     await this.d.armazenamento.gravar(chave, pdf, "application/pdf");
-    return this.d.repositorio.transacao(tenant, async (tx) => {
-      const atual = await this.obterTx(tx, id);
-      atual.final = { chave, sha256: sha256(pdf), seloIcp };
-      this.evento(atual, "finalizado", "sistema", null, { sha256Final: atual.final.sha256, seloIcp: !!seloIcp });
-      await this.gravarTx(tx, atual);
-      return resumirEnvelope(atual);
-    });
+    let usado = false;
+    try {
+      return await this.d.repositorio.transacao(tenant, async (tx) => {
+        const atual = await this.obterTx(tx, id);
+        if (atual.final) return resumirEnvelope(atual);
+        if (atual.estado !== "concluido") throw new ErroDocumentos("O envio mudou durante a finalização.");
+        atual.final = { chave, sha256: sha256(pdf), seloIcp };
+        this.evento(atual, "finalizado", "sistema", null, { sha256Final: atual.final.sha256, seloIcp: !!seloIcp });
+        await this.gravarTx(tx, atual);
+        usado = true;
+        return resumirEnvelope(atual);
+      });
+    } finally {
+      if (!usado) await this.d.armazenamento.remover(chave).catch(() => undefined);
+    }
   }
 
   /** Verificação pública pelo código impresso no documento (sem login). */
@@ -622,6 +723,8 @@ export class ServicoAssinaturas {
       criadoEm: e.criadoEm,
       sha256Original: e.original.sha256,
       sha256Final: e.final?.sha256 ?? null,
+      pdfPronto: !!e.final,
+      finalizacaoPendente: e.estado === "concluido" && !e.final,
       seloIcp: e.final?.seloIcp ?? null,
       cadeiaIntegra: cadeia.valida,
       signatarios: e.signatarios.map((s) => ({

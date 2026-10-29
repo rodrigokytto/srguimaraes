@@ -1,6 +1,6 @@
 /**
  * Leitura de documento por modelo de visão (Gemini na Vertex AI do GCP ou modelo aberto servido por nós),
- * direto no PDF ou na foto, sem passar pelo Cérebro (documento pessoal não entra em rastros de IA).
+ * direto no PDF ou na foto. A API aplica limites e contabilização do Cérebro sem registrar conteúdo pessoal.
  *
  * Precisão: o modelo devolve a transcrição de cada página e, para cada campo, o valor, a página e o trecho
  * copiado. O trecho precisa existir na transcrição da página (senão a confiança vai a zero) e os campos passam
@@ -95,7 +95,12 @@ export const DESCRICAO_CAMPO: Record<string, string> = {
   titular_conta_cpf: "CPF do titular da conta de repasse",
 };
 
-export type LerDocumento = (instrucao: string, conteudo: Uint8Array, mime: Mime) => Promise<string>;
+export type LerDocumento = (
+  instrucao: string,
+  conteudo: Uint8Array,
+  mime: Mime,
+  contexto: { tenantId: string; empresaId?: string },
+) => Promise<string>;
 
 function primeiroJson(texto: string): unknown {
   const i = texto.indexOf("{");
@@ -128,8 +133,8 @@ export function instrucaoLeitura(tipo: TipoDocumento) {
 export function criarExtratorVisao(ler: LerDocumento, nome: string): ExtratorDocumentos {
   return {
     nome,
-    async extrair({ tipo, mime, conteudo }): Promise<ResultadoExtracao> {
-      const bruto = primeiroJson(await ler(instrucaoLeitura(tipo), conteudo, mime)) as {
+    async extrair({ tipo, mime, conteudo, tenantId, empresaId }): Promise<ResultadoExtracao> {
+      const bruto = primeiroJson(await ler(instrucaoLeitura(tipo), conteudo, mime, { tenantId, empresaId })) as {
         tipoDetectado?: unknown;
         paginas?: { pagina?: unknown; texto?: unknown }[];
         campos?: { nome?: unknown; valor?: unknown; pagina?: unknown; trecho?: unknown; confianca?: unknown }[];

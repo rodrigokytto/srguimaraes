@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import { type ColetaDocumento, type OrigemCaptacaoDossie, validarColetaDocumento } from "@plataforma/modulo-sdk";
 import { analisarAutenticidade } from "./autenticidade.ts";
 import {
   avaliarDossie,
@@ -55,6 +56,7 @@ function camposAlterados(antes: unknown, depois: unknown, caminho = ""): string[
 export function resumirDossie(d: Dossie, parecer: Parecer) {
   return {
     id: d.id,
+    numero: d.numero ?? null,
     jornada: d.jornada,
     titulo: d.titulo,
     estado: d.estado,
@@ -97,7 +99,65 @@ export class ServicoDossies {
     if (!d) throw new ErroDocumentos("Dossiê não encontrado.", "nao_encontrado");
     return d;
   }
+  private async limiteNumeracao(tx: TransacaoRegistros, empresaId: string | null) {
+    const chave = empresaId ?? "sem-empresa";
+    const contador = await tx.obter<{ ultimoNumero: number }>("dossie_numeracao", chave);
+    const existentes = (await tx.listar<Dossie>("dossie")).filter((d) => d.empresaId === empresaId);
+    let ultimoNumero = contador?.ultimoNumero ?? 0;
+    for (const d of existentes) {
+      if (d.numero !== undefined) {
+        if (!Number.isSafeInteger(d.numero) || d.numero < 1)
+          throw new ErroDocumentos("Numeração histórica inválida; confira o cadastro antes de continuar.");
+        ultimoNumero = Math.max(ultimoNumero, d.numero);
+      }
+    }
+    return { chave, ultimoNumero };
+  }
+
+  private async numerarLegados(tx: TransacaoRegistros, empresaId: string | null) {
+    const legados = (await tx.listar<Dossie>("dossie"))
+      .filter((d) => d.empresaId === empresaId && d.numero === undefined)
+      .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm) || a.id.localeCompare(b.id));
+    for (const d of legados) await this.gravarTx(tx, d);
+  }
+
+  /** Reserva o histórico sem criar dossiês fictícios nem interpretar códigos de imóveis como dossiês. */
+  async continuarNumeracao(
+    tenant: string,
+    autor: string,
+    entrada: { ultimoNumero: number; referencia: string; empresaId?: string | null },
+  ) {
+    if (
+      !Number.isSafeInteger(entrada.ultimoNumero) ||
+      entrada.ultimoNumero < 0 ||
+      entrada.ultimoNumero >= Number.MAX_SAFE_INTEGER
+    )
+      throw new ErroDocumentos("Informe um último número inteiro válido.");
+    const referencia = entrada.referencia.trim();
+    if (referencia.length < 5 || referencia.length > 240)
+      throw new ErroDocumentos("Informe a referência do livro ou sistema histórico (5 a 240 caracteres).");
+    return this.repo.transacao(tenant, async (tx) => {
+      const empresaId = entrada.empresaId ?? null;
+      const limite = await this.limiteNumeracao(tx, empresaId);
+      if (entrada.ultimoNumero < limite.ultimoNumero)
+        throw new ErroDocumentos(
+          "O número informado é inferior ao último já utilizado. A sequência não pode retroceder.",
+        );
+      const registro = { ultimoNumero: entrada.ultimoNumero, referencia, autor, em: this.agoraIso() };
+      await tx.salvar("dossie_numeracao_historico", randomUUID(), empresaId, registro);
+      await tx.salvar("dossie_numeracao", limite.chave, empresaId, registro);
+      return { ultimoNumero: entrada.ultimoNumero, proximoNumero: entrada.ultimoNumero + 1 };
+    });
+  }
+
   private async gravarTx(tx: TransacaoRegistros, d: Dossie) {
+    if (d.numero === undefined) {
+      const limite = await this.limiteNumeracao(tx, d.empresaId);
+      if (limite.ultimoNumero >= Number.MAX_SAFE_INTEGER) throw new ErroDocumentos("Limite da numeração atingido.");
+      d.numero = limite.ultimoNumero + 1;
+      await tx.salvar("dossie_numeracao", limite.chave, d.empresaId, { ultimoNumero: d.numero });
+      d.historico.push({ em: this.agoraIso(), autor: "sistema", acao: "numero_atribuido", detalhe: String(d.numero) });
+    }
     d.atualizadoEm = this.agoraIso();
     d.versaoRegistro += 1;
     await tx.salvar("dossie", d.id, d.empresaId, d);
@@ -152,7 +212,7 @@ export class ServicoDossies {
     return lista.sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
   }
 
-  async criar(tenant: string, autor: string, e: EntradaDossie) {
+  private prepararNovo(autor: string, e: EntradaDossie) {
     const titulo = e.titulo.trim();
     if (titulo.length < 3) throw new ErroDocumentos("Dê um título ao dossiê (ex.: código do imóvel e proprietário).");
     const agora = this.agoraIso();
@@ -175,8 +235,93 @@ export class ServicoDossies {
       criadoEm: agora,
       atualizadoEm: agora,
     };
-    await this.repo.transacao(tenant, (tx) => this.gravarTx(tx, d));
     return d;
+  }
+
+  async criar(tenant: string, autor: string, e: EntradaDossie) {
+    const d = this.prepararNovo(autor, e);
+    await this.repo.transacao(tenant, async (tx) => {
+      await this.numerarLegados(tx, d.empresaId);
+      await this.gravarTx(tx, d);
+    });
+    return d;
+  }
+
+  /** Reutiliza a captação e os arquivos por referência; não executa outra leitura de IA. */
+  async abrirCaptacao(tenant: string, autor: string, origem: OrigemCaptacaoDossie) {
+    const existentes = await this.documentos.listar(tenant, { pessoaId: origem.pessoaId, processoId: origem.fichaId });
+    const documentos = existentes.filter(
+      (doc) => doc.empresaId === origem.empresaId && doc.estado !== "descartado" && doc.estado !== "rejeitado",
+    );
+    const chave = `${origem.empresaId}:${origem.pessoaId}:${origem.fichaId}`;
+    return this.repo.transacao(tenant, async (tx) => {
+      const ref = await tx.obter<{ id: string }>("dossie_origem_crm", chave);
+      if (ref) {
+        const d = await this.obterTx(tx, ref.id);
+        return { id: d.id, criado: false, versaoOrigemDivergente: d.origemCrm?.versao !== origem.versao };
+      }
+      await this.numerarLegados(tx, origem.empresaId);
+      const d = this.prepararNovo(autor, {
+        jornada: origem.jornada,
+        empresaId: origem.empresaId,
+        titulo: origem.titulo,
+      });
+      d.origemCrm = {
+        fichaId: origem.fichaId,
+        versao: origem.versao,
+        pessoaId: origem.pessoaId,
+        empresaId: origem.empresaId,
+      };
+      d.ficha.partes.push({
+        id: randomUUID(),
+        papel: "proprietario",
+        pessoaId: origem.pessoaId,
+        ...origem.proprietario,
+        email: "",
+        estadoCivil: null,
+        regimeBens: null,
+        pep: null,
+      });
+      d.ficha.imovel = {
+        ...d.ficha.imovel,
+        ...origem.imovel,
+        areaTerreno: origem.imovel.areaTerreno ?? null,
+        areaConstruida: origem.imovel.areaConstruida ?? null,
+      };
+      const centavos = origem.valorPretendido === undefined ? null : Math.round(origem.valorPretendido * 100);
+      d.ficha.condicoes = {
+        ...d.ficha.condicoes,
+        valor: origem.jornada === "captacao_venda" ? centavos : null,
+        aluguel: origem.jornada === "captacao_locacao" ? centavos : null,
+        comissaoPct: origem.comissaoPct ?? null,
+        pctAdministracao: origem.administracaoPct ?? null,
+        pctPrimeiroAluguel: origem.primeiroAluguelPct ?? null,
+        pctRenovacao: origem.renovacaoPct ?? null,
+      };
+      for (const doc of documentos) {
+        const sugestao = sugerirClassificacao(doc.nomeArquivo, origem.jornada);
+        if (!sugestao) continue;
+        const def = CHECKLIST[origem.jornada].find((i) => i.chave === sugestao.item);
+        if (!def?.tipos.includes(doc.tipo) || !["proprietario", "imovel", "negocio"].includes(def.alvo)) continue;
+        d.documentos.push({
+          documentoId: doc.id,
+          item: def.chave,
+          parteId: def.alvo === "proprietario" ? d.ficha.partes[0]!.id : null,
+          por: autor,
+          em: this.agoraIso(),
+        });
+      }
+      d.historico.push({
+        em: this.agoraIso(),
+        autor,
+        acao: "origem_crm",
+        detalhe:
+          "Dados declarados da captação; revisão e conferências continuam pendentes. Sem cópia de dados bancários.",
+      });
+      await this.gravarTx(tx, d);
+      await tx.salvar("dossie_origem_crm", chave, origem.empresaId, { id: d.id });
+      return { id: d.id, criado: true, versaoOrigemDivergente: false };
+    });
   }
 
   /** Salvar a edição da ficha (botão "Salvar"). Registra no histórico só os caminhos alterados. */
@@ -294,6 +439,7 @@ export class ServicoDossies {
       nomeArquivo: string;
       mime: Mime;
       conteudo: Uint8Array;
+      coleta: ColetaDocumento;
       item?: string;
       tipo?: TipoDocumento;
       parteId?: string | null;
@@ -353,6 +499,7 @@ export class ServicoDossies {
         continue;
       }
       try {
+        const coleta = validarColetaDocumento(a.coleta, new Date(this.agoraIso()));
         const r = await this.documentos.enviar(
           tenant,
           autor,
@@ -362,14 +509,19 @@ export class ServicoDossies {
             tipo: tipo ?? "outros",
             nomeArquivo: a.nomeArquivo,
             mime: a.mime,
+            coleta,
             processo: { tipo: dossie.jornada.includes("locacao") ? "locacao" : "venda", id: dossie.id },
           },
           a.conteudo,
         );
         const rejeitado = r.documento.estado === "rejeitado";
         let lido = false;
+        let falhaLeitura = false;
         if (!rejeitado && this.documentos.extrator && !r.duplicado) {
-          const ext = await this.documentos.extrair(tenant, autor, r.documento.id).catch(() => null);
+          const ext = await this.documentos.extrair(tenant, autor, r.documento.id).catch(() => {
+            falhaLeitura = true;
+            return null;
+          });
           lido = !!ext;
           if (ext?.estado === "rejeitado") {
             resultados.push({
@@ -432,7 +584,9 @@ export class ServicoDossies {
               ? "Arquivo já existia na central; foi só vinculado."
               : preenchidos?.aplicados.length
                 ? `${preenchidos.aplicados.length} campo(s) da ficha preenchido(s) pela leitura.`
-                : null,
+                : falhaLeitura
+                  ? "Arquivo salvo. A leitura por IA não foi concluída; confira a rota, orçamento e serviço no Cérebro antes de tentar novamente."
+                  : null,
         });
       } catch (e) {
         resultados.push({

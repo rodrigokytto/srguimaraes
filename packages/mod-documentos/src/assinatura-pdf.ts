@@ -133,9 +133,9 @@ export async function montarPdfFinal(original: Uint8Array, m: DadosManifesto): P
     y -= 4;
   }
   linha(
-    "Selo ICP-Brasil",
+    "Certificado da empresa",
     m.seloIcp
-      ? `${m.seloIcp.titular} · emitido por ${m.seloIcp.emissor} · válido até ${m.seloIcp.validoAte.slice(0, 10)}. Confira em validar.iti.gov.br.`
+      ? `${m.seloIcp.titular} · emitido por ${m.seloIcp.emissor} · válido até ${m.seloIcp.validoAte.slice(0, 10)}. Cadeia ICP-Brasil não validada pela plataforma. Confira em validar.iti.gov.br.`
       : "Sem selo ICP-Brasil nesta instalação (certificado da empresa não configurado).",
   );
   const qr = await QRCode.toBuffer(m.urlVerificacao, { type: "png", width: 220, margin: 1 });

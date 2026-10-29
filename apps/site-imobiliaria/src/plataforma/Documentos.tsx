@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { api } from "../lib/api";
 import type { ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import CertificadoIcp from "./CertificadoIcp";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 import { Abas, data, dataHora, pessoa, useAcao, Vazio } from "./credito-comum";
@@ -13,7 +14,7 @@ import "./analise-credito.css";
 type Resumo = Awaited<ReturnType<typeof api.documentos.resumo.query>>;
 type Item = Awaited<ReturnType<typeof api.documentos.listar.query>>[number];
 type Detalhe = Awaited<ReturnType<typeof api.documentos.detalhar.query>>;
-type Aba = "dossies" | "revisao" | "enviar" | "todos" | "retencao";
+type Aba = "dossies" | "revisao" | "enviar" | "todos" | "retencao" | "certificado";
 
 const ESTADO: Record<Item["estado"], [string, "ok" | "atencao" | "ruim" | ""]> = {
   recebido: ["Recebido", "atencao"],
@@ -65,6 +66,7 @@ export default function Documentos() {
     ...(p.revisar ? ([["revisao", "Fila de revisão"]] as [Aba, string][]) : []),
     ...(p.enviar ? ([["enviar", "Enviar documento"]] as [Aba, string][]) : []),
     ["todos", "Todos os documentos"],
+    ["certificado", "Certificado ICP"],
     ...(p.administrar ? ([["retencao", "Retenção e acessos"]] as [Aba, string][]) : []),
   ];
   const atual = abas.some(([v]) => v === aba) ? aba : (abas[0]?.[0] ?? "todos");
@@ -121,11 +123,14 @@ export default function Documentos() {
             aria-labelledby={`aba-doc-${atual}`}
             className="cred-painel"
           >
-            {atual === "dossies" && <Dossies podeEditar={p.enviar} podeDecidir={p.revisar} />}
+            {atual === "dossies" && (
+              <Dossies podeEditar={p.enviar} podeDecidir={p.revisar} podeAdministrar={p.administrar} />
+            )}
             {atual === "revisao" && <FilaRevisao resumo={resumo} />}
             {atual === "enviar" && <Enviar resumo={resumo} />}
             {atual === "todos" && <Todos resumo={resumo} />}
             {atual === "retencao" && <Retencao />}
+            {atual === "certificado" && <CertificadoIcp podeAdministrar={p.administrar} />}
           </section>
         </>
       )}
