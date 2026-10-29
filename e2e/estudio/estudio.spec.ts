@@ -194,7 +194,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
   );
   await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
   await page.getByLabel("Nome do projeto").fill("Casa Nova · estudo da fachada");
-  await page.getByLabel("Duração total").selectOption("25");
+  await page.getByLabel("Duração total").selectOption("20");
   await page.getByLabel("Chamada de encerramento").fill("Seu sonho tem endereço.");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await page.locator('input[type="file"]').setInputFiles({
@@ -219,4 +219,57 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
   await page.getByRole("button", { name: "Baixar MP4" }).click();
   await (await baixar).saveAs(info.outputPath("CasaNova-documento-3D-20s.mp4"));
   await page.screenshot({ path: info.outputPath("sketchup-estudio.png"), fullPage: true });
+});
+
+test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async ({ page }, info) => {
+  test.skip(info.project.name !== "estudio-computador", "Exportações v2 adicionais no computador.");
+  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await page.getByLabel("Modelo de edição").selectOption("whatsapp");
+  await expect(page.getByLabel("Duração total")).toHaveValue("23");
+  await expect(page.getByLabel("Mostrar legendas sobre as imagens")).not.toBeChecked();
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: "fachada-maior.png", mimeType: "image/png", buffer: foto("#276878", "Projeto ilustrativo") },
+    { name: "acesso-maior.png", mimeType: "image/png", buffer: foto("#245345", "Vista ilustrativa") },
+  ]);
+  await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
+  for (const [perfil, duracao] of [
+    ["whatsapp", 23],
+    ["reels", 47],
+  ] as const) {
+    await page.getByLabel("Modelo de edição").selectOption(perfil);
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await page.getByRole("button", { name: "Revisar qualidade das cenas" }).click();
+    await expect(page.getByText("Revisão das fontes")).toBeVisible();
+    // A imagem quadrada ampliada deve ser sinalizada, sem esconder a perda de nitidez.
+    await expect(page.getByText(/Esta mídia precisa ser ampliada/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
+    await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
+      timeout: 180000,
+    });
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Baixar MP4" }).click();
+    const destino = info.outputPath(`casanova-v2-${perfil}-${duracao}s.mp4`);
+    await (await download).saveAs(destino);
+    const meta = JSON.parse(
+      execFileSync("ffprobe", ["-v", "quiet", "-show_format", "-show_streams", "-of", "json", destino], {
+        encoding: "utf8",
+      }),
+    );
+    expect(Number(meta.format.duration)).toBeCloseTo(duracao, 1);
+    expect(meta.streams[0].width).toBe(1080);
+    expect(meta.streams[0].height).toBe(1920);
+    expect(meta.streams.some((s: { codec_name: string }) => s.codec_name === "aac")).toBe(true);
+    if (perfil === "whatsapp") {
+      await page
+        .locator('input[type="file"]')
+        .setInputFiles({ name: "clipe-23s.mp4", mimeType: "video/mp4", buffer: await readFile(destino) });
+      await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
+      await page.getByLabel("Imagem ou clipe").selectOption({ label: "clipe-23s.mp4" });
+      await page.getByRole("button", { name: "Salvar alterações" }).click();
+      await page.getByRole("button", { name: "Revisar qualidade das cenas" }).click();
+      await expect(page.getByText("1080 × 1920 · 30 fps")).toHaveCount(2);
+    }
+  }
+  await page.screenshot({ path: info.outputPath("padrao-v2.png"), fullPage: true });
 });

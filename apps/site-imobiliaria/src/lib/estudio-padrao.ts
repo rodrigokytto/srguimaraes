@@ -1,0 +1,61 @@
+import type { Roteiro } from "@plataforma/api/estudio";
+
+export type PadraoFilme = "whatsapp" | "reels" | "livre";
+export type FonteFilme = { largura: number; altura: number; duracao?: number; fps?: number; codec?: string };
+export type AvisoQualidade = { codigo: "resolucao" | "repeticao" | "codec" | "fluidez"; texto: string };
+export function aplicarPadrao<T extends Roteiro>(p: T, padrao: PadraoFilme): T {
+  if (padrao === "livre") return { ...p, edicao: { ...p.edicao, padrao } };
+  return {
+    ...p,
+    formato: "vertical",
+    duracao: padrao === "whatsapp" ? 23 : 47,
+    chamada: "Seu sonho tem endereço.",
+    edicao: { padrao, legendas: false },
+    cenas: p.cenas.map((c) => ({ ...c, enquadramento: "preencher", movimento: "aproximar" })),
+  };
+}
+export function parametrosEntrega(padrao: PadraoFilme = "livre") {
+  return { bitrate: padrao === "whatsapp" ? 4000000 : padrao === "reels" ? 10000000 : 6000000, transicao: 0.45 };
+}
+export function formatarContato(contato: string) {
+  const n = contato.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  return n.length === 11
+    ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`
+    : n.length === 10
+      ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`
+      : contato;
+}
+export function avaliarFonte(
+  f: FonteFilme,
+  formato: Roteiro["formato"],
+  enquadramento: "inteiro" | "preencher",
+  segundos: number,
+): AvisoQualidade[] {
+  const [w, h] = formato === "vertical" ? [1080, 1920] : formato === "quadrado" ? [1080, 1080] : [1920, 1080];
+  const escala =
+    enquadramento === "preencher" ? Math.max(w / f.largura, h / f.altura) : Math.min(w / f.largura, h / f.altura);
+  const avisos: AvisoQualidade[] = [];
+  if (!Number.isFinite(escala) || escala > 1.5)
+    avisos.push({
+      codigo: "resolucao",
+      texto:
+        "Esta mídia precisa ser ampliada e pode perder nitidez. Envie uma perspectiva maior ou use o enquadramento inteiro.",
+    });
+  if (f.duracao !== undefined && f.duracao + 0.1 < segundos)
+    avisos.push({
+      codigo: "repeticao",
+      texto: `Clipe de ${f.duracao.toFixed(1)}s em cena de ${segundos.toFixed(1)}s. O último quadro será mantido; adicione mais cenas para preservar o movimento.`,
+    });
+  if (f.codec && !f.codec.startsWith("avc1") && !f.codec.startsWith("avc3"))
+    avisos.push({
+      codigo: "codec",
+      texto: "Este clipe pode não abrir em todos os navegadores. Prefira MP4 com vídeo H.264.",
+    });
+  if (f.fps !== undefined && f.fps < 23)
+    avisos.push({
+      codigo: "fluidez",
+      texto:
+        "Clipe abaixo de 23 quadros por segundo. A exportação em 30 fps não recupera movimentos que faltam na origem.",
+    });
+  return avisos;
+}

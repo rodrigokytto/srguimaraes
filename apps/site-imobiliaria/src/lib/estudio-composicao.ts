@@ -1,10 +1,11 @@
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import type { SitePublico } from "./api";
 import { arquivoEstudio, type Projeto } from "./estudio";
+import { formatarContato, type PadraoFilme, parametrosEntrega } from "./estudio-padrao";
 
 const dimensoes = { vertical: [1080, 1920], quadrado: [1080, 1080], horizontal: [1920, 1080] } as const;
 const configAudio: AudioEncoderConfig = { codec: "mp4a.40.2", sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 };
-export async function verificarExportacao(formato: Projeto["formato"]) {
+export async function verificarExportacao(formato: Projeto["formato"], padrao: PadraoFilme = "livre") {
   if (typeof VideoEncoder === "undefined" || typeof AudioEncoder === "undefined")
     throw Error(
       "Este navegador não oferece exportação Full HD com áudio. Abra o estúdio no Chrome ou Edge atualizado em um computador compatível.",
@@ -14,7 +15,7 @@ export async function verificarExportacao(formato: Projeto["formato"]) {
     codec: "avc1.640033",
     width,
     height,
-    bitrate: 8000000,
+    bitrate: parametrosEntrega(padrao).bitrate,
     framerate: 30,
     avc: { format: "avc" },
   };
@@ -132,7 +133,7 @@ export async function comporFilme(
   progresso: (pct: number) => void,
   signal?: AbortSignal,
 ) {
-  const configuracao = await verificarExportacao(p.formato),
+  const configuracao = await verificarExportacao(p.formato, p.edicao?.padrao),
     [w, h] = dimensoes[p.formato];
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -191,6 +192,7 @@ export async function comporFilme(
   };
   let vigilia: WakeLockSentinel | undefined;
   let logoFinal: ImageBitmap | undefined;
+  let transicaoAnterior: ImageBitmap | undefined;
   try {
     if ("wakeLock" in navigator) vigilia = await navigator.wakeLock.request("screen").catch(() => undefined);
     video.configure(configuracao);
@@ -267,7 +269,7 @@ export async function comporFilme(
     function texto(s: string, tamanho: number, y: number, cor = "#ffffff", largura = w * 0.84) {
       c.fillStyle = cor;
       c.textAlign = "center";
-      c.font = `700 ${tamanho}px sans-serif`;
+      c.font = `700 ${tamanho}px "Public Sans Variable", sans-serif`;
       const linhas: string[] = [];
       let linha = "";
       for (const palavra of s.split(/\s+/)) {
@@ -295,7 +297,7 @@ export async function comporFilme(
         const img = imagens.get(cena.ativoId),
           clip = videos.get(cena.ativoId);
         if (clip) {
-          const tempo = (t - indice * passo) % clip.duration;
+          const tempo = Math.max(0, Math.min(t - indice * passo, clip.duration - 1 / 30));
           if (Math.abs(clip.currentTime - tempo) > 0.005) {
             const pronto = esperarEvento(clip, "seeked");
             clip.currentTime = tempo;
@@ -306,49 +308,70 @@ export async function comporFilme(
           iw = img?.width ?? clip!.videoWidth,
           ih = img?.height ?? clip!.videoHeight;
         const escala = cena.enquadramento === "preencher" ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+        const suave = fracao * fracao * (3 - 2 * fracao);
         const zoom =
           cena.movimento === "aproximar"
-            ? 1 + fracao * 0.08
+            ? 1 + suave * 0.045
             : cena.movimento === "afastar"
-              ? 1.08 - fracao * 0.08
+              ? 1.045 - suave * 0.045
               : cena.movimento === "panorama"
-                ? 1.08
+                ? 1.045
                 : 1;
         const dw = iw * escala * zoom,
           dh = ih * escala * zoom;
-        const dx = cena.movimento === "panorama" ? (w - dw) * fracao : (w - dw) / 2;
+        const dx = cena.movimento === "panorama" ? (w - dw) * suave : (w - dw) / 2;
         c.drawImage(fonte, dx, (h - dh) / 2, dw, dh);
-        const g = c.createLinearGradient(0, h * 0.58, 0, h * 0.9);
-        g.addColorStop(0, "#00000000");
-        g.addColorStop(1, "#000000bb");
-        c.fillStyle = g;
-        c.fillRect(0, h * 0.58, w, h * 0.32);
-        texto(cena.legenda, w * 0.043, h * 0.73);
+        const inicioCena = t - indice * passo;
+        if (transicaoAnterior && inicioCena < parametrosEntrega().transicao) {
+          c.globalAlpha = 1 - inicioCena / parametrosEntrega().transicao;
+          c.drawImage(transicaoAnterior, 0, 0, w, h);
+          c.globalAlpha = 1;
+        }
+        if (Math.floor((f + 1) / 30 / passo) !== indice || f + 1 >= (p.duracao - 4) * 30) {
+          transicaoAnterior?.close();
+          transicaoAnterior = await createImageBitmap(canvas);
+        }
+        if (p.edicao?.legendas !== false && cena.legenda.trim()) {
+          const g = c.createLinearGradient(0, h * 0.58, 0, h * 0.9);
+          g.addColorStop(0, "#00000000");
+          g.addColorStop(1, "#000000bb");
+          c.fillStyle = g;
+          c.fillRect(0, h * 0.58, w, h * 0.32);
+          texto(cena.legenda, w * 0.043, h * 0.73);
+        }
         if (p.ilustrativo) {
           c.font = `${w * 0.019}px sans-serif`;
           c.fillStyle = "#ffffff";
           c.textAlign = "center";
           c.fillText("Perspectiva ilustrativa do projeto", w / 2, h * 0.86);
         }
-        const duracaoCena = t - indice * passo,
-          opacidade = Math.min(1, duracaoCena / 0.22, (passo - duracaoCena) / 0.22);
-        if (opacidade < 1) {
-          c.fillStyle = `rgba(0,0,0,${1 - opacidade})`;
-          c.fillRect(0, 0, w, h);
-        }
       } else {
-        texto(p.chamada, w * 0.062, h * 0.48);
-        texto(
-          site.contatos.whatsappVendas ?? site.contatos.telefoneFixo ?? "",
-          w * 0.044,
-          h * 0.71,
-          site.marca.cores.destaque,
-        );
-        c.font = `${w * 0.023}px sans-serif`;
+        // Encerramento segue as referências: marca, frase, chamada, botão e rodapé.
+        texto(p.chamada, w * 0.061, h * 0.47, "#ffffff", w * 0.78);
+        const contato = formatarContato(site.contatos.whatsappVendas ?? site.contatos.telefoneFixo ?? "");
+        if (contato) {
+          texto(
+            `Fale com a ${site.marca.nomeCurto}${site.contatos.whatsappVendas ? " no WhatsApp" : ""}`,
+            w * 0.027,
+            h * 0.63,
+          );
+          c.fillStyle = site.marca.cores.destaque;
+          c.beginPath();
+          c.roundRect(w * 0.17, h * 0.66, w * 0.66, h * 0.055, h * 0.0275);
+          c.fill();
+          texto(contato, w * 0.047, h * 0.696, site.marca.cores.primaria);
+        }
+        c.font = `${w * 0.021}px "Public Sans Variable", sans-serif`;
         c.fillStyle = "#ffffff";
         c.textAlign = "center";
-        c.fillText(new URL(site.urlPublica).hostname, w / 2, h * 0.82);
-        c.fillText(site.marca.creci, w / 2, h * 0.86);
+        c.fillText(new URL(site.urlPublica).hostname, w / 2, h * 0.85);
+        c.fillText(site.marca.creci, w / 2, h * 0.89);
+        const q = Math.min(1, (t - p.duracao + 4) / parametrosEntrega().transicao);
+        if (transicaoAnterior && q < 1) {
+          c.globalAlpha = 1 - q;
+          c.drawImage(transicaoAnterior, 0, 0, w, h);
+          c.globalAlpha = 1;
+        }
       }
       if (!final) {
         const topo = c.createLinearGradient(0, 0, 0, h * 0.18);
@@ -358,9 +381,9 @@ export async function comporFilme(
         c.fillRect(0, 0, w, h * 0.18);
       }
       if (logo) {
-        const lw = w * (final ? 0.56 : 0.26),
+        const lw = w * (final ? 0.65 : 0.26),
           lh = (logo.height / logo.width) * lw;
-        c.drawImage(logo, final ? (w - lw) / 2 : w * 0.935 - lw, final ? h * 0.22 : h * 0.055, lw, lh);
+        c.drawImage(logo, final ? (w - lw) / 2 : w * 0.935 - lw, final ? h * 0.26 : h * 0.055, lw, lh);
       } else texto(site.marca.nomeCurto, w * 0.04, h * (final ? 0.3 : 0.08));
       if (t > p.duracao - 0.5) {
         c.fillStyle = `rgba(0,0,0,${(t - p.duracao + 0.5) * 2})`;
@@ -389,6 +412,7 @@ export async function comporFilme(
     if (audio.state !== "closed") audio.close();
     for (const r of recursos) r.fechar();
     logoFinal?.close();
+    transicaoAnterior?.close();
     await vigilia?.release().catch(() => {});
   }
 }

@@ -282,7 +282,7 @@ export async function registrarEstudio(
                 ativoId: a.id,
                 legenda: "Conheça cada detalhe.",
                 movimento: "aproximar",
-                enquadramento: "inteiro",
+                enquadramento: p.edicao && p.edicao.padrao !== "livre" ? "preencher" : "inteiro",
                 prompt:
                   "Movimento de câmera suave. Preserve a geometria, os materiais, as proporções e a implantação da referência. Não invente cômodos, fachadas, medidas ou características. Sem textos ou logos gerados.",
               });

@@ -2,6 +2,7 @@ import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { arquivoEstudio, estudio, type Projeto } from "../lib/estudio";
 
@@ -88,7 +89,16 @@ export default function EstudioModelo3D({
       renderer.setPixelRatio(1);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1;
+      renderer.toneMappingExposure = 0.9;
+      // Reflexos procedurais, sem baixar HDR ou mudar os materiais do arquivo.
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const ambiente = new RoomEnvironment();
+      const reflexos = pmrem.fromScene(ambiente, 0.04);
+      scene.environment = reflexos.texture;
+      scene.environmentIntensity = 0.55;
+      ambiente.dispose();
+      pmrem.dispose();
+      disposicoes.push(() => reflexos.dispose());
       local.current.replaceChildren(renderer.domElement);
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = false;
@@ -211,7 +221,7 @@ export default function EstudioModelo3D({
       codec: "avc1.640033",
       width: projeto.formato === "vertical" ? 1080 : projeto.formato === "quadrado" ? 1080 : 1920,
       height: projeto.formato === "vertical" ? 1920 : 1080,
-      bitrate: 9000000,
+      bitrate: Math.min(9000000, Math.floor((38 * 1024 * 1024 * 8) / segundos)),
       framerate: 30,
       avc: { format: "avc" },
     };
@@ -246,7 +256,8 @@ export default function EstudioModelo3D({
       for (let i = 0; i < frames; i++) {
         if (!vivo.current) throw Error("Composição interrompida.");
         if (erro) throw erro;
-        m.camera.fov = fov - (1.5 * i) / frames;
+        const q = i / frames;
+        m.camera.fov = fov - 1.5 * q * q * (3 - 2 * q);
         m.camera.updateProjectionMatrix();
         m.desenhar();
         const frame = new VideoFrame(m.renderer.domElement, {
@@ -286,7 +297,7 @@ export default function EstudioModelo3D({
         ids: string[] = [];
       let atual = projeto;
       for (let i = 0; i < quantidade; i++) {
-        const arquivo = await clipe(m, escolhidas[i]!, 16 / quantidade, (pct) =>
+        const arquivo = await clipe(m, escolhidas[i]!, (projeto.duracao - 4) / quantidade, (pct) =>
           setEstado(`Criando clipe 3D ${i + 1}/${quantidade} · ${pct}%`),
         );
         const antes = new Set(atual.ativos.map((a) => a.id));
@@ -306,7 +317,7 @@ export default function EstudioModelo3D({
       atualizar(
         await estudio<Projeto>(`/projetos/${projeto.id}`, "PUT", {
           ...atual,
-          duracao: 20,
+          duracao: projeto.duracao,
           cenas,
           ilustrativo: true,
           narracao: "Conheça este projeto e explore os espaços do modelo. Fale com a nossa equipe para saber mais.",
@@ -386,7 +397,7 @@ export default function EstudioModelo3D({
         Salvar vista como cena
       </button>
       <button type="button" disabled={trabalhando || !motor.current} onClick={sequencia}>
-        Criar sequência de 20s só do modelo
+        Criar sequência de {projeto.duracao}s só do modelo
       </button>
       <p className="ev-muted">
         Criar sequência substitui as cenas do roteiro atual; as referências importadas continuam disponíveis. Depois,

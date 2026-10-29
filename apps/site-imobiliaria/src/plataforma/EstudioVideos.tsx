@@ -27,6 +27,8 @@ import {
   roteiroInicial,
   sugerirRoteiro,
 } from "../lib/estudio";
+import { aplicarPadrao, formatarContato, type PadraoFilme } from "../lib/estudio-padrao";
+import type { RevisaoFonte } from "../lib/estudio-qualidade";
 import { useSite } from "../lib/marca";
 import "./estudio-videos.css";
 
@@ -39,6 +41,7 @@ export default function EstudioVideos() {
   const [p, setP] = useState<Projeto | null>(null),
     [lista, setLista] = useState<ResumoEstudio[]>([]),
     [caps, setCaps] = useState<CapacidadesEstudio | null>(null);
+  const [qualidade, setQualidade] = useState<RevisaoFonte[]>([]);
   const [erro, setErro] = useState(""),
     [aviso, setAviso] = useState(""),
     [ocupado, setOcupado] = useState(""),
@@ -81,6 +84,7 @@ export default function EstudioVideos() {
           setP(d);
           setSujo(false);
           setCenaIdx(0);
+          setQualidade([]);
         }
       })
       .catch((e) => vivo && setErro(e.message))
@@ -155,6 +159,7 @@ export default function EstudioVideos() {
   function editar(dados: Partial<Projeto>) {
     setP((p) => (p ? { ...p, ...dados } : p));
     setSujo(true);
+    setQualidade([]);
     setFilme(null);
   }
   async function salvar() {
@@ -336,6 +341,25 @@ export default function EstudioVideos() {
                     {p.duracao}s · {p.cenas.length} cenas
                   </span>
                 </div>
+                <div className="ev-padrao">
+                  <strong>Padrão Casa Nova · referências v2</strong>
+                  <p>Imagens em destaque, movimentos suaves e encerramento com a nossa marca.</p>
+                  <label>
+                    Modelo de edição
+                    <select
+                      value={p.edicao?.padrao ?? "livre"}
+                      onChange={(e) => editar(aplicarPadrao(p, e.target.value as PadraoFilme))}
+                    >
+                      <option value="whatsapp">WhatsApp · 23 segundos</option>
+                      <option value="reels">Reels · 47 segundos</option>
+                      <option value="livre">Personalizado · 20 a 120 segundos</option>
+                    </select>
+                  </label>
+                  <small>
+                    Aplicar um modelo ajusta duração, formato, movimentos e enquadramento. Confira os recortes; suas
+                    mídias e textos são preservados.
+                  </small>
+                </div>
                 <div className="ev-fields">
                   <label>
                     Nome do projeto
@@ -354,8 +378,16 @@ export default function EstudioVideos() {
                   </label>
                   <label>
                     Duração total
-                    <select value={p.duracao} onChange={(e) => editar({ duracao: Number(e.target.value) })}>
-                      {[20, 25, 30, 45, 60, 90, 120].map((s) => (
+                    <select
+                      value={p.duracao}
+                      onChange={(e) =>
+                        editar({
+                          duracao: Number(e.target.value),
+                          edicao: { padrao: "livre", legendas: p.edicao?.legendas ?? true },
+                        })
+                      }
+                    >
+                      {[20, 23, 25, 30, 45, 47, 60, 90, 120].map((s) => (
                         <option key={s} value={s}>
                           {s < 60 ? `${s} segundos` : `${s / 60} minuto${s > 60 ? "s" : ""}`}
                         </option>
@@ -366,7 +398,12 @@ export default function EstudioVideos() {
                     Formato
                     <select
                       value={p.formato}
-                      onChange={(e) => editar({ formato: e.target.value as Projeto["formato"] })}
+                      onChange={(e) =>
+                        editar({
+                          formato: e.target.value as Projeto["formato"],
+                          edicao: { padrao: "livre", legendas: p.edicao?.legendas ?? true },
+                        })
+                      }
                     >
                       <option value="vertical">Vertical 9:16 · Instagram, Facebook, WhatsApp</option>
                       <option value="quadrado">Quadrado 1:1 · Feed</option>
@@ -750,6 +787,16 @@ export default function EstudioVideos() {
                     />
                   </label>
                 </div>
+                <label className="ev-check">
+                  <input
+                    type="checkbox"
+                    checked={p.edicao?.legendas ?? true}
+                    onChange={(e) =>
+                      editar({ edicao: { padrao: p.edicao?.padrao ?? "livre", legendas: e.target.checked } })
+                    }
+                  />
+                  Mostrar legendas sobre as imagens
+                </label>
                 <label>
                   Chamada de encerramento
                   <input maxLength={140} value={p.chamada} onChange={(e) => editar({ chamada: e.target.value })} />
@@ -846,13 +893,28 @@ export default function EstudioVideos() {
                     {marca.marca.logoClaroUrl && (
                       <img className="ev-logo" src={marca.marca.logoClaroUrl} alt={marca.marca.nomeCurto} />
                     )}
-                    <div className="ev-caption">
+                    <div className="ev-caption" hidden={!final && p.edicao?.legendas === false}>
                       {final ? p.chamada : (cena?.legenda ?? "Importe suas referências")}
                     </div>
                     {final ? (
                       <div className="ev-final-contact">
-                        {marca.contatos.whatsappVendas}
-                        <small>{marca.marca.creci}</small>
+                        {(marca.contatos.whatsappVendas || marca.contatos.telefoneFixo) && (
+                          <>
+                            <small>
+                              {marca.contatos.whatsappVendas
+                                ? "Fale com a nossa equipe no WhatsApp"
+                                : "Fale com a nossa equipe"}
+                            </small>
+                            <strong
+                              style={{ backgroundColor: marca.marca.cores.destaque, color: marca.marca.cores.primaria }}
+                            >
+                              {formatarContato(marca.contatos.whatsappVendas ?? marca.contatos.telefoneFixo ?? "")}
+                            </strong>
+                          </>
+                        )}
+                        <small>
+                          {new URL(marca.urlPublica).hostname} · {marca.marca.creci}
+                        </small>
                       </div>
                     ) : (
                       p.ilustrativo && <small className="ev-ilustrativo">Perspectiva ilustrativa do projeto</small>
@@ -879,6 +941,44 @@ export default function EstudioVideos() {
                 <p>MP4 · H.264 + AAC · Full HD · 30 fps</p>
                 <button
                   type="button"
+                  disabled={somenteSalvo || !p.cenas.length}
+                  onClick={() =>
+                    agir("Conferindo as mídias do filme…", async () => {
+                      const { revisarQualidade } = await import("../lib/estudio-qualidade");
+                      setQualidade(await revisarQualidade(p));
+                      setAviso("Revisão de qualidade concluída. Confira os resultados antes de exportar.");
+                    })
+                  }
+                >
+                  Revisar qualidade das cenas
+                </button>
+                {qualidade.length > 0 && (
+                  <div className="ev-quality" aria-live="polite">
+                    <h3>Revisão das fontes</h3>
+                    {qualidade.map((r, i) => (
+                      <div key={r.id}>
+                        <strong>
+                          Cena {i + 1} · {r.nome}
+                        </strong>
+                        <small>
+                          {r.fonte.largura} × {r.fonte.altura}
+                          {r.fonte.fps ? ` · ${r.fonte.fps.toFixed(0)} fps` : ""}
+                        </small>
+                        {r.avisos.length ? (
+                          r.avisos.map((a) => <p key={a.codigo}>{a.texto}</p>)
+                        ) : (
+                          <p>Resolução compatível com este enquadramento.</p>
+                        )}
+                      </div>
+                    ))}
+                    <p>
+                      A qualidade final também depende dos materiais, da luz e da fidelidade da origem. Exportar em Full
+                      HD não transforma uma miniatura em imagem detalhada.
+                    </p>
+                  </div>
+                )}
+                <button
+                  type="button"
                   className="ev-primary"
                   disabled={
                     somenteSalvo ||
@@ -890,6 +990,8 @@ export default function EstudioVideos() {
                     agir("Compondo o filme em Full HD. Mantenha esta página aberta…", async () => {
                       const { comporFilme, verificarExportacao } = await import("../lib/estudio-composicao");
                       await verificarExportacao(p.formato);
+                      const { revisarQualidade } = await import("../lib/estudio-qualidade");
+                      setQualidade(await revisarQualidade(p));
                       const d = await estudio<Projeto>(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao });
                       setP(d);
                       const controller = new AbortController();

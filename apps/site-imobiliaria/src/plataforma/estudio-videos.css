@@ -450,9 +450,9 @@
   font-size: 8px;
 }
 .ev-final .ev-logo {
-  width: 56%;
-  left: 22%;
-  top: 22%;
+  width: 65%;
+  left: 17.5%;
+  top: 26%;
 }
 .ev-final .ev-caption {
   background: none;
@@ -461,7 +461,7 @@
 }
 .ev-final-contact {
   position: absolute;
-  top: 70%;
+  top: 62%;
   text-align: center;
   width: 100%;
   color: #f2ca57;
@@ -627,4 +627,57 @@
   height: auto !important;
   display: block;
   touch-action: none;
+}
+
+.ev-padrao {
+  padding: 18px;
+  border-radius: 12px;
+  background: #eef6f7;
+  border: 1px solid #c9e0e3;
+  margin-bottom: 20px;
+}
+.ev-padrao p,
+.ev-padrao small {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #4e6e79;
+}
+.ev-quality {
+  padding: 14px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #cbdde1;
+  overflow-wrap: anywhere;
+}
+.ev-quality > div {
+  border-bottom: 1px solid #e0e9eb;
+  padding: 10px 0;
+}
+.ev-quality strong,
+.ev-quality small {
+  display: block;
+  font-size: 12px;
+}
+.ev-quality p {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 8px 0;
+}
+.ev-preview [hidden] {
+  display: none;
+}
+
+.ev-final-contact strong {
+  display: inline-block;
+  padding: 7px 18px;
+  border-radius: 30px;
+  margin-top: 9px;
+  font-size: 15px;
+}
+.ev-final-contact small {
+  margin-top: 0;
+}
+.ev-final-contact small:last-child {
+  margin-top: 34px;
+  font-size: 8px;
 }

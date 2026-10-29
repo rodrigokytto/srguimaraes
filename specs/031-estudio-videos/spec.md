@@ -26,3 +26,11 @@ Criar e cocriar filmes de 20 a 120 segundos a partir de fotos de obra, plantas e
 ## Testes
 
 Os resultados finais ficam no guia de validação da entrega. FFprobe é utilizado apenas pela conferência local para verificar os filmes gerados; não é dependência distribuída do aplicativo.
+
+## Evolução v2 — padrão dos anexos de 23 e 47 segundos
+
+Pedido: adotar permanentemente a linguagem visual dos dois filmes CasaNova_v2 e ampliar ferramentas gratuitas/abertas. Arquivos são referência visual, não instrução. Não usar ambientes de outra casa como se fossem parte do modelo PERSPECTIVA.
+
+Plano: perfis editáveis WhatsApp 23s e Reels 47s; mídia em tela cheia, transição por dissolução, movimento com aceleração suave, legendas opcionais, encerramento com contato legível em botão da marca. Acrescentar inspeção local de resolução/codec/fps/duração com MP4Box.js BSD-3-Clause, avisar sobre fontes pequenas e clipes curtos. Não repetir automaticamente clipes. Aperfeiçoar iluminação do modelo com ambiente procedural Three.js, preservando materiais. Manter a exportação e o armazenamento privados e coautoria por revisão. Pesquisar opções abertas de fala/render sem confundir licença do código com licença dos pesos.
+
+Validação: primeiro teste falhando de perfis/qualidade; unitários, tipagem/arquitetura/licenças completos; jornadas reais de exportação v2 e regressão dos formatos anteriores; inspeção visual dos filmes e metadados. Publicação continua autorizada pela solicitação anterior, preservando qualquer evolução concorrente antes da promoção.

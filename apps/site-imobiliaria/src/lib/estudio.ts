@@ -40,7 +40,8 @@ export async function arquivoEstudio(projeto: string, arquivo: string) {
 export const roteiroInicial: Roteiro = {
   titulo: "Meu novo projeto",
   objetivo: "projeto",
-  duracao: 30,
+  duracao: 47,
+  edicao: { padrao: "reels", legendas: false },
   formato: "vertical",
   chamada: "Seu sonho tem endereço.",
   narracao: "",

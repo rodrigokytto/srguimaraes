@@ -58,18 +58,18 @@ Fontes oficiais consultadas em 29/10/2026:
 - A renderização acontece no dispositivo da pessoa, com as referências autenticadas. Exige navegador, codecs e memória compatíveis. A capacidade é conferida antes de reservar a exportação; não se entrega WebM como se fosse MP4. A emulação móvel não certifica Safari ou hardware físico.
 - Cada exportação aceita até 160 MB. Há uma composição ativa por tenant e limite de 30 reservas por 24 horas. Reserva interrompida pode ser substituída após 20 minutos. Se o armazenamento falhar após compor, a tela tenta baixar uma cópia de recuperação.
 - As imagens são decodificadas uma cena por vez; o compositor libera recursos entre as cenas. Não há renderização em segundo plano depois de fechar a página.
-- O SKP fornecido contém uma perspectiva de 256×256 pixels. O exemplo é um estudo da montagem. A miniatura não permite detalhe Full HD nem navegação tridimensional. Para o filme final de alta qualidade, envie perspectivas/renderizações maiores, cenas exportadas do SketchUp ou um conversor 3D licenciado e homologado. PDF não se transforma automaticamente em geometria 3D fiel.
-- GLB/GLTF, RVT, DWG e outros formatos não estão implementados nesta versão. A tela não promete importação universal.
+- O SKP fornecido possui miniatura 256×256 e geometria real; esta versão já converte geometria, texturas e câmeras para GLB no navegador. Recursos especiais podem diferir. Para aparência fotográfica, use também perspectivas renderizadas em alta resolução. PDF não se transforma automaticamente em geometria 3D fiel.
+- GLB autocontido é aceito; GLTF com arquivos externos, RVT e DWG não são aceitos. A tela não promete importação universal.
 - O componente `mp4-muxer` 5.2.2 é MIT, mas foi descontinuado em favor do Mediabunny. O Mediabunny consultado declara MPL-2.0, recusada pela constituição do repositório. A versão MIT está fixada; uma substituição futura exige preservar a política de licenças e repetir os testes de codecs e duração.
 - Armazenamento GCS e chamadas Higgsfield reais dependem de configuração e homologação com a conta responsável. Os testes de integração do adaptador REST do produto usam respostas simuladas; a geração real homologada ocorreu pelo MCP do assistente, não pela credencial do servidor da plataforma.
-- Não há publicação em Instagram/Facebook/WhatsApp, geração automática de fala, conversão completa de SKP ou edição colaborativa em tempo real. A cocriação implementada é por versões e comentários.
+- Não há publicação em Instagram/Facebook/WhatsApp, geração automática de fala ou edição colaborativa em tempo real. A cocriação implementada é por versões e comentários.
 
 
 ## Atualização autorizada — geometria real e múltiplas ferramentas
 
 O fluxo agora converte SKP em GLB no dispositivo por OpenSKP 1.4.0 (MIT), com texturas incorporadas, componentes e câmeras salvas. O documento PERSPECTIVA fornecido foi lido como SketchUp 22.0.316, com 524 definições de componentes, 176 materiais e cinco câmeras; o GLB tem aproximadamente 16 MB. Não é mais necessário depender da miniatura para criar o filme desse arquivo.
 
-A visualização Three.js (MIT) permite escolher câmeras, girar/aproximar, salvar uma vista e escolher até três câmeras para gerar uma sequência de 20 segundos a partir da geometria. A renderização é local, com sombras e texturas, sem consumo de créditos de IA. O botão substitui a sequência de cenas do roteiro, preservando os ativos importados. Formatos da sequência acompanham vertical, quadrado ou horizontal; o encerramento recebe a marca do cadastro do site.
+A visualização Three.js (MIT) permite escolher câmeras, girar/aproximar, salvar uma vista e escolher até três câmeras para gerar uma sequência na duração escolhida a partir da geometria. A renderização é local, com sombras e texturas, sem consumo de créditos de IA. O botão substitui a sequência de cenas do roteiro, preservando os ativos importados. Formatos da sequência acompanham vertical, quadrado ou horizontal; o encerramento recebe a marca do cadastro do site.
 
 O resultado deve ser conferido: recursos do SketchUp que o importador não compreende, linhas soltas, materiais especiais e visibilidades por cena podem diferir. Não usar o filme como levantamento técnico ou validação de medidas. O GLB é autocontido; URIs externas de imagens/buffers são recusadas antes de abrir o modelo.
 
@@ -80,3 +80,8 @@ Veo usa a conta de serviço existente do GCP, com `ESTUDIO_VERTEX_VEO=1`, `GOOGL
 Contratos oficiais: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/generate-videos-from-an-image . Leitor aberto: https://github.com/iamahsanmehmood/openskp . A opção de Veo está implementada e testada com respostas controladas; habilitação da configuração não comprova geração real ou cota no provedor.
 
 A autorização de publicação foi recebida em 29/10/2026. A fonte preserva as atualizações de captação/coleta presentes na candidata 8a63013. A publicação usa imagem imutável, candidata antes do tráfego e comparação de revisão/etag antes da promoção; nenhuma migração de negócio nova foi criada pelo estúdio.
+
+
+## Padrão v2
+
+Novos filmes começam no padrão Reels de 47 segundos. Há também WhatsApp de 23 segundos, baseados na linguagem visual dos novos anexos. Inspeção de resolução, codec, fps e clipes curtos acontece localmente; os avisos ficam visíveis antes e após exportar. A edição e as ferramentas abertas utilizadas estão descritas em [ESTUDIO-QUALIDADE-V2.md](ESTUDIO-QUALIDADE-V2.md).

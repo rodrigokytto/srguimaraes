@@ -21,6 +21,7 @@ export const projetoSchema = z.object({
   volumeMusica: z.number().min(0).max(1).default(0.18),
   ilustrativo: z.boolean().default(true),
   cenas: z.array(cenaSchema).max(30),
+  edicao: z.object({ padrao: z.enum(["whatsapp", "reels", "livre"]), legendas: z.boolean().default(true) }).optional(),
 });
 export type Roteiro = z.infer<typeof projetoSchema>;
 export interface Ativo {

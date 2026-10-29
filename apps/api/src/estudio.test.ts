@@ -103,6 +103,15 @@ describe("estúdio — isolamento, versões e montagem", () => {
     expect(srt).toContain("00:00:16,000 --> 00:00:20,000");
     expect(srt).toContain("Texto de referência");
   });
+  it("preserva o padrão v2 e aplica tela cheia apenas aos novos projetos nesse padrão", async () => {
+    const { req, importar } = await montar();
+    const p = (
+      await req("/projetos", "POST", { ...inicial, duracao: 23, edicao: { padrao: "whatsapp", legendas: false } })
+    ).json<Projeto>();
+    const atualizado = await importar(p);
+    expect(atualizado.edicao).toEqual({ padrao: "whatsapp", legendas: false });
+    expect(atualizado.cenas[0]?.enquadramento).toBe("preencher");
+  });
   it("exige sessão, permissão, tenant e marcador de escrita", async () => {
     const { req, headers } = await montar();
     for (const [token, status] of [
