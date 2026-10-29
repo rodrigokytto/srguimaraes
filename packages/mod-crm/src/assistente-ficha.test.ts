@@ -126,4 +126,12 @@ describe("assistente da ficha", () => {
     expect(r.origem).toBe("regras");
     expect(r.tarefas.every((x) => x.origem === "regras")).toBe(true);
   });
+  it("oculta pendências de versão anterior mesmo com rotina desligada e recusa conclusão", async () => {
+    const { assistente, ficha, fichas } = await montar();
+    const t = "00000000-0000-4000-8000-000000000001";
+    const r = await assistente.organizar(t, "e", "p", "autor", ficha, []);
+    await fichas.salvar(t, "e", "p", "autor", { chave: ficha.id, versao: ficha.versao, dados: dados() });
+    expect(await assistente.tarefas(t, "e", "p")).toEqual([]);
+    await expect(assistente.concluir(t, "e", "p", "autor", r.tarefas[0]!.id)).rejects.toThrow("Ficha alterada");
+  });
 });

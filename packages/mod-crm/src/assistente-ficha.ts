@@ -75,16 +75,26 @@ export class AssistenteFicha {
     return dado;
   }
   async tarefas(t: string, e: string, p: string) {
-    return this.repo.transacao(t, async (tx) =>
-      (await tx.listar<TarefaFicha>(TIPO, e))
-        .filter((a) => a.pessoaId === p && a.estado !== "superada")
+    return this.repo.transacao(t, async (tx) => {
+      const versoes = new Map(
+        (await tx.listar<FichaCliente>("ficha_cliente_360", e))
+          .filter((f) => f.pessoaId === p)
+          .map((f) => [f.id, f.versao]),
+      );
+      return (await tx.listar<TarefaFicha>(TIPO, e))
+        .filter(
+          (a) =>
+            a.pessoaId === p &&
+            a.estado !== "superada" &&
+            (a.estado === "concluida" || versoes.get(a.fichaId) === a.versaoFicha),
+        )
         .sort(
           (a, b) =>
             Number(a.estado === "concluida") - Number(b.estado === "concluida") ||
             a.prioridade - b.prioridade ||
             a.id.localeCompare(b.id),
-        ),
-    );
+        );
+    });
   }
   async concluir(t: string, e: string, p: string, autor: string, id: string, gestor = false) {
     return this.repo.transacao(t, async (tx) => {
@@ -94,6 +104,9 @@ export class AssistenteFicha {
       if (!gestor && r.valor.responsavelId !== autor && r.valor.criadoPor !== autor)
         throw Error("Tarefa de outro responsável.");
       if (r.valor.estado === "concluida") return r.valor;
+      const ficha = await tx.obter<FichaCliente>("ficha_cliente_360", r.valor.fichaId, e);
+      if (!ficha || ficha.pessoaId !== p || ficha.versao !== r.valor.versaoFicha)
+        throw Error("Ficha alterada. Organize o atendimento antes de concluir.");
       const tarefa: TarefaFicha = {
         ...r.valor,
         estado: "concluida",

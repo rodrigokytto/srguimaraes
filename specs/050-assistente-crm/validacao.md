@@ -3,7 +3,7 @@
 Em 28/10/2026, com dados fictícios e sem alteração de produção:
 
 - `pnpm verificar`: tipos, testes do monorepo, arquitetura e licenças aprovados.
-- Domínio/router: 15 testes, incluindo isolamento, versão ultrapassada, conclusão preservada, ausência de duplicação, encerramento, configuração por empresa, resposta bloqueada/inventada e permissão `ia.usar`.
+- Domínio/router: 16 testes, incluindo isolamento, versão ultrapassada, conclusão preservada, ausência de duplicação, encerramento, configuração por empresa, ocultação e bloqueio de tarefas de versão antiga mesmo com rotina desligada, resposta bloqueada/inventada e permissão `ia.usar`.
 - Jornada nova em navegador: computador e Pixel 7 aprovados; habilitar rotina, salvar, gerar tarefas, reorganizar, concluir, recarregar e desabilitar.
 - Regressão do portal, gestão, construtora e documentos privados: 10 testes aprovados nos dois tamanhos, incluindo a jornada nova.
 - `pnpm test:prd --grep 'assistente organiza'`: PostgreSQL real local, runtime restrito, migrations/bootstrap e imagem compilada aprovados; 2 jornadas aprovadas.
