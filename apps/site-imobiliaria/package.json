@@ -28,7 +28,8 @@
     "react-dom": "^18.3.1",
     "react-router-dom": "7.18.2",
     "sigma": "3.0.2",
-    "tesseract.js": "6.0.1"
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.1.2"
   },
   "devDependencies": {
     "@plataforma/api": "workspace:*",

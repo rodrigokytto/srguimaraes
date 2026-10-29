@@ -61,6 +61,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   await page.getByLabel("Próxima ação", { exact: true }).fill("Conferir opções fictícias");
   await page.getByRole("button", { name: "Salvar ficha revisada" }).click();
   await expect(page.getByRole("heading", { name: /Alugar · A qualificar/ })).toBeVisible();
+  await page.getByText(/^Registrar ou consultar atendimentos \(/).click();
   await page.getByLabel("Resumo da conversa").fill("Cliente confirmou preferência por dois quartos e visita futura.");
   await page.getByRole("button", { name: "Registrar atendimento", exact: true }).click();
   await expect(
@@ -68,6 +69,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   ).toBeVisible();
   await page.reload();
   await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
+  await page.getByText(/^Registrar ou consultar atendimentos \(/).click();
   await expect(
     page
       .getByRole("listitem")

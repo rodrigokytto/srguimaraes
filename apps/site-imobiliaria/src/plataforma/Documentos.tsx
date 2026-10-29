@@ -87,8 +87,9 @@ export default function Documentos() {
       )}
       {!resumo.extrator && (
         <p className="grupo-aviso" role="note">
-          <FileSearch size={16} aria-hidden="true" /> Extração automática ainda não ligada: na revisão, digite os campos
-          conferidos no documento.
+          <FileSearch size={16} aria-hidden="true" /> Extração no servidor ainda não configurada. Na captação pelo
+          celular, a leitura de fotos/PDF ocorre no aparelho e exige conferência; na central, preencha os campos
+          revisados.
         </p>
       )}
       {documentoDireto && p.revisar && (
