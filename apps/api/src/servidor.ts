@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
   type AppRouter,
   appRouter,
@@ -20,21 +21,30 @@ import {
   conexaoPostgres,
   credito,
   dadosIniciais,
+  documentos,
   estadoPersistente,
+  fiscal,
   imobiliaria,
   integracoes,
   leiloes,
   moduloCrm,
   oauthMercadoLivre,
+  pessoas,
   poolGrupo,
   portal,
   registros,
   usuarios,
 } from "./catalogo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
+import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
+import { registrarImoveisMidia } from "./imoveis-midia.ts";
+import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
+import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
+import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
+import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
@@ -54,8 +64,15 @@ const habilitados = (
   .filter(Boolean);
 
 // Eventos com outbox no schema integracoes: o que falhar num consumidor pode ser reprocessado.
-const { banco, pool: poolBase } = conectar(urlBanco);
-if (producaoEstrita) await validarPapelBanco(poolBase);
+const { banco, pool: poolBase } = conectar(urlBanco, opcoesPoolBanco());
+if (producaoEstrita) {
+  await validarPapelBanco(poolBase);
+  try {
+    console.info(JSON.stringify({ evento: "capacidade_banco", ...(await capacidadeBanco(poolBase)) }));
+  } catch {
+    console.info(JSON.stringify({ evento: "capacidade_banco", estado: "diagnostico_indisponivel" }));
+  }
+}
 const eventos = new BarramentoOutbox(registros("integracoes"));
 const servicos = new RegistroServicos();
 servicos.registrar("portal.fechamento", { obter: (t: string, e: string, c: string) => portal.fechamento(t, e, c) });
@@ -126,7 +143,8 @@ app.addHook("onRoute", (rota) => {
 app.addHook("onRequest", async (req, reply) => {
   const caminho = req.url.split("?")[0] ?? "";
   if (!caminho.startsWith("/trpc/") || ROTAS_CORPO_GRANDE.has(caminho)) return;
-  if (Number(req.headers["content-length"] ?? 0) > 1024 * 1024)
+  const limite = caminho === "/trpc/fiscal.documentos.anexar" ? 3 * 1024 * 1024 : 1024 * 1024;
+  if (Number(req.headers["content-length"] ?? 0) > limite)
     return reply.code(413).send({ erro: "Requisição grande demais." });
 });
 app.get("/saude/pronto", async (_req, reply) => {
@@ -224,6 +242,7 @@ const PERMISSOES_EQUIPE = [
   "crm.oportunidade.gravar",
   "crm.comercial.ler",
   "crm.comercial.gravar",
+  "crm.ficha.captar",
   "imobiliaria.ler",
   "imobiliaria.imovel.gravar",
   "imobiliaria.imovel.publicar",
@@ -236,6 +255,9 @@ const PERMISSOES_EQUIPE = [
   "portal.financeiro",
   "fiscal.ler",
   "fiscal.rascunho.gravar",
+  "fiscal.email.enviar",
+  "fiscal.configurar",
+  "fiscal.automacao.executar",
   "fiscal.recibo.confirmar",
   "fiscal.recibo.cancelar",
   "fiscal.nfse.homologacao",
@@ -285,9 +307,15 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.perfil === "construtora_engenheiro") return PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender");
+  if (u.perfil === "construtora_engenheiro")
+    return [
+      ...PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender"),
+      "crm.comercial.ler",
+      "crm.comercial.gravar",
+    ];
   if (u.perfil === "construtora_mestre") return ["construtora.ler", "construtora.diario", "construtora.medir"];
-  if (u.perfil === "construtora_comercial") return ["construtora.ler", "construtora.vender"];
+  if (u.perfil === "construtora_comercial")
+    return ["construtora.ler", "construtora.vender", "crm.comercial.ler", "crm.comercial.gravar"];
   if (u.perfil === "atendente") return PERMISSOES_ATENDIMENTO;
   if (u.perfil === "analista_credito") return PERMISSOES_ANALISTA_CREDITO;
   // O balcão lança a receita trazida pelo cliente (digitada ou lida da foto, sempre conferida) e registra
@@ -321,6 +349,9 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "crm.comercial.configurar",
       "portal.gerenciar",
       "ia.usar",
+      "ia.documentos.ler",
+      "ia.documentos.gerenciar",
+      "ia.documentos.restritos",
       ...PERMISSOES_IA_GESTAO,
       "automacao.ler",
       "automacao.executar",
@@ -337,6 +368,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       ...PERMISSOES_PESSOAS_ADMIN,
     ];
   const leitura = [
+    "crm.comercial.ler",
     "automacao.ler",
     "imobiliaria.ler",
     "imobiliaria.lead.ler",
@@ -379,7 +411,27 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, sessao.versaoUsuario);
   return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
 }
+await registrarImoveisMidia(app, {
+  repo: imobiliaria.repositorio,
+  registros: registros("integracoes"),
+  armazenamento: process.env.IMOB_VIDEOS_GCS ? videosGcs(process.env.IMOB_VIDEOS_GCS) : undefined,
+  sessao: sessaoVigente,
+  habilitado: () => ativos.has("imobiliaria"),
+});
 await registrarPortal(app, {
+  relacionamentoCredito: async (tenant, andamento) => {
+    if (!ativos.has("pessoas") || !ativos.has("crm")) throw new Error("Relacionamento indisponível.");
+    const identidade = await pessoas.servico.identidade(tenant, andamento.pessoaId);
+    if (!identidade) throw new Error("Titular indisponível.");
+    const dado = { ...andamento, pessoaId: identidade.pessoaId };
+    await pessoas.servico.registrarAndamentoCredito(tenant, dado);
+    await moduloCrm.andamentosCredito.receber(tenant, dado);
+  },
+  documentosCredito: {
+    servico: documentos.servico,
+    habilitado: () => ativos.has("documentos") && (!producaoEstrita || portal.persistente),
+    pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
+  },
   creditoIntegrado: {
     ativo: () => ativos.has("credito") && ativos.has("documentos"),
     receber: (t, e, d) => credito.entradaPortal.receber(t, e, d),
@@ -397,8 +449,51 @@ await registrarPortal(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessaoEquipe: sessaoVigente,
 });
-registrarMercadoLivre(app, { oauth: oauthMercadoLivre, sessao: sessaoVigente });
+registrarMercadoLivre(app, {
+  oauth: oauthMercadoLivre,
+  sessao: sessaoVigente,
+  aplicacaoId: process.env.MERCADO_LIVRE_CLIENT_ID,
+});
+const rotasMeta = lerRotasLeadsMeta(process.env.META_LEADS_ROTAS_JSON);
+const metaConfigurada =
+  ativos.has("integracoes") &&
+  ativos.has("pessoas") &&
+  ativos.has("crm") &&
+  rotasMeta.length > 0 &&
+  !!process.env.META_LEADS_APP_SECRET &&
+  !!process.env.META_LEADS_VERIFY_TOKEN &&
+  !!process.env.META_LEADS_GRAPH_VERSAO;
+const entradaMeta = metaConfigurada
+  ? criarEntradaLeadsMeta({
+      repo: registros("integracoes"),
+      rotas: rotasMeta,
+      appSecret: process.env.META_LEADS_APP_SECRET!,
+      verifyToken: process.env.META_LEADS_VERIFY_TOKEN!,
+      versao: process.env.META_LEADS_GRAPH_VERSAO!,
+      segredo: (ref) => process.env[ref],
+      entregar: criarPonteLeadsMeta({ pessoas: pessoas.servico, eventos }),
+    })
+  : undefined;
+await registrarLeadsMeta(app, {
+  entrada: entradaMeta,
+  sessao: sessaoVigente,
+  workerToken: process.env.META_LEADS_WORKER_TOKEN,
+  empresas: [
+    ...new Map(
+      rotasMeta.map((r) => [`${r.tenantId}:${r.empresaId}`, { tenantId: r.tenantId, empresaId: r.empresaId }]),
+    ).values(),
+  ],
+});
 const tentativasLogin = new Map<string, number[]>();
+app.addHook("onRequest", async (req, reply) => {
+  if (req.url.startsWith("/trpc/") && req.url.includes("ia.conhecimento")) reply.header("cache-control", "no-store");
+});
+await registrarEmailFiscal(app, {
+  fiscal,
+  ambiente: process.env,
+  habilitado: () => ativos.has("fiscal"),
+  persistente: fiscal.saida.repo.modo === "postgres",
+});
 app.post("/painel/entrar", async (req, reply) => {
   const corpo = z
     .object({
@@ -519,7 +614,7 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>(
 // Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
 /**
  * Rodízio dos concorrentes sem Cloud Workflows: a cada rodada horária do agendador, coleta a fonte de concorrente
- * mais atrasada (sem sucesso há mais de 20 h e sem tentativa nas últimas 3 h). Oito sites cabem numa madrugada.
+ * mais atrasada (sem sucesso há mais de 20 h e sem tentativa nas últimas 3 h). A cobertura acompanha o catálogo de fontes configurado.
  */
 async function cicloConcorrentes(tenant: string, empresa: string) {
   if (process.env.MERCADO_ETAPAS === "workflows") return null;
@@ -543,6 +638,28 @@ async function cicloConcorrentes(tenant: string, empresa: string) {
   return vez.id;
 }
 
+// Mesmo autenticador do agendador; processamento fiscal independente da rodada dos agentes.
+app.post("/fiscal/rodar", async (req, reply) => {
+  const esperado = process.env.AGENDADOR_TOKEN;
+  const recebido = req.headers["x-agendador-token"];
+  if (!esperado || typeof recebido !== "string" || !senhaConfere(recebido, esperado))
+    return reply.code(401).send({ erro: "Não autorizado." });
+  if (!ativos.has("fiscal") || process.env.FISCAL_AUTOMACAO_AGENDADA !== "1")
+    return reply.code(409).send({ erro: "Automação fiscal agendada não habilitada." });
+  const corpo = z
+    .object({ site: z.string().min(2).max(120) })
+    .safeParse(req.body ?? { site: process.env.IMOB_SITE_PADRAO ?? "casanova" });
+  if (!corpo.success) return reply.code(400).send({ erro: "Site inválido." });
+  const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
+  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
+  try {
+    return await fiscal.rodar(site.tenantId, site.empresaId);
+  } catch {
+    return reply.code(503).send({ erro: "Processamento fiscal indisponível. Confira persistência e configuração." });
+  }
+});
+
+// Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
 app.post("/agentes/rodar", async (req, reply) => {
   const inicioRodada = Date.now();
   const esperado = process.env.AGENDADOR_TOKEN;
@@ -784,6 +901,8 @@ if (pastaSite && existsSync(pastaSite)) {
   const tipos: Record<string, string> = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript",
+    ".mjs": "text/javascript",
+    ".wasm": "application/wasm",
     ".css": "text/css",
     ".svg": "image/svg+xml",
     ".woff2": "font/woff2",

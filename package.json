@@ -22,7 +22,13 @@
     "verificar": "turbo run typecheck test && pnpm arquitetura && pnpm licencas",
     "ia:subir": "docker compose -f infra/ia/docker-compose.yml up -d",
     "e2e:portal": "playwright test --config playwright.portal.config.ts",
-    "test:prd": "node scripts/testar-producao-local.mjs"
+    "test:prd": "node scripts/testar-producao-local.mjs",
+    "e2e:demanda": "playwright test --config playwright.demanda.config.ts",
+    "e2e:cadastro": "playwright test --config playwright.cadastro.config.ts",
+    "e2e:fiscal": "playwright test --config playwright.fiscal.config.ts",
+    "e2e:conhecimento": "playwright test --config playwright.conhecimento.config.ts",
+    "e2e:negocios": "playwright test --config playwright.negocios.config.ts",
+    "e2e:descoberta": "playwright test --config playwright.descoberta.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.2",

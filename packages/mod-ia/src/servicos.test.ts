@@ -153,3 +153,9 @@ describe("configuração sem custo de licença", () => {
     expect(c.servicos).toMatchObject({ embeddingsUrl: "http://e", guardaUrl: "http://g", guardaModelo: "qwen3guard" });
   });
 });
+
+it("separa ordenação estruturada de catálogo do atendimento público moderado", () => {
+  const c = configPorAmbiente({ IA_VERTEX_PROJETO: "projeto-ficticio", IA_MODELO_VERTEX: "modelo-ficticio" });
+  expect(c.rotas.find((r) => r.tarefa === "atendimento_site")?.moderada).toBe(true);
+  expect(c.rotas.find((r) => r.tarefa === "ordenacao_catalogo")?.instrucoes).toContain("JSON");
+});

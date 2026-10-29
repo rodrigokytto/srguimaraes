@@ -1,0 +1,121 @@
+.negocios-regional {
+  margin-block: 1.25rem;
+  min-width: 0;
+}
+.negocios-regional > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.negocios-regional > header p {
+  max-width: 65ch;
+}
+.negocios-regional-indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.negocios-regional-indicadores > div {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  background: var(--nevoa, #f2f5f4);
+  border-radius: 0.6rem;
+}
+.negocios-regional-indicadores strong {
+  font-size: 1.8rem;
+}
+.negocios-regional-indicadores span {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.negocios-regional-links {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-block: 1rem;
+}
+.negocios-regional details {
+  border-top: 1px solid #d8e1df;
+  padding-block: 1rem;
+}
+.negocios-regional summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 2rem;
+}
+.negocios-regional-lista {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.negocios-regional-lista li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.7rem;
+  background: var(--nevoa, #f2f5f4);
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.negocios-regional-tabela {
+  overflow-x: auto;
+}
+.negocios-regional table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+.negocios-regional caption {
+  text-align: left;
+  margin-bottom: 0.7rem;
+}
+.negocios-regional th,
+.negocios-regional td {
+  text-align: left;
+  padding: 0.75rem;
+  border-bottom: 1px solid #d8e1df;
+}
+.negocios-regional-candidatos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.negocios-regional-item {
+  border: 1px solid #d8e1df;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.negocios-regional-item h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.negocios-regional-item > strong {
+  font-size: 1.4rem;
+}
+.negocios-regional a {
+  overflow-wrap: anywhere;
+}
+.negocios-regional button {
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .negocios-regional > header {
+    flex-direction: column;
+  }
+  .negocios-regional-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .negocios-regional-candidatos {
+    grid-template-columns: 1fr;
+  }
+  .negocios-regional th,
+  .negocios-regional td {
+    padding: 0.5rem;
+    font-size: 0.88rem;
+  }
+}

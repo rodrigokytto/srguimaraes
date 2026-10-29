@@ -1,0 +1,9 @@
+# Caderno de cotações e habilitação de fontes
+
+Equipe importa propostas JSON/CSV de fornecedores para uma demanda de material. O servidor valida esquema estrito, tamanho, empresa e permissão. Valores importados não comprovam custos, estoque ou prazo: cada cotação precisa de conferência explícita. A comparação usa a regra de custo entregue existente, no instante da consulta, sem comprar ou contatar fornecedor.
+
+Persistência no repositório de registros da construtora, com RLS e empresa, histórico de revisões e versão otimista. Importação repetida retorna o mesmo lote. Revisões concorrentes antigas são recusadas. Não alterar migrations. Arquivar preserva histórico. Complementar condições recebidas exige versão, referência e confirmação; guarda valores anteriores na auditoria e invalida a revisão. Preço, especificação e validade permanecem os da proposta importada: correções exigem nova importação. O histórico mais recente fica consultável pela equipe.
+
+Central exibe caminhos oficiais para ML, Magalu, Amazon e fornecedores diretos, distingue pendência de credencial de coleta homologada e permite consultar orientações sem salvar segredos ou prometer ativação. Coletas já existentes conservam seus controles de habilitar/desabilitar. ML 403 não será contornado. Suporte e onboarding externos somente pelo fluxo oficial; termos, identidade pessoal ou ampliação de permissões podem depender do responsável.
+
+Aceite: importar nos dois formatos; rejeitar campos extra/duplicatas/formato inválido/arquivo excessivo; preservar desconhecidos; revisão não confirmar dados ausentes; comparação revalidar validade/prazo/especificação; isolamento de tenant/empresa; permissão e auditoria; computador/celular; testes locais e CI; candidata, backup e promoção por etag se liberada para produção. Nenhuma ação comercial automática.

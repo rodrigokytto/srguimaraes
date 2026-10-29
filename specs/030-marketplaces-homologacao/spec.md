@@ -13,3 +13,8 @@ Adicionar a fonte pública Telhanorte: amostra diária limitada de cimento, arga
 
 ## Aceite
 Testes de validação/limites/robots/indisponibilidade/precisão, tenant/permissões/sem persistência no diagnóstico. Tela distingue conta conectada de coleta homologada e mostra dependências reais das demais redes. Nenhum estado conectado fictício. Verificar tipos, testes, arquitetura, licenças e portal antes de abrir PR. Publicação só após candidata, backup e verificações de produção.
+
+## Correção de diagnóstico em 25/10/2026
+O teste inicial juntava erros de item e frete: um 403 no segundo recurso não comprova bloqueio do primeiro. Identificar explicitamente a etapa, sem retentativas nem contorno. Acrescentar diagnóstico administrativo da aplicação própria e /users/me, com saída restrita a códigos HTTP, estado ativo/teste e escopos reconhecidos. Identidade e campos privados são descartados. Não ampliar permissões nem listas de IP automaticamente. A coleta continua condicionada à homologação real.
+
+Diagnóstico operacional: entrada de execução privada empacotada na imagem, confirmação explícita por variável, site fixo casanova resolvido pelo repositório existente e credencial somente no processo. Consulta metadados e um anúncio público/CEP regional; não habilita coleta nem salva seleção. Logs contêm somente estados, contagens e categorias. Mesma identidade de execução, sem novo IAM.

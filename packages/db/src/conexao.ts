@@ -5,8 +5,18 @@ import pg from "pg";
 export type Banco = NodePgDatabase<Record<string, never>>;
 export type Pool = pg.Pool;
 
-export function conectar(urlConexao: string): { banco: Banco; pool: pg.Pool } {
-  const pool = new pg.Pool({ connectionString: urlConexao, connectionTimeoutMillis: 5000 });
+export function conectar(
+  urlConexao: string,
+  opcoes: { maximoConexoes?: number } = {},
+): { banco: Banco; pool: pg.Pool } {
+  const maximo = opcoes.maximoConexoes;
+  if (maximo !== undefined && (!Number.isInteger(maximo) || maximo < 1 || maximo > 100))
+    throw new Error("Limite de conexões inválido.");
+  const pool = new pg.Pool({
+    connectionString: urlConexao,
+    connectionTimeoutMillis: 5000,
+    ...(maximo === undefined ? {} : { max: maximo }),
+  });
   return { banco: drizzle(pool), pool };
 }
 

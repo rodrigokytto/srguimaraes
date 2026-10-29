@@ -337,3 +337,90 @@ describe("plataforma da imobiliária", () => {
     expect(r.portais.noFeed + r.portais.foraDoFeed.length).toBe(r.resumo.total);
   });
 });
+
+describe("acesso ao radar de demanda", () => {
+  it("recusa visitante e outro tenant e valida cidade", async () => {
+    const { visitante, outro, equipe } = montar();
+    await expect(visitante.admin.plataforma.demanda({ site: "casanova" })).rejects.toThrow();
+    await expect(outro.admin.plataforma.demanda({ site: "casanova" })).rejects.toThrow();
+    await expect(
+      equipe.admin.plataforma.demanda({ site: "casanova", cidade: "cidade inválida" as never }),
+    ).rejects.toThrow();
+  });
+  it("perfil de leitura não acessa pedidos nem os agrega silenciosamente", async () => {
+    const { leitor, equipe, repo } = montar();
+    await equipe.publico.enviarPedido({
+      ...pedido,
+      tipo: "encomenda",
+      encomenda: { tipos: ["casa"], precoMax: 450000 },
+    });
+    const original = repo.listarLeads.bind(repo);
+    let leituras = 0;
+    repo.listarLeads = async (...args) => {
+      leituras++;
+      return original(...args);
+    };
+    const restrito = await leitor.admin.plataforma.demanda({ site: "casanova" });
+    expect(restrito.permitePedidos).toBe(false);
+    expect(leituras).toBe(0);
+    expect(restrito.segmentos).toHaveLength(0);
+    const completo = await equipe.admin.plataforma.demanda({ site: "casanova" });
+    expect(completo.permitePedidos).toBe(true);
+    expect(completo.segmentos[0]?.encomendasAbertas).toBe(1);
+    expect(JSON.stringify(completo)).not.toContain(pedido.telefone);
+    expect(JSON.stringify(completo)).not.toContain(pedido.nome);
+  });
+});
+
+it("operação confiável separa permissões, grava prova sem alterar imóvel e rejeita versão antiga", async () => {
+  const { repo, equipe, leitor, outro, visitante } = montar();
+  const dados = await equipe.admin.plataforma.operacao({ site: "casanova", dias: 30 });
+  const item = dados.estoque.itens.find((i) => i.status === "publicado")!;
+  const antes = structuredClone(await repo.obterImovel(DEMO_TENANT, item.id));
+  await expect(
+    leitor.admin.plataforma.conferirEstoque({
+      site: "casanova",
+      id: item.id,
+      assinatura: item.assinatura,
+      fonte: "proprietario",
+      conferido: true,
+    }),
+  ).rejects.toThrow();
+  await expect(visitante.admin.plataforma.operacao({ site: "casanova", dias: 30 })).rejects.toThrow();
+  await expect(outro.admin.plataforma.operacao({ site: "casanova", dias: 30 })).rejects.toThrow();
+  expect((await leitor.admin.plataforma.operacao({ site: "casanova", dias: 30 })).pedidos).toBeNull();
+  await equipe.admin.plataforma.conferirEstoque({
+    site: "casanova",
+    id: item.id,
+    assinatura: item.assinatura,
+    fonte: "proprietario",
+    conferido: true,
+  });
+  expect(await repo.obterImovel(DEMO_TENANT, item.id)).toEqual(antes);
+  expect((await equipe.admin.plataforma.operacao({ site: "casanova", dias: 30 })).estoque.resumo.confirmados).toBe(1);
+  await repo.salvarImovel({ ...antes!, precoVenda: 123 });
+  await expect(
+    equipe.admin.plataforma.conferirEstoque({
+      site: "casanova",
+      id: item.id,
+      assinatura: item.assinatura,
+      fonte: "proprietario",
+      conferido: true,
+    }),
+  ).rejects.toThrow(/mudou/);
+  expect((await equipe.admin.plataforma.operacao({ site: "casanova", dias: 30 })).estoque.resumo.confirmados).toBe(0);
+});
+it("prévia da origem não grava preços ou status e rejeita arquivo com dados fora do modelo", async () => {
+  const { repo, equipe } = montar();
+  const i = [...repo.imoveis.values()].find((i) => i.status === "publicado")!;
+  const antes = structuredClone(i);
+  const d = await equipe.admin.plataforma.reconciliarEstoque({
+    site: "casanova",
+    arquivo: `codigo;status;precoVenda;precoAluguel\n${i.codigo};vendido;123,00;`,
+  });
+  expect(d.divergencias[0]!.campos).toContain("status");
+  expect(await repo.obterImovel(DEMO_TENANT, i.id)).toEqual(antes);
+  await expect(
+    equipe.admin.plataforma.reconciliarEstoque({ site: "casanova", arquivo: "codigo;nome;telefone" }),
+  ).rejects.toThrow(/cabeçalho/);
+});

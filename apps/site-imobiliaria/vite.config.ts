@@ -27,11 +27,13 @@ export default defineConfig(({ mode }) => ({
     port: 5173,
     proxy: {
       "/trpc": api,
+      "/api/imoveis-midia": api,
       "/saude": api,
       "/api/cliente": api,
       "/api/gestao-portal": api,
       "/painel/entrar": api,
       "/painel/mercadolivre": api,
+      "/painel/meta": api,
       "/integracoes/mercadolivre": api,
       "/painel/sessao": api,
       "/painel/ambiente": api,

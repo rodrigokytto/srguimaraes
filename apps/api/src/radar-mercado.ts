@@ -150,7 +150,17 @@ export function fonteCaixaMercado(requisitar: typeof fetch = fetch): FonteMercad
   };
 }
 const registroAnalise = (a: AnaliseMercado) =>
-  sha(JSON.stringify(["mediana_acervo_v2", a.anuncio, a.versaoComparaveis, a.precoM2, a.medianaM2, a.comparaveis]));
+  sha(
+    JSON.stringify([
+      "mediana_acervo_v2",
+      a.anuncio,
+      a.versaoComparaveis,
+      a.precoM2,
+      a.medianaM2,
+      a.comparaveis,
+      a.alerta,
+    ]),
+  );
 export const identidadeAnaliseMercado = (tenant: string, empresa: string, a: AnaliseMercado) =>
   identidadeEntidade(tenant, empresa, "analise_mercado", "radar_mercado", registroAnalise(a));
 export async function projetarMercado(
@@ -175,7 +185,12 @@ export async function projetarMercado(
         observadoEm: i.observadoEm,
         confianca: i.fonte === "acervo" ? 1 : 0.8,
       },
-      propriedades: { codigo: i.referencia, valorCentavos: Math.round(i.preco * 100), situacao: "preco_anunciado" },
+      propriedades: {
+        codigo: i.referencia.slice(0, 80),
+        valorCentavos: Math.round(i.preco * 100),
+        situacao: "preco_anunciado",
+        evidenciaMercado: { fonte: i.fonte, referencia: i.referencia, observadoEm: i.observadoEm, url: i.url },
+      },
     });
   }
   const evidencias = analises.map((a) => {
@@ -186,6 +201,7 @@ export async function projetarMercado(
       fonte: { sistema: "radar_mercado", registroId: registro, observadoEm: a.anuncio.observadoEm, confianca: 1 },
       propriedades: {
         situacao: a.oportunidade ? "revisao_humana" : "referencia",
+        alertaMercado: a.alerta,
         mercado: {
           cidade: a.anuncio.cidade,
           bairro: a.anuncio.bairro,
@@ -226,6 +242,20 @@ export async function projetarMercado(
           });
       }
   }
+}
+
+/** Releitura do mesmo arquivo comprova consulta; erros de conteúdo continuam impedindo uso. */
+export function ultimaImportacaoCaixaMercado(
+  importacoes: Pick<Importacao, "fonte" | "lidos" | "erros" | "fim" | "dataGeracaoFonte">[],
+) {
+  return importacoes
+    .filter(
+      (i) =>
+        i.fonte === "caixa" &&
+        i.lidos > 0 &&
+        i.erros.every((erro) => erro === "Arquivo idêntico ao da importação anterior."),
+    )
+    .sort((a, b) => b.fim.getTime() - a.fim.getTime())[0];
 }
 
 /** Projeção da base oficial já importada: nenhuma nova chamada ao endereço regional recusado. */

@@ -1,0 +1,43 @@
+.pre-analise-compra {
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-block: 1.5rem;
+  border: 1px solid #9abdb2;
+  border-radius: 1rem;
+  background: #f1f8f5;
+  scroll-margin-top: 6rem;
+}
+.pre-analise-etapa {
+  font-weight: 700;
+  color: #205c47;
+}
+.pre-analise-compra h2 {
+  margin-block: 0.5rem 1rem;
+}
+.pre-analise-passos {
+  padding-left: 1.3rem;
+  line-height: 1.8;
+}
+.pre-analise-compra input {
+  max-width: 100%;
+  min-width: 0;
+}
+.pre-analise-resultado {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #9abdb2;
+}
+.pre-analise-resultado dl {
+  display: grid;
+  gap: 0.75rem;
+}
+.pre-analise-resultado dd {
+  margin: 0.2rem 0;
+  font-weight: 700;
+}
+.pre-analise-resultado details {
+  margin-top: 1rem;
+}
+.pre-analise-resultado summary {
+  cursor: pointer;
+  font-weight: 700;
+}

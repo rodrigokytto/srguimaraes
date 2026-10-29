@@ -5,8 +5,10 @@ import { Foto } from "../components/Foto";
 import { api, type DadosImovel, mensagemErro, SITE } from "../lib/api";
 import { dataCurta, TIPOS } from "../lib/formato";
 import { useSite } from "../lib/marca";
+import { FichaDetalhadaEditor } from "./FichaDetalhadaEditor";
 import { useRaizGestao } from "./gestao/rotas";
 import { STATUS } from "./Imoveis";
+import { VideosEditor } from "./VideosEditor";
 
 type Formulario = DadosImovel &
   Required<
@@ -40,6 +42,7 @@ const VAZIO: Formulario = {
   vagas: 0,
   caracteristicas: [],
   fotos: [],
+  videos: [],
   destaque: false,
   aceitaFinanciamento: false,
   aceitaPermuta: false,
@@ -59,6 +62,7 @@ const CAMPOS_DADOS = Object.keys({
   latitude: 0,
   longitude: 0,
   videoUrl: "",
+  fichaDetalhada: {},
   tourUrl: "",
   corretorId: "",
   proprietarioPessoaId: "",
@@ -82,6 +86,7 @@ export function EditarImovel() {
   const [pedidos, setPedidos] = useState<{ id: string; tipo: string; nome: string; criadoEm: string }[]>([]);
   const [carregando, setCarregando] = useState(!novo);
   const [salvando, setSalvando] = useState(false);
+  const [enviandoVideo, setEnviandoVideo] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [novaFoto, setNovaFoto] = useState("");
   const [novaCarac, setNovaCarac] = useState("");
@@ -110,6 +115,7 @@ export function EditarImovel() {
 
   const salvar = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (enviandoVideo) return;
     setSalvando(true);
     setMsg(null);
     try {
@@ -128,7 +134,7 @@ export function EditarImovel() {
   };
 
   const mudarStatus = async (status: string) => {
-    if (!id || novo) return;
+    if (!id || novo || enviandoVideo) return;
     setSalvando(true);
     setMsg(null);
     try {
@@ -178,7 +184,7 @@ export function EditarImovel() {
             </a>
           )}
           {estado && id && <LinkProprietario id={id} />}
-          <button className="botao" type="submit" disabled={salvando}>
+          <button className="botao" type="submit" disabled={salvando || enviandoVideo}>
             {salvando ? "Salvando…" : "Salvar"}
           </button>
         </div>
@@ -208,28 +214,28 @@ export function EditarImovel() {
               <button
                 type="button"
                 onClick={() => mudarStatus("publicado")}
-                disabled={salvando || !estado.validacao.ok}
+                disabled={salvando || enviandoVideo || !estado.validacao.ok}
               >
                 Publicar no site e portais
               </button>
             )}
             {estado.status === "publicado" && (
-              <button type="button" onClick={() => mudarStatus("reservado")} disabled={salvando}>
+              <button type="button" onClick={() => mudarStatus("reservado")} disabled={salvando || enviandoVideo}>
                 Marcar reservado
               </button>
             )}
             {["publicado", "reservado"].includes(estado.status) && dados.finalidades.includes("venda") && (
-              <button type="button" onClick={() => mudarStatus("vendido")} disabled={salvando}>
+              <button type="button" onClick={() => mudarStatus("vendido")} disabled={salvando || enviandoVideo}>
                 Vendido
               </button>
             )}
             {["publicado", "reservado"].includes(estado.status) && dados.finalidades.includes("aluguel") && (
-              <button type="button" onClick={() => mudarStatus("alugado")} disabled={salvando}>
+              <button type="button" onClick={() => mudarStatus("alugado")} disabled={salvando || enviandoVideo}>
                 Alugado
               </button>
             )}
             {estado.status !== "inativo" && estado.status !== "rascunho" && (
-              <button type="button" onClick={() => mudarStatus("inativo")} disabled={salvando}>
+              <button type="button" onClick={() => mudarStatus("inativo")} disabled={salvando || enviandoVideo}>
                 Tirar do ar
               </button>
             )}
@@ -559,6 +565,29 @@ export function EditarImovel() {
             ))}
           </ol>
         </section>
+        <VideosEditor
+          key={id}
+          imovelId={novo ? undefined : id}
+          videos={dados.videos ?? []}
+          onChange={(v) => mudar("videos", v)}
+          onOcupado={setEnviandoVideo}
+        />
+        {dados.videoUrl && (
+          <section className="painel-bloco">
+            <h2>Link de vídeo anterior</h2>
+            <p className="nota">Este link também aparece na ficha pública enquanto estiver cadastrado.</p>
+            <div className="campo">
+              <label htmlFor="ed-video-legado">Vídeo anterior</label>
+              <input
+                id="ed-video-legado"
+                type="url"
+                value={dados.videoUrl}
+                onChange={(e) => mudar("videoUrl", e.target.value || undefined)}
+              />
+            </div>
+          </section>
+        )}
+        <FichaDetalhadaEditor valor={dados.fichaDetalhada} onChange={(v) => mudar("fichaDetalhada", v)} />
       </div>
 
       {pedidos.length > 0 && (

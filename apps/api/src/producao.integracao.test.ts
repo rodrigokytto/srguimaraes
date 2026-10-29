@@ -1,10 +1,13 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { conectar, RegistrosPostgres } from "@plataforma/db";
-import { AcoesComerciais } from "@plataforma/mod-crm";
+import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
+import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
+import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { capacidadeBanco } from "./capacidade-banco.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { concederPermissoesRuntime } from "./permissoes-runtime.ts";
@@ -56,9 +59,36 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await expect(app.pool.query("create table portal.proibida(id int)")).rejects.toThrow();
     expect(await prontidao([app.pool])).toBe(true);
   });
+  it("persiste a ficha de mídia no Postgres real e isola leituras por tenant", async () => {
+    const repo = new RepositorioPostgres(app.banco);
+    const original = imoveisDemonstracao()[0]!;
+    const imovel = {
+      ...original,
+      id: "00000000-0000-4000-8000-000000000051",
+      tenantId: tenant,
+      empresaId: empresa,
+      videos: [
+        {
+          url: "https://example.com/video-ficticio.mp4",
+          titulo: "Visita fictícia",
+          descricao: "Ambientes fictícios",
+          categoria: "visita_completa" as const,
+          ordem: 0,
+        },
+      ],
+      fichaDetalhada: { andar: 0, elevador: false, ambientes: [{ nome: "Sala fictícia", area: 20, descricao: "" }] },
+    };
+    await repo.salvarImovel(imovel);
+    expect((await repo.obterImovel(tenant, imovel.id))?.videos).toEqual(imovel.videos);
+    expect((await repo.obterImovel(tenant, imovel.id))?.fichaDetalhada).toEqual(imovel.fichaDetalhada);
+    expect(await repo.obterImovel(outroTenant, imovel.id)).toBeNull();
+  });
   it("runtime consulta os schemas IA e Cliente 360 sem receber DDL", async () => {
-    await expect(app.pool.query("select count(*) from ia.registro")).resolves.toBeDefined();
-    await expect(app.pool.query("select count(*) from pessoas.registro_fonte")).resolves.toBeDefined();
+    // O pool pode reutilizar uma conexão cuja configuração local de tenant foi limpa no commit anterior.
+    await comTenant(app.banco, tenant, async (b) => {
+      await expect(b.execute(sql`select count(*) from ia.registro`)).resolves.toBeDefined();
+      await expect(b.execute(sql`select count(*) from pessoas.registro_fonte`)).resolves.toBeDefined();
+    });
     await expect(app.pool.query("create table ia.nao_permitida(id int)")).rejects.toThrow();
     await expect(app.pool.query("create table pessoas.nao_permitida(id int)")).rejects.toThrow();
   });
@@ -240,5 +270,64 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await aplicarMigracoes(admin.pool, [{ modulo: "integridade", dir }], () => {});
     writeFileSync(arquivo, "create table public.integridade_producao(id bigint);");
     await expect(aplicarMigracoes(admin.pool, [{ modulo: "integridade", dir }], () => {})).rejects.toThrow("alterada");
+  });
+  it("limita concorrência real do pool e expõe somente contagens de capacidade", async () => {
+    const limitado = conectar(url!, { maximoConexoes: 2 });
+    let simultaneas = 0,
+      pico = 0;
+    try {
+      await Promise.all(
+        Array.from({ length: 6 }, async () => {
+          const cliente = await limitado.pool.connect();
+          simultaneas++;
+          pico = Math.max(pico, simultaneas);
+          try {
+            await cliente.query("select pg_sleep(0.02)");
+          } finally {
+            simultaneas--;
+            cliente.release();
+          }
+        }),
+      );
+      expect(pico).toBe(2);
+      expect(limitado.pool.totalCount).toBeLessThanOrEqual(2);
+      const capacidade = await capacidadeBanco(limitado.pool);
+      expect(capacidade.limiteConexoes).toBeGreaterThan(0);
+      expect(capacidade.conexoesEmUso).toBeGreaterThan(0);
+      expect(capacidade.poolsPorInstancia).toBe(3);
+    } finally {
+      await limitado.pool.end();
+    }
+  });
+  it("ficha CRM persiste revisões e interações com RLS e conflito concorrente", async () => {
+    const repo = new RegistrosPostgres(app.banco, "crm"),
+      fichas = new FichasCliente(repo),
+      pessoa = "00000000-0000-4000-8000-000000000081",
+      id = "00000000-0000-4000-8000-000000000082";
+    const dados = fichaClienteSchema.parse({
+      objetivo: "locar",
+      responsavelId: pessoa,
+      proximaAcao: "Conferir UC fictícia",
+      prazoAcao: new Date().toISOString(),
+      captacao: { energiaUc: "UC-FICTICIA-PG", samaeUc: "UC-SAMAE-FICTICIA-PG" },
+    });
+    await fichas.salvar(tenant, empresa, pessoa, pessoa, { chave: id, versao: 0, dados });
+    const outraInstancia = new FichasCliente(new RegistrosPostgres(app.banco, "crm"));
+    expect((await outraInstancia.listar(tenant, empresa, pessoa))[0]?.dados.captacao?.energiaUc).toBe("UC-FICTICIA-PG");
+    expect(await outraInstancia.listar(outroTenant, empresa, pessoa)).toHaveLength(0);
+    expect(await outraInstancia.listar(tenant, outroTenant, pessoa)).toHaveLength(0);
+    const resultados = await Promise.allSettled(
+      [1, 2].map(() => fichas.salvar(tenant, empresa, pessoa, pessoa, { chave: id, versao: 1, dados })),
+    );
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await fichas.historico(tenant, empresa, pessoa, id)).toHaveLength(2);
+    await fichas.registrarInteracao(tenant, empresa, pessoa, pessoa, {
+      chave: pessoa,
+      tipo: "ligacao",
+      direcao: "recebido",
+      resumo: "Conversa fictícia persistente",
+      ocorridoEm: new Date().toISOString(),
+    });
+    expect(await outraInstancia.interacoes(tenant, empresa, pessoa)).toHaveLength(1);
   });
 });

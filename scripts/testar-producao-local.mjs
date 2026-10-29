@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createServer } from "node:net";
+import { basename, join, resolve } from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 
 const raiz = resolve(import.meta.dirname, "..");
@@ -37,9 +38,15 @@ try {
   rodar("pnpm", ["--filter", "@plataforma/api", "exec", "vitest", "run", "src/producao.integracao.test.ts"], {
     POSTGRES_TESTE_URL: url,
   });
-  rodar("pnpm", ["build"]);
+  // Executa as mesmas duas compilações sem depender do encerramento do daemon do monorepo.
+  rodar("pnpm", ["--filter", "@plataforma/api", "build"]);
+  rodar("pnpm", ["--filter", "@plataforma/site-imobiliaria", "build"]);
   const imagem = join(dir, "imagem");
-  cpSync(join(raiz, "apps/api/dist"), join(imagem, "dist"), { recursive: true });
+  cpSync(join(raiz, "apps/api/dist"), join(imagem, "dist"), {
+    recursive: true,
+    // O runtime resolve apenas fontes .cjs; cópias locais numeradas e mapas não pertencem à imagem validada.
+    filter: (arquivo) => !arquivo.includes("/standard-fonts/") || !/ \d+\./.test(basename(arquivo)),
+  });
   cpSync(join(raiz, "packages/mod-imobiliaria/dados"), join(imagem, "dados"), { recursive: true });
   // Imita a estrutura de migrations da imagem final sem mudar os arquivos do projeto.
   for (const modulo of [
@@ -116,43 +123,59 @@ try {
     IMOB_USUARIO_PAINEL: "admin",
   });
   if (assinatura() !== antes) throw new Error("Bootstrap alterou configuração existente.");
-  const runtime = url.replace("postgres@", "plataforma_app@"),
-    endereco = "http://localhost:3198";
-  servidor = spawn(process.execPath, [join(imagem, "dist/servidor.mjs")], {
-    cwd: raiz,
-    env: {
-      ...process.env,
-      ...envBase,
-      DATABASE_URL: runtime,
-      MIGRACAO_DATABASE_URL: "",
-      AMBIENTE_IMPLANTACAO: "producao",
-      NODE_ENV: "production",
-      MIGRACOES_MODO: "verificar",
-      IMOB_REPOSITORIO: "postgres",
-      GRUPO_REPOSITORIO: "postgres",
-      SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
-      PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
-      PORT: "3198",
-      SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
-      IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
-      MODULOS_HABILITADOS:
-        "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes",
-      IMOB_ESTADO_GCS: "",
-      IMOB_ACERVO: "",
-      AUTOMACAO_AGENDADA: "0",
-      // Lista efetiva de produção sem bucket: Documentos e Crédito aguardam ativação conjunta.
-      DOCUMENTOS_GCS: "",
-      LEILOES_CARGA_INICIAL: "0",
-    },
-    stdio: ["ignore", "pipe", "pipe"],
+  // Reserva uma porta livre logo antes de iniciar: testes de outros checkouts não compartilham o servidor.
+  const portaHttp = await new Promise((resolver, rejeitar) => {
+    const reserva = createServer();
+    reserva.once("error", rejeitar);
+    reserva.listen(0, "127.0.0.1", () => {
+      const endereco = reserva.address();
+      if (!endereco || typeof endereco === "string")
+        return reserva.close(() => rejeitar(Error("Porta local indisponível.")));
+      reserva.close((erro) => (erro ? rejeitar(erro) : resolver(endereco.port)));
+    });
   });
+  const runtime = url.replace("postgres@", "plataforma_app@"),
+    endereco = `http://localhost:${portaHttp}`;
+  // Respostas externas determinísticas somente neste processo de teste local. A imagem não inclui fixtures.
+  servidor = spawn(
+    process.execPath,
+    ["--import", join(raiz, "e2e/fixtures/bcb-credito.mjs"), join(imagem, "dist/servidor.mjs")],
+    {
+      cwd: raiz,
+      env: {
+        ...process.env,
+        ...envBase,
+        DATABASE_URL: runtime,
+        MIGRACAO_DATABASE_URL: "",
+        AMBIENTE_IMPLANTACAO: "producao",
+        NODE_ENV: "production",
+        MIGRACOES_MODO: "verificar",
+        IMOB_REPOSITORIO: "postgres",
+        GRUPO_REPOSITORIO: "postgres",
+        SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
+        PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
+        PORT: String(portaHttp),
+        SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
+        IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
+        MODULOS_HABILITADOS:
+          "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes",
+        IMOB_ESTADO_GCS: "",
+        IMOB_ACERVO: "",
+        AUTOMACAO_AGENDADA: "0",
+        // Lista efetiva de produção sem bucket: Documentos e Crédito aguardam ativação conjunta.
+        DOCUMENTOS_GCS: "",
+        LEILOES_CARGA_INICIAL: "0",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
   servidor.stdout.on("data", (b) => logApp.push(b));
   servidor.stderr.on("data", (b) => logApp.push(b));
   let pronto = false;
   for (let i = 0; i < 100; i++) {
     if (servidor.exitCode !== null) throw new Error("Servidor de produção encerrou antes da prontidão.");
     try {
-      const r = await fetch(`${endereco}/saude/pronto`);
+      const r = await fetch(`${endereco}/saude/pronto`, { signal: AbortSignal.timeout(2000) });
       const j = await r.json();
       if (r.ok && j.persistente) {
         pronto = true;
@@ -163,11 +186,18 @@ try {
   }
   if (!pronto) throw new Error("Servidor de produção não ficou pronto.");
   const navegadorExecutado = !process.argv.includes("--sem-navegador");
+  // Permite repetir somente a jornada afetada após uma falha, mantendo o banco real isolado.
+  const indiceFiltro = process.argv.indexOf("--grep");
+  const filtro = indiceFiltro >= 0 ? process.argv[indiceFiltro + 1] : undefined;
   if (navegadorExecutado)
-    rodar("pnpm", ["exec", "playwright", "test", "--config", "playwright.prd.config.ts"], {
-      E2E_PRD_URL: endereco,
-      E2E_PRD_LOCAL_CONFIRMADO: "1",
-    });
+    rodar(
+      "pnpm",
+      ["exec", "playwright", "test", "--config", "playwright.prd.config.ts", ...(filtro ? ["--grep", filtro] : [])],
+      {
+        E2E_PRD_URL: endereco,
+        E2E_PRD_LOCAL_CONFIRMADO: "1",
+      },
+    );
   const registro = {
     ok: true,
     postgresReal: true,
@@ -176,6 +206,7 @@ try {
     bootstrapPreservaConfiguracao: true,
     modo: "production",
     portalDesktopCelular: navegadorExecutado,
+    filtroJornadas: filtro ?? null,
     em: new Date().toISOString(),
   };
   mkdirSync(join(raiz, "output/producao"), { recursive: true });

@@ -27,6 +27,15 @@ import {
   resumoAcervo,
   situacaoPortais,
 } from "./inteligencia.ts";
+import {
+  diagnosticarEstoque,
+  fontesConferencia,
+  lerArquivoEstoque,
+  medirPedidos,
+  orientarCaptacao,
+  reconciliarEstoque,
+} from "./operacao-confiavel.ts";
+import { CIDADES_RADAR, radarDemanda } from "./radar-demanda.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
 import { type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS } from "./tipos.ts";
 import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitular, pseudonimo } from "./titular.ts";
@@ -542,6 +551,126 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           return decidirSugestao(s, sug, "recusar", {}, ctx.usuarioId ?? "equipe", true);
         }),
     }),
+
+    operacao: procedimentoComPermissao("imobiliaria.ler")
+      .input(entradaSite.extend({ dias: z.number().int().min(7).max(90).default(30) }))
+      .query(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId),
+          agora = d.agora();
+        const permitePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const [imoveis, auditoria, buscas, leads] = await Promise.all([
+          d.repo.listarImoveis(s.tenantId, s.empresaId),
+          d.repo.listarAuditoria(s.tenantId, s.empresaId, 20000),
+          d.repo.listarBuscas(s.tenantId, s.empresaId, new Date(+agora - input.dias * 2 * DIA)),
+          permitePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId) : Promise.resolve([]),
+        ]);
+        const estoque = diagnosticarEstoque({ site: s, imoveis, auditoria, agora });
+        const confirmados = new Set(
+          estoque.itens.filter((i) => i.conferencia.estado === "recente" && i.status === "publicado").map((i) => i.id),
+        );
+        const radar = radarDemanda({ site: s, imoveis, buscas, leads, agora, dias: input.dias });
+        // A lista de exemplos do radar é limitada; a contagem confirmada usa toda a oferta do escopo.
+        const confirmado = imoveis.filter((i) => confirmados.has(i.id));
+        const radarConfirmado = radarDemanda({ site: s, imoveis: confirmado, buscas, leads, agora, dias: input.dias });
+        return {
+          empresaId: s.empresaId,
+          calculadoEm: agora,
+          estoque: {
+            ...estoque,
+            itens: estoque.itens.slice(0, 1000),
+            limiteItens: 1000,
+            historicoLimitado: auditoria.length >= 20000,
+          },
+          captacao: radar.segmentos
+            .filter((s) => s.buscas + s.encomendasAbertas > 0)
+            .slice(0, 30)
+            .map((s) => {
+              const ofertaConfirmada = radarConfirmado.segmentos.find((x) => x.id === s.id)?.oferta ?? 0;
+              return { ...s, ofertaConfirmada, orientacao: orientarCaptacao({ ...s, ofertaConfirmada }) };
+            }),
+          pedidos: permitePedidos ? medirPedidos({ site: s, agora, dias: input.dias, leads }) : null,
+          acoes: permitePedidos
+            ? priorizarPedidos(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora })
+            : null,
+          permitePedidos,
+        };
+      }),
+    conferirEstoque: procedimentoComPermissao("imobiliaria.imovel.gravar")
+      .input(
+        entradaSite.extend({
+          id: z.string().uuid(),
+          assinatura: z.string().regex(/^[a-f0-9]{64}$/),
+          fonte: fontesConferencia,
+          conferido: z.literal(true),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId),
+          i = await d.repo.obterImovel(s.tenantId, input.id);
+        if (!i || i.empresaId !== s.empresaId)
+          throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel não encontrado." });
+        if (!["publicado", "reservado"].includes(i.status))
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Confira o estado atual do imóvel antes de registrar disponibilidade.",
+          });
+        if (assinaturaImovel(i) !== input.assinatura)
+          throw new TRPCError({ code: "CONFLICT", message: "O imóvel mudou. Atualize a leitura e confira novamente." });
+        const em = d.agora();
+        await d.repo.registrarAuditoria({
+          id: d.gerarId(),
+          tenantId: s.tenantId,
+          empresaId: s.empresaId,
+          acao: "estoque.conferido",
+          alvo: i.id,
+          detalhe: JSON.stringify({ assinatura: input.assinatura, fonte: input.fonte }),
+          usuario: ctx.usuarioId ?? "equipe",
+          criadoEm: em,
+        });
+        return { codigo: i.codigo, conferidoEm: em };
+      }),
+    reconciliarEstoque: procedimentoComPermissao("imobiliaria.imovel.gravar")
+      .input(entradaSite.extend({ arquivo: z.string().min(1).max(300000) }))
+      .mutation(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId);
+        const imoveis = await d.repo.listarImoveis(s.tenantId, s.empresaId);
+        try {
+          return reconciliarEstoque({ site: s, imoveis, linhas: lerArquivoEstoque(input.arquivo) });
+        } catch (e) {
+          if (e instanceof TRPCError) throw e;
+          throw new TRPCError({ code: "BAD_REQUEST", message: e instanceof Error ? e.message : "Confira o arquivo." });
+        }
+      }),
+
+    demanda: procedimentoComPermissao("imobiliaria.ler")
+      .input(
+        entradaSite.extend({
+          dias: z.number().int().min(7).max(90).default(30),
+          cidade: z.enum(CIDADES_RADAR).optional(),
+        }),
+      )
+      .query(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId);
+        const agora = d.agora();
+        const permitePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const [buscas, imoveis, leads] = await Promise.all([
+          d.repo.listarBuscas(s.tenantId, s.empresaId, new Date(+agora - input.dias * 2 * DIA)),
+          d.repo.listarImoveis(s.tenantId, s.empresaId),
+          permitePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId) : Promise.resolve([]),
+        ]);
+        return {
+          ...radarDemanda({
+            site: s,
+            agora,
+            dias: input.dias,
+            cidade: input.cidade,
+            buscas,
+            imoveis,
+            leads,
+          }),
+          permitePedidos,
+        };
+      }),
 
     grafo: procedimentoComPermissao("imobiliaria.ler")
       .input(entradaSite.extend({ minimoItem: z.number().int().min(1).max(500).default(25) }))

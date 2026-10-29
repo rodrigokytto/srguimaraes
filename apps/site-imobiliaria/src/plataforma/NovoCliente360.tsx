@@ -1,0 +1,201 @@
+import { type FormEvent, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api, mensagemErro } from "../lib/api";
+import { extrairCadastroDocumento, lerArquivoFicha } from "../lib/importar-ficha";
+import { useCarregar } from "../lib/marca";
+import { Carregando, Erro } from "./comum";
+export default function NovoCliente360({ destinoCaptacao = false }: { destinoCaptacao?: boolean } = {}) {
+  const [abrir, setAbrir] = useState(false);
+  return (
+    <section className="grupo-cartao">
+      <button type="button" className="plat-botao" onClick={() => setAbrir(!abrir)}>
+        {abrir ? "Fechar cadastro" : "Cadastrar cliente / interessado"}
+      </button>
+      {abrir && <Formulario destinoCaptacao={destinoCaptacao} />}
+    </section>
+  );
+}
+function Formulario({ destinoCaptacao }: { destinoCaptacao: boolean }) {
+  const r = useCarregar(() => api.crm.comercial.empresas.query(), []),
+    ir = useNavigate();
+  const [ocupado, setOcupado] = useState(false),
+    [erro, setErro] = useState("");
+  const [chave] = useState(() => crypto.randomUUID());
+  const [cadastro, setCadastro] = useState({ nome: "", telefone: "", email: "" }),
+    [sugerido, setSugerido] = useState<ReturnType<typeof extrairCadastroDocumento> | null>(null),
+    [leitura, setLeitura] = useState("");
+  async function digitalizar(arquivo: File) {
+    if (ocupado) return;
+    setOcupado(true);
+    setErro("");
+    try {
+      const texto = await lerArquivoFicha(arquivo, setLeitura);
+      setSugerido(extrairCadastroDocumento(texto));
+      setLeitura("Leitura concluída. Confira os dados antes de aplicar.");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível ler o documento.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando />;
+  const empresas = r.dados;
+  async function salvar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (ocupado) return;
+    const f = new FormData(e.currentTarget);
+    const empresa = empresas.find((e) => e.id === f.get("empresa"));
+    if (!empresa) return;
+    setOcupado(true);
+    setErro("");
+    try {
+      const telefone = String(f.get("telefone") ?? "").trim(),
+        email = String(f.get("email") ?? "").trim();
+      const c = await api.pessoas.clientes.identificar.mutate({
+        empresaId: empresa.id,
+        empresaTipo:
+          empresa.origem === "imobiliaria" ? "imobiliaria" : empresa.origem === "construtora" ? "construtora" : "otica",
+        empresaNome: empresa.nome,
+        sistema: "crm_casanova",
+        idExterno: chave,
+        nome: String(f.get("nome") ?? ""),
+        telefones: telefone ? [telefone] : [],
+        emails: email ? [email] : [],
+        vinculos: ["cliente"],
+        consentimentos: f.get("contato")
+          ? [{ finalidade: "atendimento", situacao: "concedido", canal: "cadastro_equipe", baseLegal: "consentimento" }]
+          : [],
+      });
+      ir(destinoCaptacao ? `/plataforma/captacao?cliente=${c.pessoaId}` : `/plataforma/cliente-360/${c.pessoaId}`);
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <form className="c360-ficha-editor" onSubmit={salvar}>
+      <h3>Novo cliente ou interessado</h3>
+      <fieldset disabled={ocupado}>
+        <legend>Digitalizar dados do cliente</legend>
+        <label>
+          Fotografar identificação do cliente
+          <input
+            type="file"
+            capture="environment"
+            accept="image/jpeg,image/png"
+            onChange={(e) => {
+              const a = e.target.files?.[0];
+              if (a) void digitalizar(a);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <label>
+          Importar documento do cliente
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            onChange={(e) => {
+              const a = e.target.files?.[0];
+              if (a) void digitalizar(a);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <p role="status">{leitura}</p>
+        {sugerido && (
+          <section aria-label="Cadastro sugerido pelo documento">
+            <h4>Conferir dados reconhecidos</h4>
+            <dl>
+              {Object.entries(sugerido).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {Object.keys(sugerido).length ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCadastro((c) => ({ ...c, ...sugerido }));
+                  setSugerido(null);
+                }}
+              >
+                Aplicar dados conferidos do cliente
+              </button>
+            ) : (
+              <p>Não foram encontrados rótulos suficientes. Digite os dados abaixo.</p>
+            )}
+          </section>
+        )}
+        <p>
+          O documento é lido no aparelho. A leitura não confirma identidade nem autorização de contato e não arquiva o
+          original neste passo.
+        </p>
+      </fieldset>
+      <fieldset disabled={ocupado}>
+        <legend>Dados para começar o atendimento</legend>
+        <label>
+          Empresa
+          <select name="empresa" required>
+            {empresas.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Nome do cliente
+          <input
+            name="nome"
+            minLength={2}
+            maxLength={200}
+            required
+            autoComplete="name"
+            value={cadastro.nome}
+            onChange={(e) => setCadastro((c) => ({ ...c, nome: e.target.value }))}
+          />
+        </label>
+        <label>
+          Telefone do cliente
+          <input
+            name="telefone"
+            maxLength={30}
+            type="tel"
+            autoComplete="tel"
+            value={cadastro.telefone}
+            onChange={(e) => setCadastro((c) => ({ ...c, telefone: e.target.value }))}
+          />
+        </label>
+        <label>
+          E-mail do cliente
+          <input
+            name="email"
+            maxLength={254}
+            type="email"
+            autoComplete="email"
+            value={cadastro.email}
+            onChange={(e) => setCadastro((c) => ({ ...c, email: e.target.value }))}
+          />
+        </label>
+        <label>
+          <input type="checkbox" name="contato" />
+          Cliente autorizou contato para este atendimento, confirmado pela equipe
+        </label>
+      </fieldset>
+      <p>
+        Dados iguais podem indicar duplicidade e passam pelas regras de revisão do Cliente 360. Este cadastro não
+        autoriza ofertas entre empresas.
+      </p>
+      {erro && <p role="alert">{erro}</p>}
+      <button className="plat-botao" type="submit" disabled={ocupado}>
+        {ocupado ? "Salvando…" : "Salvar cliente e abrir ficha 360"}
+      </button>
+    </form>
+  );
+}

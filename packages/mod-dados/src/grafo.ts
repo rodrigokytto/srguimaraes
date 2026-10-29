@@ -32,6 +32,37 @@ export const entidadeEntrada = z
     }),
     propriedades: z
       .object({
+        evidenciaMercado: z
+          .object({
+            fonte: z.string().regex(/^[a-z][a-z0-9_-]{1,40}$/),
+            referencia: z.string().min(1).max(120),
+            observadoEm: z.string().datetime(),
+            url: z
+              .string()
+              .url()
+              .max(1000)
+              .refine((s) => {
+                const u = new URL(s);
+                const caixa =
+                  u.hostname === "venda-imoveis.caixa.gov.br" &&
+                  !u.port &&
+                  u.pathname === "/sistema/detalhe-imovel.asp" &&
+                  /^\?hdnimovel=\d{1,30}$/.test(u.search);
+                return u.protocol === "https:" && !u.username && !u.password && !u.hash && (!u.search || caixa);
+              }, "Use URL pública sem credenciais ou rastreamento."),
+          })
+          .strict()
+          .optional(),
+        alertaMercado: z
+          .object({
+            nivel: z.enum(["vermelho", "amarelo", "nenhum"]),
+            motivo: z.string().max(600),
+            avaliadoEm: z.string().datetime(),
+            validoAte: z.string().datetime(),
+            versao: z.literal("prioridade_regional_v1"),
+          })
+          .strict()
+          .optional(),
         mercado: z
           .object({
             cidade: z.string().max(100),

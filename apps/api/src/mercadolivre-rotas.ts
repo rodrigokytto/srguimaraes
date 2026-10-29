@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
-import { coletarMercadoLivre, ErroLeituraLoja } from "./fontes-lojas.ts";
+import { coletarMercadoLivre, diagnosticarAplicacaoMercadoLivre, ErroLeituraLoja } from "./fontes-lojas.ts";
 import type { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { ErroOAuthMercadoLivre, RETORNO_MERCADO_LIVRE } from "./mercadolivre-oauth.ts";
 
@@ -13,6 +13,8 @@ export function registrarMercadoLivre(
   c: {
     oauth: ReturnType<typeof criarOAuthMercadoLivre>;
     testarLeitura?: typeof coletarMercadoLivre;
+    aplicacaoId?: string;
+    diagnosticar?: typeof diagnosticarAplicacaoMercadoLivre;
     sessao: (header: string | undefined) => Promise<Sessao | null>;
   },
 ) {
@@ -90,15 +92,43 @@ export function registrarMercadoLivre(
           referencia,
           sucesso: false,
           motivo,
-          ...(erro instanceof ErroLeituraLoja ? { statusHttp: erro.statusHttp } : {}),
+          ...(erro instanceof ErroLeituraLoja ? { statusHttp: erro.statusHttp, etapa: erro.etapa } : {}),
         },
         "Leitura não homologada.",
       );
       return reply.code(409).send({
         erro: "Não foi possível validar este anúncio e destino. Confira se o item está ativo, novo, sem variações e acessível à aplicação. Bloqueios do provedor não são contornados.",
         motivo,
+        etapa: erro instanceof ErroLeituraLoja ? erro.etapa : undefined,
         referencia,
       });
+    }
+  });
+  app.post("/painel/mercadolivre/diagnostico", { logLevel: "silent" }, async (req, reply) => {
+    reply.header("cache-control", "no-store");
+    const sessao = await autorizar(req.headers.authorization, true);
+    if (!sessao) return reply.code(403).send({ erro: "Acesso de orçamento e administração necessário." });
+    if (
+      !z
+        .object({ confirmado: z.literal(true) })
+        .strict()
+        .safeParse(req.body).success
+    )
+      return reply.code(400).send({ erro: "Confirme a consulta de metadados da aplicação." });
+    const chave = `diagnostico:${sessao.tenantId}`,
+      agora = Date.now();
+    for (const [t, expira] of testesRecentes) if (expira <= agora) testesRecentes.delete(t);
+    if (testesRecentes.has(chave))
+      return reply.code(429).header("retry-after", "60").send({ erro: "Aguarde um minuto entre diagnósticos." });
+    if (testesRecentes.size >= 10_000) return reply.code(503).send({ erro: "Diagnóstico ocupado." });
+    testesRecentes.set(chave, agora + 60_000);
+    try {
+      return await (c.diagnosticar ?? diagnosticarAplicacaoMercadoLivre)(
+        c.aplicacaoId ?? "",
+        await c.oauth.credencial(sessao.tenantId),
+      );
+    } catch {
+      return reply.code(409).send({ erro: "Diagnóstico não concluído. Confira a conexão da conta." });
     }
   });
   app.get("/painel/mercadolivre", async (req, reply) => {

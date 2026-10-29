@@ -50,6 +50,10 @@ function SeloAntivirus({ situacao }: { situacao: Item["antivirus"] }) {
 export default function Documentos() {
   const r = useCarregar(async () => api.documentos.resumo.query(), []);
   const [aba, setAba] = useState<Aba>("dossies");
+  const [documentoDireto, setDocumentoDireto] = useState<string | null>(() => {
+    const id = new URLSearchParams(window.location.search).get("documento");
+    return id && new RegExp(`^${UUID}$`).test(id) ? id : null;
+  });
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Carregando a central de documentos…" />;
   const resumo = r.dados;
@@ -92,14 +96,36 @@ export default function Documentos() {
           conferidos no documento.
         </p>
       )}
-      <Abas id="doc" rotulo="Seções da central de documentos" abas={abas} atual={atual} mudar={setAba} />
-      <section role="tabpanel" id={`painel-doc-${atual}`} aria-labelledby={`aba-doc-${atual}`} className="cred-painel">
-        {atual === "dossies" && <Dossies podeEditar={p.enviar} podeDecidir={p.revisar} />}
-        {atual === "revisao" && <FilaRevisao resumo={resumo} />}
-        {atual === "enviar" && <Enviar resumo={resumo} />}
-        {atual === "todos" && <Todos resumo={resumo} />}
-        {atual === "retencao" && <Retencao />}
-      </section>
+      {documentoDireto && p.revisar && (
+        <div className="grupo-cartao">
+          <button type="button" className="plat-botao sec peq" onClick={() => setDocumentoDireto(null)}>
+            Fechar documento do processo
+          </button>
+          <Revisao
+            key={documentoDireto}
+            id={documentoDireto}
+            resumo={resumo}
+            aoConcluir={() => setDocumentoDireto(null)}
+          />
+        </div>
+      )}
+      {!(documentoDireto && p.revisar) && (
+        <>
+          <Abas id="doc" rotulo="Seções da central de documentos" abas={abas} atual={atual} mudar={setAba} />
+          <section
+            role="tabpanel"
+            id={`painel-doc-${atual}`}
+            aria-labelledby={`aba-doc-${atual}`}
+            className="cred-painel"
+          >
+            {atual === "dossies" && <Dossies podeEditar={p.enviar} podeDecidir={p.revisar} />}
+            {atual === "revisao" && <FilaRevisao resumo={resumo} />}
+            {atual === "enviar" && <Enviar resumo={resumo} />}
+            {atual === "todos" && <Todos resumo={resumo} />}
+            {atual === "retencao" && <Retencao />}
+          </section>
+        </>
+      )}
     </div>
   );
 }

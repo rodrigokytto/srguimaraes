@@ -32,7 +32,7 @@ const sem = (s: string) =>
     .toUpperCase()
     .trim();
 const PORNOME = new Map(CIDADES.map((c) => [sem(c), c]));
-const UA = { "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" };
+const UA = { "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)" };
 
 /** Links dos ZIPs atuais na página das bases (o nome do arquivo muda a cada publicação). */
 export function linksBasesMcmv(html: string) {
@@ -244,7 +244,7 @@ export function lerCatalogoLorenzetti(html: string, origem: string): Empreendime
       origem: "site",
       construtora: "Construtora Lorenzetti",
       nome,
-      cidade: CIDADES.find((c) => sem(endereco).includes(sem(c))) ?? "Tangará da Serra",
+      cidade: CIDADES.find((c) => sem(endereco).includes(sem(c))) ?? "Município não identificado",
       endereco: endereco.slice(0, 160),
       situacao: m[1]!,
       modalidade: terreno ? "Loteamento" : null,

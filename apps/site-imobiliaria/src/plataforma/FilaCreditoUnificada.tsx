@@ -98,15 +98,18 @@ export default function FilaCreditoUnificada({
               onClick={async () => {
                 setOcupado(true);
                 try {
-                  const v = await requisicao<{ sincronizados: number; pendente: boolean }>(
-                    "/credito/sincronizar-fila",
-                    {},
-                    true,
-                  );
+                  const v = await requisicao<{
+                    sincronizados: number;
+                    pendente: boolean;
+                    relacionamento?: { sincronizados: number; semVinculo: number; falhas: number; pendente: boolean };
+                  }>("/credito/sincronizar-fila", {}, true);
                   setAviso(
-                    v.pendente
-                      ? "Há pendências; dados de origem preservados."
-                      : `${v.sincronizados} entrada(s) sincronizada(s), sem aprovação automática.`,
+                    `${v.sincronizados} entrada(s) na análise. ` +
+                      (v.relacionamento
+                        ? `${v.relacionamento.sincronizados} andamento(s) no CRM e Cliente 360; ${v.relacionamento.semVinculo} sem vínculo confirmado; ${v.relacionamento.falhas} pendente(s) de reprocessamento. `
+                        : "") +
+                      (v.pendente ? "Há pendências na análise documental. " : "") +
+                      "Sem aprovação bancária automática.",
                   );
                   r.recarregar();
                 } catch {

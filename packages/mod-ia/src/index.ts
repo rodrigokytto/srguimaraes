@@ -1,10 +1,13 @@
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { Avaliacoes, INSTRUCAO_JUIZ, type JuizLLM, lerNotaJuiz } from "./avaliacoes.ts";
 import { CaixaAprovacao } from "./caixa.ts";
 import { CerebroIA, type DependenciasCerebro, type PrecoModelo, type RegistroUso, type RotaTarefa } from "./cerebro.ts";
 import { ConfiguracaoRotas } from "./configuracao.ts";
+import { BaseConhecimento, type PesquisadorDocumental } from "./conhecimento.ts";
+import { criarRotasConhecimento } from "./conhecimento-router.ts";
 import { semearExemplo } from "./exemplo.ts";
 import { GovernancaIA } from "./governanca.ts";
 import { InstrucoesVersionadas } from "./instrucoes.ts";
@@ -20,6 +23,8 @@ export * from "./bateria.ts";
 export * from "./caixa.ts";
 export * from "./cerebro.ts";
 export * from "./configuracao.ts";
+export * from "./conhecimento.ts";
+export * from "./conhecimento-router.ts";
 export * from "./diff.ts";
 export * from "./dotprompt.ts";
 export * from "./governanca.ts";
@@ -30,6 +35,7 @@ export * from "./mascara.ts";
 export * from "./memoria.ts";
 export * from "./metricas.ts";
 export * from "./painel.ts";
+export * from "./pesquisa-documental.ts";
 export * from "./precos.ts";
 export * from "./provedores.ts";
 export * from "./rede.ts";
@@ -43,6 +49,9 @@ export const NOME_SERVICO_IA_LOCAL = "ia.servicos";
 export const NOME_SERVICO_APROVACOES = "ia.aprovacoes";
 
 export interface ConfigModuloIA {
+  resolverEmpresa?: (tenant: string, site: string) => Promise<{ id: string; nome: string } | null>;
+  pesquisaDocumental?: PesquisadorDocumental;
+  producao?: boolean;
   provedores: ConfigProvedor[];
   rotas: RotaTarefa[];
   precos: Record<string, PrecoModelo>;
@@ -173,6 +182,12 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
     };
   };
   const rotas = [
+    // Tarefa sem resposta livre: o chamador só aceita permutação dos códigos públicos previamente elegíveis.
+    // Não substitui a moderação do atendimento, copiloto ou WhatsApp.
+    rota(
+      "ordenacao_catalogo",
+      "Ordene somente os códigos do catálogo público fornecido. Retorne apenas JSON com a chave ordem e todos os códigos exatamente uma vez. Não produza texto livre, fatos, preços, dados de pessoas, concessão de crédito ou ações externas. O chamador valida integralmente o contrato antes de usar a ordem.",
+    ),
     rota(
       "atendimento_site",
       "Você atende visitantes do site imobiliário em português do Brasil. Use somente os dados fornecidos, preserve os códigos dos imóveis e nunca prometa aprovação de crédito ou condições não verificadas.",
@@ -230,6 +245,13 @@ export function criarModuloIA(config: ConfigModuloIA) {
   const agora = config.agora ?? Date.now;
   const repositorio = config.repositorio ?? new RegistrosMemoria();
 
+  const conhecimento = new BaseConhecimento(repositorio, config.pesquisaDocumental, config.producao ?? false);
+  const empresaDocumental = async (tenantId: string, site: string) => {
+    const e = await config.resolverEmpresa?.(tenantId, site);
+    if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Empresa documental não disponível." });
+    return { tenantId, empresaId: e.id };
+  };
+  const documentosConhecimento = criarRotasConhecimento(conhecimento, empresaDocumental);
   const servicosIA = new ServicosIA(config.servicos ?? {});
   const governanca = new GovernancaIA(repositorio, agora);
   const caixa = new CaixaAprovacao(repositorio, agora);
@@ -373,6 +395,7 @@ export function criarModuloIA(config: ConfigModuloIA) {
   });
 
   const iaRouter = router({
+    conhecimento: documentosConhecimento.rotas,
     provedores: procedimentoComPermissao("ia.administrar").query(() =>
       config.provedores.map(({ segredoRef: _segredo, ...resto }) => resto),
     ),
@@ -423,10 +446,17 @@ export function criarModuloIA(config: ConfigModuloIA) {
     descricao:
       "Cérebro e IA: provedores de mercado por API, rotas por tarefa com reserva, aprendizados aprovados e custo",
     dependeDe: ["core"],
-    permissoes: ["ia.usar", "ia.administrar", ...PERMISSOES_PAINEL_IA],
+    permissoes: [
+      "ia.usar",
+      "ia.administrar",
+      ...PERMISSOES_PAINEL_IA,
+      "ia.documentos.ler",
+      "ia.documentos.gerenciar",
+      "ia.documentos.restritos",
+    ],
     eventosPublicados: [],
     router: iaRouter,
-    ferramentas: [ferramentaProporAprendizado],
+    ferramentas: [ferramentaProporAprendizado, documentosConhecimento.ferramenta],
     iniciar({ servicos }) {
       servicos.registrar(NOME_SERVICO_CEREBRO, cerebro);
       servicos.registrar(NOME_SERVICO_IA_LOCAL, servicosIA);
@@ -444,6 +474,7 @@ export function criarModuloIA(config: ConfigModuloIA) {
     instrucoes,
     avaliacoes,
     configuracao,
+    conhecimento,
     router: iaRouter,
   };
 }

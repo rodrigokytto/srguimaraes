@@ -1,0 +1,7 @@
+- [x] Testes iniciais de autenticação, vínculo, privacidade e arquivo
+- [x] Cobrir isolamento entre clientes/empresas, encerramento, antivírus e falha de extração
+- [x] Registrar rotas no portal e ligar ao serviço privado
+- [x] Tela de anexos por dossiê no portal individual
+- [x] Conferir o fluxo real local com acesso ativado e revisão interna
+- [x] Tipos, testes, arquitetura, licenças e jornada visual
+- [ ] Homologação e publicação separadas da primeira jornada

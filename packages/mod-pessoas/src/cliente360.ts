@@ -355,6 +355,60 @@ export class ServicoCliente360 {
     });
   }
 
+  /** Andamento mínimo de atendimento; não alimenta score nem divulga decisão financeira. */
+  async registrarAndamentoCredito(
+    tenantId: string,
+    bruto: {
+      pessoaId: string;
+      empresaId: string;
+      dossieId: string;
+      versao: number;
+      ocorridoEm: string;
+      etapa: "documentacao" | "revisao" | "acompanhamento" | "encerrado";
+    },
+  ) {
+    const e = z
+      .strictObject({
+        pessoaId: uuid,
+        empresaId: uuid,
+        dossieId: uuid,
+        versao: z.number().int().positive(),
+        ocorridoEm: z.string().datetime(),
+        etapa: z.enum(["documentacao", "revisao", "acompanhamento", "encerrado"]),
+      })
+      .parse(bruto);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, e.pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0];
+      if (!pessoa || pessoa.status === "anonimizada") throw new ErroCliente360("Pessoa indisponível.");
+      const registros = (await this.dados(tx, pessoaId)).registros.filter(
+        (r) => r.empresaId === e.empresaId && !r.anonimizadoEm,
+      );
+      const registro = registros.sort((a, b) => a.id.localeCompare(b.id))[0];
+      if (!registro) throw new ErroCliente360("Cadastro da pessoa não confirmado nesta empresa.");
+      const chave = `credito:${e.empresaId}:${e.dossieId}:${e.versao}`;
+      const anterior = (await tx.listar<Evento360>("evento", { chave }))[0];
+      if (anterior) return { eventoId: anterior.id, duplicado: true };
+      const resumo = {
+        documentacao: "Processo de crédito: reunir e conferir documentação no canal privado.",
+        revisao: "Processo de crédito: aguardar conferência da equipe responsável.",
+        acompanhamento: "Processo de crédito: acompanhar próximos passos com a equipe responsável.",
+        encerrado: "Processo de crédito encerrado; consultar a equipe responsável para orientação.",
+      }[e.etapa];
+      return {
+        eventoId: await this.inserirEvento(tx, tenantId, registro, {
+          tipo: "atendimento",
+          ocorridoEm: e.ocorridoEm,
+          canal: "mesa_credito",
+          referencia: `credito:${e.dossieId}`,
+          resumo,
+          chave,
+        }),
+        duplicado: false,
+      };
+    });
+  }
+
   /** track: acrescenta um evento à linha do tempo do cadastro. Repetir a mesma chave não duplica. */
   async rastrear(tenantId: string, bruto: EntradaEvento) {
     garantirSemSaude(bruto, "evento");

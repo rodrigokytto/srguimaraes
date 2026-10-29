@@ -7,7 +7,7 @@
     "dev": "node --experimental-strip-types --watch src/servidor.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts src/atualizar-url-publica.ts src/fontes-publicas-servidor.ts src/homologar-microsoft.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
+    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts src/atualizar-url-publica.ts src/fontes-publicas-servidor.ts src/homologar-microsoft.ts src/diagnosticar-mercadolivre.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\" && node copiar-fontes-pdf.mjs"
   },
   "dependencies": {
     "@plataforma/db": "workspace:*",
@@ -38,7 +38,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "~0.3.16",
     "@faker-js/faker": "^10.6.0",
-    "drizzle-orm": "^0.44.0",
+    "drizzle-orm": "0.45.2",
     "esbuild": "^0.25.0"
   }
 }

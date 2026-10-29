@@ -14,7 +14,7 @@ main:
     - recuperar:
         call: http.post
         args:
-          url: https://nossacasa.kytto.com.br/interno/eventos/reprocessar
+          url: https://casanova.kytto.com.br/interno/eventos/reprocessar
           headers:
             x-agendador-token: ${token}
           body:

@@ -181,4 +181,32 @@ describe("persistência da construtora no schema construtora (PGlite + RLS)", ()
       ),
     ).rejects.toThrow();
   });
+  it("persiste dossiê privado entre instâncias e mantém isolamento no banco", async () => {
+    const admin = chamador(montar(), A, "engenheiro");
+    const p = await admin.projetosPrivados.salvar({
+      nome: "Projeto privado fictício persistido",
+      cidade: "Tangará da Serra",
+      empresaFonte: "Empresa fictícia",
+      origem: "proprio",
+      etapa: "Em estudo",
+      fonteUrl: "https://example.com/projeto",
+      referencia: "2026-10-20",
+    });
+    await admin.projetosPrivados.documento({
+      projetoId: p.id,
+      documento: {
+        titulo: "Memorial fictício",
+        tipo: "memorial",
+        url: "https://example.com/memorial.pdf",
+        versao: "1",
+        referencia: "2026-10-20",
+        conferido: false,
+      },
+    });
+    const salvo = (await chamador(montar(), A, "engenheiro").projetosPrivados.listar()).find((x) => x.id === p.id);
+    expect(salvo?.documentos).toHaveLength(1);
+    expect((await chamador(montar(), B, "engenheiro").projetosPrivados.listar()).some((x) => x.id === p.id)).toBe(
+      false,
+    );
+  });
 });

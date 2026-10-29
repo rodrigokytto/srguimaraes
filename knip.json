@@ -2,7 +2,16 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["e2e/**/*.spec.ts", "scripts/*.mjs", "playwright.prd.config.ts"],
+      "entry": [
+        "e2e/**/*.spec.ts",
+        "scripts/*.mjs",
+        "playwright.prd.config.ts",
+        "playwright.fiscal.config.ts",
+        "playwright.conhecimento.config.ts",
+        "playwright.negocios.config.ts",
+        "playwright.credito.config.ts",
+        "e2e/fixtures/bcb-credito.mjs"
+      ],
       "ignoreDependencies": ["license-checker-rseidelsohn"],
       "ignoreBinaries": ["pg_config", "gcloud"]
     },
@@ -21,7 +30,8 @@
         "src/rotacionar-acesso.ts",
         "src/atualizar-url-publica.ts",
         "src/fontes-publicas-servidor.ts",
-        "src/homologar-microsoft.ts"
+        "src/homologar-microsoft.ts",
+        "src/diagnosticar-mercadolivre.ts"
       ]
     }
   }

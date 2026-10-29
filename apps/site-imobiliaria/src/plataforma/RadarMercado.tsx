@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import AlertaMercado, { useRelogioMercado } from "./AlertaMercado";
 import { Carregando, Erro } from "./comum";
 import "./radar-mercado.css";
 
@@ -17,6 +18,7 @@ const normalizar = (s: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 export default function RadarMercado() {
+  const agora = useRelogioMercado();
   const ambiente = useAmbiente(),
     pode = temPermissao(ambiente, "integracoes.verificar");
   const r = useCarregar(() => api.leiloes.mercado.consultar.query({ site: SITE }), []);
@@ -340,7 +342,7 @@ export default function RadarMercado() {
                 Queda observada de {Math.abs(a.quedaPrecoPct)}% no preço anunciado. Conferir fonte.
               </p>
             )}
-            {a.oportunidade && <p className="radar-sinal">Possível oportunidade · revisar</p>}
+            <AlertaMercado alerta={a.alerta} agora={agora} />
             {a.possiveisDuplicados.length > 0 && (
               <p>Possível anúncio duplicado: {a.possiveisDuplicados.length}. Não fundido automaticamente.</p>
             )}

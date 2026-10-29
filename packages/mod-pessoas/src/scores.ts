@@ -249,6 +249,8 @@ export function riscoChurn(d: DadosPessoa, agora: Date) {
 
 /** Todos os scores da pessoa: RFM do grupo e por empresa, recompra, compra/locação e churn. */
 export function calcularScores(tenantId: string, d: DadosPessoa, agora: Date): Score360[] {
+  // Atualização operacional de crédito não representa contato ou intenção comercial do titular.
+  d = { ...d, eventos: d.eventos.filter((e) => e.canal !== "mesa_credito") };
   const lista: Score360[] = [];
   const base = { tenantId, pessoaId: d.pessoaId };
   const grupo = rfm(d.eventos, agora);

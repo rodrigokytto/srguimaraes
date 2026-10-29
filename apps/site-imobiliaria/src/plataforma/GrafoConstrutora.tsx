@@ -1,71 +1,132 @@
-import { useId } from "react";
+import { useMemo, useState } from "react";
 import type { api } from "../lib/api";
+import TelaGrafo from "./TelaGrafo";
 
-type Grafo = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>["grafo"];
-const tipos = ["construtora", "empreendimento", "cidade", "obra"] as const;
-const cores = { construtora: "#6b4e8e", empreendimento: "#24748e", cidade: "#365d40", obra: "#95621f" };
-const nomes = {
-  construtora: "Empresas na fonte",
-  empreendimento: "Empreendimentos",
-  cidade: "Cidades",
-  obra: "Nossas obras",
+type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
+const categorias = {
+  projeto_privado: { nome: "Projetos privados", cor: "#168B88" },
+  documento_projeto: { nome: "Documentos de projetos", cor: "#64748B" },
+  custo_projeto: { nome: "Custos documentados", cor: "#BD8530" },
+  construtora: { nome: "Empresas na fonte", cor: "#0E6B57" },
+  empreendimento: { nome: "Empreendimentos", cor: "#8FB0F2" },
+  cidade: { nome: "Cidades", cor: "#2F6FDB" },
+  obra: { nome: "Nossas obras", cor: "#E0892E" },
+  bairro: { nome: "Bairros", cor: "#4677A0" },
+  situacao: { nome: "Situações", cor: "#B04D97" },
+  fonte: { nome: "Fontes", cor: "#7655D6" },
+  indicador: { nome: "Indicadores", cor: "#B77E16" },
+  projeto_publico: { nome: "Projetos e contratos públicos", cor: "#9C613C" },
+  edital: { nome: "Editais públicos", cor: "#A84B20" },
+  evidencia: { nome: "Evidências verificadas", cor: "#186F83" },
 };
-export default function GrafoConstrutora({ dados }: { dados: Grafo }) {
-  const id = useId();
+type Tipo = keyof typeof categorias;
+export default function GrafoConstrutora({ dados }: { dados: Dados["grafo"] }) {
+  const [busca, setBusca] = useState("");
+  const [visiveis, setVisiveis] = useState<Set<string>>(new Set(Object.keys(categorias)));
+  const [selecionado, setSelecionado] = useState<string | null>(null);
+  const grafo = useMemo(() => {
+    const graus = new Map<string, number>();
+    for (const a of dados.arestas) {
+      graus.set(a.origem, (graus.get(a.origem) ?? 0) + 1);
+      graus.set(a.destino, (graus.get(a.destino) ?? 0) + 1);
+    }
+    return {
+      nos: dados.nos.map((n) => ({ ...n, peso: Math.min(7, 3 + (graus.get(n.id) ?? 0)) })),
+      arestas: dados.arestas.map((a) => ({ de: a.origem, para: a.destino, tipo: a.relacao })),
+    };
+  }, [dados]);
+  const ativo = selecionado && dados.nos.some((n) => n.id === selecionado && visiveis.has(n.tipo)) ? selecionado : null;
   if (!dados.nos.length)
-    return <p>Sem relações disponíveis neste recorte. Conecte obras ou confira as fontes na Central.</p>;
-  const grupos = tipos.map((tipo) => dados.nos.filter((n) => n.tipo === tipo));
-  const altura = Math.max(300, ...grupos.map((g) => g.length * 55 + 70));
-  const pontos = new Map(
-    grupos.flatMap((g, col) =>
-      g.map(
-        (n, i) => [n.id, { x: 125 + col * 245, y: 70 + ((i + 0.5) * (altura - 90)) / Math.max(1, g.length) }] as const,
-      ),
-    ),
-  );
+    return <p>Sem relações disponíveis neste recorte. Consulte o histórico ou confira as fontes.</p>;
   return (
-    <div className="ict-grafo">
-      <svg viewBox={`0 0 1000 ${altura}`} role="img" aria-labelledby={`${id}-titulo ${id}-desc`}>
-        <title id={`${id}-titulo`}>Relações territoriais da construtora</title>
-        <desc id={`${id}-desc`}>
-          Empresas e empreendimentos observados ligados às cidades e às nossas obras. Os detalhes e links estão nas
-          tabelas da página. Nenhuma linha representa venda ou entrega.
-        </desc>
-        {tipos.map((t, i) => (
-          <text key={t} x={125 + i * 245} y="25" textAnchor="middle" fontSize="16" fontWeight="600">
-            {nomes[t]}
-          </text>
+    <>
+      <fieldset className="ict-filtros" aria-label="Atalhos de camadas">
+        {[
+          { nome: "Visão completa", tipos: Object.keys(categorias) },
+          { nome: "Território e empresas", tipos: ["cidade", "construtora", "empreendimento", "obra", "bairro"] },
+          { nome: "Situação e evidências", tipos: ["empreendimento", "obra", "situacao", "fonte"] },
+          {
+            nome: "Projetos privados e documentos",
+            tipos: [
+              "cidade",
+              "projeto_privado",
+              "documento_projeto",
+              "custo_projeto",
+              "construtora",
+              "situacao",
+              "obra",
+            ],
+          },
+          { nome: "Obras públicas", tipos: ["cidade", "edital", "projeto_publico", "situacao", "fonte"] },
+          { nome: "Contexto de demanda", tipos: ["cidade", "indicador", "evidencia"] },
+        ].map((m) => (
+          <button
+            key={m.nome}
+            type="button"
+            onClick={() => {
+              setVisiveis(new Set(m.tipos));
+              setSelecionado(null);
+            }}
+          >
+            {m.nome}
+          </button>
         ))}
-        {dados.arestas.map((a) => {
-          const de = pontos.get(a.origem),
-            ate = pontos.get(a.destino);
-          return de && ate ? (
-            <line
-              key={`${a.origem}:${a.destino}`}
-              x1={de.x}
-              y1={de.y}
-              x2={ate.x}
-              y2={ate.y}
-              stroke="#b7c4bd"
-              strokeWidth="1.5"
-            >
-              <title>{a.relacao}</title>
-            </line>
-          ) : null;
-        })}
-        {dados.nos.map((n) => {
-          const pt = pontos.get(n.id)!;
-          return (
-            <g key={n.id}>
-              <rect x={pt.x - 104} y={pt.y - 17} width="208" height="34" rx="8" fill={cores[n.tipo]} />
-              <text x={pt.x} y={pt.y + 5} textAnchor="middle" fill="white" fontSize="13">
-                {n.rotulo.length > 26 ? `${n.rotulo.slice(0, 25)}…` : n.rotulo}
-              </text>
-              <title>{n.rotulo}</title>
-            </g>
-          );
-        })}
-      </svg>
-    </div>
+        <button
+          type="button"
+          onClick={() => {
+            setBusca("");
+            setSelecionado(null);
+            setVisiveis(new Set(Object.keys(categorias)));
+          }}
+        >
+          Limpar filtros do grafo
+        </button>
+      </fieldset>
+      <label>
+        Procurar no grafo da construtora
+        <input
+          className="plat-campo"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Empresa, empreendimento, cidade, bairro ou fonte"
+        />
+      </label>
+      <fieldset className="plat-filtros" aria-label="Tipos de nó da construtora">
+        {(Object.keys(categorias) as Tipo[]).map((tipo) => (
+          <button
+            key={tipo}
+            type="button"
+            aria-pressed={visiveis.has(tipo)}
+            onClick={() =>
+              setVisiveis((atual) => {
+                const novo = new Set(atual);
+                if (novo.has(tipo)) novo.delete(tipo);
+                else novo.add(tipo);
+                return novo;
+              })
+            }
+          >
+            <span className="grafo-cor" style={{ background: categorias[tipo].cor }} aria-hidden="true" />
+            {categorias[tipo].nome} {dados.nos.filter((n) => n.tipo === tipo).length}
+          </button>
+        ))}
+      </fieldset>
+      <TelaGrafo
+        dados={grafo}
+        categorias={categorias}
+        visiveis={visiveis}
+        busca={busca}
+        selecionado={ativo}
+        aoSelecionar={setSelecionado}
+        orientacao={
+          <p>
+            Selecione um nó para explorar as relações, os indicadores e a ficha detalhada. Use as camadas para reduzir o
+            desenho. O tamanho representa o número de ligações, não participação de mercado. Empresas com o mesmo nome
+            permanecem separadas até confirmar a identidade. Proximidade territorial não comprova concorrência, venda ou
+            entrega.
+          </p>
+        }
+      />
+    </>
   );
 }

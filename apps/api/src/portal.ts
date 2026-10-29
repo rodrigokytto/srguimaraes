@@ -11,12 +11,14 @@ import {
 } from "@plataforma/mod-integracoes";
 import {
   type AdaptadorCobranca,
+  type AndamentoCredito,
   AsaasConsulta,
   analisarCredito,
   analisarEmprestimo,
   type ConexaoBancaria,
   ConexoesBancarias,
   comandoCredito,
+  compararInstituicoes,
   decisaoPagamento,
   decisaoProposta,
   EmissoesCobranca,
@@ -26,6 +28,7 @@ import {
   entradaChamado,
   entradaCliente,
   entradaCobranca,
+  entradaComparacaoInstituicoes,
   entradaConciliacao,
   entradaConexao,
   entradaContrato,
@@ -46,6 +49,10 @@ import {
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { type Sessao, senhaConfere } from "./acesso.ts";
+import {
+  type ConfigDocumentosCreditoCliente,
+  registrarDocumentosCreditoCliente,
+} from "./documentos-credito-cliente.ts";
 
 const COOK = "nossacasa_cliente";
 const siteEntrada = z.string().min(2).max(120);
@@ -84,6 +91,8 @@ export async function registrarPortal(
   app: FastifyInstance,
   config: {
     portal: ServicoPortal;
+    documentosCredito?: Pick<ConfigDocumentosCreditoCliente, "servico" | "habilitado" | "pessoaNaEmpresa">;
+    relacionamentoCredito?: (tenant: string, andamento: AndamentoCredito) => Promise<void>;
     creditoIntegrado?: {
       ativo: () => boolean;
       receber: (tenant: string, empresa: string, dados: PropostaEntradaPortal) => Promise<DossieEntradaPortal>;
@@ -141,6 +150,13 @@ export async function registrarPortal(
       if (!s) throw new ErroPortal("Entre novamente.", 401);
       return s;
     };
+    if (config.documentosCredito)
+      await registrarDocumentosCreditoCliente(rotas, {
+        ...config.documentosCredito,
+        producao: config.producao,
+        sessao,
+        painel: (s) => portal.painel(s),
+      });
     const escopo = async (req: FastifyRequest, financeiro = false): Promise<EscopoPortal> => {
       const s = await config.sessaoEquipe(req.headers.authorization);
       if (!s) throw new ErroPortal("Entre no painel da equipe.", 401);
@@ -352,6 +368,13 @@ export async function registrarPortal(
       ];
     }
     async function sincronizarCredito(e: EscopoPortal) {
+      const relacionamento = config.relacionamentoCredito
+        ? await mesaCredito.sincronizarRelacionamento(e, (d) => config.relacionamentoCredito!(e.tenant, d))
+        : { sincronizados: 0, semVinculo: 0, falhas: 0, pendente: true };
+      const resultado = await sincronizarAnaliseCredito(e);
+      return { ...resultado, relacionamento };
+    }
+    async function sincronizarAnaliseCredito(e: EscopoPortal) {
       if (!config.creditoIntegrado?.ativo()) return { sincronizados: 0, pendente: true };
       let sincronizados = 0;
       try {
@@ -429,6 +452,47 @@ export async function registrarPortal(
         throw new ErroPortal("Taxas públicas indisponíveis ou incompatíveis. Nenhuma oferta foi criada.", 503);
       }
     });
+    rotas.post("/api/gestao-portal/credito/:id/comparar-instituicoes", async (req) => {
+      const e = await escopoCredito(req);
+      const dados = corpo(
+        entradaComparacaoInstituicoes
+          .extend({
+            versao: z.number().int().positive(),
+            modalidade: z.enum(Object.keys(modalidadesMercado) as [ModalidadeMercado, ...ModalidadeMercado[]]),
+          })
+          .strict(),
+        req,
+      );
+      const d = (await mesaCredito.listar(e)).find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      if (d.versao !== dados.versao) throw new ErroPortal("O dossiê mudou. Recarregue antes de comparar.", 409);
+      if (["cancelada", "recusada_internamente"].includes(d.situacao)) throw new ErroPortal("Dossiê encerrado.", 409);
+      const chave = dados.modalidade;
+      let referencia = mercadoCache.get(chave)?.dados;
+      if (!referencia || Date.now() - (mercadoCache.get(chave)?.em ?? 0) >= 15 * 60_000) {
+        try {
+          referencia = await (config.consultarMercado ?? consultarMercadoCredito)(chave);
+          mercadoCache.set(chave, { em: Date.now(), dados: referencia });
+        } catch {
+          throw new ErroPortal("Referência pública indisponível. Nenhum envio ou aprovação foi realizado.", 503);
+        }
+      }
+      try {
+        return {
+          ...compararInstituicoes(d, referencia, {
+            prazoMeses: dados.prazoMeses,
+            sistema: dados.sistema,
+            instituicoes: dados.instituicoes,
+          }),
+          dossie: { id: d.id, versao: d.versao },
+        };
+      } catch {
+        throw new ErroPortal(
+          "Confira modalidade, prazo, instituições e a vigência da referência. A comparação não está disponível para este cenário.",
+          400,
+        );
+      }
+    });
     let referenciaCache: { em: number; dados: ReferenciaCreditoPessoal } | undefined;
     rotas.get("/api/gestao-portal/credito/referencias/pessoal", async (req) => {
       await escopoCredito(req);
@@ -466,6 +530,31 @@ export async function registrarPortal(
         }),
         dossie: { versao: d.versao },
       };
+    });
+    rotas.get("/api/gestao-portal/credito/:id/anexos", async (req) => {
+      const e = await escopoCredito(req);
+      const usuario = await config.sessaoEquipe(req.headers.authorization);
+      if (!usuario?.permissoes.includes("documentos.ler"))
+        throw new ErroPortal("Acesso à central de documentos não autorizado.", 403);
+      const cfg = config.documentosCredito;
+      if (!cfg?.habilitado()) throw new ErroPortal("Canal de documentos indisponível.", 503);
+      const [mesa, resumo] = await Promise.all([mesaCredito.listar(e), portal.resumo(e)]);
+      const d = mesa.find((d) => d.id === id(req));
+      if (!d) throw new ErroPortal("Dossiê não disponível.", 404);
+      const cliente = resumo.clientes.find((c) => c.id === d.clienteId && c.ativo);
+      if (!cliente?.pessoaId || !(await cfg.pessoaNaEmpresa(e.tenant, cliente.pessoaId, e.empresa)))
+        throw new ErroPortal("Confirme o vínculo individual do cliente antes de consultar anexos.", 409);
+      const documentos = (await cfg.servico.listar(e.tenant, { pessoaId: cliente.pessoaId, processoId: d.id }))
+        .filter((doc) => doc.empresaId === e.empresa && doc.processo?.tipo === "credito")
+        .map((doc) => ({
+          id: doc.id,
+          tipo: doc.tipo,
+          estado: doc.estado,
+          antivirus: doc.antivirus,
+          aptoUsoDecisivo: doc.aptoUsoDecisivo,
+          atualizadoEm: doc.atualizadoEm,
+        }));
+      return { documentos, extrator: !!cfg.servico.extrator, antivirus: !!cfg.servico.antivirus };
     });
     rotas.get("/api/gestao-portal/credito/:id/diagnostico", async (req) => {
       const e = await escopoCredito(req);
