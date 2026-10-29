@@ -94,7 +94,13 @@ export interface Documento {
   estado: EstadoDocumento;
   motivoEstado: string | null;
   versoes: VersaoArquivo[];
-  extracao: { extrator: string; em: string; versaoArquivo: number; campos: CampoExtraido[] } | null;
+  extracao: {
+    extrator: string;
+    em: string;
+    versaoArquivo: number;
+    campos: CampoExtraido[];
+    tipoDetectado?: TipoDocumento | null;
+  } | null;
   revisao: Revisao | null;
   retencao: { anos: number; descartarEm: string; suspensa: boolean; motivoSuspensao: string | null };
   assinaturas: PedidoAssinatura[];
@@ -441,7 +447,25 @@ export class ServicoDocumentos {
       const atual = await this.obterTx(tx, id);
       if (versaoAtual(atual).numero !== v.numero)
         throw new ErroDocumentos("Chegou nova versão; extraia de novo.", "conflito");
-      atual.extracao = { extrator: this.extrator?.nome ?? "", em: this.agoraIso(), versaoArquivo: v.numero, campos };
+      const detectado = r.tipoDetectado ?? null;
+      if (detectado && detectado !== atual.tipo) {
+        if (atual.tipo === "outros" && detectado !== "outros") {
+          // Arquivo enviado sem tipo: passa a ter o tipo reconhecido (e o prazo de guarda dele).
+          atual.trilha.push({ em: this.agoraIso(), autor, acao: "reclassificado", detalhe: `outros → ${detectado}` });
+          atual.tipo = detectado;
+          const anos = DEFINICAO_TIPO[detectado].retencaoAnos;
+          atual.retencao.anos = anos;
+          atual.retencao.descartarEm = somarAnos(atual.criadoEm.slice(0, 10), anos);
+        } else
+          atual.trilha.push({ em: this.agoraIso(), autor, acao: "tipo_divergente", detalhe: `lido como ${detectado}` });
+      }
+      atual.extracao = {
+        extrator: this.extrator?.nome ?? "",
+        em: this.agoraIso(),
+        versaoArquivo: v.numero,
+        campos,
+        tipoDetectado: detectado,
+      };
       atual.estado = "extraido";
       atual.trilha.push({
         em: this.agoraIso(),

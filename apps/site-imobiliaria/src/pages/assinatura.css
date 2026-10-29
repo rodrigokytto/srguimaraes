@@ -1,0 +1,96 @@
+/* Assinatura eletrônica e verificação pública. */
+.assinatura {
+  max-width: 860px;
+}
+.assinatura .rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--azul-escuro);
+  font-weight: 600;
+}
+.assinatura .rotulo svg {
+  width: 18px;
+  height: 18px;
+}
+.assinatura-documento {
+  margin: 16px 0;
+  display: grid;
+  gap: 10px;
+}
+.assinatura-documento iframe {
+  width: 100%;
+  height: min(70vh, 720px);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-campo);
+  background: var(--nevoa);
+}
+.assinatura-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-foto);
+  background: var(--branco);
+  margin: 16px 0;
+}
+.assinatura-form h2 {
+  margin: 0;
+}
+.assinatura-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.assinatura-aceite {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.92rem;
+  color: var(--tinta-suave);
+}
+.assinatura-aceite input {
+  margin-top: 4px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.assinatura-ok,
+.assinatura-erro {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: var(--raio-campo);
+}
+.assinatura-ok {
+  background: #e7f4ec;
+  color: var(--sucesso);
+}
+.assinatura-erro {
+  background: #fbeaea;
+  color: var(--perigo);
+}
+.assinatura-lista {
+  padding-left: 18px;
+  line-height: 1.7;
+}
+.assinatura-resultado {
+  border-top: 1px solid var(--linha);
+  margin-top: 16px;
+  padding-top: 8px;
+}
+.assinatura-hash {
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .assinatura-documento iframe {
+    height: 55vh;
+  }
+  .assinatura-form {
+    padding: 14px;
+  }
+}

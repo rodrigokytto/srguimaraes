@@ -43,9 +43,9 @@ for (const ws of workspaces) {
       createHash("sha256").update(readFileSync(info.licenseFile)).digest("hex") === auditada.sha256
     )
       licenca = auditada.spdx;
-    // Expressão SPDX "A OR B": basta uma das opções ser permitida.
+    // Expressão SPDX "A OR B": basta uma das opções ser permitida; "A AND B": todas precisam ser.
     const opcoes = licenca.replace(/[()]/g, "").split(/\s+OR\s+/);
-    if (!opcoes.some((opcao) => opcao.split(/\s+AND\s+/).every((l) => PERMITIDAS.includes(l.trim())))) {
+    if (!opcoes.some((o) => o.split(/\s+AND\s+/).every((l) => PERMITIDAS.includes(l.trim())))) {
       falhas++;
       console.error(`✗ ${ws}: ${pacote} → ${licenca}`);
     }

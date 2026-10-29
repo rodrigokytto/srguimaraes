@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
+import { fichaVazia } from "./dossie.ts";
+import type { ServicoDossies } from "./dossie-servico.ts";
 import type { CampoExtraido, Documento, ServicoDocumentos } from "./servico.ts";
 import { DEFINICAO_TIPO, type TipoDocumento } from "./tipos.ts";
 
@@ -35,6 +37,7 @@ const campo = (
 export async function carregarExemploDocumentos(servico: ServicoDocumentos, tenant: string, agora: Date) {
   const em = agora.toISOString();
   const hoje = em.slice(0, 10);
+  const criados = new Map<TipoDocumento, string>();
   const docs: [TipoDocumento, string, CampoExtraido[]][] = [
     [
       "cnh",
@@ -65,6 +68,18 @@ export async function carregarExemploDocumentos(servico: ServicoDocumentos, tena
       ],
     ],
     ["comprovante_residencia", "conta-luz-exemplo.pdf", []],
+    [
+      "matricula_imovel",
+      "matricula-exemplo.pdf",
+      [
+        campo("numero_matricula", "12.345", 0.96, 1, "MATRÍCULA Nº 12.345"),
+        campo("proprietario", "PESSOA DE EXEMPLO", 0.92, 1, "PROPRIETÁRIO: PESSOA DE EXEMPLO"),
+        campo("area_terreno", "360,00 m²", 0.9, 1, "ÁREA DE 360,00 m²"),
+        campo("area_construida", "142,50 m²", 0.88, 2, "ÁREA CONSTRUÍDA DE 142,50 m²"),
+        campo("onus", "R.4 - HIPOTECA em favor de banco", 0.84, 2, "R.4 - HIPOTECA"),
+        campo("data_emissao", hoje.split("-").reverse().join("/"), 0.95, 3, "EMITIDA EM"),
+      ],
+    ],
   ];
   for (const [tipo, nome, campos] of docs) {
     const conteudo = pdfExemplo(nome);
@@ -109,5 +124,82 @@ export async function carregarExemploDocumentos(servico: ServicoDocumentos, tena
       atualizadoEm: em,
     };
     await servico.gravarExemplo(tenant, d);
+    criados.set(tipo, d.id);
   }
+  return criados;
+}
+
+/**
+ * Dossiê de exemplo (captação de venda) ligado aos documentos fictícios: mostra o semáforo vermelho
+ * (proprietário casado sem o cônjuge na ficha) e os cruzamentos (área divergente, hipoteca na matrícula).
+ */
+export async function carregarExemploDossie(
+  dossies: ServicoDossies,
+  tenant: string,
+  agora: Date,
+  documentos: Map<TipoDocumento, string>,
+) {
+  const em = agora.toISOString();
+  const ficha = fichaVazia();
+  const parteId = "00000000-0000-4000-8000-00000000d001";
+  ficha.partes.push({
+    id: parteId,
+    papel: "proprietario",
+    pessoaId: PESSOA_EXEMPLO,
+    nome: "Pessoa de Exemplo",
+    cpf: "111.444.777-35",
+    rg: "0000000 SSP/MT",
+    estadoCivil: "casado",
+    regimeBens: "comunhao_parcial",
+    profissao: "Exemplo",
+    telefone: "",
+    email: "",
+    endereco: "Rua de Exemplo, 100 - Tangará da Serra/MT",
+    pep: false,
+  });
+  ficha.imovel = {
+    ...ficha.imovel,
+    codigoImovel: "EX0001",
+    matricula: "12345",
+    cartorio: "Cartório de Registro de Imóveis de Tangará da Serra",
+    endereco: "Rua de Exemplo, 100 - Tangará da Serra/MT",
+    areaTerreno: 360,
+    areaConstruida: 160,
+    descricao: "Casa térrea (exemplo)",
+  };
+  ficha.condicoes = {
+    ...ficha.condicoes,
+    valor: 48_000_000,
+    formaPagamento: "financiado",
+    comissaoPct: 5,
+    captadoPor: "Equipe",
+  };
+  const vinculo = (tipo: TipoDocumento, item: string, parte: string | null) => {
+    const documentoId = documentos.get(tipo);
+    return documentoId ? [{ documentoId, item, parteId: parte, por: "exemplo", em }] : [];
+  };
+  await dossies.gravarExemplo(tenant, {
+    id: "00000000-0000-4000-8000-00000000d0e1",
+    empresaId: null,
+    jornada: "captacao_venda",
+    titulo: "EX0001 · Casa térrea (exemplo)",
+    imovelId: null,
+    negocioId: null,
+    estado: "em_analise",
+    ficha,
+    documentos: [
+      ...vinculo("cnh", "identificacao", parteId),
+      ...vinculo("comprovante_residencia", "residencia", parteId),
+      ...vinculo("matricula_imovel", "matricula", null),
+    ],
+    autenticidade: [],
+    conferencias: [],
+    decisao: null,
+    motivoArquivamento: null,
+    historico: [{ em, autor: "exemplo", acao: "criado", detalhe: "dado de exemplo" }],
+    versaoRegistro: 1,
+    exemplo: true,
+    criadoEm: em,
+    atualizadoEm: em,
+  });
 }

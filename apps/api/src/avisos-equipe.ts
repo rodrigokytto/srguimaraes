@@ -10,7 +10,12 @@ import type {
   VisaoAvisos,
 } from "@plataforma/mod-leiloes";
 import { enderecoHttpsPublico, requisitarHttpsPublico } from "./https-publico.ts";
-import { type ConfigNotificador, criarNotificador, lerConfigNotificador } from "./notificador.ts";
+import {
+  type ConfigNotificador,
+  criarNotificador,
+  enviarEmailTransacional,
+  lerConfigNotificador,
+} from "./notificador.ts";
 
 /*
  * Avisos à equipe configurados na própria plataforma (decisão do responsável em 23/10/2026).
@@ -332,5 +337,20 @@ export function criarServicoAvisos(c: {
       return criarNotificador(config, { abrirSmtp: c.abrirSmtp, requisitar, agora }).enviar(m);
     },
   };
-  return { servico, notificador };
+  /** E-mail para uma pessoa (código de assinatura): SMTP da empresa, configurado na tela ou no ambiente. */
+  const emailTransacional = {
+    async disponivel(tenant: string, empresa: string) {
+      return !!(await configEfetiva(tenant, empresa).catch(() => null))?.config.smtp;
+    },
+    async enviar(
+      tenant: string,
+      empresa: string,
+      m: { para: string; assunto: string; texto: string; nomeRemetente: string },
+    ) {
+      const { config } = await configEfetiva(tenant, empresa);
+      if (!config.smtp) throw Error("E-mail (SMTP) não configurado em Integrações.");
+      await enviarEmailTransacional(config.smtp, m, { abrirSmtp: c.abrirSmtp, agora });
+    },
+  };
+  return { servico, notificador, emailTransacional };
 }

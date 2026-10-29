@@ -10,6 +10,7 @@ import Fastify from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
+import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
@@ -135,6 +136,8 @@ const app = Fastify({
 // enviada pela tela do radar (8 MB, cerca de 11 MB em base64). O resto do tRPC fica no limite de 1 MB.
 const ROTAS_CORPO_GRANDE = new Set([
   "/trpc/documentos.enviar",
+  // Importação do dossiê: a tela manda um arquivo por chamada (até 8 MB); o limite de 20 MB do tRPC vale aqui.
+  "/trpc/documentos.dossies.importar",
   "/trpc/leiloes.admin.importarArquivo",
   // Foto da receita (até 8 MB em base64) para o leitor da ótica; a imagem não é guardada.
   "/trpc/otica.receitas.ler",
@@ -443,6 +446,13 @@ await registrarImoveisMidia(app, {
   armazenamento: process.env.IMOB_VIDEOS_GCS ? videosGcs(process.env.IMOB_VIDEOS_GCS) : undefined,
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
+});
+// Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
+registrarAssinaturaPublica(app, {
+  servico: () => (ativos.has("documentos") ? documentos.assinaturas : null),
+  resolverSite: async (host) =>
+    (await imobiliaria.repositorio.resolverSite(host)) ??
+    (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")),
 });
 await registrarPortal(app, {
   relacionamentoCredito: async (tenant, andamento) => {
