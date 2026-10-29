@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import {
   ArmazenamentoMemoria,
   type CofreSegredos,
+  carregarCertificado,
   criarModuloDocumentos,
   gerarCertificadoTeste,
   PERMISSOES_DOCUMENTOS,
+  ServicoCertificados,
 } from "./index.ts";
 
 const T = "00000000-0000-4000-8000-000000000001";
@@ -92,4 +94,32 @@ describe("certificado ICP-Brasil enviado pela plataforma", () => {
     });
     expect((await tarde.c().certificado.situacao()).situacao).toBe("vencendo");
   });
+});
+
+it("não chama de utilizável um certificado que não pode ser aberto e respeita o tenant da alternativa", async () => {
+  const { c, repositorio } = montar();
+  const agora = new Date("2026-10-29T15:00:00Z"),
+    senha = "senha-ficticia";
+  const pfx = gerarCertificadoTeste("Certificado fictício armazenado", senha, agora);
+  await c().certificado.enviar({ nomeArquivo: "teste.pfx", conteudoBase64: pfx, senha });
+  const indisponivel = new ServicoCertificados({
+    repositorio,
+    cofre: {
+      disponivel: false,
+      cifrar: () => {
+        throw Error("indisponível");
+      },
+      decifrar: () => {
+        throw Error("indisponível");
+      },
+    },
+    ambiente: async (tenant) => (tenant === T ? carregarCertificado(pfx, senha, agora) : null),
+    exigirIcp: false,
+    agora: () => agora,
+  });
+  const s = await indisponivel.situacao(T);
+  expect(s).toMatchObject({ origem: "plataforma", utilizavel: false, cofreDisponivel: false });
+  expect(await indisponivel.carregar(T)).toBeNull();
+  const outro = await indisponivel.situacao("00000000-0000-4000-8000-000000000099");
+  expect(outro).toMatchObject({ certificado: null, origem: null, utilizavel: false });
 });

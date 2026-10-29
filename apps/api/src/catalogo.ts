@@ -947,7 +947,8 @@ const leitorDocumentos = configLeitorDocumentos ? criarLeitorImagem(configLeitor
 
 /** Certificado e-CNPJ A1 (ICP-Brasil) da imobiliária para o selo dos PDFs assinados; aberto uma vez e guardado. */
 let certificadoEmpresa: ReturnType<typeof carregarCertificado> | null | undefined;
-const certificadoAssinatura = () => {
+const certificadoAssinatura = async (tenant: string) => {
+  if (!(await siteDoTenant(tenant))) return null;
   if (certificadoEmpresa === undefined) {
     try {
       certificadoEmpresa = process.env.DOCUMENTOS_CERT_P12_B64

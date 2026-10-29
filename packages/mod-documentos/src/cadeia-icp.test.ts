@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { verificarCadeiaIcp } from "./cadeia-icp.ts";
-import { carregarCertificado, gerarCertificadoTeste } from "./selo-icp.ts";
+import { carregarCertificado, certificadoPermiteAssinar, gerarCertificadoTeste } from "./selo-icp.ts";
 
 describe("confiança da cadeia ICP", () => {
   it("não confia em certificado autoassinado mesmo com nome ICP-Brasil e indicador adulterado", () => {
@@ -58,7 +58,7 @@ it("confere uma cadeia de laboratório sem incluí-la entre as raízes ICP confi
     executar(["req", "-new", "-key", leafKey, "-subj", "/CN=Empresa ficticia", "-out", csr]);
     const ext = arquivo(
       "ext",
-      "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,nonRepudiation\nsubjectAltName=otherName:2.16.76.1.3.3;UTF8:00000000000000\n",
+      "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,nonRepudiation\nsubjectAltName=otherName:2.16.76.1.3.3;UTF8:00000000000000\ncertificatePolicies=2.16.76.1.2.1.1\n",
     );
     executar([
       "x509",
@@ -98,6 +98,7 @@ it("confere uma cadeia de laboratório sem incluí-la entre as raízes ICP confi
     const agora = new Date();
     const c = carregarCertificado(readFileSync(pfx).toString("base64"), "teste-ficticio", agora);
     expect(c.info.documentoTitular).toBe("00000000000000");
+    expect(certificadoPermiteAssinar(c.certificado)).toBe(true);
     expect(conferirCadeiaCriptografica(c, c.cadeia[0]!, agora)).toBe(true);
     expect(conferirCadeiaCriptografica(c, c.cadeia[0]!, new Date("2100-01-01T00:00:00Z"))).toBe(false);
     expect(verificarCadeiaIcp(c, agora)).toBe(false);

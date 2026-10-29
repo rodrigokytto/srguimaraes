@@ -63,4 +63,28 @@ necessárias aos dados já cifrados. Abrir PR completo para revisão; não aprov
 ## Pendências que não podem ser declaradas concluídas
 
 Certificado real e validação externa, SMTP real, antivírus real, decisão de retenção de 180 dias,
-ponte canônica CRM/dossiê, homologação com hardware e publicação final dependem de evidência própria.
+homologação com hardware e publicação final dependem de evidência própria. A ponte CRM/dossiê está implementada e homologada localmente.
+
+
+## Atualização de coordenação e evidências
+
+Em 29/10/2026 às 14h31 foi criada, por outra frente, a candidata sem tráfego
+`casanova-teste-estudio-auto-60197d33`, digest `sha256:4016b44c17a1cfaf0b4810c3f7c95695239fa3f4b56b6d3a8cd5089015758e29`.
+Seu commit 60197d33708f589fba910ea17758051793ed64c0 foi unido nesta branch, sem alterar a cópia de origem.
+O tráfego continuava 100% em `casanova-teste-estudio-f4ff3f4`. Reconfirmar o único publicador
+antes de criar/promover outra revisão. Não ativar contas ou publicações comerciais nesta homologação.
+
+A imagem agora instala OpenSSL e preserva sua licença. Node-forge, signer-p12 e seus tipos saíram do lockfile.
+O teste criptográfico confere CMS/CAdES detached, signingCertificateV2, cobertura e falha após adulteração.
+As raízes públicas atuais vêm do repositório oficial do ITI; o upload não precisa trazer a raiz já distribuída.
+A alternativa de certificado do servidor passa o tenant à função de resolução; não usar o certificado de um
+site para outro tenant. Metadados antigos não significam que o certificado esteja utilizável.
+
+A rotação futura configura `ASSINATURA_CHAVES_ANTERIORES` / `CERTIFICADO_CHAVES_ANTERIORES` por segredo JSON
+versionado; valores são chaves privadas do cofre e não entram no Git. Para dados sem identificador antigo,
+`ASSINATURA_SEGREDO_LEGADO` e `CERTIFICADO_SEGREDO_LEGADO` preservam a referência histórica do painel.
+Não remover essas referências antes de revalidar os dados legados. Mapas inválidos falham sem expor valores.
+
+No Cérebro, conferir a rota `leitura_documentos`, o mesmo modelo/destino do leitor e a tabela de preços.
+Conteúdo e extração não entram nos rastros: somente metadados de uso/custo. Conferir uma chamada fictícia
+autorizada e confirmar seu custo e escopo por empresa antes de declarar IA operacional em produção.

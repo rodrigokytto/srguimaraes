@@ -1004,7 +1004,8 @@ function DocumentosDossie(props: { detalhe: Detalhe; editavel: boolean; atualiza
       )}
 
       <h3>Checklist da jornada</h3>
-      <div className="cred-rolagem">
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: A região de rolagem recebe foco para permitir percorrer a tabela pelo teclado. */}
+      <section className="cred-rolagem" aria-label="Checklist de documentos com rolagem horizontal" tabIndex={0}>
         <table className="cred-tabela">
           <caption className="so-leitor">Checklist de documentos</caption>
           <thead>
@@ -1081,7 +1082,7 @@ function DocumentosDossie(props: { detalhe: Detalhe; editavel: boolean; atualiza
             })}
           </tbody>
         </table>
-      </div>
+      </section>
       {vinculando && (
         <form className="grupo-form" onSubmit={(e) => void vincularExistente(e)}>
           <label className="inteiro">

@@ -45,7 +45,7 @@ export const LIMITE_PFX_BYTES = 64 * 1024;
 export class ServicoCertificados {
   private readonly repo: RepositorioRegistros;
   private readonly cofre: CofreSegredos;
-  private readonly ambiente: () => CertificadoCarregado | null;
+  private readonly ambiente: (tenant: string) => CertificadoCarregado | null | Promise<CertificadoCarregado | null>;
   private readonly exigirIcp: boolean;
   private readonly agora: () => Date;
   private readonly cache = new Map<string, { sha256: string; c: CertificadoCarregado }>();
@@ -53,7 +53,7 @@ export class ServicoCertificados {
     repositorio: RepositorioRegistros;
     cofre: CofreSegredos;
     /** Certificado do ambiente (Secret Manager), usado só quando a plataforma não tem um. */
-    ambiente?: () => CertificadoCarregado | null;
+    ambiente?: (tenant: string) => CertificadoCarregado | null | Promise<CertificadoCarregado | null>;
     /** Em produção, só aceita certificado emitido na cadeia ICP-Brasil. */
     exigirIcp?: boolean;
     agora?: () => Date;
@@ -96,7 +96,7 @@ export class ServicoCertificados {
       }
     }
     try {
-      const c = this.ambiente();
+      const c = await this.ambiente(tenant);
       return c &&
         Date.parse(c.info.validoAte) > this.agora().getTime() &&
         (!this.exigirIcp || verificarCadeiaIcp(c, this.agora()))
@@ -118,7 +118,7 @@ export class ServicoCertificados {
     let origem: "plataforma" | "ambiente" | null = reg ? "plataforma" : null;
     if (!reg) {
       try {
-        info = this.ambiente()?.info ?? null;
+        info = (await this.ambiente(tenant))?.info ?? null;
         origem = info ? "ambiente" : null;
       } catch {
         info = null;

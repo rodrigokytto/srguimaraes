@@ -232,10 +232,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     ? new ServicoCertificados({
         repositorio: config.repositorio,
         cofre: config.cofreCertificado,
-        ambiente: () => {
-          const c = config.assinatura?.certificado?.("");
-          return c && !(c instanceof Promise) ? c : null;
-        },
+        ambiente: (tenant) => config.assinatura?.certificado?.(tenant) ?? null,
         exigirIcp: !config.certificadoTeste,
         agora,
       })

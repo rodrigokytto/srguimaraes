@@ -90,6 +90,46 @@ function lerDer(bytes: Buffer): Der[] {
   }
   return ler(bytes, 0);
 }
+/** A1 documental: política ICP A1, chave de assinatura e finalidade compatível. */
+export function certificadoPermiteAssinar(cert: X509Certificate): boolean {
+  if (cert.ca) return false;
+  try {
+    const extensoes: Der[] = [];
+    function visitar(nos: Der[]) {
+      for (const n of nos) {
+        if (n.filhos[0]?.tag === 6 && ["551d20", "551d0f"].includes(n.filhos[0].valor.toString("hex")))
+          extensoes.push(n);
+        visitar(n.filhos);
+      }
+    }
+    visitar(lerDer(cert.raw));
+    let politicaA1 = false,
+      usoAssinatura = false;
+    for (const ext of extensoes) {
+      const oid = ext.filhos[0]!.valor.toString("hex"),
+        octetos = ext.filhos.find((n) => n.tag === 4);
+      if (!octetos) continue;
+      const nos = lerDer(octetos.valor);
+      if (oid === "551d0f") usoAssinatura = !!((nos[0]?.valor[1] ?? 0) & 0xc0);
+      function politica(lista: Der[]) {
+        for (const n of lista) {
+          if (n.tag === 6 && n.valor.length > 5 && n.valor.subarray(0, 5).toString("hex") === "604c010201")
+            politicaA1 = true;
+          politica(n.filhos);
+        }
+      }
+      if (oid === "551d20") politica(nos);
+    }
+    const eku = cert.keyUsage;
+    const finalidade =
+      !eku?.length ||
+      eku.some((oid) => ["2.5.29.37.0", "1.3.6.1.5.5.7.3.2", "1.3.6.1.5.5.7.3.4", "1.3.6.1.5.5.7.3.36"].includes(oid));
+    return politicaA1 && usoAssinatura && finalidade;
+  } catch {
+    return false;
+  }
+}
+
 function documentoIcp(cert: X509Certificate): string | null {
   try {
     const extensoes: Der[] = [];
