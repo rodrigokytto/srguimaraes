@@ -39,6 +39,8 @@ import {
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
 import { higgsfieldApi } from "./estudio-higgsfield.ts";
+import { criarProducaoGpu } from "./estudio-producao-gpu.ts";
+import { criarServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { criarRedesEstudio } from "./estudio-redes.ts";
 import { registrarAgendadorRedes } from "./estudio-redes-agendador.ts";
 import { registrarEstudio } from "./estudio-rotas.ts";
@@ -444,7 +446,33 @@ await registrarAgendadorRedes(app, {
     return site ? redesEstudio.processar(site.tenantId, site.empresaId) : false;
   },
 });
+const motorProducaoGpu = await criarProducaoGpu(process.env);
+const producaoGpu =
+  motorProducaoGpu && arquivosEstudioPrivados
+    ? criarServicoProducaoGpu({
+        gpu: motorProducaoGpu,
+        registros: registros("integracoes"),
+        arquivos: arquivosEstudioPrivados,
+        arquivosGpu: process.env.ESTUDIO_GPU_GCS ? arquivosGcs(process.env.ESTUDIO_GPU_GCS) : undefined,
+        raizSite: process.env.SITE_DIR ?? "../site-imobiliaria/public",
+        redes: redesEstudio,
+      })
+    : undefined;
+await registrarAgendadorRedes(app, {
+  caminho: "/api/estudio/producoes/agendar",
+  conta: process.env.ESTUDIO_AGENDADOR_CONTA,
+  audiencia: new URL(
+    "/api/estudio/producoes/agendar",
+    process.env.ESTUDIO_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+  ).toString(),
+  habilitado: () => !!producaoGpu && ativos.has("imobiliaria"),
+  processar: async () => {
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    return site && producaoGpu ? producaoGpu.processar(site) : false;
+  },
+});
 await registrarEstudio(app, {
+  producaoGpu,
   repo: imobiliaria.repositorio,
   registros: registros("integracoes"),
   arquivos: arquivosEstudioPrivados,

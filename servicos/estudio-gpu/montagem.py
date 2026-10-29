@@ -1,0 +1,82 @@
+"""Montagem do filme no serviço GPU, com arquivos e textos privados locais."""
+import math
+import os
+import pathlib
+import subprocess
+import wave
+from array import array
+
+
+def executar(args):
+    r=subprocess.run(args,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=600)
+    if r.returncode:raise RuntimeError('A montagem de vídeo não foi concluída')
+
+
+def montar(m,clipes,destino,originais):
+    from PIL import Image,ImageDraw,ImageFont
+    pasta=destino.parent/(destino.stem+'-montagem');pasta.mkdir(parents=True,exist_ok=True)
+    w,h={'vertical':(1080,1920),'horizontal':(1920,1080),'quadrado':(1080,1080)}[m['formato']]
+    marca=m['marca'];fonte=os.environ.get('ESTUDIO_FONTE','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
+    def font(n):return ImageFont.truetype(fonte,max(14,round(w*n)))
+    def central(d,texto,y,tamanho,cor='white'):
+        f=font(tamanho);palavras=texto.split();linhas=[];linha=''
+        for p in palavras:
+            nova=(linha+' '+p).strip()
+            if d.textlength(nova,font=f)>w*.82 and linha:linhas.append(linha);linha=p
+            else:linha=nova
+        if linha:linhas.append(linha)
+        for i,l in enumerate(linhas[:4]):d.text((w/2,y+i*f.size*1.35),l,font=f,anchor='mt',fill=cor)
+    logo=None
+    if m.get('logo'):
+        try:logo=Image.open(originais/m['logo']).convert('RGBA');logo.thumbnail((round(w*.58),round(h*.19)),Image.Resampling.LANCZOS)
+        except Exception:raise RuntimeError('Logo da marca indisponível')
+    card=Image.new('RGB',(w,h),marca['cor']);d=ImageDraw.Draw(card)
+    if logo:card.paste(logo,((w-logo.width)//2,round(h*.25)),logo)
+    else:central(d,marca['nome'],h*.29,.085)
+    central(d,marca['chamada'],h*.52,.05)
+    if marca.get('contato'):central(d,marca['contato'],h*.73,.035)
+    card.save(pasta/'encerramento.png')
+    sobre=Image.new('RGBA',(w,h),(0,0,0,0));d=ImageDraw.Draw(sobre)
+    if logo:
+        pequena=logo.copy();pequena.thumbnail((round(w*.22),round(h*.07)))
+        sobre.paste(pequena,(round(w*.07),round(h*.07)),pequena)
+    else:d.text((w*.07,h*.065),marca['nome'],font=font(.032),fill='white',stroke_width=1,stroke_fill='#00000080')
+    if m.get('simularConstrucao'):d.text((w*.07,h*.9),'Simulação ilustrativa do projeto',font=font(.023),fill='white',stroke_width=1,stroke_fill='#00000080')
+    sobre.save(pasta/'marca.png')
+    partes=[]
+    teto='4M'if m.get('padrao')=='whatsapp'else'8M'
+    for i,clipe in enumerate(clipes):
+        arquivo,segundos=clipe[:2];legenda=clipe[2]if len(clipe)>2 else ''
+        camada=sobre.copy()
+        if m.get('legendas')and legenda:
+            cd=ImageDraw.Draw(camada);cd.rectangle((0,h*.72,w,h*.86),fill=(0,0,0,145));central(cd,legenda,h*.755,.041)
+        marca_cena=pasta/f'marca-{i}.png';camada.save(marca_cena)
+        p=pasta/f'cena-{i}.mp4'
+        filtro=f'[0:v]scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1,fps=30[v];[v][1:v]overlay=0:0:format=auto,format=yuv420p[out]'
+        executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(arquivo),'-i',str(marca_cena),'-filter_complex',filtro,'-map','[out]','-an','-t',str(segundos),'-c:v','libx264','-preset','fast','-crf','18','-maxrate',teto,'-bufsize','16M','-threads','8',str(p)])
+        partes.append(p)
+    p=pasta/'encerramento.mp4';executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-loop','1','-i',str(pasta/'encerramento.png'),'-t','4','-r','30','-c:v','libx264','-preset','fast','-crf','18','-maxrate',teto,'-bufsize','16M','-pix_fmt','yuv420p','-threads','8',str(p)]);partes.append(p)
+    lista=pasta/'partes.txt';lista.write_text(''.join("file '"+str(p)+"'\n" for p in partes))
+    seco=pasta/'imagem.mp4';executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',str(lista),'-c','copy',str(seco)])
+    musica=originais/m['musica']if m.get('musica')else pasta/'trilha.wav'
+    if not m.get('musica'):
+        # Trilha própria: acordes suaves e pulso discreto; sem material protegido de terceiros.
+        taxa=48000
+        with wave.open(str(musica),'wb')as wav:
+            wav.setparams((2,2,taxa,0,'NONE','not compressed'))
+            for segundo in range(m['duracao']):
+                amostras=array('h');acorde=[(130.81,164.81,196),(110,130.81,164.81),(87.31,110,130.81),(98,123.47,146.83)][(segundo//4)%4]
+                for j in range(taxa):
+                    t=segundo+j/taxa;env=min(1,t/1.5,(m['duracao']-t)/2);fase=t%(.625)
+                    v=sum(math.sin(2*math.pi*f*t)+.18*math.sin(4*math.pi*f*t)for f in acorde)*.035
+                    v+=.09*math.exp(-fase*24)*math.sin(2*math.pi*55*fase)
+                    if m.get("trilha")=="sem":v=0
+                    n=max(-32767,min(32767,round(v*env*32767)));amostras.extend([n,n])
+                wav.writeframes(amostras.tobytes())
+    args=['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(seco),'-stream_loop','-1','-i',str(musica)]
+    filtro=f'[1:a]aresample=48000,volume={max(0,min(1,m.get("volumeMusica",.18)))},afade=t=out:st={m["duracao"]-2}:d=2[m]'
+    if m.get('voz'):
+        args+=['-i',str(originais/m['voz'])];filtro+=';[2:a]aresample=48000[v];[m][v]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]'
+    else:filtro+=';[m]loudnorm=I=-14:TP=-1.5:LRA=9[a]'
+    args+=['-filter_complex',filtro,'-map','0:v','-map','[a]','-t',str(m['duracao']),'-c:v','copy','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',str(destino)]
+    executar(args)

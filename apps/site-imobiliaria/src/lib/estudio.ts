@@ -3,6 +3,7 @@ import { lerTokenPainel, SITE } from "./api";
 
 export type { Projeto, Roteiro };
 export type CapacidadesEstudio = {
+  producaoGpu?: boolean;
   armazenamento: boolean;
   persistente: boolean;
   higgsfield: boolean;

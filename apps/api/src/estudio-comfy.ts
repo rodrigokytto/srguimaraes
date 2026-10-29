@@ -1,19 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { GoogleAuth } from "google-auth-library";
 import { z } from "zod";
+import { fluxosEstudio } from "./estudio-fluxos.ts";
 import type { ProvedorCinema } from "./estudio-higgsfield.ts";
 
 const vinculo = z.object({
   no: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
   entrada: z.string().regex(/^[a-zA-Z0-9_]{1,80}$/),
 });
-export const workflowComfySchema = z.object({
+const workflowComfySchema = z.object({
   prompt: z.record(
     z.string(),
     z.object({ class_type: z.string().min(1).max(160), inputs: z.record(z.string(), z.unknown()) }).passthrough(),
   ),
   vinculos: z.object({
     imagem: vinculo,
+    imagemFinal: vinculo.optional(),
     texto: vinculo,
     quadros: vinculo.optional(),
     largura: vinculo.optional(),
@@ -42,7 +45,13 @@ function caminho(v: string, pasta = false) {
 }
 /** Cliente HTTP independente; não incorpora código, nós ou modelos do ComfyUI. */
 export function comfyApi(
-  c: { url: string; token: string; workflow: unknown; tipo: "imagem" | "video" },
+  c: {
+    url: string;
+    token: string;
+    workflow: unknown;
+    tipo: "imagem" | "video";
+    identidade?: () => Promise<Record<string, string>>;
+  },
   buscar: typeof fetch = fetch,
 ): ProvedorCinema {
   const origem = new URL(c.url);
@@ -68,7 +77,11 @@ export function comfyApi(
   async function requisicao(path: string, body?: BodyInit, mime?: string) {
     const r = await buscar(new URL(path, origem).href, {
       method: body ? "POST" : "GET",
-      headers: { authorization: `Bearer ${c.token}`, ...(mime ? { "content-type": mime } : {}) },
+      headers: {
+        ...(await c.identidade?.()),
+        authorization: `Bearer ${c.token}`,
+        ...(mime ? { "content-type": mime } : {}),
+      },
       body,
       redirect: "error",
       signal: AbortSignal.timeout(120000),
@@ -101,26 +114,35 @@ export function comfyApi(
     return JSON.parse((await bytes(await requisicao(path, body, mime), 2 * 1024 * 1024)).toString()) as unknown;
   }
   return {
-    async gerar(imagem, mime, texto, segundos, formato = "vertical") {
-      if (!mime.startsWith("image/") || imagem.length > 20 * 1024 * 1024 || texto.length > 3000)
-        throw Error("Referência do motor inválida.");
-      const envio = new FormData();
-      envio.set(
-        "image",
-        new Blob([new Uint8Array(imagem)], { type: mime }),
-        `${randomUUID()}.${mime === "image/jpeg" ? "jpg" : "png"}`,
-      );
-      envio.set("type", "input");
-      envio.set("overwrite", "false");
-      const r = z
-        .object({ name: z.string().max(180), subfolder: z.string().max(200).default(""), type: z.literal("input") })
-        .parse(await json("/upload/image", envio));
-      const nome = [caminho(r.subfolder, true), caminho(r.name)].filter(Boolean).join("/");
+    async gerar(imagem, mime, texto, segundos, formato = "vertical", imagemFinal) {
+      if (modelo.vinculos.imagemFinal && !imagemFinal)
+        throw Error("A transformação exige o último quadro de referência.");
+      async function enviar(imagem: Buffer, mime: string) {
+        if (!mime.startsWith("image/") || imagem.length > 20 * 1024 * 1024 || texto.length > 3000)
+          throw Error("Referência do motor inválida.");
+        const envio = new FormData();
+        envio.set(
+          "image",
+          new Blob([new Uint8Array(imagem)], { type: mime }),
+          `${randomUUID()}.${mime === "image/jpeg" ? "jpg" : "png"}`,
+        );
+        envio.set("type", "input");
+        envio.set("overwrite", "false");
+        const r = z
+          .object({ name: z.string().max(180), subfolder: z.string().max(200).default(""), type: z.literal("input") })
+          .parse(await json("/upload/image", envio));
+        const nome = [caminho(r.subfolder, true), caminho(r.name)].filter(Boolean).join("/");
+        return nome;
+      }
+      const nome = await enviar(imagem, mime);
+      const nomeFinal =
+        modelo.vinculos.imagemFinal && imagemFinal ? await enviar(imagemFinal.bytes, imagemFinal.mime) : undefined;
       const fluxo = structuredClone(modelo.prompt);
       function definir(v: z.infer<typeof vinculo> | undefined, valor: string | number) {
         if (v) fluxo[v.no]!.inputs[v.entrada] = valor;
       }
       definir(modelo.vinculos.imagem, nome);
+      if (nomeFinal) definir(modelo.vinculos.imagemFinal, nomeFinal);
       definir(modelo.vinculos.texto, texto);
       const [maior, menor] = c.tipo === "imagem" ? [2048, 1152] : [1280, 720];
       const [w, h] =
@@ -157,7 +179,7 @@ export function comfyApi(
       if (h.status?.status_str === "error") return { estado: "failed" };
       if (!h.status?.completed) return { estado: "in_progress" };
       const saida = h.outputs?.[modelo.saida],
-        lista = c.tipo === "imagem" ? saida?.images : (saida?.videos ?? saida?.gifs);
+        lista = c.tipo === "imagem" ? saida?.images : (saida?.videos ?? saida?.gifs ?? saida?.images);
       const a = arquivo.parse(z.array(z.unknown()).min(1).max(20).parse(lista)[0]);
       caminho(a.filename);
       caminho(a.subfolder, true);
@@ -182,18 +204,28 @@ export function comfyApi(
 export async function motoresComfy(env: NodeJS.ProcessEnv, ler = (path: string) => readFile(path, "utf8")) {
   const motores: Record<string, ProvedorCinema> = {};
   if (!env.ESTUDIO_GPU_URL || !env.ESTUDIO_GPU_TOKEN) return motores;
+  const clienteId =
+    env.ESTUDIO_GPU_IAM === "1" ? await new GoogleAuth().getIdTokenClient(env.ESTUDIO_GPU_URL) : undefined;
+  const identidade = clienteId
+    ? async () => ({ "X-Serverless-Authorization": (await clienteId.getRequestHeaders()).get("authorization") ?? "" })
+    : undefined;
   for (const [id, arquivo, tipo] of [
     ["comfyui_archviz", env.ESTUDIO_GPU_ARCHVIZ_FLUXO, "imagem"],
     ["comfyui_wan", env.ESTUDIO_GPU_WAN_FLUXO, "video"],
+    ["comfyui_transicao", env.ESTUDIO_GPU_TRANSICAO_FLUXO, "video"],
   ] as const) {
     if (!arquivo) continue;
-    const texto = await ler(arquivo);
+    const interno = arquivo.startsWith("interno:")
+      ? fluxosEstudio[arquivo.slice(8) as keyof typeof fluxosEstudio]
+      : undefined;
+    const texto = interno ? JSON.stringify(interno) : await ler(arquivo);
     if (texto.length > 256000) throw Error("Fluxo do motor acima do limite.");
     motores[id] = comfyApi({
       url: env.ESTUDIO_GPU_URL,
       token: env.ESTUDIO_GPU_TOKEN,
       workflow: JSON.parse(texto),
       tipo,
+      identidade,
     });
   }
   return motores;

@@ -1,0 +1,14 @@
+steps:
+  - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    env: [SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt]
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        apt-get update -qq
+        apt-get install -y -qq python3 ca-certificates
+        /usr/bin/python3 preparar_modelos.py
+timeout: 2400s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8

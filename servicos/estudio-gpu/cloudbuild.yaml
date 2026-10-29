@@ -1,0 +1,41 @@
+steps:
+  - id: construir
+    name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args: [build, -t, '${_IMAGEM}', .]
+  - id: testar-politica
+    name: gcr.io/cloud-builders/docker
+    args: [run, --rm, -v, '/workspace:/test', -w, /test, --entrypoint, python, '${_IMAGEM}', -m, unittest, discover, -s, /test, -p, 'test_*.py']
+  - id: salvar
+    name: gcr.io/cloud-builders/docker
+    args: [save, -o, /workspace/imagem.tar, '${_IMAGEM}']
+  - id: vulnerabilidades
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    args: [image, --input, /workspace/imagem.tar, --scanners, vuln, --severity, 'HIGH,CRITICAL', --ignore-unfixed, --exit-code, '0', --format, json, --output, /workspace/vulnerabilidades.json]
+  - id: conferir-vulnerabilidades
+    name: gcr.io/cloud-builders/docker
+    args:
+      - run
+      - --rm
+      - -v
+      - /workspace:/test
+      - --entrypoint
+      - python
+      - '${_IMAGEM}'
+      - -c
+      - |
+        import json,sys
+        r=json.load(open('/test/vulnerabilidades.json'))
+        falhas=[{'pacote':v['PkgName'],'id':v['VulnerabilityID'],'atual':v['InstalledVersion'],'corrigir':v.get('FixedVersion','')}for x in r.get('Results',[])for v in x.get('Vulnerabilities',[])]
+        print(json.dumps({'falhas':list({(v['pacote'],v['atual'],v['corrigir']):v for v in falhas}.values())},ensure_ascii=False))
+        sys.exit(bool(falhas))
+images: ['${_IMAGEM}']
+artifacts:
+  objects:
+    location: 'gs://avd-uisa-sistema-vision_cloudbuild/estudio-gpu/$BUILD_ID/'
+    paths: [vulnerabilidades.json]
+timeout: 1800s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_32
+  diskSizeGb: 200

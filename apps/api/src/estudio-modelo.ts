@@ -59,6 +59,13 @@ export interface Projeto extends Roteiro {
     tamanho?: number;
     partes?: { total: number; itens: { indice: number; arquivo: string; tamanho: number; hash: string }[] };
   };
+  producaoGpu?: {
+    id: string;
+    estado: "aguardando" | "processando" | "pronto" | "falhou";
+    etapa?: string;
+    progresso?: number;
+    erro?: string;
+  };
   geracoes: {
     id: string;
     cenaId: string;

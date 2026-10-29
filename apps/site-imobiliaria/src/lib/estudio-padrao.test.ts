@@ -76,3 +76,10 @@ it("prefere visitas de fachada e entrada em vez de vista superior na seleção a
   ];
   expect(selecionarCamerasVisuais(cameras)).toEqual([0, 2, 3]);
 });
+
+it("distribui três visitas entre fachada, entrada e fundos quando há quatro câmeras horizontais", async () => {
+  const { selecionarCamerasVisuais } = await import("./estudio-padrao");
+  const cameras = Array.from({ length: 4 }, (_, i) => ({ eye: [i, 0, 2], target: [i, 10, 2] }));
+  cameras.push({ eye: [0, 0, 30], target: [0, 0, 0] });
+  expect(selecionarCamerasVisuais(cameras)).toEqual([0, 2, 3]);
+});

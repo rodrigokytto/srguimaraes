@@ -17,6 +17,7 @@ import {
   projetoSchema,
   validarModeloGlb,
 } from "./estudio-modelo.ts";
+import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 
 class ErroEstudio extends Error {
@@ -40,6 +41,7 @@ export async function registrarEstudio(
     cinema?: ProvedorCinema;
     redes?: ServicoRedesEstudio;
     cinemas?: Record<string, ProvedorCinema>;
+    producaoGpu?: ServicoProducaoGpu;
   },
 ) {
   const provedores: Record<string, ProvedorCinema | undefined> = {
@@ -223,6 +225,7 @@ export async function registrarEstudio(
     rotas.get("/api/estudio/capacidades", async (req) => {
       await escopo(req);
       return {
+        producaoGpu: !!config.producaoGpu,
         armazenamento: !!config.arquivos,
         persistente: config.registros.modo === "postgres",
         higgsfield: !!provedores.higgsfield,
@@ -444,6 +447,24 @@ export async function registrarEstudio(
         .type("application/x-subrip; charset=utf-8")
         .header("content-disposition", "attachment; filename=legendas.srt")
         .send(legendasSrt(p));
+    });
+    rotas.post("/api/estudio/projetos/:id/produzir-gpu", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await projeto(req),
+        d = z.object({ revisao: z.number().int(), simularConstrucao: z.boolean().default(false) }).parse(req.body);
+      if (!config.producaoGpu) throw new ErroEstudio(503, "Produção GPU ainda indisponível.");
+      if (ctx.p.revisao !== d.revisao) throw new ErroEstudio(409, "Salve e reabra a edição atual.");
+      return config.producaoGpu.iniciar(
+        ctx.s.tenantId,
+        ctx.alvo,
+        ctx.p,
+        d.simularConstrucao,
+        ctx.s.permissoes.some((p) => ["*", "imobiliaria.midia.publicar"].includes(p)),
+      );
+    });
+    rotas.post("/api/estudio/projetos/:id/producao-gpu/consultar", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await projeto(req);
+      if (!config.producaoGpu) throw new ErroEstudio(503, "Produção GPU ainda indisponível.");
+      return config.producaoGpu.consultar(ctx.s.tenantId, ctx.alvo.empresaId, ctx.p);
     });
     rotas.post("/api/estudio/projetos/:id/renderizar", { bodyLimit: 1024 }, async (req) => {
       const ctx = await projeto(req),
