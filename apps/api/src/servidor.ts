@@ -112,6 +112,8 @@ const app = Fastify({
 // enviada pela tela do radar (8 MB, cerca de 11 MB em base64). O resto do tRPC fica no limite de 1 MB.
 const ROTAS_CORPO_GRANDE = new Set([
   "/trpc/documentos.enviar",
+  // Importação do dossiê: a tela manda um arquivo por chamada (até 8 MB); o limite de 20 MB do tRPC vale aqui.
+  "/trpc/documentos.dossies.importar",
   "/trpc/leiloes.admin.importarArquivo",
   // Foto da receita (até 8 MB em base64) para o leitor da ótica; a imagem não é guardada.
   "/trpc/otica.receitas.ler",

@@ -1,0 +1,517 @@
+import { fakerPT_BR as faker } from "@faker-js/faker";
+import { RegistrosMemoria } from "@plataforma/db";
+import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import { describe, expect, it } from "vitest";
+import {
+  type Antivirus,
+  ArmazenamentoMemoria,
+  analisarAutenticidade,
+  avaliarDossie,
+  cnhValida,
+  criarModuloDocumentos,
+  type Documento,
+  type Dossie,
+  type ExtratorDocumentos,
+  fichaVazia,
+  mesmoNome,
+  type Parte,
+  PERMISSOES_DOCUMENTOS,
+  type ResultadoExtracao,
+  sugerirClassificacao,
+  textoCitaNome,
+} from "./index.ts";
+
+const T = "00000000-0000-4000-8000-000000000001";
+const HOJE = "2026-10-28";
+const TUDO = [...PERMISSOES_DOCUMENTOS];
+
+/** CPF fictício válido (dígitos calculados), nunca dado real. */
+function gerarCpf(): string {
+  const n = Array.from({ length: 9 }, () => faker.number.int({ min: 0, max: 9 }));
+  if (new Set(n).size === 1) n[0] = (n[0] ?? 0) === 9 ? 1 : (n[0] ?? 0) + 1;
+  const dv = (base: number[]) => {
+    const soma = base.reduce((s, d, i) => s + d * (base.length + 1 - i), 0);
+    const r = (soma * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  const d1 = dv(n);
+  const d2 = dv([...n, d1]);
+  return [...n, d1, d2].join("");
+}
+const pdf = (corpo: string) => Buffer.from(`%PDF-1.7\n${corpo}\n%%EOF\n`);
+
+function parte(papel: Parte["papel"], extra: Partial<Parte> = {}): Parte {
+  return {
+    id: faker.string.uuid(),
+    papel,
+    pessoaId: faker.string.uuid(),
+    nome: `${faker.person.firstName()} ${faker.person.lastName()} ${faker.person.lastName()}`,
+    cpf: gerarCpf(),
+    rg: faker.string.numeric(8),
+    estadoCivil: "solteiro",
+    regimeBens: null,
+    profissao: faker.person.jobTitle(),
+    telefone: "",
+    email: "",
+    endereco: "",
+    pep: false,
+    ...extra,
+  };
+}
+
+describe("validações auxiliares", () => {
+  it("confere o dígito da CNH, nomes e classificação pelo nome do arquivo", () => {
+    expect(cnhValida("58316794534")).toBe(true);
+    expect(cnhValida("58316794535")).toBe(false);
+    expect(cnhValida("11111111111")).toBe(false);
+    expect(mesmoNome("José da Silva Souza", "JOSE SILVA SOUZA")).toBe(true);
+    expect(mesmoNome("Maria A. Pereira", "Maria Aparecida Pereira")).toBe(true);
+    expect(mesmoNome("Maria Pereira", "Joana Pereira")).toBe(false);
+    expect(textoCitaNome("PROPRIETÁRIOS: JOSÉ DA SILVA SOUZA e sua mulher ANA", "José Silva Souza")).toBe(true);
+    expect(sugerirClassificacao("Matricula_12345.pdf", "captacao_venda")).toEqual({
+      tipo: "matricula_imovel",
+      item: "matricula",
+    });
+    expect(sugerirClassificacao("conta energisa setembro.pdf", "captacao_locacao")).toEqual({
+      tipo: "conta_consumo",
+      item: "energia",
+    });
+    expect(sugerirClassificacao("CNDT vendedor.pdf", "compra")).toEqual({ tipo: "certidao", item: "cert_trabalhista" });
+    expect(sugerirClassificacao("CNH frente.jpg", "locacao_inquilino")?.item).toBe("identificacao");
+    expect(sugerirClassificacao("foto aleatória.jpg", "compra")).toBeNull();
+  });
+});
+
+describe("autenticidade do arquivo", () => {
+  it("PDF limpo, sem assinatura, fica ok", () => {
+    const a = analisarAutenticidade(pdf("/Producer (Sistema do Cartorio)"), "application/pdf");
+    expect(a.resultado).toBe("ok");
+    expect(a.assinaturaDigital.presente).toBe(false);
+  });
+  it("assinatura que cobre o arquivo inteiro é informada; conteúdo acrescentado depois bloqueia", () => {
+    const modelo = "%PDF-1.7\n/Type /Sig /ByteRange [0 10 20 0000000000]\n%%EOF\n";
+    const ajustado = Buffer.from(
+      modelo.replace("0000000000", String(Buffer.byteLength(modelo) - 20).padStart(10, " ")),
+    );
+    const ok = analisarAutenticidade(ajustado, "application/pdf");
+    expect(ok.assinaturaDigital).toMatchObject({ presente: true, cobreArquivoInteiro: true });
+    expect(ok.resultado).toBe("ok");
+    const alterado = Buffer.concat([ajustado, Buffer.from("1 0 obj << /Annots [] >> endobj\n%%EOF\n")]);
+    const r = analisarAutenticidade(alterado, "application/pdf");
+    expect(r.resultado).toBe("bloqueio");
+    expect(r.indicios.map((i) => i.codigo)).toContain("alterado_apos_assinatura");
+  });
+  it("aponta editor de imagem, edições sucessivas e código embutido", () => {
+    expect(analisarAutenticidade(pdf("/Producer (iLovePDF)"), "application/pdf").resultado).toBe("atencao");
+    const duas = Buffer.from("%PDF-1.4\nx\n%%EOF\ny\n%%EOF\n");
+    expect(analisarAutenticidade(duas, "application/pdf").indicios[0]?.codigo).toBe("edicoes_sucessivas");
+    expect(
+      analisarAutenticidade(pdf("/OpenAction << /S /JavaScript /JS (app.alert(1)) >>"), "application/pdf").resultado,
+    ).toBe("bloqueio");
+    const datas = pdf("/CreationDate (D:20240101120000) /ModDate (D:20260901120000)");
+    expect(analisarAutenticidade(datas, "application/pdf").indicios.map((i) => i.codigo)).toContain(
+      "modificado_depois",
+    );
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1]), Buffer.from("Exif\0\0Adobe Photoshop 25.0")]);
+    expect(analisarAutenticidade(jpg, "image/jpeg").indicios.map((i) => i.codigo)).toContain("imagem_editada");
+  });
+});
+
+/** Documento aprovado na revisão com os campos informados (para o parecer, sem passar pelo serviço). */
+function documento(tipo: Documento["tipo"], campos: Record<string, string>, extra: Partial<Documento> = {}): Documento {
+  const em = `${HOJE}T12:00:00Z`;
+  return {
+    id: faker.string.uuid(),
+    empresaId: null,
+    pessoaId: faker.string.uuid(),
+    tipo,
+    descricao: null,
+    processo: null,
+    estado: "aprovado",
+    motivoEstado: null,
+    versoes: [
+      {
+        numero: 1,
+        sha256: faker.string.hexadecimal({ length: 64 }),
+        tamanhoBytes: 100,
+        mime: "application/pdf",
+        nomeArquivo: `${tipo}.pdf`,
+        chave: "x",
+        recebidoEm: em,
+        enviadoPor: "t",
+        antivirus: { situacao: "limpo", motor: "t", em },
+      },
+    ],
+    extracao: {
+      extrator: "t",
+      em,
+      versaoArquivo: 1,
+      campos: Object.entries(campos).map(([nome, valor]) => ({
+        nome,
+        valor,
+        confianca: 0.95,
+        fonte: { pagina: 1, trecho: valor },
+        origem: "extracao" as const,
+        baixaConfianca: false,
+        problema: null,
+      })),
+    },
+    revisao: {
+      decisao: "aprovado",
+      motivo: null,
+      por: "t",
+      em,
+      versaoArquivo: 1,
+      campos: Object.entries(campos).map(([nome, valor]) => ({ nome, valor, valorExtraido: valor, alterado: false })),
+    },
+    retencao: { anos: 5, descartarEm: "2031-10-28", suspensa: false, motivoSuspensao: null },
+    assinaturas: [],
+    trilha: [],
+    versaoRegistro: 1,
+    criadoEm: em,
+    atualizadoEm: em,
+    ...extra,
+  };
+}
+
+function dossieVenda(partes: Parte[], docs: { d: Documento; item: string; parteId: string | null }[]): Dossie {
+  const ficha = fichaVazia();
+  ficha.partes = partes;
+  ficha.imovel = { ...ficha.imovel, matricula: "12345", areaTerreno: 360, areaConstruida: 142.5 };
+  return {
+    id: faker.string.uuid(),
+    empresaId: null,
+    jornada: "captacao_venda",
+    titulo: "Teste",
+    imovelId: null,
+    negocioId: null,
+    estado: "em_analise",
+    ficha,
+    documentos: docs.map((x) => ({ documentoId: x.d.id, item: x.item, parteId: x.parteId, por: "t", em: HOJE })),
+    autenticidade: docs.map((x) => ({
+      ...analisarAutenticidade(pdf("limpo"), "application/pdf"),
+      documentoId: x.d.id,
+      versaoArquivo: 1,
+      em: HOJE,
+    })),
+    conferencias: [],
+    decisao: null,
+    motivoArquivamento: null,
+    historico: [],
+    versaoRegistro: 1,
+    criadoEm: HOJE,
+    atualizadoEm: HOJE,
+  };
+}
+const mapa = (docs: Documento[]) => new Map(docs.map((d) => [d.id, d]));
+
+describe("parecer do dossiê", () => {
+  it("fica verde com documentos aprovados, cruzamentos certos e conferências feitas", () => {
+    const dono = parte("proprietario");
+    const ident = documento("cnh", { nome: dono.nome, cpf: dono.cpf, validade: "10/02/2031" });
+    const resid = documento("comprovante_residencia", { nome: dono.nome, data_emissao: "01/10/2026" });
+    const mat = documento("matricula_imovel", {
+      numero_matricula: "12.345",
+      proprietario: dono.nome.toUpperCase(),
+      area_terreno: "360,00 m²",
+      area_construida: "142,50 m²",
+      onus: "Nada consta",
+      data_emissao: "20/10/2026",
+    });
+    const iptu = documento("iptu", { inscricao_imobiliaria: "" });
+    const d = dossieVenda(
+      [dono],
+      [
+        { d: ident, item: "identificacao", parteId: dono.id },
+        { d: resid, item: "residencia", parteId: dono.id },
+        { d: mat, item: "matricula", parteId: null },
+        { d: iptu, item: "iptu", parteId: null },
+      ],
+    );
+    const docs = mapa([ident, resid, mat, iptu]);
+    const antes = avaliarDossie(d, docs, HOJE);
+    expect(antes.semaforo).toBe("amarelo");
+    expect(antes.achados.every((a) => a.categoria === "conferencias")).toBe(true);
+    d.conferencias = antes.conferencias.map((c) => ({
+      chave: c.chave,
+      situacao: "conferido",
+      observacao: null,
+      por: "t",
+      em: HOJE,
+    }));
+    const p = avaliarDossie(d, docs, HOJE);
+    expect(p.achados).toEqual([]);
+    expect(p.semaforo).toBe("verde");
+    expect(p.podeAprovar).toBe(true);
+    expect(p.checklist.filter((i) => i.obrigatorio).every((i) => i.situacao === "ok")).toBe(true);
+  });
+
+  it("vermelho: casado sem cônjuge, CPF divergente, vendedor fora da matrícula e penhora", () => {
+    const dono = parte("proprietario", { estadoCivil: "casado", regimeBens: "comunhao_parcial" });
+    const ident = documento("rg", { nome: dono.nome, cpf: gerarCpf() });
+    const mat = documento("matricula_imovel", {
+      proprietario: "OUTRA PESSOA QUALQUER",
+      area_terreno: "300 m²",
+      onus: "AV.5 - PENHORA nos autos da execução",
+      data_emissao: "01/08/2026",
+    });
+    const d = dossieVenda(
+      [dono],
+      [
+        { d: ident, item: "identificacao", parteId: dono.id },
+        { d: mat, item: "matricula", parteId: null },
+      ],
+    );
+    const p = avaliarDossie(d, mapa([ident, mat]), HOJE);
+    const codigos = p.achados.map((a) => a.codigo);
+    expect(p.semaforo).toBe("vermelho");
+    expect(codigos).toEqual(
+      expect.arrayContaining([
+        "conjuge_ausente",
+        "cpf_divergente",
+        "vendedor_nao_e_dono",
+        "onus",
+        "area_terreno_divergente",
+        "vencido",
+      ]),
+    );
+    expect(p.achados.find((a) => a.codigo === "conjuge_ausente")?.gravidade).toBe("bloqueio");
+    expect(p.achados.find((a) => a.codigo === "cpf_divergente")?.evidencia).toContain("pág. 1");
+    expect(p.podeAprovarComRessalvas).toBe(false);
+    // Pedido ao cliente cita o item e só o primeiro nome.
+    expect(p.pedidosAoCliente.join(" ")).toContain("Certidão de casamento");
+    expect(p.pedidosAoCliente.join(" ")).not.toContain(dono.cpf);
+  });
+
+  it("locação: conta do repasse de terceiro bloqueia; garantia por fiador exige os documentos do fiador", () => {
+    const dono = parte("proprietario");
+    const d = dossieVenda([dono], []);
+    d.jornada = "captacao_locacao";
+    d.ficha.bancario.titularCpf = gerarCpf();
+    expect(avaliarDossie(d, new Map(), HOJE).achados.map((a) => a.codigo)).toContain("conta_de_terceiro");
+
+    const inq = parte("inquilino");
+    const l = dossieVenda([inq], []);
+    l.jornada = "locacao_inquilino";
+    l.ficha.condicoes.garantia = "fiador";
+    const p = avaliarDossie(l, new Map(), HOJE);
+    expect(p.checklist.filter((i) => i.alvo === "fiador" && i.obrigatorio).map((i) => i.chave)).toEqual(
+      expect.arrayContaining(["identificacao", "renda", "matricula_fiador"]),
+    );
+  });
+});
+
+// ---------- Fluxo completo pela API do módulo ----------
+
+const antivirusLimpo: Antivirus = { nome: "teste", verificar: async () => ({ situacao: "limpo", motor: "teste" }) };
+
+function montar(extrator?: ExtratorDocumentos) {
+  const eventos = new BarramentoMemoria();
+  const m = criarModuloDocumentos({
+    repositorio: new RegistrosMemoria(),
+    armazenamento: new ArmazenamentoMemoria(),
+    antivirus: antivirusLimpo,
+    extrator,
+    agora: () => new Date(`${HOJE}T15:00:00Z`),
+  });
+  const ctx = (permissoes: string[], usuarioId = "corretor-1"): ContextoPlataforma => ({
+    tenantId: T,
+    usuarioId,
+    permissoes: new Set(permissoes),
+    db: null,
+    eventos,
+    servicos: new RegistroServicos(),
+  });
+  return { m, chamar: (p: string[], u?: string) => m.router.createCaller(ctx(p, u)).dossies };
+}
+
+describe("dossiê pela API (criar, editar, salvar, importar, conferir, decidir)", () => {
+  it("cria, salva com controle de versão e guarda no histórico só os campos alterados", async () => {
+    const c = montar().chamar(TUDO);
+    const d = await c.criar({ jornada: "captacao_venda", titulo: "CA2615 · Casa" });
+    expect(d.estado).toBe("rascunho");
+    const dono = parte("proprietario", { pessoaId: null });
+    const s1 = await c.salvar({
+      id: d.id,
+      versaoRegistro: d.versaoRegistro,
+      alteracao: { partes: [dono], imovel: { matricula: "12345", areaTerreno: 360 } },
+    });
+    expect(s1.estado).toBe("em_analise");
+    expect(s1.ficha.partes[0]?.pessoaId).toMatch(/^[0-9a-f-]{36}$/);
+    const ultimo = s1.historico.at(-1);
+    expect(ultimo?.campos).toEqual(expect.arrayContaining(["ficha.partes", "ficha.imovel.matricula"]));
+    expect(JSON.stringify(s1.historico)).not.toContain(dono.cpf);
+    // Tela desatualizada não sobrescreve.
+    await expect(
+      c.salvar({ id: d.id, versaoRegistro: d.versaoRegistro, alteracao: { titulo: "Outro título" } }),
+    ).rejects.toThrow("Recarregue");
+    // Salvar sem mudança não gera versão nova.
+    const s2 = await c.salvar({
+      id: d.id,
+      versaoRegistro: s1.versaoRegistro,
+      alteracao: { imovel: { matricula: "12345" } },
+    });
+    expect(s2.versaoRegistro).toBe(s1.versaoRegistro);
+  });
+
+  it("importa vários arquivos, classifica, vincula, analisa e lê com a IA", async () => {
+    const dono = parte("proprietario");
+    const campos: Record<string, ResultadoExtracao> = {
+      cnh: {
+        classificacao: "documento",
+        campos: [
+          { nome: "nome", valor: dono.nome, confianca: 0.95, fonte: { pagina: 1, trecho: "NOME" } },
+          { nome: "cpf", valor: dono.cpf, confianca: 0.95, fonte: { pagina: 1, trecho: "CPF" } },
+        ],
+      },
+    };
+    const extrator: ExtratorDocumentos = {
+      nome: "fixo",
+      extrair: async ({ tipo }) => structuredClone(campos[tipo] ?? { classificacao: "documento", campos: [] }),
+    };
+    const c = montar(extrator).chamar(TUDO);
+    const d = await c.criar({ jornada: "captacao_venda", titulo: "Lote" });
+    const s = await c.salvar({ id: d.id, versaoRegistro: d.versaoRegistro, alteracao: { partes: [dono] } });
+    const arquivo = (nome: string, corpo: string) => ({
+      nomeArquivo: nome,
+      mime: "application/pdf" as const,
+      conteudoBase64: pdf(corpo).toString("base64"),
+    });
+    const r = await c.importar({
+      id: s.id,
+      arquivos: [
+        arquivo("CNH do proprietario.pdf", faker.string.alphanumeric(12)),
+        arquivo("matricula atualizada.pdf", `/Producer (iLovePDF) ${faker.string.alphanumeric(12)}`),
+        arquivo("scan001.pdf", faker.string.alphanumeric(12)),
+        arquivo("receita do oftalmologista.pdf", faker.string.alphanumeric(12)),
+      ],
+    });
+    expect(r.map((x) => x.situacao)).toEqual(["importado", "importado", "sem_classificacao", "sem_classificacao"]);
+    const det = await c.detalhar({ id: s.id });
+    expect(det.dossie.documentos.map((v) => v.item).sort()).toEqual(["identificacao", "matricula"]);
+    expect(det.dossie.autenticidade).toHaveLength(2);
+    expect(det.parecer.achados.map((a) => a.codigo)).toContain("arquivo_editor_suspeito");
+    // A CNH foi lida pela IA e ainda aguarda revisão humana.
+    expect(det.parecer.checklist.find((i) => i.chave === "identificacao")?.situacao).toBe("aguardando_revisao");
+    // Arquivo sem classificação pode ser importado escolhendo o item; dado de saúde é recusado pela central.
+    const manual = await c.importar({ id: s.id, arquivos: [{ ...arquivo("scan002.pdf", "iptu"), item: "iptu" }] });
+    expect(manual[0]?.situacao).toBe("importado");
+    const saude = await c.importar({
+      id: s.id,
+      arquivos: [{ ...arquivo("receita do oftalmologista.pdf", "x"), item: "identificacao" }],
+    });
+    expect(saude[0]?.situacao).toBe("recusado");
+  });
+
+  it("decisão humana: amarelo só com ressalva justificada; editar depois reabre a análise; arquivar e reabrir", async () => {
+    const { chamar } = montar();
+    const c = chamar(TUDO, "gerente-1");
+    const d = await c.criar({ jornada: "captacao_venda", titulo: "Decisão" });
+    let atual = await c.salvar({
+      id: d.id,
+      versaoRegistro: d.versaoRegistro,
+      alteracao: { partes: [parte("proprietario")] },
+    });
+    await expect(c.decidir({ id: d.id, versaoRegistro: atual.versaoRegistro, decisao: "aprovado" })).rejects.toThrow(
+      "Só dossiê verde",
+    );
+    await expect(
+      c.decidir({
+        id: d.id,
+        versaoRegistro: atual.versaoRegistro,
+        decisao: "aprovado_ressalvas",
+        justificativa: "curta",
+      }),
+    ).rejects.toThrow("ressalvas");
+    atual = await c.decidir({
+      id: d.id,
+      versaoRegistro: atual.versaoRegistro,
+      decisao: "aprovado_ressalvas",
+      justificativa: "Documentos do imóvel chegam até sexta; captação liberada para anúncio.",
+    });
+    expect(atual.estado).toBe("aprovado_ressalvas");
+    expect(atual.decisao?.semaforoNaDecisao).toBe("amarelo");
+    atual = await c.salvar({
+      id: d.id,
+      versaoRegistro: atual.versaoRegistro,
+      alteracao: { condicoes: { comissaoPct: 6 } },
+    });
+    expect(atual.estado).toBe("em_analise");
+    expect(atual.decisao).toBeNull();
+    expect(atual.historico.map((h) => h.acao)).toContain("decisao_desfeita");
+    // Conferência divergente exige descrição e deixa vermelho.
+    const p = (await c.detalhar({ id: d.id })).parecer;
+    const cpf = p.conferencias.find((x) => x.chave.startsWith("cpf:"));
+    expect(cpf?.url).toContain("receita.fazenda.gov.br");
+    await expect(
+      c.conferir({ id: d.id, versaoRegistro: atual.versaoRegistro, chave: cpf?.chave ?? "", situacao: "divergente" }),
+    ).rejects.toThrow("Descreva");
+    atual = await c.conferir({
+      id: d.id,
+      versaoRegistro: atual.versaoRegistro,
+      chave: cpf?.chave ?? "",
+      situacao: "divergente",
+      observacao: "CPF suspenso na Receita",
+    });
+    expect((await c.detalhar({ id: d.id })).parecer.semaforo).toBe("vermelho");
+    // "Excluir" arquiva com motivo; reabrir volta para análise.
+    await expect(c.arquivar({ id: d.id, versaoRegistro: atual.versaoRegistro, motivo: "" })).rejects.toThrow("motivo");
+    atual = await c.arquivar({ id: d.id, versaoRegistro: atual.versaoRegistro, motivo: "Proprietário desistiu" });
+    expect((await c.listar()).some((x) => x.id === d.id)).toBe(false);
+    await expect(
+      c.salvar({ id: d.id, versaoRegistro: atual.versaoRegistro, alteracao: { titulo: "Nova" } }),
+    ).rejects.toThrow("arquivado");
+    atual = await c.reabrir({ id: d.id, versaoRegistro: atual.versaoRegistro });
+    expect(atual.estado).toBe("em_analise");
+  });
+
+  it("minuta da autorização sai com os dados da ficha e respeita permissões", async () => {
+    const { chamar } = montar();
+    const c = chamar(TUDO);
+    const d = await c.criar({ jornada: "captacao_locacao", titulo: "Locação" });
+    const dono = parte("proprietario");
+    await c.salvar({
+      id: d.id,
+      versaoRegistro: d.versaoRegistro,
+      alteracao: {
+        partes: [dono],
+        condicoes: { aluguel: 250_000, pctPrimeiroAluguel: 100, pctAdministracao: 10, pctRenovacao: 50 },
+        imovel: { ucEnergia: "123456" },
+      },
+    });
+    const minuta = await c.minuta({ id: d.id });
+    expect(minuta.texto).toContain("AUTORIZAÇÃO PARA LOCAÇÃO");
+    expect(minuta.texto).toContain("10% ao mês");
+    expect(minuta.texto).toContain(dono.nome);
+    await expect(chamar(["documentos.ler"]).salvar({ id: d.id, versaoRegistro: 0, alteracao: {} })).rejects.toThrow(
+      "documentos.enviar",
+    );
+    await expect(
+      chamar(["documentos.ler", "documentos.enviar"]).decidir({ id: d.id, versaoRegistro: 0, decisao: "reprovado" }),
+    ).rejects.toThrow("documentos.revisar");
+  });
+
+  it("modo de demonstração carrega um dossiê de exemplo vermelho", async () => {
+    const m = criarModuloDocumentos({
+      repositorio: new RegistrosMemoria(),
+      armazenamento: new ArmazenamentoMemoria(),
+      exemplo: true,
+      agora: () => new Date(`${HOJE}T15:00:00Z`),
+    });
+    const c = m.router.createCaller({
+      tenantId: T,
+      usuarioId: "u",
+      permissoes: new Set(TUDO),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    }).dossies;
+    const lista = await c.listar();
+    expect(lista).toHaveLength(1);
+    expect(lista[0]?.semaforo).toBe("vermelho");
+    const det = await c.detalhar({ id: lista[0]?.id ?? "" });
+    expect(det.parecer.achados.map((a) => a.codigo)).toEqual(
+      expect.arrayContaining(["conjuge_ausente", "onus", "area_construida_divergente"]),
+    );
+  });
+});

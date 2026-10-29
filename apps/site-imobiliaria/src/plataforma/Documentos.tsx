@@ -4,13 +4,14 @@ import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import { Abas, data, dataHora, pessoa, useAcao, Vazio } from "./credito-comum";
+import Dossies from "./Dossies";
 import "./grupo.css";
 import "./analise-credito.css";
 
 type Resumo = Awaited<ReturnType<typeof api.documentos.resumo.query>>;
 type Item = Awaited<ReturnType<typeof api.documentos.listar.query>>[number];
 type Detalhe = Awaited<ReturnType<typeof api.documentos.detalhar.query>>;
-type Aba = "revisao" | "enviar" | "todos" | "retencao";
+type Aba = "dossies" | "revisao" | "enviar" | "todos" | "retencao";
 
 const ESTADO: Record<Item["estado"], [string, "ok" | "atencao" | "ruim" | ""]> = {
   recebido: ["Recebido", "atencao"],
@@ -48,12 +49,13 @@ function SeloAntivirus({ situacao }: { situacao: Item["antivirus"] }) {
 
 export default function Documentos() {
   const r = useCarregar(async () => api.documentos.resumo.query(), []);
-  const [aba, setAba] = useState<Aba>("revisao");
+  const [aba, setAba] = useState<Aba>("dossies");
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Carregando a central de documentos…" />;
   const resumo = r.dados;
   const p = resumo.permissoes;
   const abas: [Aba, string][] = [
+    ["dossies", "Dossiês"],
     ...(p.revisar ? ([["revisao", "Fila de revisão"]] as [Aba, string][]) : []),
     ...(p.enviar ? ([["enviar", "Enviar documento"]] as [Aba, string][]) : []),
     ["todos", "Todos os documentos"],
@@ -66,7 +68,10 @@ export default function Documentos() {
         <div>
           <span className="grupo-eyebrow">Cérebro e documentos</span>
           <h1>Central de documentos</h1>
-          <p>Upload privado, verificação, extração com fonte e confiança, revisão humana, versões e retenção.</p>
+          <p>
+            Dossiês da imobiliária e da construtora com validação em camadas, upload privado, extração com fonte e
+            confiança, revisão humana, versões e retenção.
+          </p>
         </div>
       </header>
       {resumo.exemplo && (
@@ -89,6 +94,7 @@ export default function Documentos() {
       )}
       <Abas id="doc" rotulo="Seções da central de documentos" abas={abas} atual={atual} mudar={setAba} />
       <section role="tabpanel" id={`painel-doc-${atual}`} aria-labelledby={`aba-doc-${atual}`} className="cred-painel">
+        {atual === "dossies" && <Dossies podeEditar={p.enviar} podeDecidir={p.revisar} />}
         {atual === "revisao" && <FilaRevisao resumo={resumo} />}
         {atual === "enviar" && <Enviar resumo={resumo} />}
         {atual === "todos" && <Todos resumo={resumo} />}
