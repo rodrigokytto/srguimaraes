@@ -66,6 +66,41 @@ justificadas (20+ caracteres); vermelho não aprova.
 quando a tela não informou o item, é vinculado, tem a autenticidade analisada e, com extrator ligado, é lido
 pela IA. O que não for reconhecido volta como "sem classificação" para a pessoa escolher o item.
 
+## Leitura com IA e preenchimento automático
+
+- `DOCUMENTOS_LEITOR="vertex:<projeto>/<região>:<modelo>"` liga a leitura por modelo de visão (Gemini na Vertex AI
+  do próprio GCP, com a conta de serviço do Cloud Run; ou `compativel:https://servidor/v1:<modelo>` para modelo
+  aberto nosso). O PDF ou a foto vai direto ao modelo, sem o Cérebro: documento pessoal não entra em rastros de IA.
+- O modelo devolve a transcrição de cada página e, para cada campo, valor, página e trecho copiado. Campo cujo
+  trecho não aparece na transcrição fica com confiança zero; CPF, CNPJ, CNH e datas passam pelos dígitos.
+- Tipo novo `ficha_captacao`: a ficha de captação da Casa Nova (venda ou locação), preenchida à mão ou digitada,
+  com 43 campos (proprietário, cônjuge, imóvel, unidades consumidoras, valores, percentuais, regras e dados bancários).
+- Arquivo sem pista no nome entra como "outros"; a IA diz o tipo real e o arquivo é reclassificado e ligado ao item
+  certo do checklist.
+- Depois da leitura, os campos **vazios** da ficha do dossiê são preenchidos sozinhos. Valor diferente do que já
+  está na ficha vira **conflito**: aparece no painel "Preencher com os documentos lidos" da aba Ficha, com o
+  documento e o trecho, e só muda quando a pessoa marca e clica em Aplicar. Certidão de casamento cria o cônjuge.
+
+## Assinatura eletrônica própria (mesmo desenho do NossaGente)
+
+- Aba Parecer → **Enviar para assinatura**: minuta da autorização gerada com a ficha ou um PDF da central;
+  signatários vêm das partes; ordem livre ou sequencial; prazo de 1 a 90 dias.
+- Cada pessoa recebe um link `/assinar/<token>` e assina com **CPF + código de 6 dígitos** (por e-mail pelo SMTP da
+  empresa em Integrações, ou **entregue pelo corretor** que confere o documento com foto). Aceite do termo com
+  versão, IP, navegador, data e hora: **assinatura eletrônica avançada** (Lei 14.063/2020, art. 4º, II;
+  MP 2.200-2/2001, art. 10, § 2º). Botões no painel: Novo link, Gerar código presencial, Cancelar envio, Baixar
+  original e Baixar assinado.
+- Trilha de eventos encadeada por hash (qualquer alteração quebra a verificação); CPF guardado só como hash.
+- Concluído: rodapé com código e endereço de verificação em todas as páginas, **manifesto de assinaturas** com
+  QR code e, havendo certificado, **selo ICP-Brasil** da imobiliária (PAdES, `ETSI.CAdES.detached`, com
+  signing-certificate-v2) cobrindo o arquivo inteiro. Validado com pyHanko ("VALID", "covers the entire file").
+- Verificação pública em `/verificar-assinatura/<código>`, com conferência do arquivo (igual ao final, ao original
+  ou alterado). O selo também pode ser conferido em validar.iti.gov.br.
+- Configuração: `DOCUMENTOS_CERT_P12_B64` e `DOCUMENTOS_CERT_SENHA` (e-CNPJ A1 em Secret Manager). Sem eles, o PDF
+  sai com manifesto e trilha, sem selo. A pimenta dos hashes vem de `ASSINATURA_PIMENTA` ou do segredo do painel.
+- O que **não** é: assinatura qualificada de cada cliente (exige o certificado ICP do próprio cliente). Para
+  escritura e registro, segue o cartório (e-Notariado).
+
 ## Dados e LGPD
 
 - Mesmo armazenamento da central (registro `dossie`, schema `documentos`, RLS por tenant): sem migração nova.

@@ -339,8 +339,18 @@ const autorizacao = (rotulo: string): ItemChecklist => ({
 });
 
 /** Itens de cada jornada, a partir das fichas de captação da Casa Nova (venda e locação). */
+const fichaCaptacao: ItemChecklist = {
+  chave: "ficha",
+  rotulo: "Ficha de captação preenchida (papel ou foto)",
+  alvo: "negocio",
+  tipos: ["ficha_captacao"],
+  obrigatorio: nunca,
+  porque: "A IA lê a ficha inteira e preenche o dossiê; cada campo fica com a página e o trecho de origem.",
+};
+
 export const CHECKLIST: Record<Jornada, ItemChecklist[]> = {
   captacao_venda: [
+    fichaCaptacao,
     identificacao("proprietario"),
     residencia("proprietario"),
     casamento("proprietario"),
@@ -353,6 +363,7 @@ export const CHECKLIST: Record<Jornada, ItemChecklist[]> = {
     autorizacao("Autorização de venda assinada (comissão de 5%)"),
   ],
   captacao_locacao: [
+    fichaCaptacao,
     identificacao("proprietario"),
     residencia("proprietario"),
     casamento("proprietario"),
@@ -444,6 +455,7 @@ export const CHECKLIST: Record<Jornada, ItemChecklist[]> = {
 // ---------- Classificação pelo nome do arquivo ----------
 
 const REGRAS_NOME: [RegExp, TipoDocumento, string][] = [
+  [/ficha|capta[cç][aã]o/i, "ficha_captacao", "ficha"],
   [/matr[ií]cula|inteiro teor|onus reais|ônus reais/i, "matricula_imovel", "matricula"],
   [/\bcndt\b|trabalhista/i, "certidao", "cert_trabalhista"],
   [/pgfn|d[ée]bitos federais|certid[aã]o federal|cnd ?federal|receita federal/i, "certidao", "cert_federal"],

@@ -16,6 +16,7 @@ import {
   type Parte,
   sugerirClassificacao,
 } from "./dossie.ts";
+import { aplicarSugestoes, sugestoesPreenchimento } from "./preenchimento.ts";
 import { type Documento, ErroDocumentos, hojeCuiaba, type ServicoDocumentos } from "./servico.ts";
 import type { Mime, TipoDocumento } from "./tipos.ts";
 
@@ -246,7 +247,8 @@ export class ServicoDossies {
         throw new ErroDocumentos("Escolha a parte a que este documento pertence.");
       if (!paraParte && v.parteId)
         throw new ErroDocumentos("Documento do imóvel ou do negócio não fica ligado a uma parte.");
-      if (parte?.pessoaId && doc.pessoaId !== parte.pessoaId)
+      // Documento enviado por este dossiê pode ir para qualquer parte dele (a IA só sabe de quem é depois de ler).
+      if (parte?.pessoaId && doc.pessoaId !== parte.pessoaId && doc.processo?.id !== d.id)
         throw new ErroDocumentos("O documento está cadastrado para outra pessoa na central de documentos.");
       if (d.documentos.some((x) => x.documentoId === v.documentoId && x.item === v.item && x.parteId === v.parteId))
         return d;
@@ -310,10 +312,12 @@ export class ServicoDossies {
       if (dossie.estado === "arquivado") throw new ErroDocumentos("Dossiê arquivado: reabra para importar.");
       const sugestao = sugerirClassificacao(a.nomeArquivo, dossie.jornada);
       const item = a.item ?? sugestao?.item ?? null;
-      const def = CHECKLIST[dossie.jornada].find((i) => i.chave === item);
-      const tipo =
+      let def = CHECKLIST[dossie.jornada].find((i) => i.chave === item);
+      let tipo: TipoDocumento | null =
         a.tipo ?? (def && sugestao && def.tipos.includes(sugestao.tipo) ? sugestao.tipo : def?.tipos[0]) ?? null;
-      if (!def || !tipo) {
+      // Sem pista pelo nome: com o leitor de IA ligado, o arquivo entra como "outros" e a IA diz o que é.
+      const pelaIa = (!def || !tipo) && !!this.documentos.extrator;
+      if ((!def || !tipo) && !pelaIa) {
         resultados.push({
           nomeArquivo: a.nomeArquivo,
           situacao: "sem_classificacao",
@@ -324,12 +328,19 @@ export class ServicoDossies {
         });
         continue;
       }
-      const paraParte = def.alvo !== "imovel" && def.alvo !== "negocio";
-      const parte = paraParte
-        ? (dossie.ficha.partes.find((p) => p.id === a.parteId && p.papel === def.alvo) ??
-          dossie.ficha.partes.find((p) => p.papel === def.alvo))
-        : null;
-      const dona = parte ?? dossie.ficha.partes.find((p) => p.papel === "proprietario") ?? dossie.ficha.partes[0];
+      const alvoParte = (d: typeof def) => !!d && d.alvo !== "imovel" && d.alvo !== "negocio";
+      const parteDoItem = (d: typeof def) =>
+        alvoParte(d)
+          ? (dossie.ficha.partes.find((p) => p.id === a.parteId && p.papel === d?.alvo) ??
+            dossie.ficha.partes.find((p) => p.papel === d?.alvo) ??
+            null)
+          : null;
+      const escolhida = a.parteId ? dossie.ficha.partes.find((p) => p.id === a.parteId) : undefined;
+      const dona =
+        parteDoItem(def) ??
+        escolhida ??
+        dossie.ficha.partes.find((p) => ["proprietario", "comprador", "inquilino"].includes(p.papel)) ??
+        dossie.ficha.partes[0];
       if (!dona?.pessoaId) {
         resultados.push({
           nomeArquivo: a.nomeArquivo,
@@ -348,33 +359,79 @@ export class ServicoDossies {
           {
             pessoaId: dona.pessoaId,
             empresaId: dossie.empresaId,
-            tipo,
+            tipo: tipo ?? "outros",
             nomeArquivo: a.nomeArquivo,
             mime: a.mime,
             processo: { tipo: dossie.jornada.includes("locacao") ? "locacao" : "venda", id: dossie.id },
           },
           a.conteudo,
         );
+        const rejeitado = r.documento.estado === "rejeitado";
+        let lido = false;
+        if (!rejeitado && this.documentos.extrator && !r.duplicado) {
+          const ext = await this.documentos.extrair(tenant, autor, r.documento.id).catch(() => null);
+          lido = !!ext;
+          if (ext?.estado === "rejeitado") {
+            resultados.push({
+              nomeArquivo: a.nomeArquivo,
+              situacao: "recusado",
+              documentoId: r.documento.id,
+              tipo: ext.tipo,
+              item: null,
+              mensagem: ext.motivoEstado,
+            });
+            continue;
+          }
+          if (pelaIa && ext) {
+            tipo = ext.tipo === "outros" ? null : ext.tipo;
+            const candidatos = CHECKLIST[dossie.jornada].filter((i) => tipo && i.tipos.includes(tipo));
+            def =
+              candidatos.find(
+                (i) =>
+                  alvoParte(i) &&
+                  (escolhida ? i.alvo === escolhida.papel : dossie.ficha.partes.some((p) => p.papel === i.alvo)),
+              ) ??
+              candidatos.find((i) => !alvoParte(i)) ??
+              candidatos[0];
+          }
+        }
+        if (!def) {
+          resultados.push({
+            nomeArquivo: a.nomeArquivo,
+            situacao: "sem_classificacao",
+            documentoId: r.documento.id,
+            tipo,
+            item: null,
+            mensagem: tipo
+              ? `A IA leu como ${tipo}, mas esse tipo não está no checklist desta jornada. Vincule pelo item.`
+              : "A IA não reconheceu o tipo. Use 'Vincular existente' no item certo.",
+          });
+          continue;
+        }
+        const parte = parteDoItem(def);
         await this.vincular(tenant, autor, id, null, {
           documentoId: r.documento.id,
           item: def.chave,
-          parteId: paraParte ? (parte?.id ?? null) : null,
+          parteId: alvoParte(def) ? (parte?.id ?? null) : null,
         });
-        if (r.documento.estado !== "rejeitado") {
-          await this.analisarAutenticidade(tenant, autor, id, r.documento.id).catch(() => null);
-          if (this.documentos.extrator) await this.documentos.extrair(tenant, autor, r.documento.id).catch(() => null);
-        }
+        if (!rejeitado) await this.analisarAutenticidade(tenant, autor, id, r.documento.id).catch(() => null);
+        const preenchidos = lido
+          ? await this.aplicarPreenchimento(tenant, `${autor} (leitura automática)`, id, null, "vazios").catch(
+              () => null,
+            )
+          : null;
         resultados.push({
           nomeArquivo: a.nomeArquivo,
-          situacao: r.duplicado ? "duplicado" : r.documento.estado === "rejeitado" ? "recusado" : "importado",
+          situacao: r.duplicado ? "duplicado" : rejeitado ? "recusado" : "importado",
           documentoId: r.documento.id,
           tipo,
-          item,
-          mensagem:
-            r.documento.estado === "rejeitado"
-              ? r.documento.motivoEstado
-              : r.duplicado
-                ? "Arquivo já existia na central; foi só vinculado."
+          item: def.chave,
+          mensagem: rejeitado
+            ? r.documento.motivoEstado
+            : r.duplicado
+              ? "Arquivo já existia na central; foi só vinculado."
+              : preenchidos?.aplicados.length
+                ? `${preenchidos.aplicados.length} campo(s) da ficha preenchido(s) pela leitura.`
                 : null,
         });
       } catch (e) {
@@ -389,6 +446,47 @@ export class ServicoDossies {
       }
     }
     return resultados;
+  }
+
+  /** Sugestões de preenchimento da ficha a partir dos documentos lidos (com documento e trecho de origem). */
+  async preenchimento(tenant: string, id: string) {
+    const d = await this.repo.transacao(tenant, (tx) => this.obterTx(tx, id));
+    return sugestoesPreenchimento(d, await this.documentosDo(tenant, d));
+  }
+
+  /**
+   * Aplica sugestões: "vazios" preenche só campos em branco (o que a importação faz sozinha); uma lista de
+   * caminhos aplica também os conflitos escolhidos na tela. O histórico guarda só os caminhos.
+   */
+  async aplicarPreenchimento(
+    tenant: string,
+    autor: string,
+    id: string,
+    versaoRegistro: number | null,
+    escolha: "vazios" | string[],
+  ) {
+    const atual = await this.repo.transacao(tenant, (tx) => this.obterTx(tx, id));
+    const sugestoes = sugestoesPreenchimento(atual, await this.documentosDo(tenant, atual));
+    const alvo =
+      escolha === "vazios"
+        ? sugestoes.filter((s) => !s.conflito)
+        : sugestoes.filter((s) => escolha.includes(s.caminho));
+    if (!alvo.length) return { dossie: atual, aplicados: [] as string[] };
+    return this.repo.transacao(tenant, async (tx) => {
+      const d = await this.paraAlterar(tx, id, versaoRegistro);
+      const { ficha, aplicados } = aplicarSugestoes(d.ficha, alvo);
+      for (const p of ficha.partes) p.pessoaId ??= randomUUID();
+      d.ficha = ficha;
+      this.reabrirSeDecidido(d, autor);
+      d.historico.push({
+        em: this.agoraIso(),
+        autor,
+        acao: "ficha_preenchida_por_documento",
+        campos: aplicados.slice(0, 60),
+      });
+      await this.gravarTx(tx, d);
+      return { dossie: d, aplicados };
+    });
   }
 
   /** Lê o arquivo (versão atual) e guarda os indícios de autenticidade no dossiê. */

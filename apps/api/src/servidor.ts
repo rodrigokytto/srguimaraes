@@ -10,6 +10,7 @@ import Fastify from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
+import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
@@ -417,6 +418,13 @@ await registrarImoveisMidia(app, {
   armazenamento: process.env.IMOB_VIDEOS_GCS ? videosGcs(process.env.IMOB_VIDEOS_GCS) : undefined,
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
+});
+// Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
+registrarAssinaturaPublica(app, {
+  servico: () => (ativos.has("documentos") ? documentos.assinaturas : null),
+  resolverSite: async (host) =>
+    (await imobiliaria.repositorio.resolverSite(host)) ??
+    (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")),
 });
 await registrarPortal(app, {
   relacionamentoCredito: async (tenant, andamento) => {

@@ -12,7 +12,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -364,6 +364,7 @@ function DetalheDossie(props: {
           <ParecerDecisao
             detalhe={det.dados}
             podeDecidir={props.podeDecidir && !arquivado}
+            podeEditar={editavel}
             atualizar={det.recarregar}
           />
         )}
@@ -567,6 +568,8 @@ function FichaEditavel(props: { dossie: Dossie; catalogo: Catalogo; editavel: bo
           { inteiro: true },
         )}
       </div>
+
+      {!editando && props.editavel && <PreenchimentoAutomatico dossie={dossie} aplicado={props.salvo} />}
 
       <h3>Partes</h3>
       {f.partes.length === 0 && <Vazio>Nenhuma parte cadastrada.</Vazio>}
@@ -1266,7 +1269,7 @@ function Validacao(props: { detalhe: Detalhe; podeDecidir: boolean; atualizar: (
 
 // ---------- Parecer, pedidos ao cliente, minuta e decisão ----------
 
-function ParecerDecisao(props: { detalhe: Detalhe; podeDecidir: boolean; atualizar: () => void }) {
+function ParecerDecisao(props: { detalhe: Detalhe; podeDecidir: boolean; podeEditar: boolean; atualizar: () => void }) {
   const { dossie, parecer } = props.detalhe;
   const acao = useAcao();
   const [justificativa, setJustificativa] = useState("");
@@ -1354,6 +1357,8 @@ function ParecerDecisao(props: { detalhe: Detalhe; podeDecidir: boolean; atualiz
         </>
       )}
 
+      <AssinaturaDossie detalhe={props.detalhe} podeEnviar={props.podeEditar} />
+
       {props.podeDecidir && (
         <>
           <h3>Decisão</h3>
@@ -1395,5 +1400,503 @@ function ParecerDecisao(props: { detalhe: Detalhe; podeDecidir: boolean; atualiz
         </>
       )}
     </div>
+  );
+}
+
+// ---------- Preenchimento automático pela leitura dos documentos ----------
+
+type SugestaoPreenchimento = Awaited<ReturnType<typeof api.documentos.dossies.preenchimento.query>>[number];
+const mostrarValor = (v: string | number | null) =>
+  v === null || v === "" ? "—" : typeof v === "number" ? v.toLocaleString("pt-BR") : v;
+
+function PreenchimentoAutomatico(props: { dossie: Dossie; aplicado: () => void }) {
+  const r = useCarregar(
+    async () => api.documentos.dossies.preenchimento.query({ id: props.dossie.id }),
+    [props.dossie.id, props.dossie.versaoRegistro],
+  );
+  const acao = useAcao();
+  const [marcados, setMarcados] = useState<Record<string, boolean>>({});
+  if (r.erro || !r.dados || r.dados.length === 0) return null;
+  const lista: SugestaoPreenchimento[] = r.dados;
+  const marcado = (s: SugestaoPreenchimento) => marcados[s.caminho] ?? !s.conflito;
+  const escolhidos = lista.filter(marcado).map((s) => s.caminho);
+  const aplicar = () =>
+    void acao
+      .executar(
+        () =>
+          api.documentos.dossies.aplicarPreenchimento.mutate({
+            id: props.dossie.id,
+            versaoRegistro: props.dossie.versaoRegistro,
+            caminhos: escolhidos,
+          }),
+        `${escolhidos.length} campo(s) preenchido(s) com os documentos.`,
+      )
+      .then((ok) => ok && props.aplicado());
+  return (
+    <section className="dossie-preencher" aria-labelledby="titulo-preencher">
+      <h3 id="titulo-preencher">
+        <ScanSearch aria-hidden="true" /> Preencher com os documentos lidos ({lista.length})
+      </h3>
+      <p className="grupo-ajuda">
+        A leitura dos documentos encontrou estes dados. Campos vazios já vêm marcados; quando o valor da ficha é
+        diferente do documento (conflito), confira o trecho e marque para trocar.
+      </p>
+      {acao.avisos}
+      <div className="cred-rolagem">
+        <table className="cred-tabela">
+          <caption className="so-leitor">Sugestões de preenchimento</caption>
+          <thead>
+            <tr>
+              <th scope="col">Usar</th>
+              <th scope="col">Campo</th>
+              <th scope="col">Na ficha</th>
+              <th scope="col">No documento</th>
+              <th scope="col">Origem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lista.map((s) => (
+              <tr key={s.caminho} className={s.conflito ? "cred-marcado" : undefined}>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Usar ${s.rotulo}`}
+                    checked={marcado(s)}
+                    onChange={(e) => setMarcados({ ...marcados, [s.caminho]: e.target.checked })}
+                  />
+                </td>
+                <td>
+                  {s.rotulo}
+                  {s.conflito && <div className="grupo-ajuda">conflito com a ficha</div>}
+                </td>
+                <td>{mostrarValor(s.atual)}</td>
+                <td>
+                  <strong>{mostrarValor(s.proposto)}</strong>
+                </td>
+                <td>
+                  {s.documento}
+                  <div className="grupo-ajuda">
+                    {s.trecho}
+                    {s.revisado ? " · revisado" : " · ainda não revisado"}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grupo-acoes">
+        <button
+          type="button"
+          className="plat-botao peq"
+          disabled={acao.ocupado || !escolhidos.length}
+          onClick={aplicar}
+        >
+          <Save aria-hidden="true" /> Aplicar {escolhidos.length} campo(s)
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// ---------- Assinatura eletrônica do dossiê ----------
+
+type Envelope = Awaited<ReturnType<typeof api.documentos.envelopes.listar.query>>[number];
+type NovoSignatario = {
+  chave: string;
+  nome: string;
+  cpf: string;
+  papel: string;
+  canal: "email" | "presencial";
+  email: string;
+};
+const ESTADO_ENVELOPE: Record<string, [string, string]> = {
+  enviado: ["Aguardando assinaturas", "atencao"],
+  concluido: ["Assinado por todos", "ok"],
+  cancelado: ["Cancelado", ""],
+  recusado: ["Recusado", "ruim"],
+  expirado: ["Prazo vencido", "ruim"],
+};
+
+async function baixarEnvelope(id: string, qual: "original" | "final") {
+  const a = await api.documentos.envelopes.baixar.mutate({ id, qual });
+  const bytes = Uint8Array.from(atob(a.conteudoBase64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: a.mime }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = a.nomeArquivo;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
+  const { dossie, documentos } = props.detalhe;
+  const sit = useCarregar(async () => api.documentos.envelopes.situacao.query(), []);
+  const lista = useCarregar(
+    async () =>
+      (await api.documentos.envelopes.situacao.query()).ligada
+        ? api.documentos.envelopes.listar.query({ dossieId: dossie.id })
+        : [],
+    [dossie.id],
+  );
+  const acao = useAcao();
+  // Enquanto há assinatura pendente, a lista se atualiza sozinha (o corretor acompanha a assinatura presencial).
+  const pendente = (lista.dados ?? []).some((e) => e.estado === "enviado");
+  const recarregarLista = lista.recarregar;
+  useEffect(() => {
+    if (!pendente) return;
+    const t = setInterval(recarregarLista, 15_000);
+    return () => clearInterval(t);
+  }, [pendente, recarregarLista]);
+  const [novo, setNovo] = useState(false);
+  const [links, setLinks] = useState<{ nome: string; link: string }[]>([]);
+  const [codigo, setCodigo] = useState<{ nome: string; codigo: string } | null>(null);
+  const captacao = dossie.jornada === "captacao_venda" || dossie.jornada === "captacao_locacao";
+  const padrao = (): NovoSignatario[] =>
+    dossie.ficha.partes
+      .filter((p) => p.nome && p.cpf && p.papel !== "procurador")
+      .map((p) => ({
+        chave: p.id,
+        nome: p.nome,
+        cpf: p.cpf,
+        papel: p.papel.replace(/_/g, " "),
+        canal: p.email && sit.dados?.envioPorEmail ? "email" : "presencial",
+        email: p.email,
+      }));
+  const [form, setForm] = useState<{
+    titulo: string;
+    origem: string;
+    ordem: "paralela" | "sequencial";
+    prazo: number;
+    signatarios: NovoSignatario[];
+  }>(() => ({
+    titulo: captacao
+      ? `Autorização ${dossie.jornada === "captacao_venda" ? "de venda" : "de locação"} · ${dossie.titulo}`
+      : dossie.titulo,
+    origem: captacao ? "minuta" : (documentos.find((d) => d.mime === "application/pdf")?.id ?? ""),
+    ordem: "paralela",
+    prazo: 15,
+    signatarios: padrao(),
+  }));
+  if (sit.erro) return null;
+  if (!sit.dados) return <Carregando texto="Carregando assinatura eletrônica…" />;
+  const s = sit.dados;
+  if (!s.ligada)
+    return (
+      <>
+        <h3>Assinatura eletrônica</h3>
+        <p className="grupo-ajuda">Assinatura eletrônica ainda não configurada nesta instalação.</p>
+      </>
+    );
+  const mudarSig = (i: number, campo: keyof NovoSignatario, v: string) =>
+    setForm((f) => ({ ...f, signatarios: f.signatarios.map((x, j) => (j === i ? { ...x, [campo]: v } : x)) }));
+  const criar = async (e: FormEvent) => {
+    e.preventDefault();
+    const ok = await acao.executar(async () => {
+      const r = await api.documentos.envelopes.criar.mutate({
+        titulo: form.titulo,
+        dossieId: dossie.id,
+        usarMinuta: form.origem === "minuta",
+        documentoId: form.origem !== "minuta" ? form.origem : null,
+        ordem: form.ordem,
+        prazoDias: form.prazo,
+        signatarios: form.signatarios.map((x) => ({
+          nome: x.nome,
+          cpf: x.cpf,
+          papel: x.papel,
+          canal: x.canal,
+          email: x.canal === "email" ? x.email : null,
+        })),
+      });
+      setLinks(r.links);
+    }, "Documento enviado para assinatura. Copie os links abaixo e envie a cada pessoa.");
+    if (ok) {
+      setNovo(false);
+      lista.recarregar();
+    }
+  };
+  return (
+    <section aria-labelledby="titulo-assinatura">
+      <div className="grupo-topo">
+        <h3 id="titulo-assinatura">Assinatura eletrônica</h3>
+        <button type="button" className="plat-botao sec peq" onClick={lista.recarregar}>
+          <RefreshCw aria-hidden="true" /> Atualizar assinaturas
+        </button>
+      </div>
+      <p className="grupo-ajuda">
+        Cada pessoa assina pelo link com CPF e código de uso único (assinatura eletrônica avançada, Lei 14.063/2020).
+        {s.certificado
+          ? ` No fim, o PDF recebe o selo ICP-Brasil de ${s.certificado.titular} (válido até ${s.certificado.validoAte.slice(0, 10)}).`
+          : " Selo ICP-Brasil pendente: falta configurar o certificado e-CNPJ A1 da imobiliária."}
+        {s.envioPorEmail ? "" : " Envio de código por e-mail desligado: use o código entregue pelo corretor."}
+      </p>
+      {acao.avisos}
+      {links.length > 0 && (
+        <ul className="dossie-links">
+          {links.map((l) => (
+            <li key={l.link}>
+              <strong>{l.nome}</strong>: <code>{l.link}</code>{" "}
+              <button
+                type="button"
+                className="plat-botao sec peq"
+                onClick={() => void acao.executar(() => navigator.clipboard.writeText(l.link), "Link copiado.")}
+              >
+                Copiar
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {codigo && (
+        <p className="grupo-aviso" role="status">
+          Código para <strong>{codigo.nome}</strong>: <strong className="dossie-codigo">{codigo.codigo}</strong> (vale
+          10 minutos). Confira o documento com foto antes de entregar.
+        </p>
+      )}
+      {(lista.dados ?? []).map((e: Envelope) => {
+        const [rotulo, classe] = ESTADO_ENVELOPE[e.estado] ?? [e.estado, ""];
+        return (
+          <div key={e.id} className="dossie-envelope">
+            <div className="grupo-topo">
+              <div>
+                <strong>{e.titulo}</strong> · código {e.codigo}
+                <div className="grupo-ajuda">
+                  Criado em {dataHora(e.criadoEm)} · prazo {dataHora(e.expiraEm)} ·{" "}
+                  {e.ordem === "sequencial" ? "em ordem" : "em qualquer ordem"}
+                  {e.seloIcp ? " · selo ICP-Brasil aplicado" : ""}
+                </div>
+              </div>
+              <span className={`cred-selo ${classe}`}>{rotulo}</span>
+            </div>
+            <ul className="cred-lista-simples">
+              {e.signatarios.map((x) => (
+                <li key={x.id}>
+                  {x.nome} ({x.cpfMascarado}) · {x.papel} · <strong>{x.estado}</strong>
+                  {x.assinadoEm ? ` em ${dataHora(x.assinadoEm)}` : ""}
+                  {x.motivoRecusa ? ` · motivo: ${x.motivoRecusa}` : ""}
+                  {props.podeEnviar && e.estado === "enviado" && x.estado !== "assinado" && x.estado !== "recusado" && (
+                    <span className="grupo-acoes">
+                      <button
+                        type="button"
+                        className="plat-botao sec peq"
+                        onClick={() =>
+                          void acao.executar(async () => {
+                            const r = await api.documentos.envelopes.novoLink.mutate({ id: e.id, signatarioId: x.id });
+                            setLinks([{ nome: x.nome, link: r.link }]);
+                          }, "Link novo gerado (o anterior deixou de valer).")
+                        }
+                      >
+                        <Link2 aria-hidden="true" /> Novo link
+                      </button>
+                      {x.canal === "presencial" && (
+                        <button
+                          type="button"
+                          className="plat-botao sec peq"
+                          onClick={() =>
+                            void acao.executar(async () => {
+                              const r = await api.documentos.envelopes.codigoPresencial.mutate({
+                                id: e.id,
+                                signatarioId: x.id,
+                              });
+                              setCodigo({ nome: x.nome, codigo: r.codigo });
+                            }, "Código gerado.")
+                          }
+                        >
+                          Gerar código presencial
+                        </button>
+                      )}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="grupo-acoes">
+              <button
+                type="button"
+                className="plat-botao sec peq"
+                onClick={() => void acao.executar(() => baixarEnvelope(e.id, "original"), "Download iniciado.")}
+              >
+                Baixar original
+              </button>
+              {e.sha256Final && (
+                <button
+                  type="button"
+                  className="plat-botao peq"
+                  onClick={() => void acao.executar(() => baixarEnvelope(e.id, "final"), "Download iniciado.")}
+                >
+                  <CheckCircle2 aria-hidden="true" /> Baixar assinado
+                </button>
+              )}
+              {props.podeEnviar && e.estado === "enviado" && (
+                <button
+                  type="button"
+                  className="plat-botao sec peq perigo"
+                  onClick={() => {
+                    const motivo = window.prompt("Motivo do cancelamento:");
+                    if (motivo !== null)
+                      void acao
+                        .executar(
+                          () => api.documentos.envelopes.cancelar.mutate({ id: e.id, motivo }),
+                          "Envio cancelado.",
+                        )
+                        .then((ok) => ok && lista.recarregar());
+                  }}
+                >
+                  <X aria-hidden="true" /> Cancelar envio
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {props.podeEnviar && !novo && (
+        <button
+          type="button"
+          className="plat-botao peq"
+          onClick={() => {
+            setForm((f) => ({ ...f, signatarios: f.signatarios.length ? f.signatarios : padrao() }));
+            setNovo(true);
+          }}
+        >
+          <Plus aria-hidden="true" /> Enviar para assinatura
+        </button>
+      )}
+      {novo && (
+        <form className="grupo-form dossie-novo" onSubmit={(e) => void criar(e)}>
+          <label className="inteiro">
+            Título do documento
+            <input
+              required
+              minLength={3}
+              maxLength={160}
+              value={form.titulo}
+              onChange={(e) => setForm({ ...form, titulo: e.target.value })}
+            />
+          </label>
+          <label>
+            O que será assinado
+            <select value={form.origem} onChange={(e) => setForm({ ...form, origem: e.target.value })}>
+              {captacao && <option value="minuta">Minuta da autorização gerada com a ficha</option>}
+              {documentos
+                .filter((d) => d.mime === "application/pdf" && d.podeAbrir)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nomeArquivo}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Ordem
+            <select
+              value={form.ordem}
+              onChange={(e) => setForm({ ...form, ordem: e.target.value as "paralela" | "sequencial" })}
+            >
+              <option value="paralela">Qualquer ordem</option>
+              <option value="sequencial">Na ordem da lista</option>
+            </select>
+          </label>
+          <label>
+            Prazo (dias)
+            <input
+              type="number"
+              min={1}
+              max={90}
+              value={form.prazo}
+              onChange={(e) => setForm({ ...form, prazo: Number(e.target.value) || 15 })}
+            />
+          </label>
+          {form.signatarios.map((x, i) => (
+            <fieldset key={x.chave} className="dossie-parte inteiro">
+              <legend>Signatário {i + 1}</legend>
+              <div className="grupo-form">
+                <label>
+                  Nome
+                  <input
+                    required
+                    value={x.nome}
+                    maxLength={160}
+                    onChange={(e) => mudarSig(i, "nome", e.target.value)}
+                  />
+                </label>
+                <label>
+                  CPF
+                  <input required value={x.cpf} maxLength={20} onChange={(e) => mudarSig(i, "cpf", e.target.value)} />
+                </label>
+                <label>
+                  Papel
+                  <input
+                    required
+                    value={x.papel}
+                    maxLength={60}
+                    onChange={(e) => mudarSig(i, "papel", e.target.value)}
+                  />
+                </label>
+                <label>
+                  Como recebe o código
+                  <select value={x.canal} onChange={(e) => mudarSig(i, "canal", e.target.value)}>
+                    {s.envioPorEmail && <option value="email">Por e-mail</option>}
+                    <option value="presencial">Entregue pelo corretor</option>
+                  </select>
+                </label>
+                {x.canal === "email" && (
+                  <label>
+                    E-mail
+                    <input
+                      type="email"
+                      required
+                      value={x.email}
+                      maxLength={200}
+                      onChange={(e) => mudarSig(i, "email", e.target.value)}
+                    />
+                  </label>
+                )}
+              </div>
+              <button
+                type="button"
+                className="plat-botao sec peq perigo"
+                onClick={() => setForm((f) => ({ ...f, signatarios: f.signatarios.filter((_, j) => j !== i) }))}
+              >
+                <Trash2 aria-hidden="true" /> Remover
+              </button>
+            </fieldset>
+          ))}
+          <div className="inteiro grupo-acoes">
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              onClick={() =>
+                setForm((f) => ({
+                  ...f,
+                  signatarios: [
+                    ...f.signatarios,
+                    {
+                      chave: crypto.randomUUID(),
+                      nome: "",
+                      cpf: "",
+                      papel: "Imobiliária",
+                      canal: "presencial",
+                      email: "",
+                    },
+                  ],
+                }))
+              }
+            >
+              <Plus aria-hidden="true" /> Signatário
+            </button>
+            <button
+              type="submit"
+              className="plat-botao"
+              disabled={acao.ocupado || !form.signatarios.length || !form.origem}
+            >
+              <Save aria-hidden="true" /> Enviar
+            </button>
+            <button type="button" className="plat-botao sec" onClick={() => setNovo(false)}>
+              <X aria-hidden="true" /> Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

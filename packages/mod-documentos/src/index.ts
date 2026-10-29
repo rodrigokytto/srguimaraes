@@ -9,6 +9,8 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { Antivirus, ArmazenamentoDocumentos, ExtratorDocumentos } from "./adaptadores.ts";
+import { ErroAssinatura } from "./assinatura.ts";
+import { type DependenciasAssinatura, ServicoAssinaturas } from "./assinatura-servico.ts";
 import {
   CHECKLIST,
   ESTADOS_CIVIS,
@@ -24,6 +26,7 @@ import {
 } from "./dossie.ts";
 import { ServicoDossies } from "./dossie-servico.ts";
 import { carregarExemploDocumentos, carregarExemploDossie } from "./exemplo.ts";
+import { ErroCertificado } from "./selo-icp.ts";
 import {
   type Documento,
   ErroDocumentos,
@@ -36,10 +39,16 @@ import {
 import { DEFINICAO_TIPO, LIMITE_BYTES, MIMES, PROCESSOS, TIPOS_DOCUMENTO } from "./tipos.ts";
 
 export * from "./adaptadores.ts";
+export * from "./assinatura.ts";
+export * from "./assinatura-pdf.ts";
+export * from "./assinatura-servico.ts";
 export * from "./autenticidade.ts";
 export * from "./dossie.ts";
 export * from "./dossie-servico.ts";
 export { PESSOA_EXEMPLO } from "./exemplo.ts";
+export * from "./extrator-visao.ts";
+export * from "./preenchimento.ts";
+export * from "./selo-icp.ts";
 export * from "./servico.ts";
 export * from "./tipos.ts";
 export * from "./validacao.ts";
@@ -75,6 +84,8 @@ export interface ConfigDocumentos {
   agora?: () => Date;
   /** Nome e CRECI da imobiliária na minuta da autorização. */
   imobiliaria?: { nome: string; creci: string };
+  /** Assinatura eletrônica própria (sem isto, o envio para assinatura fica desligado). */
+  assinatura?: Omit<DependenciasAssinatura, "repositorio" | "armazenamento" | "documentos" | "agora">;
 }
 
 const tem = (ctx: ContextoPlataforma, p: string) => ctx.permissoes.has(p) || ctx.permissoes.has("*");
@@ -83,6 +94,8 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
   try {
     return await executar();
   } catch (e) {
+    if (e instanceof ErroAssinatura || e instanceof ErroCertificado)
+      throw new TRPCError({ code: "BAD_REQUEST", message: e.message });
     if (e instanceof ErroDocumentos) {
       const code =
         e.codigo === "negado"
@@ -201,6 +214,20 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
   const agora = config.agora ?? (() => new Date());
   const servico = new ServicoDocumentos({ ...config, agora });
   const dossies = new ServicoDossies({ repositorio: config.repositorio, documentos: servico, agora });
+  const assinaturas = config.assinatura
+    ? new ServicoAssinaturas({
+        ...config.assinatura,
+        repositorio: config.repositorio,
+        armazenamento: config.armazenamento,
+        documentos: servico,
+        agora,
+      })
+    : null;
+  const comAssinatura = () => {
+    if (!assinaturas)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Assinatura eletrônica não configurada." });
+    return assinaturas;
+  };
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria" && config.armazenamento.tipo === "memoria";
   const carregados = new Map<string, Promise<void>>();
   const preparar = async (tenant: string) => {
@@ -397,6 +424,25 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       .mutation(({ ctx, input }) =>
         regra(() => dossies.reabrir(ctx.tenantId, autor(ctx), input.id, input.versaoRegistro)),
       ),
+    preenchimento: procedimentoComPermissao("documentos.ler")
+      .input(z.object({ id: uuid }))
+      .query(({ ctx, input }) => regra(() => dossies.preenchimento(ctx.tenantId, input.id))),
+    aplicarPreenchimento: procedimentoComPermissao("documentos.enviar")
+      .input(
+        z
+          .object({
+            id: uuid,
+            versaoRegistro: versao,
+            caminhos: z.union([z.literal("vazios"), z.array(z.string().max(120)).min(1).max(120)]),
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const r = await regra(() =>
+          dossies.aplicarPreenchimento(ctx.tenantId, autor(ctx), input.id, input.versaoRegistro, input.caminhos),
+        );
+        return { aplicados: r.aplicados, versaoRegistro: r.dossie.versaoRegistro };
+      }),
     minuta: procedimentoComPermissao("documentos.ler")
       .input(z.object({ id: uuid }))
       .query(({ ctx, input }) =>
@@ -410,8 +456,92 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       ),
   });
 
+  const signatario = z
+    .object({
+      nome: texto(160).min(3),
+      cpf: texto(20),
+      papel: texto(60),
+      canal: z.enum(["email", "presencial"]),
+      email: z.string().trim().max(200).nullable().optional(),
+    })
+    .strict();
+  const envelopesRouter = router({
+    situacao: procedimentoComPermissao("documentos.ler").query(async ({ ctx }) => ({
+      ligada: !!assinaturas,
+      envioPorEmail: assinaturas ? await assinaturas.envioPorEmail(ctx.tenantId) : false,
+      certificado: assinaturas?.certificadoInfo ?? null,
+    })),
+    listar: procedimentoComPermissao("documentos.ler")
+      .input(z.object({ dossieId: uuid.optional() }).optional())
+      .query(({ ctx, input }) => regra(() => comAssinatura().listar(ctx.tenantId, input ?? {}))),
+    detalhar: procedimentoComPermissao("documentos.ler")
+      .input(z.object({ id: uuid }))
+      .query(({ ctx, input }) => regra(() => comAssinatura().detalhar(ctx.tenantId, input.id))),
+    criar: procedimentoComPermissao("documentos.enviar")
+      .input(
+        z
+          .object({
+            titulo: texto(160),
+            dossieId: uuid.nullable().optional(),
+            documentoId: uuid.nullable().optional(),
+            usarMinuta: z.boolean().optional(),
+            ordem: z.enum(["paralela", "sequencial"]).optional(),
+            prazoDias: z.number().int().min(1).max(90).optional(),
+            signatarios: z.array(signatario).min(1).max(12),
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const { usarMinuta, ...e } = input;
+        let textoMinuta: string | null = null;
+        if (usarMinuta) {
+          if (!e.dossieId) throw new TRPCError({ code: "BAD_REQUEST", message: "A minuta vem de um dossiê." });
+          const m = await regra(() =>
+            dossies.minuta(
+              ctx.tenantId,
+              e.dossieId as string,
+              config.imobiliaria ?? { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+            ),
+          );
+          textoMinuta = m.texto;
+        }
+        if (e.documentoId) {
+          const doc = await regra(() => servico.obter(ctx.tenantId, e.documentoId as string));
+          if (!podeAbrir(ctx.permissoes, doc.tipo).ok)
+            throw new TRPCError({ code: "FORBIDDEN", message: "Acesso negado a este documento." });
+        }
+        return regra(() => comAssinatura().criar(ctx.tenantId, autor(ctx), { ...e, texto: textoMinuta }));
+      }),
+    novoLink: procedimentoComPermissao("documentos.enviar")
+      .input(z.object({ id: uuid, signatarioId: uuid }))
+      .mutation(({ ctx, input }) =>
+        regra(() => comAssinatura().novoLink(ctx.tenantId, autor(ctx), input.id, input.signatarioId)),
+      ),
+    codigoPresencial: procedimentoComPermissao("documentos.enviar")
+      .input(z.object({ id: uuid, signatarioId: uuid }))
+      .mutation(({ ctx, input }) =>
+        regra(() => comAssinatura().codigoPresencial(ctx.tenantId, autor(ctx), input.id, input.signatarioId)),
+      ),
+    cancelar: procedimentoComPermissao("documentos.enviar")
+      .input(z.object({ id: uuid, motivo: z.string().trim().max(300) }))
+      .mutation(({ ctx, input }) =>
+        regra(() => comAssinatura().cancelar(ctx.tenantId, autor(ctx), input.id, input.motivo)),
+      ),
+    baixar: procedimentoComPermissao("documentos.ler")
+      .input(z.object({ id: uuid, qual: z.enum(["original", "final"]) }))
+      .mutation(async ({ ctx, input }) => {
+        const r = await regra(() => comAssinatura().arquivoInterno(ctx.tenantId, input.id, input.qual));
+        return {
+          nomeArquivo: r.nomeArquivo,
+          mime: "application/pdf",
+          conteudoBase64: Buffer.from(r.bytes).toString("base64"),
+        };
+      }),
+  });
+
   const documentosRouter = router({
     dossies: dossiesRouter,
+    envelopes: envelopesRouter,
     resumo: procedimentoComPermissao("documentos.ler").query(async ({ ctx }) => {
       await preparar(ctx.tenantId);
       return {
@@ -570,6 +700,8 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
   return {
     servico,
     dossies,
+    /** Serviço das rotas públicas de assinatura e verificação (a API liga em /assinar e /verificar-assinatura). */
+    assinaturas,
     situacao,
     router: documentosRouter,
     modulo: definirModulo({

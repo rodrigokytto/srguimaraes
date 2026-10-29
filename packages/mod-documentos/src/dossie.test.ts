@@ -386,7 +386,9 @@ describe("dossiê pela API (criar, editar, salvar, importar, conferir, decidir)"
         arquivo("receita do oftalmologista.pdf", faker.string.alphanumeric(12)),
       ],
     });
-    expect(r.map((x) => x.situacao)).toEqual(["importado", "importado", "sem_classificacao", "sem_classificacao"]);
+    // Sem pista no nome, a IA lê o arquivo; dado de saúde é recusado já no recebimento.
+    expect(r.map((x) => x.situacao)).toEqual(["importado", "importado", "sem_classificacao", "recusado"]);
+    expect(r[2]?.documentoId).toBeTruthy();
     const det = await c.detalhar({ id: s.id });
     expect(det.dossie.documentos.map((v) => v.item).sort()).toEqual(["identificacao", "matricula"]);
     expect(det.dossie.autenticidade).toHaveLength(2);
@@ -513,5 +515,73 @@ describe("dossiê pela API (criar, editar, salvar, importar, conferir, decidir)"
     expect(det.parecer.achados.map((a) => a.codigo)).toEqual(
       expect.arrayContaining(["conjuge_ausente", "onus", "area_construida_divergente"]),
     );
+  });
+});
+
+describe("preenchimento automático pela leitura dos documentos", () => {
+  it("ficha de captação lida pela IA preenche a ficha do dossiê, cria o cônjuge e não sobrescreve sem escolha", async () => {
+    const dono = parte("proprietario", { estadoCivil: null });
+    const conjuge = { nome: `${faker.person.firstName()} ${faker.person.lastName()}`, cpf: gerarCpf() };
+    const lido: ResultadoExtracao = {
+      classificacao: "documento",
+      tipoDetectado: "ficha_captacao",
+      campos: [
+        ["proprietario_nome", dono.nome],
+        ["proprietario_cpf", dono.cpf],
+        ["proprietario_estado_civil", "Casado"],
+        ["proprietario_regime_bens", "comunhão parcial de bens"],
+        ["conjuge_nome", conjuge.nome],
+        ["conjuge_cpf", conjuge.cpf],
+        ["imovel_matricula", "12.345"],
+        ["imovel_area_terreno", "360,00 m²"],
+        ["uc_energia", "6/1234567-8"],
+        ["valor_aluguel", "R$ 2.500,00"],
+        ["percentual_administracao", "10%"],
+        ["iptu_responsavel", "Inquilino"],
+        ["pix", "chave-pix-teste"],
+      ].map(([nome, valor]) => ({
+        nome: nome ?? "",
+        valor: valor ?? "",
+        confianca: 0.95,
+        fonte: { pagina: 1, trecho: valor ?? "" },
+      })),
+    };
+    const extrator: ExtratorDocumentos = { nome: "fixo", extrair: async () => structuredClone(lido) };
+    const c = montar(extrator).chamar(TUDO);
+    const d = await c.criar({ jornada: "captacao_locacao", titulo: "Ficha lida" });
+    const s = await c.salvar({
+      id: d.id,
+      versaoRegistro: d.versaoRegistro,
+      alteracao: { partes: [{ ...dono, nome: "" }], imovel: { matricula: "99999" } },
+    });
+    const r = await c.importar({
+      id: s.id,
+      arquivos: [
+        { nomeArquivo: "scan da ficha.pdf", mime: "application/pdf", conteudoBase64: pdf("ficha").toString("base64") },
+      ],
+    });
+    expect(r[0]).toMatchObject({ situacao: "importado", item: "ficha" });
+    expect(r[0]?.mensagem).toMatch(/campo\(s\) da ficha preenchido/);
+    const det = await c.detalhar({ id: s.id });
+    const f = det.dossie.ficha;
+    const p = f.partes.find((x) => x.papel === "proprietario");
+    expect(p).toMatchObject({ nome: dono.nome, estadoCivil: "casado", regimeBens: "comunhao_parcial" });
+    expect(f.partes.find((x) => x.papel === "conjuge_proprietario")?.nome).toBe(conjuge.nome);
+    expect(f.imovel).toMatchObject({ areaTerreno: 360, ucEnergia: "6/1234567-8", matricula: "99999" });
+    expect(f.condicoes).toMatchObject({ aluguel: 250_000, pctAdministracao: 10, iptuPor: "inquilino" });
+    expect(f.bancario.pix).toBe("chave-pix-teste");
+    // A matrícula já preenchida e diferente fica como conflito para a pessoa decidir.
+    const sugestoes = await c.preenchimento({ id: s.id });
+    const conflito = sugestoes.find((x) => x.caminho === "imovel.matricula");
+    expect(conflito).toMatchObject({ conflito: true, atual: "99999", proposto: "12345" });
+    const ap = await c.aplicarPreenchimento({
+      id: s.id,
+      versaoRegistro: det.dossie.versaoRegistro,
+      caminhos: ["imovel.matricula"],
+    });
+    expect(ap.aplicados).toEqual(["imovel.matricula"]);
+    const depois = await c.detalhar({ id: s.id });
+    expect(depois.dossie.ficha.imovel.matricula).toBe("12345");
+    expect(JSON.stringify(depois.dossie.historico)).not.toContain(dono.cpf);
   });
 });

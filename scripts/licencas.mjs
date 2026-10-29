@@ -19,6 +19,8 @@ const PERMITIDAS = [
   "BlueOak-1.0.0",
   "CC0-1.0",
   "OFL-1.1",
+  // Zlib: permissiva (equivalente à BSD); vem com o pako, compressão usada pelo pdf-lib nos PDFs assinados.
+  "Zlib",
 ];
 
 const workspaces = ["apps", "packages"].flatMap((pasta) => readdirSync(pasta).map((nome) => join(pasta, nome)));
@@ -42,9 +44,9 @@ for (const ws of workspaces) {
       createHash("sha256").update(readFileSync(info.licenseFile)).digest("hex") === auditada.sha256
     )
       licenca = auditada.spdx;
-    // Expressão SPDX "A OR B": basta uma das opções ser permitida.
+    // Expressão SPDX "A OR B": basta uma das opções ser permitida; "A AND B": todas precisam ser.
     const opcoes = licenca.replace(/[()]/g, "").split(/\s+OR\s+/);
-    if (!opcoes.some((l) => PERMITIDAS.includes(l.trim()))) {
+    if (!opcoes.some((o) => o.split(/\s+AND\s+/).every((l) => PERMITIDAS.includes(l.trim())))) {
       falhas++;
       console.error(`✗ ${ws}: ${pacote} → ${licenca}`);
     }

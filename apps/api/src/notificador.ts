@@ -53,6 +53,7 @@ const quebrar = (s: string) => s.replace(/.{1,76}/g, "$&\r\n");
 
 /** Mensagem MIME multipart/alternative (texto + HTML), em UTF-8 e base64. */
 export function montarMime(p: {
+  nomeRemetente?: string;
   de: string;
   para: string[];
   assunto: string;
@@ -62,7 +63,7 @@ export function montarMime(p: {
 }) {
   const fronteira = `=_${randomUUID()}`;
   return [
-    `From: ${cabecalho("Radar de mercado")} <${p.de}>`,
+    `From: ${cabecalho(p.nomeRemetente ?? "Radar de mercado")} <${p.de}>`,
     `To: ${p.para.join(", ")}`,
     `Subject: ${cabecalho(p.assunto)}`,
     `Date: ${p.agora.toUTCString()}`,
@@ -160,6 +161,36 @@ async function enviarWaha(
   });
   if (r.status === 401 || r.status === 403) throw Error("WAHA recusou a chave de acesso (HTTP 401/403).");
   if (!r.ok) throw Error(`WAHA respondeu HTTP ${r.status}.`);
+}
+
+const escaparHtml = (t: string) =>
+  t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+
+/** E-mail transacional para uma pessoa (ex.: código de assinatura). Usa o SMTP da empresa; não depende da chave geral dos avisos. */
+export async function enviarEmailTransacional(
+  s: NonNullable<ConfigNotificador["smtp"]>,
+  m: { para: string; assunto: string; texto: string; nomeRemetente: string },
+  deps: { abrirSmtp?: () => Duplex; agora?: () => Date } = {},
+) {
+  const ip = deps.abrirSmtp ? null : await resolverIpv4Publico(s.host);
+  await enviarSmtp(
+    {
+      usuario: s.usuario,
+      senha: s.senha,
+      de: s.remetente,
+      para: [m.para],
+      mime: montarMime({
+        nomeRemetente: m.nomeRemetente,
+        de: s.remetente,
+        para: [m.para],
+        assunto: m.assunto,
+        texto: m.texto,
+        html: `<p>${escaparHtml(m.texto)}</p>`,
+        agora: (deps.agora ?? (() => new Date()))(),
+      }),
+    },
+    deps.abrirSmtp ?? (() => conectarTls({ host: ip ?? s.host, port: s.porta, servername: s.host })),
+  );
 }
 
 export function criarNotificador(

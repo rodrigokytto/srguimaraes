@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
     port: 5173,
     proxy: {
       "/trpc": api,
+      "/assinar/api": api,
+      "/verificar-assinatura/api": api,
       "/api/imoveis-midia": api,
       "/saude": api,
       "/api/cliente": api,

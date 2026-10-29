@@ -110,6 +110,8 @@ export interface ResultadoExtracao {
   /** "saude" quando o conteúdo é receita, laudo ou exame: o documento é recusado e o arquivo descartado. */
   classificacao: "documento" | "saude";
   campos: CampoBruto[];
+  /** Tipo que o leitor reconheceu no arquivo (pode diferir do informado no envio). */
+  tipoDetectado?: TipoDocumento | null;
 }
 export interface ExtratorDocumentos {
   readonly nome: string;

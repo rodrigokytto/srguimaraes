@@ -143,3 +143,34 @@
 .dossie-campo.inteiro {
   grid-column: 1 / -1;
 }
+.dossie-preencher {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 12px 0 16px;
+  background: var(--p-fundo);
+}
+.dossie-preencher h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+.dossie-envelope {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 10px 0;
+}
+.dossie-links {
+  list-style: none;
+  padding: 0;
+}
+.dossie-links li {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.dossie-codigo {
+  font-size: 1.3rem;
+  letter-spacing: 0.2em;
+}

@@ -8,6 +8,7 @@ import { Rodape } from "./components/Rodape";
 import { linkWhatsApp } from "./lib/formato";
 import { useSite } from "./lib/marca";
 import { Anunciar } from "./pages/Anunciar";
+import { AssinarDocumento, VerificarAssinatura } from "./pages/Assinatura";
 import { Busca } from "./pages/Busca";
 
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
@@ -541,6 +542,9 @@ export function App() {
         <Route path="encomendar" element={<Encomendar />} />
         <Route path="quanto-vale" element={<QuantoVale />} />
         <Route path="proprietario/:token" element={<Proprietario />} />
+        <Route path="assinar/:token" element={<AssinarDocumento />} />
+        <Route path="verificar-assinatura" element={<VerificarAssinatura />} />
+        <Route path="verificar-assinatura/:codigo" element={<VerificarAssinatura />} />
         <Route path="a-imobiliaria" element={<Empresa />} />
         <Route path="privacidade" element={<Privacidade />} />
         <Route path="*" element={<NaoEncontrado />} />

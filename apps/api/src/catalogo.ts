@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
   AGENTE_ATENDENTE,
@@ -19,6 +20,8 @@ import { criarModuloDados } from "@plataforma/mod-dados";
 import {
   AntivirusClamd,
   ArmazenamentoMemoria,
+  carregarCertificado,
+  criarExtratorVisao,
   criarModuloDocumentos,
   resumir as resumirDocumento,
 } from "@plataforma/mod-documentos";
@@ -923,13 +926,79 @@ export const canais = criarModuloCanais({
  * memória. Antivírus só com CLAMAV_HOST (clamd); sem ele, nada pode ser aprovado para uso decisivo.
  * Extração automática (OCR/Docling + CerebroIA `leitura_documentos`) ainda não ligada: campos digitados na revisão.
  */
+/**
+ * Leitura de documentos por modelo de visão: DOCUMENTOS_LEITOR="vertex:<projeto>/<região>:<modelo>" (Gemini na
+ * Vertex AI do próprio GCP, conta de serviço) ou "compativel:https://servidor/v1:<modelo>" (modelo aberto nosso).
+ * O PDF ou a foto vai direto ao modelo, sem o Cérebro: documento pessoal não entra em rastros de IA.
+ */
+const configLeitorDocumentos = lerConfigLeitorImagem(
+  process.env.DOCUMENTOS_LEITOR,
+  process.env.DOCUMENTOS_LEITOR_CHAVE,
+);
+const leitorDocumentos = configLeitorDocumentos ? criarLeitorImagem(configLeitorDocumentos) : null;
+
+/** Certificado e-CNPJ A1 (ICP-Brasil) da imobiliária para o selo dos PDFs assinados; aberto uma vez e guardado. */
+let certificadoEmpresa: ReturnType<typeof carregarCertificado> | null | undefined;
+const certificadoAssinatura = () => {
+  if (certificadoEmpresa === undefined) {
+    try {
+      certificadoEmpresa = process.env.DOCUMENTOS_CERT_P12_B64
+        ? carregarCertificado(process.env.DOCUMENTOS_CERT_P12_B64, process.env.DOCUMENTOS_CERT_SENHA)
+        : null;
+    } catch (e) {
+      console.error(`Documentos: certificado ICP-Brasil não carregado (${(e as Error).message}).`);
+      certificadoEmpresa = null;
+    }
+  }
+  // Vencido depois de carregado: deixa de selar.
+  return certificadoEmpresa && Date.parse(certificadoEmpresa.info.validoAte) > Date.now() ? certificadoEmpresa : null;
+};
+const siteDoTenant = async (tenant: string) => {
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  return site?.tenantId === tenant ? site : null;
+};
+const segredoAssinatura = process.env.ASSINATURA_PIMENTA ?? process.env.PAINEL_SEGREDO;
+
 export const documentos = criarModuloDocumentos({
   repositorio: registros("documentos"),
   armazenamento: process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : new ArmazenamentoMemoria(),
   antivirus: process.env.CLAMAV_HOST
     ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
     : undefined,
+  extrator: leitorDocumentos
+    ? criarExtratorVisao(
+        (instrucao, conteudo, mime) => leitorDocumentos.ler(instrucao, conteudo, mime, { maxTokens: 8192 }),
+        `visao:${leitorDocumentos.descricao}`,
+      )
+    : undefined,
   exemplo: process.env.NODE_ENV !== "production" && process.env.DOCUMENTOS_EXEMPLO !== "0",
+  imobiliaria: { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+  assinatura: segredoAssinatura
+    ? {
+        pimenta: createHmac("sha256", segredoAssinatura).update("assinatura-eletronica").digest("hex"),
+        urlPublica: async (tenant) =>
+          (await siteDoTenant(tenant))?.urlPublica ?? process.env.SITE_URL_PUBLICA ?? "http://localhost:5173",
+        certificado: certificadoAssinatura,
+        emissor: async (tenant) => {
+          const site = await siteDoTenant(tenant);
+          return site ? `${site.marca.nome} (${site.marca.creci})` : "Plataforma do grupo";
+        },
+        emailDisponivel: async (tenant) => {
+          const site = await siteDoTenant(tenant);
+          return site ? avisosEquipe.emailTransacional.disponivel(tenant, site.empresaId) : false;
+        },
+        enviarEmail: async (tenant, para, assunto, texto) => {
+          const site = await siteDoTenant(tenant);
+          if (!site) throw new Error("Site da empresa não encontrado para o envio do e-mail.");
+          await avisosEquipe.emailTransacional.enviar(tenant, site.empresaId, {
+            para,
+            assunto,
+            texto,
+            nomeRemetente: site.marca.nome,
+          });
+        },
+      }
+    : undefined,
 });
 if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
   console.warn("Documentos: metadados no Postgres, mas arquivos em memória. Defina DOCUMENTOS_GCS (bucket privado).");

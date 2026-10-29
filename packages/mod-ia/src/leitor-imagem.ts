@@ -39,7 +39,8 @@ export function lerConfigLeitorImagem(texto: string | undefined, chave?: string)
 
 export interface LeitorImagem {
   readonly descricao: string;
-  ler(instrucao: string, dados: Uint8Array, mime: string): Promise<string>;
+  /** PDF vai como arquivo; foto, como imagem. `maxTokens` aumenta a resposta (documentos longos). */
+  ler(instrucao: string, dados: Uint8Array, mime: string, opcoes?: { maxTokens?: number }): Promise<string>;
 }
 
 export function criarLeitorImagem(
@@ -61,7 +62,7 @@ export function criarLeitorImagem(
   let modelo: Promise<LanguageModel> | null = null;
   return {
     descricao: `${cfg.modelo} (${cfg.tipo === "vertex" ? "Vertex AI do GCP" : "servidor próprio"})`,
-    async ler(instrucao, dados, mime) {
+    async ler(instrucao, dados, mime, opcoes) {
       modelo ??= resolver(cfg);
       const r = await generateText({
         model: await modelo,
@@ -70,14 +71,16 @@ export function criarLeitorImagem(
             role: "user",
             content: [
               { type: "text", text: instrucao },
-              { type: "image", image: dados, mediaType: mime },
+              mime === "application/pdf"
+                ? { type: "file" as const, data: dados, mediaType: mime }
+                : { type: "image" as const, image: dados, mediaType: mime },
             ],
           },
         ],
         temperature: 0,
-        maxOutputTokens: 1200,
+        maxOutputTokens: opcoes?.maxTokens ?? 1200,
         maxRetries: 1,
-        abortSignal: AbortSignal.timeout(90_000),
+        abortSignal: AbortSignal.timeout(opcoes?.maxTokens ? 180_000 : 90_000),
       });
       return r.text;
     },
