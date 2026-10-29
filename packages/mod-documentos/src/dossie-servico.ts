@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import { type ColetaDocumento, validarColetaDocumento } from "@plataforma/modulo-sdk";
 import { analisarAutenticidade } from "./autenticidade.ts";
 import {
   avaliarDossie,
@@ -294,6 +295,7 @@ export class ServicoDossies {
       nomeArquivo: string;
       mime: Mime;
       conteudo: Uint8Array;
+      coleta: ColetaDocumento;
       item?: string;
       tipo?: TipoDocumento;
       parteId?: string | null;
@@ -353,6 +355,7 @@ export class ServicoDossies {
         continue;
       }
       try {
+        const coleta = validarColetaDocumento(a.coleta, new Date(this.agoraIso()));
         const r = await this.documentos.enviar(
           tenant,
           autor,
@@ -362,6 +365,7 @@ export class ServicoDossies {
             tipo: tipo ?? "outros",
             nomeArquivo: a.nomeArquivo,
             mime: a.mime,
+            coleta,
             processo: { tipo: dossie.jornada.includes("locacao") ? "locacao" : "venda", id: dossie.id },
           },
           a.conteudo,

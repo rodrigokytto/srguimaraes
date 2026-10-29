@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { type ColetaDocumento, conferirArquivoColeta, obterLocalizacaoDocumento } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import { Abas, dataHora, useAcao, Vazio } from "./credito-comum";
@@ -811,15 +812,22 @@ function DocumentosDossie(props: { detalhe: Detalhe; editavel: boolean; atualiza
   const acao = useAcao();
   const [resultado, setResultado] = useState<Awaited<ReturnType<typeof api.documentos.dossies.importar.mutate>>>([]);
   const [progresso, setProgresso] = useState("");
+  const [localizacao, setLocalizacao] = useState<ColetaDocumento["localizacao"] | null>(null);
   const [vinculando, setVinculando] = useState<{ item: string; parteId: string | null } | null>(null);
   const nomeParte = (id: string | null) => dossie.ficha.partes.find((p) => p.id === id)?.nome || "";
 
-  const importar = async (arquivos: FileList | null, destino?: { item: string; parteId: string | null }) => {
+  const importar = async (
+    arquivos: FileList | null,
+    destino?: { item: string; parteId: string | null },
+    origem: ColetaDocumento["origem"] = "arquivo",
+  ) => {
     if (!arquivos?.length) return;
     const lista = [...arquivos].filter((a) => /\.(pdf|jpe?g|png)$/i.test(a.name));
     const todos: typeof resultado = [];
     await acao.executar(async () => {
       if (!lista.length) throw new Error("Nenhum PDF, JPG ou PNG na seleção.");
+      if (!localizacao || Date.now() - Date.parse(localizacao.obtidaEm) > 5 * 60000)
+        throw new Error("Confirme a localização recente antes de importar.");
       // Um arquivo por chamada: respeita o limite do corpo da requisição e mostra o progresso.
       for (const [i, a] of lista.entries()) {
         setProgresso(`Importando ${i + 1} de ${lista.length}: ${a.name}`);
@@ -834,20 +842,40 @@ function DocumentosDossie(props: { detalhe: Detalhe; editavel: boolean; atualiza
           });
           continue;
         }
-        const mime = (
-          a.type === "image/jpg"
-            ? "image/jpeg"
-            : a.type || (a.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg")
-        ) as "application/pdf";
-        const r = await api.documentos.dossies.importar.mutate({
-          id: dossie.id,
-          arquivos: [
-            { nomeArquivo: a.name.slice(0, 160), mime, conteudoBase64: await lerBase64(a), ...(destino ?? {}) },
-          ],
-        });
-        todos.push(...r);
+        try {
+          const mime = (
+            a.type === "image/jpg"
+              ? "image/jpeg"
+              : a.type || (a.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg")
+          ) as "application/pdf";
+          const imagem = await conferirArquivoColeta(a);
+          const coleta: ColetaDocumento = { origem, localizacao, ...(imagem ? { imagem } : {}) };
+          const r = await api.documentos.dossies.importar.mutate({
+            id: dossie.id,
+            arquivos: [
+              {
+                nomeArquivo: a.name.slice(0, 160),
+                mime,
+                coleta,
+                conteudoBase64: await lerBase64(a),
+                ...(destino ?? {}),
+              },
+            ],
+          });
+          todos.push(...r);
+        } catch (e) {
+          todos.push({
+            nomeArquivo: a.name,
+            situacao: "recusado",
+            documentoId: null,
+            tipo: null,
+            item: null,
+            mensagem: e instanceof Error ? e.message : "Falha na conferência deste arquivo.",
+          });
+        }
       }
       setProgresso("");
+      setLocalizacao(null);
       setResultado(todos);
     }, `${lista.length} arquivo(s) processado(s). Confira os que ficaram sem classificação.`);
     props.atualizar();
@@ -894,15 +922,41 @@ function DocumentosDossie(props: { detalhe: Detalhe; editavel: boolean; atualiza
             <FileUp aria-hidden="true" /> Importar todos os documentos de uma vez
           </h3>
           <p className="grupo-ajuda">
-            Escolha vários arquivos ou uma pasta inteira. Cada um passa pelo antivírus, é classificado pelo nome,
-            vinculado ao item do checklist, tem a autenticidade analisada e, com a IA ligada, os campos lidos com a
-            página e o trecho de origem. Receita, laudo ou exame são recusados.
+            Confirme a localização e escolha arquivos, uma pasta ou a câmera. O local informado pelo aparelho fica no
+            registro privado e não comprova presença nem autenticidade. O antivírus depende de serviço configurado; sem
+            verificação limpa não há aprovação para uso decisivo. A IA sugere campos e evidências para conferência.
+            Receita, laudo ou exame são recusados.
           </p>
           <div className="grupo-acoes">
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              disabled={acao.ocupado}
+              onClick={() =>
+                void acao.executar(async () => {
+                  setLocalizacao(null);
+                  setLocalizacao(await obterLocalizacaoDocumento());
+                }, "Localização registrada para esta coleta.")
+              }
+            >
+              Confirmar localização
+            </button>
+            <label className="plat-botao sec peq">
+              Fotografar documento
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="environment"
+                className="so-leitor"
+                disabled={!localizacao || acao.ocupado}
+                onChange={(e) => void importar(e.target.files, undefined, "camera")}
+              />
+            </label>
             <label className="plat-botao peq">
               Escolher arquivos
               <input
                 type="file"
+                disabled={!localizacao || acao.ocupado}
                 multiple
                 accept=".pdf,.jpg,.jpeg,.png"
                 className="so-leitor"
@@ -913,6 +967,7 @@ function DocumentosDossie(props: { detalhe: Detalhe; editavel: boolean; atualiza
               Escolher pasta
               <input
                 type="file"
+                disabled={!localizacao || acao.ocupado}
                 multiple
                 className="so-leitor"
                 // @ts-expect-error atributo não padronizado, suportado pelos navegadores atuais
@@ -1002,6 +1057,7 @@ function DocumentosDossie(props: { detalhe: Detalhe; editavel: boolean; atualiza
                           <FileUp aria-hidden="true" /> Enviar
                           <input
                             type="file"
+                            disabled={!localizacao || acao.ocupado}
                             accept=".pdf,.jpg,.jpeg,.png"
                             className="so-leitor"
                             onChange={(e) => void importar(e.target.files, { item: i.chave, parteId: i.parteId })}

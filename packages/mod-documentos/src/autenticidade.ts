@@ -7,6 +7,7 @@
  * jurídica da assinatura ICP-Brasil/gov.br e o QR code/código de verificação são conferidos na fonte oficial
  * (lista de conferências do dossiê), e quem decide é sempre uma pessoa.
  */
+import { PDFHexString } from "pdf-lib";
 import type { Mime } from "./tipos.ts";
 
 export type GravidadeIndicio = "info" | "atencao" | "bloqueio";
@@ -41,7 +42,15 @@ const latin1 = (b: Uint8Array) => {
 /** Valor de uma chave do dicionário Info (texto literal entre parênteses). */
 function infoPdf(texto: string, chave: string): string | null {
   const m = new RegExp(`/${chave}\\s*\\(((?:\\\\.|[^\\\\)])*)\\)`).exec(texto);
-  if (!m?.[1]) return null;
+  if (!m?.[1]) {
+    const hexadecimal = new RegExp(`/${chave}\\s*<([a-fA-F0-9\\s]+)>`).exec(texto)?.[1];
+    if (!hexadecimal || hexadecimal.length > 8192) return null;
+    try {
+      return PDFHexString.of(hexadecimal.replace(/\s/g, "")).decodeText().slice(0, 120);
+    } catch {
+      return null;
+    }
+  }
   return m[1].replace(/\\([()\\])/g, "$1").slice(0, 120);
 }
 

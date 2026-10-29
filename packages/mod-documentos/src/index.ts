@@ -371,6 +371,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
                     nomeArquivo: z.string().trim().min(1).max(160),
                     mime: z.enum(MIMES),
                     conteudoBase64: base64,
+                    coleta: coletaDocumentoSchema,
                     item: z.string().trim().max(40).optional(),
                     tipo: z.enum(TIPOS_DOCUMENTO).optional(),
                     parteId: uuid.nullable().optional(),

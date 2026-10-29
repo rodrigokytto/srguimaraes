@@ -9,6 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
+import { verificarCadeiaIcp } from "./cadeia-icp.ts";
 import { type CertificadoCarregado, carregarCertificado, ErroCertificado, type InfoCertificado } from "./selo-icp.ts";
 import { ErroDocumentos } from "./servico.ts";
 
@@ -81,6 +82,7 @@ export class ServicoCertificados {
           this.cofre.decifrar(reg.senhaCifrada),
           this.agora(),
         );
+        if (this.exigirIcp && !verificarCadeiaIcp(c, this.agora())) return null;
         this.cache.set(tenant, { sha256: reg.sha256, c });
         return c;
       } catch {
@@ -100,6 +102,8 @@ export class ServicoCertificados {
     const historico = await this.repo.transacao(tenant, (tx) =>
       tx.listar<EventoCertificado>("certificado_icp_historico"),
     );
+    const carregado = await this.carregar(tenant);
+    const utilizavel = !!carregado;
     let info: InfoCertificado | null = reg?.info ?? null;
     let origem: "plataforma" | "ambiente" | null = reg ? "plataforma" : null;
     if (!reg) {
@@ -113,6 +117,9 @@ export class ServicoCertificados {
     const dias = info ? Math.floor((Date.parse(info.validoAte) - this.agora().getTime()) / 86_400_000) : null;
     return {
       origem,
+      utilizavel,
+      cadeiaIcpVerificada: carregado ? verificarCadeiaIcp(carregado, this.agora()) : false,
+      revogacao: "nao_verificada" as const,
       certificado: info ? { ...info, diasParaVencer: dias ?? 0 } : null,
       enviadoPor: reg?.enviadoPor ?? null,
       enviadoEm: reg?.enviadoEm ?? null,
@@ -145,8 +152,10 @@ export class ServicoCertificados {
     } catch (e) {
       throw new ErroDocumentos(e instanceof ErroCertificado ? e.message : "Não foi possível abrir o certificado.");
     }
-    if (this.exigirIcp && !c.info.icpBrasil)
-      throw new ErroDocumentos("O certificado não é da cadeia ICP-Brasil. Use o e-CNPJ A1 da empresa.");
+    if (this.exigirIcp && !verificarCadeiaIcp(c, this.agora()))
+      throw new ErroDocumentos(
+        "Não foi possível verificar a cadeia ICP-Brasil até uma raiz confiável. Envie o e-CNPJ A1 com a cadeia completa; raízes novas ainda não cadastradas exigem atualização da lista de confiança.",
+      );
     const agora = this.agora().toISOString();
     const sha256 = createHash("sha256").update(pfx).digest("hex");
     return this.repo.transacao(tenant, async (tx) => {

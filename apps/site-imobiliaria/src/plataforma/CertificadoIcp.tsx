@@ -83,7 +83,13 @@ export default function CertificadoIcp({ podeAdministrar }: { podeAdministrar: b
           o novo aqui; o anterior sai e fica só no histórico.
         </p>
         {acao.avisos}
-        {!s.ligado && (
+        {c && "utilizavel" in s && !s.utilizavel && (
+          <p className="grupo-aviso" role="alert">
+            O certificado está registrado, mas não está disponível para assinar. Confira a chave do cofre, o prazo e a
+            cadeia antes de usar.
+          </p>
+        )}
+        {(!s.ligado || !("cofreDisponivel" in s && s.cofreDisponivel)) && (
           <p className="grupo-aviso" role="note">
             <AlertTriangle size={16} aria-hidden="true" /> Cofre de certificados não configurado neste servidor.
           </p>
@@ -109,7 +115,11 @@ export default function CertificadoIcp({ podeAdministrar }: { podeAdministrar: b
               {data(c.validoDe)} a {data(c.validoAte)} ({c.diasParaVencer} dia(s) restantes)
             </dd>
             <dt>Cadeia</dt>
-            <dd>{c.icpBrasil ? "ICP-Brasil" : "fora da ICP-Brasil (somente teste)"}</dd>
+            <dd>
+              {"cadeiaIcpVerificada" in s && s.cadeiaIcpVerificada
+                ? "Cadeia até raiz ICP-Brasil conferida; revogação ainda não consultada"
+                : "Cadeia ICP-Brasil não verificada"}
+            </dd>
             <dt>Origem</dt>
             <dd>
               {s.origem === "plataforma"

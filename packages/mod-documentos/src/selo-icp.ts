@@ -1,15 +1,8 @@
 /**
- * Selo ICP-Brasil do PDF assinado (PAdES baseline B, subfiltro ETSI.CAdES.detached).
- *
- * Quem sela é a imobiliária, com o próprio certificado e-CNPJ A1 (ICP-Brasil), guardado no Secret Manager:
- *   DOCUMENTOS_CERT_P12_B64  arquivo .pfx/.p12 em base64
- *   DOCUMENTOS_CERT_SENHA    senha do arquivo
- * O PFX, a senha e a chave privada nunca vão para log, banco, resposta de API ou evento.
- *
- * A assinatura CMS leva os atributos assinados do CAdES-BES: tipo de conteúdo, resumo, hora da assinatura e
- * signing-certificate-v2 (RFC 5035), exigido pelo PAdES. O documento pode ser conferido no validador oficial
- * (validar.iti.gov.br). Cada pessoa que assina pelo sistema faz assinatura eletrônica avançada (Lei 14.063/2020,
- * art. 4º, II); o selo ICP-Brasil da imobiliária garante a integridade do arquivo final e a autoria do envio.
+ * Selo criptográfico da empresa no PDF (CMS/CAdES detached).
+ * O certificado pode vir do cofre privado da plataforma ou do ambiente.
+ * A assinatura da empresa não transforma o aceite por código em assinatura pessoal ICP-Brasil.
+ * Conferir cadeia, revogação e compatibilidade do PDF no validador ITI antes do uso real.
  */
 import { createHash } from "node:crypto";
 import { pdflibAddPlaceholder } from "@signpdf/placeholder-pdf-lib";
