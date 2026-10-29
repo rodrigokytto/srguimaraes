@@ -104,6 +104,7 @@ export default function Dossies({
     return id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
   });
   const [criando, setCriando] = useState(false);
+  const numeracao = useCarregar(() => api.documentos.dossies.numeracao.query(), [criando, aberto]);
   const acao = useAcao();
   if (cat.erro) return <Erro mensagem={cat.erro} tentar={cat.recarregar} />;
   if (!cat.dados) return <Carregando texto="Carregando dossiês…" />;
@@ -173,6 +174,14 @@ export default function Dossies({
           documentos, autenticidade do arquivo, prazos e PLD) e conferência gratuita nas fontes oficiais. A IA aponta
           indícios; quem decide é uma pessoa.
         </p>
+        {numeracao.dados && (
+          <p className="grupo-ajuda">
+            Último número utilizado: <strong>{numeracao.dados.ultimoNumero}</strong>. Próximo número previsto:{" "}
+            <strong>{numeracao.dados.proximoNumero ?? "limite atingido"}</strong>. O servidor confirma a sequência ao
+            criar.
+          </p>
+        )}
+        {numeracao.erro && <p role="alert">Não foi possível conferir a sequência: {numeracao.erro}</p>}
         {acao.avisos}
         {podeAdministrar && (
           <details className="grupo-ajuda">

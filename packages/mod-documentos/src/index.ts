@@ -307,6 +307,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     });
 
   const dossiesRouter = router({
+    numeracao: procedimentoDossie("documentos.ler").query(({ ctx }) => regra(() => dossies.numeracao(ctx.tenantId))),
     continuarNumeracao: procedimentoComPermissao("documentos.administrar")
       .input(
         z
