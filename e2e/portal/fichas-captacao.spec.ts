@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { confirmarLocalColeta, imagemDocumentoFicticio, permitirColetaFicticia } from "../fixtures/coleta";
 
 test("fichas de venda e locação completam modelo, geram minuta e isolam anexos", async ({ page, request }, info) => {
   const login = await request.post("/painel/entrar", {
@@ -14,6 +15,7 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     sessao,
   );
+  await permitirColetaFicticia(page);
   await page.goto("/plataforma/cliente-360");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   const empresa = page.getByRole("combobox", { name: "Empresa", exact: true });
@@ -93,13 +95,11 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     }
     await expect(ficha.getByText("nenhum arquivo vinculado", { exact: false }).first()).toBeVisible();
     await ficha.getByRole("combobox", { name: "Tipo do anexo da captação", exact: true }).selectOption("foto_imovel");
+    await confirmarLocalColeta(ficha);
     await ficha.getByLabel("Arquivo desta captação", { exact: true }).setInputFiles({
       name: "foto-ficticia.png",
       mimeType: "image/png",
-      buffer: Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jE0cAAAAASUVORK5CYII=",
-        "base64",
-      ),
+      buffer: await imagemDocumentoFicticio(page),
     });
     await ficha.getByRole("button", { name: "Enviar anexo da captação", exact: true }).click();
     await expect(ficha.getByText(/Arquivo vinculado à ficha/)).toBeVisible();

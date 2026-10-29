@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import { type ColetaDocumento, validarColetaDocumento } from "@plataforma/modulo-sdk";
 import type { Antivirus, ArmazenamentoDocumentos, CampoBruto, ExtratorDocumentos } from "./adaptadores.ts";
+import { validarArquivoColetado } from "./qualidade-arquivo.ts";
 import {
   DEFINICAO_TIPO,
   LIMITE_BYTES,
@@ -34,6 +36,8 @@ export interface SituacaoAntivirus {
   assinatura?: string;
 }
 export interface VersaoArquivo {
+  coleta?: ColetaDocumento;
+  verificacaoTecnica?: Awaited<ReturnType<typeof validarArquivoColetado>>;
   numero: number;
   sha256: string;
   tamanhoBytes: number;
@@ -145,6 +149,7 @@ const somarAnos = (data: string, anos: number) => {
 };
 
 export interface EntradaEnvio {
+  coleta?: ColetaDocumento;
   pessoaId: string;
   empresaId?: string | null;
   tipo: TipoDocumento;
@@ -170,6 +175,9 @@ export function resumir(d: Documento) {
     motivoEstado: d.motivoEstado,
     versao: v.numero,
     nomeArquivo: v.nomeArquivo,
+    coletaRegistrada: !!v.coleta,
+    verificacaoTecnica: v.verificacaoTecnica ?? null,
+    autenticidade: "nao_verificada" as const,
     tamanhoBytes: v.tamanhoBytes,
     mime: v.mime,
     antivirus: v.antivirus.situacao,
@@ -257,6 +265,18 @@ export class ServicoDocumentos {
     const real = mimePeloConteudo(conteudo);
     if (!real) throw new ErroDocumentos("Tipo de arquivo não aceito. Envie PDF, JPG ou PNG.");
     if (real !== e.mime) throw new ErroDocumentos("O conteúdo do arquivo não corresponde ao tipo informado.");
+    let coleta: ColetaDocumento | undefined;
+    let verificacaoTecnica: Awaited<ReturnType<typeof validarArquivoColetado>> | undefined;
+    if (e.coleta) {
+      try {
+        coleta = validarColetaDocumento(e.coleta, new Date(this.agoraIso()));
+        verificacaoTecnica = await validarArquivoColetado(conteudo, real);
+      } catch {
+        throw new ErroDocumentos(
+          "Coleta recusada. Confira localização recente, legibilidade e integridade do arquivo. PDFs precisam estar sem senha e ter até 100 páginas.",
+        );
+      }
+    }
     const sha256 = createHash("sha256").update(conteudo).digest("hex");
     // O mesmo conteúdo em outro cadastro/processo é outro documento privado. Nunca reutilizar
     // metadados ou identificador de outra pessoa, empresa, finalidade ou tipo pelo hash do arquivo.
@@ -306,6 +326,7 @@ export class ServicoDocumentos {
         }
         const agora = this.agoraIso();
         const versao: VersaoArquivo = {
+          ...(coleta ? { coleta, verificacaoTecnica } : {}),
           numero: 1,
           sha256,
           tamanhoBytes: conteudo.length,

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { api, mensagemErro } from "../lib/api";
+import type { ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 export function arquivoEmBase64(arquivo: File) {
   return new Promise<string>((ok, erro) => {
@@ -26,7 +28,7 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando />;
   const d = r.dados;
-  async function enviar(a: File) {
+  async function enviar(a: File, coleta: DadosColeta) {
     setOcupado(true);
     setErro("");
     try {
@@ -34,6 +36,7 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
       if (!["image/jpeg", "image/png", "application/pdf"].includes(a.type)) throw new Error("Anexe JPEG, PNG ou PDF.");
       await api.crm.fichas.anexarDocumento.mutate({
         ...props,
+        coleta,
         nomeArquivo: a.name,
         mime: a.type as "image/jpeg",
         tipo: "outros",
@@ -72,24 +75,23 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
       ) : (
         <>
           {d.podeEnviar && (
-            <label>
-              Anexar original (JPEG, PNG ou PDF; até 8 MB)
-              <input
-                disabled={ocupado}
-                type="file"
-                accept="image/jpeg,image/png,application/pdf"
-                onChange={(e) => {
-                  const a = e.target.files?.[0];
-                  if (a) void enviar(a);
-                  e.target.value = "";
-                }}
-              />
-            </label>
+            <ColetaDocumento
+              ocupado={ocupado}
+              rotuloArquivo="Anexar original (JPEG, PNG ou PDF; até 8 MB)"
+              rotuloCamera="Fotografar original pela câmera"
+              aoSelecionar={enviar}
+            />
           )}
           <ul>
             {d.itens.map((a) => (
               <li key={a.id}>
                 {a.nomeArquivo} · {a.estado} · verificação {a.antivirus}
+                <p>
+                  {a.coletaRegistrada
+                    ? "Coleta com localização registrada na versão privada."
+                    : "Arquivo histórico sem localização registrada."}{" "}
+                  Autenticidade não presumida.
+                </p>
                 <button disabled={ocupado} type="button" onClick={() => void baixar(a.id)}>
                   Baixar documento privado
                 </button>

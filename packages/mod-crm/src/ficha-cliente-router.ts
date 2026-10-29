@@ -6,10 +6,13 @@ import {
   type ServicoIdentidade,
 } from "@plataforma/mod-core";
 import {
+  type ColetaDocumento,
   type ContextoPlataforma,
+  coletaDocumentoSchema,
   type FerramentaAgente,
   procedimentoComPermissao,
   router,
+  validarColetaDocumento,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -28,6 +31,7 @@ import type { ConfigNegocios } from "./negocios-router.ts";
 
 type Ctx = ContextoPlataforma & { tenantId: string };
 export interface AnexoFicha {
+  coletaRegistrada?: boolean;
   id: string;
   nomeArquivo: string;
   tipo: string;
@@ -47,6 +51,7 @@ export interface ConfigFichaCliente {
       fichaId: string,
       objetivo: string,
       dados: {
+        coleta: ColetaDocumento;
         nomeArquivo: string;
         mime: "application/pdf" | "image/jpeg" | "image/png";
         tipo: "rg" | "cnh" | "cin" | "comprovante_residencia" | "matricula_imovel" | "contrato" | "outros";
@@ -407,6 +412,7 @@ export function criarRotasFichaCliente(
       .input(
         base.extend({
           fichaId: z.string().uuid(),
+          coleta: coletaDocumentoSchema,
           nomeArquivo: z.string().trim().min(1).max(160),
           mime: z.enum(["application/pdf", "image/jpeg", "image/png"]),
           tipo: z.enum(["rg", "cnh", "cin", "comprovante_residencia", "matricula_imovel", "contrato", "outros"]),
@@ -418,6 +424,15 @@ export function criarRotasFichaCliente(
       )
       .mutation(async ({ ctx, input }) => {
         const a = await acesso(ctx, input, true);
+        try {
+          validarColetaDocumento(input.coleta, agora());
+        } catch {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              "Localização da coleta inválida ou antiga. Confirme a localização e selecione o arquivo novamente.",
+          });
+        }
         if (!tem(ctx, "documentos.enviar"))
           throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para anexar documentos." });
         if (!config?.arquivos?.disponivel())

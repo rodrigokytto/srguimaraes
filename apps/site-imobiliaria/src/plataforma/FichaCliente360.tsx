@@ -1,12 +1,15 @@
 import { type FormEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
+import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/coleta-documento";
 import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
+import { useArquivoPendente } from "../lib/use-arquivo-pendente";
 import AnexosFichaCliente, { arquivoEmBase64 } from "./AnexosFichaCliente";
 import AssistenteCliente360 from "./AssistenteCliente360";
 import CamposCaptacao from "./CamposCaptacao";
 import CamposCaptacaoCompleta from "./CamposCaptacaoCompleta";
+import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 import DocumentosCaptacao from "./DocumentosCaptacao";
 
@@ -33,8 +36,12 @@ export default function FichaCliente360({
   pessoaId,
   empresas,
   cadastro,
+  documentoInicial,
+  consumirDocumento,
 }: {
   pessoaId: string;
+  documentoInicial?: DocumentoParaFicha;
+  consumirDocumento?: () => void;
   cadastro: { nome: string; documento: string | null };
   empresas: { empresaId: string; empresaNome: string; empresaTipo: string }[];
 }) {
@@ -59,7 +66,14 @@ export default function FichaCliente360({
         </select>
       </label>
       {empresa ? (
-        <PainelFicha key={`${pessoaId}:${empresa}`} empresaId={empresa} pessoaId={pessoaId} cadastro={cadastro} />
+        <PainelFicha
+          key={`${pessoaId}:${empresa}`}
+          empresaId={empresa}
+          pessoaId={pessoaId}
+          cadastro={cadastro}
+          documentoInicial={documentoInicial}
+          consumirDocumento={consumirDocumento}
+        />
       ) : (
         <p>É necessário vínculo confirmado com a empresa para abrir a ficha.</p>
       )}
@@ -70,7 +84,11 @@ function PainelFicha({
   empresaId,
   pessoaId,
   cadastro,
+  documentoInicial,
+  consumirDocumento,
 }: {
+  documentoInicial?: DocumentoParaFicha;
+  consumirDocumento?: () => void;
   empresaId: string;
   pessoaId: string;
   cadastro: { nome: string; documento: string | null };
@@ -95,6 +113,8 @@ function PainelFicha({
           ficha={editor === "novo" ? undefined : editor}
           painel={p}
           cadastro={cadastro}
+          documentoInicial={editor === "novo" ? documentoInicial : undefined}
+          consumirDocumento={consumirDocumento}
           aoSalvar={() => {
             setEditor(null);
             r.recarregar();
@@ -342,9 +362,13 @@ function EditorFicha({
   ficha,
   painel,
   cadastro,
+  documentoInicial,
+  consumirDocumento,
   aoSalvar,
   cancelar,
 }: {
+  documentoInicial?: DocumentoParaFicha;
+  consumirDocumento?: () => void;
   ficha?: Ficha;
   painel: Painel;
   cadastro: { nome: string; documento: string | null };
@@ -353,8 +377,10 @@ function EditorFicha({
 }) {
   const [chave] = useState(() => ficha?.id ?? crypto.randomUUID());
   const [versaoEdicao, setVersaoEdicao] = useState(ficha?.versao ?? 0);
-  const [original, setOriginal] = useState<File | null>(null),
-    [anexarOriginal, setAnexarOriginal] = useState(false);
+  const [coletaOriginal, setColetaOriginal] = useState<DadosColeta | null>(documentoInicial?.coleta ?? null);
+  const [original, setOriginal] = useState<File | null>(documentoInicial?.arquivo ?? null),
+    [anexarOriginal, setAnexarOriginal] = useState(!!documentoInicial && painel.podeAnexar);
+  useArquivoPendente(!!original && anexarOriginal);
   const [textoReconhecido, setTextoReconhecido] = useState("");
   const [d, setD] = useState<Dados>(
     () =>
@@ -412,19 +438,27 @@ function EditorFicha({
       });
       setVersaoEdicao(salva.versao);
       if (anexarOriginal && original) {
+        if (!coletaOriginal) throw Error("Confirme a localização e selecione o original antes de anexar.");
         try {
-          await api.crm.fichas.anexarDocumento.mutate({
-            empresaId: painel.empresa.id,
-            pessoaId: painel.pessoaId,
-            fichaId: salva.id,
-            nomeArquivo: original.name,
-            mime: original.type as "image/jpeg",
-            tipo: "outros",
-            conteudoBase64: await arquivoEmBase64(original),
-          });
+          const originais: DocumentoParaFicha[] = [
+            ...(documentoInicial && documentoInicial.arquivo !== original ? [documentoInicial] : []),
+            { arquivo: original, coleta: coletaOriginal },
+          ];
+          for (const item of originais)
+            await api.crm.fichas.anexarDocumento.mutate({
+              empresaId: painel.empresa.id,
+              pessoaId: painel.pessoaId,
+              fichaId: salva.id,
+              coleta: item.coleta,
+              nomeArquivo: item.arquivo.name,
+              mime: item.arquivo.type as "image/jpeg",
+              tipo: "outros",
+              conteudoBase64: await arquivoEmBase64(item.arquivo),
+            });
+          consumirDocumento?.();
         } catch {
           throw new Error(
-            "Ficha salva. O original não foi anexado; confira o arquivo e tente novamente ou desmarque o anexo para concluir.",
+            "Ficha salva. Um ou mais originais ficaram pendentes. Confira os arquivos e tente novamente; os arquivos já recebidos não serão duplicados.",
           );
         }
       }
@@ -437,13 +471,14 @@ function EditorFicha({
   }
   const [progresso, setProgresso] = useState("");
   const leituraAtual = useRef<AbortController | null>(null);
-  async function importar(arquivo: File) {
+  async function importar(arquivo: File, coleta: DadosColeta) {
     if (ocupado) return;
     leituraAtual.current = new AbortController();
     setOcupado(true);
     setErro("");
     setPrevia(null);
     try {
+      setColetaOriginal(coleta);
       const texto = await lerArquivoFicha(arquivo, setProgresso, leituraAtual.current.signal);
       setTextoReconhecido(texto);
       setOriginal(
@@ -487,6 +522,12 @@ function EditorFicha({
   return (
     <form className="grupo-cartao c360-ficha-editor" onSubmit={salvar}>
       <h3>{ficha ? "Revisar ficha" : "Nova ficha"}</h3>
+      {documentoInicial && (
+        <p>
+          Original da leitura disponível: {documentoInicial.arquivo.name}. Confira a opção de guardar o original privado
+          ao salvar; sua localização de coleta será preservada.
+        </p>
+      )}
       {ocupado && leituraAtual.current && (
         <button type="button" onClick={() => leituraAtual.current?.abort()}>
           Cancelar leitura
@@ -494,31 +535,13 @@ function EditorFicha({
       )}
       <fieldset disabled={ocupado}>
         <legend>Digitação ou importação assistida</legend>
-        <label>
-          Importar ficha ou documento (PDF, foto, TXT ou JSON; até 10 MB)
-          <input
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,.txt,.json"
-            onChange={(e) => {
-              const a = e.target.files?.[0];
-              if (a) void importar(a);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <label>
-          Fotografar documento
-          <input
-            type="file"
-            accept="image/jpeg,image/png"
-            capture="environment"
-            onChange={(e) => {
-              const a = e.target.files?.[0];
-              if (a) void importar(a);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        <ColetaDocumento
+          ocupado={ocupado}
+          aceitarTexto
+          rotuloArquivo="Importar ficha ou documento (PDF, foto, TXT ou JSON; até 10 MB)"
+          rotuloCamera="Fotografar documento"
+          aoSelecionar={importar}
+        />
         <p role="status">{progresso}</p>
 
         {textoReconhecido && (

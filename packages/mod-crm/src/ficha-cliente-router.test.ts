@@ -197,6 +197,10 @@ describe("ficha 360 autorizada e histórico de atendimento", () => {
       empresaId: E,
       pessoaId: P,
       fichaId: id,
+      coleta: {
+        origem: "arquivo" as const,
+        localizacao: { latitude: 0, longitude: 0, precisaoMetros: 20, obtidaEm: em },
+      },
       nomeArquivo: anexo.nomeArquivo,
       mime: "image/png" as const,
       tipo: "outros" as const,
@@ -208,6 +212,16 @@ describe("ficha 360 autorizada e histórico de atendimento", () => {
     await expect(
       chamar(["crm.comercial.gravar", "pessoas.ler", "pessoas.ver_dados_completos"]).anexarDocumento(envio),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(envios).toBe(0);
+    await expect(c.anexarDocumento({ ...envio, coleta: undefined } as never)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    await expect(
+      c.anexarDocumento({
+        ...envio,
+        coleta: { ...envio.coleta, localizacao: { ...envio.coleta.localizacao, latitude: 91 } },
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(envios).toBe(0);
     await c.anexarDocumento(envio);
     expect((await c.anexos({ empresaId: E, pessoaId: P, fichaId: id })).itens).toHaveLength(1);

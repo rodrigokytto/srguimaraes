@@ -14,6 +14,7 @@ const PERMITIDAS = [
   "BSD-2-Clause",
   "BSD-3-Clause",
   "ISC",
+  "Zlib",
   "0BSD",
   "PostgreSQL",
   "BlueOak-1.0.0",
@@ -44,7 +45,7 @@ for (const ws of workspaces) {
       licenca = auditada.spdx;
     // Expressão SPDX "A OR B": basta uma das opções ser permitida.
     const opcoes = licenca.replace(/[()]/g, "").split(/\s+OR\s+/);
-    if (!opcoes.some((l) => PERMITIDAS.includes(l.trim()))) {
+    if (!opcoes.some((opcao) => opcao.split(/\s+AND\s+/).every((l) => PERMITIDAS.includes(l.trim())))) {
       falhas++;
       console.error(`✗ ${ws}: ${pacote} → ${licenca}`);
     }

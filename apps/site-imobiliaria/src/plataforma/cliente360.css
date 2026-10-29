@@ -684,3 +684,51 @@
   padding: 0.6rem 0;
   cursor: pointer;
 }
+
+.coleta-documento {
+  padding: 16px;
+  margin: 12px 0;
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.coleta-documento-acoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.coleta-documento-acoes label {
+  display: grid;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--p-fundo, #f5f7f4);
+}
+.coleta-documento input {
+  max-width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.coleta-documento button {
+  min-height: 48px;
+  white-space: normal;
+}
+@supports (padding: env(safe-area-inset-bottom)) {
+  .coleta-documento {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+.coleta-documento button,
+.coleta-documento label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: #d9eee7;
+}
+.coleta-documento :focus-visible {
+  outline: 3px solid var(--p-tinta, #14735c);
+  outline-offset: 3px;
+}
+.coleta-documento [role="alert"] {
+  scroll-margin: 100px;
+}

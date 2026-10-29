@@ -1,6 +1,7 @@
 import type { RepositorioRegistros } from "@plataforma/db";
 import {
   type ContextoPlataforma,
+  coletaDocumentoSchema,
   definirModulo,
   procedimentoComPermissao,
   procedimentoTenant,
@@ -82,6 +83,7 @@ const base64 = z
   .regex(/^[A-Za-z0-9+/]*={0,2}$/, "Conteúdo inválido.");
 const entradaEnvio = z
   .object({
+    coleta: coletaDocumentoSchema.optional(),
     pessoaId: uuid,
     empresaId: uuid.nullable().optional(),
     tipo: z.enum(TIPOS_DOCUMENTO),
@@ -159,6 +161,11 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     enviar: procedimentoComPermissao("documentos.enviar")
       .input(entradaEnvio)
       .mutation(async ({ ctx, input }) => {
+        if (input.processo && ["venda", "locacao"].includes(input.processo.tipo) && !input.coleta)
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Confirme a localização para registrar a coleta do documento.",
+          });
         const { conteudoBase64, ...dados } = input;
         const r = await regra(() =>
           servico.enviar(ctx.tenantId, autor(ctx), dados, new Uint8Array(Buffer.from(conteudoBase64, "base64"))),

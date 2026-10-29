@@ -2,7 +2,9 @@ import { AlertTriangle, ArrowLeft, Download, GitMerge, Search, ShieldCheck, Undo
 import { type FormEvent, type KeyboardEvent, lazy, type ReactNode, Suspense, useState } from "react";
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
+import type { DocumentoParaFicha } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import { useArquivoPendente } from "../lib/use-arquivo-pendente";
 import { AndamentosCreditoCliente } from "./AndamentosCreditoCliente";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
@@ -153,6 +155,10 @@ function Chip({ children, tom }: { children: ReactNode; tom?: string }) {
 }
 
 export default function Clientes360({ tela }: { tela: Tela }) {
+  const [originalPendente, setOriginalPendente] = useState<{ pessoaId: string; documento: DocumentoParaFicha } | null>(
+    null,
+  );
+  useArquivoPendente(!!originalPendente);
   const resumo = useCarregar(async () => api.pessoas.clientes.resumo.query(), []);
   if (resumo.erro) return <Erro mensagem={resumo.erro} tentar={resumo.recarregar} />;
   if (!resumo.dados) return <Carregando texto="Carregando o Cliente 360…" />;
@@ -197,7 +203,9 @@ export default function Clientes360({ tela }: { tela: Tela }) {
       )}
       {(tela === "lista" || tela === "inicial") && (r.dadosCompletos || r.podeCaptar) && (
         <Suspense fallback={<Carregando texto="Abrindo cadastro…" />}>
-          <NovoCliente360 />
+          <NovoCliente360
+            aoClienteCriado={(pessoaId, documento) => setOriginalPendente(documento ? { pessoaId, documento } : null)}
+          />
         </Suspense>
       )}
       {(tela === "lista" || tela === "inicial") && (r.dadosCompletos || r.podeCaptar) && (
@@ -206,7 +214,13 @@ export default function Clientes360({ tela }: { tela: Tela }) {
         </Suspense>
       )}
       {tela === "lista" && <Lista resumo={r} />}
-      {tela === "perfil" && <PerfilCliente resumo={r} />}
+      {tela === "perfil" && (
+        <PerfilCliente
+          resumo={r}
+          originalPendente={originalPendente}
+          consumirDocumento={() => setOriginalPendente(null)}
+        />
+      )}
       {tela === "revisao" && <Revisao resumo={r} />}
       {tela === "segmentos" && <Segmentos resumo={r} />}
     </div>
@@ -322,7 +336,15 @@ function Lista({ resumo }: { resumo: Resumo }) {
 
 type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico";
 
-function PerfilCliente({ resumo }: { resumo: Resumo }) {
+function PerfilCliente({
+  resumo,
+  originalPendente,
+  consumirDocumento,
+}: {
+  resumo: Resumo;
+  originalPendente: { pessoaId: string; documento: DocumentoParaFicha } | null;
+  consumirDocumento: () => void;
+}) {
   const { id = "" } = useParams();
   const perfil = useCarregar(async () => api.pessoas.clientes.perfil.query({ pessoaId: id }), [id]);
   const [abaEscolhida, setAba] = useState<Aba | null>(null);
@@ -417,6 +439,8 @@ function PerfilCliente({ resumo }: { resumo: Resumo }) {
           <Suspense fallback={<Carregando texto="Abrindo ficha comercial…" />}>
             <FichaCliente360
               pessoaId={p.pessoa.id}
+              documentoInicial={originalPendente?.pessoaId === p.pessoa.id ? originalPendente.documento : undefined}
+              consumirDocumento={consumirDocumento}
               empresas={empresas}
               cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
             />

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { confirmarLocalColeta, permitirColetaFicticia } from "../fixtures/coleta";
 
 test("captação móvel: câmera, OCR real de imagem e ficha completa no Cliente 360", async ({ page, request }, info) => {
   test.setTimeout(120000);
@@ -21,6 +22,7 @@ test("captação móvel: câmera, OCR real de imagem e ficha completa no Cliente
     )
       externos.push(u.origin);
   });
+  await permitirColetaFicticia(page);
   await page.goto("/plataforma/captacao");
   await expect(page.getByRole("heading", { name: "Captação pelo celular", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cadastrar cliente / interessado" }).click();
@@ -52,6 +54,7 @@ test("captação móvel: câmera, OCR real de imagem e ficha completa no Cliente
     });
     return c.toDataURL("image/png").split(",")[1]!;
   });
+  await confirmarLocalColeta(page);
   await camera.setInputFiles({
     name: "documento-ficticio.png",
     mimeType: "image/png",
@@ -128,6 +131,7 @@ test("captação móvel: documento preenche cadastro e PDF escaneado passa por O
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     await r.json(),
   );
+  await permitirColetaFicticia(page);
   await page.goto("/plataforma/captacao");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado" }).click();
   const jpeg = await page.evaluate(() => {
@@ -150,6 +154,7 @@ test("captação móvel: documento preenche cadastro e PDF escaneado passa por O
     });
     return c.toDataURL("image/jpeg", 0.95).split(",")[1]!;
   });
+  await confirmarLocalColeta(page);
   await page
     .getByLabel("Importar documento do cliente", { exact: true })
     .setInputFiles({ name: "identificacao-ficticia.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg, "base64") });
@@ -161,6 +166,7 @@ test("captação móvel: documento preenche cadastro e PDF escaneado passa por O
   await expect(page.getByLabel("Nome do cliente", { exact: true })).toHaveValue("Cliente Digital Ficticio");
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
   await page.getByRole("button", { name: "Nova demanda ou captação" }).click();
+  await confirmarLocalColeta(page);
   await page
     .getByLabel("Importar ficha ou documento (PDF, foto, TXT ou JSON; até 10 MB)", { exact: true })
     .setInputFiles({
@@ -176,6 +182,9 @@ test("captação móvel: documento preenche cadastro e PDF escaneado passa por O
   await expect(page.getByRole("combobox", { name: "Objetivo", exact: true })).toHaveValue("vender");
   await page.getByRole("button", { name: "Salvar ficha revisada" }).click();
   await expect(page.getByRole("heading", { name: /Vender imóvel · A qualificar/ }).first()).toBeVisible();
+  await page.getByText("Documentos privados desta ficha", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Baixar documento privado", exact: true })).toHaveCount(2);
+  await expect(page.getByText("Coleta com localização registrada na versão privada.", { exact: false })).toHaveCount(2);
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.screenshot({ path: info.outputPath("captacao-tablet.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(822);
@@ -201,6 +210,7 @@ test("captação móvel: corretor operacional cadastra ficha sem acesso bancári
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     await auth.json(),
   );
+  await permitirColetaFicticia(page);
   await page.goto("/plataforma/captacao");
   await page.getByLabel("Buscar cliente pelo nome ou contato", { exact: true }).fill("busca-ficticia@example.invalid");
   const buscaSegura = page.waitForRequest(

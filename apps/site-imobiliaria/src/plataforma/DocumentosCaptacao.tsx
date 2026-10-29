@@ -2,7 +2,9 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
+import type { ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 
 type Ficha = Awaited<ReturnType<typeof api.crm.fichas.painel.query>>["fichas"][number];
@@ -143,6 +145,7 @@ function Anexos({
       ),
     };
   }, [pessoaId, empresaId, f.id]);
+  const [arquivoSelecionado, setArquivoSelecionado] = useState<{ arquivo: File; coleta: DadosColeta } | null>(null);
   const [erro, setErro] = useState(""),
     [aviso, setAviso] = useState(""),
     [ocupado, setOcupado] = useState(false);
@@ -151,7 +154,7 @@ function Anexos({
     if (ocupado) return;
     const form = e.currentTarget,
       dados = new FormData(form),
-      arquivo = dados.get("arquivo") as File;
+      arquivo = arquivoSelecionado?.arquivo;
     setErro("");
     setAviso("");
     setOcupado(true);
@@ -163,7 +166,9 @@ function Anexos({
       for (const b of bytes) bin += String.fromCharCode(b);
       const tipo = dados.get("tipo") as (typeof tipos)[number][0];
       if (!tipos.some((x) => x[0] === tipo)) throw Error("Tipo de documento inválido.");
+      if (!arquivoSelecionado) throw Error("Confirme a localização e selecione o arquivo.");
       await api.documentos.enviar.mutate({
+        coleta: arquivoSelecionado.coleta,
         pessoaId,
         empresaId,
         processo: { tipo: f.dados.objetivo === "vender" ? "venda" : "locacao", id: f.id },
@@ -175,6 +180,7 @@ function Anexos({
       });
       setAviso("Arquivo vinculado à ficha. Recebimento não significa aprovação ou assinatura.");
       form.reset();
+      setArquivoSelecionado(null);
       r.recarregar();
     } catch (e) {
       setErro(mensagemErro(e));
@@ -225,6 +231,12 @@ function Anexos({
                   {docs.map((x) => (
                     <li key={x.id}>
                       <Link to={`/plataforma/documentos?documento=${x.id}`}>Abrir conferência · {x.estado}</Link>
+                      <p>
+                        {x.coletaRegistrada
+                          ? "Coleta com localização registrada."
+                          : "Registro histórico sem localização."}{" "}
+                        Autenticidade: não verificada.
+                      </p>
                       {tipo === "contrato" && x.aptoUsoDecisivo && resumo.permissoes.revisar && (
                         <button
                           type="button"
@@ -265,10 +277,13 @@ function Anexos({
             Referência do anexo (proprietário, cônjuge ou imóvel)
             <input name="descricao" maxLength={200} />
           </label>
-          <label>
-            Arquivo desta captação
-            <input name="arquivo" type="file" required accept=".pdf,.png,.jpg,.jpeg" />
-          </label>
+          <ColetaDocumento
+            ocupado={ocupado}
+            rotuloArquivo="Arquivo desta captação"
+            rotuloCamera="Fotografar documento desta captação"
+            aoSelecionar={(arquivo, coleta) => setArquivoSelecionado({ arquivo, coleta })}
+          />
+
           <button type="submit" className="plat-botao" disabled={ocupado}>
             {ocupado ? "Processando…" : "Enviar anexo da captação"}
           </button>

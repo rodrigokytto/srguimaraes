@@ -20,3 +20,6 @@ test-results-prd/
 
 # Evidências da seleção guiada
 test-results-descoberta/
+
+# Homologação de tablets e celulares
+test-results-dispositivos/

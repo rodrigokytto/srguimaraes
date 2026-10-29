@@ -732,6 +732,7 @@ export const moduloCrm = criarModuloCrm({
           .map((d) => ({
             id: d.id,
             nomeArquivo: d.nomeArquivo,
+            coletaRegistrada: d.coletaRegistrada,
             tipo: d.tipo,
             estado: d.estado,
             tamanhoBytes: d.tamanhoBytes,
@@ -745,6 +746,7 @@ export const moduloCrm = criarModuloCrm({
           ctx.usuarioId ?? "equipe",
           {
             pessoaId,
+            coleta: dados.coleta,
             empresaId: empresa,
             tipo: dados.tipo,
             nomeArquivo: dados.nomeArquivo,
