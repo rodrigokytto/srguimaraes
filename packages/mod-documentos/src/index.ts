@@ -781,6 +781,9 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     extrair: procedimentoComPermissao("documentos.revisar")
       .input(z.object({ id: uuid }))
       .mutation(async ({ ctx, input }) => {
+        const documento = await regra(() => servico.obter(ctx.tenantId, input.id));
+        if (!podeAbrir(ctx.permissoes, documento.tipo).ok)
+          throw new TRPCError({ code: "FORBIDDEN", message: "Acesso negado a este documento." });
         const d = await regra(() => servico.extrair(ctx.tenantId, autor(ctx), input.id));
         return visao(d);
       }),
