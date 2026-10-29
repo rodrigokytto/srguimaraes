@@ -25,27 +25,24 @@ class ProducaoTest(unittest.TestCase):
         self.assertEqual(planejar(m)[0]['tipo'],'transformacao')
 
 class PersistenciaTest(unittest.TestCase):
-    def test_consulta_aguarda_gravacao_gcs_sem_expor_json_parcial(self):
-        import pathlib,threading
+    def test_gcs_publica_sem_remover_objeto_e_consulta_aguarda_upload(self):
+        import io,threading,json
         from producao import Produtor
-        id='11111111-1111-4111-8111-111111111111'
-        with tempfile.TemporaryDirectory()as pasta,patch.dict('os.environ',{'ESTUDIO_DADOS_GCS':'1'}):
+        id='11111111-1111-4111-8111-111111111111';abriu=threading.Event();concluir=threading.Event();leu=threading.Event();resultado=[];pedidos=[]
+        def upload(q,**_):
+            pedidos.append(q)
+            if len(pedidos)>1:abriu.set();concluir.wait(3)
+            return io.BytesIO(b'{}')
+        with tempfile.TemporaryDirectory()as pasta,patch.dict('os.environ',{'ESTUDIO_DADOS_GCS':'1'}),patch('modelos_locais.ModelosLocais.token',return_value='ficticio'),patch('producao.urllib.request.urlopen',side_effect=upload):
             produtor=Produtor(pasta,pasta,lambda *_:None)
             produtor.salvar({'id':id,'estado':'aguardando'})
-            abriu=threading.Event();concluir=threading.Event();leu=threading.Event();resultado=[]
-            original=pathlib.Path.write_text
-            def lento(p,texto,*a,**kw):
-                if p==produtor.caminho(id):
-                    with p.open('w')as f:
-                        f.write(texto[:5]);f.flush();abriu.set();concluir.wait(3);f.write(texto[5:])
-                    return len(texto)
-                return original(p,texto,*a,**kw)
-            with patch.object(pathlib.Path,'write_text',lento):
-                escrita=threading.Thread(target=lambda:produtor.salvar({'id':id,'estado':'pronto'}));escrita.start();self.assertTrue(abriu.wait(2))
-                def ler():resultado.append(produtor.consultar(id));leu.set()
-                leitura=threading.Thread(target=ler);leitura.start()
-                self.assertFalse(leu.wait(.05));concluir.set();escrita.join(3);leitura.join(3)
+            escrita=threading.Thread(target=lambda:produtor.salvar({'id':id,'estado':'pronto'}));escrita.start();self.assertTrue(abriu.wait(2))
+            def ler():resultado.append(produtor.consultar(id));leu.set()
+            leitura=threading.Thread(target=ler);leitura.start();self.assertFalse(leu.wait(.05));concluir.set();escrita.join(3);leitura.join(3)
+            self.assertFalse(produtor.caminho(id).exists())
             self.assertEqual(resultado[0]['estado'],'pronto')
+            self.assertEqual(json.loads(pedidos[-1].data)['estado'],'pronto')
+            self.assertTrue(pedidos[-1].full_url.startswith('https://storage.googleapis.com/upload/storage/v1/b/'))
 
 class RetomadaTest(unittest.TestCase):
     def test_nao_reenvia_cena_de_motor_reiniciado(self):

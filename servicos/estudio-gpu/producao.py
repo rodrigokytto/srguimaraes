@@ -11,6 +11,8 @@ import subprocess
 import threading
 import time
 import uuid
+import urllib.request
+from urllib.parse import quote
 
 UUID=r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}'
 CHAVE=re.compile(rf'{UUID}/{UUID}/{UUID}/{UUID}')
@@ -46,7 +48,7 @@ class Produtor:
     def __init__(self,raiz,originais,ler_json):
         self.raiz=pathlib.Path(raiz);self.originais=pathlib.Path(originais);self.ler_json=ler_json
         self.pasta=self.raiz/'producoes';self.pasta.mkdir(parents=True,exist_ok=True)
-        self.trava=threading.RLock();self.ocupado=False;self.modelos=None
+        self.trava=threading.RLock();self.salvos={};self.token_gcs=None;self.token_ate=0;self.ocupado=False;self.modelos=None
         if os.environ.get('ESTUDIO_MODELOS_LOCAIS'):
             from modelos_locais import ModelosLocais
             def liberar():
@@ -62,22 +64,30 @@ class Produtor:
         with self.trava:
             p=self.caminho(d['id']);texto=json.dumps(d,ensure_ascii=False)
             if os.environ.get('ESTUDIO_DADOS_GCS')=='1':
-                # GCS FUSE publica o objeto completo ao fechar. Rename sobre objeto existente
-                # primeiro remove o destino e expõe 404 entre duas operações remotas.
-                p.write_text(texto)
+                # Upload direto publica o objeto completo em uma operação. Truncate/rename
+                # no GCS FUSE pode remover o destino antes de publicar a nova versão.
+                bucket=os.environ.get('ESTUDIO_BUCKET_TRABALHOS','avd-uisa-sistema-vision-casanova-gpu-trabalhos')
+                if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,220}',bucket):raise ValueError('Bucket inválido')
+                if not self.token_gcs or time.time()>self.token_ate:
+                    from modelos_locais import ModelosLocais
+                    self.token_gcs=ModelosLocais.token();self.token_ate=time.time()+300
+                url='https://storage.googleapis.com/upload/storage/v1/b/'+bucket+'/o?uploadType=media&name='+quote('producoes/'+p.name,safe='')
+                q=urllib.request.Request(url,data=texto.encode(),headers={'Authorization':'Bearer '+self.token_gcs,'Content-Type':'application/json'},method='POST')
+                with urllib.request.urlopen(q,timeout=30)as r:r.read(16000)
             else:
                 t=p.with_suffix('.'+uuid.uuid4().hex+'.tmp');t.write_text(texto);t.replace(p)
+            self.salvos[d['id']]=json.loads(texto)
     def consultar(self,id):
         with self.trava:
             p=self.caminho(id)
-            if not p.exists():return None
-            d=json.loads(p.read_text())
+            if id not in self.salvos and not p.exists():return None
+            d=self.salvos.get(id) or json.loads(p.read_text())
             return {k:d[k]for k in ['id','estado','etapa','progresso','inicio','fim','erro','arquivo','tamanho']if k in d}
     def criar(self,m):
         validar_manifesto(m);assinatura=hashlib.sha256(json.dumps(m,sort_keys=True).encode()).hexdigest();p=self.caminho(m['id'])
         with self.trava:
-            if p.exists():
-                d=json.loads(p.read_text())
+            if m['id']in self.salvos or p.exists():
+                d=self.salvos.get(m['id']) or json.loads(p.read_text())
                 if d['assinatura']!=assinatura:raise ValueError('Identificador já reservado para outra edição')
                 return self.consultar(m['id'])
             self.salvar({'id':m['id'],'assinatura':assinatura,'manifesto':m,'estado':'aguardando','etapa':'Na fila','progresso':0,'inicio':time.time(),'tarefas':{}})
@@ -180,8 +190,9 @@ class Produtor:
             try:
                 saude=self.ler_json('/system_stats')
                 if not any(g.get('type')=='cuda' for g in saude.get('devices',[])):raise RuntimeError('Motor inicializando')
-                for p in sorted(self.pasta.glob('*.json')):
-                    with self.trava:d=json.loads(p.read_text())
+                with self.trava:arquivos=set(self.pasta.glob('*.json'))|{self.caminho(id)for id in self.salvos}
+                for p in sorted(arquivos):
+                    with self.trava:d=copy.deepcopy(self.salvos.get(p.stem)) or json.loads(p.read_text())
                     if d['estado'] not in ['aguardando','processando']:continue
                     try:
                         self.ocupado=True;self.processar(d)
