@@ -418,6 +418,7 @@ export class ServicoDocumentos {
     if (!conteudo) throw new ErroDocumentos("Arquivo não encontrado no armazenamento.");
     const r = await this.extrator.extrair({
       tenantId: tenant,
+      empresaId: d.empresaId ?? undefined,
       tipo: d.tipo,
       mime: v.mime,
       conteudo,

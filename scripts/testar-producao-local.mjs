@@ -162,7 +162,7 @@ try {
         IMOB_ESTADO_GCS: "",
         IMOB_ACERVO: "",
         AUTOMACAO_AGENDADA: "0",
-        // Lista efetiva de produção sem bucket: Documentos e Crédito aguardam ativação conjunta.
+        // Sem bucket: Documentos é homologado no runner local dedicado; produção exige armazenamento privado.
         DOCUMENTOS_GCS: "",
         LEILOES_CARGA_INICIAL: "0",
       },

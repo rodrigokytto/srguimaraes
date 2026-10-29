@@ -30,7 +30,8 @@ export default function CertificadoIcp({ podeAdministrar }: { podeAdministrar: b
   if (!r.dados) return <Carregando texto="Carregando o certificado…" />;
   const s = r.dados;
   const c = s.certificado;
-  const [rotulo, classe] = ROTULO[s.situacao];
+  const [rotulo, classe] =
+    "utilizavel" in s && s.certificado && !s.utilizavel ? ["Indisponível para assinar", "ruim"] : ROTULO[s.situacao];
 
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -133,7 +134,12 @@ export default function CertificadoIcp({ podeAdministrar }: { podeAdministrar: b
         {podeAdministrar && s.ligado && (
           <div className="grupo-acoes">
             {!trocando && (
-              <button type="button" className="plat-botao peq" onClick={() => setTrocando(true)}>
+              <button
+                type="button"
+                className="plat-botao peq"
+                disabled={!("cofreDisponivel" in s && s.cofreDisponivel)}
+                onClick={() => setTrocando(true)}
+              >
                 <Upload aria-hidden="true" /> {c ? "Trocar certificado" : "Enviar certificado"}
               </button>
             )}

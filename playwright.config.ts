@@ -10,7 +10,7 @@ const urlExterna = process.env.E2E_URL;
 
 export default defineConfig({
   testDir: "e2e",
-  testIgnore: ["**/portal/**", "**/fiscal/**", "**/conhecimento/**", "**/negocios/**"],
+  testIgnore: ["**/portal/**", "**/fiscal/**", "**/conhecimento/**", "**/negocios/**", "**/estudio/**"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

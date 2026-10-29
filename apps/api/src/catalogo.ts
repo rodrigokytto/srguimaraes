@@ -937,7 +937,7 @@ export const canais = criarModuloCanais({
 /**
  * Leitura de documentos por modelo de visão: DOCUMENTOS_LEITOR="vertex:<projeto>/<região>:<modelo>" (Gemini na
  * Vertex AI do próprio GCP, conta de serviço) ou "compativel:https://servidor/v1:<modelo>" (modelo aberto nosso).
- * O PDF ou a foto vai direto ao modelo, sem o Cérebro: documento pessoal não entra em rastros de IA.
+ * O conteúdo vai direto ao modelo; o Cérebro recebe apenas limites, tokens e custo, sem documento nem resultado.
  */
 const configLeitorDocumentos = lerConfigLeitorImagem(
   process.env.DOCUMENTOS_LEITOR,
@@ -978,7 +978,21 @@ export const documentos = criarModuloDocumentos({
     : undefined,
   extrator: leitorDocumentos
     ? criarExtratorVisao(
-        (instrucao, conteudo, mime) => leitorDocumentos.ler(instrucao, conteudo, mime, { maxTokens: 8192 }),
+        (instrucao, conteudo, mime, contexto) =>
+          ia.cerebro.executarPrivado(
+            {
+              tenantId: contexto.tenantId,
+              empresaId: contexto.empresaId,
+              tarefa: "leitura_documentos",
+              modeloId: configLeitorDocumentos!.modelo,
+              tipo: configLeitorDocumentos!.tipo,
+              destino: configLeitorDocumentos!.destino,
+            },
+            async () => {
+              const r = await leitorDocumentos.lerComUso(instrucao, conteudo, mime, { maxTokens: 8192 });
+              return { valor: r.texto, tokensEntrada: r.tokensEntrada, tokensSaida: r.tokensSaida };
+            },
+          ),
         `visao:${leitorDocumentos.descricao}`,
       )
     : undefined,
@@ -988,7 +1002,7 @@ export const documentos = criarModuloDocumentos({
   cofreCertificado: criarCofreCertificado({
     segredo: process.env.CERTIFICADO_SEGREDO,
     chaveId: process.env.CERTIFICADO_CHAVE_ID,
-    segredoLegado: process.env.PAINEL_SEGREDO,
+    segredoLegado: process.env.CERTIFICADO_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO,
     anteriores: lerChavesAnteriores(process.env.CERTIFICADO_CHAVES_ANTERIORES),
   }),
   // Fora de produção aceita certificado de teste (autoassinado) para homologar o fluxo.
@@ -997,7 +1011,10 @@ export const documentos = criarModuloDocumentos({
     ? {
         pimenta: derivarChaveAssinatura(segredoAssinatura),
         chaveId: process.env.ASSINATURA_CHAVE_ID || (chaveAssinaturaDedicada ? "assinatura-v1" : "painel-legado"),
-        pimentaLegada: process.env.PAINEL_SEGREDO ? derivarChaveAssinatura(process.env.PAINEL_SEGREDO) : undefined,
+        pimentaLegada:
+          (process.env.ASSINATURA_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO)
+            ? derivarChaveAssinatura((process.env.ASSINATURA_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO)!)
+            : undefined,
         pimentasAnteriores: Object.fromEntries(
           Object.entries(lerChavesAnteriores(process.env.ASSINATURA_CHAVES_ANTERIORES)).map(([id, chave]) => [
             id,

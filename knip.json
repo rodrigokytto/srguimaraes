@@ -34,5 +34,6 @@
         "src/diagnosticar-mercadolivre.ts"
       ]
     }
-  }
+  },
+  "ignoreBinaries": ["openssl", "ffprobe"]
 }

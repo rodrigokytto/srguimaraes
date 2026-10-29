@@ -87,23 +87,25 @@ pela IA. O que não for reconhecido volta como "sem classificação" para a pess
   signatários vêm das partes; ordem livre ou sequencial; prazo de 1 a 90 dias.
 - Cada pessoa recebe um link `/assinar/<token>` e assina com **CPF + código de 6 dígitos** (por e-mail pelo SMTP da
   empresa em Integrações, ou **entregue pelo corretor** que confere o documento com foto). Aceite do termo com
-  versão, IP, navegador, data e hora: **assinatura eletrônica avançada** (Lei 14.063/2020, art. 4º, II;
-  MP 2.200-2/2001, art. 10, § 2º). Botões no painel: Novo link, Gerar código presencial, Cancelar envio, Baixar
+  versão, IP, navegador, data e hora. É aceite eletrônico com trilha; sua classificação e suficiência dependem
+  das provas e do caso concreto. Não se presume assinatura avançada nem certificado pessoal ICP-Brasil. Botões no painel: Novo link, Gerar código presencial, Cancelar envio, Baixar
   original e Baixar assinado.
 - Trilha de eventos encadeada por hash (qualquer alteração quebra a verificação); CPF guardado só como hash.
 - Concluído: rodapé com código e endereço de verificação em todas as páginas, **manifesto de assinaturas** com
   QR code e, havendo certificado, **selo ICP-Brasil** da imobiliária (PAdES, `ETSI.CAdES.detached`, com
-  signing-certificate-v2) cobrindo o arquivo inteiro. Validado com pyHanko ("VALID", "covers the entire file").
+  signing-certificate-v2) cobrindo o arquivo inteiro. O ensaio local verifica o CMS/CAdES com OpenSSL e
+  detecta adulteração dos bytes. Certificado de laboratório não comprova confiança ICP-Brasil ou aceite pelo ITI.
 - Verificação pública em `/verificar-assinatura/<código>`, com conferência do arquivo (igual ao final, ao original
   ou alterado). O selo também pode ser conferido em validar.iti.gov.br.
 - **Certificado pela própria plataforma (padrão):** Documentos → aba **Certificado ICP** → Enviar/Trocar certificado
   (.pfx ou .p12 + senha; permissão `documentos.administrar`). O arquivo é conferido (abre, tem chave, está no prazo,
-  é da cadeia ICP-Brasil em produção) e guardado **cifrado** (AES-256-GCM, chave derivada de `CERTIFICADO_SEGREDO`
-  ou do segredo do painel) no banco do módulo; nunca volta para a tela. A tela mostra titular, CNPJ, emissor,
+  tem cadeia conferida até raiz fixada em produção) e guardado **cifrado** (AES-256-GCM, chave própria
+  derivada de `CERTIFICADO_SEGREDO`, obrigatória para novos envios) no banco do módulo; nunca volta para a tela. A tela mostra titular, CNPJ, emissor,
   validade, aviso 20 dias antes de vencer e histórico de envio, troca e remoção. Renovação anual = enviar o novo.
 - Alternativa de servidor: `DOCUMENTOS_CERT_P12_B64` e `DOCUMENTOS_CERT_SENHA`, usados só se a plataforma não tiver
   certificado. Sem nenhum dos dois, o PDF sai com manifesto e trilha, sem selo.
-  sai com manifesto e trilha, sem selo. A pimenta dos hashes vem de `ASSINATURA_PIMENTA` ou do segredo do painel.
+  Novos envelopes exigem `ASSINATURA_PIMENTA` próprio; chaves antigas servem à leitura do legado.
+  Identificadores de versão e mapas explícitos de chaves históricas permitem rotação sem invalidar os registros.
 - O que **não** é: assinatura qualificada de cada cliente (exige o certificado ICP do próprio cliente). Para
   escritura e registro, segue o cartório (e-Notariado).
 
@@ -125,3 +127,14 @@ pela IA. O que não for reconhecido volta como "sem classificação" para a pess
 3. Validação da cadeia ICP-Brasil no servidor (pyHanko, MIT) além do validador do ITI.
 4. Ligar o dossiê ao imóvel do acervo e à oportunidade do CRM (hoje por código) e mostrar na ficha do Cliente 360.
 5. Enviar a minuta para assinatura pelo pedido de assinatura que a central já tem.
+
+
+## Consolidação de segurança e CRM (29/10/2026)
+
+- Importação do dossiê exige GPS recente e integridade de PDF/imagem no servidor. Dados antigos não recebem localização inventada.
+- A ficha do CRM pode abrir um único dossiê por empresa/pessoa/ficha. Arquivos classificados são reutilizados por referência, sem reler a IA. Dados bancários não são copiados; alteração posterior no CRM é avisada e não sobrescreve a revisão do dossiê.
+- A cadeia usa verificações criptográficas Node/OpenSSL e raízes documentais fixadas do ITI. Nome do emissor e raiz autoassinada dentro do PFX não bastam. Revogação não é consultada automaticamente; conferir o primeiro PDF real no ITI.
+- Node-forge e signer-p12 foram removidos após o alerta GHSA-86w9-cpqp-85rv, sem versão corrigida publicada. PKCS#12 e CMS passam pelo OpenSSL do sistema; senha via entrada padrão, temporários privados e exclusão ao encerrar, sem chaves em argumentos ou logs.
+- Certificados de teste são vedados quando `NODE_ENV=production`, mesmo se a configuração complementar de ambiente estiver ausente.
+- SMTP só aparece como enviado após sucesso. Falha na geração final fica pendente e pode ser retomada, sem entregar o PDF original como final.
+- Ver roteiro e pendências em `specs/053-dossie-assinatura-segura/runbook.md`. Nenhuma homologação de laboratório substitui a conferência do certificado real.

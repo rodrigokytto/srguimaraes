@@ -10,8 +10,10 @@ import {
   type ContextoPlataforma,
   coletaDocumentoSchema,
   type FerramentaAgente,
+  NOME_SERVICO_DOSSIE_CAPTACAO,
   procedimentoComPermissao,
   router,
+  type ServicoDossieCaptacao,
   validarColetaDocumento,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
@@ -102,6 +104,67 @@ export function criarRotasFichaCliente(
           },
         };
   return router({
+    abrirDossie: procedimentoComPermissao("crm.comercial.gravar")
+      .input(base.extend({ id: z.string().uuid(), versao: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        if (!["documentos.enviar", "documentos.ler"].every((p) => tem(ctx, p)))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão da central de documentos." });
+        const lista = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))).flat();
+        const f = lista.find((f) => f.id === input.id && f.versao === input.versao);
+        if (!f)
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Ficha alterada ou indisponível. Atualize antes de continuar.",
+          });
+        if (
+          f.autor !== ctx.usuarioId &&
+          f.dados.responsavelId !== ctx.usuarioId &&
+          !tem(ctx, "crm.comercial.configurar")
+        )
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Somente responsável ou gestor pode abrir o dossiê desta ficha.",
+          });
+        const c = f.dados.captacao;
+        if (!c || !["vender", "locar"].includes(f.dados.objetivo))
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Abra uma ficha de captação de venda ou locação.",
+          });
+        if (!ctx.servicos.existe(NOME_SERVICO_DOSSIE_CAPTACAO))
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Central de dossiês não está disponível." });
+        return ctx.servicos.obter<ServicoDossieCaptacao>(NOME_SERVICO_DOSSIE_CAPTACAO).abrir(ctx, {
+          fichaId: f.id,
+          versao: f.versao,
+          empresaId: a.empresa.id,
+          pessoaId: a.pessoaId,
+          jornada: f.dados.objetivo === "vender" ? "captacao_venda" : "captacao_locacao",
+          titulo: `Captação CRM · ${c.codigoImovel || f.id.slice(0, 8)}`,
+          proprietario: {
+            nome: c.proprietarioNome,
+            cpf: c.cpf,
+            rg: c.rg,
+            profissao: c.profissao,
+            telefone: c.proprietarioTelefone,
+            endereco: c.enderecoProprietario,
+          },
+          imovel: {
+            codigoImovel: c.codigoImovel,
+            endereco: c.enderecoPrivado,
+            areaTerreno: c.areaTerreno,
+            areaConstruida: c.areaConstruida,
+            descricao: c.descricaoImovel,
+            ucEnergia: c.energiaUc,
+            ucAgua: c.samaeUc,
+          },
+          valorPretendido: c.valorPretendido,
+          comissaoPct: c.comissaoVendaPct,
+          administracaoPct: c.administracaoPct,
+          primeiroAluguelPct: c.primeiroAluguelPct,
+          renovacaoPct: c.renovacaoPct,
+        });
+      }),
     prepararAutorizacao: procedimentoComPermissao("crm.comercial.gravar")
       .input(base.extend({ id: z.string().uuid(), versao: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
@@ -286,6 +349,10 @@ export function criarRotasFichaCliente(
           empresa: a.empresa,
           pessoaId: a.pessoaId,
           usuarioId: ctx.usuarioId,
+          podeAbrirDossie:
+            ctx.servicos.existe(NOME_SERVICO_DOSSIE_CAPTACAO) &&
+            tem(ctx, "documentos.enviar") &&
+            tem(ctx, "documentos.ler"),
           podeAnexar: !!config?.arquivos?.disponivel() && tem(ctx, "documentos.enviar"),
           podeFinanceiro: tem(ctx, "portal.financeiro"),
           podeGravar:

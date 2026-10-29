@@ -134,6 +134,9 @@ function PainelFicha({
           <h3>
             {objetivos[f.dados.objetivo]} · {etapas[f.dados.etapa ?? "qualificar"]}
           </h3>
+          {p.podeGravar && p.podeAbrirDossie && f.analise.captacao && (
+            <DossieDaFicha empresaId={empresaId} pessoaId={pessoaId} ficha={f} />
+          )}
           <p>
             {f.dados.cidade || "Cidade a confirmar"} · {f.dados.bairros?.join(", ") || "Bairros a confirmar"} ·{" "}
             {f.dados.orcamentoMax ? `Limite ${dinheiro(f.dados.orcamentoMax)}` : "Orçamento a confirmar"}
@@ -961,5 +964,49 @@ function EditorFicha({
         Cancelar edição
       </button>
     </form>
+  );
+}
+
+function DossieDaFicha({ empresaId, pessoaId, ficha }: { empresaId: string; pessoaId: string; ficha: Ficha }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const [resultado, setResultado] = useState<Awaited<ReturnType<typeof api.crm.fichas.abrirDossie.mutate>> | null>(
+    null,
+  );
+  async function preparar() {
+    setOcupado(true);
+    setErro("");
+    setResultado(null);
+    try {
+      setResultado(
+        await api.crm.fichas.abrirDossie.mutate({ empresaId, pessoaId, id: ficha.id, versao: ficha.versao }),
+      );
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <div className="grupo-ajuda">
+      <button type="button" className="plat-botao sec" disabled={ocupado} onClick={() => void preparar()}>
+        {ocupado ? "Conferindo vínculo…" : "Continuar captação no dossiê"}
+      </button>
+      <p>
+        Reutiliza esta ficha e seus arquivos na central de documentos, sem outra leitura por IA. Campos bancários e
+        decisões não são copiados.
+      </p>
+      {erro && <p role="alert">{erro}</p>}
+      {resultado && (
+        <p role="status">
+          {resultado.versaoOrigemDivergente
+            ? "A ficha do CRM mudou desde a criação do dossiê. Compare os dados; suas edições não foram sobrescritas. "
+            : resultado.criado
+              ? "Dossiê criado com dados declarados, aguardando conferência. "
+              : "Dossiê existente localizado. "}
+          <Link to={`/plataforma/documentos?dossie=${resultado.id}`}>Abrir dossiê documental</Link>
+        </p>
+      )}
+    </div>
   );
 }

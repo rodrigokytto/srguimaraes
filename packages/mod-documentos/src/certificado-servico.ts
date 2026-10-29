@@ -74,7 +74,13 @@ export class ServicoCertificados {
     const reg = await this.ler(tenant);
     if (reg) {
       const emCache = this.cache.get(tenant);
-      if (emCache?.sha256 === reg.sha256 && Date.parse(emCache.c.info.validoAte) > this.agora().getTime())
+      if (
+        emCache?.sha256 === reg.sha256 &&
+        [emCache.c.certificado, ...emCache.c.cadeia].every(
+          (cert) =>
+            Date.parse(cert.validFrom) <= this.agora().getTime() && Date.parse(cert.validTo) > this.agora().getTime(),
+        )
+      )
         return emCache.c;
       try {
         const c = carregarCertificado(

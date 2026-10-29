@@ -17,6 +17,7 @@ trap limpar EXIT
 [ "$(docker inspect --format '{{.Config.User}}' "$imagem")" = node ]
 [ "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$imagem")" = "$revisao" ]
 docker run --rm --network none "$imagem" node -e 'const t=require("node:fs").readFileSync("licencas/documentos.txt","utf8");for(const n of ["jpeg-js@0.4.4","pngjs@7.0.0","pdf-lib@1.17.1","pako@1.0.11"])if(!t.includes(n))throw Error("Aviso de licença ausente: "+n)'
+docker run --rm --network none "$imagem" openssl version
 docker network create --internal "$rede" >/dev/null
 docker run -d --name "$banco" --network "$rede" --network-alias postgres \
   -e POSTGRES_PASSWORD=senha-postgres-apenas-ficticia -e POSTGRES_DB=smoke \

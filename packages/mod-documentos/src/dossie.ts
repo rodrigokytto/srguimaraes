@@ -215,6 +215,7 @@ export interface DecisaoDossie {
   em: string;
 }
 export interface Dossie {
+  origemCrm?: { fichaId: string; versao: number; pessoaId: string; empresaId: string };
   id: string;
   empresaId: string | null;
   jornada: Jornada;

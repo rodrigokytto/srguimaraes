@@ -91,7 +91,10 @@ export default function Dossies({ podeEditar, podeDecidir }: { podeEditar: boole
     async () => api.documentos.dossies.listar.query({ incluirArquivados: arquivados }),
     [arquivados],
   );
-  const [aberto, setAberto] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<string | null>(() => {
+    const id = new URLSearchParams(window.location.search).get("dossie");
+    return id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
+  });
   const [criando, setCriando] = useState(false);
   const acao = useAcao();
   if (cat.erro) return <Erro mensagem={cat.erro} tentar={cat.recarregar} />;

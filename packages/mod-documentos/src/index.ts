@@ -3,9 +3,11 @@ import {
   type ContextoPlataforma,
   coletaDocumentoSchema,
   definirModulo,
+  NOME_SERVICO_DOSSIE_CAPTACAO,
   procedimentoComPermissao,
   procedimentoTenant,
   router,
+  type ServicoDossieCaptacao,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -797,6 +799,21 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       router: documentosRouter,
       iniciar({ servicos }) {
         if (!servicos.existe(NOME_SERVICO_DOCUMENTOS)) servicos.registrar(NOME_SERVICO_DOCUMENTOS, situacao);
+        if (!servicos.existe(NOME_SERVICO_DOSSIE_CAPTACAO)) {
+          servicos.registrar<ServicoDossieCaptacao>(NOME_SERVICO_DOSSIE_CAPTACAO, {
+            async abrir(ctx, origem) {
+              if (
+                !ctx.tenantId ||
+                !ctx.usuarioId ||
+                !["documentos.enviar", "documentos.ler", "crm.comercial.gravar"].every(
+                  (p) => ctx.permissoes.has("*") || ctx.permissoes.has(p),
+                )
+              )
+                throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para continuar no dossiê." });
+              return dossies.abrirCaptacao(ctx.tenantId, ctx.usuarioId, origem);
+            },
+          });
+        }
       },
     }),
   };

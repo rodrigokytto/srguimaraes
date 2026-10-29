@@ -612,3 +612,67 @@ describe("preenchimento automático pela leitura dos documentos", () => {
     expect(JSON.stringify(depois.dossie.historico)).not.toContain(dono.cpf);
   });
 });
+
+describe("captação canônica do CRM", () => {
+  it("abre uma única vez, reutiliza arquivos sem reler IA e preserva edições", async () => {
+    let leituras = 0;
+    const { m } = montar({
+      nome: "teste",
+      extrair: async () => {
+        leituras++;
+        return { classificacao: "documento", campos: [] };
+      },
+    });
+    const pessoaId = faker.string.uuid(),
+      empresaId = faker.string.uuid(),
+      fichaId = faker.string.uuid();
+    const doc = await m.servico.enviar(
+      T,
+      "equipe",
+      {
+        pessoaId,
+        empresaId,
+        tipo: "cnh",
+        nomeArquivo: "CNH proprietario.pdf",
+        mime: "application/pdf",
+        coleta: coleta(),
+        processo: { tipo: "venda", id: fichaId },
+      },
+      await pdfImportacao("Fictício"),
+    );
+    const origem = {
+      fichaId,
+      versao: 1,
+      pessoaId,
+      empresaId,
+      jornada: "captacao_venda" as const,
+      titulo: "Captação CRM fictícia",
+      proprietario: { nome: "Pessoa fictícia", cpf: "", rg: "", profissao: "", telefone: "", endereco: "" },
+      imovel: { codigoImovel: "FICTICIO", endereco: "Endereço de teste", descricao: "", ucEnergia: "", ucAgua: "" },
+      valorPretendido: 1234.56,
+    };
+    const resultados = await Promise.all([
+      m.dossies.abrirCaptacao(T, "equipe", origem),
+      m.dossies.abrirCaptacao(T, "equipe", origem),
+    ]);
+    expect(new Set(resultados.map((r) => r.id)).size).toBe(1);
+    expect(resultados.filter((r) => r.criado)).toHaveLength(1);
+    const id = resultados[0]!.id;
+    let d = (await m.dossies.obter(T, id)).dossie;
+    expect(d.documentos.map((v) => v.documentoId)).toContain(doc.documento.id);
+    expect(d.ficha.condicoes.valor).toBe(123456);
+    expect(d.ficha.bancario.banco).toBe("");
+    expect(d.estado).toBe("rascunho");
+    await m.dossies.salvar(T, "equipe", id, d.versaoRegistro, { imovel: { endereco: "Conferido depois" } });
+    const repetido = await m.dossies.abrirCaptacao(T, "equipe", { ...origem, versao: 2 });
+    expect(repetido).toMatchObject({ id, criado: false, versaoOrigemDivergente: true });
+    d = (await m.dossies.obter(T, id)).dossie;
+    expect(d.ficha.imovel.endereco).toBe("Conferido depois");
+    expect(leituras).toBe(0);
+    const outraEmpresa = await m.dossies.abrirCaptacao(T, "equipe", { ...origem, empresaId: faker.string.uuid() });
+    expect(outraEmpresa.id).not.toBe(id);
+    expect((await m.dossies.obter(T, outraEmpresa.id)).dossie.documentos).toHaveLength(0);
+    const outroTenant = await m.dossies.abrirCaptacao(faker.string.uuid(), "equipe", origem);
+    expect(outroTenant.id).not.toBe(id);
+  });
+});
