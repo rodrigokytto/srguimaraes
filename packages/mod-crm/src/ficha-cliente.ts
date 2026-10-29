@@ -75,7 +75,47 @@ export const fichaClienteSchema = z
         captadorId: texto.default(""),
         valorPretendido: valor.optional(),
         encargosConfirmados: z.boolean().default(false),
+        dataCaptacao: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        proprietarioCpf: texto.default(""),
+        proprietarioRg: texto.default(""),
+        proprietarioProfissao: texto.default(""),
+        estadoCivil: z
+          .enum(["a_confirmar", "solteiro", "casado", "uniao_estavel", "divorciado", "viuvo"])
+          .default("a_confirmar"),
+        proprietarioResidencia: z.string().trim().max(500).default(""),
+        possuiConjuge: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
+        conjugeNome: texto.default(""),
+        conjugeCpf: texto.default(""),
+        conjugeRg: texto.default(""),
+        conjugeProfissao: texto.default(""),
+        conjugeContato: texto.default(""),
+        conjugeResidencia: z.string().trim().max(500).default(""),
+        bairroImovel: texto.default(""),
+        referenciaImovel: texto.default(""),
+        descricaoImovel: z.string().trim().max(4000).default(""),
+        proposta: z.string().trim().max(2000).default(""),
+        formaCondominio: z.string().trim().max(500).default(""),
+        formaIptu: z.string().trim().max(500).default(""),
+        declaraRenda: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
+        autorizaDeclaracaoInquilino: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
+        cobraPintura: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
+        pagamentoVenda: z
+          .array(z.enum(["avista", "parcelado", "financiado"]))
+          .max(3)
+          .default([]),
+        comissaoVenda: z.number().min(0).max(100).optional(),
+        comissaoInicial: z.number().min(0).max(100).optional(),
+        taxaAdministracao: z.number().min(0).max(100).optional(),
+        taxaRenovacao: z.number().min(0).max(100).optional(),
+        condicoesRemuneracao: z.string().trim().max(1000).default(""),
+        textoPrivacidade: z.string().trim().max(4000).default(""),
+        autorizacaoModeloRevisado: z.boolean().default(false),
+        qualificacaoIntermediadora: z.string().trim().max(2000).default(""),
       })
+      .strict()
       .optional(),
   })
   .strict()

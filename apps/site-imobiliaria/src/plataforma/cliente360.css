@@ -587,3 +587,81 @@
 .c360-assistente [role="status"]:empty {
   display: none;
 }
+
+.captacao-campos label,
+.captacao-upload label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.captacao-campos input,
+.captacao-campos select,
+.captacao-campos textarea,
+.captacao-upload input,
+.captacao-upload select {
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px;
+  font: inherit;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+}
+.captacao-campos input[type="checkbox"] {
+  width: auto;
+}
+.captacao-campos details {
+  border-top: 1px solid var(--p-borda);
+  padding: 12px 0;
+}
+.captacao-campos summary,
+.captacao-documentos summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.captacao-documentos {
+  margin: 16px 0;
+  padding: 16px;
+  background: var(--p-fundo, #f5f7f4);
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.captacao-minuta {
+  position: fixed;
+  inset: 4vh 0;
+  width: min(90vw, 800px);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 24px;
+  z-index: 100;
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax #0008;
+}
+.captacao-minuta p {
+  white-space: pre-wrap;
+}
+@media print {
+  body:has(.captacao-minuta) * {
+    visibility: hidden;
+  }
+  body .captacao-minuta,
+  body .captacao-minuta * {
+    visibility: visible;
+  }
+  body .captacao-minuta {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  body .captacao-minuta .captacao-nao-imprimir,
+  body .captacao-minuta .captacao-nao-imprimir * {
+    display: none;
+  }
+}

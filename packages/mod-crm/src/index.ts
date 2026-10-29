@@ -539,6 +539,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
       "crm.ficha.atualizada",
       "crm.ficha.interacao",
       "crm.ficha.organizada",
+      "crm.ficha.autorizacao_preparada",
     ],
     router: roteador,
     ferramentas: [

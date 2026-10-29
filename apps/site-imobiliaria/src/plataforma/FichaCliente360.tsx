@@ -4,7 +4,9 @@ import { api, mensagemErro } from "../lib/api";
 import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
 import AssistenteCliente360 from "./AssistenteCliente360";
+import CamposCaptacao from "./CamposCaptacao";
 import { Carregando, Erro } from "./comum";
+import DocumentosCaptacao from "./DocumentosCaptacao";
 
 type Painel = Awaited<ReturnType<typeof api.crm.fichas.painel.query>>;
 type Ficha = Painel["fichas"][number];
@@ -28,8 +30,10 @@ const etapas = {
 export default function FichaCliente360({
   pessoaId,
   empresas,
+  cadastro,
 }: {
   pessoaId: string;
+  cadastro: { nome: string; documento: string | null };
   empresas: { empresaId: string; empresaNome: string; empresaTipo: string }[];
 }) {
   const [empresa, setEmpresa] = useState(
@@ -53,14 +57,22 @@ export default function FichaCliente360({
         </select>
       </label>
       {empresa ? (
-        <PainelFicha key={`${pessoaId}:${empresa}`} empresaId={empresa} pessoaId={pessoaId} />
+        <PainelFicha key={`${pessoaId}:${empresa}`} empresaId={empresa} pessoaId={pessoaId} cadastro={cadastro} />
       ) : (
         <p>É necessário vínculo confirmado com a empresa para abrir a ficha.</p>
       )}
     </section>
   );
 }
-function PainelFicha({ empresaId, pessoaId }: { empresaId: string; pessoaId: string }) {
+function PainelFicha({
+  empresaId,
+  pessoaId,
+  cadastro,
+}: {
+  empresaId: string;
+  pessoaId: string;
+  cadastro: { nome: string; documento: string | null };
+}) {
   const r = useCarregar(() => api.crm.fichas.painel.query({ empresaId, pessoaId }), [empresaId, pessoaId]);
   const [editor, setEditor] = useState<Ficha | "novo" | null>(null);
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
@@ -80,6 +92,7 @@ function PainelFicha({ empresaId, pessoaId }: { empresaId: string; pessoaId: str
           key={typeof editor === "string" ? "novo" : `${editor.id}:${editor.versao}`}
           ficha={editor === "novo" ? undefined : editor}
           painel={p}
+          cadastro={cadastro}
           aoSalvar={() => {
             setEditor(null);
             r.recarregar();
@@ -182,6 +195,9 @@ function PainelFicha({ empresaId, pessoaId }: { empresaId: string; pessoaId: str
             <button type="button" className="plat-botao sec" onClick={() => setEditor(f)}>
               Editar ficha e próxima ação
             </button>
+          )}
+          {f.checklistCaptacao.aplicavel && (
+            <DocumentosCaptacao ficha={f} empresaId={empresaId} pessoaId={pessoaId} podeGravar={p.podeGravar} />
           )}
           <HistoricoFicha empresaId={empresaId} pessoaId={pessoaId} id={f.id} />
           <small>
@@ -319,11 +335,13 @@ function HistoricoDados(props: { empresaId: string; pessoaId: string; id: string
 function EditorFicha({
   ficha,
   painel,
+  cadastro,
   aoSalvar,
   cancelar,
 }: {
   ficha?: Ficha;
   painel: Painel;
+  cadastro: { nome: string; documento: string | null };
   aoSalvar: () => void;
   cancelar: () => void;
 }) {
@@ -348,7 +366,14 @@ function EditorFicha({
     [previa, setPrevia] = useState<ReturnType<typeof extrairPreviaFicha> | null>(null),
     [nomeArquivo, setNomeArquivo] = useState("");
   const [origem, setOrigem] = useState<"pdf" | "texto" | "json">("texto");
-  const mudar = <K extends keyof Dados>(k: K, v: Dados[K]) => setD((atual) => ({ ...atual, [k]: v }));
+  const mudar = <K extends keyof Dados>(k: K, v: Dados[K]) =>
+    setD((atual) => {
+      const novo = { ...atual, [k]: v };
+      if (atual.captacao?.autorizacaoModeloRevisado && ["captacao", "objetivo", "cidade"].includes(k)) {
+        novo.captacao = { ...novo.captacao, autorizacaoModeloRevisado: false };
+      }
+      return novo;
+    });
   const numero = (k: "orcamentoMin" | "orcamentoMax" | "quartosMin" | "vagasMin" | "areaMin", rotulo: string) => (
     <label>
       {rotulo}
@@ -404,7 +429,10 @@ function EditorFicha({
       ...c,
       origem,
       referenciaOrigem: nomeArquivo,
-      captacao: c.captacao ? { ...atual.captacao, ...c.captacao } : atual.captacao,
+      captacao:
+        c.captacao || atual.captacao
+          ? { ...atual.captacao, ...c.captacao, autorizacaoModeloRevisado: false }
+          : undefined,
     }));
     setPrevia(null);
   };
@@ -580,6 +608,36 @@ function EditorFicha({
       {["vender", "locar"].includes(d.objetivo) && (
         <fieldset disabled={ocupado}>
           <legend>Captação do imóvel — uso interno da equipe</legend>
+          <button
+            type="button"
+            className="plat-botao sec"
+            onClick={() =>
+              mudar("captacao", {
+                ...d.captacao,
+                proprietarioNome: d.captacao?.proprietarioNome || cadastro.nome,
+                proprietarioCpf:
+                  d.captacao?.proprietarioCpf ||
+                  (cadastro.documento?.replace(/\D/g, "").length === 11 ? cadastro.documento : ""),
+                dataCaptacao:
+                  d.captacao?.dataCaptacao ||
+                  new Intl.DateTimeFormat("en-CA", {
+                    timeZone: "America/Cuiaba",
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                  }).format(new Date()),
+                captadorId:
+                  d.captacao?.captadorId || painel.responsaveis.find((r) => r.id === d.responsavelId)?.nome || "",
+              })
+            }
+          >
+            Preencher dados disponíveis do cadastro 360
+          </button>
+          <p>
+            Preenche apenas campos vazios. Confira se o cliente é o proprietário; nenhum dado é considerado validado por
+            esta ação.
+          </p>
+          <CamposCaptacao empresa={painel.empresa.nome} dados={d} mudar={(c) => mudar("captacao", c)} />
           {(
             [
               ["proprietarioNome", "Nome do proprietário"],

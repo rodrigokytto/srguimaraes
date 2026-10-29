@@ -1,5 +1,6 @@
 import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { checklistCaptacao } from "./captacao.ts";
 import { analisarFicha, type DadosFicha, type FichaCliente, type OfertaFicha } from "./ficha-cliente.ts";
 
 const titulos = {
@@ -16,8 +17,8 @@ export function planejarFicha(dados: DadosFicha, ofertas: OfertaFicha[], agora: 
   if (analise.encerrada) return [];
   const acoes: { codigo: Codigo; titulo: string; motivo: string }[] = [];
   const adicionar = (codigo: Codigo, motivo: string) => acoes.push({ codigo, titulo: titulos[codigo], motivo });
-  if (analise.perguntas.length)
-    adicionar("qualificar", `${analise.perguntas.length} critérios ainda precisam de confirmação.`);
+  const pendencias = analise.captacao ? checklistCaptacao(dados).faltantes.length : analise.perguntas.length;
+  if (pendencias) adicionar("qualificar", `${pendencias} informações ainda precisam de confirmação.`);
   if (analise.captacao && (dados.captacao?.matricula !== "conferida" || dados.captacao?.autorizacao !== "conferida"))
     adicionar("documentos", "Documentação ou autorização ainda não conferida.");
   if (analise.acaoVencida) adicionar("prazo", "O prazo registrado já venceu.");

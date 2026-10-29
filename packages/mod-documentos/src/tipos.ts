@@ -10,6 +10,9 @@ export const TIPOS_DOCUMENTO = [
   "matricula_imovel",
   "certidao",
   "contrato",
+  "comprovante_bancario",
+  "foto_imovel",
+  "foto_medidor",
   "outros",
 ] as const;
 export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
@@ -87,6 +90,19 @@ export const DEFINICAO_TIPO: Record<TipoDocumento, DefinicaoTipo> = {
     categoria: "juridico",
     retencaoAnos: 10,
     campos: ["partes", "objeto", "data_assinatura"],
+  },
+  comprovante_bancario: {
+    rotulo: "Dados bancários para repasse de aluguel",
+    categoria: "financeiro",
+    retencaoAnos: 5,
+    campos: ["titular", "banco", "agencia", "conta", "pix"],
+  },
+  foto_imovel: { rotulo: "Foto do imóvel", categoria: "imovel", retencaoAnos: 1, campos: [] },
+  foto_medidor: {
+    rotulo: "Foto do medidor de energia",
+    categoria: "imovel",
+    retencaoAnos: 1,
+    campos: ["unidade_consumidora"],
   },
   outros: { rotulo: "Outros", categoria: "outros", retencaoAnos: 1, campos: [] },
 };

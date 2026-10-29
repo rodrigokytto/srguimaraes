@@ -420,4 +420,15 @@ describe("extrator pelo CerebroIA", () => {
       }),
     ).rejects.toThrow("legível");
   });
+  it("dados bancários da captação têm acesso financeiro e não aparecem no resumo", async () => {
+    const { chamar } = montar({ antivirus: antivirusFalso });
+    const c = chamar(TUDO);
+    const { documento } = await c.enviar(envio(faker.string.uuid(), { tipo: "comprovante_bancario" }));
+    await expect(chamar(["documentos.ler"]).detalhar({ id: documento.id })).rejects.toThrow();
+    await expect(
+      chamar(["documentos.ler", "documentos.revisar"]).detalhar({ id: documento.id }),
+    ).resolves.toHaveProperty("id", documento.id);
+    const lista = await c.listar({ pessoaId: documento.pessoaId });
+    expect(lista[0]).not.toHaveProperty("campos");
+  });
 });

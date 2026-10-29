@@ -415,7 +415,11 @@ function PerfilCliente({ resumo }: { resumo: Resumo }) {
       <section role="tabpanel" id={`painel-c360-${aba}`} aria-labelledby={`aba-c360-${aba}`} className="c360-painel">
         {aba === "ficha" && (
           <Suspense fallback={<Carregando texto="Abrindo ficha comercial…" />}>
-            <FichaCliente360 pessoaId={p.pessoa.id} empresas={empresas} />
+            <FichaCliente360
+              pessoaId={p.pessoa.id}
+              empresas={empresas}
+              cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
+            />
           </Suspense>
         )}
         {aba === "geral" && (

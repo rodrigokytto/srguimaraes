@@ -177,4 +177,32 @@ describe("rotina interna do assistente", () => {
     expect(contexto).not.toContain("UC-FICTICIA");
     expect(contexto).not.toContain(P);
   });
+  it("minuta exige preenchimento, versão atual, vínculo e permissão", async () => {
+    const { chamar } = montar();
+    const c = chamar();
+    const base = { empresaId: E, pessoaId: P };
+    const f = await c.salvar({ ...base, chave: randomUUID(), versao: 0, dados: dados() });
+    await expect(c.prepararAutorizacao({ ...base, id: f.id, versao: 1 })).rejects.toThrow("Complete");
+    const dadosCompletos = {
+      ...dados(),
+      captacao: {
+        ...dados().captacao,
+        proprietarioCpf: "00000000000",
+        proprietarioRg: "RG fictício",
+        valorPretendido: 1000,
+        comissaoInicial: 100,
+        taxaAdministracao: 10,
+        taxaRenovacao: 5,
+        qualificacaoIntermediadora: "Empresa fictícia",
+        textoPrivacidade: "Texto fictício revisado",
+        autorizacaoModeloRevisado: true,
+      },
+    };
+    const revisada = await c.salvar({ ...base, chave: f.id, versao: 1, dados: dadosCompletos });
+    await expect(c.prepararAutorizacao({ ...base, id: f.id, versao: 1 })).rejects.toThrow("alterada");
+    const minuta = await c.prepararAutorizacao({ ...base, id: f.id, versao: revisada.versao });
+    expect(minuta.assinada).toBe(false);
+    await expect(chamar(["crm.comercial.ler"]).prepararAutorizacao({ ...base, id: f.id, versao: 2 })).rejects.toThrow();
+    await expect(c.prepararAutorizacao({ ...base, empresaId: P, id: f.id, versao: 2 })).rejects.toThrow();
+  });
 });

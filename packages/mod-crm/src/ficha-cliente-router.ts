@@ -14,6 +14,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { AssistenteFicha } from "./assistente-ficha.ts";
+import { checklistCaptacao, prepararMinuta } from "./captacao.ts";
 import { NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import {
   analisarFicha,
@@ -59,6 +60,34 @@ export function criarRotasFichaCliente(
     config?.ordenar && tem(ctx, "ia.usar") ? (prompt: string) => config!.ordenar!(ctx, empresaId, prompt) : undefined;
   const entradaEmpresaAssistente = base.extend({ habilitado: z.boolean() });
   return router({
+    prepararAutorizacao: procedimentoComPermissao("crm.comercial.gravar")
+      .input(base.extend({ id: z.string().uuid(), versao: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        const lista = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))).flat();
+        const f = lista.find((f) => f.id === input.id && f.versao === input.versao);
+        if (!f)
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Ficha alterada ou indisponível. Atualize antes de gerar.",
+          });
+        let minuta: ReturnType<typeof prepararMinuta>;
+        try {
+          minuta = prepararMinuta(f.dados, a.empresa.nome, f.versao);
+        } catch {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Complete os campos essenciais indicados no checklist antes de gerar a minuta.",
+          });
+        }
+        await ctx.eventos.publicar("crm.ficha.autorizacao_preparada", ctx.tenantId, {
+          empresaId: a.empresa.id,
+          fichaId: f.id,
+          versao: f.versao,
+        });
+        return minuta;
+      }),
+
     configurarAssistente: procedimentoComPermissao("crm.comercial.configurar")
       .input(entradaEmpresaAssistente)
       .mutation(async ({ ctx, input }) => {
@@ -226,6 +255,7 @@ export function criarRotasFichaCliente(
                     : `Pode preparar abordagem pelo canal e horário combinados (${f.dados.horarioContato || "horário a confirmar"}); confira disponibilidade antes do envio.`;
             return {
               ...f,
+              checklistCaptacao: checklistCaptacao(f.dados),
               analise,
               momentoContato: momento,
               podePrepararContato: !agendado && !analise.encerrada && f.dados.consentimentoContato && contato.permitido,
