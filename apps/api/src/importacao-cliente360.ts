@@ -7,6 +7,8 @@
  *
  * Nada de dado pessoal sai daqui: o resumo traz só contagens, motivos e números de linha.
  */
+import { createReadStream } from "node:fs";
+import { createInterface } from "node:readline";
 import { type Banco, comTenant } from "@plataforma/db";
 import { ArmazemPessoasPostgres, entradaRegistro, ServicoCliente360 } from "@plataforma/mod-pessoas";
 
@@ -28,6 +30,17 @@ export interface ResumoImportacao {
   eventos: Record<string, number>;
   rejeitados: Record<string, { quantidade: number; linhas: number[] }>;
   porSistema: Record<string, { lidos: number; gravados: number; rejeitados: number }>;
+}
+
+/**
+ * Lê um arquivo JSONL linha a linha. O iterador é criado na hora: assim o readline guarda as linhas até
+ * serem consumidas. Sem isso, um arquivo lido por inteiro enquanto a transação da simulação abre perdia
+ * as linhas e o laço esperava para sempre (sessão parada em "idle in transaction").
+ */
+export function lerArquivoJsonl(caminho: string): AsyncIterable<string> {
+  const leitor = createInterface({ input: createReadStream(caminho, "utf8"), crlfDelay: Number.POSITIVE_INFINITY });
+  const iterador = leitor[Symbol.asyncIterator]();
+  return { [Symbol.asyncIterator]: () => iterador };
 }
 
 /** Valida uma linha do arquivo. O motivo nunca repete valores da linha, só o caminho do campo. */

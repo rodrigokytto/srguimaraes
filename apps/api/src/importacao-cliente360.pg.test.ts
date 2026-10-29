@@ -1,12 +1,13 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import type { Banco } from "@plataforma/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { executarImportacao } from "./importacao-cliente360.ts";
+import { executarImportacao, lerArquivoJsonl } from "./importacao-cliente360.ts";
 
 const TENANT = "00000000-0000-4000-8000-0000000000b1";
 const OUTRO_TENANT = "00000000-0000-4000-8000-0000000000b2";
@@ -99,4 +100,16 @@ describe("Importação em lote do Cliente 360 no Postgres (PGlite + migrations +
     expect(repetida.resumo.atualizados).toBe(2);
     expect(await totalCadastros(TENANT)).toBe(2);
   });
+
+  it("simular lê o arquivo inteiro mesmo quando ele termina antes de a transação abrir", async () => {
+    const pasta = mkdtempSync(join(tmpdir(), "c360-"));
+    const arquivo = join(pasta, "entrada.jsonl");
+    writeFileSync(arquivo, `${[cadastro("a1"), cadastro("a2"), cadastro("a3")].join("\n")}\n`);
+    const linhas = lerArquivoJsonl(arquivo);
+    // Dá tempo de o arquivo ser lido por inteiro antes de a importação começar (o que travava a simulação).
+    await new Promise((r) => setTimeout(r, 50));
+    const r = await executarImportacao({ banco, tenantId: TENANT, linhas, modo: "simular", autor: "importacao:teste" });
+    expect(r.resumo.linhas).toBe(3);
+    expect(r.resumo.gravados).toBe(3);
+  }, 15_000);
 });

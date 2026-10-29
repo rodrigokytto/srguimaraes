@@ -10,10 +10,8 @@
  *
  * Imprime só contagens e números de linha: nunca conexão, credencial ou dado de pessoa.
  */
-import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
 import { conectar } from "@plataforma/db";
-import { executarImportacao, type ModoImportacao } from "./importacao-cliente360.ts";
+import { executarImportacao, lerArquivoJsonl, type ModoImportacao } from "./importacao-cliente360.ts";
 
 /** Erro de configuração: a mensagem é segura de exibir (não cita conexão nem dado de pessoa). */
 class ErroConfiguracao extends Error {}
@@ -42,7 +40,7 @@ try {
   const cfg = configuracao();
   const conexao = conectar(cfg.url);
   pool = conexao.pool;
-  const linhas = createInterface({ input: createReadStream(cfg.arquivo, "utf8"), crlfDelay: Number.POSITIVE_INFINITY });
+  const linhas = lerArquivoJsonl(cfg.arquivo);
   const inicio = Date.now();
   const resultado = await executarImportacao({
     banco: conexao.banco,
