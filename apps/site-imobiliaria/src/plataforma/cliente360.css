@@ -558,3 +558,32 @@
 .c360-ficha-editor fieldset > section {
   grid-column: 1 / -1;
 }
+
+.c360-assistente-tarefas {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style-position: inside;
+}
+.c360-assistente-tarefas > li {
+  padding: 16px;
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  background: var(--p-fundo, #f5f7f4);
+  overflow-wrap: anywhere;
+}
+.c360-assistente details {
+  margin-top: 12px;
+}
+.c360-assistente summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.c360-assistente .plat-botao {
+  white-space: normal;
+  text-align: left;
+}
+.c360-assistente [role="status"]:empty {
+  display: none;
+}

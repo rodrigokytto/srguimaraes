@@ -325,13 +325,15 @@ type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "h
 function PerfilCliente({ resumo }: { resumo: Resumo }) {
   const { id = "" } = useParams();
   const perfil = useCarregar(async () => api.pessoas.clientes.perfil.query({ pessoaId: id }), [id]);
-  const [aba, setAba] = useState<Aba>("geral");
+  const [abaEscolhida, setAba] = useState<Aba | null>(null);
   if (perfil.erro) return <Erro mensagem={perfil.erro} tentar={perfil.recarregar} />;
   if (!perfil.dados) return <Carregando texto="Abrindo o perfil…" />;
   const p = perfil.dados;
   // Pessoa unida a outra: o id antigo redireciona para o id que ficou.
   if (p.redirecionadoDe && p.pessoa.id !== id) return <Navigate to={`${BASE}/${p.pessoa.id}`} replace />;
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
+  const aba =
+    abaEscolhida ?? (empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo)) ? "ficha" : "geral");
   const abas: [Aba, string][] = [
     ["geral", "Visão geral"],
     ["ficha", "Ficha e oportunidades"],

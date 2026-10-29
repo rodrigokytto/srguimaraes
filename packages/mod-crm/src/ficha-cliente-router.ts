@@ -5,9 +5,15 @@ import {
   type ServicoConsentimentos,
   type ServicoIdentidade,
 } from "@plataforma/mod-core";
-import { type ContextoPlataforma, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import {
+  type ContextoPlataforma,
+  type FerramentaAgente,
+  procedimentoComPermissao,
+  router,
+} from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { AssistenteFicha } from "./assistente-ficha.ts";
 import { NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import {
   analisarFicha,
@@ -22,6 +28,7 @@ import type { ConfigNegocios } from "./negocios-router.ts";
 type Ctx = ContextoPlataforma & { tenantId: string };
 export interface ConfigFichaCliente {
   acesso: ConfigNegocios;
+  ordenar?: (ctx: Ctx, empresaId: string, prompt: string) => Promise<{ texto: string; bloqueado?: boolean }>;
   ofertas: (ctx: Ctx, empresaId: string) => Promise<OfertaFicha[]>;
 }
 export function criarRotasFichaCliente(
@@ -29,6 +36,7 @@ export function criarRotasFichaCliente(
   config: ConfigFichaCliente | undefined,
   agora = () => new Date(),
 ) {
+  const assistente = new AssistenteFicha(repo, agora);
   const fichas = new FichasCliente(repo, agora),
     base = z.object({ empresaId: z.string().uuid(), pessoaId: z.string().uuid() });
   const tem = (ctx: Ctx, p: string) => ctx.permissoes.has("*") || ctx.permissoes.has(p);
@@ -47,7 +55,69 @@ export function criarRotasFichaCliente(
       throw new TRPCError({ code: "FORBIDDEN", message: "A edição exige acesso aos dados completos do cliente." });
     return { empresa, pessoaId, aliases: identidade?.aliases ?? [pessoaId] };
   }
+  const ordenar = (ctx: Ctx, empresaId: string) =>
+    config?.ordenar && tem(ctx, "ia.usar") ? (prompt: string) => config!.ordenar!(ctx, empresaId, prompt) : undefined;
+  const entradaEmpresaAssistente = base.extend({ habilitado: z.boolean() });
   return router({
+    configurarAssistente: procedimentoComPermissao("crm.comercial.configurar")
+      .input(entradaEmpresaAssistente)
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        return assistente.configurar(ctx.tenantId, a.empresa.id, ctx.usuarioId ?? "equipe", input.habilitado);
+      }),
+    organizar: procedimentoComPermissao("crm.comercial.gravar")
+      .input(base)
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        const lista = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))).flat();
+        const ofertas = await config!.ofertas(ctx, a.empresa.id);
+        const resultados = [];
+        for (const f of lista.slice(0, 20)) {
+          resultados.push(
+            await assistente.organizar(
+              ctx.tenantId,
+              a.empresa.id,
+              f.pessoaId,
+              ctx.usuarioId ?? "equipe",
+              f,
+              ofertas,
+              ordenar(ctx, a.empresa.id),
+            ),
+          );
+          await repo.transacao(ctx.tenantId, (tx) =>
+            tx.salvar("assistente_ficha_execucao", f.id, a.empresa.id, {
+              pessoaId: f.pessoaId,
+              estado: "concluida",
+              em: agora().toISOString(),
+              versao: f.versao,
+            }),
+          );
+        }
+        await ctx.eventos.publicar("crm.ficha.organizada", ctx.tenantId, {
+          empresaId: a.empresa.id,
+          pessoaId: a.pessoaId,
+          fichas: resultados.length,
+        });
+        return { resultados, parcial: lista.length > 20, enviosExecutados: false as const };
+      }),
+    concluirTarefa: procedimentoComPermissao("crm.comercial.gravar")
+      .input(base.extend({ id: z.string().min(1).max(150) }))
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        const tarefas = (
+          await Promise.all(a.aliases.map((p) => assistente.tarefas(ctx.tenantId, a.empresa.id, p)))
+        ).flat();
+        const tarefa = tarefas.find((t) => t.id === input.id);
+        if (!tarefa) throw new TRPCError({ code: "NOT_FOUND", message: "Tarefa indisponível." });
+        return assistente.concluir(
+          ctx.tenantId,
+          a.empresa.id,
+          tarefa.pessoaId,
+          ctx.usuarioId ?? "equipe",
+          tarefa.id,
+          tem(ctx, "crm.comercial.configurar"),
+        );
+      }),
     fila: procedimentoComPermissao("crm.comercial.ler")
       .input(z.object({ empresaId: z.string().uuid() }))
       .query(async ({ ctx, input }) => {
@@ -118,6 +188,22 @@ export function criarRotasFichaCliente(
         if (!baseContato)
           contato = { permitido: false, motivo: "Confirmar a base de atendimento no Cliente 360 antes de abordar." };
         return {
+          assistente: {
+            ...(await assistente.configuracao(ctx.tenantId, a.empresa.id)),
+            iaDisponivel: !!ordenar(ctx, a.empresa.id),
+            podeConfigurar: tem(ctx, "crm.comercial.configurar"),
+            tarefas: (
+              await Promise.all(a.aliases.map((p) => assistente.tarefas(ctx.tenantId, a.empresa.id, p)))
+            ).flat(),
+            execucoes: (
+              await repo.transacao(ctx.tenantId, (tx) =>
+                tx.listar<{ pessoaId: string; estado: string; em: string; versao: number }>(
+                  "assistente_ficha_execucao",
+                  a.empresa.id,
+                ),
+              )
+            ).filter((x) => a.aliases.includes(x.pessoaId)),
+          },
           interacoes: (await Promise.all(a.aliases.map((p) => fichas.interacoes(ctx.tenantId, a.empresa.id, p))))
             .flat()
             .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm))
@@ -192,7 +278,32 @@ export function criarRotasFichaCliente(
           empresaId: a.empresa.id,
           versao: f.versao,
         });
-        return f;
+        let automacao: "desativada" | "concluida" | "aguarda_retentativa" = "desativada";
+        if ((await assistente.configuracao(ctx.tenantId, a.empresa.id)).habilitado) {
+          try {
+            await assistente.organizar(
+              ctx.tenantId,
+              a.empresa.id,
+              f.pessoaId,
+              ctx.usuarioId ?? "equipe",
+              f,
+              await config!.ofertas(ctx, a.empresa.id),
+              ordenar(ctx, a.empresa.id),
+            );
+            automacao = "concluida";
+          } catch {
+            automacao = "aguarda_retentativa";
+          }
+          await repo.transacao(ctx.tenantId, (tx) =>
+            tx.salvar("assistente_ficha_execucao", f.id, a.empresa.id, {
+              pessoaId: f.pessoaId,
+              estado: automacao,
+              em: agora().toISOString(),
+              versao: f.versao,
+            }),
+          );
+        }
+        return { ...f, automacao };
       }),
     registrarInteracao: procedimentoComPermissao("crm.comercial.gravar")
       .input(base.extend({ dados: interacaoFichaSchema }))
@@ -226,4 +337,22 @@ export function criarRotasFichaCliente(
         ).flat();
       }),
   });
+}
+
+export function criarFerramentaAssistenteFicha(
+  repo: RepositorioRegistros,
+  config: ConfigFichaCliente | undefined,
+  agora?: () => Date,
+): FerramentaAgente {
+  const entrada = z.object({ empresaId: z.string().uuid(), pessoaId: z.string().uuid() });
+  return {
+    nome: "crm_organizar_atendimento",
+    descricao:
+      "Organiza fichas autorizadas e cria tarefas internas versionadas. Não altera cadastro, funil ou responsável, não envia mensagens e não decide crédito.",
+    entrada,
+    permissao: "crm.comercial.gravar",
+    efeitoColateral: true,
+    executar: (ctx, input) =>
+      criarRotasFichaCliente(repo, config, agora).createCaller(ctx).organizar(entrada.parse(input)),
+  };
 }

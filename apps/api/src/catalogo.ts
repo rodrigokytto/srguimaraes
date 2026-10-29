@@ -710,6 +710,10 @@ export const moduloCrm = criarModuloCrm({
     resolverEmpresa,
   }),
   fichaCliente: {
+    ordenar: temIA
+      ? (ctx, empresaId, prompt) =>
+          ia.cerebro.executar({ tenantId: ctx.tenantId, empresaId, tarefa: "copiloto", prompt })
+      : undefined,
     acesso: configurarNegocios({
       imobiliaria,
       construtora,

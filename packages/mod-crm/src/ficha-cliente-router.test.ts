@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
-import { describe, expect, it } from "vitest";
-import { criarRotasFichaCliente } from "./ficha-cliente-router.ts";
+import { describe, expect, it, vi } from "vitest";
+import { type ConfigFichaCliente, criarRotasFichaCliente } from "./ficha-cliente-router.ts";
 
 const T = "00000000-0000-4000-8000-000000000101",
   E = "00000000-0000-4000-8000-000000000102",
@@ -23,7 +23,7 @@ const dados = () => ({
     samaeUc: "UC-FICTICIA-SAMAE",
   },
 });
-function montar() {
+function montar(ordenar?: ConfigFichaCliente["ordenar"]) {
   const servicos = new RegistroServicos(),
     eventos = new BarramentoMemoria(),
     repo = new RegistrosMemoria();
@@ -37,6 +37,7 @@ function montar() {
         fontes: async () => [],
       },
       ofertas: async () => [],
+      ordenar,
     },
     () => new Date(em),
   );
@@ -125,5 +126,55 @@ describe("ficha 360 autorizada e histórico de atendimento", () => {
     expect(fila.itens).toHaveLength(1);
     expect(JSON.stringify(fila)).not.toContain("UC-FICTICIA");
     await expect(c.fila({ empresaId: P })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
+describe("rotina interna do assistente", () => {
+  it("só executa automaticamente após habilitação explícita e não duplica tarefas", async () => {
+    const { chamar } = montar();
+    const c = chamar(),
+      entrada = { empresaId: E, pessoaId: P, chave: randomUUID(), versao: 0, dados: dados() };
+    await c.salvar(entrada);
+    expect((await c.painel({ empresaId: E, pessoaId: P })).assistente.tarefas).toHaveLength(0);
+    await c.configurarAssistente({ empresaId: E, pessoaId: P, habilitado: true });
+    await c.salvar({ ...entrada, versao: 1 });
+    const p = await c.painel({ empresaId: E, pessoaId: P });
+    expect(p.assistente.habilitado).toBe(true);
+    expect(p.assistente.tarefas.length).toBeGreaterThan(0);
+    await c.organizar({ empresaId: E, pessoaId: P });
+    expect((await c.painel({ empresaId: E, pessoaId: P })).assistente.tarefas).toHaveLength(
+      p.assistente.tarefas.length,
+    );
+    expect(p.enviosExecutados).toBe(false);
+  });
+  it("leitura não permite organizar nem configurar e outra empresa não enxerga tarefas", async () => {
+    const { chamar } = montar();
+    const leitor = chamar(["crm.comercial.ler", "pessoas.ler", "pessoas.ver_dados_completos"]);
+    await expect(leitor.organizar({ empresaId: E, pessoaId: P })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(leitor.configurarAssistente({ empresaId: E, pessoaId: P, habilitado: true })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(chamar().organizar({ empresaId: P, pessoaId: P })).rejects.toThrow();
+  });
+  it("só chama o Cérebro com permissão de IA e contexto mínimo", async () => {
+    const modelo = vi.fn(
+      async (_ctx: Parameters<NonNullable<ConfigFichaCliente["ordenar"]>>[0], _empresa: string, prompt: string) => {
+        const contexto = JSON.parse(prompt.split("Contexto: ")[1]!);
+        return { texto: JSON.stringify({ ordem: contexto.acoes }), bloqueado: false };
+      },
+    );
+    const { chamar } = montar(modelo);
+    const base = { empresaId: E, pessoaId: P };
+    await chamar().salvar({ ...base, chave: randomUUID(), versao: 0, dados: dados() });
+    const permissoes = ["crm.comercial.gravar", "pessoas.ler", "pessoas.ver_dados_completos"];
+    await chamar(permissoes).organizar(base);
+    expect(modelo).not.toHaveBeenCalled();
+    const r = await chamar([...permissoes, "ia.usar"]).organizar(base);
+    expect(r.resultados[0]?.origem).toBe("ia");
+    expect(modelo).toHaveBeenCalledTimes(1);
+    const contexto = modelo.mock.calls[0]![2];
+    expect(contexto).not.toContain("Proprietário fictício");
+    expect(contexto).not.toContain("UC-FICTICIA");
+    expect(contexto).not.toContain(P);
   });
 });

@@ -28,7 +28,11 @@ import { AndamentosCreditoCrm } from "./andamento-credito.ts";
 import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import { fechamentoRouter } from "./fechamento.ts";
 import type { InteracaoFicha } from "./ficha-cliente.ts";
-import { type ConfigFichaCliente, criarRotasFichaCliente } from "./ficha-cliente-router.ts";
+import {
+  type ConfigFichaCliente,
+  criarFerramentaAssistenteFicha,
+  criarRotasFichaCliente,
+} from "./ficha-cliente-router.ts";
 import { CentralNegocios } from "./negocios.ts";
 import { type ConfigNegocios, criarRotasNegocios } from "./negocios-router.ts";
 import { exigeConsentimentoGrupo } from "./regras.ts";
@@ -534,9 +538,15 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
       "crm.oportunidade.movida",
       "crm.ficha.atualizada",
       "crm.ficha.interacao",
+      "crm.ficha.organizada",
     ],
     router: roteador,
-    ferramentas: [negocios.ferramenta, ferramentaPodeContatar, ferramentaRegistrarInteresse],
+    ferramentas: [
+      negocios.ferramenta,
+      ferramentaPodeContatar,
+      ferramentaRegistrarInteresse,
+      criarFerramentaAssistenteFicha(comercialRepositorio, config.fichaCliente, config.agora),
+    ],
     iniciar(d) {
       deps = d;
       d.servicos.registrar("crm.acoes.comerciais", { atualizar, empresas });

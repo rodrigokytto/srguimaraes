@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
+import AssistenteCliente360 from "./AssistenteCliente360";
 import { Carregando, Erro } from "./comum";
 
 type Painel = Awaited<ReturnType<typeof api.crm.fichas.painel.query>>;
@@ -67,6 +68,7 @@ function PainelFicha({ empresaId, pessoaId }: { empresaId: string; pessoaId: str
   const p = r.dados;
   return (
     <>
+      <AssistenteCliente360 key={`${p.pessoaId}:${p.empresa.id}`} painel={p} atualizar={r.recarregar} />
       <p>As opções são recalculadas ao abrir ou atualizar esta ficha. Nenhuma mensagem é enviada por esta tela.</p>
       {p.podeGravar && (
         <button className="plat-botao" type="button" onClick={() => setEditor("novo")}>
@@ -85,7 +87,10 @@ function PainelFicha({ empresaId, pessoaId }: { empresaId: string; pessoaId: str
           cancelar={() => setEditor(null)}
         />
       )}
-      <InteracoesCliente painel={p} recarregar={r.recarregar} />
+      <details>
+        <summary>Registrar ou consultar atendimentos ({p.interacoes.length})</summary>
+        <InteracoesCliente painel={p} recarregar={r.recarregar} />
+      </details>
       {!p.fichas.length && (
         <p>Nenhuma ficha registrada. Cadastre o que este cliente procura ou o imóvel que deseja oferecer.</p>
       )}
@@ -406,50 +411,53 @@ function EditorFicha({
   return (
     <form className="grupo-cartao c360-ficha-editor" onSubmit={salvar}>
       <h3>{ficha ? "Revisar ficha" : "Nova ficha"}</h3>
-      <fieldset disabled={ocupado}>
-        <legend>Digitação ou importação assistida</legend>
-        <label>
-          Importar ficha (PDF textual, TXT ou JSON; até 10 MB)
-          <input
-            type="file"
-            accept=".pdf,.txt,.json"
-            onChange={(e) => {
-              const a = e.target.files?.[0];
-              if (a) void importar(a);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <p>
-          A leitura ocorre no navegador. O arquivo não é anexado automaticamente. Confira os campos antes de aplicar e
-          salvar.
-        </p>
-        {previa && (
-          <section aria-label="Prévia da importação">
-            <h4>Campos encontrados</h4>
-            {previa.evidencias.length ? (
-              <>
-                <ul>
-                  {previa.evidencias.map((v) => (
-                    <li key={v.campo}>{v.trecho}</li>
-                  ))}
-                </ul>
-                <button type="button" onClick={aplicar}>
-                  Aplicar campos revisados ao formulário
-                </button>
-              </>
-            ) : (
-              <p>
-                Nenhum campo preenchido reconhecido. Complete a ficha abaixo; modelos vazios e imagens não são
-                transformados em dados inventados.
-              </p>
-            )}
-            <button type="button" onClick={() => setPrevia(null)}>
-              Descartar prévia
-            </button>
-          </section>
-        )}
-      </fieldset>
+      <details>
+        <summary>Importar uma ficha existente</summary>
+        <fieldset disabled={ocupado}>
+          <legend>Digitação ou importação assistida</legend>
+          <label>
+            Importar ficha (PDF textual, TXT ou JSON; até 10 MB)
+            <input
+              type="file"
+              accept=".pdf,.txt,.json"
+              onChange={(e) => {
+                const a = e.target.files?.[0];
+                if (a) void importar(a);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <p>
+            A leitura ocorre no navegador. O arquivo não é anexado automaticamente. Confira os campos antes de aplicar e
+            salvar.
+          </p>
+          {previa && (
+            <section aria-label="Prévia da importação">
+              <h4>Campos encontrados</h4>
+              {previa.evidencias.length ? (
+                <>
+                  <ul>
+                    {previa.evidencias.map((v) => (
+                      <li key={v.campo}>{v.trecho}</li>
+                    ))}
+                  </ul>
+                  <button type="button" onClick={aplicar}>
+                    Aplicar campos revisados ao formulário
+                  </button>
+                </>
+              ) : (
+                <p>
+                  Nenhum campo preenchido reconhecido. Complete a ficha abaixo; modelos vazios e imagens não são
+                  transformados em dados inventados.
+                </p>
+              )}
+              <button type="button" onClick={() => setPrevia(null)}>
+                Descartar prévia
+              </button>
+            </section>
+          )}
+        </fieldset>
+      </details>
       <fieldset disabled={ocupado}>
         <legend>Necessidade e acompanhamento</legend>
         <label>
