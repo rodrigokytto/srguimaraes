@@ -1,10 +1,12 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
+import AnexosFichaCliente, { arquivoEmBase64 } from "./AnexosFichaCliente";
 import AssistenteCliente360 from "./AssistenteCliente360";
 import CamposCaptacao from "./CamposCaptacao";
+import CamposCaptacaoCompleta from "./CamposCaptacaoCompleta";
 import { Carregando, Erro } from "./comum";
 import DocumentosCaptacao from "./DocumentosCaptacao";
 
@@ -199,13 +201,17 @@ function PainelFicha({
           {f.checklistCaptacao.aplicavel && (
             <DocumentosCaptacao ficha={f} empresaId={empresaId} pessoaId={pessoaId} podeGravar={p.podeGravar} />
           )}
+          <AnexosFichaCliente empresaId={empresaId} pessoaId={pessoaId} fichaId={f.id} />
           <HistoricoFicha empresaId={empresaId} pessoaId={pessoaId} id={f.id} />
           <small>
             Revisão {f.versao} · {new Date(f.atualizadoEm).toLocaleString("pt-BR")}
           </small>
         </article>
       ))}
-      <Link to="/plataforma/documentos">Abrir documentos privados e conferência</Link>
+      <p>
+        Use “Documentos privados desta ficha” para anexar e consultar os originais. Receber um arquivo não o torna
+        validado.
+      </p>
     </>
   );
 }
@@ -233,7 +239,7 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
       setQuando(new Date().toISOString());
       recarregar();
     } catch (e) {
-      setErro(mensagemErro(e));
+      setErro(e instanceof Error ? e.message : mensagemErro(e));
     } finally {
       setOcupado(false);
     }
@@ -346,12 +352,17 @@ function EditorFicha({
   cancelar: () => void;
 }) {
   const [chave] = useState(() => ficha?.id ?? crypto.randomUUID());
+  const [versaoEdicao, setVersaoEdicao] = useState(ficha?.versao ?? 0);
+  const [original, setOriginal] = useState<File | null>(null),
+    [anexarOriginal, setAnexarOriginal] = useState(false);
+  const [textoReconhecido, setTextoReconhecido] = useState("");
   const [d, setD] = useState<Dados>(
     () =>
       ficha?.dados ?? {
         objetivo: "comprar",
         cidade: "Tangará da Serra",
-        responsavelId: painel.responsaveis[0]?.id ?? "",
+        responsavelId:
+          painel.responsaveis.find((u) => u.id === painel.usuarioId)?.id ?? painel.responsaveis[0]?.id ?? "",
         proximaAcao: "Confirmar critérios com o cliente",
         prazoAcao: new Date(Date.now() + 86400000).toISOString(),
         etapa: "qualificar",
@@ -365,7 +376,7 @@ function EditorFicha({
     [erro, setErro] = useState(""),
     [previa, setPrevia] = useState<ReturnType<typeof extrairPreviaFicha> | null>(null),
     [nomeArquivo, setNomeArquivo] = useState("");
-  const [origem, setOrigem] = useState<"pdf" | "texto" | "json">("texto");
+  const [origem, setOrigem] = useState<"pdf" | "imagem" | "texto" | "json">("texto");
   const mudar = <K extends keyof Dados>(k: K, v: Dados[K]) =>
     setD((atual) => {
       const novo = { ...atual, [k]: v };
@@ -392,32 +403,69 @@ function EditorFicha({
     setOcupado(true);
     setErro("");
     try {
-      await api.crm.fichas.salvar.mutate({
+      const salva = await api.crm.fichas.salvar.mutate({
         empresaId: painel.empresa.id,
         pessoaId: painel.pessoaId,
         chave,
-        versao: ficha?.versao ?? 0,
+        versao: versaoEdicao,
         dados: d,
       });
+      setVersaoEdicao(salva.versao);
+      if (anexarOriginal && original) {
+        try {
+          await api.crm.fichas.anexarDocumento.mutate({
+            empresaId: painel.empresa.id,
+            pessoaId: painel.pessoaId,
+            fichaId: salva.id,
+            nomeArquivo: original.name,
+            mime: original.type as "image/jpeg",
+            tipo: "outros",
+            conteudoBase64: await arquivoEmBase64(original),
+          });
+        } catch {
+          throw new Error(
+            "Ficha salva. O original não foi anexado; confira o arquivo e tente novamente ou desmarque o anexo para concluir.",
+          );
+        }
+      }
       aoSalvar();
     } catch (e) {
-      setErro(mensagemErro(e));
+      setErro(e instanceof Error ? e.message : mensagemErro(e));
     } finally {
       setOcupado(false);
     }
   }
+  const [progresso, setProgresso] = useState("");
+  const leituraAtual = useRef<AbortController | null>(null);
   async function importar(arquivo: File) {
+    if (ocupado) return;
+    leituraAtual.current = new AbortController();
     setOcupado(true);
     setErro("");
     setPrevia(null);
     try {
-      const texto = await lerArquivoFicha(arquivo);
+      const texto = await lerArquivoFicha(arquivo, setProgresso, leituraAtual.current.signal);
+      setTextoReconhecido(texto);
+      setOriginal(
+        ["application/pdf", "image/jpeg", "image/png"].includes(arquivo.type) && arquivo.size <= 8 * 1024 * 1024
+          ? arquivo
+          : null,
+      );
       setPrevia(extrairPreviaFicha(texto));
       setNomeArquivo(arquivo.name);
-      setOrigem(/\.pdf$/i.test(arquivo.name) ? "pdf" : /\.json$/i.test(arquivo.name) ? "json" : "texto");
+      setOrigem(
+        arquivo.type.startsWith("image/")
+          ? "imagem"
+          : /\.pdf$/i.test(arquivo.name)
+            ? "pdf"
+            : /\.json$/i.test(arquivo.name)
+              ? "json"
+              : "texto",
+      );
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível ler a ficha.");
     } finally {
+      leituraAtual.current = null;
       setOcupado(false);
     }
   }
@@ -439,53 +487,99 @@ function EditorFicha({
   return (
     <form className="grupo-cartao c360-ficha-editor" onSubmit={salvar}>
       <h3>{ficha ? "Revisar ficha" : "Nova ficha"}</h3>
-      <details>
-        <summary>Importar uma ficha existente</summary>
-        <fieldset disabled={ocupado}>
-          <legend>Digitação ou importação assistida</legend>
-          <label>
-            Importar ficha (PDF textual, TXT ou JSON; até 10 MB)
-            <input
-              type="file"
-              accept=".pdf,.txt,.json"
-              onChange={(e) => {
-                const a = e.target.files?.[0];
-                if (a) void importar(a);
-                e.target.value = "";
-              }}
+      {ocupado && leituraAtual.current && (
+        <button type="button" onClick={() => leituraAtual.current?.abort()}>
+          Cancelar leitura
+        </button>
+      )}
+      <fieldset disabled={ocupado}>
+        <legend>Digitação ou importação assistida</legend>
+        <label>
+          Importar ficha ou documento (PDF, foto, TXT ou JSON; até 10 MB)
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.txt,.json"
+            onChange={(e) => {
+              const a = e.target.files?.[0];
+              if (a) void importar(a);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <label>
+          Fotografar documento
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            capture="environment"
+            onChange={(e) => {
+              const a = e.target.files?.[0];
+              if (a) void importar(a);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <p role="status">{progresso}</p>
+
+        {textoReconhecido && (
+          <details>
+            <summary>Conferir e corrigir o texto reconhecido</summary>
+            <textarea
+              rows={8}
+              maxLength={100000}
+              value={textoReconhecido}
+              onChange={(e) => setTextoReconhecido(e.target.value)}
             />
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  setPrevia(extrairPreviaFicha(textoReconhecido));
+                } catch (e) {
+                  setErro(e instanceof Error ? e.message : "Texto inválido.");
+                }
+              }}
+            >
+              Recalcular campos após correção
+            </button>
+          </details>
+        )}
+        {original && painel.podeAnexar && (
+          <label>
+            <input type="checkbox" checked={anexarOriginal} onChange={(e) => setAnexarOriginal(e.target.checked)} />
+            Guardar também o original privado ao salvar a ficha
           </label>
-          <p>
-            A leitura ocorre no navegador. O arquivo não é anexado automaticamente. Confira os campos antes de aplicar e
-            salvar.
-          </p>
-          {previa && (
-            <section aria-label="Prévia da importação">
-              <h4>Campos encontrados</h4>
-              {previa.evidencias.length ? (
-                <>
-                  <ul>
-                    {previa.evidencias.map((v) => (
-                      <li key={v.campo}>{v.trecho}</li>
-                    ))}
-                  </ul>
-                  <button type="button" onClick={aplicar}>
-                    Aplicar campos revisados ao formulário
-                  </button>
-                </>
-              ) : (
-                <p>
-                  Nenhum campo preenchido reconhecido. Complete a ficha abaixo; modelos vazios e imagens não são
-                  transformados em dados inventados.
-                </p>
-              )}
-              <button type="button" onClick={() => setPrevia(null)}>
-                Descartar prévia
-              </button>
-            </section>
-          )}
-        </fieldset>
-      </details>
+        )}
+        <p>
+          A leitura ocorre no navegador. O arquivo não é anexado automaticamente. Confira os campos antes de aplicar e
+          salvar.
+        </p>
+        {previa && (
+          <section aria-label="Prévia da importação">
+            <h4>Campos encontrados</h4>
+            {previa.evidencias.length ? (
+              <>
+                <ul>
+                  {previa.evidencias.map((v) => (
+                    <li key={v.campo}>{v.trecho}</li>
+                  ))}
+                </ul>
+                <button type="button" onClick={aplicar}>
+                  Aplicar campos revisados ao formulário
+                </button>
+              </>
+            ) : (
+              <p>
+                Nenhum campo preenchido reconhecido. Complete a ficha abaixo; modelos vazios e imagens não são
+                transformados em dados inventados.
+              </p>
+            )}
+            <button type="button" onClick={() => setPrevia(null)}>
+              Descartar prévia
+            </button>
+          </section>
+        )}
+      </fieldset>
       <fieldset disabled={ocupado}>
         <legend>Necessidade e acompanhamento</legend>
         <label>
@@ -615,9 +709,8 @@ function EditorFicha({
               mudar("captacao", {
                 ...d.captacao,
                 proprietarioNome: d.captacao?.proprietarioNome || cadastro.nome,
-                proprietarioCpf:
-                  d.captacao?.proprietarioCpf ||
-                  (cadastro.documento?.replace(/\D/g, "").length === 11 ? cadastro.documento : ""),
+                cpf:
+                  d.captacao?.cpf || (cadastro.documento?.replace(/\D/g, "").length === 11 ? cadastro.documento : ""),
                 dataCaptacao:
                   d.captacao?.dataCaptacao ||
                   new Intl.DateTimeFormat("en-CA", {
@@ -735,6 +828,14 @@ function EditorFicha({
             </select>
           </label>
         </fieldset>
+      )}
+      {["vender", "locar"].includes(d.objetivo) && (
+        <CamposCaptacaoCompleta
+          dados={d.captacao ?? {}}
+          aoMudar={(c) => mudar("captacao", c)}
+          ocupado={ocupado}
+          financeiro={painel.podeFinanceiro}
+        />
       )}
       <fieldset disabled={ocupado}>
         <legend>Quem atende e quando</legend>

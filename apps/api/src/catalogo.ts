@@ -16,7 +16,12 @@ import { moduloCore } from "@plataforma/mod-core";
 import { bancosPadrao, criarModuloCredito } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
-import { AntivirusClamd, ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
+import {
+  AntivirusClamd,
+  ArmazenamentoMemoria,
+  criarModuloDocumentos,
+  resumir as resumirDocumento,
+} from "@plataforma/mod-documentos";
 import { criarModuloFiscal, emailFiscalPorAmbiente, FocusNfse } from "@plataforma/mod-fiscal";
 import {
   configPorAmbiente,
@@ -714,6 +719,67 @@ export const moduloCrm = criarModuloCrm({
       ? (ctx, empresaId, prompt) =>
           ia.cerebro.executar({ tenantId: ctx.tenantId, empresaId, tarefa: "copiloto", prompt })
       : undefined,
+    arquivos: {
+      disponivel: () => !!process.env.DOCUMENTOS_GCS || process.env.NODE_ENV === "test",
+      async listar(ctx, empresa, pessoas, fichaId) {
+        const itens = (
+          await Promise.all(
+            pessoas.map((pessoaId) => documentos.servico.listar(ctx.tenantId, { pessoaId, processoId: fichaId })),
+          )
+        ).flat();
+        return itens
+          .filter((d) => d.empresaId === empresa)
+          .map((d) => ({
+            id: d.id,
+            nomeArquivo: d.nomeArquivo,
+            tipo: d.tipo,
+            estado: d.estado,
+            tamanhoBytes: d.tamanhoBytes,
+            antivirus: d.antivirus,
+            criadoEm: d.criadoEm,
+          }));
+      },
+      async enviar(ctx, empresa, pessoaId, fichaId, objetivo, dados) {
+        const r = await documentos.servico.enviar(
+          ctx.tenantId,
+          ctx.usuarioId ?? "equipe",
+          {
+            pessoaId,
+            empresaId: empresa,
+            tipo: dados.tipo,
+            nomeArquivo: dados.nomeArquivo,
+            mime: dados.mime,
+            processo: { tipo: objetivo === "vender" || objetivo === "comprar" ? "venda" : "locacao", id: fichaId },
+          },
+          new Uint8Array(Buffer.from(dados.conteudoBase64, "base64")),
+        );
+        if (
+          r.documento.pessoaId !== pessoaId ||
+          r.documento.empresaId !== empresa ||
+          r.documento.processo?.id !== fichaId
+        )
+          throw Error("Associação diferente.");
+        const d = resumirDocumento(r.documento);
+        return {
+          id: d.id,
+          nomeArquivo: d.nomeArquivo,
+          tipo: d.tipo,
+          estado: d.estado,
+          tamanhoBytes: d.tamanhoBytes,
+          antivirus: d.antivirus,
+          criadoEm: d.criadoEm,
+        };
+      },
+      async baixar(ctx, id) {
+        const r = await documentos.servico.abrir(ctx.tenantId, ctx.usuarioId ?? "equipe", ctx.permissoes, id, "baixar");
+        const v = r.documento.versoes.at(-1)!;
+        return {
+          nomeArquivo: v.nomeArquivo,
+          mime: v.mime,
+          conteudoBase64: Buffer.from(r.conteudo ?? new Uint8Array()).toString("base64"),
+        };
+      },
+    },
     acesso: configurarNegocios({
       imobiliaria,
       construtora,

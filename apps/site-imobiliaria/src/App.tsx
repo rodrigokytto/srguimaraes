@@ -10,6 +10,7 @@ import { useSite } from "./lib/marca";
 import { Anunciar } from "./pages/Anunciar";
 import { Busca } from "./pages/Busca";
 
+const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
 const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
 
 import { Empresa } from "./pages/Empresa";
@@ -265,6 +266,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <OticaGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="captacao"
+          element={
+            <Suspense fallback={espera}>
+              <CaptacaoCorretor />
             </Suspense>
           }
         />

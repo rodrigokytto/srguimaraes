@@ -51,11 +51,49 @@ export const fichaClienteSchema = z
     prazoAcao: z.string().datetime({ offset: true }),
     consentimentoContato: z.boolean().default(false),
     observacoes: z.string().trim().max(2000).default(""),
-    origem: z.enum(["manual", "pdf", "texto", "json"]).default("manual"),
+    origem: z.enum(["manual", "pdf", "imagem", "texto", "json"]).default("manual"),
     referenciaOrigem: z.string().trim().max(160).default(""),
     captacao: z
       .object({
         codigoImovel: texto.default(""),
+        dataCaptacao: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        cpf: z.string().trim().max(20).default(""),
+        rg: z.string().trim().max(30).default(""),
+        estadoCivil: texto.default(""),
+        profissao: texto.default(""),
+        enderecoProprietario: z.string().trim().max(500).default(""),
+        conjugeNome: texto.default(""),
+        conjugeCpf: z.string().trim().max(20).default(""),
+        conjugeRg: z.string().trim().max(30).default(""),
+        conjugeProfissao: texto.default(""),
+        conjugeTelefone: texto.default(""),
+        comprovanteResidencia: z.enum(["pendente", "recebido", "conferido", "nao_aplicavel"]).default("pendente"),
+        descricaoImovel: z.string().trim().max(4000).default(""),
+        propostaTexto: z.string().trim().max(2000).default(""),
+        condominioForma: z.string().trim().max(500).default(""),
+        iptuForma: z.string().trim().max(500).default(""),
+        proprietarioDeclaraIr: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
+        autorizaDeclaracaoIr: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
+        comissaoVendaPct: z.number().min(0).max(100).optional(),
+        primeiroAluguelPct: z.number().min(0).max(100).optional(),
+        administracaoPct: z.number().min(0).max(100).optional(),
+        renovacaoPct: z.number().min(0).max(100).optional(),
+        formaPagamento: z
+          .array(z.enum(["a_vista", "parcelado", "financiado", "permuta"]))
+          .max(4)
+          .default([]),
+        financeiro: z
+          .object({
+            banco: texto.default(""),
+            agencia: texto.default(""),
+            conta: texto.default(""),
+            pix: texto.default(""),
+          })
+          .strict()
+          .optional(),
         matricula: z.enum(["pendente", "recebida", "conferida", "nao_aplicavel"]).default("pendente"),
         autorizacao: z.enum(["pendente", "recebida", "conferida"]).default("pendente"),
         chaves: texto.default(""),
@@ -75,41 +113,11 @@ export const fichaClienteSchema = z
         captadorId: texto.default(""),
         valorPretendido: valor.optional(),
         encargosConfirmados: z.boolean().default(false),
-        dataCaptacao: z
-          .string()
-          .regex(/^\d{4}-\d{2}-\d{2}$/)
-          .optional(),
-        proprietarioCpf: texto.default(""),
-        proprietarioRg: texto.default(""),
-        proprietarioProfissao: texto.default(""),
-        estadoCivil: z
-          .enum(["a_confirmar", "solteiro", "casado", "uniao_estavel", "divorciado", "viuvo"])
-          .default("a_confirmar"),
-        proprietarioResidencia: z.string().trim().max(500).default(""),
         possuiConjuge: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
-        conjugeNome: texto.default(""),
-        conjugeCpf: texto.default(""),
-        conjugeRg: texto.default(""),
-        conjugeProfissao: texto.default(""),
-        conjugeContato: texto.default(""),
         conjugeResidencia: z.string().trim().max(500).default(""),
         bairroImovel: texto.default(""),
         referenciaImovel: texto.default(""),
-        descricaoImovel: z.string().trim().max(4000).default(""),
-        proposta: z.string().trim().max(2000).default(""),
-        formaCondominio: z.string().trim().max(500).default(""),
-        formaIptu: z.string().trim().max(500).default(""),
-        declaraRenda: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
-        autorizaDeclaracaoInquilino: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
         cobraPintura: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
-        pagamentoVenda: z
-          .array(z.enum(["avista", "parcelado", "financiado"]))
-          .max(3)
-          .default([]),
-        comissaoVenda: z.number().min(0).max(100).optional(),
-        comissaoInicial: z.number().min(0).max(100).optional(),
-        taxaAdministracao: z.number().min(0).max(100).optional(),
-        taxaRenovacao: z.number().min(0).max(100).optional(),
         condicoesRemuneracao: z.string().trim().max(1000).default(""),
         textoPrivacidade: z.string().trim().max(4000).default(""),
         autorizacaoModeloRevisado: z.boolean().default(false),
@@ -278,10 +286,21 @@ export function analisarFicha(d: DadosFicha, ofertas: OfertaFicha[], agora: Date
   const perguntas: string[] = [];
   if (!d.cidade.trim()) perguntas.push("Qual cidade procura?");
   if (!d.tipos.length) perguntas.push("Quais tipos de imóvel aceita?");
-  if (d.orcamentoMax === undefined)
+  if (!["vender", "locar"].includes(d.objetivo) && d.orcamentoMax === undefined)
     perguntas.push(
       d.objetivo === "alugar" ? "Qual o limite mensal incluindo encargos?" : "Qual o limite de orçamento?",
     );
+  if (["vender", "locar"].includes(d.objetivo)) {
+    if (!d.captacao?.proprietarioNome?.trim()) perguntas.push("Confirmar proprietário e vínculo com o imóvel.");
+    if (!d.captacao?.enderecoPrivado?.trim()) perguntas.push("Completar endereço privado do imóvel.");
+    if (d.captacao?.valorPretendido === undefined) perguntas.push("Confirmar valor pretendido pelo proprietário.");
+    if (d.captacao?.matricula !== "conferida" && d.captacao?.matricula !== "nao_aplicavel")
+      perguntas.push("Conferir a documentação do imóvel.");
+    if (d.captacao?.autorizacao !== "conferida")
+      perguntas.push("Conferir autorização do proprietário antes da divulgação.");
+    if (d.objetivo === "locar" && (!d.captacao?.energiaUc?.trim() || !d.captacao?.samaeUc?.trim()))
+      perguntas.push("Conferir unidades consumidoras de energia e água.");
+  }
   const opcoes: {
     id: string;
     codigo: string;

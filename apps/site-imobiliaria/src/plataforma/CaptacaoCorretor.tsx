@@ -1,0 +1,103 @@
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { api } from "../lib/api";
+import { useCarregar } from "../lib/marca";
+import { Carregando, Erro } from "./comum";
+import FichaCliente360 from "./FichaCliente360";
+import NovoCliente360 from "./NovoCliente360";
+import "./cliente360.css";
+export default function CaptacaoCorretor() {
+  const [params, setParams] = useSearchParams(),
+    [termo, setTermo] = useState(""),
+    [busca, setBusca] = useState("");
+  const cliente = params.get("cliente");
+  const r = useCarregar(
+    () => api.pessoas.clientes.pesquisar.mutate({ termo: busca || undefined, limite: 50 }),
+    [busca],
+  );
+  return (
+    <div className="grupo-pagina c360">
+      <header className="plat-topo">
+        <div>
+          <span className="grupo-eyebrow">Casa Nova · atendimento em campo</span>
+          <h1>Captação pelo celular</h1>
+          <p>
+            Fotografe documentos, confira a leitura e complete a ficha de venda ou locação. O cadastro fica integrado ao
+            Cliente 360.
+          </p>
+        </div>
+      </header>
+      <nav aria-label="Etapas da captação">
+        <ol>
+          <li>Selecione ou cadastre o cliente</li>
+          <li>Digitalize e confira os documentos</li>
+          <li>Complete a ficha e defina o próximo passo</li>
+        </ol>
+      </nav>
+      {cliente ? (
+        <>
+          <button type="button" onClick={() => setParams({})}>
+            Trocar cliente
+          </button>
+          <PerfilCaptacao pessoaId={cliente} />
+        </>
+      ) : (
+        <>
+          <NovoCliente360 destinoCaptacao />
+          <section className="grupo-cartao">
+            <h2>Cliente já cadastrado</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setBusca(termo);
+              }}
+            >
+              <label>
+                Buscar cliente pelo nome ou contato
+                <input maxLength={120} value={termo} onChange={(e) => setTermo(e.target.value)} />
+              </label>
+              <button type="submit">Buscar cliente</button>
+            </form>
+            {r.erro ? (
+              <Erro mensagem={r.erro} tentar={r.recarregar} />
+            ) : !r.dados ? (
+              <Carregando />
+            ) : (
+              <ul>
+                {r.dados.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" onClick={() => setParams({ cliente: p.id })}>
+                      {p.nome}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+      <p>
+        A câmera depende da permissão do aparelho. Use boa luz, documento inteiro e sem reflexos. A leitura pode errar:
+        revise antes de salvar. É necessária conexão para carregar o leitor e gravar a ficha.
+      </p>
+      <Link to="/plataforma/cliente-360">Abrir Cliente 360</Link>
+    </div>
+  );
+}
+function PerfilCaptacao({ pessoaId }: { pessoaId: string }) {
+  const r = useCarregar(() => api.pessoas.clientes.perfil.query({ pessoaId }), [pessoaId]);
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando />;
+  const p = r.dados;
+  const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
+  return (
+    <section>
+      <h2>Atendimento de {p.pessoa.nome}</h2>
+      <FichaCliente360
+        pessoaId={p.pessoa.id}
+        empresas={empresas}
+        cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
+      />
+    </section>
+  );
+}

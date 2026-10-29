@@ -9,17 +9,17 @@ export function checklistCaptacao(d: DadosFicha) {
     if (!ok) minutaFaltantes.push(nome);
   };
   essencial(c?.proprietarioNome, "Nome do proprietário");
-  essencial(c?.proprietarioCpf, "CPF do proprietário");
-  essencial(c?.proprietarioRg, "RG do proprietário");
+  essencial(c?.cpf, "CPF do proprietário");
+  essencial(c?.rg, "RG do proprietário");
   essencial(c?.enderecoPrivado, "Endereço privado do imóvel");
   essencial(c?.valorPretendido && c.valorPretendido > 0, "Valor pretendido");
   if (d.objetivo === "vender") {
-    essencial(c?.comissaoVenda !== undefined, "Comissão da venda");
-    essencial(c?.pagamentoVenda?.length, "Forma de pagamento da venda");
+    essencial(c?.comissaoVendaPct !== undefined, "Comissão da venda");
+    essencial(c?.formaPagamento?.length, "Forma de pagamento da venda");
   } else {
-    essencial(c?.comissaoInicial !== undefined, "Comissão do primeiro aluguel");
-    essencial(c?.taxaAdministracao !== undefined, "Taxa mensal de administração");
-    essencial(c?.taxaRenovacao !== undefined, "Taxa de renovação");
+    essencial(c?.primeiroAluguelPct !== undefined, "Comissão do primeiro aluguel");
+    essencial(c?.administracaoPct !== undefined, "Taxa mensal de administração");
+    essencial(c?.renovacaoPct !== undefined, "Taxa de renovação");
   }
   essencial(c?.qualificacaoIntermediadora, "Qualificação da intermediadora");
   essencial(c?.textoPrivacidade, "Cláusula de tratamento de dados revisada");
@@ -32,9 +32,9 @@ export function checklistCaptacao(d: DadosFicha) {
   conferir(c?.codigoImovel, "Código do imóvel");
   conferir(d.tipos.length, "Tipo de imóvel");
   conferir(c?.chaves, "Controle de chaves");
-  conferir(c?.proprietarioProfissao, "Profissão do proprietário");
+  conferir(c?.profissao, "Profissão do proprietário");
   conferir(c?.estadoCivil && c.estadoCivil !== "a_confirmar", "Estado civil");
-  conferir(c?.proprietarioResidencia, "Residência do proprietário");
+  conferir(c?.enderecoProprietario, "Residência do proprietário");
   conferir(c?.possuiConjuge && c.possuiConjuge !== "a_confirmar", "Existência de cônjuge");
   if (c?.possuiConjuge === "sim")
     for (const [valor, nome] of [
@@ -42,7 +42,7 @@ export function checklistCaptacao(d: DadosFicha) {
       [c.conjugeCpf, "CPF do cônjuge"],
       [c.conjugeRg, "RG do cônjuge"],
       [c.conjugeProfissao, "Profissão do cônjuge"],
-      [c.conjugeContato, "Contato do cônjuge"],
+      [c.conjugeTelefone, "Contato do cônjuge"],
       [c.conjugeResidencia, "Residência do cônjuge"],
     ])
       conferir(valor, nome!);
@@ -56,8 +56,8 @@ export function checklistCaptacao(d: DadosFicha) {
     conferir(c?.encargosConfirmados, "Encargos confirmados");
     conferir(c?.iptuResponsavel && c.iptuResponsavel !== "a_confirmar", "Responsável pelo IPTU");
     for (const [valor, nome] of [
-      [c?.declaraRenda, "Declaração de renda do proprietário"],
-      [c?.autorizaDeclaracaoInquilino, "Autorização de declaração pelo inquilino"],
+      [c?.proprietarioDeclaraIr, "Declaração de renda do proprietário"],
+      [c?.autorizaDeclaracaoIr, "Autorização de declaração pelo inquilino"],
       [c?.cobraPintura, "Cobrança da pintura"],
     ])
       conferir(valor && valor !== "a_confirmar", nome!);
@@ -79,10 +79,10 @@ export function prepararMinuta(d: DadosFicha, empresa: string, versao: number) {
     assinada: false as const,
     paragrafos: [
       "MINUTA PARA CONFERÊNCIA. A geração não comprova assinatura, consentimento, titularidade ou validação documental.",
-      `Eu, ${c.proprietarioNome}, RG ${c.proprietarioRg}, CPF ${c.proprietarioCpf}, autorizo ${c.qualificacaoIntermediadora} a ${venda ? "vender" : "locar e administrar"} o imóvel de minha propriedade localizado em ${c.enderecoPrivado}, bairro ${c.bairroImovel || "a conferir"}, ${d.cidade}, pelo valor de ${valor}.`,
+      `Eu, ${c.proprietarioNome}, RG ${c.rg}, CPF ${c.cpf}, autorizo ${c.qualificacaoIntermediadora} a ${venda ? "vender" : "locar e administrar"} o imóvel de minha propriedade localizado em ${c.enderecoPrivado}, bairro ${c.bairroImovel || "a conferir"}, ${d.cidade}, pelo valor de ${valor}.`,
       venda
-        ? `Pagamento: ${c.pagamentoVenda.map((x) => ({ avista: "à vista", parcelado: "parcelado", financiado: "financiado" })[x]).join(", ")}. Comissão: ${c.comissaoVenda}% sobre o valor da venda.`
-        : `Remuneração: ${c.comissaoInicial}% do primeiro aluguel, ${c.taxaAdministracao}% mensal pela administração e ${c.taxaRenovacao}% referente à renovação com o mesmo inquilino.`,
+        ? `Pagamento: ${c.formaPagamento.map((x) => ({ a_vista: "à vista", parcelado: "parcelado", financiado: "financiado", permuta: "permuta" })[x]).join(", ")}. Comissão: ${c.comissaoVendaPct}% sobre o valor da venda.`
+        : `Remuneração: ${c.primeiroAluguelPct}% do primeiro aluguel, ${c.administracaoPct}% mensal pela administração e ${c.renovacaoPct}% referente à renovação com o mesmo inquilino.`,
       venda
         ? "A autorização de venda permanece válida até a venda do imóvel, conforme o modelo fornecido, sujeita à conferência e assinatura das partes."
         : "A autorização de locação e administração permanece válida até o término da locação ou rescisão expressa, conforme o modelo fornecido, sujeita à conferência e assinatura das partes.",

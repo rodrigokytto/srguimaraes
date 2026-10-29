@@ -20,13 +20,13 @@ describe("modelos de captação", () => {
     const d = dados();
     Object.assign(d.captacao!, {
       proprietarioNome: "Pessoa fictícia",
-      proprietarioCpf: "00000000000",
-      proprietarioRg: "RG fictício",
+      cpf: "00000000000",
+      rg: "RG fictício",
       enderecoPrivado: "Endereço fictício",
       valorPretendido: 1500,
-      comissaoInicial: 100,
-      taxaAdministracao: 10,
-      taxaRenovacao: 5,
+      primeiroAluguelPct: 100,
+      administracaoPct: 10,
+      renovacaoPct: 5,
       qualificacaoIntermediadora: "Empresa fictícia",
       textoPrivacidade: "Texto fictício revisado",
       autorizacaoModeloRevisado: true,
@@ -40,7 +40,7 @@ describe("modelos de captação", () => {
   });
   it("distingue venda e locação, não aceita porcentagem fora do limite nem banco no CRM", () => {
     const d = dados();
-    expect(fichaClienteSchema.safeParse({ ...d, captacao: { comissaoVenda: 101 } }).success).toBe(false);
+    expect(fichaClienteSchema.safeParse({ ...d, captacao: { comissaoVendaPct: 101 } }).success).toBe(false);
     expect(fichaClienteSchema.safeParse({ ...d, captacao: { banco: "Não guardar aqui" } }).success).toBe(false);
     expect(checklistCaptacao({ ...d, objetivo: "vender" }).faltantes).not.toContain("Taxa mensal de administração");
   });

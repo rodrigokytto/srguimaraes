@@ -28,8 +28,8 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     await page.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption(objetivo);
     await page.getByRole("button", { name: "Preencher dados disponíveis do cadastro 360" }).click();
     await expect(page.getByLabel("Nome do proprietário", { exact: true })).toHaveValue(nome);
-    await page.getByLabel("CPF do proprietário", { exact: true }).fill("00000000000");
-    await page.getByLabel("RG do proprietário", { exact: true }).fill("Identificação fictícia");
+    await page.getByLabel("CPF informado", { exact: true }).fill("00000000000");
+    await page.getByLabel("RG informado", { exact: true }).fill("Identificação fictícia");
     await page.getByLabel("Endereço privado do imóvel", { exact: true }).fill("Endereço fictício, Tangará da Serra");
     await page.getByLabel("Valor pretendido (R$)", { exact: true }).fill(objetivo === "locar" ? "1500" : "300000");
     await page.getByText("Remuneração e autorização", { exact: true }).click();
@@ -46,12 +46,12 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
       }),
     ).not.toBeChecked();
     if (objetivo === "locar") {
-      await page.getByLabel("Comissão do primeiro aluguel (%)", { exact: true }).fill("100");
+      await page.getByLabel("Remuneração do primeiro aluguel (%)", { exact: true }).fill("100");
       await page.getByLabel("Administração mensal (%)", { exact: true }).fill("10");
       await page.getByLabel("Renovação contratual (%)", { exact: true }).fill("5");
     } else {
-      await page.getByLabel("Comissão da venda (%)", { exact: true }).fill("5");
-      await page.getByLabel("À vista", { exact: true }).check();
+      await page.getByLabel("Comissão de venda acordada (%)", { exact: true }).fill("5");
+      await page.getByRole("listbox", { name: "Formas de pagamento aceitas", exact: true }).selectOption("a_vista");
     }
     await page
       .getByRole("textbox", { name: "Qualificação da intermediadora para a autorização", exact: true })

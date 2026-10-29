@@ -530,6 +530,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
       "crm.oportunidade.gravar",
       "crm.comercial.ler",
       "crm.comercial.gravar",
+      "crm.ficha.captar",
       "crm.comercial.configurar",
       "crm.contato.gravar",
     ],

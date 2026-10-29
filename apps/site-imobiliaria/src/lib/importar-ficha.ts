@@ -13,6 +13,18 @@ export type CamposImportados = {
     enderecoPrivado?: string;
     energiaUc?: string;
     samaeUc?: string;
+    cpf?: string;
+    rg?: string;
+    estadoCivil?: string;
+    profissao?: string;
+    enderecoProprietario?: string;
+    conjugeNome?: string;
+    conjugeCpf?: string;
+    conjugeRg?: string;
+    conjugeProfissao?: string;
+    conjugeTelefone?: string;
+    descricaoImovel?: string;
+    propostaTexto?: string;
   };
 };
 const limpar = (v: string) => v.replace(/[_☐]+/g, "").trim();
@@ -48,6 +60,18 @@ export function extrairPreviaFicha(texto: string) {
           "enderecoPrivado",
           "energiaUc",
           "samaeUc",
+          "cpf",
+          "rg",
+          "estadoCivil",
+          "profissao",
+          "enderecoProprietario",
+          "conjugeNome",
+          "conjugeCpf",
+          "conjugeRg",
+          "conjugeProfissao",
+          "conjugeTelefone",
+          "descricaoImovel",
+          "propostaTexto",
         ] as const) {
           const valor = (v as Record<string, unknown>)[campo];
           if (typeof valor === "string" && limpar(valor) && valor.length <= (campo === "enderecoPrivado" ? 500 : 200)) {
@@ -85,6 +109,40 @@ export function extrairPreviaFicha(texto: string) {
     if (/CHECKLIST IMOVEL PARA VENDA/i.test(normal)) registrar("objetivo", "vender", "Modelo de captação para venda");
     for (const linha of texto.split(/\r?\n/)) {
       const n = linha.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      const identificacao = n.match(
+        /^\s*(cpf(?: do conjuge)?|rg(?: do conjuge)?|estado civil|profissao(?: do conjuge)?|nome (?:do )?conjuge|contato do conjuge|endereco do proprietario)\s*:\s*(.+)$/i,
+      );
+      if (identificacao) {
+        const mapa: Record<string, keyof NonNullable<CamposImportados["captacao"]>> = {
+          cpf: "cpf",
+          rg: "rg",
+          "cpf do conjuge": "conjugeCpf",
+          "rg do conjuge": "conjugeRg",
+          "estado civil": "estadoCivil",
+          profissao: "profissao",
+          "profissao do conjuge": "conjugeProfissao",
+          "nome conjuge": "conjugeNome",
+          "nome do conjuge": "conjugeNome",
+          "contato do conjuge": "conjugeTelefone",
+          "endereco do proprietario": "enderecoProprietario",
+        };
+        const chave = mapa[identificacao[1]!.toLowerCase()]!,
+          v = limpar(linha.slice(linha.indexOf(":") + 1))
+            .split(/\s+e\s+/)[0]!
+            .trim();
+        const valido =
+          v &&
+          !v.includes(":") &&
+          v.length <= 200 &&
+          (!chave.toLowerCase().includes("cpf") || /^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(v));
+        if (valido) {
+          campos.captacao ??= {};
+          if (!campos.captacao[chave]) {
+            campos.captacao[chave] = v;
+            evidencias.push({ campo: `captacao.${chave}`, trecho: linha.slice(0, 200) });
+          }
+        }
+      }
       const privado = n.match(
         /^\s*(nome do proprietario|proprietario|telefone do proprietario|endereco do imovel|uc energisa|energia uc|uc samae|samae uc|nome|contato)\s*:\s*(.+)$/i,
       );
@@ -145,7 +203,23 @@ export function extrairPreviaFicha(texto: string) {
   }
   return { campos, evidencias };
 }
-export async function lerArquivoFicha(arquivo: File): Promise<string> {
+export async function lerArquivoFicha(
+  arquivo: File,
+  progresso?: (mensagem: string) => void,
+  signal?: AbortSignal,
+): Promise<string> {
+  if (arquivo.size > 10 * 1024 * 1024) throw new Error("Arquivo acima de 10 MB.");
+  if (arquivo.type.startsWith("image/")) {
+    const { prepararImagemOcr, reconhecerImagemLocal } = await import("./ocr-local");
+    progresso?.("Preparando foto para leitura…");
+    const canvas = await prepararImagemOcr(arquivo);
+    const r = await reconhecerImagemLocal(canvas, (p) => progresso?.(`Lendo documento: ${p}%`), signal);
+    if (!r.texto.trim())
+      throw new Error("Não foi possível ler a foto. Melhore iluminação, foco e enquadramento ou digite os campos.");
+    progresso?.(`Leitura concluída. Confiança média ${Math.round(r.confianca)}%; confira todos os campos.`);
+    return r.texto;
+  }
+
   if (arquivo.size > 10 * 1024 * 1024) throw new Error("Arquivo acima de 10 MB.");
   if (/\.pdf$/i.test(arquivo.name)) {
     const pdfjs = await import("pdfjs-dist");
@@ -157,21 +231,86 @@ export async function lerArquivoFicha(arquivo: File): Promise<string> {
       if (doc.numPages > 20) throw new Error("PDF com mais de 20 páginas. Selecione apenas a ficha.");
       let texto = "";
       for (let i = 1; i <= doc.numPages; i++) {
+        if (signal?.aborted) throw new Error("Leitura cancelada.");
         const pagina = await doc.getPage(i);
         const conteudo = await pagina.getTextContent();
+        const textoPagina = conteudo.items.map((item) => ("str" in item ? item.str : "")).join(" ");
         texto +=
           conteudo.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "")).join("") + "\n";
+        if (textoPagina.trim().length < 20) {
+          if (doc.numPages > 5)
+            throw new Error(
+              "PDF escaneado com mais de cinco páginas. Importe até cinco páginas por vez para leitura no dispositivo.",
+            );
+          progresso?.(`Digitalizando página ${i} de ${doc.numPages}…`);
+          const viewport = pagina.getViewport({
+            scale: Math.min(
+              2,
+              2200 / Math.max(pagina.getViewport({ scale: 1 }).width, pagina.getViewport({ scale: 1 }).height),
+            ),
+          });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(viewport.width);
+          canvas.height = Math.round(viewport.height);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("Leitura de imagem indisponível.");
+          await pagina.render({ canvasContext: ctx, canvas, viewport }).promise;
+          const { reconhecerImagemLocal } = await import("./ocr-local");
+          const leitura = await reconhecerImagemLocal(
+            canvas,
+            (p) => progresso?.(`Página ${i}/${doc.numPages}: ${p}%`),
+            signal,
+          );
+          texto += leitura.texto + "\n";
+          canvas.width = 1;
+          canvas.height = 1;
+        }
         if (texto.length > 100000) throw new Error("PDF acima do limite de texto.");
       }
       if (!texto.trim())
         throw new Error(
-          "PDF sem texto selecionável. Use a revisão manual ou o fluxo documental de OCR quando configurado.",
+          "Não foi possível extrair texto. Confira a qualidade do arquivo ou preencha os campos manualmente.",
         );
       return texto;
     } finally {
       await tarefa.destroy();
     }
   }
-  if (!/\.(txt|json)$/i.test(arquivo.name)) throw new Error("Selecione PDF textual, TXT ou JSON.");
+  if (!/\.(txt|json)$/i.test(arquivo.name)) throw new Error("Selecione PDF, foto JPEG/PNG, TXT ou JSON.");
   return arquivo.text();
+}
+
+/** Sugestão de cadastro por rótulos explícitos; aplicação e identidade dependem de revisão da equipe. */
+export function extrairCadastroDocumento(texto: string) {
+  if (texto.length > 100000) throw new Error("Texto acima do limite.");
+  const linhas = texto.split(/\r?\n/),
+    dados: { nome?: string; telefone?: string; email?: string } = {};
+  for (let i = 0; i < linhas.length; i++) {
+    const original = linhas[i]!,
+      normal = original.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+    const m = normal.match(
+      /^\s*(nome(?: completo| do proprietario)?|proprietario|telefone(?: do proprietario)?|contato|e-?mail)\s*(?::\s*(.+)|$)/i,
+    );
+    if (!m) continue;
+    const valor = limpar(m[2] ? original.slice(original.indexOf(":") + 1) : (linhas[i + 1] ?? ""));
+    if (!valor || valor.includes(":")) continue;
+    const chave = m[1]!.toLowerCase();
+    if (
+      (chave.startsWith("nome") || chave === "proprietario") &&
+      !dados.nome &&
+      valor.length >= 2 &&
+      valor.length <= 200
+    )
+      dados.nome = valor;
+    if (
+      (chave.startsWith("telefone") || chave === "contato") &&
+      !dados.telefone &&
+      valor.length <= 30 &&
+      /\d{4}/.test(valor)
+    )
+      dados.telefone = valor;
+    if (chave.includes("mail") && !dados.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor) && valor.length <= 254)
+      dados.email = valor;
+  }
+  return dados;
 }
