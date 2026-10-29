@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import "./ColetaDocumento.css";
 import {
   conferirArquivoColeta,
   type ColetaDocumento as DadosColeta,
