@@ -130,6 +130,40 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
       (page.viewportSize()?.width ?? 0) + 2,
     );
     await page.screenshot({ path: info.outputPath("dossie-coleta-com-gps.png"), fullPage: true });
+    await page.getByRole("tab", { name: "Parecer e decisão", exact: true }).click();
+    await page.getByRole("button", { name: "Enviar para assinatura", exact: true }).click();
+    await page.getByRole("button", { name: "Signatário", exact: true }).click();
+    await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Signatário fictício de teste");
+    await page.getByRole("textbox", { name: "CPF", exact: true }).fill("78897717624");
+    await page.getByRole("button", { name: "Enviar", exact: true }).click();
+    await page.getByRole("button", { name: "Cancelar envio", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Motivo do cancelamento", exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      (page.viewportSize()?.width ?? 0) + 2,
+    );
+    await page.getByRole("button", { name: "Manter envio", exact: true }).click();
+    await expect(page.getByText("Aguardando assinaturas", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar envio", exact: true }).click();
+    await page
+      .getByRole("textbox", { name: "Motivo do cancelamento", exact: true })
+      .fill("Cancelamento da homologação fictícia; sem contato real.");
+    await page.getByRole("button", { name: "Confirmar cancelamento", exact: true }).click();
+    await expect(page.getByText("Cancelado", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Excluir", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Motivo do arquivamento", exact: true })).toBeVisible({
+      timeout: 5000,
+    });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      (page.viewportSize()?.width ?? 0) + 2,
+    );
+    await page.getByRole("button", { name: "Manter dossiê", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /^Dossiê nº/ })).toBeVisible();
+    await page.getByRole("button", { name: "Excluir", exact: true }).click();
+    await page
+      .getByRole("textbox", { name: "Motivo do arquivamento", exact: true })
+      .fill("Homologação fictícia concluída; arquivamento recuperável.");
+    await page.getByRole("button", { name: "Confirmar arquivamento", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Novo dossiê", exact: true })).toBeVisible();
     await page.goto(urlFicha);
     await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
     await page.getByRole("button", { name: "Continuar captação no dossiê", exact: true }).click();

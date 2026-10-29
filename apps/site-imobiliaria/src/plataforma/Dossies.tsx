@@ -327,6 +327,7 @@ function DetalheDossie(props: {
 }) {
   const det = useCarregar(async () => api.documentos.dossies.detalhar.query({ id: props.id }), [props.id]);
   const [aba, setAba] = useState<AbaDossie>("ficha");
+  const [arquivando, setArquivando] = useState(false);
   const acao = useAcao();
   if (det.erro) return <Erro mensagem={det.erro} tentar={det.recarregar} />;
   if (!det.dados) return <Carregando texto="Abrindo dossiê…" />;
@@ -334,9 +335,7 @@ function DetalheDossie(props: {
   const arquivado = dossie.estado === "arquivado";
   const editavel = props.podeEditar && !arquivado;
 
-  const arquivar = () => {
-    const motivo = window.prompt("Motivo para excluir (o dossiê é arquivado e pode ser reaberto):");
-    if (motivo === null) return;
+  const arquivar = (motivo: string) => {
     void acao
       .executar(
         () => api.documentos.dossies.arquivar.mutate({ id: dossie.id, versaoRegistro: dossie.versaoRegistro, motivo }),
@@ -382,7 +381,12 @@ function DetalheDossie(props: {
             <RefreshCw aria-hidden="true" /> Atualizar
           </button>
           {editavel && (
-            <button type="button" className="plat-botao sec peq perigo" onClick={arquivar} disabled={acao.ocupado}>
+            <button
+              type="button"
+              className="plat-botao sec peq perigo"
+              onClick={() => setArquivando(true)}
+              disabled={acao.ocupado}
+            >
               <Trash2 aria-hidden="true" /> Excluir
             </button>
           )}
@@ -399,6 +403,37 @@ function DetalheDossie(props: {
         </p>
       )}
       {acao.avisos}
+      {arquivando && (
+        <form
+          className="grupo-form"
+          aria-label="Arquivar dossiê"
+          onSubmit={(e) => {
+            e.preventDefault();
+            arquivar(String(new FormData(e.currentTarget).get("motivo") ?? "").trim());
+          }}
+        >
+          <p className="grupo-ajuda inteiro">
+            O dossiê será arquivado e poderá ser reaberto. Documentos, número e histórico serão preservados.
+          </p>
+          <label className="inteiro">
+            Motivo do arquivamento
+            <textarea name="motivo" required minLength={5} maxLength={300} />
+          </label>
+          <div className="grupo-acoes inteiro">
+            <button type="submit" className="plat-botao perigo" disabled={acao.ocupado}>
+              Confirmar arquivamento
+            </button>
+            <button
+              type="button"
+              className="plat-botao sec"
+              disabled={acao.ocupado}
+              onClick={() => setArquivando(false)}
+            >
+              Manter dossiê
+            </button>
+          </div>
+        </form>
+      )}
       <p className="dossie-contagem">
         <span>
           <strong>{parecer.contagem.ok}</strong> itens aprovados
@@ -1669,6 +1704,7 @@ function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
     return () => clearInterval(t);
   }, [pendente, recarregarLista]);
   const [novo, setNovo] = useState(false);
+  const [cancelando, setCancelando] = useState<string | null>(null);
   const [links, setLinks] = useState<{ nome: string; link: string }[]>([]);
   const [codigo, setCodigo] = useState<{ nome: string; codigo: string } | null>(null);
   const captacao = dossie.jornada === "captacao_venda" || dossie.jornada === "captacao_locacao";
@@ -1872,19 +1908,55 @@ function AssinaturaDossie(props: { detalhe: Detalhe; podeEnviar: boolean }) {
                 <button
                   type="button"
                   className="plat-botao sec peq perigo"
-                  onClick={() => {
-                    const motivo = window.prompt("Motivo do cancelamento:");
-                    if (motivo !== null)
-                      void acao
-                        .executar(
-                          () => api.documentos.envelopes.cancelar.mutate({ id: e.id, motivo }),
-                          "Envio cancelado.",
-                        )
-                        .then((ok) => ok && lista.recarregar());
-                  }}
+                  disabled={acao.ocupado}
+                  onClick={() => setCancelando(e.id)}
                 >
                   <X aria-hidden="true" /> Cancelar envio
                 </button>
+              )}
+              {cancelando === e.id && e.estado === "enviado" && (
+                <form
+                  className="grupo-form"
+                  aria-label="Cancelar envio do envelope"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    const motivo = String(new FormData(ev.currentTarget).get("motivo") ?? "").trim();
+                    void acao
+                      .executar(
+                        () => api.documentos.envelopes.cancelar.mutate({ id: e.id, motivo }),
+                        "Envio cancelado.",
+                      )
+                      .then((ok) => {
+                        if (ok) {
+                          setCancelando(null);
+                          setLinks([]);
+                          setCodigo(null);
+                          lista.recarregar();
+                        }
+                      });
+                  }}
+                >
+                  <p className="grupo-ajuda inteiro">
+                    O envio será cancelado e seus links deixarão de permitir assinatura. O motivo ficará no histórico.
+                  </p>
+                  <label className="inteiro">
+                    Motivo do cancelamento
+                    <textarea name="motivo" required minLength={5} maxLength={300} />
+                  </label>
+                  <div className="grupo-acoes inteiro">
+                    <button type="submit" className="plat-botao perigo" disabled={acao.ocupado}>
+                      Confirmar cancelamento
+                    </button>
+                    <button
+                      type="button"
+                      className="plat-botao sec"
+                      disabled={acao.ocupado}
+                      onClick={() => setCancelando(null)}
+                    >
+                      Manter envio
+                    </button>
+                  </div>
+                </form>
               )}
             </div>
           </div>
