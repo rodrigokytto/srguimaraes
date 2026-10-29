@@ -91,7 +91,11 @@ export class ServicoCertificados {
     }
     try {
       const c = this.ambiente();
-      return c && Date.parse(c.info.validoAte) > this.agora().getTime() ? c : null;
+      return c &&
+        Date.parse(c.info.validoAte) > this.agora().getTime() &&
+        (!this.exigirIcp || verificarCadeiaIcp(c, this.agora()))
+        ? c
+        : null;
     } catch {
       return null;
     }
