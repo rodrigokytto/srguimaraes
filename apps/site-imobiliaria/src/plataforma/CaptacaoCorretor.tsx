@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
+import type { DocumentoParaFicha } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import FichaCliente360 from "./FichaCliente360";
 import NovoCliente360 from "./NovoCliente360";
 import "./cliente360.css";
 export default function CaptacaoCorretor() {
+  const [documentoInicial, setDocumentoInicial] = useState<(DocumentoParaFicha & { pessoaId: string }) | null>(null);
   const [params, setParams] = useSearchParams(),
     [termo, setTermo] = useState(""),
     [busca, setBusca] = useState("");
@@ -36,14 +38,29 @@ export default function CaptacaoCorretor() {
       </nav>
       {cliente ? (
         <>
-          <button type="button" onClick={() => setParams({})}>
+          <button
+            type="button"
+            onClick={() => {
+              setDocumentoInicial(null);
+              setParams({});
+            }}
+          >
             Trocar cliente
           </button>
-          <PerfilCaptacao pessoaId={cliente} />
+          <PerfilCaptacao
+            pessoaId={cliente}
+            documentoInicial={documentoInicial?.pessoaId === cliente ? documentoInicial : undefined}
+            consumirDocumento={() => setDocumentoInicial(null)}
+          />
         </>
       ) : (
         <>
-          <NovoCliente360 destinoCaptacao />
+          <NovoCliente360
+            destinoCaptacao
+            aoClienteCriado={(pessoaId, documento) =>
+              setDocumentoInicial(documento ? { ...documento, pessoaId } : null)
+            }
+          />
           <section className="grupo-cartao">
             <h2>Cliente já cadastrado</h2>
             <form
@@ -84,7 +101,15 @@ export default function CaptacaoCorretor() {
     </div>
   );
 }
-function PerfilCaptacao({ pessoaId }: { pessoaId: string }) {
+function PerfilCaptacao({
+  pessoaId,
+  documentoInicial,
+  consumirDocumento,
+}: {
+  pessoaId: string;
+  documentoInicial?: DocumentoParaFicha;
+  consumirDocumento: () => void;
+}) {
   const r = useCarregar(() => api.pessoas.clientes.perfil.query({ pessoaId }), [pessoaId]);
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando />;
@@ -93,7 +118,13 @@ function PerfilCaptacao({ pessoaId }: { pessoaId: string }) {
   return (
     <section>
       <h2>Atendimento de {p.pessoa.nome}</h2>
-      <FichaCliente360 pessoaId={p.pessoa.id} empresas={empresas} />
+      <FichaCliente360
+        documentoInicial={documentoInicial}
+        consumirDocumento={consumirDocumento}
+        pessoaId={p.pessoa.id}
+        empresas={empresas}
+        cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
+      />
     </section>
   );
 }

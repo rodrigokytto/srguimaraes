@@ -1,21 +1,38 @@
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
+import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/coleta-documento";
 import { extrairCadastroDocumento, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
+import { useArquivoPendente } from "../lib/use-arquivo-pendente";
+import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
-export default function NovoCliente360({ destinoCaptacao = false }: { destinoCaptacao?: boolean } = {}) {
+export default function NovoCliente360({
+  destinoCaptacao = false,
+  aoClienteCriado,
+}: {
+  destinoCaptacao?: boolean;
+  aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
+} = {}) {
   const [abrir, setAbrir] = useState(false);
   return (
     <section className="grupo-cartao">
       <button type="button" className="plat-botao" onClick={() => setAbrir(!abrir)}>
         {abrir ? "Fechar cadastro" : "Cadastrar cliente / interessado"}
       </button>
-      {abrir && <Formulario destinoCaptacao={destinoCaptacao} />}
+      {abrir && <Formulario destinoCaptacao={destinoCaptacao} aoClienteCriado={aoClienteCriado} />}
     </section>
   );
 }
-function Formulario({ destinoCaptacao }: { destinoCaptacao: boolean }) {
+function Formulario({
+  destinoCaptacao,
+  aoClienteCriado,
+}: {
+  destinoCaptacao: boolean;
+  aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
+}) {
+  const [documentoLido, setDocumentoLido] = useState<DocumentoParaFicha | null>(null);
+  useArquivoPendente(!!documentoLido);
   const r = useCarregar(() => api.crm.comercial.empresas.query(), []),
     ir = useNavigate();
   const [ocupado, setOcupado] = useState(false),
@@ -24,13 +41,14 @@ function Formulario({ destinoCaptacao }: { destinoCaptacao: boolean }) {
   const [cadastro, setCadastro] = useState({ nome: "", telefone: "", email: "" }),
     [sugerido, setSugerido] = useState<ReturnType<typeof extrairCadastroDocumento> | null>(null),
     [leitura, setLeitura] = useState("");
-  async function digitalizar(arquivo: File) {
+  async function digitalizar(arquivo: File, coleta: DadosColeta) {
     if (ocupado) return;
     setOcupado(true);
     setErro("");
     try {
       const texto = await lerArquivoFicha(arquivo, setLeitura);
       setSugerido(extrairCadastroDocumento(texto));
+      setDocumentoLido({ arquivo, coleta });
       setLeitura("Leitura concluída. Confira os dados antes de aplicar.");
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível ler o documento.");
@@ -68,6 +86,7 @@ function Formulario({ destinoCaptacao }: { destinoCaptacao: boolean }) {
           ? [{ finalidade: "atendimento", situacao: "concedido", canal: "cadastro_equipe", baseLegal: "consentimento" }]
           : [],
       });
+      aoClienteCriado?.(c.pessoaId, documentoLido);
       ir(destinoCaptacao ? `/plataforma/captacao?cliente=${c.pessoaId}` : `/plataforma/cliente-360/${c.pessoaId}`);
     } catch (e) {
       setErro(mensagemErro(e));
@@ -80,31 +99,12 @@ function Formulario({ destinoCaptacao }: { destinoCaptacao: boolean }) {
       <h3>Novo cliente ou interessado</h3>
       <fieldset disabled={ocupado}>
         <legend>Digitalizar dados do cliente</legend>
-        <label>
-          Fotografar identificação do cliente
-          <input
-            type="file"
-            capture="environment"
-            accept="image/jpeg,image/png"
-            onChange={(e) => {
-              const a = e.target.files?.[0];
-              if (a) void digitalizar(a);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <label>
-          Importar documento do cliente
-          <input
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            onChange={(e) => {
-              const a = e.target.files?.[0];
-              if (a) void digitalizar(a);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        <ColetaDocumento
+          ocupado={ocupado}
+          rotuloCamera="Fotografar identificação do cliente"
+          rotuloArquivo="Importar documento do cliente"
+          aoSelecionar={digitalizar}
+        />
         <p role="status">{leitura}</p>
         {sugerido && (
           <section aria-label="Cadastro sugerido pelo documento">

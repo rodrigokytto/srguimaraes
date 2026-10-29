@@ -17,6 +17,8 @@ export const TIPOS_DOCUMENTO = [
   "procuracao",
   "autorizacao",
   "ficha_captacao",
+  "foto_imovel",
+  "foto_medidor",
   "outros",
 ] as const;
 export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
@@ -196,6 +198,13 @@ export const DEFINICAO_TIPO: Record<TipoDocumento, DefinicaoTipo> = {
       "pix",
       "titular_conta_cpf",
     ],
+  },
+  foto_imovel: { rotulo: "Foto do imóvel", categoria: "imovel", retencaoAnos: 1, campos: [] },
+  foto_medidor: {
+    rotulo: "Foto do medidor de energia",
+    categoria: "imovel",
+    retencaoAnos: 1,
+    campos: ["unidade_consumidora"],
   },
   outros: { rotulo: "Outros", categoria: "outros", retencaoAnos: 1, campos: [] },
 };

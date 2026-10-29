@@ -14,13 +14,12 @@ const PERMITIDAS = [
   "BSD-2-Clause",
   "BSD-3-Clause",
   "ISC",
+  "Zlib",
   "0BSD",
   "PostgreSQL",
   "BlueOak-1.0.0",
   "CC0-1.0",
   "OFL-1.1",
-  // Zlib: permissiva (equivalente à BSD); vem com o pako, compressão usada pelo pdf-lib nos PDFs assinados.
-  "Zlib",
 ];
 
 const workspaces = ["apps", "packages"].flatMap((pasta) => readdirSync(pasta).map((nome) => join(pasta, nome)));

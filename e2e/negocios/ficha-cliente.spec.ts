@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { confirmarLocalColeta, permitirColetaFicticia } from "../fixtures/coleta";
 
 function pdfFicha() {
   const linhas = ["Objetivo: alugar", "Cidade: Tangara da Serra", "Orcamento maximo: R$ 2.200,00", "Quartos: 2"];
@@ -39,6 +40,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   );
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));
+  await permitirColetaFicticia(page);
   await page.goto("/plataforma/cliente-360");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   const nome = `Cliente fictício CRM ${randomUUID().slice(0, 8)}`;
@@ -50,8 +52,9 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   await expect(page).toHaveURL(/cliente-360\/[0-9a-f-]{36}$/);
   await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
   await page.getByRole("button", { name: "Nova demanda ou captação" }).click();
+  await confirmarLocalColeta(page);
   await page
-    .locator('input[type="file"]')
+    .getByLabel("Importar ficha ou documento (PDF, foto, TXT ou JSON; até 10 MB)", { exact: true })
     .setInputFiles({ name: "demanda-ficticia.pdf", mimeType: "application/pdf", buffer: pdfFicha() });
   await expect(page.getByRole("region", { name: "Prévia da importação" })).toContainText("2.200,00");
   await page.getByRole("button", { name: "Aplicar campos revisados ao formulário" }).click();
@@ -61,6 +64,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   await page.getByLabel("Próxima ação", { exact: true }).fill("Conferir opções fictícias");
   await page.getByRole("button", { name: "Salvar ficha revisada" }).click();
   await expect(page.getByRole("heading", { name: /Alugar · A qualificar/ })).toBeVisible();
+  await page.getByText(/^Registrar ou consultar atendimentos \(/).click();
   await page.getByLabel("Resumo da conversa").fill("Cliente confirmou preferência por dois quartos e visita futura.");
   await page.getByRole("button", { name: "Registrar atendimento", exact: true }).click();
   await expect(
@@ -68,6 +72,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
   ).toBeVisible();
   await page.reload();
   await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
+  await page.getByText(/^Registrar ou consultar atendimentos \(/).click();
   await expect(
     page
       .getByRole("listitem")

@@ -1,7 +1,9 @@
 import { AlertTriangle, Download, FileSearch, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../lib/api";
+import type { ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 import { Abas, data, dataHora, pessoa, useAcao, Vazio } from "./credito-comum";
 import Dossies from "./Dossies";
@@ -92,8 +94,9 @@ export default function Documentos() {
       )}
       {!resumo.extrator && (
         <p className="grupo-aviso" role="note">
-          <FileSearch size={16} aria-hidden="true" /> Extração automática ainda não ligada: na revisão, digite os campos
-          conferidos no documento.
+          <FileSearch size={16} aria-hidden="true" /> Extração no servidor ainda não configurada. Na captação pelo
+          celular, a leitura de fotos/PDF ocorre no aparelho e exige conferência; na central, preencha os campos
+          revisados.
         </p>
       )}
       {documentoDireto && p.revisar && (
@@ -434,6 +437,27 @@ function Revisao({ id, resumo, aoConcluir }: { id: string; resumo: Resumo; aoCon
                 <div className="grupo-ajuda">
                   SHA-256 {v.sha256.slice(0, 16)}… · {dataHora(v.recebidoEm)}
                 </div>
+                {v.coleta ? (
+                  <div>
+                    <p>
+                      Coleta: {v.coleta.origem} · {dataHora(v.coleta.localizacao.obtidaEm)} · precisão aproximada{" "}
+                      {Math.ceil(v.coleta.localizacao.precisaoMetros)} m.
+                    </p>
+                    <details>
+                      <summary>Localização privada informada pelo aparelho</summary>
+                      <p>
+                        Latitude {v.coleta.localizacao.latitude.toFixed(6)} · longitude{" "}
+                        {v.coleta.localizacao.longitude.toFixed(6)}. Não comprova presença física nem autenticidade.
+                      </p>
+                    </details>
+                  </div>
+                ) : (
+                  <p>Versão histórica sem localização de coleta registrada.</p>
+                )}
+                <p>
+                  Autenticidade externa: não verificada. Tipo, integridade, antivírus e conferência são verificações
+                  distintas.
+                </p>
               </li>
             ))}
           </ul>
@@ -469,19 +493,22 @@ function lerBase64(arquivo: File): Promise<string> {
 }
 
 function Enviar({ resumo }: { resumo: Resumo }) {
+  const [selecionado, setSelecionado] = useState<{ arquivo: File; coleta: DadosColeta } | null>(null);
   const acao = useAcao();
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    const arquivo = f.get("arquivo");
+    const arquivo = selecionado?.arquivo;
     await acao.executar(async () => {
       if (!(arquivo instanceof File) || !arquivo.size) throw new Error("Escolha o arquivo.");
       if (arquivo.size > resumo.limiteBytes) throw new Error("Arquivo acima de 8 MB.");
       const mime = arquivo.type === "image/jpg" ? "image/jpeg" : arquivo.type;
       if (!["application/pdf", "image/jpeg", "image/png"].includes(mime)) throw new Error("Envie PDF, JPG ou PNG.");
       const processoId = String(f.get("processoId") ?? "").trim();
+      if (!selecionado) throw Error("Confirme a localização e selecione o documento.");
       const r = await api.documentos.enviar.mutate({
+        coleta: selecionado.coleta,
         pessoaId: String(f.get("pessoaId") ?? "").trim(),
         tipo: f.get("tipo") as Resumo["tipos"][number]["tipo"],
         descricao: String(f.get("descricao") ?? "").trim() || undefined,
@@ -492,6 +519,7 @@ function Enviar({ resumo }: { resumo: Resumo }) {
       });
       if (r.duplicado) throw new Error("Este arquivo já foi enviado antes (mesmo conteúdo): nada foi duplicado.");
       form.reset();
+      setSelecionado(null);
     }, "Documento recebido. Ele aparece na fila de revisão.");
   };
   return (
@@ -536,15 +564,14 @@ function Enviar({ resumo }: { resumo: Resumo }) {
           Descrição (opcional)
           <input name="descricao" maxLength={200} />
         </label>
-        <label className="inteiro">
-          Arquivo
-          <input
-            name="arquivo"
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-            required
+        <div className="inteiro">
+          <ColetaDocumento
+            ocupado={acao.ocupado}
+            rotuloArquivo="Arquivo"
+            rotuloCamera="Fotografar documento na central"
+            aoSelecionar={(arquivo, coleta) => setSelecionado({ arquivo, coleta })}
           />
-        </label>
+        </div>
         <div className="inteiro">
           <button type="submit" className="plat-botao" disabled={acao.ocupado}>
             {acao.ocupado ? "Enviando…" : "Enviar"}

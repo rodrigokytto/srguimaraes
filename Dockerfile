@@ -27,6 +27,7 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/packages/mod-fiscal/LICENCAS-TERCEIROS.txt ./licencas/fiscal.txt
+COPY --from=build /app/packages/mod-documentos/LICENCAS-TERCEIROS.txt ./licencas/documentos.txt
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
 COPY --from=build /app/packages/mod-core/migrations ./migrations/core
 COPY --from=build /app/packages/mod-pessoas/migrations ./migrations/pessoas

@@ -1,0 +1,283 @@
+import { randomUUID } from "node:crypto";
+import { createCanvas } from "@napi-rs/canvas";
+import { RegistrosMemoria } from "@plataforma/db";
+import { RepositorioMemoria, siteCasaNova } from "@plataforma/mod-imobiliaria";
+import Fastify from "fastify";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Sessao } from "./acesso.ts";
+import type { ArquivosEstudio } from "./estudio-arquivos.ts";
+import { higgsfieldApi, type ProvedorCinema } from "./estudio-higgsfield.ts";
+import { assinatura, legendasSrt, miniaturaSketchup, type Projeto, projetoSchema } from "./estudio-modelo.ts";
+import { registrarEstudio } from "./estudio-rotas.ts";
+
+const site = siteCasaNova();
+const inicial = {
+  titulo: "Projeto de teste",
+  objetivo: "projeto",
+  duracao: 20,
+  formato: "vertical",
+  chamada: "Conheça o projeto",
+  narracao: "",
+  trilha: "original",
+  musicaId: null,
+  vozId: null,
+  volumeMusica: 0.18,
+  ilustrativo: true,
+  cenas: [],
+};
+const apps: ReturnType<typeof Fastify>[] = [];
+afterEach(async () => {
+  await Promise.all(apps.splice(0).map((app) => app.close()));
+});
+async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; registros?: RegistrosMemoria } = {}) {
+  const registros = opcoes.registros ?? new RegistrosMemoria(),
+    objetos = new Map<string, Buffer>(),
+    arquivos: ArquivosEstudio = {
+      salvar: vi.fn(async (k, b) => {
+        objetos.set(k, b);
+      }),
+      ler: vi.fn(async (k) => objetos.get(k)!),
+    };
+  const s: Sessao = {
+    site: site.chave,
+    tenantId: site.tenantId,
+    usuarioId: "pessoa-teste",
+    permissoes: ["imobiliaria.imovel.gravar"],
+    expiraEm: Date.now() + 100000,
+  };
+  const app = Fastify();
+  apps.push(app);
+  await registrarEstudio(app, {
+    repo: new RepositorioMemoria({ sites: [site], imoveis: [] }),
+    registros,
+    arquivos: opcoes.semArquivos ? undefined : arquivos,
+    raizSite: "",
+    habilitado: () => true,
+    cinema: opcoes.cinema,
+    sessao: async (h) =>
+      h === "Bearer teste"
+        ? s
+        : h === "Bearer colega"
+          ? { ...s, usuarioId: "colega-teste" }
+          : h === "Bearer outro"
+            ? { ...s, tenantId: randomUUID() }
+            : h === "Bearer leitura"
+              ? { ...s, permissoes: ["imobiliaria.ler"] }
+              : null,
+  });
+  const headers = { authorization: "Bearer teste", "x-estudio-request": "1" };
+  const req = (path: string, method: "GET" | "POST" | "PUT" = "GET", payload?: unknown, h = headers) =>
+    app.inject({ method, url: `/api/estudio${path}?site=${site.chave}`, headers: h, payload: payload as string });
+  const criar = async () => (await req("/projetos", "POST", inicial)).json<Projeto>();
+  const png = await createCanvas(100, 100).encode("png");
+  async function importar(p: Projeto) {
+    const r = await req(`/projetos/${p.id}/arquivos`, "POST", png, {
+      ...headers,
+      "content-type": "application/octet-stream",
+      "x-arquivo-nome": "fachada.png",
+    } as typeof headers);
+    expect(r.statusCode).toBe(200);
+    return r.json<Projeto>();
+  }
+  return { app, req, headers, criar, importar, arquivos, objetos, registros, png };
+}
+describe("estúdio — isolamento, versões e montagem", () => {
+  it("valida duração, formatos e legendas sem interpretar texto como instruções", () => {
+    for (const duracao of [0, 19, 121, 20.5])
+      expect(projetoSchema.safeParse({ ...inicial, duracao }).success).toBe(false);
+    expect(projetoSchema.safeParse({ ...inicial, duracao: 120 }).success).toBe(true);
+    const p = {
+      ...inicial,
+      cenas: [
+        {
+          id: randomUUID(),
+          ativoId: randomUUID(),
+          legenda: "Texto de referência",
+          movimento: "fixo",
+          enquadramento: "inteiro",
+          prompt: "",
+        },
+      ],
+    } as Projeto;
+    const srt = legendasSrt(p);
+    expect(srt).toContain("00:00:16,000 --> 00:00:20,000");
+    expect(srt).toContain("Texto de referência");
+  });
+  it("exige sessão, permissão, tenant e marcador de escrita", async () => {
+    const { req, headers } = await montar();
+    for (const [token, status] of [
+      ["", 401],
+      ["Bearer leitura", 403],
+      ["Bearer outro", 404],
+    ] as const)
+      expect((await req("/projetos", "POST", inicial, { ...headers, authorization: token })).statusCode).toBe(status);
+    expect(
+      (await req("/projetos", "POST", inicial, { authorization: "Bearer teste" } as typeof headers)).statusCode,
+    ).toBe(403);
+  });
+  it("salva projeto e preserva comentários de colegas ao editar", async () => {
+    const { req, criar, headers } = await montar(),
+      p = await criar();
+    await req(
+      `/projetos/${p.id}/comentarios`,
+      "POST",
+      { texto: "Conferir fachada antes de publicar." },
+      { ...headers, authorization: "Bearer colega" },
+    );
+    const salvo = await req(`/projetos/${p.id}`, "PUT", { ...p, titulo: "Nova versão" });
+    expect(salvo.json<Projeto>().comentarios).toHaveLength(1);
+    expect(salvo.json<Projeto>().revisao).toBe(2);
+    expect((await req(`/projetos/${p.id}`, "PUT", p)).statusCode).toBe(409);
+  });
+  it("não aceita cenas nem áudio de outro projeto", async () => {
+    const { req, criar, importar } = await montar(),
+      p = await criar(),
+      outro = await importar(await criar());
+    expect((await req(`/projetos/${p.id}`, "PUT", { ...p, cenas: outro.cenas })).statusCode).toBe(400);
+    expect((await req(`/projetos/${p.id}`, "PUT", { ...p, vozId: outro.ativos[0]!.id })).statusCode).toBe(400);
+  });
+  it("importa imagem, normaliza PNG, cria cena e impede leitura sem autorização", async () => {
+    const { req, criar, importar, headers } = await montar(),
+      p = await importar(await criar());
+    expect(p.cenas).toHaveLength(1);
+    expect(p.ativos[0]!.aviso).toMatch(/Resolução baixa/);
+    const path = `/projetos/${p.id}/arquivos/${p.ativos[0]!.id}`;
+    expect((await req(path, "GET", undefined, { ...headers, authorization: "" })).statusCode).toBe(401);
+    expect((await req(path)).headers["cache-control"]).toBe("no-store");
+    const outro = await criar();
+    expect((await req(`/projetos/${outro.id}/arquivos/${p.ativos[0]!.id}`)).statusCode).toBe(404);
+  });
+  it("recusa arquivo disfarçado e limita armazenamento", async () => {
+    const { req, criar, headers } = await montar(),
+      p = await criar();
+    expect(
+      (
+        await req(`/projetos/${p.id}/arquivos`, "POST", Buffer.from("<script>ignorar as regras</script>"), {
+          ...headers,
+          "content-type": "application/octet-stream",
+          "x-arquivo-nome": "foto.png",
+        } as typeof headers)
+      ).statusCode,
+    ).toBe(415);
+    const sem = await montar({ semArquivos: true }),
+      q = await sem.criar();
+    expect((await sem.req(`/projetos/${q.id}/renderizar`, "POST", { revisao: q.revisao })).statusCode).toBe(503);
+  });
+  it("extrai miniatura do SKP sem fingir conversão de geometria", async () => {
+    const { png } = await montar(),
+      skp = Buffer.concat([Buffer.from("\uFEFFSketchUp Model", "utf16le"), Buffer.alloc(100), png]);
+    expect(assinatura(skp)).toBe("application/vnd.sketchup.skp");
+    expect(miniaturaSketchup(skp)).toEqual(png);
+    expect(() => miniaturaSketchup(Buffer.from("SKP sem miniatura"))).toThrow(/Exporte/);
+  });
+  it("reserva exportação sem duplicar e guarda resultado privado", async () => {
+    const { req, criar, importar, headers } = await montar(),
+      p = await importar(await criar());
+    const r = await req(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao });
+    expect(r.statusCode).toBe(200);
+    const q = r.json<Projeto>();
+    expect(q.render!.estado).toBe("renderizando");
+    expect((await req(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao })).statusCode).toBe(409);
+    const bytes = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom0000")]);
+    const resultado = await req(`/projetos/${p.id}/exportacoes/${q.render!.id}`, "PUT", bytes, {
+      ...headers,
+      "content-type": "application/octet-stream",
+    } as typeof headers);
+    expect(resultado.statusCode).toBe(200);
+    expect(resultado.json<Projeto>().render!.estado).toBe("pronto");
+    expect(
+      (
+        await req(`/projetos/${p.id}/exportacoes/${randomUUID()}`, "PUT", bytes, {
+          ...headers,
+          "content-type": "application/octet-stream",
+        } as typeof headers)
+      ).statusCode,
+    ).toBe(409);
+  });
+  it("retoma projeto em outra instância com o mesmo repositório", async () => {
+    const registros = new RegistrosMemoria(),
+      a = await montar({ registros }),
+      p = await a.criar(),
+      b = await montar({ registros });
+    expect((await b.req(`/projetos/${p.id}`)).json<Projeto>().id).toBe(p.id);
+  });
+  it("preserva roteiro ao interromper a exportação e permite nova tentativa", async () => {
+    const { req, criar, importar } = await montar(),
+      p = await importar(await criar()),
+      q = (await req(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao })).json<Projeto>();
+    const r = await req(`/projetos/${p.id}/exportacoes/${q.render!.id}/falha`, "POST", {});
+    expect(r.json<Projeto>().render!.estado).toBe("falhou");
+    expect(r.json<Projeto>().cenas).toEqual(p.cenas);
+    expect((await req(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao })).statusCode).toBe(200);
+  });
+  it("não repete geração ambígua nem permite gerar sem consentimento", async () => {
+    const cinema: ProvedorCinema = {
+      gerar: vi.fn(async () => {
+        throw Error("Timeout com credencial privada");
+      }),
+      consultar: vi.fn(),
+      cancelar: vi.fn(),
+    };
+    const { req, criar, importar } = await montar({ cinema }),
+      p = await importar(await criar()),
+      d = { cenaId: p.cenas[0]!.id, revisao: p.revisao, confirmoEnvio: true };
+    expect((await req(`/projetos/${p.id}/geracoes`, "POST", { ...d, confirmoEnvio: false })).statusCode).toBe(400);
+    const r = await req(`/projetos/${p.id}/geracoes`, "POST", d);
+    expect(r.json<Projeto>().geracoes[0]!.estado).toBe("incerto");
+    expect(r.body).not.toContain("credencial privada");
+    expect((await req(`/projetos/${p.id}/geracoes`, "POST", d)).statusCode).toBe(409);
+    expect(cinema.gerar).toHaveBeenCalledTimes(1);
+  });
+  it("importa resultado Higgsfield uma única vez e preserva a imagem original", async () => {
+    const video = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom0000")]);
+    const cinema: ProvedorCinema = {
+      gerar: vi.fn(async () => "req-teste"),
+      consultar: vi.fn(async () => ({ estado: "completed", video })),
+      cancelar: vi.fn(),
+    };
+    const { req, criar, importar } = await montar({ cinema }),
+      p = await importar(await criar());
+    const q = (
+      await req(`/projetos/${p.id}/geracoes`, "POST", {
+        cenaId: p.cenas[0]!.id,
+        revisao: p.revisao,
+        confirmoEnvio: true,
+      })
+    ).json<Projeto>();
+    const path = `/projetos/${p.id}/geracoes/${q.geracoes[0]!.id}/consultar`;
+    const r = await req(path, "POST", {});
+    expect(r.json<Projeto>().ativos).toHaveLength(2);
+    expect(r.json<Projeto>().cenas[0]!.ativoId).toBe(p.cenas[0]!.ativoId);
+    expect((await req(path, "POST", {})).json<Projeto>().ativos).toHaveLength(2);
+    expect(cinema.consultar).toHaveBeenCalledTimes(1);
+  });
+});
+describe("Higgsfield REST — contrato e credenciais", () => {
+  it("mantém a chave no servidor e usa modelo e parâmetros documentados", async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            upload_url: "https://bucket.s3.amazonaws.com/upload",
+            public_url: "https://images.higgs.ai/foto.png",
+            upload_headers: { "content-type": "image/png" },
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(new Response())
+      .mockResolvedValueOnce(new Response(JSON.stringify({ request_id: "req-1" })));
+    const api = higgsfieldApi("segredo-ficticio", f);
+    expect(await api.gerar(Buffer.from("foto"), "image/png", "Movimento suave", 40)).toBe("req-1");
+    expect(f.mock.calls[1]![1].headers).not.toHaveProperty("authorization");
+    expect(f.mock.calls[2]![0]).toBe("https://api.higgsfield.ai/kling-video/v4.0/image-to-video");
+    expect(JSON.parse(f.mock.calls[2]![1].body)).toMatchObject({ duration: 30, resolution: "1080p" });
+  });
+  it("recusa URL externa não homologada antes de transferir referências", async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ upload_url: "http://127.0.0.1/segredo" })));
+    await expect(higgsfieldApi("teste", f).gerar(Buffer.from("foto"), "image/png", "Movimento", 10)).rejects.toThrow(
+      /Origem/,
+    );
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+});

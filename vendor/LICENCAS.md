@@ -165,3 +165,7 @@
 | ia-dados | MatthiasValvekens/pyHanko | `2be0a1b461` | MIT | LICENSE | - |
 | ia-dados | vbuch/node-signpdf | `0d8856037b` | MIT | LICENSE | - |
 | ia-dados | PeculiarVentures/PKI.js | `9c84fc2141` | BSD-3-Clause | LICENSE | - |
+
+## Coleta documental — 2026-10-29
+
+Leitura estrutural local: jpeg-js 0.4.4 (BSD-3-Clause), pngjs 7.0.0 (MIT), pdf-lib 1.17.1 (MIT). A dependência pako 1.0.11 distribui MIT e Zlib em conjunto, ambas permissivas; seus avisos permanecem no pacote. A verificação exige todas as licenças de uma expressão AND, sem liberar componentes sem licença.

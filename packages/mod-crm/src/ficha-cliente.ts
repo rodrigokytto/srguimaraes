@@ -113,7 +113,17 @@ export const fichaClienteSchema = z
         captadorId: texto.default(""),
         valorPretendido: valor.optional(),
         encargosConfirmados: z.boolean().default(false),
+        possuiConjuge: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
+        conjugeResidencia: z.string().trim().max(500).default(""),
+        bairroImovel: texto.default(""),
+        referenciaImovel: texto.default(""),
+        cobraPintura: z.enum(["a_confirmar", "sim", "nao"]).default("a_confirmar"),
+        condicoesRemuneracao: z.string().trim().max(1000).default(""),
+        textoPrivacidade: z.string().trim().max(4000).default(""),
+        autorizacaoModeloRevisado: z.boolean().default(false),
+        qualificacaoIntermediadora: z.string().trim().max(2000).default(""),
       })
+      .strict()
       .optional(),
   })
   .strict()

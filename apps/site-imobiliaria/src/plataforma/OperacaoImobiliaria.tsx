@@ -40,6 +40,9 @@ export default function OperacaoImobiliaria() {
         <div>
           <p>DA PROCURA AO RESULTADO</p>
           <h1>Operação imobiliária confiável</h1>
+          <Link className="plat-botao" to="/plataforma/estudio-videos">
+            Criar vídeos do projeto ou da obra
+          </Link>
           <p>Conferência do estoque, captação e próximas ações com evidências. Leitura em {data(d.calculadoEm)}.</p>
         </div>
         <Link className="plat-botao sec" to="/plataforma">
