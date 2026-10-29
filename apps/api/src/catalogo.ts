@@ -71,6 +71,7 @@ import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plata
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
 import { opcoesPoolBanco } from "./capacidade-banco.ts";
+import { lerChavesAnteriores } from "./chaves-versionadas.ts";
 import { criarCofreCertificado } from "./cofre-certificado.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
@@ -988,14 +989,21 @@ export const documentos = criarModuloDocumentos({
     segredo: process.env.CERTIFICADO_SEGREDO,
     chaveId: process.env.CERTIFICADO_CHAVE_ID,
     segredoLegado: process.env.PAINEL_SEGREDO,
+    anteriores: lerChavesAnteriores(process.env.CERTIFICADO_CHAVES_ANTERIORES),
   }),
   // Fora de produção aceita certificado de teste (autoassinado) para homologar o fluxo.
-  certificadoTeste: process.env.AMBIENTE_IMPLANTACAO !== "producao",
+  certificadoTeste: process.env.NODE_ENV !== "production" && process.env.AMBIENTE_IMPLANTACAO !== "producao",
   assinatura: segredoAssinatura
     ? {
         pimenta: derivarChaveAssinatura(segredoAssinatura),
         chaveId: process.env.ASSINATURA_CHAVE_ID || (chaveAssinaturaDedicada ? "assinatura-v1" : "painel-legado"),
         pimentaLegada: process.env.PAINEL_SEGREDO ? derivarChaveAssinatura(process.env.PAINEL_SEGREDO) : undefined,
+        pimentasAnteriores: Object.fromEntries(
+          Object.entries(lerChavesAnteriores(process.env.ASSINATURA_CHAVES_ANTERIORES)).map(([id, chave]) => [
+            id,
+            derivarChaveAssinatura(chave),
+          ]),
+        ),
         permitirNovos: (chaveAssinaturaDedicada?.length ?? 0) >= 32 || process.env.NODE_ENV === "test",
         urlPublica: async (tenant) =>
           (await siteDoTenant(tenant))?.urlPublica ?? process.env.SITE_URL_PUBLICA ?? "http://localhost:5173",
