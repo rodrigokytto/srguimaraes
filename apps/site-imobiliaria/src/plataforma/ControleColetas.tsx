@@ -130,7 +130,8 @@ export default function ControleColetas() {
               <div>
                 <h3>{c.nome}</h3>
                 <p>
-                  <strong>{c.habilitado ? "Habilitado" : "Desabilitado"}</strong> ·{" "}
+                  <strong>{!c.disponivel ? "Aguardando conexão" : c.habilitado ? "Habilitado" : "Desabilitado"}</strong>{" "}
+                  ·{" "}
                   {c.grupo === "mercado"
                     ? "Radar de mercado"
                     : c.grupo === "leiloes"
@@ -142,7 +143,42 @@ export default function ControleColetas() {
                     ? `Última execução: ${new Date(c.ultimaExecucao.iniciadaEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })} · ${c.ultimaExecucao.estado} · ${c.ultimaExecucao.recebidos ?? 0} registros recebidos`
                     : "Ainda sem execução registrada nesta central."}
                 </p>
+                {c.motivoIndisponivel && <p className="grupo-ajuda">{c.motivoIndisponivel}</p>}
+                <p className="grupo-ajuda">{c.rotina}</p>
+                <p>
+                  <strong>
+                    Saúde:{" "}
+                    {
+                      {
+                        atualizada: "coleta atualizada",
+                        desatualizada: "coleta atrasada",
+                        falha: "falha na última tentativa",
+                        executando: "em execução",
+                        sem_execucao: "sem execução comprovada",
+                        desabilitada: "desabilitada",
+                      }[c.saude]
+                    }
+                  </strong>
+                </p>
+                <p className="grupo-ajuda">
+                  Última coleta válida:{" "}
+                  {c.ultimaColetaValida
+                    ? new Date(c.ultimaColetaValida.concluidaEm ?? c.ultimaColetaValida.iniciadaEm).toLocaleString(
+                        "pt-BR",
+                        { timeZone: "America/Cuiaba" },
+                      )
+                    : "nenhuma registrada"}
+                  .
+                  {c.dadosDesatualizados &&
+                    " Dados sem atualização válida nas últimas 36 horas; confira a fonte antes de decidir."}
+                </p>
                 {c.ultimaExecucao?.detalhe && <p>{c.ultimaExecucao.detalhe}</p>}
+                {c.ultimaExecucao?.retomarEm && (
+                  <p>
+                    Limite da fonte: nova tentativa somente após{" "}
+                    {new Date(c.ultimaExecucao.retomarEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })}.
+                  </p>
+                )}
                 {c.alteradoEm && (
                   <p className="grupo-ajuda">
                     Configuração alterada em{" "}
@@ -153,13 +189,13 @@ export default function ControleColetas() {
               <button
                 type="button"
                 className="plat-botao"
-                disabled={!pode || ocupado}
+                disabled={!pode || ocupado || !c.disponivel}
                 onClick={(e) => {
                   origemConfirmacao.current = e.currentTarget;
                   setConfirmacao({ id: c.id, nome: c.nome, habilitar: !c.habilitado });
                 }}
               >
-                {c.habilitado ? "Desabilitar" : "Habilitar"} {c.nome}
+                {!c.disponivel ? "Conexão pendente" : c.habilitado ? "Desabilitar" : "Habilitar"} {c.nome}
               </button>
             </article>
           ))}

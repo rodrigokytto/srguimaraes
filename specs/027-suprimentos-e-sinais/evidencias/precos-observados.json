@@ -1,0 +1,48 @@
+{
+  "consultadoEm": "2026-10-24",
+  "estado": "pesquisa; não incorporado ao ranking nem à produção",
+  "observacoes": [
+    {
+      "id": "todimo-quartzolit-porcelanato-1kg-cinza-artico",
+      "fonteId": "todimo",
+      "url": "https://www.todimo.com.br/pisos-e-porcelanatos/argamassas-e-rejuntes",
+      "marca": "Quartzolit",
+      "modelo": "Porcelanato Cinza Ártico",
+      "referenciaAnunciada": "0110.00018.0015FD",
+      "gtin": null,
+      "quantidadeEmbalagem": 1,
+      "unidade": "kg",
+      "precoAnunciadoCentavos": 3999,
+      "condicaoPagamento": "Preço principal do anúncio indexado; confirmar condições",
+      "metodo": "indice_busca_fonte_primaria",
+      "dataDoPreco": null,
+      "destinoCep": null,
+      "freteCentavos": null,
+      "estoque": null,
+      "entregaEm": null,
+      "validaAte": null,
+      "elegivelComoCotacao": false
+    },
+    {
+      "id": "hiperliga-polimerica-25kg",
+      "fonteId": "hiperliga",
+      "url": "https://loja.hiperliga.com.br/",
+      "marca": "Hiperliga",
+      "modelo": "Argamassa polimérica para blocos/tijolos 25 kg",
+      "referenciaAnunciada": null,
+      "gtin": null,
+      "quantidadeEmbalagem": 25,
+      "unidade": "kg",
+      "precoAnunciadoCentavos": 7500,
+      "precoPixAnunciadoCentavos": 7275,
+      "metodo": "indice_busca_fonte_primaria; preco_nao_exposto_no_texto_da_pagina_aberta",
+      "dataDoPreco": null,
+      "destinoCep": null,
+      "freteCentavos": null,
+      "estoque": null,
+      "entregaEm": null,
+      "validaAte": null,
+      "elegivelComoCotacao": false
+    }
+  ]
+}

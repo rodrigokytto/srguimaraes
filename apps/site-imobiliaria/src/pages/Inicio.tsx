@@ -79,7 +79,7 @@ export function Inicio() {
               </Link>
             )}
             <p className="abertura-total">
-              {todos.dados ? `${todos.dados.total} imóveis à venda e para alugar, atualizados todo dia.` : " "}
+              {todos.dados ? `${todos.dados.total} imóveis disponíveis para consultar.` : " "}
             </p>
           </div>
           <div className="mosaico" aria-hidden={capa.length === 0}>
@@ -214,6 +214,15 @@ export function Inicio() {
         </section>
       )}
 
+      <section className="secao conteudo" aria-label="Escolha com mais informação">
+        <h2>Uma decisão melhor começa com uma comparação clara</h2>
+        <p>
+          Guarde os imóveis no coração e compare preço por m², despesas mensais e dados a confirmar antes de visitar.
+        </p>
+        <Link to="/favoritos" className="botao botao-contorno">
+          Comparar meus favoritos
+        </Link>
+      </section>
       <section className="secao conteudo ajuda">
         <h2>Não achou o que procura?</h2>
         <div className="ajuda-linhas">

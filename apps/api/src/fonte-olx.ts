@@ -1,4 +1,5 @@
 import { type AnuncioMercado, ErroFonteMercado, type FonteMercado } from "@plataforma/mod-integracoes";
+import { requisitarPublico } from "./leitura-publica.ts";
 import { classificarTipoMercado } from "./radar-mercado.ts";
 import { permiteRobo } from "./robots-publicos.ts";
 
@@ -87,7 +88,7 @@ export function lerPaginaOlx(html: string, operacao: "venda" | "locacao", agora:
 }
 export function fonteOlx(requisitar: typeof fetch = fetch): FonteMercado {
   const ler = async (caminho: string) => {
-    const r = await requisitar(`${ORIGEM}${caminho}`, {
+    const r = await requisitarPublico(requisitar, `${ORIGEM}${caminho}`, {
       headers: { accept: "text/html,text/plain", "user-agent": "CasaNovaRadar/1.0" },
       redirect: "error",
       signal: AbortSignal.timeout(7000),

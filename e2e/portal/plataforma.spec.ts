@@ -217,6 +217,31 @@ test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro
   await expect(page.getByText(/Anúncio de Grupo Moradda salvo/)).toBeVisible();
   await expect(page.getByRole("cell", { name: "Grupo Moradda" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Construtoras e lançamentos da região/ })).toBeVisible();
+  // Avisos: resumo aqui e configuração completa em Integrações.
+  await expect(page.getByRole("link", { name: "configurar em Integrações" })).toBeVisible();
+  await page.getByRole("link", { name: "configurar em Integrações" }).click();
+  await expect(page.getByRole("heading", { name: /WhatsApp interno \(WAHA\)/ })).toBeVisible();
+  // WAHA nas integrações: configura WhatsApp pelo WAHA (fictício), a chave não volta para a tela, e liga com confirmação.
+  await expect(page.getByText(/Avisos (des)?ligados/)).toBeVisible();
+  if (await page.getByText("Avisos ligados", { exact: true }).isVisible())
+    await page.getByRole("button", { name: "Desligar avisos" }).click();
+  // Antes de salvar o WAHA (primeira execução no servidor), o QR code fica bloqueado com a explicação do que falta.
+  if (await page.getByText(/Preencha e salve o passo 2/).isVisible())
+    await expect(page.getByRole("button", { name: "Gerar QR code" })).toBeDisabled();
+  await page.getByLabel(/WhatsApp da equipe, com DDI/).fill("5565900000001");
+  await page.getByLabel(/Endereço do WAHA/).fill("");
+  await page.getByLabel(/Endereço do WAHA/).fill("https://waha.exemplo.com.br");
+  await page.getByLabel(/Chave de acesso do WAHA/).fill("chave-ficticia-e2e");
+  await page.getByRole("button", { name: "Salvar configuração" }).click();
+  await expect(page.getByText(/Configuração salva/)).toBeVisible();
+  await expect(page.getByText("chave-ficticia-e2e")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Gerar QR code" })).toBeEnabled();
+  await page.getByRole("button", { name: "Ligar avisos" }).click();
+  await page.getByRole("button", { name: /Confirmar: ligar avisos/ }).click();
+  await expect(page.getByText("Avisos ligados", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Desligar avisos" }).click();
+  await expect(page.getByText("Avisos desligados", { exact: true })).toBeVisible();
+  expect(await semRolagem(page)).toBe(true);
   expect(await semRolagem(page)).toBe(true);
   await page.screenshot({ path: `test-results/mercado-do-dia-${test.info().project.name}.png`, fullPage: true });
   expect(erros).toEqual([]);

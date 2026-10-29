@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { AvisosEquipe } from "./AvisosEquipe";
 import ControleColetas from "./ControleColetas";
 import { Carregando, Erro } from "./comum";
 import RadarMercado from "./RadarMercado";
@@ -94,6 +95,7 @@ export default function IntegracoesGrupo() {
           {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
         </button>
       </header>
+      <AvisosEquipe />
       <ControleColetas />
       <RadarMercado />
       <section className="conexoes-resumo" aria-label="Situação das conexões">

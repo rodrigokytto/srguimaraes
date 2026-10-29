@@ -29,6 +29,7 @@ import {
   novaAnalise,
   TRANSICOES,
 } from "./analise-humana.ts";
+import { entradaAvisos, type ServicoAvisos } from "./avisos.ts";
 import { baixarPadrao, previaResposta } from "./baixar.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
 import { anuncioCapturado, camposCaptura, lerAnuncioColado } from "./captura.ts";
@@ -71,6 +72,7 @@ import { ehXlsx, xlsxParaTexto } from "./xlsx.ts";
 
 export * from "./analise.ts";
 export * from "./analise-humana.ts";
+export * from "./avisos.ts";
 export * from "./baixar.ts";
 export * from "./caixa.ts";
 export * from "./captura.ts";
@@ -137,6 +139,8 @@ export interface OpcoesModuloLeiloes {
   rotinaMercado?: { repositorio: RepositorioRegistros; notificador?: Notificador; linkBase: string };
   /** Construtoras da região: dados abertos do MCMV e catálogo dos sites (coleta feita pela API). */
   construtoras?: { repositorio: RepositorioRegistros; coletar: () => Promise<ColetaConstrutoras> };
+  /** Avisos à equipe configurados pela tela (cofre, SMTP e WAHA implementados pela API). */
+  avisos?: ServicoAvisos;
 }
 
 /** CSV de planilha: UTF-8 quando válido, senão Latin-1 (Excel brasileiro). */
@@ -1480,6 +1484,70 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
             }));
         }),
     }),
+    /** Avisos à equipe: e-mail, WhatsApp pelo WAHA (pareamento por QR) e a chave geral de envio. */
+    avisos: router({
+      consultar: procedimentoComPermissao("integracoes.verificar")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) =>
+          servicoAvisos().consultar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)),
+        ),
+      salvar: procedimentoComPermissao("integracoes.verificar")
+        .input(entradaMercado.extend({ config: entradaAvisos }))
+        .mutation(async ({ ctx, input }) =>
+          comErro(async () =>
+            servicoAvisos().salvar(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              input.config,
+              ctx.usuarioId ?? "equipe",
+            ),
+          ),
+        ),
+      ligar: procedimentoComPermissao("integracoes.verificar")
+        .input(entradaMercado.extend({ ligado: z.boolean(), confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) =>
+          comErro(async () =>
+            servicoAvisos().ligar(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              input.ligado,
+              ctx.usuarioId ?? "equipe",
+            ),
+          ),
+        ),
+      testar: procedimentoComPermissao("integracoes.verificar")
+        .input(entradaMercado.extend({ confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) =>
+          comErro(async () =>
+            servicoAvisos().testar(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              ctx.usuarioId ?? "equipe",
+            ),
+          ),
+        ),
+      waha: procedimentoComPermissao("integracoes.verificar")
+        .input(
+          entradaMercado.extend({
+            acao: z.enum(["status", "iniciar", "qr", "codigo"]),
+            numero: z
+              .string()
+              .transform((s) => s.replace(/\D/g, ""))
+              .refine((s) => /^\d{12,13}$/.test(s))
+              .optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) =>
+          comErro(async () =>
+            servicoAvisos().waha(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              input.acao,
+              input.numero,
+            ),
+          ),
+        ),
+    }),
     construtoras: router({
       consultar: procedimentoComPermissao("integracoes.ler")
         .input(entradaMercado)
@@ -1496,6 +1564,20 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       .input(entradaComparar)
       .query(async ({ ctx, input }) => compararMercado(ctx.tenantId, input.site, input.alvo)),
   });
+  function servicoAvisos() {
+    if (!opcoes.avisos)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Configuração de avisos indisponível." });
+    return opcoes.avisos;
+  }
+  /** Erro de validação ou de servidor externo (SMTP/WAHA) vira mensagem para a tela, sem detalhe sensível. */
+  async function comErro<T>(f: () => Promise<T>) {
+    try {
+      return await f();
+    } catch (e) {
+      if (e instanceof TRPCError) throw e;
+      throw new TRPCError({ code: "BAD_REQUEST", message: (e as Error).message.slice(0, 300) });
+    }
+  }
   const construtoras = opcoes.construtoras
     ? new ConstrutorasRegiao({ repositorio: opcoes.construtoras.repositorio, agora })
     : null;
@@ -1504,6 +1586,16 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Coleta de construtoras não configurada." });
     return construtoras.gravar(tenantId, empresa, await opcoes.construtoras.coletar());
   }
+  /** Serviço público agregado para o negócio da construtora. Nunca dispara coleta ao consultar. */
+  const inteligenciaConstrutora = {
+    async consultar(tenant: string, site: string) {
+      const empresa = await mercadoEmpresa(tenant, site);
+      return {
+        regional: construtoras ? await construtoras.consultar(tenant, empresa) : null,
+        custo: sinapi?.valor ?? null,
+      };
+    },
+  };
   const rotina = opcoes.rotinaMercado
     ? new RotinaMercado({
         repositorio: opcoes.rotinaMercado.repositorio,
@@ -1513,7 +1605,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     : null;
   /** Rotina diária: fecha o dia do radar (índice e grafo) e roda sentinela, analista, tarefas e avisos. */
   /** `fontes`: as que deveriam ter rodado hoje (padrão: todas); a sentinela só cobra essas. */
-  async function rotinaDiaria(tenantId: string, empresa: string, fontes?: string[]) {
+  async function rotinaDiaria(tenantId: string, empresa: string, fontes?: string[], rotativas?: string[]) {
     if (!rotina || !opcoes.mercado)
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Rotina do mercado não configurada." });
     await opcoes.mercado.fecharDia(tenantId, empresa);
@@ -1529,6 +1621,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       tenant: tenantId,
       empresa,
       fontes: fontes ?? opcoes.mercado.fontesIds(),
+      rotativas,
       execucoes,
       nossos: frescos ?? mercado.filter((a) => a.fonte === "acervo"),
       mercado,
@@ -1768,6 +1861,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       },
     ],
     iniciar(deps) {
+      deps.servicos.registrar("leiloes.inteligenciaConstrutora", inteligenciaConstrutora);
       if (opcoes.mercado)
         deps.servicos.registrar("leiloes.comercial", {
           async ofertas(tenant: string, empresa: string) {
@@ -1811,8 +1905,8 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     },
     radarCaixa: (tenantId: string) => importarCaixa(tenantId),
     /** Rotina diária do mercado (Workflows/Scheduler): depois que todas as fontes rodaram. */
-    rotinaMercado: (tenantId: string, empresaId: string, fontes?: string[]) =>
-      rotinaDiaria(tenantId, empresaId, fontes),
+    rotinaMercado: (tenantId: string, empresaId: string, fontes?: string[], rotativas?: string[]) =>
+      rotinaDiaria(tenantId, empresaId, fontes, rotativas),
     radarUniao: (tenantId: string) => importarUniao(tenantId),
     /** Construtoras da região (MCMV + sites): semanal basta, a base do ministério é trimestral. */
     coletarConstrutoras: (tenantId: string, empresaId: string) => coletarConstrutoras(tenantId, empresaId),
@@ -1822,5 +1916,5 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     },
   };
 
-  return { modulo, router: routerLeiloes, http, repositorio: repo };
+  return { modulo, router: routerLeiloes, http, repositorio: repo, inteligenciaConstrutora };
 }

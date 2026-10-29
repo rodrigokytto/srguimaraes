@@ -1,0 +1,18 @@
+{
+  "id": "tga-alvaras-2026-t1",
+  "fonteId": "tga_alvaras_noticia",
+  "url": "https://tangaradaserra.mt.gov.br/noticia/tangara-da-serra-registra-recorde-na-emissao-de-alvaras-de-obras-no-1o-trimestre-de-2026/",
+  "publicadoEm": "2026-04-15",
+  "conferidoEm": "2026-10-24",
+  "periodo": {
+    "inicio": "2026-01-01",
+    "fim": "2026-03-31"
+  },
+  "metrica": "alvaras_obras_emitidos_agregado_editorial",
+  "valor": 252,
+  "unidade": "atos",
+  "cobertura": "Agregado municipal declarado na notícia; microdados não obtidos",
+  "natureza": "licenciamento",
+  "permiteCriarObrasIndividuais": false,
+  "permiteInferirVendasOuEntregas": false
+}

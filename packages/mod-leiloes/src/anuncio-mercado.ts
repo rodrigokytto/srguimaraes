@@ -13,8 +13,13 @@ export const anuncioMercado = z
       .max(1000)
       .refine((s) => {
         const u = new URL(s);
-        return u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash;
-      }, "Use link HTTPS público, sem credencial ou parâmetros."),
+        const identificadorCaixa =
+          u.hostname === "venda-imoveis.caixa.gov.br" &&
+          !u.port &&
+          u.pathname === "/sistema/detalhe-imovel.asp" &&
+          /^\?hdnimovel=\d{1,30}$/.test(u.search);
+        return u.protocol === "https:" && !u.username && !u.password && (!u.search || identificadorCaixa) && !u.hash;
+      }, "Use link HTTPS público, sem credencial ou rastreamento."),
     cidade: z.string().min(2).max(100),
     uf: z.literal("MT"),
     bairro: z.string().trim().max(100),

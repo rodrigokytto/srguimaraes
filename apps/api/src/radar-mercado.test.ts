@@ -1,9 +1,9 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { CerebroDados } from "@plataforma/mod-dados";
 import { imoveisDemonstracao } from "@plataforma/mod-imobiliaria";
-import { anuncioMercado } from "@plataforma/mod-leiloes";
+import { anuncioMercado, RadarMercado } from "@plataforma/mod-leiloes";
 import { describe, expect, it, vi } from "vitest";
-import { anunciosAcervo, fonteCaixaMercado, projetarMercado } from "./radar-mercado.ts";
+import { anunciosAcervo, fonteCaixaDaBase, fonteCaixaMercado, projetarMercado } from "./radar-mercado.ts";
 
 const T = "00000000-0000-4000-8000-000000000001",
   E = "00000000-0000-4000-8000-000000000011";
@@ -51,4 +51,75 @@ describe("Coletores e grafo do mercado", () => {
     expect(g.totalArestas).toBe(1);
     expect(g.nos.some((n) => n.tipo === "analise_mercado")).toBe(true);
   });
+});
+
+it("Caixa preserva identificação pública e não propaga parâmetros alheios", async () => {
+  const csv = [
+    "Data de geração:;24/10/2026",
+    "Nº do imóvel;UF;Cidade;Bairro;Endereço;Preço;Avaliação;Desconto;Financia;Descrição;Modalidade;Link",
+    ...["1234567890123", "1234567890124"].map(
+      (c) =>
+        `${c};MT;Cuiabá;Centro;endereço fictício;200.000,00;250.000,00;20;Sim;Casa, 80 de área privativa;Venda direta;https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=${c}&utm_source=teste`,
+    ),
+  ].join("\n");
+  const itens = await fonteCaixaMercado(
+    vi.fn<typeof fetch>().mockResolvedValue(new Response(Buffer.from(csv, "latin1"))),
+  ).coletar(T, E);
+  expect(itens).toHaveLength(2);
+  expect(new Set(itens.map((i) => i.url)).size).toBe(2);
+  for (const i of itens) {
+    expect(new URL(i.url).searchParams.get("hdnimovel")).toBe(i.referencia);
+    expect(i.url).not.toContain("utm_source");
+    expect(() => anuncioMercado.parse(i)).not.toThrow();
+  }
+});
+
+it("referência diária Caixa não fica no futuro durante a coleta das 06h40 em MT", async () => {
+  const csv = [
+    "Data de geração:;24/10/2026",
+    "Nº do imóvel;UF;Cidade;Bairro;Endereço;Preço;Avaliação;Desconto;Financia;Descrição;Modalidade;Link",
+    "1234567890123;MT;Tangará da Serra;Centro;endereço fictício;200.000,00;250.000,00;20;Sim;Casa, 80 de área privativa;Venda direta;https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=1234567890123",
+  ].join("\n");
+  const fonte = fonteCaixaMercado(vi.fn<typeof fetch>().mockResolvedValue(new Response(Buffer.from(csv, "latin1"))));
+  const radar = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes: [fonte],
+    agora: () => new Date("2026-10-24T10:40:00Z"),
+  });
+  await radar.coletar(T, E);
+  expect((await radar.execucoes(T, E))[0]).toMatchObject({ estado: "concluida", recebidos: 1 });
+});
+
+it("Caixa regional usa base oficial importada, mantém data de origem e não busca o endereço recusado", async () => {
+  const base = {
+    fonte: "caixa" as const,
+    codigoFonte: "1234567890123",
+    ativo: true,
+    uf: "MT",
+    cidade: "Tangará da Serra",
+    bairro: "Centro",
+    tipo: "casa" as const,
+    preco: 200000,
+    areaPrivativa: 80,
+    areaTerreno: null,
+    quartos: 2,
+    vagas: 1,
+  };
+  const ler = vi.fn().mockResolvedValue({
+    oportunidades: [base, { ...base, uf: "SP" }, { ...base, ativo: false }],
+    importacao: { fim: new Date("2026-10-24T10:20:00Z"), dataGeracaoFonte: "23/10/2026" },
+  });
+  const f = fonteCaixaDaBase(ler, () => new Date("2026-10-24T18:00:00Z"));
+  const itens = await f.coletar(T, E);
+  expect(itens).toHaveLength(1);
+  expect(ler).toHaveBeenCalledWith(T);
+  expect(itens[0]?.observadoEm).toBe("2026-10-23T04:00:00Z");
+  expect(() => anuncioMercado.parse(itens[0])).not.toThrow();
+  ler.mockResolvedValue({ ...(await ler(T)), oportunidades: [{ ...base, areaPrivativa: 0 }] });
+  expect((await f.coletar(T, E))[0]?.area).toBeNull();
+  ler.mockResolvedValue({
+    ...(await ler(T)),
+    importacao: { fim: new Date("2026-10-20T10:20:00Z"), dataGeracaoFonte: "20/10/2026" },
+  });
+  await expect(f.coletar(T, E)).rejects.toThrow(/atualizada/);
 });

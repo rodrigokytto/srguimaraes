@@ -53,3 +53,109 @@ it("falha permite nova tentativa no mesmo dia e a conclusão impede uma terceira
   expect(executar).toHaveBeenCalledTimes(2);
   expect((await c.listar(T, E))[0]?.ultimaExecucao?.recebidos).toBe(142);
 });
+
+it("fonte pendente não pode ser habilitada ou executada, mesmo com callback", async () => {
+  const executar = vi.fn();
+  const c = new ControleColetas(new RegistrosMemoria(), [
+    {
+      id: "nota_mt",
+      nome: "Nota MT",
+      grupo: "publica",
+      disponivel: false,
+      motivoIndisponivel: "Acesso autorizado pendente",
+      executar,
+    },
+  ]);
+  expect(await c.habilitado(T, E, "nota_mt")).toBe(false);
+  await expect(c.alterar(T, E, "nota_mt", true, "equipe", true)).rejects.toThrow("pendente");
+  await c.executarAdicionais(T, E);
+  expect(executar).not.toHaveBeenCalled();
+  expect((await c.listar(T, E))[0]).toMatchObject({
+    habilitado: false,
+    disponivel: false,
+    motivoIndisponivel: "Acesso autorizado pendente",
+  });
+});
+it("coletor novo pode exigir habilitação explícita sem mudar o padrão dos existentes", async () => {
+  const executar = vi.fn().mockResolvedValue(2);
+  const c = new ControleColetas(new RegistrosMemoria(), [
+    { id: "novo", nome: "Novo", grupo: "publica", habilitadoPorPadrao: false, executar },
+  ]);
+  await c.executarAdicionais(T, E);
+  expect(executar).not.toHaveBeenCalled();
+  await c.alterar(T, E, "novo", true, "equipe", true);
+  await c.executarAdicionais(T, E);
+  expect(executar).toHaveBeenCalledOnce();
+});
+
+it("saúde distingue configuração habilitada de dados atuais e preserva última coleta válida", async () => {
+  const repo = new RegistrosMemoria();
+  const agora = new Date("2026-10-24T15:00:00Z");
+  await repo.transacao(T, async (tx) => {
+    for (const [id, estado, em] of [
+      ["antiga", "concluida", "2026-10-22T10:00:00Z"],
+      ["falha", "falha", "2026-10-24T10:00:00Z"],
+    ] as const)
+      await tx.salvar("coletor_execucao", id, E, {
+        id,
+        fonte: "ibge",
+        estado,
+        iniciadaEm: em,
+        concluidaEm: em,
+        recebidos: 3,
+      });
+  });
+  const c = new ControleColetas(repo, [{ id: "ibge", nome: "IBGE", grupo: "publica" }], () => agora);
+  const fonte = (await c.listar(T, E))[0]!;
+  expect(fonte.saude).toBe("falha");
+  expect(fonte.ultimaColetaValida?.iniciadaEm).toBe("2026-10-22T10:00:00Z");
+  expect(fonte.dadosDesatualizados).toBe(true);
+  expect(fonte.rotina).not.toContain("06:20");
+  await c.alterar(T, E, "ibge", false, "equipe", true);
+  expect((await c.listar(T, E))[0]?.saude).toBe("desabilitada");
+});
+it("fonte nunca executada não é considerada saudável; coleta antiga exige atenção", async () => {
+  const agora = new Date("2026-10-24T15:00:00Z");
+  const repo = new RegistrosMemoria();
+  const c = new ControleColetas(repo, [{ id: "ibge", nome: "IBGE", grupo: "publica" }], () => agora);
+  expect((await c.listar(T, E))[0]?.saude).toBe("sem_execucao");
+  await repo.transacao(T, (tx) =>
+    tx.salvar("coletor_execucao", "antiga", E, {
+      id: "antiga",
+      fonte: "ibge",
+      estado: "concluida",
+      iniciadaEm: "2026-10-22T10:00:00Z",
+      concluidaEm: "2026-10-22T10:00:00Z",
+      recebidos: 0,
+    }),
+  );
+  expect((await c.listar(T, E))[0]?.saude).toBe("desatualizada");
+});
+
+it("contagem inválida não vira coleta concluída", async () => {
+  const executar = vi.fn().mockResolvedValue(-1);
+  const c = new ControleColetas(new RegistrosMemoria(), [{ id: "ibge", nome: "IBGE", grupo: "publica", executar }]);
+  await c.executarAdicionais(T, E);
+  expect((await c.listar(T, E))[0]?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 0 });
+});
+
+it("persiste Retry-After por empresa e fonte inclusive ao mudar o dia", async () => {
+  const { ErroColetaAdiada } = await import("./coletas.ts");
+  let agora = new Date("2026-10-24T23:00:00-04:00");
+  const executar = vi
+    .fn()
+    .mockRejectedValueOnce(new ErroColetaAdiada("2026-10-25T02:00:00-04:00"))
+    .mockResolvedValue(1);
+  const c = new ControleColetas(
+    new RegistrosMemoria(),
+    [{ id: "loja", nome: "Loja", grupo: "publica", executar }],
+    () => agora,
+  );
+  await c.executarAdicionais(T, E);
+  agora = new Date("2026-10-25T01:00:00-04:00");
+  await c.executarAdicionais(T, E);
+  expect(executar).toHaveBeenCalledTimes(1);
+  agora = new Date("2026-10-25T02:01:00-04:00");
+  await c.executarAdicionais(T, E);
+  expect(executar).toHaveBeenCalledTimes(2);
+});
