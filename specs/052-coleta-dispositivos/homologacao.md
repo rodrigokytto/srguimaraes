@@ -13,7 +13,8 @@ Verificações de tipo real, tamanho, integridade, imagem mínima 400 × 600, li
 - `pnpm e2e:dispositivos`: 12 testes aprovados em Chromium/Android e WebKit/iOS (iPad e tablet Android nas duas orientações, iPhone e Pixel). Foram usados documentos e coordenadas fictícios, em memória.
 - `pnpm e2e:negocios`: 18 testes aprovados; OCR real local de imagem/PDF, cadastro, fichas e fluxos existentes.
 - A diferença de timestamp em microssegundos encontrada no WebKit foi normalizada, mantendo verificação de atualidade. O teste de seleção aguarda o resultado do GPS, sem temporizador arbitrário.
-- Compilação/ensaio de produção, CI e candidata final: aguardando resultados da revisão final.
+- `pnpm test:prd`: 120 jornadas aprovadas e quatro opcionais ignoradas; PostgreSQL real, runtime restrito e configuração de produção.
+- Licenças completas das dependências Documentos distribuídas na imagem, com teste obrigatório de presença; CI e candidata final aguardando conclusão.
 
 ## Limites de homologação
 
