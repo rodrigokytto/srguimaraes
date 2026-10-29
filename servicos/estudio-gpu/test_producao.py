@@ -24,6 +24,29 @@ class ProducaoTest(unittest.TestCase):
         m['simularConstrucao']=True
         self.assertEqual(planejar(m)[0]['tipo'],'transformacao')
 
+class PersistenciaTest(unittest.TestCase):
+    def test_consulta_aguarda_gravacao_gcs_sem_expor_json_parcial(self):
+        import pathlib,threading
+        from producao import Produtor
+        id='11111111-1111-4111-8111-111111111111'
+        with tempfile.TemporaryDirectory()as pasta,patch.dict('os.environ',{'ESTUDIO_DADOS_GCS':'1'}):
+            produtor=Produtor(pasta,pasta,lambda *_:None)
+            produtor.salvar({'id':id,'estado':'aguardando'})
+            abriu=threading.Event();concluir=threading.Event();leu=threading.Event();resultado=[]
+            original=pathlib.Path.write_text
+            def lento(p,texto,*a,**kw):
+                if p==produtor.caminho(id):
+                    with p.open('w')as f:
+                        f.write(texto[:5]);f.flush();abriu.set();concluir.wait(3);f.write(texto[5:])
+                    return len(texto)
+                return original(p,texto,*a,**kw)
+            with patch.object(pathlib.Path,'write_text',lento):
+                escrita=threading.Thread(target=lambda:produtor.salvar({'id':id,'estado':'pronto'}));escrita.start();self.assertTrue(abriu.wait(2))
+                def ler():resultado.append(produtor.consultar(id));leu.set()
+                leitura=threading.Thread(target=ler);leitura.start()
+                self.assertFalse(leu.wait(.05));concluir.set();escrita.join(3);leitura.join(3)
+            self.assertEqual(resultado[0]['estado'],'pronto')
+
 class RetomadaTest(unittest.TestCase):
     def test_nao_reenvia_cena_de_motor_reiniciado(self):
         from producao import Produtor

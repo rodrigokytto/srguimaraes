@@ -46,7 +46,7 @@ class Produtor:
     def __init__(self,raiz,originais,ler_json):
         self.raiz=pathlib.Path(raiz);self.originais=pathlib.Path(originais);self.ler_json=ler_json
         self.pasta=self.raiz/'producoes';self.pasta.mkdir(parents=True,exist_ok=True)
-        self.trava=threading.Lock();self.ocupado=False;self.modelos=None
+        self.trava=threading.RLock();self.ocupado=False;self.modelos=None
         if os.environ.get('ESTUDIO_MODELOS_LOCAIS'):
             from modelos_locais import ModelosLocais
             def liberar():
@@ -59,12 +59,20 @@ class Produtor:
         if not re.fullmatch(UUID,id):raise ValueError('Identificador inválido')
         return self.pasta/(id+'.json')
     def salvar(self,d):
-        p=self.caminho(d['id']);t=p.with_suffix('.'+uuid.uuid4().hex+'.tmp');t.write_text(json.dumps(d,ensure_ascii=False));t.replace(p)
+        with self.trava:
+            p=self.caminho(d['id']);texto=json.dumps(d,ensure_ascii=False)
+            if os.environ.get('ESTUDIO_DADOS_GCS')=='1':
+                # GCS FUSE publica o objeto completo ao fechar. Rename sobre objeto existente
+                # primeiro remove o destino e expõe 404 entre duas operações remotas.
+                p.write_text(texto)
+            else:
+                t=p.with_suffix('.'+uuid.uuid4().hex+'.tmp');t.write_text(texto);t.replace(p)
     def consultar(self,id):
-        p=self.caminho(id)
-        if not p.exists():return None
-        d=json.loads(p.read_text())
-        return {k:d[k]for k in ['id','estado','etapa','progresso','inicio','fim','erro','arquivo','tamanho']if k in d}
+        with self.trava:
+            p=self.caminho(id)
+            if not p.exists():return None
+            d=json.loads(p.read_text())
+            return {k:d[k]for k in ['id','estado','etapa','progresso','inicio','fim','erro','arquivo','tamanho']if k in d}
     def criar(self,m):
         validar_manifesto(m);assinatura=hashlib.sha256(json.dumps(m,sort_keys=True).encode()).hexdigest();p=self.caminho(m['id'])
         with self.trava:
@@ -173,7 +181,7 @@ class Produtor:
                 saude=self.ler_json('/system_stats')
                 if not any(g.get('type')=='cuda' for g in saude.get('devices',[])):raise RuntimeError('Motor inicializando')
                 for p in sorted(self.pasta.glob('*.json')):
-                    d=json.loads(p.read_text())
+                    with self.trava:d=json.loads(p.read_text())
                     if d['estado'] not in ['aguardando','processando']:continue
                     try:
                         self.ocupado=True;self.processar(d)
