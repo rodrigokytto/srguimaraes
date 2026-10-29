@@ -40,7 +40,8 @@ test("integrações: todo box abre a configuração, edita, testa e adiciona do 
   await expect(gaveta.getByRole("alert")).toContainText("nunca a chave");
   await gaveta.getByLabel(/Nome do segredo no cofre/).fill("casanova-rdstation-token");
   await gaveta.getByRole("button", { name: "Salvar configuração" }).click();
-  await expect(gaveta.getByRole("status").filter({ hasText: "Configuração salva" })).toBeVisible();
+  // Só o aviso: o quadro do último teste de conexão (de uma rodada anterior) também lista "Configuração salva".
+  await expect(gaveta.getByRole("status").filter({ hasText: /^Configuração salva\.$/ })).toBeVisible();
   await gaveta.getByRole("button", { name: "Testar conexão" }).click();
   await expect(gaveta.getByText(/Conferência local/)).toBeVisible();
   await gaveta.getByRole("button", { name: "Histórico" }).click();
