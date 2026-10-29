@@ -21,7 +21,9 @@ async function entrar(page: import("@playwright/test").Page, request: import("@p
     await expect(menu).toHaveAttribute("aria-expanded", "true");
   }
   await expect(page.getByRole("navigation", { name: "Menu da plataforma" })).toBeVisible();
-  await page.getByRole("link", { name: "Mesa de crédito", exact: true }).click();
+  // Menu modular: a Mesa de crédito é a tela inicial do módulo Crédito e financeiro.
+  await page.getByRole("button", { name: /^Módulo: .*Trocar de módulo$/ }).click();
+  await page.getByRole("list", { name: "Módulos" }).getByRole("button", { name: "Crédito e financeiro" }).click();
   await expect(page.getByRole("heading", { name: "Mesa de crédito", exact: true })).toBeVisible();
   return { authorization: `Bearer ${sessao.token}`, "x-portal-request": "1" };
 }

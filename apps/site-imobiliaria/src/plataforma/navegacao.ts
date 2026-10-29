@@ -1,0 +1,129 @@
+/**
+ * Regras do menu modular, sem React: em que seção, domínio e módulo cada endereço cai, o que cada usuário
+ * enxerga e qual tela abrir ao trocar de módulo. Os dados vêm de navigation.config.ts.
+ */
+import {
+  DEFAULT_MODULE,
+  ENTRY_ORDER,
+  INICIO_SECTIONS,
+  MENU_DOMAINS,
+  MODULES,
+  NAV_SECTIONS,
+  type NavSection,
+  PREFIXO,
+} from "./navigation.config";
+
+export const DOMINIO_OUTROS = "Outros";
+
+export type DominioMontado = { label: string; secoes: NavSection[] };
+export type ModuloMontado = {
+  label: string;
+  icon: (typeof MODULES)[number]["icon"];
+  inicial: string;
+  dominios: DominioMontado[];
+};
+export type MenuMontado = { inicio: NavSection[]; modulos: ModuloMontado[]; outros: NavSection[] };
+
+/** Quem pode ver o quê. Sem ambiente (protótipo estático ou carregando) tudo aparece, como no menu antigo. */
+export type Acesso = { permissoes: string[]; modulos: string[] } | null;
+
+export const caminhoCompleto = (s: NavSection) => `${PREFIXO}${s.path ?? ""}`;
+
+export function podeVer(acesso: Acesso, s: NavSection): boolean {
+  if (!acesso) return true;
+  const tem = acesso.permissoes.includes("*") || acesso.permissoes.includes(s.permissao);
+  if (!tem) return false;
+  // Módulo desligado nesta instalação (MODULOS_HABILITADOS): a tela some do menu em vez de dar erro.
+  const modulo = s.permissao.split(".")[0] ?? "";
+  return modulo === "acesso" || acesso.modulos.includes(modulo);
+}
+
+function normalizar(caminho: string): string {
+  const semBarra = caminho.replace(/\/+$/, "");
+  if (semBarra === PREFIXO) return "";
+  return semBarra.startsWith(`${PREFIXO}/`) ? semBarra.slice(PREFIXO.length) : semBarra;
+}
+
+/** Seção que o endereço acende: a de caminho mais longo que casa (exato ou como prefixo de sub-rota). */
+export function secaoDaRota(caminho: string): NavSection | undefined {
+  const alvo = normalizar(caminho);
+  let melhor: { secao: NavSection; tamanho: number } | undefined;
+  for (const secao of NAV_SECTIONS) {
+    for (const base of [secao.path ?? "", ...(secao.outrosCaminhos ?? [])]) {
+      const casa = base === "" ? alvo === "" : alvo === base || alvo.startsWith(`${base}/`);
+      if (casa && (!melhor || base.length > melhor.tamanho)) melhor = { secao, tamanho: base.length };
+    }
+  }
+  return melhor?.secao;
+}
+
+export function dominioDaSecao(label: string): string | undefined {
+  return MENU_DOMAINS.find((d) => d.sections.includes(label))?.label;
+}
+
+export function moduloDoDominio(label: string): string | undefined {
+  return MODULES.find((m) => m.domains.includes(label))?.label;
+}
+
+export function moduloDaRota(caminho: string): string | undefined {
+  const secao = secaoDaRota(caminho);
+  const dominio = secao && dominioDaSecao(secao.label);
+  return dominio && moduloDoDominio(dominio);
+}
+
+/** Filtra por permissão ANTES de agrupar; domínio ou módulo sem itens visíveis não aparece. */
+export function montarMenu(acesso: Acesso): MenuMontado {
+  const visiveis = NAV_SECTIONS.filter((s) => podeVer(acesso, s));
+  const porLabel = new Map(visiveis.map((s) => [s.label, s]));
+  const mapeadas = new Set([...INICIO_SECTIONS, ...MENU_DOMAINS.flatMap((d) => d.sections)]);
+  const modulos: ModuloMontado[] = [];
+  for (const m of MODULES) {
+    const dominios: DominioMontado[] = [];
+    for (const nome of m.domains) {
+      const d = MENU_DOMAINS.find((x) => x.label === nome);
+      const secoes = (d?.sections ?? []).flatMap((l) => porLabel.get(l) ?? []);
+      if (secoes.length) dominios.push({ label: nome, secoes });
+    }
+    if (dominios.length) modulos.push({ label: m.label, icon: m.icon, inicial: m.inicial, dominios });
+  }
+  return {
+    inicio: INICIO_SECTIONS.flatMap((l) => porLabel.get(l) ?? []),
+    modulos,
+    // Rede de segurança: tela visível que não está em nenhum domínio. Precisa ficar vazia.
+    outros: visiveis.filter((s) => !mapeadas.has(s.label)),
+  };
+}
+
+/**
+ * Módulo ativo: o da URL; se a URL não pertence a um módulo (o Hoje, por exemplo), o último escolhido; depois o
+ * módulo inicial; e, se o usuário não enxerga nenhum desses, o primeiro visível na ordem de entrada.
+ */
+export function moduloAtivo(menu: MenuMontado, caminho: string, guardado: string | null): ModuloMontado | undefined {
+  const visivel = (l: string | null | undefined) => (l ? menu.modulos.find((m) => m.label === l) : undefined);
+  return (
+    visivel(moduloDaRota(caminho)) ??
+    visivel(guardado) ??
+    visivel(DEFAULT_MODULE) ??
+    ENTRY_ORDER.map(visivel).find(Boolean) ??
+    menu.modulos[0]
+  );
+}
+
+/** Tela que abre ao escolher o módulo: a inicial aprovada ou, sem permissão para ela, a primeira visível. */
+export function telaInicial(modulo: ModuloMontado): string {
+  const secoes = modulo.dominios.flatMap((d) => d.secoes);
+  const alvo = secoes.find((s) => s.label === modulo.inicial) ?? secoes[0];
+  return alvo ? caminhoCompleto(alvo) : PREFIXO;
+}
+
+/** Destino de quem abre /plataforma sem poder usar o Hoje. */
+export function entradaSemHoje(menu: MenuMontado, guardado: string | null): string | undefined {
+  if (menu.inicio.some((s) => s.label === "Hoje")) return undefined;
+  const m = moduloAtivo(menu, PREFIXO, guardado);
+  return m ? telaInicial(m) : undefined;
+}
+
+/** Lista curta de labels, sem repetição, mais recente primeiro. */
+export function registrarRecente(lista: string[], label: string, limite = 5): string[] {
+  return [label, ...lista.filter((l) => l !== label)].slice(0, limite);
+}

@@ -4,43 +4,45 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
-import {
-  Bot,
-  Brain,
-  Building2,
-  CalendarDays,
-  ExternalLink,
-  FileInput,
-  FileSearch,
-  FileText,
-  FolderLock,
-  Gavel,
-  Glasses,
-  Globe,
-  HardHat,
-  Inbox,
-  KanbanSquare,
-  Landmark,
-  LogOut,
-  Menu,
-  MessageCircle,
-  Network,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plug,
-  ShieldCheck,
-  Sun,
-  TrendingUp,
-  UserRound,
-  Users,
-} from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { api, guardarTokenPainel, SITE } from "../lib/api";
+import { Menu } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { useSessaoPainel } from "../lib/useSessaoPainel";
 import { Entrar } from "../painel/Painel";
+import {
+  BotaoBusca,
+  BuscaTelas,
+  CartaoUsuario,
+  Dominio,
+  gravarGuardado,
+  ItemMenu,
+  lerGuardado,
+  Recentes,
+  SeletorModulo,
+  type Selos,
+  type SessaoUsuario,
+} from "./MenuModular";
+import {
+  caminhoCompleto,
+  DOMINIO_OUTROS,
+  dominioDaSecao,
+  entradaSemHoje,
+  type ModuloMontado,
+  moduloAtivo,
+  montarMenu,
+  registrarRecente,
+  secaoDaRota,
+  telaInicial,
+} from "./navegacao";
+import { INICIO_SECTIONS, type NavSection } from "./navigation.config";
+
+const CHAVE_MODULO = "plataforma-modulo";
+const CHAVE_FECHADOS = "plataforma-dominios-fechados";
+const CHAVE_RECENTES = "plataforma-recentes";
+const CHAVE_FAVORITOS = "plataforma-favoritos";
 
 function lerMenu(): boolean {
   try {
@@ -74,22 +76,108 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [abertoCelular, setAbertoCelular] = useState(false);
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
+  const acesso = useMemo(
+    () => (ambiente ? { permissoes: ambiente.permissoes, modulos: ambiente.modulos } : null),
+    [ambiente],
+  );
+  const menuMontado = useMemo(() => montarMenu(acesso), [acesso]);
+  const [guardado, setGuardado] = useState<string | null>(() => lerGuardado<string | null>(CHAVE_MODULO, null));
+  const ativo = moduloAtivo(menuMontado, local.pathname, guardado);
+  const [fechados, setFechados] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FECHADOS, []));
+  const [recentes, setRecentes] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_RECENTES, []));
+  const [favoritos, setFavoritos] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FAVORITOS, []));
+  const [buscaAberta, setBuscaAberta] = useState(false);
+  const [usuario, setUsuario] = useState<SessaoUsuario>(null);
+  const secaoAtual = secaoDaRota(local.pathname);
+  const dominioAtual = secaoAtual ? dominioDaSecao(secaoAtual.label) : undefined;
+
+  // Quem abre /plataforma sem poder usar o Hoje vai para a tela inicial do primeiro módulo que enxerga.
   useEffect(() => {
-    if (
-      !ambiente ||
-      temPermissao(ambiente, "imobiliaria.ler") ||
-      !["/plataforma", "/plataforma/"].includes(local.pathname)
-    )
-      return;
-    const destinos = [
-      ["otica.ler", "/plataforma/otica"],
-      ["construtora.ler", "/plataforma/construtora"],
-      ["fiscal.ler", "/plataforma/fiscal"],
-      ["pessoas.ler", "/plataforma/cliente-360"],
-    ] as const;
-    const destino = destinos.find(([permissao]) => temPermissao(ambiente, permissao));
-    if (destino) navegar(destino[1], { replace: true });
-  }, [ambiente, local.pathname, navegar]);
+    if (!ambiente || !["/plataforma", "/plataforma/"].includes(local.pathname)) return;
+    const destino = entradaSemHoje(menuMontado, guardado);
+    if (destino) navegar(destino, { replace: true });
+  }, [ambiente, local.pathname, menuMontado, guardado, navegar]);
+
+  // O módulo vem da URL; a última escolha fica guardada para a próxima visita.
+  useEffect(() => {
+    if (ambiente && ativo && ativo.label !== guardado) {
+      setGuardado(ativo.label);
+      gravarGuardado(CHAVE_MODULO, ativo.label);
+    }
+  }, [ambiente, ativo, guardado]);
+
+  useEffect(() => {
+    if (!secaoAtual || INICIO_SECTIONS.includes(secaoAtual.label)) return;
+    setRecentes((lista) => {
+      const nova = registrarRecente(lista, secaoAtual.label);
+      gravarGuardado(CHAVE_RECENTES, nova);
+      return nova;
+    });
+  }, [secaoAtual]);
+
+  useEffect(() => {
+    if (MODO_ESTATICO) return;
+    let vivo = true;
+    fetch("/painel/sessao", { headers: { authorization: `Bearer ${lerTokenPainel() ?? ""}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => vivo && d?.usuario && setUsuario({ nome: d.usuario.nome, perfil: d.usuario.perfil }))
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  // Busca global: ⌘K no Mac, Ctrl+K nos demais.
+  useEffect(() => {
+    const atalho = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setBuscaAberta(true);
+      }
+    };
+    document.addEventListener("keydown", atalho);
+    return () => document.removeEventListener("keydown", atalho);
+  }, []);
+
+  const escolherModulo = useCallback(
+    (m: ModuloMontado) => {
+      setGuardado(m.label);
+      gravarGuardado(CHAVE_MODULO, m.label);
+      navegar(telaInicial(m));
+    },
+    [navegar],
+  );
+  const alternarDominio = (label: string) =>
+    setFechados((lista) => {
+      const nova = lista.includes(label) ? lista.filter((l) => l !== label) : [...lista, label];
+      gravarGuardado(CHAVE_FECHADOS, nova);
+      return nova;
+    });
+  const alternarFavorito = (label: string) =>
+    setFavoritos((lista) => {
+      const nova = lista.includes(label) ? lista.filter((l) => l !== label) : [...lista, label];
+      gravarGuardado(CHAVE_FAVORITOS, nova);
+      return nova;
+    });
+  const irPara = (s: NavSection) => {
+    setBuscaAberta(false);
+    navegar(caminhoCompleto(s));
+  };
+  const visiveis = new Map(
+    [
+      ...menuMontado.inicio,
+      ...menuMontado.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes)),
+      ...menuMontado.outros,
+    ].map((s) => [s.label, s] as const),
+  );
+  const listaFavoritos = favoritos.flatMap((l) => visiveis.get(l) ?? []);
+  const listaRecentes = recentes
+    .filter((l) => l !== secaoAtual?.label && !favoritos.includes(l))
+    .flatMap((l) => visiveis.get(l) ?? [])
+    .slice(0, 4);
+  // No celular o menu é uma gaveta inteira: o modo recolhido só vale na tela larga.
+  const menuRecolhido = recolhido && !celular;
+  const selos: Selos = contagem ? { sugestoes: contagem.pendentes, pedidos: contagem.pedidos } : {};
 
   // A cada troca de tela fecha o menu do celular e recarrega os selos.
   useEffect(() => {
@@ -203,147 +291,73 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             <span>{site.marca.nome}</span>
           </span>
         </Link>
-        <Item para="/plataforma" fim icone={<Sun aria-hidden="true" />} recolhido={recolhido}>
-          Hoje
-        </Item>
-        <Item
-          para="/plataforma/agentes"
-          icone={<Bot aria-hidden="true" />}
-          selo={contagem?.pendentes}
-          recolhido={recolhido}
-        >
-          Agentes e processos
-        </Item>
-        <Item para="/plataforma/captacao" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
-          Captação pelo celular
-        </Item>
-        <Item para="/plataforma/cliente-360" icone={<UserRound aria-hidden="true" />} recolhido={recolhido}>
-          Cliente 360
-        </Item>
-        <Item para="/plataforma/operacao-imobiliaria" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>
-          Operação imobiliária
-        </Item>
-        <Item para="/plataforma/demanda" icone={<TrendingUp aria-hidden="true" />} recolhido={recolhido}>
-          Radar de demanda
-        </Item>
-        <Item para="/plataforma/grafo" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
-          Grafo
-        </Item>
-        <Item para="/plataforma/mercado" icone={<TrendingUp aria-hidden="true" />} recolhido={recolhido}>
-          Mercado do dia
-        </Item>
-        <Item para="/plataforma/privacidade" icone={<ShieldCheck aria-hidden="true" />} recolhido={recolhido}>
-          Privacidade e PLD
-        </Item>
-        <Item para="/plataforma/portal-clientes" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
-          Portal e financeiro
-        </Item>
-        <Item para="/plataforma/atendimento" icone={<MessageCircle aria-hidden="true" />} recolhido={recolhido}>
-          Atendimento WhatsApp
-        </Item>
-        <div className="plat-secao">Imobiliária</div>
-        <Item para="/plataforma/site" icone={<Globe aria-hidden="true" />} recolhido={recolhido}>
-          Site e portais
-        </Item>
-        <Item para="/plataforma/funil" icone={<KanbanSquare aria-hidden="true" />} recolhido={recolhido}>
-          Funil de atendimento
-        </Item>
-        <Item para="/plataforma/agenda" icone={<CalendarDays aria-hidden="true" />} recolhido={recolhido}>
-          Agenda de visitas
-        </Item>
-        <Item para="/plataforma/clientes" icone={<Users aria-hidden="true" />} recolhido={recolhido}>
-          Contatos do site
-        </Item>
-        <Item
-          para="/plataforma/pedidos"
-          icone={<Inbox aria-hidden="true" />}
-          selo={contagem?.pedidos}
-          seloVerde
-          recolhido={recolhido}
-        >
-          Pedidos
-        </Item>
-        <Item para="/plataforma/imoveis" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>
-          Imóveis
-        </Item>
-        <Item para="/plataforma/importar" icone={<FileInput aria-hidden="true" />} recolhido={recolhido}>
-          Feed e importação
-        </Item>
-        <div className="plat-secao">Oportunidades</div>
-        <Item para="/plataforma/negocios" icone={<Building2 aria-hidden="true" />} recolhido={recolhido}>
-          Central de negócios
-        </Item>
-        <Item para="/plataforma/oportunidades" icone={<Gavel aria-hidden="true" />} recolhido={recolhido}>
-          Radar de oportunidades
-        </Item>
-        <a href="/" target="_blank" rel="noreferrer" title={recolhido ? "Ver o site" : undefined}>
-          <ExternalLink aria-hidden="true" />
-          <span className="rotulo">Ver o site</span>
-        </a>
-        <div className="plat-secao">Cérebro e documentos</div>
-        <Item para="/plataforma/conhecimento" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
-          Base de documentos
-        </Item>
-        <Item para="/plataforma/cerebro" icone={<Brain aria-hidden="true" />} recolhido={recolhido}>
-          Cérebro e IA
-        </Item>
-        <Item para="/plataforma/automacoes" icone={<Bot aria-hidden="true" />} recolhido={recolhido}>
-          Automações e execuções
-        </Item>
-        <Item para="/plataforma/usuarios" icone={<Users aria-hidden="true" />} recolhido={recolhido}>
-          Usuários e permissões
-        </Item>
-        <Item para="/plataforma/dados" icone={<Network aria-hidden="true" />} recolhido={recolhido}>
-          Dados e grafo
-        </Item>
-        <Item para="/plataforma/fiscal" icone={<FileText aria-hidden="true" />} recolhido={recolhido}>
-          NFS-e e recibos
-        </Item>
-        <Item para="/plataforma/integracoes" icone={<Plug aria-hidden="true" />} recolhido={recolhido}>
-          Integrações
-        </Item>
-        <Item para="/plataforma/documentos" icone={<FolderLock aria-hidden="true" />} recolhido={recolhido}>
-          Documentos
-        </Item>
-        <div className="plat-secao">Ótica</div>
-        <Item para="/plataforma/otica" icone={<Glasses aria-hidden="true" />} recolhido={recolhido}>
-          Ótica
-        </Item>
-        <div className="plat-secao">Crédito e construção</div>
-        <Item para="/plataforma/construtora" icone={<HardHat aria-hidden="true" />} recolhido={recolhido}>
-          Obras
-        </Item>
-        <Item para="/plataforma/credito" icone={<Landmark aria-hidden="true" />} recolhido={recolhido}>
-          Mesa de crédito
-        </Item>
-        <Item para="/plataforma/analise-credito" icone={<FileSearch aria-hidden="true" />} recolhido={recolhido}>
-          Análise de crédito
-        </Item>
-        <div className="plat-rodape">
-          {ambiente && (
-            <small className="plat-versao" title={ambiente.revisao}>
-              Versão{" "}
-              {ambiente.commit === "nao-informado" || ambiente.commit === "desconhecida"
-                ? "sem identificação do commit"
-                : ambiente.commit.slice(0, 8)}{" "}
-              · {ambiente.revisao}
-            </small>
+        <SeletorModulo menu={menuMontado} ativo={ativo} selos={selos} aoEscolher={escolherModulo} />
+        <div className="plat-inicio">
+          {menuMontado.inicio.map((s) => (
+            <ItemMenu key={s.label} secao={s} recolhido={menuRecolhido} selos={selos} atual={secaoAtual?.label} />
+          ))}
+          <BotaoBusca recolhido={menuRecolhido} aoAbrir={() => setBuscaAberta(true)} />
+          {listaFavoritos.length > 0 && (
+            <>
+              {!recolhido && <div className="plat-bloco-titulo">Favoritos</div>}
+              {listaFavoritos.map((s) => (
+                <ItemMenu key={s.label} secao={s} recolhido={menuRecolhido} selos={selos} atual={secaoAtual?.label} />
+              ))}
+            </>
           )}
-          <button
-            type="button"
-            className="plat-item"
-            onClick={alternarMenu}
-            aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
-          >
-            {recolhido ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-            <span className="rotulo">Recolher menu</span>
-          </button>
-          <button type="button" className="plat-item" onClick={sair}>
-            <LogOut aria-hidden="true" />
-            <span className="rotulo">Sair</span>
-          </button>
+        </div>
+        <div className="plat-dominios">
+          {ativo?.dominios.map((d) => (
+            <Dominio
+              key={d.label}
+              dominio={d}
+              fechado={fechados.includes(d.label) && d.label !== dominioAtual}
+              aoAlternar={() => alternarDominio(d.label)}
+              recolhido={menuRecolhido}
+              selos={selos}
+              atual={secaoAtual?.label}
+            />
+          ))}
+          {menuMontado.outros.length > 0 && (
+            <Dominio
+              dominio={{ label: DOMINIO_OUTROS, secoes: menuMontado.outros }}
+              fechado={false}
+              aoAlternar={() => {}}
+              recolhido={menuRecolhido}
+              selos={selos}
+              atual={secaoAtual?.label}
+            />
+          )}
+        </div>
+        <div className="plat-rodape">
+          <Recentes secoes={listaRecentes} recolhido={menuRecolhido} selos={selos} atual={secaoAtual?.label} />
+          <CartaoUsuario
+            usuario={usuario}
+            recolhido={menuRecolhido}
+            aoAlternarMenu={alternarMenu}
+            aoSair={sair}
+            rodape={
+              ambiente && (
+                <small className="plat-versao" title={ambiente.revisao}>
+                  Versão{" "}
+                  {ambiente.commit === "nao-informado" || ambiente.commit === "desconhecida"
+                    ? "sem identificação do commit"
+                    : ambiente.commit.slice(0, 8)}{" "}
+                  · {ambiente.revisao}
+                </small>
+              )
+            }
+          />
         </div>
       </nav>
+      <BuscaTelas
+        menu={menuMontado}
+        aberta={buscaAberta}
+        favoritos={favoritos}
+        aoFechar={() => setBuscaAberta(false)}
+        aoIr={irPara}
+        aoAlternarFavorito={alternarFavorito}
+      />
       {celular && abertoCelular && (
         <button
           type="button"
@@ -383,56 +397,5 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         )}
       </main>
     </div>
-  );
-}
-
-/** Permissão de leitura exigida por tela (primeiro trecho que casar com o endereço). */
-const PERMISSAO_DA_TELA: [string, string][] = [
-  ["/negocios", "crm.comercial.ler"],
-  ["/conhecimento", "ia.documentos.ler"],
-  ["/cerebro", "ia.ler"],
-  ["/cliente-360", "pessoas.ler"],
-  ["/captacao", "crm.ficha.captar"],
-  ["/usuarios", "acesso.gerenciar"],
-  ["/fiscal", "fiscal.ler"],
-  ["/integracoes", "integracoes.ler"],
-  ["/dados", "dados.ler"],
-  ["/automacoes", "automacao.ler"],
-  ["/otica", "otica.ler"],
-  ["/construtora", "construtora.ler"],
-  ["/portal-clientes", "portal.gerenciar"],
-  ["/atendimento", "canais.ler"],
-  ["/documentos", "documentos.ler"],
-  ["/credito", "portal.financeiro"],
-  ["/analise-credito", "credito.ler"],
-  ["/oportunidades", "leiloes.ler"],
-];
-function Item(props: {
-  para: string;
-  icone: ReactNode;
-  children: ReactNode;
-  fim?: boolean;
-  selo?: number;
-  seloVerde?: boolean;
-  recolhido: boolean;
-}) {
-  const ambiente = useAmbiente();
-  // Item só aparece para quem tem a permissão de leitura da tela (o servidor confere de novo em cada chamada).
-  const permissao = PERMISSAO_DA_TELA.find(([trecho]) => props.para.includes(trecho))?.[1] ?? "imobiliaria.ler";
-  if (ambiente && !temPermissao(ambiente, permissao)) return null;
-  // Módulo desligado nesta instalação (MODULOS_HABILITADOS): a tela some do menu em vez de dar erro.
-  const modulo = permissao.split(".")[0] ?? "";
-  if (ambiente && modulo !== "acesso" && !ambiente.modulos.includes(modulo)) return null;
-  return (
-    <NavLink
-      to={props.para}
-      end={props.fim}
-      className={({ isActive }) => (isActive ? "ativo" : "")}
-      title={props.recolhido ? String(props.children) : undefined}
-    >
-      {props.icone}
-      <span className="rotulo">{props.children}</span>
-      {!!props.selo && <span className={`plat-selo ${props.seloVerde ? "verde" : ""}`}>{props.selo}</span>}
-    </NavLink>
   );
 }

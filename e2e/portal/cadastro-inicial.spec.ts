@@ -12,7 +12,8 @@ test("cadastro inicial importa sem duplicar, mantém pendência e navega pelo gr
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(String(e)));
   await page.goto("/plataforma/cliente-360");
-  await page.getByRole("link", { name: "Cadastro inicial", exact: true }).click();
+  // O menu modular também lista "Cadastro inicial"; aqui vale o atalho dentro do Cliente 360.
+  await page.locator("#conteudo-plataforma").getByRole("link", { name: "Cadastro inicial", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Cadastro inicial de fontes públicas" })).toBeVisible();
   await page.getByText("Importar lote pesquisado", { exact: true }).click();
   const lote = [
