@@ -1,0 +1,99 @@
+import { z } from "zod";
+
+export const cenaSchema = z.object({
+  id: z.uuid(),
+  ativoId: z.uuid(),
+  legenda: z.string().max(180),
+  movimento: z.enum(["aproximar", "afastar", "panorama", "fixo"]),
+  enquadramento: z.enum(["inteiro", "preencher"]).default("inteiro"),
+  prompt: z.string().max(2500).default(""),
+});
+export const projetoSchema = z.object({
+  titulo: z.string().trim().min(1).max(100),
+  objetivo: z.enum(["projeto", "obra", "imovel"]),
+  duracao: z.number().int().min(20).max(120),
+  formato: z.enum(["vertical", "quadrado", "horizontal"]),
+  chamada: z.string().max(140),
+  narracao: z.string().max(5000),
+  trilha: z.enum(["original", "arquivo", "sem"]),
+  musicaId: z.uuid().nullable().default(null),
+  vozId: z.uuid().nullable().default(null),
+  volumeMusica: z.number().min(0).max(1).default(0.18),
+  ilustrativo: z.boolean().default(true),
+  cenas: z.array(cenaSchema).max(30),
+});
+export type Roteiro = z.infer<typeof projetoSchema>;
+export interface Ativo {
+  id: string;
+  nome: string;
+  mime: string;
+  tamanho: number;
+  tipo: "imagem" | "video" | "audio" | "original";
+  aviso?: string;
+}
+export interface Projeto extends Roteiro {
+  id: string;
+  empresaId: string;
+  autorId: string;
+  revisao: number;
+  atualizadoEm: string;
+  ativos: Ativo[];
+  comentarios: { id: string; autorId: string; texto: string; em: string }[];
+  render?: {
+    id: string;
+    estado: "renderizando" | "pronto" | "falhou";
+    legendas: string;
+    iniciadoEm: string;
+    revisao: number;
+    formato: Roteiro["formato"];
+    erro?: string;
+    arquivo?: string;
+  };
+  geracoes: {
+    id: string;
+    cenaId: string;
+    estado: string;
+    requestId?: string;
+    em: string;
+    prompt: string;
+    usuarioId: string;
+  }[];
+}
+export const dimensoes = { vertical: [1080, 1920], quadrado: [1080, 1080], horizontal: [1920, 1080] } as const;
+export function legendasSrt(p: Roteiro) {
+  const tempo = (s: number) => {
+    const ms = Math.round(s * 1000);
+    return `${String(Math.floor(ms / 3600000)).padStart(2, "0")}:${String(Math.floor(ms / 60000) % 60).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`;
+  };
+  const passo = (p.duracao - 4) / Math.max(1, p.cenas.length);
+  return [
+    ...p.cenas.map((c, i) => `${i + 1}\n${tempo(i * passo)} --> ${tempo((i + 1) * passo)}\n${c.legenda}\n`),
+    `${p.cenas.length + 1}\n${tempo(p.duracao - 4)} --> ${tempo(p.duracao)}\n${p.chamada}\n`,
+  ].join("\n");
+}
+export function assinatura(b: Buffer): string | null {
+  if (b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
+  if (b[0] === 255 && b[1] === 216 && b[2] === 255) return "image/jpeg";
+  if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") return "image/webp";
+  if (b.toString("ascii", 0, 5) === "%PDF-") return "application/pdf";
+  if (b.subarray(0, 100).toString("utf16le").includes("SketchUp Model")) return "application/vnd.sketchup.skp";
+  if (b.toString("ascii", 4, 8) === "ftyp")
+    return b.toString("ascii", 8, 12).startsWith("M4A") ? "audio/mp4" : "video/mp4";
+  if (b.toString("ascii", 0, 3) === "ID3" || (b[0] === 255 && ((b[1] ?? 0) & 224) === 224)) return "audio/mpeg";
+  if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WAVE") return "audio/wav";
+  return null;
+}
+/** Extrai apenas a miniatura PNG do contêiner; não interpreta geometria nem executa conteúdo. */
+export function miniaturaSketchup(b: Buffer) {
+  const inicio = b.indexOf(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  if (inicio < 0) throw Error("Modelo sem miniatura. Exporte cenas do SketchUp em PNG ou JPG.");
+  let fim = inicio + 8;
+  while (fim + 12 <= b.length && fim - inicio < 10000000) {
+    const n = b.readUInt32BE(fim);
+    if (n > 10000000 || fim + 12 + n > b.length) break;
+    const tipo = b.toString("ascii", fim + 4, fim + 8);
+    fim += n + 12;
+    if (tipo === "IEND") return b.subarray(inicio, fim);
+  }
+  throw Error("Miniatura inválida. Exporte imagens do projeto.");
+}

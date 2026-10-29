@@ -54,6 +54,7 @@ const Descobrir = lazy(() => import("./pages/Descobrir"));
 const Plataforma = lazy(() => import("./plataforma/Plataforma").then((m) => ({ default: m.Plataforma })));
 const Hoje = lazy(() => import("./plataforma/Hoje").then((m) => ({ default: m.Hoje })));
 const SitePortais = lazy(() => import("./plataforma/SitePortais").then((m) => ({ default: m.SitePortais })));
+const EstudioVideos = lazy(() => import("./plataforma/EstudioVideos"));
 const OperacaoImobiliaria = lazy(() => import("./plataforma/OperacaoImobiliaria"));
 const RadarDemanda = lazy(() => import("./plataforma/RadarDemanda"));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
@@ -354,6 +355,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Agentes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="estudio-videos"
+          element={
+            <Suspense fallback={espera}>
+              <EstudioVideos />
             </Suspense>
           }
         />

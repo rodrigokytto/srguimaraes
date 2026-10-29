@@ -28,6 +28,7 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       "/trpc": api,
       "/api/imoveis-midia": api,
+      "/api/estudio": api,
       "/saude": api,
       "/api/cliente": api,
       "/api/gestao-portal": api,

@@ -35,6 +35,9 @@ import {
   registros,
   usuarios,
 } from "./catalogo.ts";
+import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
+import { higgsfieldApi } from "./estudio-higgsfield.ts";
+import { registrarEstudio } from "./estudio-rotas.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
@@ -409,6 +412,19 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
   const u = await usuarios.validar(sessao.tenantId, sessao.site, sessao.usuarioId, sessao.versaoUsuario);
   return u ? { ...sessao, permissoes: permissoesUsuario(u) } : null;
 }
+await registrarEstudio(app, {
+  repo: imobiliaria.repositorio,
+  registros: registros("integracoes"),
+  arquivos: process.env.ESTUDIO_GCS
+    ? arquivosGcs(process.env.ESTUDIO_GCS)
+    : process.env.NODE_ENV !== "production" && process.env.ESTUDIO_DIR
+      ? arquivosLocais(process.env.ESTUDIO_DIR)
+      : undefined,
+  sessao: sessaoVigente,
+  habilitado: () => ativos.has("imobiliaria"),
+  raizSite: process.env.SITE_DIR ?? "../site-imobiliaria/public",
+  cinema: process.env.HF_API_KEY ? higgsfieldApi(process.env.HF_API_KEY) : undefined,
+});
 await registrarImoveisMidia(app, {
   repo: imobiliaria.repositorio,
   registros: registros("integracoes"),

@@ -1,0 +1,981 @@
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Clapperboard,
+  Download,
+  Film,
+  ImagePlus,
+  MessageSquare,
+  Pause,
+  Play,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  arquivoEstudio,
+  baixarBlob,
+  type CapacidadesEstudio,
+  estudio,
+  type Projeto,
+  type ResumoEstudio,
+  roteiroInicial,
+  sugerirRoteiro,
+} from "../lib/estudio";
+import { useSite } from "../lib/marca";
+import "./estudio-videos.css";
+
+export default function EstudioVideos() {
+  const marca = useSite(),
+    [params, setParams] = useSearchParams(),
+    selecionado = params.get("projeto");
+  const [p, setP] = useState<Projeto | null>(null),
+    [lista, setLista] = useState<ResumoEstudio[]>([]),
+    [caps, setCaps] = useState<CapacidadesEstudio | null>(null);
+  const [erro, setErro] = useState(""),
+    [aviso, setAviso] = useState(""),
+    [ocupado, setOcupado] = useState(""),
+    [sujo, setSujo] = useState(false);
+  const [cenaIdx, setCenaIdx] = useState(0),
+    [tocando, setTocando] = useState(false),
+    [comentario, setComentario] = useState(""),
+    [consentimento, setConsentimento] = useState(false);
+  const [imagens, setImagens] = useState<Record<string, string>>({}),
+    [filme, setFilme] = useState<string | null>(null);
+  const arquivo = useRef<HTMLInputElement>(null),
+    alteracoes = useRef(false),
+    cancelamento = useRef<AbortController | null>(null);
+  alteracoes.current = sujo;
+  useEffect(() => {
+    let vivo = true;
+    Promise.all([estudio<CapacidadesEstudio>("/capacidades"), estudio<ResumoEstudio[]>("/projetos")])
+      .then(([c, l]) => {
+        if (vivo) {
+          setCaps(c);
+          setLista(l);
+        }
+      })
+      .catch((e) => vivo && setErro(e.message));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!selecionado) {
+      setP(null);
+      return;
+    }
+    let vivo = true;
+    setOcupado("Abrindo projeto…");
+    estudio<Projeto>(`/projetos/${selecionado}`)
+      .then((d) => {
+        if (vivo) {
+          setP(d);
+          setSujo(false);
+          setCenaIdx(0);
+        }
+      })
+      .catch((e) => vivo && setErro(e.message))
+      .finally(() => vivo && setOcupado(""));
+    return () => {
+      vivo = false;
+    };
+  }, [selecionado]);
+  const ativosChave =
+    p?.ativos
+      .filter((a) => a.tipo === "imagem")
+      .map((a) => a.id)
+      .join(",") ?? "";
+  const projetoId = p?.id;
+  useEffect(() => {
+    let vivo = true;
+    const urls: string[] = [];
+    setImagens({});
+    if (projetoId)
+      for (const id of ativosChave.split(",").filter(Boolean))
+        arquivoEstudio(projetoId, `arquivos/${id}`)
+          .then((blob) => {
+            if (!vivo) return;
+            const url = URL.createObjectURL(blob);
+            urls.push(url);
+            setImagens((d) => ({ ...d, [id]: url }));
+          })
+          .catch(() => {});
+    return () => {
+      vivo = false;
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [projetoId, ativosChave]);
+  useEffect(() => {
+    const sair = (e: BeforeUnloadEvent) => {
+      if (alteracoes.current || cancelamento.current) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", sair);
+    return () => window.removeEventListener("beforeunload", sair);
+  }, []);
+  useEffect(() => {
+    if (!tocando || !p?.cenas.length) return;
+    const timer = setInterval(
+      () => setCenaIdx((n) => (n + 1) % (p.cenas.length + 1)),
+      ((p.duracao - 4) / p.cenas.length) * 1000,
+    );
+    return () => clearInterval(timer);
+  }, [tocando, p?.duracao, p?.cenas.length]);
+  useEffect(() => {
+    return () => {
+      if (filme) URL.revokeObjectURL(filme);
+    };
+  }, [filme]);
+  const cena = p?.cenas[cenaIdx],
+    final = p && cenaIdx >= p.cenas.length,
+    ativo = p?.ativos.find((a) => a.id === cena?.ativoId);
+  async function agir(texto: string, fn: () => Promise<void>) {
+    setErro("");
+    setAviso("");
+    setOcupado(texto);
+    try {
+      await fn();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Operação indisponível.");
+    } finally {
+      setOcupado("");
+    }
+  }
+  function editar(dados: Partial<Projeto>) {
+    setP((p) => (p ? { ...p, ...dados } : p));
+    setSujo(true);
+    setFilme(null);
+  }
+  async function salvar() {
+    if (!p) return;
+    const novo = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", p);
+    setP(novo);
+    setSujo(false);
+    setAviso("Versão salva para a equipe.");
+  }
+  async function novo() {
+    const d = await estudio<Projeto>("/projetos", "POST", {
+      ...roteiroInicial,
+      chamada: marca.marca.slogan || roteiroInicial.chamada,
+    });
+    setLista((l) => [{ ...d, cenas: 0 }, ...l]);
+    setParams({ projeto: d.id });
+  }
+  async function importar(files: FileList | null) {
+    if (!p || !files) return;
+    const selecionados = Array.from(files);
+    await agir("Importando referências…", async () => {
+      if (sujo) await salvar();
+      for (const f of selecionados) {
+        if (f.size > 40 * 1024 * 1024) throw Error(`${f.name}: limite de 40 MB por arquivo.`);
+        const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
+        setP(atualizado);
+        if (f.name.toLowerCase().endsWith(".pdf")) {
+          const { paginasDoProjeto } = await import("../lib/estudio-composicao");
+          for (const pagina of await paginasDoProjeto(f))
+            setP(await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: pagina }));
+        }
+      }
+      setSujo(false);
+      setAviso("Arquivos importados. Revise cenas, enquadramentos e legendas.");
+    });
+  }
+  async function verFilme() {
+    if (!p?.render?.arquivo) return;
+    const blob = await arquivoEstudio(p.id, `arquivos/${p.render.arquivo}`);
+    setFilme(URL.createObjectURL(blob));
+  }
+  async function baixarFilme() {
+    if (!p?.render?.arquivo) return;
+    baixarBlob(
+      await arquivoEstudio(p.id, `arquivos/${p.render.arquivo}`),
+      `${p.titulo.replace(/[^\p{L}\p{N} -]/gu, "")}-${p.render.formato}.mp4`,
+    );
+  }
+  function mover(de: number, para: number) {
+    if (!p || para < 0 || para >= p.cenas.length) return;
+    const cenas = [...p.cenas];
+    [cenas[de], cenas[para]] = [cenas[para]!, cenas[de]!];
+    editar({ cenas });
+    setCenaIdx(para);
+  }
+  const somenteSalvo = !p || sujo || !!ocupado;
+  return (
+    <div className="ev-page">
+      <header className="ev-hero">
+        <div>
+          <p className="ev-eyebrow">
+            <Clapperboard size={16} /> CONTE HISTÓRIAS. APRESENTE POSSIBILIDADES.
+          </p>
+          <h1>Seu projeto, em movimento.</h1>
+          <p>Das primeiras ideias à entrega das chaves. Crie filmes com a identidade da {marca.marca.nomeCurto}.</p>
+        </div>
+        <Link to="/plataforma/operacao-imobiliaria">Voltar à operação</Link>
+      </header>
+      <div className="ev-toolbar">
+        <label>
+          Projeto compartilhado
+          <select
+            aria-label="Projeto compartilhado"
+            value={selecionado ?? ""}
+            disabled={!!ocupado || sujo}
+            onChange={(e) => setParams(e.target.value ? { projeto: e.target.value } : {})}
+          >
+            <option value="">Selecione um projeto</option>
+            {lista.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.id === p?.id ? p.titulo : v.titulo}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" disabled={!!ocupado || sujo || !caps} onClick={() => agir("Criando projeto…", novo)}>
+          <Plus size={16} /> Novo filme
+        </button>
+        {p && (
+          <button
+            type="button"
+            className="ev-primary"
+            disabled={!!ocupado || !sujo}
+            onClick={() => agir("Salvando…", salvar)}
+          >
+            <Save size={16} /> {sujo ? "Salvar alterações" : `Versão ${p.revisao} salva`}
+          </button>
+        )}
+      </div>
+      <div aria-live="polite">
+        {erro && (
+          <p className="ev-alert ev-error" role="alert">
+            {erro}
+          </p>
+        )}
+        {aviso && (
+          <p className="ev-alert">
+            <Check size={16} />
+            {aviso}
+          </p>
+        )}
+        {ocupado && (
+          <p className="ev-alert" role="status">
+            {ocupado}
+            {cancelamento.current && (
+              <button type="button" onClick={() => cancelamento.current?.abort()}>
+                Cancelar exportação
+              </button>
+            )}
+          </p>
+        )}
+      </div>
+      {caps && !caps.armazenamento && (
+        <p className="ev-alert">
+          O roteiro pode ser criado agora. Importação e exportação aguardam a configuração do armazenamento privado do
+          estúdio.
+        </p>
+      )}
+      {!p ? (
+        <section className="ev-empty">
+          <Film size={48} />
+          <h2>Um novo olhar para cada imóvel.</h2>
+          <p>
+            Importe fotos da obra, perspectivas ou plantas. Organize as cenas com a equipe e exporte um filme de 20
+            segundos a 2 minutos.
+          </p>
+          <button
+            type="button"
+            className="ev-primary"
+            disabled={!caps || !!ocupado}
+            onClick={() => agir("Criando projeto…", novo)}
+          >
+            <Plus size={18} /> Criar meu primeiro filme
+          </button>
+          <div className="ev-formats">
+            <span>9:16 · Reels e Status</span>
+            <span>1:1 · Feed</span>
+            <span>16:9 · Sites e vídeos</span>
+          </div>
+        </section>
+      ) : (
+        <fieldset className="ev-lock" disabled={!!ocupado}>
+          <div className="ev-workflow">
+            <span>
+              <b>01</b> Referências
+            </span>
+            <span>
+              <b>02</b> Roteiro e cenas
+            </span>
+            <span>
+              <b>03</b> Áudio e identidade
+            </span>
+            <span>
+              <b>04</b> Exportar
+            </span>
+          </div>
+          <div className="ev-grid">
+            <main className="ev-editor">
+              <section className="ev-card">
+                <div className="ev-section-title">
+                  <h2>Direção do filme</h2>
+                  <span>
+                    {p.duracao}s · {p.cenas.length} cenas
+                  </span>
+                </div>
+                <div className="ev-fields">
+                  <label>
+                    Nome do projeto
+                    <input maxLength={100} value={p.titulo} onChange={(e) => editar({ titulo: e.target.value })} />
+                  </label>
+                  <label>
+                    O que vamos apresentar?
+                    <select
+                      value={p.objetivo}
+                      onChange={(e) => editar({ objetivo: e.target.value as Projeto["objetivo"] })}
+                    >
+                      <option value="projeto">Projeto e perspectivas</option>
+                      <option value="obra">Evolução da obra</option>
+                      <option value="imovel">Imóvel pronto</option>
+                    </select>
+                  </label>
+                  <label>
+                    Duração total
+                    <select value={p.duracao} onChange={(e) => editar({ duracao: Number(e.target.value) })}>
+                      {[20, 25, 30, 45, 60, 90, 120].map((s) => (
+                        <option key={s} value={s}>
+                          {s < 60 ? `${s} segundos` : `${s / 60} minuto${s > 60 ? "s" : ""}`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Formato
+                    <select
+                      value={p.formato}
+                      onChange={(e) => editar({ formato: e.target.value as Projeto["formato"] })}
+                    >
+                      <option value="vertical">Vertical 9:16 · Instagram, Facebook, WhatsApp</option>
+                      <option value="quadrado">Quadrado 1:1 · Feed</option>
+                      <option value="horizontal">Horizontal 16:9 · Sites e vídeos</option>
+                    </select>
+                  </label>
+                </div>
+              </section>
+              <section className="ev-card">
+                <div className="ev-section-title">
+                  <h2>Referências do projeto</h2>
+                  <span>Originais privados</span>
+                </div>
+                <div className="ev-drop">
+                  <ImagePlus size={30} />
+                  <strong>O filme começa com suas referências</strong>
+                  <p>Fotos, perspectivas, plantas em PDF, SketchUp, clipes e áudio.</p>
+                  <button
+                    type="button"
+                    disabled={!caps?.armazenamento || !!ocupado}
+                    onClick={() => arquivo.current?.click()}
+                  >
+                    <Upload size={16} /> Importar arquivos
+                  </button>
+                  <input
+                    ref={arquivo}
+                    type="file"
+                    hidden
+                    multiple
+                    accept=".jpg,.jpeg,.png,.webp,.pdf,.skp,.mp4,.mp3,.wav,.m4a"
+                    onChange={(e) => {
+                      importar(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                  <small>
+                    Até 40 MB por arquivo. PDF: primeiras 12 páginas. SKP: miniatura incorporada; exporte perspectivas
+                    para maior qualidade.
+                  </small>
+                </div>
+                <div className="ev-assets">
+                  {p.ativos.map((a) => (
+                    <div key={a.id}>
+                      {imagens[a.id] ? <img src={imagens[a.id]} alt="" loading="lazy" /> : <Film size={20} />}
+                      <span>
+                        {a.nome}
+                        <small>
+                          {a.tipo} · {(a.tamanho / 1024 / 1024).toFixed(1)} MB
+                        </small>
+                      </span>
+                      {a.aviso && <small className="ev-asset-warning">{a.aviso}</small>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+              <section className="ev-card">
+                <div className="ev-section-title">
+                  <h2>Roteiro e cenas</h2>
+                  <button
+                    type="button"
+                    disabled={!p.cenas.length || !!ocupado}
+                    onClick={() => editar(sugerirRoteiro(p))}
+                  >
+                    <Sparkles size={16} /> Sugerir roteiro
+                  </button>
+                </div>
+                <p className="ev-muted">
+                  Edite as sugestões com os detalhes confirmados do projeto. Os últimos 4 segundos são reservadas ao
+                  encerramento.
+                </p>
+                <div className="ev-timeline">
+                  {p.cenas.map((c, i) => (
+                    <button
+                      type="button"
+                      className={cenaIdx === i ? "selected" : ""}
+                      key={c.id}
+                      onClick={() => {
+                        setCenaIdx(i);
+                        setTocando(false);
+                        setFilme(null);
+                      }}
+                    >
+                      {imagens[c.ativoId] ? <img src={imagens[c.ativoId]} alt="" /> : <Film size={20} />}
+                      <span>
+                        {String(i + 1).padStart(2, "0")} · {((p.duracao - 4) / p.cenas.length).toFixed(1)}s
+                      </span>
+                    </button>
+                  ))}
+                  {p.cenas.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCenaIdx(p.cenas.length);
+                        setFilme(null);
+                      }}
+                    >
+                      Marca
+                      <br />
+                      4s
+                    </button>
+                  )}
+                </div>
+                {cena && (
+                  <div className="ev-scene">
+                    <div className="ev-section-title">
+                      <h3>Cena {cenaIdx + 1}</h3>
+                      <div>
+                        <button
+                          type="button"
+                          aria-label="Mover cena para antes"
+                          disabled={cenaIdx === 0}
+                          onClick={() => mover(cenaIdx, cenaIdx - 1)}
+                        >
+                          <ArrowUp size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Mover cena para depois"
+                          disabled={cenaIdx === p.cenas.length - 1}
+                          onClick={() => mover(cenaIdx, cenaIdx + 1)}
+                        >
+                          <ArrowDown size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Remover cena"
+                          onClick={() => {
+                            editar({ cenas: p.cenas.filter((c) => c.id !== cena.id) });
+                            setCenaIdx(0);
+                          }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                    <label>
+                      Imagem ou clipe
+                      <select
+                        value={cena.ativoId}
+                        onChange={(e) =>
+                          editar({
+                            cenas: p.cenas.map((c) => (c.id === cena.id ? { ...c, ativoId: e.target.value } : c)),
+                          })
+                        }
+                      >
+                        {p.ativos
+                          .filter((a) => ["imagem", "video"].includes(a.tipo))
+                          .map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.nome}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <label>
+                      Legenda na tela
+                      <input
+                        maxLength={180}
+                        value={cena.legenda}
+                        onChange={(e) =>
+                          editar({
+                            cenas: p.cenas.map((c) => (c.id === cena.id ? { ...c, legenda: e.target.value } : c)),
+                          })
+                        }
+                      />
+                    </label>
+                    <div className="ev-fields">
+                      <label>
+                        Movimento
+                        <select
+                          value={cena.movimento}
+                          onChange={(e) =>
+                            editar({
+                              cenas: p.cenas.map((c) =>
+                                c.id === cena.id ? { ...c, movimento: e.target.value as typeof c.movimento } : c,
+                              ),
+                            })
+                          }
+                        >
+                          <option value="aproximar">Aproximação suave</option>
+                          <option value="afastar">Afastamento suave</option>
+                          <option value="panorama">Deslocamento lateral</option>
+                          <option value="fixo">Câmera fixa</option>
+                        </select>
+                      </label>
+                      <label>
+                        Enquadramento
+                        <select
+                          value={cena.enquadramento}
+                          onChange={(e) =>
+                            editar({
+                              cenas: p.cenas.map((c) =>
+                                c.id === cena.id
+                                  ? { ...c, enquadramento: e.target.value as typeof c.enquadramento }
+                                  : c,
+                              ),
+                            })
+                          }
+                        >
+                          <option value="inteiro">Mostrar imagem inteira</option>
+                          <option value="preencher">Preencher com recorte</option>
+                        </select>
+                      </label>
+                    </div>
+                    <details>
+                      <summary>
+                        <Sparkles size={15} /> Animar esta imagem com Higgsfield
+                      </summary>
+                      <p>
+                        Envie a referência ao Higgsfield para gerar um clipe de 3 a 30 segundos com Kling 4.0. A
+                        montagem combina os clipes no filme completo.
+                      </p>
+                      <label>
+                        Direção da câmera e fidelidade
+                        <textarea
+                          maxLength={2500}
+                          value={cena.prompt}
+                          onChange={(e) =>
+                            editar({
+                              cenas: p.cenas.map((c) => (c.id === cena.id ? { ...c, prompt: e.target.value } : c)),
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="ev-check">
+                        <input
+                          type="checkbox"
+                          checked={consentimento}
+                          onChange={(e) => setConsentimento(e.target.checked)}
+                        />{" "}
+                        Autorizo enviar esta imagem ao Higgsfield e consumir os créditos da conta configurada.
+                      </label>
+                      <button
+                        type="button"
+                        disabled={somenteSalvo || !caps?.higgsfield || !consentimento || ativo?.tipo !== "imagem"}
+                        onClick={() =>
+                          agir("Enviando ao Higgsfield…", async () => {
+                            setP(
+                              await estudio<Projeto>(`/projetos/${p.id}/geracoes`, "POST", {
+                                cenaId: cena.id,
+                                revisao: p.revisao,
+                                confirmoEnvio: true,
+                              }),
+                            );
+                          })
+                        }
+                      >
+                        Gerar clipe com Higgsfield
+                      </button>
+                      {!caps?.higgsfield && (
+                        <p>
+                          Conexão da plataforma pendente. A equipe deve configurar a credencial Higgsfield no servidor.
+                          A conexão MCP do assistente é separada.
+                        </p>
+                      )}
+                    </details>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={p.cenas.length >= 30 || !p.ativos.some((a) => ["imagem", "video"].includes(a.tipo))}
+                  onClick={() => {
+                    const a = p.ativos.find((a) => ["imagem", "video"].includes(a.tipo))!;
+                    editar({
+                      cenas: [
+                        ...p.cenas,
+                        {
+                          id: crypto.randomUUID(),
+                          ativoId: a.id,
+                          legenda: "Conheça cada detalhe.",
+                          movimento: "aproximar",
+                          enquadramento: "inteiro",
+                          prompt: "Preserve a geometria e os materiais do projeto. Movimento suave de câmera.",
+                        },
+                      ],
+                    });
+                    setCenaIdx(p.cenas.length);
+                  }}
+                >
+                  <Plus size={16} /> Adicionar cena
+                </button>
+              </section>
+              <section className="ev-card">
+                <h2>Áudio e assinatura</h2>
+                <label>
+                  Texto da narração
+                  <textarea
+                    maxLength={5000}
+                    rows={4}
+                    value={p.narracao}
+                    onChange={(e) => editar({ narracao: e.target.value })}
+                  />
+                </label>
+                <p className="ev-muted">
+                  Prepare a locução com este texto e importe o áudio gravado ou gerado pelo seu serviço de voz. O texto
+                  sozinho não produz fala.
+                </p>
+                <div className="ev-fields">
+                  <label>
+                    Narração importada
+                    <select value={p.vozId ?? ""} onChange={(e) => editar({ vozId: e.target.value || null })}>
+                      <option value="">Sem locução</option>
+                      {p.ativos
+                        .filter((a) => a.tipo === "audio")
+                        .map((a) => (
+                          <option value={a.id} key={a.id}>
+                            {a.nome}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Trilha sonora
+                    <select value={p.trilha} onChange={(e) => editar({ trilha: e.target.value as Projeto["trilha"] })}>
+                      <option value="original">Trilha instrumental original</option>
+                      <option value="arquivo">Áudio importado com licença</option>
+                      <option value="sem">Sem música</option>
+                    </select>
+                  </label>
+                  {p.trilha === "arquivo" && (
+                    <label>
+                      Arquivo da trilha
+                      <select value={p.musicaId ?? ""} onChange={(e) => editar({ musicaId: e.target.value || null })}>
+                        <option value="">Selecione o áudio</option>
+                        {p.ativos
+                          .filter((a) => a.tipo === "audio")
+                          .map((a) => (
+                            <option value={a.id} key={a.id}>
+                              {a.nome}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Volume da música · {Math.round(p.volumeMusica * 100)}%
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      value={p.volumeMusica}
+                      onChange={(e) => editar({ volumeMusica: Number(e.target.value) })}
+                    />
+                  </label>
+                </div>
+                <label>
+                  Chamada de encerramento
+                  <input maxLength={140} value={p.chamada} onChange={(e) => editar({ chamada: e.target.value })} />
+                </label>
+                <label className="ev-check">
+                  <input
+                    type="checkbox"
+                    checked={p.ilustrativo}
+                    onChange={(e) => editar({ ilustrativo: e.target.checked })}
+                  />{" "}
+                  Identificar cenas como perspectiva ilustrativa
+                </label>
+                <p className="ev-muted">
+                  Logo, cores, contato e CRECI seguem o cadastro da {marca.marca.nomeCurto}. Áudio original dos clipes
+                  não entra na montagem; selecione a locução e a trilha aqui.
+                </p>
+              </section>
+              <section className="ev-card">
+                <h2>
+                  <MessageSquare size={18} /> Cocriação com a equipe
+                </h2>
+                <p className="ev-muted">
+                  Pessoas autorizadas da mesma empresa podem abrir este projeto, editar o roteiro e comentar. Reabra a
+                  versão atual para receber alterações de colegas.
+                </p>
+                {p.comentarios.map((c) => (
+                  <blockquote key={c.id}>
+                    <p>{c.texto}</p>
+                    <small>
+                      {c.autorId} · {new Date(c.em).toLocaleString("pt-BR")}
+                    </small>
+                  </blockquote>
+                ))}
+                <label>
+                  Comentário
+                  <textarea maxLength={2000} value={comentario} onChange={(e) => setComentario(e.target.value)} />
+                </label>
+                <button
+                  type="button"
+                  disabled={!comentario.trim() || somenteSalvo}
+                  onClick={() =>
+                    agir("Salvando comentário…", async () => {
+                      setP(await estudio<Projeto>(`/projetos/${p.id}/comentarios`, "POST", { texto: comentario }));
+                      setComentario("");
+                    })
+                  }
+                >
+                  Adicionar comentário
+                </button>
+                <button
+                  type="button"
+                  disabled={!!ocupado || sujo}
+                  onClick={() =>
+                    agir("Atualizando versão…", async () => {
+                      setP(await estudio<Projeto>(`/projetos/${p.id}`));
+                    })
+                  }
+                >
+                  Reabrir versão atual
+                </button>
+              </section>
+            </main>
+            <aside className="ev-output">
+              <section className="ev-preview-card">
+                <div className="ev-section-title">
+                  <h2>Prévia de composição</h2>
+                  <span>{p.formato === "vertical" ? "9:16" : p.formato === "quadrado" ? "1:1" : "16:9"}</span>
+                </div>
+                {filme ? (
+                  <video controls src={filme} className="ev-result">
+                    <track
+                      kind="captions"
+                      label="Legendas das cenas"
+                      srcLang="pt-BR"
+                      src={`data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n${(p.render?.legendas ?? "").replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")}`)}`}
+                    />
+                  </video>
+                ) : (
+                  <div
+                    className={`ev-preview ${p.formato} ${final ? "ev-final" : ""}`}
+                    style={{ backgroundColor: marca.marca.cores.primaria }}
+                  >
+                    {imagens[cena?.ativoId ?? ""] && !final && (
+                      <img
+                        className="ev-frame"
+                        style={{ objectFit: cena?.enquadramento === "preencher" ? "cover" : "contain" }}
+                        src={imagens[cena?.ativoId ?? ""]}
+                        alt="Composição da cena selecionada"
+                      />
+                    )}
+                    {!final && ativo?.tipo === "video" && (
+                      <span className="ev-video-hint">Clipe de vídeo · visualize na exportação</span>
+                    )}
+                    {marca.marca.logoClaroUrl && (
+                      <img className="ev-logo" src={marca.marca.logoClaroUrl} alt={marca.marca.nomeCurto} />
+                    )}
+                    <div className="ev-caption">
+                      {final ? p.chamada : (cena?.legenda ?? "Importe suas referências")}
+                    </div>
+                    {final ? (
+                      <div className="ev-final-contact">
+                        {marca.contatos.whatsappVendas}
+                        <small>{marca.marca.creci}</small>
+                      </div>
+                    ) : (
+                      p.ilustrativo && <small className="ev-ilustrativo">Perspectiva ilustrativa do projeto</small>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={!p.cenas.length}
+                  onClick={() => {
+                    setFilme(null);
+                    setTocando((v) => !v);
+                  }}
+                >
+                  {tocando ? <Pause size={16} /> : <Play size={16} />}
+                  {tocando ? "Pausar sequência" : "Percorrer cenas"}
+                </button>
+                <p className="ev-muted">
+                  A prévia mostra a composição. Movimento, transições e áudio são aplicados ao exportar.
+                </p>
+              </section>
+              <section className="ev-card ev-export">
+                <h2>Pronto para ganhar o mundo.</h2>
+                <p>MP4 · H.264 + AAC · Full HD · 30 fps</p>
+                <button
+                  type="button"
+                  className="ev-primary"
+                  disabled={
+                    somenteSalvo ||
+                    !p.cenas.length ||
+                    !caps?.armazenamento ||
+                    (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
+                  }
+                  onClick={() =>
+                    agir("Compondo o filme em Full HD. Mantenha esta página aberta…", async () => {
+                      const { comporFilme, verificarExportacao } = await import("../lib/estudio-composicao");
+                      await verificarExportacao(p.formato);
+                      const d = await estudio<Projeto>(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao });
+                      setP(d);
+                      const controller = new AbortController();
+                      cancelamento.current = controller;
+                      try {
+                        const arquivo = await comporFilme(
+                          p,
+                          marca,
+                          (pct) => setOcupado(`Compondo filme Full HD · ${pct}%. Mantenha a página aberta.`),
+                          controller.signal,
+                        );
+                        setOcupado("Guardando o filme no projeto…");
+                        try {
+                          setP(
+                            await estudio<Projeto>(`/projetos/${p.id}/exportacoes/${d.render!.id}`, "PUT", undefined, {
+                              arquivo,
+                            }),
+                          );
+                        } catch {
+                          baixarBlob(arquivo, "filme-recuperado.mp4");
+                          throw Error(
+                            "O filme foi gerado e baixado neste dispositivo, mas não foi possível guardá-lo na plataforma. Confira sua conexão.",
+                          );
+                        }
+                        setAviso("Filme pronto. Confira a reprodução antes de publicar.");
+                      } catch (e) {
+                        await estudio<Projeto>(`/projetos/${p.id}/exportacoes/${d.render!.id}/falha`, "POST", {})
+                          .then(setP)
+                          .catch(() => {});
+                        throw e;
+                      } finally {
+                        cancelamento.current = null;
+                      }
+                    })
+                  }
+                >
+                  <Clapperboard size={18} /> Exportar filme
+                </button>
+                {sujo && <p>Salve as alterações antes de exportar ou gerar cenas.</p>}
+                {p.render && (
+                  <p>
+                    Última exportação: {p.render.estado} · versão {p.render.revisao}
+                    {p.render.revisao !== p.revisao ? " · roteiro alterado desde esta exportação" : ""}
+                  </p>
+                )}
+                {p.render?.erro && <p role="alert">{p.render.erro}</p>}
+                {p.render?.estado === "pronto" && (
+                  <>
+                    <button type="button" disabled={!!ocupado} onClick={() => agir("Carregando filme…", verFilme)}>
+                      <Play size={16} /> Revisar filme
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!!ocupado}
+                      onClick={() => agir("Preparando download…", baixarFilme)}
+                    >
+                      <Download size={16} /> Baixar MP4
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  disabled={!!ocupado || sujo}
+                  onClick={() =>
+                    agir("Preparando legendas…", async () =>
+                      baixarBlob(await arquivoEstudio(p.id, "legendas"), "legendas.srt"),
+                    )
+                  }
+                >
+                  <Download size={16} /> Baixar legendas SRT
+                </button>
+                <button
+                  type="button"
+                  disabled={!!ocupado}
+                  onClick={() =>
+                    baixarBlob(new Blob([p.narracao], { type: "text/plain;charset=utf-8" }), "narracao.txt")
+                  }
+                >
+                  <Download size={16} /> Baixar texto da narração
+                </button>
+                <small>Baixe uma versão para cada formato. A publicação nos canais é feita após sua revisão.</small>
+              </section>
+              {p.geracoes.length > 0 && (
+                <section className="ev-card">
+                  <h2>Gerações Higgsfield</h2>
+                  {p.geracoes.map((g) => (
+                    <div className="ev-generation" key={g.id}>
+                      <strong>{g.estado}</strong>
+                      <small>{new Date(g.em).toLocaleString("pt-BR")}</small>
+                      {g.estado === "incerto" && (
+                        <p>
+                          Resposta não confirmada. Confira sua conta Higgsfield antes de repetir, para evitar cobrança
+                          duplicada.
+                        </p>
+                      )}
+                      {g.requestId && !["completed", "failed", "nsfw", "canceled"].includes(g.estado) && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={!!ocupado || sujo}
+                            onClick={() =>
+                              agir("Consultando geração…", async () => {
+                                setP(
+                                  await estudio<Projeto>(`/projetos/${p.id}/geracoes/${g.id}/consultar`, "POST", {}),
+                                );
+                              })
+                            }
+                          >
+                            Consultar e importar resultado
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!!ocupado || sujo}
+                            onClick={() =>
+                              agir("Solicitando cancelamento…", async () => {
+                                setP(await estudio<Projeto>(`/projetos/${p.id}/geracoes/${g.id}/cancelar`, "POST", {}));
+                              })
+                            }
+                          >
+                            Cancelar no Higgsfield
+                          </button>
+                        </>
+                      )}
+                      {g.estado === "completed" && <p>Clipe importado. Selecione-o na mídia da cena para usá-lo.</p>}
+                    </div>
+                  ))}
+                </section>
+              )}
+            </aside>
+          </div>
+        </fieldset>
+      )}
+    </div>
+  );
+}

@@ -23,3 +23,5 @@ test-results-descoberta/
 
 # Homologação de tablets e celulares
 test-results-dispositivos/
+# Evidências do estúdio de vídeos
+output/estudio/
