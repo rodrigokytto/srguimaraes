@@ -12,6 +12,10 @@ steps:
   - id: vulnerabilidades
     name: ghcr.io/aquasecurity/trivy:0.76.0
     args: [image, --input, /workspace/imagem.tar, --scanners, vuln, --severity, 'HIGH,CRITICAL', --ignore-unfixed, --exit-code, '0', --format, json, --output, /workspace/vulnerabilidades.json]
+  - id: guardar-diagnostico
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    entrypoint: gcloud
+    args: [storage, cp, /workspace/vulnerabilidades.json, 'gs://avd-uisa-sistema-vision_cloudbuild/estudio-gpu/$BUILD_ID/vulnerabilidades.json']
   - id: conferir-vulnerabilidades
     name: gcr.io/cloud-builders/docker
     args:

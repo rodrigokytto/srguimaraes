@@ -60,7 +60,7 @@ class Rotas(BaseHTTPRequestHandler):
         caminho=urlsplit(self.path).path
         if caminho=="/saude":
             try:
-                d=ler_json("/system_stats");g=any(x.get("type")=="cuda" for x in d.get("devices",[]));self.resposta(200 if g else 503,{"ok":g})
+                d=ler_json("/system_stats");g=any(x.get("type")=="cuda" for x in d.get("devices",[]));self.resposta(200 if g else 503,{"ok":g,"revisao":os.environ.get("ESTUDIO_CODIGO_REVISAO","imagem")})
             except Exception:self.resposta(503,{"ok":False})
             return
         if not autorizado(self.headers.get("Authorization"),SEGREDO):self.resposta(401,{"erro":"Autorização necessária"});return
@@ -123,7 +123,7 @@ class Rotas(BaseHTTPRequestHandler):
 if __name__=="__main__":
     for p in [RAIZ/"input",RAIZ/"output",pathlib.Path("/tmp/comfy")]:p.mkdir(parents=True,exist_ok=True)
     log=open("/tmp/comfy-interno.log","a",buffering=1)
-    args=["python","/opt/comfy/main.py","--listen","127.0.0.1","--port","8188","--disable-all-custom-nodes","--use-pytorch-cross-attention","--reserve-vram","3","--disable-metadata","--input-directory",str(RAIZ/"input"),"--output-directory",str(RAIZ/"output"),"--temp-directory","/tmp/comfy","--extra-model-paths-config","/app/pesos.yaml"]
+    args=["python","/opt/comfy/main.py","--listen","127.0.0.1","--port","8188","--disable-all-custom-nodes","--use-pytorch-cross-attention","--reserve-vram","3","--disable-metadata","--input-directory",str(RAIZ/"input"),"--output-directory",str(RAIZ/"output"),"--temp-directory","/tmp/comfy","--extra-model-paths-config",str(pathlib.Path(__file__).resolve().parent/"pesos.yaml")]
     subprocess.Popen(args,stdout=log,stderr=subprocess.STDOUT,cwd="/opt/comfy")
     threading.Thread(target=monitorar,daemon=True).start()
     from producao import Produtor

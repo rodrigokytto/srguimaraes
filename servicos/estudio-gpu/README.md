@@ -15,6 +15,10 @@ Serviço separado do aplicativo: ComfyUI em loopback, sem nós externos; proxy e
 - As imagens de referência são tratadas em até1152×2048; a animação base é720×1280/24fps. O filme final é1080×1920/30fps. A entrega em1080 não significa geração nativa em1080.
 - Transformação de construção usa primeiro e último quadros e é identificada como simulação.
 
+## Código do serviço
+
+A imagem contém as dependências verificadas e uma cópia funcional do serviço. No GCP, o código próprio é publicado com `python3 infra/gcp/estudio/publicar-codigo.py`: arquivos identificados pelo SHA256 conjunto e gravados com precondição de não substituição. A GPU lê essa versão no bucket de modelos, somente leitura, e inicia `/modelos/servico/<versao>/servidor.py`. Assim, ajustes de roteiro e montagem não exigem reconstruir o ambiente inteiro. A rota privada de saúde informa a versão efetivamente executada. Workflows e configuração acompanham o mesmo conjunto imutável.
+
 ## Verificação
 
 `python3 -m unittest discover -s servicos/estudio-gpu -p 'test_*.py'`.

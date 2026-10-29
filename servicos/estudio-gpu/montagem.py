@@ -2,6 +2,7 @@
 import math
 import os
 import pathlib
+import re
 import subprocess
 import wave
 from array import array
@@ -31,17 +32,24 @@ def montar(m,clipes,destino,originais):
         try:logo=Image.open(originais/m['logo']).convert('RGBA');logo.thumbnail((round(w*.58),round(h*.19)),Image.Resampling.LANCZOS)
         except Exception:raise RuntimeError('Logo da marca indisponível')
     card=Image.new('RGB',(w,h),marca['cor']);d=ImageDraw.Draw(card)
-    if logo:card.paste(logo,((w-logo.width)//2,round(h*.25)),logo)
-    else:central(d,marca['nome'],h*.29,.085)
-    central(d,marca['chamada'],h*.52,.05)
-    if marca.get('contato'):central(d,marca['contato'],h*.73,.035)
+    if logo:card.paste(logo,((w-logo.width)//2,round(h*.21)),logo)
+    else:central(d,marca['nome'],h*.24,.085)
+    central(d,marca['chamada'],h*.43,.047)
+    if marca.get('contato'):
+        central(d,'Fale com a '+marca['nome']+' no WhatsApp',h*.65,.026)
+        d.rounded_rectangle((w*.12,h*.704,w*.88,h*.776),radius=round(h*.036),fill=marca.get('destaque','#F2A93B'))
+        contato=marca['contato'];digitos=re.sub(r'\D','',contato)
+        if len(digitos)==13 and digitos.startswith('55'):contato='('+digitos[2:4]+') '+digitos[4:9]+'-'+digitos[9:]
+        central(d,contato,h*.718,.044,marca['cor'])
+    if marca.get('site'):central(d,marca['site'],h*.88,.02)
+    if marca.get('creci'):central(d,marca['creci'],h*.92,.02)
     card.save(pasta/'encerramento.png')
     sobre=Image.new('RGBA',(w,h),(0,0,0,0));d=ImageDraw.Draw(sobre)
     if logo:
         pequena=logo.copy();pequena.thumbnail((round(w*.22),round(h*.07)))
-        sobre.paste(pequena,(round(w*.07),round(h*.07)),pequena)
+        sobre.paste(pequena,(round(w*.93)-pequena.width,round(h*.07)),pequena)
     else:d.text((w*.07,h*.065),marca['nome'],font=font(.032),fill='white',stroke_width=1,stroke_fill='#00000080')
-    if m.get('simularConstrucao'):d.text((w*.07,h*.9),'Simulação ilustrativa do projeto',font=font(.023),fill='white',stroke_width=1,stroke_fill='#00000080')
+    if m.get('simularConstrucao')or m.get('ilustrativo'):d.text((w*.07,h*.9),'Simulação ilustrativa do projeto' if m.get('simularConstrucao')else'Perspectiva ilustrativa do projeto',font=font(.023),fill='white',stroke_width=1,stroke_fill='#00000080')
     sobre.save(pasta/'marca.png')
     partes=[]
     teto='4M'if m.get('padrao')=='whatsapp'else'8M'

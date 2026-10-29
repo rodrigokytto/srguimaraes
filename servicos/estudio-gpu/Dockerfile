@@ -6,6 +6,10 @@ RUN python -m pip install --break-system-packages --no-cache-dir --upgrade certi
 RUN python -m venv --system-site-packages /opt/estudio-python
 ENV PATH="/opt/estudio-python/bin:$PATH"
 RUN python -m pip install --no-cache-dir -r /opt/comfy/requirements.txt
+# Ferramentas de instalação não são necessárias no serviço em execução.
+# Remove também cópias antigas de bibliotecas vendorizadas pelo pip.
+RUN python -m pip uninstall -y pip && /usr/bin/python3 -m pip uninstall --break-system-packages -y pip
+RUN python -c "import torch, PIL, aiohttp; print('Runtime validado:', torch.__version__, PIL.__version__)"
 WORKDIR /app
 COPY politica.py servidor.py producao.py montagem.py pesos.yaml /app/
 COPY fluxos /app/fluxos

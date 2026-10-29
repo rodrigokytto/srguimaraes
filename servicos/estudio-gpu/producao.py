@@ -21,10 +21,11 @@ def validar_manifesto(m):
     fontes=m.get('fontes',[])
     if not 1<=len(fontes)<=9:raise ValueError('Selecione de uma a nove referências')
     for f in fontes:
-        if not isinstance(f,dict) or not CHAVE.fullmatch(f.get('chave','')) or len(f.get('legenda',''))>180:raise ValueError('Referência inválida')
+        if not isinstance(f,dict) or not CHAVE.fullmatch(f.get('chave','')) or len(f.get('legenda',''))>180 or len(f.get('prompt',''))>2500:raise ValueError('Referência inválida')
     marca=m.get('marca',{})
     if not isinstance(marca,dict) or not re.fullmatch(r'#[a-fA-F0-9]{6}',marca.get('cor','')):raise ValueError('Marca inválida')
-    for k,maximo in [('nome',100),('chamada',140),('contato',100)]:
+    if marca.get('destaque')and not re.fullmatch(r'#[a-fA-F0-9]{6}',marca['destaque']):raise ValueError('Cor inválida')
+    for k,maximo in [('nome',100),('chamada',140),('contato',100),('creci',100),('site',200)]:
         if not isinstance(marca.get(k,''),str) or len(marca.get(k,''))>maximo:raise ValueError('Texto da marca inválido')
     for k in ['musica','voz','logo']:
         if m.get(k) and not CHAVE.fullmatch(m[k]):raise ValueError('Arquivo inválido')
@@ -74,7 +75,7 @@ class Produtor:
         if tarefa.get('arquivo') and (self.raiz/'output'/tarefa['arquivo']).exists():return tarefa['arquivo']
         if tarefa.get('enviando') and not tarefa.get('pedido'):raise RuntimeError('Envio interrompido; requer conferência antes de repetir')
         if not tarefa.get('pedido'):
-            modelo=json.loads((pathlib.Path('/app/fluxos')/(nome+'.json')).read_text());p=copy.deepcopy(modelo['prompt'])
+            modelo=json.loads((pathlib.Path(__file__).resolve().parent/'fluxos'/(nome+'.json')).read_text());p=copy.deepcopy(modelo['prompt'])
             valores={'imagem':imagem,'texto':texto,'quadros':4*math.ceil(segundos*24/4)+1}
             if final:valores['imagemFinal']=final
             for k,v in valores.items():
@@ -125,7 +126,10 @@ class Produtor:
         for i,c in enumerate(plano):
             etapa(f'Animando cena {i+1} de {len(plano)}',round(30+50*i/len(plano)))
             nome=tratadas[c['fonte']];final=None;fluxo='wan'
-            texto='Very slow stabilized cinematic camera push in. Preserve every architectural line, roof, doors and windows exactly. Realistic daylight, gentle vegetation motion. No morphing, new objects, people, text or watermark.'
+            fonte=m['fontes'][c['fonte']]
+            movimento={'aproximar':'Very slow stabilized cinematic camera push in.','afastar':'Very slow stabilized cinematic camera pull back.','panorama':'Very slow stabilized lateral camera movement.','fixo':'Locked camera viewpoint, no camera movement.'}.get(fonte.get('movimento'),'Very slow stabilized cinematic camera push in.')
+            texto=movimento+' Preserve every architectural line, roof, doors and windows exactly. Realistic daylight, gentle vegetation motion. No morphing, new objects, people, text or watermark.'
+            if fonte.get('prompt'):texto+=' Director notes: '+fonte['prompt']
             if c['tipo']=='transformacao':
                 etapa('Preparando simulação de construção',30)
                 obra=self.executar_fluxo(d,'obra','arquitetura',nome,'Create an illustrative unfinished construction version of this exact house from the same locked camera viewpoint. Preserve exactly the footprint, all walls, roof shape, openings and perspective. Exposed unfinished plaster and concrete, sparse construction materials, no people, no text. Do not change any geometry.')
