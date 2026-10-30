@@ -9,6 +9,7 @@ const estadoSchema = z.object({
   arquivo: z.string().optional(),
   tamanho: z.number().optional(),
   erro: z.string().optional(),
+  legendas: z.string().max(60000).optional(),
 });
 export type EstadoProducaoGpu = z.infer<typeof estadoSchema>;
 export type ProducaoGpu = ReturnType<typeof producaoGpu>;

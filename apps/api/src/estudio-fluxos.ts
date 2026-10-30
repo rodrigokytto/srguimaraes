@@ -16,7 +16,7 @@ export const fluxosEstudio = {
           upscale_method: "lanczos",
           width: 1152,
           height: 2048,
-          crop: "disabled",
+          crop: "center",
         },
       },
       "3": {
@@ -180,7 +180,7 @@ export const fluxosEstudio = {
           upscale_method: "lanczos",
           width: 1152,
           height: 2048,
-          crop: "disabled",
+          crop: "center",
         },
       },
       "3": {

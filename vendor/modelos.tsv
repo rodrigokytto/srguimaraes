@@ -18,3 +18,11 @@ visao	google/siglip2-base-patch16-224	75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2	A
 visao	facebook/sam2.1-hiera-large	665f8e2ad61cf5f53d65644ff27c8ee525124610	Apache-2.0	Segmentação nas fotos do diário de obra	-
 visao	IDEA-Research/grounding-dino-base	12bdfa3120f3e7ec7b434d90674b3396eccf88eb	Apache-2.0	Detecção por texto nas fotos de obra	-
 texto	neuralmind/bert-base-portuguese-cased	94d69c95f98f7d5b2a8700c420230ae10def0baa	MIT	Base pt-BR (BERTimbau) para intenção e sentimento com SetFit	-
+video	Comfy-Org/Qwen-Image-Edit_ComfyUI	f68ace85e60b4a02a323e394253731947657b7d2	Apache-2.0	Estúdio: fotografia de arquitetura e animação no serviço privado GPU	Arquivos, SHA256 e tamanho em servicos/estudio-gpu/modelos.json
+video	Comfy-Org/Qwen-Image_ComfyUI	1f12b17be14c89b026c51a91d67c32f84bb047bc	Apache-2.0	Estúdio: fotografia de arquitetura e animação no serviço privado GPU	Arquivos, SHA256 e tamanho em servicos/estudio-gpu/modelos.json
+video	lightx2v/Qwen-Image-Lightning	d468c534b360e0754c6bf9e38ed49e1e09cd2e2a	Apache-2.0	Estúdio: fotografia de arquitetura e animação no serviço privado GPU	Arquivos, SHA256 e tamanho em servicos/estudio-gpu/modelos.json
+video	Comfy-Org/Wan_2.2_ComfyUI_Repackaged	ee6f4a40737a995bf5818954cfce6d59443b0f04	Apache-2.0	Estúdio: fotografia de arquitetura e animação no serviço privado GPU	Arquivos, SHA256 e tamanho em servicos/estudio-gpu/modelos.json
+video	lightx2v/Wan2.2-Distill-Loras	57adea585d1d21085e2dfc91ce3c7b646cdd9345	Apache-2.0	Estúdio: fotografia de arquitetura e animação no serviço privado GPU	Arquivos, SHA256 e tamanho em servicos/estudio-gpu/modelos.json
+video	black-forest-labs/FLUX.2-klein-base-4b-fp8	103db268c10d4d3921101b46057671f9ac460da6	apache-2.0	Estúdio: fotografia de arquitetura e animação no serviço privado GPU	Arquivos, SHA256 e tamanho em servicos/estudio-gpu/modelos.json
+video	black-forest-labs/FLUX.2-small-decoder	a3efc24f613ef42d9428af62fdbd6f5fd8856c4a	apache-2.0	Estúdio: fotografia de arquitetura e animação no serviço privado GPU	Arquivos, SHA256 e tamanho em servicos/estudio-gpu/modelos.json
+video	Comfy-Org/z_image_turbo	6fc90a3b1b653e935a0d175e260736de25b84df5	apache-2.0	Estúdio: fotografia de arquitetura e animação no serviço privado GPU	Arquivos, SHA256 e tamanho em servicos/estudio-gpu/modelos.json

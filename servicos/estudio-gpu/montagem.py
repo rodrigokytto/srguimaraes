@@ -13,6 +13,17 @@ def executar(args):
     if r.returncode:raise RuntimeError('A montagem de vídeo não foi concluída')
 
 
+def preparar_referencia(caminho,formato,enquadramento):
+    """Enquadra a cópia de trabalho sem deformar as proporções do original."""
+    from PIL import Image,ImageOps
+    tamanho={'vertical':(1152,2048),'horizontal':(2048,1152),'quadrado':(1152,1152)}[formato]
+    with Image.open(caminho)as original:
+        orientada=ImageOps.exif_transpose(original)
+        if orientada.size==tamanho and original.getexif().get(274,1)==1:return
+        imagem=orientada.convert('RGB')
+        saida=ImageOps.fit(imagem,tamanho,method=Image.Resampling.LANCZOS)if enquadramento=='preencher'else ImageOps.pad(imagem,tamanho,method=Image.Resampling.LANCZOS,color='#15232d')
+    saida.save(caminho,format='PNG')
+
 def transformar_fiel(inicio,final,destino,segundos,formato):
     """Acabamento entre referências alinhadas, sem síntese de estruturas novas."""
     w,h={'vertical':(720,1280),'horizontal':(1280,720),'quadrado':(720,720)}[formato]
@@ -28,12 +39,14 @@ def montar(m,clipes,destino,originais):
     marca=m['marca'];fonte=os.environ.get('ESTUDIO_FONTE','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
     def font(n):return ImageFont.truetype(fonte,max(14,round(w*n)))
     def central(d,texto,y,tamanho,cor='white'):
-        f=font(tamanho);palavras=texto.split();linhas=[];linha=''
-        for p in palavras:
-            nova=(linha+' '+p).strip()
-            if d.textlength(nova,font=f)>w*.82 and linha:linhas.append(linha);linha=p
-            else:linha=nova
-        if linha:linhas.append(linha)
+        f=font(tamanho);linhas=[]
+        for paragrafo in texto.splitlines()or['']:
+            linha=''
+            for p in paragrafo.split():
+                nova=(linha+' '+p).strip()
+                if d.textlength(nova,font=f)>w*.82 and linha:linhas.append(linha);linha=p
+                else:linha=nova
+            if linha:linhas.append(linha)
         for i,l in enumerate(linhas[:4]):d.text((w/2,y+i*f.size*1.35),l,font=f,anchor='mt',fill=cor)
     logo=None
     if m.get('logo'):
@@ -42,7 +55,8 @@ def montar(m,clipes,destino,originais):
     card=Image.new('RGB',(w,h),marca['cor']);d=ImageDraw.Draw(card)
     if logo:card.paste(logo,((w-logo.width)//2,round(h*.21)),logo)
     else:central(d,marca['nome'],h*.24,.085)
-    central(d,marca['chamada'],h*.43,.047)
+    chamada='Seu sonho\ntem endereço.'if marca['chamada'].strip()=='Seu sonho tem endereço.'else marca['chamada']
+    central(d,chamada,h*.43,.075)
     if marca.get('contato'):
         central(d,'Fale com a '+marca['nome']+' no WhatsApp',h*.65,.026)
         d.rounded_rectangle((w*.12,h*.704,w*.88,h*.776),radius=round(h*.036),fill=marca.get('destaque','#F2A93B'))
@@ -69,10 +83,10 @@ def montar(m,clipes,destino,originais):
         marca_cena=pasta/f'marca-{i}.png';camada.save(marca_cena)
         p=pasta/f'cena-{i}.mp4'
         movimento=f'trim=duration={segundos/2},setpts=2*(PTS-STARTPTS),minterpolate=fps=30:mi_mode=mci:mc_mode=obmc:vsbmc=1,tpad=stop_mode=clone:stop_duration=0.3,'if len(clipe)>3 and clipe[3]=='camera'else''
-        filtro=f'[0:v]{movimento}scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1,fps=30[v];[v][1:v]overlay=0:0:format=auto,format=yuv420p[out]'
+        filtro=f'[0:v]{movimento}scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1,fps=30[v];[v][1:v]overlay=0:0:format=rgb,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709[out]'
         executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(arquivo),'-i',str(marca_cena),'-filter_complex',filtro,'-map','[out]','-an','-t',str(segundos),'-c:v','libx264','-preset','fast','-crf','18','-maxrate',teto,'-bufsize','16M','-threads','8',str(p)])
         partes.append(p)
-    p=pasta/'encerramento.mp4';executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-loop','1','-i',str(pasta/'encerramento.png'),'-t','4','-r','30','-c:v','libx264','-preset','fast','-crf','18','-maxrate',teto,'-bufsize','16M','-pix_fmt','yuv420p','-threads','8',str(p)]);partes.append(p)
+    p=pasta/'encerramento.mp4';executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-loop','1','-i',str(pasta/'encerramento.png'),'-t','4','-r','30','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709','-c:v','libx264','-preset','fast','-crf','18','-maxrate',teto,'-bufsize','16M','-pix_fmt','yuv420p','-threads','8',str(p)]);partes.append(p)
     lista=pasta/'partes.txt';lista.write_text(''.join("file '"+str(p)+"'\n" for p in partes))
     seco=pasta/'imagem.mp4';executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',str(lista),'-c','copy',str(seco)])
     musica=originais/m['musica']if m.get('musica')else pasta/'trilha.wav'
@@ -95,5 +109,5 @@ def montar(m,clipes,destino,originais):
     if m.get('voz'):
         args+=['-i',str(originais/m['voz'])];filtro+=';[2:a]aresample=48000[v];[m][v]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]'
     else:filtro+=';[m]loudnorm=I=-14:TP=-1.5:LRA=9[a]'
-    args+=['-filter_complex',filtro,'-map','0:v','-map','[a]','-t',str(m['duracao']),'-c:v','copy','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',str(destino)]
+    args+=['-filter_complex',filtro,'-map','0:v','-map','[a]','-t',str(m['duracao']),'-c:v','copy','-bsf:v','h264_metadata=video_full_range_flag=0:colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1','-color_range','tv','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',str(destino)]
     executar(args)

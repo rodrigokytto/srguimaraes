@@ -7,7 +7,7 @@ def vinc(noid,entrada):return {"no":str(noid),"entrada":entrada}
 def tratamento():
     p={
       "1":no("LoadImage",image="entrada.png"),
-      "2":no("ImageScale",image=["1",0],upscale_method="lanczos",width=1152,height=2048,crop="disabled"),
+      "2":no("ImageScale",image=["1",0],upscale_method="lanczos",width=1152,height=2048,crop="center"),
       "3":no("UNETLoader",unet_name="qwen_image_edit_2509_fp8_e4m3fn.safetensors",weight_dtype="default"),
       "4":no("CLIPLoader",clip_name="qwen_2.5_vl_7b_fp8_scaled.safetensors",type="qwen_image",device="default"),
       "5":no("VAELoader",vae_name="qwen_image_vae.safetensors"),
@@ -25,7 +25,7 @@ def tratamento():
 def tratamento_klein():
     p={
       "1":no("LoadImage",image="entrada.png"),
-      "2":no("ImageScale",image=["1",0],upscale_method="lanczos",width=1152,height=2048,crop="disabled"),
+      "2":no("ImageScale",image=["1",0],upscale_method="lanczos",width=1152,height=2048,crop="center"),
       "3":no("UNETLoader",unet_name="flux-2-klein-base-4b-fp8.safetensors",weight_dtype="default"),
       "4":no("CLIPLoader",clip_name="qwen_3_4b.safetensors",type="flux2",device="default"),
       "5":no("VAELoader",vae_name="full_encoder_small_decoder.safetensors"),

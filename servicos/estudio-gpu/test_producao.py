@@ -1,7 +1,7 @@
 import unittest
 import tempfile
 from unittest.mock import patch
-from producao import validar_manifesto, planejar
+from producao import validar_manifesto, planejar, legendas_producao
 
 class ProducaoTest(unittest.TestCase):
     def base(self):
@@ -13,6 +13,14 @@ class ProducaoTest(unittest.TestCase):
             self.assertEqual(sum(c['segundos'] for c in plano)+4,duracao)
             self.assertTrue(all(2<=c['segundos']<=8 for c in plano))
         self.assertEqual([c['segundos'] for c in planejar(self.base())],[5,5,6,3])
+    def test_srt_segue_tempos_e_ordem_real_das_tomadas_gpu(self):
+        m=self.base();m['fontes']=[dict(m['fontes'][0],legenda=t)for t in ['Frente','Entrada','Fundos']]
+        s=legendas_producao(m)
+        self.assertIn('00:00:05,000 --> 00:00:10,000\nFrente',s)
+        self.assertIn('00:00:10,000 --> 00:00:16,000\nFundos',s)
+        self.assertIn('00:00:16,000 --> 00:00:19,000\nEntrada',s)
+        self.assertIn('00:00:19,000 --> 00:00:23,000\nSeu sonho',s)
+
     def test_rejeita_chave_externa_e_tempo_fora_do_limite(self):
         m=self.base();m['fontes'][0]['chave']='../../segredo'
         with self.assertRaises(ValueError):validar_manifesto(m)
@@ -35,12 +43,24 @@ class RecuperacaoTest(unittest.TestCase):
             (r/'input/atual.png').write_bytes(b'imagem-aprovada');(r/'input'/f'{antigo}-tratada-0.png').write_bytes(b'imagem-aprovada');(r/'output/cena.mp4').write_bytes(b'video-ficticio')
             produtor.caminho(antigo).write_text(json.dumps({'id':antigo,'manifesto':dict(m,id=antigo),'tarefas':{'video-1':{'arquivo':'cena.mp4'}}}))
             self.assertEqual(produtor.recuperar_camera(d,'video-1',0,'atual.png'),'cena.mp4')
+            d['manifesto']['marca']=dict(d['manifesto']['marca'],chamada='Nova chamada');d['manifesto']['fontes']=[dict(f,legenda='Novo texto')for f in d['manifesto']['fontes']]
+            self.assertEqual(produtor.recuperar_camera(d,'video-1',0,'atual.png'),'cena.mp4')
             (r/'input/atual.png').write_bytes(b'imagem-diferente')
             self.assertIsNone(produtor.recuperar_camera(d,'video-1',0,'atual.png'))
             (r/'input/atual.png').write_bytes(b'imagem-aprovada');d['manifesto']['duracao']=47
             self.assertIsNone(produtor.recuperar_camera(d,'video-1',0,'atual.png'))
 
 class PersistenciaTest(unittest.TestCase):
+    def test_upload_estado_repete_erro_transitorio_sem_repetir_inferencia(self):
+        import io,urllib.error
+        from producao import Produtor
+        id='11111111-1111-4111-8111-111111111111'
+        with tempfile.TemporaryDirectory()as pasta,patch.dict('os.environ',{'ESTUDIO_DADOS_GCS':'1'}),patch('modelos_locais.ModelosLocais.token',return_value='ficticio'),patch('producao.time.sleep'),patch('producao.urllib.request.urlopen',side_effect=[urllib.error.HTTPError('ficticio',503,'indisponivel',{},None),io.BytesIO(b'{}')])as enviar:
+            produtor=Produtor(pasta,pasta,lambda *_:self.fail('Não pode executar inferência'))
+            produtor.salvar({'id':id,'estado':'aguardando'})
+            self.assertEqual(enviar.call_count,2)
+            self.assertEqual(produtor.consultar(id)['estado'],'aguardando')
+
     def test_gcs_publica_sem_remover_objeto_e_consulta_aguarda_upload(self):
         import io,threading,json
         from producao import Produtor
