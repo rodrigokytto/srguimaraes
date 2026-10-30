@@ -752,7 +752,9 @@ export class ServicoCliente360 {
         for (const r of await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: pessoas })) ids.add(r.id);
       julgamentos = await tx.julgamentosDe([...ids]);
       const antes = ids.size;
-      for (const j of julgamentos) if (j.decisao !== "incerto") ids.add(j.registroA).add(j.registroB);
+      for (const j of julgamentos)
+        if (j.decisao !== "incerto" && (!this.identificacaoPorDocumento || j.decisao === "mesma"))
+          ids.add(j.registroA).add(j.registroB);
       if (ids.size === antes) break;
     }
     julgamentos = await tx.julgamentosDe([...ids]);
