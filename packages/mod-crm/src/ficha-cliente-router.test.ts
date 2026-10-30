@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { describe, expect, it, vi } from "vitest";
+import type { OfertaFicha } from "./ficha-cliente.ts";
 import { type ConfigFichaCliente, criarRotasFichaCliente } from "./ficha-cliente-router.ts";
 
 const T = "00000000-0000-4000-8000-000000000101",
@@ -23,7 +24,10 @@ const dados = () => ({
     samaeUc: "UC-FICTICIA-SAMAE",
   },
 });
-function montar(config?: ConfigFichaCliente["ordenar"] | ConfigFichaCliente["arquivos"]) {
+function montar(
+  config?: ConfigFichaCliente["ordenar"] | ConfigFichaCliente["arquivos"],
+  listaOfertas: OfertaFicha[] = [],
+) {
   const ordenar = typeof config === "function" ? config : undefined;
   const arquivos = typeof config === "object" ? config : undefined;
   const servicos = new RegistroServicos(),
@@ -38,7 +42,7 @@ function montar(config?: ConfigFichaCliente["ordenar"] | ConfigFichaCliente["arq
         pessoaValida: async (ctx, _e, p) => ctx.tenantId === T && p === P,
         fontes: async () => [],
       },
-      ofertas: async () => [],
+      ofertas: async () => listaOfertas,
       ordenar,
       arquivos,
     },
@@ -365,4 +369,79 @@ describe("ponte declarada da captação para o dossiê", () => {
     expect(JSON.stringify(origem)).not.toContain("Banco fictício privado");
     expect(JSON.stringify(origem)).not.toContain("pix-ficticio");
   });
+});
+
+it("fila de campo limitada inclui análise estruturada sem identificação privada", async () => {
+  const { chamar } = montar(),
+    c = chamar();
+  for (let i = 0; i < 2; i++)
+    await c.salvar({
+      empresaId: E,
+      pessoaId: P,
+      chave: randomUUID(),
+      versao: 0,
+      dados: {
+        ...dados(),
+        captacao: {
+          ...dados().captacao,
+          financeiro: {
+            banco: "Banco fictício privado",
+            agencia: "AG-FICTICIA",
+            conta: "CONTA-FICTICIA",
+            pix: "PIX-FICTICIO",
+          },
+        },
+      },
+    });
+  const f = await c.fila({ empresaId: E, limite: 1, incluirAnalise: true });
+  expect(f.itens).toHaveLength(1);
+  expect(f.parcial).toBe(true);
+  expect(f.limite).toBe(1);
+  expect(f.usuarioId).toBe(U);
+  expect(f.itens[0]?.analise?.perguntas.length).toBeGreaterThan(0);
+  expect(f.itens[0]?.responsavelId).toBe(U);
+  expect(JSON.stringify(f)).not.toContain("Banco fictício");
+  expect(JSON.stringify(f)).not.toContain("UC-FICTICIA");
+  expect(JSON.stringify(f)).not.toContain("Proprietário fictício");
+  await expect(chamar(["crm.comercial.ler"]).fila({ empresaId: E, incluirAnalise: true })).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  expect((await chamar(["*"], P).fila({ empresaId: E, incluirAnalise: true })).itens).toHaveLength(0);
+});
+
+it("central retorna opções com motivos e atualização, sem presumir autorização de contato", async () => {
+  const { chamar } = montar(undefined, [
+    {
+      id: "oferta-ficticia",
+      codigo: "CA-FICTICIA",
+      tipo: "casa",
+      cidade: "Tangará da Serra",
+      bairro: "Centro",
+      finalidades: ["venda"],
+      precoVenda: 300000,
+      caracteristicas: [],
+      atualizadoEm: em,
+    },
+  ]);
+  const c = chamar();
+  await c.salvar({
+    empresaId: E,
+    pessoaId: P,
+    chave: randomUUID(),
+    versao: 0,
+    dados: {
+      objetivo: "comprar",
+      cidade: "Tangará da Serra",
+      tipos: ["casa"],
+      orcamentoMax: 400000,
+      responsavelId: U,
+      proximaAcao: "Conferir disponibilidade",
+      prazoAcao: em,
+    },
+  });
+  const fila = await c.fila({ empresaId: E, incluirAnalise: true, limite: 100 });
+  expect(fila.itens[0]?.analise?.opcoes[0]?.codigo).toBe("CA-FICTICIA");
+  expect(fila.itens[0]?.analise?.opcoes[0]?.motivos).toContain("Conferir disponibilidade antes de apresentar.");
+  expect(fila.itens[0]?.analise?.opcoes[0]?.atualizadoEm).toBe(em);
+  expect(fila.itens[0]).not.toHaveProperty("podePrepararContato");
 });

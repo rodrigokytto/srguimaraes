@@ -696,3 +696,14 @@
  .ficha-etapas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
  .ficha-etapas-layout aside { position: sticky; top: 16px; margin-top: 0; }
 }
+
+.campo-atalhos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+.campo-atalhos a { flex: 1 1 130px; min-height: 48px; padding: 12px; display: grid; place-items: center; border: 1px solid var(--p-borda,#bdcec9); border-radius: 10px; background: var(--p-papel,#fff); touch-action: manipulation; }
+.campo-indicadores { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: 12px; margin: 16px 0; }
+.campo-indicadores > div { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--p-borda,#bdcec9); border-radius: 10px; }
+.campo-indicadores strong { font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.campo-filtros { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.campo-filtros label { display: grid; gap: 8px; }
+.campo-filtros input,.campo-filtros select { min-height: 44px; font-size:16px; }
+.campo-fila { list-style: none; padding: 0; }
+.campo-fila > li { padding: 16px 0; border-bottom: 1px solid var(--p-borda,#bdcec9); content-visibility: auto; contain-intrinsic-size: auto 350px; }

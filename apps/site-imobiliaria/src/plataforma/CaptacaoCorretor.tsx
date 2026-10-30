@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { DocumentoParaFicha } from "../lib/coleta-documento";
@@ -8,15 +8,20 @@ import FichaCliente360 from "./FichaCliente360";
 import NovoCliente360 from "./NovoCliente360";
 import "./cliente360.css";
 import InstalacaoPwa from "../pwa/InstalacaoPwa";
+
+const CentralCorretor = lazy(() => import("./CentralCorretor"));
 export default function CaptacaoCorretor() {
   const [documentoInicial, setDocumentoInicial] = useState<(DocumentoParaFicha & { pessoaId: string }) | null>(null);
   const [params, setParams] = useSearchParams(),
     [termo, setTermo] = useState(""),
     [busca, setBusca] = useState("");
   const cliente = params.get("cliente");
+  const painel = params.get("painel");
+  const central = painel === "hoje" || painel === "agenda" || painel === "oportunidades" ? painel : null;
   const r = useCarregar(
-    () => api.pessoas.clientes.pesquisar.mutate({ termo: busca || undefined, limite: 50 }),
-    [busca],
+    () =>
+      central ? Promise.resolve([]) : api.pessoas.clientes.pesquisar.mutate({ termo: busca || undefined, limite: 50 }),
+    [busca, central],
   );
   return (
     <div className="grupo-pagina c360">
@@ -30,6 +35,13 @@ export default function CaptacaoCorretor() {
           </p>
         </div>
       </header>
+      <nav className="campo-atalhos" aria-label="Atalhos do corretor">
+        <Link to="/plataforma/captacao?painel=hoje">Meu dia</Link>
+        <Link to="/plataforma/captacao">Clientes</Link>
+        <Link to="/plataforma/imoveis">Imóveis</Link>
+        <Link to="/plataforma/captacao?painel=agenda">Agenda de ações</Link>
+        <Link to="/plataforma/captacao?painel=oportunidades">Oportunidades</Link>
+      </nav>
       <InstalacaoPwa />
       <nav aria-label="Etapas da captação">
         <ol>
@@ -38,7 +50,11 @@ export default function CaptacaoCorretor() {
           <li>Complete a ficha e defina o próximo passo</li>
         </ol>
       </nav>
-      {cliente ? (
+      {central ? (
+        <Suspense fallback={<Carregando />}>
+          <CentralCorretor painel={central} />
+        </Suspense>
+      ) : cliente ? (
         <>
           <button
             type="button"
