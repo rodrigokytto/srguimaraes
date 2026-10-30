@@ -33,7 +33,8 @@
         "src/fontes-publicas-servidor.ts",
         "src/homologar-microsoft.ts",
         "src/diagnosticar-mercadolivre.ts",
-        "src/importar-cliente360.ts"
+        "src/importar-cliente360.ts",
+        "src/importar-uisa-operacional.ts"
       ]
     }
   },
