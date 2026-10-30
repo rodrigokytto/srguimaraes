@@ -10,25 +10,35 @@ import { Carregando, Erro } from "./comum";
 export default function NovoCliente360({
   destinoCaptacao = false,
   aoClienteCriado,
+  empresaInicial,
 }: {
   destinoCaptacao?: boolean;
+  empresaInicial?: string;
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 } = {}) {
   const [abrir, setAbrir] = useState(false);
   return (
     <section className="grupo-cartao">
-      <button type="button" className="plat-botao" onClick={() => setAbrir(!abrir)}>
+      <button type="button" className="plat-botao" aria-expanded={abrir} onClick={() => setAbrir(!abrir)}>
         {abrir ? "Fechar cadastro" : "Cadastrar cliente / interessado"}
       </button>
-      {abrir && <Formulario destinoCaptacao={destinoCaptacao} aoClienteCriado={aoClienteCriado} />}
+      {abrir && (
+        <Formulario
+          destinoCaptacao={destinoCaptacao}
+          aoClienteCriado={aoClienteCriado}
+          empresaInicial={empresaInicial}
+        />
+      )}
     </section>
   );
 }
 function Formulario({
   destinoCaptacao,
   aoClienteCriado,
+  empresaInicial,
 }: {
   destinoCaptacao: boolean;
+  empresaInicial?: string;
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 }) {
   const [documentoLido, setDocumentoLido] = useState<DocumentoParaFicha | null>(null);
@@ -141,7 +151,7 @@ function Formulario({
         <legend>Dados para começar o atendimento</legend>
         <label>
           Empresa
-          <select name="empresa" required>
+          <select name="empresa" required defaultValue={empresaInicial}>
             {empresas.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.nome}

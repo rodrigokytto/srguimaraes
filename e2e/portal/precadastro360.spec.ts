@@ -10,7 +10,8 @@ test("pré-cadastro próprio permite conferir e abrir a ficha sem duplicar clien
     await login.json(),
   );
   const nome = `Interessado fictício ${info.project.name}`;
-  await page.goto("/plataforma/cliente-360");
+  await page.goto("/plataforma/cliente-360/pre-cadastros");
+  await expect(page.getByRole("heading", { name: "Sua fila de interessados" })).toBeVisible();
   await page.getByRole("button", { name: "Cadastrar cliente / interessado" }).click();
   await page.getByLabel("Nome do cliente", { exact: true }).fill(nome);
   await page
@@ -23,9 +24,16 @@ test("pré-cadastro próprio permite conferir e abrir a ficha sem duplicar clien
   await expect(page.getByRole("heading", { name: "Pré-cadastro 360", exact: true })).toBeVisible();
   const cartao = page.getByRole("article").filter({ has: page.getByRole("heading", { name: nome, exact: true }) });
   await expect(cartao).toHaveCount(1);
-  await expect(cartao).toContainText("crm_casanova");
+  await expect(cartao).toContainText("Cadastro da equipe");
   await expect(cartao).toContainText("Autorização de atendimento ausente ou revogada");
-  await expect(cartao).toContainText("completar a ficha");
+  await expect(cartao).toContainText("Registrar objetivo e região na ficha");
+  await page.getByLabel("Buscar nome nesta página", { exact: true }).fill("Nome fictício que não existe na fila");
+  await expect(page.getByRole("heading", { name: "Nenhum interessado com estes filtros" })).toBeVisible();
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(page.getByLabel("Buscar nome nesta página", { exact: true })).toHaveValue("");
+  await page.getByRole("combobox", { name: "Mostrar nesta página", exact: true }).selectOption("autorizacao");
+  await expect(cartao).toBeVisible();
+  await page.getByRole("region", { name: "Resumo desta página" }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Atualizar dados", exact: true }).click();
   await expect(cartao).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
