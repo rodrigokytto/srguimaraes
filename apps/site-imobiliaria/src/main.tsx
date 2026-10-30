@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, HashRouter, RouterProvider } from "react-router-dom";
 import { App } from "./App";
 import { ProvedorMarca } from "./lib/marca";
+import { TelaIndisponivel } from "./pwa/FalhaInterface";
 import "./estilo.css";
 import "./painel/gestao/gestao.css";
 
@@ -15,7 +16,9 @@ const conteudo = (
   </ProvedorMarca>
 );
 const roteador =
-  import.meta.env.VITE_MODO === "estatico" ? null : createBrowserRouter([{ path: "*", element: conteudo }]);
+  import.meta.env.VITE_MODO === "estatico"
+    ? null
+    : createBrowserRouter([{ path: "*", element: conteudo, errorElement: <TelaIndisponivel /> }]);
 createRoot(document.getElementById("raiz")!).render(
   <StrictMode>{roteador ? <RouterProvider router={roteador} /> : <HashRouter>{conteudo}</HashRouter>}</StrictMode>,
 );

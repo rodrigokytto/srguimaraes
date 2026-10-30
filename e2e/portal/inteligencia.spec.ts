@@ -33,6 +33,7 @@ test("inteligência: pré-análise mesmo sem dossiê, cenários e resultado inva
   request,
 }, info) => {
   await entrar(page, request);
+  await page.getByText("Viabilidade imobiliária", { exact: true }).click();
   const lab = page.getByRole("region", { name: "Laboratório de viabilidade", exact: true });
   const form = lab.getByRole("form", { name: "Analisar viabilidade", exact: true });
   await expect(form.getByLabel("Valor do bem para análise (R$)", { exact: true })).toHaveValue(/R\$\s300\.000,00/);
@@ -105,6 +106,7 @@ test("inteligência: resposta atrasada não reaparece após mudar as premissas",
     await espera;
     await route.fulfill({ response: resposta });
   });
+  await page.getByText("Viabilidade imobiliária", { exact: true }).click();
   const lab = page.getByRole("region", { name: "Laboratório de viabilidade", exact: true });
   await lab.getByRole("button", { name: "Analisar viabilidade", exact: true }).click();
   await lab.getByLabel("Renda comprovável para análise (R$)").fill("4500");
@@ -115,6 +117,7 @@ test("inteligência: resposta atrasada não reaparece após mudar as premissas",
 
 test("empréstimos: parcelas, cenários, consignado e invalidação sem criar operação", async ({ page, request }) => {
   await entrar(page, request);
+  await page.getByText("Empréstimos e capital de giro", { exact: true }).click();
   const lab = page.getByRole("region", { name: "Empréstimos e capital de giro", exact: true });
   await lab.getByLabel("Juros mensais do empréstimo (%)", { exact: true }).fill("0");
   await lab.getByRole("button", { name: "Calcular empréstimo", exact: true }).click();
@@ -188,6 +191,7 @@ test("reais e referência: colagem brasileira, conversão correta e origem expl�
       },
     }),
   );
+  await page.getByText("Empréstimos e capital de giro", { exact: true }).click();
   const lab = page.getByRole("region", { name: "Empréstimos e capital de giro", exact: true });
   await lab.getByLabel("Valor líquido solicitado (R$)", { exact: true }).fill("R$ 12.000,00");
   await lab.getByLabel("Juros mensais do empréstimo (%)", { exact: true }).fill("0");
@@ -232,6 +236,7 @@ test("mercado público: consulta por modalidade, apresenta período e invalida c
       },
     });
   });
+  await page.getByText("Taxas por instituição", { exact: true }).click();
   const painel = page.getByRole("region", { name: "Taxas públicas por instituição" });
   await painel.getByRole("button", { name: "Consultar taxas por instituição", exact: true }).click();
   await expect(painel.getByRole("table")).toContainText("2,00%");

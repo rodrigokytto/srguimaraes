@@ -1,11 +1,14 @@
 import { ProvedorAmbiente, temPermissao, useAmbiente } from "../lib/ambiente";
+import ProtecaoInterface from "../pwa/FalhaInterface";
+import InstalacaoPwa from "../pwa/InstalacaoPwa";
 import { GuardiaoEdicoes } from "../pwa/ProtecaoSaida";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
-import { Menu } from "lucide-react";
+import "./ux-movel.css";
+import { Menu, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
@@ -273,7 +276,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   };
 
   return (
-    <div className="plat">
+    <div className="plat plat-app">
       {!MODO_ESTATICO && <GuardiaoEdicoes />}
       <a href="#conteudo-plataforma" className="pular">
         Ir para o conteúdo
@@ -380,16 +383,34 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         />
       )}
       <main className="plat-conteudo" id="conteudo-plataforma" tabIndex={-1} ref={conteudo}>
-        <button
-          type="button"
-          className="plat-botao sec peq plat-botao-menu"
-          ref={botaoMenu}
-          onClick={() => setAbertoCelular(!abertoCelular)}
-          aria-controls="menu-plataforma"
-          aria-expanded={abertoCelular}
-        >
-          <Menu aria-hidden="true" /> Menu
-        </button>
+        <section className="plat-barra-app" aria-label="Navegação da plataforma">
+          <button
+            type="button"
+            className="plat-botao sec peq plat-botao-menu"
+            ref={botaoMenu}
+            onClick={() => setAbertoCelular(!abertoCelular)}
+            aria-controls="menu-plataforma"
+            aria-expanded={abertoCelular}
+          >
+            <Menu aria-hidden="true" /> Menu
+          </button>
+          <div className="plat-barra-contexto">
+            <span>{ativo?.label ?? "Plataforma"}</span>
+            <strong>{secaoAtual?.label ?? "Início"}</strong>
+          </div>
+          <button
+            type="button"
+            className="plat-botao sec plat-busca-rapida"
+            aria-label="Buscar uma tela"
+            onClick={() => setBuscaAberta(true)}
+          >
+            <Search aria-hidden="true" />
+            <span>Buscar</span>
+          </button>
+        </section>
+        {!MODO_ESTATICO && !local.pathname.startsWith("/plataforma/captacao") && (
+          <InstalacaoPwa compacto campoDisponivel={!!ambiente && temPermissao(ambiente, "crm.ficha.captar")} />
+        )}
         {!ambiente && (local.pathname.includes("/documentos") || local.pathname.includes("/analise-credito")) ? (
           <p role="status">Consultando módulos disponíveis…</p>
         ) : ambiente &&
@@ -405,7 +426,12 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             <Link to="/plataforma/credito">Abrir mesa de crédito</Link>
           </section>
         ) : (
-          <Outlet />
+          <ProtecaoInterface
+            rota={local.pathname}
+            campoDisponivel={!!ambiente && temPermissao(ambiente, "crm.ficha.captar")}
+          >
+            <Outlet />
+          </ProtecaoInterface>
         )}
       </main>
     </div>

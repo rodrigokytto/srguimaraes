@@ -1,0 +1,193 @@
+/* Experiência comum da plataforma; o portal público e o cofre offline mantêm seus próprios estilos. */
+.plat-barra-app {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--p-borda);
+  background: var(--p-fundo);
+}
+.plat-barra-contexto {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.plat-barra-contexto span {
+  color: var(--p-texto3);
+  font-size: 12px;
+}
+.plat-barra-contexto strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.plat-barra-contexto :is(span, strong) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plat-busca-rapida {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.plat-busca-rapida svg {
+  width: 20px;
+  height: 20px;
+}
+.plat-app :is(button, summary, a.plat-botao) {
+  touch-action: manipulation;
+}
+.plat-app :is(input, select, textarea, summary) {
+  scroll-margin-top: 100px;
+  scroll-margin-bottom: 24px;
+}
+.plat.plat-app [hidden] {
+  display: none !important;
+}
+.plat-app .pwa-painel.pwa-compacto {
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.plat-app .pwa-painel.pwa-compacto > summary {
+  min-height: 44px;
+  padding: 8px 0;
+}
+.pwa-limite {
+  font-size: 13px;
+}
+.credito-ferramentas {
+  margin-top: 24px;
+}
+.mesa-credito .credito-ferramenta {
+  padding: 0;
+  overflow: hidden;
+}
+.mesa-credito .credito-ferramenta > summary {
+  padding: 16px 20px;
+  min-height: 56px;
+  color: var(--p-tinta);
+}
+.mesa-credito .credito-ferramenta > :not(summary) {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--p-borda);
+  border-radius: 0;
+}
+@media (max-width: 1100px), (any-pointer: coarse) {
+  .plat.plat-app {
+    padding-top: 0;
+  }
+  .plat-barra-app {
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .plat.plat-app .plat-botao-menu {
+    align-self: center;
+    min-height: 44px;
+  }
+  .plat.plat-app :is(button, summary, a.plat-botao) {
+    min-height: 44px;
+  }
+  .plat.plat-app button {
+    min-width: 44px;
+  }
+  .plat.plat-app :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+    min-height: 48px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .plat.plat-app select:not([multiple]):not([size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 48px;
+    padding-right: 36px;
+    background-color: #fff;
+    color: var(--p-tinta);
+    background-image:
+      linear-gradient(45deg, transparent 50%, #52665f 50%), linear-gradient(135deg, #52665f 50%, transparent 50%);
+    background-position:
+      calc(100% - 20px) center,
+      calc(100% - 15px) center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+  .plat.plat-app :is(input[type="checkbox"], input[type="radio"]) {
+    width: 22px;
+    height: 22px;
+    min-height: 22px;
+    flex: 0 0 22px;
+  }
+  .plat.plat-app label:has(> :is(input[type="checkbox"], input[type="radio"])) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .plat-app :is(fieldset, .credito-filtros label) {
+    min-width: 0;
+  }
+  .credito-fila {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .plat-barra-app {
+    gap: 8px;
+  }
+  .plat-busca-rapida span {
+    display: none;
+  }
+  .plat-busca-rapida {
+    min-width: 44px;
+    padding: 8px;
+  }
+}
+
+.credito-topo-acoes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.credito-novo-dossie {
+  scroll-margin-top: 100px;
+}
+@media (max-width: 600px) {
+  .plat-app .mesa-credito .portal-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .plat-app .mesa-credito .portal-indicadores > article {
+    min-width: 0;
+    padding: 12px;
+  }
+  .plat-app .mesa-credito .portal-indicadores > article:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .plat-app .mesa-credito .portal-indicadores strong {
+    font-size: clamp(18px, 4vw, 26px);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .credito-topo-acoes {
+    width: 100%;
+  }
+  .credito-topo-acoes > * {
+    flex: 1 1 150px;
+    justify-content: center;
+    text-align: center;
+  }
+}
+@media (max-width: 1100px), (any-pointer: coarse) {
+  .plat.plat-app input[type="date"]:not(:disabled) {
+    -webkit-text-fill-color: var(--p-tinta);
+  }
+}

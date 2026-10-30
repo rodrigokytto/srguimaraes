@@ -36,6 +36,7 @@ test("conexões reais e cenários por instituição distinguem simulação de co
     sessao,
   );
   await page.goto("/plataforma/credito");
+  await page.getByText("Conexões de crédito", { exact: true }).click();
   const conexoes = page.getByRole("region", { name: "Conexões e automação de crédito" });
   await conexoes.getByRole("button", { name: "Conferir conexões de crédito" }).click();
   if (info.project.name.startsWith("prd-")) {

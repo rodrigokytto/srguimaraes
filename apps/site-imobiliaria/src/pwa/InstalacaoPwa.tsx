@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import "./pwa.css";
 
 type Pedido = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-export default function InstalacaoPwa({ compacto = false }: { compacto?: boolean } = {}) {
+export default function InstalacaoPwa({
+  compacto = false,
+  campoDisponivel = true,
+}: {
+  compacto?: boolean;
+  campoDisponivel?: boolean;
+} = {}) {
   const [pedido, setPedido] = useState<Pedido | null>(null),
     [online, setOnline] = useState(navigator.onLine),
     [aviso, setAviso] = useState(""),
@@ -100,15 +106,14 @@ export default function InstalacaoPwa({ compacto = false }: { compacto?: boolean
     >
       {compacto && (
         <summary>
-          Aplicativo:{" "}
           {!online
-            ? "sem conexão"
+            ? "Sem internet"
             : servidor === "disponivel"
-              ? "servidor disponível"
+              ? "Sistema disponível"
               : servidor === "indisponivel"
-                ? "servidor indisponível"
-                : "conferindo servidor"}
-          {pronto ? " · offline preparado" : ""}
+                ? "Sistema indisponível"
+                : "Conferindo conexão"}
+          {pronto ? " · campo offline pronto" : ""}
         </summary>
       )}
       {!compacto && <h2>Casa Nova no seu aparelho</h2>}
@@ -156,7 +161,11 @@ export default function InstalacaoPwa({ compacto = false }: { compacto?: boolean
         </>
       )}
       {aviso && <p role="status">{aviso}</p>}
-      <a href="/campo-offline.html">Área de campo sem internet</a>
+      {campoDisponivel && <a href="/campo-offline.html">Área de campo sem internet</a>}
+      <p className="pwa-limite">
+        Sem internet, o trabalho se limita aos rascunhos de campo preparados e protegidos por senha. Consultas,
+        documentos e gravações dos demais módulos exigem conexão.
+      </p>
     </Estrutura>
   );
 }
