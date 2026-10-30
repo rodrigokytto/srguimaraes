@@ -11,4 +11,6 @@
 
 Dependências: T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008. Execução sequencial nesta entrega; nenhum subagente solicitado.
 
-- [ ] T009 Correção posterior: projetar páginas válidas mesmo após adiamento da fonte, registrar quantidade parcial e preservar espera entre rodadas. Preservar PWA c9a5920c, validar e publicar nova candidata.
+- [X] T009 Correção posterior: projetar páginas válidas mesmo após adiamento da fonte, registrar quantidade parcial e preservar espera entre rodadas. Preservar PWA c9a5920c, validar e publicar nova candidata.
+
+Encerramento funcional T009: fonte `4c9a06d` publicada em 100%, backup `1793385028544` e oito controles aprovados; 2.560 estabelecimentos/1.256 sinais preservados. Última conferência privada principal aguarda login, registrada no manifesto; não se criaram clientes artificiais.
