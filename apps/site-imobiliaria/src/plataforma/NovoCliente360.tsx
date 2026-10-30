@@ -5,6 +5,7 @@ import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/
 import { extrairCadastroDocumento, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
+import RascunhoProtegido from "../pwa/RascunhoProtegido";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 import "./cliente360.css";
@@ -53,7 +54,8 @@ function Formulario({
     ir = useNavigate();
   const [ocupado, setOcupado] = useState(false),
     [erro, setErro] = useState("");
-  const [chave] = useState(() => crypto.randomUUID());
+  const [chave, setChave] = useState<string>(() => crypto.randomUUID());
+  const [contato, setContato] = useState(false);
   const [cadastro, setCadastro] = useState({ nome: "", telefone: "", email: "" }),
     [sugerido, setSugerido] = useState<ReturnType<typeof extrairCadastroDocumento> | null>(null),
     [leitura, setLeitura] = useState("");
@@ -113,6 +115,20 @@ function Formulario({
   return (
     <form className="c360-ficha-editor" onSubmit={salvar}>
       <h3>Novo cliente ou interessado</h3>
+      <RascunhoProtegido
+        identificador="novo-cliente"
+        dados={{ ...cadastro, _chave: chave }}
+        aoRecuperar={(d) => {
+          const r = d as Record<string, unknown>;
+          setContato(false);
+          if (typeof r._chave === "string" && /^[a-f0-9-]{36}$/i.test(r._chave)) setChave(r._chave);
+          setCadastro({
+            nome: typeof r.nome === "string" ? r.nome.slice(0, 200) : "",
+            telefone: typeof r.telefone === "string" ? r.telefone.slice(0, 30) : "",
+            email: typeof r.email === "string" ? r.email.slice(0, 254) : "",
+          });
+        }}
+      />
       <details open={modo === "completo"}>
         <summary>Preencher com documento (opcional)</summary>
         <fieldset disabled={ocupado}>
@@ -203,7 +219,7 @@ function Formulario({
           />
         </label>
         <label>
-          <input type="checkbox" name="contato" />
+          <input type="checkbox" name="contato" checked={contato} onChange={(e) => setContato(e.target.checked)} />
           Cliente autorizou contato para este atendimento, confirmado pela equipe
         </label>
       </fieldset>

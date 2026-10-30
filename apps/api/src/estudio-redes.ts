@@ -286,7 +286,14 @@ export function criarRedesEstudio(c: {
       if (!app) throw Error("Aplicativo não configurado.");
       const contas = await p.trocarCodigo(provedor, app, z.string().min(1).max(4000).parse(code), redirect(provedor));
       for (const a of contas) {
-        const id = hash(`${a.rede}:${a.externo}`);
+        // IDs antigos continuam válidos somente para a empresa que já os possui.
+        // Novas autorizações incluem os dois escopos para não substituir outra conexão.
+        const legado = hash(`${a.rede}:${a.externo}`);
+        const anterior = await ler<Conta>(d.tenant, d.empresa, contaTipo, legado);
+        const id =
+          anterior?.rede === a.rede && anterior.externo === a.externo
+            ? legado
+            : hash(`${d.tenant}:${d.empresa}:${a.rede}:${a.externo}`);
         const conta: Conta = {
           id,
           rede: a.rede,

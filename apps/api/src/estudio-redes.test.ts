@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { RegistrosMemoria } from "@plataforma/db";
 import { describe, expect, it, vi } from "vitest";
 import type { Projeto } from "./estudio-modelo.ts";
@@ -67,6 +67,8 @@ async function montar(falhar = false) {
   return {
     s,
     p,
+    repo,
+    buscar,
     chamadas,
     state,
     avancar: () => {
@@ -168,4 +170,51 @@ describe("publicação social — autorização, fila e isolamento", () => {
       (await p.etapa({ ...app, auditado: true, dominioVerificado: true }, conta, { ...entrada, tiktok: op })).externo,
     ).toBe("id-ficticio");
   });
+});
+
+it("mesma conta externa pode ser autorizada por duas empresas sem substituir a conexão anterior", async () => {
+  const { s } = await montar();
+  const antes = await s.visao(tenant, empresa);
+  const outraEmpresa = randomUUID();
+  await s.salvarAplicativo(tenant, outraEmpresa, "meta", app, "ator-ficticio");
+  const conexao = await s.conectar(tenant, outraEmpresa, "meta", "ator-ficticio");
+  await s.retorno("meta", "codigo-ficticio", new URL(conexao.url).searchParams.get("state")!);
+  const a = await s.visao(tenant, empresa);
+  const b = await s.visao(tenant, outraEmpresa);
+  expect(a.contas.map((c) => c.id)).toEqual(antes.contas.map((c) => c.id));
+  expect(b.contas).toHaveLength(antes.contas.length);
+  expect(a.contas.every((c) => !b.contas.some((outra) => outra.id === c.id))).toBe(true);
+});
+it("reautorização preserva identificador legado e regras da empresa que já o possui", async () => {
+  const { repo, buscar } = await montar();
+  const legado = createHash("sha256").update("instagram:654321").digest("hex");
+  const antigo = new RegistrosMemoria();
+  await repo.transacao(tenant, async (tx) => {
+    const cfg = await tx.obter<{ regras: Record<string, unknown>; apps: unknown }>(
+      "imobiliaria.estudio.rede.config",
+      empresa,
+      empresa,
+    );
+    const conta = (
+      await tx.listar<{ id: string; rede: string; [chave: string]: unknown }>("imobiliaria.estudio.rede.conta", empresa)
+    ).find((c) => c.rede === "instagram")!;
+    await antigo.transacao(tenant, async (destino) => {
+      await destino.salvar("imobiliaria.estudio.rede.config", empresa, empresa, {
+        ...cfg,
+        regras: { ...cfg!.regras, contas: [legado] },
+      });
+      await destino.salvar("imobiliaria.estudio.rede.conta", legado, empresa, { ...conta, id: legado });
+    });
+  });
+  const s = criarRedesEstudio({
+    repo: antigo,
+    buscar,
+    segredo: "segredo-painel-ficticio-para-teste",
+    origem: "https://site-ficticio.example",
+  });
+  const c = await s.conectar(tenant, empresa, "meta", "ator-ficticio");
+  await s.retorno("meta", "codigo-ficticio", new URL(c.url).searchParams.get("state")!);
+  const v = await s.visao(tenant, empresa);
+  expect(v.contas.filter((c) => c.rede === "instagram").map((c) => c.id)).toEqual([legado]);
+  expect(v.regras.contas).toEqual([legado]);
 });

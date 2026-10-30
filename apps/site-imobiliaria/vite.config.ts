@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { pwaCaptacao } from "./scripts/pwa";
 
 // Em desenvolvimento a API roda em :3000 (pnpm dev:api); o Vite repassa as chamadas.
 const api = process.env.API_URL ?? "http://localhost:3000";
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), pwaCaptacao()],
   optimizeDeps: {
     include: [
       "mp4box",
@@ -58,5 +59,11 @@ export default defineConfig(({ mode }) => ({
       "/imobiliaria": api,
     },
   },
-  build: { sourcemap: mode !== "estatico", outDir: mode === "estatico" ? "dist-estatico" : "dist" },
+  build: {
+    sourcemap: mode !== "estatico",
+    outDir: mode === "estatico" ? "dist-estatico" : "dist",
+    rollupOptions: {
+      input: mode === "estatico" ? "index.html" : { principal: "index.html", offline: "campo-offline.html" },
+    },
+  },
 }));

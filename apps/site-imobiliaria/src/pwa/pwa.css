@@ -1,0 +1,85 @@
+.pwa-painel {
+  border: 1px solid #9bb9b1;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.pwa-painel summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 8px 0;
+  font-weight: 600;
+}
+.pwa-painel label {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.pwa-painel input,
+.pwa-painel textarea,
+.pwa-painel select {
+  min-height: 48px;
+  font-size: 16px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.pwa-painel button,
+.pwa-painel a {
+  min-height: 48px;
+  touch-action: manipulation;
+  white-space: normal;
+}
+.pwa-acoes {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pwa-acoes > * {
+  flex: 1 1 180px;
+  padding: 12px;
+}
+.pwa-offline {
+  margin: 0 auto;
+  max-width: 860px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  font: 17px / 1.5 system-ui;
+  color: #153d35;
+  background: #f7faf9;
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+.pwa-offline button {
+  border: 1px solid #19634f;
+  border-radius: 8px;
+  background: white;
+  color: #153d35;
+  font-size: 16px;
+}
+.pwa-offline textarea {
+  width: 100%;
+  min-height: 90px;
+}
+.pwa-offline fieldset {
+  min-width: 0;
+  border: 1px solid #b7cdc7;
+  margin: 12px 0;
+}
+.pwa-offline :focus-visible,
+.pwa-painel :focus-visible {
+  outline: 3px solid #14735c;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .pwa-acoes {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+}
+@media (display-mode: standalone) {
+  .plat {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

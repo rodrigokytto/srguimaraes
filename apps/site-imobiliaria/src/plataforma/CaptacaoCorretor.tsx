@@ -7,6 +7,7 @@ import { Carregando, Erro } from "./comum";
 import FichaCliente360 from "./FichaCliente360";
 import NovoCliente360 from "./NovoCliente360";
 import "./cliente360.css";
+import InstalacaoPwa from "../pwa/InstalacaoPwa";
 export default function CaptacaoCorretor() {
   const [documentoInicial, setDocumentoInicial] = useState<(DocumentoParaFicha & { pessoaId: string }) | null>(null);
   const [params, setParams] = useSearchParams(),
@@ -29,6 +30,7 @@ export default function CaptacaoCorretor() {
           </p>
         </div>
       </header>
+      <InstalacaoPwa />
       <nav aria-label="Etapas da captação">
         <ol>
           <li>Selecione ou cadastre o cliente</li>
