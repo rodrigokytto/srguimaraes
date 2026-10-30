@@ -13,6 +13,8 @@ test("pré-cadastro próprio permite conferir e abrir a ficha sem duplicar clien
   await page.goto("/plataforma/cliente-360/pre-cadastros");
   await expect(page.getByRole("heading", { name: "Sua fila de interessados" })).toBeVisible();
   await page.getByRole("button", { name: "Cadastrar cliente / interessado" }).click();
+  await expect(page.getByText("Preencher com documento (opcional)", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirmar localização para este documento" })).not.toBeVisible();
   await page.getByLabel("Nome do cliente", { exact: true }).fill(nome);
   await page
     .getByLabel("E-mail do cliente", { exact: true })

@@ -12,9 +12,11 @@ export default function NovoCliente360({
   destinoCaptacao = false,
   aoClienteCriado,
   empresaInicial,
+  modo = "completo",
 }: {
   destinoCaptacao?: boolean;
   empresaInicial?: string;
+  modo?: "essencial" | "completo";
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 } = {}) {
   const [abrir, setAbrir] = useState(false);
@@ -28,6 +30,7 @@ export default function NovoCliente360({
           destinoCaptacao={destinoCaptacao}
           aoClienteCriado={aoClienteCriado}
           empresaInicial={empresaInicial}
+          modo={modo}
         />
       )}
     </section>
@@ -37,9 +40,11 @@ function Formulario({
   destinoCaptacao,
   aoClienteCriado,
   empresaInicial,
+  modo,
 }: {
   destinoCaptacao: boolean;
   empresaInicial?: string;
+  modo: "essencial" | "completo";
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 }) {
   const [documentoLido, setDocumentoLido] = useState<DocumentoParaFicha | null>(null);
@@ -108,46 +113,49 @@ function Formulario({
   return (
     <form className="c360-ficha-editor" onSubmit={salvar}>
       <h3>Novo cliente ou interessado</h3>
-      <fieldset disabled={ocupado}>
-        <legend>Digitalizar dados do cliente</legend>
-        <ColetaDocumento
-          ocupado={ocupado}
-          rotuloCamera="Fotografar identificação do cliente"
-          rotuloArquivo="Importar documento do cliente"
-          aoSelecionar={digitalizar}
-        />
-        <p role="status">{leitura}</p>
-        {sugerido && (
-          <section aria-label="Cadastro sugerido pelo documento">
-            <h4>Conferir dados reconhecidos</h4>
-            <dl>
-              {Object.entries(sugerido).map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-            {Object.keys(sugerido).length ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setCadastro((c) => ({ ...c, ...sugerido }));
-                  setSugerido(null);
-                }}
-              >
-                Aplicar dados conferidos do cliente
-              </button>
-            ) : (
-              <p>Não foram encontrados rótulos suficientes. Digite os dados abaixo.</p>
-            )}
-          </section>
-        )}
-        <p>
-          O documento é lido no aparelho. A leitura não confirma identidade nem autorização de contato e não arquiva o
-          original neste passo.
-        </p>
-      </fieldset>
+      <details open={modo === "completo"}>
+        <summary>Preencher com documento (opcional)</summary>
+        <fieldset disabled={ocupado}>
+          <legend>Digitalizar dados do cliente</legend>
+          <ColetaDocumento
+            ocupado={ocupado}
+            rotuloCamera="Fotografar identificação do cliente"
+            rotuloArquivo="Importar documento do cliente"
+            aoSelecionar={digitalizar}
+          />
+          <p role="status">{leitura}</p>
+          {sugerido && (
+            <section aria-label="Cadastro sugerido pelo documento">
+              <h4>Conferir dados reconhecidos</h4>
+              <dl>
+                {Object.entries(sugerido).map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {Object.keys(sugerido).length ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCadastro((c) => ({ ...c, ...sugerido }));
+                    setSugerido(null);
+                  }}
+                >
+                  Aplicar dados conferidos do cliente
+                </button>
+              ) : (
+                <p>Não foram encontrados rótulos suficientes. Digite os dados abaixo.</p>
+              )}
+            </section>
+          )}
+          <p>
+            O documento é lido no aparelho. A leitura não confirma identidade nem autorização de contato e não arquiva o
+            original neste passo.
+          </p>
+        </fieldset>
+      </details>
       <fieldset disabled={ocupado}>
         <legend>Dados para começar o atendimento</legend>
         <label>

@@ -70,7 +70,7 @@ export default function PreCadastro360() {
       {atual ? (
         <>
           <Suspense fallback={<Carregando texto="Abrindo cadastro…" />}>
-            <NovoCliente360 key={atual} empresaInicial={atual} />
+            <NovoCliente360 key={atual} empresaInicial={atual} modo="essencial" />
           </Suspense>
           <Fila key={atual} empresaId={atual} />
         </>
