@@ -87,6 +87,8 @@ jobs:
         run: pnpm e2e:prospeccao
       - name: Coleta em tablets Android e iPad/iOS
         run: pnpm e2e:dispositivos
+      - name: PWA e rascunhos protegidos em Android e iOS
+        run: pnpm e2e:pwa
       - name: Plano de produção
         run: node --test scripts/preparar-producao.test.mjs scripts/promover-revisao-exata.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
