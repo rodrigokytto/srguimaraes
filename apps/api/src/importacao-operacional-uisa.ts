@@ -1,4 +1,4 @@
-/** Carga operacional autorizada: cadastro canônico e cópia integral da origem na mesma transação. */
+/** Carga autorizada: cada cadastro e sua origem confirmam numa transação curta e retomável. */
 import { type Banco, comTenant, RegistrosPostgres, sql } from "@plataforma/db";
 import { ArmazemPessoasPostgres, ServicoCliente360 } from "@plataforma/mod-pessoas";
 import { z } from "zod";
@@ -53,26 +53,23 @@ export async function executarCargaOperacionalUisa(
     ids.add(r.entrada.idExterno);
     return { linha: l.linha, ...r };
   });
-  try {
-    return await comTenant(banco, carga.tenantId, async (tx) => {
-      await tx.execute(sql`set local lock_timeout='10s'`);
-      await tx.execute(sql`set local statement_timeout='120s'`);
-      // Reservar os dois módulos antes de gravar evita ordem inversa entre os locks do lote.
-      for (const modulo of ["integracoes", "pessoas"])
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${modulo}:${carga.tenantId}`},0))`);
-      const servico = new ServicoCliente360({
-        armazem: new ArmazemPessoasPostgres(tx),
-        identificacaoPorDocumento: true,
-      });
-      const origens = new RegistrosPostgres(tx, "integracoes");
-      const pessoas = new Set<string>();
-      let novos = 0,
-        pendencias = 0;
-      for (const [i, l] of preparados.entries()) {
+  const processar = async (bancoCarga: Banco): Promise<ResumoCarga> => {
+    const pessoas = new Set<string>();
+    let novos = 0,
+      pendencias = 0;
+    for (const [i, l] of preparados.entries()) {
+      const resultado = await comTenant(bancoCarga, carga.tenantId, async (tx) => {
+        await tx.execute(sql`set local lock_timeout='10s'`);
+        await tx.execute(sql`set local statement_timeout='120s'`);
+        // Reservar os dois módulos antes de gravar evita ordem inversa entre os locks do lote.
+        for (const modulo of ["integracoes", "pessoas"])
+          await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${modulo}:${carga.tenantId}`},0))`);
+        const servico = new ServicoCliente360({
+          armazem: new ArmazemPessoasPostgres(tx),
+          identificacaoPorDocumento: true,
+        });
+        const origens = new RegistrosPostgres(tx, "integracoes");
         const r = await servico.identificar(carga.tenantId, l.entrada, "importacao:operacional-uisa-autorizada");
-        pessoas.add(r.pessoaId);
-        novos += Number(r.novoCadastro);
-        pendencias += l.pendencias.length;
         await origens.transacao(carga.tenantId, (t) =>
           t.salvar("uisa_cadastro_operacional_v1", `${carga.empresaId}:${l.entrada.idExterno}`, carga.empresaId, {
             finalidade: "migracao_operacional",
@@ -87,8 +84,18 @@ export async function executarCargaOperacionalUisa(
             pendencias: l.pendencias,
           }),
         );
-        if ((i + 1) % 100 === 0) progresso?.(i + 1);
-      }
+        const pessoa = await tx.execute(sql`select documento,status from pessoas.pessoa where id=${r.pessoaId}::uuid`);
+        if (pessoa.rows[0]?.documento !== l.entrada.documento || pessoa.rows[0]?.status !== "ativa")
+          throw new Error("Documento divergente; registro desfeito.");
+        return r;
+      });
+      pessoas.add(resultado.pessoaId);
+      novos += Number(resultado.novoCadastro);
+      pendencias += l.pendencias.length;
+      progresso?.(i + 1);
+    }
+    return comTenant(bancoCarga, carga.tenantId, async (tx) => {
+      const origens = new RegistrosPostgres(tx, "integracoes");
       const resumo: ResumoCarga = {
         modo,
         cadastros: preparados.length,
@@ -119,7 +126,7 @@ export async function executarCargaOperacionalUisa(
         Number(cobertura.divergencias) !== 0 ||
         Number(cobertura.consentimentos) !== 0
       )
-        throw new Error("Conferência da carga divergente; transação desfeita.");
+        throw new Error("Conferência da carga divergente; interrompa e confira os registros já confirmados.");
       resumo.pessoasDistintas = Number(cobertura.pessoas);
       await origens.transacao(carga.tenantId, (t) =>
         t.salvar("uisa_lote_operacional_v1", carga.sha256Original, carga.empresaId, {
@@ -131,11 +138,19 @@ export async function executarCargaOperacionalUisa(
           em: new Date().toISOString(),
         }),
       );
-      if (modo === "simular") throw new Desfazer(resumo);
       return resumo;
+    });
+  };
+  if (modo === "gravar") return processar(banco);
+  // Simulações integrais pertencem à cópia local: o chamador CLI recusa o banco real.
+  try {
+    await banco.transaction(async (tx) => {
+      const resumo = await processar(tx as unknown as Banco);
+      throw new Desfazer(resumo);
     });
   } catch (erro) {
     if (erro instanceof Desfazer) return erro.resumo;
     throw erro;
   }
+  throw new Error("Simulação sem resultado.");
 }

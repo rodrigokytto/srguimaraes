@@ -69,6 +69,26 @@ it("simula sem gravar, importa sem consentimentos, preserva vínculos, repete se
       tx.execute(sql`select count(*)::int n from pessoas.consentimento`),
     );
     expect(consentimentos.rows[0]?.n).toBe(0);
+    const retomavel = {
+      ...dados,
+      linhas: dados.linhas.map((l, i) => ({
+        ...l,
+        operacional: { colunas, valores: [String(i + 3), ...l.operacional.valores.slice(1)] },
+      })),
+    };
+    await expect(
+      executarCargaOperacionalUisa(banco, retomavel, "gravar", (n) => {
+        if (n === 1) throw new Error("interrupção fictícia");
+      }),
+    ).rejects.toThrow("interrupção fictícia");
+    expect(
+      await repositorio.transacao(tenantId, (tx) => tx.listar("uisa_cadastro_operacional_v1", empresaId)),
+    ).toHaveLength(3);
+    const retomada = await executarCargaOperacionalUisa(banco, retomavel, "gravar");
+    expect(retomada.novosCadastros).toBe(1);
+    expect(
+      await repositorio.transacao(tenantId, (tx) => tx.listar("uisa_cadastro_operacional_v1", empresaId)),
+    ).toHaveLength(4);
   } finally {
     await pg.close();
   }

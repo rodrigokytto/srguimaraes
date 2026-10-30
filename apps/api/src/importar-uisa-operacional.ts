@@ -11,6 +11,10 @@ try {
   const url = process.env.IMPORTACAO_DATABASE_URL;
   const modo = process.env.UISA_MODO === "gravar" ? "gravar" : "simular";
   if (!caminho || !url || !process.env.UISA_INPUT_SHA256) throw new Error("Configuração incompleta.");
+  if (modo === "simular" && !process.env.UISA_SIMULACAO_LOCAL)
+    throw new Error("Simulação integral exige uma cópia local isolada.");
+  if (modo === "simular" && (url.includes("cloudsql") || url.includes("casanova-pg")))
+    throw new Error("Simulação integral proibida no banco de produção.");
   const arquivo = readFileSync(caminho);
   if (createHash("sha256").update(arquivo).digest("hex") !== process.env.UISA_INPUT_SHA256)
     throw new Error("Arquivo divergente.");
@@ -49,11 +53,12 @@ try {
   const antes = await contar();
   console.log(JSON.stringify({ etapa: "inicio", modo, linhas: carga.linhas.length, antes }));
   const inicio = Date.now();
-  const resumo = await executarCargaOperacionalUisa(conexao.banco, carga, modo, (cadastros) =>
-    console.log(
-      JSON.stringify({ etapa: "progresso", modo, cadastros, segundos: Math.round((Date.now() - inicio) / 1000) }),
-    ),
-  );
+  const resumo = await executarCargaOperacionalUisa(conexao.banco, carga, modo, (cadastros) => {
+    if (cadastros % 100 === 0)
+      console.log(
+        JSON.stringify({ etapa: "progresso", modo, cadastros, segundos: Math.round((Date.now() - inicio) / 1000) }),
+      );
+  });
   const depois = await contar();
   if (depois.consentimentos_origem !== 0 || depois.codigos_excluidos !== 0)
     throw new Error("Conferência posterior divergente.");
