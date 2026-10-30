@@ -100,22 +100,22 @@ test("giro e recorte afetam a leitura e preservam o arquivo enviado", async ({ p
   await confirmarLocalColeta(page);
   const imagem = await page.evaluate((projeto) => {
     const c = document.createElement("canvas");
-    c.width = 1600;
-    c.height = 900;
+    c.width = 4000;
+    c.height = 2250;
     const x = c.getContext("2d")!;
     x.fillStyle = "white";
-    x.fillRect(0, 0, 1600, 900);
+    x.fillRect(0, 0, 4000, 2250);
     x.fillStyle = "black";
-    x.font = "48px Arial";
-    x.fillText("Nome: Cliente Ficticio Ajustado", 120, 240);
-    x.fillText(`REFERENCIA FICTICIA ${projeto}`, 120, 700);
+    x.font = "110px Arial";
+    x.fillText("Nome: Cliente Ficticio Ajustado", 300, 600);
+    x.fillText(`REFERENCIA FICTICIA ${projeto}`, 300, 1700);
     const v = document.createElement("canvas");
-    v.width = 900;
-    v.height = 1600;
+    v.width = 2250;
+    v.height = 4000;
     const z = v.getContext("2d")!;
-    z.translate(450, 800);
+    z.translate(1125, 2000);
     z.rotate(-Math.PI / 2);
-    z.drawImage(c, -800, -450);
+    z.drawImage(c, -2000, -1125);
     return v.toDataURL("image/png").split(",")[1]!;
   }, info.project.name);
   await page.getByLabel("Fotografar identificação do cliente", { exact: true }).setInputFiles({
@@ -132,6 +132,11 @@ test("giro e recorte afetam a leitura e preservam o arquivo enviado", async ({ p
   for (let i = 0; i < 5; i++) await margem.press("ArrowRight");
   await page.getByRole("button", { name: "Gerar prévia dos ajustes", exact: true }).click();
   await expect(page.getByText("Cópia de leitura ajustada", { exact: true })).toBeVisible();
+  await expect
+    .poll(async () =>
+      page.locator(".foto-documento img").evaluate((i: HTMLImageElement) => Math.max(i.naturalWidth, i.naturalHeight)),
+    )
+    .toBeLessThanOrEqual(2400);
   await page.getByRole("button", { name: "Usar ajustes e repetir leitura", exact: true }).click();
   await expect(page.getByRole("region", { name: "Cadastro sugerido pelo documento", exact: true })).toContainText(
     /Cliente Fict[ií]cio Ajustado/i,

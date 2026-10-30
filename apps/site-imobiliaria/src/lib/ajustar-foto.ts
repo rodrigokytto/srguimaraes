@@ -25,21 +25,40 @@ export async function ajustarFoto(original: File, giro: number, margens: Margens
     await imagem.decode();
     const r = calcularRecorte(imagem.naturalWidth, imagem.naturalHeight, giro, margens),
       girada = document.createElement("canvas");
-    girada.width = r.larguraGirada;
-    girada.height = r.alturaGirada;
+    const escala = Math.min(1, 2400 / Math.max(r.larguraGirada, r.alturaGirada));
+    if (Math.min(r.largura, r.altura) * escala < 400)
+      throw Error("A imagem é muito estreita para leitura. Fotografe com o documento ocupando a tela.");
+    girada.width = Math.round(r.larguraGirada * escala);
+    girada.height = Math.round(r.alturaGirada * escala);
     const g = girada.getContext("2d");
     if (!g) throw Error("Não foi possível preparar a imagem.");
     g.fillStyle = "white";
     g.fillRect(0, 0, girada.width, girada.height);
     g.translate(girada.width / 2, girada.height / 2);
     g.rotate((giro * Math.PI) / 180);
-    g.drawImage(imagem, -imagem.naturalWidth / 2, -imagem.naturalHeight / 2);
+    g.drawImage(
+      imagem,
+      (-imagem.naturalWidth * escala) / 2,
+      (-imagem.naturalHeight * escala) / 2,
+      imagem.naturalWidth * escala,
+      imagem.naturalHeight * escala,
+    );
     const recorte = document.createElement("canvas");
-    recorte.width = r.largura;
-    recorte.height = r.altura;
+    recorte.width = Math.round(r.largura * escala);
+    recorte.height = Math.round(r.altura * escala);
     const ctx = recorte.getContext("2d");
     if (!ctx) throw Error("Não foi possível recortar a imagem.");
-    ctx.drawImage(girada, r.x, r.y, r.largura, r.altura, 0, 0, r.largura, r.altura);
+    ctx.drawImage(
+      girada,
+      r.x * escala,
+      r.y * escala,
+      r.largura * escala,
+      r.altura * escala,
+      0,
+      0,
+      recorte.width,
+      recorte.height,
+    );
     const blob = await new Promise<Blob>((resolve, reject) =>
       recorte.toBlob(
         (b) => (b ? resolve(b) : reject(Error("Não foi possível gerar a cópia de leitura."))),
