@@ -55,7 +55,15 @@ export async function executarCargaOperacionalUisa(
   });
   try {
     return await comTenant(banco, carga.tenantId, async (tx) => {
-      const servico = new ServicoCliente360({ armazem: new ArmazemPessoasPostgres(tx) });
+      await tx.execute(sql`set local lock_timeout='10s'`);
+      await tx.execute(sql`set local statement_timeout='120s'`);
+      // Reservar os dois módulos antes de gravar evita ordem inversa entre os locks do lote.
+      for (const modulo of ["integracoes", "pessoas"])
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${modulo}:${carga.tenantId}`},0))`);
+      const servico = new ServicoCliente360({
+        armazem: new ArmazemPessoasPostgres(tx),
+        identificacaoPorDocumento: true,
+      });
       const origens = new RegistrosPostgres(tx, "integracoes");
       const pessoas = new Set<string>();
       let novos = 0,
@@ -79,7 +87,7 @@ export async function executarCargaOperacionalUisa(
             pendencias: l.pendencias,
           }),
         );
-        if ((i + 1) % 500 === 0) progresso?.(i + 1);
+        if ((i + 1) % 100 === 0) progresso?.(i + 1);
       }
       const resumo: ResumoCarga = {
         modo,

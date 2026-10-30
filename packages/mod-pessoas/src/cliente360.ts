@@ -139,6 +139,8 @@ export interface ConfigCliente360 {
   agora?: () => Date;
   novoId?: () => string;
   limiares?: typeof LIMIARES;
+  /** Cargas operacionais com CPF/CNPJ validado não aproximam pessoas por nome ou endereço. */
+  identificacaoPorDocumento?: boolean;
 }
 
 export interface EventoDominioPessoas {
@@ -165,12 +167,14 @@ export class ServicoCliente360 {
   private readonly agora: () => Date;
   private readonly novoId: () => string;
   private readonly limiares: typeof LIMIARES;
+  private readonly identificacaoPorDocumento: boolean;
 
   constructor(config: ConfigCliente360) {
     this.armazem = config.armazem;
     this.agora = config.agora ?? (() => new Date());
     this.novoId = config.novoId ?? randomUUID;
     this.limiares = config.limiares ?? LIMIARES;
+    this.identificacaoPorDocumento = config.identificacaoPorDocumento ?? false;
   }
 
   // ------------------------------------------------------------ identify / track / alias
@@ -197,6 +201,8 @@ export class ServicoCliente360 {
           eventos: [] as EventoDominioPessoas[],
         };
       const doc = entrada.documento ? normalizarDocumento(entrada.documento) : null;
+      if (this.identificacaoPorDocumento && !doc)
+        throw new ErroCliente360("A carga operacional exige documento válido.");
       const tipo = doc?.tipo ?? entrada.tipo ?? (pareceEmpresa(entrada.nome) ? "PJ" : "PF");
       const emails = entrada.emails.map(analisarEmail).filter((e) => e !== null);
       const telefones = entrada.telefones.map(normalizarTelefone).filter((t) => t !== null);
@@ -295,16 +301,21 @@ export class ServicoCliente360 {
         });
 
       // Candidatos (blocking): mesmas identidades, mesmo bloco fonético ou mesmo endereço.
-      const valores = identidades.filter((i) => !i.descartavel).map((i) => i.valor);
+      const valores = this.identificacaoPorDocumento
+        ? [doc!.documento]
+        : identidades.filter((i) => !i.descartavel).map((i) => i.valor);
       const porIdentidade = valores.length
         ? (await tx.listar<Identidade>("identidade", { valor: valores })).map((i) => i.registroId)
         : [];
-      const porBloco = (await tx.listar<RegistroFonte>("registro_fonte", { chaveBloco: registro.chaveBloco })).map(
-        (r) => r.id,
-      );
-      const porEndereco = registro.chaveEndereco
-        ? (await tx.listar<RegistroFonte>("registro_fonte", { chaveEndereco: registro.chaveEndereco })).map((r) => r.id)
-        : [];
+      const porBloco = this.identificacaoPorDocumento
+        ? []
+        : (await tx.listar<RegistroFonte>("registro_fonte", { chaveBloco: registro.chaveBloco })).map((r) => r.id);
+      const porEndereco =
+        !this.identificacaoPorDocumento && registro.chaveEndereco
+          ? (await tx.listar<RegistroFonte>("registro_fonte", { chaveEndereco: registro.chaveEndereco })).map(
+              (r) => r.id,
+            )
+          : [];
       const candidatosIds = unicos([...porIdentidade, ...porBloco, ...porEndereco])
         .filter((id) => id !== registro.id)
         .slice(0, 200);

@@ -19,7 +19,9 @@ try {
     throw new Error("Destino divergente.");
   if (modo === "gravar" && (!process.env.UISA_BACKUP || process.env.UISA_CONFIRMADA !== "4356:3806"))
     throw new Error("Gravação sem confirmação ou backup.");
-  const conexao = conectar(url, { maximoConexoes: 1 });
+  const conexao = conectar(`${url}${url.includes("?") ? "&" : "?"}application_name=casanova-uisa-migracao`, {
+    maximoConexoes: 1,
+  });
   pool = conexao.pool;
   const contar = async () => {
     const c = await pool!.connect();
