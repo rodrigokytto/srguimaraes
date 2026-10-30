@@ -16,7 +16,9 @@ test("manifesto instalável, ícones reais e cache sem informações privadas", 
   await expect(page.getByText("Área offline preparada neste navegador.", { exact: false })).toBeVisible({
     timeout: 30000,
   });
-  const m = await (await request.get("/manifest.webmanifest")).json();
+  const manifesto = await request.get("/manifest.webmanifest");
+  expect(manifesto.headers()["content-type"]).toContain("application/manifest+json");
+  const m = await manifesto.json();
   expect(m.display).toBe("standalone");
   expect(m.start_url).toBe("/plataforma/captacao");
   for (const i of m.icons) {
