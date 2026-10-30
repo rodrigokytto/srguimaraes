@@ -135,29 +135,39 @@ export async function registrarImoveisMidia(
         { parseAs: "buffer", bodyLimit: BLOCO_VIDEO },
         (_req, b, pronto) => pronto(null, b),
       );
-      blocos.put("/api/imoveis-midia/envios/:id", { bodyLimit: BLOCO_VIDEO }, async (req) => {
-        const { e, s } = await envio(req);
-        const bytes = req.body as Buffer;
-        if (!Buffer.isBuffer(bytes) || !bytes.length) throw new ErroMidia(400, "Bloco de vídeo vazio.");
-        const inicio = z.coerce.number().int().nonnegative().parse(req.headers["x-midia-inicio"]);
-        const storage = armazem();
-        const atual = await storage.consultar(e.sessao, e.tamanho);
-        if (atual.concluido) return saida(e, atual);
-        if (inicio !== atual.recebido) return saida(e, atual);
-        if (
-          inicio + bytes.length > e.tamanho ||
-          (inicio + bytes.length < e.tamanho && bytes.length % (256 * 1024) !== 0)
-        )
-          throw new ErroMidia(400, "Tamanho de bloco inválido.");
-        if (inicio === 0 && !assinaturaVideo(bytes, e.mime))
-          throw new ErroMidia(415, "O arquivo não corresponde a um vídeo MP4, MOV ou WebM.");
-        const novo = await storage.enviar(e.sessao, e.mime, inicio, e.tamanho, bytes);
-        if (novo.concluido)
-          await config.registros.transacao(s.tenantId, (tx) =>
-            tx.salvar("imobiliaria.video.envio", e.id, e.empresaId, { ...e, concluido: true }),
-          );
-        return saida(e, novo);
-      });
+      blocos.put(
+        "/api/imoveis-midia/envios/:id",
+        {
+          bodyLimit: BLOCO_VIDEO,
+          // Confere sessão, permissão, empresa e autoria antes de carregar o bloco em memória.
+          onRequest: async (req) => {
+            await envio(req);
+          },
+        },
+        async (req) => {
+          const { e, s } = await envio(req);
+          const bytes = req.body as Buffer;
+          if (!Buffer.isBuffer(bytes) || !bytes.length) throw new ErroMidia(400, "Bloco de vídeo vazio.");
+          const inicio = z.coerce.number().int().nonnegative().parse(req.headers["x-midia-inicio"]);
+          const storage = armazem();
+          const atual = await storage.consultar(e.sessao, e.tamanho);
+          if (atual.concluido) return saida(e, atual);
+          if (inicio !== atual.recebido) return saida(e, atual);
+          if (
+            inicio + bytes.length > e.tamanho ||
+            (inicio + bytes.length < e.tamanho && bytes.length % (256 * 1024) !== 0)
+          )
+            throw new ErroMidia(400, "Tamanho de bloco inválido.");
+          if (inicio === 0 && !assinaturaVideo(bytes, e.mime))
+            throw new ErroMidia(415, "O arquivo não corresponde a um vídeo MP4, MOV ou WebM.");
+          const novo = await storage.enviar(e.sessao, e.mime, inicio, e.tamanho, bytes);
+          if (novo.concluido)
+            await config.registros.transacao(s.tenantId, (tx) =>
+              tx.salvar("imobiliaria.video.envio", e.id, e.empresaId, { ...e, concluido: true }),
+            );
+          return saida(e, novo);
+        },
+      );
     });
     rotas.get("/api/imoveis-midia/:site/:imovelId/:id", async (req, reply) => {
       const p = z.object({ site: z.string().min(2).max(120), imovelId: z.uuid(), id: z.uuid() }).parse(req.params);

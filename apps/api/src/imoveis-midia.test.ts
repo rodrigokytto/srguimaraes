@@ -49,6 +49,10 @@ async function montar(configurado = true) {
     expiraEm: Date.now() + 100000,
   };
   const app = Fastify();
+  const corposLidos = vi.fn();
+  app.addHook("preParsing", async () => {
+    corposLidos();
+  });
   apps.push(app);
   await registrarImoveisMidia(app, {
     repo,
@@ -75,7 +79,7 @@ async function montar(configurado = true) {
     tamanho: arquivo.length,
   };
   const criar = () => app.inject({ method: "POST", url: "/api/imoveis-midia/envios", headers, payload });
-  return { app, repo, storage, headers, payload, criar };
+  return { app, repo, storage, headers, payload, criar, corposLidos };
 }
 describe("vídeos de imóveis — autorização e publicação", () => {
   it("exige sessão, permissão, tenant e marcador de escrita", async () => {
@@ -106,6 +110,27 @@ describe("vídeos de imóveis — autorização e publicação", () => {
         })
       ).statusCode,
     ).toBe(403);
+  });
+  it("confere sessão, permissão, empresa e autoria antes de ler o corpo do vídeo", async () => {
+    const { app, headers, corposLidos, storage, criar } = await montar();
+    const { id } = (await criar()).json();
+    corposLidos.mockClear();
+    for (const [authorization, status] of [
+      ["", 401],
+      ["Bearer leitura", 403],
+      ["Bearer outro", 404],
+      ["Bearer tenant", 404],
+    ] as const) {
+      const r = await app.inject({
+        method: "PUT",
+        url: `/api/imoveis-midia/envios/${id}?site=casanova`,
+        headers: { ...headers, authorization, "content-type": "application/octet-stream", "x-midia-inicio": "0" },
+        payload: arquivo,
+      });
+      expect(r.statusCode).toBe(status);
+    }
+    expect(corposLidos).not.toHaveBeenCalled();
+    expect(storage.enviar).not.toHaveBeenCalled();
   });
   it("informa configuração ausente e limita tamanho e formato antes de gravar", async () => {
     const sem = await montar(false);

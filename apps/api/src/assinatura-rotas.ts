@@ -143,29 +143,38 @@ export function registrarAssinaturaPublica(
       return falha(reply, e);
     }
   });
-  app.post("/verificar-assinatura/api/:codigo", { bodyLimit: 20 * 1024 * 1024 }, async (req, reply) => {
-    const c = await contexto(req, reply);
-    if (!c) return;
-    const p = codigo.safeParse(req.params);
-    const corpo = z
-      .object({
-        conteudoBase64: z
-          .string()
-          .max(Math.ceil((15 * 1024 * 1024 * 4) / 3))
-          .regex(/^[A-Za-z0-9+/]*={0,2}$/),
-      })
-      .safeParse(req.body);
-    if (!p.success || !corpo.success) return reply.code(400).send({ erro: "Envie o PDF (até 15 MB)." });
-    if (excedeu(`verificar:${req.ip}`, 60))
-      return reply.code(429).send({ erro: "Muitas consultas. Aguarde alguns minutos." });
-    try {
-      return await c.servico.verificar(
-        c.tenant,
-        p.data.codigo,
-        new Uint8Array(Buffer.from(corpo.data.conteudoBase64, "base64")),
-      );
-    } catch (e) {
-      return falha(reply, e);
-    }
-  });
+  app.post(
+    "/verificar-assinatura/api/:codigo",
+    {
+      bodyLimit: 20 * 1024 * 1024,
+      onRequest: async (req, reply) => {
+        reply.header("cache-control", "no-store");
+        if (excedeu(`verificar:${req.ip}`, 60))
+          return reply.code(429).send({ erro: "Muitas consultas. Aguarde alguns minutos." });
+      },
+    },
+    async (req, reply) => {
+      const c = await contexto(req, reply);
+      if (!c) return;
+      const p = codigo.safeParse(req.params);
+      const corpo = z
+        .object({
+          conteudoBase64: z
+            .string()
+            .max(Math.ceil((15 * 1024 * 1024 * 4) / 3))
+            .regex(/^[A-Za-z0-9+/]*={0,2}$/),
+        })
+        .safeParse(req.body);
+      if (!p.success || !corpo.success) return reply.code(400).send({ erro: "Envie o PDF (até 15 MB)." });
+      try {
+        return await c.servico.verificar(
+          c.tenant,
+          p.data.codigo,
+          new Uint8Array(Buffer.from(corpo.data.conteudoBase64, "base64")),
+        );
+      } catch (e) {
+        return falha(reply, e);
+      }
+    },
+  );
 }

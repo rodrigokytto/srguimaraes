@@ -21,3 +21,16 @@ Os demais apontamentos de desempenho, tratamento de entrada e ergonomia não for
 - `pnpm verificar` e `pnpm test:prd` com PostgreSQL real; jornadas de dossiê em quatro perfis.
 - Teste red de conta social: depois da autorização da segunda empresa, a lista da primeira ficava vazia. Após a correção, ambas preservam contas com IDs distintos; a conexão legada mantém sua regra selecionada.
 - Sem publicação de teste nas redes, compra ou mensagem real. Os testes usam provedores simulados e credenciais fictícias.
+
+## Complemento da consolidação 6f138fe
+
+O novo parecer examinou 215 de 695 arquivos; seu sucesso registra execução, não aprovação de todas as hipóteses. Dois comportamentos de leitura antecipada foram reproduzidos e corrigidos antes da promoção final:
+
+- O bloco binário de vídeo chegava a `preParsing` sem sessão ou permissão. A rota PUT agora confere sessão, permissão, empresa, autoria e validade do envio em `onRequest`, antes de ler o bloco; mantém a reconferência no handler. O teste falhou antes (duas leituras indevidas) e passou depois, cobrindo também outro usuário e outro tenant. A publicação pública de vídeo continua limitada a anúncio visível.
+- A cota compartilhada GET/POST da verificação de assinatura era aplicada ao POST após ler o PDF. O teste consumiu as 60 consultas por GET e comprovou que o POST seguinte ainda chegava à leitura. Agora o POST aplica a mesma cota em `onRequest`, retorna 429 sem ler outro corpo e mantém `no-store`. Não se aumentou o limite nem se exigiu login na conferência pública.
+
+Nove testes direcionados de mídia e assinatura passaram. Isso comprova a ordem das verificações, não um ensaio de ataque de carga.
+
+As alegações de UUID ausente e função `agir` ausente não correspondem ao código: `Documentos.tsx` declara UUID e `ProspeccaoEmpresas.tsx` chama `executar`. As rotas administrativas do App são filhas de `/plataforma`, cuja moldura faz o controle de sessão; dados continuam protegidos no servidor. A ausência de um item na tabela de visibilidade não remove a autorização dos procedimentos. O botão de aplicar o modelo Casa Nova usa dados institucionais públicos do modelo fornecido e exige revisão; não lê cadastro privado de outro tenant. A recomendação de eliminar textos sobre saúde foi rejeitada: esses textos proíbem coleta/inferência de dados de saúde, não autorizam seu uso.
+
+A cota de renderização do Estúdio é aplicada na transação do tenant e limita concorrência e orçamento compartilhado; não retorna projetos de outras empresas. Alterar essa política para multiplicar o orçamento por marca exige decisão própria, não é uma correção de vazamento demonstrado. As demais sugestões consultivas de ergonomia e desempenho não equivalem a falha reproduzida nem substituem testes de autorização. Este complemento não declara auditoria integral de todos os arquivos da plataforma.
