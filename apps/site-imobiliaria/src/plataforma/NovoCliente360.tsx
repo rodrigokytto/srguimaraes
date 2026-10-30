@@ -9,11 +9,16 @@ import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
+import "./cliente360.css";
 export default function NovoCliente360({
   destinoCaptacao = false,
   aoClienteCriado,
+  empresaInicial,
+  modo = "completo",
 }: {
   destinoCaptacao?: boolean;
+  empresaInicial?: string;
+  modo?: "essencial" | "completo";
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 } = {}) {
   const [abrir, setAbrir] = useState(false);
@@ -23,6 +28,7 @@ export default function NovoCliente360({
       <button
         type="button"
         className="plat-botao"
+        aria-expanded={abrir}
         onClick={() => {
           if (!abrir || !pendente || window.confirm("Fechar cadastro sem guardar as alterações?")) {
             setAbrir(!abrir);
@@ -37,6 +43,8 @@ export default function NovoCliente360({
           destinoCaptacao={destinoCaptacao}
           aoClienteCriado={aoClienteCriado}
           aoMudarPendencia={setPendente}
+          empresaInicial={empresaInicial}
+          modo={modo}
         />
       )}
     </section>
@@ -46,9 +54,13 @@ function Formulario({
   destinoCaptacao,
   aoMudarPendencia,
   aoClienteCriado,
+  empresaInicial,
+  modo,
 }: {
   destinoCaptacao: boolean;
   aoMudarPendencia: (pendente: boolean) => void;
+  empresaInicial?: string;
+  modo: "essencial" | "completo";
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 }) {
   const salvo = useRef(false);
@@ -168,53 +180,56 @@ function Formulario({
           anexar à ficha após o cadastro.
         </p>
       )}
-      <fieldset disabled={ocupado}>
-        <legend>Digitalizar dados do cliente</legend>
-        <ColetaDocumento
-          key={chave}
-          ocupado={ocupado}
-          leituraEmLote
-          rotuloCamera="Fotografar identificação do cliente"
-          rotuloArquivo="Importar documento do cliente"
-          aoSelecionar={digitalizar}
-        />
-        <p role="status">{leitura}</p>
-        {sugerido && (
-          <section aria-label="Cadastro sugerido pelo documento">
-            <h4>Conferir dados reconhecidos</h4>
-            <dl>
-              {Object.entries(sugerido).map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-            {Object.keys(sugerido).length ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setCadastro((c) => ({ ...c, ...sugerido }));
-                  setSugerido(null);
-                }}
-              >
-                Aplicar dados conferidos do cliente
-              </button>
-            ) : (
-              <p>Não foram encontrados rótulos suficientes. Digite os dados abaixo.</p>
-            )}
-          </section>
-        )}
-        <p>
-          O documento é lido no aparelho. A leitura não confirma identidade nem autorização de contato e não arquiva o
-          original neste passo.
-        </p>
-      </fieldset>
+      <details open={modo === "completo"}>
+        <summary>Preencher com documento (opcional)</summary>
+        <fieldset disabled={ocupado}>
+          <legend>Digitalizar dados do cliente</legend>
+          <ColetaDocumento
+            key={chave}
+            ocupado={ocupado}
+            leituraEmLote
+            rotuloCamera="Fotografar identificação do cliente"
+            rotuloArquivo="Importar documento do cliente"
+            aoSelecionar={digitalizar}
+          />
+          <p role="status">{leitura}</p>
+          {sugerido && (
+            <section aria-label="Cadastro sugerido pelo documento">
+              <h4>Conferir dados reconhecidos</h4>
+              <dl>
+                {Object.entries(sugerido).map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {Object.keys(sugerido).length ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCadastro((c) => ({ ...c, ...sugerido }));
+                    setSugerido(null);
+                  }}
+                >
+                  Aplicar dados conferidos do cliente
+                </button>
+              ) : (
+                <p>Não foram encontrados rótulos suficientes. Digite os dados abaixo.</p>
+              )}
+            </section>
+          )}
+          <p>
+            O documento é lido no aparelho. A leitura não confirma identidade nem autorização de contato e não arquiva o
+            original neste passo.
+          </p>
+        </fieldset>
+      </details>
       <fieldset disabled={ocupado}>
         <legend>Dados para começar o atendimento</legend>
         <label>
           Empresa
-          <select name="empresa" required>
+          <select name="empresa" required defaultValue={empresaInicial}>
             {empresas.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.nome}

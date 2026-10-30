@@ -1037,6 +1037,49 @@ export class ServicoCliente360 {
     });
   }
 
+  /** Fila restrita às fontes próprias, sem enriquecimento patrimonial ou score de compra. */
+  async preCadastrosEmpresa(tenantId: string, empresaId: string, cursor?: string, limite = 50) {
+    z.string().uuid().parse(empresaId);
+    if (cursor) z.string().uuid().parse(cursor);
+    z.number().int().min(1).max(100).parse(limite);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const fontes = new Set(["imobiliaria", "crm_casanova", "meta-leads"]);
+      const registros = (await tx.listar<RegistroFonte>("registro_fonte", { empresaId })).filter(
+        (r) => !r.anonimizadoEm,
+      );
+      const pessoas = (await tx.listar<Pessoa360>("pessoa", { status: "ativa" }))
+        .filter(
+          (p) => (!cursor || p.id > cursor) && registros.some((r) => r.pessoaId === p.id && fontes.has(r.sistema)),
+        )
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .slice(0, limite + 1);
+      const consentimentos = (await tx.listar<Consentimento360>("consentimento", { empresaId })).filter(
+        (c) => c.em <= this.agora().toISOString(),
+      );
+      const itens = pessoas.slice(0, limite).map((p) => {
+        const todos = registros.filter((r) => r.pessoaId === p.id);
+        const proprios = todos
+          .filter((r) => fontes.has(r.sistema))
+          .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm) || a.id.localeCompare(b.id));
+        const efetivo = efetivosPorEmpresa({ registros: todos, consentimentos }).find(
+          (c) => c.finalidade === "atendimento",
+        );
+        return {
+          pessoaId: p.id,
+          nome: proprios[0]!.nome,
+          fontes: [...new Set(proprios.map((r) => r.sistema))].sort(),
+          atualizadoEm: proprios[0]!.atualizadoEm,
+          contatos: {
+            emails: [...new Set(proprios.flatMap((r) => r.emails))].map(mascararEmail),
+            telefones: [...new Set(proprios.flatMap((r) => r.telefones))].map(mascararTelefone),
+          },
+          atendimentoAutorizado: efetivo?.situacao === "concedido",
+        };
+      });
+      return { itens, proximoCursor: pessoas.length > limite ? itens.at(-1)!.pessoaId : null };
+    });
+  }
+
   private async segmentosAtivos(tx: TransacaoPessoas) {
     return (await tx.listar<Segmento>("segmento", { ativo: true })).sort((a, b) =>
       a.nome.localeCompare(b.nome, "pt-BR"),

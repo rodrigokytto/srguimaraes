@@ -193,6 +193,7 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           Clientes <span className="c360-contagem">{r.pessoas}</span>
         </NavLink>
         <NavLink to={`${BASE}/inicial`}>Cadastro inicial</NavLink>
+        <NavLink to={`${BASE}/pre-cadastros`}>Pré-cadastro 360</NavLink>
         <NavLink to={`${BASE}/revisao`}>Fila de revisão</NavLink>
         <NavLink to={`${BASE}/segmentos`}>Segmentos</NavLink>
       </nav>

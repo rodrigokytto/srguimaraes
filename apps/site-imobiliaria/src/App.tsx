@@ -82,6 +82,7 @@ const Documentos = lazy(() => import("./plataforma/Documentos"));
 const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
 const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Clientes360 = lazy(() => import("./plataforma/Clientes360"));
+const PreCadastro360 = lazy(() => import("./plataforma/PreCadastro360"));
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -276,6 +277,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CaptacaoCorretor />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cliente-360/pre-cadastros"
+          element={
+            <Suspense fallback={espera}>
+              <PreCadastro360 />
             </Suspense>
           }
         />

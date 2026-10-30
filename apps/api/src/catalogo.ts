@@ -756,6 +756,9 @@ export const construtora = criarModuloConstrutora({
 
 /** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */
 export const moduloCrm = criarModuloCrm({
+  preCadastros: {
+    fonte: (tenant, empresa, cursor, limite) => pessoas.servico.preCadastrosEmpresa(tenant, empresa, cursor, limite),
+  },
   producao: process.env.NODE_ENV === "production",
   negocios: configurarNegocios({
     imobiliaria,
