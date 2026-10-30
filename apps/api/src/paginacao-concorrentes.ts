@@ -1,7 +1,8 @@
 /** Só segue páginas públicas numeradas, de caminhos já declarados e na mesma origem. */
 export function paginasConcorrente(html: string, origem: string, caminhos: string[]) {
   const saida = new Set<string>();
-  for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+  // Só os atributos de abertura são necessários; '<' impede atravessar tags malformadas.
+  for (const m of html.matchAll(/<a\b([^<>]*)>/gi)) {
     const href = /href=["']([^"']+)["']/i.exec(m[1]!)?.[1];
     if (!href) continue;
     try {
