@@ -70,7 +70,7 @@ test("leitura de duas páginas mantém ambos os originais privados", async ({ pa
   const xref = Buffer.byteLength(pdf);
   pdf += `xref\n0 6\n0000000000 65535 f \n${offsets
     .slice(1)
-    .map((n) => String(n).padStart(10, "0") + " 00000 n ")
+    .map((n) => `${String(n).padStart(10, "0")} 00000 n `)
     .join("\n")}\ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
   const imagens = [imagem, Buffer.from(pdf).toString("base64")];
   await page.getByLabel("Importar documento do cliente", { exact: true }).setInputFiles([

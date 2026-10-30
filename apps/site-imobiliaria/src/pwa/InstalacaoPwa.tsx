@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import "./pwa.css";
 
 type Pedido = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-export default function InstalacaoPwa() {
+export default function InstalacaoPwa({ compacto = false }: { compacto?: boolean } = {}) {
   const [pedido, setPedido] = useState<Pedido | null>(null),
     [online, setOnline] = useState(navigator.onLine),
     [aviso, setAviso] = useState(""),
@@ -92,9 +92,26 @@ export default function InstalacaoPwa() {
       document.removeEventListener("visibilitychange", conferir);
     };
   }, []);
+  const Estrutura = compacto ? "details" : "aside";
   return (
-    <aside className="pwa-painel" aria-label="Aplicativo no celular e tablet">
-      <h2>Casa Nova no seu aparelho</h2>
+    <Estrutura
+      className={compacto ? "pwa-painel pwa-compacto" : "pwa-painel"}
+      aria-label="Aplicativo no celular e tablet"
+    >
+      {compacto && (
+        <summary>
+          Aplicativo:{" "}
+          {!online
+            ? "sem conexão"
+            : servidor === "disponivel"
+              ? "servidor disponível"
+              : servidor === "indisponivel"
+                ? "servidor indisponível"
+                : "conferindo servidor"}
+          {pronto ? " · offline preparado" : ""}
+        </summary>
+      )}
+      {!compacto && <h2>Casa Nova no seu aparelho</h2>}
       <p role="status">
         {online
           ? servidor === "disponivel"
@@ -140,6 +157,6 @@ export default function InstalacaoPwa() {
       )}
       {aviso && <p role="status">{aviso}</p>}
       <a href="/campo-offline.html">Área de campo sem internet</a>
-    </aside>
+    </Estrutura>
   );
 }

@@ -28,10 +28,11 @@ export default function CaptacaoCorretor() {
       <header className="plat-topo">
         <div>
           <span className="grupo-eyebrow">Casa Nova · atendimento em campo</span>
-          <h1>Captação pelo celular</h1>
+          <h1>{central ? "Central do corretor" : "Captação pelo celular"}</h1>
           <p>
-            Fotografe documentos, confira a leitura e complete a ficha de venda ou locação. O cadastro fica integrado ao
-            Cliente 360.
+            {central
+              ? "Ações, agenda e opções do acervo para organizar seu atendimento."
+              : "Fotografe documentos, confira a leitura e complete a ficha de venda ou locação. O cadastro fica integrado ao Cliente 360."}
           </p>
         </div>
       </header>
@@ -39,17 +40,23 @@ export default function CaptacaoCorretor() {
         <Link to="/plataforma/captacao?painel=hoje">Meu dia</Link>
         <Link to="/plataforma/captacao">Clientes</Link>
         <Link to="/plataforma/imoveis">Imóveis</Link>
-        <Link to="/plataforma/captacao?painel=agenda">Agenda de ações</Link>
-        <Link to="/plataforma/captacao?painel=oportunidades">Oportunidades</Link>
+        <Link aria-label="Agenda de ações" to="/plataforma/captacao?painel=agenda">
+          Agenda
+        </Link>
+        <Link aria-label="Oportunidades" to="/plataforma/captacao?painel=oportunidades">
+          Opções
+        </Link>
       </nav>
-      <InstalacaoPwa />
-      <nav aria-label="Etapas da captação">
-        <ol>
-          <li>Selecione ou cadastre o cliente</li>
-          <li>Digitalize e confira os documentos</li>
-          <li>Complete a ficha e defina o próximo passo</li>
-        </ol>
-      </nav>
+      <InstalacaoPwa compacto={!!central} />
+      {!central && (
+        <nav aria-label="Etapas da captação">
+          <ol>
+            <li>Selecione ou cadastre o cliente</li>
+            <li>Digitalize e confira os documentos</li>
+            <li>Complete a ficha e defina o próximo passo</li>
+          </ol>
+        </nav>
+      )}
       {central ? (
         <Suspense fallback={<Carregando />}>
           <CentralCorretor painel={central} />

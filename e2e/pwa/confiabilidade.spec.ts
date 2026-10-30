@@ -146,7 +146,7 @@ test("migra rascunho anterior cifrado sem perder conteúdo", async ({ page }) =>
     );
     const b64 = (a: Uint8Array) => btoa(String.fromCharCode(...a));
     localStorage.setItem(
-      "casanova-rascunho-v1:" + contexto,
+      `casanova-rascunho-v1:${contexto}`,
       JSON.stringify({
         v: 1,
         contexto,
@@ -164,7 +164,7 @@ test("migra rascunho anterior cifrado sem perder conteúdo", async ({ page }) =>
   await expect.poll(async () => (await registros(page)).length).toBe(2);
   await c
     .getByLabel("Rascunho para recuperar")
-    .selectOption({ label: await c.getByRole("option", { name: /revisão 0/ }).innerText() });
+    .selectOption({ label: (await c.getByRole("option", { name: /revisão 0/ }).textContent()) ?? "" });
   await c.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
   await c.getByRole("button", { name: "Recuperar rascunho para revisar", exact: true }).click();
   await expect(page.getByLabel("Nome do cliente", { exact: true })).toHaveValue("Fictício Legado");

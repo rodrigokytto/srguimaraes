@@ -79,5 +79,5 @@ export function gerarAgendaIcs(itens: AcaoCampo[]) {
     );
   }
   linhas.push("END:VCALENDAR");
-  return linhas.map(dobrar).join("\r\n") + "\r\n";
+  return `${linhas.map(dobrar).join("\r\n")}\r\n`;
 }

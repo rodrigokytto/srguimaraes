@@ -67,7 +67,7 @@ export async function ajustarFoto(original: File, giro: number, margens: Margens
       ),
     );
     if (blob.size > 8 * 1024 * 1024) throw Error("A cópia ajustada ficou acima de 8 MB. Reduza a resolução da foto.");
-    return new File([blob], original.name.replace(/\.[^.]+$/, "") + "-leitura.jpg", {
+    return new File([blob], `${original.name.replace(/\.[^.]+$/, "")}-leitura.jpg`, {
       type: "image/jpeg",
       lastModified: original.lastModified,
     });

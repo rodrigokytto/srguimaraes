@@ -707,3 +707,8 @@
 .campo-filtros input,.campo-filtros select { min-height: 44px; font-size:16px; }
 .campo-fila { list-style: none; padding: 0; }
 .campo-fila > li { padding: 16px 0; border-bottom: 1px solid var(--p-borda,#bdcec9); content-visibility: auto; contain-intrinsic-size: auto 350px; }
+
+.campo-atalhos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.campo-atalhos a { min-width: 0; padding: 10px 4px; font-size: clamp(12px, 3.2vw, 16px); text-align: center; }
+.pwa-compacto { margin: 8px 0 16px; padding: 8px 12px; font-size: 14px; }
+.pwa-compacto summary { min-height: 32px; }
