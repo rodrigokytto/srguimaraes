@@ -931,3 +931,19 @@
   background-size: 5px 5px;
   background-repeat: no-repeat;
 }
+
+/* A tabela do perfil precisa caber também no cartão estreito, com a ação inteira acessível. */
+.c360-consentimentos {
+  table-layout: fixed;
+}
+.c360-consentimentos th,
+.c360-consentimentos td {
+  overflow-wrap: anywhere;
+}
+.c360-consentimentos td .plat-botao.peq {
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

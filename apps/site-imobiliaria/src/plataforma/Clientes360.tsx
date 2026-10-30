@@ -594,42 +594,44 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
         {p.consentimentos.length === 0 ? (
           <p className="c360-vazio">Nenhum consentimento registrado. Sem ele, ofertas ficam bloqueadas.</p>
         ) : (
-          <table className="c360-tabela">
-            <thead>
-              <tr>
-                <th scope="col">Empresa</th>
-                <th scope="col">Finalidade</th>
-                <th scope="col">Situação</th>
-                <th scope="col">
-                  <span className="so-leitor">Ações</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.consentimentos.map((c) => (
-                <tr key={`${c.empresaId}-${c.finalidade}`}>
-                  <td>{c.empresaNome}</td>
-                  <td>{FINALIDADE[c.finalidade] ?? c.finalidade}</td>
-                  <td>
-                    <Chip tom={c.situacao}>{SITUACAO[c.situacao]}</Chip> {data(c.em)}
-                    {c.divergente && <div className="grupo-ajuda">Cadastros discordam: vale o mais restritivo.</div>}
-                  </td>
-                  <td>
-                    {resumo.podeConsentimento && c.situacao === "concedido" && (
-                      <button
-                        type="button"
-                        className="plat-botao sec peq"
-                        disabled={acao.ocupado}
-                        onClick={() => revogar(c.empresaId, c.finalidade)}
-                      >
-                        Revogar
-                      </button>
-                    )}
-                  </td>
+          <div className="c360-rolagem">
+            <table className="c360-tabela c360-consentimentos">
+              <thead>
+                <tr>
+                  <th scope="col">Empresa</th>
+                  <th scope="col">Finalidade</th>
+                  <th scope="col">Situação</th>
+                  <th scope="col">
+                    <span className="so-leitor">Ações</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {p.consentimentos.map((c) => (
+                  <tr key={`${c.empresaId}-${c.finalidade}`}>
+                    <td>{c.empresaNome}</td>
+                    <td>{FINALIDADE[c.finalidade] ?? c.finalidade}</td>
+                    <td>
+                      <Chip tom={c.situacao}>{SITUACAO[c.situacao]}</Chip> {data(c.em)}
+                      {c.divergente && <div className="grupo-ajuda">Cadastros discordam: vale o mais restritivo.</div>}
+                    </td>
+                    <td>
+                      {resumo.podeConsentimento && c.situacao === "concedido" && (
+                        <button
+                          type="button"
+                          className="plat-botao sec peq"
+                          disabled={acao.ocupado}
+                          onClick={() => revogar(c.empresaId, c.finalidade)}
+                        >
+                          Revogar
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </article>
       <article className="grupo-cartao c360-largo">
