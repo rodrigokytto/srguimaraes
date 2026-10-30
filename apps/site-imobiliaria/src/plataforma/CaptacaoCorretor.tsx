@@ -7,6 +7,7 @@ import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import { Carregando, Erro } from "./comum";
 import FichaCliente360 from "./FichaCliente360";
 import NovoCliente360 from "./NovoCliente360";
+import "./grupo.css";
 import "./cliente360.css";
 import InstalacaoPwa from "../pwa/InstalacaoPwa";
 

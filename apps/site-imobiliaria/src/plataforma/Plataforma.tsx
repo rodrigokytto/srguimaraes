@@ -70,7 +70,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const menu = useRef<HTMLElement>(null);
   const botaoMenu = useRef<HTMLButtonElement>(null);
   const ambiente = useAmbiente();
-  const [celular, setCelular] = useState(() => window.matchMedia("(max-width: 760px)").matches);
+  const [celular, setCelular] = useState(() => window.matchMedia("(max-width: 1100px), (any-pointer: coarse)").matches);
   const [recolhido, setRecolhido] = useState(lerMenu);
   const [abertoCelular, setAbertoCelular] = useState(false);
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
@@ -92,11 +92,16 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     if (destino) navegar(destino[1], { replace: true });
   }, [ambiente, local.pathname, navegar]);
 
-  // A cada troca de tela fecha o menu do celular e recarrega os selos.
+  // Tablets de toque, inclusive iPad em paisagem, usam menu sobreposto.
+  // Também fecha ao mudar somente o painel/query, sem trocar o caminho.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a chave da navegação dispara o fechamento mesmo sem ser lida no efeito.
   useEffect(() => {
-    if (!local.pathname.startsWith("/plataforma")) return;
     setAbertoCelular(false);
     conteudo.current?.focus();
+  }, [local.key]);
+
+  useEffect(() => {
+    if (!local.pathname.startsWith("/plataforma")) return;
     if (!ambiente || !temPermissao(ambiente, "imobiliaria.lead.ler") || !temPermissao(ambiente, "imobiliaria.ler")) {
       setContagem(null);
       return;
@@ -114,7 +119,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   }, [local.pathname, ambiente]);
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 760px)");
+    const media = window.matchMedia("(max-width: 1100px), (any-pointer: coarse)");
     const mudar = () => {
       setCelular(media.matches);
       setAbertoCelular(false);
@@ -129,6 +134,8 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     nav.inert = celular && !abertoCelular;
     main.inert = celular && abertoCelular;
     if (!celular || !abertoCelular) return;
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const focaveis = () =>
       [...nav.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),[tabindex="0"]')].filter(
         (e) => e.getClientRects().length > 0,
@@ -154,6 +161,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     document.addEventListener("keydown", teclado);
     return () => {
       document.removeEventListener("keydown", teclado);
+      document.body.style.overflow = overflowAnterior;
       main.inert = false;
       nav.inert = false;
       botaoMenu.current?.focus();
@@ -338,8 +346,8 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           <button
             type="button"
             className="plat-item"
-            onClick={alternarMenu}
-            aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
+            onClick={() => (celular ? setAbertoCelular(false) : alternarMenu())}
+            aria-label={celular ? "Fechar menu" : recolhido ? "Expandir menu" : "Recolher menu"}
           >
             {recolhido ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
             <span className="rotulo">Recolher menu</span>

@@ -33,7 +33,7 @@ export default function CentralCorretor({ painel }: { painel: "hoje" | "agenda" 
   if (!r.dados) return <Carregando texto="Preparando a central do corretor…" />;
   const atual = empresa || r.dados.empresas[0]?.id;
   return (
-    <section className="grupo-cartao">
+    <section className="grupo-cartao campo-central">
       <h2>{painel === "hoje" ? "Meu dia" : painel === "agenda" ? "Agenda de ações" : "Oportunidades para conferir"}</h2>
       <label>
         Empresa da central
@@ -127,7 +127,7 @@ function DadosCentral({
         ))}
       </section>
       <div className="campo-filtros">
-        <label>
+        <label className="campo-filtro-minhas">
           <input type="checkbox" checked={minhas} onChange={(e) => setMinhas(e.target.checked)} />
           Somente minhas ações
         </label>

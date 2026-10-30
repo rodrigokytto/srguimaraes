@@ -807,3 +807,110 @@
 .pwa-compacto summary {
   min-height: 32px;
 }
+
+/* Safari/iPad: os controles nativos não podem impor sua largura ao campo vizinho. */
+.campo-indicadores {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.campo-indicadores > div {
+  min-width: 0;
+  padding: 12px;
+  align-content: start;
+}
+.campo-indicadores span {
+  overflow-wrap: anywhere;
+}
+.campo-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+}
+.campo-filtros label {
+  min-width: 0;
+  margin: 0;
+}
+.campo-filtros input:not([type="checkbox"]),
+.campo-filtros select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+}
+.campo-filtros input[type="date"] {
+  display: block;
+  overflow: hidden;
+}
+.campo-filtros input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-width: 0;
+}
+.campo-filtros .campo-filtro-minhas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.campo-filtros .campo-filtro-minhas input {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  flex: 0 0 22px;
+  margin: 0;
+}
+.pwa-painel.pwa-compacto {
+  margin: 0;
+  padding: 6px 12px;
+}
+.pwa-painel.pwa-compacto > summary {
+  min-height: 44px;
+  padding: 8px 0;
+}
+@media (max-width: 599px) {
+  .campo-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1440px) {
+  .campo-indicadores {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.campo-central > label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.campo-central input:not([type="checkbox"]),
+.campo-central select {
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--p-tinta);
+  font: inherit;
+  font-size: 16px;
+}
+.campo-central > label select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+.campo-central .pwa-acoes {
+  margin-top: 16px;
+}
+.campo-central .pwa-acoes button {
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--p-verde);
+  min-height: 48px;
+  cursor: pointer;
+}
+@media (max-width: 599px) {
+  .grupo-cartao.campo-central {
+    padding: 16px;
+  }
+}
