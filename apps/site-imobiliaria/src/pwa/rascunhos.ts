@@ -15,7 +15,7 @@ const enc = new TextEncoder();
 const b64 = (a: Uint8Array) => Array.from(a, (v) => String.fromCharCode(v)).join("");
 const codificar = (a: Uint8Array) => btoa(b64(a));
 const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const vedados = /^(banco|agencia|conta|pix)$|consent|autorizacao|assinatura|token|senha|arquivo|documentoLido/i;
+const vedados = /^(banco|agencia|conta|pix|financeiro)$|consent|autorizacao|assinatura|token|senha|arquivo|documentoLido/i;
 export function limparDadosOffline(d: unknown): unknown {
   if (Array.isArray(d)) return d.map(limparDadosOffline);
   if (d && typeof d === "object")

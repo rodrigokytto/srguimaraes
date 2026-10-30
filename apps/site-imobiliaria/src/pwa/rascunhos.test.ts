@@ -43,5 +43,20 @@ it("recusa sobreposição de uma revisão que já mudou", async () => {
 
 it("identifica alterações que nunca podem ser protegidas no cofre", async () => {
   const { partesForaDoCofre } = await import("./rascunhos");
-  expect(partesForaDoCofre({ nome: "Fictício", captacao: { banco: "Fictício", descricaoImovel: "Casa" }, consentimentoContato: true })).toEqual({ captacao: { banco: "Fictício" }, consentimentoContato: true });
+  expect(
+    partesForaDoCofre({
+      nome: "Fictício",
+      captacao: { banco: "Fictício", descricaoImovel: "Casa" },
+      consentimentoContato: true,
+    }),
+  ).toEqual({ captacao: { banco: "Fictício" }, consentimentoContato: true });
+});
+
+it("não deixa um objeto financeiro vazio apagar dados bancários ao recuperar", () => {
+  const atual = { financeiro: { banco: "Banco fictício privado" }, descricaoImovel: "Anterior" };
+  const protegido = limparDadosOffline({ captacao: { ...atual, descricaoImovel: "Revisada" } }) as {
+    captacao: Record<string, unknown>;
+  };
+  expect(protegido.captacao).not.toHaveProperty("financeiro");
+  expect({ ...atual, ...protegido.captacao }.financeiro).toEqual(atual.financeiro);
 });

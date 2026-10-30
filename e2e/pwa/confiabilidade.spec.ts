@@ -172,3 +172,23 @@ test("migra rascunho anterior cifrado sem perder conteúdo", async ({ page }) =>
     false,
   );
 });
+
+test("recuperação de rascunho preserva os dados bancários fora do cofre", async ({ page }, info) => {
+  await page.goto("/plataforma/captacao");
+  await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
+  await page.getByLabel("Nome do cliente", { exact: true }).fill(`Fictício Banco ${info.project.name}`);
+  await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360", exact: true }).click();
+  await page.getByRole("button", { name: "Nova demanda ou captação", exact: true }).click();
+  await page.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption("vender");
+  await page.getByRole("textbox", { name: "Banco", exact: true }).fill("BANCO-FICTICIO-PRIVADO");
+  const cofre = page.locator("details.pwa-painel");
+  await cofre.locator("summary").click();
+  await cofre.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
+  await cofre.getByRole("button", { name: "Guardar rascunho no aparelho", exact: true }).click();
+  await expect(cofre.getByRole("status")).toContainText("Rascunho protegido salvo");
+  await cofre.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
+  await cofre.getByRole("button", { name: "Recuperar rascunho para revisar", exact: true }).click();
+  await expect(cofre.getByRole("status")).toContainText("Rascunho recuperado");
+  await expect(page.getByRole("textbox", { name: "Banco", exact: true })).toHaveValue("BANCO-FICTICIO-PRIVADO");
+  expect(JSON.stringify(await registros(page))).not.toContain("BANCO-FICTICIO-PRIVADO");
+});
