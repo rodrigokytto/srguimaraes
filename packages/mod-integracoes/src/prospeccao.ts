@@ -73,7 +73,10 @@ type Cobertura = {
 };
 class ErroFonte extends Error {
   readonly retomarEm: string;
-  constructor(retomarEm: string) {
+  constructor(
+    retomarEm: string,
+    readonly status: number,
+  ) {
     super("Fonte indisponível.");
     this.retomarEm = retomarEm;
   }
@@ -132,6 +135,7 @@ export class EmpresasTga {
         new Date(
           +this.agora() + Math.max(3600000, Number.isFinite(ms) && ms > 0 ? Math.min(ms, 31536000000) : 0),
         ).toISOString(),
+        r.status,
       );
     }
     const leitor = r.body?.getReader();
@@ -172,8 +176,10 @@ export class EmpresasTga {
       return n as Cobertura;
     });
     let recebidos = 0;
+    let etapa = "atualização da base";
     try {
       const atualizado = await this.ler(new URL("updated", ORIGEM));
+      etapa = "validação da competência";
       const valor =
         typeof atualizado === "string" ? atualizado : z.object({ message: z.string() }).parse(atualizado).message;
       const dataBase = /^\d{4}-\d{2}$/.test(valor) ? `${valor}-01` : valor;
@@ -191,9 +197,11 @@ export class EmpresasTga {
           limit: "512",
           ...(estado.cursor ? { cursor: estado.cursor } : {}),
         }).toString();
+        etapa = "leitura da página";
         const resposta = z
           .object({ data: z.array(z.unknown()).max(512), cursor: z.string().min(1).max(2000).nullish() })
           .parse(await this.ler(u));
+        etapa = "validação da página";
         const proximoHash = resposta.cursor ? createHash("sha256").update(resposta.cursor).digest("hex") : null;
         if (
           resposta.cursor &&
@@ -216,6 +224,7 @@ export class EmpresasTga {
             : "Paginação da fonte concluída; não comprova cobertura integral da cidade.",
           retomarEm: undefined,
         };
+        etapa = "persistência interna";
         await this.repo.transacao(t, async (tx) => {
           if ((await tx.obter<Cobertura>("prospeccao_execucao", e, e))?.posse !== posse)
             throw Error("Posse da coleta alterada.");
@@ -232,6 +241,7 @@ export class EmpresasTga {
         recebidos += empresas.length;
         if (n.concluida) break;
       }
+      etapa = "finalização interna";
       await this.repo.transacao(t, async (tx) => {
         const a = await tx.obter<Cobertura>("prospeccao_execucao", e, e);
         if (a?.posse === posse) await tx.salvar("prospeccao_execucao", e, e, { ...a, posse: undefined });
@@ -247,8 +257,7 @@ export class EmpresasTga {
             estado: "falha",
             concluida: false,
             retomarEm: erro instanceof ErroFonte ? erro.retomarEm : new Date(+this.agora() + 3600000).toISOString(),
-            detalhe:
-              "Fonte indisponível, limitada ou incompatível. Últimas páginas válidas preservadas; nova tentativa após uma hora.",
+            detalhe: `${erro instanceof ErroFonte ? `Fonte respondeu HTTP ${erro.status}.` : "Operação não concluída."} Etapa: ${etapa}. Últimas páginas válidas preservadas; nova tentativa após uma hora.`,
           });
       });
       throw Error("Coleta não concluída. Últimos dados válidos preservados; confira o painel.");

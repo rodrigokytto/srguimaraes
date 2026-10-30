@@ -1,4 +1,4 @@
-import { RegistrosMemoria } from "@plataforma/db";
+import { RegistrosMemoria, type TransacaoRegistros } from "@plataforma/db";
 import { describe, expect, it } from "vitest";
 import { EmpresasTga, normalizarEmpresaPublica } from "./prospeccao.ts";
 
@@ -118,4 +118,40 @@ it("não permite duas instâncias durante uma coleta e recusa página de cidade 
   liberar();
   await expect(rodando).rejects.toThrow();
   expect((await a.consultar(t, e)).empresas).toHaveLength(0);
+});
+
+it("informa HTTP e etapa sem revelar corpo da fonte nem contornar a espera", async () => {
+  const f = (async () => new Response("conteudo-nao-expor", { status: 403 })) as typeof fetch;
+  const s = new EmpresasTga(new RegistrosMemoria(), f, hoje);
+  await expect(s.coletar(t, e, "operador", 1)).rejects.toThrow();
+  const r = await s.consultar(t, e);
+  expect(r.cobertura.detalhe).toContain("HTTP 403");
+  expect(r.cobertura.detalhe).toContain("atualização da base");
+  expect(JSON.stringify(r)).not.toContain("conteudo-nao-expor");
+  expect(r.cobertura.retomarEm).toBe("2026-10-29T13:00:00.000Z");
+});
+it("distingue falha interna de persistência sem atribuí-la à fonte ou expor o driver", async () => {
+  class FalhaAoSalvarEmpresa extends RegistrosMemoria {
+    override transacao<V>(tenant: string, executar: (tx: TransacaoRegistros) => Promise<V>): Promise<V> {
+      return super.transacao(tenant, (tx) =>
+        executar({
+          ...tx,
+          salvar: async <D>(tipo: string, id: string, empresaId: string | null, valor: D) => {
+            if (tipo === "empresa_publica") throw Error("driver-com-conteudo-nao-expor");
+            await tx.salvar(tipo, id, empresaId, valor);
+          },
+        }),
+      );
+    }
+  }
+  const f = (async (url: string | URL | Request) =>
+    String(url).endsWith("/updated")
+      ? Response.json({ message: "2026-10" })
+      : Response.json({ data: [empresa] })) as typeof fetch;
+  const s = new EmpresasTga(new FalhaAoSalvarEmpresa(), f, hoje);
+  await expect(s.coletar(t, e, "operador", 1)).rejects.toThrow();
+  const r = await s.consultar(t, e);
+  expect(r.empresas).toHaveLength(0);
+  expect(r.cobertura.detalhe).toContain("persistência interna");
+  expect(JSON.stringify(r)).not.toContain("driver-com-conteudo-nao-expor");
 });
