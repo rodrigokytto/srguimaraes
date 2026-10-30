@@ -5,6 +5,7 @@ import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/
 import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
+import RascunhoProtegido from "../pwa/RascunhoProtegido";
 import AnexosFichaCliente, { arquivoEmBase64 } from "./AnexosFichaCliente";
 import AssistenteCliente360 from "./AssistenteCliente360";
 import CamposCaptacao from "./CamposCaptacao";
@@ -378,7 +379,7 @@ function EditorFicha({
   aoSalvar: () => void;
   cancelar: () => void;
 }) {
-  const [chave] = useState(() => ficha?.id ?? crypto.randomUUID());
+  const [chave, setChave] = useState(() => ficha?.id ?? crypto.randomUUID());
   const [versaoEdicao, setVersaoEdicao] = useState(ficha?.versao ?? 0);
   const [coletaOriginal, setColetaOriginal] = useState<DadosColeta | null>(documentoInicial?.coleta ?? null);
   const [original, setOriginal] = useState<File | null>(documentoInicial?.arquivo ?? null),
@@ -525,6 +526,24 @@ function EditorFicha({
   return (
     <form className="grupo-cartao c360-ficha-editor" onSubmit={salvar}>
       <h3>{ficha ? "Revisar ficha" : "Nova ficha"}</h3>
+      <RascunhoProtegido
+        identificador={`ficha:${painel.empresa.id}:${painel.pessoaId}:${ficha?.id ?? "nova"}:${versaoEdicao}`}
+        dados={{ ...d, _chave: chave }}
+        aoRecuperar={(r) => {
+          const { _chave, ...campos } = r as Partial<Dados> & { _chave?: string };
+          const recuperado = campos as Partial<Dados>;
+          if (!ficha && typeof _chave === "string" && /^[a-f0-9-]{36}$/i.test(_chave)) setChave(_chave);
+          setD((atual) => ({
+            ...atual,
+            ...recuperado,
+            responsavelId: atual.responsavelId,
+            consentimentoContato: false,
+            captacao: recuperado.captacao
+              ? { ...atual.captacao, ...recuperado.captacao, autorizacaoModeloRevisado: false }
+              : atual.captacao,
+          }));
+        }}
+      />
       {documentoInicial && (
         <p>
           Original da leitura disponível: {documentoInicial.arquivo.name}. Confira a opção de guardar o original privado
@@ -946,6 +965,7 @@ function EditorFicha({
         <label>
           Observações do atendimento
           <textarea
+            aria-label="Observações do atendimento"
             maxLength={2000}
             value={d.observacoes ?? ""}
             onChange={(e) => mudar("observacoes", e.target.value)}

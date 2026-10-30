@@ -1,0 +1,33 @@
+{
+  "id": "/plataforma/captacao",
+  "name": "Casa Nova · Corretores",
+  "short_name": "Casa Nova",
+  "description": "Captação de clientes e imóveis integrada ao Cliente 360.",
+  "lang": "pt-BR",
+  "start_url": "/plataforma/captacao",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7faf9",
+  "theme_color": "#0080A9",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

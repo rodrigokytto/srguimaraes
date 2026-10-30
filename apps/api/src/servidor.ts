@@ -1004,6 +1004,7 @@ if (pastaSite && existsSync(pastaSite)) {
     ".webp": "image/webp",
     ".ico": "image/x-icon",
     ".json": "application/json",
+    ".webmanifest": "application/manifest+json",
   };
   app.setNotFoundHandler(async (req, reply) => {
     if (req.method !== "GET" || req.url.startsWith("/api/"))
