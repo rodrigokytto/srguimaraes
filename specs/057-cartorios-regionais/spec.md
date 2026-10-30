@@ -1,0 +1,4 @@
+# Cartórios no grafo regional
+Adicionar as sete serventias dos municípios solicitados conforme relatório TJMT de 29/10/2026, incluindo Progresso e São Jorge. Identidade por CNS. Mostrar atribuições, município, distrito, situação da delegação, origem e data. Registro de imóveis não pode ser inferido para serventias de notas/civil. Catálogo de referência com período próprio, sem API ativa, sem compra de certidões e sem importação de pessoas físicas. Não inferir competência territorial de imóveis, regularidade ou titularidade.
+
+Aceite: camada específica no grafo existente; filtro por cidade; sete CNS únicos; nenhuma ligação inventada a projetos; sem criar clientes ou obras. Lavouras anexado não vira serventia ativa. Fonte: https://gif.tjmt.jus.br/Relatorios/Filtros/RelTodasServentias.aspx (páginas 7, 8 e 58).

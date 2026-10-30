@@ -4,6 +4,7 @@ import TelaGrafo from "./TelaGrafo";
 
 type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
 const categorias = {
+  cartorio: { nome: "Cartórios", cor: "#785B35" },
   projeto_privado: { nome: "Projetos privados", cor: "#168B88" },
   documento_projeto: { nome: "Documentos de projetos", cor: "#64748B" },
   custo_projeto: { nome: "Custos documentados", cor: "#BD8530" },
@@ -43,6 +44,7 @@ export default function GrafoConstrutora({ dados }: { dados: Dados["grafo"] }) {
       <fieldset className="ict-filtros" aria-label="Atalhos de camadas">
         {[
           { nome: "Visão completa", tipos: Object.keys(categorias) },
+          { nome: "Cartórios e território", tipos: ["cidade", "cartorio"] },
           { nome: "Território e empresas", tipos: ["cidade", "construtora", "empreendimento", "obra", "bairro"] },
           { nome: "Situação e evidências", tipos: ["empreendimento", "obra", "situacao", "fonte"] },
           {

@@ -191,7 +191,8 @@
   width: 100%;
   padding: 10px;
 }
-.ict-detalhes {
+.plat-grafo-lado .ict-detalhes {
+  grid-template-columns: minmax(0, 1fr);
   margin: 12px 0;
   display: grid;
   gap: 10px;
