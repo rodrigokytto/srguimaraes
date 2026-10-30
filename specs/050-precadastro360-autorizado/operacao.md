@@ -18,6 +18,18 @@ A fila é uma projeção dos registros canônicos existentes: não duplica pesso
 
 ## Estado da interface
 
-Nova rota: /plataforma/cliente-360/pre-cadastros. Ainda não publicada ao registrar este documento. Exige acesso ao CRM e dados completos de Pessoas, com empresa autorizada. A resposta lista apenas contatos mascarados e campos de interesse selecionados, sem notas privadas ou documentos.
+Nova rota: /plataforma/cliente-360/pre-cadastros. Ainda não publicada no endereço principal ao registrar este documento. Exige acesso ao CRM e dados completos de Pessoas, com empresa autorizada. A resposta lista apenas contatos mascarados e campos de interesse selecionados, sem notas privadas ou documentos.
+
+## Homologação final
+
+- Código baseado diretamente em 9c073ff, revisão que recebia 100% do tráfego na conferência. PR 77 separado da entrega paralela.
+- `pnpm verificar`: tipos, testes, arquitetura e licenças aprovados. Nenhuma nova dependência.
+- `pnpm build`: aprovado.
+- Jornada específica: desktop e celular aprovados, inclusive contato longo para verificar quebra de linha.
+- `pnpm test:prd`: 124 jornadas aprovadas, quatro condicionais ignoradas pelo cenário da suíte. PostgreSQL real, runtime restrito sem DDL, bootstrap preservado e aplicação compilada em modo production.
+- Build GCP final: 023498b5-34d3-4285-8e2c-22f636f259c8, SUCCESS, commit 847c395adfeafc61c22d2056cdca875ef74633a0.
+- Imagem auditada: us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:0b0453e58a785f2007ebdacf4a575916fcc38162ce0fdc55d0475ae3f53bf229.
+- A primeira rodada ampla detectou texto longo excedendo a largura no celular. Corrigido por quebra de linha no escopo da nova tela; rodada final ampla aprovada. Imagem anterior não deve ser promovida.
+- CI externo, revisão e homologação autenticada da candidata continuam requisitos antes de publicar no link principal. Nenhum merge do próprio PR.
 
 Não promover uma imagem anterior sobre a produção atual. Conferência encontrou tráfego na revisão casanova-teste-prospeccao-9c073ff e template mais recente casanova-teste-menu-d00445e; a publicação requer conciliação e homologação da versão consolidada.
