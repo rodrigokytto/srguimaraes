@@ -35,6 +35,7 @@ import {
 } from "./ficha-cliente-router.ts";
 import { CentralNegocios } from "./negocios.ts";
 import { type ConfigNegocios, criarRotasNegocios } from "./negocios-router.ts";
+import { type ConfigPreCadastro, criarRotasPreCadastro } from "./precadastro-router.ts";
 import { exigeConsentimentoGrupo } from "./regras.ts";
 import { funis, oportunidades, reservasContato } from "./schema.ts";
 
@@ -48,6 +49,7 @@ export type FonteComercial =
   | { origem: EntradaAcaoComercial["origem"]; indisponivel: true };
 
 interface ConfigComercial {
+  preCadastros?: ConfigPreCadastro;
   fichaCliente?: ConfigFichaCliente;
   negocios?: ConfigNegocios;
   producao?: boolean;
@@ -315,6 +317,11 @@ function criarRouterCrm(
         if (!identidade) throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa indisponível." });
         return andamentosCredito.listar(ctx.tenantId, input.empresaId, identidade.aliases);
       }),
+    preCadastros: criarRotasPreCadastro(
+      config.repositorio ?? new RegistrosMemoria(),
+      config.preCadastros,
+      config.negocios,
+    ),
     fichas: criarRotasFichaCliente(config.repositorio ?? new RegistrosMemoria(), config.fichaCliente, config.agora),
     comercial: comercialRouter,
     fechamento: fechamentoRouter,
