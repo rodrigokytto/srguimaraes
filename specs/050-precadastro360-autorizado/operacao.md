@@ -48,4 +48,14 @@ Nova rota: /plataforma/cliente-360/pre-cadastros. Ainda não publicada no endere
 - Destino de homologação: https://precadastro360---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma/cliente-360/pre-cadastros.
 - Publicação no endereço principal continua dependente da revisão do PR e validação autenticada. Não promover as imagens intermediárias.
 
+### Conferência autenticada definitiva
+
+- Interface do código 3770ecb3f7c9889611a5eb7f4cc75a933c71c3b3, com modo essencial somente na fila. Demais cadastros mantêm modo completo.
+- Build 37703836-5d3a-49f5-8ad1-2a413fbfe3db: SUCCESS. Digest sha256:da7f842f259de804ee7e77ff9ec01e55e761f0c3d68024a64f2ad04449f35e8f.
+- Candidata casanova-teste-precad-3770ecb: Ready=True, prontidão persistente confirmada, tag precadastro360, zero tráfego percentual.
+- Sessão autenticada conferida no navegador: empresa Casa Nova Imóveis, resumo real com zero cadastros dessas fontes, orientação para começar, formulário básico sem exigir documento e autorização desmarcada. Nenhum cliente de teste foi criado em produção.
+- Formulário aberto e fechado sem preencher dados, conceder autorização ou pedir localização. Documentação opcional permanece recolhida na fila.
+- Dois cenários específicos e dez jornadas compiladas com banco real aprovados após o modo essencial; verificação completa também aprovada.
+- Durante a conferência, a publicação paralela promoveu casanova-teste-pwa-c9a5920c a 100%. Ela foi preservada. Antes de qualquer promoção, conciliar a base da entrega com a revisão que estiver efetivamente em produção e respeitar a revisão independente.
+
 Não promover uma imagem anterior sobre a produção atual. Conferência encontrou tráfego na revisão casanova-teste-prospeccao-9c073ff e template mais recente casanova-teste-menu-d00445e; a publicação requer conciliação e homologação da versão consolidada.
