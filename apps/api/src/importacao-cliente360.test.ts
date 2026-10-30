@@ -65,6 +65,16 @@ describe("lerLinhaImportacao", () => {
     const r = lerLinhaImportacao(linha(cadastro("1", { nome: "A" })));
     expect(r).toEqual({ ok: false, motivo: "campo_invalido:nome" });
   });
+
+  it("não transforma matrícula ou código numérico em uma pessoa", () => {
+    for (const nome of ["0123456", "9876543", "123.456", "---"])
+      expect(lerLinhaImportacao(linha(cadastro("codigo-ficticio", { nome })))).toEqual({
+        ok: false,
+        motivo: "nome_sem_identificacao",
+      });
+    expect(lerLinhaImportacao(linha(cadastro("nome-ficticio", { nome: "José da Silva" }))).ok).toBe(true);
+    expect(lerLinhaImportacao(linha(cadastro("empresa-ficticia", { nome: "3M Materiais", tipo: "PJ" }))).ok).toBe(true);
+  });
 });
 
 describe("importarLote", () => {
