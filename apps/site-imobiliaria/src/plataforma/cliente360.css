@@ -914,3 +914,20 @@
     padding: 16px;
   }
 }
+
+/* O seletor nativo compacto do Safari ignora min-height sem remover a aparência do sistema. */
+.campo-central select {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding-right: 40px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #52665f 50%), linear-gradient(135deg, #52665f 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) center,
+    calc(100% - 15px) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}

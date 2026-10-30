@@ -39,6 +39,8 @@ test("filtros e indicadores não se sobrepõem em Safari e Android", async ({ pa
     b = await etapa.boundingBox();
   expect(a).not.toBeNull();
   expect(b).not.toBeNull();
+  expect(a!.height).toBeGreaterThanOrEqual(44);
+  expect(b!.height).toBeGreaterThanOrEqual(44);
   expect(a!.x + a!.width <= b!.x + 1 || a!.y + a!.height <= b!.y + 1 || b!.y + b!.height <= a!.y + 1).toBe(true);
   const checkbox = await page.getByRole("checkbox", { name: "Somente minhas ações", exact: true }).boundingBox();
   expect(checkbox!.width).toBeLessThanOrEqual(28);
