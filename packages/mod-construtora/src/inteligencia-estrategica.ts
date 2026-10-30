@@ -1,3 +1,4 @@
+import { cartoriosRegionais } from "./cartorios-regionais.ts";
 import { contextoVerificado, fontesEstrategicas } from "./fontes-estrategicas.ts";
 import type { resumirOperacao } from "./operacao-inteligencia.ts";
 import type { ProjetoPrivado } from "./projetos-privados.ts";
@@ -293,6 +294,46 @@ export function enriquecerInteligencia(d: Entrada) {
     }
     return id;
   };
+  for (const c of cartoriosRegionais.filter((c) =>
+    cidades.some((cidade) => normalizar(cidade) === normalizar(c.municipio)),
+  )) {
+    ligar(
+      garantirCidade(c.municipio),
+      {
+        id: `cartorio:${c.cns}`,
+        rotulo: `${c.nome} · ${c.municipio}`,
+        tipo: "cartorio",
+        link: c.fonteUrl,
+        detalhe:
+          "Catálogo TJMT de 29/10/2026, consultado em 30/10/2026; período próprio. Sem conexão ao acervo. Vaga indica delegação, não fechamento. Localização não comprova competência sobre imóvel específico. Lavouras consta anexado ao 2º Ofício de Barra do Bugres na Anoreg, sem criar unidade ativa adicional.",
+        campos: [
+          { nome: "CNS", valor: c.cns },
+          { nome: "Município", valor: c.municipio },
+          { nome: "Distrito", valor: c.distrito ?? "Sede" },
+          {
+            nome: "Atribuições na fonte",
+            valor:
+              c.atribuicoes === "imoveis_titulos_documentos"
+                ? "Imóveis, títulos e documentos"
+                : c.atribuicoes === "civil_notas"
+                  ? "Registro civil e notas"
+                  : "Registro civil, pessoa jurídica, protestos e notas",
+          },
+          {
+            nome: "Registro de imóveis",
+            valor: c.registroImoveis ? "Consta na atribuição" : "Não consta nesta atribuição",
+          },
+          { nome: "Situação da delegação", valor: c.situacaoDelegacao },
+          { nome: "Endereço publicado", valor: `${c.endereco} · ${c.bairro} · CEP ${c.cep}` },
+          { nome: "Telefone publicado", valor: c.telefone ?? "Formato da fonte requer conferência" },
+          { nome: "E-mail institucional publicado", valor: c.emailInstitucionalPublicado },
+          { nome: "Integração automática", valor: "Não habilitada; catálogo de referência" },
+          { nome: "Fonte", valor: `TJMT · página ${c.pagina} · relatório 29/10/2026` },
+        ],
+      },
+      "serventia localizada no município; competência específica a conferir",
+    );
+  }
   for (const p of d.projetosPrivados ?? []) {
     const id = `projeto_privado:${p.id}`;
     ligar(

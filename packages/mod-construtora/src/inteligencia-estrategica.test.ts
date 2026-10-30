@@ -151,3 +151,24 @@ it("fonte ainda não consultada permanece pendente após coleta de outra fonte",
   const s = { fontes: { ibge: vazia, sinapi: vazia, pncp: vazia } };
   expect(projetarSinais(s, () => true, new Date()).fontes.every((f) => f.estado === "pendente")).toBe(true);
 });
+
+describe("cartórios regionais", () => {
+  it("inclui sete serventias únicas sem inferir relações com empreendimentos", () => {
+    const d = montar();
+    const cartorios = d.grafo.nos.filter((n) => n.tipo === "cartorio");
+    expect(cartorios).toHaveLength(7);
+    expect(new Set(cartorios.map((n) => n.id)).size).toBe(7);
+    expect(
+      d.grafo.arestas.filter((a) => a.destino.startsWith("cartorio:")).every((a) => a.origem.startsWith("cidade:")),
+    ).toBe(true);
+    expect(cartorios.every((n) => n.link?.startsWith("https://gif.tjmt.jus.br/"))).toBe(true);
+  });
+  it("filtra municípios e preserva a distinção entre notas e registro de imóveis", () => {
+    const d = montar("Nova Olímpia");
+    const cartorios = d.grafo.nos.filter((n) => n.tipo === "cartorio");
+    expect(cartorios.map((n) => n.id)).toEqual(["cartorio:065482"]);
+    expect(cartorios[0]?.campos).toContainEqual({ nome: "Registro de imóveis", valor: "Não consta nesta atribuição" });
+    expect(montar("Tangará da Serra").grafo.nos.filter((n) => n.tipo === "cartorio")).toHaveLength(4);
+    expect(montar("Sapezal").grafo.nos.filter((n) => n.tipo === "cartorio")).toHaveLength(0);
+  });
+});

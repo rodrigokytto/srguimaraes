@@ -182,6 +182,16 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
     true,
   );
+  await page.getByRole("button", { name: "Cartórios e território", exact: true }).click();
+  await page.getByLabel("Selecionar nó do grafo").selectOption("cartorio:065482");
+  await expect(page.getByText("Não consta nesta atribuição", { exact: true })).toBeVisible();
+  await expect(page.getByText("Não habilitada; catálogo de referência", { exact: true })).toBeVisible();
+  expect(
+    await page
+      .locator(".ict-detalhes > div")
+      .evaluateAll((campos) => campos.every((c) => c.getBoundingClientRect().width >= 150)),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath("cartorios-regionais.png"), fullPage: true });
   await page.getByRole("button", { name: "Contexto de demanda", exact: true }).click();
   await page.getByLabel("Selecionar nó do grafo").selectOption("evidencia:aeroporto-diamantino");
   await expect(
