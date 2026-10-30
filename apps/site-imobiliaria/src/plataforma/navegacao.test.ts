@@ -80,6 +80,7 @@ const MENU_ANTIGO = [
   "/plataforma/construtora",
   "/plataforma/credito",
   "/plataforma/analise-credito",
+  "/plataforma/estudio-videos",
 ];
 
 const ADMIN = null;
@@ -157,8 +158,8 @@ describe("rotas", () => {
     const novos = [...menu.inicio, ...menu.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes))];
     const caminhos = novos.map(caminhoCompleto);
     for (const antigo of MENU_ANTIGO) expect(caminhos, antigo).toContain(antigo);
-    // 37 telas nos módulos + o Hoje no Início.
-    expect(novos.length).toBe(38);
+    // 38 telas nos módulos (37 + Estúdio de vídeos) + o Hoje no Início.
+    expect(novos.length).toBe(39);
   });
 
   it("endereço direto ativa o módulo e o domínio certos", () => {

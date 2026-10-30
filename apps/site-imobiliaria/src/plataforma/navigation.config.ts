@@ -45,6 +45,7 @@ import {
   UserPlus,
   UserRound,
   Users,
+  Video,
   Workflow,
 } from "lucide-react";
 
@@ -81,6 +82,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Feed e importação", icon: FileInput, path: "/importar", permissao: "imobiliaria.ler" },
   { label: "Site e portais", icon: Globe, path: "/site", permissao: "imobiliaria.ler" },
   { label: "Indicadores", icon: ChartColumn, path: "/indicadores", permissao: "imobiliaria.ler" },
+  { label: "Estúdio de vídeos", icon: Video, path: "/estudio-videos", permissao: "imobiliaria.ler" },
   // Imobiliária › Gestão e mercado
   { label: "Operação imobiliária", icon: ListChecks, path: "/operacao-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Agentes e processos", icon: Bot, path: "/agentes", permissao: "imobiliaria.ler", selo: "sugestoes" },
@@ -157,7 +159,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Acervo e publicação",
     icon: Building2,
-    sections: ["Imóveis", "Feed e importação", "Site e portais", "Indicadores"],
+    sections: ["Imóveis", "Feed e importação", "Site e portais", "Indicadores", "Estúdio de vídeos"],
   },
   {
     label: "Gestão e mercado",
