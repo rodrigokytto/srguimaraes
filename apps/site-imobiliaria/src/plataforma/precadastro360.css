@@ -1,0 +1,12 @@
+.precadastro360 {
+  overflow-wrap: anywhere;
+}
+.precadastro360 select {
+  max-width: 100%;
+}
+.precadastro360-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}

@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
+import "./precadastro360.css";
 
 const moeda = (v: number | undefined) =>
   v == null ? "Não informado" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -15,7 +16,7 @@ export default function PreCadastro360() {
   if (!empresas.dados) return <Carregando />;
   const atual = empresa || empresas.dados[0]?.id;
   return (
-    <section className="grupo-pagina" aria-label="Pré-cadastro 360">
+    <section className="grupo-pagina precadastro360" aria-label="Pré-cadastro 360">
       <h1>Pré-cadastro 360</h1>
       <p>
         Formulários próprios e CRM reunidos para conferir o perfil e registrar o interesse declarado. Dados de mercado
@@ -49,7 +50,7 @@ function Fila({ empresaId }: { empresaId: string }) {
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando />;
   return (
-    <section aria-label="Fila de pré-cadastros">
+    <section className="precadastro360-fila" aria-label="Fila de pré-cadastros">
       <button type="button" className="plat-botao" onClick={r.recarregar}>
         Atualizar dados
       </button>
