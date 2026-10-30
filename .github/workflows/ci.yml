@@ -81,6 +81,8 @@ jobs:
         run: pnpm e2e:negocios
       - name: Instala WebKit para iPad e iPhone
         run: pnpm exec playwright install --with-deps webkit
+      - name: PWA e rascunhos protegidos em iOS e Android
+        run: pnpm e2e:pwa
       - name: Ponte CRM e dossiê em computador, celular e tablets
         run: pnpm e2e:dossie
       - name: Prospecção empresarial em computador, celular e tablets
@@ -97,4 +99,5 @@ jobs:
             playwright-report/
             test-results/dossie/
             test-results-dispositivos/
+            test-results-pwa/
           retention-days: 7
