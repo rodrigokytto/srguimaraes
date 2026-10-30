@@ -25,3 +25,6 @@ test-results-descoberta/
 test-results-dispositivos/
 # Evidências do estúdio de vídeos
 output/estudio/
+
+# Evidências locais do PWA
+test-results-pwa/

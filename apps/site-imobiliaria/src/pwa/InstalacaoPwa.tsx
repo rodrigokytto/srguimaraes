@@ -1,0 +1,110 @@
+import { useEffect, useState } from "react";
+import "./pwa.css";
+
+type Pedido = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+export default function InstalacaoPwa() {
+  const [pedido, setPedido] = useState<Pedido | null>(null),
+    [online, setOnline] = useState(navigator.onLine),
+    [aviso, setAviso] = useState(""),
+    [pronto, setPronto] = useState(false);
+  const instalado =
+    matchMedia("(display-mode: standalone)").matches ||
+    !!(navigator as Navigator & { standalone?: boolean }).standalone;
+  useEffect(() => {
+    const instalar = (e: Event) => {
+      e.preventDefault();
+      setPedido(e as Pedido);
+    };
+    const rede = () => setOnline(navigator.onLine);
+    const concluiu = () => {
+      setPedido(null);
+      setAviso("Aplicativo instalado. Abra pelo ícone na tela inicial.");
+    };
+    window.addEventListener("beforeinstallprompt", instalar);
+    window.addEventListener("appinstalled", concluiu);
+    window.addEventListener("online", rede);
+    window.addEventListener("offline", rede);
+    let vivo = true;
+    if ("serviceWorker" in navigator && import.meta.env.PROD) {
+      navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .then(async (r) => {
+          await navigator.serviceWorker.ready;
+          if (vivo) {
+            setPronto(true);
+            if (r.waiting)
+              setAviso(
+                "Uma atualização estará disponível ao fechar todas as janelas do aplicativo e abrir novamente. Guarde seu rascunho antes.",
+              );
+          }
+          r.addEventListener("updatefound", () => {
+            const w = r.installing;
+            w?.addEventListener("statechange", () => {
+              if (vivo && w.state === "installed" && navigator.serviceWorker.controller)
+                setAviso(
+                  "Nova versão pronta. Guarde o rascunho e feche todas as janelas do aplicativo para atualizar.",
+                );
+            });
+          });
+          void r.update().catch(() => {});
+        })
+        .catch(() => {
+          if (vivo)
+            setAviso("Não foi possível preparar o acesso sem internet. Confira a conexão e recarregue esta página.");
+        });
+    }
+    return () => {
+      vivo = false;
+      window.removeEventListener("beforeinstallprompt", instalar);
+      window.removeEventListener("appinstalled", concluiu);
+      window.removeEventListener("online", rede);
+      window.removeEventListener("offline", rede);
+    };
+  }, []);
+  return (
+    <aside className="pwa-painel" aria-label="Aplicativo no celular e tablet">
+      <h2>Casa Nova no seu aparelho</h2>
+      <p role="status">
+        {online
+          ? "Conectado. As gravações no CRM exigem conexão."
+          : "Sem conexão. Guarde o rascunho protegido; não tente salvar no CRM até a conexão voltar."}{" "}
+        {pronto ? "Área offline preparada neste navegador." : "Abra conectado para preparar a área offline."}
+      </p>
+      {!instalado && (
+        <>
+          {pedido && (
+            <button
+              type="button"
+              onClick={async () => {
+                await pedido.prompt();
+                const escolha = await pedido.userChoice;
+                setPedido(null);
+                setAviso(
+                  escolha.outcome === "accepted"
+                    ? "Instalação solicitada."
+                    : "Você pode instalar depois pelo menu do navegador.",
+                );
+              }}
+            >
+              Instalar aplicativo Casa Nova
+            </button>
+          )}
+          <details>
+            <summary>Como instalar no iPad, iPhone e Android</summary>
+            <p>
+              No iPad/iPhone, abra este endereço no Safari, toque em Compartilhar e em Adicionar à Tela de Início;
+              mantenha Abrir como App quando disponível. No Android, abra no Chrome e use Instalar aplicativo ou
+              Adicionar à tela inicial no menu. Se estiver dentro do WhatsApp, abra primeiro no navegador.
+            </p>
+            <p>
+              Depois de instalar, entre novamente pelo ícone. A sessão do navegador pode ser separada da sessão do
+              aplicativo.
+            </p>
+          </details>
+        </>
+      )}
+      {aviso && <p role="status">{aviso}</p>}
+      <a href="/campo-offline.html">Área de campo sem internet</a>
+    </aside>
+  );
+}
