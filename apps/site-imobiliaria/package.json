@@ -9,7 +9,7 @@
     "build": "node scripts/preparar-ocr.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src/painel/gestao/operacao.test.ts src/portal/moeda.test.ts src/lib/comparacao.test.ts src/lib/videos.test.ts src/lib/importar-ficha.test.ts src/lib/perfil-comparacao.test.ts src/plataforma/grafo-demanda.test.ts src/plataforma/prioridades-operacao.test.ts src/lib/estudio-padrao.test.ts src/lib/estudio-gpu.test.ts src/pwa/rascunhos.test.ts src/pwa/politica-cache.test.ts src/lib/ajustar-foto.test.ts src/lib/central-corretor.test.ts"
+    "test": "vitest run src/painel/gestao/operacao.test.ts src/portal/moeda.test.ts src/lib/comparacao.test.ts src/lib/videos.test.ts src/lib/importar-ficha.test.ts src/lib/perfil-comparacao.test.ts src/plataforma/grafo-demanda.test.ts src/plataforma/prioridades-operacao.test.ts src/lib/estudio-padrao.test.ts src/lib/estudio-gpu.test.ts src/pwa/rascunhos.test.ts src/pwa/politica-cache.test.ts src/lib/ajustar-foto.test.ts src/lib/central-corretor.test.ts src/plataforma/navegacao.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",
