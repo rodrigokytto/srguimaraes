@@ -75,4 +75,4 @@ export async function conferirArquivoColeta(arquivo: File, aceitarTexto = false)
     URL.revokeObjectURL(url);
   }
 }
-export type DocumentoParaFicha = { arquivo: File; coleta: ColetaDocumento };
+export type DocumentoParaFicha = { arquivo: File; coleta: ColetaDocumento; adicionais?: { arquivo: File; coleta: ColetaDocumento }[] };

@@ -62,18 +62,27 @@ function Formulario({
   const [cadastro, setCadastro] = useState({ nome: "", telefone: "", email: "" }),
     [sugerido, setSugerido] = useState<ReturnType<typeof extrairCadastroDocumento> | null>(null),
     [leitura, setLeitura] = useState("");
-  async function digitalizar(arquivo: File, coleta: DadosColeta) {
+  const paginas = useRef(new Map<File, { texto: string; documento: DocumentoParaFicha }>());
+  const controleLeitura = useRef<AbortController | null>(null);
+  async function digitalizar(arquivo: File, coleta: DadosColeta, leitura?: File, adicionar = false) {
     if (ocupado) return;
     setOcupado(true);
     setErro("");
     try {
-      const texto = await lerArquivoFicha(arquivo, setLeitura);
+      controleLeitura.current = new AbortController();
+      const trecho = await lerArquivoFicha(leitura ?? arquivo, setLeitura, controleLeitura.current.signal);
+      if (!adicionar && !leitura) paginas.current.clear();
+      paginas.current.set(arquivo, { texto: trecho, documento: { arquivo, coleta } });
+      const texto = Array.from(paginas.current.values(), (p) => p.texto).join("\n\n");
+      const originais = Array.from(paginas.current.values(), (p) => p.documento);
       setSugerido(extrairCadastroDocumento(texto));
-      setDocumentoLido({ arquivo, coleta });
+      setDocumentoLido({ ...originais[0]!, adicionais: originais.slice(1) });
       setLeitura("Leitura concluída. Confira os dados antes de aplicar.");
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível ler o documento.");
+      if (controleLeitura.current?.signal.aborted) throw e;
     } finally {
+      controleLeitura.current = null;
       setOcupado(false);
     }
   }
@@ -135,10 +144,22 @@ function Formulario({
           });
         }}
       />
+      {ocupado && controleLeitura.current && (
+        <button type="button" onClick={() => controleLeitura.current?.abort()}>
+          Cancelar leitura
+        </button>
+      )}
+      {documentoLido && (
+        <p>
+          {1 + (documentoLido.adicionais?.length ?? 0)} original(is) preparado(s) na memória. Serão oferecidos para
+          anexar à ficha após o cadastro.
+        </p>
+      )}
       <fieldset disabled={ocupado}>
         <legend>Digitalizar dados do cliente</legend>
         <ColetaDocumento
           ocupado={ocupado}
+          leituraEmLote
           rotuloCamera="Fotografar identificação do cliente"
           rotuloArquivo="Importar documento do cliente"
           aoSelecionar={digitalizar}

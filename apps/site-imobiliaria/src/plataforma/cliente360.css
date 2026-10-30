@@ -684,3 +684,15 @@
   padding: 0.6rem 0;
   cursor: pointer;
 }
+
+.ficha-etapas { scroll-margin-top: 24px; min-width: 0; }
+.ficha-etapas [hidden] { display: none !important; }
+.ficha-etapas nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.ficha-etapas nav button { flex: 1 1 160px; white-space: normal; }
+.ficha-etapas [aria-current="step"] { border: 2px solid #14735c; font-weight: 700; }
+.foto-documento figure { margin: 12px 0; }
+.foto-documento label { display: grid; gap: 8px; margin: 12px 0; }
+@media (min-width: 1000px) {
+ .ficha-etapas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
+ .ficha-etapas-layout aside { position: sticky; top: 16px; margin-top: 0; }
+}

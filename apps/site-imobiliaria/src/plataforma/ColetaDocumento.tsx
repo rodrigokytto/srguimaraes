@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import FotoDocumento from "./FotoDocumento";
 import "./ColetaDocumento.css";
 import {
   conferirArquivoColeta,
@@ -11,12 +12,14 @@ export default function ColetaDocumento({
   rotuloCamera = "Fotografar documento",
   ocupado = false,
   aceitarTexto = false,
+  leituraEmLote = false,
 }: {
-  aoSelecionar: (arquivo: File, coleta: DadosColeta) => Promise<void> | void;
+  aoSelecionar: (arquivo: File, coleta: DadosColeta, leitura?: File, adicionar?: boolean) => Promise<void> | void;
   rotuloArquivo?: string;
   rotuloCamera?: string;
   ocupado?: boolean;
   aceitarTexto?: boolean;
+  leituraEmLote?: boolean;
 }) {
   const id = useId(),
     avisoErro = useRef<HTMLParagraphElement>(null);
@@ -24,6 +27,8 @@ export default function ColetaDocumento({
     [buscando, setBuscando] = useState(false),
     [erro, setErro] = useState(""),
     [aviso, setAviso] = useState("");
+  const [foto, setFoto] = useState<{ arquivo: File; coleta: DadosColeta } | null>(null),
+    [lote, setLote] = useState(false);
   useEffect(() => {
     if (erro) avisoErro.current?.focus();
   }, [erro]);
@@ -39,7 +44,7 @@ export default function ColetaDocumento({
       setBuscando(false);
     }
   }
-  async function selecionar(arquivo: File, origem: DadosColeta["origem"]) {
+  async function selecionar(arquivo: File, origem: DadosColeta["origem"], adicionar = false) {
     setErro("");
     setAviso("");
     try {
@@ -50,10 +55,14 @@ export default function ColetaDocumento({
         setAviso(
           "A imagem pode estar escura, clara ou sem contraste. Confira a leitura e prefira fotografar novamente; ela não será aprovada automaticamente.",
         );
-      await aoSelecionar(arquivo, { origem, localizacao, ...(imagem ? { imagem } : {}) });
+      const coleta = { origem, localizacao, ...(imagem ? { imagem } : {}) };
+      if (leituraEmLote) setFoto(imagem ? { arquivo, coleta } : null);
+      await aoSelecionar(arquivo, coleta, undefined, adicionar);
       setLocalizacao(null);
+      return true;
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível conferir o documento.");
+      return false;
     }
   }
   return (
@@ -83,7 +92,7 @@ export default function ColetaDocumento({
             aria-describedby={`${id}-orientacao`}
             accept="image/jpeg,image/png"
             capture="environment"
-            disabled={ocupado || buscando || !localizacao}
+            disabled={ocupado || buscando || lote || !localizacao}
             onChange={(e) => {
               const a = e.target.files?.[0];
               if (a) void selecionar(a, "camera");
@@ -96,13 +105,32 @@ export default function ColetaDocumento({
           <input
             type="file"
             name="arquivo_importado"
+            multiple={leituraEmLote}
             aria-describedby={`${id}-orientacao`}
             accept={aceitarTexto ? ".pdf,.jpg,.jpeg,.png,.txt,.json" : ".pdf,.jpg,.jpeg,.png"}
-            disabled={ocupado || buscando || !localizacao}
+            disabled={ocupado || buscando || lote || !localizacao}
             onChange={(e) => {
-              const a = e.target.files?.[0];
-              if (a) void selecionar(a, "arquivo");
+              const arquivos = Array.from(e.target.files ?? []);
               e.target.value = "";
+              if (arquivos.length > 1 && arquivos.some((a) => /\.(json|txt)$/i.test(a.name))) {
+                setErro(
+                  "Importe TXT/JSON separadamente. Para leitura de várias páginas, use imagens ou PDFs do mesmo cliente.",
+                );
+                return;
+              }
+              if (arquivos.length > 5 || arquivos.reduce((n, a) => n + a.size, 0) > 24 * 1024 * 1024) {
+                setErro("Selecione até cinco páginas/arquivos do mesmo cliente, com no máximo 24 MB no conjunto.");
+                return;
+              }
+              void (async () => {
+                setLote(true);
+                try {
+                  for (let i = 0; i < arquivos.length; i++)
+                    if (!(await selecionar(arquivos[i]!, "arquivo", i > 0))) break;
+                } finally {
+                  setLote(false);
+                }
+              })();
             }}
           />
         </label>
@@ -111,6 +139,26 @@ export default function ColetaDocumento({
         Use boa luz, mantenha o documento inteiro e evite reflexos. O arquivo e a leitura precisam ser conferidos.
         Nenhum documento é aprovado apenas pela câmera ou pelo GPS.
       </p>
+      {leituraEmLote && (
+        <p>
+          Selecione até cinco arquivos do mesmo cliente (24 MB no conjunto, até 8 MB por arquivo). Confira cada página.
+          Para outro cliente, inicie um novo cadastro.
+        </p>
+      )}
+      {foto && leituraEmLote && (
+        <FotoDocumento
+          key={foto.arquivo.name + foto.arquivo.lastModified}
+          original={foto.arquivo}
+          ocupado={ocupado || lote}
+          aoLer={async (leitura) => {
+            try {
+              await aoSelecionar(foto.arquivo, foto.coleta, leitura, true);
+            } catch (e) {
+              setErro(e instanceof Error ? e.message : "Não foi possível repetir a leitura.");
+            }
+          }}
+        />
+      )}
       {aviso && <p role="status">{aviso}</p>}
       {erro && (
         <p role="alert" ref={avisoErro} tabIndex={-1}>
