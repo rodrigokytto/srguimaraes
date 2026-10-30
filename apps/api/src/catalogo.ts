@@ -88,6 +88,7 @@ import { FONTES_TGA_SOLICITADAS } from "./fontes-tga-catalogo.ts";
 import { criarLimiteDescoberta } from "./limite-descoberta.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
+import { criarFonteMunicipiosComplementacao } from "./municipios-complementacao.ts";
 import { configurarNegocios } from "./negocios-config.ts";
 import {
   anunciosAcervo,
@@ -1121,6 +1122,7 @@ export const credito = criarModuloCredito({
 export const pessoas = criarModuloPessoas({
   armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
   exemplo: process.env.NODE_ENV !== "production" && process.env.PESSOAS_EXEMPLO !== "0",
+  municipiosReferencia: criarFonteMunicipiosComplementacao(requisitadorPublico(process.env.IBGE_GATEWAY_URL)),
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */

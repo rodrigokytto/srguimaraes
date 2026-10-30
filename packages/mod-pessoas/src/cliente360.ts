@@ -15,6 +15,12 @@ import {
   qualidadeCadastro,
 } from "./agrupamento.ts";
 import type { ArmazemPessoas, TransacaoPessoas } from "./armazem.ts";
+import {
+  CAMPOS_COMPLEMENTACAO,
+  type CatalogoMunicipios,
+  diagnosticarComplementacao,
+  sugerirMunicipios,
+} from "./complementacao.ts";
 import { analisarEmail, normalizarTelefone } from "./contatos.ts";
 import { normalizarDocumento, somenteDigitos } from "./documentos.ts";
 import { chaveEndereco, type Endereco } from "./endereco.ts";
@@ -1409,6 +1415,70 @@ export class ServicoCliente360 {
           a: this.resumoRegistro(a!, opcoes.completo),
           b: this.resumoRegistro(b!, opcoes.completo),
         }));
+    });
+  }
+
+  async diagnosticoComplementacao(tenantId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoas = await tx.listar<Pessoa360>("pessoa", { status: "ativa" });
+      const registros = (await tx.listar<RegistroFonte>("registro_fonte")).filter(
+        (r) => !r.anonimizadoEm && r.pessoaId,
+      );
+      const porPessoa = new Map<string, RegistroFonte[]>();
+      for (const r of registros) {
+        const grupo = porPessoa.get(r.pessoaId!) ?? [];
+        grupo.push(r);
+        porPessoa.set(r.pessoaId!, grupo);
+      }
+      const ativas = pessoas.filter((p) => porPessoa.has(p.id));
+      const idsAtivos = new Set(ativas.map((p) => p.id));
+      const lacunas = CAMPOS_COMPLEMENTACAO.map((c) => ({
+        ...c,
+        pessoas: 0,
+        aplicaveis: c.campo === "nascimento" ? ativas.filter((p) => p.tipo === "PF").length : ativas.length,
+      }));
+      let comLacunas = 0,
+        comConflitos = 0,
+        operacionaisUisa = 0;
+      for (const p of ativas) {
+        const d = diagnosticarComplementacao(p, porPessoa.get(p.id)!);
+        if (d.ausentes.length) comLacunas++;
+        if (d.conflitos.length) comConflitos++;
+        if (d.operacionalUisa) operacionaisUisa++;
+        for (const l of lacunas) if (d.ausentes.includes(l.campo)) l.pessoas++;
+      }
+      return {
+        pessoas: ativas.length,
+        cadastros: registros.filter((r) => idsAtivos.has(r.pessoaId!)).length,
+        comLacunas,
+        comConflitos,
+        operacionaisUisa,
+        lacunas,
+        calculadoEm: this.agora().toISOString(),
+      };
+    });
+  }
+
+  async complementacaoPerfil(
+    tenantId: string,
+    pessoaIdPedido: string,
+    autor: string,
+    catalogo: CatalogoMunicipios | null,
+  ) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0]!;
+      const registros = pessoa.status === "ativa" ? await tx.listar<RegistroFonte>("registro_fonte", { pessoaId }) : [];
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      return {
+        ...diagnosticarComplementacao(pessoa, registros),
+        pessoaId,
+        sugestoes: sugerirMunicipios(registros, catalogo?.municipios ?? []),
+        fonte: catalogo
+          ? { nome: "IBGE · municípios de Mato Grosso", url: catalogo.url, coletadoEm: catalogo.coletadoEm }
+          : null,
+        estadoFonte: catalogo ? ("disponivel" as const) : ("indisponivel" as const),
+      };
     });
   }
 

@@ -204,6 +204,18 @@
   gap: 20px;
   min-width: 0;
 }
+.c360-completar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+.c360-completar-acoes button,
+.c360 [aria-label="Conferência de complemento do perfil"] button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
 .c360-grade > .grupo-erro,
 .c360-grade > .c360-ok,
 .c360-largo {

@@ -20,6 +20,7 @@ const FilaCrm360 = lazy(() => import("./FilaCrm360"));
 const NovoCliente360 = lazy(() => import("./NovoCliente360"));
 const FichaCliente360 = lazy(() => import("./FichaCliente360"));
 const CadastroInicial = lazy(() => import("./CadastroInicial"));
+const Complementacao360 = lazy(() => import("./Complementacao360"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
 const BASE = "/plataforma/cliente-360";
@@ -155,11 +156,12 @@ function Chip({ children, tom }: { children: ReactNode; tom?: string }) {
 }
 
 export default function Clientes360({ tela }: { tela: Tela }) {
+  const [complementar, setComplementar] = useState(false);
   const [originalPendente, setOriginalPendente] = useState<{ pessoaId: string; documento: DocumentoParaFicha } | null>(
     null,
   );
   useArquivoPendente(!!originalPendente);
-  const resumo = useCarregar(async () => api.pessoas.clientes.resumo.query(), []);
+  const resumo = useCarregar(async () => api.pessoas.clientes.resumo.query(), [tela]);
   if (resumo.erro) return <Erro mensagem={resumo.erro} tentar={resumo.recarregar} />;
   if (!resumo.dados) return <Carregando texto="Carregando o Cliente 360…" />;
   const r = resumo.dados;
@@ -197,6 +199,29 @@ export default function Clientes360({ tela }: { tela: Tela }) {
         <NavLink to={`${BASE}/revisao`}>Fila de revisão</NavLink>
         <NavLink to={`${BASE}/segmentos`}>Segmentos</NavLink>
       </nav>
+      <div className="c360-completar-acoes">
+        <button type="button" className="plat-botao" disabled={resumo.carregando} onClick={resumo.recarregar}>
+          Atualizar indicadores
+        </button>
+        {r.dadosCompletos && (
+          <button
+            type="button"
+            className="plat-botao"
+            aria-expanded={complementar}
+            aria-controls="c360-complementacao"
+            onClick={() => setComplementar((v) => !v)}
+          >
+            Completar perfis
+          </button>
+        )}
+      </div>
+      {r.dadosCompletos && complementar && (
+        <div id="c360-complementacao">
+          <Suspense fallback={<Carregando texto="Abrindo diagnóstico…" />}>
+            <Complementacao360 />
+          </Suspense>
+        </div>
+      )}
       {tela === "inicial" && (
         <Suspense fallback={<Carregando texto="Abrindo cadastro inicial…" />}>
           <CadastroInicial />
@@ -480,6 +505,7 @@ function Origem({ empresa, sistema }: { empresa: string; sistema: string }) {
 }
 
 function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
+  const [conferirComplemento, setConferirComplemento] = useState(false);
   const acao = useAcao();
   const [separar, setSeparar] = useState<string[]>([]);
   const [motivo, setMotivo] = useState("");
@@ -525,6 +551,25 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
   return (
     <div className="c360-grade">
       {acao.avisos}
+      {p.dadosCompletos && p.pessoa.status === "ativa" && (
+        <article className="grupo-cartao">
+          <h3>Complementação cadastral</h3>
+          <p>Compare o que falta nas fontes existentes e consulte a referência pública de municípios.</p>
+          <button
+            type="button"
+            className="plat-botao"
+            aria-expanded={conferirComplemento}
+            onClick={() => setConferirComplemento((v) => !v)}
+          >
+            Conferir complemento do perfil
+          </button>
+          {conferirComplemento && (
+            <Suspense fallback={<Carregando texto="Abrindo conferência…" />}>
+              <Complementacao360 pessoaId={p.pessoa.id} />
+            </Suspense>
+          )}
+        </article>
+      )}
       <article className="grupo-cartao">
         <h3>Dados consolidados e origem</h3>
         <dl className="c360-campos">
