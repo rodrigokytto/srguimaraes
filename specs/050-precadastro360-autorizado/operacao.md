@@ -58,4 +58,17 @@ Nova rota: /plataforma/cliente-360/pre-cadastros. Ainda não publicada no endere
 - Dois cenários específicos e dez jornadas compiladas com banco real aprovados após o modo essencial; verificação completa também aprovada.
 - Durante a conferência, a publicação paralela promoveu casanova-teste-pwa-c9a5920c a 100%. Ela foi preservada. Antes de qualquer promoção, conciliar a base da entrega com a revisão que estiver efetivamente em produção e respeitar a revisão independente.
 
-Não promover uma imagem anterior sobre a produção atual. Conferência encontrou tráfego na revisão casanova-teste-prospeccao-9c073ff e template mais recente casanova-teste-menu-d00445e; a publicação requer conciliação e homologação da versão consolidada.
+## Publicação consolidada concluída
+
+- Solicitação do responsável: publicar a experiência homologada em produção. Nenhum merge do próprio PR.
+- Código publicado: 6b5dd25827692b2d2b3e46d2d091d75a9db1c630, contendo como ancestral o PWA c9a5920c que estava em produção.
+- Consolidação preserva rascunhos cifrados, instalação móvel, Estúdio e conexões sociais por empresa. Inclui correção comprovada por teste na leitura de HTML malformado de paginação de concorrentes.
+- CI 41091839406, Qualidade 41091839680 e Segurança 41091839705: SUCCESS no código publicado.
+- Revisão consultiva Vertex 41091834639: SUCCESS na segunda tentativa após HTTP 429; cobertura parcial de 209/672 arquivos. Hipóteses conferidas no backend e testes; correção confirmada incorporada. Não representa auditoria completa ou aprovação automática.
+- Build 70a195f7-794f-4649-834e-a81c522197b6: SUCCESS. Imagem us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-producao@sha256:a17173a1be9cb3e6572c28a8ca312ffd00b20dc27098e13379d4e3bedc1a4432.
+- Revisão casanova-teste-precad-6b5dd25 publicada com 100% do tráfego, por troca mínima de revisão e etag. As 53 candidatas foram preservadas.
+- Reversão disponível: casanova-teste-pwa-c9a5920c. Backup 1793376887869: SUCCESSFUL. Sem migration, alteração de credenciais, IAM ou esquema nesta entrega.
+- Endereço definitivo: https://casanova.kytto.com.br/plataforma/cliente-360/pre-cadastros . Conferência autenticada concluída: empresa Casa Nova, fila real sem cadastros próprios, cadastro essencial, rascunho protegido e documentação opcional. Nenhum registro fictício criado em produção.
+- Prontidão persistente 200; manifesto application/manifest+json 200; consulta anônima ao pré-cadastro 401. Agenda diária confirmada ENABLED às 04h30 America/Cuiaba.
+- Evidências e triagem das recomendações preexistentes: entregas/precadastro360-prd-20261030 no workspace do responsável. As recomendações de acompanhamento não foram declaradas todas corrigidas.
+- As imagens intermediárias deste histórico não devem ser promovidas sobre a versão publicada. Uma futura reversão exige conferência do tráfego atual pelo roteiro de revisão exata.
