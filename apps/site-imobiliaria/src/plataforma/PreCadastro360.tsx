@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import "./grupo.css";
 
 const moeda = (v: number | undefined) =>
   v == null ? "Não informado" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -14,13 +15,15 @@ export default function PreCadastro360() {
   if (!empresas.dados) return <Carregando />;
   const atual = empresa || empresas.dados[0]?.id;
   return (
-    <main className="grupo-pagina">
+    <section className="grupo-pagina" aria-label="Pré-cadastro 360">
       <h1>Pré-cadastro 360</h1>
       <p>
         Formulários próprios e CRM reunidos para conferir o perfil e registrar o interesse declarado. Dados de mercado
         são contexto regional e não compõem o patrimônio da pessoa.
       </p>
-      <Link to="/plataforma/cliente-360">Cliente 360 e esteira de atendimento</Link>
+      <p>
+        <Link to="/plataforma/cliente-360">Cliente 360 e esteira de atendimento</Link>
+      </p>
       <label>
         Empresa{" "}
         <select value={atual ?? ""} onChange={(e) => setEmpresa(e.target.value)}>
@@ -32,7 +35,7 @@ export default function PreCadastro360() {
         </select>
       </label>
       {atual ? <Fila key={atual} empresaId={atual} /> : <p>Nenhuma empresa disponível.</p>}
-    </main>
+    </section>
   );
 }
 
