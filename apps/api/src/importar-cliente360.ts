@@ -1,6 +1,8 @@
 /**
- * Carga em lote no Cliente 360 a partir de um arquivo JSONL (um cadastro por linha).
+ * Carga em lote a partir de um arquivo JSONL (um registro por linha).
  *
+ *   IMPORTACAO_TIPO          "cadastros" (padrão: Cliente 360) ou "vinculos" (vínculo empregatício na mesa de crédito;
+ *                            exige os cadastros da mesma origem já importados)
  *   IMPORTACAO_DATABASE_URL  conexão com o banco da plataforma (papel de runtime, sujeito ao RLS)
  *   IMPORTACAO_TENANT_ID     tenant de destino (UUID)
  *   IMPORTACAO_ARQUIVO       caminho do arquivo .jsonl
@@ -10,8 +12,10 @@
  *
  * Imprime só contagens e números de linha: nunca conexão, credencial ou dado de pessoa.
  */
-import { conectar } from "@plataforma/db";
+import { conectar, RegistrosPostgres } from "@plataforma/db";
+import { ArmazemPessoasPostgres, ServicoCliente360 } from "@plataforma/mod-pessoas";
 import { executarImportacao, lerArquivoJsonl, type ModoImportacao } from "./importacao-cliente360.ts";
+import { importarVinculos } from "./importacao-vinculos.ts";
 
 /** Erro de configuração: a mensagem é segura de exibir (não cita conexão nem dado de pessoa). */
 class ErroConfiguracao extends Error {}
@@ -24,6 +28,9 @@ function configuracao() {
   const arquivo = process.env.IMPORTACAO_ARQUIVO;
   const modo = (process.env.IMPORTACAO_MODO ?? "simular") as ModoImportacao;
   const autor = process.env.IMPORTACAO_AUTOR?.trim();
+  const tipo = process.env.IMPORTACAO_TIPO ?? "cadastros";
+  if (tipo !== "cadastros" && tipo !== "vinculos")
+    throw new ErroConfiguracao('IMPORTACAO_TIPO deve ser "cadastros" ou "vinculos".');
   if (!url || !arquivo) throw new ErroConfiguracao("Informe IMPORTACAO_DATABASE_URL e IMPORTACAO_ARQUIVO.");
   if (!tenantId || !UUID.test(tenantId) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(tenantId))
     throw new ErroConfiguracao("IMPORTACAO_TENANT_ID precisa ser o UUID real do tenant.");
@@ -32,7 +39,7 @@ function configuracao() {
   if (modo === "gravar" && process.env.IMPORTACAO_CONFIRMADA !== "1")
     throw new ErroConfiguracao("Gravação exige IMPORTACAO_CONFIRMADA=1.");
   if (!autor || autor.length < 3) throw new ErroConfiguracao("Informe IMPORTACAO_AUTOR (quem responde pela carga).");
-  return { url, tenantId, arquivo, modo, autor: `importacao:${autor}` };
+  return { url, tenantId, arquivo, modo, tipo, autor: `importacao:${autor}` };
 }
 
 let pool: ReturnType<typeof conectar>["pool"] | undefined;
@@ -42,21 +49,39 @@ try {
   pool = conexao.pool;
   const linhas = lerArquivoJsonl(cfg.arquivo);
   const inicio = Date.now();
-  const resultado = await executarImportacao({
-    banco: conexao.banco,
-    tenantId: cfg.tenantId,
-    linhas,
-    modo: cfg.modo,
-    autor: cfg.autor,
-    aoProgredir: (r) =>
-      console.error(
-        JSON.stringify({
-          progresso: { linhas: r.linhas, gravados: r.gravados, segundos: (Date.now() - inicio) / 1000 },
-        }),
+  const progresso = (r: { linhas: number; gravados: number }) =>
+    console.error(
+      JSON.stringify({ progresso: { linhas: r.linhas, gravados: r.gravados, segundos: (Date.now() - inicio) / 1000 } }),
+    );
+  if (cfg.tipo === "vinculos") {
+    const resumo = await importarVinculos({
+      pessoas: new ServicoCliente360({ armazem: new ArmazemPessoasPostgres(conexao.banco) }),
+      credito: new RegistrosPostgres(conexao.banco, "credito"),
+      tenantId: cfg.tenantId,
+      linhas,
+      modo: cfg.modo,
+      aoProgredir: progresso,
+    });
+    console.log(
+      JSON.stringify(
+        { ok: true, tipo: "vinculos", modo: cfg.modo, segundos: (Date.now() - inicio) / 1000, resumo },
+        null,
+        2,
       ),
-  });
-  console.log(JSON.stringify({ ok: true, segundos: (Date.now() - inicio) / 1000, ...resultado }, null, 2));
-  if (resultado.modo === "simular") console.error("SIMULAÇÃO: nada foi gravado.");
+    );
+    if (cfg.modo === "simular") console.error("SIMULAÇÃO: nada foi gravado.");
+  } else {
+    const resultado = await executarImportacao({
+      banco: conexao.banco,
+      tenantId: cfg.tenantId,
+      linhas,
+      modo: cfg.modo,
+      autor: cfg.autor,
+      aoProgredir: progresso,
+    });
+    console.log(JSON.stringify({ ok: true, segundos: (Date.now() - inicio) / 1000, ...resultado }, null, 2));
+    if (resultado.modo === "simular") console.error("SIMULAÇÃO: nada foi gravado.");
+  }
 } catch (erro) {
   // A mensagem de erro do driver pode citar a conexão: só o nome e um texto genérico saem daqui.
   const nome = erro instanceof ErroConfiguracao ? "configuracao" : erro instanceof Error ? erro.name : "Erro";

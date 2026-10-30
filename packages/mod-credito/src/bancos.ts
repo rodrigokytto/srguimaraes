@@ -84,15 +84,16 @@ export function bancosPadrao(env: Record<string, string | undefined> = {}): Adap
   );
 }
 
-// ---------- Consultas (SCR, birô, Open Finance) ----------
+// ---------- Consultas (SCR, birô, Open Finance, vínculo empregatício) ----------
 
-export const TIPOS_CONSULTA = ["scr", "biro", "open_finance"] as const;
+export const TIPOS_CONSULTA = ["scr", "biro", "open_finance", "vinculo_empregaticio"] as const;
 export type TipoConsulta = (typeof TIPOS_CONSULTA)[number];
 /** Finalidade de consentimento exigida em core.consentimentos antes de cada consulta. */
 export const FINALIDADE_CONSULTA = {
   scr: "analise_credito",
   biro: "analise_credito",
   open_finance: "open_finance",
+  vinculo_empregaticio: "analise_credito",
 } as const satisfies Record<TipoConsulta, "analise_credito" | "open_finance">;
 
 /** Fonte de consulta (birô via contrato, SCR via IF parceira, Open Finance via receptora). Nenhuma ligada nesta versão. */
