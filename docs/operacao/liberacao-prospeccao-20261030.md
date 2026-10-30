@@ -1,6 +1,40 @@
-# Liberação da prospecção de empresas — 30/10/2026
+# Liberação consolidada da prospecção — 30/10/2026
 
-A revisão `casanova-teste-prospeccao-219c447` está em 100% do tráfego do serviço `casanova-teste`, no projeto `avd-uisa-sistema-vision`, região `us-central1`. O domínio principal foi conferido com a sessão da equipe.
+A revisão `casanova-teste-prospeccao-4c9a06d` foi promovida por etag e está em 100% do tráfego. Operação concluída e saúde do domínio principal confirmadas em 30/10/2026 às 18:43:41 UTC (15:43:41 de Brasília). Banco persistente e 15 módulos responderam HTTP200. A candidata autenticada foi conferida antes da promoção; a última conferência privada no domínio principal aguarda o login solicitado ao usuário, porque a aba atual exibiu o formulário de entrada.
+
+- Link principal: https://nossacasa.kytto.com.br/plataforma?locale=pt-BR
+- Fonte da imagem: `4c9a06df125cc2018beb455020703642cd53db69`.
+- Digest: `sha256:6ffaa902a5a4565ea364d66dfd640bb13694f8391ef7d35f09c9cfe45908bd2e`.
+- Build: `dfe69428-60a2-4236-b6bb-c23fe0fd68bf`, SUCCESS; smoke, SBOM e zero HIGH/CRITICAL corrigíveis no Trivy.
+- Backup final: `1793385028544`, SUCCESSFUL, mesmo `casanova-pg`, 18:30:28–18:31:09 UTC.
+- Reversão imediata: `casanova-teste-jornada-be971d8b`. Trocar somente tráfego; não restaurar banco automaticamente.
+- Operação: `418c20ff-7b02-4890-8b0f-52b33c8a3a8e`. Preservadas 54 tags, sem atualização forçada.
+- PR74 permanece aberto para aprovação humana; agente não aprova nem faz merge.
+
+## Resultado e preservação
+
+A retomada real acrescentou 2.048 estabelecimentos: total de 2.560, cinco páginas e competência 2026-10. O grafo atualizou na rodada; o CRM recebeu 1.256 sinais de empresas ativas para qualificação. Cobertura parcial com cursor persistente; nenhum cadastro de pessoa ou mensagem foi criado por essa coleta. O agente habilitado retoma diariamente pela agenda existente; demais integrações continuam dependentes de suas próprias confirmações e credenciais.
+
+Preservados main `92fce873`, dossiê d3f11451, Estúdio `2e93857e`, PWA c9a5920c, pré-cadastro `6b5dd25` e Jornada publicada be971d8b. Incorporados os sete cartórios do PR78 e correções de tablet/Safari: menu de toque, navegação por painel, foco, filtros e controles de 48 px. O catálogo de cartórios não é conexão ao acervo nem lista de compradores. Numeração preservada: último 2682, próximo previsto 2683.
+
+## Verificação
+
+- Oito controles remotos da fonte `4c9a06d` aprovados: CI `41103249568`, qualidade `41103249756`, segurança `41103250149`, revisor `41103247503`.
+- Verificação local: 40 tarefas, arquitetura com 866 módulos/2.970 dependências e licenças em 20 workspaces.
+- Produção local com PostgreSQL real: 124 aprovados e 4 opcionais ignorados; runtime restrito sem DDL e configuração preservada.
+- PWA: 110 aprovados no CI, em cinco perfis Android/iOS/tablets. Não equivale a teste físico de câmera, GPS ou certificado.
+- Sequência adicional local: 18 gerais, 100 portal (2 opcionais ignorados), 18 negócios, 4 dossiê, 4 prospecção, 18 dispositivos; 6 travas de publicação. Sem falhas.
+- Vídeo confere sessão/permissão/empresa/autoria antes do parser; verificação pública de PDF aplica cota antes de ler o corpo. Red/green e 9 testes direcionados aprovados; candidata recusou PUT sem sessão antes do parser.
+
+O revisor foi retomado após dois HTTP429, sem ampliar orçamento/modelo. A primeira máquina do E2E não iniciou etapas; apenas o job não aprovado foi retomado, sem retirar cenários ou ampliar o limite. O parecer final é consultivo (216 de 696 arquivos); hipóteses foram conferidas no código, sem declarar auditoria integral. A cota pública em memória é por instância; não se declara um limite distribuído entre réplicas.
+
+Manifesto, CI, saúde, operação, SBOM, Trivy, saídas e capturas: entrega local `entregas/prospeccao-empresas-tga-20261030/continuacao-parcial`. A documentação posterior não altera arquivos da imagem `4c9a06d`. ICP real, SMTP, antivírus e GPS físico mantêm suas pendências explicitadas; nenhum selo real ou validação documental foi inventado.
+
+## Registro histórico da primeira etapa
+
+### Liberação da prospecção de empresas — 30/10/2026
+
+Na primeira etapa, a revisão `casanova-teste-prospeccao-219c447` ficou em 100% do tráfego do serviço `casanova-teste`, no projeto `avd-uisa-sistema-vision`, região `us-central1`. O domínio principal foi conferido com a sessão da equipe.
 
 - Tela: https://nossacasa.kytto.com.br/plataforma/integracoes#prospeccao
 - Central comercial: https://nossacasa.kytto.com.br/plataforma/negocios
