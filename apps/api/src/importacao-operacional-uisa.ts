@@ -1,7 +1,6 @@
 /** Carga operacional autorizada: cadastro canônico e cópia integral da origem na mesma transação. */
-import { type Banco, comTenant, RegistrosPostgres } from "@plataforma/db";
+import { type Banco, comTenant, RegistrosPostgres, sql } from "@plataforma/db";
 import { ArmazemPessoasPostgres, ServicoCliente360 } from "@plataforma/mod-pessoas";
-import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { prepararColaboradorUisa } from "./importacao-uisa.ts";
 
