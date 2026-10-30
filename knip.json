@@ -10,6 +10,7 @@
         "playwright.conhecimento.config.ts",
         "playwright.negocios.config.ts",
         "playwright.credito.config.ts",
+        "playwright.precadastro.config.ts",
         "e2e/fixtures/bcb-credito.mjs"
       ],
       "ignoreDependencies": ["license-checker-rseidelsohn"],
