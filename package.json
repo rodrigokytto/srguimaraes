@@ -32,7 +32,8 @@
     "e2e:dispositivos": "playwright test --config playwright.dispositivos.config.ts",
     "e2e:estudio": "playwright test --config playwright.estudio.config.ts",
     "e2e:dossie": "playwright test --config playwright.dossie.config.ts",
-    "e2e:prospeccao": "playwright test --config playwright.prospeccao.config.ts"
+    "e2e:prospeccao": "playwright test --config playwright.prospeccao.config.ts",
+    "e2e:pwa": "playwright test --config playwright.pwa.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.2",

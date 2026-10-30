@@ -13,9 +13,11 @@ export interface ColetorDefinido {
 }
 export class ErroColetaAdiada extends Error {
   readonly retomarEm: string;
-  constructor(retomarEm: string) {
+  readonly recebidos: number;
+  constructor(retomarEm: string, recebidos = 0) {
     super("Fonte solicitou aguardar antes de nova tentativa.");
     this.retomarEm = retomarEm;
+    this.recebidos = recebidos;
   }
 }
 type Configuracao = { habilitado: boolean; alteradoEm: string; alteradoPor: string };
@@ -194,6 +196,8 @@ export class ControleColetas {
             }
           } catch (erro) {
             estado = "falha";
+            if (erro instanceof ErroColetaAdiada && Number.isSafeInteger(erro.recebidos) && erro.recebidos >= 0)
+              recebidos = erro.recebidos;
             if (
               erro instanceof ErroColetaAdiada &&
               Number.isFinite(Date.parse(erro.retomarEm)) &&

@@ -10,3 +10,5 @@
 - [X] T008 Homologar fonte real, candidata e publicar com backup e manifesto. Revisão 219c447 em 100%; 512 estabelecimentos reais preservados, 248 sinais ativos no CRM e projeção no grafo conferida. Cobertura parcial: a página seguinte respondeu 429 e a retomada respeita a espera da fonte. Ver docs/operacao/liberacao-prospeccao-20261030.md.
 
 Dependências: T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008. Execução sequencial nesta entrega; nenhum subagente solicitado.
+
+- [ ] T009 Correção posterior: projetar páginas válidas mesmo após adiamento da fonte, registrar quantidade parcial e preservar espera entre rodadas. Preservar PWA c9a5920c, validar e publicar nova candidata.

@@ -11,6 +11,12 @@ Acesso: Plataforma → Integrações → Empresas de TGA para qualificação (`/
 7. **Não prospectar** exige motivo e é auditado. A coleta não desfaz a escolha; a Central de negócios deixa de oferecer o sinal na próxima sincronização. Com permissão de grafo, a decisão também atualiza a situação do nó. Use **Reconsiderar prospecção** com motivo para reverter. Não há exclusão física.
 8. Desabilitar pausa próximas rodadas sem apagar dados. Uma execução iniciada pode concluir. HTTP429 e Retry-After geram espera; 403 não é contornado. O último dado válido é preservado, com falha visível. Cursor repetido ou dados incompatíveis interrompem a página sem gravação parcial.
 
+## Rodada parcial e projeção
+
+Se a fonte adiar uma página depois de outras já confirmadas no banco, a rotina tenta projetar os cadastros válidos no grafo antes de devolver a falha. A execução continua marcada como falha, com a quantidade recebida e o horário mínimo de retomada. Isso não transforma uma rodada parcial em coleta concluída. A projeção manual continua exigindo `dados.importar`.
+
+Se a projeção também falhar, a espera da fonte continua valendo; use **Atualizar grafo** depois de resolver a indisponibilidade. Uma tentativa impedida por espera ou concorrência não dispara outra projeção. A atualização de oportunidades da Central de negócios lê o recorte salvo sem consultar a fonte externa nem enviar mensagens.
+
 ## Origem e privacidade
 
 Minha Receita é API comunitária dos dados abertos de CNPJ da Receita, gratuita e sem SLA; busca paginada experimental. Não é endpoint oficial da Receita nem cadastro em tempo real. `/updated` informou `2026-10` na homologação de 29/10/2026. A carga local real trouxe 128 estabelecimentos, 57 ativos, sem persistir QSA, documentos, contatos, capital ou informações de saúde. É amostra, não total da cidade. A implementação aceita CNPJ numérico e alfanumérico validado pelo DV.

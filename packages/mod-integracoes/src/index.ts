@@ -3,7 +3,7 @@ import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router 
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { coberturaTga } from "./cobertura-tga.ts";
-import { type ColetorDefinido, ControleColetas } from "./coletas.ts";
+import { type ColetorDefinido, ControleColetas, ErroColetaAdiada } from "./coletas.ts";
 import { type EmpresaPublica, EmpresasTga } from "./prospeccao.ts";
 
 export type { EmpresaPublica } from "./prospeccao.ts";
@@ -659,6 +659,28 @@ interface Config {
 }
 export function criarModuloIntegracoes(config: Config) {
   const prospeccao = new EmpresasTga(config.repositorio, config.requisitarEmpresas ?? fetch, config.agora);
+  // Uma página confirmada no banco continua útil mesmo quando a fonte adia a seguinte.
+  async function coletarEmpresas(t: string, e: string, ator: string, podeProjetar: boolean) {
+    let recebidos: number;
+    let falha: ErroColetaAdiada | undefined;
+    try {
+      recebidos = await prospeccao.coletar(t, e, ator);
+    } catch (erro) {
+      if (!(erro instanceof ErroColetaAdiada)) throw erro;
+      falha = erro;
+      recebidos = erro.recebidos;
+    }
+    if (podeProjetar && config.projetarEmpresas && (!falha || recebidos > 0)) {
+      try {
+        await config.projetarEmpresas(t, e, (await prospeccao.consultar(t, e)).empresas);
+      } catch (erro) {
+        // Não perder o Retry-After da fonte se a projeção também falhar.
+        throw falha ?? erro;
+      }
+    }
+    if (falha) throw falha;
+    return recebidos;
+  }
   const territorio = new TerritorioTga(config.repositorio, config.requisitarTerritorio ?? fetch, config.agora);
   const coletas: ControleColetas = new ControleColetas(
     config.repositorio,
@@ -671,11 +693,7 @@ export function criarModuloIntegracoes(config: Config) {
         grupo: "publica",
         habilitadoPorPadrao: false,
         rotina: "Diária pela rotina autenticada; até 2.048 registros por rodada, com retomada de páginas",
-        async executar(t, e) {
-          const recebidos = await prospeccao.coletar(t, e, "agendador");
-          if (config.projetarEmpresas) await config.projetarEmpresas(t, e, (await prospeccao.consultar(t, e)).empresas);
-          return recebidos;
-        },
+        executar: (t, e) => coletarEmpresas(t, e, "agendador", true),
       },
       {
         id: "territorio_ibge_tga",
@@ -978,14 +996,8 @@ export function criarModuloIntegracoes(config: Config) {
               message: "Habilite o agente Empresas de TGA na central antes de coletar.",
             });
           try {
-            const recebidos = await prospeccao.coletar(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe");
             const podeProjetar = ctx.permissoes.has("dados.importar") || ctx.permissoes.has("*");
-            if (podeProjetar && config.projetarEmpresas)
-              await config.projetarEmpresas(
-                ctx.tenantId,
-                e.id,
-                (await prospeccao.consultar(ctx.tenantId, e.id)).empresas,
-              );
+            const recebidos = await coletarEmpresas(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", podeProjetar);
             return { recebidos, grafoAtualizado: podeProjetar && !!config.projetarEmpresas };
           } catch {
             throw new TRPCError({

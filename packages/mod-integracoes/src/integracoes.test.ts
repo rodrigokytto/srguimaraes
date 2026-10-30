@@ -269,3 +269,80 @@ it("rotina automática projeta somente empresas do escopo e permite pausar sem a
   await m.coletas.executarAdicionais(T, E, ["empresas_tga"]);
   expect(projetar).toHaveBeenCalledTimes(1);
 });
+
+function rodadaParcial(projetar = vi.fn(async () => {})) {
+  const requisitar = vi.fn<typeof fetch>().mockImplementation(async (u) => {
+    if (String(u).endsWith("/updated")) return Response.json({ message: "2026-10" });
+    if (String(u).includes("cursor=")) return new Response("nao-expor", { status: 429 });
+    return Response.json({
+      data: [
+        {
+          cnpj: "11222333000181",
+          razao_social: "Empresa Fictícia de Teste LTDA",
+          codigo_municipio_ibge: 5107958,
+          municipio: "TANGARA DA SERRA",
+          uf: "MT",
+          cnae_fiscal: 4120400,
+          cnae_fiscal_descricao: "Construção de edifícios",
+          situacao_cadastral: 2,
+          data_inicio_atividade: "2020-01-01",
+          bairro: "CENTRO",
+        },
+      ],
+      cursor: "pagina-seguinte",
+    });
+  });
+  const m = criarModuloIntegracoes({
+    repositorio: new RegistrosMemoria(),
+    resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+    pendenciasFiscal: () => [],
+    feedValido: async () => true,
+    iaConfigurada: false,
+    requisitarEmpresas: requisitar,
+    projetarEmpresas: projetar,
+    agora: () => new Date("2026-10-30T12:00:00Z"),
+  });
+  return { m, requisitar, projetar };
+}
+it("projeta página válida mesmo após 429 e persiste espera no controle automático", async () => {
+  const { m, requisitar, projetar } = rodadaParcial();
+  await m.coletas.alterar(T, E, "empresas_tga", true, "teste", true);
+  const resultado = await m.coletas.executarAdicionais(T, E, ["empresas_tga"]);
+  expect(resultado).toEqual([{ id: "empresas_tga", executado: true, estado: "falha", recebidos: 1 }]);
+  expect(projetar).toHaveBeenCalledOnce();
+  expect(projetar.mock.calls[0]).toMatchObject([T, E, [{ cnpj: "11222333000181" }]]);
+  const fonte = (await m.coletas.listar(T, E)).find((x) => x.id === "empresas_tga");
+  expect(fonte?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 1, retomarEm: "2026-10-30T13:00:00.000Z" });
+  expect(fonte?.ultimaColetaValida).toBeNull();
+  const chamadas = requisitar.mock.calls.length;
+  await m.coletas.executarAdicionais(T, E, ["empresas_tga"]);
+  expect(requisitar).toHaveBeenCalledTimes(chamadas);
+  expect(projetar).toHaveBeenCalledOnce();
+});
+it.each([true, false])(
+  "coleta manual parcial respeita dados.importar=%s e mantém a falha visível",
+  async (podeProjetar) => {
+    const { m, projetar } = rodadaParcial();
+    await m.coletas.alterar(T, E, "empresas_tga", true, "teste", true);
+    const permissoes = ["integracoes.ler", "integracoes.verificar", ...(podeProjetar ? ["dados.importar"] : [])];
+    const api = m.router.createCaller(contexto(permissoes));
+    await expect(api.prospeccao.coletar({ site: "teste", confirmado: true })).rejects.toThrow("não concluída");
+    expect(projetar).toHaveBeenCalledTimes(podeProjetar ? 1 : 0);
+    const salvo = await api.prospeccao.consultar({ site: "teste" });
+    expect(salvo.totalColetado).toBe(1);
+    expect(salvo.cobertura).toMatchObject({ estado: "falha", concluida: false, paginas: 1 });
+    expect(salvo.cobertura.detalhe).toContain("HTTP 429");
+  },
+);
+it("falha no grafo não perde o recuo da fonte nem declara a rodada concluída", async () => {
+  const projetar = vi.fn(async () => {
+    throw Error("falha-interna-nao-expor");
+  });
+  const { m } = rodadaParcial(projetar);
+  await m.coletas.alterar(T, E, "empresas_tga", true, "teste", true);
+  await m.coletas.executarAdicionais(T, E, ["empresas_tga"]);
+  const fonte = (await m.coletas.listar(T, E)).find((x) => x.id === "empresas_tga");
+  expect(projetar).toHaveBeenCalledOnce();
+  expect(fonte?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 1, retomarEm: "2026-10-30T13:00:00.000Z" });
+  expect(JSON.stringify(fonte)).not.toContain("falha-interna-nao-expor");
+});

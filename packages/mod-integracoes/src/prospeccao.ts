@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { ErroColetaAdiada } from "./coletas.ts";
 
 const ORIGEM = "https://minhareceita.org/";
 const texto = z.string().trim().max(200);
@@ -247,6 +248,7 @@ export class EmpresasTga {
       });
       return recebidos;
     } catch (erro) {
+      const retomarEm = erro instanceof ErroFonte ? erro.retomarEm : new Date(+this.agora() + 3600000).toISOString();
       await this.repo.transacao(t, async (tx) => {
         const a = await tx.obter<Cobertura>("prospeccao_execucao", e, e);
         if (a?.posse === posse)
@@ -255,11 +257,11 @@ export class EmpresasTga {
             posse: undefined,
             estado: "falha",
             concluida: false,
-            retomarEm: erro instanceof ErroFonte ? erro.retomarEm : new Date(+this.agora() + 3600000).toISOString(),
+            retomarEm,
             detalhe: `${erro instanceof ErroFonte ? `Fonte respondeu HTTP ${erro.status}.` : "Operação não concluída."} Etapa: ${etapa}. Últimas páginas válidas preservadas; nova tentativa após uma hora.`,
           });
       });
-      throw Error("Coleta não concluída. Últimos dados válidos preservados; confira o painel.");
+      throw new ErroColetaAdiada(retomarEm, recebidos);
     }
   }
   async comercial(t: string, e: string) {
