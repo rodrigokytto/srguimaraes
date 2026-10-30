@@ -22,7 +22,12 @@ async function modulosVisiveis(page: Page) {
   await cartaoModulo(page).click();
   const nomes = await page.getByRole("list", { name: "Módulos" }).getByRole("button").allInnerTexts();
   await page.keyboard.press("Escape");
-  return nomes.map((n) => n.replace(/,?\s*\d+( avisos)?/g, "").trim());
+  return nomes.map((n) =>
+    n
+      .replace(/\s+/g, " ")
+      .replace(/,?\s*\d+( avisos)?/g, "")
+      .trim(),
+  );
 }
 
 /** rota (sem /plataforma) | módulo | tela destacada */
