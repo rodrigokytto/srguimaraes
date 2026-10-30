@@ -32,4 +32,20 @@ Nova rota: /plataforma/cliente-360/pre-cadastros. Ainda não publicada no endere
 - A primeira rodada ampla detectou texto longo excedendo a largura no celular. Corrigido por quebra de linha no escopo da nova tela; rodada final ampla aprovada. Imagem anterior não deve ser promovida.
 - CI externo, revisão e homologação autenticada da candidata continuam requisitos antes de publicar no link principal. Nenhum merge do próprio PR.
 
+## Evolução de UX solicitada na homologação
+
+- Código da interface: 13443263ff215ae312689b658a40b700745178ae.
+- Cadastro incorporado, com empresa inicialmente selecionada, sem alterar os padrões das demais telas.
+- Fila vazia orienta o primeiro atendimento, com três passos concretos. Origens técnicas foram substituídas por nomes compreensíveis.
+- Resumo explícito da página atual, busca local por nome, filtro de pendências, limpeza imediata e botão para abrir a ficha.
+- Busca fica no estado da tela, evitando registrar nomes na URL. Empresa selecionada fica na URL. Contagens e filtros não representam toda a base.
+- Contatos mascarados, pendências operacionais, estados textuais e foco visível. Autorizações não são concedidas automaticamente.
+- Estilos responsivos, quebra de texto longo e controle de autorização preservado no formulário.
+- Dois cenários desktop/celular aprovados, incluindo cadastro, alternância da autorização, busca sem resultados, limpeza de filtros e navegação.
+- Dez jornadas compiladas com PostgreSQL real aprovadas para pré-cadastro, CRM 360 e captação; verificações completas de tipos, testes, arquitetura e licenças também aprovadas.
+- Build final c51b9664-9bbd-49f7-bf38-649cfe7bb528: SUCCESS.
+- Digest final: sha256:a734d6489b604d6e9f71029305ca6912f0f466f9c5c8cb53b24cf3bc1e2a47e9.
+- Destino de homologação: https://precadastro360---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma/cliente-360/pre-cadastros.
+- Publicação no endereço principal continua dependente da revisão do PR e validação autenticada. Não promover as imagens intermediárias.
+
 Não promover uma imagem anterior sobre a produção atual. Conferência encontrou tráfego na revisão casanova-teste-prospeccao-9c073ff e template mais recente casanova-teste-menu-d00445e; a publicação requer conciliação e homologação da versão consolidada.
