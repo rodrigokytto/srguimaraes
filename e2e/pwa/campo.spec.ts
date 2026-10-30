@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const senha = "Senha-ficticia-rascunho-123";
 test.beforeEach(async ({ page, request }) => {
@@ -82,10 +82,9 @@ test("rascunho cifrado sobrevive offline, exige senha e volta para revisão sem 
   await expect(
     page.getByRole("checkbox", { name: /Cliente autorizou contato para este atendimento/ }),
   ).not.toBeChecked();
+  page.once("dialog", (d) => d.accept());
   await painel.getByRole("button", { name: "Apagar este rascunho", exact: true }).click();
-  expect(
-    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("casanova-rascunho-v1:")).length),
-  ).toBe(0);
+  expect(await quantidadeRascunhos(page)).toBe(0);
 });
 
 test("ficha mantém valores e autorizações exigem nova conferência após recuperar", async ({ page }, info) => {
@@ -119,3 +118,21 @@ test("ficha mantém valores e autorizações exigem nova conferência após recu
   await expect(page.getByRole("heading", { name: "Nova ficha", exact: true })).not.toBeVisible();
   await expect(page.getByText("Revisão 1", { exact: false }).first()).toBeVisible();
 });
+
+async function quantidadeRascunhos(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const r = indexedDB.open("casanova-cofre", 2);
+        r.onsuccess = () => {
+          const db = r.result,
+            tx = db.transaction("rascunhos", "readonly"),
+            q = tx.objectStore("rascunhos").count();
+          q.onsuccess = () => resolve(q.result);
+          q.onerror = () => reject(q.error);
+          tx.oncomplete = () => db.close();
+        };
+        r.onerror = () => reject(r.error);
+      }),
+  );
+}

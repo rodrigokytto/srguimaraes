@@ -1,49 +1,76 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { DocumentoParaFicha } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import { Carregando, Erro } from "./comum";
 import FichaCliente360 from "./FichaCliente360";
 import NovoCliente360 from "./NovoCliente360";
 import "./cliente360.css";
 import InstalacaoPwa from "../pwa/InstalacaoPwa";
+
+const CentralCorretor = lazy(() => import("./CentralCorretor"));
 export default function CaptacaoCorretor() {
   const [documentoInicial, setDocumentoInicial] = useState<(DocumentoParaFicha & { pessoaId: string }) | null>(null);
   const [params, setParams] = useSearchParams(),
     [termo, setTermo] = useState(""),
     [busca, setBusca] = useState("");
   const cliente = params.get("cliente");
+  useEffect(() => {
+    if (!cliente) setDocumentoInicial(null);
+  }, [cliente]);
+  const painel = params.get("painel");
+  const central = painel === "hoje" || painel === "agenda" || painel === "oportunidades" ? painel : null;
   const r = useCarregar(
-    () => api.pessoas.clientes.pesquisar.mutate({ termo: busca || undefined, limite: 50 }),
-    [busca],
+    () =>
+      central ? Promise.resolve([]) : api.pessoas.clientes.pesquisar.mutate({ termo: busca || undefined, limite: 50 }),
+    [busca, central],
   );
   return (
     <div className="grupo-pagina c360">
+      <ProtecaoSaida pendente={!!documentoInicial} />
       <header className="plat-topo">
         <div>
           <span className="grupo-eyebrow">Casa Nova · atendimento em campo</span>
-          <h1>Captação pelo celular</h1>
+          <h1>{central ? "Central do corretor" : "Captação pelo celular"}</h1>
           <p>
-            Fotografe documentos, confira a leitura e complete a ficha de venda ou locação. O cadastro fica integrado ao
-            Cliente 360.
+            {central
+              ? "Ações, agenda e opções do acervo para organizar seu atendimento."
+              : "Fotografe documentos, confira a leitura e complete a ficha de venda ou locação. O cadastro fica integrado ao Cliente 360."}
           </p>
         </div>
       </header>
-      <InstalacaoPwa />
-      <nav aria-label="Etapas da captação">
-        <ol>
-          <li>Selecione ou cadastre o cliente</li>
-          <li>Digitalize e confira os documentos</li>
-          <li>Complete a ficha e defina o próximo passo</li>
-        </ol>
+      <nav className="campo-atalhos" aria-label="Atalhos do corretor">
+        <Link to="/plataforma/captacao?painel=hoje">Meu dia</Link>
+        <Link to="/plataforma/captacao">Clientes</Link>
+        <Link to="/plataforma/imoveis">Imóveis</Link>
+        <Link aria-label="Agenda de ações" to="/plataforma/captacao?painel=agenda">
+          Agenda
+        </Link>
+        <Link aria-label="Oportunidades" to="/plataforma/captacao?painel=oportunidades">
+          Opções
+        </Link>
       </nav>
-      {cliente ? (
+      <InstalacaoPwa compacto={!!central} />
+      {!central && (
+        <nav aria-label="Etapas da captação">
+          <ol>
+            <li>Selecione ou cadastre o cliente</li>
+            <li>Digitalize e confira os documentos</li>
+            <li>Complete a ficha e defina o próximo passo</li>
+          </ol>
+        </nav>
+      )}
+      {central ? (
+        <Suspense fallback={<Carregando />}>
+          <CentralCorretor painel={central} />
+        </Suspense>
+      ) : cliente ? (
         <>
           <button
             type="button"
             onClick={() => {
-              setDocumentoInicial(null);
               setParams({});
             }}
           >

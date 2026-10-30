@@ -253,7 +253,13 @@ export function criarRotasFichaCliente(
         );
       }),
     fila: procedimentoComPermissao("crm.comercial.ler")
-      .input(z.object({ empresaId: z.string().uuid() }))
+      .input(
+        z.object({
+          empresaId: z.string().uuid(),
+          limite: z.number().int().min(1).max(500).default(500),
+          incluirAnalise: z.boolean().default(false),
+        }),
+      )
       .query(async ({ ctx, input }) => {
         if (
           !config ||
@@ -263,6 +269,7 @@ export function criarRotasFichaCliente(
           throw new TRPCError({ code: "FORBIDDEN", message: "Sem acesso à fila de clientes." });
         const empresa = (await config.acesso.empresas(ctx)).find((e) => e.id === input.empresaId);
         if (!empresa) throw new TRPCError({ code: "FORBIDDEN", message: "Empresa indisponível." });
+        const ofertas = input.incluirAnalise ? await config.ofertas(ctx, empresa.id) : [];
         const lista = await fichas.listarEmpresa(ctx.tenantId, empresa.id),
           retorno: {
             id: string;
@@ -272,8 +279,22 @@ export function criarRotasFichaCliente(
             proximaAcao: string;
             prazo: string;
             vencida: boolean;
+            responsavelId: string;
+            analise?: Pick<
+              ReturnType<typeof analisarFicha>,
+              "perguntas" | "totalCompativeis" | "pendentes" | "opcoes" | "proximaAcao" | "captacao"
+            >;
           }[] = [];
-        for (const f of lista.slice(0, 500)) {
+        lista.sort(
+          (a, b) =>
+            Number(
+              !["concluido", "suspenso"].includes(b.dados.etapa) && Date.parse(b.dados.prazoAcao) < agora().getTime(),
+            ) -
+              Number(
+                !["concluido", "suspenso"].includes(a.dados.etapa) && Date.parse(a.dados.prazoAcao) < agora().getTime(),
+              ) || a.dados.prazoAcao.localeCompare(b.dados.prazoAcao),
+        );
+        for (const f of lista.slice(0, input.limite)) {
           let pessoa = f.pessoaId;
           if (ctx.servicos.existe(NOME_SERVICO_IDENTIDADE)) {
             const r = await ctx.servicos
@@ -283,9 +304,23 @@ export function criarRotasFichaCliente(
             pessoa = r.pessoaId;
           }
           if (!(await config.acesso.pessoaValida?.(ctx, empresa, pessoa))) continue;
+          const analise = input.incluirAnalise ? analisarFicha(f.dados, ofertas, agora()) : undefined;
           retorno.push({
             id: f.id,
             pessoaId: pessoa,
+            responsavelId: f.dados.responsavelId,
+            ...(analise
+              ? {
+                  analise: {
+                    perguntas: analise.perguntas,
+                    totalCompativeis: analise.totalCompativeis,
+                    pendentes: analise.pendentes,
+                    opcoes: analise.opcoes.slice(0, 3),
+                    proximaAcao: analise.proximaAcao,
+                    captacao: analise.captacao,
+                  },
+                }
+              : {}),
             objetivo: f.dados.objetivo,
             etapa: f.dados.etapa,
             proximaAcao: f.dados.proximaAcao,
@@ -295,7 +330,13 @@ export function criarRotasFichaCliente(
           });
         }
         retorno.sort((a, b) => Number(b.vencida) - Number(a.vencida) || a.prazo.localeCompare(b.prazo));
-        return { itens: retorno, parcial: lista.length > 500 };
+        return {
+          itens: retorno,
+          parcial: lista.length > input.limite,
+          limite: input.limite,
+          usuarioId: ctx.usuarioId,
+          calculadoEm: agora().toISOString(),
+        };
       }),
     painel: procedimentoComPermissao("crm.comercial.ler")
       .input(base)

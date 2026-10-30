@@ -1,10 +1,11 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/coleta-documento";
 import { extrairCadastroDocumento, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
+import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
@@ -21,15 +22,27 @@ export default function NovoCliente360({
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 } = {}) {
   const [abrir, setAbrir] = useState(false);
+  const [pendente, setPendente] = useState(false);
   return (
     <section className="grupo-cartao">
-      <button type="button" className="plat-botao" aria-expanded={abrir} onClick={() => setAbrir(!abrir)}>
+      <button
+        type="button"
+        className="plat-botao"
+        aria-expanded={abrir}
+        onClick={() => {
+          if (!abrir || !pendente || window.confirm("Fechar cadastro sem guardar as alterações?")) {
+            setAbrir(!abrir);
+            setPendente(false);
+          }
+        }}
+      >
         {abrir ? "Fechar cadastro" : "Cadastrar cliente / interessado"}
       </button>
       {abrir && (
         <Formulario
           destinoCaptacao={destinoCaptacao}
           aoClienteCriado={aoClienteCriado}
+          aoMudarPendencia={setPendente}
           empresaInicial={empresaInicial}
           modo={modo}
         />
@@ -39,15 +52,18 @@ export default function NovoCliente360({
 }
 function Formulario({
   destinoCaptacao,
+  aoMudarPendencia,
   aoClienteCriado,
   empresaInicial,
   modo,
 }: {
   destinoCaptacao: boolean;
+  aoMudarPendencia: (pendente: boolean) => void;
   empresaInicial?: string;
   modo: "essencial" | "completo";
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 }) {
+  const salvo = useRef(false);
   const [documentoLido, setDocumentoLido] = useState<DocumentoParaFicha | null>(null);
   useArquivoPendente(!!documentoLido);
   const r = useCarregar(() => api.crm.comercial.empresas.query(), []),
@@ -59,18 +75,27 @@ function Formulario({
   const [cadastro, setCadastro] = useState({ nome: "", telefone: "", email: "" }),
     [sugerido, setSugerido] = useState<ReturnType<typeof extrairCadastroDocumento> | null>(null),
     [leitura, setLeitura] = useState("");
-  async function digitalizar(arquivo: File, coleta: DadosColeta) {
+  const paginas = useRef(new Map<File, { texto: string; documento: DocumentoParaFicha }>());
+  const controleLeitura = useRef<AbortController | null>(null);
+  async function digitalizar(arquivo: File, coleta: DadosColeta, leitura?: File, adicionar = false) {
     if (ocupado) return;
     setOcupado(true);
     setErro("");
     try {
-      const texto = await lerArquivoFicha(arquivo, setLeitura);
+      controleLeitura.current = new AbortController();
+      const trecho = await lerArquivoFicha(leitura ?? arquivo, setLeitura, controleLeitura.current.signal);
+      if (!adicionar && !leitura) paginas.current.clear();
+      paginas.current.set(arquivo, { texto: trecho, documento: { arquivo, coleta } });
+      const texto = Array.from(paginas.current.values(), (p) => p.texto).join("\n\n");
+      const originais = Array.from(paginas.current.values(), (p) => p.documento);
       setSugerido(extrairCadastroDocumento(texto));
-      setDocumentoLido({ arquivo, coleta });
+      setDocumentoLido({ ...originais[0]!, adicionais: originais.slice(1) });
       setLeitura("Leitura concluída. Confira os dados antes de aplicar.");
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível ler o documento.");
+      if (controleLeitura.current?.signal.aborted) throw e;
     } finally {
+      controleLeitura.current = null;
       setOcupado(false);
     }
   }
@@ -104,6 +129,7 @@ function Formulario({
           ? [{ finalidade: "atendimento", situacao: "concedido", canal: "cadastro_equipe", baseLegal: "consentimento" }]
           : [],
       });
+      salvo.current = true;
       aoClienteCriado?.(c.pessoaId, documentoLido);
       ir(destinoCaptacao ? `/plataforma/captacao?cliente=${c.pessoaId}` : `/plataforma/cliente-360/${c.pessoaId}`);
     } catch (e) {
@@ -115,11 +141,25 @@ function Formulario({
   return (
     <form className="c360-ficha-editor" onSubmit={salvar}>
       <h3>Novo cliente ou interessado</h3>
+      <ProtecaoSaida pendente={!!documentoLido} salvo={salvo} />
       <RascunhoProtegido
         identificador="novo-cliente"
+        salvo={salvo}
+        aoMudarPendencia={(p) => aoMudarPendencia(p || !!documentoLido)}
         dados={{ ...cadastro, _chave: chave }}
         aoRecuperar={(d) => {
           const r = d as Record<string, unknown>;
+          if (documentoLido && r._chave !== chave) {
+            if (
+              !window.confirm(
+                "Este rascunho é de outro atendimento. Remover os originais atuais da memória antes de recuperar? Eles não estão guardados no cofre.",
+              )
+            )
+              throw Error("Recuperação cancelada. Os originais atuais foram mantidos na tela.");
+            setDocumentoLido(null);
+            paginas.current.clear();
+            setSugerido(null);
+          }
           setContato(false);
           if (typeof r._chave === "string" && /^[a-f0-9-]{36}$/i.test(r._chave)) setChave(r._chave);
           setCadastro({
@@ -129,12 +169,25 @@ function Formulario({
           });
         }}
       />
+      {ocupado && controleLeitura.current && (
+        <button type="button" onClick={() => controleLeitura.current?.abort()}>
+          Cancelar leitura
+        </button>
+      )}
+      {documentoLido && (
+        <p>
+          {1 + (documentoLido.adicionais?.length ?? 0)} original(is) preparado(s) na memória. Serão oferecidos para
+          anexar à ficha após o cadastro.
+        </p>
+      )}
       <details open={modo === "completo"}>
         <summary>Preencher com documento (opcional)</summary>
         <fieldset disabled={ocupado}>
           <legend>Digitalizar dados do cliente</legend>
           <ColetaDocumento
+            key={chave}
             ocupado={ocupado}
+            leituraEmLote
             rotuloCamera="Fotografar identificação do cliente"
             rotuloArquivo="Importar documento do cliente"
             aoSelecionar={digitalizar}

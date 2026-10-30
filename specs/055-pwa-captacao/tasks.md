@@ -4,4 +4,4 @@
 - [x] Manifesto, ícones, instalação e atualização.
 - [x] Rascunho protegido e página offline integrados.
 - [x] Verificação geral e jornadas Chromium/WebKit.
-- [ ] Construção, publicação protegida contra concorrência e guia.
+- [x] Construção, publicação protegida contra concorrência e guia.
