@@ -1,6 +1,7 @@
 import { EntradaCreditoPortal } from "./entrada-portal.ts";
 
 export * from "./entrada-portal.ts";
+export * from "./vinculo.ts";
 
 import type { RepositorioRegistros } from "@plataforma/db";
 import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
