@@ -95,5 +95,6 @@ jobs:
           name: relatorio-playwright
           path: |
             playwright-report/
+            test-results/dossie/
             test-results-dispositivos/
           retention-days: 7

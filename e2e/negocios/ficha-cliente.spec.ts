@@ -162,7 +162,16 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
     await page
       .getByRole("textbox", { name: "Motivo do arquivamento", exact: true })
       .fill("Homologação fictícia concluída; arquivamento recuperável.");
+    // A lista e a sequência são atualizadas após arquivar. Conclua essas leituras antes
+    // de uma navegação completa, que cancela requests pendentes no WebKit/iPad.
+    const atualizacoesDossies = ["documentos.dossies.listar", "documentos.dossies.numeracao"].map((rota) =>
+      page.waitForResponse((resposta) => resposta.url().includes("/trpc/") && resposta.url().includes(rota)),
+    );
     await page.getByRole("button", { name: "Confirmar arquivamento", exact: true }).click();
+    for (const resposta of await Promise.all(atualizacoesDossies)) {
+      expect(resposta.ok()).toBeTruthy();
+      expect(await resposta.finished()).toBeNull();
+    }
     await expect(page.getByRole("button", { name: "Novo dossiê", exact: true })).toBeVisible();
     await page.goto(urlFicha);
     await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
