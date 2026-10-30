@@ -7,6 +7,7 @@ import { useCarregar } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
+import "./cliente360.css";
 export default function NovoCliente360({
   destinoCaptacao = false,
   aoClienteCriado,

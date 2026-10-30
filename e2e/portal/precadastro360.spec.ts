@@ -17,6 +17,13 @@ test("pré-cadastro próprio permite conferir e abrir a ficha sem duplicar clien
   await page
     .getByLabel("E-mail do cliente", { exact: true })
     .fill(`${"f".repeat(45)}-${info.project.name}@example.com`);
+  const autorizacao = page.getByRole("checkbox", { name: /Cliente autorizou contato/ });
+  await autorizacao.check();
+  await expect(autorizacao).toBeChecked();
+  await autorizacao.uncheck();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
   await expect(page).toHaveURL(/cliente-360\/[a-f0-9-]{36}$/);
   const perfil = page.url();
