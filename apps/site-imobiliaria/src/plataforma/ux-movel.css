@@ -93,7 +93,7 @@
     min-height: 44px;
   }
   .plat.plat-app :is(button, summary, a.plat-botao) {
-    min-height: 44px;
+    min-height: 48px;
   }
   .plat.plat-app button {
     min-width: 44px;
