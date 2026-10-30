@@ -137,6 +137,17 @@ function Formulario({
         dados={{ ...cadastro, _chave: chave }}
         aoRecuperar={(d) => {
           const r = d as Record<string, unknown>;
+          if (documentoLido && r._chave !== chave) {
+            if (
+              !window.confirm(
+                "Este rascunho é de outro atendimento. Remover os originais atuais da memória antes de recuperar? Eles não estão guardados no cofre.",
+              )
+            )
+              throw Error("Recuperação cancelada. Os originais atuais foram mantidos na tela.");
+            setDocumentoLido(null);
+            paginas.current.clear();
+            setSugerido(null);
+          }
           setContato(false);
           if (typeof r._chave === "string" && /^[a-f0-9-]{36}$/i.test(r._chave)) setChave(r._chave);
           setCadastro({
@@ -160,6 +171,7 @@ function Formulario({
       <fieldset disabled={ocupado}>
         <legend>Digitalizar dados do cliente</legend>
         <ColetaDocumento
+          key={chave}
           ocupado={ocupado}
           leituraEmLote
           rotuloCamera="Fotografar identificação do cliente"

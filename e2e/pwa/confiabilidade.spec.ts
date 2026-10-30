@@ -254,3 +254,38 @@ test("botão Voltar respeita cancelamento de saída da edição", async ({ page 
   await confirmado;
   await expect(page).toHaveURL(/painel=hoje/);
 });
+
+test("recuperar outro atendimento não mistura originais do cliente atual", async ({ page }) => {
+  const { permitirColetaFicticia, confirmarLocalColeta, imagemDocumentoFicticio } = await import("../fixtures/coleta");
+  await permitirColetaFicticia(page);
+  const cofre = await entrar(page);
+  await page.getByLabel("Nome do cliente", { exact: true }).fill("Fictício atendimento A");
+  await cofre.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
+  await cofre.getByRole("button", { name: "Guardar rascunho no aparelho", exact: true }).click();
+  await expect.poll(async () => (await registros(page)).length).toBe(1);
+  const antigo = (await registros(page))[0].id;
+  await page.getByLabel("Nome do cliente", { exact: true }).fill("Fictício atendimento B");
+  await cofre.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
+  await cofre.getByRole("button", { name: "Guardar como outro rascunho independente", exact: true }).click();
+  await expect.poll(async () => (await registros(page)).length).toBe(2);
+  await confirmarLocalColeta(page);
+  await page
+    .getByLabel("Fotografar identificação do cliente", { exact: true })
+    .setInputFiles({
+      name: "original-cliente-B-ficticio.png",
+      mimeType: "image/png",
+      buffer: await imagemDocumentoFicticio(page),
+    });
+  await expect(page.getByText("1 original(is) preparado(s)", { exact: false })).toBeVisible({ timeout: 90000 });
+  await cofre.getByRole("combobox", { name: "Rascunho para recuperar", exact: true }).selectOption(antigo);
+  await cofre.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
+  page.once("dialog", (d) => d.dismiss());
+  await cofre.getByRole("button", { name: "Recuperar rascunho para revisar", exact: true }).click();
+  await expect(cofre.getByRole("status")).toContainText("Recuperação cancelada");
+  await expect(page.getByLabel("Nome do cliente", { exact: true })).toHaveValue("Fictício atendimento B");
+  await expect(page.getByText("1 original(is) preparado(s)", { exact: false })).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await cofre.getByRole("button", { name: "Recuperar rascunho para revisar", exact: true }).click();
+  await expect(page.getByLabel("Nome do cliente", { exact: true })).toHaveValue("Fictício atendimento A");
+  await expect(page.getByText("1 original(is) preparado(s)", { exact: false })).not.toBeVisible();
+});
