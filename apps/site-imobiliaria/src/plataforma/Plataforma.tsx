@@ -1,4 +1,5 @@
 import { ProvedorAmbiente, temPermissao, useAmbiente } from "../lib/ambiente";
+import { GuardiaoEdicoes } from "../pwa/ProtecaoSaida";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
@@ -36,7 +37,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { api, guardarTokenPainel, SITE } from "../lib/api";
+import { api, guardarTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { useSessaoPainel } from "../lib/useSessaoPainel";
@@ -177,6 +178,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
 
   return (
     <div className="plat">
+      {!MODO_ESTATICO && <GuardiaoEdicoes />}
       <a href="#conteudo-plataforma" className="pular">
         Ir para o conteúdo
       </a>

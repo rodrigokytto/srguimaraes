@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { DocumentoParaFicha } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import { Carregando, Erro } from "./comum";
 import FichaCliente360 from "./FichaCliente360";
 import NovoCliente360 from "./NovoCliente360";
@@ -16,6 +17,9 @@ export default function CaptacaoCorretor() {
     [termo, setTermo] = useState(""),
     [busca, setBusca] = useState("");
   const cliente = params.get("cliente");
+  useEffect(() => {
+    if (!cliente) setDocumentoInicial(null);
+  }, [cliente]);
   const painel = params.get("painel");
   const central = painel === "hoje" || painel === "agenda" || painel === "oportunidades" ? painel : null;
   const r = useCarregar(
@@ -25,6 +29,7 @@ export default function CaptacaoCorretor() {
   );
   return (
     <div className="grupo-pagina c360">
+      <ProtecaoSaida pendente={!!documentoInicial} />
       <header className="plat-topo">
         <div>
           <span className="grupo-eyebrow">Casa Nova · atendimento em campo</span>
@@ -66,7 +71,6 @@ export default function CaptacaoCorretor() {
           <button
             type="button"
             onClick={() => {
-              setDocumentoInicial(null);
               setParams({});
             }}
           >

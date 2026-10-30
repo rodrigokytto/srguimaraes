@@ -192,3 +192,65 @@ test("recuperação de rascunho preserva os dados bancários fora do cofre", asy
   await expect(page.getByRole("textbox", { name: "Banco", exact: true })).toHaveValue("BANCO-FICTICIO-PRIVADO");
   expect(JSON.stringify(await registros(page))).not.toContain("BANCO-FICTICIO-PRIVADO");
 });
+
+test("original pendente impede troca de tela mesmo sem digitação", async ({ page }) => {
+  const { permitirColetaFicticia, confirmarLocalColeta, imagemDocumentoFicticio } = await import("../fixtures/coleta");
+  await permitirColetaFicticia(page);
+  await entrar(page);
+  await confirmarLocalColeta(page);
+  await page.getByLabel("Fotografar identificação do cliente", { exact: true }).setInputFiles({
+    name: "original-pendente-ficticio.png",
+    mimeType: "image/png",
+    buffer: await imagemDocumentoFicticio(page),
+  });
+  await expect(page.getByText("1 original(is) preparado(s)", { exact: false })).toBeVisible({ timeout: 90000 });
+  let avisos = 0;
+  page.on("dialog", (d) => {
+    avisos++;
+    void d.dismiss();
+  });
+  await page.getByRole("link", { name: "Meu dia", exact: true }).click();
+  await expect.poll(() => avisos).toBe(1);
+  await expect(page).toHaveURL(/\/captacao$/);
+  await expect(page.getByRole("heading", { name: "Novo cliente ou interessado", exact: true })).toBeVisible();
+});
+
+test("transferência do original ao Cliente 360 continua protegida", async ({ page }, info) => {
+  const { permitirColetaFicticia, confirmarLocalColeta, imagemDocumentoFicticio } = await import("../fixtures/coleta");
+  await permitirColetaFicticia(page);
+  await entrar(page);
+  await confirmarLocalColeta(page);
+  await page.getByLabel("Fotografar identificação do cliente", { exact: true }).setInputFiles({
+    name: "original-transferido-ficticio.png",
+    mimeType: "image/png",
+    buffer: await imagemDocumentoFicticio(page),
+  });
+  await expect(page.getByText("1 original(is) preparado(s)", { exact: false })).toBeVisible({ timeout: 90000 });
+  await page.getByLabel("Nome do cliente", { exact: true }).fill(`Fictício Transferência ${info.project.name}`);
+  await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Nova demanda ou captação", exact: true })).toBeVisible();
+  const cancelado = page.waitForEvent("dialog").then((d) => d.dismiss());
+  await page.getByRole("link", { name: "Meu dia", exact: true }).click();
+  await cancelado;
+  await expect(page).toHaveURL(/cliente=/);
+  await page.getByRole("button", { name: "Nova demanda ou captação", exact: true }).click();
+  await expect(page.getByText("Original da leitura disponível:", { exact: false })).toContainText(
+    "original-transferido-ficticio.png",
+  );
+});
+
+test("botão Voltar respeita cancelamento de saída da edição", async ({ page }) => {
+  await page.goto("/plataforma/captacao?painel=hoje");
+  await page.getByRole("link", { name: "Clientes", exact: true }).click();
+  await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
+  await page.getByLabel("Nome do cliente", { exact: true }).fill("Fictício volta protegida");
+  const cancelado = page.waitForEvent("dialog").then((d) => d.dismiss());
+  await page.evaluate(() => history.back());
+  await cancelado;
+  await expect(page).toHaveURL(/\/captacao$/);
+  await expect(page.getByLabel("Nome do cliente", { exact: true })).toHaveValue("Fictício volta protegida");
+  const confirmado = page.waitForEvent("dialog").then((d) => d.accept());
+  await page.evaluate(() => history.back());
+  await confirmado;
+  await expect(page).toHaveURL(/painel=hoje/);
+});

@@ -5,6 +5,7 @@ import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/
 import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
+import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
 import AnexosFichaCliente, { arquivoEmBase64 } from "./AnexosFichaCliente";
 import AssistenteCliente360 from "./AssistenteCliente360";
@@ -552,8 +553,9 @@ function EditorFicha({
   return (
     <form className="grupo-cartao c360-ficha-editor" onSubmit={salvar}>
       <h3>{ficha ? "Revisar ficha" : "Nova ficha"}</h3>
+      <ProtecaoSaida pendente={!!original && anexarOriginal} />
       <RascunhoProtegido
-        aoMudarPendencia={aoMudarPendencia}
+        aoMudarPendencia={(p) => aoMudarPendencia(p || (!!original && anexarOriginal))}
         identificador={`ficha:${painel.empresa.id}:${painel.pessoaId}:${ficha?.id ?? "nova"}:${versaoEdicao}`}
         dados={{ ...d, _chave: chave }}
         aoRecuperar={(r) => {

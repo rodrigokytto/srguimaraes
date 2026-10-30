@@ -5,6 +5,7 @@ import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/
 import { extrairCadastroDocumento, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
+import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
@@ -128,10 +129,11 @@ function Formulario({
   return (
     <form className="c360-ficha-editor" onSubmit={salvar}>
       <h3>Novo cliente ou interessado</h3>
+      <ProtecaoSaida pendente={!!documentoLido} salvo={salvo} />
       <RascunhoProtegido
         identificador="novo-cliente"
         salvo={salvo}
-        aoMudarPendencia={aoMudarPendencia}
+        aoMudarPendencia={(p) => aoMudarPendencia(p || !!documentoLido)}
         dados={{ ...cadastro, _chave: chave }}
         aoRecuperar={(d) => {
           const r = d as Record<string, unknown>;
