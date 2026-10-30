@@ -73,12 +73,11 @@ type Cobertura = {
 };
 class ErroFonte extends Error {
   readonly retomarEm: string;
-  constructor(
-    retomarEm: string,
-    readonly status: number,
-  ) {
+  readonly status: number;
+  constructor(retomarEm: string, status: number) {
     super("Fonte indisponível.");
     this.retomarEm = retomarEm;
+    this.status = status;
   }
 }
 const vazia = (): Cobertura => ({ estado: "sem_coleta", concluida: false, paginas: 0, recebidos: 0 });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -92,4 +93,9 @@ test("publicação não chama ativação dos canais automaticamente", () => {
   const tudo = roteiro.slice(roteiro.indexOf("  tudo)"));
   assert.doesNotMatch(tudo, /\n\s+ligar\s*\n/);
   assert.match(tudo, /canais não ativados/);
+});
+
+test("coletor empresarial inicia com remoção simples de tipos usada pelo Node 22 do CI", () => {
+  const fonte = readFileSync(new URL("../packages/mod-integracoes/src/prospeccao.ts", import.meta.url), "utf8");
+  assert.doesNotThrow(() => stripTypeScriptTypes(fonte, { mode: "strip" }));
 });
