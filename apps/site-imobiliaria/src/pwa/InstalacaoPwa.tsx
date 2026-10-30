@@ -6,7 +6,8 @@ export default function InstalacaoPwa() {
   const [pedido, setPedido] = useState<Pedido | null>(null),
     [online, setOnline] = useState(navigator.onLine),
     [aviso, setAviso] = useState(""),
-    [pronto, setPronto] = useState(false);
+    [pronto, setPronto] = useState(false),
+    [servidor, setServidor] = useState<"conferindo" | "disponivel" | "indisponivel">("conferindo");
   const instalado =
     matchMedia("(display-mode: standalone)").matches ||
     !!(navigator as Navigator & { standalone?: boolean }).standalone;
@@ -61,12 +62,46 @@ export default function InstalacaoPwa() {
       window.removeEventListener("offline", rede);
     };
   }, []);
+  useEffect(() => {
+    let vivo = true;
+    let controle: AbortController | null = null;
+    const conferir = async () => {
+      if (!navigator.onLine || document.visibilityState === "hidden") return;
+      controle?.abort();
+      controle = new AbortController();
+      const atual = controle;
+      const timer = setTimeout(() => atual.abort(), 5000);
+      try {
+        const r = await fetch("/saude", { cache: "no-store", signal: atual.signal });
+        if (vivo && controle === atual) setServidor(r.ok ? "disponivel" : "indisponivel");
+      } catch {
+        if (vivo && controle === atual) setServidor("indisponivel");
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    void conferir();
+    const timer = setInterval(() => void conferir(), 30000);
+    window.addEventListener("online", conferir);
+    document.addEventListener("visibilitychange", conferir);
+    return () => {
+      vivo = false;
+      controle?.abort();
+      clearInterval(timer);
+      window.removeEventListener("online", conferir);
+      document.removeEventListener("visibilitychange", conferir);
+    };
+  }, []);
   return (
     <aside className="pwa-painel" aria-label="Aplicativo no celular e tablet">
       <h2>Casa Nova no seu aparelho</h2>
       <p role="status">
         {online
-          ? "Conectado. As gravações no CRM exigem conexão."
+          ? servidor === "disponivel"
+            ? "Servidor disponível. As gravações no CRM exigem conexão."
+            : servidor === "indisponivel"
+              ? "Servidor indisponível, mesmo com conexão no aparelho. Guarde o rascunho e tente novamente depois."
+              : "Conferindo o acesso ao servidor…"
           : "Sem conexão. Guarde o rascunho protegido; não tente salvar no CRM até a conexão voltar."}{" "}
         {pronto ? "Área offline preparada neste navegador." : "Abra conectado para preparar a área offline."}
       </p>

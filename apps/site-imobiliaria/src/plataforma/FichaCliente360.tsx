@@ -96,6 +96,13 @@ function PainelFicha({
 }) {
   const r = useCarregar(() => api.crm.fichas.painel.query({ empresaId, pessoaId }), [empresaId, pessoaId]);
   const [editor, setEditor] = useState<Ficha | "novo" | null>(null);
+  const edicaoPendente = useRef(false);
+  const abrirEditor = (proximo: Ficha | "novo") => {
+    if (!editor || !edicaoPendente.current || window.confirm("Trocar a edição sem guardar as alterações?")) {
+      edicaoPendente.current = false;
+      setEditor(proximo);
+    }
+  };
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Conferindo ficha e oportunidades…" />;
   const p = r.dados;
@@ -104,7 +111,7 @@ function PainelFicha({
       <AssistenteCliente360 key={`${p.pessoaId}:${p.empresa.id}`} painel={p} atualizar={r.recarregar} />
       <p>As opções são recalculadas ao abrir ou atualizar esta ficha. Nenhuma mensagem é enviada por esta tela.</p>
       {p.podeGravar && (
-        <button className="plat-botao" type="button" onClick={() => setEditor("novo")}>
+        <button className="plat-botao" type="button" onClick={() => abrirEditor("novo")}>
           Nova demanda ou captação
         </button>
       )}
@@ -120,7 +127,15 @@ function PainelFicha({
             setEditor(null);
             r.recarregar();
           }}
-          cancelar={() => setEditor(null)}
+          cancelar={() => {
+            if (!edicaoPendente.current || window.confirm("Cancelar edição sem guardar as alterações?")) {
+              edicaoPendente.current = false;
+              setEditor(null);
+            }
+          }}
+          aoMudarPendencia={(p) => {
+            edicaoPendente.current = p;
+          }}
         />
       )}
       <details>
@@ -218,7 +233,7 @@ function PainelFicha({
             </>
           )}
           {p.podeGravar && (
-            <button type="button" className="plat-botao sec" onClick={() => setEditor(f)}>
+            <button type="button" className="plat-botao sec" onClick={() => abrirEditor(f)}>
               Editar ficha e próxima ação
             </button>
           )}
@@ -363,6 +378,7 @@ function HistoricoDados(props: { empresaId: string; pessoaId: string; id: string
   );
 }
 function EditorFicha({
+  aoMudarPendencia,
   ficha,
   painel,
   cadastro,
@@ -378,6 +394,7 @@ function EditorFicha({
   cadastro: { nome: string; documento: string | null };
   aoSalvar: () => void;
   cancelar: () => void;
+  aoMudarPendencia: (pendente: boolean) => void;
 }) {
   const [chave, setChave] = useState(() => ficha?.id ?? crypto.randomUUID());
   const [versaoEdicao, setVersaoEdicao] = useState(ficha?.versao ?? 0);
@@ -527,6 +544,7 @@ function EditorFicha({
     <form className="grupo-cartao c360-ficha-editor" onSubmit={salvar}>
       <h3>{ficha ? "Revisar ficha" : "Nova ficha"}</h3>
       <RascunhoProtegido
+        aoMudarPendencia={aoMudarPendencia}
         identificador={`ficha:${painel.empresa.id}:${painel.pessoaId}:${ficha?.id ?? "nova"}:${versaoEdicao}`}
         dados={{ ...d, _chave: chave }}
         aoRecuperar={(r) => {

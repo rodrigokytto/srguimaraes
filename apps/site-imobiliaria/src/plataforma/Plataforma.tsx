@@ -169,6 +169,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     }
   };
   const sair = () => {
+    if (!window.dispatchEvent(new Event("casanova-antes-sair", { cancelable: true }))) return;
     guardarTokenPainel(null);
     aoSair();
     navegar("/plataforma");

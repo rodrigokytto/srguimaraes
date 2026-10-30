@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/coleta-documento";
@@ -16,22 +16,41 @@ export default function NovoCliente360({
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 } = {}) {
   const [abrir, setAbrir] = useState(false);
+  const [pendente, setPendente] = useState(false);
   return (
     <section className="grupo-cartao">
-      <button type="button" className="plat-botao" onClick={() => setAbrir(!abrir)}>
+      <button
+        type="button"
+        className="plat-botao"
+        onClick={() => {
+          if (!abrir || !pendente || window.confirm("Fechar cadastro sem guardar as alterações?")) {
+            setAbrir(!abrir);
+            setPendente(false);
+          }
+        }}
+      >
         {abrir ? "Fechar cadastro" : "Cadastrar cliente / interessado"}
       </button>
-      {abrir && <Formulario destinoCaptacao={destinoCaptacao} aoClienteCriado={aoClienteCriado} />}
+      {abrir && (
+        <Formulario
+          destinoCaptacao={destinoCaptacao}
+          aoClienteCriado={aoClienteCriado}
+          aoMudarPendencia={setPendente}
+        />
+      )}
     </section>
   );
 }
 function Formulario({
   destinoCaptacao,
+  aoMudarPendencia,
   aoClienteCriado,
 }: {
   destinoCaptacao: boolean;
+  aoMudarPendencia: (pendente: boolean) => void;
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 }) {
+  const salvo = useRef(false);
   const [documentoLido, setDocumentoLido] = useState<DocumentoParaFicha | null>(null);
   useArquivoPendente(!!documentoLido);
   const r = useCarregar(() => api.crm.comercial.empresas.query(), []),
@@ -88,6 +107,7 @@ function Formulario({
           ? [{ finalidade: "atendimento", situacao: "concedido", canal: "cadastro_equipe", baseLegal: "consentimento" }]
           : [],
       });
+      salvo.current = true;
       aoClienteCriado?.(c.pessoaId, documentoLido);
       ir(destinoCaptacao ? `/plataforma/captacao?cliente=${c.pessoaId}` : `/plataforma/cliente-360/${c.pessoaId}`);
     } catch (e) {
@@ -101,6 +121,8 @@ function Formulario({
       <h3>Novo cliente ou interessado</h3>
       <RascunhoProtegido
         identificador="novo-cliente"
+        salvo={salvo}
+        aoMudarPendencia={aoMudarPendencia}
         dados={{ ...cadastro, _chave: chave }}
         aoRecuperar={(d) => {
           const r = d as Record<string, unknown>;
