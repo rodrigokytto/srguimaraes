@@ -96,12 +96,40 @@ const chaveAnuncio = (a: AnuncioMercado) => `${a.fonte}:${a.referencia}`;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): AnaliseMercado[] {
   const unicos = [...new Map(entradas.map((a) => [chaveAnuncio(a), a])).values()];
+  // Índices locais desta chamada: nenhuma referência cruza empresas, requisições ou versões.
+  const locais = new Map(unicos.map((a) => [a, { cidade: normalizar(a.cidade), bairro: normalizar(a.bairro) }]));
+  const instantes = new Map(unicos.map((a) => [a, Date.parse(a.observadoEm)]));
+  const chaveComparacao = (a: AnuncioMercado) =>
+    JSON.stringify([a.operacao, a.tipo, a.uf, locais.get(a)!.cidade, locais.get(a)!.bairro, a.baseArea]);
+  // A regra histórica de duplicidade não usa UF. Preservá-la é deliberado nesta otimização.
+  const chaveDuplicidade = (a: AnuncioMercado) =>
+    JSON.stringify([a.operacao, a.tipo, a.baseArea, locais.get(a)!.cidade, locais.get(a)!.bairro, a.area, a.preco]);
+  const porComparacao = new Map<string, AnuncioMercado[]>();
+  const porDuplicidade = new Map<string, AnuncioMercado[]>();
+  for (const a of unicos) {
+    const duplicidade = chaveDuplicidade(a);
+    let grupo = porDuplicidade.get(duplicidade);
+    if (!grupo) {
+      grupo = [];
+      porDuplicidade.set(duplicidade, grupo);
+    }
+    grupo.push(a);
+    if (a.fonte === "acervo") {
+      const comparacao = chaveComparacao(a);
+      let pares = porComparacao.get(comparacao);
+      if (!pares) {
+        pares = [];
+        porComparacao.set(comparacao, pares);
+      }
+      pares.push(a);
+    }
+  }
   const recente = (a: AnuncioMercado) => {
-    const idade = agora.getTime() - Date.parse(a.observadoEm);
+    const idade = agora.getTime() - instantes.get(a)!;
     return idade >= 0 && idade <= 30 * 86_400_000;
   };
   return unicos.map((a) => {
-    const candidatos = unicos.filter(
+    const candidatos = (porComparacao.get(chaveComparacao(a)) ?? []).filter(
       (b) =>
         chaveAnuncio(b) !== chaveAnuncio(a) &&
         b.url !== a.url &&
@@ -110,9 +138,9 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
         b.operacao === a.operacao &&
         b.tipo === a.tipo &&
         b.uf === a.uf &&
-        normalizar(b.cidade) === normalizar(a.cidade) &&
-        normalizar(a.bairro).length > 0 &&
-        normalizar(b.bairro) === normalizar(a.bairro) &&
+        locais.get(b)!.cidade === locais.get(a)!.cidade &&
+        locais.get(a)!.bairro.length > 0 &&
+        locais.get(b)!.bairro === locais.get(a)!.bairro &&
         !!a.area &&
         !!b.area &&
         a.baseArea !== null &&
@@ -134,16 +162,16 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
     const precoM2 = a.area && a.baseArea ? a.preco / a.area : null;
     const diferencaReal = medianaM2 && precoM2 ? (precoM2 / medianaM2 - 1) * 100 : null;
     const diferencaPct = diferencaReal === null ? null : Math.round(diferencaReal * 10) / 10;
-    const possiveisDuplicados = unicos
+    const possiveisDuplicados = (porDuplicidade.get(chaveDuplicidade(a)) ?? [])
       .filter(
         (b) =>
           chaveAnuncio(b) !== chaveAnuncio(a) &&
           b.baseArea === a.baseArea &&
           b.tipo === a.tipo &&
           b.operacao === a.operacao &&
-          normalizar(b.cidade) === normalizar(a.cidade) &&
-          normalizar(a.bairro).length > 0 &&
-          normalizar(b.bairro) === normalizar(a.bairro) &&
+          locais.get(b)!.cidade === locais.get(a)!.cidade &&
+          locais.get(a)!.bairro.length > 0 &&
+          locais.get(b)!.bairro === locais.get(a)!.bairro &&
           a.area !== null &&
           b.area === a.area &&
           b.preco === a.preco,
@@ -375,13 +403,18 @@ export class RadarMercado {
   }
   async consultar(tenant: string, empresa: string) {
     const { ativos, ...salvo } = await this.referencias(tenant, empresa);
+    const porIdentidade = new Map<string, RegistroAnuncio>();
+    for (const anuncio of salvo.anuncios) {
+      const identidade = chaveAnuncio(anuncio);
+      if (!porIdentidade.has(identidade)) porIdentidade.set(identidade, anuncio);
+    }
     return {
       ...salvo,
       analises: analisarAnuncios(ativos, this.agora()).map((a) => ({
         ...a,
         grafoId: this.config.identidadeAnalise?.(tenant, empresa, a) ?? null,
         quedaPrecoPct: (() => {
-          const registro = salvo.anuncios.find((i) => chaveAnuncio(i) === chaveAnuncio(a.anuncio));
+          const registro = porIdentidade.get(chaveAnuncio(a.anuncio));
           const mudanca = registro ? sinaisOferta(registro, this.agora()).mudanca : null;
           return mudanca && mudanca.variacaoPct < 0 ? mudanca.variacaoPct : null;
         })(),
