@@ -27,6 +27,7 @@ import {
   resumoAcervo,
   situacaoPortais,
 } from "./inteligencia.ts";
+import { mapaTerritorialSite } from "./mapa-site.ts";
 import {
   diagnosticarEstoque,
   fontesConferencia,
@@ -37,7 +38,7 @@ import {
 } from "./operacao-confiavel.ts";
 import { CIDADES_RADAR, radarDemanda } from "./radar-demanda.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
-import { type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS } from "./tipos.ts";
+import { finalidade, type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS, tipoImovel } from "./tipos.ts";
 import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitular, pseudonimo } from "./titular.ts";
 
 export interface DepsPlataforma {
@@ -397,6 +398,37 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           faltaOferta: procura.filter((p) => p.situacao !== "boa").slice(0, 4),
           mudou: mudou.sort((a, b) => b.quando.getTime() - a.quando.getTime()).slice(0, 12),
         };
+      }),
+
+    mapaSite: procedimentoComPermissao("imobiliaria.ler")
+      .input(
+        entradaSite.extend({
+          dias: z.number().int().min(1).max(180).default(30),
+          finalidade: finalidade.optional(),
+          tipo: tipoImovel.optional(),
+        }),
+      )
+      .query(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId);
+        const agora = d.agora();
+        const desde = new Date(agora.getTime() - input.dias * DIA);
+        const podePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const [imoveis, buscas, leads] = await Promise.all([
+          d.repo.listarImoveis(s.tenantId, s.empresaId),
+          d.repo.listarBuscas(s.tenantId, s.empresaId, desde),
+          podePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId, { desde }) : Promise.resolve(null),
+        ]);
+        return mapaTerritorialSite({
+          tenantId: s.tenantId,
+          empresaId: s.empresaId,
+          agora,
+          dias: input.dias,
+          finalidade: input.finalidade,
+          tipo: input.tipo,
+          imoveis,
+          buscas,
+          leads,
+        });
       }),
 
     site: procedimentoComPermissao("imobiliaria.ler")

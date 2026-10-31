@@ -1,0 +1,2 @@
+# Validação
+Rodar teste unitário do mapa e contrato do módulo, verificações gerais e e2e/pwa/mapa-site.spec.ts nos cinco formatos. Usar somente servidores locais em memória. Na tela Site e portais, abrir mapa territorial, alternar camadas/filtros, selecionar bairro na lista e no mapa, ajustar raio/zoom e verificar ausência de transbordamento. Simular falha de tiles e manter lista. Conferir estados de falta de coordenadas e pedidos sem permissão. Nenhum teste cria dados em produção.
