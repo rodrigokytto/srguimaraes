@@ -42,11 +42,11 @@ export function Busca() {
   const modo = ["lista", "mapa"].includes(params.get("visualizacao") ?? "") ? params.get("visualizacao")! : "grade";
   const abrirFiltros = useRef<HTMLButtonElement>(null);
   const painel = useRef<HTMLDialogElement>(null);
-  const [telaEstreita, setTelaEstreita] = useState(() => window.matchMedia("(max-width: 760px)").matches);
+  const [telaEstreita, setTelaEstreita] = useState(() => window.matchMedia("(max-width: 900px)").matches);
   const [painelAberto, setPainelAberto] = useState(false);
 
   useEffect(() => {
-    const m = window.matchMedia("(max-width: 760px)");
+    const m = window.matchMedia("(max-width: 900px)");
     const mudar = () => setTelaEstreita(m.matches);
     m.addEventListener("change", mudar);
     return () => m.removeEventListener("change", mudar);

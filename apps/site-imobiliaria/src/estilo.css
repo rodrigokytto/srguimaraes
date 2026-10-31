@@ -3954,7 +3954,7 @@ dialog.filtros {
   color: inherit;
   border: 0;
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .lista-cartoes .cartao-link {
     display: block;
   }
