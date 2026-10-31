@@ -338,3 +338,20 @@ it("descoberta não chama atendimento de texto livre", async () => {
   expect(atender).not.toHaveBeenCalled();
   expect(r.origem).toBe("regra");
 });
+
+it("estimativa exclui outra cidade/UF, vendidos e anúncios antigos do recorte explicitado", () => {
+  const todos = acervo().filter((i) => i.bairro === "Jardim Teste");
+  const extras = todos.map((i, n) => ({ ...i, id: `fora-${n}`, cidade: "Cuiabá", precoVenda: 10000000 }));
+  const r = estimarValor(
+    { tipo: "casa", bairro: "Jardim Teste", area: 100, cidade: todos[0]!.cidade, uf: todos[0]!.uf, agora },
+    [
+      ...todos,
+      ...extras,
+      { ...todos[0]!, id: "antigo", atualizadoEm: new Date("2020-01-01"), precoVenda: 10000000 },
+      { ...todos[0]!, id: "vendido", status: "vendido", precoVenda: 10000000 },
+    ],
+  );
+  expect(r.amostra).toBe(6);
+  expect(r.valorEstimado).toBeLessThan(500000);
+  expect(r.metodo).toContain("anunciados");
+});

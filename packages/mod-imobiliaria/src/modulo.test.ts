@@ -376,3 +376,15 @@ it("reconcilia pedidos anteriores para os consumidores novos sem contatos ou dup
   await imob.http.reconciliarLeads(site.tenantId, site.empresaId);
   expect(recebidos.filter((e) => e.tipo === EVENTOS_IMOBILIARIA.leadRecebido)).toHaveLength(2);
 });
+
+it("eventos de busca distinguem acessos iguais e reenvio é idempotente", async () => {
+  const { visitante, repo } = montar();
+  const entrada = { site: "casanova", filtros: { tipos: ["casa" as const] } };
+  const eventoId = "10000000-0000-4000-a000-000000000001";
+  await Promise.all([
+    visitante.publico.registrarBusca({ ...entrada, eventoId }),
+    visitante.publico.registrarBusca({ ...entrada, eventoId }),
+  ]);
+  await visitante.publico.registrarBusca({ ...entrada, eventoId: "10000000-0000-4000-a000-000000000002" });
+  expect(repo.buscas).toHaveLength(2);
+});

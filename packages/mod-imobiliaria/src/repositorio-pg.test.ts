@@ -399,4 +399,24 @@ describe("repositório Postgres", () => {
     expect(await repo.confirmarDecisao(nova, "pendente", mudanca)).toBeNull();
     expect((await repo.obterImovel(DEMO_TENANT, i.id))?.descricao).toBe(mudanca.descricao);
   });
+  it("idempotência de buscas vale entre instâncias do repositório", async () => {
+    const b = {
+      id: crypto.randomUUID(),
+      tenantId: DEMO_TENANT,
+      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      texto: null,
+      filtros: {},
+      total: 0,
+      criadoEm: agora,
+    };
+    const outra = new RepositorioPostgres(drizzle(banco) as unknown as Banco);
+    await Promise.all([repo.registrarBusca(b), outra.registrarBusca(b)]);
+    const segunda = { ...b, id: crypto.randomUUID() };
+    await outra.registrarBusca(segunda);
+    expect(
+      (await repo.listarBuscas(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, agora)).filter(
+        (x) => x.id === b.id || x.id === segunda.id,
+      ),
+    ).toHaveLength(2);
+  });
 });

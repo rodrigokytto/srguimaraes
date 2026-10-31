@@ -127,9 +127,12 @@ test("indicadores territoriais combinam tipos, período, faixas e flags no table
     )
     .toBe(false);
   await painel.getByText("Comparar tipos de imóveis e resultados comerciais", { exact: true }).click();
-  await expect(
-    painel.getByText("Mais vendidos: aguardando integração de contratos de venda confirmados.", { exact: true }),
-  ).toBeVisible();
+  await expect(painel.getByText(/Vendas confirmadas são contratos próprios/)).toBeVisible();
+  await painel.getByRole("button", { name: "Ordenar tipos por vendas confirmadas", exact: true }).click();
+  await expect(painel.getByRole("button", { name: "Ordenar tipos por oferta", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await painel.getByRole("combobox", { name: "Ordenar bairros por", exact: true }).selectOption("ofertas");
   await painel.getByRole("button", { name: "Limpar período e faixa", exact: true }).click();
   const hoje = new Date().toISOString().slice(0, 10);

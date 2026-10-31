@@ -786,6 +786,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return regra(() => servico.simular(ctx.tenantId, e.id, input.unidadeId, input.condicoes));
         }),
+      expirarReservas: procedimentoComPermissao("construtora.vender").mutation(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return regra(() => servico.expirarReservas(ctx.tenantId, e.id, autor(ctx)));
+      }),
       propostas: procedimentoComPermissao("construtora.vender")
         .input(filtroObra)
         .query(async ({ ctx, input }) => {

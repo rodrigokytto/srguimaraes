@@ -9,7 +9,12 @@ import type { Imovel, Lead } from "./tipos.ts";
 
 const agora = new Date("2026-10-21T12:00:00Z");
 
-function montar(opcoes: { redigir?: (t: string, p: string) => Promise<string> } = {}) {
+function montar(
+  opcoes: {
+    redigir?: (t: string, p: string) => Promise<string>;
+    historicoVendas?: import("./index.ts").OpcoesModuloImobiliaria["historicoVendas"];
+  } = {},
+) {
   const repo = new RepositorioMemoria({ sites: [siteCasaNova()], imoveis: imoveisDemonstracao(agora) });
   let n = 0;
   let relogio = agora.getTime();
@@ -19,6 +24,7 @@ function montar(opcoes: { redigir?: (t: string, p: string) => Promise<string> } 
     agora: () => new Date(relogio),
     gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,
     redigir: opcoes.redigir,
+    historicoVendas: opcoes.historicoVendas,
   });
   const ctx = (tenantId: string | null, permissoes: string[]): ContextoPlataforma => ({
     tenantId,
@@ -159,11 +165,13 @@ describe("plataforma da imobiliária", () => {
     const { visitante, repo, avancar } = montar();
     await visitante.publico.registrarBusca({
       site: "casanova",
+      eventoId: "10000000-0000-4000-a000-000000000010",
       texto: "casa com piscina",
       filtros: { tipos: ["casa"], caracteristicas: ["Piscina"] },
     });
     await visitante.publico.registrarBusca({
       site: "casanova",
+      eventoId: "10000000-0000-4000-a000-000000000010",
       filtros: { tipos: ["casa"], caracteristicas: ["Piscina"], pagina: 1 },
     });
     expect(repo.buscas).toHaveLength(1);
@@ -465,4 +473,21 @@ it("valida período e faixa do mapa antes de consultar, preservando o contrato l
   expect(r.desde).toBe("2026-10-01T00:00:00.000Z");
   expect(r.ate).toBe(agora.toISOString());
   expect(r.porTipo.every((t) => t.tipo === "casa" || t.tipo === "terreno")).toBe(true);
+});
+
+it("mapa não consulta histórico sem dados.ler e retorna zero confirmado apenas com fonte acessível", async () => {
+  let chamadas = 0;
+  const { leitor, equipe } = montar({
+    historicoVendas: async () => {
+      chamadas++;
+      return { itens: [], semVinculo: 0 };
+    },
+  });
+  const l = await leitor.admin.plataforma.mapaSite({ site: "casanova" });
+  expect(chamadas).toBe(0);
+  expect(l.resumo.contratosConfirmados).toBeNull();
+  expect(l.historicoEstado).toBe("sem_permissao");
+  const a = await equipe.admin.plataforma.mapaSite({ site: "casanova" });
+  expect(chamadas).toBe(1);
+  expect(a.resumo.contratosConfirmados).toBe(0);
 });

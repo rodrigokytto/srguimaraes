@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api, type Entradas, mensagemErro, SITE } from "../lib/api";
 import { linkWhatsApp } from "../lib/formato";
 import { useSite } from "../lib/marca";
+import { preferenciasCampanha } from "../lib/origem-campanha";
 
 type EntradaPedido = Entradas["publico"]["enviarPedido"];
 type Tipo = EntradaPedido["tipo"];
@@ -27,13 +28,6 @@ const CONFIRMACAO: Record<Tipo, string> = {
   contato: "Mensagem recebida. Respondemos em horário comercial.",
   simulacao: "Recebemos sua simulação. Um especialista em crédito vai falar com você.",
 };
-
-function utmDaUrl(): Record<string, string> | undefined {
-  const p = new URLSearchParams(window.location.search);
-  const utm: Record<string, string> = {};
-  for (const [k, v] of p) if (k.startsWith("utm_")) utm[k] = v.slice(0, 120);
-  return Object.keys(utm).length ? utm : undefined;
-}
 
 export interface FormularioPedidoProps {
   tipo: Tipo;
@@ -94,7 +88,7 @@ export function FormularioPedido({
         mensagem: mensagem || undefined,
         consentimentoContato: true,
         consentimentoGrupo: grupo,
-        utm: utmDaUrl(),
+        utm: preferenciasCampanha().paraPedido(window.location.search),
         website: armadilha || undefined,
         ...partes,
       });

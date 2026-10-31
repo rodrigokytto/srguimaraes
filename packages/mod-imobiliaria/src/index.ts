@@ -84,6 +84,7 @@ export const EVENTOS_IMOBILIARIA = {
 } as const;
 
 export interface OpcoesModuloImobiliaria {
+  historicoVendas?: import("./plataforma.ts").DepsPlataforma["historicoVendas"];
   repositorio: RepositorioImobiliaria;
   referenciasFinanciamento?: () => Promise<{
     modalidade: string;
@@ -230,7 +231,6 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   const tentativas = new Map<string, number[]>();
   let eventos: BarramentoEventos | null = null;
   /** Última busca registrada por filtros, para não contar duas vezes a mesma busca (texto + lista). */
-  const ultimasBuscas = new Map<string, number>();
   const segredoProprietario = opcoes.segredoProprietario ?? randomUUID();
 
   async function publicar(tipo: string, tenantId: string, dados: Record<string, unknown>) {
@@ -656,7 +656,10 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       )
       .query(async ({ input }) => {
         const s = await site(input.site);
-        return estimarValor(input, await repo.listarImoveis(s.tenantId, s.empresaId));
+        return estimarValor(
+          { ...input, cidade: s.contatos.cidade, uf: s.contatos.uf, agora: agora() },
+          await repo.listarImoveis(s.tenantId, s.empresaId),
+        );
       }),
 
     /** Seleção guiada: critérios verificáveis; modelo restrito à ordem de candidatos elegíveis. */
@@ -779,23 +782,27 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
 
     /** Registra a busca para a tela "Site e portais" (o que procuram × o que temos). Sem dado pessoal. */
     registrarBusca: procedimentoPublico
-      .input(entradaSite.extend({ texto: z.string().max(200).optional(), filtros: filtrosBusca.partial().default({}) }))
+      .input(
+        entradaSite.extend({
+          eventoId: z.string().uuid().optional(),
+          texto: z.string().max(200).optional(),
+          filtros: filtrosBusca.partial().default({}),
+        }),
+      )
       .mutation(async ({ input }) => {
         const s = await site(input.site);
         const { pagina: _p, porPagina: _pp, ordem: _o, ...filtros } = input.filtros;
-        const chave = `${s.chave}:${JSON.stringify(
-          Object.entries(filtros)
-            .filter(([, v]) => v !== undefined)
-            .sort(),
-        )}`;
         const momento = agora();
-        const anterior = ultimasBuscas.get(chave);
-        ultimasBuscas.set(chave, momento.getTime());
-        if (ultimasBuscas.size > 5000) ultimasBuscas.clear();
-        if (anterior && momento.getTime() - anterior < 30_000) return { ok: true };
+        // ID estável por evento, isolado por empresa. Não identifica o visitante.
+        const hash = input.eventoId
+          ? createHash("sha256").update(`${s.tenantId}:${s.empresaId}:${input.eventoId}`).digest("hex")
+          : null;
+        const eventoId = hash
+          ? `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+          : gerarId();
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         await repo.registrarBusca({
-          id: gerarId(),
+          id: eventoId,
           tenantId: s.tenantId,
           empresaId: s.empresaId,
           texto: input.texto?.trim() || null,
@@ -814,6 +821,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   });
 
   const plataforma = criarRouterPlataforma({
+    historicoVendas: opcoes.historicoVendas,
     repo,
     agora,
     gerarId,

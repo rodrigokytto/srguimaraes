@@ -4,6 +4,7 @@ import { Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
 import { Assistente } from "./components/Assistente";
 import { AvisoLgpd } from "./components/AvisoLgpd";
 import { Cabecalho } from "./components/Cabecalho";
+import { PreferenciaOrigem } from "./components/PreferenciaOrigem";
 import { Rodape } from "./components/Rodape";
 import { linkWhatsApp } from "./lib/formato";
 import { useSite } from "./lib/marca";
@@ -11,6 +12,7 @@ import { Anunciar } from "./pages/Anunciar";
 import { AssinarDocumento, VerificarAssinatura } from "./pages/Assinatura";
 import { Busca } from "./pages/Busca";
 
+const SelecaoPrivada = lazy(() => import("./pages/SelecaoPrivada"));
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
 const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
 
@@ -97,6 +99,7 @@ function SitePublico() {
       <main id="conteudo">
         <Outlet />
       </main>
+      <PreferenciaOrigem />
       <Rodape />
       {whats && (
         <a
@@ -535,6 +538,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Descobrir />
+            </Suspense>
+          }
+        />
+        <Route
+          path="selecao"
+          element={
+            <Suspense fallback={espera}>
+              <SelecaoPrivada />
             </Suspense>
           }
         />

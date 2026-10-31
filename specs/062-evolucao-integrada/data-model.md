@@ -1,0 +1,2 @@
+# Contratos de dados
+Busca.id: UUID idempotente fornecido pelo cliente ou gerado para compatibilidade. Filtros normalizados; texto livre opcional existente não deve ser ampliado. Histórico confirmado: contratoId,imovelId,confirmadoEm,valorNegocioCentavos opcional conforme autorização. Recorte: tenant,empresa,cidade,UF,desde/ate. Origem de campanha: allowlist utm_source/medium/campaign/content/term, versão, criação e expiração; gravação apenas após opção explícita.

@@ -484,9 +484,15 @@ export const condicoesEntrada = z
   })
   .strict();
 export const propostaEntrada = z
-  .object({ chave, unidadeId: uuid, pessoaId: uuid, condicoes: condicoesEntrada })
+  .object({
+    chave,
+    unidadeId: uuid,
+    pessoaId: uuid,
+    condicoes: condicoesEntrada,
+    reservaHoras: z.number().int().min(1).max(168).default(24),
+  })
   .strict();
-export type StatusProposta = "aberta" | "aprovada" | "recusada";
+export type StatusProposta = "aberta" | "aprovada" | "recusada" | "expirada";
 export interface Proposta {
   id: string;
   chave: string;
@@ -503,6 +509,7 @@ export interface Proposta {
   decididaPor: string | null;
   decididaEm: string | null;
   motivoRecusa: string | null;
+  reservaAte?: string;
 }
 export type TipoRecebivel = "entrada" | "parcela" | "chaves";
 export interface Recebivel {

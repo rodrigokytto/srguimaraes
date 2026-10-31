@@ -25,6 +25,7 @@ const TIPOS: { valor: NonNullable<Tipo>; nome: string }[] = [
 ].map(([valor, nome]) => ({ valor: valor as NonNullable<Tipo>, nome: nome! }));
 const MapaCalor = lazy(() => import("./MapaCalor"));
 const CAMADAS: { chave: CamadaMapa; nome: string; unidade: string }[] = [
+  { chave: "contratosConfirmados", nome: "Vendas confirmadas", unidade: "contratos próprios confirmados no período" },
   { chave: "ofertas", nome: "Oferta atual", unidade: "imóveis" },
   { chave: "buscas", nome: "Interesse por bairro", unidade: "incidências de busca" },
   { chave: "semResultado", nome: "Buscas sem resultado", unidade: "incidências sem resultado" },
@@ -347,7 +348,10 @@ export default function MapaSite({ dias }: { dias: number }) {
                     className="plat-botao sec"
                     type="button"
                     aria-pressed={camada === c.chave}
-                    disabled={c.chave === "pedidos" && !r.dados?.pedidosDisponiveis}
+                    disabled={
+                      (c.chave === "pedidos" && !r.dados?.pedidosDisponiveis) ||
+                      (c.chave === "contratosConfirmados" && !r.dados?.vendasDisponiveis)
+                    }
                     onClick={() => setCamada(c.chave)}
                   >
                     {c.nome}
@@ -486,6 +490,20 @@ export default function MapaSite({ dias }: { dias: number }) {
                     <>
                       <h3>{detalhe.bairro}</h3>
                       <dl>
+                        <div>
+                          <dt>Contratos próprios confirmados no período</dt>
+                          <dd>{detalhe.contratosConfirmados ?? "Indisponível para este perfil/fonte"}</dd>
+                        </div>
+                        <div>
+                          <dt>Imóveis distintos em contratos confirmados</dt>
+                          <dd>{detalhe.imoveisVendidos ?? "Indisponível"}</dd>
+                        </div>
+                        {detalhe.valorConfirmadoCentavos !== null && (
+                          <div>
+                            <dt>Valor dos contratos confirmados</dt>
+                            <dd>{dinheiroMapa(detalhe.valorConfirmadoCentavos / 100)}</dd>
+                          </div>
+                        )}
                         <div>
                           <dt>Oferta atual</dt>
                           <dd>{detalhe.ofertas} imóveis</dd>

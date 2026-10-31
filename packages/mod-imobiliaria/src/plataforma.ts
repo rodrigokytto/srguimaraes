@@ -27,7 +27,7 @@ import {
   resumoAcervo,
   situacaoPortais,
 } from "./inteligencia.ts";
-import { mapaTerritorialSite } from "./mapa-site.ts";
+import { type HistoricoVendasMapa, mapaTerritorialSite } from "./mapa-site.ts";
 import {
   diagnosticarEstoque,
   fontesConferencia,
@@ -44,6 +44,7 @@ import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitula
 
 export interface DepsPlataforma {
   repo: RepositorioImobiliaria;
+  historicoVendas?: (tenant: string, empresa: string) => Promise<HistoricoVendasMapa>;
   agora: () => Date;
   gerarId: () => string;
   siteDoTenant: (chave: string, tenantId: string) => Promise<SiteImobiliaria>;
@@ -437,28 +438,42 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           });
         }
         const podePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
-        const [imoveis, buscas, leads] = await Promise.all([
+        const podeVendas = ctx.permissoes.has("*") || ctx.permissoes.has("dados.ler");
+        const podeValores = ctx.permissoes.has("*") || ctx.permissoes.has("portal.financeiro");
+        let historicoEstado = !podeVendas ? "sem_permissao" : !d.historicoVendas ? "nao_configurado" : "disponivel";
+        const [imoveis, buscas, leads, historico] = await Promise.all([
           d.repo.listarImoveis(s.tenantId, s.empresaId),
           d.repo.listarBuscas(s.tenantId, s.empresaId, periodo.consultarDesde),
           podePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId, { desde: periodo.inicio }) : Promise.resolve(null),
+          podeVendas && d.historicoVendas
+            ? d.historicoVendas(s.tenantId, s.empresaId).catch(() => {
+                historicoEstado = "indisponivel";
+                return null;
+              })
+            : Promise.resolve(null),
         ]);
-        return mapaTerritorialSite({
-          tenantId: s.tenantId,
-          empresaId: s.empresaId,
-          agora,
-          dias: input.dias,
-          finalidade: input.finalidade,
-          tipo: input.tipo,
-          tipos: input.tipos,
-          inicio: periodo.inicio,
-          fim: periodo.fim,
-          precoMin: input.precoMin,
-          precoMax: input.precoMax,
-          quartosMin: input.quartosMin,
-          imoveis,
-          buscas,
-          leads,
-        });
+        return {
+          historicoEstado,
+          ...mapaTerritorialSite({
+            historico,
+            valoresVendasDisponiveis: podeValores,
+            tenantId: s.tenantId,
+            empresaId: s.empresaId,
+            agora,
+            dias: input.dias,
+            finalidade: input.finalidade,
+            tipo: input.tipo,
+            tipos: input.tipos,
+            inicio: periodo.inicio,
+            fim: periodo.fim,
+            precoMin: input.precoMin,
+            precoMax: input.precoMax,
+            quartosMin: input.quartosMin,
+            imoveis,
+            buscas,
+            leads,
+          }),
+        };
       }),
 
     site: procedimentoComPermissao("imobiliaria.ler")

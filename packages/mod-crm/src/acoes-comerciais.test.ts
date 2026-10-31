@@ -115,3 +115,40 @@ describe("Ações comerciais da onda A", () => {
     expect((await motor.painel(tenant, empresa)).totalElegiveis).toBe(0);
   });
 });
+
+it("distribuição configurada respeita prazo, pausa, carga e preserva atribuição na reconciliação", async () => {
+  const { motor, avancar } = montar();
+  const segundo = "00000000-0000-4000-8000-000000000099";
+  await motor.sincronizar(tenant, empresa, "imobiliaria", [{ ...base, responsavelId: null }]);
+  expect((await motor.distribuir(tenant, empresa, [ator, segundo], ["imobiliaria"])).atribuidas).toBe(0);
+  await motor.configurarDistribuicao(tenant, empresa, ator, {
+    ativa: true,
+    participantes: [ator, segundo],
+    minutos: 5,
+  });
+  expect((await motor.distribuir(tenant, empresa, [ator, segundo], ["imobiliaria"])).atribuidas).toBe(1);
+  const a = (await motor.painel(tenant, empresa)).acoes[0]!;
+  expect(a.responsavelId).toBeTruthy();
+  await motor.sincronizar(tenant, empresa, "imobiliaria", [{ ...base, responsavelId: null }]);
+  expect((await motor.painel(tenant, empresa)).acoes[0]?.responsavelId).toBe(a.responsavelId);
+  expect((await motor.distribuir(tenant, empresa, [ator, segundo], ["imobiliaria"])).atribuidas).toBe(0);
+  avancar("2026-10-22T12:20:00Z");
+  expect((await motor.distribuir(tenant, empresa, [ator, segundo], ["imobiliaria"])).atribuidas).toBe(1);
+  expect((await motor.painel(tenant, empresa)).acoes[0]?.responsavelId).not.toBe(a.responsavelId);
+  await motor.configurar(tenant, empresa, ator, false);
+  expect((await motor.distribuir(tenant, empresa, [ator, segundo], ["imobiliaria"])).atribuidas).toBe(0);
+});
+
+it("gestor atribui tarefa de qualidade com versão e chave idempotente sem a reconciliação desfazer", async () => {
+  const { motor } = montar();
+  const entrada = { ...base, classe: "revisar_cadastro" as const, responsavelId: null };
+  await motor.sincronizar(tenant, empresa, "imobiliaria", [entrada]);
+  const a = (await motor.painel(tenant, empresa)).acoes[0]!,
+    chave = crypto.randomUUID();
+  const r = await motor.atribuir(tenant, empresa, ator, a.id, a.versao, ator, chave);
+  expect(r.responsavelId).toBe(ator);
+  expect((await motor.atribuir(tenant, empresa, ator, a.id, a.versao, ator, chave)).versao).toBe(r.versao);
+  await expect(motor.atribuir(tenant, empresa, ator, a.id, a.versao, ator, crypto.randomUUID())).rejects.toThrow();
+  await motor.sincronizar(tenant, empresa, "imobiliaria", [entrada]);
+  expect((await motor.painel(tenant, empresa)).acoes[0]?.responsavelId).toBe(ator);
+});

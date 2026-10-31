@@ -8,4 +8,5 @@ export type CamadaMapa =
   | "novasPublicacoes"
   | "visualizacoesAcumuladas"
   | "precoVendaMediano"
-  | "precoAluguelMediano";
+  | "precoAluguelMediano"
+  | "contratosConfirmados";

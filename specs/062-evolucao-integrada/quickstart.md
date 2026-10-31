@@ -1,0 +1,2 @@
+# Validação
+Testar idempotência no repositório memória/Postgres e endpoint; testar comparáveis fora da cidade/idade/status; testar origem persistida somente após escolha e revogação. Testar mapa com histórico e permissões negativas. Executar suítes comerciais, PWA cinco formatos e pnpm verificar, CI, imagem e candidata sem tráfego. Remoto somente leitura; testes que gravam rodam localmente com dados sintéticos.

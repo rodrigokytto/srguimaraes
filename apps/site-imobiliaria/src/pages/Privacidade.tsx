@@ -8,21 +8,39 @@ export function Privacidade() {
     <div className="conteudo pagina texto-corrido">
       <h1>Como usamos seus dados</h1>
       <p>
-        A {site.marca.nome} usa os dados que você informa nos formulários (nome, telefone, e-mail e o que você procura) só para responder ao seu
-        pedido: agendar visitas, levar propostas ao proprietário, simular financiamento ou avisar sobre imóveis que combinam com a sua encomenda.
+        A {site.marca.nome} usa os dados que você informa nos formulários (nome, telefone, e-mail e o que você procura)
+        só para responder ao seu pedido: agendar visitas, levar propostas ao proprietário, simular financiamento ou
+        avisar sobre imóveis que combinam com a sua encomenda.
       </p>
       <h2>O que guardamos neste aparelho</h2>
-      <p>Seus imóveis favoritos e o aviso de privacidade ficam salvos no seu navegador. Não usamos cookies de propaganda nem rastreadores de terceiros.</p>
+      <p>
+        Seus imóveis favoritos e o aviso de privacidade ficam salvos no seu navegador. Não usamos cookies de propaganda
+        nem rastreadores de terceiros.
+      </p>
+      <p>
+        Você pode escolher lembrar a campanha de origem nesta aba, nas preferências ao final da página. Essa opção dura
+        até 30 minutos e pode ser desmarcada para apagar o registro. Não guardamos a URL completa nem usamos essa
+        preferência para identificar sua localização.
+      </p>
+      <p>
+        Seleções privadas de imóveis usam links com prazo de validade. Quem possui o link pode ver os anúncios
+        selecionados e registrar preferências; a equipe pode revogá-lo. O link não exibe documentos ou dados de outros
+        clientes.
+      </p>
       <h2>Ofertas das empresas do grupo</h2>
       <p>
-        A imobiliária faz parte de um grupo com outras empresas. Só enviamos ofertas delas se você marcar essa opção no formulário. Você pode
-        retirar a autorização quando quiser, pelos contatos abaixo.
+        A imobiliária faz parte de um grupo com outras empresas. Só enviamos ofertas delas se você marcar essa opção no
+        formulário. Você pode retirar a autorização quando quiser, pelos contatos abaixo.
       </p>
       <h2>Quanto tempo guardamos</h2>
-      <p>Mantemos o pedido pelo tempo do atendimento e pelos prazos exigidos em lei para contratos de compra, venda e locação.</p>
+      <p>
+        Mantemos o pedido pelo tempo do atendimento e pelos prazos exigidos em lei para contratos de compra, venda e
+        locação.
+      </p>
       <h2>Seus direitos</h2>
       <p>
-        Você pode pedir para ver, corrigir ou apagar seus dados e saber com quem eles foram compartilhados (Lei 13.709/2018, art. 18). Escreva para{" "}
+        Você pode pedir para ver, corrigir ou apagar seus dados e saber com quem eles foram compartilhados (Lei
+        13.709/2018, art. 18). Escreva para{" "}
         {site.contatos.email ? <a href={`mailto:${site.contatos.email}`}>{site.contatos.email}</a> : "a imobiliária"}.
       </p>
     </div>

@@ -182,6 +182,13 @@ async function referenciasFinanciamento() {
   return consultaReferencia;
 }
 export const imobiliaria = criarModuloImobiliaria({
+  historicoVendas:
+    !process.env.MODULOS_HABILITADOS ||
+    process.env.MODULOS_HABILITADOS.split(",")
+      .map((v) => v.trim())
+      .includes("portal")
+      ? (tenant, empresa) => portal.historicoImobiliario(tenant, empresa)
+      : undefined,
   repositorio,
   referenciasFinanciamento,
   segredoProprietario: process.env.PROPRIETARIO_SEGREDO || process.env.PAINEL_SEGREDO || undefined,
@@ -761,6 +768,38 @@ export const construtora = criarModuloConstrutora({
 
 /** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */
 export const moduloCrm = criarModuloCrm({
+  async responsaveisDisponiveis(tenant, empresa) {
+    const chave = process.env.IMOB_SITE_PADRAO ?? "casanova",
+      e = await resolverEmpresa(tenant, chave);
+    if (e?.id !== empresa) return [];
+    return (await usuarios.listar(tenant, chave))
+      .filter((u) => u.ativo && ["administrador", "operacao", "atendente"].includes(u.perfil))
+      .map((u) => ({ id: u.id, nome: u.nome }));
+  },
+  selecoes: {
+    async resolverSite(chave) {
+      const s = await imobiliaria.repositorio.resolverSite(chave);
+      return s ? { tenantId: s.tenantId, empresaId: s.empresaId } : null;
+    },
+    async validarPedido(tenant, empresa, id) {
+      return (await imobiliaria.repositorio.obterLead(tenant, id))?.empresaId === empresa;
+    },
+    async itens(tenant, empresa, ids) {
+      return (await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado", "reservado"]))
+        .filter((i) => ids.includes(i.id))
+        .map((i) => ({
+          id: i.id,
+          codigo: i.codigo,
+          slug: i.slug,
+          titulo: i.titulo,
+          bairro: i.bairro,
+          tipo: i.tipo,
+          precoVenda: i.precoVenda,
+          precoAluguel: i.precoAluguel,
+          foto: i.fotos[0]?.url,
+        }));
+    },
+  },
   preCadastros: {
     fonte: (tenant, empresa, cursor, limite) => pessoas.servico.preCadastrosEmpresa(tenant, empresa, cursor, limite),
   },
@@ -921,7 +960,24 @@ export const moduloCrm = criarModuloCrm({
         acoes(tenant: string, empresa: string): Promise<EntradaAcaoComercial[]>;
         acoesExternas(tenant: string, empresa: string, ofertas: OfertaComparavel[]): Promise<EntradaAcaoComercial[]>;
       }>("imobiliaria.comercial");
-      const resultados: FonteComercial[] = [{ origem: "imobiliaria", itens: await fonte.acoes(ctx.tenantId, empresa) }];
+      const tarefas: EntradaAcaoComercial[] =
+        ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.imovel.gravar")
+          ? (await imobiliaria.repositorio.listarSugestoes(ctx.tenantId, empresa, { status: ["pendente"] }))
+              .filter((s) => s.tipo === "tarefa" || s.tipo === "alerta")
+              .map((s) => ({
+                origem: "imobiliaria",
+                referenciaId: `sugestao:${s.id}`,
+                classe: "revisar_cadastro",
+                responsavelId: null,
+                pessoaId: null,
+                criadaEm: s.criadoEm.toISOString(),
+                versaoOrigem: s.criadoEm.toISOString(),
+                itemId: s.imovelId ?? undefined,
+              }))
+          : [];
+      const resultados: FonteComercial[] = [
+        { origem: "imobiliaria", itens: [...(await fonte.acoes(ctx.tenantId, empresa)), ...tarefas] },
+      ];
       const pode = (p: string) => ctx.permissoes.has("*") || ctx.permissoes.has(p);
       for (const origem of ["construtora", "leiloes"] as const) {
         if (!pode(`${origem}.ler`) || !ctx.servicos.existe(`${origem}.comercial`)) continue;
@@ -941,6 +997,7 @@ export const moduloCrm = criarModuloCrm({
         const cache = new Map<string, string | null>();
         for (const resultado of resultados)
           for (const item of resultado.indisponivel ? [] : resultado.itens) {
+            if (item.classe === "revisar_cadastro") continue;
             if (!cache.has(item.referenciaId))
               cache.set(
                 item.referenciaId,

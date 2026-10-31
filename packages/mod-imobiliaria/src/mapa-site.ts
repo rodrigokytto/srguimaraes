@@ -3,6 +3,10 @@ import type { RegistroBusca } from "./inteligencia.ts";
 import { normalizarTexto } from "./regras.ts";
 import { type Finalidade, type Imovel, type Lead, STATUS_VISIVEIS, TIPOS_IMOVEL, type TipoImovel } from "./tipos.ts";
 
+export interface HistoricoVendasMapa {
+  itens: { contratoId: string; imovelId: string; confirmadoEm: string; valorNegocioCentavos?: number }[];
+  semVinculo: number;
+}
 interface Entrada {
   tenantId: string;
   empresaId: string;
@@ -13,6 +17,8 @@ interface Entrada {
   leads: Lead[] | null;
   finalidade?: Finalidade;
   tipo?: TipoImovel;
+  historico?: HistoricoVendasMapa | null;
+  valoresVendasDisponiveis?: boolean;
   tipos?: TipoImovel[];
   inicio?: Date;
   fim?: Date;
@@ -27,6 +33,9 @@ export interface RegiaoMapaSite {
   fonteCentro: string | null;
   fonteCentroUrl: string | null;
   codigoBairroIbge: string | null;
+  contratosConfirmados: number | null;
+  imoveisVendidos: number | null;
+  valorConfirmadoCentavos: number | null;
   ofertas: number;
   novasPublicacoes: number;
   visualizacoesAcumuladas: number;
@@ -66,12 +75,26 @@ export function mapaTerritorialSite(e: Entrada) {
   };
   const distribuicao = new Map<
     TipoImovel,
-    { tipo: TipoImovel; nome: string; ofertas: number; buscas: number; pedidos: number | null }
+    {
+      tipo: TipoImovel;
+      nome: string;
+      ofertas: number;
+      buscas: number;
+      pedidos: number | null;
+      contratosConfirmados: number | null;
+    }
   >();
   const distribuido = (tipo: TipoImovel) => {
     let d = distribuicao.get(tipo);
     if (!d) {
-      d = { tipo, nome: TIPOS_IMOVEL[tipo].nome, ofertas: 0, buscas: 0, pedidos: e.leads === null ? null : 0 };
+      d = {
+        tipo,
+        nome: TIPOS_IMOVEL[tipo].nome,
+        ofertas: 0,
+        buscas: 0,
+        pedidos: e.leads === null ? null : 0,
+        contratosConfirmados: e.historico ? 0 : null,
+      };
       distribuicao.set(tipo, d);
     }
     return d;
@@ -92,6 +115,9 @@ export function mapaTerritorialSite(e: Entrada) {
         fonteCentro: null,
         fonteCentroUrl: null,
         codigoBairroIbge: null,
+        contratosConfirmados: e.historico ? 0 : null,
+        imoveisVendidos: e.historico ? 0 : null,
+        valorConfirmadoCentavos: e.historico && e.valoresVendasDisponiveis ? 0 : null,
         ofertas: 0,
         novasPublicacoes: 0,
         visualizacoesAcumuladas: 0,
@@ -218,6 +244,39 @@ export function mapaTerritorialSite(e: Entrada) {
     const d = distribuido(i.tipo);
     d.pedidos = (d.pedidos ?? 0) + 1;
   }
+  const contratos = new Set<string>(),
+    vendidos = new Set<string>(),
+    vendidosPorRegiao = new Map<string, Set<string>>();
+  let contratosSemRegiao = 0,
+    valorConfirmado = 0;
+  for (const c of e.historico?.itens ?? []) {
+    const data = new Date(c.confirmadoEm);
+    if (!Number.isFinite(data.getTime()) || !periodo(data) || contratos.has(c.contratoId)) continue;
+    contratos.add(c.contratoId);
+    const i = porId.get(c.imovelId);
+    if (!i) {
+      contratosSemRegiao++;
+      continue;
+    }
+    vendidos.add(i.id);
+    const r = regiao(i.bairro || "Sem bairro informado"),
+      ids = vendidosPorRegiao.get(r.chave) ?? new Set<string>();
+    ids.add(i.id);
+    vendidosPorRegiao.set(r.chave, ids);
+    r.contratosConfirmados = (r.contratosConfirmados ?? 0) + 1;
+    r.imoveisVendidos = ids.size;
+    const d = distribuido(i.tipo);
+    d.contratosConfirmados = (d.contratosConfirmados ?? 0) + 1;
+    if (
+      e.valoresVendasDisponiveis &&
+      c.valorNegocioCentavos !== undefined &&
+      Number.isSafeInteger(c.valorNegocioCentavos) &&
+      c.valorNegocioCentavos >= 0
+    ) {
+      r.valorConfirmadoCentavos = (r.valorConfirmadoCentavos ?? 0) + c.valorNegocioCentavos;
+      valorConfirmado += c.valorNegocioCentavos;
+    }
+  }
   for (const r of regioes.values()) {
     r.precoVendaMediano = mediana(valoresVenda.get(r.chave) ?? []);
     r.precoAluguelMediano = mediana(valoresAluguel.get(r.chave) ?? []);
@@ -248,6 +307,9 @@ export function mapaTerritorialSite(e: Entrada) {
     ate: ate.toISOString(),
     anteriorDesde: anteriorDesde.toISOString(),
     resumo: {
+      contratosConfirmados: e.historico ? lista.reduce((a, r) => a + (r.contratosConfirmados ?? 0), 0) : null,
+      imoveisVendidos: e.historico ? vendidos.size : null,
+      valorConfirmadoCentavos: e.historico && e.valoresVendasDisponiveis ? valorConfirmado : null,
       ofertas: lista.reduce((a, r) => a + r.ofertas, 0),
       buscas: buscasLocalizadasPorBairro,
       buscasAnteriores,
@@ -257,7 +319,9 @@ export function mapaTerritorialSite(e: Entrada) {
       precoAluguelMediano: mediana([...valoresAluguel.values()].flat()),
     },
     porTipo: [...distribuicao.values()].sort((a, b) => b.ofertas - a.ofertas || a.nome.localeCompare(b.nome, "pt-BR")),
-    vendasDisponiveis: false as const,
+    vendasDisponiveis: !!e.historico,
+    contratosSemRegiao: e.historico ? contratosSemRegiao : null,
+    contratosSemVinculo: e.historico?.semVinculo ?? null,
     regioes: lista,
     bairrosComCentro: lista.filter((r) => r.centro).length,
     bairrosSemCentro: lista.filter((r) => !r.centro).length,

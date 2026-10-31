@@ -164,3 +164,32 @@ it("não usa edição/status como venda datada e não mistura preço de venda co
   });
   expect(semFinalidade.resumo.ofertas).toBe(0);
 });
+
+it("ranking usa contratos confirmados deduplicados e mantém fonte sem acesso indisponível", () => {
+  const imovel = { ...imoveis[0]!, bairro: "Centro", tipo: "casa" as const, status: "vendido" as const };
+  const c = {
+    contratoId: "c1",
+    imovelId: imovel.id,
+    confirmadoEm: agora.toISOString(),
+    valorNegocioCentavos: 20000000,
+  };
+  const r = mapaTerritorialSite({
+    ...base,
+    imoveis: [imovel],
+    buscas: [],
+    leads: null,
+    historico: { itens: [c, c, { ...c, contratoId: "c2" }], semVinculo: 1 },
+    valoresVendasDisponiveis: false,
+  });
+  expect(r.resumo.contratosConfirmados).toBe(2);
+  expect(r.resumo.imoveisVendidos).toBe(1);
+  expect(r.regioes[0]).toMatchObject({
+    ofertas: 0,
+    contratosConfirmados: 2,
+    imoveisVendidos: 1,
+    valorConfirmadoCentavos: null,
+  });
+  expect(r.porTipo[0]).toMatchObject({ tipo: "casa", contratosConfirmados: 2 });
+  const sem = mapaTerritorialSite({ ...base, imoveis: [imovel], buscas: [], leads: null });
+  expect(sem.resumo.contratosConfirmados).toBeNull();
+});
