@@ -1,5 +1,5 @@
 import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
-import { acervoCasaNova, RepositorioPostgres, siteCasaNova } from "@plataforma/mod-imobiliaria";
+import { acervoCasaNova, ofertasMercado, RepositorioPostgres, siteCasaNova } from "@plataforma/mod-imobiliaria";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 if (
@@ -20,6 +20,7 @@ try {
     if (!existente) {
       await repo.salvarSite(site);
       for (const imovel of acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE })) await repo.salvarImovel(imovel);
+      for (const imovel of ofertasMercado()) await repo.salvarImovel(imovel);
     }
     const alvo = existente ?? site;
     await new ServicoUsuarios(new RegistrosPostgres(tx, "acesso")).inicializar(
