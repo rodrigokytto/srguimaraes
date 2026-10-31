@@ -66,18 +66,28 @@ test("abas do cliente: seleção e texto livre, histórico persistido e anexos p
   await page.getByRole("tab", { name: "Anexos", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Empresa do atendimento", exact: true })).toHaveValue(empresaId);
   await expect(page.getByLabel("Ficha dos anexos")).toHaveValue(/.+/);
-  await expect(page.getByText("Nenhum original anexado.")).toBeVisible();
-  await page.getByRole("combobox", { name: "Tipo de documento", exact: true }).selectOption("contrato");
-  await confirmarLocalColeta(page);
-  await page.getByLabel("Anexar original (JPEG, PNG ou PDF; até 8 MB)", { exact: true }).setInputFiles({
-    name: "contrato-ficticio-abas.png",
-    mimeType: "image/png",
-    buffer: await imagemDocumentoFicticio(page),
-  });
-  await expect(page.getByRole("listitem").filter({ hasText: "contrato-ficticio-abas.png" })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("tab", { name: "Anexos", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("listitem").filter({ hasText: "contrato-ficticio-abas.png" })).toBeVisible();
+  // O runner de produção local não possui bucket; o runner de negócios testa o envio completo.
+  if (info.project.name.startsWith("prd-")) {
+    await expect(page.getByText("Armazenamento privado ainda não disponível nesta instalação.")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Tipo de documento", exact: true })).toHaveCount(0);
+    await expect(page.getByLabel("Anexar original (JPEG, PNG ou PDF; até 8 MB)", { exact: true })).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("tab", { name: "Anexos", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText("Armazenamento privado ainda não disponível nesta instalação.")).toBeVisible();
+  } else {
+    await expect(page.getByText("Nenhum original anexado.")).toBeVisible();
+    await page.getByRole("combobox", { name: "Tipo de documento", exact: true }).selectOption("contrato");
+    await confirmarLocalColeta(page);
+    await page.getByLabel("Anexar original (JPEG, PNG ou PDF; até 8 MB)", { exact: true }).setInputFiles({
+      name: "contrato-ficticio-abas.png",
+      mimeType: "image/png",
+      buffer: await imagemDocumentoFicticio(page),
+    });
+    await expect(page.getByRole("listitem").filter({ hasText: "contrato-ficticio-abas.png" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("tab", { name: "Anexos", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("listitem").filter({ hasText: "contrato-ficticio-abas.png" })).toBeVisible();
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy();
   const abaAnexos = await page.getByRole("tab", { name: "Anexos", exact: true }).boundingBox();
   expect(abaAnexos!.x).toBeGreaterThanOrEqual(0);

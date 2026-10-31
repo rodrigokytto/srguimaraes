@@ -89,6 +89,12 @@ test("toda rota abre no módulo e no domínio certos, com o item destacado e Out
   const checklist: string[] = [];
   for (const [rota, modulo, tela] of ROTAS) {
     await page.goto(`/plataforma${rota}`);
+    if (testInfo.project.name.startsWith("prd-") && ["/analise-credito", "/documentos"].includes(rota)) {
+      await expect(page.getByRole("region", { name: "Módulo aguardando ativação" }), rota).toBeVisible();
+      await expect(menu.getByRole("link", { name: tela, exact: true }), rota).toHaveCount(0);
+      checklist.push(`/plataforma${rota} → ativação pendente sem armazenamento privado`);
+      continue;
+    }
     const destaque = menu.locator('a[aria-current="page"]');
     await expect(destaque, rota).toHaveCount(1);
     await expect(destaque.locator(".rotulo"), rota).toHaveText(tela);
@@ -203,6 +209,16 @@ test("cada perfil vê só os seus módulos e entra no módulo certo", async ({ b
     const page = await contexto.newPage();
     await entrarComo(page, await token(request, login, senha));
     await page.goto("/plataforma");
+    if (testInfo.project.name.startsWith("prd-") && perfil === "analista_credito") {
+      await expect(page, perfil).toHaveURL("/plataforma");
+      const menu = page.getByRole("navigation", { name: "Menu da plataforma" });
+      await expect(menu.getByRole("link", { name: "Análise de crédito", exact: true })).toHaveCount(0);
+      await expect(menu.getByRole("link", { name: "Documentos", exact: true })).toHaveCount(0);
+      await page.goto("/plataforma/analise-credito");
+      await expect(page.getByRole("region", { name: "Módulo aguardando ativação" })).toBeVisible();
+      await contexto.close();
+      continue;
+    }
     await expect(page, perfil).toHaveURL(entrada);
     await expect(cartaoModulo(page), perfil).toBeVisible();
     expect(await modulosVisiveis(page), perfil).toEqual(modulos);
