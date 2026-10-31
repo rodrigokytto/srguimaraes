@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { type CerebroDados, type EntradaEntidade, identidadeEntidade } from "@plataforma/mod-dados";
-import type { Imovel } from "@plataforma/mod-imobiliaria";
+import { DEMO_EMPRESA_CASA_NOVA, DEMO_TENANT, type Imovel, ofertasMercado } from "@plataforma/mod-imobiliaria";
 import {
   type AnaliseMercado,
   type AnuncioMercado,
@@ -319,6 +319,37 @@ export function fonteCaixaDaBase(
             ...(terreno ? {} : { quartos: o.quartos, vagas: o.vagas }),
           };
         });
+    },
+  };
+}
+
+/** Importação idempotente de arquivo histórico; não refaz a coleta nem confirma disponibilidade. */
+export function fonteOfertasArquivo(): FonteMercado {
+  return {
+    id: "vivareal_arquivo",
+    nome: "VivaReal · arquivo de 49 ofertas observado em 31/10/2026",
+    async coletar(tenant, empresa) {
+      if (tenant !== DEMO_TENANT || empresa !== DEMO_EMPRESA_CASA_NOVA) return [];
+      const arquivo = ofertasMercado();
+      return arquivo.imoveis.map((i) => ({
+        id: i.codigo,
+        referencia: i.codigo,
+        fonte: "vivareal_arquivo",
+        titulo: i.dados.titulo,
+        url: i.urlOrigem,
+        cidade: i.dados.cidade,
+        uf: i.dados.uf,
+        // O campo bairro do arquivo original contém endereços. Usa apenas o bairro explícito no título.
+        bairro: / em\s+(.+),\s*Tangará da Serra\s*$/u.exec(i.dados.titulo)?.[1]?.trim() ?? "",
+        tipo: classificarTipoMercado(i.dados.tipo),
+        operacao: "venda" as const,
+        preco: i.dados.precoVenda,
+        area: i.dados.areaUtil,
+        // Não sabemos se a área anunciada é construída, privativa ou de terreno.
+        baseArea: null,
+        observadoEm: arquivo.coletadoEm,
+        anunciadoDesde: null,
+      }));
     },
   };
 }

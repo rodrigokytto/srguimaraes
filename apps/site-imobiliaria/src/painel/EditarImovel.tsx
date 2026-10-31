@@ -15,17 +15,7 @@ type Formulario = DadosImovel &
   Required<
     Pick<
       DadosImovel,
-      | "descricao"
-      | "caracteristicas"
-      | "fotos"
-      | "quartos"
-      | "suites"
-      | "banheiros"
-      | "vagas"
-      | "destaque"
-      | "aceitaFinanciamento"
-      | "aceitaPermuta"
-      | "mcmv"
+      "descricao" | "caracteristicas" | "fotos" | "destaque" | "aceitaFinanciamento" | "aceitaPermuta" | "mcmv"
     >
   >;
 
@@ -37,10 +27,10 @@ const VAZIO: Formulario = {
   bairro: "",
   cidade: "",
   uf: "MT",
-  quartos: null as never,
-  suites: null as never,
-  banheiros: null as never,
-  vagas: null as never,
+  quartos: undefined,
+  suites: undefined,
+  banheiros: undefined,
+  vagas: undefined,
   caracteristicas: [],
   fotos: [],
   videos: [],
@@ -112,7 +102,7 @@ export function EditarImovel() {
   const numero = (k: keyof Formulario) => (e: React.ChangeEvent<HTMLInputElement>) =>
     mudar(k, (e.target.value === "" ? undefined : Number(e.target.value)) as never);
   const inteiro = (k: "quartos" | "suites" | "banheiros" | "vagas") => (e: React.ChangeEvent<HTMLInputElement>) =>
-    mudar(k, (e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value) || 0))) as never);
+    mudar(k, e.target.value === "" ? undefined : Math.max(0, Math.round(Number(e.target.value) || 0)));
 
   const salvar = async (e?: React.FormEvent) => {
     e?.preventDefault();

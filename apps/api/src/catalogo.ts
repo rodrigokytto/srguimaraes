@@ -93,6 +93,7 @@ import { configurarNegocios } from "./negocios-config.ts";
 import {
   anunciosAcervo,
   fonteCaixaDaBase,
+  fonteOfertasArquivo,
   identidadeAnaliseMercado,
   projetarMercado,
   ultimaImportacaoCaixaMercado,
@@ -422,6 +423,7 @@ export const integracoes = criarModuloIntegracoes({
   ],
   identidadeAnalise: identidadeAnaliseMercado,
   fontesMercado: [
+    fonteOfertasArquivo(),
     {
       id: "acervo",
       nome: "Casa Nova · acervo publicado",
