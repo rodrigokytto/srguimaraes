@@ -1,8 +1,9 @@
 /**
  * Carga em lote a partir de um arquivo JSONL (um registro por linha).
  *
- *   IMPORTACAO_TIPO          "cadastros" (padrão: Cliente 360) ou "vinculos" (vínculo empregatício na mesa de crédito;
- *                            exige os cadastros da mesma origem já importados)
+ *   IMPORTACAO_TIPO          "cadastros" (padrão: Cliente 360), "vinculos" (vínculo empregatício na mesa de crédito;
+ *                            exige os cadastros da mesma origem já importados) ou "cnpj" (completa as empresas
+ *                            já cadastradas com o cadastro público do CNPJ; não usa arquivo)
  *   IMPORTACAO_DATABASE_URL  conexão com o banco da plataforma (papel de runtime, sujeito ao RLS)
  *   IMPORTACAO_TENANT_ID     tenant de destino (UUID)
  *   IMPORTACAO_ARQUIVO       caminho do arquivo .jsonl
@@ -13,7 +14,9 @@
  * Imprime só contagens e números de linha: nunca conexão, credencial ou dado de pessoa.
  */
 import { conectar, RegistrosPostgres } from "@plataforma/db";
+import { consultarCnpjPublico } from "@plataforma/mod-integracoes";
 import { ArmazemPessoasPostgres, ServicoCliente360 } from "@plataforma/mod-pessoas";
+import { enriquecerCnpjs } from "./enriquecimento-cnpj.ts";
 import { executarImportacao, lerArquivoJsonl, type ModoImportacao } from "./importacao-cliente360.ts";
 import { importarVinculos } from "./importacao-vinculos.ts";
 
@@ -29,9 +32,10 @@ function configuracao() {
   const modo = (process.env.IMPORTACAO_MODO ?? "simular") as ModoImportacao;
   const autor = process.env.IMPORTACAO_AUTOR?.trim();
   const tipo = process.env.IMPORTACAO_TIPO ?? "cadastros";
-  if (tipo !== "cadastros" && tipo !== "vinculos")
-    throw new ErroConfiguracao('IMPORTACAO_TIPO deve ser "cadastros" ou "vinculos".');
-  if (!url || !arquivo) throw new ErroConfiguracao("Informe IMPORTACAO_DATABASE_URL e IMPORTACAO_ARQUIVO.");
+  if (tipo !== "cadastros" && tipo !== "vinculos" && tipo !== "cnpj")
+    throw new ErroConfiguracao('IMPORTACAO_TIPO deve ser "cadastros", "vinculos" ou "cnpj".');
+  if (!url || (!arquivo && tipo !== "cnpj"))
+    throw new ErroConfiguracao("Informe IMPORTACAO_DATABASE_URL e IMPORTACAO_ARQUIVO.");
   if (!tenantId || !UUID.test(tenantId) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(tenantId))
     throw new ErroConfiguracao("IMPORTACAO_TENANT_ID precisa ser o UUID real do tenant.");
   if (modo !== "simular" && modo !== "gravar")
@@ -47,18 +51,34 @@ try {
   const cfg = configuracao();
   const conexao = conectar(cfg.url);
   pool = conexao.pool;
-  const linhas = lerArquivoJsonl(cfg.arquivo);
   const inicio = Date.now();
   const progresso = (r: { linhas: number; gravados: number }) =>
     console.error(
       JSON.stringify({ progresso: { linhas: r.linhas, gravados: r.gravados, segundos: (Date.now() - inicio) / 1000 } }),
     );
-  if (cfg.tipo === "vinculos") {
+  if (cfg.tipo === "cnpj") {
+    const resumo = await enriquecerCnpjs({
+      pessoas: new ServicoCliente360({ armazem: new ArmazemPessoasPostgres(conexao.banco) }),
+      tenantId: cfg.tenantId,
+      modo: cfg.modo,
+      consultar: (cnpj) => consultarCnpjPublico(cnpj),
+      autor: cfg.autor,
+      pausaMs: 400,
+    });
+    console.log(
+      JSON.stringify(
+        { ok: true, tipo: "cnpj", modo: cfg.modo, segundos: (Date.now() - inicio) / 1000, resumo },
+        null,
+        2,
+      ),
+    );
+    if (cfg.modo === "simular") console.error("SIMULAÇÃO: consultou a fonte pública, mas nada foi gravado.");
+  } else if (cfg.tipo === "vinculos") {
     const resumo = await importarVinculos({
       pessoas: new ServicoCliente360({ armazem: new ArmazemPessoasPostgres(conexao.banco) }),
       credito: new RegistrosPostgres(conexao.banco, "credito"),
       tenantId: cfg.tenantId,
-      linhas,
+      linhas: lerArquivoJsonl(cfg.arquivo as string),
       modo: cfg.modo,
       aoProgredir: progresso,
     });
@@ -74,7 +94,7 @@ try {
     const resultado = await executarImportacao({
       banco: conexao.banco,
       tenantId: cfg.tenantId,
-      linhas,
+      linhas: lerArquivoJsonl(cfg.arquivo as string),
       modo: cfg.modo,
       autor: cfg.autor,
       aoProgredir: progresso,

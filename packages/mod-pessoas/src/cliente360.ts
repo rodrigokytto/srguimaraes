@@ -49,6 +49,7 @@ import {
   type Identidade,
   type Julgamento,
   PAPEIS_360,
+  PAPEIS_EXCLUSIVOS,
   type Pessoa360,
   type RegistroFonte,
   type Score360,
@@ -263,9 +264,19 @@ export class ServicoCliente360 {
         identidade("telefone", t.e164, verificado.has("telefone") ? "forte" : t.tipo === "celular" ? "media" : "fraca");
       for (const i of identidades) await tx.inserir("identidade", i);
 
-      const papeis = new Set(
-        (await tx.listar<Vinculo360>("vinculo_empresa", { registroId: registro.id })).map((v) => v.papel),
-      );
+      const atuais = await tx.listar<Vinculo360>("vinculo_empresa", { registroId: registro.id });
+      const papeis = new Set(atuais.map((v) => v.papel));
+      // Papéis que se excluem (colaborador × ex-colaborador): o novo encerra o outro e reabre o próprio se
+      // ele já existiu. A linha não é apagada, então "desde"/"ate" guardam o histórico.
+      for (const papel of entrada.vinculos) {
+        const grupo = PAPEIS_EXCLUSIVOS.find((g) => g.includes(papel));
+        if (!grupo) continue;
+        for (const v of atuais) {
+          const fechar = v.papel !== papel && grupo.includes(v.papel) && v.ate === null;
+          const reabrir = v.papel === papel && v.ate !== null;
+          if (fechar || reabrir) await tx.salvar<Vinculo360>("vinculo_empresa", { ...v, ate: fechar ? agora : null });
+        }
+      }
       for (const papel of entrada.vinculos.filter((p) => !papeis.has(p)))
         await tx.inserir<Vinculo360>("vinculo_empresa", {
           id: this.novoId(),
@@ -1029,6 +1040,16 @@ export class ServicoCliente360 {
       acao,
       completo,
       em: this.agora().toISOString(),
+    });
+  }
+
+  /** CNPJs dos cadastros de empresa (PJ) do tenant, para completar com dados públicos. Sem dado de pessoa física. */
+  async cnpjsCadastrados(tenantId: string): Promise<string[]> {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const regs = await tx.listar<RegistroFonte>("registro_fonte", { tipo: "PJ" });
+      return unicos(
+        regs.filter((r) => !r.anonimizadoEm && r.documento?.length === 14).map((r) => r.documento as string),
+      ).sort();
     });
   }
 

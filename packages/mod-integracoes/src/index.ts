@@ -6,6 +6,7 @@ import { type ColetorDefinido, ControleColetas } from "./coletas.ts";
 import { IndicadoresEconomicos } from "./economia.ts";
 
 export * from "./coletas.ts";
+export * from "./dados-cnpj.ts";
 
 import { type AnaliseMercado, type FonteMercado, RadarMercado } from "@plataforma/mod-leiloes";
 

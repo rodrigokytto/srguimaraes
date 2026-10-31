@@ -13,8 +13,12 @@ export const PAPEIS_360 = [
   "cliente_construtora",
   "cliente",
   "fornecedor",
+  "colaborador",
+  "ex_colaborador",
 ] as const;
 export type Papel360 = (typeof PAPEIS_360)[number];
+/** Papéis que não convivem abertos no mesmo cadastro: o mais recente encerra o outro. */
+export const PAPEIS_EXCLUSIVOS: readonly (readonly Papel360[])[] = [["colaborador", "ex_colaborador"]];
 
 /** Tipos de evento da linha do tempo. Lista fechada: nada de saúde entra por aqui. */
 export const TIPOS_EVENTO = [

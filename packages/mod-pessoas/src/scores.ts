@@ -469,6 +469,8 @@ export const CAMPOS_SEGMENTO = [
       "cliente_construtora",
       "cliente",
       "fornecedor",
+      "colaborador",
+      "ex_colaborador",
     ],
   },
   { campo: "qualidade", rotulo: "Qualidade do cadastro (0–100)", tipo: "numero" },

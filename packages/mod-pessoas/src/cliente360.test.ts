@@ -318,3 +318,21 @@ describe("Cliente 360: consentimento, LGPD e isolamento", () => {
     expect(gravados.find((s) => s.tipo === "rfm" && s.escopo === "grupo")?.detalhes.monetario12mCentavos).toBe(90_000);
   });
 });
+
+describe("Cliente 360: colaborador do grupo", () => {
+  it("desligamento encerra o papel de colaborador e readmissão reabre, sem apagar o histórico", async () => {
+    const { servico, cadastro } = montar();
+    const base = { nome: faker.person.fullName(), documento: cpfFicticio("518204917") };
+    const a = await cadastro("construtora", "c1", { ...base, vinculos: ["colaborador"] });
+    await cadastro("construtora", "c1", { ...base, vinculos: ["ex_colaborador"] });
+    let p = await servico.perfil(T, a.pessoaId, { completo: true, autor: "u" });
+    const ativos = (v: { papel: string; ate: string | null }[]) => v.filter((x) => x.ate === null).map((x) => x.papel);
+    expect(ativos(p.vinculos)).toEqual(["ex_colaborador"]);
+    expect(p.vinculos.find((v) => v.papel === "colaborador")?.ate).toBeTruthy();
+
+    await cadastro("construtora", "c1", { ...base, vinculos: ["colaborador"] });
+    p = await servico.perfil(T, a.pessoaId, { completo: true, autor: "u" });
+    expect(ativos(p.vinculos)).toEqual(["colaborador"]);
+    expect(p.vinculos).toHaveLength(2);
+  });
+});
