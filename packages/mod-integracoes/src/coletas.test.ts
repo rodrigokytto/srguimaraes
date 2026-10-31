@@ -194,3 +194,31 @@ it("leitura do catálogo usa uma transação e conserva decisões e isolamento p
   );
   expect(await controle.historico(T, E)).toHaveLength(2);
 });
+
+it("listar estados da integração não calcula comparáveis nem consulta anúncios", async () => {
+  const { criarModuloIntegracoes } = await import("./index.ts");
+  const { RadarMercado } = await import("@plataforma/mod-leiloes");
+  const analise = vi
+    .spyOn(RadarMercado.prototype, "consultar")
+    .mockRejectedValue(Error("Análise não pertence à leitura de estados"));
+  const referencias = vi
+    .spyOn(RadarMercado.prototype, "referencias")
+    .mockRejectedValue(Error("Anúncios não pertencem à leitura de estados"));
+  try {
+    const m = criarModuloIntegracoes({
+      repositorio: new RegistrosMemoria(),
+      resolverEmpresa: async () => ({ id: E, nome: "Empresa fictícia" }),
+      pendenciasFiscal: () => [],
+      feedValido: async () => true,
+      iaConfigurada: false,
+      fontesMercado: [{ id: "fonte", nome: "Fonte", coletar: vi.fn() }],
+    });
+    const lista = await m.coletas.listar(T, E);
+    expect(lista.find((c) => c.id === "fonte")).toMatchObject({ habilitado: true, ultimaExecucao: null });
+    expect(analise).not.toHaveBeenCalled();
+    expect(referencias).not.toHaveBeenCalled();
+  } finally {
+    analise.mockRestore();
+    referencias.mockRestore();
+  }
+});

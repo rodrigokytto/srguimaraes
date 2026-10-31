@@ -704,7 +704,7 @@ export function criarModuloIntegracoes(config: Config) {
       },
     ],
     config.agora,
-    async (t, e) => (await radar.consultar(t, e)).execucoes,
+    (t, e) => radar.registrosExecucoes(t, e),
   );
   const economia = new IndicadoresEconomicos(config.repositorio, config.requisitarEconomia ?? fetch, config.agora);
   const radar: RadarMercado = new RadarMercado({

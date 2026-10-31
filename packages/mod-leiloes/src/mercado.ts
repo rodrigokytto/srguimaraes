@@ -362,6 +362,17 @@ export class RadarMercado {
       ).length,
     };
   }
+  private catalogoFontes() {
+    return [
+      ...this.config.fontes.map((f) => ({ id: f.id, nome: f.nome, modo: "coleta_diaria" as const })),
+      { id: "parceiro", nome: "Feeds parceiros", modo: "importacao_autorizada" as const },
+      { id: "facebook", nome: "Facebook Marketplace", modo: "aguardando_acesso_autorizado" as const },
+    ];
+  }
+  /** Metadados completos, inclusive cobertura, sem carregar anúncios ou calcular comparáveis. */
+  async registrosExecucoes(tenant: string, empresa: string) {
+    return this.config.repositorio.transacao(tenant, (tx) => tx.listar<Execucao>("radar_execucao", empresa));
+  }
   async consultar(tenant: string, empresa: string) {
     const { ativos, ...salvo } = await this.referencias(tenant, empresa);
     return {
@@ -376,11 +387,7 @@ export class RadarMercado {
         })(),
       })),
       cidades: CIDADES_RADAR,
-      fontes: [
-        ...this.config.fontes.map((f) => ({ id: f.id, nome: f.nome, modo: "coleta_diaria" as const })),
-        { id: "parceiro", nome: "Feeds parceiros", modo: "importacao_autorizada" as const },
-        { id: "facebook", nome: "Facebook Marketplace", modo: "aguardando_acesso_autorizado" as const },
-      ],
+      fontes: this.catalogoFontes(),
       consultadoEm: this.agora().toISOString(),
     };
   }
@@ -411,9 +418,7 @@ export class RadarMercado {
   }
   /** Histórico de execuções de coleta (todas as fontes), do mais antigo ao mais recente. */
   async execucoes(tenant: string, empresa: string) {
-    const lista = await this.config.repositorio.transacao(tenant, (tx) =>
-      tx.listar<Execucao>("radar_execucao", empresa),
-    );
+    const lista = await this.registrosExecucoes(tenant, empresa);
     return lista
       .sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm))
       .map((e) => ({
@@ -551,17 +556,16 @@ export class RadarMercado {
   }
   /** Anúncios ativos (reobservados na última coleta de cada fonte), com histórico e primeira vez no radar. */
   async ativos(tenant: string, empresa: string) {
-    const r = await this.consultar(tenant, empresa);
-    const porChave = new Map(r.anuncios.map((a) => [chaveAnuncio(a), a]));
+    const r = await this.referencias(tenant, empresa);
+    // Mesma deduplicação e ordem da análise, preservando o registro completo e o histórico.
+    const anuncios = [...new Map(r.ativos.map((a) => [chaveAnuncio(a), a])).values()];
     const ultimas = [
       ...new Map(
         [...r.execucoes].sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm)).map((e) => [e.fonte, e]),
       ).values(),
     ];
     return {
-      anuncios: r.analises.map(
-        (a): AnuncioMercado & Partial<RegistroAnuncio> => porChave.get(chaveAnuncio(a.anuncio)) ?? { ...a.anuncio },
-      ),
+      anuncios,
       execucoes: ultimas.map((e) => ({
         fonte: e.fonte,
         estado: e.estado,
@@ -569,7 +573,7 @@ export class RadarMercado {
         concluidaEm: e.concluidaEm ?? null,
         recebidos: e.recebidos ?? null,
       })),
-      fontes: r.fontes,
+      fontes: this.catalogoFontes(),
     };
   }
 }

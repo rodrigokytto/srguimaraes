@@ -353,3 +353,20 @@ it("saúde usa uma leitura de estados para muitas fontes e não dispara coleta o
   expect(saude.fontes.find((f) => f.id === "fonte_39")?.habilitado).toBe(false);
   expect(saude.fontes.find((f) => f.id === "facebook")?.habilitado).toBe(true);
 });
+
+it("ativos preservam anúncios, histórico e catálogo sem executar análise de preços", async () => {
+  const repo = new RegistrosMemoria(),
+    radar = new RadarMercado({ repositorio: repo, fontes: [], agora });
+  await radar.importar(T, E, "parceiro", [item("ativo", 200000, "parceiro")], "equipe");
+  const esperado = await radar.consultar(T, E);
+  const analise = vi.spyOn(radar, "consultar").mockRejectedValue(Error("Análise não deve rodar na leitura de ativos"));
+  const ativos = await radar.ativos(T, E);
+  expect(analise).not.toHaveBeenCalled();
+  expect(ativos.anuncios).toEqual(esperado.analises.map((a) => a.anuncio));
+  expect(ativos.fontes).toEqual(esperado.fontes);
+  expect(ativos.anuncios[0]).toMatchObject({
+    primeiraVezEm: agora().toISOString(),
+    historico: [{ em: agora().toISOString(), preco: 200000 }],
+  });
+  expect((await radar.ativos(T, "00000000-0000-4000-8000-000000000099")).anuncios).toEqual([]);
+});
