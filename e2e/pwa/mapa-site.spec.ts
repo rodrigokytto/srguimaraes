@@ -28,6 +28,7 @@ test("mapa territorial permite calor, detalhes e filtros sem depender dos tiles"
   const mapa = page.getByRole("region", { name: "Mapa de calor de Tangará da Serra", exact: true });
   await expect(mapa).toBeVisible();
   await expect(mapa.locator("canvas.mapa-site-calor")).toHaveCount(1);
+  await expect(mapa.locator('a[href="/licencas/leaflet-BSD-2-Clause.txt"]')).toBeVisible();
   const planos = await mapa.locator("canvas.mapa-site-calor").evaluate((el) => {
     const calor = el.closest(".leaflet-pane"),
       tiles = el.closest(".leaflet-container")!.querySelector(".leaflet-tile-pane");

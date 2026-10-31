@@ -84,6 +84,9 @@ export default function MapaCalor({
     const paneCalor = m.createPane("calorSite");
     paneCalor.style.zIndex = "350";
     paneCalor.style.pointerEvents = "none";
+    m.attributionControl.setPrefix(
+      '<a href="/licencas/leaflet-BSD-2-Clause.txt" target="_blank" rel="noreferrer">Leaflet · BSD-2-Clause</a>',
+    );
     L.control.scale({ imperial: false }).addTo(m);
     const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
