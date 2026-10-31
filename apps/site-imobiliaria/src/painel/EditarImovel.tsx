@@ -37,10 +37,10 @@ const VAZIO: Formulario = {
   bairro: "",
   cidade: "",
   uf: "MT",
-  quartos: 0,
-  suites: 0,
-  banheiros: 0,
-  vagas: 0,
+  quartos: null as never,
+  suites: null as never,
+  banheiros: null as never,
+  vagas: null as never,
   caracteristicas: [],
   fotos: [],
   videos: [],
@@ -112,7 +112,7 @@ export function EditarImovel() {
   const numero = (k: keyof Formulario) => (e: React.ChangeEvent<HTMLInputElement>) =>
     mudar(k, (e.target.value === "" ? undefined : Number(e.target.value)) as never);
   const inteiro = (k: "quartos" | "suites" | "banheiros" | "vagas") => (e: React.ChangeEvent<HTMLInputElement>) =>
-    mudar(k, Math.max(0, Math.round(Number(e.target.value) || 0)));
+    mudar(k, (e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value) || 0))) as never);
 
   const salvar = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -381,7 +381,7 @@ export function EditarImovel() {
                 <label htmlFor={`ed-${k}`}>
                   {{ quartos: "Quartos", suites: "Suítes", banheiros: "Banheiros", vagas: "Vagas" }[k]}
                 </label>
-                <input id={`ed-${k}`} type="number" min={0} value={dados[k]} onChange={inteiro(k)} />
+                <input id={`ed-${k}`} type="number" min={0} value={dados[k] ?? ""} onChange={inteiro(k)} />
               </div>
             ))}
             <div className="campo">
