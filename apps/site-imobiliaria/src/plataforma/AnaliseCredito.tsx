@@ -37,7 +37,29 @@ const CONSULTA: Record<string, string> = {
   realizada: "Realizada",
   erro: "Falhou",
 };
-const NOME_CONSULTA = { scr: "SCR (Banco Central)", biro: "Birô de crédito", open_finance: "Open Finance" } as const;
+const NOME_CONSULTA = {
+  scr: "SCR (Banco Central)",
+  biro: "Birô de crédito",
+  open_finance: "Open Finance",
+  vinculo_empregaticio: "Vínculo empregatício",
+} as const;
+const ROTULO_RESUMO: Record<string, string> = {
+  empregador: "empregador",
+  cargo: "cargo",
+  situacao: "situação",
+  rendaMensalCentavos: "renda mensal",
+  admissao: "admissão",
+  tempoVinculoMeses: "meses de vínculo",
+  estadoCivil: "estado civil (código RH)",
+  grauInstrucao: "escolaridade (código RH)",
+  cnhCategoria: "CNH",
+  cnhValidade: "CNH válida até",
+  cnhVencida: "CNH vencida",
+  cnhFinal: "CNH final",
+  fonte: "fonte",
+};
+const valorResumo = (k: string, v: string | number | boolean) =>
+  k.endsWith("Centavos") && typeof v === "number" ? reais(v) : typeof v === "boolean" ? (v ? "sim" : "não") : String(v);
 const PAPEL: Record<string, string> = {
   titular: "Titular",
   conjuge: "Cônjuge",
@@ -270,7 +292,7 @@ function DossieDetalhe({ id, resumo, aoMudar }: { id: string; resumo: Resumo; ao
                 {p.analisar && (
                   <td>
                     <div className="grupo-acoes">
-                      {(["scr", "biro", "open_finance"] as const).map((t) => (
+                      {(["scr", "biro", "open_finance", "vinculo_empregaticio"] as const).map((t) => (
                         <button
                           key={t}
                           type="button"
@@ -304,7 +326,7 @@ function DossieDetalhe({ id, resumo, aoMudar }: { id: string; resumo: Resumo; ao
               </span>
               {c.resumo
                 ? ` · ${Object.entries(c.resumo)
-                    .map(([k, v]) => `${k}: ${v}`)
+                    .map(([k, v]) => `${ROTULO_RESUMO[k] ?? k}: ${valorResumo(k, v)}`)
                     .join(", ")}`
                 : ""}
             </li>

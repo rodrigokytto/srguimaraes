@@ -14,7 +14,7 @@ import {
   SinapiPostgres,
 } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
-import { bancosPadrao, criarModuloCredito } from "@plataforma/mod-credito";
+import { bancosPadrao, criarModuloCredito, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import {
@@ -1109,10 +1109,14 @@ if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
  * Mesa de crédito: schema `credito`. Bancos todos desconectados nesta versão (a referência de credencial vem de
  * CREDITO_<BANCO>_CREDENCIAL_REF, nunca o segredo). Parecer preliminar pela rota `parecer_credito` quando há IA.
  */
+const repositorioCredito = registros("credito");
 export const credito = criarModuloCredito({
   pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
-  repositorio: registros("credito"),
+  repositorio: repositorioCredito,
   bancos: bancosPadrao(process.env),
+  // Vínculo empregatício (renda, admissão, CNH) carregado do RH em credito.registro; sai só por consulta com
+  // consentimento `analise_credito`. A identidade segue unificações feitas depois da carga.
+  fontes: [new FonteVinculoEmpregaticio(repositorioCredito, (t, p) => pessoas.servico.identidade(t, p))],
   redigirParecer: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "parecer_credito", prompt })).texto
     : undefined,

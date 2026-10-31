@@ -144,7 +144,7 @@ export async function importarLote(
 
 export type ModoImportacao = "simular" | "gravar";
 
-export interface SituacaoFinal {
+interface SituacaoFinal {
   pessoasPorStatus: Record<string, number>;
   julgamentosPorDecisao: Record<string, number>;
   cadastrosPorSistema: Record<string, number>;

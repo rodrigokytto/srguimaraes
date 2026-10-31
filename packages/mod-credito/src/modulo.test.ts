@@ -8,9 +8,12 @@ import {
   type AdaptadorBanco,
   bancosPadrao,
   criarModuloCredito,
+  entradaVinculo,
   type FonteConsulta,
+  FonteVinculoEmpregaticio,
   PERMISSOES_CREDITO,
   type RespostaBanco,
+  salvarVinculo,
 } from "./index.ts";
 
 const T = "00000000-0000-4000-8000-000000000001";
@@ -187,6 +190,42 @@ describe("mesa de crédito", () => {
     const det = await c.dossies.detalhar({ id: d.id });
     expect(det.analise.documentosDisponiveis).toBe(false);
     await expect(c.dossies.enviarParaAnalise({ id: d.id })).rejects.toThrow("Faltam documentos");
+  });
+
+  it("vínculo empregatício do RH só sai com consentimento de análise de crédito e fica na trilha", async () => {
+    const pessoa = faker.string.uuid();
+    const repo = new RegistrosMemoria();
+    await salvarVinculo(
+      repo,
+      T,
+      entradaVinculo.parse({
+        pessoaId: pessoa,
+        origem: { sistema: "nossagente", idExterno: "1" },
+        empregador: "Empregador de teste",
+        salarioMensalCentavos: 480_000,
+        cnh: { numero: faker.string.numeric(11), categoria: "B" },
+      }),
+    );
+    const fonte = new FonteVinculoEmpregaticio(repo, null);
+    const sem = montar({ fontes: [fonte] });
+    const d = await sem.chamar(ANALISTA).dossies.criar(crediario(pessoa));
+    const bloqueada = await sem
+      .chamar(ANALISTA)
+      .dossies.consultar({ id: d.id, tipo: "vinculo_empregaticio", pessoaId: pessoa });
+    expect(bloqueada).toMatchObject({ situacao: "bloqueada_sem_consentimento", resumo: null });
+
+    const com = montar({ fontes: [fonte], consentidos: new Set([`${pessoa}:analise_credito`]) });
+    const d2 = await com.chamar(ANALISTA).dossies.criar(crediario(pessoa));
+    const r = await com
+      .chamar(ANALISTA)
+      .dossies.consultar({ id: d2.id, tipo: "vinculo_empregaticio", pessoaId: pessoa });
+    expect(r).toMatchObject({
+      situacao: "realizada",
+      fonte: "Vínculo empregatício (RH)",
+      resumo: { empregador: "Empregador de teste", rendaMensalCentavos: 480_000, cnhCategoria: "B" },
+    });
+    const det = await com.chamar(ANALISTA).dossies.detalhar({ id: d2.id });
+    expect(det.dossie.trilha.some((t) => t.acao === "consulta_vinculo_empregaticio")).toBe(true);
   });
 
   it("consulta sem consentimento é bloqueada e a fonte nem é chamada", async () => {
