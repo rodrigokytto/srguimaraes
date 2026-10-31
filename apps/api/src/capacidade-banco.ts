@@ -5,7 +5,8 @@ export function opcoesPoolBanco(ambiente: Record<string, string | undefined> = p
   if (bruto !== undefined && !/^[1-9]\d?$/.test(bruto)) throw Error("DB_POOL_MAX deve ser um inteiro entre 1 e 20.");
   const maximoConexoes = bruto === undefined ? 3 : Number(bruto);
   if (maximoConexoes > 20) throw Error("DB_POOL_MAX deve ser um inteiro entre 1 e 20.");
-  return { maximoConexoes };
+  // Aberturas de telas disparam consultas paralelas; a fila é limitada sem ampliar conexões.
+  return { maximoConexoes, esperaConexaoMs: 15000 };
 }
 export async function capacidadeBanco(pool: Pool) {
   const r = await pool.query<{ limite: number; em_uso: number }>(
