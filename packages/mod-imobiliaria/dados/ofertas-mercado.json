@@ -1,0 +1,1182 @@
+{
+ "coletadoEm": "2026-10-31T12:00:00Z",
+ "total": 49,
+ "imoveis": [
+  {
+   "codigo": "MERC-2895404376",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/lote-terreno-centro-bairros-tangara-da-serra-352m2-venda-RS140000-id-2895404376/",
+   "dados": {
+    "tipo": "terreno",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Lote/Terreno para comprar com 352 m\u00b2 em  Jardim S\u00e3o Paulo, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua dos Hibiscos",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 140000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 352,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2909375099",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/lote-terreno-parque-das-mansoes-bairros-tangara-da-serra-495m2-venda-RS350000-id-2909375099/",
+   "dados": {
+    "tipo": "terreno",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Lote/Terreno para comprar com 495 m\u00b2 em  Parque Mans\u00f5es, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Deputado Hitler Sans\u00e3o",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 350000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 495,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2901293242",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-4-quartos-parque-tangara-bairros-tangara-da-serra-585m2-venda-RS680000-id-2901293242/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 585 m\u00b2, 4 quartos, 3 banheiros em  Parque Tangar\u00e1, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 680000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 585,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2912403728",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/fazenda---sitio-2-quartos-progresso-bairros-tangara-da-serra-31000m2-venda-RS295000-id-2912403728/",
+   "dados": {
+    "tipo": "fazenda",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Fazenda/S\u00edtio/Ch\u00e1cara para comprar com 31000 m\u00b2, 2 quartos, 1 banheiro em  Progresso, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 295000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 31000,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2912631219",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/sala-comercial-jardim-acacia-bairros-tangara-da-serra-com-garagem-37m2-venda-RS383000-id-2912631219/",
+   "dados": {
+    "tipo": "comercial",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Sala/Conjunto para comprar com 37 m\u00b2, 1 vaga em  Jardim Ac\u00e1cia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Ant\u00f4nio Hortolani",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 383000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 37,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2912402858",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-centro-bairros-tangara-da-serra-57m2-venda-RS345000-id-2912402858/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 57 m\u00b2, 2 quartos, 1 banheiro em  Jardim Santa L\u00facia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Vereador Ram\u00f3n Sanches Marques",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 345000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 57,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2912630430",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/sala-comercial-jardim-acacia-bairros-tangara-da-serra-com-garagem-37m2-venda-RS393000-id-2912630430/",
+   "dados": {
+    "tipo": "comercial",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Sala/Conjunto para comprar com 37 m\u00b2, 1 vaga em  Jardim Ac\u00e1cia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Ant\u00f4nio Hortolani",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 393000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 37,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2896147813",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-jardim-alto-da-boa-vista-bairros-tangara-da-serra-99m2-venda-RS400000-id-2896147813/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 99 m\u00b2, 2 quartos, 2 banheiros em  Jardim Alto da Boa Vista, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Avenida Jo\u00e3o-de-barro",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 400000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 99,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2893323993",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-5-quartos-centro-bairros-tangara-da-serra-com-garagem-450m2-venda-RS650000-id-2893323993/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa com quintal, aceita animais e 5 dormit\u00f3rios dispon\u00edvel para venda em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua D\u00e9cio Burali",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 650000,
+    "quartos": 5.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 450,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2774788270",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/lote-terreno-jardim-alto-da-boa-vista-bairros-tangara-da-serra-360m2-venda-RS165000-id-2774788270/",
+   "dados": {
+    "tipo": "outro",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Terreno de 360 m\u00b2 dispon\u00edvel para venda em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Avenida Jo\u00e3o de Barro",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 165000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 360,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2896612025",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-centro-bairros-tangara-da-serra-55m2-venda-RS280000-id-2896612025/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 55 m\u00b2, 2 quartos, 1 banheiro em  Jardim Alto da Boa Vista, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Tico-tico",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 280000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 55,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2912520286",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/sala-comercial-jardim-acacia-bairros-tangara-da-serra-com-garagem-38m2-venda-RS393000-id-2912520286/",
+   "dados": {
+    "tipo": "comercial",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Sala/Conjunto para comprar com 38 m\u00b2, 1 banheiro, 1 vaga em  Jardim Ac\u00e1cia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Ant\u00f4nio Hortolani",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 393000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 38,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2873428546",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-centro-bairros-tangara-da-serra-com-garagem-159m2-venda-RS620000-id-2873428546/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa com piscina no condom\u00ednio e 3 dormit\u00f3rios, ideal para venda em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Nelson Luiz da Cruz",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 620000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 159,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2915242708",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-jardim-santa-lucia-bairros-tangara-da-serra-80m2-venda-RS445000-id-2915242708/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 80 m\u00b2, 3 quartos, 2 banheiros em  Jardim Santa L\u00facia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Vilibaldo Behling",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 445000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 80,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2899732845",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/sobrado-3-quartos-centro-bairros-tangara-da-serra-com-garagem-256m2-venda-RS1080000-id-2899732845/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Sobrado para comprar com 256 m\u00b2, 3 quartos, 5 banheiros, 2 vagas em  Jardim Floriza, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Beliz\u00e1rio de Almeida",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 1080000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 256,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2909383265",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-4-quartos-centro-bairros-tangara-da-serra-com-garagem-205m2-venda-RS950000-id-2909383265/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 205 m\u00b2, 4 quartos, 3 banheiros, 4 vagas em  Jardim Ac\u00e1cia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Benedito Pereira de Oliveira",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 950000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 205,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2814164322",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-jardim-taruma-bairros-tangara-da-serra-com-garagem-188m2-venda-RS990000-id-2814164322/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa com churrasqueira no condom\u00ednio, 3 dormit\u00f3rios e 1 su\u00edte dispon\u00edvel para compra em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua P",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 990000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 188,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2909380894",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-centro-bairros-tangara-da-serra-com-garagem-140m2-venda-RS550000-id-2909380894/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 140 m\u00b2, 3 quartos, 3 banheiros, 2 vagas em  Jardim Tarum\u00e3, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Avenida Zelino Agostinho Lorenzetti",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 550000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 140,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2913911338",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-jardim-buritis-bairros-tangara-da-serra-com-garagem-75m2-venda-RS430000-id-2913911338/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 75 m\u00b2, 2 quartos, 1 banheiro, 2 vagas em  Jardim Buritis, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Mario Soares de Oliveira",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 430000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 75,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2643534052",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-4-quartos-centro-bairros-tangara-da-serra-com-garagem-450m2-venda-RS990000-id-2643534052/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa t\u00e9rrea de 450 m\u00b2 com 4 dormit\u00f3rios, 1 su\u00edte e 2 vagas, para comprar em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Deputado Hitler Sans\u00e3o",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 990000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 450,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2883540678",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-jardim-santa-lucia-bairros-tangara-da-serra-120m2-venda-RS550000-id-2883540678/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa com churrasqueira no condom\u00ednio, 2 dormit\u00f3rios e jardim dispon\u00edvel para compra em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Alziro Zarur",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 550000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 120,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2913911533",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-centro-bairros-tangara-da-serra-com-garagem-148m2-venda-RS660000-id-2913911533/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 148 m\u00b2, 3 quartos, 2 banheiros, 2 vagas em  Jardim S\u00e3o Paulo, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua das Mangabeiras",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 660000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 148,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2893087899",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/apartamento-3-quartos-jardim-europa-bairros-tangara-da-serra-com-garagem-65m2-venda-RS450000-id-2893087899/",
+   "dados": {
+    "tipo": "apartamento",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Apartamento com varanda e piscina no condom\u00ednio, dispon\u00edvel para venda em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Erotildes Rodrigues Machado",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 450000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 65,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2896151277",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-jardim-santa-lucia-bairros-tangara-da-serra-com-garagem-171m2-venda-RS1000000-id-2896151277/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 171 m\u00b2, 3 quartos, 2 banheiros, 4 vagas em  Jardim Santa L\u00facia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Pedro Camillo Zamparoni",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 1000000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 171,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2897830780",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/sobrado-4-quartos-centro-bairros-tangara-da-serra-com-garagem-218m2-venda-RS1100000-id-2897830780/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Sobrado para comprar com 218 m\u00b2, 4 quartos, 3 banheiros, 2 vagas em  Jardim Ac\u00e1cia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Vilibaldo Behling",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 1100000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 218,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2915248055",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-jardim-alto-da-boa-vista-bairros-tangara-da-serra-60m2-venda-RS310000-id-2915248055/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 60 m\u00b2, 2 quartos, 1 banheiro em  , Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 310000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 60,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2918805982",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/fazenda---sitio-2-quartos-tangara-da-serra-190m2-venda-RS610000-id-2918805982/",
+   "dados": {
+    "tipo": "fazenda",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Fazenda/S\u00edtio/Ch\u00e1cara para comprar com 190 m\u00b2, 2 quartos, 3 banheiros em  Jardim Italia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 610000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 190,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2893664787",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-centro-bairros-tangara-da-serra-192m2-venda-RS1120000-id-2893664787/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa com piscina no condom\u00ednio, 3 quartos e 1 su\u00edte dispon\u00edvel para venda em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Jos\u00e9 C\u00e2ndido Melhoran\u00e7a",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 1120000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 192,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2892248682",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-jardim-sao-paulo-bairros-tangara-da-serra-83m2-venda-RS399000-id-2892248682/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa de 83 m\u00b2 com 2 dormit\u00f3rios e 1 su\u00edte dispon\u00edvel para compra em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua das Mangabeiras",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 399000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 83,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2913909649",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-centro-bairros-tangara-da-serra-87m2-venda-RS500000-id-2913909649/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 87 m\u00b2, 3 quartos, 2 banheiros em  Jardim S\u00e3o Paulo, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Avenida Projetada A",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 500000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 87,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2909375100",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-jardim-buritis-bairros-tangara-da-serra-com-garagem-134m2-venda-RS800000-id-2909375100/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 134 m\u00b2, 3 quartos, 2 banheiros, 2 vagas em  Jardim Buritis, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Mario Soares de Oliveira",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 800000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 134,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2896616457",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-tangara-da-serra-76m2-venda-RS400000-id-2896616457/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 76 m\u00b2, 2 quartos, 1 banheiro em  Jardim Itapirapua, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Dezesseis",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 400000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 76,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2864313954",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-centro-bairros-tangara-da-serra-com-garagem-156m2-venda-RS860000-id-2864313954/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa com jardim no condom\u00ednio, aceita animais e 3 dormit\u00f3rios dispon\u00edvel para compra em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua 22",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 860000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 156,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2909256029",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/sobrado-4-quartos-centro-bairros-tangara-da-serra-com-garagem-412m2-venda-RS3500000-id-2909256029/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Sobrado para comprar com 412 m\u00b2, 4 quartos, 6 banheiros, 4 vagas em  Jardim Morada do Sol, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Avenida dos Manac\u00e1s",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 3500000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 412,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2883702838",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/predio-comercial-1-quartos-centro-bairros-tangara-da-serra-com-garagem-189m2-venda-RS795000-id-2883702838/",
+   "dados": {
+    "tipo": "outro",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Pr\u00e9dio/Edificio inteiro mobiliado com ar-condicionado, 1 dormit\u00f3rio e 1 vaga para comprar em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Arlindo Lopes da Silva",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 795000,
+    "quartos": 1.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 189,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2893324075",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/predio-comercial-centro-bairros-tangara-da-serra-com-garagem-2346m2-venda-RS12800000-id-2893324075/",
+   "dados": {
+    "tipo": "outro",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Pr\u00e9dio/Edificio inteiro para comprar com 2346 m\u00b2, 14 banheiros, 18 vagas em  Centro, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua J\u00falio Martinez Benevides",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 12800000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 2346,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2807345832",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-4-quartos-jardim-cidade-alta-bairros-tangara-da-serra-com-garagem-507m2-venda-RS5000000-id-2807345832/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa t\u00e9rrea com 4 quartos e su\u00edtes, 5 banheiros e 2 vagas dispon\u00edveis para compra em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua J\u00falio Martinez Benevides",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 5000000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 507,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2878239274",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-1-quartos-centro-bairros-tangara-da-serra-78m2-venda-RS410000-id-2878239274/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa de 78 m\u00b2 com 1 quarto e 1 su\u00edte, aceita pets e possui quintal para comprar em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Jucemilson Nazario de Carvalho",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 410000,
+    "quartos": 1.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 78,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2906607515",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-centro-bairros-tangara-da-serra-com-garagem-132m2-venda-RS699000-id-2906607515/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 132 m\u00b2, 3 quartos, 2 banheiros, 1 vaga em  Centro, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua D\u00e9cio Burali",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 699000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 132,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2914143952",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/fazenda---sitio-3-quartos-jardim-acacia-bairros-tangara-da-serra-com-garagem-12375m2-venda-RS1200000000-id-2914143952/",
+   "dados": {
+    "tipo": "fazenda",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Fazenda/S\u00edtio/Ch\u00e1cara para comprar com 12375 m\u00b2, 3 quartos, 2 banheiros, 10 vagas em  Jardim Ac\u00e1cia, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua 3-B",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 1200000000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 12375,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2864102707",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-3-quartos-jardim-morada-do-sol-bairros-tangara-da-serra-com-garagem-330m2-venda-RS3000000-id-2864102707/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa com piscina no condom\u00ednio, 3 su\u00edtes e aceita animais para comprar em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Avenida dos Manac\u00e1s",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 3000000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 330,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2914146641",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/fazenda---sitio-3-quartos-centro-bairros-tangara-da-serra-242m2-venda-RS20000000-id-2914146641/",
+   "dados": {
+    "tipo": "fazenda",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Fazenda/S\u00edtio/Ch\u00e1cara para comprar com 242 m\u00b2, 3 quartos, 2 banheiros em  Jardim Europa, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Avenida Brasil",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 20000000,
+    "quartos": 3.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 242,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2865474051",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-4-quartos-tangara-da-serra-com-garagem-720m2-venda-RS8000000-id-2865474051/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa com 4 su\u00edtes, 650 m\u00b2, 6 banheiros e 6 vagas para comprar em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 8000000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 720,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2912407319",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-4-quartos-jardim-morada-do-sol-bairros-tangara-da-serra-com-garagem-355m2-venda-RS4800000-id-2912407319/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 355 m\u00b2, 4 quartos, 5 banheiros, 4 vagas em  Jardim Morada do Sol, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Avenida dos Manac\u00e1s",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 4800000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 355,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2765054558",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/fazenda---sitio-jardim-shangri-la-bairros-tangara-da-serra-2000m2-venda-RS280000000-id-2765054558/",
+   "dados": {
+    "tipo": "fazenda",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Fazenda/S\u00edtio/Ch\u00e1cara dispon\u00edvel para venda com 2000 m\u00b2 em",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 280000000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 2000,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2894813909",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/fazenda---sitio-tangara-da-serra-4748m2-venda-RS108000000-id-2894813909/",
+   "dados": {
+    "tipo": "fazenda",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Fazenda/S\u00edtio/Ch\u00e1cara para comprar com 4748 m\u00b2 em  Vila Sao Pedro, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Tr\u00eas B",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 108000000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 4748,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2917487049",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/predio-comercial-centro-bairros-tangara-da-serra-com-garagem-616m2-venda-RS5000000-id-2917487049/",
+   "dados": {
+    "tipo": "outro",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Pr\u00e9dio/Edif\u00edcio inteiro para comprar com 616 m\u00b2, 3 vagas em  Centro, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua S\u00e3o Paulo",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 5000000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 616,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2919646981",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-2-quartos-centro-bairros-tangara-da-serra-70m2-venda-RS399000-id-2919646981/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 70 m\u00b2, 2 quartos, 2 banheiros em  Jardim S\u00e3o Paulo, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua dos Manac\u00e1s",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 399000,
+    "quartos": 2.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 70,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  },
+  {
+   "codigo": "MERC-2920225076",
+   "publicadoEm": "2026-10-31T12:00:00.000Z",
+   "urlOrigem": "https://www.vivareal.com.br/imovel/casa-4-quartos-jardim-goias-bairros-tangara-da-serra-com-garagem-154m2-venda-RS400000-id-2920225076/",
+   "dados": {
+    "tipo": "casa",
+    "finalidades": [
+     "venda"
+    ],
+    "titulo": "Casa para comprar com 154 m\u00b2, 4 quartos, 2 banheiros, 2 vagas em  Jardim Goi\u00e1s, Tangar\u00e1 da Serra",
+    "descricao": "Oferta coletada do mercado",
+    "bairro": "Rua Jo\u00e3o Elias Ramos",
+    "cidade": "Tangar\u00e1 da Serra",
+    "uf": "MT",
+    "precoVenda": 400000,
+    "quartos": 4.0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "areaUtil": 154,
+    "caracteristicas": [],
+    "fotos": []
+   }
+  }
+ ]
+}
