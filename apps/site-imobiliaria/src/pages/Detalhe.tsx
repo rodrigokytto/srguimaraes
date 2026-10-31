@@ -263,10 +263,11 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                 {i.status === "reservado"
                   ? "Reservado"
                   : i.atualizadoEm || i.publicadoEm
-                    ? `Disponível (conf. ${haQuanto(i.atualizadoEm || i.publicadoEm)})`
-                    : "Disponível"}
+                    ? `Anúncio atualizado ${haQuanto(i.atualizadoEm || i.publicadoEm)}`
+                    : "Disponibilidade a confirmar"}
               </span>
               <span className="codigo">Código {i.codigo}</span>
+              {i.status !== "reservado" && <small>Confirme a disponibilidade com a equipe antes de agendar.</small>}
               <button
                 type="button"
                 className={`botao-texto ${eFavorito(i.codigo) ? "ativo" : ""}`}

@@ -65,3 +65,33 @@ test("favoritos explicam custos e base de área sem prometer avaliação de merc
   await expect(page.getByRole("rowheader", { name: "Aluguel + condomínio + IPTU/mês", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("anúncio informa atualização sem afirmar confirmação de disponibilidade", async ({ page }) => {
+  await page.goto("/imoveis");
+  await page.getByRole("region", { name: "Resultados" }).locator("a.cartao-link").first().click();
+  await expect(page.locator(".detalhe-acoes")).toContainText(
+    /Anúncio atualizado|Reservado|Disponibilidade a confirmar/,
+  );
+  await expect(page.locator(".detalhe-acoes")).not.toContainText("Disponível (conf.");
+});
+
+test("cadastro salva com medidas e contagens vazias", async ({ page }) => {
+  test.skip(!!process.env.E2E_URL, "Criação fictícia restrita ao servidor local de testes.");
+  await page.goto("/painel");
+  await page.getByLabel(/Usuário/i).fill("admin");
+  await page.getByLabel(/Senha/i).fill("Senha-equipe-ficticia-E2E");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeHidden();
+  await page.goto("/painel/imoveis/novo");
+  await page.locator("#ed-titulo").fill("Casa fictícia para teste de campos vazios");
+  await page.locator("#ed-bairro").fill("Centro");
+  for (const campo of ["quartos", "suites", "banheiros", "vagas"])
+    await expect(page.locator(`#ed-${campo}`)).toHaveValue("");
+  const resposta = page.waitForResponse((r) => r.url().includes("imobiliaria.admin.imoveis.salvar"));
+  await page
+    .getByRole("button", { name: /Salvar/ })
+    .first()
+    .click();
+  expect((await resposta).ok()).toBe(true);
+  await expect(page).not.toHaveURL(/\/novo$/);
+});
