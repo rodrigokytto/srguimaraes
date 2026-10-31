@@ -96,34 +96,60 @@ const chaveAnuncio = (a: AnuncioMercado) => `${a.fonte}:${a.referencia}`;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): AnaliseMercado[] {
   const unicos = [...new Map(entradas.map((a) => [chaveAnuncio(a), a])).values()];
-  const recente = (a: AnuncioMercado) => {
-    const idade = agora.getTime() - Date.parse(a.observadoEm);
-    return idade >= 0 && idade <= 30 * 86_400_000;
-  };
-  return unicos.map((a) => {
-    const candidatos = unicos.filter(
-      (b) =>
-        chaveAnuncio(b) !== chaveAnuncio(a) &&
-        b.url !== a.url &&
-        b.fonte === "acervo" &&
-        a.operacao !== "leilao" &&
-        b.operacao === a.operacao &&
-        b.tipo === a.tipo &&
-        b.uf === a.uf &&
-        normalizar(b.cidade) === normalizar(a.cidade) &&
-        normalizar(a.bairro).length > 0 &&
-        normalizar(b.bairro) === normalizar(a.bairro) &&
-        !!a.area &&
-        !!b.area &&
-        a.baseArea !== null &&
-        b.baseArea === a.baseArea &&
-        b.area >= a.area * 0.7 &&
-        b.area <= a.area * 1.3 &&
-        recente(b),
-    );
+  const instante = agora.getTime();
+  const preparados = unicos.map((anuncio) => {
+    const cidade = normalizar(anuncio.cidade),
+      bairro = normalizar(anuncio.bairro),
+      observadoMs = Date.parse(anuncio.observadoEm),
+      idade = instante - observadoMs;
+    return {
+      anuncio,
+      chave: chaveAnuncio(anuncio),
+      bairro,
+      observadoMs,
+      recente: idade >= 0 && idade <= 30 * 86_400_000,
+      grupoComparaveis: JSON.stringify([anuncio.operacao, anuncio.tipo, anuncio.uf, cidade, bairro, anuncio.baseArea]),
+      // A regra publicada de duplicidade não inclui UF; preservá-la também na indexação.
+      grupoDuplicados: JSON.stringify([
+        anuncio.baseArea,
+        anuncio.tipo,
+        anuncio.operacao,
+        cidade,
+        bairro,
+        anuncio.area,
+        anuncio.preco,
+      ]),
+    };
+  });
+  const porComparaveis = new Map<string, typeof preparados>(),
+    porDuplicados = new Map<string, typeof preparados>();
+  for (const p of preparados) {
+    if (p.anuncio.fonte === "acervo" && p.recente && p.anuncio.area && p.anuncio.baseArea !== null && p.bairro) {
+      const grupo = porComparaveis.get(p.grupoComparaveis) ?? [];
+      grupo.push(p);
+      porComparaveis.set(p.grupoComparaveis, grupo);
+    }
+    if (p.anuncio.area !== null && p.bairro) {
+      const grupo = porDuplicados.get(p.grupoDuplicados) ?? [];
+      grupo.push(p);
+      porDuplicados.set(p.grupoDuplicados, grupo);
+    }
+  }
+  return preparados.map((p) => {
+    const a = p.anuncio;
+    const candidatos =
+      a.operacao !== "leilao" && a.area && a.baseArea !== null && p.bairro
+        ? (porComparaveis.get(p.grupoComparaveis) ?? []).filter(
+            (b) =>
+              b.chave !== p.chave &&
+              b.anuncio.url !== a.url &&
+              b.anuncio.area! >= a.area! * 0.7 &&
+              b.anuncio.area! <= a.area! * 1.3,
+          )
+        : [];
     const paginas = [
       ...new Map(
-        [...candidatos].sort((a, b) => Date.parse(a.observadoEm) - Date.parse(b.observadoEm)).map((b) => [b.url, b]),
+        [...candidatos].sort((a, b) => a.observadoMs - b.observadoMs).map(({ anuncio: b }) => [b.url, b]),
       ).values(),
     ];
     const pares = [...new Map(paginas.map((b) => [`${b.preco}|${b.area}`, b])).values()];
@@ -134,23 +160,11 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
     const precoM2 = a.area && a.baseArea ? a.preco / a.area : null;
     const diferencaReal = medianaM2 && precoM2 ? (precoM2 / medianaM2 - 1) * 100 : null;
     const diferencaPct = diferencaReal === null ? null : Math.round(diferencaReal * 10) / 10;
-    const possiveisDuplicados = unicos
-      .filter(
-        (b) =>
-          chaveAnuncio(b) !== chaveAnuncio(a) &&
-          b.baseArea === a.baseArea &&
-          b.tipo === a.tipo &&
-          b.operacao === a.operacao &&
-          normalizar(b.cidade) === normalizar(a.cidade) &&
-          normalizar(a.bairro).length > 0 &&
-          normalizar(b.bairro) === normalizar(a.bairro) &&
-          a.area !== null &&
-          b.area === a.area &&
-          b.preco === a.preco,
-      )
-      .map(chaveAnuncio);
+    const possiveisDuplicados = (porDuplicados.get(p.grupoDuplicados) ?? [])
+      .filter((b) => b.chave !== p.chave)
+      .map((b) => b.chave);
     const oportunidade =
-      recente(a) &&
+      p.recente &&
       a.fonte !== "acervo" &&
       a.operacao !== "leilao" &&
       diferencaReal !== null &&
@@ -193,7 +207,7 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
       ),
       oportunidade,
       possiveisDuplicados,
-      motivo: !recente(a)
+      motivo: !p.recente
         ? "Referência com mais de 30 dias ou data futura; não sinaliza oportunidade."
         : possiveisDuplicados.length
           ? "Possível republicação ou unidade com a mesma assinatura de preço e área; revisar antes de considerar oportunidade."
@@ -375,13 +389,19 @@ export class RadarMercado {
   }
   async consultar(tenant: string, empresa: string) {
     const { ativos, ...salvo } = await this.referencias(tenant, empresa);
+    // Preserva a primeira ocorrência usada anteriormente por Array.find.
+    const registrosPorChave = new Map<string, RegistroAnuncio>();
+    for (const registro of salvo.anuncios) {
+      const chave = chaveAnuncio(registro);
+      if (!registrosPorChave.has(chave)) registrosPorChave.set(chave, registro);
+    }
     return {
       ...salvo,
       analises: analisarAnuncios(ativos, this.agora()).map((a) => ({
         ...a,
         grafoId: this.config.identidadeAnalise?.(tenant, empresa, a) ?? null,
         quedaPrecoPct: (() => {
-          const registro = salvo.anuncios.find((i) => chaveAnuncio(i) === chaveAnuncio(a.anuncio));
+          const registro = registrosPorChave.get(chaveAnuncio(a.anuncio));
           const mudanca = registro ? sinaisOferta(registro, this.agora()).mudanca : null;
           return mudanca && mudanca.variacaoPct < 0 ? mudanca.variacaoPct : null;
         })(),
