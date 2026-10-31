@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowLeft, Download, GitMerge, Search, ShieldCheck, Undo2, Users } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, lazy, type ReactNode, Suspense, useState } from "react";
-import { Link, Navigate, NavLink, useParams } from "react-router-dom";
+import { type FormEvent, type KeyboardEvent, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { DocumentoParaFicha } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
@@ -360,7 +360,7 @@ function Lista({ resumo }: { resumo: Resumo }) {
 
 // ---------------------------------------------------------------- perfil
 
-type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico";
+type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico" | "anexos" | "revisoes";
 
 function PerfilCliente({
   resumo,
@@ -373,15 +373,32 @@ function PerfilCliente({
 }) {
   const { id = "" } = useParams();
   const perfil = useCarregar(async () => api.pessoas.clientes.perfil.query({ pessoaId: id }), [id]);
-  const [abaEscolhida, setAba] = useState<Aba | null>(null);
+  const [parametros, setParametros] = useSearchParams();
+  const abaEscolhida = parametros.get("aba");
+  const faixaAbas = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: aba e perfil determinam quando o controle selecionado está disponível.
+  useEffect(() => {
+    const faixa = faixaAbas.current;
+    const ativa = faixa?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    if (!faixa || !ativa) return;
+    const limite = faixa.getBoundingClientRect();
+    const botao = ativa.getBoundingClientRect();
+    if (botao.left < limite.left || botao.right > limite.right)
+      faixa.scrollLeft += botao.left - limite.left - (faixa.clientWidth - botao.width) / 2;
+  }, [abaEscolhida, perfil.dados]);
+  const setAba = (proxima: Aba) => {
+    setParametros((anteriores) => {
+      const novos = new URLSearchParams(anteriores);
+      novos.set("aba", proxima);
+      return novos;
+    });
+  };
   if (perfil.erro) return <Erro mensagem={perfil.erro} tentar={perfil.recarregar} />;
   if (!perfil.dados) return <Carregando texto="Abrindo o perfil…" />;
   const p = perfil.dados;
   // Pessoa unida a outra: o id antigo redireciona para o id que ficou.
   if (p.redirecionadoDe && p.pessoa.id !== id) return <Navigate to={`${BASE}/${p.pessoa.id}`} replace />;
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
-  const aba =
-    abaEscolhida ?? (empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo)) ? "ficha" : "geral");
   const abas: [Aba, string][] = [
     ["geral", "Visão geral"],
     ["ficha", "Ficha e oportunidades"],
@@ -390,11 +407,24 @@ function PerfilCliente({
     ["familia", `Família (${p.familia.length})`],
     ["conflitos", `Conflitos (${p.conflitos.length})`],
     ["historico", "Histórico"],
+    ["anexos", "Anexos"],
+    ["revisoes", "Revisões cadastrais"],
   ];
+  const aba =
+    abas.find(([valor]) => valor === abaEscolhida)?.[0] ??
+    (empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo)) ? "ficha" : "geral");
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
     const i = abas.findIndex(([v]) => v === aba);
-    const proxima = abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length];
+    const proxima =
+      abas[
+        e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? abas.length - 1
+            : (i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length
+      ];
     if (proxima) {
       setAba(proxima[0]);
       document.getElementById(`aba-c360-${proxima[0]}`)?.focus();
@@ -444,7 +474,13 @@ function PerfilCliente({
           )}
         </div>
       </section>
-      <div className="plat-abas" role="tablist" aria-label="Seções do perfil" onKeyDown={teclado}>
+      <div
+        ref={faixaAbas}
+        className="plat-abas c360-abas-perfil"
+        role="tablist"
+        aria-label="Seções do perfil"
+        onKeyDown={teclado}
+      >
         {abas.map(([v, nome]) => (
           <button
             key={v}
@@ -489,7 +525,19 @@ function PerfilCliente({
         {aba === "scores" && <Scores p={p} />}
         {aba === "familia" && <Familia p={p} />}
         {aba === "conflitos" && <ConflitosPerfil p={p} resumo={resumo} recarregar={perfil.recarregar} />}
-        {aba === "historico" && <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+        {(aba === "historico" || aba === "anexos") && (
+          <Suspense fallback={<Carregando />}>
+            <FichaCliente360
+              key={`${p.pessoa.id}:${aba}`}
+              pessoaId={p.pessoa.id}
+              empresas={empresas}
+              cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
+              secao={aba}
+            />
+          </Suspense>
+        )}
+        {aba === "historico" && <LinhaDoTempo p={p} />}
+        {aba === "revisoes" && <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />}
       </section>
       {resumo.podeLgpd && <Lgpd p={p} recarregar={perfil.recarregar} />}
     </>

@@ -173,3 +173,6 @@ Leitura estrutural local: jpeg-js 0.4.4 (BSD-3-Clause), pngjs 7.0.0 (MIT), pdf-l
 ## Correções transitivas — 2026-10-30
 
 O CI identificou GHSA-3g3m-2fjr-6pw4 e GHSA-g3hv-75wg-m249. Fixados glob 14.0.2 e minimatch 11.0.1, ambos declarando BlueOak-1.0.0 nos metadados npm, licença já aceita pelo verificador existente. Os arquivos de licença dos pacotes e suas transitivas permanecem distribuídos em `node_modules`; nenhuma regra de licença ou exceção de vulnerabilidade foi ampliada. A justificativa, as fontes e a homologação constam em `specs/059-grafo-imobiliario-busca-cadastral/seguranca-dependencias.md`.
+## Correções transitivas — Cliente 360
+
+Fixados glob 14.0.2 e minimatch 11.0.1 para os avisos GHSA-3g3m-2fjr-6pw4 e GHSA-g3hv-75wg-m249. BlueOak-1.0.0, já aceita pelo verificador existente; nenhuma regra de licença ou dispensa foi ampliada. Justificativa e fontes em `specs/060-cliente360-abas/seguranca-dependencias.md`.

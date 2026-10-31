@@ -400,6 +400,19 @@ export function criarRotasFichaCliente(
             tem(ctx, "crm.comercial.gravar") &&
             (tem(ctx, "pessoas.ver_dados_completos") || tem(ctx, "crm.ficha.captar")),
           responsaveis: await config!.acesso.responsaveis(ctx, a.empresa),
+          sugestoesTerritorio: [...new Set(ofertas.map((o) => o.cidade.trim()).filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b, "pt-BR"))
+            .map((cidade) => ({
+              cidade,
+              bairros: [
+                ...new Set(
+                  ofertas
+                    .filter((o) => o.cidade.trim() === cidade)
+                    .map((o) => o.bairro.trim())
+                    .filter(Boolean),
+                ),
+              ].sort((a, b) => a.localeCompare(b, "pt-BR")),
+            })),
           fichas: lista.map((f) => {
             const analise = analisarFicha(f.dados, ofertas, agora());
             const agendado = f.dados.naoContatarAntes && Date.parse(f.dados.naoContatarAntes) > agora().getTime();
