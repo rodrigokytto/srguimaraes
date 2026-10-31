@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CartaoImovel } from "../components/CartaoImovel";
+import { DadosAnuncio } from "../components/DadosAnuncio";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { Foto } from "../components/Foto";
 import { PreAnaliseCompra } from "../components/PreAnaliseCompra";
@@ -287,6 +288,7 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             </ul>
           )}
 
+          <DadosAnuncio imovel={i} />
           <section className="detalhe-secao">
             <h2>Sobre o imóvel</h2>
             {i.descricao.split(/\n{2,}/).map((p, n) => (
@@ -401,8 +403,8 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                     ? `· ${Math.abs(i.mercado.diferencaPct)}% abaixo`
                     : i.mercado.diferencaPct >= 3
                       ? `· ${i.mercado.diferencaPct}% acima`
-                      : "· na média"}{" "}
-                  do m² de {i.mercado.amostra} {i.mercado.grupo} à venda {noBairro(i.bairro)} (R${" "}
+                      : "· próximo da mediana"}{" "}
+                  da mediana anunciada de {i.mercado.amostra} {i.mercado.grupo} à venda {noBairro(i.bairro)} (R${" "}
                   {i.mercado.medianaBairro.toLocaleString("pt-BR")}/m²).
                 </p>
                 <div
@@ -418,12 +420,18 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                 </div>
                 <div className="mercado-eixo">
                   <span>mais barato</span>
-                  <span>média do bairro</span>
+                  <span>mediana do acervo</span>
                   <span>mais caro</span>
                 </div>
                 <p className="nota">
                   Comparação pela área {i.mercado.base === "terreno" ? "do terreno" : "construída"} com os anúncios da
-                  imobiliária; não é avaliação oficial.
+                  imobiliária, sem anúncios marcados como vendidos; não é avaliação oficial nem preço transacionado.
+                  Calculado em {new Date(i.mercado.calculadoEm).toLocaleString("pt-BR")}. Atualizações cadastrais do
+                  recorte: {new Date(i.mercado.referenciaMaisAntiga).toLocaleDateString("pt-BR")} a{" "}
+                  {new Date(i.mercado.referenciaMaisRecente).toLocaleDateString("pt-BR")}.{" "}
+                  {i.mercado.amostra < 20
+                    ? "Amostra pequena; não representa todo o mercado local."
+                    : "Amostra exclusiva do acervo próprio; não representa todo o mercado local."}
                 </p>
               </div>
             )}

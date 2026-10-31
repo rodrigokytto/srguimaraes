@@ -3894,3 +3894,117 @@ body:has(.barra-acao) .assistente-abrir {
   margin-block: 0.5rem;
   overflow-wrap: anywhere;
 }
+
+/* Diagnóstico público: alternativas de visualização, custos e sobreposições. */
+.modos-resultados {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.lista-cartoes {
+  display: grid;
+  gap: 18px;
+}
+.lista-cartoes .cartao-link {
+  display: grid;
+  grid-template-columns: minmax(160px, 36%) 1fr;
+}
+.lista-cartoes .cartao-foto {
+  height: 100%;
+  min-height: 220px;
+}
+.mapa-resultados {
+  margin: 0 0 24px;
+}
+.mapa-resultados-canvas {
+  height: 380px;
+  width: 100%;
+  z-index: 0;
+  border-radius: 16px;
+  background: var(--nevoa);
+}
+#lista-resultados {
+  scroll-margin-top: 100px;
+}
+.armadilha[hidden] {
+  display: none !important;
+}
+.entrar-cartao details {
+  margin-block: 16px;
+}
+.detalhe-secao time,
+.cartao-preco {
+  font-variant-numeric: tabular-nums;
+}
+:root {
+  scroll-padding-bottom: calc(var(--altura-aviso-privacidade, 0px) + 100px);
+}
+.assistente-abrir {
+  bottom: max(24px, var(--altura-aviso-privacidade, 0px));
+}
+body:has(.barra-acao) .assistente-abrir {
+  bottom: calc(84px + var(--altura-aviso-privacidade, 0px));
+}
+body:has(.aviso-lgpd) #conteudo {
+  padding-bottom: var(--altura-aviso-privacidade, 0px);
+}
+dialog.filtros {
+  position: sticky;
+  width: auto;
+  margin: 0;
+  color: inherit;
+  border: 0;
+}
+@media (max-width: 760px) {
+  .lista-cartoes .cartao-link {
+    display: block;
+  }
+  .lista-cartoes .cartao-foto {
+    min-height: 0;
+    height: auto;
+  }
+  .mapa-resultados-canvas {
+    height: 320px;
+  }
+  dialog.filtros {
+    position: fixed;
+    width: min(360px, 88vw);
+  }
+  .busca .filtros {
+    z-index: 65;
+    overscroll-behavior: contain;
+  }
+  .busca > .veu {
+    z-index: 64;
+    border: 0;
+  }
+  .assistente-abrir {
+    bottom: max(18px, var(--altura-aviso-privacidade, 0px));
+  }
+  .aviso-lgpd {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .assistente {
+    height: calc(100dvh - 16px);
+  }
+
+  body:has(.barra-acao) .aviso-lgpd {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filtros {
+    transition: none;
+  }
+}
+
+body:has(.assistente) .aviso-lgpd {
+  visibility: hidden;
+}
+body:has(.aviso-lgpd) .whats-flutuante {
+  bottom: max(18px, var(--altura-aviso-privacidade, 0px));
+}
+
+.sim-premissas {
+  color: var(--tinta-suave);
+  font-size: 0.88rem;
+}

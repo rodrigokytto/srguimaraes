@@ -9,6 +9,9 @@ export interface IndicadorMercado {
   amostra: number;
   base: "construida" | "terreno";
   grupo: string;
+  calculadoEm: string;
+  referenciaMaisAntiga: string;
+  referenciaMaisRecente: string;
 }
 
 const GRUPO: Partial<Record<TipoImovel, string>> = {
@@ -24,7 +27,8 @@ const GRUPO: Partial<Record<TipoImovel, string>> = {
  * sem filtrar e reordenar o grupo para cada anúncio. Nunca mistura empresas ou cidades.
  */
 export function indicadoresMercado(imoveis: Imovel[], minimoAmostra = 4): Map<string, IndicadorMercado> {
-  const porGrupo = new Map<string, { grupo: string; itens: { id: string; m2: number }[] }>();
+  const porGrupo = new Map<string, { grupo: string; itens: { id: string; m2: number; atualizadoEm: string }[] }>();
+  const calculadoEm = new Date().toISOString();
   const vistos = new Set<string>();
   const minimo = Math.max(1, Math.floor(minimoAmostra));
   for (const i of imoveis) {
@@ -39,7 +43,7 @@ export function indicadoresMercado(imoveis: Imovel[], minimoAmostra = 4): Map<st
       !area ||
       !Number.isFinite(area) ||
       area < 20 ||
-      (!STATUS_VISIVEIS.includes(i.status) && i.status !== "vendido")
+      !STATUS_VISIVEIS.includes(i.status)
     )
       continue;
     const m2 = preco / area;
@@ -60,7 +64,7 @@ export function indicadoresMercado(imoveis: Imovel[], minimoAmostra = 4): Map<st
       recorte = { grupo, itens: [] };
       porGrupo.set(chave, recorte);
     }
-    recorte.itens.push({ id: i.id, m2 });
+    recorte.itens.push({ id: i.id, m2, atualizadoEm: i.atualizadoEm.toISOString() });
   }
   const resultado = new Map<string, IndicadorMercado>();
   for (const { grupo, itens } of porGrupo.values()) {
@@ -68,6 +72,7 @@ export function indicadoresMercado(imoveis: Imovel[], minimoAmostra = 4): Map<st
     itens.sort((a, b) => a.m2 - b.m2 || a.id.localeCompare(b.id));
     const quantidade = itens.length - 1,
       meio = Math.floor(quantidade / 2);
+    const datas = itens.map((i) => i.atualizadoEm).sort();
     for (let removido = 0; removido < itens.length; removido++) {
       const item = itens[removido]!;
       const valor = (posicao: number) => itens[posicao >= removido ? posicao + 1 : posicao]!.m2;
@@ -79,6 +84,9 @@ export function indicadoresMercado(imoveis: Imovel[], minimoAmostra = 4): Map<st
         amostra: quantidade,
         base: grupo === "terrenos" ? "terreno" : "construida",
         grupo,
+        calculadoEm,
+        referenciaMaisAntiga: datas[0]!,
+        referenciaMaisRecente: datas.at(-1)!,
       });
     }
   }

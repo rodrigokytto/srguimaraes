@@ -48,6 +48,19 @@ const pedidoBase = {
 };
 
 describe("site público", () => {
+  it("prévia natural respeita filtros anteriores e sua contagem é a da aplicação", async () => {
+    const { visitante } = montar();
+    const previa = await visitante.publico.entender({
+      site: "casanova",
+      texto: "casa com 3 quartos",
+      filtrosBase: { finalidade: "venda", precoMax: 800000, texto: "texto anterior", pagina: 3 },
+    });
+    expect(previa.filtros).toMatchObject({ finalidade: "venda", precoMax: 800000, quartosMin: 3 });
+    expect(previa.filtros.texto).toBeUndefined();
+    expect(previa.filtros.pagina).toBeUndefined();
+    const aplicado = await visitante.publico.buscar({ site: "casanova", filtros: previa.filtros });
+    expect(aplicado.total).toBe(previa.total);
+  });
   it("resolve o site pelo domínio e não expõe token nem ids internos", async () => {
     const { visitante } = montar();
     const site = await visitante.publico.site({ site: "www.casanovaimoveistga.com.br" });

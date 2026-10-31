@@ -35,6 +35,22 @@ export function Assistente() {
   const [erro, setErro] = useState<string | null>(null);
   const conversa = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
+  const acionar = useRef<HTMLButtonElement>(null);
+  const dialogo = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAberto(false);
+      }
+    };
+    const el = dialogo.current;
+    el?.addEventListener("keydown", esc);
+    return () => {
+      el?.removeEventListener("keydown", esc);
+      requestAnimationFrame(() => acionar.current?.focus());
+    };
+  }, [aberto]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rola a cada mensagem nova ou ao mostrar "procurando"
   useEffect(() => {
@@ -94,6 +110,7 @@ export function Assistente() {
       <button
         type="button"
         className="assistente-abrir"
+        ref={acionar}
         onClick={() => setAberto(true)}
         aria-label="Abrir o assistente do site"
       >
@@ -104,7 +121,7 @@ export function Assistente() {
   }
 
   return (
-    <section className="assistente" role="dialog" aria-label={`Assistente da ${site.marca.nome}`}>
+    <section ref={dialogo} className="assistente" role="dialog" aria-label={`Assistente da ${site.marca.nome}`}>
       <header className="assistente-topo">
         <span className="assistente-avatar" aria-hidden="true">
           <Bot />

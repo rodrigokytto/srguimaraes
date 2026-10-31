@@ -121,7 +121,7 @@ export function Inicio() {
               </Link>
             )}
             <p className="abertura-total">
-              {todos.dados ? `${todos.dados.total} imóveis disponíveis para consultar.` : " "}
+              {todos.dados ? `${todos.dados.total} anúncios do acervo próprio para consultar · venda e locação.` : " "}
             </p>
           </div>
           <div className="inicio-vitrine">

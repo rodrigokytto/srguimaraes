@@ -151,14 +151,22 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
   };
   return (
     <div className="entrar">
-      <form className="entrar-cartao" onSubmit={enviar}>
+      <form className="entrar-cartao" method="post" action="/painel/entrar" onSubmit={enviar}>
         <Logo />
         <h1>{titulo}</h1>
-        <p>Imóveis, pedidos e anúncios da {site.marca.nome}.</p>
+        <p>
+          <strong>Acesso restrito à equipe autorizada</strong>
+        </p>
+        <p>
+          Gestão de imóveis, pedidos e indicadores internos da {site.marca.nome}. Para consultar anúncios, acesse o
+          catálogo público.
+        </p>
         <div className="campo">
           <label htmlFor="usuario">Usuário</label>
           <input
             id="usuario"
+            name="usuario"
+            spellCheck={false}
             autoComplete="username"
             required
             value={usuario}
@@ -170,6 +178,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
           <label htmlFor="senha">Senha</label>
           <input
             id="senha"
+            name="senha"
             type="password"
             autoComplete="current-password"
             required
@@ -187,6 +196,15 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
         <button className="botao botao-largo" type="submit" disabled={enviando || !usuario || !senha}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
+        <Link to="/imoveis" className="botao botao-contorno">
+          Ver imóveis
+        </Link>
+        <details>
+          <summary>Preciso recuperar meu acesso</summary>
+          <p>
+            Peça à administração da sua empresa a recuperação da conta. Não envie sua senha ou códigos de confirmação.
+          </p>
+        </details>
         <Link to="/" className="nota">
           Voltar para o site
         </Link>

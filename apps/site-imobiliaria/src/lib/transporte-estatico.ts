@@ -164,12 +164,18 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     buscar: consulta(async (e: { filtros?: Record<string, unknown> }) => {
       const a = await carregar();
       const r = buscarImoveis(a.imoveis, (e.filtros ?? {}) as never);
-      return { ...r, itens: r.itens.map((i) => ({ ...i, mercado: a.mercado.get(i.id) ?? null })) };
+      return {
+        ...r,
+        itens: r.itens.map((i) => ({ ...i, mercado: a.mercado.get(i.id) ?? null })),
+        consultadoEm: new Date().toISOString(),
+        escopo: "acervo_proprio" as const,
+      };
     }),
-    entender: consulta(async (e: { texto: string }) => {
+    entender: consulta(async (e: { texto: string; filtrosBase?: Record<string, unknown> }) => {
       const a = await carregar();
       const r = interpretarBusca(e.texto, [...new Set(a.imoveis.map((i) => i.bairro))]);
-      return { ...r, total: buscarImoveis(a.imoveis, { ...r.filtros, porPagina: 1 }).total };
+      const filtros = { ...e.filtrosBase, ...r.filtros, texto: r.filtros.texto, pagina: undefined };
+      return { ...r, filtros, total: buscarImoveis(a.imoveis, { ...filtros, porPagina: 1 }).total };
     }),
     colecoes: consulta(async () => {
       const a = await carregar();

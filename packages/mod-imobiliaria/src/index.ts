@@ -525,17 +525,25 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         const s = await site(input.site);
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         const r = buscarImoveis(todos, input.filtros);
-        return { ...r, itens: comMercado(r.itens, indicadoresMercado(todos)) };
+        return {
+          ...r,
+          itens: comMercado(r.itens, indicadoresMercado(todos)),
+          consultadoEm: agora().toISOString(),
+          escopo: "acervo_proprio" as const,
+        };
       }),
 
     /** Busca escrita do jeito da pessoa: devolve os filtros entendidos (o site mostra em chips). */
-    entender: procedimentoPublico.input(entradaSite.extend({ texto: z.string().max(200) })).query(async ({ input }) => {
-      const s = await site(input.site);
-      const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
-      const bairros = [...new Set(todos.map((i) => i.bairro))];
-      const r = interpretarBusca(input.texto, bairros);
-      return { ...r, total: buscarImoveis(todos, { ...r.filtros, porPagina: 1 }).total };
-    }),
+    entender: procedimentoPublico
+      .input(entradaSite.extend({ texto: z.string().max(200), filtrosBase: filtrosBusca.partial().optional() }))
+      .query(async ({ input }) => {
+        const s = await site(input.site);
+        const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
+        const bairros = [...new Set(todos.map((i) => i.bairro))];
+        const r = interpretarBusca(input.texto, bairros);
+        const filtros = { ...input.filtrosBase, ...r.filtros, texto: r.filtros.texto, pagina: undefined };
+        return { ...r, filtros, total: buscarImoveis(todos, { ...filtros, porPagina: 1 }).total };
+      }),
 
     colecoes: procedimentoPublico.input(entradaSite).query(async ({ input }) => {
       const s = await site(input.site);

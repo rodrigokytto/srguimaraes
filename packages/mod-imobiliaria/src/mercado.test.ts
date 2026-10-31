@@ -16,6 +16,10 @@ const lote = (valores: number[], outros: Partial<Imovel> = {}) =>
     ...outros,
   }));
 describe("comparáveis de mercado", () => {
+  it("não apresenta anúncio vendido como oferta ativa nem como transação comprovada", () => {
+    const lista = lote([1000, 2000, 3000, 4000]);
+    expect(indicadoresMercado([...lista, { ...lista[0]!, id: "vendido", status: "vendido" }]).size).toBe(0);
+  });
   it("exclui o próprio anúncio da mediana, preservando pares, ímpares e empates", () => {
     for (const valores of [
       [1000, 2000, 3000, 4000, 5000],

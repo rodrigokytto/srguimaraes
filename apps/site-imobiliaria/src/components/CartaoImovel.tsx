@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { ImovelPublico } from "../lib/api";
 import { parcelaEstimada, precoMaximo, useBolso } from "../lib/bolso";
 import { useFavoritos } from "../lib/favoritos";
-import { area, haQuanto, precos, reais, TIPOS } from "../lib/formato";
+import { area, haQuanto, num, precos, reais, TIPOS } from "../lib/formato";
 import { useSite } from "../lib/marca";
 import { noBairro } from "../lib/texto";
 import { videosDoImovel } from "../lib/videos";
@@ -55,9 +55,10 @@ export function CartaoImovel({
             {abaixo && (
               <span
                 className="selo selo-mercado"
-                title={`R$ ${abaixo.precoM2.toLocaleString("pt-BR")}/m² contra R$ ${abaixo.medianaBairro.toLocaleString("pt-BR")}/m² nos ${abaixo.amostra} parecidos do bairro`}
+                title={`R$ ${abaixo.precoM2.toLocaleString("pt-BR")}/m² contra R$ ${abaixo.medianaBairro.toLocaleString("pt-BR")}/m² nos ${abaixo.amostra} anúncios comparáveis do acervo próprio`}
               >
-                <TrendingDown aria-hidden="true" /> {Math.abs(abaixo.diferencaPct)}% abaixo do m² do bairro
+                <TrendingDown aria-hidden="true" /> {Math.abs(abaixo.diferencaPct)}% abaixo da mediana do acervo (n=
+                {abaixo.amostra})
               </span>
             )}
           </div>
@@ -89,10 +90,13 @@ export function CartaoImovel({
             {m2 && (
               <li>
                 <Ruler aria-hidden="true" />
-                {m2}
+                {m2} {imovel.areaConstruida ? "construídos" : "de terreno"}
               </li>
             )}
           </ul>
+          {imovel.areaConstruida && imovel.areaTerreno ? (
+            <p className="cartao-codigo">Terreno: {num(imovel.areaTerreno)} m²</p>
+          ) : null}
           <div className="cartao-precos">
             {precos(imovel, finalidade).map((p) => (
               <p key={p.rotulo} className="cartao-preco">
@@ -104,11 +108,24 @@ export function CartaoImovel({
           {parcela !== null && (
             <p className={`cartao-parcela ${cabe === true ? "cabe" : cabe === false ? "nao-cabe" : ""}`}>
               {cabe === true && <Check aria-hidden="true" />}
-              Parcela a partir de {reais(parcela)}/mês
+              Primeira parcela estimada {reais(parcela)}/mês
               {cabe === false && <span> · acima do seu bolso</span>}
             </p>
           )}
-          <p className="cartao-codigo">Cód. {imovel.codigo}</p>
+          {parcela !== null && (
+            <p className="cartao-codigo">
+              Cenário SAC · {prazo} meses · {cfg.taxaReferenciaAnual.toLocaleString("pt-BR")}% a.a. · entrada{" "}
+              {reais(Math.min(venda!, Math.max(bolso?.entrada ?? 0, venda! * 0.2)))}. Sem seguros/tarifas; não é oferta
+              ou aprovação.
+            </p>
+          )}
+          <p className="cartao-codigo">
+            Condomínio: {imovel.valorCondominio != null ? `${reais(imovel.valorCondominio)}/mês` : "não informado"} ·
+            IPTU: {imovel.iptuAnual != null ? `${reais(imovel.iptuAnual)}/ano` : "não informado"}
+          </p>
+          <p className="cartao-codigo">
+            Cód. {imovel.codigo} · Atualização cadastral: {new Date(imovel.atualizadoEm).toLocaleDateString("pt-BR")}
+          </p>
         </div>
       </Link>
       <button
