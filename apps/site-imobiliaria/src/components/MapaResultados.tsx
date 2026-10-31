@@ -82,14 +82,16 @@ export default function MapaResultados({ filtros }: { filtros: Filtros }) {
         fillOpacity: 0.75,
       }).addTo(grupo);
       const conteudo = document.createElement("div");
-      for (const i of itens.slice(0, 10)) {
+      for (const i of itens) {
         const a = document.createElement("a");
         a.href = `/imovel/${encodeURIComponent(i.slug)}`;
-        a.textContent = `${i.codigo} · ${i.bairro} · ${i.precoVenda?.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) ?? "Consulte o preço"}`;
+        const aluguel = filtros.finalidade === "aluguel" || (!i.precoVenda && !!i.precoAluguel),
+          valor = aluguel ? i.precoAluguel : i.precoVenda;
+        a.textContent = `${i.codigo} · ${i.bairro} · ${valor ? `${valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}${aluguel ? "/mês" : ""}` : "Consulte o preço"}`;
         a.style.display = "block";
         conteudo.append(a);
       }
-      ponto.bindPopup(conteudo);
+      ponto.bindPopup(conteudo, { maxHeight: 240, maxWidth: 320 });
       if (itens.length > 1) {
         const texto = document.createElement("span");
         texto.textContent = `${itens.length} imóveis nesta área · aproxime para separar`;
@@ -108,7 +110,7 @@ export default function MapaResultados({ filtros }: { filtros: Filtros }) {
     return () => {
       grupo.remove();
     };
-  }, [r.dados, zoom]);
+  }, [r.dados, zoom, filtros.finalidade]);
   return (
     <section className="mapa-resultados" aria-label="Mapa de todos os resultados filtrados">
       <h2>Explore a região dos imóveis</h2>

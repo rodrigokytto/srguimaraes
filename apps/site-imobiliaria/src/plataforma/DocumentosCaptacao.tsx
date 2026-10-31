@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
-import type { ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
+import { conferirArquivoColeta, type ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
@@ -145,7 +145,7 @@ function Anexos({
       ),
     };
   }, [pessoaId, empresaId, f.id]);
-  const [arquivoSelecionado, setArquivoSelecionado] = useState<{ arquivo: File; coleta: DadosColeta } | null>(null);
+  const [arquivoSelecionado, setArquivoSelecionado] = useState<{ arquivo: File; coleta?: DadosColeta } | null>(null);
   const [erro, setErro] = useState(""),
     [aviso, setAviso] = useState(""),
     [ocupado, setOcupado] = useState(false);
@@ -166,7 +166,7 @@ function Anexos({
       for (const b of bytes) bin += String.fromCharCode(b);
       const tipo = dados.get("tipo") as (typeof tipos)[number][0];
       if (!tipos.some((x) => x[0] === tipo)) throw Error("Tipo de documento inválido.");
-      if (!arquivoSelecionado) throw Error("Confirme a localização e selecione o arquivo.");
+      if (!arquivoSelecionado) throw Error("Selecione o arquivo e confira a origem informada.");
       await api.documentos.enviar.mutate({
         coleta: arquivoSelecionado.coleta,
         pessoaId,
@@ -284,6 +284,35 @@ function Anexos({
             aoSelecionar={(arquivo, coleta) => setArquivoSelecionado({ arquivo, coleta })}
           />
 
+          <details>
+            <summary>Importar arquivo sem localização neste aparelho</summary>
+            <p>
+              Use para documento já existente quando não puder registrar o local. A origem ficará sem evidência de
+              localização; o arquivo continua sujeito às permissões, conferências e revisão documental.
+            </p>
+            <label>
+              Arquivo existente sem localização
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                disabled={ocupado}
+                onChange={(e) => {
+                  const arquivo = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!arquivo) return;
+                  setErro("");
+                  void conferirArquivoColeta(arquivo)
+                    .then(() => {
+                      setArquivoSelecionado({ arquivo });
+                      setAviso(
+                        "Arquivo selecionado sem evidência de localização. Confira o tipo e a referência antes de enviar.",
+                      );
+                    })
+                    .catch((e) => setErro(mensagemErro(e)));
+                }}
+              />
+            </label>
+          </details>
           <button type="submit" className="plat-botao" disabled={ocupado}>
             {ocupado ? "Processando…" : "Enviar anexo da captação"}
           </button>

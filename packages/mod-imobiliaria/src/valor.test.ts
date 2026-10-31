@@ -355,3 +355,33 @@ it("estimativa exclui outra cidade/UF, vendidos e anúncios antigos do recorte e
   expect(r.valorEstimado).toBeLessThan(500000);
   expect(r.metodo).toContain("anunciados");
 });
+
+it("bairro homônimo e status vendido não suprem falta de comparáveis locais atuais", () => {
+  const local = acervo().filter((i) => i.bairro === "Jardim Teste");
+  const escopo = {
+    tipo: "casa" as const,
+    bairro: "Jardim Teste",
+    area: 100,
+    cidade: local[0]!.cidade,
+    uf: local[0]!.uf,
+    agora,
+  };
+  expect(
+    estimarValor(
+      escopo,
+      local.map((i) => ({ ...i, cidade: "Cuiabá" })),
+    ).possivel,
+  ).toBe(false);
+  expect(
+    estimarValor(
+      escopo,
+      local.map((i) => ({ ...i, status: "vendido" as const })),
+    ).possivel,
+  ).toBe(false);
+  expect(
+    estimarValor(
+      escopo,
+      local.map((i) => ({ ...i, atualizadoEm: new Date("2020-01-01") })),
+    ).possivel,
+  ).toBe(false);
+});

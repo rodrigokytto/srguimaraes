@@ -3,7 +3,8 @@ import { procedimentoComPermissao, procedimentoPublico, router } from "@platafor
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { SelecoesPrivadas } from "./selecoes.ts";
-export interface ItemSelecaoPublico {
+
+interface ItemSelecaoPublico {
   id: string;
   codigo: string;
   slug: string;
