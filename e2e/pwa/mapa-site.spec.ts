@@ -37,6 +37,11 @@ test("mapa territorial permite calor, detalhes e filtros sem depender dos tiles"
       base: tiles ? Number(getComputedStyle(tiles).zIndex) : 0,
     };
   });
+  await page.getByRole("button", { name: "Limites de bairros · IBGE 2022", exact: true }).click();
+  await expect(mapa.locator(".leaflet-bairrosReferencia-pane path")).toHaveCount(28);
+  await expect
+    .poll(() => mapa.locator(".leaflet-bairrosReferencia-pane svg").evaluate((el) => el.getBoundingClientRect().width))
+    .toBeGreaterThan(100);
   expect(planos.mesmaRaiz).toBe(true);
   expect(planos.calor).toBeGreaterThan(planos.base);
 

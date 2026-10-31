@@ -192,3 +192,7 @@
     max-height: 300px;
   }
 }
+/* O reset global limita svg a100% do pai; panes Leaflet não têm largura própria. */
+.mapa-site-mapa .leaflet-pane > svg {
+  max-width: none;
+}
