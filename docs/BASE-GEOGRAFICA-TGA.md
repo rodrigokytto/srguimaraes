@@ -11,3 +11,5 @@ Limite IBGE: https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?f
 SHA256 limite: ea2c8b5baad7c79ad15053ec20d8c470aba89d9a53ffe80c392f2ed9a01a06fe
 
 Extração e conferência em 30/10/2026. Nenhum endereço privado, dado de cliente ou visitante foi enviado às fontes. A base preserva nomes, fontes e referências; não modifica os cadastros. Correspondência apenas normaliza acentos, caixa e abreviações explícitas Jd./Res.; não usa aproximação por similaridade ou atribuição arbitrária de loteamentos a bairros oficiais. Não cobre necessariamente todos os nomes do acervo. Áreas sem correspondência continuam sem ponto, visíveis na lista.
+
+A cópia das referências públicas OSM com proveniência está disponível em /mapas/tga-referencias-osm.json, separada dos dados de negócio. Os polígonos públicos IBGE estão em /mapas/tga-bairros-ibge-2022.geojson. A licença integral da biblioteca Leaflet está em /licencas/leaflet-BSD-2-Clause.txt e é vinculada na atribuição do mapa.
