@@ -445,3 +445,24 @@ describe("mapa territorial protegido", () => {
     expect(r.regioes.every((x) => x.pedidos === null)).toBe(true);
   });
 });
+
+it("valida período e faixa do mapa antes de consultar, preservando o contrato legado", async () => {
+  const { equipe } = montar();
+  for (const entrada of [
+    { inicio: "2026-02-30", fim: "2026-03-01" },
+    { inicio: "2026-10-22", fim: "2026-10-23" },
+    { inicio: "2026-10-20" },
+    { finalidade: "venda" as const, precoMin: 300, precoMax: 200 },
+    { precoMin: 100 },
+  ])
+    await expect(equipe.admin.plataforma.mapaSite({ site: "casanova", ...entrada })).rejects.toThrow();
+  const r = await equipe.admin.plataforma.mapaSite({
+    site: "casanova",
+    tipos: ["casa", "terreno"],
+    inicio: "2026-10-01",
+    fim: "2026-10-21",
+  });
+  expect(r.desde).toBe("2026-10-01T00:00:00.000Z");
+  expect(r.ate).toBe(agora.toISOString());
+  expect(r.porTipo.every((t) => t.tipo === "casa" || t.tipo === "terreno")).toBe(true);
+});

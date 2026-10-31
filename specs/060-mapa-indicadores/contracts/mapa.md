@@ -1,0 +1,2 @@
+# mapaSite
+Leitura autenticada imobiliaria.ler. Tipos opcionais, datas inicio/fim em YYYY-MM-DD UTC (limite fim inclusivo), faixa de preço e quartos. Pedidos nulos sem imobiliaria.lead.ler; nenhum acesso ao repositório de pedidos quando sem permissão. Intervalo inválido gera BAD_REQUEST. Ofertas/preços/views referem-se ao estoque atual, não histórico. Buscas genéricas fora do recorte não são atribuídas arbitrariamente. Filtros não fazem escrita.

@@ -4,15 +4,39 @@ import { api, type Entradas, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./mapa-site.css";
+import IndicadoresMapa, { dinheiroMapa } from "./IndicadoresMapa";
 import type { CamadaMapa } from "./mapa-site-tipos";
 
 type Tipo = Entradas["admin"]["plataforma"]["mapaSite"]["tipo"];
+const TIPOS: { valor: NonNullable<Tipo>; nome: string }[] = [
+  ["casa", "Casa"],
+  ["casa_condominio", "Casa em condomínio"],
+  ["sobrado", "Sobrado"],
+  ["apartamento", "Apartamento"],
+  ["kitnet", "Kitnet"],
+  ["terreno", "Terreno"],
+  ["sala_comercial", "Sala comercial"],
+  ["predio_comercial", "Prédio comercial"],
+  ["barracao", "Galpão"],
+  ["chacara", "Chácara"],
+  ["fazenda", "Fazenda"],
+  ["sitio", "Sítio"],
+  ["outro", "Outros"],
+].map(([valor, nome]) => ({ valor: valor as NonNullable<Tipo>, nome: nome! }));
 const MapaCalor = lazy(() => import("./MapaCalor"));
 const CAMADAS: { chave: CamadaMapa; nome: string; unidade: string }[] = [
   { chave: "ofertas", nome: "Oferta atual", unidade: "imóveis" },
   { chave: "buscas", nome: "Interesse por bairro", unidade: "incidências de busca" },
   { chave: "semResultado", nome: "Buscas sem resultado", unidade: "incidências sem resultado" },
   { chave: "pedidos", nome: "Pedidos", unidade: "pedidos no período" },
+  { chave: "novasPublicacoes", nome: "Novas publicações", unidade: "publicações do estoque atual no período" },
+  {
+    chave: "visualizacoesAcumuladas",
+    nome: "Visualizações acumuladas",
+    unidade: "visualizações acumuladas, sem recorte por data",
+  },
+  { chave: "precoVendaMediano", nome: "Preço de venda", unidade: "reais de preço mediano anunciado de venda" },
+  { chave: "precoAluguelMediano", nome: "Preço de locação", unidade: "reais de preço mediano anunciado por mês" },
 ];
 
 class ProtecaoMapa extends Component<{ children: ReactNode }, { falhou: boolean }> {
@@ -32,9 +56,36 @@ class ProtecaoMapa extends Component<{ children: ReactNode }, { falhou: boolean 
 export default function MapaSite({ dias }: { dias: number }) {
   const [finalidade, setFinalidade] = useState<"venda" | "aluguel" | undefined>(),
     [tipo, setTipo] = useState<Tipo>();
+  const [tipos, setTipos] = useState<NonNullable<Tipo>[]>([]);
+  const [janela, setJanela] = useState(0);
+  const [inicio, setInicio] = useState(""),
+    [fim, setFim] = useState("");
+  const [precoMin, setPrecoMin] = useState(""),
+    [precoMax, setPrecoMax] = useState(""),
+    [quartos, setQuartos] = useState("");
+  const [avancado, setAvancado] = useState<{
+    inicio?: string;
+    fim?: string;
+    precoMin?: number;
+    precoMax?: number;
+    quartosMin?: number;
+  }>({});
+  const [erroFiltro, setErroFiltro] = useState("");
+  const [mostrarCalor, setMostrarCalor] = useState(true),
+    [mostrarOferta, setMostrarOferta] = useState(true),
+    [mostrarDemanda, setMostrarDemanda] = useState(true);
+  const [ordem, setOrdem] = useState<"ofertas" | "buscas" | "semResultado" | "novasPublicacoes" | "bairro">("buscas");
   const r = useCarregar(
-    () => api.imobiliaria.admin.plataforma.mapaSite.query({ site: SITE, dias, finalidade, tipo }),
-    [dias, finalidade, tipo],
+    () =>
+      api.imobiliaria.admin.plataforma.mapaSite.query({
+        site: SITE,
+        dias: janela || dias,
+        finalidade,
+        tipo,
+        tipos,
+        ...avancado,
+      }),
+    [dias, finalidade, tipo, tipos, janela, avancado],
   );
   const [aberto, setAberto] = useState(false),
     [camada, setCamada] = useState<CamadaMapa>("ofertas"),
@@ -45,21 +96,27 @@ export default function MapaSite({ dias }: { dias: number }) {
   const selecionar = useCallback((chave: string) => setSelecionada(chave), []);
   const regioes = useMemo(
     () =>
-      (r.dados?.regioes ?? []).filter(
-        (x) =>
-          (!faltas || (x.ofertas === 0 && x.buscas > 0)) &&
-          x.bairro
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLowerCase()
-            .includes(
-              termo
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .toLowerCase(),
-            ),
-      ),
-    [r.dados, termo, faltas],
+      (r.dados?.regioes ?? [])
+        .filter(
+          (x) =>
+            (!faltas || (x.ofertas === 0 && x.buscas > 0)) &&
+            x.bairro
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .toLowerCase()
+              .includes(
+                termo
+                  .normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase(),
+              ),
+        )
+        .sort((a, b) =>
+          ordem === "bairro"
+            ? a.bairro.localeCompare(b.bairro, "pt-BR")
+            : b[ordem] - a[ordem] || a.bairro.localeCompare(b.bairro, "pt-BR"),
+        ),
+    [r.dados, termo, faltas, ordem],
   );
   const detalhe = regioes.find((x) => x.chave === selecionada);
   const meta = CAMADAS.find((c) => c.chave === camada)!;
@@ -89,6 +146,9 @@ export default function MapaSite({ dias }: { dias: number }) {
                 value={finalidade ?? ""}
                 onChange={(e) => {
                   setFinalidade((e.target.value as typeof finalidade) || undefined);
+                  setAvancado((a) => ({ ...a, precoMin: undefined, precoMax: undefined }));
+                  setPrecoMin("");
+                  setPrecoMax("");
                   setSelecionada("");
                 }}
               >
@@ -103,6 +163,7 @@ export default function MapaSite({ dias }: { dias: number }) {
                 value={tipo ?? ""}
                 onChange={(e) => {
                   setTipo((e.target.value as Tipo) || undefined);
+                  setTipos([]);
                   setSelecionada("");
                 }}
               >
@@ -119,6 +180,7 @@ export default function MapaSite({ dias }: { dias: number }) {
                 <option value="chacara">Chácara</option>
                 <option value="fazenda">Fazenda</option>
                 <option value="sitio">Sítio</option>
+                <option value="outro">Outros</option>
               </select>
             </label>
             <label>
@@ -130,6 +192,136 @@ export default function MapaSite({ dias }: { dias: number }) {
               Somente bairros com procura e sem oferta
             </label>
           </div>
+          <details className="mapa-site-ranking">
+            <summary>Combinar vários tipos de imóveis ({tipos.length || (tipo ? 1 : 0)} selecionados)</summary>
+            <fieldset className="mapa-site-tipos">
+              <legend>Tipos incluídos no mapa</legend>
+              {TIPOS.map((t) => (
+                <label className="mapa-site-check" key={t.valor}>
+                  <input
+                    type="checkbox"
+                    checked={tipos.includes(t.valor) || tipo === t.valor}
+                    onChange={(e) => {
+                      const atuais = tipos.length ? tipos : tipo ? [tipo] : [];
+                      setTipos(
+                        e.target.checked ? [...new Set([...atuais, t.valor])] : atuais.filter((x) => x !== t.valor),
+                      );
+                      setTipo(undefined);
+                      setSelecionada("");
+                    }}
+                  />
+                  {t.nome}
+                </label>
+              ))}
+              <button
+                type="button"
+                className="plat-botao sec"
+                onClick={() => {
+                  setTipo(undefined);
+                  setTipos([]);
+                }}
+              >
+                Todos os tipos
+              </button>
+            </fieldset>
+          </details>
+          <details className="mapa-site-ranking">
+            <summary>Período, preço e características</summary>
+            <form
+              className="mapa-site-filtros"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setErroFiltro("");
+                if ((precoMin || precoMax) && !finalidade) {
+                  setErroFiltro("Selecione venda ou locação para filtrar por preço.");
+                  return;
+                }
+                if (precoMin && precoMax && Number(precoMin) > Number(precoMax)) {
+                  setErroFiltro("O preço mínimo deve ser menor ou igual ao máximo.");
+                  return;
+                }
+                if (Boolean(inicio) !== Boolean(fim)) {
+                  setErroFiltro("Informe as duas datas do período.");
+                  return;
+                }
+                setAvancado({
+                  inicio: inicio || undefined,
+                  fim: fim || undefined,
+                  precoMin: precoMin ? Number(precoMin) : undefined,
+                  precoMax: precoMax ? Number(precoMax) : undefined,
+                  quartosMin: quartos ? Number(quartos) : undefined,
+                });
+                setSelecionada("");
+              }}
+            >
+              <label>
+                Período do mapa
+                <select
+                  aria-label="Período do mapa"
+                  value={janela}
+                  onChange={(e) => {
+                    setJanela(Number(e.target.value));
+                    setInicio("");
+                    setFim("");
+                    setAvancado((a) => ({ ...a, inicio: undefined, fim: undefined }));
+                  }}
+                >
+                  <option value="0">Da tela · {dias} dias</option>
+                  <option value="7">7 dias</option>
+                  <option value="30">30 dias</option>
+                  <option value="90">90 dias</option>
+                  <option value="180">180 dias</option>
+                </select>
+              </label>
+              <label>
+                Data inicial (UTC)
+                <input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+              </label>
+              <label>
+                Data final (UTC)
+                <input type="date" value={fim} onChange={(e) => setFim(e.target.value)} />
+              </label>
+              <label>
+                Preço mínimo anunciado (R$)
+                <input type="number" min="0" step="1" value={precoMin} onChange={(e) => setPrecoMin(e.target.value)} />
+              </label>
+              <label>
+                Preço máximo anunciado (R$)
+                <input type="number" min="0" step="1" value={precoMax} onChange={(e) => setPrecoMax(e.target.value)} />
+              </label>
+              <label>
+                Quartos mínimos
+                <input
+                  type="number"
+                  min="0"
+                  max="50"
+                  step="1"
+                  value={quartos}
+                  onChange={(e) => setQuartos(e.target.value)}
+                />
+              </label>
+              <button type="submit" className="plat-botao">
+                Aplicar período e faixa
+              </button>
+              <button
+                type="button"
+                className="plat-botao sec"
+                onClick={() => {
+                  setInicio("");
+                  setFim("");
+                  setPrecoMin("");
+                  setPrecoMax("");
+                  setQuartos("");
+                  setJanela(0);
+                  setAvancado({});
+                  setErroFiltro("");
+                }}
+              >
+                Limpar período e faixa
+              </button>
+            </form>
+          </details>
+          {erroFiltro && <p role="alert">{erroFiltro}</p>}
           {r.erro ? (
             <Erro mensagem={r.erro} tentar={r.recarregar} />
           ) : !r.dados ? (
@@ -162,10 +354,29 @@ export default function MapaSite({ dias }: { dias: number }) {
                   </button>
                 ))}
               </fieldset>
+              <fieldset className="mapa-site-tipos">
+                <legend>Mostrar no mapa</legend>
+                <label className="mapa-site-check">
+                  <input type="checkbox" checked={mostrarCalor} onChange={(e) => setMostrarCalor(e.target.checked)} />
+                  Calor
+                </label>
+                <label className="mapa-site-check">
+                  <input type="checkbox" checked={mostrarOferta} onChange={(e) => setMostrarOferta(e.target.checked)} />
+                  Oferta · pontos verdes
+                </label>
+                <label className="mapa-site-check">
+                  <input
+                    type="checkbox"
+                    checked={mostrarDemanda}
+                    onChange={(e) => setMostrarDemanda(e.target.checked)}
+                  />
+                  Demanda · círculos laranja
+                </label>
+              </fieldset>
               <div className="mapa-site-legenda">
                 <span aria-hidden="true" className="mapa-site-gradiente" />
                 <span>
-                  Menor → maior concentração relativa de {meta.unidade}. Máximo:{" "}
+                  Menor → maior intensidade relativa de {meta.unidade}. Máximo:{" "}
                   {Math.max(0, ...regioes.filter((x) => x.centro).map((x) => x[camada] ?? 0))}. Escala recalculada no
                   recorte.
                 </span>
@@ -189,6 +400,9 @@ export default function MapaSite({ dias }: { dias: number }) {
                     raio={raio}
                     selecionada={selecionada}
                     selecionar={selecionar}
+                    mostrarCalor={mostrarCalor}
+                    mostrarOferta={mostrarOferta}
+                    mostrarDemanda={mostrarDemanda}
                   />
                 </Suspense>
               </ProtecaoMapa>
@@ -204,8 +418,8 @@ export default function MapaSite({ dias }: { dias: number }) {
                 </p>
               )}
               <p className="mapa-site-nota">
-                {r.dados.referencia} Oferta é atual; buscas e pedidos correspondem aos {dias} dias selecionados. Uma
-                busca pode mencionar vários bairros: as incidências por bairro não são visitantes únicos.
+                {r.dados.referencia} Oferta é atual; buscas e pedidos correspondem ao período aplicado. Uma busca pode
+                mencionar vários bairros: as incidências por bairro não são visitantes únicos.
               </p>
               <p className="mapa-site-nota">
                 {r.dados.buscasSemRegiao} buscas amplas ou sem recorte suficiente ficaram fora do calor;{" "}
@@ -214,6 +428,30 @@ export default function MapaSite({ dias }: { dias: number }) {
                   ? `${r.dados.pedidosSemRegiao} pedidos sem imóvel/região elegível.`
                   : "Pedidos indisponíveis para este perfil."}
               </p>
+              <IndicadoresMapa dados={r.dados} />
+              <p className="mapa-site-nota">
+                Os indicadores gerais seguem os filtros de tipo, finalidade, período, preço e quartos. A busca por
+                bairro e a opção de falta de oferta restringem o mapa e a lista abaixo.
+              </p>
+              <p className="mapa-site-nota">
+                Período aplicado (UTC): {new Date(r.dados.desde).toLocaleDateString("pt-BR", { timeZone: "UTC" })} a{" "}
+                {new Date(r.dados.ate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}. Estoque e preços são atuais.
+                Datas e faixas só mudam ao aplicar.
+              </p>
+              <label className="mapa-site-ordenar">
+                Ordenar bairros por
+                <select
+                  aria-label="Ordenar bairros por"
+                  value={ordem}
+                  onChange={(e) => setOrdem(e.target.value as typeof ordem)}
+                >
+                  <option value="buscas">Maior procura</option>
+                  <option value="ofertas">Maior oferta</option>
+                  <option value="semResultado">Buscas sem resultado</option>
+                  <option value="novasPublicacoes">Novas publicações</option>
+                  <option value="bairro">Nome do bairro</option>
+                </select>
+              </label>
               <div className="mapa-site-conteudo">
                 <section className="mapa-site-lista" aria-label="Bairros do mapa">
                   {regioes.length ? (
@@ -264,7 +502,35 @@ export default function MapaSite({ dias }: { dias: number }) {
                           <dt>Pedidos no período</dt>
                           <dd>{detalhe.pedidos ?? "Sem permissão de consulta"}</dd>
                         </div>
+                        <div>
+                          <dt>Novas publicações do estoque no período</dt>
+                          <dd>{detalhe.novasPublicacoes}</dd>
+                        </div>
+                        <div>
+                          <dt>Visualizações acumuladas do estoque</dt>
+                          <dd>{detalhe.visualizacoesAcumuladas}</dd>
+                        </div>
+                        <div>
+                          <dt>Mediana anunciada de venda</dt>
+                          <dd>{dinheiroMapa(detalhe.precoVendaMediano)}</dd>
+                        </div>
+                        <div>
+                          <dt>Mediana anunciada mensal de locação</dt>
+                          <dd>{dinheiroMapa(detalhe.precoAluguelMediano)}</dd>
+                        </div>
+                        <div>
+                          <dt>Incidências de procura por oferta atual</dt>
+                          <dd>
+                            {detalhe.ofertas
+                              ? (detalhe.buscas / detalhe.ofertas).toLocaleString("pt-BR", { maximumFractionDigits: 2 })
+                              : "Sem oferta para comparar"}
+                          </dd>
+                        </div>
                       </dl>
+                      <p className="mapa-site-nota">
+                        Procura por oferta compara incidências do período com estoque atual; não é taxa de conversão nem
+                        previsão de venda.
+                      </p>
                       <p>
                         {detalhe.ofertas === 0 && detalhe.buscas > 0
                           ? "Oportunidade de captação: há procura registrada sem oferta atual neste recorte."

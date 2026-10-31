@@ -36,6 +36,7 @@ import {
   orientarCaptacao,
   reconciliarEstoque,
 } from "./operacao-confiavel.ts";
+import { periodoMapa } from "./periodo-mapa.ts";
 import { CIDADES_RADAR, radarDemanda } from "./radar-demanda.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
 import { finalidade, type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS, tipoImovel } from "./tipos.ts";
@@ -402,21 +403,44 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
 
     mapaSite: procedimentoComPermissao("imobiliaria.ler")
       .input(
-        entradaSite.extend({
-          dias: z.number().int().min(1).max(180).default(30),
-          finalidade: finalidade.optional(),
-          tipo: tipoImovel.optional(),
-        }),
+        entradaSite
+          .extend({
+            dias: z.number().int().min(1).max(180).default(30),
+            finalidade: finalidade.optional(),
+            tipo: tipoImovel.optional(),
+            tipos: z.array(tipoImovel).max(13).optional(),
+            inicio: z.string().max(10).optional(),
+            fim: z.string().max(10).optional(),
+            precoMin: z.number().nonnegative().optional(),
+            precoMax: z.number().nonnegative().optional(),
+            quartosMin: z.number().int().min(0).max(50).optional(),
+          })
+          .refine(
+            (i) => !(i.precoMin !== undefined || i.precoMax !== undefined) || !!i.finalidade,
+            "Selecione venda ou locação para filtrar por preço.",
+          )
+          .refine(
+            (i) => i.precoMin === undefined || i.precoMax === undefined || i.precoMin <= i.precoMax,
+            "O preço mínimo deve ser menor ou igual ao máximo.",
+          ),
       )
       .query(async ({ ctx, input }) => {
         const s = await d.siteDoTenant(input.site, ctx.tenantId);
         const agora = d.agora();
-        const desde = new Date(agora.getTime() - input.dias * DIA);
+        let periodo: ReturnType<typeof periodoMapa>;
+        try {
+          periodo = periodoMapa(input, agora);
+        } catch (erro) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: erro instanceof Error ? erro.message : "Período inválido.",
+          });
+        }
         const podePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
         const [imoveis, buscas, leads] = await Promise.all([
           d.repo.listarImoveis(s.tenantId, s.empresaId),
-          d.repo.listarBuscas(s.tenantId, s.empresaId, desde),
-          podePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId, { desde }) : Promise.resolve(null),
+          d.repo.listarBuscas(s.tenantId, s.empresaId, periodo.consultarDesde),
+          podePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId, { desde: periodo.inicio }) : Promise.resolve(null),
         ]);
         return mapaTerritorialSite({
           tenantId: s.tenantId,
@@ -425,6 +449,12 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           dias: input.dias,
           finalidade: input.finalidade,
           tipo: input.tipo,
+          tipos: input.tipos,
+          inicio: periodo.inicio,
+          fim: periodo.fim,
+          precoMin: input.precoMin,
+          precoMax: input.precoMax,
+          quartosMin: input.quartosMin,
           imoveis,
           buscas,
           leads,
