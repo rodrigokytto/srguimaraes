@@ -18,6 +18,7 @@ test("busca distingue resultado textual da prévia e mantém filtros ao aplicar"
   expect(new URL(page.url()).searchParams.get("precoMax")).toBe("800000");
   expect(new URL(page.url()).searchParams.get("finalidade")).toBe("venda");
   await expect(page.getByText(/Resultado da busca textual/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });
 
 test("grade, lista e mapa preservam filtros e têm alternativa sem mapa", async ({ page }, info) => {
@@ -88,11 +89,30 @@ test("aviso de privacidade não encobre o assistente em 360 px", async ({ page }
 });
 
 test("filtros móveis fecham por Escape e devolvem o foco", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) > 760, "Painel compacto existe até 760 px, inclusive em tablet.");
+  test.skip((page.viewportSize()?.width ?? 1280) > 900, "Painel compacto existe até 900 px, inclusive em tablets.");
   await page.goto("/imoveis");
   const abrir = page.getByRole("button", { name: /^Filtros/ });
   await abrir.click();
   await expect(page.getByRole("button", { name: "Fechar filtros", exact: true })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(abrir).toBeFocused();
+});
+
+test("painel e CSS alternam juntos no limite de 900 px", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 1000 });
+  await page.goto("/imoveis?tipos=casa,casa_condominio,sobrado&quartosMin=3");
+  const painel = page.locator("#painel-filtros");
+  await expect(painel).toBeHidden();
+  const abrir = page.getByRole("button", { name: /^Filtros/ });
+  await abrir.click();
+  await expect(page.getByRole("button", { name: "Fechar filtros", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(painel).toBeHidden();
+  await page.setViewportSize({ width: 901, height: 1000 });
+  await expect(painel).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+  await page.setViewportSize({ width: 834, height: 1194 });
+  await expect(painel).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });
