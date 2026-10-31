@@ -1,6 +1,8 @@
 import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { FONTE_SINAPI_MT, interpretarSinapiMt } from "./sinapi-mt.ts";
 export const FONTES_TERRITORIO = {
+  sinapi_mt: FONTE_SINAPI_MT,
   municipio: "https://servicodados.ibge.gov.br/api/v1/localidades/municipios/5107958",
   distritos: "https://servicodados.ibge.gov.br/api/v1/localidades/municipios/5107958/distritos",
   populacao:
@@ -12,6 +14,7 @@ export const FONTES_TERRITORIO = {
 } as const;
 type Camada = keyof typeof FONTES_TERRITORIO;
 export interface DadosTerritorio {
+  custosConstrucao?: ReturnType<typeof interpretarSinapiMt>;
   municipio?: { id: number; nome: string };
   distritos?: { id: number; nome: string }[];
   indicadores?: { id: string; nome: string; unidade: string; valor: number; periodo: string }[];
@@ -21,6 +24,7 @@ const ponto = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90
 const anel = z.array(ponto).min(4).max(10000);
 const poligono = z.array(anel).min(1).max(100);
 export function interpretarTerritorio(id: Camada, bruto: unknown, agora: Date): DadosTerritorio {
+  if (id === "sinapi_mt") return { custosConstrucao: interpretarSinapiMt(bruto, agora) };
   if (id === "municipio")
     return { municipio: z.object({ id: z.literal(5107958), nome: z.string().min(2).max(120) }).parse(bruto) };
   if (id === "distritos") {

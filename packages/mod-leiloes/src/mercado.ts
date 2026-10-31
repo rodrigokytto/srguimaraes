@@ -4,6 +4,7 @@ import { z } from "zod";
 import { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
 import { VALIDADE_CAPTURA_DIAS } from "./captura.ts";
 import { indiceDoDia, type LinhaIndice } from "./comparativo.ts";
+import { sinaisOferta } from "./sinais-oferta.ts";
 
 export { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
 
@@ -29,7 +30,9 @@ const normalizar = (s: string) =>
     .trim()
     .replace(/\s+/g, " ");
 export type RegistroAnuncio = AnuncioMercado & {
-  historico: { em: string; preco: number }[];
+  historico: ({ em: string; preco: number } & Partial<
+    Pick<AnuncioMercado, "operacao" | "tipo" | "area" | "baseArea">
+  >)[];
   primeiraVezEm: string;
   ultimaColetaEm: string;
 };
@@ -236,7 +239,10 @@ export class RadarMercado {
       const anterior = await tx.obter<RegistroAnuncio>("radar_anuncio", id);
       if (anterior && Date.parse(anterior.observadoEm) > Date.parse(a.observadoEm)) continue;
       const historico = anterior?.historico ?? [];
-      if (!anterior || anterior.preco !== a.preco) historico.push({ em: this.agora().toISOString(), preco: a.preco });
+      const contexto = { preco: a.preco, operacao: a.operacao, tipo: a.tipo, area: a.area, baseArea: a.baseArea };
+      const ultimo = historico.at(-1);
+      if (!ultimo || Object.entries(contexto).some(([k, v]) => ultimo[k as keyof typeof contexto] !== v))
+        historico.push({ em: this.agora().toISOString(), ...contexto });
       await tx.salvar("radar_anuncio", id, empresa, {
         ...a,
         historico,
@@ -358,10 +364,9 @@ export class RadarMercado {
         ...a,
         grafoId: this.config.identidadeAnalise?.(tenant, empresa, a) ?? null,
         quedaPrecoPct: (() => {
-          const h = salvo.anuncios.find((i) => chaveAnuncio(i) === chaveAnuncio(a.anuncio))?.historico ?? [];
-          const anterior = h.at(-2)?.preco,
-            atual = h.at(-1)?.preco;
-          return anterior && atual && atual < anterior ? Math.round((atual / anterior - 1) * 1000) / 10 : null;
+          const registro = salvo.anuncios.find((i) => chaveAnuncio(i) === chaveAnuncio(a.anuncio));
+          const mudanca = registro ? sinaisOferta(registro, this.agora()).mudanca : null;
+          return mudanca && mudanca.variacaoPct < 0 ? mudanca.variacaoPct : null;
         })(),
       })),
       cidades: CIDADES_RADAR,

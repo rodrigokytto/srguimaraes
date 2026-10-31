@@ -18,7 +18,7 @@ import { IndicadoresEconomicos } from "./economia.ts";
 
 export * from "./coletas.ts";
 
-import { type AnaliseMercado, type FonteMercado, RadarMercado } from "@plataforma/mod-leiloes";
+import { type AnaliseMercado, type FonteMercado, RadarMercado, sinaisOferta } from "@plataforma/mod-leiloes";
 
 export {
   type AnaliseMercado,
@@ -1104,6 +1104,7 @@ export function criarModuloIntegracoes(config: Config) {
             itens: anuncios.slice((input.pagina - 1) * 20, input.pagina * 20).map((a) => ({
               fonte: a.fonte,
               referencia: a.referencia,
+              sinais: sinaisOferta(a, new Date(instante)),
               titulo: a.titulo,
               url: a.url,
               cidade: a.cidade,
