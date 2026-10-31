@@ -18,6 +18,11 @@ test("especialistas: fontes públicas, pendências reais e quatro análises por 
   await expect(prioridades).toContainText("não é uma decisão do modelo");
   if ((page.viewportSize()?.width ?? 1280) <= 760)
     await page.getByRole("button", { name: "Menu", exact: true }).click();
+  // Menu modular: Automações fica no módulo Administração e TI.
+  await page.getByRole("button", { name: /^Módulo: .*Trocar de módulo$/ }).click();
+  await page.getByRole("list", { name: "Módulos" }).getByRole("button", { name: "Administração e TI" }).click();
+  if ((page.viewportSize()?.width ?? 1280) <= 760)
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("link", { name: "Automações e execuções", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Automações e execuções", exact: true })).toBeVisible();
   const economia = page.getByRole("region", { name: "Contexto econômico oficial" });

@@ -18,6 +18,14 @@
   --p-menu-ativo: #2a3630;
   --p-menu-texto: #e8ece7;
   --p-menu-texto2: #a9b3ac;
+  --p-menu-hover: #222d27;
+  --p-menu-cartao: #202a25;
+  --p-menu-borda: #33403a;
+  --p-menu-texto3: #8b968f;
+  --p-menu-destaque: #5cc39e;
+  --p-selo: #f2c46b;
+  --p-selo-texto: #3b2600;
+  --p-sombra: 0 12px 32px rgb(0 0 0 / 0.28);
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   color: var(--p-tinta);
   background: var(--p-fundo);
@@ -172,6 +180,396 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* Menu modular: seletor de módulo, Início, domínios, Recentes e card do usuário. */
+.plat-modulo {
+  position: relative;
+  margin-bottom: 8px;
+}
+.plat-menu button.plat-modulo-cartao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--p-menu-borda);
+  background: var(--p-menu-cartao);
+  color: var(--p-menu-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plat-menu button.plat-modulo-cartao:hover,
+.plat-menu button.plat-modulo-cartao[aria-expanded="true"] {
+  background: var(--p-menu-hover);
+  border-color: var(--p-menu-texto3);
+}
+.plat-modulo-icone {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--p-menu-ativo);
+  color: var(--p-menu-destaque);
+}
+.plat-modulo-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.plat-modulo-texto small {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--p-menu-texto3);
+}
+.plat-modulo-texto strong {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plat-menu .plat-modulo-seta {
+  width: 16px;
+  height: 16px;
+  color: var(--p-menu-texto2);
+}
+.plat-modulo-aviso {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--p-selo);
+  flex: none;
+}
+.plat-modulo-lista {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 6px;
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: 5;
+  border-radius: 10px;
+  border: 1px solid var(--p-menu-borda);
+  background: var(--p-menu-cartao);
+  box-shadow: var(--p-sombra);
+  min-width: 220px;
+}
+.plat-menu .plat-modulo-lista button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--p-menu-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plat-menu .plat-modulo-lista button:hover,
+.plat-menu .plat-modulo-lista button:focus-visible {
+  background: var(--p-menu-hover);
+}
+.plat-menu .plat-modulo-lista button[aria-current="true"] {
+  background: var(--p-menu-ativo);
+  font-weight: 500;
+}
+.plat-menu .plat-modulo-marca {
+  color: var(--p-menu-destaque);
+}
+.plat-inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--p-menu-borda);
+  margin-bottom: 4px;
+}
+.plat-bloco-titulo {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-menu-texto3);
+  padding: 12px 12px 4px;
+}
+.plat-menu .plat-busca-botao .rotulo-atalho {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--p-menu-texto3);
+  border: 1px solid var(--p-menu-borda);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.plat-dominios {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.plat-menu button.plat-dominio-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-menu-texto3);
+  cursor: pointer;
+}
+.plat-menu button.plat-dominio-titulo:hover {
+  color: var(--p-menu-texto);
+}
+.plat-menu .plat-dominio-titulo svg {
+  width: 14px;
+  height: 14px;
+}
+.plat-dominio-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.plat-dominio.outros .plat-dominio-titulo {
+  color: var(--p-selo);
+}
+.plat-recentes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+}
+.plat-recentes a {
+  min-height: 36px;
+  font-size: 14px;
+}
+.plat-usuario {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid var(--p-menu-borda);
+  padding-top: 10px;
+}
+.plat-usuario-cartao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 8px;
+  min-width: 0;
+}
+.plat-usuario-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--p-menu-ativo);
+  color: var(--p-menu-texto);
+}
+.plat-usuario-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.plat-usuario-texto strong {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plat-usuario-texto small {
+  font-size: 12px;
+  color: var(--p-menu-texto2);
+}
+.plat-menu.recolhido .plat-modulo-texto,
+.plat-menu.recolhido .plat-modulo-seta,
+.plat-menu.recolhido .plat-dominio-titulo,
+.plat-menu.recolhido .plat-bloco-titulo,
+.plat-menu.recolhido .plat-usuario-texto,
+.plat-menu.recolhido .rotulo-atalho,
+.plat-menu.recolhido .plat-versao {
+  display: none;
+}
+.plat-menu.recolhido button.plat-modulo-cartao {
+  justify-content: center;
+  padding-inline: 0;
+}
+.plat-menu.recolhido .plat-usuario-cartao {
+  justify-content: center;
+  padding-inline: 0;
+}
+.plat-menu.recolhido .plat-dominio + .plat-dominio {
+  border-top: 1px solid var(--p-menu-borda);
+  padding-top: 4px;
+  margin-top: 4px;
+}
+
+/* Busca global (⌘K / Ctrl+K) */
+.plat-busca {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(520px, calc(100vh - 64px));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--p-menu-borda);
+  border-radius: 12px;
+  background: var(--p-menu);
+  color: var(--p-menu-texto);
+  box-shadow: var(--p-sombra);
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  overflow: hidden;
+  flex-direction: column;
+}
+.plat-busca[open] {
+  display: flex;
+}
+.plat-busca::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.plat-busca-campo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--p-menu-borda);
+}
+.plat-busca-campo svg {
+  width: 18px;
+  height: 18px;
+  color: var(--p-menu-texto2);
+  flex: none;
+}
+.plat-busca-campo input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.plat-busca kbd {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--p-menu-texto3);
+  border: 1px solid var(--p-menu-borda);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.plat-busca-lista {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+}
+.plat-busca-lista li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+}
+.plat-busca-lista li.selecionado {
+  background: var(--p-menu-ativo);
+}
+.plat-busca-ir {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plat-busca-ir svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.plat-busca-ir .rotulo {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plat-busca-ir small {
+  color: var(--p-menu-texto3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.plat-busca-favorito {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--p-menu-texto3);
+  cursor: pointer;
+}
+.plat-busca-favorito:hover {
+  color: var(--p-menu-texto);
+}
+.plat-busca-favorito.ligado {
+  color: var(--p-selo);
+}
+.plat-busca-favorito.ligado svg {
+  fill: currentColor;
+}
+.plat-busca-favorito svg {
+  width: 16px;
+  height: 16px;
+}
+.plat-busca-vazio {
+  padding: 14px 10px;
+  color: var(--p-menu-texto2);
+}
+.plat-busca-dica {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--p-menu-borda);
+  font-size: 12px;
+  color: var(--p-menu-texto3);
+}
+@media (max-width: 760px) {
+  .plat-menu .plat-busca-botao .rotulo-atalho,
+  .plat-menu.recolhido .plat-busca-botao .rotulo-atalho {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .plat-busca-ir small {
+    display: none;
+  }
 }
 
 /* Conteúdo */
@@ -846,8 +1244,26 @@ a.plat-numero:hover {
   .plat-menu.recolhido .rotulo,
   .plat-menu.recolhido .plat-secao,
   .plat-menu.recolhido .plat-marca-texto,
-  .plat-menu.recolhido .plat-selo {
+  .plat-menu.recolhido .plat-selo,
+  .plat-menu.recolhido .plat-bloco-titulo,
+  .plat-menu.recolhido .rotulo-atalho {
     display: initial;
+  }
+  .plat-menu.recolhido .plat-modulo-texto,
+  .plat-menu.recolhido .plat-usuario-texto {
+    display: flex;
+  }
+  .plat-menu.recolhido .plat-versao {
+    display: block;
+  }
+  .plat-menu.recolhido .plat-modulo-seta,
+  .plat-menu.recolhido button.plat-dominio-titulo {
+    display: flex;
+  }
+  .plat-menu.recolhido button.plat-modulo-cartao,
+  .plat-menu.recolhido .plat-usuario-cartao {
+    justify-content: flex-start;
+    padding-inline: 10px;
   }
   .plat-conteudo {
     width: 100%;
@@ -1250,5 +1666,37 @@ form[hidden] {
   .plat-grafo.cheia {
     grid-template-columns: minmax(0, 1fr);
     overflow: auto;
+  }
+}
+
+.plat-busca-fechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--p-menu-borda);
+  border-radius: 8px;
+  background: var(--p-menu-ativo);
+  color: var(--p-menu-texto);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.plat-busca-campo input:focus-visible {
+  outline: 2px solid #5cc39e;
+  outline-offset: 3px;
+}
+@media (max-width: 1100px), (any-pointer: coarse) {
+  .plat-menu a,
+  .plat-menu button.plat-item,
+  .plat-menu button.plat-dominio-titulo {
+    min-height: 44px;
+  }
+  .plat-busca {
+    max-height: calc(100dvh - 32px);
+    margin-top: max(16px, env(safe-area-inset-top));
   }
 }

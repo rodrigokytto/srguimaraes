@@ -424,3 +424,24 @@ it("prévia da origem não grava preços ou status e rejeita arquivo com dados f
     equipe.admin.plataforma.reconciliarEstoque({ site: "casanova", arquivo: "codigo;nome;telefone" }),
   ).rejects.toThrow(/cabeçalho/);
 });
+
+describe("mapa territorial protegido", () => {
+  it("isola tenant e exige sessão", async () => {
+    const { equipe, outro, visitante } = montar();
+    await expect(visitante.admin.plataforma.mapaSite({ site: "casanova" })).rejects.toThrow();
+    await expect(outro.admin.plataforma.mapaSite({ site: "casanova" })).rejects.toThrow();
+    const r = await equipe.admin.plataforma.mapaSite({ site: "casanova" });
+    expect(r.cidade).toBe("Tangará da Serra");
+    expect(r.regioes.some((x) => x.ofertas > 0)).toBe(true);
+    expect(r.origemVisitantesDisponivel).toBe(false);
+  });
+  it("não lê pedidos para perfil sem permissão e informa indisponibilidade", async () => {
+    const { repo, leitor } = montar();
+    repo.listarLeads = async () => {
+      throw Error("Leitura de pedidos não autorizada");
+    };
+    const r = await leitor.admin.plataforma.mapaSite({ site: "casanova" });
+    expect(r.pedidosDisponiveis).toBe(false);
+    expect(r.regioes.every((x) => x.pedidos === null)).toBe(true);
+  });
+});

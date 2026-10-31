@@ -512,3 +512,12 @@ Branch `mercado-autonomo`. Integra a `codex/consolidar-mercado-microsoft-2026102
 
 Codex: a sua consolidação não tinha a trava dos avisos. Publique a partir desta branch, ou do `main` depois do
 merge.
+
+
+## 30/10/2026 — integração do menu modular para validação
+
+Base preservada: 4c9a06df125cc2018beb455020703642cd53db69. Integração dos commits 3653323 e 155dbee do pacote menu-modular-20261030.bundle. A fonte única da navegação passa a ser navigation.config.ts; telas novas entram no config e não como Item em Plataforma.tsx. A árvore aprovada tem seis módulos, treze domínios e trinta e oito telas, além de Hoje.
+
+Foram mantidos os avisos de edição não salva, proteção dos documentos em memória, confirmação de saída, gaveta de tablets e ponteiro de toque, áreas seguras e fechamento em mudanças de query. A busca prioriza o nome da tela e possui fechamento por toque.
+
+Verificação local: pnpm verificar (40 tarefas, arquitetura e licenças); 125 jornadas PWA; 22 testes do portal (quatro exclusivos de outro formato ignorados); 15 testes unitários de navegação e 15 conferências adicionais de toque. Publicação nesta etapa: candidata sem tráfego, para validação do menu.

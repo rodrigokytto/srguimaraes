@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { AvisoTeste, BotaoTodos, Carregando, Erro, milhoes, numero, Painel, quando, usePaineis } from "./comum";
+import MapaSite from "./MapaSite";
 
 const PERIODOS = [7, 30, 90] as const;
 const GRUPOS_ETAPA: Record<string, string> = {
@@ -53,6 +54,7 @@ export function SitePortais() {
         </div>
       </header>
       <AvisoTeste />
+      <MapaSite dias={dias} />
 
       <section aria-label="Números do site" className="plat-numeros">
         <div className="plat-numero">
