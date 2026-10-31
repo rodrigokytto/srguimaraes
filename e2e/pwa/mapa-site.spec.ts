@@ -142,6 +142,6 @@ test("indicadores territoriais combinam tipos, período, faixas e flags no table
   await expect(painel.getByRole("alert")).toHaveCount(0);
   await expect(painel.getByText(/Período aplicado \(UTC\)/)).toBeVisible();
   await painel.locator(".mapa-site-indicadores").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `/private/tmp/mapa-indicadores-${testInfo.project.name}.png` });
+  await page.screenshot({ path: testInfo.outputPath("mapa-indicadores.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });

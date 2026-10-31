@@ -62,7 +62,7 @@ test("seleção privada permite preferências e cancelamento sem expor cliente e
   ).toBeChecked();
   expect(await cliente.locator("body").textContent()).not.toContain("Pessoa fictícia do ensaio");
   expect(await cliente.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
-  await cliente.screenshot({ path: `/private/tmp/evolucao-selecao-${info.project.name}.png` });
+  await cliente.screenshot({ path: info.outputPath("selecao-privada.png") });
   const invalido = new URL(link);
   invalido.hash = `${invalido.hash.split(".")[0]}.${"0".repeat(64)}`;
   await cliente.goto(invalido.href);
