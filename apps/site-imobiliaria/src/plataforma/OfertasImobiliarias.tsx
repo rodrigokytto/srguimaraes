@@ -129,6 +129,41 @@ export function OfertasImobiliarias() {
                       Fonte: {fontes.dados?.find((f) => f.id === o.fonte)?.nome ?? o.fonte} · observado em{" "}
                       {new Date(o.observadoEm).toLocaleString("pt-BR")}
                     </p>
+                    {o.sinais.diasAcompanhados !== null && (
+                      <p>
+                        Acompanhado há {o.sinais.diasAcompanhados} dias. Primeira observação na coleta, não data de
+                        entrada no mercado.
+                      </p>
+                    )}
+                    {o.sinais.mudanca && (
+                      <p>
+                        {o.sinais.mudanca.variacaoPct < 0
+                          ? "Redução"
+                          : o.sinais.mudanca.variacaoPct > 0
+                            ? "Aumento"
+                            : "Sem mudança"}{" "}
+                        de preço pedido: {Math.abs(o.sinais.mudanca.variacaoPct)}%. De{" "}
+                        {o.sinais.mudanca.anterior.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} para{" "}
+                        {o.sinais.mudanca.atual.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}. Não
+                        representa desconto negociado ou venda concluída.
+                      </p>
+                    )}
+                    {o.sinais.historico.length > 0 && (
+                      <details>
+                        <summary>Histórico de preços observados ({o.sinais.historico.length})</summary>
+                        {!o.sinais.mudanca && (
+                          <p>Ainda não há duas observações com contexto compatível para calcular variação.</p>
+                        )}
+                        <ul>
+                          {o.sinais.historico.map((p) => (
+                            <li key={`${p.em}:${p.preco}`}>
+                              {new Date(p.em).toLocaleString("pt-BR")} ·{" "}
+                              {p.preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
                     {o.reobservadoNaUltimaTentativa === false && (
                       <p>Não reobservado na última tentativa; confirme a disponibilidade na fonte.</p>
                     )}

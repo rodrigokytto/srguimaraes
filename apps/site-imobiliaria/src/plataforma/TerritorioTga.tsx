@@ -64,13 +64,50 @@ export function TerritorioTga() {
           <article key={c.id}>
             <h3>
               <a href={c.fonte} target="_blank" rel="noreferrer">
-                IBGE · {c.id}
+                IBGE · {c.id === "sinapi_mt" ? "Custos da construção em Mato Grosso" : c.id}
               </a>
             </h3>
             <p>
               Estado: {c.estado.replaceAll("_", " ")} · Coleta:{" "}
               {c.coletadoEm ? new Date(c.coletadoEm).toLocaleString("pt-BR") : "ainda não realizada"}
             </p>
+            {c.dados?.custosConstrucao && (
+              <>
+                <p>
+                  SINAPI · Mato Grosso · custo estadual de referência por m². Não é preço de venda, orçamento da obra ou
+                  referência específica de Tangará.
+                </p>
+                <div style={{ overflowX: "auto" }}>
+                  <table>
+                    <caption>Histórico oficial de custos da construção — até 12 competências disponíveis</caption>
+                    <thead>
+                      <tr>
+                        <th>Mês</th>
+                        <th>Total por m²</th>
+                        <th>Materiais</th>
+                        <th>Mão de obra</th>
+                        <th>No mês</th>
+                        <th>Em 12 meses</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {c.dados.custosConstrucao.map((p) => (
+                        <tr key={p.periodo}>
+                          <th scope="row">
+                            {p.periodo.slice(4)}/{p.periodo.slice(0, 4)}
+                          </th>
+                          <td>{reais(p.custoM2)}</td>
+                          <td>{reais(p.materialM2)}</td>
+                          <td>{reais(p.maoObraM2)}</td>
+                          <td>{numero(p.variacaoMes)}%</td>
+                          <td>{numero(p.variacao12Meses)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
             {c.dados?.indicadores?.map((i) => (
               <p key={i.id}>
                 {i.nome}:{" "}
