@@ -20,6 +20,9 @@ test("território TGA mostra cobertura parcial e leitura sem disparar coleta", a
   await expect(page.getByText("Cobertura parcial das fontes consultadas.", { exact: false })).toBeVisible();
   await page.getByText("Estatísticas oficiais, distritos e qualidade das fontes", { exact: true }).click();
   await expect(page.getByRole("link", { name: "IBGE · populacao", exact: true })).toBeVisible();
-  await expect(page.getByText("Estado: sem coleta", { exact: false })).toHaveCount(5);
+  await expect(
+    page.getByRole("link", { name: "IBGE · Custos da construção em Mato Grosso", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Estado: sem coleta", { exact: false })).toHaveCount(6);
   expect(mutacoes).toHaveLength(0);
 });
