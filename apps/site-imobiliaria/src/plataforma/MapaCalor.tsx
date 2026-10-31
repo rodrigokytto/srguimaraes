@@ -77,6 +77,9 @@ export default function MapaCalor({
       zoomControl: false,
     });
     mapa.current = m;
+    const paneCalor = m.createPane("calorSite");
+    paneCalor.style.zIndex = "350";
+    paneCalor.style.pointerEvents = "none";
     L.control.scale({ imperial: false }).addTo(m);
     const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
@@ -97,9 +100,9 @@ export default function MapaCalor({
     const m = mapa.current;
     if (!m) return;
     const canvas = document.createElement("canvas");
-    canvas.className = "mapa-site-calor";
+    canvas.className = "mapa-site-calor leaflet-zoom-hide";
     canvas.setAttribute("aria-hidden", "true");
-    m.getContainer().append(canvas);
+    m.getPane("calorSite")!.append(canvas);
     const camadaPontos = L.layerGroup().addTo(m);
     const pontos = regioes.filter(
       (r): r is Regiao & { centro: [number, number] } => !!r.centro && (r[camada] ?? 0) > 0,
@@ -118,13 +121,15 @@ export default function MapaCalor({
       circulo.bindTooltip(rotulo);
       circulo.on("click", () => selecionar(r.chave));
     }
-    const desenhar = () =>
+    const desenhar = () => {
+      L.DomUtil.setPosition(canvas, m.containerPointToLayerPoint(L.point(0, 0)));
       calor(
         m,
         pontos.map((r) => ({ centro: r.centro, peso: r[camada] ?? 0 })),
         raio,
         canvas,
       );
+    };
     m.on("moveend zoomend resize", desenhar);
     desenhar();
     return () => {

@@ -28,6 +28,18 @@ test("mapa territorial permite calor, detalhes e filtros sem depender dos tiles"
   const mapa = page.getByRole("region", { name: "Mapa de calor de Tangará da Serra", exact: true });
   await expect(mapa).toBeVisible();
   await expect(mapa.locator("canvas.mapa-site-calor")).toHaveCount(1);
+  const planos = await mapa.locator("canvas.mapa-site-calor").evaluate((el) => {
+    const calor = el.closest(".leaflet-pane"),
+      tiles = el.closest(".leaflet-container")!.querySelector(".leaflet-tile-pane");
+    return {
+      mesmaRaiz: !!calor && calor.parentElement === tiles?.parentElement,
+      calor: calor ? Number(getComputedStyle(calor).zIndex) : 0,
+      base: tiles ? Number(getComputedStyle(tiles).zIndex) : 0,
+    };
+  });
+  expect(planos.mesmaRaiz).toBe(true);
+  expect(planos.calor).toBeGreaterThan(planos.base);
+
   await expect(page.getByText(/A cartografia não carregou por completo/)).toBeVisible();
   const bairros = page.getByRole("region", { name: "Bairros do mapa", exact: true });
   await bairros
