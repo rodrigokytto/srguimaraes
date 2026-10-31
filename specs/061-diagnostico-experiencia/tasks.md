@@ -15,7 +15,7 @@
 - [x] Verificação de tipos, testes, arquitetura e licenças (40 tarefas).
 - [x] Regressão com PostgreSQL real local: 142 aprovados, oito ignorados da suíte.
 - [x] Jornadas públicas: 33 aprovados, um caso não aplicável fora de celular.
-- [x] Finalizar a última execução de quatro formatos, capturas e recibo de verificação: 29 aprovados, três casos não aplicáveis fora de celular.
+- [x] Finalizar a última execução de quatro formatos, capturas e recibo de verificação: 30 aprovados, dois casos não aplicáveis acima de 760 px.
 - [x] Preparar a branch/PR separado, preservando a dependência da consolidação #87. O link e o estado remoto ficam no recibo da entrega.
 
 ## Próximos incrementos com dependência externa

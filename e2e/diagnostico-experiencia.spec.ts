@@ -87,8 +87,8 @@ test("aviso de privacidade não encobre o assistente em 360 px", async ({ page }
   await expect(botao).toBeFocused();
 });
 
-test("filtros móveis fecham por Escape e devolvem o foco", async ({ page }, info) => {
-  test.skip(info.project.name !== "celular", "Painel modal existe somente em tela estreita.");
+test("filtros móveis fecham por Escape e devolvem o foco", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) > 760, "Painel compacto existe até 760 px, inclusive em tablet.");
   await page.goto("/imoveis");
   const abrir = page.getByRole("button", { name: /^Filtros/ });
   await abrir.click();

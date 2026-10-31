@@ -20,7 +20,7 @@
 
 `pnpm verificar`, `pnpm e2e`, `pnpm e2e:diagnostico` e `pnpm test:prd`.
 
-O diagnóstico roda em `localhost:4263`, com API/acervo fictícios em memória, nos formatos computador, Pixel 7, Galaxy Tab S4 e iPad/WebKit. A suíte de produção usa PostgreSQL real local e papel restrito. Os três casos de filtro modal fora de celular são ignorados por não existir esse painel nas larguras originais de computador/tablet; não são falhas ocultadas. As capturas ficam em `test-results-diagnostico/`, fora do Git.
+O diagnóstico roda em `localhost:4263`, com API/acervo fictícios em memória, nos formatos computador, Pixel 7, Galaxy Tab S4 e iPad/WebKit. A suíte de produção usa PostgreSQL real local e papel restrito. O teste do painel compacto usa a largura real: roda também no tablet Android de 712 px; somente computador e iPad de 834 px não têm esse painel nas larguras originais. Não são falhas ocultadas. As capturas ficam em `test-results-diagnostico/`, fora do Git.
 
 Os ensaios automatizados não substituem leitor de tela, inspeção física de câmera/GPS ou auditoria WCAG formal. Não medem conversão, desempenho de produção ou liquidez.
 
