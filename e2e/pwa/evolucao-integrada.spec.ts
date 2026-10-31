@@ -63,6 +63,13 @@ test("seleção privada permite preferências e cancelamento sem expor cliente e
   expect(await cliente.locator("body").textContent()).not.toContain("Pessoa fictícia do ensaio");
   expect(await cliente.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
   await cliente.screenshot({ path: `/private/tmp/evolucao-selecao-${info.project.name}.png` });
+  const invalido = new URL(link);
+  invalido.hash = `${invalido.hash.split(".")[0]}.${"0".repeat(64)}`;
+  await cliente.goto(invalido.href);
+  await expect(cliente.getByRole("alert")).toContainText("indisponível ou expirada");
+  await expect(cliente.locator(".selecao-privada-item")).toHaveCount(0);
+  await cliente.goto(link);
+  await expect(cliente.locator(".selecao-privada-item")).toHaveCount(1);
   await page.reload();
   await page.getByText("Seleção privada e preferências do cliente", { exact: true }).click();
   await expect(page.getByText(/acompanhamento solicitado/)).toBeVisible();

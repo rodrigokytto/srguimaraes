@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { SelecoesPrivadas } from "./selecoes.ts";
 
-interface ItemSelecaoPublico {
+export interface ItemSelecaoPublico {
   id: string;
   codigo: string;
   slug: string;

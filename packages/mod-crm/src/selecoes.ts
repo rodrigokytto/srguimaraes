@@ -26,10 +26,12 @@ interface Selecao {
 }
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export class SelecoesPrivadas {
-  constructor(
-    private repo: RepositorioRegistros,
-    private agora = () => new Date(),
-  ) {}
+  private repo: RepositorioRegistros;
+  private agora: () => Date;
+  constructor(repo: RepositorioRegistros, agora: () => Date = () => new Date()) {
+    this.repo = repo;
+    this.agora = agora;
+  }
   async criar(tenant: string, empresa: string, ator: string, dados: EntradaSelecao) {
     const d = entrada.parse(dados);
     return this.repo.transacao(tenant, async (tx) => {

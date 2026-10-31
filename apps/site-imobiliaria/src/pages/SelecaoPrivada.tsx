@@ -20,6 +20,7 @@ export default function SelecaoPrivada() {
   }, []);
   useEffect(() => {
     let vivo = true;
+    setDados(null);
     setErro("");
     if (!id || !segredo) {
       setErro("Abra o link privado completo recebido da equipe.");

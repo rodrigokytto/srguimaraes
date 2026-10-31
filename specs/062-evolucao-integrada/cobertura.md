@@ -35,4 +35,4 @@ Esta matriz distingue implementação, reaproveitamento e dependências. Não re
 - Jornada de seleção e origem mais mapa gerencial: 20 testes aprovados em cinco formatos.
 - Nova seleção: criação, respostas, autorização, isolamento, revogação e validade testados com dados exclusivamente fictícios.
 - Verificação completa de PWA, diagnóstico, PostgreSQL local e CI registrada separadamente em `validacao.md` após execução.
-- Varredura ampliada de exports acusa avisos preexistentes; o único novo tipo público sem uso foi tornado interno. Arquivo duplicado não versionado de outra entrega permanece intacto.
+- Varredura ampliada de exports acusa avisos preexistentes; o novo tipo público de seleção é necessário para emitir o contrato TypeScript do módulo e permanece exportado. Arquivo duplicado não versionado de outra entrega permanece intacto.
