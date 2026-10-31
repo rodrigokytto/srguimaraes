@@ -163,7 +163,7 @@ export interface ResultadoBusca {
  * Busca do site. Roda em memória sobre os imóveis visíveis — suficiente para o
  * acervo de uma imobiliária (milhares de imóveis); com mais volume, mover para SQL.
  */
-export function buscarImoveis(imoveis: Imovel[], entrada: FiltrosBusca): ResultadoBusca {
+export function buscarImoveis(imoveis: Imovel[], entrada: FiltrosBusca, limiteInterno?: number): ResultadoBusca {
   const f = filtrosBusca.parse(entrada);
   const visiveis = imoveis.filter((i) => STATUS_VISIVEIS.includes(i.status));
 
@@ -210,7 +210,9 @@ export function buscarImoveis(imoveis: Imovel[], entrada: FiltrosBusca): Resulta
 
   const inicio = (f.pagina - 1) * f.porPagina;
   return {
-    itens: lista.slice(inicio, inicio + f.porPagina).map(paraPublico),
+    itens: lista
+      .slice(inicio, inicio + (limiteInterno ? Math.min(1000, Math.max(1, limiteInterno)) : f.porPagina))
+      .map(paraPublico),
     total: lista.length,
     pagina: f.pagina,
     paginas: Math.max(1, Math.ceil(lista.length / f.porPagina)),

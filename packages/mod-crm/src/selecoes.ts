@@ -19,6 +19,7 @@ interface Selecao {
   expiraEm: string;
   revogadaEm: string | null;
   versao: number;
+  alertasAtivos?: boolean;
   respostas: Record<string, RespostaSelecao>;
   criadaPor: string;
   criadaEm: string;
@@ -75,7 +76,14 @@ export class SelecoesPrivadas {
     return s;
   }
   private publico(s: Selecao) {
-    return { id: s.id, imovelIds: s.imovelIds, expiraEm: s.expiraEm, versao: s.versao, respostas: s.respostas };
+    return {
+      id: s.id,
+      imovelIds: s.imovelIds,
+      expiraEm: s.expiraEm,
+      versao: s.versao,
+      respostas: s.respostas,
+      alertasAtivos: !s.revogadaEm && Date.parse(s.expiraEm) > this.agora().getTime() && !!s.alertasAtivos,
+    };
   }
   async abrir(t: string, e: string, id: string, segredo: string) {
     return this.repo.transacao(t, async (tx) =>
@@ -105,6 +113,22 @@ export class SelecoesPrivadas {
         id,
         imovelId,
         resposta,
+        em: this.agora().toISOString(),
+      });
+      return this.publico(s);
+    });
+  }
+  async preferenciaAlerta(t: string, e: string, id: string, segredo: string, ativo: boolean) {
+    z.boolean().parse(ativo);
+    return this.repo.transacao(t, async (tx) => {
+      const s = this.validar(await tx.obter<Selecao>("selecao_privada", id, e), segredo);
+      if (!!s.alertasAtivos === ativo) return this.publico(s);
+      s.alertasAtivos = ativo;
+      s.versao++;
+      await tx.salvar("selecao_privada", id, e, s);
+      await tx.salvar("auditoria_selecao", randomUUID(), e, {
+        acao: ativo ? "novidades.solicitadas" : "novidades.canceladas",
+        id,
         em: this.agora().toISOString(),
       });
       return this.publico(s);

@@ -42,7 +42,7 @@ export function SelecoesPedido({ pedidoId }: { pedidoId: string }) {
     }
   }
   return (
-    <details onToggle={(e) => setAberta(e.currentTarget.open)}>
+    <details className="selecao-pedido" onToggle={(e) => setAberta(e.currentTarget.open)}>
       <summary>Seleção privada e preferências do cliente</summary>
       <p>Escolha até 20 imóveis. O link vale 7 dias e pode ser revogado. Criar a seleção não envia mensagem.</p>
       {(erro || lista.erro) && <p role="alert">{erro || lista.erro}</p>}
@@ -58,7 +58,9 @@ export function SelecoesPedido({ pedidoId }: { pedidoId: string }) {
                 setLink("");
               }}
             />
-            {i.codigo} · {i.titulo}
+            <span>
+              {i.codigo} · {i.titulo}
+            </span>
           </label>
         ))}
       </div>
@@ -77,6 +79,10 @@ export function SelecoesPedido({ pedidoId }: { pedidoId: string }) {
         <div key={s.id}>
           <p>
             Até {new Date(s.expiraEm).toLocaleDateString("pt-BR")} · {s.revogadaEm ? "Revogada" : "Link criado"}
+          </p>
+          <p>
+            Novidades: {s.alertasAtivos ? "acompanhamento solicitado" : "sem solicitação ativa"}. Envios dependem da
+            confirmação no atendimento.
           </p>
           <ul>
             {Object.entries(s.respostas).map(([id, resposta]) => (

@@ -55,6 +55,7 @@ import {
   uf,
   unidadeEntrada,
 } from "./tipos.ts";
+import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
@@ -749,6 +750,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           return regra(() => servico.cancelarCompra(ctx.tenantId, e.id, input.id, input.motivo));
+        }),
+    }),
+    viabilidade: router({
+      simular: procedimentoComPermissao("construtora.orcar")
+        .input(entradaViabilidade)
+        .mutation(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return simularViabilidade(input);
         }),
     }),
     vendas: router({

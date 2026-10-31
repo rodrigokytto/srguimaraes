@@ -12,11 +12,14 @@ export default function IndicadoresMapa({ dados }: { dados: DadosMapaSite }) {
       ? (b.contratosConfirmados ?? 0) - (a.contratosConfirmados ?? 0) || b.ofertas - a.ofertas
       : b.ofertas - a.ofertas,
   );
-  const variacao = r.buscasAnteriores
-    ? `${Math.round((r.buscas / r.buscasAnteriores - 1) * 100)}%`
-    : r.buscas
-      ? "Nova procura registrada"
-      : "Sem procura registrada";
+  const variacao =
+    r.buscasAnteriores === null
+      ? "Histórico insuficiente"
+      : r.buscasAnteriores
+        ? `${Math.round((r.buscas / r.buscasAnteriores - 1) * 100)}%`
+        : r.buscas
+          ? "Nova procura registrada"
+          : "Sem procura registrada";
   return (
     <section aria-label="Indicadores do recorte territorial">
       <div className="mapa-site-indicadores">
@@ -49,7 +52,11 @@ export default function IndicadoresMapa({ dados }: { dados: DadosMapaSite }) {
         <article>
           <small>Comparação da procura</small>
           <strong>{variacao}</strong>
-          <span>{r.buscasAnteriores} buscas na janela anterior de mesma duração</span>
+          <span>
+            {r.buscasAnteriores === null
+              ? "Janela anterior fora da retenção de 180 dias"
+              : `${r.buscasAnteriores} buscas na janela anterior de mesma duração`}
+          </span>
         </article>
         <article>
           <small>Novas publicações no período</small>

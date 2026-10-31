@@ -782,7 +782,8 @@ export const moduloCrm = criarModuloCrm({
       return s ? { tenantId: s.tenantId, empresaId: s.empresaId } : null;
     },
     async validarPedido(tenant, empresa, id) {
-      return (await imobiliaria.repositorio.obterLead(tenant, id))?.empresaId === empresa;
+      const pedido = await imobiliaria.repositorio.obterLead(tenant, id);
+      return pedido?.empresaId === empresa && !["ganho", "perdido"].includes(pedido.status);
     },
     async itens(tenant, empresa, ids) {
       return (await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado", "reservado"]))
@@ -797,6 +798,7 @@ export const moduloCrm = criarModuloCrm({
           precoVenda: i.precoVenda,
           precoAluguel: i.precoAluguel,
           foto: i.fotos[0]?.url,
+          status: i.status as "publicado" | "reservado",
         }));
     },
   },

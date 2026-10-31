@@ -450,7 +450,7 @@ export function Busca() {
               {modo === "mapa" && (
                 <ProtecaoMapa>
                   <Suspense fallback={<p role="status">Abrindo mapa; a lista permanece disponível…</p>}>
-                    <MapaResultados itens={r.dados.itens} />
+                    <MapaResultados filtros={filtros} />
                   </Suspense>
                 </ProtecaoMapa>
               )}

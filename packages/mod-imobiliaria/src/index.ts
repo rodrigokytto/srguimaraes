@@ -533,6 +533,63 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         };
       }),
 
+    mapaResultados: procedimentoPublico
+      .input(
+        entradaSite.extend({
+          filtros: filtrosBusca.partial().default({}),
+          area: z
+            .object({
+              sul: z.number().min(-90).max(90),
+              norte: z.number().min(-90).max(90),
+              oeste: z.number().min(-180).max(180),
+              leste: z.number().min(-180).max(180),
+            })
+            .refine((a) => a.sul < a.norte && a.oeste < a.leste, "Área de mapa inválida.")
+            .optional(),
+        }),
+      )
+      .query(async ({ input }) => {
+        const s = await site(input.site),
+          todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS),
+          f = { ...input.filtros, pagina: 1, porPagina: 48 };
+        const validos = todos.filter(
+          (i) =>
+            i.latitude !== undefined &&
+            i.longitude !== undefined &&
+            Number.isFinite(i.latitude) &&
+            Number.isFinite(i.longitude) &&
+            Math.abs(i.latitude) <= 90 &&
+            Math.abs(i.longitude) <= 180 &&
+            !(i.latitude === 0 && i.longitude === 0),
+        );
+        const totalRecorte = buscarImoveis(todos, f).total,
+          geolocalizados = buscarImoveis(validos, f).total;
+        const a = input.area,
+          naArea = a
+            ? validos.filter(
+                (i) =>
+                  i.latitude! >= a.sul && i.latitude! <= a.norte && i.longitude! >= a.oeste && i.longitude! <= a.leste,
+              )
+            : validos;
+        const resultado = buscarImoveis(naArea, f, 1000);
+        return {
+          totalRecorte,
+          totalArea: resultado.total,
+          semCoordenadas: totalRecorte - geolocalizados,
+          limitado: resultado.total > resultado.itens.length,
+          itens: resultado.itens.map((i) => ({
+            id: i.id,
+            codigo: i.codigo,
+            slug: i.slug,
+            bairro: i.bairro,
+            latitude: i.latitude!,
+            longitude: i.longitude!,
+            precoVenda: i.precoVenda,
+            precoAluguel: i.precoAluguel,
+          })),
+        };
+      }),
+
     /** Busca escrita do jeito da pessoa: devolve os filtros entendidos (o site mostra em chips). */
     entender: procedimentoPublico
       .input(entradaSite.extend({ texto: z.string().max(200), filtrosBase: filtrosBusca.partial().optional() }))

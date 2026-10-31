@@ -24,6 +24,8 @@ it("seleção é revogável, expira e não guarda o segredo em claro; feedback e
   const gravado = await repo.transacao(tenant, (tx) => tx.listar("selecao_privada", empresa));
   expect(JSON.stringify(gravado)).not.toContain(segredo);
   await expect(s.abrir(tenant, crypto.randomUUID(), id, segredo)).rejects.toThrow();
+  expect((await s.preferenciaAlerta(tenant, empresa, id, segredo, true)).alertasAtivos).toBe(true);
+  expect((await s.preferenciaAlerta(tenant, empresa, id, segredo, false)).alertasAtivos).toBe(false);
   await s.revogar(tenant, empresa, id, "autor");
   await expect(s.abrir(tenant, empresa, id, segredo)).rejects.toThrow();
   const outro = crypto.randomUUID();

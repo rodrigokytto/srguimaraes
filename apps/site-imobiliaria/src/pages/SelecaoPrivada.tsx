@@ -1,3 +1,4 @@
+import "./selecao-privada.css";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api, mensagemErro, SITE } from "../lib/api";
@@ -66,9 +67,37 @@ export default function SelecaoPrivada() {
             Disponível até {new Date(dados.expiraEm).toLocaleString("pt-BR")}.{" "}
             {dados.imovelIds.length - dados.itens.length} imóveis deixaram de estar disponíveis.
           </p>
-          <div className="grade-imoveis">
+          <label className="selecao-privada-alerta">
+            <input
+              type="checkbox"
+              checked={dados.alertasAtivos}
+              disabled={ocupado}
+              onChange={(e) => {
+                if (!id || !segredo) return;
+                setOcupado(true);
+                setErro("");
+                const ativo = e.target.checked,
+                  anterior = dados;
+                setDados({ ...dados, alertasAtivos: ativo });
+                void api.crm.selecoes.preferenciaAlerta
+                  .mutate({ site: SITE, id, segredo, ativo })
+                  .then((r) => setDados((atual) => (atual ? { ...atual, ...r } : atual)))
+                  .catch((e) => {
+                    setDados(anterior);
+                    setErro(mensagemErro(e));
+                  })
+                  .finally(() => setOcupado(false));
+              }}
+            />
+            Solicitar novidades desta seleção à equipe
+          </label>
+          <p>
+            A preferência fica visível para o corretor e pode ser cancelada aqui. O canal e a frequência serão
+            confirmados no atendimento; nenhum envio automático é ativado por este link.
+          </p>
+          <div className="selecao-privada-grade">
             {dados.itens.map((i) => (
-              <article className="plat-painel" key={i.id}>
+              <article className="selecao-privada-item" key={i.id}>
                 {i.foto && (
                   <img
                     src={i.foto}
@@ -77,6 +106,7 @@ export default function SelecaoPrivada() {
                     style={{ maxWidth: "100%", maxHeight: 200, objectFit: "cover" }}
                   />
                 )}
+                {i.status === "reservado" && <p>Reservado · a equipe confirmará a disponibilidade.</p>}
                 <h2>
                   <Link to={`/imovel/${i.slug}`}>
                     {i.codigo} · {i.titulo}
@@ -86,7 +116,7 @@ export default function SelecaoPrivada() {
                   {i.bairro} · {i.precoVenda ? `Venda ${reais(i.precoVenda)}` : "Venda sob consulta"}
                   {i.precoAluguel ? ` · Locação ${reais(i.precoAluguel)}/mês` : ""}
                 </p>
-                <fieldset className="mapa-site-camadas">
+                <fieldset className="selecao-privada-preferencias">
                   <legend>Sua preferência</legend>
                   {(
                     [
@@ -98,7 +128,7 @@ export default function SelecaoPrivada() {
                   ).map(([v, n]) => (
                     <button
                       type="button"
-                      className="plat-botao sec"
+                      className="botao botao-contorno"
                       disabled={ocupado}
                       aria-pressed={dados.respostas[i.id] === v}
                       key={v}

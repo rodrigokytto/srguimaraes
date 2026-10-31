@@ -13,6 +13,7 @@ export interface ItemSelecaoPublico {
   precoVenda?: number;
   precoAluguel?: number;
   foto?: string;
+  status?: "publicado" | "reservado";
 }
 export interface ConfigSelecoes {
   resolverSite: (site: string) => Promise<{ tenantId: string; empresaId: string } | null>;
@@ -94,6 +95,16 @@ export function criarRotasSelecoes(
         return erro(e);
       }
     }),
+    preferenciaAlerta: procedimentoPublico
+      .input(referencia.extend({ ativo: z.boolean() }))
+      .mutation(async ({ input }) => {
+        const s = await resolver(input.site);
+        try {
+          return await servico.preferenciaAlerta(s.tenantId, s.empresaId, input.id, input.segredo, input.ativo);
+        } catch (e) {
+          return erro(e);
+        }
+      }),
     responder: procedimentoPublico
       .input(
         referencia.extend({

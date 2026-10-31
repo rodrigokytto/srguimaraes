@@ -60,6 +60,7 @@ export function mapaTerritorialSite(e: Entrada) {
   const ate = e.fim ?? e.agora;
   const desde = e.inicio ?? new Date(ate.getTime() - e.dias * 86400000);
   const anteriorDesde = new Date(desde.getTime() - (ate.getTime() - desde.getTime()));
+  const comparacaoDisponivel = e.agora.getTime() - anteriorDesde.getTime() <= 180 * 86400000;
   const tipos = e.tipos?.length ? e.tipos : e.tipo ? [e.tipo] : [];
   const temPreco = e.precoMin !== undefined || e.precoMax !== undefined;
   const faixa = (n: number | undefined) =>
@@ -249,6 +250,7 @@ export function mapaTerritorialSite(e: Entrada) {
     vendidosPorRegiao = new Map<string, Set<string>>();
   let contratosSemRegiao = 0,
     valorConfirmado = 0;
+  const valoresIncompletos = new Set<string>();
   for (const c of e.historico?.itens ?? []) {
     const data = new Date(c.confirmadoEm);
     if (!Number.isFinite(data.getTime()) || !periodo(data) || contratos.has(c.contratoId)) continue;
@@ -275,9 +277,12 @@ export function mapaTerritorialSite(e: Entrada) {
     ) {
       r.valorConfirmadoCentavos = (r.valorConfirmadoCentavos ?? 0) + c.valorNegocioCentavos;
       valorConfirmado += c.valorNegocioCentavos;
-    }
+      if (!Number.isSafeInteger(valorConfirmado) || !Number.isSafeInteger(r.valorConfirmadoCentavos))
+        valoresIncompletos.add(r.chave);
+    } else if (e.valoresVendasDisponiveis) valoresIncompletos.add(r.chave);
   }
   for (const r of regioes.values()) {
+    if (valoresIncompletos.has(r.chave)) r.valorConfirmadoCentavos = null;
     r.precoVendaMediano = mediana(valoresVenda.get(r.chave) ?? []);
     r.precoAluguelMediano = mediana(valoresAluguel.get(r.chave) ?? []);
     r.criterios = r.criterios.sort((a, b) => b.buscas - a.buscas).slice(0, 8);
@@ -306,13 +311,15 @@ export function mapaTerritorialSite(e: Entrada) {
     desde: desde.toISOString(),
     ate: ate.toISOString(),
     anteriorDesde: anteriorDesde.toISOString(),
+    comparacaoDisponivel,
     resumo: {
       contratosConfirmados: e.historico ? lista.reduce((a, r) => a + (r.contratosConfirmados ?? 0), 0) : null,
       imoveisVendidos: e.historico ? vendidos.size : null,
-      valorConfirmadoCentavos: e.historico && e.valoresVendasDisponiveis ? valorConfirmado : null,
+      valorConfirmadoCentavos:
+        e.historico && e.valoresVendasDisponiveis && !valoresIncompletos.size ? valorConfirmado : null,
       ofertas: lista.reduce((a, r) => a + r.ofertas, 0),
       buscas: buscasLocalizadasPorBairro,
-      buscasAnteriores,
+      buscasAnteriores: comparacaoDisponivel ? buscasAnteriores : null,
       novasPublicacoes: lista.reduce((a, r) => a + r.novasPublicacoes, 0),
       visualizacoesAcumuladas: lista.reduce((a, r) => a + r.visualizacoesAcumuladas, 0),
       precoVendaMediano: mediana([...valoresVenda.values()].flat()),

@@ -388,3 +388,20 @@ it("eventos de busca distinguem acessos iguais e reenvio é idempotente", async 
   await visitante.publico.registrarBusca({ ...entrada, eventoId: "10000000-0000-4000-a000-000000000002" });
   expect(repo.buscas).toHaveLength(2);
 });
+
+it("mapa público cobre o recorte além da página e nunca devolve campos privados", async () => {
+  const { visitante } = montar();
+  const filtros = { tipos: ["casa" as const], porPagina: 1 };
+  const lista = await visitante.publico.buscar({ site: "casanova", filtros });
+  const mapa = await visitante.publico.mapaResultados({ site: "casanova", filtros });
+  expect(mapa.totalRecorte).toBe(lista.total);
+  expect(mapa.itens.length).toBeGreaterThanOrEqual(lista.itens.length);
+  expect(JSON.stringify(mapa)).not.toContain("enderecoPrivado");
+  expect(JSON.stringify(mapa)).not.toContain("proprietarioPessoaId");
+  const vazio = await visitante.publico.mapaResultados({
+    site: "casanova",
+    filtros,
+    area: { sul: 0, oeste: 0, norte: 1, leste: 1 },
+  });
+  expect(vazio.totalArea).toBe(0);
+});
