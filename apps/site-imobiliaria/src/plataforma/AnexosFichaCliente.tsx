@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, mensagemErro } from "../lib/api";
 import type { ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 export function arquivoEmBase64(arquivo: File) {
@@ -31,6 +32,7 @@ export default function AnexosFichaCliente(props: {
 function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string }) {
   const r = useCarregar(() => api.crm.fichas.anexos.query(props), [props.fichaId, props.pessoaId, props.empresaId]),
     [erro, setErro] = useState(""),
+    [sucesso, setSucesso] = useState(""),
     [ocupado, setOcupado] = useState(false);
   const [tipo, setTipo] = useState<Parameters<typeof api.crm.fichas.anexarDocumento.mutate>[0]["tipo"]>("outros");
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
@@ -39,6 +41,7 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
   async function enviar(a: File, coleta: DadosColeta) {
     setOcupado(true);
     setErro("");
+    setSucesso("");
     try {
       if (a.size > 8 * 1024 * 1024) throw new Error("Anexo acima de 8 MB.");
       if (!["image/jpeg", "image/png", "application/pdf"].includes(a.type)) throw new Error("Anexe JPEG, PNG ou PDF.");
@@ -50,6 +53,7 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
         tipo,
         conteudoBase64: await arquivoEmBase64(a),
       });
+      setSucesso("Documento anexado à ficha. A conferência continua pendente.");
       r.recarregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : mensagemErro(e));
@@ -60,6 +64,7 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
   async function baixar(id: string) {
     setOcupado(true);
     setErro("");
+    setSucesso("");
     try {
       const d = await api.crm.fichas.baixarDocumento.mutate({ ...props, documentoId: id });
       const bytes = Uint8Array.from(atob(d.conteudoBase64), (c) => c.charCodeAt(0));
@@ -77,6 +82,8 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
   }
   return (
     <section>
+      <ProtecaoSaida pendente={ocupado} />
+      {sucesso && <p role="status">{sucesso}</p>}
       <p>Originais privados, separados dos anúncios públicos. Recebimento e OCR não equivalem a documento validado.</p>
       {!d.disponivel ? (
         <p>Armazenamento privado ainda não disponível nesta instalação.</p>
@@ -120,7 +127,7 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
                     : "Arquivo histórico sem localização registrada."}{" "}
                   Autenticidade não presumida.
                 </p>
-                <button disabled={ocupado} type="button" onClick={() => void baixar(a.id)}>
+                <button className="plat-botao sec" disabled={ocupado} type="button" onClick={() => void baixar(a.id)}>
                   Baixar documento privado
                 </button>
               </li>

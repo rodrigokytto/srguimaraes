@@ -53,7 +53,7 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
       await page.getByLabel("Renovação contratual (%)", { exact: true }).fill("5");
     } else {
       await page.getByLabel("Comissão de venda acordada (%)", { exact: true }).fill("5");
-      await page.getByRole("listbox", { name: "Formas de pagamento aceitas", exact: true }).selectOption("a_vista");
+      await page.getByRole("checkbox", { name: "À vista", exact: true }).check();
     }
     await page
       .getByRole("textbox", { name: "Qualificação da intermediadora para a autorização", exact: true })

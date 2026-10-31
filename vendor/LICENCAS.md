@@ -169,3 +169,7 @@
 ## Coleta documental — 2026-10-29
 
 Leitura estrutural local: jpeg-js 0.4.4 (BSD-3-Clause), pngjs 7.0.0 (MIT), pdf-lib 1.17.1 (MIT). A dependência pako 1.0.11 distribui MIT e Zlib em conjunto, ambas permissivas; seus avisos permanecem no pacote. A verificação exige todas as licenças de uma expressão AND, sem liberar componentes sem licença.
+
+## Correções transitivas — Cliente 360
+
+Fixados glob 14.0.2 e minimatch 11.0.1 para os avisos GHSA-3g3m-2fjr-6pw4 e GHSA-g3hv-75wg-m249. BlueOak-1.0.0, já aceita pelo verificador existente; nenhuma regra de licença ou dispensa foi ampliada. Justificativa e fontes em `specs/060-cliente360-abas/seguranca-dependencias.md`.

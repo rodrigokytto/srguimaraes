@@ -28,6 +28,11 @@ test("abas do cliente: seleção e texto livre, histórico persistido e anexos p
     ),
   ).toBeVisible();
   await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Ficha e oportunidades do cliente", exact: true })).toBeVisible();
+  const empresa = page.getByRole("combobox", { name: "Empresa do atendimento", exact: true });
+  const empresaId = await empresa.inputValue();
+  await empresa.selectOption(empresaId);
+  await expect(page).toHaveURL(new RegExp(`empresa=${empresaId}`));
   await page.getByRole("button", { name: "Nova demanda ou captação" }).click();
   await page.getByLabel("Sugestões para Cidade", { exact: true }).selectOption({ label: "Tangará da Serra" });
   await page.getByLabel("Cidade", { exact: true }).fill("Cidade digitada fictícia");
@@ -43,15 +48,23 @@ test("abas do cliente: seleção e texto livre, histórico persistido e anexos p
   await expect(page.getByRole("heading", { name: /Vender imóvel ·/ })).toBeVisible();
   await page.getByRole("tab", { name: "Histórico", exact: true }).click();
   await page.getByLabel("Resumo da conversa").fill("Anotação fictícia para testar histórico persistido.");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("tab", { name: "Anexos", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Histórico", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByLabel("Resumo da conversa")).toHaveValue(
+    "Anotação fictícia para testar histórico persistido.",
+  );
   await page.getByRole("button", { name: "Registrar atendimento", exact: true }).click();
   await expect(page.getByText("Anotação fictícia para testar histórico persistido.", { exact: true })).toBeVisible();
   await page.getByText(/Revisões da ficha · Vender imóvel/).click();
   await expect(page.getByText(/Conferir documentação fictícia/)).toBeVisible();
+  await expect(page).toHaveURL(/aba=historico/);
   await page.reload();
-  await page.getByRole("tab", { name: "Histórico", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Histórico", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Anotação fictícia para testar histórico persistido.", { exact: true })).toBeVisible();
   await page.screenshot({ path: `test-results/cliente360-historico-${info.project.name}.png`, fullPage: true });
   await page.getByRole("tab", { name: "Anexos", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Empresa do atendimento", exact: true })).toHaveValue(empresaId);
   await expect(page.getByLabel("Ficha dos anexos")).toHaveValue(/.+/);
   await expect(page.getByText("Nenhum original anexado.")).toBeVisible();
   await page.getByRole("combobox", { name: "Tipo de documento", exact: true }).selectOption("contrato");
@@ -63,8 +76,50 @@ test("abas do cliente: seleção e texto livre, histórico persistido e anexos p
   });
   await expect(page.getByRole("listitem").filter({ hasText: "contrato-ficticio-abas.png" })).toBeVisible();
   await page.reload();
-  await page.getByRole("tab", { name: "Anexos", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Anexos", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("listitem").filter({ hasText: "contrato-ficticio-abas.png" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy();
+  const abaAnexos = await page.getByRole("tab", { name: "Anexos", exact: true }).boundingBox();
+  expect(abaAnexos!.x).toBeGreaterThanOrEqual(0);
+  expect(abaAnexos!.x + abaAnexos!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.screenshot({ path: `test-results/cliente360-anexos-${info.project.name}.png`, fullPage: true });
+});
+
+test("perfil importado explica ausência de atendimento sem seletor vazio", async ({ page, request }) => {
+  const login = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  const sessao = await login.json();
+  const cadastro = await request.post("/trpc/pessoas.clientes.identificar", {
+    headers: { authorization: `Bearer ${sessao.token}` },
+    data: {
+      empresaId: randomUUID(),
+      empresaTipo: "outra",
+      empresaNome: "Origem fictícia",
+      sistema: "teste-ux",
+      idExterno: randomUUID(),
+      nome: "Perfil importado fictício",
+      consentimentos: [],
+    },
+  });
+  expect(cadastro.ok()).toBe(true);
+  const pessoaId = (await cadastro.json()).result.data.pessoaId;
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    sessao,
+  );
+  await page.goto(`/plataforma/cliente-360/${pessoaId}?aba=ficha`);
+  await expect(
+    page.getByRole("heading", { name: "Este cadastro ainda não tem atendimento imobiliário" }),
+  ).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Empresa do atendimento" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Conferir cadastro e autorizações" }).click();
+  await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Visão geral", exact: true }).focus();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tab", { name: "Revisões cadastrais", exact: true })).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toBeFocused();
+  await page.getByRole("tab", { name: "Histórico", exact: true }).click();
+  await expect(page.getByRole("tabpanel").getByText("Origem fictícia", { exact: false }).first()).toBeVisible();
 });

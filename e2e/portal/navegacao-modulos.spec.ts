@@ -134,7 +134,7 @@ test("trocar de módulo atualiza o menu sem recarregar e abre a tela inicial del
     await expect(cartaoModulo(page)).toHaveAccessibleName(`Módulo: ${modulo}. Trocar de módulo`);
   }
   // Um módulo por vez: com a Imobiliária ativa, telas da Ótica não aparecem no menu.
-  await expect(menu.getByRole("link", { name: /^Pedidos(, \d+ novos)?$/ })).toBeVisible();
+  await expect(menu.getByRole("link", { name: /^Pedidos(?:\s*,\s*\d+\s+novos)?$/ })).toBeVisible();
   // (a Ótica pode estar em Recentes, que atravessa módulos; os domínios mostram só o módulo ativo)
   await expect(menu.locator(".plat-dominios").getByRole("link", { name: "Ótica", exact: true })).toHaveCount(0);
   await expect(menu.locator(".plat-dominios").getByRole("link", { name: "Obras", exact: true })).toHaveCount(0);

@@ -188,8 +188,12 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a chave da navegação dispara o fechamento mesmo sem ser lida no efeito.
   useEffect(() => {
     setAbertoCelular(false);
-    conteudo.current?.focus();
   }, [local.key]);
+  // Trocar apenas a aba preserva o foco no controle usado pelo teclado.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o caminho determina a troca de página.
+  useEffect(() => {
+    conteudo.current?.focus();
+  }, [local.pathname]);
 
   useEffect(() => {
     if (!local.pathname.startsWith("/plataforma")) return;

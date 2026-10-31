@@ -1,5 +1,5 @@
 import { type FormEvent, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/coleta-documento";
 import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
@@ -51,9 +51,18 @@ export default function FichaCliente360({
   cadastro: { nome: string; documento: string | null };
   empresas: { empresaId: string; empresaNome: string; empresaTipo: string }[];
 }) {
-  const [empresa, setEmpresa] = useState(
-    empresas.find((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))?.empresaId ?? "",
-  );
+  const [parametros, setParametros] = useSearchParams();
+  const empresasComerciais = empresas.filter((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo));
+  const empresa =
+    empresasComerciais.find((e) => e.empresaId === parametros.get("empresa"))?.empresaId ??
+    empresasComerciais[0]?.empresaId ??
+    "";
+  const setEmpresa = (id: string) =>
+    setParametros((anteriores) => {
+      const novos = new URLSearchParams(anteriores);
+      novos.set("empresa", id);
+      return novos;
+    });
   return (
     <section>
       <h2>
@@ -68,19 +77,20 @@ export default function FichaCliente360({
           ? "Demandas, captações, próximos passos e opções do acervo próprio. Cada demanda tem seu acompanhamento."
           : "Selecione a empresa para consultar os registros deste cliente com as permissões do atendimento."}
       </p>
-      <label>
-        Empresa do atendimento
-        <select value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
-          <option value="">Selecione</option>
-          {empresas
-            .filter((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))
-            .map((e) => (
-              <option key={e.empresaId} value={e.empresaId}>
-                {e.empresaNome}
-              </option>
-            ))}
-        </select>
-      </label>
+      {empresasComerciais.length > 0 && (
+        <label>
+          Empresa do atendimento
+          <select value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
+            {empresas
+              .filter((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))
+              .map((e) => (
+                <option key={e.empresaId} value={e.empresaId}>
+                  {e.empresaNome}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
       {empresa ? (
         secao !== "ficha" ? (
           <SecaoRegistros
@@ -100,7 +110,25 @@ export default function FichaCliente360({
           />
         )
       ) : (
-        <p>É necessário vínculo confirmado com a empresa para abrir a ficha.</p>
+        <div className="c360-estado-vazio">
+          <h3>
+            {empresasComerciais.length
+              ? "Escolha a empresa do atendimento"
+              : "Este cadastro ainda não tem atendimento imobiliário"}
+          </h3>
+          <p>
+            {empresasComerciais.length
+              ? "Selecione acima uma empresa vinculada para consultar as fichas, o histórico e os documentos."
+              : "O cadastro veio de outra origem. Fichas e documentos comerciais ficam disponíveis depois que a equipe registra e confirma o vínculo com a imobiliária ou a construtora."}
+          </p>
+          <p>
+            Os dados de origem continuam disponíveis na visão geral e na linha do tempo. A importação não autoriza
+            contato nem cria um atendimento automaticamente.
+          </p>
+          <Link className="plat-botao" to={`?aba=geral`}>
+            Conferir cadastro e autorizações
+          </Link>
+        </div>
       )}
     </section>
   );
@@ -338,6 +366,7 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
     [direcao, setDirecao] = useState<"recebido" | "realizado" | "interno">("recebido"),
     [texto, setTexto] = useState(""),
     [erro, setErro] = useState(""),
+    [sucesso, setSucesso] = useState(""),
     [ocupado, setOcupado] = useState(false);
   const [chave, setChave] = useState(() => crypto.randomUUID()),
     [quando, setQuando] = useState(() => new Date().toISOString());
@@ -346,6 +375,7 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
     if (ocupado) return;
     setOcupado(true);
     setErro("");
+    setSucesso("");
     try {
       await api.crm.fichas.registrarInteracao.mutate({
         empresaId: p.empresa.id,
@@ -353,6 +383,7 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
         dados: { chave, tipo, direcao, resumo: texto, ocorridoEm: quando },
       });
       setTexto("");
+      setSucesso("Atendimento registrado no histórico.");
       setChave(crypto.randomUUID());
       setQuando(new Date().toISOString());
       recarregar();
@@ -364,7 +395,9 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
   }
   return (
     <section className="grupo-cartao">
+      <ProtecaoSaida pendente={texto.trim().length > 0 || ocupado} />
       <h3>Conversas e ligações</h3>
+      {sucesso && <p role="status">{sucesso}</p>}
       <p>Registre o atendimento realizado ou recebido. O registro é interno e não envia mensagens.</p>
       {p.podeGravar && (
         <form className="c360-ficha-editor" onSubmit={registrar}>
@@ -375,7 +408,15 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
               <select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
                 {["ligacao", "conversa", "visita", "email", "anotacao"].map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {
+                      {
+                        ligacao: "Ligação",
+                        conversa: "Conversa",
+                        visita: "Visita",
+                        email: "E-mail",
+                        anotacao: "Anotação",
+                      }[t]
+                    }
                   </option>
                 ))}
               </select>
@@ -413,8 +454,8 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
             </label>
           </fieldset>
           {erro && <p role="alert">{erro}</p>}
-          <button type="submit" disabled={ocupado}>
-            Registrar atendimento
+          <button className="plat-botao" type="submit" disabled={ocupado}>
+            {ocupado ? "Registrando…" : "Registrar atendimento"}
           </button>
         </form>
       )}

@@ -975,3 +975,37 @@
   height: 22px;
   flex: 0 0 22px;
 }
+
+/* Abas compactas: o conteúdo nunca aumenta a largura da página no celular. */
+.c360-abas-perfil {
+  display: flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  padding: 6px;
+  gap: 4px;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 8px;
+}
+.c360-abas-perfil > button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+.c360-abas-perfil > button:focus-visible,
+.c360-painel :is(input, select, textarea, button, a):focus-visible {
+  outline: 3px solid #236c94;
+  outline-offset: 3px;
+}
+.c360-estado-vazio {
+  padding: 20px;
+  border: 1px solid #cbd5ce;
+  border-radius: 12px;
+  background: #f4f7f4;
+  margin-block: 16px;
+}
+.c360-painel :is(input, select, textarea) {
+  max-width: 100%;
+}
