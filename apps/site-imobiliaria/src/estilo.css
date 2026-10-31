@@ -1760,6 +1760,11 @@ fieldset legend {
   font-size: 0.9rem;
 }
 
+.codigo.disponivel {
+  background: #e6f6ee;
+  color: #12805c;
+}
+
 .specs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

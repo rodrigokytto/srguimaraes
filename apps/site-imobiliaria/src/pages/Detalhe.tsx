@@ -21,7 +21,7 @@ import { Foto } from "../components/Foto";
 import { Simulador } from "../components/Simulador";
 import { api, type ImovelPublico, SITE } from "../lib/api";
 import { useFavoritos } from "../lib/favoritos";
-import { area, linkWhatsApp, num, precos, reais, TIPOS } from "../lib/formato";
+import { area, haQuanto, linkWhatsApp, num, precos, reais, TIPOS } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { noBairro } from "../lib/texto";
@@ -250,6 +250,13 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             </p>
             <h1>{i.titulo}</h1>
             <div className="detalhe-acoes">
+              <span className="codigo disponivel">
+                {i.status === "reservado"
+                  ? "Reservado"
+                  : i.atualizadoEm || i.publicadoEm
+                    ? `Disponível (conf. ${haQuanto(i.atualizadoEm || i.publicadoEm)})`
+                    : "Disponível"}
+              </span>
               <span className="codigo">Código {i.codigo}</span>
               <button
                 type="button"
