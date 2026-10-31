@@ -28,3 +28,9 @@ Conferência autorizada de leitura com os anúncios existentes, mantidos somente
 Exigir tipos/testes/arquitetura/licenças, Knip obrigatório, PostgreSQL real isolado, sete controles remotos na fonte exata, imagem com smoke/Trivy/SBOM, backup novo, candidata sem tráfego, leitura real e conferência de interfaces antes da promoção. Um publicador no GCP; conferir origem e etag. Após promover, repetir no domínio principal e registrar digest, backup, revisão de reversão, limites e recibo no PR.
 
 Evidências desta rodada: `entregas/analise-mercado-rapida-20261031` no workspace operacional. A produção permanece na referência anterior até esses controles aprovarem. O recibo de liberação registra o estado final sem modificar a fonte já aprovada.
+
+## Consolidação da frente paralela
+
+O histórico `ba64dc9d2d065e9adfca132ffbac62468cb60bf5`, também baseado em `048146b3`, foi incorporado com ambos os pais preservados. As duas frentes implementaram índices equivalentes para o mesmo cálculo. No conflito de `mercado.ts`, conserva-se a preparação por anúncio e filtragem prévia desta branch; não há duas implementações em runtime.
+
+São incorporados integralmente os testes e a amostra sintética da outra frente, incluindo quatro hashes integrais congelados da regra publicada e uma amostra de 139 alertas vermelhos e 41 amarelos. Esses números pertencem exclusivamente ao corpus fictício e não representam oportunidades existentes na cidade. A resolução só pode ser publicada após os oráculos de ambas as frentes passarem. As imagens anteriores não serão promovidas; a imagem final e o CI devem usar a mesma fonte consolidada.
