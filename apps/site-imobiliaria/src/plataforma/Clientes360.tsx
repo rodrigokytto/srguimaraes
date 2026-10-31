@@ -335,7 +335,7 @@ function Lista({ resumo }: { resumo: Resumo }) {
 
 // ---------------------------------------------------------------- perfil
 
-type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico";
+type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico" | "anexos" | "revisoes";
 
 function PerfilCliente({
   resumo,
@@ -365,6 +365,8 @@ function PerfilCliente({
     ["familia", `Família (${p.familia.length})`],
     ["conflitos", `Conflitos (${p.conflitos.length})`],
     ["historico", "Histórico"],
+    ["anexos", "Anexos"],
+    ["revisoes", "Revisões cadastrais"],
   ];
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -464,7 +466,18 @@ function PerfilCliente({
         {aba === "scores" && <Scores p={p} />}
         {aba === "familia" && <Familia p={p} />}
         {aba === "conflitos" && <ConflitosPerfil p={p} resumo={resumo} recarregar={perfil.recarregar} />}
-        {aba === "historico" && <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+        {(aba === "historico" || aba === "anexos") && (
+          <Suspense fallback={<Carregando />}>
+            <FichaCliente360
+              key={`${p.pessoa.id}:${aba}`}
+              pessoaId={p.pessoa.id}
+              empresas={empresas}
+              cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
+              secao={aba}
+            />
+          </Suspense>
+        )}
+        {aba === "revisoes" && <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />}
       </section>
       {resumo.podeLgpd && <Lgpd p={p} recarregar={perfil.recarregar} />}
     </>

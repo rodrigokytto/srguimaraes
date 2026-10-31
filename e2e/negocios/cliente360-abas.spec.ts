@@ -1,0 +1,70 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { confirmarLocalColeta, imagemDocumentoFicticio, permitirColetaFicticia } from "../fixtures/coleta";
+
+test("abas do cliente: seleção e texto livre, histórico persistido e anexos por ficha", async ({
+  page,
+  request,
+}, info) => {
+  const login = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  const sessao = await login.json();
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    sessao,
+  );
+  await permitirColetaFicticia(page);
+  await page.goto("/plataforma/cliente-360");
+  await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
+  await page.getByLabel("Nome do cliente", { exact: true }).fill(`Pessoa fictícia abas ${randomUUID().slice(0, 6)}`);
+  await page.getByLabel("E-mail do cliente", { exact: true }).fill(`abas-${randomUUID()}@example.invalid`);
+  await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
+  await expect(page).toHaveURL(/cliente-360\/[0-9a-f-]{36}$/);
+  await page.getByRole("tab", { name: "Anexos", exact: true }).click();
+  await expect(
+    page.getByText(
+      "Crie uma demanda ou captação em Ficha e oportunidades para vincular os documentos ao atendimento correto.",
+    ),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Ficha e oportunidades", exact: true }).click();
+  await page.getByRole("button", { name: "Nova demanda ou captação" }).click();
+  await page.getByLabel("Sugestões para Cidade", { exact: true }).selectOption({ label: "Tangará da Serra" });
+  await page.getByLabel("Cidade", { exact: true }).fill("Cidade digitada fictícia");
+  const bairros = page.getByLabel("Bairros aceitos (separados por vírgula)", { exact: true });
+  await bairros.pressSequentially("Bairro A, Bairro B");
+  await expect(bairros).toHaveValue("Bairro A, Bairro B");
+  await page.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption("vender");
+  await page.getByLabel("Sugestões para Estado civil", { exact: true }).selectOption("Casado(a)");
+  await page.getByLabel("Estado civil", { exact: true }).fill("Informação revisada pela equipe");
+  await page.getByLabel("À vista", { exact: true }).check();
+  await page.getByLabel("Próxima ação", { exact: true }).fill("Conferir documentação fictícia");
+  await page.getByRole("button", { name: "Salvar ficha revisada" }).click();
+  await expect(page.getByRole("heading", { name: /Vender imóvel ·/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Histórico", exact: true }).click();
+  await page.getByLabel("Resumo da conversa").fill("Anotação fictícia para testar histórico persistido.");
+  await page.getByRole("button", { name: "Registrar atendimento", exact: true }).click();
+  await expect(page.getByText("Anotação fictícia para testar histórico persistido.", { exact: true })).toBeVisible();
+  await page.getByText(/Revisões da ficha · Vender imóvel/).click();
+  await expect(page.getByText(/Conferir documentação fictícia/)).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Histórico", exact: true }).click();
+  await expect(page.getByText("Anotação fictícia para testar histórico persistido.", { exact: true })).toBeVisible();
+  await page.screenshot({ path: `test-results/cliente360-historico-${info.project.name}.png`, fullPage: true });
+  await page.getByRole("tab", { name: "Anexos", exact: true }).click();
+  await expect(page.getByLabel("Ficha dos anexos")).toHaveValue(/.+/);
+  await expect(page.getByText("Nenhum original anexado.")).toBeVisible();
+  await page.getByRole("combobox", { name: "Tipo de documento", exact: true }).selectOption("contrato");
+  await confirmarLocalColeta(page);
+  await page.getByLabel("Anexar original (JPEG, PNG ou PDF; até 8 MB)", { exact: true }).setInputFiles({
+    name: "contrato-ficticio-abas.png",
+    mimeType: "image/png",
+    buffer: await imagemDocumentoFicticio(page),
+  });
+  await expect(page.getByRole("listitem").filter({ hasText: "contrato-ficticio-abas.png" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Anexos", exact: true }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "contrato-ficticio-abas.png" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy();
+  await page.screenshot({ path: `test-results/cliente360-anexos-${info.project.name}.png`, fullPage: true });
+});

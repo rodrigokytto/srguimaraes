@@ -12,8 +12,15 @@ export function arquivoEmBase64(arquivo: File) {
     leitor.readAsDataURL(arquivo);
   });
 }
-export default function AnexosFichaCliente(props: { empresaId: string; pessoaId: string; fichaId: string }) {
+export default function AnexosFichaCliente(props: {
+  empresaId: string;
+  pessoaId: string;
+  fichaId: string;
+  expandido?: boolean;
+}) {
   const [abrir, setAbrir] = useState(false);
+  if (props.expandido)
+    return <Arquivos empresaId={props.empresaId} pessoaId={props.pessoaId} fichaId={props.fichaId} />;
   return (
     <details onToggle={(e) => setAbrir(e.currentTarget.open)}>
       <summary>Documentos privados desta ficha</summary>
@@ -22,9 +29,10 @@ export default function AnexosFichaCliente(props: { empresaId: string; pessoaId:
   );
 }
 function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string }) {
-  const r = useCarregar(() => api.crm.fichas.anexos.query(props), [props.fichaId]),
+  const r = useCarregar(() => api.crm.fichas.anexos.query(props), [props.fichaId, props.pessoaId, props.empresaId]),
     [erro, setErro] = useState(""),
     [ocupado, setOcupado] = useState(false);
+  const [tipo, setTipo] = useState<Parameters<typeof api.crm.fichas.anexarDocumento.mutate>[0]["tipo"]>("outros");
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando />;
   const d = r.dados;
@@ -39,7 +47,7 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
         coleta,
         nomeArquivo: a.name,
         mime: a.type as "image/jpeg",
-        tipo: "outros",
+        tipo,
         conteudoBase64: await arquivoEmBase64(a),
       });
       r.recarregar();
@@ -74,6 +82,26 @@ function Arquivos(props: { empresaId: string; pessoaId: string; fichaId: string 
         <p>Armazenamento privado ainda não disponível nesta instalação.</p>
       ) : (
         <>
+          {d.podeEnviar && (
+            <label>
+              Tipo de documento
+              <select disabled={ocupado} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
+                {Object.entries({
+                  rg: "RG",
+                  cnh: "CNH",
+                  cin: "Carteira de identidade nacional",
+                  comprovante_residencia: "Comprovante de residência",
+                  matricula_imovel: "Matrícula do imóvel",
+                  contrato: "Contrato",
+                  outros: "Outros documentos",
+                }).map(([v, n]) => (
+                  <option key={v} value={v}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {d.podeEnviar && (
             <ColetaDocumento
               ocupado={ocupado}

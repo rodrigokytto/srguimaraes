@@ -9,6 +9,7 @@ import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
 import AnexosFichaCliente, { arquivoEmBase64 } from "./AnexosFichaCliente";
 import AssistenteCliente360 from "./AssistenteCliente360";
+import CampoComSugestoes from "./CampoComSugestoes";
 import CamposCaptacao from "./CamposCaptacao";
 import CamposCaptacaoCompleta from "./CamposCaptacaoCompleta";
 import ColetaDocumento from "./ColetaDocumento";
@@ -41,7 +42,9 @@ export default function FichaCliente360({
   cadastro,
   documentoInicial,
   consumirDocumento,
+  secao = "ficha",
 }: {
+  secao?: "ficha" | "historico" | "anexos";
   pessoaId: string;
   documentoInicial?: DocumentoParaFicha;
   consumirDocumento?: () => void;
@@ -53,8 +56,18 @@ export default function FichaCliente360({
   );
   return (
     <section>
-      <h2>Ficha e oportunidades do cliente</h2>
-      <p>Demandas, captações, próximos passos e opções do acervo próprio. Cada demanda tem seu acompanhamento.</p>
+      <h2>
+        {secao === "ficha"
+          ? "Ficha e oportunidades do cliente"
+          : secao === "anexos"
+            ? "Anexos do cliente"
+            : "Histórico de atendimentos e fichas"}
+      </h2>
+      <p>
+        {secao === "ficha"
+          ? "Demandas, captações, próximos passos e opções do acervo próprio. Cada demanda tem seu acompanhamento."
+          : "Selecione a empresa para consultar os registros deste cliente com as permissões do atendimento."}
+      </p>
       <label>
         Empresa do atendimento
         <select value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
@@ -69,18 +82,82 @@ export default function FichaCliente360({
         </select>
       </label>
       {empresa ? (
-        <PainelFicha
-          key={`${pessoaId}:${empresa}`}
-          empresaId={empresa}
-          pessoaId={pessoaId}
-          cadastro={cadastro}
-          documentoInicial={documentoInicial}
-          consumirDocumento={consumirDocumento}
-        />
+        secao !== "ficha" ? (
+          <SecaoRegistros
+            key={`${pessoaId}:${empresa}:${secao}`}
+            pessoaId={pessoaId}
+            empresaId={empresa}
+            secao={secao}
+          />
+        ) : (
+          <PainelFicha
+            key={`${pessoaId}:${empresa}`}
+            empresaId={empresa}
+            pessoaId={pessoaId}
+            cadastro={cadastro}
+            documentoInicial={documentoInicial}
+            consumirDocumento={consumirDocumento}
+          />
+        )
       ) : (
         <p>É necessário vínculo confirmado com a empresa para abrir a ficha.</p>
       )}
     </section>
+  );
+}
+function SecaoRegistros({
+  empresaId,
+  pessoaId,
+  secao,
+}: {
+  empresaId: string;
+  pessoaId: string;
+  secao: "historico" | "anexos";
+}) {
+  const r = useCarregar(() => api.crm.fichas.painel.query({ empresaId, pessoaId }), [empresaId, pessoaId]);
+  const [selecionada, selecionar] = useState("");
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando texto="Consultando registros do cliente…" />;
+  const p = r.dados;
+  const ficha = p.fichas.find((f) => f.id === selecionada) ?? p.fichas[0];
+  if (secao === "historico")
+    return (
+      <>
+        <InteracoesCliente painel={p} recarregar={r.recarregar} />
+        <h3>Revisões das demandas e captações</h3>
+        {!p.fichas.length && <p>Nenhuma ficha registrada nesta empresa.</p>}
+        {p.fichas.map((f) => (
+          <HistoricoFicha
+            key={f.id}
+            empresaId={empresaId}
+            pessoaId={pessoaId}
+            id={f.id}
+            titulo={`Revisões da ficha · ${objetivos[f.dados.objetivo]} · ${f.dados.cidade || "Cidade a confirmar"}`}
+          />
+        ))}
+      </>
+    );
+  return (
+    <>
+      <p>Os anexos ficam vinculados à demanda ou captação e são privados da equipe autorizada.</p>
+      {!ficha ? (
+        <p>Crie uma demanda ou captação em Ficha e oportunidades para vincular os documentos ao atendimento correto.</p>
+      ) : (
+        <>
+          <label>
+            Ficha dos anexos
+            <select value={ficha.id} onChange={(e) => selecionar(e.target.value)}>
+              {p.fichas.map((f) => (
+                <option value={f.id} key={f.id}>
+                  {objetivos[f.dados.objetivo]} · {f.dados.cidade || "Cidade a confirmar"} · {f.id.slice(0, 8)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <AnexosFichaCliente key={ficha.id} empresaId={empresaId} pessoaId={pessoaId} fichaId={ficha.id} expandido />
+        </>
+      )}
+    </>
   );
 }
 function PainelFicha({
@@ -356,24 +433,26 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
     </section>
   );
 }
-function HistoricoFicha(props: { empresaId: string; pessoaId: string; id: string }) {
+function HistoricoFicha(props: { empresaId: string; pessoaId: string; id: string; titulo?: string }) {
   const [abrir, setAbrir] = useState(false);
   return (
     <details onToggle={(e) => setAbrir(e.currentTarget.open)}>
-      <summary>Histórico da ficha</summary>
+      <summary>{props.titulo ?? "Histórico da ficha"}</summary>
       {abrir && <HistoricoDados {...props} />}
     </details>
   );
 }
 function HistoricoDados(props: { empresaId: string; pessoaId: string; id: string }) {
-  const r = useCarregar(() => api.crm.fichas.historico.query(props), [props.id]);
+  const r = useCarregar(() => api.crm.fichas.historico.query(props), [props.id, props.empresaId, props.pessoaId]);
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando texto="Carregando revisões…" />;
+  if (!r.dados.length) return <p>Nenhuma revisão registrada.</p>;
   return (
     <ol>
-      {r.dados?.map((f) => (
+      {r.dados.map((f) => (
         <li key={f.versao}>
           Revisão {f.versao} · {new Date(f.atualizadoEm).toLocaleString("pt-BR")} · {f.dados.proximaAcao} · origem{" "}
-          {f.dados.origem}
+          {f.dados.origem} · responsável pela alteração {f.autor}
         </li>
       ))}
     </ol>
@@ -685,25 +764,32 @@ function EditorFicha({
               ))}
             </select>
           </label>
-          <label>
-            Cidade
-            <input maxLength={200} value={d.cidade ?? ""} onChange={(e) => mudar("cidade", e.target.value)} />
-          </label>
-          <label>
-            Bairros aceitos (separados por vírgula)
-            <input
-              value={d.bairros?.join(", ") ?? ""}
-              onChange={(e) =>
-                mudar(
-                  "bairros",
-                  e.target.value
-                    .split(",")
-                    .map((v) => v.trim())
-                    .filter(Boolean),
-                )
-              }
-            />
-          </label>
+          <CampoComSugestoes
+            rotulo="Cidade"
+            valor={d.cidade ?? ""}
+            opcoes={painel.sugestoesTerritorio.map((t) => t.cidade)}
+            aoMudar={(v) => mudar("cidade", v)}
+          />
+          <CampoComSugestoes
+            rotulo="Bairros aceitos (separados por vírgula)"
+            valor={d.bairros?.join(", ") ?? ""}
+            multiple
+            maxLength={2000}
+            opcoes={
+              painel.sugestoesTerritorio.find(
+                (t) => t.cidade.localeCompare(d.cidade ?? "", "pt-BR", { sensitivity: "base" }) === 0,
+              )?.bairros ?? []
+            }
+            aoMudar={(v) =>
+              mudar(
+                "bairros",
+                v
+                  .split(",")
+                  .map((b) => b.trim())
+                  .filter(Boolean),
+              )
+            }
+          />
           <label>
             Tipo principal
             <select
@@ -918,6 +1004,7 @@ function EditorFicha({
             aoMudar={(c) => mudar("captacao", c)}
             ocupado={ocupado}
             financeiro={painel.podeFinanceiro}
+            responsaveis={painel.responsaveis.map((r) => r.nome)}
           />
         )}
         <fieldset disabled={ocupado}>
@@ -925,7 +1012,7 @@ function EditorFicha({
           <label>
             Responsável
             <select required value={d.responsavelId} onChange={(e) => mudar("responsavelId", e.target.value)}>
-              <option value="">Selecione</option>
+              <option value="">{painel.responsaveis.length ? "Selecione" : "Nenhum responsável cadastrado"}</option>
               {painel.responsaveis.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nome}
@@ -933,16 +1020,28 @@ function EditorFicha({
               ))}
             </select>
           </label>
-          <label>
-            Próxima ação
-            <input
-              required
-              minLength={3}
-              maxLength={300}
-              value={d.proximaAcao}
-              onChange={(e) => mudar("proximaAcao", e.target.value)}
-            />
-          </label>
+          {!painel.responsaveis.length && (
+            <p role="status">
+              Nenhum responsável ativo disponível para esta empresa. Solicite o cadastro ou a vinculação de um
+              responsável à equipe antes de salvar.
+            </p>
+          )}
+          <CampoComSugestoes
+            rotulo="Próxima ação"
+            valor={d.proximaAcao}
+            required
+            minLength={3}
+            maxLength={300}
+            opcoes={[
+              "Confirmar necessidades do cliente",
+              "Conferir documentos",
+              "Apresentar opções de imóveis",
+              "Agendar visita",
+              "Retornar proposta",
+              "Revisar condições de negociação",
+            ]}
+            aoMudar={(v) => mudar("proximaAcao", v)}
+          />
           <label>
             Prazo da ação
             <input

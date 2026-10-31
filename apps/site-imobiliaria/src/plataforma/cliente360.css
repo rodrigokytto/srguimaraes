@@ -947,3 +947,31 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.c360-campo-sugestoes {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin-block: 10px;
+}
+.c360-campo-sugestoes input,
+.c360-campo-sugestoes select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+.c360-campo-sugestoes small {
+  color: #52665f;
+}
+.c360-pagamentos label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.c360-pagamentos input[type="checkbox"] {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}

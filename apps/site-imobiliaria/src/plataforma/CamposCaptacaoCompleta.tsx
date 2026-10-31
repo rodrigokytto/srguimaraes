@@ -1,4 +1,5 @@
 import type { api } from "../lib/api";
+import CampoComSugestoes from "./CampoComSugestoes";
 
 type Dados = Parameters<typeof api.crm.fichas.salvar.mutate>[0]["dados"];
 type Captacao = NonNullable<Dados["captacao"]>;
@@ -7,22 +8,66 @@ export default function CamposCaptacaoCompleta({
   aoMudar,
   financeiro,
   ocupado = false,
+  responsaveis = [],
 }: {
   dados: Captacao;
   aoMudar: (d: Captacao) => void;
   financeiro: boolean;
   ocupado?: boolean;
+  responsaveis?: string[];
 }) {
-  const texto = (campo: keyof Captacao, rotulo: string, max = 200) => (
-    <label key={campo}>
-      {rotulo}
-      <input
+  const sugestoes: Partial<Record<keyof Captacao, string[]>> = {
+    estadoCivil: [
+      "Solteiro(a)",
+      "Casado(a)",
+      "União estável",
+      "Divorciado(a)",
+      "Viúvo(a)",
+      "Separado(a)",
+      "Não informado",
+    ],
+    profissao: [
+      "Autônomo(a)",
+      "Empresário(a)",
+      "Servidor(a) público(a)",
+      "Empregado(a)",
+      "Aposentado(a)",
+      "Estudante",
+      "Não informado",
+    ],
+    conjugeProfissao: [
+      "Autônomo(a)",
+      "Empresário(a)",
+      "Servidor(a) público(a)",
+      "Empregado(a)",
+      "Aposentado(a)",
+      "Estudante",
+      "Não informado",
+    ],
+    captadorId: responsaveis,
+    condominioForma: ["Mensal", "Boleto", "Incluído no aluguel", "Não se aplica", "A confirmar"],
+    iptuForma: ["Cota única", "Parcelado", "Incluído no aluguel", "A confirmar"],
+  };
+  const texto = (campo: keyof Captacao, rotulo: string, max = 200) =>
+    sugestoes[campo] ? (
+      <CampoComSugestoes
+        key={campo}
+        rotulo={rotulo}
+        valor={String(d[campo] ?? "")}
+        opcoes={sugestoes[campo] ?? []}
         maxLength={max}
-        value={String(d[campo] ?? "")}
-        onChange={(e) => aoMudar({ ...d, [campo]: e.target.value })}
+        aoMudar={(v) => aoMudar({ ...d, [campo]: v })}
       />
-    </label>
-  );
+    ) : (
+      <label key={campo}>
+        {rotulo}
+        <input
+          maxLength={max}
+          value={String(d[campo] ?? "")}
+          onChange={(e) => aoMudar({ ...d, [campo]: e.target.value })}
+        />
+      </label>
+    );
   const numero = (campo: keyof Captacao, rotulo: string) => (
     <label key={campo}>
       {rotulo}
@@ -131,32 +176,33 @@ export default function CamposCaptacaoCompleta({
         {numero("primeiroAluguelPct", "Remuneração do primeiro aluguel (%)")}
         {numero("administracaoPct", "Administração mensal (%)")}
         {numero("renovacaoPct", "Renovação contratual (%)")}
-        <label>
-          Formas de pagamento aceitas
-          <select
-            multiple
-            value={d.formaPagamento ?? []}
-            onChange={(e) =>
-              aoMudar({
-                ...d,
-                formaPagamento: [...e.target.selectedOptions].map(
-                  (o) => o.value as NonNullable<Captacao["formaPagamento"]>[number],
-                ),
-              })
-            }
-          >
-            {[
+        <fieldset className="c360-pagamentos">
+          <legend>Formas de pagamento aceitas</legend>
+          {(
+            [
               ["a_vista", "À vista"],
               ["parcelado", "Parcelado"],
               ["financiado", "Financiado"],
               ["permuta", "Permuta"],
-            ].map(([v, n]) => (
-              <option key={v} value={v}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+            ] as const
+          ).map(([v, n]) => (
+            <label key={v}>
+              <input
+                type="checkbox"
+                checked={(d.formaPagamento ?? []).includes(v)}
+                onChange={(e) =>
+                  aoMudar({
+                    ...d,
+                    formaPagamento: e.target.checked
+                      ? [...(d.formaPagamento ?? []), v]
+                      : (d.formaPagamento ?? []).filter((x) => x !== v),
+                  })
+                }
+              />
+              {n}
+            </label>
+          ))}
+        </fieldset>
       </fieldset>
       {financeiro ? (
         <fieldset disabled={ocupado}>

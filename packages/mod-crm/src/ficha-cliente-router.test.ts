@@ -60,6 +60,24 @@ function montar(
   return { chamar, servicos, eventos, repo };
 }
 describe("ficha 360 autorizada e histórico de atendimento", () => {
+  it("oferece cidades e bairros do acervo autorizado sem incluir endereços privados", async () => {
+    const oferta = {
+      id: "oferta",
+      codigo: "T",
+      tipo: "casa",
+      cidade: "Cidade fictícia",
+      bairro: "Bairro fictício",
+      finalidades: ["venda"],
+      caracteristicas: [],
+      atualizadoEm: em,
+    };
+    const { chamar } = montar(undefined, [oferta, { ...oferta, id: "outra" }]);
+    const p = await chamar().painel({ empresaId: E, pessoaId: P });
+    expect(p.sugestoesTerritorio).toEqual([{ cidade: "Cidade fictícia", bairros: ["Bairro fictício"] }]);
+    const vazio = montar();
+    expect((await vazio.chamar().painel({ empresaId: E, pessoaId: P })).sugestoesTerritorio).toEqual([]);
+  });
+
   it("dados privados exigem equipe com permissões e vínculo de pessoa e empresa", async () => {
     const { chamar } = montar();
     const entrada = { empresaId: E, pessoaId: P, chave: randomUUID(), versao: 0, dados: dados() };
