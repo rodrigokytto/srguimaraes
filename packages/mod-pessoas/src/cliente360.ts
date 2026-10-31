@@ -1149,6 +1149,26 @@ export class ServicoCliente360 {
   }
 
   /** Lista para a tela: busca por nome, CPF/CNPJ, telefone ou e-mail. Sem identidades na lista. */
+  async referenciaCadastro(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return null;
+      const p = (await tx.listar<Pessoa360>("pessoa", { id }))[0];
+      return p?.status === "ativa" ? { id: p.id, nome: p.nome, tipo: p.tipo } : null;
+    });
+  }
+
+  async opcoesCadastro(tenantId: string, termo: string) {
+    return this.armazem.transacao(tenantId, async (tx) =>
+      (await tx.buscarPessoas(limparTexto(termo), 20, true)).map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        tipo: p.tipo,
+        cidade: p.campos?.cidade?.valor ?? null,
+      })),
+    );
+  }
+
   async listar(tenantId: string, termo: string | undefined, limite = 50) {
     return this.armazem.transacao(tenantId, async (tx) => {
       let pessoas: Pessoa360[];

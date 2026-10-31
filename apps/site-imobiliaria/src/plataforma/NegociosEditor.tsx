@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api } from "../lib/api";
 import { hojeLocal } from "../painel/gestao/operacao";
 import { type AcaoNegocio, dinheiroNegocio, ETAPAS_NEGOCIO, type Negocio, type PainelNegocios } from "./negocios-tipos";
@@ -145,10 +146,7 @@ export function NegocioEditor({
             Endereço da fonte ou tela interna
             <input name="url" required defaultValue="/plataforma/negocios" maxLength={1000} />
           </label>
-          <label>
-            Identificador canônico da pessoa, se já vinculada
-            <input name="pessoaId" placeholder="Opcional · consulte o Cliente 360" />
-          </label>
+          <BuscaPessoa nome="pessoaId" rotulo="Pessoa vinculada (opcional)" />
           <button className="plat-botao" disabled={ocupado} type="submit">
             Salvar sinal de oportunidade
           </button>

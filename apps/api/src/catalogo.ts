@@ -210,6 +210,10 @@ export const dados = criarModuloDados({
   repositorio: registros("dados"),
   resolverEmpresa,
   fonteImobiliaria: { listar: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa) },
+  fonteHistoricoImobiliario: {
+    listar: (tenant, empresa) => portal.historicoImobiliario(tenant, empresa),
+    comprador: (tenant, empresa, contratoId, ator) => portal.compradorContrato({ tenant, empresa, ator }, contratoId),
+  },
 });
 export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
 export const fiscal = criarModuloFiscal({

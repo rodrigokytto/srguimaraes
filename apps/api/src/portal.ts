@@ -93,6 +93,7 @@ export async function registrarPortal(
     portal: ServicoPortal;
     documentosCredito?: Pick<ConfigDocumentosCreditoCliente, "servico" | "habilitado" | "pessoaNaEmpresa">;
     relacionamentoCredito?: (tenant: string, andamento: AndamentoCredito) => Promise<void>;
+    validarImovelContrato?: (tenant: string, empresa: string, imovelId: string) => Promise<boolean>;
     creditoIntegrado?: {
       ativo: () => boolean;
       receber: (tenant: string, empresa: string, dados: PropostaEntradaPortal) => Promise<DossieEntradaPortal>;
@@ -625,9 +626,16 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/clientes/:id/desativar", async (req) =>
       portal.desativar(await escopo(req), id(req)),
     );
-    rotas.post("/api/gestao-portal/contratos", async (req) =>
-      portal.contrato(await escopo(req), corpo(entradaContrato, req)),
-    );
+    rotas.post("/api/gestao-portal/contratos", async (req) => {
+      const e = await escopo(req),
+        dados = corpo(entradaContrato, req);
+      if (
+        dados.negocioImobiliario &&
+        !(await config.validarImovelContrato?.(e.tenant, e.empresa, dados.negocioImobiliario.imovelId))
+      )
+        throw new ErroPortal("Imóvel não disponível na empresa deste contrato.", 400);
+      return portal.contrato(e, dados);
+    });
     rotas.post("/api/gestao-portal/contratos/:id/confirmar", async (req) =>
       portal.confirmarContrato(
         await escopo(req, true),

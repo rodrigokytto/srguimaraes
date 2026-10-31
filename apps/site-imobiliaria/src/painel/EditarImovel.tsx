@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ExternalLink, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { Foto } from "../components/Foto";
 import { api, type DadosImovel, mensagemErro, SITE } from "../lib/api";
 import { dataCurta, TIPOS } from "../lib/formato";
@@ -244,6 +245,18 @@ export function EditarImovel() {
       )}
 
       <div className="editor-grade">
+        <section className="painel-bloco">
+          <h2>Proprietário cadastrado</h2>
+          <BuscaPessoa
+            nome="proprietarioPessoaId"
+            rotulo="Proprietário (opcional)"
+            valor={dados.proprietarioPessoaId ?? ""}
+            aoMudar={(id) => mudar("proprietarioPessoaId", id || undefined)}
+          />
+          <p className="nota">
+            Vínculo interno informado pela equipe. Não comprova titularidade registral e não é publicado no anúncio.
+          </p>
+        </section>
         <section className="painel-bloco">
           <h2>Anúncio</h2>
           <div className="campos-dupla">

@@ -181,6 +181,11 @@ export default function MesaCredito() {
           <EmprestimosCredito />
           <details className="portal-cartao">
             <summary>Novo dossiê</summary>
+            <p className="portal-ajuda">
+              Busque pelo nome entre os clientes ativos do Portal. Se a pessoa estiver apenas no Cliente 360, vincule o
+              cadastro em “Clientes e documentos” antes de criar o dossiê. Selecionar um cadastro não autoriza análise
+              de crédito nem preenche renda automaticamente.
+            </p>
             <Formulario
               botao="Criar dossiê"
               campos={[

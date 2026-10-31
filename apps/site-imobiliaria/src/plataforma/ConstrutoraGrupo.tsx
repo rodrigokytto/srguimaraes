@@ -1,6 +1,7 @@
 import { AlertTriangle, HardHat, Plus, Trash2 } from "lucide-react";
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -26,7 +27,6 @@ const pct = (v: number | null | undefined, casas = 1) =>
   v === null || v === undefined ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: casas })}%`;
 const indice = (v: number | null) =>
   v === null ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 const diasEntre = (de: string, ate: string) =>
   Math.round((Date.parse(`${ate.slice(0, 10)}T00:00:00Z`) - Date.parse(`${de.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 const somarDias = (d: string, n: number) =>
@@ -349,20 +349,7 @@ function NovaObra({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => void }
             <option value="casa_venda">Casa própria para venda</option>
           </select>
         </label>
-        {tipo === "encomenda" ? (
-          <label>
-            Cliente (código do cadastro de pessoas)
-            <input
-              name="cliente"
-              required
-              pattern={UUID}
-              autoComplete="off"
-              placeholder="00000000-0000-0000-0000-000000000000"
-            />
-          </label>
-        ) : (
-          <span />
-        )}
+        {tipo === "encomenda" ? <BuscaPessoa nome="cliente" rotulo="Cliente da obra" obrigatorio /> : <span />}
         <label>
           Logradouro
           <input name="logradouro" required minLength={3} />
@@ -2214,10 +2201,7 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
             Fornecedor
             <input name="fornecedor" minLength={2} maxLength={120} />
           </label>
-          <label>
-            ou código do fornecedor no cadastro de pessoas
-            <input name="fornecedorPessoa" pattern={UUID} autoComplete="off" />
-          </label>
+          <BuscaPessoa nome="fornecedorPessoa" rotulo="Fornecedor cadastrado (opcional)" />
           <label className="inteiro">
             Descrição
             <input name="descricao" required minLength={3} maxLength={300} />
@@ -2622,15 +2606,7 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
             </Tabela>
             {v && (
               <div className="grupo-acoes obra-proposta">
-                <label>
-                  Comprador (código do cadastro de pessoas)
-                  <input
-                    id="comprador"
-                    pattern={UUID}
-                    autoComplete="off"
-                    placeholder="00000000-0000-0000-0000-000000000000"
-                  />
-                </label>
+                <BuscaPessoa nome="comprador" id="comprador" rotulo="Comprador da unidade" />
                 <button
                   type="button"
                   className="plat-botao"

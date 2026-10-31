@@ -1,5 +1,5 @@
 import { Database, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
@@ -8,7 +8,10 @@ import AlertaMercado, { alertaVermelhoAtivo, useRelogioMercado } from "./AlertaM
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 
+const HistoricoImobiliario = lazy(() => import("./HistoricoImobiliario"));
+
 export default function DadosGrupo() {
+  const [explorarImoveis, setExplorarImoveis] = useState(false);
   const ambiente = useAmbiente();
   const agora = useRelogioMercado();
   const [parametros] = useSearchParams();
@@ -93,6 +96,19 @@ export default function DadosGrupo() {
         <Link to="/plataforma/grafo">mapa operacional da imobiliária</Link>, montado na consulta. Zero entidades
         significa que a projeção ainda não foi carregada, não que o acervo esteja vazio.
       </p>
+      <button
+        type="button"
+        className="plat-botao"
+        aria-expanded={explorarImoveis}
+        onClick={() => setExplorarImoveis((v) => !v)}
+      >
+        Explorar imóveis e contratos confirmados
+      </button>
+      {explorarImoveis && (
+        <Suspense fallback={<Carregando texto="Abrindo relações imobiliárias…" />}>
+          <HistoricoImobiliario />
+        </Suspense>
+      )}
       <section className="grupo-cartao" aria-label="Atualização da projeção imobiliária">
         <h2>Atualização do acervo na base do grupo</h2>
         {situacao.erro && <Erro mensagem={situacao.erro} tentar={situacao.recarregar} />}

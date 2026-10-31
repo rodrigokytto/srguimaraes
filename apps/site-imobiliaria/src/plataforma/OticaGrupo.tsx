@@ -1,5 +1,6 @@
 import { AlertTriangle, ArrowRight, Glasses, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { AcoesDoGrupo } from "./AcoesDoGrupo";
@@ -392,16 +393,7 @@ function NovaVenda({ resumo, aoRegistrar }: { resumo: Resumo; aoRegistrar: () =>
             ))}
         </select>
       </label>
-      <label>
-        Cliente (código do cadastro de pessoas)
-        <input
-          name="pessoa"
-          required
-          pattern={UUID}
-          autoComplete="off"
-          placeholder="00000000-0000-0000-0000-000000000000"
-        />
-      </label>
+      <BuscaPessoa nome="pessoa" rotulo="Cliente da venda" obrigatorio />
       <fieldset>
         <legend>Itens</legend>
         {itens.map((item, i) => (
@@ -1286,33 +1278,35 @@ function Receitas({ resumo }: { resumo: Resumo }) {
   };
   const [pessoa, setPessoa] = useState("");
   const [receitas, setReceitas] = useState<Receita[] | null>(null);
+  const clienteConsulta = useRef("");
   const consulta = useAcao();
   const gravacao = useAcao();
   const consultar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    await consulta.executar(
-      async () => setReceitas(await api.otica.receitas.daPessoa.query({ pessoaId: pessoa })),
-      "Consulta registrada na trilha de acesso.",
-    );
+    await consulta.executar(async () => {
+      const solicitado = pessoa;
+      const resultado = await api.otica.receitas.daPessoa.query({ pessoaId: solicitado });
+      if (clienteConsulta.current === solicitado) setReceitas(resultado);
+    }, "Consulta registrada na trilha de acesso.");
   };
   const gravar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const form = e.currentTarget;
-    const ok = await gravacao.executar(
-      () =>
-        api.otica.receitas.gravar.mutate({
-          pessoaId: texto(f, "pessoa"),
-          lojaId: texto(f, "loja"),
-          dataExame: texto(f, "exame"),
-          validade: texto(f, "validade") || undefined,
-          profissional: { nome: texto(f, "profissional"), registro: texto(f, "registro") },
-          olhoDireito: lerOlho(f, "od"),
-          olhoEsquerdo: lerOlho(f, "oe"),
-          observacao: texto(f, "observacao") || undefined,
-        }),
-      "Receita gravada. Validade padrão de um ano quando não informada.",
-    );
+    const ok = await gravacao.executar(() => {
+      if (rascunho && texto(f, "pessoa") !== rascunho.pessoaId)
+        throw Error("A leitura pertence a outro cliente. Refaça a leitura para o cadastro selecionado.");
+      return api.otica.receitas.gravar.mutate({
+        pessoaId: texto(f, "pessoa"),
+        lojaId: texto(f, "loja"),
+        dataExame: texto(f, "exame"),
+        validade: texto(f, "validade") || undefined,
+        profissional: { nome: texto(f, "profissional"), registro: texto(f, "registro") },
+        olhoDireito: lerOlho(f, "od"),
+        olhoEsquerdo: lerOlho(f, "oe"),
+        observacao: texto(f, "observacao") || undefined,
+      });
+    }, "Receita gravada. Validade padrão de um ano quando não informada.");
     if (ok) {
       form.reset();
       setRascunho(null);
@@ -1330,16 +1324,17 @@ function Receitas({ resumo }: { resumo: Resumo }) {
         <div className="grupo-cartao">
           <h2>Consultar receitas de um cliente</h2>
           <form className="grupo-acoes" onSubmit={consultar}>
-            <label>
-              Código do cliente
-              <input
-                value={pessoa}
-                onChange={(e) => setPessoa(e.target.value.trim())}
-                required
-                pattern={UUID}
-                autoComplete="off"
-              />
-            </label>
+            <BuscaPessoa
+              nome="clienteConsulta"
+              rotulo="Cliente da consulta"
+              valor={pessoa}
+              aoMudar={(id) => {
+                setPessoa(id);
+                clienteConsulta.current = id;
+                setReceitas(null);
+              }}
+              obrigatorio
+            />
             <button type="submit" className="plat-botao" disabled={consulta.ocupado}>
               <Glasses aria-hidden="true" /> Consultar
             </button>
@@ -1414,17 +1409,13 @@ function Receitas({ resumo }: { resumo: Resumo }) {
             {rascunho ? "Conferir e gravar a receita lida" : "Registrar receita"}
           </h2>
           {rascunho && <ConferenciaRascunho rascunho={rascunho.r} />}
-          <label>
-            Código do cliente
-            <input
-              name="pessoa"
-              required
-              pattern={UUID}
-              autoComplete="off"
-              defaultValue={rascunho?.pessoaId}
-              onChange={(e) => setPessoaForm(e.target.value.trim())}
-            />
-          </label>
+          <BuscaPessoa
+            nome="pessoa"
+            rotulo="Cliente da receita"
+            obrigatorio
+            padrao={rascunho?.pessoaId}
+            aoMudar={setPessoaForm}
+          />
           <label>
             Loja
             <select name="loja" required>

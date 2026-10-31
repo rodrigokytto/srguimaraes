@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { reais } from "./credito-comum";
@@ -53,10 +54,7 @@ export default function VincularEntradaCredito({ selecionar }: { selecionar: (id
             Dados de origem não serão alterados.
           </p>
           <form className="grupo-form" onSubmit={salvar}>
-            <label>
-              ID do titular no Cliente 360
-              <input name="pessoa" required pattern="[a-fA-F0-9-]{36}" />
-            </label>
+            <BuscaPessoa nome="pessoa" rotulo="Titular no Cliente 360" obrigatorio />
             <label>
               Prazo em meses
               <input type="number" name="prazo" min="1" max="420" required />

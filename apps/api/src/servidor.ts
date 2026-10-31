@@ -510,6 +510,8 @@ registrarAssinaturaPublica(app, {
     (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")),
 });
 await registrarPortal(app, {
+  validarImovelContrato: async (tenant, empresa, imovelId) =>
+    (await imobiliaria.repositorio.obterImovel(tenant, imovelId))?.empresaId === empresa,
   relacionamentoCredito: async (tenant, andamento) => {
     if (!ativos.has("pessoas") || !ativos.has("crm")) throw new Error("Relacionamento indisponível.");
     const identidade = await pessoas.servico.identidade(tenant, andamento.pessoaId);

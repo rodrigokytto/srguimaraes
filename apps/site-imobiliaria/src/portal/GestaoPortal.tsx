@@ -1,9 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import BuscaCadastro from "../componentes/BuscaCadastro";
+import BuscaPessoa from "../componentes/BuscaPessoa";
+import { api, SITE } from "../lib/api";
+import { useCarregar } from "../lib/marca";
 import { type ConexaoBancaria, centavos, dia, moeda, nomes, type ResumoPortal, requisicao } from "./api";
 import { type Campo, Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import "./portal.css";
 
 const FechamentosPortal = lazy(() => import("./FechamentosPortal"));
+const buscarImoveis = async (termo: string) =>
+  (await api.dados.historicoImobiliario.mutate({ site: SITE, termo })).imoveis.map((i) => ({
+    valor: i.imovelId,
+    rotulo: `${i.codigo} · ${i.titulo} · ${i.bairro ?? "sem bairro"}`,
+  }));
 
 type Bancos = {
   instituicoes: { id: string; nome: string; fonte: string; interesse: readonly string[]; adaptador: string }[];
@@ -11,6 +20,11 @@ type Bancos = {
 };
 const opcoes = (valores: string[]) => valores.map((v) => ({ valor: v, rotulo: nomes[v] ?? v }));
 export default function GestaoPortal() {
+  const [pessoaOrigem, setPessoaOrigem] = useState("");
+  const cadastroOrigem = useCarregar(
+    () => (pessoaOrigem ? api.pessoas.clientes.referencia.query({ pessoaId: pessoaOrigem }) : Promise.resolve(null)),
+    [pessoaOrigem],
+  );
   const [r, setR] = useState<ResumoPortal | null>(null),
     [bancos, setBancos] = useState<Bancos | null>(null),
     [aba, setAba] = useState("clientes"),
@@ -173,32 +187,56 @@ export default function GestaoPortal() {
             <section className="portal-duas-colunas">
               <div className="portal-card">
                 <h2>Criar acesso individual</h2>
-                <Formulario
-                  campos={[
-                    { nome: "nome", rotulo: "Nome", max: 200 },
-                    {
-                      nome: "login",
-                      rotulo: "Login",
-                      min: 3,
-                      max: 100,
-                      ajuda: "Letras minúsculas, números, ponto, hífen ou e-mail.",
-                    },
-                    {
-                      nome: "papel",
-                      rotulo: "Relacionamento",
-                      tipo: "select",
-                      opcoes: opcoes(["locatario", "proprietario", "comprador", "cliente"]),
-                    },
-                  ]}
-                  botao="Gerar convite"
-                  enviar={async (f) => {
-                    const c = (await enviar("/clientes", Object.fromEntries(f))) as {
-                      codigo: string;
-                      expiraEm: number;
-                    };
-                    setCodigo(c);
-                  }}
+                <BuscaPessoa
+                  nome="pessoaOrigem"
+                  rotulo="Aproveitar pessoa do Cliente 360 (opcional)"
+                  valor={pessoaOrigem}
+                  aoMudar={setPessoaOrigem}
                 />
+                <p className="portal-ajuda">
+                  Selecionar traz o nome e mantém o vínculo com o cadastro existente. O acesso só será criado ao gerar o
+                  convite; nenhuma mensagem ou autorização comercial será enviada.
+                </p>
+                {pessoaOrigem && cadastroOrigem.erro && (
+                  <p role="alert">
+                    Não foi possível conferir a pessoa selecionada. Tente novamente antes de gerar o convite.
+                  </p>
+                )}
+                {!(pessoaOrigem && cadastroOrigem.carregando) && (
+                  <Formulario
+                    key={pessoaOrigem}
+                    campos={[
+                      { nome: "nome", rotulo: "Nome", max: 200, valor: cadastroOrigem.dados?.nome },
+                      {
+                        nome: "login",
+                        rotulo: "Login",
+                        min: 3,
+                        max: 100,
+                        ajuda: "Letras minúsculas, números, ponto, hífen ou e-mail.",
+                      },
+                      {
+                        nome: "papel",
+                        rotulo: "Relacionamento",
+                        tipo: "select",
+                        opcoes: opcoes(["locatario", "proprietario", "comprador", "cliente"]),
+                      },
+                    ]}
+                    botao="Gerar convite"
+                    enviar={async (f) => {
+                      if (pessoaOrigem && !cadastroOrigem.dados)
+                        throw Error("Confira o cadastro selecionado antes de gerar o convite.");
+                      const c = (await enviar("/clientes", {
+                        ...Object.fromEntries(f),
+                        ...(pessoaOrigem ? { pessoaId: cadastroOrigem.dados!.id } : {}),
+                      })) as {
+                        codigo: string;
+                        expiraEm: number;
+                      };
+                      setCodigo(c);
+                      setPessoaOrigem("");
+                    }}
+                  />
+                )}
               </div>
               <div className="portal-card">
                 <h2>Acessos cadastrados</h2>
@@ -261,8 +299,33 @@ export default function GestaoPortal() {
                     { nome: "texto", rotulo: "Conteúdo do contrato/documento", tipo: "textarea", min: 10, max: 100000 },
                   ]}
                   botao="Publicar para o cliente"
-                  enviar={(f) => enviar("/contratos", { ...Object.fromEntries(f), fim: f.get("fim") || undefined })}
-                />
+                  enviar={(f) => {
+                    const imovelId = String(f.get("imovelCompraId") ?? "");
+                    const valor = String(f.get("valorCompra") ?? "");
+                    if (valor && !imovelId)
+                      throw Error("Selecione o imóvel da compra e venda antes de informar o valor.");
+                    if (imovelId && !valor) throw Error("Informe o valor total contratual da compra e venda.");
+                    return enviar("/contratos", {
+                      ...Object.fromEntries(f),
+                      fim: f.get("fim") || undefined,
+                      ...(imovelId ? { negocioImobiliario: { imovelId, valorNegocioCentavos: centavos(valor) } } : {}),
+                    });
+                  }}
+                >
+                  <fieldset>
+                    <legend>Compra e venda de imóvel (opcional)</legend>
+                    <BuscaCadastro nome="imovelCompraId" rotulo="Imóvel de TGA" carregar={buscarImoveis} />
+                    <label>
+                      Valor total da compra e venda (R$)
+                      <input name="valorCompra" inputMode="decimal" maxLength={30} />
+                    </label>
+                    <p>
+                      Use somente para contrato com participante cadastrado como comprador. O vínculo aparecerá no grafo
+                      após a confirmação do contrato. A consulta não cria um contrato nem comprova titularidade
+                      registral.
+                    </p>
+                  </fieldset>
+                </Formulario>
               </div>
               <div className="portal-card">
                 <h2>Documentos PDF privados</h2>

@@ -28,6 +28,21 @@ describe("Cliente 360 no Postgres (PGlite + migrations + RLS)", () => {
   afterAll(async () => {
     await pg?.close();
   });
+  it("busca por nome inclui cadastros originais sem nome normalizado e mantém RLS", async () => {
+    const legado = "00000000-0000-4000-8000-0000000000c3";
+    await pg.query("begin");
+    await pg.query("select set_config('app.tenant_id',$1,true)", [legado]);
+    await pg.query("insert into pessoas.pessoa(id,tenant_id,tipo,nome) values ($1,$2,'PF','Pessoa Fictícia Legada')", [
+      "00000000-0000-4000-8000-00000000cc01",
+      legado,
+    ]);
+    await pg.query("commit");
+    const servico = new ServicoCliente360({ armazem: new ArmazemPessoasPostgres(drizzle(pg) as unknown as Banco) });
+    expect(await servico.opcoesCadastro(legado, "ficticia legada")).toEqual([
+      expect.objectContaining({ nome: "Pessoa Fictícia Legada" }),
+    ]);
+    expect(await servico.opcoesCadastro(A, "ficticia legada")).toEqual([]);
+  });
 
   it("une, separa, desfaz, isola tenants e protege as tabelas de prova", async () => {
     let relogio = new Date("2026-10-21T12:00:00.000Z").getTime();

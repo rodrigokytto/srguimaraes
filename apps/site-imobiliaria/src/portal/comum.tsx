@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useId, useState } from "react";
+import BuscaCadastro from "../componentes/BuscaCadastro";
 import { nomes } from "./api";
 import { formatarReais, lerReais } from "./moeda";
 export type Campo = {
@@ -72,6 +73,16 @@ export function Formulario({
               minLength={c.min}
               maxLength={c.max ?? 100000}
               rows={4}
+            />
+          ) : c.tipo === "select" && /^(clienteId|pessoaId|fornecedorId|proprietarioId)$/.test(c.nome) ? (
+            <BuscaCadastro
+              id={`${prefixo}-${c.nome}`}
+              nome={c.nome}
+              rotulo={c.rotulo}
+              opcoes={c.opcoes ?? []}
+              padrao={c.valor}
+              obrigatorio={!c.opcional}
+              rotuloExterno
             />
           ) : c.tipo === "select" ? (
             <select

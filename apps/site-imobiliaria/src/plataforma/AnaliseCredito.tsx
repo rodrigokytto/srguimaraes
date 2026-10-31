@@ -1,6 +1,7 @@
 import { AlertTriangle, Bot, Landmark, Plug } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { lerReais } from "../portal/moeda";
@@ -43,7 +44,6 @@ const PAPEL: Record<string, string> = {
   coobrigado: "Coobrigado",
   fiador: "Fiador",
 };
-const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
 const centavos = (valor: string) => (valor.trim() ? lerReais(valor) : 0);
 
@@ -587,8 +587,8 @@ function NovoDossie({ resumo, aoCriar }: { resumo: Resumo; aoCriar: (id: string)
     <div className="grupo-cartao">
       <h2>Novo dossiê</h2>
       <p className="grupo-ajuda">
-        Renda e valores informados pelo cliente; a comprovação vem dos documentos revisados. Pessoas pelo id do cadastro
-        único.
+        Renda e valores informados pelo cliente; a comprovação vem dos documentos revisados. Busque os participantes
+        pelo nome e confira o cadastro antes de selecionar.
       </p>
       {acao.avisos}
       <form className="grupo-form" onSubmit={(e) => void enviar(e)}>
@@ -602,18 +602,12 @@ function NovoDossie({ resumo, aoCriar }: { resumo: Resumo; aoCriar: (id: string)
             ))}
           </select>
         </label>
-        <label>
-          Titular (id)
-          <input name="titular" required pattern={UUID} />
-        </label>
+        <BuscaPessoa nome="titular" rotulo="Titular" obrigatorio />
         <label>
           Renda mensal do titular (R$)
           <input name="rendaTitular" required inputMode="decimal" placeholder="8.500,00" />
         </label>
-        <label>
-          {locacao ? "Fiador (id, opcional)" : "Cônjuge ou coobrigado (id, opcional)"}
-          <input name="segundo" pattern={UUID} />
-        </label>
+        <BuscaPessoa nome="segundo" rotulo={locacao ? "Fiador (opcional)" : "Cônjuge ou coobrigado (opcional)"} />
         <label>
           Renda mensal ({locacao ? "fiador" : "cônjuge"}) (R$)
           <input name="rendaSegundo" inputMode="decimal" />

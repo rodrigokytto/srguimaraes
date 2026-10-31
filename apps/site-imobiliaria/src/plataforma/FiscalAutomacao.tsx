@@ -1,4 +1,5 @@
 import { useState } from "react";
+import BuscaCadastro from "../componentes/BuscaCadastro";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { FiscalCampos } from "./FiscalCampos";
@@ -152,17 +153,19 @@ function Configuracao({ resumo: r, ocupado, acao }: { resumo: ResumoFiscal; ocup
       )}
       {fonte.dados && (
         <>
-          <label>
-            Cliente do portal
-            <select value={cliente} onChange={(e) => setCliente(e.target.value)}>
-              <option value="">Selecione</option>
-              {fonte.dados.clientes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome} · {c.pessoaId ? "vinculado" : "sem vínculo"}
-                </option>
-              ))}
-            </select>
-          </label>
+          <BuscaCadastro
+            nome="clientePortalFiscal"
+            rotulo="Cliente do portal"
+            valor={cliente}
+            aoMudar={(id) => {
+              if (cliente && id !== cliente) setSelecao(null);
+              setCliente(id);
+            }}
+            opcoes={fonte.dados.clientes.map((c) => ({
+              valor: c.id,
+              rotulo: `${c.nome} · ${c.pessoaId ? "vinculado" : "sem vínculo"}`,
+            }))}
+          />
           <FiscalContatos aoSelecionar={setSelecao} empresaId={r.empresa.id} disponivel={r.cadastroDisponivel} />
           <button
             type="button"

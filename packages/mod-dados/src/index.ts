@@ -3,6 +3,7 @@ import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router 
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { CerebroDados, type Entidade, identidadeEntidade, ligacaoEntrada } from "./grafo.ts";
+import { type FonteHistoricoImobiliario, montarGrafoImobiliario } from "./grafo-imobiliario.ts";
 import { exportarJsonLd } from "./jsonld.ts";
 
 export * from "./grafo.ts";
@@ -25,6 +26,12 @@ export interface FonteImobiliaria {
       status: string;
       atualizadoEm: Date;
       precoVenda?: number | null;
+      cidade?: string;
+      uf?: string;
+      bairro?: string;
+      tipo?: string;
+      areaConstruida?: number;
+      areaTerreno?: number;
     }>
   >;
 }
@@ -33,6 +40,7 @@ export function criarModuloDados(config: {
   repositorio: RepositorioRegistros;
   resolverEmpresa: ResolverEmpresa;
   fonteImobiliaria: FonteImobiliaria;
+  fonteHistoricoImobiliario?: FonteHistoricoImobiliario;
 }) {
   const cerebro = new CerebroDados(config.repositorio);
   const empresa = async (tenant: string, site: string) => {
@@ -83,6 +91,57 @@ export function criarModuloDados(config: {
     );
   };
   const dadosRouter = router({
+    historicoImobiliario: procedimentoComPermissao("dados.ler")
+      .input(entradaSite.extend({ termo: z.string().max(80).default("") }))
+      .mutation(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId, input.site);
+        const [acervo, historico] = await Promise.all([
+          config.fonteImobiliaria.listar(ctx.tenantId, e.id),
+          config.fonteHistoricoImobiliario?.listar(ctx.tenantId, e.id) ?? null,
+        ]);
+        return {
+          ...montarGrafoImobiliario(
+            ctx.tenantId,
+            e.id,
+            acervo,
+            historico,
+            ctx.permissoes.has("*") || ctx.permissoes.has("portal.financeiro"),
+            input.termo,
+          ),
+          podeVerComprador: ["portal.gerenciar", "pessoas.ler", "pessoas.ver_dados_completos"].every(
+            (p) => ctx.permissoes.has("*") || ctx.permissoes.has(p),
+          ),
+        };
+      }),
+    compradorContrato: procedimentoComPermissao("dados.ler")
+      .input(entradaSite.extend({ contratoId: z.string().uuid() }))
+      .mutation(async ({ ctx, input }) => {
+        if (
+          !["portal.gerenciar", "pessoas.ler", "pessoas.ver_dados_completos"].every(
+            (p) => ctx.permissoes.has("*") || ctx.permissoes.has(p),
+          )
+        )
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "A consulta do comprador exige acesso ao portal e aos dados cadastrais completos.",
+          });
+        const e = await empresa(ctx.tenantId, input.site);
+        if (!config.fonteHistoricoImobiliario)
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Fonte de contratos não configurada." });
+        try {
+          return await config.fonteHistoricoImobiliario.comprador(
+            ctx.tenantId,
+            e.id,
+            input.contratoId,
+            ctx.usuarioId ?? "equipe",
+          );
+        } catch {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Comprador de contrato confirmado não disponível nesta empresa.",
+          });
+        }
+      }),
     exportar: procedimentoComPermissao("dados.ler")
       .input(entradaSite.extend({ raiz: z.string().max(100).optional() }))
       .query(async ({ ctx, input }) => {

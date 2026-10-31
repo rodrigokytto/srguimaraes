@@ -39,6 +39,7 @@ export const entradaContrato = z
     inicio: data,
     fim: data.optional(),
     texto: z.string().trim().min(10).max(100000),
+    negocioImobiliario: z.object({ imovelId: z.string().uuid(), valorNegocioCentavos: dinheiro }).strict().optional(),
   })
   .refine((v) => !v.fim || v.fim >= v.inicio, "Fim anterior ao início.");
 export const entradaDocumento = z.object({
@@ -366,7 +367,9 @@ export class ServicoPortal {
     this.gravavel();
     const d = entradaContrato.parse(entrada);
     return this.repositorio.transacao(e.tenant, async (tx) => {
-      await this.cliente(tx, e.empresa, d.clienteId);
+      const participante = await this.cliente(tx, e.empresa, d.clienteId);
+      if (d.negocioImobiliario && participante.papel !== "comprador")
+        throw new ErroPortal("O contrato de compra e venda exige um cliente com papel de comprador.");
       if ((await tx.listar<Contrato>("contrato", e.empresa)).some((c) => c.referencia === d.referencia))
         throw new ErroPortal("Referência de contrato já cadastrada.");
       const c: Contrato = { ...d, id: randomUUID(), empresa: e.empresa, criadoEm: this.agora().toISOString() };
@@ -412,6 +415,41 @@ export class ServicoPortal {
         pessoaId: cliente.pessoaId ?? null,
         confirmado: !!c.confirmacao,
         receitaLiquidaCentavos,
+      };
+    });
+  }
+  async historicoImobiliario(tenant: string, empresa: string) {
+    return this.repositorio.transacao(tenant, async (tx) => {
+      const contratos = await tx.listar<Contrato>("contrato", empresa);
+      const clientes = new Map((await tx.listar<Cliente>("cliente", empresa)).map((c) => [c.id, c]));
+      const confirmados = contratos.filter((c) => c.confirmacao);
+      const validos = confirmados.filter(
+        (c) => c.negocioImobiliario && clientes.get(c.clienteId)?.papel === "comprador",
+      );
+      return {
+        itens: validos.map((c) => ({
+          contratoId: c.id,
+          imovelId: c.negocioImobiliario!.imovelId,
+          confirmadoEm: c.confirmacao!.data,
+          valorNegocioCentavos: c.negocioImobiliario!.valorNegocioCentavos,
+        })),
+        semVinculo: confirmados.length - validos.length,
+      };
+    });
+  }
+  async compradorContrato(e: EscopoPortal, contratoId: string) {
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await tx.obter<Contrato>("contrato", contratoId, e.empresa);
+      if (!c?.confirmacao || !c.negocioImobiliario || c.empresa !== e.empresa)
+        throw new ErroPortal("Contrato imobiliário confirmado não encontrado.", 404);
+      const cliente = await this.cliente(tx, e.empresa, c.clienteId);
+      if (cliente.papel !== "comprador") throw new ErroPortal("Vínculo de comprador não confirmado.");
+      await this.auditar(tx, e, "grafo.comprador.consultado", contratoId);
+      return {
+        contratoId: c.id,
+        nome: cliente.nome,
+        pessoaId: cliente.pessoaId ?? null,
+        confirmadoEm: c.confirmacao.data,
       };
     });
   }

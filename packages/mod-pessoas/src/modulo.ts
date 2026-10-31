@@ -102,6 +102,13 @@ export function criarModuloPessoas(config: ConfigPessoas) {
   const ler = procedimentoComPermissao("pessoas.ler");
 
   const clientes = router({
+    opcoes: ler.input(z.object({ termo: z.string().trim().min(2).max(120) })).mutation(async ({ ctx, input }) => {
+      await preparar(ctx.tenantId);
+      return servico.opcoesCadastro(ctx.tenantId, input.termo);
+    }),
+    referencia: ler
+      .input(z.object({ pessoaId: id }))
+      .query(({ ctx, input }) => servico.referenciaCadastro(ctx.tenantId, input.pessoaId)),
     complementacao: router({
       diagnostico: procedimentoComPermissao("pessoas.ver_dados_completos").query(async ({ ctx }) => {
         if (!tem(ctx, "pessoas.ler")) throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.ler." });

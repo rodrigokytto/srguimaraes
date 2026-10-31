@@ -6,6 +6,7 @@
  */
 import { type Banco, comTenant } from "@plataforma/db";
 import { type SQL, sql } from "drizzle-orm";
+import { limparTexto } from "./texto.ts";
 import type { Julgamento, Pessoa360 } from "./tipos.ts";
 
 /** t = texto/uuid, j = jsonb, d = data (AAAA-MM-DD), i = instante (timestamptz), n = número, b = booleano. */
@@ -198,7 +199,7 @@ export interface TransacaoPessoas {
   /** Única alteração permitida na linha do tempo: apagar o resumo (anonimização do titular). */
   apagarResumoEventos(registroIds: string[]): Promise<void>;
   julgamentosDe(registroIds: string[]): Promise<Julgamento[]>;
-  buscarPessoas(termoNormalizado: string, limite: number): Promise<Pessoa360[]>;
+  buscarPessoas(termoNormalizado: string, limite: number, apenasAtivas?: boolean): Promise<Pessoa360[]>;
 }
 
 export interface ArmazemPessoas {
@@ -278,9 +279,13 @@ export class ArmazemPessoasMemoria implements ArmazemPessoas {
           .filter((l) => s.has(l.registroA as string) || s.has(l.registroB as string))
           .map((l) => structuredClone(l) as unknown as Julgamento);
       },
-      buscarPessoas: async (termo, limite) =>
+      buscarPessoas: async (termo, limite, apenasAtivas = false) =>
         [...tabela("pessoa").values()]
-          .filter((p) => p.status !== "fundida" && (p.nomeNormalizado as string).includes(termo))
+          .filter(
+            (p) =>
+              (apenasAtivas ? p.status === "ativa" : p.status !== "fundida") &&
+              (p.nomeNormalizado || limparTexto(p.nome as string)).toString().includes(termo),
+          )
           .sort((a, b) => (a.nome as string).localeCompare(b.nome as string, "pt-BR"))
           .slice(0, limite)
           .map((p) => structuredClone(p) as unknown as Pessoa360),
@@ -422,10 +427,10 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
             sql`select ${colunasSelect("julgamento_par")} from pessoas.julgamento_par where tenant_id = ${tenantId}::uuid and (registro_a in (${lista}) or registro_b in (${lista}))`,
           );
         },
-        buscarPessoas: (termo, limite) =>
+        buscarPessoas: (termo, limite, apenasAtivas = false) =>
           ler<Pessoa360>(
             "pessoa",
-            sql`select ${colunasSelect("pessoa")} from pessoas.pessoa where tenant_id = ${tenantId}::uuid and status <> 'fundida' and nome_normalizado like ${`%${termo.replace(/[%_\\]/g, "")}%`} order by nome limit ${limite}`,
+            sql`select ${colunasSelect("pessoa")} from pessoas.pessoa where tenant_id = ${tenantId}::uuid and ${apenasAtivas ? sql`status = 'ativa'` : sql`status <> 'fundida'`} and coalesce(nullif(nome_normalizado,''), trim(regexp_replace(translate(lower(nome),'áàãâäéèêëíìîïóòõôöúùûüçñ','aaaaaeeeeiiiiooooouuuucn'),'[^a-z0-9]+',' ','g'))) like ${`%${termo.replace(/[%_\\]/g, "")}%`} order by nome limit ${limite}`,
           ),
       });
     });

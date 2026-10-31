@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, mensagemErro, SITE } from "../lib/api";
 
 export type CadastroFiscal = Awaited<ReturnType<typeof api.fiscal.cadastros.buscar.mutate>>[number];
@@ -12,6 +12,7 @@ export function FiscalContatos({
   empresaId: string;
   disponivel?: boolean;
 }) {
+  const pesquisa = useRef(0);
   const [termo, setTermo] = useState("");
   const [lista, setLista] = useState<CadastroFiscal[]>([]);
   const [pessoa, setPessoa] = useState<CadastroFiscal | null>(null);
@@ -26,15 +27,18 @@ export function FiscalContatos({
     aoSelecionar(p ? { pessoa: p, contatoId: id } : null);
   };
   const buscar = async () => {
+    const vez = ++pesquisa.current;
     setErro("");
     setBuscando(true);
     try {
-      setLista(await api.fiscal.cadastros.buscar.mutate({ site: SITE, termo }));
+      const encontrados = await api.fiscal.cadastros.buscar.mutate({ site: SITE, termo });
+      if (vez !== pesquisa.current) return;
+      setLista(encontrados);
       setPesquisado(true);
     } catch (e) {
-      setErro(mensagemErro(e));
+      if (vez === pesquisa.current) setErro(mensagemErro(e));
     } finally {
-      setBuscando(false);
+      if (vez === pesquisa.current) setBuscando(false);
     }
   };
   if (!disponivel)
@@ -48,7 +52,19 @@ export function FiscalContatos({
       <div className="grupo-acoes">
         <label>
           Buscar cadastro por nome ou CPF/CNPJ
-          <input value={termo} onChange={(e) => setTermo(e.target.value)} minLength={2} maxLength={160} />
+          <input
+            value={termo}
+            onChange={(e) => {
+              pesquisa.current++;
+              setTermo(e.target.value);
+              setLista([]);
+              setPesquisado(false);
+              setBuscando(false);
+              selecionar(null);
+            }}
+            minLength={2}
+            maxLength={160}
+          />
         </label>
         <button
           type="button"

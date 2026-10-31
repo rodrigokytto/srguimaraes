@@ -1,5 +1,6 @@
 import { AlertTriangle, Download, FileSearch, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api } from "../lib/api";
 import type { ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
@@ -537,10 +538,7 @@ function Enviar({ resumo }: { resumo: Resumo }) {
       </p>
       {acao.avisos}
       <form className="grupo-form" onSubmit={(e) => void enviar(e)}>
-        <label>
-          Pessoa (id do cadastro)
-          <input name="pessoaId" required pattern={UUID} placeholder="00000000-0000-0000-0000-000000000000" />
-        </label>
+        <BuscaPessoa nome="pessoaId" rotulo="Pessoa do documento" obrigatorio />
         <label>
           Tipo
           <select name="tipo" required>

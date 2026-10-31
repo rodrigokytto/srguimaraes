@@ -12,8 +12,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import BuscaPessoa from "../componentes/BuscaPessoa";
+import { api, mensagemErro } from "../lib/api";
 import { type ColetaDocumento, conferirArquivoColeta, obterLocalizacaoDocumento } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -539,6 +540,9 @@ function Leitura({ rotulo, valor, inteiro }: { rotulo: string; valor: string; in
 function FichaEditavel(props: { dossie: Dossie; catalogo: Catalogo; editavel: boolean; salvo: () => void }) {
   const { dossie } = props;
   const [editando, setEditando] = useState(false);
+  const consultaParte = useRef(0);
+  const [buscandoParte, setBuscandoParte] = useState(false);
+  const [erroParte, setErroParte] = useState("");
   const [rascunho, setRascunho] = useState<{ titulo: string; ficha: Ficha }>({
     titulo: dossie.titulo,
     ficha: structuredClone(dossie.ficha),
@@ -560,16 +564,53 @@ function FichaEditavel(props: { dossie: Dossie; catalogo: Catalogo; editavel: bo
       const p = x.partes.find((y) => y.id === id);
       if (p) (p as Record<string, unknown>)[campo] = valor;
     });
+  const buscarParte = async (parte: Parte, pessoaId: string) => {
+    const vez = ++consultaParte.current;
+    setErroParte("");
+    if (!pessoaId || pessoaId === parte.pessoaId) {
+      setBuscandoParte(false);
+      return;
+    }
+    setBuscandoParte(true);
+    try {
+      const pessoa = await api.pessoas.clientes.referencia.query({ pessoaId });
+      if (vez !== consultaParte.current) return;
+      if (!pessoa) throw Error("Cadastro indisponível. Escolha outra pessoa.");
+      if (
+        [parte.nome, parte.cpf, parte.rg, parte.telefone, parte.email, parte.endereco].some(Boolean) &&
+        !window.confirm(
+          "Selecionar outra pessoa reinicia os dados pessoais desta parte no rascunho para evitar misturar documentos. Você pode cancelar a edição para recuperar a ficha salva. Continuar?",
+        )
+      )
+        return;
+      mudar((x) => {
+        const indice = x.partes.findIndex((p) => p.id === parte.id);
+        if (indice >= 0)
+          x.partes[indice] = { ...novaParte(parte.papel), id: parte.id, pessoaId: pessoa.id, nome: pessoa.nome };
+      });
+    } catch (e) {
+      if (vez === consultaParte.current) setErroParte(mensagemErro(e));
+    } finally {
+      if (vez === consultaParte.current) setBuscandoParte(false);
+    }
+  };
   const editar = () => {
+    consultaParte.current++;
+    setBuscandoParte(false);
+    setErroParte("");
     setRascunho({ titulo: dossie.titulo, ficha: structuredClone(dossie.ficha) });
     setEditando(true);
   };
   const cancelar = () => {
+    consultaParte.current++;
+    setBuscandoParte(false);
+    setErroParte("");
     setRascunho({ titulo: dossie.titulo, ficha: structuredClone(dossie.ficha) });
     setEditando(false);
   };
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
+    if (buscandoParte) return;
     const ok = await acao.executar(
       () =>
         api.documentos.dossies.salvar.mutate({
@@ -641,7 +682,7 @@ function FichaEditavel(props: { dossie: Dossie; catalogo: Catalogo; editavel: bo
             {editando ? (
               <>
                 {/* key: botão novo no DOM, senão o clique em "Editar" vira submit ao trocar o tipo. */}
-                <button key="salvar" type="submit" className="plat-botao peq" disabled={acao.ocupado}>
+                <button key="salvar" type="submit" className="plat-botao peq" disabled={acao.ocupado || buscandoParte}>
                   <Save aria-hidden="true" /> {acao.ocupado ? "Salvando…" : "Salvar"}
                 </button>
                 <button
@@ -663,6 +704,12 @@ function FichaEditavel(props: { dossie: Dossie; catalogo: Catalogo; editavel: bo
         )}
       </div>
       {acao.avisos}
+      {erroParte && (
+        <p role="alert" className="grupo-erro">
+          {erroParte}
+        </p>
+      )}
+      {buscandoParte && <p role="status">Conferindo pessoa selecionada…</p>}
       {editando && (
         <p className="grupo-ajuda" role="note">
           Editando. Ao salvar, o parecer é recalculado; se o dossiê já tinha decisão, ele volta para análise.
@@ -688,6 +735,14 @@ function FichaEditavel(props: { dossie: Dossie; catalogo: Catalogo; editavel: bo
             {p.nome ? ` · ${p.nome}` : ""}
           </legend>
           <div className="grupo-form">
+            {editando && (
+              <BuscaPessoa
+                nome={`parte-${p.id}`}
+                rotulo={`Buscar ${rotuloPapel(p.papel).toLowerCase()} no cadastro`}
+                padrao={p.pessoaId ?? undefined}
+                aoMudar={(id) => void buscarParte(p, id)}
+              />
+            )}
             {editando &&
               escolha(
                 "Papel",
