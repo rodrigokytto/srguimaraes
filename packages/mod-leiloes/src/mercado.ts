@@ -213,6 +213,7 @@ export class RadarMercado {
     repositorio: RepositorioRegistros;
     fontes: FonteMercado[];
     habilitado?: (tenant: string, empresa: string, id: string) => Promise<boolean>;
+    habilitados?: (tenant: string, empresa: string) => Promise<ReadonlyMap<string, boolean>>;
     agora?: () => Date;
     identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
     projetar?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
@@ -300,6 +301,7 @@ export class RadarMercado {
             detalhe: e.detalhe,
           }
         : undefined;
+    const habilitados = await this.config.habilitados?.(tenant, empresa);
     const fontes = await Promise.all(
       catalogo.map(async (f) => {
         const registros = salvo.execucoes
@@ -319,8 +321,12 @@ export class RadarMercado {
         return {
           ...f,
           habilitado:
-            f.modo === "coleta_diaria" && this.config.habilitado
-              ? await this.config.habilitado(tenant, empresa, f.id)
+            f.modo === "coleta_diaria"
+              ? habilitados
+                ? (habilitados.get(f.id) ?? false)
+                : this.config.habilitado
+                  ? await this.config.habilitado(tenant, empresa, f.id)
+                  : true
               : true,
           ultima: manual ?? evidencia(registros[0]),
           sucesso: manual ?? evidencia(registros.find((e) => e.estado === "concluida")),

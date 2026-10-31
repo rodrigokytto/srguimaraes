@@ -331,3 +331,25 @@ it("uma leitura parcial não retira do histórico anúncios que não conseguiu r
   expect(referencias.ativos).toHaveLength(2);
   expect(referencias.naoReobservados).toBe(1);
 });
+
+it("saúde usa uma leitura de estados para muitas fontes e não dispara coleta ou fanout de transações", async () => {
+  const coletar = vi.fn(),
+    individual = vi.fn().mockRejectedValue(Error("leitura individual não esperada"));
+  const fontes = Array.from({ length: 40 }, (_, i) => ({ id: `fonte_${i}`, nome: `Fonte ${i}`, coletar }));
+  const estados = new Map(fontes.slice(0, -1).map((f, i) => [f.id, i % 2 === 0]));
+  const lote = vi.fn().mockResolvedValue(estados);
+  const radar = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes,
+    habilitado: individual,
+    habilitados: lote,
+  });
+  const saude = await radar.saude(T, E);
+  expect(lote).toHaveBeenCalledExactlyOnceWith(T, E);
+  expect(individual).not.toHaveBeenCalled();
+  expect(coletar).not.toHaveBeenCalled();
+  expect(saude.fontes.find((f) => f.id === "fonte_0")?.habilitado).toBe(true);
+  expect(saude.fontes.find((f) => f.id === "fonte_1")?.habilitado).toBe(false);
+  expect(saude.fontes.find((f) => f.id === "fonte_39")?.habilitado).toBe(false);
+  expect(saude.fontes.find((f) => f.id === "facebook")?.habilitado).toBe(true);
+});

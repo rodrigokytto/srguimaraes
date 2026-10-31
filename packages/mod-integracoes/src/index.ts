@@ -710,6 +710,7 @@ export function criarModuloIntegracoes(config: Config) {
   const radar: RadarMercado = new RadarMercado({
     repositorio: config.repositorioMercado ?? config.repositorio,
     habilitado: (t, e, id) => coletas.habilitado(t, e, id),
+    habilitados: (t, e) => coletas.habilitados(t, e),
     fontes: config.fontesMercado ?? [],
     agora: config.agora,
     projetar: config.projetarMercado,
