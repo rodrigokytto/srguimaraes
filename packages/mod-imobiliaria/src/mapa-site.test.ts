@@ -65,3 +65,11 @@ describe("mapa territorial do site", () => {
     expect(r.regioes.some((x) => x.chave === "centro")).toBe(false);
   });
 });
+
+it("usa referência pública nominal do bairro sem alterar o cadastro e mantém a fonte", () => {
+  const i = { ...imoveis[0]!, bairro: "Centro", latitude: undefined, longitude: undefined };
+  const r = mapaTerritorialSite({ ...base, imoveis: [i], buscas: [], leads: [] });
+  expect(r.regioes[0]?.centro).not.toBeNull();
+  expect(r.regioes[0]).toMatchObject({ fonteCentro: "IBGE/Censo 2022", codigoBairroIbge: "5107958001" });
+  expect(i.latitude).toBeUndefined();
+});

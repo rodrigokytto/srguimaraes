@@ -65,6 +65,8 @@ export default function MapaCalor({
   const dados = useRef(regioes);
   dados.current = regioes;
   const [falhaTiles, setFalhaTiles] = useState(false);
+  const [limites, setLimites] = useState(false),
+    [falhaLimites, setFalhaLimites] = useState(false);
   useEffect(() => {
     if (!alvo.current) return;
     const m = L.map(alvo.current, {
@@ -77,6 +79,8 @@ export default function MapaCalor({
       zoomControl: false,
     });
     mapa.current = m;
+    const paneLimites = m.createPane("bairrosReferencia");
+    paneLimites.style.zIndex = "300";
     const paneCalor = m.createPane("calorSite");
     paneCalor.style.zIndex = "350";
     paneCalor.style.pointerEvents = "none";
@@ -142,6 +146,42 @@ export default function MapaCalor({
     const centro = dados.current.find((r) => r.chave === selecionada)?.centro;
     if (centro) mapa.current?.panTo(centro, { animate: false });
   }, [selecionada]);
+  useEffect(() => {
+    const m = mapa.current;
+    if (!limites || !m) return;
+    const controle = new AbortController();
+    let camada: L.GeoJSON | null = null;
+    setFalhaLimites(false);
+    void fetch("/mapas/tga-bairros-ibge-2022.geojson", { signal: controle.signal })
+      .then(async (r) => {
+        if (!r.ok) throw Error("Base de bairros indisponível");
+        return r.json();
+      })
+      .then((geometria) => {
+        if (controle.signal.aborted) return;
+        camada = L.geoJSON(geometria, {
+          pane: "bairrosReferencia",
+          style: { color: "#3a5562", weight: 1.5, fillOpacity: 0.03 },
+          onEachFeature: (f, layer) => {
+            const nome = typeof f.properties?.bairro === "string" ? f.properties.bairro : "Bairro IBGE";
+            const texto = document.createElement("span");
+            texto.textContent = `${nome} · referência IBGE/Censo 2022`;
+            layer.bindTooltip(texto);
+            layer.on("click", () => {
+              const regiao = dados.current.find((r) => r.codigoBairroIbge === f.properties?.codigoIbge);
+              if (regiao) selecionar(regiao.chave);
+            });
+          },
+        }).addTo(m);
+      })
+      .catch(() => {
+        if (!controle.signal.aborted) setFalhaLimites(true);
+      });
+    return () => {
+      controle.abort();
+      camada?.remove();
+    };
+  }, [limites, selecionar]);
   const [interagir, setInteragir] = useState(false);
   function alternar() {
     const m = mapa.current;
@@ -181,8 +221,14 @@ export default function MapaCalor({
         <button type="button" aria-pressed={interagir} onClick={alternar}>
           {interagir ? "Liberar rolagem da página" : "Mover mapa com toque"}
         </button>
+        <button type="button" aria-pressed={limites} onClick={() => setLimites(!limites)}>
+          Limites de bairros · IBGE 2022
+        </button>
       </section>
       <section className="mapa-site-mapa" ref={alvo} aria-label="Mapa de calor de Tangará da Serra" />
+      {falhaLimites && (
+        <p role="status">Não foi possível carregar os limites IBGE. O calor e a lista continuam disponíveis.</p>
+      )}
       {falhaTiles && (
         <p role="status">
           A cartografia não carregou por completo. Os dados e detalhes continuam disponíveis na lista de bairros.

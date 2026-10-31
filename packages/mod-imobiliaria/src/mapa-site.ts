@@ -1,3 +1,4 @@
+import { chaveBairro, referenciaBairroTga } from "./geografia-tga.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
 import { normalizarTexto } from "./regras.ts";
 import { type Finalidade, type Imovel, type Lead, STATUS_VISIVEIS, type TipoImovel } from "./tipos.ts";
@@ -17,6 +18,9 @@ export interface RegiaoMapaSite {
   chave: string;
   bairro: string;
   centro: [number, number] | null;
+  fonteCentro: string | null;
+  fonteCentroUrl: string | null;
+  codigoBairroIbge: string | null;
   ofertas: number;
   buscas: number;
   semResultado: number;
@@ -41,13 +45,16 @@ export function mapaTerritorialSite(e: Entrada) {
   const regioes = new Map<string, RegiaoMapaSite>();
   const coordenadas = new Map<string, [number, number][]>();
   const regiao = (nome: string) => {
-    const chave = normalizarTexto(nome.trim());
+    const chave = chaveBairro(nome);
     let r = regioes.get(chave);
     if (!r) {
       r = {
         chave,
         bairro: nome.trim(),
         centro: null,
+        fonteCentro: null,
+        fonteCentroUrl: null,
+        codigoBairroIbge: null,
         ofertas: 0,
         buscas: 0,
         semResultado: 0,
@@ -76,17 +83,17 @@ export function mapaTerritorialSite(e: Entrada) {
       lon > -57
     )
       continue;
-    const chave = normalizarTexto(i.bairro.trim());
+    const chave = chaveBairro(i.bairro);
     coordenadas.set(chave, [...(coordenadas.get(chave) ?? []), [lat, lon]]);
   }
   const atende = (i: Imovel) =>
     (!e.finalidade || i.finalidades.includes(e.finalidade)) && (!e.tipo || i.tipo === e.tipo);
   const filtrados = acervo.filter(atende);
-  let ofertasSemCoordenada = 0;
+  let ofertasSemReferencia = 0;
   for (const i of filtrados.filter((i) => STATUS_VISIVEIS.includes(i.status))) {
     const r = regiao(i.bairro || "Sem bairro informado");
     r.ofertas++;
-    if (!coordenadas.has(r.chave)) ofertasSemCoordenada++;
+    if (!coordenadas.has(r.chave)) ofertasSemReferencia++;
     if (r.imoveis.length < 12) r.imoveis.push({ id: i.id, codigo: i.codigo, titulo: i.titulo });
   }
   let buscasSemRegiao = 0,
@@ -99,9 +106,7 @@ export function mapaTerritorialSite(e: Entrada) {
     if (e.finalidade && f.finalidade && f.finalidade !== e.finalidade) continue;
     if (e.tipo && f.tipos?.length && !f.tipos.includes(e.tipo)) continue;
     if (f.cidade && !cidadeTga(f.cidade)) continue;
-    const bairros = [
-      ...new Map((f.bairros ?? []).filter((n) => n.trim()).map((n) => [normalizarTexto(n.trim()), n])).values(),
-    ];
+    const bairros = [...new Map((f.bairros ?? []).filter((n) => n.trim()).map((n) => [chaveBairro(n), n])).values()];
     // Não atribui buscas amplas a todos os tipos/finalidades ou a uma cidade presumida.
     if (!f.cidade || !bairros.length || (e.finalidade && !f.finalidade) || (e.tipo && !f.tipos?.length)) {
       buscasSemRegiao++;
@@ -146,14 +151,23 @@ export function mapaTerritorialSite(e: Entrada) {
   for (const r of regioes.values()) {
     r.criterios = r.criterios.sort((a, b) => b.buscas - a.buscas).slice(0, 8);
     const pontos = coordenadas.get(r.chave);
-    if (pontos?.length)
+    const referencia = referenciaBairroTga(r.bairro);
+    r.codigoBairroIbge = referencia?.codigoIbge ?? null;
+    if (pontos?.length) {
+      r.fonteCentro = "Coordenadas aproximadas do acervo";
       r.centro = [0, 1].map(
         (n) => Math.round((pontos.reduce((a, p) => a + p[n]!, 0) / pontos.length) * 1000) / 1000,
       ) as [number, number];
+    } else if (referencia) {
+      r.centro = [...referencia.centro];
+      r.fonteCentro = referencia.fonte;
+      r.fonteCentroUrl = referencia.url;
+    }
   }
   const lista = [...regioes.values()].sort(
     (a, b) => b.buscas - a.buscas || b.ofertas - a.ofertas || a.bairro.localeCompare(b.bairro, "pt-BR"),
   );
+  ofertasSemReferencia = lista.filter((r) => !r.centro).reduce((a, r) => a + r.ofertas, 0);
   return {
     cidade: "Tangará da Serra",
     uf: "MT",
@@ -163,13 +177,13 @@ export function mapaTerritorialSite(e: Entrada) {
     regioes: lista,
     bairrosComCentro: lista.filter((r) => r.centro).length,
     bairrosSemCentro: lista.filter((r) => !r.centro).length,
-    ofertasSemCoordenada,
+    ofertasSemReferencia,
     buscasSemRegiao,
     buscasLocalizadasPorBairro,
     pedidosSemRegiao,
     pedidosDisponiveis: e.leads !== null,
     origemVisitantesDisponivel: false as const,
     referencia:
-      "Centros aproximados calculados das coordenadas do acervo do mesmo bairro; não são limites oficiais nem localização de visitantes.",
+      "Referências aproximadas do acervo ou de bairros IBGE/Censo 2022 e OpenStreetMap. Não representam localização de visitantes nem endereço exato de imóveis.",
   };
 }

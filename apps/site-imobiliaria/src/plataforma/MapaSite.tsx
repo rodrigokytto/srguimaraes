@@ -209,7 +209,7 @@ export default function MapaSite({ dias }: { dias: number }) {
               </p>
               <p className="mapa-site-nota">
                 {r.dados.buscasSemRegiao} buscas amplas ou sem recorte suficiente ficaram fora do calor;{" "}
-                {r.dados.ofertasSemCoordenada} imóveis sem referência espacial.{" "}
+                {r.dados.ofertasSemReferencia} imóveis sem referência espacial.{" "}
                 {r.dados.pedidosDisponiveis
                   ? `${r.dados.pedidosSemRegiao} pedidos sem imóvel/região elegível.`
                   : "Pedidos indisponíveis para este perfil."}
@@ -269,6 +269,17 @@ export default function MapaSite({ dias }: { dias: number }) {
                         {detalhe.ofertas === 0 && detalhe.buscas > 0
                           ? "Oportunidade de captação: há procura registrada sem oferta atual neste recorte."
                           : "Compare o interesse com o acervo e acompanhe o atendimento dos pedidos."}
+                      </p>
+                      <p>
+                        Referência geográfica:{" "}
+                        {detalhe.fonteCentroUrl ? (
+                          <a href={detalhe.fonteCentroUrl} target="_blank" rel="noreferrer">
+                            {detalhe.fonteCentro}
+                          </a>
+                        ) : (
+                          (detalhe.fonteCentro ?? "Sem localização confirmada")
+                        )}
+                        . Posição aproximada do bairro.
                       </p>
                       <h4>Critérios de procura mais registrados</h4>
                       {detalhe.criterios.length ? (

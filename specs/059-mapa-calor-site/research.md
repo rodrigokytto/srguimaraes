@@ -9,3 +9,5 @@ Ciclo React: criar/remover mapa no efeito, liberar ResizeObserver e eventos, inv
 Fontes: https://leafletjs.com/reference.html ; https://leafletjs.com/examples/map-panes/ ; https://leafletjs.com/examples/accessibility/ ; https://raw.githubusercontent.com/Leaflet/Leaflet/main/LICENSE ; https://operations.osmfoundation.org/policies/tiles/ ; https://react.dev/reference/react/useEffect ; https://geoftp.ibge.gov.br/cartas_e_mapas/mapas_municipais/colecao_de_mapas_municipais/2020/MT/tangara_da_serra/5107958_MM.pdf
 
 Sem hooks de extensão registrados. Sem mudanças de infraestrutura, dados reais ou migrations.
+
+A conferência da candidata com dados reais encontrou73 bairros/339 imóveis e nenhuma coordenada. Integramos então28 polígonos públicos IBGE/Censo2022 e130 referênciasOSM dentro do limite municipalIBGE5107958, com prioridade nominalIBGE e rejeição de duplicidadesOSM sem decisão automática. Correspondência nominal conservadora cobre35 bairros/202 imóveis; os demais continuam visíveis sem ponto. Fontes, hashes e licença de dados em docs/BASE-GEOGRAFICA-TGA.md. Sem envio de endereços privados a geocodificador.

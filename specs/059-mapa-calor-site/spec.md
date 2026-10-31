@@ -23,7 +23,7 @@ Aceite: nenhum transbordamento em390/820/1180px; controles acessíveis e mapa n�
 RF01 Mapa inicial de Tangará da Serra com zoom, recentralizar e enquadrar dados.
 RF02 Camadas de oferta atual, buscas, buscas sem resultado e pedidos quando permitidos.
 RF03 Filtros por período, finalidade e tipo de imóvel, busca de bairro e somente falta de oferta.
-RF04 Origem e precisão explícitas: centros aproximados derivados das coordenadas dos imóveis do próprio bairro; não são limites oficiais nem localização de visitantes.
+RF04 Origem e precisão explícitas: centros aproximados do acervo ou de referências públicas verificadas IBGE/Censo 2022 e OpenStreetMap; fonte por bairro explícita, sem tratar pontos como localização de visitantes. Limites estatísticos de bairros IBGE 2022 podem ser ligados em camada separada.
 RF05 Nunca inventar localização para bairro sem coordenada e nunca usar bairro homônimo de outra cidade.
 RF06 Separar busca ampla sem bairro/cidade, bairros sem georreferência e contadores acumulados legados.
 RF07 Isolar tenant/empresa e omitir leitura de pedidos sem permissão específica.
@@ -42,4 +42,4 @@ CS03 Zero pontos gerados para regiões sem referência espacial confiável.
 CS04 Navegação, seleção e leitura funcionam em todos os cinco formatos móveis do projeto.
 
 ## Premissas e limites
-Esta entrega implementa o mapa de demanda e oferta usando registros reais existentes. Origem geográfica de visitantes e sessões não pode ser reconstruída a partir desses registros; permanece explicitamente indisponível até a instrumentação própria proposta na análise, sem simulação em produção. Sem inventar polígonos de bairros, nem geocodificar externamente endereços privados. Coordenadas do acervo são aproximadas por definição. Não altera cadastros nem exige migração.
+Esta entrega implementa o mapa de demanda e oferta usando registros reais existentes. Origem geográfica de visitantes e sessões não pode ser reconstruída a partir desses registros; permanece explicitamente indisponível até a instrumentação própria proposta na análise, sem simulação em produção. Sem inventar polígonos de bairros, nem geocodificar externamente endereços privados. Coordenadas do acervo são aproximadas por definição. A base pública foi incluída após a conferência real encontrar zero coordenadas no acervo; não altera cadastros e não escolhe referências OSM ambíguas. Não altera cadastros nem exige migração.
