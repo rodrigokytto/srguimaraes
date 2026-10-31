@@ -380,28 +380,24 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             <dl className="valores">
               {i.precoVenda ? (
                 <div>
-                  <dt>Venda</dt>
+                  <dt>Preço pedido de venda</dt>
                   <dd>{reais(i.precoVenda)}</dd>
                 </div>
               ) : null}
               {i.precoAluguel ? (
                 <div>
-                  <dt>Aluguel</dt>
+                  <dt>Aluguel anunciado</dt>
                   <dd>{reais(i.precoAluguel)}/mês</dd>
                 </div>
               ) : null}
-              {i.valorCondominio ? (
-                <div>
-                  <dt>Condomínio</dt>
-                  <dd>{reais(i.valorCondominio)}/mês</dd>
-                </div>
-              ) : null}
-              {i.iptuAnual ? (
-                <div>
-                  <dt>IPTU</dt>
-                  <dd>{reais(i.iptuAnual)}/ano</dd>
-                </div>
-              ) : null}
+              <div>
+                <dt>Condomínio</dt>
+                <dd>{i.valorCondominio == null ? "Não informado" : `${reais(i.valorCondominio)}/mês`}</dd>
+              </div>
+              <div>
+                <dt>IPTU</dt>
+                <dd>{i.iptuAnual == null ? "Não informado" : `${reais(i.iptuAnual)}/ano`}</dd>
+              </div>
             </dl>
             {i.mercado && (
               <div className="mercado">
@@ -414,6 +410,10 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                       : "· próximo da mediana"}{" "}
                   da mediana anunciada de {i.mercado.amostra} {i.mercado.grupo} à venda {noBairro(i.bairro)} (R${" "}
                   {i.mercado.medianaBairro.toLocaleString("pt-BR")}/m²).
+                </p>
+                <p>
+                  Base: área {i.mercado.base === "terreno" ? "do terreno" : "construída"}. Comparação de preços pedidos
+                  no acervo, sem incluir este anúncio. Não representa preço de venda concluída nem avaliação do imóvel.
                 </p>
                 <div
                   className="mercado-barra"

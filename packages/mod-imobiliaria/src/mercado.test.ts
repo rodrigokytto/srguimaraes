@@ -54,4 +54,32 @@ describe("comparáveis de mercado", () => {
       indicadoresMercado([...lista, { ...lista[0]!, id: "invalido", precoVenda: Number.POSITIVE_INFINITY }]).size,
     ).toBe(0);
   });
+  it("não usa vendidos, alugados ou inativos para completar a amostra de ofertas", () => {
+    const lista = lote([1000, 2000, 3000, 4000]);
+    for (const status of ["vendido", "alugado", "inativo", "rascunho"] as const) {
+      expect(indicadoresMercado([...lista, { ...lista[0]!, id: status, status }]).size).toBe(0);
+    }
+  });
+  it("não calcula mediana de bairro quando a localização está ausente", () => {
+    for (const campo of ["bairro", "cidade", "uf"] as const) {
+      expect(indicadoresMercado(lote([1000, 2000, 3000, 4000, 5000], { [campo]: "  " })).size).toBe(0);
+    }
+  });
+  it("mantém piso de quatro comparáveis mesmo com configuração inválida", () => {
+    for (const minimo of [0, 1, -10, NaN, Infinity]) {
+      expect(indicadoresMercado(lote([1000, 2000, 3000, 4000]), minimo).size).toBe(0);
+      expect(indicadoresMercado(lote([1000, 2000, 3000, 4000, 5000]), minimo).get("imovel-0")).toMatchObject({
+        semantica: "preco_pedido_venda",
+        metodo: "mediana_ofertas_acervo_v2",
+        minimoAmostra: 4,
+      });
+    }
+  });
+  it("separa preço por área de terreno e por área construída", () => {
+    const terrenos = lote([100, 200, 300, 400, 500], { tipo: "terreno", areaTerreno: 100, areaConstruida: undefined });
+    expect(indicadoresMercado(terrenos).get("imovel-0")).toMatchObject({ base: "terreno", precoM2: 100 });
+    expect(
+      indicadoresMercado(lote([100, 200, 300, 400, 500], { areaConstruida: undefined, areaTerreno: 100 })).size,
+    ).toBe(0);
+  });
 });
