@@ -21,3 +21,6 @@
 ## Próximos incrementos com dependência externa
 
 Não estão habilitados por este PR: ingestão de feed parceiro ainda não contratado, bases autenticadas municipais/cartorárias, indicadores de negócios fechados sem evidência, CSV de 14 linhas não anexado, análise de risco por lote e cenários completos de investimento. Critérios e contratos estão em `matriz.md`. Essas pendências não devem aparecer na plataforma como coleta realizada, métrica local ou recurso ativo.
+
+- [x] Backup novo, candidata corrigida, CI completo e promoção por revisão exata/etag.
+- [x] Conferência pública e privada no domínio principal, nos quatro formatos, com dados preservados.

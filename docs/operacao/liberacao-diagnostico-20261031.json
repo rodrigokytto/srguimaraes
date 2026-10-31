@@ -1,0 +1,113 @@
+{
+  "estado": "publicada_validada",
+  "pr": "https://github.com/rrodrigogon-byte/Imob_facil/pull/89",
+  "commitImagem": "a034577e4a89bf202f282558da279fc3b82c0b85",
+  "build": "bf1850b7-ae58-4dca-8b95-adbdd522cc3a",
+  "backup": {
+    "description": "Antes do diagnostico UX 20261031 PR89",
+    "endTime": "2026-10-31T19:15:03.997Z",
+    "id": "1793474032880",
+    "instance": "casanova-pg",
+    "startTime": "2026-10-31T19:13:52.894Z",
+    "status": "SUCCESSFUL"
+  },
+  "publicacao": {
+    "ok": true,
+    "revisao": "casanova-teste-experiencia-a034577e",
+    "trafego": 100,
+    "digest": "sha256:9e916697ac82e2cfbb628bc9d5f3eb47a3e92598a775e8cc9904aa7e4e589bbf",
+    "configuracaoPreservada": true,
+    "tagsPreservadas": true,
+    "reversao": "casanova-teste-cadastros-7f4dfd0b",
+    "em": "2026-10-31T19:48:59.911914+00:00"
+  },
+  "ci": {
+    "commit": "a034577e4a89bf202f282558da279fc3b82c0b85",
+    "aprovados": 7,
+    "verificacoes": [
+      "Tipos, estilo, testes e arquitetura",
+      "Tipos, testes e compilação",
+      "Segredos (gitleaks)",
+      "Ponta a ponta (Playwright)",
+      "Licenças das dependências",
+      "Jornada PWA em iOS e Android",
+      "Vulnerabilidades (OSV-Scanner) / osv-scan"
+    ]
+  },
+  "ensaiosLocais": {
+    "verificarTarefas": 40,
+    "dispositivosAprovados": 35,
+    "dispositivosNaoAplicaveis": 1,
+    "postgresRealAprovados": 142,
+    "postgresRealSaltados": 8
+  },
+  "catalogoPrincipal": {
+    "ok": true,
+    "base": "https://nossacasa.kytto.com.br",
+    "totalRegistrosPublicos": 355,
+    "contagensObservadas": [
+      355
+    ],
+    "paginasConsultadas": 15,
+    "comCoordenadasAproximadas": 0,
+    "semCondominioInformado": 355,
+    "semIptuInformado": 355,
+    "divergenciasDeAreaParaConferencia": 4,
+    "origem": "Acervo próprio; anúncios publicados/reservados, não transações.",
+    "cadastrosAlterados": 0,
+    "em": "2026-10-31T19:53:27.477Z"
+  },
+  "seoPrincipal": {
+    "robotsHttp": 200,
+    "sitemapHttp": 200,
+    "bloqueioTotal": false,
+    "urlsPublicasNoSitemap": 363,
+    "somenteDominioPrincipal": true
+  },
+  "migrationsAlteradas": 0,
+  "recargaCadastros": false,
+  "mergePeloAgente": false,
+  "certificacaoFisicaDeDispositivos": false,
+  "commitsDaMainNaoIncluidos": [
+    "61cfed6",
+    "f9b1daa",
+    "be46d70"
+  ],
+  "validadaEm": "2026-10-31T19:59:07.460073+00:00",
+  "interfaces": {
+    "publicaCandidata": true,
+    "privadaCandidata": true,
+    "publicaPrincipal": true,
+    "privadaPrincipal": true,
+    "formatos": [
+      "computador",
+      "android",
+      "tablet-android",
+      "ipad-ios"
+    ],
+    "errosNaConferenciaFinal": 0,
+    "gravacoesNegocio": 0,
+    "buscasDeTesteImpedidasNoPrincipal": 28
+  },
+  "cadastrosPreservados": {
+    "pessoas": 7363,
+    "cadastros": 8047,
+    "modulos": [
+      "core",
+      "pessoas",
+      "crm",
+      "ia",
+      "imobiliaria",
+      "dados",
+      "fiscal",
+      "leiloes",
+      "integracoes",
+      "automacao",
+      "portal",
+      "otica",
+      "construtora",
+      "canais",
+      "documentos"
+    ]
+  }
+}
