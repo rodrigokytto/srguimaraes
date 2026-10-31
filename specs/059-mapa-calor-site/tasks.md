@@ -8,4 +8,4 @@
 - [x] T007 Conferir tipos, testes, arquitetura e licenças e registrar resultado em specs/059-mapa-calor-site/validacao.md.
 Dependências: T001→T002→T003→T004→T005→T006→T007. Pesquisa técnica independente da agregação; execução desta rodada sequencial para não alterar arquivos compartilhados.
 
-- [ ] T008 Preparar candidata sem tráfego e conferir em leitura antes da homologação.
+- [x] T008 Preparar candidata sem tráfego e conferir em leitura antes da homologação.
