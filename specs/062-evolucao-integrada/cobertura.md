@@ -27,7 +27,7 @@ Esta matriz distingue implementação, reaproveitamento e dependências. Não re
 | EV21 Construtora | Nova reserva com prazo de 1 a 168 horas; vencida não pode ser aprovada; liberação explícita e auditada, sem duplicação. | Reservas antigas sem prazo não recebem prazo inventado. |
 | EV22 Acessos | Permissões, tenant, empresa e auditoria verificados nos novos contratos. Sessões individuais existentes preservadas. | MFA foi identificado como evolução pendente; não foi apresentado como ativado. |
 | EV23 Território | Camadas e referências IBGE/OSM existentes preservadas. | Novas bases locais exigem fonte, licença, data e cobertura verificadas. |
-| EV24 Viabilidade | Simulador com premissas explícitas, cenários, fluxo mensal, VPL, resultado e necessidade de capital; sem gravação e sem decisão automática. | Não substitui estudo formal nem representa previsão de mercado. |
+| EV24 Viabilidade | Simulador com premissas explícitas, cenários, fluxo mensal, VPL, resultado e necessidade de capital; sem gravação e sem decisão automática; mudar premissas invalida resultado e respostas atrasadas. | Não substitui estudo formal nem representa previsão de mercado. |
 
 ## Evidências disponíveis antes da publicação
 

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 
 type Resultado = Awaited<ReturnType<typeof api.construtora.viabilidade.simular.mutate>>;
 const reais = (n: number) => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export function ViabilidadeConstrutora() {
+  const revisao = useRef(0);
   const ambiente = useAmbiente(),
     [resultado, setResultado] = useState<Resultado | null>(null),
     [erro, setErro] = useState(""),
@@ -19,12 +20,19 @@ export function ViabilidadeConstrutora() {
       </p>
       <form
         className="ict-viabilidade-form"
+        onChange={() => {
+          revisao.current++;
+          setResultado(null);
+          setErro("");
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget),
             n = (k: string) => Number(f.get(k)),
             centavos = (k: string) => Math.round(n(k) * 100);
+          const versao = revisao.current;
           setOcupado(true);
+          setResultado(null);
           setErro("");
           void api.construtora.viabilidade.simular
             .mutate({
@@ -39,8 +47,12 @@ export function ViabilidadeConstrutora() {
               despesasVendaPercentual: n("despesas"),
               taxaDescontoAnual: n("taxa"),
             })
-            .then(setResultado)
-            .catch((e) => setErro(mensagemErro(e)))
+            .then((r) => {
+              if (revisao.current === versao) setResultado(r);
+            })
+            .catch((e) => {
+              if (revisao.current === versao) setErro(mensagemErro(e));
+            })
             .finally(() => setOcupado(false));
         }}
       >

@@ -98,3 +98,33 @@ test("origem de campanha só persiste após escolha e pode ser apagada durante a
   await preferencia.uncheck();
   expect(await page.evaluate(() => sessionStorage.getItem("origem-campanha-v1"))).toBeNull();
 });
+test("cenários da construtora cabem no aparelho e são invalidados quando as premissas mudam", async ({ page }) => {
+  await page.goto("/plataforma/construtora/inteligencia");
+  await page.getByText("Simular cenários de um empreendimento", { exact: true }).click();
+  const form = page.locator("form.ict-viabilidade-form");
+  for (const [nome, valor] of Object.entries({
+    terreno: "100000",
+    obra: "300000",
+    outros: "50000",
+    unidades: "2",
+    preco: "400000",
+    mesesObra: "12",
+    inicio: "6",
+    mesesRecebimentos: "12",
+    despesas: "5",
+    taxa: "10",
+  }))
+    await form.locator(`[name="${nome}"]`).fill(valor);
+  await form.getByRole("button", { name: "Calcular cenários", exact: true }).click();
+  const tabela = page.getByRole("table", { name: "Cenários hipotéticos pelas premissas informadas", exact: true });
+  await expect(tabela).toBeVisible();
+  await expect(tabela.getByRole("row")).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+  await form.getByLabel("Preço previsto por unidade (R$)", { exact: true }).fill("500000");
+  await expect(tabela).toHaveCount(0);
+  await form.getByRole("button", { name: "Calcular cenários", exact: true }).click();
+  await expect(tabela).toBeVisible();
+  await expect(
+    tabela.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Base", exact: true }) }),
+  ).toContainText("1.000.000,00");
+});
