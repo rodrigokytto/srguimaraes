@@ -18,4 +18,4 @@ Dados externos: somente anúncios públicos e indicadores agregados com cobertur
 
 ## Aceite
 
-Testes de seleção/reset/resposta atrasada, empresa/tenant/permissões, layout 390/820/1280, vínculo contratual explícito, separação de valores, ausência de nomes no grafo e zero compradores inventados. Sem migration aplicada alterada, nova dependência, envio comercial, merge próprio ou publicação automática.
+Testes de seleção/reset/resposta atrasada, empresa/tenant/permissões, layout 390/820/1280, vínculo contratual explícito, separação de valores, ausência de nomes no grafo e zero compradores inventados. Sem migration aplicada alterada, envio comercial, merge próprio ou publicação automática. Sem novo fornecedor/serviço; correção de dependências transitivas identificadas pelo CI está documentada em `seguranca-dependencias.md`.

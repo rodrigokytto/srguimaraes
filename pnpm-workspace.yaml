@@ -1,3 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# GHSA-3g3m-2fjr-6pw4 / GHSA-g3hv-75wg-m249: versões corrigidas, sem dispensar o scanner.
+overrides:
+  glob: 14.0.2
+  minimatch: 11.0.1

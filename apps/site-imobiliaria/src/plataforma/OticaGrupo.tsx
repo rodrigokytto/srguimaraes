@@ -1310,6 +1310,7 @@ function Receitas({ resumo }: { resumo: Resumo }) {
     if (ok) {
       form.reset();
       setRascunho(null);
+      setPessoaForm("");
       setCalculo(null);
     }
   };
@@ -1394,7 +1395,10 @@ function Receitas({ resumo }: { resumo: Resumo }) {
       {resumo.permissoes.receitaGravar && (
         <LerReceita
           resumo={resumo}
-          aoLer={(r, pessoaId) => setRascunho((a) => ({ r, pessoaId, vez: (a?.vez ?? 0) + 1 }))}
+          aoLer={(r, pessoaId) => {
+            setPessoaForm(pessoaId);
+            setRascunho((a) => ({ r, pessoaId, vez: (a?.vez ?? 0) + 1 }));
+          }}
         />
       )}
       {resumo.permissoes.receitaGravar && (
@@ -1413,7 +1417,7 @@ function Receitas({ resumo }: { resumo: Resumo }) {
             nome="pessoa"
             rotulo="Cliente da receita"
             obrigatorio
-            padrao={rascunho?.pessoaId}
+            valor={pessoaForm}
             aoMudar={setPessoaForm}
           />
           <label>
@@ -1478,7 +1482,7 @@ function Receitas({ resumo }: { resumo: Resumo }) {
             </label>
           </fieldset>
           <CalculosReceita entrada={calculo} />
-          <ConsentimentoLembrete pessoaId={pessoaForm || rascunho?.pessoaId || ""} />
+          <ConsentimentoLembrete key={pessoaForm} pessoaId={pessoaForm} />
           <label className="inteiro">
             Observação (opcional)
             <input name="observacao" maxLength={500} />
