@@ -1,7 +1,7 @@
 import { chaveBairro, referenciaBairroTga } from "./geografia-tga.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
 import { normalizarTexto } from "./regras.ts";
-import { type Finalidade, type Imovel, type Lead, STATUS_VISIVEIS, type TipoImovel } from "./tipos.ts";
+import { type Finalidade, type Imovel, type Lead, STATUS_VISIVEIS, TIPOS_IMOVEL, type TipoImovel } from "./tipos.ts";
 
 interface Entrada {
   tenantId: string;
@@ -13,6 +13,12 @@ interface Entrada {
   leads: Lead[] | null;
   finalidade?: Finalidade;
   tipo?: TipoImovel;
+  tipos?: TipoImovel[];
+  inicio?: Date;
+  fim?: Date;
+  precoMin?: number;
+  precoMax?: number;
+  quartosMin?: number;
 }
 export interface RegiaoMapaSite {
   chave: string;
@@ -22,6 +28,10 @@ export interface RegiaoMapaSite {
   fonteCentroUrl: string | null;
   codigoBairroIbge: string | null;
   ofertas: number;
+  novasPublicacoes: number;
+  visualizacoesAcumuladas: number;
+  precoVendaMediano: number | null;
+  precoAluguelMediano: number | null;
   buscas: number;
   semResultado: number;
   pedidos: number | null;
@@ -38,10 +48,37 @@ const cidadeTga = (cidade: string) => normalizarTexto(cidade) === "tangara da se
 
 /** Demanda por bairro do imóvel, nunca a localização de quem acessa. Sem geocodificação ou PII. */
 export function mapaTerritorialSite(e: Entrada) {
-  const desde = new Date(e.agora.getTime() - e.dias * 86400000);
+  const ate = e.fim ?? e.agora;
+  const desde = e.inicio ?? new Date(ate.getTime() - e.dias * 86400000);
+  const anteriorDesde = new Date(desde.getTime() - (ate.getTime() - desde.getTime()));
+  const tipos = e.tipos?.length ? e.tipos : e.tipo ? [e.tipo] : [];
+  const temPreco = e.precoMin !== undefined || e.precoMax !== undefined;
+  const faixa = (n: number | undefined) =>
+    n !== undefined &&
+    n > 0 &&
+    (e.precoMin === undefined || n >= e.precoMin) &&
+    (e.precoMax === undefined || n <= e.precoMax);
+  const valoresVenda = new Map<string, number[]>(),
+    valoresAluguel = new Map<string, number[]>();
+  const mediana = (valores: number[]) => {
+    const v = valores.filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
+    return v.length ? (v[Math.floor((v.length - 1) / 2)]! + v[Math.floor(v.length / 2)]!) / 2 : null;
+  };
+  const distribuicao = new Map<
+    TipoImovel,
+    { tipo: TipoImovel; nome: string; ofertas: number; buscas: number; pedidos: number | null }
+  >();
+  const distribuido = (tipo: TipoImovel) => {
+    let d = distribuicao.get(tipo);
+    if (!d) {
+      d = { tipo, nome: TIPOS_IMOVEL[tipo].nome, ofertas: 0, buscas: 0, pedidos: e.leads === null ? null : 0 };
+      distribuicao.set(tipo, d);
+    }
+    return d;
+  };
   const escopo = (x: { tenantId: string; empresaId: string }) =>
     x.tenantId === e.tenantId && x.empresaId === e.empresaId;
-  const periodo = (d: Date) => d >= desde && d <= e.agora;
+  const periodo = (d: Date) => d >= desde && d <= ate;
   const regioes = new Map<string, RegiaoMapaSite>();
   const coordenadas = new Map<string, [number, number][]>();
   const regiao = (nome: string) => {
@@ -56,6 +93,10 @@ export function mapaTerritorialSite(e: Entrada) {
         fonteCentroUrl: null,
         codigoBairroIbge: null,
         ofertas: 0,
+        novasPublicacoes: 0,
+        visualizacoesAcumuladas: 0,
+        precoVendaMediano: null,
+        precoAluguelMediano: null,
         buscas: 0,
         semResultado: 0,
         pedidos: e.leads === null ? null : 0,
@@ -87,32 +128,59 @@ export function mapaTerritorialSite(e: Entrada) {
     coordenadas.set(chave, [...(coordenadas.get(chave) ?? []), [lat, lon]]);
   }
   const atende = (i: Imovel) =>
-    (!e.finalidade || i.finalidades.includes(e.finalidade)) && (!e.tipo || i.tipo === e.tipo);
+    (!e.finalidade || i.finalidades.includes(e.finalidade)) &&
+    (!tipos.length || tipos.includes(i.tipo)) &&
+    (e.quartosMin === undefined || i.quartos >= e.quartosMin) &&
+    (!temPreco || (!!e.finalidade && faixa(e.finalidade === "venda" ? i.precoVenda : i.precoAluguel)));
   const filtrados = acervo.filter(atende);
   let ofertasSemReferencia = 0;
   for (const i of filtrados.filter((i) => STATUS_VISIVEIS.includes(i.status))) {
     const r = regiao(i.bairro || "Sem bairro informado");
     r.ofertas++;
+    distribuido(i.tipo).ofertas++;
+    r.novasPublicacoes += i.publicadoEm && periodo(i.publicadoEm) ? 1 : 0;
+    r.visualizacoesAcumuladas += i.visualizacoes;
+    if (i.finalidades.includes("venda") && i.precoVenda)
+      valoresVenda.set(r.chave, [...(valoresVenda.get(r.chave) ?? []), i.precoVenda]);
+    if (i.finalidades.includes("aluguel") && i.precoAluguel)
+      valoresAluguel.set(r.chave, [...(valoresAluguel.get(r.chave) ?? []), i.precoAluguel]);
     if (!coordenadas.has(r.chave)) ofertasSemReferencia++;
     if (r.imoveis.length < 12) r.imoveis.push({ id: i.id, codigo: i.codigo, titulo: i.titulo });
   }
   let buscasSemRegiao = 0,
-    buscasLocalizadasPorBairro = 0;
+    buscasLocalizadasPorBairro = 0,
+    buscasAnteriores = 0;
   const vistas = new Set<string>();
   for (const b of e.buscas) {
-    if (!escopo(b) || !periodo(b.criadoEm) || vistas.has(b.id)) continue;
+    if (!escopo(b) || b.criadoEm < anteriorDesde || b.criadoEm > ate || vistas.has(b.id)) continue;
     vistas.add(b.id);
     const f = b.filtros;
     if (e.finalidade && f.finalidade && f.finalidade !== e.finalidade) continue;
-    if (e.tipo && f.tipos?.length && !f.tipos.includes(e.tipo)) continue;
+    if (tipos.length && f.tipos?.length && !f.tipos.some((t) => tipos.includes(t))) continue;
+    if (e.quartosMin !== undefined && (f.quartosMin === undefined || f.quartosMin < e.quartosMin)) continue;
+    // Exige faixa explícita sobreposta; busca sem preço não vira intenção nesta faixa.
+    if (
+      temPreco &&
+      (!f.finalidade ||
+        f.finalidade !== e.finalidade ||
+        (f.precoMin === undefined && f.precoMax === undefined) ||
+        (e.precoMin !== undefined && f.precoMax !== undefined && f.precoMax < e.precoMin) ||
+        (e.precoMax !== undefined && f.precoMin !== undefined && f.precoMin > e.precoMax))
+    )
+      continue;
     if (f.cidade && !cidadeTga(f.cidade)) continue;
     const bairros = [...new Map((f.bairros ?? []).filter((n) => n.trim()).map((n) => [chaveBairro(n), n])).values()];
     // Não atribui buscas amplas a todos os tipos/finalidades ou a uma cidade presumida.
-    if (!f.cidade || !bairros.length || (e.finalidade && !f.finalidade) || (e.tipo && !f.tipos?.length)) {
-      buscasSemRegiao++;
+    if (!f.cidade || !bairros.length || (e.finalidade && !f.finalidade) || (tipos.length > 0 && !f.tipos?.length)) {
+      if (periodo(b.criadoEm)) buscasSemRegiao++;
+      continue;
+    }
+    if (!periodo(b.criadoEm)) {
+      buscasAnteriores++;
       continue;
     }
     buscasLocalizadasPorBairro++;
+    for (const tipo of new Set(f.tipos ?? [])) if (!tipos.length || tipos.includes(tipo)) distribuido(tipo).buscas++;
     for (const bairro of bairros) {
       const r = regiao(bairro);
       r.buscas++;
@@ -147,8 +215,12 @@ export function mapaTerritorialSite(e: Entrada) {
     }
     const r = regiao(i.bairro || "Sem bairro informado");
     r.pedidos = (r.pedidos ?? 0) + 1;
+    const d = distribuido(i.tipo);
+    d.pedidos = (d.pedidos ?? 0) + 1;
   }
   for (const r of regioes.values()) {
+    r.precoVendaMediano = mediana(valoresVenda.get(r.chave) ?? []);
+    r.precoAluguelMediano = mediana(valoresAluguel.get(r.chave) ?? []);
     r.criterios = r.criterios.sort((a, b) => b.buscas - a.buscas).slice(0, 8);
     const pontos = coordenadas.get(r.chave);
     const referencia = referenciaBairroTga(r.bairro);
@@ -173,7 +245,19 @@ export function mapaTerritorialSite(e: Entrada) {
     uf: "MT",
     dias: e.dias,
     desde: desde.toISOString(),
-    ate: e.agora.toISOString(),
+    ate: ate.toISOString(),
+    anteriorDesde: anteriorDesde.toISOString(),
+    resumo: {
+      ofertas: lista.reduce((a, r) => a + r.ofertas, 0),
+      buscas: buscasLocalizadasPorBairro,
+      buscasAnteriores,
+      novasPublicacoes: lista.reduce((a, r) => a + r.novasPublicacoes, 0),
+      visualizacoesAcumuladas: lista.reduce((a, r) => a + r.visualizacoesAcumuladas, 0),
+      precoVendaMediano: mediana([...valoresVenda.values()].flat()),
+      precoAluguelMediano: mediana([...valoresAluguel.values()].flat()),
+    },
+    porTipo: [...distribuicao.values()].sort((a, b) => b.ofertas - a.ofertas || a.nome.localeCompare(b.nome, "pt-BR")),
+    vendasDisponiveis: false as const,
     regioes: lista,
     bairrosComCentro: lista.filter((r) => r.centro).length,
     bairrosSemCentro: lista.filter((r) => !r.centro).length,

@@ -1,0 +1,2 @@
+# Dados
+Entrada: tipos até 13, tipo legado, finalidade, quartosMin 0–50, preços >=0, intervalo de 1–180 dias. Bairro: estoque, buscas, semResultado, pedidos autorizados, novas publicações, visualizações acumuladas, medianas separadas de anúncio venda/locação, distribuição por tipo. Resumo: totais deduplicados e indicadores de período anterior para buscas. Vendas: disponibilidade false até integração confirmada. Campos privados nunca retornam.

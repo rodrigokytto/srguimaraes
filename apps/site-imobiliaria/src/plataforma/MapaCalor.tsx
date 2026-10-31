@@ -53,7 +53,13 @@ export default function MapaCalor({
   raio,
   selecionada,
   selecionar,
+  mostrarCalor = true,
+  mostrarOferta = true,
+  mostrarDemanda = true,
 }: {
+  mostrarCalor?: boolean;
+  mostrarOferta?: boolean;
+  mostrarDemanda?: boolean;
   regioes: Regiao[];
   camada: CamadaMapa;
   raio: number;
@@ -114,8 +120,23 @@ export default function MapaCalor({
     const pontos = regioes.filter(
       (r): r is Regiao & { centro: [number, number] } => !!r.centro && (r[camada] ?? 0) > 0,
     );
-    for (const r of pontos) {
+    for (const r of regioes.filter((r): r is Regiao & { centro: [number, number] } => !!r.centro)) {
       const marcado = r.chave === selecionada;
+      const rotulo = document.createElement("span");
+      rotulo.textContent = `${r.bairro}: ${r.ofertas} ofertas · ${r.buscas} incidências de busca · ${r.pedidos ?? "indisponível"} pedidos · indicador ${r[camada] ?? "sem dado"}`;
+      if (mostrarDemanda && r.buscas > 0) {
+        L.circleMarker(r.centro, {
+          radius: marcado ? 17 : 14,
+          color: "#9a4700",
+          weight: 3,
+          fillColor: "#ffb35c",
+          fillOpacity: 0.35,
+        })
+          .addTo(camadaPontos)
+          .bindTooltip(rotulo.cloneNode(true) as HTMLElement)
+          .on("click", () => selecionar(r.chave));
+      }
+      if (!mostrarOferta || !r.ofertas) continue;
       const circulo = L.circleMarker(r.centro, {
         radius: marcado ? 10 : 6,
         color: marcado ? "#142f27" : "#fff",
@@ -123,19 +144,18 @@ export default function MapaCalor({
         fillColor: "#164f40",
         fillOpacity: 0.8,
       }).addTo(camadaPontos);
-      const rotulo = document.createElement("span");
-      rotulo.textContent = `${r.bairro}: ${r[camada] ?? 0}`;
       circulo.bindTooltip(rotulo);
       circulo.on("click", () => selecionar(r.chave));
     }
     const desenhar = () => {
       L.DomUtil.setPosition(canvas, m.containerPointToLayerPoint(L.point(0, 0)));
-      calor(
-        m,
-        pontos.map((r) => ({ centro: r.centro, peso: r[camada] ?? 0 })),
-        raio,
-        canvas,
-      );
+      if (mostrarCalor)
+        calor(
+          m,
+          pontos.map((r) => ({ centro: r.centro, peso: r[camada] ?? 0 })),
+          raio,
+          canvas,
+        );
     };
     m.on("moveend zoomend resize", desenhar);
     desenhar();
@@ -144,7 +164,7 @@ export default function MapaCalor({
       camadaPontos.remove();
       canvas.remove();
     };
-  }, [regioes, camada, raio, selecionada, selecionar]);
+  }, [regioes, camada, raio, selecionada, selecionar, mostrarCalor, mostrarOferta, mostrarDemanda]);
   useEffect(() => {
     const centro = dados.current.find((r) => r.chave === selecionada)?.centro;
     if (centro) mapa.current?.panTo(centro, { animate: false });
