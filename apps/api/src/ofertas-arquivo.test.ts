@@ -20,16 +20,27 @@ it("preserva 49 observações externas sem inventar data de publicação ou tipo
   expect(anuncios[0]!.bairro).toBe("Jardim São Paulo");
   expect(await fonte.coletar("outro-tenant", DEMO_EMPRESA_CASA_NOVA)).toEqual([]);
   expect(await fonte.coletar(DEMO_TENANT, "outra-empresa")).toEqual([]);
-  expect(ofertasMercado()).not.toHaveProperty("0.status");
+  expect(ofertasMercado().imoveis.every((i) => !("status" in i))).toBe(true);
 });
 it("reimportar o arquivo não duplica anúncios nem renova a observação", async () => {
+  let agora = new Date("2026-10-31T15:00:00Z");
   const radar = new RadarMercado({
     repositorio: new RegistrosMemoria(),
     fontes: [fonteOfertasArquivo()],
-    agora: () => new Date("2026-10-31T15:00:00Z"),
+    agora: () => agora,
   });
   await radar.coletar(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
   const antes = await radar.consultar(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
   await radar.coletar(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
   expect(await radar.consultar(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA)).toEqual(antes);
+  agora = new Date("2026-11-01T15:00:00Z");
+  await radar.coletar(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+  const depois = await radar.consultar(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA);
+  expect(depois.anuncios).toHaveLength(49);
+  for (const a of depois.anuncios) {
+    expect(a.observadoEm).toBe("2026-10-31T12:00:00Z");
+    expect(a.historico).toHaveLength(1);
+    expect(a.primeiraVezEm).toBe("2026-10-31T15:00:00.000Z");
+  }
+  expect(depois.analises.every((a) => a.precoM2 === null && !a.oportunidade)).toBe(true);
 });

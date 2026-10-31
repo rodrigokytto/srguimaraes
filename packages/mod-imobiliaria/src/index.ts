@@ -61,6 +61,7 @@ export * from "./inteligencia.ts";
 export * from "./linguagem.ts";
 export * from "./locacao.ts";
 export * from "./mercado.ts";
+export { ofertasMercado } from "./ofertas-mercado.ts";
 export * from "./plataforma.ts";
 export * from "./proprietario-token.ts";
 export * from "./regras.ts";
