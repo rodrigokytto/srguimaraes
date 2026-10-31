@@ -21,3 +21,9 @@ PR incremental: https://github.com/rrodrigogon-byte/Imob_facil/pull/92. Sem apro
 A promoção desta entrega ainda não foi realizada neste registro. Exige encerramento da publicação PR89, conferência da revisão ativa, CI aprovado, backup, candidata sem tráfego, leitura autenticada e validação visual. Nenhum cliente/documento/contrato fictício será criado no banco real.
 
 A matriz `cobertura.md` mantém explícitas dependências físicas, externas e funcionalidades ainda pendentes. Simulação automatizada não certifica câmera/GPS de aparelho físico e preferência por novidades não ativa envio externo.
+
+## Consolidação da publicação paralela de 31/10/2026
+
+A conferência final bloqueou a promoção ao detectar `casanova-teste-confiabilidade-5256eaf` no lugar da origem esperada. Nenhum tráfego foi sobrescrito. O histórico completo `5256eafed489fcf5e642c2ca837bf5dae70f6fc1` foi recuperado de bundle verificado e unido à evolução `a3312e0`, preservando ambos os pais.
+
+A união incorpora a conciliação de estoque em Hoje/Site, períodos explícitos, distinção de preço pedido e venda concluída, base de área e tratamento de ausências. Nenhuma migração ou dependência nova. Exige nova imagem, backup, candidata, CI e conferência no domínio principal; as evidências anteriores permanecem em `entregas/liberacao-evolucao-20261031`, com a promoção registrada como bloqueada. O recibo consolidado fica em `entregas/liberacao-evolucao-consolidada-20261031`.

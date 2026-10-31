@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { agenteRevisor, descricaoPelaFicha } from "./agentes.ts";
 import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
 import { criarModuloImobiliaria } from "./index.ts";
-import { funilSite, problemasAcervo, processosImobiliaria, procuraOferta, type RegistroBusca } from "./inteligencia.ts";
+import {
+  funilSite,
+  problemasAcervo,
+  processosImobiliaria,
+  procuraOferta,
+  type RegistroBusca,
+  resumoAcervo,
+} from "./inteligencia.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 import type { Imovel, Lead } from "./tipos.ts";
 
@@ -54,6 +61,34 @@ const pedido = {
 
 describe("inteligência do acervo", () => {
   const imoveis = imoveisDemonstracao(agora);
+
+  it("reconcilia estoque e finalidades sem somar duas vezes um imóvel", () => {
+    const base = imoveis[0]!;
+    const resumo = resumoAcervo([
+      { ...base, id: "venda", status: "publicado", finalidades: ["venda"] },
+      { ...base, id: "aluguel", status: "publicado", finalidades: ["aluguel"] },
+      { ...base, id: "ambos", status: "reservado", finalidades: ["venda", "aluguel"] },
+      { ...base, id: "vendido", status: "vendido", finalidades: ["venda"] },
+      { ...base, id: "rascunho", status: "rascunho", finalidades: ["aluguel"] },
+    ]);
+    expect(resumo).toMatchObject({
+      total: 3,
+      venda: 2,
+      aluguel: 2,
+      conciliacao: {
+        cadastrados: 5,
+        visiveis: 3,
+        publicados: 2,
+        reservados: 1,
+        foraDoSite: 2,
+        somenteVenda: 1,
+        somenteAluguel: 1,
+        vendaEAluguel: 1,
+      },
+    });
+    expect(resumo.venda + resumo.aluguel - resumo.conciliacao.vendaEAluguel).toBe(resumo.total);
+    expect(resumoAcervo([]).conciliacao).toMatchObject({ cadastrados: 0, visiveis: 0, foraDoSite: 0 });
+  });
 
   it("conta os problemas do acervo só entre os visíveis", () => {
     const p = problemasAcervo(imoveis, agora);
@@ -339,6 +374,13 @@ describe("plataforma da imobiliária", () => {
     });
     const r = await equipe.admin.plataforma.site({ site: "casanova" });
     expect(r.resumo.total).toBeGreaterThan(0);
+    expect(r.periodo).toEqual({
+      desde: new Date(+agora - 30 * 86400000).toISOString(),
+      ate: agora.toISOString(),
+      criterio: "janela_movel",
+    });
+    const hoje = await equipe.admin.plataforma.hoje({ site: "casanova" });
+    expect(hoje.acervo.conciliacao).toEqual(r.resumo.conciliacao);
     expect(r.procura[0]).toMatchObject({ frase: "fazenda até 10 mil", oferta: 0, situacao: "falta" });
     expect(r.buscas).toEqual({ total: 1, semResultado: 1, escritas: 1 });
     expect(r.funil[0]!.quantidade).toBe(1);

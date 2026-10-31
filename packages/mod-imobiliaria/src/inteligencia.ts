@@ -113,6 +113,16 @@ export function problemasAcervo(imoveis: Imovel[], agora: Date): ProblemaAcervo[
 
 export interface ResumoAcervo {
   total: number;
+  conciliacao: {
+    cadastrados: number;
+    visiveis: number;
+    publicados: number;
+    reservados: number;
+    foraDoSite: number;
+    somenteVenda: number;
+    somenteAluguel: number;
+    vendaEAluguel: number;
+  };
   venda: number;
   aluguel: number;
   valorAnunciado: number;
@@ -139,6 +149,19 @@ export function resumoAcervo(imoveis: Imovel[]): ResumoAcervo {
   const valores = [...mercado.values()];
   return {
     total: visiveis.length,
+    conciliacao: {
+      cadastrados: imoveis.length,
+      visiveis: visiveis.length,
+      publicados: visiveis.filter((i) => i.status === "publicado").length,
+      reservados: visiveis.filter((i) => i.status === "reservado").length,
+      foraDoSite: imoveis.length - visiveis.length,
+      somenteVenda: visiveis.filter((i) => i.finalidades.includes("venda") && !i.finalidades.includes("aluguel"))
+        .length,
+      somenteAluguel: visiveis.filter((i) => i.finalidades.includes("aluguel") && !i.finalidades.includes("venda"))
+        .length,
+      vendaEAluguel: visiveis.filter((i) => i.finalidades.includes("venda") && i.finalidades.includes("aluguel"))
+        .length,
+    },
     venda: visiveis.filter((i) => i.finalidades.includes("venda")).length,
     aluguel: visiveis.filter((i) => i.finalidades.includes("aluguel")).length,
     valorAnunciado: precosVenda.reduce((a, b) => a + b, 0),

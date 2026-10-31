@@ -55,9 +55,9 @@ export function CartaoImovel({
             {abaixo && (
               <span
                 className="selo selo-mercado"
-                title={`R$ ${abaixo.precoM2.toLocaleString("pt-BR")}/m² contra R$ ${abaixo.medianaBairro.toLocaleString("pt-BR")}/m² nos ${abaixo.amostra} anúncios comparáveis do acervo próprio`}
+                title={`R$ ${abaixo.precoM2.toLocaleString("pt-BR")}/m² contra R$ ${abaixo.medianaBairro.toLocaleString("pt-BR")}/m² na mediana anunciada de ${abaixo.amostra} comparáveis do acervo no bairro; preços pedidos, sem incluir este anúncio`}
               >
-                <TrendingDown aria-hidden="true" /> {Math.abs(abaixo.diferencaPct)}% abaixo da mediana do acervo (n=
+                <TrendingDown aria-hidden="true" /> {Math.abs(abaixo.diferencaPct)}% abaixo da mediana anunciada (n=
                 {abaixo.amostra})
               </span>
             )}

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { AcoesDoGrupo } from "./AcoesDoGrupo";
+import { ConciliacaoAcervo } from "./ConciliacaoAcervo";
 import {
   AvisoTeste,
   BotaoTodos,
@@ -145,6 +146,7 @@ export function Hoje() {
           <small>{d.pedidos.ganhos30Dias} negócios fechados</small>
         </div>
       </section>
+      <ConciliacaoAcervo dados={d.acervo.conciliacao} />
 
       <div className="plat-colunas">
         <div className="plat-pilha">

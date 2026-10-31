@@ -641,7 +641,7 @@ export function agenteAvaliador(ctx: ContextoAgente): Rascunho[] {
       imovelCodigo: i.codigo,
       leadId: null,
       titulo: `${i.codigo}: ${m.diferencaPct}% acima do m² ${noBairro(i.bairro)}`,
-      detalhe: `R$ ${m.precoM2.toLocaleString("pt-BR")}/m² contra a mediana de R$ ${m.medianaBairro.toLocaleString("pt-BR")}/m² de ${m.amostra} ${m.grupo} parecidos. Publicado há ${dias} dias. Combine com o proprietário antes de aprovar.`,
+      detalhe: `R$ ${m.precoM2.toLocaleString("pt-BR")}/m² contra a mediana anunciada de R$ ${m.medianaBairro.toLocaleString("pt-BR")}/m² de ${m.amostra} ${m.grupo} do acervo, sem incluir este anúncio. São preços pedidos, não vendas concluídas. Publicado há ${dias} dias. Combine com o proprietário antes de aprovar.`,
       proposta: { precoAtual: preco, precoVenda: sugerido },
       origem: "regra",
     });

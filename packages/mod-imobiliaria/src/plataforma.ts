@@ -377,6 +377,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
               : null,
           acervo: {
             total: resumo.total,
+            conciliacao: resumo.conciliacao,
             venda: resumo.venda,
             aluguel: resumo.aluguel,
             valorAnunciado: resumo.valorAnunciado,
@@ -491,6 +492,8 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         return {
           urlPublica: s.urlPublica,
           dias: input.dias,
+          periodo: { desde: desde.toISOString(), ate: agora.toISOString(), criterio: "janela_movel" as const },
+          consultadoEm: agora.toISOString(),
           resumo: resumoAcervo(imoveis),
           problemas: problemasAcervo(imoveis, agora),
           procura: procuraOferta(buscas, imoveis),
