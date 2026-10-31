@@ -1145,8 +1145,20 @@ export function criarModuloIntegracoes(config: Config) {
         .input(entrada)
         .query(async ({ ctx, input }) => radar.consultar(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id)),
       coletar: procedimentoComPermissao("integracoes.verificar")
-        .input(entrada)
-        .mutation(async ({ ctx, input }) => radar.coletar(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id)),
+        .input(
+          entrada.extend({
+            fontes: z
+              .array(z.string().regex(/^[a-z][a-z0-9_-]{1,40}$/))
+              .min(1)
+              .max(50)
+              .optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          if (input.fontes?.some((id) => !(config.fontesMercado ?? []).some((f) => f.id === id)))
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Fonte de mercado não cadastrada." });
+          return radar.coletar(ctx.tenantId, (await empresa(ctx.tenantId, input.site)).id, { fontes: input.fontes });
+        }),
       importar: procedimentoComPermissao("integracoes.verificar")
         .input(
           entrada.extend({

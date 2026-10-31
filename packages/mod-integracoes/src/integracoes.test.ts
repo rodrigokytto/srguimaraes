@@ -346,3 +346,29 @@ it("falha no grafo não perde o recuo da fonte nem declara a rodada concluída",
   expect(fonte?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 1, retomarEm: "2026-10-30T13:00:00.000Z" });
   expect(JSON.stringify(fonte)).not.toContain("falha-interna-nao-expor");
 });
+
+it("coleta seletiva respeita fonte e permissão sem executar outros conectores", async () => {
+  const arquivo = vi.fn(async () => []),
+    outra = vi.fn(async () => []);
+  const m = criarModuloIntegracoes({
+    repositorio: new RegistrosMemoria(),
+    resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+    pendenciasFiscal: () => [],
+    feedValido: async () => true,
+    iaConfigurada: false,
+    fontesMercado: [
+      { id: "arquivo", nome: "Arquivo", coletar: arquivo },
+      { id: "outra", nome: "Outra", coletar: outra },
+    ],
+  });
+  await m.router.createCaller(contexto()).mercado.coletar({ site: "teste", fontes: ["arquivo"] });
+  expect(arquivo).toHaveBeenCalledOnce();
+  expect(outra).not.toHaveBeenCalled();
+  await expect(
+    m.router.createCaller(contexto(["integracoes.ler"])).mercado.coletar({ site: "teste", fontes: ["outra"] }),
+  ).rejects.toThrow();
+  expect(outra).not.toHaveBeenCalled();
+  await expect(
+    m.router.createCaller(contexto()).mercado.coletar({ site: "teste", fontes: ["inexistente"] }),
+  ).rejects.toThrow("Fonte de mercado não cadastrada.");
+});
