@@ -98,7 +98,15 @@ export function criarRotasSelecoes(
       const s = await resolver(input.site);
       try {
         const r = await servico.abrir(s.tenantId, s.empresaId, input.id, input.segredo);
-        return { ...r, itens: await config!.itens(s.tenantId, s.empresaId, r.imovelIds) };
+        const disponiveis = new Map(
+          (await config!.itens(s.tenantId, s.empresaId, r.imovelIds)).map((item) => [item.id, item]),
+        );
+        // O catálogo pode ordenar por atualização; a seleção conserva a ordem escolhida pela equipe.
+        const itens = r.imovelIds.flatMap((id) => {
+          const item = disponiveis.get(id);
+          return item ? [item] : [];
+        });
+        return { ...r, itens };
       } catch (e) {
         return erro(e);
       }

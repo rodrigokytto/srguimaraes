@@ -66,3 +66,45 @@ it("seleção pública exige segredo e empresa, operador precisa permissão de p
   await equipe.selecoes.revogar({ site: d.site, id: d.id });
   await expect(anonimo.selecoes.abrir(d)).rejects.toThrow();
 });
+
+it("preserva a ordem da seleção quando o catálogo devolve outra ordem e omite indisponíveis", async () => {
+  const segundo = "00000000-0000-4000-8000-000000000005";
+  let disponiveis = [segundo, imovel];
+  const m = criarModuloCrm({
+    repositorio: new RegistrosMemoria(),
+    empresas: async () => [{ id: e, nome: "Teste", origem: "imobiliaria" }],
+    selecoes: {
+      resolverSite: async () => ({ tenantId: t, empresaId: e }),
+      validarPedido: async () => true,
+      itens: async () =>
+        disponiveis.map((id) => ({
+          id,
+          codigo: id,
+          slug: id,
+          titulo: "Terreno fictício",
+          bairro: "Centro",
+          tipo: "terreno",
+        })),
+    },
+  });
+  const caller = m.router.createCaller({
+    tenantId: t,
+    usuarioId: "equipe",
+    permissoes: new Set(["*"]),
+    db: null,
+    eventos: null as never,
+    servicos: new RegistroServicos(),
+  });
+  const entrada = {
+    site: "casanova",
+    id: crypto.randomUUID(),
+    pedidoId: pedido,
+    imovelIds: [imovel, segundo],
+    segredo: "c".repeat(64),
+    dias: 7,
+  };
+  await caller.selecoes.criar(entrada);
+  expect((await caller.selecoes.abrir(entrada)).itens.map((i) => i.id)).toEqual([imovel, segundo]);
+  disponiveis = [segundo];
+  expect((await caller.selecoes.abrir(entrada)).itens.map((i) => i.id)).toEqual([segundo]);
+});

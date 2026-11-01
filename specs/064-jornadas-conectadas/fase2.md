@@ -33,3 +33,6 @@ Base: a90df8a. Preparação em branch própria enquanto a fase 1 termina a publi
 - Verificação completa: 40 tarefas, arquitetura de 948 módulos/3226 dependências e licenças de 20 workspaces.
 - Nenhuma dependência ou migração nova. Projeção documental compartilhável ainda não existe: a comparação informa que documentos não foram disponibilizados no link; não expõe arquivos nem conclui irregularidade.
 - Publicação pendente do aceite da fase 1, revisão do PR, CI e candidata próprios. Nenhum feedback fictício será criado em produção.
+
+## Regressão encontrada pelo CI
+O ensaio completo com PostgreSQL expôs que a projeção pública seguia a ordem de retorno do catálogo, que pode variar por atualização. A comparação agora conserva a ordem dos IDs gravados na seleção e omite imóveis indisponíveis. Um teste de rota reproduziu a inversão antes da correção e passou depois. Repetição: verificar 40/40; arquitetura 948 módulos/3226 dependências; 20 workspaces com licenças conferidas; 12 testes de integração da API, 2 de concorrência CRM e 2 jornadas desktop/celular compiladas com PostgreSQL passaram. CI precisa repetir sobre o novo commit antes de publicar.
