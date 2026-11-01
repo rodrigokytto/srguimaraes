@@ -1,10 +1,13 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fakerPT_BR as faker } from "@faker-js/faker";
 import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
 import { criarModuloConstrutora, SinapiMemoria } from "@plataforma/mod-construtora";
+import { moduloCore } from "@plataforma/mod-core";
 import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
 import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
+import { pessoasRouterLegado } from "@plataforma/mod-pessoas";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { sql } from "drizzle-orm";
@@ -60,6 +63,41 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await expect(validarPapelBanco(app.pool)).resolves.toBeUndefined();
     await expect(app.pool.query("create table portal.proibida(id int)")).rejects.toThrow();
     expect(await prontidao([app.pool])).toBe(true);
+  });
+  it("valida a empresa no cadastro legado com Postgres real e não deixa gravação parcial", async () => {
+    await admin.pool.query(
+      "INSERT INTO core.tenants(id,nome) VALUES ($1,'Grupo fictício A'),($2,'Grupo fictício B') ON CONFLICT DO NOTHING",
+      [tenant, outroTenant],
+    );
+    const empresaOutra = "00000000-0000-4000-8000-000000000012";
+    await admin.pool.query(
+      "INSERT INTO core.empresas(id,tenant_id,tipo,razao_social,cnpj) VALUES ($1,$2,'imobiliaria','Empresa fictícia A','00000000000001'),($3,$4,'imobiliaria','Empresa fictícia B','00000000000002') ON CONFLICT DO NOTHING",
+      [empresa, tenant, empresaOutra, outroTenant],
+    );
+    const eventos = new BarramentoMemoria(),
+      servicos = new RegistroServicos();
+    await moduloCore.iniciar?.({ db: app.banco, eventos, servicos });
+    const chamar = pessoasRouterLegado.createCaller({
+      tenantId: tenant,
+      usuarioId: "operador-ficticio",
+      permissoes: new Set(["pessoas.gravar", "pessoas.ler"]),
+      db: app.banco,
+      eventos,
+      servicos,
+    });
+    const nome = faker.person.fullName();
+    await expect(
+      chamar.criar({
+        nome,
+        contatos: [{ tipo: "email", valor: faker.internet.email() }],
+        vinculo: { empresaId: empresaOutra, papel: "fornecedor" },
+      }),
+    ).rejects.toThrow("Empresa não disponível neste contexto");
+    expect(await chamar.buscar({ termo: nome })).toEqual([]);
+    const criada = await chamar.criar({ nome, vinculo: { empresaId: empresa, papel: "fornecedor" } });
+    expect((await chamar.perfil({ pessoaId: criada.id }))?.vinculos).toEqual(
+      expect.arrayContaining([expect.objectContaining({ empresaId: empresa })]),
+    );
   });
   it("persiste a ficha de mídia no Postgres real e isola leituras por tenant", async () => {
     const repo = new RepositorioPostgres(app.banco);

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
-import { moduloCore } from "@plataforma/mod-core";
+import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
 import { reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
 import { BarramentoOutbox, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
@@ -85,6 +85,13 @@ if (producaoEstrita) {
 }
 const eventos = new BarramentoOutbox(registros("integracoes"));
 const servicos = new RegistroServicos();
+// O bootstrap conserva a empresa operacional no módulo imobiliária, sem exigir uma cópia no Core.
+servicos.registrar(NOME_FONTE_EMPRESAS_OPERACIONAIS, {
+  async pertenceAoTenant(tenant: string, empresa: string) {
+    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+    return site?.tenantId === tenant && site.empresaId === empresa;
+  },
+});
 servicos.registrar("portal.fechamento", { obter: (t: string, e: string, c: string) => portal.fechamento(t, e, c) });
 if (conexaoPostgres) {
   // O radar de leilões grava no mesmo banco da imobiliária (ver catalogo.ts).
