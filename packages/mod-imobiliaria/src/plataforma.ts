@@ -632,6 +632,31 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         }),
     }),
 
+    pendenciasHoje: procedimentoComPermissao("imobiliaria.ler")
+      .input(entradaSite)
+      .query(async ({ ctx, input }) => {
+        const site = await d.siteDoTenant(input.site, ctx.tenantId),
+          agora = d.agora();
+        const podePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const [imoveis, auditoria, leads] = await Promise.all([
+          d.repo.listarImoveis(site.tenantId, site.empresaId),
+          d.repo.listarAuditoria(site.tenantId, site.empresaId, 20000),
+          podePedidos ? d.repo.listarLeads(site.tenantId, site.empresaId) : Promise.resolve([]),
+        ]);
+        const estoque = diagnosticarEstoque({ site, imoveis, auditoria, agora });
+        return {
+          calculadoEm: agora,
+          estoque: {
+            ...estoque,
+            itens: estoque.itens.slice(0, 1000),
+            historicoLimitado: auditoria.length >= 20000,
+            limiteItens: 1000,
+          },
+          pedidos: podePedidos
+            ? priorizarPedidos(leads, { tenantId: site.tenantId, empresaId: site.empresaId, agora })
+            : null,
+        };
+      }),
     operacao: procedimentoComPermissao("imobiliaria.ler")
       .input(entradaSite.extend({ dias: z.number().int().min(7).max(90).default(30) }))
       .query(async ({ ctx, input }) => {

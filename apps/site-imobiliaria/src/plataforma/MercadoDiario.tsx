@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, ExternalLink, Info, Lightbulb, RefreshCw, XCircle } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -144,16 +144,20 @@ function CartaoTarefa({ t, pode, aoDecidir }: { t: Tarefa; pode: boolean; aoDeci
 }
 
 export function MercadoDiario() {
+  const [parametros] = useSearchParams();
+  const fonteDireta = parametros.get("fonte");
   const ambiente = useAmbiente(),
     podeRodar = temPermissao(ambiente, "integracoes.verificar"),
     podeDecidir = temPermissao(ambiente, "imobiliaria.imovel.gravar");
-  const r = useCarregar(
+  const r = useCarregar<[Ultima | null, Tarefa[]]>(
     () =>
-      Promise.all([
-        api.leiloes.mercado.rotina.ultima.query({ site: SITE }),
-        api.leiloes.mercado.tarefas.listar.query({ site: SITE }),
-      ]),
-    [],
+      fonteDireta
+        ? Promise.resolve([null, []])
+        : Promise.all([
+            api.leiloes.mercado.rotina.ultima.query({ site: SITE }),
+            api.leiloes.mercado.tarefas.listar.query({ site: SITE }),
+          ]),
+    [fonteDireta],
   );
   const [ocupado, setOcupado] = useState(false),
     [aviso, setAviso] = useState(""),
@@ -175,6 +179,20 @@ export function MercadoDiario() {
       setOcupado(false);
     }
   };
+  if (fonteDireta)
+    return (
+      <section className="mercado-diario">
+        <h1>Conferir fonte do mercado</h1>
+        <Link className="plat-botao sec" to="/plataforma">
+          Voltar às decisões de hoje
+        </Link>
+        {temPermissao(ambiente, "integracoes.ler") ? (
+          <SaudeFontesMercado />
+        ) : (
+          <p>Acesso ao diagnóstico exige leitura de integrações.</p>
+        )}
+      </section>
+    );
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Lendo a rotina do mercado…" />;
   const [ultima, tarefas] = r.dados as [Ultima | null, Tarefa[]];

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -239,12 +239,15 @@ export default function OperacaoImobiliaria() {
   );
 }
 function Estoque({ dados: d, podeGravar, atualizar }: { dados: Dados; podeGravar: boolean; atualizar: () => void }) {
+  const [parametros] = useSearchParams();
+  const imovelDireto = parametros.get("imovel");
   const [busca, setBusca] = useState(""),
     [estado, setEstado] = useState("todos"),
     [pagina, setPagina] = useState(0),
     [selecionado, setSelecionado] = useState<Item | null>(null);
   const itens = d.estoque.itens.filter(
     (i) =>
+      (!imovelDireto || i.id === imovelDireto) &&
       (estado === "todos" || i.conferencia.estado === estado) &&
       `${i.codigo} ${i.bairro} ${i.cidade}`.toLocaleLowerCase("pt-BR").includes(busca.toLocaleLowerCase("pt-BR")),
   );
@@ -252,6 +255,12 @@ function Estoque({ dados: d, podeGravar, atualizar }: { dados: Dados; podeGravar
     <>
       <section className="grupo-cartao" aria-label="Conferência do estoque">
         <h2>Conferência do estoque</h2>
+        {imovelDireto && (
+          <div className="plat-acoes">
+            <Link to="/plataforma">Voltar às decisões de hoje</Link>
+            <Link to="/plataforma/operacao-imobiliaria">Ver todo o estoque</Link>
+          </div>
+        )}
         <p>
           Editar um anúncio não confirma disponibilidade. Registre somente uma conferência efetivamente feita.
           Alterações posteriores invalidam a prova; visualizações não a invalidam. A confirmação não altera status ou

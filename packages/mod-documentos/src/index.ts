@@ -307,6 +307,10 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     });
 
   const dossiesRouter = router({
+    pendenciasHoje: procedimentoDossie("documentos.ler").query(async ({ ctx }) => {
+      await preparar(ctx.tenantId);
+      return dossies.pendenciasHoje(ctx.tenantId);
+    }),
     numeracao: procedimentoDossie("documentos.ler").query(({ ctx }) => regra(() => dossies.numeracao(ctx.tenantId))),
     continuarNumeracao: procedimentoComPermissao("documentos.administrar")
       .input(

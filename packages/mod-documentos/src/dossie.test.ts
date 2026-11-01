@@ -319,8 +319,9 @@ const antivirusLimpo: Antivirus = { nome: "teste", verificar: async () => ({ sit
 
 function montar(extrator?: ExtratorDocumentos) {
   const eventos = new BarramentoMemoria();
+  const repositorio = new RegistrosMemoria();
   const m = criarModuloDocumentos({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     armazenamento: new ArmazenamentoMemoria(),
     antivirus: antivirusLimpo,
     extrator,
@@ -334,7 +335,7 @@ function montar(extrator?: ExtratorDocumentos) {
     eventos,
     servicos: new RegistroServicos(),
   });
-  return { m, chamar: (p: string[], u?: string) => m.router.createCaller(ctx(p, u)).dossies };
+  return { m, repositorio, chamar: (p: string[], u?: string) => m.router.createCaller(ctx(p, u)).dossies };
 }
 
 describe("dossiê pela API (criar, editar, salvar, importar, conferir, decidir)", () => {
@@ -702,4 +703,36 @@ it("dossiê com banco exige a mesma permissão dos documentos financeiros, inclu
     operacional.arquivar({ id: d.id, versaoRegistro: salvo.versaoRegistro, motivo: "Teste" }),
   ).rejects.toThrow("financeir");
   expect((await admin.detalhar({ id: d.id })).dossie.ficha.bancario.banco).toBe("BANCO-PRIVADO-FICTICIO");
+});
+
+it("Hoje documental: mostra contagens sem nomes, título livre, campos privados ou arquivados", async () => {
+  const { chamar, m } = montar();
+  const c = chamar(TUDO);
+  const d = await c.criar({ jornada: "captacao_venda", titulo: "Título privado fictício" });
+  const resumo = await c.pendenciasHoje();
+  expect(resumo.itens.find((x) => x.id === d.id)?.pendentes).toBeGreaterThan(0);
+  expect(JSON.stringify(resumo)).not.toContain("Título privado fictício");
+  expect(JSON.stringify(resumo)).not.toContain('"partes"');
+  await expect(chamar([]).pendenciasHoje()).rejects.toThrow();
+  const outro = m.router.createCaller({
+    tenantId: faker.string.uuid(),
+    usuarioId: "teste",
+    permissoes: new Set(TUDO),
+    db: null,
+    eventos: new BarramentoMemoria(),
+    servicos: new RegistroServicos(),
+  });
+  expect((await outro.dossies.pendenciasHoje()).itens).toHaveLength(0);
+  await c.arquivar({ id: d.id, versaoRegistro: d.versaoRegistro, motivo: "Ensaio local de encerramento" });
+  expect((await c.pendenciasHoje()).itens).toHaveLength(0);
+});
+
+it("Hoje documental: decisão concluída não permanece como pendência aberta", async () => {
+  const { chamar, repositorio } = montar();
+  const c = chamar(TUDO);
+  const d = await c.criar({ jornada: "captacao_venda", titulo: "Dossiê fictício concluído" });
+  for (const estado of ["aprovado", "aprovado_ressalvas", "reprovado"] as const) {
+    await repositorio.transacao(T, (tx) => tx.salvar("dossie", d.id, d.empresaId, { ...d, estado }));
+    expect((await c.pendenciasHoje()).itens).toHaveLength(0);
+  }
 });

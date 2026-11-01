@@ -19,6 +19,7 @@ import {
   usePaineis,
 } from "./comum";
 import { Decisoes } from "./Decisoes";
+import { HojePendencias } from "./HojePendencias";
 import PrioridadesGrupo from "./PrioridadesGrupo";
 
 export type Processo = Plataforma["hoje"]["processos"][number];
@@ -68,6 +69,7 @@ export function Hoje() {
         </div>
       </header>
       <AvisoTeste />
+      <HojePendencias />
       <section className="grupo-cartao">
         <h2>Estoque, captação e resultado</h2>
         <p>

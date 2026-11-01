@@ -86,6 +86,8 @@ jobs:
         run: pnpm e2e:negocios
       - name: Instala WebKit para iPad e iPhone
         run: pnpm exec playwright install --with-deps webkit
+      - name: Hoje com evidências em quatro formatos
+        run: pnpm e2e:hoje
       - name: Ponte CRM e dossiê em computador, celular e tablets
         run: pnpm e2e:dossie
       - name: Prospecção empresarial em computador, celular e tablets
@@ -101,6 +103,7 @@ jobs:
           name: relatorio-playwright
           path: |
             playwright-report/
+            test-results/hoje/
             test-results/dossie/
             test-results-dispositivos/
           retention-days: 7

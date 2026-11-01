@@ -249,6 +249,29 @@ export class ServicoDossies {
     return lista.sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
   }
 
+  /** Resumo para Hoje: sem partes, título livre ou conteúdo documental. Leitura limitada e explícita. */
+  async pendenciasHoje(tenant: string) {
+    const todos = await this.repo.transacao(tenant, (tx) => tx.listar<Dossie>("dossie"));
+    const abertos = todos
+      .filter((d) => d.estado !== "arquivado" && !FECHADOS.includes(d.estado))
+      .sort((a, b) => a.atualizadoEm.localeCompare(b.atualizadoEm) || a.id.localeCompare(b.id));
+    const itens = [];
+    for (const d of abertos.slice(0, 100)) {
+      const parecer = await this.parecer(tenant, d);
+      if (parecer.contagem.pendentes || parecer.contagem.bloqueio || parecer.contagem.atencao)
+        itens.push({
+          id: d.id,
+          numero: d.numero ?? null,
+          jornada: d.jornada,
+          pendentes: parecer.contagem.pendentes,
+          bloqueios: parecer.contagem.bloqueio,
+          alertas: parecer.contagem.atencao,
+          atualizadoEm: d.atualizadoEm,
+        });
+    }
+    return { itens, examinados: Math.min(abertos.length, 100), totalDossies: abertos.length, limite: 100 };
+  }
+
   private prepararNovo(autor: string, e: EntradaDossie) {
     const titulo = e.titulo.trim();
     if (titulo.length < 3) throw new ErroDocumentos("Dê um título ao dossiê (ex.: código do imóvel e proprietário).");

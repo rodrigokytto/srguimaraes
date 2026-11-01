@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import "./grupo.css";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -8,9 +8,11 @@ import { avaliarFonte, conferirFiscal, prioridadeNegocio } from "./prioridades-o
 const quando = (em?: string) =>
   em ? new Date(em).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" }) : "Sem sucesso registrado";
 export function SaudeFontesMercado() {
+  const [parametros] = useSearchParams();
+  const fonte = parametros.get("fonte");
   const r = useCarregar(() => api.integracoes.mercado.saude.query({ site: SITE }), []);
   return (
-    <section className="grupo-cartao" aria-label="Saúde das fontes">
+    <section id="saude-fontes" className="grupo-cartao" aria-label="Saúde das fontes">
       <h2>Saúde das fontes</h2>
       <p>
         Última tentativa e último sucesso são evidências diferentes. Dados anteriores preservados não significam coleta
@@ -29,32 +31,40 @@ export function SaudeFontesMercado() {
       ) : !r.dados ? (
         <p>Consultando estado das fontes…</p>
       ) : (
-        <details>
-          <summary>Ver {r.dados.fontes.length} fontes e próximos passos</summary>
+        <details open={fonte ? true : undefined}>
+          <summary>
+            {fonte ? "Fonte selecionada e próximos passos" : `Ver ${r.dados.fontes.length} fontes e próximos passos`}
+          </summary>
+          {fonte && !r.dados.fontes.some((f) => f.id === fonte) && <p>Fonte não encontrada nesta configuração.</p>}
           <ul>
-            {r.dados.fontes.map((f) => {
-              const a = avaliarFonte(
-                f.modo,
-                [f.ultima, f.sucesso].filter((e) => e !== undefined),
-                r.dados!.consultadoEm,
-              );
-              return (
-                <li key={f.id}>
-                  <strong>{f.nome}</strong>
-                  <p>
-                    {!f.habilitado ? "Coleta desabilitada na configuração" : a.estado}. Última tentativa:{" "}
-                    {f.ultima ? quando(f.ultima.iniciadaEm) : "não registrada"}. Último sucesso:{" "}
-                    {quando(f.sucesso?.concluidaEm ?? f.sucesso?.iniciadaEm)}.{" "}
-                    {f.sucesso?.recebidos !== undefined ? `${f.sucesso.recebidos} anúncios aceitos nessa coleta.` : ""}
-                  </p>
-                  {a.ultima?.detalhe && <p>{a.ultima.detalhe}</p>}
-                  <Link to="/plataforma/integracoes">Conferir conexão e configuração</Link>
-                </li>
-              );
-            })}
+            {r.dados.fontes
+              .filter((f) => !fonte || f.id === fonte)
+              .map((f) => {
+                const a = avaliarFonte(
+                  f.modo,
+                  [f.ultima, f.sucesso].filter((e) => e !== undefined),
+                  r.dados!.consultadoEm,
+                );
+                return (
+                  <li key={f.id}>
+                    <strong>{f.nome}</strong>
+                    <p>
+                      {!f.habilitado ? "Coleta desabilitada na configuração" : a.estado}. Última tentativa:{" "}
+                      {f.ultima ? quando(f.ultima.iniciadaEm) : "não registrada"}. Último sucesso:{" "}
+                      {quando(f.sucesso?.concluidaEm ?? f.sucesso?.iniciadaEm)}.{" "}
+                      {f.sucesso?.recebidos !== undefined
+                        ? `${f.sucesso.recebidos} anúncios aceitos nessa coleta.`
+                        : ""}
+                    </p>
+                    {a.ultima?.detalhe && <p>{a.ultima.detalhe}</p>}
+                    <Link to="/plataforma/integracoes">Conferir conexão e configuração</Link>
+                  </li>
+                );
+              })}
           </ul>
         </details>
       )}
+      {fonte && <Link to="/plataforma/mercado#saude-fontes">Ver todas as fontes</Link>}
       <p className="grupo-ajuda">
         Este diagnóstico não coleta nem envia avisos. Consultas sem sucesso recente precisam de conferência antes de
         decisões comerciais.

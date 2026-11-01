@@ -1,0 +1,48 @@
+.hoje-pendencias {
+  min-width: 0;
+}
+.hoje-pendencias-lista {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.hoje-pendencias-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--p-borda, #ccd4ce);
+  border-radius: 12px;
+  padding: 16px;
+}
+.hoje-pendencias-lista li > div {
+  flex: 1 1 300px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hoje-pendencias h3 {
+  margin: 10px 0;
+}
+.hoje-pendencias :is(button, .plat-botao, summary) {
+  min-height: 44px;
+}
+.hoje-pendencias :is(a, button, summary):focus-visible {
+  outline: 3px solid var(--p-verde, #0e6b57);
+  outline-offset: 3px;
+}
+.hoje-pendencias .plat-filtros {
+  flex-wrap: wrap;
+}
+.hoje-pendencias summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .hoje-pendencias-lista li > a {
+    width: 100%;
+    justify-content: center;
+  }
+}

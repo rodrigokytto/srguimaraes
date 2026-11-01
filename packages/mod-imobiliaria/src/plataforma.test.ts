@@ -533,3 +533,26 @@ it("mapa não consulta histórico sem dados.ler e retorna zero confirmado apenas
   expect(chamadas).toBe(1);
   expect(a.resumo.contratosConfirmados).toBe(0);
 });
+
+it("Hoje pendências: leitura leve isolada, sem acesso a pedidos e conferência persistida", async () => {
+  const { equipe, leitor, visitante, outro, avancar } = montar();
+  const inicial = await equipe.admin.plataforma.pendenciasHoje({ site: "casanova" });
+  const item = inicial.estoque.itens.find((i) => i.status === "publicado")!;
+  expect(inicial.estoque.resumo.confirmados).toBe(0);
+  expect((await leitor.admin.plataforma.pendenciasHoje({ site: "casanova" })).pedidos).toBeNull();
+  await expect(visitante.admin.plataforma.pendenciasHoje({ site: "casanova" })).rejects.toThrow();
+  await expect(outro.admin.plataforma.pendenciasHoje({ site: "casanova" })).rejects.toThrow();
+  await equipe.admin.plataforma.conferirEstoque({
+    site: "casanova",
+    id: item.id,
+    assinatura: item.assinatura,
+    fonte: "vistoria_equipe",
+    conferido: true,
+  });
+  expect((await equipe.admin.plataforma.pendenciasHoje({ site: "casanova" })).estoque.resumo.confirmados).toBe(1);
+  avancar(8 * 86400000);
+  expect(
+    (await equipe.admin.plataforma.pendenciasHoje({ site: "casanova" })).estoque.itens.find((i) => i.id === item.id)
+      ?.conferencia.estado,
+  ).toBe("vencida");
+});

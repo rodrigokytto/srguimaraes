@@ -6,6 +6,7 @@
         "e2e/**/*.spec.ts",
         "scripts/*.mjs",
         "playwright.prd.config.ts",
+        "playwright.hoje.config.ts",
         "playwright.fiscal.config.ts",
         "playwright.conhecimento.config.ts",
         "playwright.negocios.config.ts",
