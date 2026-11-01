@@ -37,7 +37,8 @@
     "e2e:prospeccao": "playwright test --config playwright.prospeccao.config.ts",
     "e2e:precadastro": "playwright test --config playwright.precadastro.config.ts",
     "e2e:pwa": "playwright test --config playwright.pwa.config.ts",
-    "e2e:diagnostico": "playwright test --config playwright.diagnostico.config.ts"
+    "e2e:diagnostico": "playwright test --config playwright.diagnostico.config.ts",
+    "e2e:grafo-evidencias": "playwright test --config playwright.grafo-evidencias.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.2",

@@ -11,10 +11,10 @@
 - [x] T006 [US1] Integrar fila, filtros, erros parciais e foco em apps/site-imobiliaria/src/plataforma/HojePendencias.tsx e Hoje.tsx.
 - [x] T007 [US1] Navegar direto à conferência em apps/site-imobiliaria/src/plataforma/OperacaoImobiliaria.tsx.
 - [x] T008 [US1] Validar jornada completa local em e2e/negocios/hoje-pendencias.spec.ts.
-- [ ] T009 [US1] Registrar verificar, CI, telas e publicação da fase1 em specs/064-jornadas-conectadas/validacao.md.
+- [x] T009 [US1] Registrar verificar, CI, telas e publicação da fase1 em specs/064-jornadas-conectadas/validacao.md.
 
 ## Próximas fases — após fase1 publicada
-- [ ] T010 [US2] Detalhar e entregar comparação/retorno sobre seleção existente em apps/site-imobiliaria/src/.
+- [x] T010 [US2] Detalhar e entregar comparação/retorno sobre seleção existente em apps/site-imobiliaria/src/.
 - [ ] T011 [US3] Detalhar e entregar evidências e acessibilidade do grafo em apps/site-imobiliaria/src/plataforma/.
 - [ ] T012 [US4] Detalhar e entregar vínculo terreno/cenário em packages/mod-construtora/src/viabilidade.ts e tela consumidora.
 - [ ] T013 [US5] Detalhar e entregar formulários/ausências/rascunho em apps/site-imobiliaria/src/painel/gestao/.
