@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api } from "../lib/api";
+import VinculoTerrenoProjeto from "./VinculoTerrenoProjeto";
 
 type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
 type Projeto = Dados["projetosPrivados"][number];
@@ -81,6 +82,12 @@ export default function ProjetosPrivados({ dados, recarregar }: { dados: Dados; 
           </details>
         </>
       )}
+      {dados.terrenosEstado !== "disponivel" && (
+        <p role="note">
+          A projeção de terrenos não está disponível agora. Os vínculos já registrados permanecem preservados; atualize
+          a visão para conferir o acervo antes de alterar.
+        </p>
+      )}
       {mensagem && <p role="status">{mensagem}</p>}
       <label>
         Buscar projeto privado
@@ -115,6 +122,21 @@ export default function ProjetosPrivados({ dados, recarregar }: { dados: Dados; 
               <a href={`/plataforma/construtora/obras/${p.obraId}`}>Consultar obra vinculada</a>
             </p>
           )}
+          <VinculoTerrenoProjeto
+            key={`${p.id}:${p.revisao}`}
+            projeto={p}
+            terrenos={[
+              ...new Map(
+                [...(dados.terrenos ?? []), ...(dados.terrenosVinculadosAtuais ?? [])].map((t) => [
+                  `${t.site}:${t.id}`,
+                  t,
+                ]),
+              ).values(),
+            ]}
+            planejar={planejar && dados.terrenosEstado === "disponivel"}
+            ocupado={ocupado}
+            agir={agir}
+          />
           <details>
             <summary>Documentos e custos de {p.nome}</summary>
             <h4>Referências documentais</h4>

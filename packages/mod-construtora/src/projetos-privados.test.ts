@@ -88,3 +88,72 @@ it("importação verificada não duplica ou sobrescreve edições; não inventa 
   expect(ps.every((p) => p.custos.length === 0)).toBe(true);
   expect(ps.some((p) => p.documentos.length)).toBe(true);
 });
+
+it("vincula terreno explicitamente com revisão, histórico e preservação nas edições", async () => {
+  const s = montar(),
+    tenant = "00000000-0000-4000-8000-000000000001";
+  const p = await s.salvar(tenant, "e", "autor", entrada);
+  const terreno = {
+    id: "00000000-0000-4000-8000-000000000010",
+    site: "casanova",
+    codigo: "T10",
+    titulo: "Terreno fictício",
+    cidade: "Tangará da Serra",
+    bairro: "Centro",
+    slug: "terreno-ficticio",
+    areaTerreno: 300,
+    precoVenda: 150000,
+    atualizadoEm: null,
+  };
+  const v = await s.vincularTerreno(
+    tenant,
+    "e",
+    "planejador",
+    { projetoId: p.id, revisao: p.revisao, justificativa: "Terreno escolhido para estudo documental" },
+    terreno,
+  );
+  expect(v.terrenoVinculo).toMatchObject({
+    terreno,
+    autor: "planejador",
+    justificativa: "Terreno escolhido para estudo documental",
+    revisao: 2,
+  });
+  await expect(
+    s.vincularTerreno(
+      tenant,
+      "e",
+      "outro",
+      { projetoId: p.id, revisao: 1, justificativa: "Tentativa desatualizada" },
+      null,
+    ),
+  ).rejects.toThrow(/atualizado/);
+  const editado = await s.salvar(tenant, "e", "autor", {
+    ...entrada,
+    id: p.id,
+    revisao: v.revisao,
+    nome: "Projeto revisto",
+  });
+  expect(editado.terrenoVinculo).toEqual(v.terrenoVinculo);
+  const removido = await s.vincularTerreno(
+    tenant,
+    "e",
+    "planejador",
+    { projetoId: p.id, revisao: editado.revisao, justificativa: "Estudo encerrado sem aquisição" },
+    null,
+  );
+  expect(removido.terrenoVinculo?.terreno).toBeNull();
+  const h = await s.historicoTerreno(tenant, "e", p.id);
+  expect(h).toHaveLength(2);
+  expect(h[0]?.terreno).toBeNull();
+  expect(h[1]?.terreno?.id).toBe(terreno.id);
+  await expect(
+    s.vincularTerreno(
+      tenant,
+      "outra",
+      "intruso",
+      { projetoId: p.id, revisao: removido.revisao, justificativa: "Acesso cruzado" },
+      terreno,
+    ),
+  ).rejects.toThrow(/encontrado/);
+  await expect(s.historicoTerreno("00000000-0000-4000-8000-000000000002", "e", p.id)).rejects.toThrow(/encontrado/);
+});

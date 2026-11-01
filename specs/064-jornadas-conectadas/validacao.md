@@ -18,3 +18,6 @@ Fila derivada; não é novo motor de workflow. Documentos limitados aos100dossi�
 
 ## Publicação
 PR, CI, candidata e produção pendentes; preencher recibo externo após publicação. Nunca executar testes mutáveis contra produção.
+
+## Aceite de produção — fase 1, 01/11/2026
+Publicador confirmou 100% na revisão casanova-teste-hoje-a90df8a6, fonte a90df8a636b646cb19af8fdd41b39863257a3b06. Backup 1793546353167 concluído; reversão casanova-teste-analise-9a353b2a disponível. Domínio principal aprovado em quatro formatos, 15 módulos e contagens preservados, zero gravações de negócio nos ensaios. Recibo em entregas/jornadas-conectadas-20261101/fase1-publicacao-codex/relatorio-validacao.txt no workspace; manifesto SHA256 16c5d63a0b349ef3160ff509bcf9e9c95e6ebf04fc5b276be16cb0d452610959. PR94 aguarda merge humano; nenhuma aprovação/merge pelo autor.

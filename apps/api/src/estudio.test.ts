@@ -253,6 +253,46 @@ describe("estúdio — isolamento, versões e montagem", () => {
       ).statusCode,
     ).toBe(409);
   });
+  it.each([
+    ["outra empresa", false, 200],
+    ["mesma empresa", true, 409],
+  ] as const)("reserva exportação sem compartilhar bloqueio com %s", async (_nome, mesmaEmpresa, status) => {
+    const { req, criar, importar, registros } = await montar(),
+      p = await importar(await criar()),
+      empresaId = mesmaEmpresa ? site.empresaId : randomUUID(),
+      outro: Projeto = {
+        ...p,
+        id: randomUUID(),
+        empresaId,
+        render: {
+          id: randomUUID(),
+          estado: "renderizando",
+          iniciadoEm: new Date().toISOString(),
+          revisao: p.revisao,
+          formato: p.formato,
+          legendas: "",
+        },
+      };
+    await registros.transacao(site.tenantId, (tx) =>
+      tx.salvar("imobiliaria.estudio.projeto", outro.id, empresaId, outro),
+    );
+    if (!mesmaEmpresa) expect((await req(`/projetos/${outro.id}`)).statusCode).toBe(404);
+    expect((await req(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao })).statusCode).toBe(status);
+  });
+  it.each([
+    ["outra empresa", false, 0, 200],
+    ["mesma empresa", true, 0, 429],
+    ["mesma empresa fora da janela diária", true, 2 * 86400000, 200],
+  ] as const)("limita exportações diárias somente da %s", async (_nome, mesmaEmpresa, idade, status) => {
+    const { req, criar, importar, registros } = await montar(),
+      p = await importar(await criar()),
+      empresaId = mesmaEmpresa ? site.empresaId : randomUUID();
+    await registros.transacao(site.tenantId, async (tx) => {
+      for (let n = 0; n < 30; n++)
+        await tx.salvar("imobiliaria.estudio.render", randomUUID(), empresaId, { em: Date.now() - idade });
+    });
+    expect((await req(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao })).statusCode).toBe(status);
+  });
   it("monta exportação em partes ordenadas, tolera repetição idêntica e recusa troca de conteúdo", async () => {
     const { req, criar, importar, headers } = await montar();
     const p = await importar(await criar());

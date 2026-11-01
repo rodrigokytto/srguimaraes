@@ -4,6 +4,7 @@ import TelaGrafo from "./TelaGrafo";
 
 type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
 const categorias = {
+  terreno: { nome: "Terrenos do acervo", cor: "#53823C" },
   cartorio: { nome: "Cartórios", cor: "#785B35" },
   projeto_privado: { nome: "Projetos privados", cor: "#168B88" },
   documento_projeto: { nome: "Documentos de projetos", cor: "#64748B" },
@@ -33,7 +34,7 @@ export default function GrafoConstrutora({ dados }: { dados: Dados["grafo"] }) {
     }
     return {
       nos: dados.nos.map((n) => ({ ...n, peso: Math.min(7, 3 + (graus.get(n.id) ?? 0)) })),
-      arestas: dados.arestas.map((a) => ({ de: a.origem, para: a.destino, tipo: a.relacao })),
+      arestas: dados.arestas.map((a) => ({ de: a.origem, para: a.destino, tipo: a.relacao, evidencia: a.evidencia })),
     };
   }, [dados]);
   const ativo = selecionado && dados.nos.some((n) => n.id === selecionado && visiveis.has(n.tipo)) ? selecionado : null;
@@ -45,13 +46,17 @@ export default function GrafoConstrutora({ dados }: { dados: Dados["grafo"] }) {
         {[
           { nome: "Visão completa", tipos: Object.keys(categorias) },
           { nome: "Cartórios e território", tipos: ["cidade", "cartorio"] },
-          { nome: "Território e empresas", tipos: ["cidade", "construtora", "empreendimento", "obra", "bairro"] },
+          {
+            nome: "Território e empresas",
+            tipos: ["cidade", "terreno", "construtora", "empreendimento", "obra", "bairro"],
+          },
           { nome: "Situação e evidências", tipos: ["empreendimento", "obra", "situacao", "fonte"] },
           {
             nome: "Projetos privados e documentos",
             tipos: [
               "cidade",
               "projeto_privado",
+              "terreno",
               "documento_projeto",
               "custo_projeto",
               "construtora",

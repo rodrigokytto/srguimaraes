@@ -1,7 +1,8 @@
 import { cartoriosRegionais } from "./cartorios-regionais.ts";
+import { chaveLigacao, type EvidenciaLigacao, evidenciarLigacoes } from "./evidencias-grafo.ts";
 import { contextoVerificado, fontesEstrategicas } from "./fontes-estrategicas.ts";
 import type { resumirOperacao } from "./operacao-inteligencia.ts";
-import type { ProjetoPrivado } from "./projetos-privados.ts";
+import type { ProjetoPrivado, TerrenoProjeto } from "./projetos-privados.ts";
 import type { projetarSinais } from "./sinais-publicos.ts";
 
 type No = {
@@ -14,6 +15,8 @@ type No = {
 };
 type Entrada = {
   projetosPrivados?: ProjetoPrivado[];
+  terrenos?: TerrenoProjeto[];
+  terrenosVinculadosAtuais?: TerrenoProjeto[];
   operacao?: ReturnType<typeof resumirOperacao>;
   sinais?: ReturnType<typeof projetarSinais>;
   cidades: readonly string[];
@@ -130,6 +133,76 @@ export function enriquecerInteligencia(d: Entrada) {
       ];
     }),
   );
+  const evidenciasLigacoes = new Map<string, EvidenciaLigacao>();
+  const evidencia = (parcial: Partial<EvidenciaLigacao>): EvidenciaLigacao => ({
+    estado: "observada",
+    motivo: "Relação declarada no cadastro ou na fonte; verificar antes de decidir.",
+    fonte: null,
+    url: null,
+    referencia: null,
+    atualizadoEm: null,
+    coletadoEm: null,
+    ...parcial,
+  });
+  for (const e of d.empreendimentos)
+    evidenciasLigacoes.set(
+      `externo:${e.id}`,
+      evidencia({
+        fonte: e.origem,
+        url: e.url,
+        coletadoEm: d.cobertura.coletadoEm,
+        motivo: "A fonte atribui os dados a este empreendimento; não comprova execução ou entrega.",
+      }),
+    );
+  for (const o of d.obras)
+    evidenciasLigacoes.set(
+      `obra:${o.id}`,
+      evidencia({
+        fonte: "Cadastro de obras da empresa",
+        url: o.link,
+        motivo: "Relação registrada no cadastro da obra; data de atualização não disponibilizada nesta projeção.",
+      }),
+    );
+  for (const p of d.projetosPrivados ?? []) {
+    evidenciasLigacoes.set(
+      `projeto_privado:${p.id}`,
+      evidencia({
+        fonte: "Cadastro de projeto privado",
+        url: p.fonteUrl,
+        referencia: p.referencia,
+        atualizadoEm: p.atualizadoEm,
+        motivo: "Relação declarada no projeto; não comprova aprovação, propriedade ou licença.",
+      }),
+    );
+    for (const doc of p.documentos)
+      evidenciasLigacoes.set(
+        `documento_projeto:${doc.id}`,
+        evidencia({
+          estado: doc.conferido ? "conferida" : "nao_conferida",
+          fonte: "Referência documental do projeto",
+          url: doc.url,
+          referencia: doc.referencia,
+          atualizadoEm: doc.registradoEm,
+          motivo: doc.conferido
+            ? "Referência conferida pela equipe; não equivale a aprovação legal."
+            : "Documento vinculado ao projeto, ainda sem conferência da equipe.",
+        }),
+      );
+    for (const custo of p.custos)
+      evidenciasLigacoes.set(
+        `custo_projeto:${custo.id}`,
+        evidencia({
+          estado: custo.confirmado ? "conferida" : "nao_conferida",
+          fonte: "Custo vinculado a documento do projeto",
+          url: p.documentos.find((doc) => doc.id === custo.documentoId)?.url ?? null,
+          referencia: custo.referencia,
+          atualizadoEm: custo.registradoEm,
+          motivo: custo.confirmado
+            ? "Custo confirmado pela equipe com documento conferido; não gera lançamento financeiro."
+            : "Custo declarado com referência documental; conferência pendente.",
+        }),
+      );
+  }
   const arestas = [...d.grafo.arestas];
   let limitado = d.grafo.limitado;
   const ligar = (origem: string, n: No, relacao: string) => {
@@ -294,6 +367,25 @@ export function enriquecerInteligencia(d: Entrada) {
     }
     return id;
   };
+  const vinculosExplicitos = new Map<string, EvidenciaLigacao>();
+  const terrenoNo = (t: TerrenoProjeto, atual: boolean): No => ({
+    id: `terreno:${t.site}:${t.id}`,
+    rotulo: `${t.codigo} · ${t.titulo}`,
+    tipo: "terreno",
+    link: atual ? `/imovel/${encodeURIComponent(t.slug)}` : null,
+    detalhe: atual
+      ? "Terreno na projeção pública atual do acervo. Preço pedido não é avaliação nem confirma disponibilidade."
+      : "Referência histórica preservada no vínculo; cadastro atual não conferido nesta consulta. Preço e área são os registrados no vínculo; não confirmam disponibilidade.",
+    campos: [
+      { nome: "Município / bairro", valor: `${t.cidade} / ${t.bairro || "Não informado"}` },
+      { nome: "Área do terreno (m²)", valor: numero(t.areaTerreno ?? null) },
+      {
+        nome: atual ? "Preço pedido de venda" : "Preço pedido registrado no vínculo",
+        valor: dinheiro(t.precoVenda ?? null),
+      },
+      { nome: "Atualização do cadastro", valor: t.atualizadoEm ?? "Não informada" },
+    ],
+  });
   for (const c of cartoriosRegionais.filter((c) =>
     cidades.some((cidade) => normalizar(cidade) === normalizar(c.municipio)),
   )) {
@@ -369,6 +461,25 @@ export function enriquecerInteligencia(d: Entrada) {
     ligar(id, { id: `etapa_privada:${normalizar(p.etapa)}`, rotulo: p.etapa, tipo: "situacao" }, "etapa declarada");
     if (p.obraId && nos.has(`obra:${p.obraId}`))
       ligar(id, nos.get(`obra:${p.obraId}`)!, "vínculo validado com obra própria");
+    const v = p.terrenoVinculo;
+    if (v?.terreno) {
+      const atual = [...(d.terrenosVinculadosAtuais ?? []), ...(d.terrenos ?? [])].find(
+          (t) => t.id === v.terreno?.id && t.site === v.terreno.site,
+        ),
+        t = atual ?? v.terreno;
+      const no = terrenoNo(t, !!atual),
+        relacao = "terreno vinculado pela equipe";
+      ligar(id, no, relacao);
+      vinculosExplicitos.set(
+        chaveLigacao({ origem: id, destino: no.id, relacao }),
+        evidencia({
+          fonte: "Vínculo registrado pela equipe",
+          referencia: `Revisão ${v.revisao}`,
+          atualizadoEm: v.em,
+          motivo: `${v.justificativa}. Declaração da equipe; não comprova propriedade ou aprovação legal.`,
+        }),
+      );
+    }
     for (const doc of p.documentos)
       ligar(
         id,
@@ -537,6 +648,18 @@ export function enriquecerInteligencia(d: Entrada) {
         "referência estadual de custo",
       );
   }
+  for (const t of d.terrenos ?? []) {
+    const n = terrenoNo(t, true);
+    ligar(garantirCidade(t.cidade), n, "terreno publicado no município");
+    evidenciasLigacoes.set(
+      n.id,
+      evidencia({
+        fonte: "Projeção pública do acervo imobiliário",
+        atualizadoEm: t.atualizadoEm,
+        motivo: "Município declarado no anúncio público; não confirma propriedade, compra ou disponibilidade.",
+      }),
+    );
+  }
   const fontesAtualizadas = fontesEstrategicas.map((f) => {
     const coleta = d.sinais?.fontes.find((x) => x.id === f.id);
     if (!coleta) return f;
@@ -566,6 +689,32 @@ export function enriquecerInteligencia(d: Entrada) {
     diagnosticos,
     fontesEstrategicas: fontesAtualizadas,
     contextoVerificado: evidencias,
-    grafo: { nos: [...nos.values()], arestas, limitado },
+    grafo: {
+      nos: [...nos.values()],
+      arestas: evidenciarLigacoes(
+        arestas,
+        new Map(
+          arestas.flatMap((a) => {
+            const explicita = vinculosExplicitos.get(chaveLigacao(a));
+            if (explicita) return [[chaveLigacao(a), explicita] as const];
+            const especifica =
+              a.relacao === "referência documental" ||
+              a.relacao === "referência de custo" ||
+              a.relacao === "evidência do custo";
+            const origem = evidenciasLigacoes.get(a.origem);
+            const destino = evidenciasLigacoes.get(a.destino);
+            const e = especifica
+              ? destino
+              : origem?.estado === "observada"
+                ? origem
+                : destino?.estado === "observada"
+                  ? destino
+                  : undefined;
+            return e ? [[chaveLigacao(a), { ...e, motivo: `${a.relacao}. ${e.motivo}` }] as const] : [];
+          }),
+        ),
+      ),
+      limitado,
+    },
   };
 }

@@ -476,14 +476,14 @@ export async function registrarEstudio(
       await config.registros.transacao(ctx.s.tenantId, async (tx) => {
         const p = await tx.obter<Projeto>(tipoRegistro, ctx.p.id, ctx.alvo.empresaId);
         if (!p || p.revisao !== revisao) throw new ErroEstudio(409, "Salve e reabra a versão atual antes de exportar.");
-        const todos = await tx.listar<Projeto>(tipoRegistro);
+        const todos = await tx.listar<Projeto>(tipoRegistro, ctx.alvo.empresaId);
         if (
           todos.some(
             (q) => q.render?.estado === "renderizando" && Date.parse(q.render.iniciadoEm) > Date.now() - 1200000,
           )
         )
           throw new ErroEstudio(409, "Há uma exportação em andamento. Aguarde antes de exportar outra versão.");
-        const hoje = (await tx.listar<{ em: number }>("imobiliaria.estudio.render")).filter(
+        const hoje = (await tx.listar<{ em: number }>("imobiliaria.estudio.render", ctx.alvo.empresaId)).filter(
           (r) => r.em > Date.now() - 86400000,
         );
         if (hoje.length >= 30) throw new ErroEstudio(429, "Limite diário de 30 exportações atingido.");

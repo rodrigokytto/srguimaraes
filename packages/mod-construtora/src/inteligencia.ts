@@ -1,7 +1,7 @@
 import { construirAcompanhamento } from "./acompanhamento-inteligencia.ts";
 import { enriquecerInteligencia } from "./inteligencia-estrategica.ts";
 import type { resumirOperacao } from "./operacao-inteligencia.ts";
-import type { ProjetoPrivado } from "./projetos-privados.ts";
+import type { ProjetoPrivado, TerrenoProjeto } from "./projetos-privados.ts";
 import { projetarSinais, type SinaisPublicos } from "./sinais-publicos.ts";
 import type { Obra, StatusObra } from "./tipos.ts";
 
@@ -75,6 +75,7 @@ function linkPublico(url: string | null): string | null {
 export function construirInteligencia(c: {
   obras: ObraInteligencia[];
   projetosPrivados?: ProjetoPrivado[];
+  terrenos?: TerrenoProjeto[];
   operacao?: ReturnType<typeof resumirOperacao>;
   mercado: MercadoConstrutora | null;
   cidade?: string;
@@ -212,8 +213,14 @@ export function construirInteligencia(c: {
         link: "/plataforma/construtora/inteligencia",
       });
   }
+  const projetosNoRecorte = (c.projetosPrivados ?? []).filter((p) => pertence(p.cidade));
+  const vinculosAtuais = (c.terrenos ?? []).filter((t) =>
+    projetosNoRecorte.some((p) => p.terrenoVinculo?.terreno?.id === t.id && p.terrenoVinculo.terreno.site === t.site),
+  );
   const resultado = {
-    projetosPrivados: (c.projetosPrivados ?? []).filter((p) => pertence(p.cidade)),
+    terrenos: (c.terrenos ?? []).filter((t) => pertence(t.cidade)),
+    projetosPrivados: projetosNoRecorte,
+    terrenosVinculadosAtuais: vinculosAtuais,
     operacao: (c.operacao ?? []).filter((o) => obras.some((obra) => obra.id === o.obraId)),
     atualizadoEm: c.agora.toISOString(),
     cidades: CIDADES_INTELIGENCIA,

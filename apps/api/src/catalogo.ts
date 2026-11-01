@@ -740,6 +740,24 @@ export const otica = criarModuloOtica({
  * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
 export const construtora = criarModuloConstrutora({
+  terrenos: async (ctx, chave) => {
+    const site = await imobiliaria.repositorio.resolverSite(chave);
+    if (!site || site.tenantId !== ctx.tenantId) return [];
+    return (await imobiliaria.repositorio.listarImoveis(ctx.tenantId, site.empresaId, ["publicado", "reservado"]))
+      .filter((i) => i.tipo === "terreno")
+      .map((i) => ({
+        id: i.id,
+        site: site.chave,
+        codigo: i.codigo,
+        titulo: i.titulo,
+        cidade: i.cidade,
+        bairro: i.bairro,
+        slug: i.slug,
+        areaTerreno: i.areaTerreno && i.areaTerreno > 0 ? i.areaTerreno : null,
+        precoVenda: i.precoVenda && i.precoVenda > 0 ? i.precoVenda : null,
+        atualizadoEm: i.atualizadoEm?.toISOString() ?? null,
+      }));
+  },
   analisarCompras:
     temIA && process.env.IA_GUARDA_URL && process.env.IA_COMPRAS_HOMOLOGADA === "1"
       ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "copiloto", prompt })

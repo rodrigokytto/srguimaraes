@@ -16,7 +16,22 @@ export type NoInterativo = {
   link?: string | null;
 };
 type Tipo = string;
-type DadosGrafo = { nos: NoInterativo[]; arestas: { de: string; para: string; tipo: string }[] };
+type Evidencia = {
+  estado: "conferida" | "observada" | "sugerida" | "nao_conferida";
+  motivo: string;
+  fonte: string | null;
+  url: string | null;
+  referencia: string | null;
+  atualizadoEm: string | null;
+  coletadoEm: string | null;
+};
+const estadosEvidencia = {
+  conferida: "Conferida pela equipe",
+  observada: "Declarada na origem",
+  sugerida: "Sugestão — revisar",
+  nao_conferida: "Sem conferência",
+};
+type DadosGrafo = { nos: NoInterativo[]; arestas: { de: string; para: string; tipo: string; evidencia?: Evidencia }[] };
 export default function TelaGrafo(props: {
   dados: DadosGrafo;
   categorias: Record<string, { nome: string; cor: string }>;
@@ -29,6 +44,7 @@ export default function TelaGrafo(props: {
   const caixa = useRef<HTMLDivElement>(null);
   const [cheia, setCheia] = useState(false);
   const [falha, setFalha] = useState(false);
+  const [pergunta, setPergunta] = useState("todas");
   const sigma = useRef<Sigma | null>(null);
   const estado = useRef({
     selecionado: props.selecionado,
@@ -52,7 +68,12 @@ export default function TelaGrafo(props: {
     }
     for (const a of props.dados.arestas)
       if (g.hasNode(a.de) && g.hasNode(a.para) && !g.hasEdge(a.de, a.para) && a.de !== a.para)
-        g.addEdge(a.de, a.para, { tipo: a.tipo, size: 0.6, color: "#C9CFC6" });
+        g.addEdge(a.de, a.para, {
+          tipo: a.tipo,
+          sugerida: a.evidencia?.estado === "sugerida",
+          size: a.evidencia?.estado === "sugerida" ? 1.2 : 0.6,
+          color: a.evidencia?.estado === "sugerida" ? "#A86600" : "#C9CFC6",
+        });
     circular.assign(g);
     forceAtlas2.assign(g, {
       iterations: 260,
@@ -102,7 +123,8 @@ export default function TelaGrafo(props: {
           if (!e.visiveis.has(grafo.getNodeAttribute(a, "tipo")) || !e.visiveis.has(grafo.getNodeAttribute(b, "tipo")))
             return { ...attr, hidden: true };
           if (e.selecionado && a !== e.selecionado && b !== e.selecionado) return { ...attr, hidden: true };
-          if (e.selecionado) return { ...attr, color: "#0E6B57", size: 1.4 };
+          if (e.selecionado)
+            return { ...attr, color: attr.sugerida ? "#A86600" : "#0E6B57", size: attr.sugerida ? 2.2 : 1.4 };
           return attr;
         },
       });
@@ -160,10 +182,23 @@ export default function TelaGrafo(props: {
   const ligacoes = sel
     ? props.dados.arestas
         .filter((a) => a.de === sel.id || a.para === sel.id)
-        .map((a) => ({ tipo: a.tipo, outro: porId.get(a.de === sel.id ? a.para : a.de)!, saida: a.de === sel.id }))
+        .map((a) => ({
+          evidencia: a.evidencia,
+          tipo: a.tipo,
+          outro: porId.get(a.de === sel.id ? a.para : a.de)!,
+          saida: a.de === sel.id,
+        }))
         .filter((x) => x.outro)
     : [];
 
+  const ligacoesExibidas = ligacoes.filter(
+    (l) =>
+      pergunta === "todas" ||
+      (pergunta === "pendentes"
+        ? l.evidencia?.estado === "nao_conferida" || l.evidencia?.estado === "sugerida"
+        : l.outro.tipo === "documento_projeto"),
+  );
+  const temEvidencias = props.dados.arestas.some((a) => a.evidencia);
   return (
     <div className={`plat-grafo ${cheia ? "cheia" : ""}`}>
       <div className="plat-grafo-tela">
@@ -256,12 +291,36 @@ export default function TelaGrafo(props: {
               ))}
             <div>
               <h3>{ligacoes.length} ligações</h3>
+              {temEvidencias && (
+                <label>
+                  O que deseja verificar?
+                  <select value={pergunta} onChange={(e) => setPergunta(e.target.value)}>
+                    <option value="todas">Todas as relações</option>
+                    <option value="pendentes">Quais ligações precisam de conferência?</option>
+                    <option value="documentos">Quais documentos estão ligados diretamente?</option>
+                  </select>
+                </label>
+              )}
+              <p>
+                {ligacoesExibidas.length} de {ligacoes.length} relações neste filtro. A lista contém todas as relações
+                do nó disponíveis nesta projeção.
+              </p>
+              {pergunta !== "todas" && !ligacoesExibidas.length && (
+                <p>
+                  Nenhuma relação encontrada neste filtro; isso não comprova ausência de documentos ou pendências fora
+                  da projeção.
+                </p>
+              )}
               <ul
                 className="plat-linhas"
                 style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 420, overflow: "auto" }}
               >
-                {ligacoes.slice(0, 80).map((l) => (
-                  <li key={`${l.outro.id}-${l.tipo}-${l.saida}`} className="plat-linha" style={{ padding: "6px 0" }}>
+                {ligacoesExibidas.map((l) => (
+                  <li
+                    key={`${l.outro.id}-${l.tipo}-${l.saida}`}
+                    className="plat-linha"
+                    style={{ padding: "10px 0", display: "block" }}
+                  >
                     <button type="button" className="plat-link" onClick={() => props.aoSelecionar(l.outro.id)}>
                       <span
                         style={{
@@ -275,7 +334,48 @@ export default function TelaGrafo(props: {
                       />
                       {l.outro.rotulo}
                     </button>
-                    <small style={{ color: "var(--p-texto3)", marginLeft: "auto" }}>{l.tipo}</small>
+                    <p style={{ color: "var(--p-texto3)", margin: "4px 0" }}>{l.tipo}</p>
+                    {l.evidencia && (
+                      <details>
+                        <summary
+                          style={{
+                            minHeight: 44,
+                            cursor: "pointer",
+                            borderLeft: l.evidencia.estado === "sugerida" ? "4px dashed #A86600" : "4px solid #64748B",
+                            paddingLeft: 8,
+                          }}
+                        >
+                          {estadosEvidencia[l.evidencia.estado]} · Ver evidências
+                        </summary>
+                        <p>{l.evidencia.motivo}</p>
+                        <dl className="ict-detalhes">
+                          <div>
+                            <dt>Origem</dt>
+                            <dd>{l.evidencia.fonte ?? "Não disponibilizada para esta ligação"}</dd>
+                          </div>
+                          <div>
+                            <dt>Referência</dt>
+                            <dd>{l.evidencia.referencia ?? "Não informada"}</dd>
+                          </div>
+                          <div>
+                            <dt>Atualização do registro</dt>
+                            <dd>{l.evidencia.atualizadoEm ?? "Não informada"}</dd>
+                          </div>
+                          <div>
+                            <dt>Coleta da fonte</dt>
+                            <dd>{l.evidencia.coletadoEm ?? "Não informada"}</dd>
+                          </div>
+                        </dl>
+                        {l.evidencia.url &&
+                          (l.evidencia.url.startsWith("/") ? (
+                            <Link to={l.evidencia.url}>Abrir registro de origem</Link>
+                          ) : (
+                            <a href={l.evidencia.url} target="_blank" rel="noreferrer">
+                              Abrir fonte da ligação
+                            </a>
+                          ))}
+                      </details>
+                    )}
                   </li>
                 ))}
               </ul>
