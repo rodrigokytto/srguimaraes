@@ -4,6 +4,7 @@ import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CentralNegocios, CRITERIOS_FRENTE } from "./negocios.ts";
+import { SelecoesPrivadas } from "./selecoes.ts";
 
 const T = "00000000-0000-4000-8000-000000000301",
   OUTRO = "00000000-0000-4000-8000-000000000302",
@@ -28,6 +29,32 @@ describe.skipIf(!process.env.TESTES_NEGOCIOS_POSTGRES_URL)("Negócios persistent
   afterAll(async () => {
     await restrita?.pool.end();
     await admin?.pool.end();
+  });
+  it("persiste motivo da seleção e rejeita resposta concorrente e outro tenant", async () => {
+    const selecoes = new SelecoesPrivadas(new RegistrosPostgres(restrita.banco, "crm"));
+    const id = randomUUID(),
+      pedidoId = randomUUID(),
+      imovel = randomUUID(),
+      segredo = "f".repeat(64);
+    await selecoes.criar(T, E, U, { id, pedidoId, imovelIds: [imovel], segredo });
+    const outra = conectar(urlRestrita);
+    try {
+      const segunda = new SelecoesPrivadas(new RegistrosPostgres(outra.banco, "crm"));
+      const resultados = await Promise.allSettled([
+        selecoes.responder(T, E, id, segredo, imovel, "recusado", 1, "Bairro diferente do desejado"),
+        segunda.responder(T, E, id, segredo, imovel, "recusado", 1, "Área menor que a desejada"),
+      ]);
+      expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(resultados.filter((r) => r.status === "rejected")).toHaveLength(1);
+      const salvo = await segunda.abrir(T, E, id, segredo);
+      expect(salvo.versao).toBe(2);
+      expect(salvo.detalhesRespostas[imovel]?.motivo).toBeTruthy();
+      expect((await segunda.listar(T, E, pedidoId))[0]?.detalhesRespostas).toEqual(salvo.detalhesRespostas);
+      await expect(segunda.abrir(OUTRO, E, id, segredo)).rejects.toThrow();
+      await expect(segunda.abrir(T, U, id, segredo)).rejects.toThrow();
+    } finally {
+      await outra.pool.end();
+    }
   });
   it("reabre livro financeiro, serializa concorrência e bloqueia outro tenant/empresa", async () => {
     const agora = () => new Date("2026-10-26T15:00:00Z"),

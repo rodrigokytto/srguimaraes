@@ -801,6 +801,13 @@ export const moduloCrm = criarModuloCrm({
           precoAluguel: i.precoAluguel,
           foto: i.fotos[0]?.url,
           status: i.status as "publicado" | "reservado",
+          cidade: i.cidade,
+          finalidades: i.finalidades,
+          areaConstruida: i.areaConstruida,
+          areaTerreno: i.areaTerreno,
+          valorCondominio: i.valorCondominio,
+          iptuAnual: i.iptuAnual,
+          atualizadoEm: i.atualizadoEm,
         }));
     },
   },

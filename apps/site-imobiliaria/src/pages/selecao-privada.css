@@ -31,3 +31,64 @@
   gap: 12px;
   min-height: 44px;
 }
+.selecao-comparacao {
+  margin: 24px 0;
+  padding: 16px;
+  border: 1px solid #cdd7d0;
+  border-radius: 12px;
+  min-width: 0;
+}
+.selecao-comparacao-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+}
+.selecao-comparacao-grade article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.selecao-comparacao dl > div {
+  padding: 10px 0;
+  border-bottom: 1px solid #cdd7d0;
+}
+.selecao-comparacao dt {
+  font-weight: 600;
+}
+.selecao-comparacao dd {
+  margin: 6px 0 0;
+}
+.selecao-comparacao-rolagem {
+  overflow: auto;
+  max-width: 100%;
+  margin-top: 16px;
+}
+.selecao-comparacao table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.selecao-comparacao th,
+.selecao-comparacao td {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px;
+  border: 1px solid #cdd7d0;
+  min-width: 170px;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.selecao-comparacao button,
+.selecao-recusa button {
+  min-height: 44px;
+  margin: 8px 8px 8px 0;
+}
+.selecao-recusa textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  margin-top: 8px;
+}
+.selecao-privada-item :focus-visible,
+.selecao-comparacao :focus-visible {
+  outline: 3px solid #194e3e;
+  outline-offset: 3px;
+}

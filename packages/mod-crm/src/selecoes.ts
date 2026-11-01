@@ -21,6 +21,7 @@ interface Selecao {
   versao: number;
   alertasAtivos?: boolean;
   respostas: Record<string, RespostaSelecao>;
+  detalhesRespostas?: Record<string, { motivo: string | null; em: string }>;
   criadaPor: string;
   criadaEm: string;
 }
@@ -84,6 +85,7 @@ export class SelecoesPrivadas {
       expiraEm: s.expiraEm,
       versao: s.versao,
       respostas: s.respostas,
+      detalhesRespostas: s.detalhesRespostas ?? {},
       alertasAtivos: !s.revogadaEm && Date.parse(s.expiraEm) > this.agora().getTime() && !!s.alertasAtivos,
     };
   }
@@ -100,14 +102,24 @@ export class SelecoesPrivadas {
     imovelId: string,
     resposta: RespostaSelecao,
     versao: number,
+    motivo?: string,
   ) {
     z.enum(["favorito", "recusado", "pedir_visita", "sem_decisao"]).parse(resposta);
+    const textoInformado = z.string().trim().max(500).optional().parse(motivo) || null;
+    if (textoInformado && resposta !== "recusado") throw Error("O motivo pertence à resposta Não atende.");
     return this.repo.transacao(t, async (tx) => {
       const s = this.validar(await tx.obter<Selecao>("selecao_privada", id, e), segredo);
       if (!s.imovelIds.includes(imovelId)) throw Error("Imóvel fora desta seleção.");
-      if (s.respostas[imovelId] === resposta) return this.publico(s);
+      const texto =
+        resposta === "recusado" && motivo === undefined
+          ? (s.detalhesRespostas?.[imovelId]?.motivo ?? null)
+          : textoInformado;
+      if (s.respostas[imovelId] === resposta && (s.detalhesRespostas?.[imovelId]?.motivo ?? null) === texto)
+        return this.publico(s);
       if (s.versao !== versao) throw Error("Seleção atualizada; recarregue antes de responder.");
       s.respostas[imovelId] = resposta;
+      s.detalhesRespostas ??= {};
+      s.detalhesRespostas[imovelId] = { motivo: texto, em: this.agora().toISOString() };
       s.versao++;
       await tx.salvar("selecao_privada", id, e, s);
       await tx.salvar("auditoria_selecao", randomUUID(), e, {

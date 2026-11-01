@@ -89,6 +89,10 @@ export function SelecoesPedido({ pedidoId }: { pedidoId: string }) {
               <li key={id}>
                 {acervo.dados?.find((i) => i.id === id)?.codigo ?? "Imóvel indisponível"}:{" "}
                 {resposta.replaceAll("_", " ")}
+                {s.detalhesRespostas?.[id]?.motivo && <p>Motivo: {s.detalhesRespostas?.[id]?.motivo}</p>}
+                {s.detalhesRespostas?.[id]?.em && (
+                  <small>Resposta em {new Date(s.detalhesRespostas?.[id]?.em ?? "").toLocaleString("pt-BR")}</small>
+                )}
               </li>
             ))}
           </ul>

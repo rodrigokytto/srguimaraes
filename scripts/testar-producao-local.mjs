@@ -38,6 +38,14 @@ try {
   rodar("pnpm", ["--filter", "@plataforma/api", "exec", "vitest", "run", "src/producao.integracao.test.ts"], {
     POSTGRES_TESTE_URL: url,
   });
+  // Banco separado: o ensaio do CRM cria suas próprias políticas e papéis restritos.
+  const bancoCrm = `${banco}_crm`,
+    urlCrm = new URL(url);
+  urlCrm.pathname = `/${bancoCrm}`;
+  pg("createdb", ["-h", socket, "-p", "54582", "-U", "postgres", bancoCrm]);
+  rodar("pnpm", ["--filter", "@plataforma/mod-crm", "exec", "vitest", "run", "src/negocios-postgres.test.ts"], {
+    TESTES_NEGOCIOS_POSTGRES_URL: urlCrm.toString(),
+  });
   // Executa as mesmas duas compilações sem depender do encerramento do daemon do monorepo.
   rodar("pnpm", ["--filter", "@plataforma/api", "build"]);
   rodar("pnpm", ["--filter", "@plataforma/site-imobiliaria", "build"]);

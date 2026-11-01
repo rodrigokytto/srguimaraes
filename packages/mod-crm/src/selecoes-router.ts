@@ -15,6 +15,13 @@ export interface ItemSelecaoPublico {
   precoAluguel?: number;
   foto?: string;
   status?: "publicado" | "reservado";
+  cidade?: string;
+  finalidades?: string[];
+  areaConstruida?: number | null;
+  areaTerreno?: number | null;
+  valorCondominio?: number | null;
+  iptuAnual?: number | null;
+  atualizadoEm?: Date | string;
 }
 export interface ConfigSelecoes {
   resolverSite: (site: string) => Promise<{ tenantId: string; empresaId: string } | null>;
@@ -112,6 +119,7 @@ export function criarRotasSelecoes(
           imovelId: z.string().uuid(),
           resposta: z.enum(["favorito", "recusado", "pedir_visita", "sem_decisao"]),
           versao: z.number().int().positive(),
+          motivo: z.string().trim().max(500).optional(),
         }),
       )
       .mutation(async ({ input }) => {
@@ -127,6 +135,7 @@ export function criarRotasSelecoes(
             input.imovelId,
             input.resposta,
             input.versao,
+            input.motivo,
           );
         } catch (e) {
           return erro(e);
