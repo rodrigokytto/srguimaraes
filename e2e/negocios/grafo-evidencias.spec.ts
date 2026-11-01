@@ -33,6 +33,19 @@ test("grafo: documento com evidência e navegação por teclado", async ({ page,
       conferido: false,
     },
   });
+  // Mais de 80 referências exercitam o antigo corte silencioso da lista.
+  for (let i = 2; i <= 81; i++)
+    await post("construtora.projetosPrivados.documento", {
+      projetoId: p.id,
+      documento: {
+        titulo: `Documento fictício ${i}`,
+        tipo: "memorial",
+        url: `https://example.com/memorial-${i}`,
+        versao: "1",
+        referencia: "2026-01-01",
+        conferido: false,
+      },
+    });
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), sessao);
   await page.goto("/plataforma/construtora/inteligencia");
   await page.getByRole("button", { name: "Grafo da construtora", exact: true }).click();
@@ -48,5 +61,9 @@ test("grafo: documento com evidência e navegação por teclado", async ({ page,
     "href",
     "https://example.com/memorial",
   );
+  await seletor.selectOption(`projeto_privado:${p.id}`);
+  await painel.getByRole("combobox", { name: "O que deseja verificar?" }).selectOption("documentos");
+  await expect(painel.locator("ul.plat-linhas > li")).toHaveCount(81);
+  await expect(painel.getByRole("button", { name: "Documento fictício 81", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });
