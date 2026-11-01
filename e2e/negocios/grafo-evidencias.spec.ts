@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
-test("grafo: documento com evidência e navegação por teclado", async ({ page, request, baseURL }) => {
+test("grafo: documento com evidência e navegação por teclado", async ({ page, request, baseURL }, info) => {
   if (!baseURL || new URL(baseURL).hostname !== "localhost") throw Error("Ensaio mutável somente local.");
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
@@ -14,7 +14,7 @@ test("grafo: documento com evidência e navegação por teclado", async ({ page,
     return (await r.json()).result.data;
   };
   const p = await post("construtora.projetosPrivados.salvar", {
-    nome: "Projeto fictício grafo",
+    nome: `Projeto fictício grafo ${info.project.name} ${crypto.randomUUID()}`,
     cidade: "Tangará da Serra",
     empresaFonte: "Empresa fictícia",
     origem: "proprio",
@@ -46,10 +46,43 @@ test("grafo: documento com evidência e navegação por teclado", async ({ page,
         conferido: false,
       },
     });
+  const { imovel: terreno } = await post("imobiliaria.admin.imoveis.salvar", {
+    site: "casanova",
+    dados: {
+      tipo: "terreno",
+      finalidades: ["venda"],
+      titulo: "Terreno fictício estudo do projeto",
+      descricao: "Terreno inteiramente fictício para testar vínculo explícito ao projeto, sem dados de cliente real.",
+      bairro: "Centro",
+      cidade: "Tangará da Serra",
+      uf: "MT",
+      areaTerreno: 300,
+      precoVenda: 150000,
+      fotos: [{ url: "https://example.com/terreno-ficticio.jpg", ordem: 0 }],
+    },
+  });
+  await post("imobiliaria.admin.imoveis.alterarStatus", { site: "casanova", id: terreno.id, status: "publicado" });
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), sessao);
   await page.goto("/plataforma/construtora/inteligencia");
+  const vinculo = page.getByRole("region", { name: `Terreno do projeto ${p.nome}`, exact: true });
+  await vinculo.getByRole("combobox", { name: "Terreno do acervo público", exact: true }).selectOption(terreno.id);
+  await vinculo
+    .getByRole("textbox", { name: "Justificativa do vínculo ou remoção", exact: true })
+    .fill("Estudo documental do terreno fictício");
+  await vinculo.getByRole("button", { name: "Registrar vínculo do terreno", exact: true }).click();
+  await expect(vinculo).toContainText("Estudo documental do terreno fictício");
+  await vinculo.getByRole("button", { name: "Consultar histórico do vínculo", exact: true }).click();
+  await expect(vinculo).toContainText("1 alterações registradas.");
   await page.getByRole("button", { name: "Grafo da construtora", exact: true }).click();
   const seletor = page.getByRole("combobox", { name: "Selecionar nó do grafo" });
+  await seletor.selectOption(`terreno:casanova:${terreno.id}`);
+  const terrenoPainel = page.locator(".plat-grafo-lado");
+  await terrenoPainel
+    .locator("li")
+    .filter({ has: page.getByText("terreno vinculado pela equipe", { exact: true }) })
+    .locator("summary")
+    .press("Enter");
+  await expect(terrenoPainel).toContainText("não comprova propriedade ou aprovação legal");
   await seletor.selectOption(`documento_projeto:${d.documentos[0].id}`);
   await seletor.focus();
   await expect(seletor).toBeFocused();

@@ -130,3 +130,84 @@ it("dossiês privados protegem custos, validam vínculo e entram no grafo sem co
     admin.projetosPrivados.salvar({ ...entrada, id: observado.id, revisao: observado.revisao }),
   ).resolves.toBeTruthy();
 });
+
+it("vínculo de terreno exige planejamento, projeção atual e revisão; não aceita campos privados", async () => {
+  const terreno = {
+    id: "00000000-0000-4000-8000-000000000010",
+    site: "casanova",
+    codigo: "T10",
+    titulo: "Terreno fictício",
+    cidade: "Tangará da Serra",
+    bairro: "Centro",
+    slug: "terreno-ficticio",
+    areaTerreno: 300,
+    precoVenda: 150000,
+    atualizadoEm: null,
+  };
+  const m = criarModuloConstrutora({
+    repositorio: new RegistrosMemoria(),
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async (t) => ({ id: t, nome: "Construtora" }),
+    terrenos: async (c, site) => (c.tenantId === A && site === "casanova" ? [terreno] : []),
+  });
+  const a = m.router.createCaller(ctx(A, ["*"]));
+  const p = await a.projetosPrivados.salvar({
+    nome: "Projeto fictício terreno",
+    cidade: terreno.cidade,
+    empresaFonte: "Fonte fictícia",
+    origem: "proprio",
+    etapa: "Estudo",
+    fonteUrl: "https://example.com/projeto",
+    referencia: "2026-01-01",
+  });
+  const entrada = {
+    site: "casanova",
+    projetoId: p.id,
+    revisao: p.revisao,
+    terrenoId: terreno.id,
+    justificativa: "Estudo explícito pela equipe",
+  };
+  await expect(m.router.createCaller(ctx(A)).projetosPrivados.vincularTerreno(entrada)).rejects.toThrow(
+    "construtora.planejar",
+  );
+  await expect(a.projetosPrivados.vincularTerreno({ ...entrada, site: "outro-site" })).rejects.toThrow(/projeção/);
+  const v = await a.projetosPrivados.vincularTerreno(entrada);
+  expect(v.terrenoVinculo?.terreno).toEqual(terreno);
+  const d = await a.inteligencia({ site: "casanova" });
+  expect(d.terrenos).toEqual([terreno]);
+  expect(d.grafo.nos.some((n) => n.id === `terreno:casanova:${terreno.id}`)).toBe(true);
+  expect(d.grafo.arestas.find((l) => l.relacao === "terreno vinculado pela equipe")?.evidencia).toMatchObject({
+    estado: "observada",
+    motivo: expect.stringContaining(entrada.justificativa),
+  });
+  await expect(a.projetosPrivados.vincularTerreno(entrada)).rejects.toThrow(/atualizado/);
+  const b = m.router.createCaller(ctx(B, ["*"]));
+  expect((await b.inteligencia({ site: "casanova" })).terrenos).toEqual([]);
+  await expect(b.projetosPrivados.historicoTerreno({ projetoId: p.id })).rejects.toThrow();
+  expect(JSON.stringify(d.terrenos)).not.toMatch(/proprietario|cpf|telefone|endereco/);
+});
+
+it("distingue projeção indisponível de acervo vazio sem apagar projetos", async () => {
+  const m = criarModuloConstrutora({
+    repositorio: new RegistrosMemoria(),
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async (t) => ({ id: t, nome: "Construtora" }),
+    terrenos: async () => {
+      throw Error("Fonte local indisponível");
+    },
+  });
+  const a = m.router.createCaller(ctx(A, ["*"]));
+  await a.projetosPrivados.salvar({
+    nome: "Projeto preservado",
+    cidade: "Tangará da Serra",
+    empresaFonte: "Fonte fictícia",
+    origem: "proprio",
+    etapa: "Estudo",
+    fonteUrl: "https://example.com/projeto",
+    referencia: "2026-01-01",
+  });
+  const d = await a.inteligencia({ site: "casanova" });
+  expect(d.terrenosEstado).toBe("indisponivel");
+  expect(d.terrenos).toEqual([]);
+  expect(d.projetosPrivados).toHaveLength(1);
+});

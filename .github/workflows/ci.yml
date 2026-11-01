@@ -90,6 +90,8 @@ jobs:
         run: pnpm e2e:hoje
       - name: Comparação privada e retorno ao atendimento
         run: pnpm e2e:comparacao
+      - name: Grafo, evidências e vínculo de terreno em quatro formatos
+        run: pnpm e2e:grafo-evidencias
       - name: Ponte CRM e dossiê em computador, celular e tablets
         run: pnpm e2e:dossie
       - name: Prospecção empresarial em computador, celular e tablets
@@ -107,6 +109,7 @@ jobs:
             playwright-report/
             test-results/hoje/
             test-results/comparacao/
+            test-results/grafo-evidencias/
             test-results/dossie/
             test-results-dispositivos/
           retention-days: 7

@@ -2,7 +2,7 @@ import { cartoriosRegionais } from "./cartorios-regionais.ts";
 import { chaveLigacao, type EvidenciaLigacao, evidenciarLigacoes } from "./evidencias-grafo.ts";
 import { contextoVerificado, fontesEstrategicas } from "./fontes-estrategicas.ts";
 import type { resumirOperacao } from "./operacao-inteligencia.ts";
-import type { ProjetoPrivado } from "./projetos-privados.ts";
+import type { ProjetoPrivado, TerrenoProjeto } from "./projetos-privados.ts";
 import type { projetarSinais } from "./sinais-publicos.ts";
 
 type No = {
@@ -15,6 +15,7 @@ type No = {
 };
 type Entrada = {
   projetosPrivados?: ProjetoPrivado[];
+  terrenos?: TerrenoProjeto[];
   operacao?: ReturnType<typeof resumirOperacao>;
   sinais?: ReturnType<typeof projetarSinais>;
   cidades: readonly string[];
@@ -365,6 +366,22 @@ export function enriquecerInteligencia(d: Entrada) {
     }
     return id;
   };
+  const vinculosExplicitos = new Map<string, EvidenciaLigacao>();
+  const terrenoNo = (t: TerrenoProjeto, atual: boolean): No => ({
+    id: `terreno:${t.site}:${t.id}`,
+    rotulo: `${t.codigo} · ${t.titulo}`,
+    tipo: "terreno",
+    link: atual ? `/imovel/${encodeURIComponent(t.slug)}` : null,
+    detalhe: atual
+      ? "Terreno na projeção pública atual do acervo. Preço pedido não é avaliação nem confirma disponibilidade."
+      : "Referência preservada no vínculo; imóvel fora da projeção pública atual. Consulte a equipe.",
+    campos: [
+      { nome: "Município / bairro", valor: `${t.cidade} / ${t.bairro || "Não informado"}` },
+      { nome: "Área do terreno (m²)", valor: numero(t.areaTerreno ?? null) },
+      { nome: "Preço pedido de venda", valor: dinheiro(t.precoVenda ?? null) },
+      { nome: "Atualização do cadastro", valor: t.atualizadoEm ?? "Não informada" },
+    ],
+  });
   for (const c of cartoriosRegionais.filter((c) =>
     cidades.some((cidade) => normalizar(cidade) === normalizar(c.municipio)),
   )) {
@@ -440,6 +457,23 @@ export function enriquecerInteligencia(d: Entrada) {
     ligar(id, { id: `etapa_privada:${normalizar(p.etapa)}`, rotulo: p.etapa, tipo: "situacao" }, "etapa declarada");
     if (p.obraId && nos.has(`obra:${p.obraId}`))
       ligar(id, nos.get(`obra:${p.obraId}`)!, "vínculo validado com obra própria");
+    const v = p.terrenoVinculo;
+    if (v?.terreno) {
+      const atual = d.terrenos?.find((t) => t.id === v.terreno?.id && t.site === v.terreno.site),
+        t = atual ?? v.terreno;
+      const no = terrenoNo(t, !!atual),
+        relacao = "terreno vinculado pela equipe";
+      ligar(id, no, relacao);
+      vinculosExplicitos.set(
+        chaveLigacao({ origem: id, destino: no.id, relacao }),
+        evidencia({
+          fonte: "Vínculo registrado pela equipe",
+          referencia: `Revisão ${v.revisao}`,
+          atualizadoEm: v.em,
+          motivo: `${v.justificativa}. Declaração da equipe; não comprova propriedade ou aprovação legal.`,
+        }),
+      );
+    }
     for (const doc of p.documentos)
       ligar(
         id,
@@ -608,6 +642,18 @@ export function enriquecerInteligencia(d: Entrada) {
         "referência estadual de custo",
       );
   }
+  for (const t of d.terrenos ?? []) {
+    const n = terrenoNo(t, true);
+    ligar(garantirCidade(t.cidade), n, "terreno publicado no município");
+    evidenciasLigacoes.set(
+      n.id,
+      evidencia({
+        fonte: "Projeção pública do acervo imobiliário",
+        atualizadoEm: t.atualizadoEm,
+        motivo: "Município declarado no anúncio público; não confirma propriedade, compra ou disponibilidade.",
+      }),
+    );
+  }
   const fontesAtualizadas = fontesEstrategicas.map((f) => {
     const coleta = d.sinais?.fontes.find((x) => x.id === f.id);
     if (!coleta) return f;
@@ -643,6 +689,8 @@ export function enriquecerInteligencia(d: Entrada) {
         arestas,
         new Map(
           arestas.flatMap((a) => {
+            const explicita = vinculosExplicitos.get(chaveLigacao(a));
+            if (explicita) return [[chaveLigacao(a), explicita] as const];
             const especifica =
               a.relacao === "referência documental" ||
               a.relacao === "referência de custo" ||

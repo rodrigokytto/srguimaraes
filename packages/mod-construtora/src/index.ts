@@ -19,7 +19,9 @@ import {
   entradaCustoProjeto,
   entradaDocumentoProjeto,
   entradaProjetoPrivado,
+  entradaVinculoTerreno,
   ProjetosPrivados,
+  type TerrenoProjeto,
   visaoProjeto,
 } from "./projetos-privados.ts";
 import { ServicoConstrutora } from "./servico.ts";
@@ -133,6 +135,7 @@ export interface ConfigConstrutora {
   exemplo?: boolean;
   /** Serviço declarado do radar, resolvido na composição da API; nenhuma leitura de outro schema. */
   mercado?: (ctx: ContextoPlataforma & { tenantId: string }, site: string) => Promise<MercadoConstrutora | null>;
+  terrenos?: (ctx: ContextoPlataforma & { tenantId: string }, site: string) => Promise<TerrenoProjeto[]>;
   agora?: () => Date;
 }
 
@@ -298,7 +301,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     input: z.infer<typeof entradaInteligencia>,
   ) {
     const e = await empresa(ctx.tenantId);
-    const [obras, fonte, operacao, projetosPrivados] = await Promise.all([
+    const [obras, fonte, operacao, projetosPrivados, terrenos] = await Promise.all([
       servico.listarObras(ctx.tenantId, e.id),
       config.mercado
         ? config.mercado(ctx, input.site).then(
@@ -308,11 +311,18 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         : Promise.resolve({ mercado: null, falhou: false }),
       podeCustos(ctx) ? servico.operacaoInteligencia(ctx.tenantId, e.id) : Promise.resolve([]),
       privados.listar(ctx.tenantId, e.id, podeCustos(ctx)),
+      config.terrenos
+        ? config.terrenos(ctx, input.site).then(
+            (itens) => ({ itens, estado: "disponivel" as const }),
+            () => ({ itens: [] as TerrenoProjeto[], estado: "indisponivel" as const }),
+          )
+        : Promise.resolve({ itens: [] as TerrenoProjeto[], estado: "nao_configurado" as const }),
     ]);
     return {
       ...construirInteligencia({
         obras,
         projetosPrivados,
+        terrenos: terrenos.itens,
         operacao,
         mercado: fonte.mercado,
         falhaMercado: fonte.falhou,
@@ -320,12 +330,43 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         periodo: input.periodo,
         agora: config.agora?.() ?? new Date(),
       }),
+      terrenosEstado: terrenos.estado,
       empresa: e,
       exemplo,
     };
   }
   const r = router({
     projetosPrivados: router({
+      historicoTerreno: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ projetoId: z.uuid() }).strict())
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => privados.historicoTerreno(ctx.tenantId, e.id, input.projetoId));
+        }),
+      vincularTerreno: procedimentoComPermissao("construtora.planejar")
+        .input(
+          entradaVinculoTerreno.extend({ site: z.string().min(2).max(120), terrenoId: z.uuid().nullable() }).strict(),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId),
+            { site, terrenoId, ...dados } = input;
+          let terreno: TerrenoProjeto | null = null;
+          if (terrenoId) {
+            if (!config.terrenos)
+              throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Projeção de terrenos não configurada." });
+            terreno = (await config.terrenos(ctx, site)).find((t) => t.id === terrenoId) ?? null;
+            if (!terreno)
+              throw new TRPCError({
+                code: "NOT_FOUND",
+                message: "Terreno fora da projeção autorizada atual. Atualize o acervo.",
+              });
+          }
+          return visaoProjeto(
+            await regra(() => privados.vincularTerreno(ctx.tenantId, e.id, autor(ctx), dados, terreno)),
+            podeCustos(ctx),
+          );
+        }),
+
       listar: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) =>
         privados.listar(ctx.tenantId, (await empresa(ctx.tenantId)).id, podeCustos(ctx)),
       ),

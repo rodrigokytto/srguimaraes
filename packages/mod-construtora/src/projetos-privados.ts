@@ -66,9 +66,40 @@ export const entradaCustoProjeto = z
   .strict();
 export type DocumentoProjeto = z.infer<typeof entradaDocumentoProjeto> & { id: string; registradoEm: string };
 export type CustoProjeto = z.infer<typeof entradaCustoProjeto> & { id: string; registradoEm: string };
+export const terrenoProjetoSchema = z
+  .object({
+    id: z.uuid(),
+    site: z.string().min(2).max(120),
+    codigo: z.string().min(1),
+    titulo: texto,
+    cidade: texto,
+    bairro: z.string().max(120),
+    slug: z.string().min(1).max(300),
+    areaTerreno: z.number().positive().nullish(),
+    precoVenda: z.number().nonnegative().nullish(),
+    atualizadoEm: z.string().datetime().nullable(),
+  })
+  .strict();
+export type TerrenoProjeto = z.infer<typeof terrenoProjetoSchema>;
+export const entradaVinculoTerreno = z
+  .object({
+    projetoId: z.uuid(),
+    revisao: z.number().int().positive(),
+    justificativa: z.string().trim().min(10).max(1000),
+  })
+  .strict();
+export type VinculoTerreno = {
+  projetoId: string;
+  revisao: number;
+  terreno: TerrenoProjeto | null;
+  justificativa: string;
+  autor: string;
+  em: string;
+};
 export interface ProjetoPrivado extends z.infer<typeof entradaProjetoPrivado> {
   id: string;
   revisao: number;
+  terrenoVinculo?: VinculoTerreno;
   documentos: DocumentoProjeto[];
   custos: CustoProjeto[];
   criadoEm: string;
@@ -115,6 +146,7 @@ export class ProjetosPrivados {
         ...d,
         id: anterior?.id ?? randomUUID(),
         revisao: (anterior?.revisao ?? 0) + 1,
+        terrenoVinculo: anterior?.terrenoVinculo,
         documentos: anterior?.documentos ?? [],
         custos: anterior?.custos ?? [],
         criadoEm: anterior?.criadoEm ?? em,
@@ -123,6 +155,45 @@ export class ProjetosPrivados {
       };
       await tx.salvar(TIPO, p.id, empresa, p);
       return p;
+    });
+  }
+  async vincularTerreno(
+    tenant: string,
+    empresa: string,
+    autor: string,
+    entrada: z.input<typeof entradaVinculoTerreno>,
+    terreno: TerrenoProjeto | null,
+  ) {
+    const d = entradaVinculoTerreno.parse(entrada),
+      publico = terreno ? terrenoProjetoSchema.parse(terreno) : null;
+    return this.repo.transacao(tenant, async (tx) => {
+      const p = await tx.obter<ProjetoPrivado>(TIPO, d.projetoId, empresa);
+      if (!p) throw new ErroConstrutora("Projeto não encontrado nesta empresa.");
+      if (p.revisao !== d.revisao)
+        throw new ErroConstrutora("Projeto atualizado por outra pessoa. Recarregue antes de vincular.");
+      const evento: VinculoTerreno = {
+        projetoId: p.id,
+        revisao: p.revisao + 1,
+        terreno: publico,
+        justificativa: d.justificativa,
+        autor,
+        em: this.agora().toISOString(),
+      };
+      p.terrenoVinculo = evento;
+      p.revisao++;
+      p.atualizadoEm = evento.em;
+      await tx.salvar("projeto_terreno_historico", `${p.id}:${p.revisao}`, empresa, evento);
+      await tx.salvar(TIPO, p.id, empresa, p);
+      return p;
+    });
+  }
+  async historicoTerreno(tenant: string, empresa: string, projetoId: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      if (!(await tx.obter(TIPO, projetoId, empresa)))
+        throw new ErroConstrutora("Projeto não encontrado nesta empresa.");
+      return (await tx.listar<VinculoTerreno>("projeto_terreno_historico", empresa))
+        .filter((x) => x.projetoId === projetoId)
+        .sort((a, b) => b.revisao - a.revisao);
     });
   }
   private async acrescentar(

@@ -2,9 +2,11 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
+import { criarModuloConstrutora, SinapiMemoria } from "@plataforma/mod-construtora";
 import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
 import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
+import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
@@ -352,5 +354,77 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       ocorridoEm: new Date().toISOString(),
     });
     expect(await outraInstancia.interacoes(tenant, empresa, pessoa)).toHaveLength(1);
+  });
+  it("serializa vínculo terreno/projeto em duas conexões, preserva histórico e isola empresas/tenants", async () => {
+    const terreno = {
+      id: "00000000-0000-4000-8000-000000000091",
+      site: "casanova",
+      codigo: "PG91",
+      titulo: "Terreno fictício PostgreSQL",
+      cidade: "Tangará da Serra",
+      bairro: "Centro",
+      slug: "terreno-pg-ficticio",
+      areaTerreno: 300,
+      precoVenda: 150000,
+      atualizadoEm: null,
+    };
+    const segunda = conectar(app.pool.options.connectionString!);
+    const modulo = (banco: typeof app.banco, empresaId = empresa) =>
+      criarModuloConstrutora({
+        repositorio: new RegistrosPostgres(banco, "construtora"),
+        sinapi: new SinapiMemoria(),
+        resolverEmpresa: async () => ({ id: empresaId, nome: "Construtora fictícia" }),
+        terrenos: async () => [terreno],
+      });
+    const contexto = (tenantId = tenant) => ({
+      tenantId,
+      usuarioId: "teste-local",
+      permissoes: new Set(["*"]),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    });
+    try {
+      const a = modulo(app.banco).router.createCaller(contexto()),
+        b = modulo(segunda.banco).router.createCaller(contexto());
+      const p = await a.projetosPrivados.salvar({
+        nome: "Projeto fictício terreno PostgreSQL",
+        cidade: terreno.cidade,
+        empresaFonte: "Fonte fictícia",
+        origem: "proprio",
+        etapa: "Estudo",
+        fonteUrl: "https://example.com/pg",
+        referencia: "2026-01-01",
+      });
+      const entrada = {
+        site: "casanova",
+        projetoId: p.id,
+        revisao: p.revisao,
+        terrenoId: terreno.id,
+        justificativa: "Estudo territorial explícito",
+      };
+      const r = await Promise.allSettled([
+        a.projetosPrivados.vincularTerreno(entrada),
+        b.projetosPrivados.vincularTerreno({ ...entrada, justificativa: "Segundo estudo simultâneo" }),
+      ]);
+      expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+      expect(r.filter((x) => x.status === "rejected")).toHaveLength(1);
+      const salvo = (await b.projetosPrivados.listar()).find((x) => x.id === p.id)!;
+      expect(salvo.revisao).toBe(2);
+      expect(salvo.terrenoVinculo?.terreno?.id).toBe(terreno.id);
+      expect(await a.projetosPrivados.historicoTerreno({ projetoId: p.id })).toHaveLength(1);
+      await expect(
+        modulo(app.banco)
+          .router.createCaller(contexto(outroTenant))
+          .projetosPrivados.historicoTerreno({ projetoId: p.id }),
+      ).rejects.toThrow();
+      await expect(
+        modulo(app.banco, "00000000-0000-4000-8000-000000000099")
+          .router.createCaller(contexto())
+          .projetosPrivados.historicoTerreno({ projetoId: p.id }),
+      ).rejects.toThrow();
+    } finally {
+      await segunda.pool.end();
+    }
   });
 });
