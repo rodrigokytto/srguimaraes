@@ -1,6 +1,6 @@
 # Manutenção do portal e validação de ações
 
-Base: E51 / PR96. A entrega deve ser incorporada à consolidação mais recente antes de publicação.
+Origem: E51 / PR96. A entrega foi consolidada com a base publicada 252c2222 (grafo e vínculo terreno/projeto) e com a primeira parcela de confiabilidade 81ce7ea9. O PR integrado deve ter destino `main`; os PRs anteriores permanecem preservados até o aceite da consolidação.
 
 ## Problema e comportamento
 O portal permite incluir clientes, contratos e PDFs, mas não permite corrigir dados simples ou recuperar documentos retirados. A equipe precisa editar e salvar com controle de revisão, cancelar a edição e restaurar registros sem apagar evidências financeiras ou contratuais.
