@@ -129,9 +129,13 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium webkit
       - name: PWA e jornada de campo nos cinco formatos
         run: pnpm e2e:pwa
+      - name: Segundo fator em computador tablets e celulares
+        run: pnpm exec playwright test --config playwright.segundo-fator.config.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: relatorio-pwa
-          path: test-results-pwa/
+          path: |
+            test-results-pwa/
+            test-results-segundo-fator/
           retention-days: 7

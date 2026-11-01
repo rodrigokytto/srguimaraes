@@ -34,6 +34,7 @@ import {
   poolGrupo,
   portal,
   registros,
+  segundoFator,
   usuarios,
 } from "./catalogo.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
@@ -60,6 +61,7 @@ import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 
 validarProducao(process.env);
@@ -137,6 +139,11 @@ const app = Fastify({
     redact: [
       "req.headers.authorization",
       "req.headers.cookie",
+      "req.body.senha",
+      "req.body.senhaAtual",
+      "req.body.codigo",
+      "res.body.chave",
+      "res.body.codigosRecuperacao",
       'req.headers["asaas-access-token"]',
       'res.headers["set-cookie"]',
     ],
@@ -177,6 +184,7 @@ app.get("/saude", async () => ({
   ok: true,
   modulos: [...ativos],
   ferramentasAgente: plataforma.ferramentas.length,
+  protecoesLogin: ["segundo-fator-v1"],
 }));
 
 /** Catálogo de ferramentas para o orquestrador de agentes / servidor MCP. */
@@ -600,6 +608,7 @@ app.post("/painel/entrar", async (req, reply) => {
       site: z.string().min(2).max(120),
       usuario: z.string().min(3).max(100).optional(),
       senha: z.string().min(1).max(200),
+      codigo: z.string().max(32).optional(),
     })
     .safeParse(req.body);
   if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha." });
@@ -612,9 +621,16 @@ app.post("/painel/entrar", async (req, reply) => {
   tentativasLogin.set(req.ip, recentes);
   const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
   const u = site
-    ? await usuarios.autenticar(site.tenantId, site.chave, corpo.data.usuario ?? "admin", corpo.data.senha)
+    ? await usuarios.autenticar(
+        site.tenantId,
+        site.chave,
+        corpo.data.usuario ?? "admin",
+        corpo.data.senha,
+        corpo.data.codigo,
+      )
     : null;
-  if (!site || !u) return reply.code(401).send({ erro: "Usuário ou senha incorretos." });
+  if (!site || !u)
+    return reply.code(401).send({ erro: "Confira usuário, senha e, se ativado, o código de duas etapas." });
   tentativasLogin.delete(req.ip);
   return {
     ...emitirToken({
@@ -626,6 +642,22 @@ app.post("/painel/entrar", async (req, reply) => {
     }),
     usuario: u.nome,
   };
+});
+registrarSegundoFator(app, {
+  sessao: sessaoVigente,
+  usuarios,
+  fator: segundoFator,
+  renovar: async (s, versao) => {
+    const u = await usuarios.validar(s.tenantId, s.site, s.usuarioId, versao);
+    if (!u) throw Error("Sessão encerrada.");
+    return emitirToken({
+      tenantId: s.tenantId,
+      site: s.site,
+      usuarioId: u.id,
+      versaoUsuario: u.versao,
+      permissoes: permissoesUsuario(u),
+    });
+  },
 });
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);

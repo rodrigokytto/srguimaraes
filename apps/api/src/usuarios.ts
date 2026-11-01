@@ -1,21 +1,11 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
+import type { ContextoSegundoFator, ServicoSegundoFator } from "./segundo-fator.ts";
+import { perfilUsuario, type Usuario, type UsuarioPublico } from "./usuarios-tipos.ts";
 
-const perfilUsuario = z.enum([
-  "administrador",
-  "operacao",
-  "financeiro",
-  "consulta",
-  "otica_atendente",
-  "otica_optometrista",
-  "construtora_engenheiro",
-  "construtora_mestre",
-  "construtora_comercial",
-  "atendente",
-  "analista_credito",
-  "gestor_ia",
-]);
+export type { UsuarioPublico } from "./usuarios-tipos.ts";
+
 export const novoUsuario = z
   .object({
     login: z
@@ -36,18 +26,6 @@ export const mudancaUsuario = z
     senha: z.string().min(12).max(200).optional(),
   })
   .strict();
-type Usuario = {
-  id: string;
-  site: string;
-  login: string;
-  nome: string;
-  perfil: z.infer<typeof perfilUsuario>;
-  ativo: boolean;
-  versao: number;
-  senhaHash: string;
-  criadoEm: string;
-};
-export type UsuarioPublico = Omit<Usuario, "senhaHash">;
 const publico = ({ senhaHash: _, ...usuario }: Usuario): UsuarioPublico => usuario;
 function derivar(senha: string, sal: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) =>
@@ -69,8 +47,12 @@ async function conferir(senha: string, hash: string) {
 }
 export class ServicoUsuarios {
   private repositorio: RepositorioRegistros;
-  constructor(repositorio: RepositorioRegistros) {
+  private segundoFator: ServicoSegundoFator | undefined;
+  private agora: () => number;
+  constructor(repositorio: RepositorioRegistros, segundoFator?: ServicoSegundoFator, agora = () => Date.now()) {
     this.repositorio = repositorio;
+    this.segundoFator = segundoFator;
+    this.agora = agora;
   }
   get persistente() {
     return this.repositorio.modo === "postgres";
@@ -102,7 +84,7 @@ export class ServicoUsuarios {
       await this.auditar(tx, "inicializacao", "usuario.inicializado", u.id);
     });
   }
-  async autenticar(tenant: string, site: string, login: string, senha: string) {
+  async autenticar(tenant: string, site: string, login: string, senha: string, codigo?: string) {
     const u = await this.repositorio.transacao(
       tenant,
       async (tx) =>
@@ -111,7 +93,54 @@ export class ServicoUsuarios {
     );
     const hash = u?.senhaHash ?? `00000000000000000000000000000000:${"00".repeat(64)}`;
     const ok = await conferir(senha, hash);
-    return u?.ativo && ok ? publico(u) : null;
+    if (!u?.ativo || !(await this.registrarTentativaLogin(tenant, site, u, ok))) return null;
+    if (this.segundoFator)
+      return (await this.segundoFator.verificarEntrada(tenant, site, u.id, u.versao, codigo)) ? publico(u) : null;
+    const fator = await this.repositorio.transacao(tenant, (tx) => tx.obter<{ ativo: boolean }>("segundo_fator", u.id));
+    return fator?.ativo ? null : publico(u);
+  }
+  private async registrarTentativaLogin(tenant: string, site: string, usuario: Usuario, correta: boolean) {
+    return this.repositorio.transacao(tenant, async (tx) => {
+      const atual = await tx.obter<Usuario>("usuario", usuario.id);
+      if (!atual?.ativo || atual.site !== site || atual.versao !== usuario.versao) return false;
+      const agora = this.agora(),
+        janela = 15 * 60_000;
+      const anterior = await tx.obter<{ site: string; falhas: number; desde: number; bloqueadoAte: number }>(
+        "tentativas_login",
+        usuario.id,
+      );
+      if (anterior && anterior.site !== site) return false;
+      if (anterior && anterior.bloqueadoAte > agora) return false;
+      const r =
+        !anterior || agora - anterior.desde >= janela ? { site, falhas: 0, desde: agora, bloqueadoAte: 0 } : anterior;
+      if (!correta) {
+        r.falhas++;
+        if (r.falhas >= 8) r.bloqueadoAte = agora + janela;
+      } else {
+        r.falhas = 0;
+        r.desde = agora;
+        r.bloqueadoAte = 0;
+      }
+      await tx.salvar("tentativas_login", usuario.id, null, r);
+      return correta;
+    });
+  }
+  private async confirmarSenhaAtual(c: ContextoSegundoFator, senha: string) {
+    const u = await this.repositorio.transacao(c.tenant, (tx) => tx.obter<Usuario>("usuario", c.usuarioId));
+    if (!u?.ativo || u.site !== c.site || u.versao !== c.versao) throw Error("Sessão encerrada.");
+    const correta = await conferir(senha, u.senhaHash);
+    if (!(this.segundoFator ? await this.segundoFator.confirmarSenhaAtual(c, correta) : correta))
+      throw Error("Senha não confirmada. Confira os dados ou aguarde o período de bloqueio.");
+  }
+  async prepararSegundoFator(c: ContextoSegundoFator, senha: string) {
+    await this.confirmarSenhaAtual(c, senha);
+    if (!this.segundoFator) throw Error("Proteção em duas etapas indisponível.");
+    return this.segundoFator.preparar(c);
+  }
+  async desativarSegundoFator(c: ContextoSegundoFator, senha: string, codigo: string) {
+    await this.confirmarSenhaAtual(c, senha);
+    if (!this.segundoFator) throw Error("Proteção em duas etapas indisponível.");
+    return this.segundoFator.desativar(c, codigo);
   }
   async validar(tenant: string, site: string, id: string, versao: number) {
     return this.repositorio.transacao(tenant, async (tx) => {

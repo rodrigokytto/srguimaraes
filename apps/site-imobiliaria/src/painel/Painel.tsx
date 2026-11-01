@@ -134,6 +134,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
   const site = useSite();
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
+  const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const enviar = async (e: React.FormEvent) => {
@@ -141,7 +142,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     setEnviando(true);
     setErro(null);
     try {
-      await entrarNoPainel(senha, usuario);
+      await entrarNoPainel(senha, usuario, codigo);
       aoEntrar();
     } catch (err) {
       setErro((err as Error).message);
@@ -188,6 +189,21 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
             aria-describedby={erro ? "erro-login" : undefined}
           />
         </div>
+        <details>
+          <summary>Usar proteção em duas etapas</summary>
+          <div className="campo">
+            <label htmlFor="codigo-login">Código do autenticador ou de recuperação</label>
+            <input
+              id="codigo-login"
+              name="codigo"
+              autoComplete="one-time-code"
+              maxLength={32}
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value)}
+            />
+          </div>
+          <p>Preencha somente se você ativou a proteção na sua conta.</p>
+        </details>
         {erro && (
           <p id="erro-login" className="erro" role="alert">
             {erro}

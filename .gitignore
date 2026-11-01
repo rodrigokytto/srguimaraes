@@ -29,3 +29,7 @@ output/estudio/
 # Evidências locais do PWA
 test-results-pwa/
 test-results-diagnostico/
+
+# Testes locais de autenticação em duas etapas
+test-results-segundo-fator/
+output/segundo-fator/

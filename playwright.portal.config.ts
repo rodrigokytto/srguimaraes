@@ -26,6 +26,7 @@ export default defineConfig({
         GRUPO_REPOSITORIO: "memoria",
         IMOB_ESTADO_GCS: "",
         IMOB_SENHA_PAINEL: "Senha-equipe-ficticia-E2E",
+        PAINEL_SEGREDO: "segredo-ficticio-e2e-para-autenticacao-em-duas-etapas",
         AVISOS_SEGREDO: "segredo-ficticio-e2e-para-o-cofre-de-avisos",
         IMOB_USUARIO_PAINEL: "admin",
         AUTOMACAO_AGENDADA: "0",

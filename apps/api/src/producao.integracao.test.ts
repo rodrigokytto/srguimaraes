@@ -17,6 +17,8 @@ import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { concederPermissoesRuntime } from "./permissoes-runtime.ts";
 import { prontidao, validarPapelBanco } from "./producao.ts";
+import { codigoTemporal, ServicoSegundoFator } from "./segundo-fator.ts";
+import { ServicoUsuarios } from "./usuarios.ts";
 
 const url = process.env.POSTGRES_TESTE_URL;
 describe.skipIf(!url)("Produção com Postgres real isolado", () => {
@@ -99,6 +101,58 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       expect.arrayContaining([expect.objectContaining({ empresaId: empresa })]),
     );
   });
+  it("consome recuperação MFA atomicamente em duas conexões PostgreSQL com isolamento", async () => {
+    const segundaConexao = conectar(app.pool.options.connectionString!);
+    try {
+      const segredo = "chave-ficticia-exclusiva-teste-segundo-fator";
+      const repo = new RegistrosPostgres(app.banco, "acesso");
+      const um = new ServicoSegundoFator({ repositorio: repo, segredo });
+      const dois = new ServicoSegundoFator({
+        repositorio: new RegistrosPostgres(segundaConexao.banco, "acesso"),
+        segredo,
+      });
+      const usuarios = new ServicoUsuarios(repo, um);
+      const site = "mfa-ficticio",
+        senha = "senha-ficticia-segundo-fator-pg";
+      await usuarios.inicializar(tenant, site, "teste", senha);
+      const [u] = await usuarios.listar(tenant, site);
+      const c = { tenant, site, usuarioId: u!.id, versao: u!.versao };
+      const p = await usuarios.prepararSegundoFator(c, senha);
+      const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const bits = [...p.chave].map((x) => alfabeto.indexOf(x).toString(2).padStart(5, "0")).join("");
+      const bytes = Buffer.from(bits.match(/.{8}/g)!.map((x) => Number.parseInt(x, 2)));
+      const r = await um.confirmar(c, codigoTemporal(bytes, Math.floor(Date.now() / 30_000)));
+      const resultados = await Promise.all(
+        [um, dois].map((m) => m.verificarEntrada(tenant, site, u!.id, r.versao, r.codigosRecuperacao[0]!)),
+      );
+      expect(resultados.filter(Boolean)).toHaveLength(1);
+      const futuro = codigoTemporal(bytes, Math.floor(Date.now() / 30_000) + 1);
+      expect(
+        (await Promise.all([um, dois].map((m) => m.verificarEntrada(tenant, site, u!.id, r.versao, futuro)))).filter(
+          Boolean,
+        ),
+      ).toHaveLength(1);
+      let relogioLogin = Date.now();
+      const loginUm = new ServicoUsuarios(repo, um, () => relogioLogin);
+      const loginDois = new ServicoUsuarios(
+        new RegistrosPostgres(segundaConexao.banco, "acesso"),
+        dois,
+        () => relogioLogin,
+      );
+      for (let i = 0; i < 8; i++)
+        expect(await loginUm.autenticar(tenant, site, "teste", "senha-ficticia-incorreta")).toBeNull();
+      expect(await loginDois.autenticar(tenant, site, "teste", senha, r.codigosRecuperacao[1]!)).toBeNull();
+      relogioLogin += 15 * 60_000 + 1;
+      expect(await loginDois.autenticar(tenant, site, "teste", senha, r.codigosRecuperacao[1]!)).not.toBeNull();
+
+      expect(await dois.verificarEntrada(tenant, site, u!.id, r.versao, r.codigosRecuperacao[0]!)).toBe(false);
+      expect(await usuarios.validar(tenant, site, u!.id, c.versao)).toBeNull();
+      await expect(dois.estado({ ...c, tenant: outroTenant, versao: r.versao })).rejects.toThrow();
+      expect(await repo.transacao(outroTenant, (tx) => tx.obter("segundo_fator", u!.id))).toBeNull();
+    } finally {
+      await segundaConexao.pool.end();
+    }
+  }, 20_000);
   it("persiste a ficha de mídia no Postgres real e isola leituras por tenant", async () => {
     const repo = new RepositorioPostgres(app.banco);
     const original = imoveisDemonstracao()[0]!;
