@@ -16,3 +16,8 @@ Preservar o componente de grafo e os serviços existentes. Evoluir a projeção 
 - [ ] F3-07 Verificar completo, CI, revisão, candidata, produção e recibo após fase 2 aceita.
 
 Sem dependência/migração nova prevista. A fase 2 permanece congelada em e51c4cc para publicação independente. Fase 3 não está publicada.
+
+## Parcela local de evidências — 01/11/2026
+Metadados por chave origem/relação/destino, sem propagar confirmação a relações vizinhas. Documentos e custos trazem referência/registro; empreendimentos distinguem coleta de atualização. Fontes/datas ainda não projetadas são explicitamente ausentes. Interface mostra evidência, filtros por pendência/documento, estados textuais e todas as ligações disponíveis, sem corte de 80. Nenhuma coleta ou escrita ao navegar.
+
+Validação desta parcela: 4 testes de evidência e 4 testes de acesso; jornada documental em computador, Android, tablet Android e iPad 4/4; verificar 40/40; arquitetura 950 módulos/3228 dependências; 20 workspaces com licenças conferidas; Knip obrigatório aprovado. Knip completo mantém avisos herdados de exports/tipos, sem novos arquivos sem uso. Vínculo de terreno, cobertura das fontes restantes, revisão visual final e publicação continuam pendentes. Esta parcela não constitui a entrega completa da fase 3.

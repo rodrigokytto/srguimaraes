@@ -33,7 +33,7 @@ export default function GrafoConstrutora({ dados }: { dados: Dados["grafo"] }) {
     }
     return {
       nos: dados.nos.map((n) => ({ ...n, peso: Math.min(7, 3 + (graus.get(n.id) ?? 0)) })),
-      arestas: dados.arestas.map((a) => ({ de: a.origem, para: a.destino, tipo: a.relacao })),
+      arestas: dados.arestas.map((a) => ({ de: a.origem, para: a.destino, tipo: a.relacao, evidencia: a.evidencia })),
     };
   }, [dados]);
   const ativo = selecionado && dados.nos.some((n) => n.id === selecionado && visiveis.has(n.tipo)) ? selecionado : null;

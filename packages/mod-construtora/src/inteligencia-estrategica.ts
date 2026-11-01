@@ -1,4 +1,5 @@
 import { cartoriosRegionais } from "./cartorios-regionais.ts";
+import { chaveLigacao, type EvidenciaLigacao, evidenciarLigacoes } from "./evidencias-grafo.ts";
 import { contextoVerificado, fontesEstrategicas } from "./fontes-estrategicas.ts";
 import type { resumirOperacao } from "./operacao-inteligencia.ts";
 import type { ProjetoPrivado } from "./projetos-privados.ts";
@@ -130,6 +131,76 @@ export function enriquecerInteligencia(d: Entrada) {
       ];
     }),
   );
+  const evidenciasLigacoes = new Map<string, EvidenciaLigacao>();
+  const evidencia = (parcial: Partial<EvidenciaLigacao>): EvidenciaLigacao => ({
+    estado: "observada",
+    motivo: "Relação declarada no cadastro ou na fonte; verificar antes de decidir.",
+    fonte: null,
+    url: null,
+    referencia: null,
+    atualizadoEm: null,
+    coletadoEm: null,
+    ...parcial,
+  });
+  for (const e of d.empreendimentos)
+    evidenciasLigacoes.set(
+      `externo:${e.id}`,
+      evidencia({
+        fonte: e.origem,
+        url: e.url,
+        coletadoEm: d.cobertura.coletadoEm,
+        motivo: "A fonte atribui os dados a este empreendimento; não comprova execução ou entrega.",
+      }),
+    );
+  for (const o of d.obras)
+    evidenciasLigacoes.set(
+      `obra:${o.id}`,
+      evidencia({
+        fonte: "Cadastro de obras da empresa",
+        url: o.link,
+        motivo: "Relação registrada no cadastro da obra; data de atualização não disponibilizada nesta projeção.",
+      }),
+    );
+  for (const p of d.projetosPrivados ?? []) {
+    evidenciasLigacoes.set(
+      `projeto_privado:${p.id}`,
+      evidencia({
+        fonte: "Cadastro de projeto privado",
+        url: p.fonteUrl,
+        referencia: p.referencia,
+        atualizadoEm: p.atualizadoEm,
+        motivo: "Relação declarada no projeto; não comprova aprovação, propriedade ou licença.",
+      }),
+    );
+    for (const doc of p.documentos)
+      evidenciasLigacoes.set(
+        `documento_projeto:${doc.id}`,
+        evidencia({
+          estado: doc.conferido ? "conferida" : "nao_conferida",
+          fonte: "Referência documental do projeto",
+          url: doc.url,
+          referencia: doc.referencia,
+          atualizadoEm: doc.registradoEm,
+          motivo: doc.conferido
+            ? "Referência conferida pela equipe; não equivale a aprovação legal."
+            : "Documento vinculado ao projeto, ainda sem conferência da equipe.",
+        }),
+      );
+    for (const custo of p.custos)
+      evidenciasLigacoes.set(
+        `custo_projeto:${custo.id}`,
+        evidencia({
+          estado: custo.confirmado ? "conferida" : "nao_conferida",
+          fonte: "Custo vinculado a documento do projeto",
+          url: p.documentos.find((doc) => doc.id === custo.documentoId)?.url ?? null,
+          referencia: custo.referencia,
+          atualizadoEm: custo.registradoEm,
+          motivo: custo.confirmado
+            ? "Custo confirmado pela equipe com documento conferido; não gera lançamento financeiro."
+            : "Custo declarado com referência documental; conferência pendente.",
+        }),
+      );
+  }
   const arestas = [...d.grafo.arestas];
   let limitado = d.grafo.limitado;
   const ligar = (origem: string, n: No, relacao: string) => {
@@ -566,6 +637,30 @@ export function enriquecerInteligencia(d: Entrada) {
     diagnosticos,
     fontesEstrategicas: fontesAtualizadas,
     contextoVerificado: evidencias,
-    grafo: { nos: [...nos.values()], arestas, limitado },
+    grafo: {
+      nos: [...nos.values()],
+      arestas: evidenciarLigacoes(
+        arestas,
+        new Map(
+          arestas.flatMap((a) => {
+            const especifica =
+              a.relacao === "referência documental" ||
+              a.relacao === "referência de custo" ||
+              a.relacao === "evidência do custo";
+            const origem = evidenciasLigacoes.get(a.origem);
+            const destino = evidenciasLigacoes.get(a.destino);
+            const e = especifica
+              ? destino
+              : origem?.estado === "observada"
+                ? origem
+                : destino?.estado === "observada"
+                  ? destino
+                  : undefined;
+            return e ? [[chaveLigacao(a), { ...e, motivo: `${a.relacao}. ${e.motivo}` }] as const] : [];
+          }),
+        ),
+      ),
+      limitado,
+    },
   };
 }
