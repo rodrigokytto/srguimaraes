@@ -3,6 +3,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar, useSite } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import FiscalImplantacao from "./FiscalImplantacao";
 import "./grupo.css";
 import { FiscalAutomacao, FiscalEntregas } from "./FiscalAutomacao";
 import { FiscalCampos } from "./FiscalCampos";
@@ -129,6 +130,7 @@ export default function FiscalGrupo() {
           </details>
         ))}
       </section>
+      <FiscalImplantacao />
       <ConferenciaFiscal
         dados={d}
         abrir={(aba) => {

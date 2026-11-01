@@ -12,6 +12,7 @@ import {
   ServicoRecibos,
 } from "./documentos.ts";
 import { EventosEmailFiscal } from "./eventos-email.ts";
+import { entradaImplantacao, ImplantacaoFiscal } from "./implantacao.ts";
 import {
   documentoAdicionalSchema,
   type FontePagamentosFiscal,
@@ -41,6 +42,7 @@ export function criarModuloFiscal(config: {
   transporteEmail?: TransporteEmailFiscal;
   validarPedido?: (tenant: string, empresa: string, id: string) => Promise<boolean>;
 }) {
+  const implantacao = new ImplantacaoFiscal(config.repositorio);
   const recibos = new ServicoRecibos(config.repositorio, config.producao);
   const eventosEmail = new EventosEmailFiscal(config.repositorio);
   const notas = new ServicoNfse(config.repositorio, config.nfse);
@@ -171,6 +173,28 @@ export function criarModuloFiscal(config: {
       });
   };
   const fiscalRouter = router({
+    implantacao: router({
+      obter: procedimentoComPermissao("fiscal.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          return implantacao.obter(ctx.tenantId, e.id);
+        }),
+      salvar: procedimentoComPermissao("fiscal.configurar")
+        .input(entrada.extend(entradaImplantacao.shape).strict())
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          if (config.producao && config.repositorio.modo !== "postgres")
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Cadastro fiscal exige banco persistente em produção.",
+            });
+          return implantacao.salvar(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe", {
+            revisao: input.revisao,
+            dados: input.dados,
+          });
+        }),
+    }),
     resumo: procedimentoComPermissao("fiscal.ler")
       .input(entrada)
       .query(async ({ ctx, input }) => {

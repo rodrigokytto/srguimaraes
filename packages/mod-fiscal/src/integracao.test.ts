@@ -237,3 +237,24 @@ describe("Fluxo fiscal integrado", () => {
     expect((await fiscal.recibos.listar(T, E))[0]!.direcao).toBe("pagamento");
   });
 });
+
+it("implantação exige configurar, resolve empresa no servidor e não emite documento", async () => {
+  const { api, fiscal, contexto } = preparar();
+  const dados = {
+    regime: "nao_informado" as const,
+    uf: "MT" as const,
+    municipioIbge: "5107958",
+    inscricaoEstadual: "",
+    inscricaoMunicipal: "",
+    certificado: "nao_verificado" as const,
+    credenciamento: "nao_verificado" as const,
+    csc: "nao_verificado" as const,
+  };
+  const leitura = fiscal.router.createCaller({ ...contexto, permissoes: new Set(["fiscal.ler"]) });
+  await expect(leitura.implantacao.salvar({ site: "teste", revisao: 0, dados })).rejects.toThrow();
+  await expect(api.implantacao.salvar({ site: "outro", revisao: 0, dados })).rejects.toThrow();
+  await api.implantacao.salvar({ site: "teste", revisao: 0, dados });
+  expect((await leitura.implantacao.obter({ site: "teste" }))?.revisao).toBe(1);
+  expect((await api.resumo({ site: "teste" })).prontidao.find((x) => x.id === "nfce")?.estado).toBe("nao_implementado");
+  expect(await fiscal.notas.listar(T, E)).toEqual([]);
+});
