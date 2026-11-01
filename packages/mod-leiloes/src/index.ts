@@ -1,3 +1,5 @@
+export { sinaisOferta } from "./sinais-oferta.ts";
+
 import { diagnosticarRegiao, referenciasGrafoConfirmadas } from "./negocios-regionais.ts";
 
 export * from "./negocios-regionais.ts";

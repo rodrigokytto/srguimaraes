@@ -14,6 +14,10 @@ describe("confiança na ficha pública", () => {
     expect(conferirAreaDescricao({ areaConstruida: 130, descricao: "Construção: 129,88m²" })).toEqual({
       cadastrada: 130,
       descrita: 129.88,
+      arredondamento: true,
+    });
+    expect(conferirAreaDescricao({ areaConstruida: 130, descricao: "Construção: 120 m²" })).toMatchObject({
+      arredondamento: false,
     });
     expect(conferirAreaDescricao({ areaConstruida: 129.88, descricao: "Área construída: 129,88 m²" })).toBeNull();
     expect(conferirAreaDescricao({ areaConstruida: 130, descricao: "Terreno: 250 m²" })).toBeNull();

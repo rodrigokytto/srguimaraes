@@ -1700,3 +1700,55 @@ form[hidden] {
     margin-top: max(16px, env(safe-area-inset-top));
   }
 }
+/* Atendimento: campos extensos não podem alargar a tela nem deslocar o alvo de toque. */
+.pedido {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pedido > * {
+  min-width: 0;
+}
+.pedido .linha-acao {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.pedido .linha-acao > label {
+  flex: 1 1 100%;
+}
+.pedido .linha-acao > :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 200px;
+}
+.pedido .linha-acao > button {
+  min-height: 44px;
+  max-width: 100%;
+}
+.selecao-pedido {
+  min-width: 0;
+  width: 100%;
+}
+.selecao-pedido summary {
+  min-height: 44px;
+  padding-block: 8px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.selecao-pedido label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.selecao-pedido input[type="checkbox"] {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+}
+.selecao-pedido :is(button, a) {
+  min-height: 44px;
+}
+.selecao-pedido input[readonly] {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}

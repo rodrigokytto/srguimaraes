@@ -85,6 +85,7 @@ export const EVENTOS_IMOBILIARIA = {
 } as const;
 
 export interface OpcoesModuloImobiliaria {
+  historicoVendas?: import("./plataforma.ts").DepsPlataforma["historicoVendas"];
   repositorio: RepositorioImobiliaria;
   referenciasFinanciamento?: () => Promise<{
     modalidade: string;
@@ -231,7 +232,6 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   const tentativas = new Map<string, number[]>();
   let eventos: BarramentoEventos | null = null;
   /** Última busca registrada por filtros, para não contar duas vezes a mesma busca (texto + lista). */
-  const ultimasBuscas = new Map<string, number>();
   const segredoProprietario = opcoes.segredoProprietario ?? randomUUID();
 
   async function publicar(tipo: string, tenantId: string, dados: Record<string, unknown>) {
@@ -534,6 +534,63 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         };
       }),
 
+    mapaResultados: procedimentoPublico
+      .input(
+        entradaSite.extend({
+          filtros: filtrosBusca.partial().default({}),
+          area: z
+            .object({
+              sul: z.number().min(-90).max(90),
+              norte: z.number().min(-90).max(90),
+              oeste: z.number().min(-180).max(180),
+              leste: z.number().min(-180).max(180),
+            })
+            .refine((a) => a.sul < a.norte && a.oeste < a.leste, "Área de mapa inválida.")
+            .optional(),
+        }),
+      )
+      .query(async ({ input }) => {
+        const s = await site(input.site),
+          todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS),
+          f = { ...input.filtros, pagina: 1, porPagina: 48 };
+        const validos = todos.filter(
+          (i) =>
+            i.latitude !== undefined &&
+            i.longitude !== undefined &&
+            Number.isFinite(i.latitude) &&
+            Number.isFinite(i.longitude) &&
+            Math.abs(i.latitude) <= 90 &&
+            Math.abs(i.longitude) <= 180 &&
+            !(i.latitude === 0 && i.longitude === 0),
+        );
+        const totalRecorte = buscarImoveis(todos, f).total,
+          geolocalizados = buscarImoveis(validos, f).total;
+        const a = input.area,
+          naArea = a
+            ? validos.filter(
+                (i) =>
+                  i.latitude! >= a.sul && i.latitude! <= a.norte && i.longitude! >= a.oeste && i.longitude! <= a.leste,
+              )
+            : validos;
+        const resultado = buscarImoveis(naArea, f, 1000);
+        return {
+          totalRecorte,
+          totalArea: resultado.total,
+          semCoordenadas: totalRecorte - geolocalizados,
+          limitado: resultado.total > resultado.itens.length,
+          itens: resultado.itens.map((i) => ({
+            id: i.id,
+            codigo: i.codigo,
+            slug: i.slug,
+            bairro: i.bairro,
+            latitude: i.latitude!,
+            longitude: i.longitude!,
+            precoVenda: i.precoVenda,
+            precoAluguel: i.precoAluguel,
+          })),
+        };
+      }),
+
     /** Busca escrita do jeito da pessoa: devolve os filtros entendidos (o site mostra em chips). */
     entender: procedimentoPublico
       .input(entradaSite.extend({ texto: z.string().max(200), filtrosBase: filtrosBusca.partial().optional() }))
@@ -657,7 +714,10 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       )
       .query(async ({ input }) => {
         const s = await site(input.site);
-        return estimarValor(input, await repo.listarImoveis(s.tenantId, s.empresaId));
+        return estimarValor(
+          { ...input, cidade: s.contatos.cidade, uf: s.contatos.uf, agora: agora() },
+          await repo.listarImoveis(s.tenantId, s.empresaId),
+        );
       }),
 
     /** Seleção guiada: critérios verificáveis; modelo restrito à ordem de candidatos elegíveis. */
@@ -780,23 +840,27 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
 
     /** Registra a busca para a tela "Site e portais" (o que procuram × o que temos). Sem dado pessoal. */
     registrarBusca: procedimentoPublico
-      .input(entradaSite.extend({ texto: z.string().max(200).optional(), filtros: filtrosBusca.partial().default({}) }))
+      .input(
+        entradaSite.extend({
+          eventoId: z.string().uuid().optional(),
+          texto: z.string().max(200).optional(),
+          filtros: filtrosBusca.partial().default({}),
+        }),
+      )
       .mutation(async ({ input }) => {
         const s = await site(input.site);
         const { pagina: _p, porPagina: _pp, ordem: _o, ...filtros } = input.filtros;
-        const chave = `${s.chave}:${JSON.stringify(
-          Object.entries(filtros)
-            .filter(([, v]) => v !== undefined)
-            .sort(),
-        )}`;
         const momento = agora();
-        const anterior = ultimasBuscas.get(chave);
-        ultimasBuscas.set(chave, momento.getTime());
-        if (ultimasBuscas.size > 5000) ultimasBuscas.clear();
-        if (anterior && momento.getTime() - anterior < 30_000) return { ok: true };
+        // ID estável por evento, isolado por empresa. Não identifica o visitante.
+        const hash = input.eventoId
+          ? createHash("sha256").update(`${s.tenantId}:${s.empresaId}:${input.eventoId}`).digest("hex")
+          : null;
+        const eventoId = hash
+          ? `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+          : gerarId();
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         await repo.registrarBusca({
-          id: gerarId(),
+          id: eventoId,
           tenantId: s.tenantId,
           empresaId: s.empresaId,
           texto: input.texto?.trim() || null,
@@ -815,6 +879,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   });
 
   const plataforma = criarRouterPlataforma({
+    historicoVendas: opcoes.historicoVendas,
     repo,
     agora,
     gerarId,

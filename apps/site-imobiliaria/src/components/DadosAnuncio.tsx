@@ -39,10 +39,13 @@ export function DadosAnuncio({ imovel: i }: { imovel: ImovelPublico }) {
         </div>
       </dl>
       {conflito && (
-        <p className="aviso">
-          Área a confirmar: o cadastro informa {num(conflito.cadastrada)} m² e a descrição informa{" "}
-          {num(conflito.descrita)} m² construídos. Confirme com a equipe antes de decidir; nenhuma das fontes foi
-          substituída.
+        <p className={conflito.arredondamento ? "nota" : "aviso"}>
+          {conflito.arredondamento ? "Precisão das medidas a conferir" : "Área a confirmar"}: o cadastro informa{" "}
+          {num(conflito.cadastrada)} m² e a descrição informa {num(conflito.descrita)} m² construídos. Confirme com a
+          equipe antes de decidir; nenhuma das fontes foi substituída.{" "}
+          {conflito.arredondamento
+            ? "Os valores são compatíveis com arredondamento; isso não confirma a medida documental."
+            : ""}
         </p>
       )}
       {i.finalidades.includes("aluguel") && (

@@ -12,6 +12,9 @@ export interface IndicadorMercado {
   calculadoEm: string;
   referenciaMaisAntiga: string;
   referenciaMaisRecente: string;
+  semantica: "preco_pedido_venda";
+  metodo: "mediana_ofertas_acervo_v2";
+  minimoAmostra: number;
 }
 
 const GRUPO: Partial<Record<TipoImovel, string>> = {
@@ -30,13 +33,16 @@ export function indicadoresMercado(imoveis: Imovel[], minimoAmostra = 4): Map<st
   const porGrupo = new Map<string, { grupo: string; itens: { id: string; m2: number; atualizadoEm: string }[] }>();
   const calculadoEm = new Date().toISOString();
   const vistos = new Set<string>();
-  const minimo = Math.max(1, Math.floor(minimoAmostra));
+  const minimo = Number.isFinite(minimoAmostra) ? Math.max(4, Math.floor(minimoAmostra)) : 4;
   for (const i of imoveis) {
     const grupo = GRUPO[i.tipo];
     const preco = precoReferencia(i, "venda");
     const area = grupo === "terrenos" ? i.areaTerreno : i.areaConstruida;
     if (
       !grupo ||
+      !normalizarTexto(i.bairro) ||
+      !normalizarTexto(i.cidade) ||
+      !normalizarTexto(i.uf) ||
       !i.finalidades.includes("venda") ||
       !preco ||
       !Number.isFinite(preco) ||
@@ -87,6 +93,9 @@ export function indicadoresMercado(imoveis: Imovel[], minimoAmostra = 4): Map<st
         calculadoEm,
         referenciaMaisAntiga: datas[0]!,
         referenciaMaisRecente: datas.at(-1)!,
+        semantica: "preco_pedido_venda",
+        metodo: "mediana_ofertas_acervo_v2",
+        minimoAmostra: minimo,
       });
     }
   }

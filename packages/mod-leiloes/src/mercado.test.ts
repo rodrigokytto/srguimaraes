@@ -125,8 +125,10 @@ it("data diária usa Cuiabá, preserva ausentes sem compará-los e recupera proj
   expect(dados.naoReobservados).toBe(1);
 });
 it("distingue queda observada de oportunidade por comparação", async () => {
-  const r = new RadarMercado({ repositorio: new RegistrosMemoria(), fontes: [], agora });
+  let momento = agora();
+  const r = new RadarMercado({ repositorio: new RegistrosMemoria(), fontes: [], agora: () => momento });
   await r.importar(T, E, "parceiro", [item("queda", 200000, "parceiro")], "equipe");
+  momento = new Date(+momento + 1000);
   await r.importar(T, E, "parceiro", [item("queda", 180000, "parceiro")], "equipe");
   const a = (await r.consultar(T, E)).analises[0];
   expect(a?.quedaPrecoPct).toBe(-10);
@@ -328,4 +330,43 @@ it("uma leitura parcial não retira do histórico anúncios que não conseguiu r
   expect(referencias.anuncios).toHaveLength(2);
   expect(referencias.ativos).toHaveLength(2);
   expect(referencias.naoReobservados).toBe(1);
+});
+
+it("saúde usa uma leitura de estados para muitas fontes e não dispara coleta ou fanout de transações", async () => {
+  const coletar = vi.fn(),
+    individual = vi.fn().mockRejectedValue(Error("leitura individual não esperada"));
+  const fontes = Array.from({ length: 40 }, (_, i) => ({ id: `fonte_${i}`, nome: `Fonte ${i}`, coletar }));
+  const estados = new Map(fontes.slice(0, -1).map((f, i) => [f.id, i % 2 === 0]));
+  const lote = vi.fn().mockResolvedValue(estados);
+  const radar = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes,
+    habilitado: individual,
+    habilitados: lote,
+  });
+  const saude = await radar.saude(T, E);
+  expect(lote).toHaveBeenCalledExactlyOnceWith(T, E);
+  expect(individual).not.toHaveBeenCalled();
+  expect(coletar).not.toHaveBeenCalled();
+  expect(saude.fontes.find((f) => f.id === "fonte_0")?.habilitado).toBe(true);
+  expect(saude.fontes.find((f) => f.id === "fonte_1")?.habilitado).toBe(false);
+  expect(saude.fontes.find((f) => f.id === "fonte_39")?.habilitado).toBe(false);
+  expect(saude.fontes.find((f) => f.id === "facebook")?.habilitado).toBe(true);
+});
+
+it("ativos preservam anúncios, histórico e catálogo sem executar análise de preços", async () => {
+  const repo = new RegistrosMemoria(),
+    radar = new RadarMercado({ repositorio: repo, fontes: [], agora });
+  await radar.importar(T, E, "parceiro", [item("ativo", 200000, "parceiro")], "equipe");
+  const esperado = await radar.consultar(T, E);
+  const analise = vi.spyOn(radar, "consultar").mockRejectedValue(Error("Análise não deve rodar na leitura de ativos"));
+  const ativos = await radar.ativos(T, E);
+  expect(analise).not.toHaveBeenCalled();
+  expect(ativos.anuncios).toEqual(esperado.analises.map((a) => a.anuncio));
+  expect(ativos.fontes).toEqual(esperado.fontes);
+  expect(ativos.anuncios[0]).toMatchObject({
+    primeiraVezEm: agora().toISOString(),
+    historico: [{ em: agora().toISOString(), preco: 200000 }],
+  });
+  expect((await radar.ativos(T, "00000000-0000-4000-8000-000000000099")).anuncios).toEqual([]);
 });

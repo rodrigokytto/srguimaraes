@@ -88,3 +88,60 @@ test("mapa territorial permite calor, detalhes e filtros sem depender dos tiles"
   await expect(bairros.getByText("Nenhum bairro atende a estes filtros.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });
+
+test("indicadores territoriais combinam tipos, período, faixas e flags no tablet e celular", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/plataforma/site");
+  await page.getByRole("button", { name: "Abrir mapa territorial", exact: true }).click();
+  const painel = page.getByRole("region", { name: "Análise territorial do site", exact: true });
+  await expect(painel.getByRole("region", { name: "Indicadores do recorte territorial" })).toBeVisible();
+  await painel.getByText("Combinar vários tipos de imóveis", { exact: false }).click();
+  await painel.getByRole("checkbox", { name: "Casa", exact: true }).check();
+  await painel.getByRole("checkbox", { name: "Terreno", exact: true }).check();
+  await expect(painel.getByRole("checkbox", { name: "Casa", exact: true })).toBeChecked();
+  await expect(painel.getByRole("checkbox", { name: "Terreno", exact: true })).toBeChecked();
+  await painel.getByText("Período, preço e características", { exact: true }).click();
+  await painel.getByRole("combobox", { name: "Período do mapa", exact: true }).selectOption("90");
+  await painel.getByLabel("Preço mínimo anunciado (R$)", { exact: true }).fill("100");
+  await painel.getByRole("button", { name: "Aplicar período e faixa", exact: true }).click();
+  await expect(painel.getByRole("alert")).toHaveText("Selecione venda ou locação para filtrar por preço.");
+  await painel.getByRole("combobox", { name: "Finalidade do mapa", exact: true }).selectOption("venda");
+  await painel.getByLabel("Preço máximo anunciado (R$)", { exact: true }).fill("2000000");
+  await painel.getByLabel("Quartos mínimos", { exact: true }).fill("1");
+  await painel.getByRole("button", { name: "Aplicar período e faixa", exact: true }).click();
+  await expect(painel.getByRole("alert")).toHaveCount(0);
+  await painel.getByRole("checkbox", { name: "Calor", exact: true }).uncheck();
+  await painel.getByRole("checkbox", { name: "Oferta · pontos verdes", exact: true }).uncheck();
+  await painel.getByRole("checkbox", { name: "Demanda · círculos laranja", exact: true }).uncheck();
+  await expect(painel.getByRole("checkbox", { name: "Calor", exact: true })).not.toBeChecked();
+  await expect
+    .poll(() =>
+      painel.locator("canvas.mapa-site-calor").evaluate((el) => {
+        const c = el as HTMLCanvasElement;
+        return c
+          .getContext("2d")!
+          .getImageData(0, 0, c.width, c.height)
+          .data.some((v, n) => n % 4 === 3 && v > 0);
+      }),
+    )
+    .toBe(false);
+  await painel.getByText("Comparar tipos de imóveis e resultados comerciais", { exact: true }).click();
+  await expect(painel.getByText(/Vendas confirmadas são contratos próprios/)).toBeVisible();
+  await painel.getByRole("button", { name: "Ordenar tipos por vendas confirmadas", exact: true }).click();
+  await expect(painel.getByRole("button", { name: "Ordenar tipos por oferta", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await painel.getByRole("combobox", { name: "Ordenar bairros por", exact: true }).selectOption("ofertas");
+  await painel.getByRole("button", { name: "Limpar período e faixa", exact: true }).click();
+  const hoje = new Date().toISOString().slice(0, 10);
+  await painel.getByLabel("Data inicial (UTC)", { exact: true }).fill(hoje);
+  await painel.getByLabel("Data final (UTC)", { exact: true }).fill(hoje);
+  await painel.getByRole("button", { name: "Aplicar período e faixa", exact: true }).click();
+  await expect(painel.getByRole("alert")).toHaveCount(0);
+  await expect(painel.getByText(/Período aplicado \(UTC\)/)).toBeVisible();
+  await painel.locator(".mapa-site-indicadores").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("mapa-indicadores.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+});

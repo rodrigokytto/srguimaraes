@@ -39,6 +39,8 @@ export function Busca() {
   const [params, setParams] = useSearchParams();
   const filtros = filtrosDaUrl(params);
   const chave = JSON.stringify(filtros);
+  const eventoBusca = useRef({ chave: "", id: "" });
+  if (eventoBusca.current.chave !== chave) eventoBusca.current = { chave, id: crypto.randomUUID() };
   const modo = ["lista", "mapa"].includes(params.get("visualizacao") ?? "") ? params.get("visualizacao")! : "grade";
   const abrirFiltros = useRef<HTMLButtonElement>(null);
   const painel = useRef<HTMLDialogElement>(null);
@@ -98,7 +100,9 @@ export function Busca() {
     const f = JSON.parse(chave) as Filtros;
     // Só a primeira página conta como busca; mudar de página não é uma busca nova.
     if (!f.pagina || f.pagina === 1)
-      api.imobiliaria.publico.registrarBusca.mutate({ site: SITE, filtros: f }).catch(() => {});
+      api.imobiliaria.publico.registrarBusca
+        .mutate({ site: SITE, filtros: f, eventoId: eventoBusca.current.id })
+        .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave]);
 
@@ -446,7 +450,7 @@ export function Busca() {
               {modo === "mapa" && (
                 <ProtecaoMapa>
                   <Suspense fallback={<p role="status">Abrindo mapa; a lista permanece disponível…</p>}>
-                    <MapaResultados itens={r.dados.itens} />
+                    <MapaResultados filtros={filtros} />
                   </Suspense>
                 </ProtecaoMapa>
               )}

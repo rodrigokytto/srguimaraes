@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DadosImovel } from "../lib/api";
 import { lerTokenPainel, SITE } from "../lib/api";
+import { retomadaVideo } from "../lib/retomada-video";
 import { enderecoVideo } from "../lib/videos";
 
 type Video = NonNullable<DadosImovel["videos"]>[number];
@@ -56,6 +57,7 @@ export function VideosEditor({
     return d as Progresso;
   }
   const limpar = () => {
+    if (imovelId) retomadaVideo().limpar(`${SITE}:${imovelId}`);
     setTitulo("");
     setDescricao("");
     setUrl("");
@@ -88,6 +90,14 @@ export function VideosEditor({
     try {
       let e = sessao.current;
       if (!e) {
+        const id = retomadaVideo().obter(`${SITE}:${imovelId}`, arquivo);
+        if (id) {
+          e = await requisicao(`/api/imoveis-midia/envios/${id}?site=${encodeURIComponent(SITE)}`, "GET");
+          sessao.current = e;
+          setMsg("Envio anterior localizado. Continuando a partir do progresso confirmado pelo servidor.");
+        }
+      }
+      if (!e) {
         e = await requisicao(
           "/api/imoveis-midia/envios",
           "POST",
@@ -107,6 +117,7 @@ export function VideosEditor({
           { "content-type": "application/json" },
         );
         sessao.current = e;
+        retomadaVideo().guardar(`${SITE}:${imovelId}`, arquivo, e.id);
       }
       const caminho = `/api/imoveis-midia/envios/${e.id}?site=${encodeURIComponent(SITE)}`;
       e = await requisicao(caminho, "GET");
@@ -123,6 +134,10 @@ export function VideosEditor({
       }
       if (e.url) incluir(e.url);
     } catch (e) {
+      if (e instanceof Error && /expirad|não encontrado/i.test(e.message)) {
+        sessao.current = null;
+        retomadaVideo().limpar(`${SITE}:${imovelId}`);
+      }
       setMsg(
         `${e instanceof Error ? e.message : "Envio interrompido."} O arquivo selecionado foi mantido para continuar.`,
       );
@@ -207,6 +222,11 @@ export function VideosEditor({
             }}
           />
         </div>
+        <p className="nota">
+          Se recarregar ou perder a conexão, selecione novamente o mesmo arquivo e informe o título para retomar nesta
+          aba por até 24 horas. O servidor confere o progresso; o arquivo não é guardado no navegador para envio
+          automático.
+        </p>
         {!imovelId && <p className="nota">Salve o cadastro como rascunho para enviar arquivos.</p>}
         <button
           type="button"

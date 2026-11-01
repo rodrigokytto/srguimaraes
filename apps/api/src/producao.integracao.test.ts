@@ -7,7 +7,7 @@ import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobil
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { capacidadeBanco } from "./capacidade-banco.ts";
+import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { concederPermissoesRuntime } from "./permissoes-runtime.ts";
@@ -271,6 +271,29 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     writeFileSync(arquivo, "create table public.integridade_producao(id bigint);");
     await expect(aplicarMigracoes(admin.pool, [{ modulo: "integridade", dir }], () => {})).rejects.toThrow("alterada");
   });
+  it("aguarda uma conexão ocupada além de cinco segundos sem ampliar o pool", async () => {
+    const limitado = conectar(url!, opcoesPoolBanco({ DB_POOL_MAX: "1" }));
+    const retido = await limitado.pool.connect();
+    let liberado = false;
+    const liberar = () => {
+      if (!liberado) {
+        liberado = true;
+        retido.release();
+      }
+    };
+    const timer = setTimeout(liberar, 5500);
+    try {
+      const inicio = Date.now();
+      const resultado = await limitado.pool.query<{ valor: number }>("select 1::integer as valor");
+      expect(resultado.rows[0]?.valor).toBe(1);
+      expect(Date.now() - inicio).toBeGreaterThanOrEqual(5000);
+      expect(limitado.pool.totalCount).toBe(1);
+    } finally {
+      clearTimeout(timer);
+      liberar();
+      await limitado.pool.end();
+    }
+  }, 20000);
   it("limita concorrência real do pool e expõe somente contagens de capacidade", async () => {
     const limitado = conectar(url!, { maximoConexoes: 2 });
     let simultaneas = 0,

@@ -12,6 +12,7 @@ import { useRaizGestao } from "./gestao/rotas";
 import { NovoPedido } from "./NovoPedido";
 import { ProximaAcao } from "./ProximaAcao";
 import { ErroPainel } from "./Resumo";
+import { SelecoesPedido } from "./SelecoesPedido";
 
 const TIPO: Record<string, string> = {
   visita: "Visita",
@@ -300,6 +301,7 @@ function CartaoPedido({
       {temPermissao(ambiente, "fiscal.rascunho.gravar") && (
         <Link to={`/plataforma/fiscal?pedido=${p.id}&novo=1`}>Preparar documento deste atendimento</Link>
       )}
+      {destaque && <SelecoesPedido pedidoId={p.id} />}
       <AgendarVisita pedido={p} aoMudar={aoMudar} />
       <ProximaAcao
         key={`${p.id}-${p.proximaAcao?.id ?? "sem"}-${String(p.proximaAcao?.concluidaEm ?? "pendente")}`}

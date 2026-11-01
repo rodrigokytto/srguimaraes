@@ -18,7 +18,7 @@ import { IndicadoresEconomicos } from "./economia.ts";
 
 export * from "./coletas.ts";
 
-import { type AnaliseMercado, type FonteMercado, RadarMercado } from "@plataforma/mod-leiloes";
+import { type AnaliseMercado, type FonteMercado, RadarMercado, sinaisOferta } from "@plataforma/mod-leiloes";
 
 export {
   type AnaliseMercado,
@@ -704,12 +704,13 @@ export function criarModuloIntegracoes(config: Config) {
       },
     ],
     config.agora,
-    async (t, e) => (await radar.consultar(t, e)).execucoes,
+    (t, e) => radar.registrosExecucoes(t, e),
   );
   const economia = new IndicadoresEconomicos(config.repositorio, config.requisitarEconomia ?? fetch, config.agora);
   const radar: RadarMercado = new RadarMercado({
     repositorio: config.repositorioMercado ?? config.repositorio,
     habilitado: (t, e, id) => coletas.habilitado(t, e, id),
+    habilitados: (t, e) => coletas.habilitados(t, e),
     fontes: config.fontesMercado ?? [],
     agora: config.agora,
     projetar: config.projetarMercado,
@@ -1104,6 +1105,7 @@ export function criarModuloIntegracoes(config: Config) {
             itens: anuncios.slice((input.pagina - 1) * 20, input.pagina * 20).map((a) => ({
               fonte: a.fonte,
               referencia: a.referencia,
+              sinais: sinaisOferta(a, new Date(instante)),
               titulo: a.titulo,
               url: a.url,
               cidade: a.cidade,

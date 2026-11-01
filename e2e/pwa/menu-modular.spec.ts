@@ -25,7 +25,7 @@ test("troca módulos no tablet e mantém a tela atual identificada", async ({ pa
   await expect(menu.getByRole("list", { name: "Módulos", exact: true }).getByRole("button")).toHaveCount(6);
   await menu
     .getByRole("list", { name: "Módulos", exact: true })
-    .getByRole("button", { name: "Imobiliária", exact: true })
+    .getByRole("button", { name: /^Imobiliária(?:\s|$)/ })
     .click();
   await expect(page).toHaveURL(/\/plataforma\/pedidos$/);
   await expect(menu).not.toBeVisible();
@@ -56,7 +56,7 @@ test("trocar módulo respeita a proteção do atendimento não salvo", async ({ 
   const dialogo = page.waitForEvent("dialog").then((d) => d.dismiss());
   await menu
     .getByRole("list", { name: "Módulos", exact: true })
-    .getByRole("button", { name: "Imobiliária", exact: true })
+    .getByRole("button", { name: /^Imobiliária(?:\s|$)/ })
     .click();
   await dialogo;
   await expect(page).toHaveURL(/\/plataforma\/captacao$/);

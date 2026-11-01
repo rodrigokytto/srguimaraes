@@ -6,6 +6,7 @@ import AcompanhamentoConstrutora from "./AcompanhamentoConstrutora";
 import { Carregando, Erro } from "./comum";
 import { DiagnosticoTerritorial, FontesEstrategicas } from "./EstrategiaConstrutora";
 import ProjetosPrivados from "./ProjetosPrivados";
+import { ViabilidadeConstrutora } from "./ViabilidadeConstrutora";
 import "./grupo.css";
 import "./inteligencia-construtora.css";
 
@@ -52,6 +53,7 @@ export default function InteligenciaConstrutora() {
           Portfólio de exemplo do ambiente local. Não representa obras reais da empresa.
         </p>
       )}
+      <ViabilidadeConstrutora />
       <div className="ict-filtros grupo-cartao">
         <div>
           <label htmlFor="ict-cidade">Cidade</label>

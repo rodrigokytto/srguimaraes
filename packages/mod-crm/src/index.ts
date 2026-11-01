@@ -38,6 +38,8 @@ import { type ConfigNegocios, criarRotasNegocios } from "./negocios-router.ts";
 import { type ConfigPreCadastro, criarRotasPreCadastro } from "./precadastro-router.ts";
 import { exigeConsentimentoGrupo } from "./regras.ts";
 import { funis, oportunidades, reservasContato } from "./schema.ts";
+import { SelecoesPrivadas } from "./selecoes.ts";
+import { type ConfigSelecoes, criarRotasSelecoes } from "./selecoes-router.ts";
 
 export { type AcaoComercial, AcoesComerciais, type EntradaAcaoComercial } from "./acoes-comerciais.ts";
 export * from "./andamento-credito.ts";
@@ -49,6 +51,7 @@ export type FonteComercial =
   | { origem: EntradaAcaoComercial["origem"]; indisponivel: true };
 
 interface ConfigComercial {
+  selecoes?: ConfigSelecoes;
   preCadastros?: ConfigPreCadastro;
   fichaCliente?: ConfigFichaCliente;
   negocios?: ConfigNegocios;
@@ -59,6 +62,7 @@ interface ConfigComercial {
     acao: AcaoComercial,
   ) => Promise<{ disponivel: boolean; motivo: string; conversaId?: string }>;
 
+  responsaveisDisponiveis?: (tenant: string, empresa: string) => Promise<{ id: string; nome: string }[]>;
   nomeResponsavel?: (tenant: string, id: string) => Promise<string | null>;
   origens?: (ctx: Ctx) => EntradaAcaoComercial["origem"][];
   repositorio?: RepositorioRegistros;
@@ -147,6 +151,7 @@ async function criarOportunidade(ctx: Ctx, input: z.infer<typeof entradaOportuni
 function criarRouterCrm(
   comercial: AcoesComerciais,
   andamentosCredito: AndamentosCreditoCrm,
+  selecoes: SelecoesPrivadas,
   config: ConfigComercial,
   negocios: ReturnType<typeof criarRotasNegocios>["rotas"],
 ) {
@@ -176,7 +181,14 @@ function criarRouterCrm(
         ...(await comercial.sincronizar(ctx.tenantId, empresa, fonte.origem, fonte.itens)),
       });
     }
-    return { resultados, enviosExecutados: false };
+    const disponiveis = (await config.responsaveisDisponiveis?.(ctx.tenantId, empresa)) ?? [];
+    const distribuicao = await comercial.distribuir(
+      ctx.tenantId,
+      empresa,
+      disponiveis.map((u) => u.id),
+      config.origens?.(ctx) ?? [],
+    );
+    return { resultados, distribuicao, enviosExecutados: false };
   };
   const entradaEmpresa = z.object({ empresaId: z.string().uuid() });
   /** Contato manual só pela empresa disponível ao perfil (quando o catálogo informa as empresas). */
@@ -263,6 +275,60 @@ function criarRouterCrm(
           };
         return config.prepararContato(ctx, input.empresaId, acao);
       }),
+    atribuir: procedimentoComPermissao("crm.comercial.configurar")
+      .input(
+        entradaEmpresa.extend({
+          id: z.string().regex(/^[a-f0-9]{64}$/),
+          versao: z.number().int().positive(),
+          responsavelId: z.string().uuid(),
+          chave: z.string().uuid(),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        await autorizar(ctx, input.empresaId);
+        if (!ctx.usuarioId) throw new TRPCError({ code: "FORBIDDEN" });
+        const disponiveis = (await config.responsaveisDisponiveis?.(ctx.tenantId, input.empresaId)) ?? [];
+        if (!disponiveis.some((u) => u.id === input.responsavelId))
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Responsável indisponível nesta empresa." });
+        const a = await comercial.obter(ctx.tenantId, input.empresaId, input.id);
+        if (!a || (config.origens && !config.origens(ctx).includes(a.origem)))
+          throw new TRPCError({ code: "FORBIDDEN" });
+        return comercial.atribuir(
+          ctx.tenantId,
+          input.empresaId,
+          ctx.usuarioId,
+          input.id,
+          input.versao,
+          input.responsavelId,
+          input.chave,
+        );
+      }),
+    distribuicao: procedimentoComPermissao("crm.comercial.ler")
+      .input(entradaEmpresa)
+      .query(async ({ ctx, input }) => {
+        await autorizar(ctx, input.empresaId);
+        return {
+          config: await comercial.distribuicao(ctx.tenantId, input.empresaId),
+          participantes: (await config.responsaveisDisponiveis?.(ctx.tenantId, input.empresaId)) ?? [],
+          podeConfigurar: ctx.permissoes.has("*") || ctx.permissoes.has("crm.comercial.configurar"),
+        };
+      }),
+    configurarDistribuicao: procedimentoComPermissao("crm.comercial.configurar")
+      .input(
+        entradaEmpresa.extend({
+          ativa: z.boolean(),
+          participantes: z.array(z.string().uuid()).max(50),
+          minutos: z.number().int().min(5).max(1440),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        await autorizar(ctx, input.empresaId);
+        if (!ctx.usuarioId) throw new TRPCError({ code: "FORBIDDEN", message: "Entre com usuário individual." });
+        const disponiveis = (await config.responsaveisDisponiveis?.(ctx.tenantId, input.empresaId)) ?? [];
+        if (input.participantes.some((id) => !disponiveis.some((u) => u.id === id)))
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Há participante indisponível nesta empresa." });
+        return comercial.configurarDistribuicao(ctx.tenantId, input.empresaId, ctx.usuarioId, input);
+      }),
     configurar: procedimentoComPermissao("crm.comercial.configurar")
       .input(entradaEmpresa.extend({ ativa: z.boolean(), confirmado: z.literal(true) }))
       .mutation(async ({ ctx, input }) => {
@@ -324,6 +390,7 @@ function criarRouterCrm(
     ),
     fichas: criarRotasFichaCliente(config.repositorio ?? new RegistrosMemoria(), config.fichaCliente, config.agora),
     comercial: comercialRouter,
+    selecoes: criarRotasSelecoes(selecoes, config.selecoes, autorizar),
     fechamento: fechamentoRouter,
     funis: router({
       listar: procedimentoComPermissao("crm.ler").query(({ ctx }) =>
@@ -503,7 +570,13 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
     centralNegocios,
     config.negocios ?? { empresas: async () => [], fontes: async () => [], responsaveis: async () => [] },
   );
-  const { roteador, atualizar, empresas } = criarRouterCrm(comercial, andamentosCredito, config, negocios.rotas);
+  const { roteador, atualizar, empresas } = criarRouterCrm(
+    comercial,
+    andamentosCredito,
+    new SelecoesPrivadas(comercialRepositorio, config.agora),
+    config,
+    negocios.rotas,
+  );
   let deps: DependenciasModulo | undefined;
   const identidade = (valor: string) => {
     const h = createHash("sha256").update(valor).digest("hex");

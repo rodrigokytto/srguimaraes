@@ -2335,6 +2335,7 @@ type Simulacao = Awaited<ReturnType<typeof api.construtora.vendas.simular.query>
 type Condicoes = Parameters<typeof api.construtora.vendas.simular.query>[0]["condicoes"];
 
 function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
+  const [reservaHoras, setReservaHoras] = useState(24);
   const unidades = useCarregar(async () => api.construtora.vendas.unidades.query({ obraId: obra.id }), [obra.id]);
   const incc = useCarregar(async () => api.construtora.vendas.incc.query(), []);
   const propostas = useCarregar(
@@ -2607,6 +2608,16 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
             {v && (
               <div className="grupo-acoes obra-proposta">
                 <BuscaPessoa nome="comprador" id="comprador" rotulo="Comprador da unidade" />
+                <label>
+                  Prazo de reserva (horas)
+                  <input
+                    type="number"
+                    min="1"
+                    max="168"
+                    value={reservaHoras}
+                    onChange={(e) => setReservaHoras(Number(e.target.value))}
+                  />
+                </label>
                 <button
                   type="button"
                   className="plat-botao"
@@ -2618,6 +2629,7 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
                       .executar(
                         () =>
                           api.construtora.vendas.criarProposta.mutate({
+                            reservaHoras,
                             chave,
                             unidadeId: sim.resultado.unidade.id,
                             pessoaId,
@@ -2645,6 +2657,25 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
       {v && (
         <div className="grupo-cartao">
           <h2>Propostas</h2>
+          <p>
+            Novas propostas reservam a unidade pelo prazo informado (padrão de 24 horas). Após o prazo, a aprovação é
+            bloqueada; libere as reservas vencidas para negociar novamente. Propostas antigas sem prazo não são
+            alteradas automaticamente.
+          </p>
+          {v && (
+            <button
+              type="button"
+              className="plat-botao sec"
+              disabled={acao.ocupado}
+              onClick={() =>
+                void acao
+                  .executar(() => api.construtora.vendas.expirarReservas.mutate(), "Reservas vencidas conferidas.")
+                  .then((ok) => ok && recarregar())
+              }
+            >
+              Liberar reservas vencidas
+            </button>
+          )}
           {!propostas.dados ? (
             <Carregando />
           ) : propostas.dados.length === 0 ? (
@@ -2676,8 +2707,13 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
                           ? "Aberta"
                           : p.status === "aprovada"
                             ? "Contrato aprovado"
-                            : `Recusada (${p.motivoRecusa})`}
+                            : p.status === "expirada"
+                              ? "Reserva expirada"
+                              : `Recusada (${p.motivoRecusa})`}
                       </span>
+                      {p.reservaAte && (
+                        <p className="grupo-ajuda">Reserva até {new Date(p.reservaAte).toLocaleString("pt-BR")}</p>
+                      )}
                       {p.status === "aberta" && (
                         <div className="grupo-acoes">
                           <button

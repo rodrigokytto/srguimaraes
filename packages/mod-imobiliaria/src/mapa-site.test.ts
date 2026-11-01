@@ -73,3 +73,123 @@ it("usa referência pública nominal do bairro sem alterar o cadastro e mantém 
   expect(r.regioes[0]).toMatchObject({ fonteCentro: "IBGE/Censo 2022", codigoBairroIbge: "5107958001" });
   expect(i.latitude).toBeUndefined();
 });
+
+it("recorta múltiplos tipos, faixa de preço, quartos e compara janelas sem misturar estoque e período", () => {
+  const casa = {
+    ...imoveis[0]!,
+    tipo: "casa" as const,
+    bairro: "Centro",
+    precoVenda: 200000,
+    quartos: 3,
+    publicadoEm: agora,
+    visualizacoes: 10,
+  };
+  const terreno = {
+    ...casa,
+    id: "terreno",
+    tipo: "terreno" as const,
+    precoVenda: 300000,
+    quartos: 0,
+    visualizacoes: 20,
+  };
+  const ap = { ...casa, id: "apartamento", tipo: "apartamento" as const };
+  const b = busca("hoje", ["Centro"], {
+    filtros: {
+      cidade: "Tangará da Serra",
+      bairros: ["Centro"],
+      tipos: ["casa"],
+      finalidade: "venda",
+      precoMin: 200000,
+      precoMax: 300000,
+    },
+  });
+  const r = mapaTerritorialSite({
+    ...base,
+    tipos: ["casa", "terreno"],
+    finalidade: "venda",
+    precoMin: 150000,
+    precoMax: 350000,
+    imoveis: [casa, terreno, ap],
+    buscas: [b, { ...b, id: "anterior", criadoEm: new Date(agora.getTime() - 40 * 86400000) }],
+    leads: [],
+  });
+  expect(r.resumo).toMatchObject({
+    ofertas: 2,
+    buscas: 1,
+    buscasAnteriores: 1,
+    novasPublicacoes: 2,
+    visualizacoesAcumuladas: 30,
+  });
+  expect(r.regioes[0]).toMatchObject({ precoVendaMediano: 250000, novasPublicacoes: 2 });
+  expect(r.porTipo.map((x) => x.tipo)).toEqual(["casa", "terreno"]);
+  expect(r.vendasDisponiveis).toBe(false);
+  const quartos = mapaTerritorialSite({
+    ...base,
+    tipos: ["casa", "terreno"],
+    quartosMin: 2,
+    imoveis: [casa, terreno, ap],
+    buscas: [],
+    leads: null,
+  });
+  expect(quartos.resumo.ofertas).toBe(1);
+});
+
+it("não usa edição/status como venda datada e não mistura preço de venda com aluguel", () => {
+  const i = {
+    ...imoveis[0]!,
+    bairro: "Centro",
+    finalidades: ["venda", "aluguel"] as ("venda" | "aluguel")[],
+    precoVenda: 200000,
+    precoAluguel: 1500,
+  };
+  const r = mapaTerritorialSite({
+    ...base,
+    imoveis: [
+      i,
+      { ...i, id: "vendido", status: "vendido" },
+      { ...i, id: "sem-preco", precoVenda: 0, precoAluguel: undefined },
+    ],
+    buscas: [],
+    leads: [],
+  });
+  expect(r.regioes[0]).toMatchObject({ ofertas: 2, precoVendaMediano: 200000, precoAluguelMediano: 1500 });
+  expect(r.resumo).not.toHaveProperty("vendas");
+  const semFinalidade = mapaTerritorialSite({
+    ...base,
+    precoMin: 1000,
+    precoMax: 2000,
+    imoveis: [i],
+    buscas: [],
+    leads: [],
+  });
+  expect(semFinalidade.resumo.ofertas).toBe(0);
+});
+
+it("ranking usa contratos confirmados deduplicados e mantém fonte sem acesso indisponível", () => {
+  const imovel = { ...imoveis[0]!, bairro: "Centro", tipo: "casa" as const, status: "vendido" as const };
+  const c = {
+    contratoId: "c1",
+    imovelId: imovel.id,
+    confirmadoEm: agora.toISOString(),
+    valorNegocioCentavos: 20000000,
+  };
+  const r = mapaTerritorialSite({
+    ...base,
+    imoveis: [imovel],
+    buscas: [],
+    leads: null,
+    historico: { itens: [c, c, { ...c, contratoId: "c2" }], semVinculo: 1 },
+    valoresVendasDisponiveis: false,
+  });
+  expect(r.resumo.contratosConfirmados).toBe(2);
+  expect(r.resumo.imoveisVendidos).toBe(1);
+  expect(r.regioes[0]).toMatchObject({
+    ofertas: 0,
+    contratosConfirmados: 2,
+    imoveisVendidos: 1,
+    valorConfirmadoCentavos: null,
+  });
+  expect(r.porTipo[0]).toMatchObject({ tipo: "casa", contratosConfirmados: 2 });
+  const sem = mapaTerritorialSite({ ...base, imoveis: [imovel], buscas: [], leads: null });
+  expect(sem.resumo.contratosConfirmados).toBeNull();
+});

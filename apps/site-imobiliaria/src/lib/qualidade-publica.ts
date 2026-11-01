@@ -21,7 +21,13 @@ export function conferirAreaDescricao(i: { areaConstruida?: number | null; descr
   if (!m || !i.areaConstruida) return null;
   const n = m[1]!.includes(",") ? Number(m[1]!.replaceAll(".", "").replace(",", ".")) : Number(m[1]);
   return Number.isFinite(n) && n > 0 && Math.abs(n - i.areaConstruida) > 0.005
-    ? { cadastrada: i.areaConstruida, descrita: n }
+    ? {
+        cadastrada: i.areaConstruida,
+        descrita: n,
+        arredondamento:
+          (Number.isInteger(i.areaConstruida) && Math.round(n) === i.areaConstruida) ||
+          (Number.isInteger(n) && Math.round(i.areaConstruida) === n),
+      }
     : null;
 }
 

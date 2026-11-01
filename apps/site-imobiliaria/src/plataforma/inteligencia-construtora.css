@@ -244,3 +244,21 @@
 [aria-label="Projetos privados e documentos"] article {
   overflow-wrap: anywhere;
 }
+.ict-viabilidade-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.ict-viabilidade-form label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.ict-viabilidade-form input {
+  min-height: 48px;
+  max-width: 100%;
+  width: 100%;
+  font: inherit;
+  box-sizing: border-box;
+}

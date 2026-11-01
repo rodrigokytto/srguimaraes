@@ -28,7 +28,7 @@ test("grade, lista e mapa preservam filtros e têm alternativa sem mapa", async 
   await expect(page.locator(".lista-cartoes")).toBeVisible();
   await page.getByRole("button", { name: "Mapa", exact: true }).click();
   await expect(page).toHaveURL(/visualizacao=mapa/);
-  await expect(page.getByRole("region", { name: "Mapa dos resultados desta página" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Mapa de todos os resultados filtrados" })).toBeVisible();
   await expect(page.getByText(/Localizações aproximadas/)).toBeVisible();
   await expect(page.getByRole("region", { name: "Resultados" }).locator(".cartao").first()).toBeVisible();
   await expect(page.getByText(/Contagem de anúncios, não de negócios fechados/)).toBeVisible();

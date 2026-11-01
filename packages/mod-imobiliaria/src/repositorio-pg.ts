@@ -473,7 +473,10 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
 
   async registrarBusca(b: RegistroBusca) {
     await comTenant(this.banco, b.tenantId, (tx) =>
-      tx.insert(buscas).values({ ...b, texto: b.texto?.slice(0, 200) ?? null, filtros: b.filtros }),
+      tx
+        .insert(buscas)
+        .values({ ...b, texto: b.texto?.slice(0, 200) ?? null, filtros: b.filtros })
+        .onConflictDoNothing({ target: buscas.id }),
     );
   }
 

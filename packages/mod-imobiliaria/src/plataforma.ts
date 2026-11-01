@@ -27,7 +27,7 @@ import {
   resumoAcervo,
   situacaoPortais,
 } from "./inteligencia.ts";
-import { mapaTerritorialSite } from "./mapa-site.ts";
+import { type HistoricoVendasMapa, mapaTerritorialSite } from "./mapa-site.ts";
 import {
   diagnosticarEstoque,
   fontesConferencia,
@@ -36,6 +36,7 @@ import {
   orientarCaptacao,
   reconciliarEstoque,
 } from "./operacao-confiavel.ts";
+import { periodoMapa } from "./periodo-mapa.ts";
 import { CIDADES_RADAR, radarDemanda } from "./radar-demanda.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
 import { finalidade, type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS, tipoImovel } from "./tipos.ts";
@@ -43,6 +44,7 @@ import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitula
 
 export interface DepsPlataforma {
   repo: RepositorioImobiliaria;
+  historicoVendas?: (tenant: string, empresa: string) => Promise<HistoricoVendasMapa>;
   agora: () => Date;
   gerarId: () => string;
   siteDoTenant: (chave: string, tenantId: string) => Promise<SiteImobiliaria>;
@@ -375,6 +377,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
               : null,
           acervo: {
             total: resumo.total,
+            conciliacao: resumo.conciliacao,
             venda: resumo.venda,
             aluguel: resumo.aluguel,
             valorAnunciado: resumo.valorAnunciado,
@@ -402,33 +405,76 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
 
     mapaSite: procedimentoComPermissao("imobiliaria.ler")
       .input(
-        entradaSite.extend({
-          dias: z.number().int().min(1).max(180).default(30),
-          finalidade: finalidade.optional(),
-          tipo: tipoImovel.optional(),
-        }),
+        entradaSite
+          .extend({
+            dias: z.number().int().min(1).max(180).default(30),
+            finalidade: finalidade.optional(),
+            tipo: tipoImovel.optional(),
+            tipos: z.array(tipoImovel).max(13).optional(),
+            inicio: z.string().max(10).optional(),
+            fim: z.string().max(10).optional(),
+            precoMin: z.number().nonnegative().optional(),
+            precoMax: z.number().nonnegative().optional(),
+            quartosMin: z.number().int().min(0).max(50).optional(),
+          })
+          .refine(
+            (i) => !(i.precoMin !== undefined || i.precoMax !== undefined) || !!i.finalidade,
+            "Selecione venda ou locação para filtrar por preço.",
+          )
+          .refine(
+            (i) => i.precoMin === undefined || i.precoMax === undefined || i.precoMin <= i.precoMax,
+            "O preço mínimo deve ser menor ou igual ao máximo.",
+          ),
       )
       .query(async ({ ctx, input }) => {
         const s = await d.siteDoTenant(input.site, ctx.tenantId);
         const agora = d.agora();
-        const desde = new Date(agora.getTime() - input.dias * DIA);
+        let periodo: ReturnType<typeof periodoMapa>;
+        try {
+          periodo = periodoMapa(input, agora);
+        } catch (erro) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: erro instanceof Error ? erro.message : "Período inválido.",
+          });
+        }
         const podePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
-        const [imoveis, buscas, leads] = await Promise.all([
+        const podeVendas = ctx.permissoes.has("*") || ctx.permissoes.has("dados.ler");
+        const podeValores = ctx.permissoes.has("*") || ctx.permissoes.has("portal.financeiro");
+        let historicoEstado = !podeVendas ? "sem_permissao" : !d.historicoVendas ? "nao_configurado" : "disponivel";
+        const [imoveis, buscas, leads, historico] = await Promise.all([
           d.repo.listarImoveis(s.tenantId, s.empresaId),
-          d.repo.listarBuscas(s.tenantId, s.empresaId, desde),
-          podePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId, { desde }) : Promise.resolve(null),
+          d.repo.listarBuscas(s.tenantId, s.empresaId, periodo.consultarDesde),
+          podePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId, { desde: periodo.inicio }) : Promise.resolve(null),
+          podeVendas && d.historicoVendas
+            ? d.historicoVendas(s.tenantId, s.empresaId).catch(() => {
+                historicoEstado = "indisponivel";
+                return null;
+              })
+            : Promise.resolve(null),
         ]);
-        return mapaTerritorialSite({
-          tenantId: s.tenantId,
-          empresaId: s.empresaId,
-          agora,
-          dias: input.dias,
-          finalidade: input.finalidade,
-          tipo: input.tipo,
-          imoveis,
-          buscas,
-          leads,
-        });
+        return {
+          historicoEstado,
+          ...mapaTerritorialSite({
+            historico,
+            valoresVendasDisponiveis: podeValores,
+            tenantId: s.tenantId,
+            empresaId: s.empresaId,
+            agora,
+            dias: input.dias,
+            finalidade: input.finalidade,
+            tipo: input.tipo,
+            tipos: input.tipos,
+            inicio: periodo.inicio,
+            fim: periodo.fim,
+            precoMin: input.precoMin,
+            precoMax: input.precoMax,
+            quartosMin: input.quartosMin,
+            imoveis,
+            buscas,
+            leads,
+          }),
+        };
       }),
 
     site: procedimentoComPermissao("imobiliaria.ler")
@@ -446,6 +492,8 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         return {
           urlPublica: s.urlPublica,
           dias: input.dias,
+          periodo: { desde: desde.toISOString(), ate: agora.toISOString(), criterio: "janela_movel" as const },
+          consultadoEm: agora.toISOString(),
           resumo: resumoAcervo(imoveis),
           problemas: problemasAcervo(imoveis, agora),
           procura: procuraOferta(buscas, imoveis),

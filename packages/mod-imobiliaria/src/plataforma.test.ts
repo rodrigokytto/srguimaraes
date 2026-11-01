@@ -3,13 +3,25 @@ import { describe, expect, it } from "vitest";
 import { agenteRevisor, descricaoPelaFicha } from "./agentes.ts";
 import { DEMO_TENANT, imoveisDemonstracao, siteCasaNova } from "./demo.ts";
 import { criarModuloImobiliaria } from "./index.ts";
-import { funilSite, problemasAcervo, processosImobiliaria, procuraOferta, type RegistroBusca } from "./inteligencia.ts";
+import {
+  funilSite,
+  problemasAcervo,
+  processosImobiliaria,
+  procuraOferta,
+  type RegistroBusca,
+  resumoAcervo,
+} from "./inteligencia.ts";
 import { RepositorioMemoria } from "./repositorio.ts";
 import type { Imovel, Lead } from "./tipos.ts";
 
 const agora = new Date("2026-10-21T12:00:00Z");
 
-function montar(opcoes: { redigir?: (t: string, p: string) => Promise<string> } = {}) {
+function montar(
+  opcoes: {
+    redigir?: (t: string, p: string) => Promise<string>;
+    historicoVendas?: import("./index.ts").OpcoesModuloImobiliaria["historicoVendas"];
+  } = {},
+) {
   const repo = new RepositorioMemoria({ sites: [siteCasaNova()], imoveis: imoveisDemonstracao(agora) });
   let n = 0;
   let relogio = agora.getTime();
@@ -19,6 +31,7 @@ function montar(opcoes: { redigir?: (t: string, p: string) => Promise<string> } 
     agora: () => new Date(relogio),
     gerarId: () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`,
     redigir: opcoes.redigir,
+    historicoVendas: opcoes.historicoVendas,
   });
   const ctx = (tenantId: string | null, permissoes: string[]): ContextoPlataforma => ({
     tenantId,
@@ -48,6 +61,34 @@ const pedido = {
 
 describe("inteligência do acervo", () => {
   const imoveis = imoveisDemonstracao(agora);
+
+  it("reconcilia estoque e finalidades sem somar duas vezes um imóvel", () => {
+    const base = imoveis[0]!;
+    const resumo = resumoAcervo([
+      { ...base, id: "venda", status: "publicado", finalidades: ["venda"] },
+      { ...base, id: "aluguel", status: "publicado", finalidades: ["aluguel"] },
+      { ...base, id: "ambos", status: "reservado", finalidades: ["venda", "aluguel"] },
+      { ...base, id: "vendido", status: "vendido", finalidades: ["venda"] },
+      { ...base, id: "rascunho", status: "rascunho", finalidades: ["aluguel"] },
+    ]);
+    expect(resumo).toMatchObject({
+      total: 3,
+      venda: 2,
+      aluguel: 2,
+      conciliacao: {
+        cadastrados: 5,
+        visiveis: 3,
+        publicados: 2,
+        reservados: 1,
+        foraDoSite: 2,
+        somenteVenda: 1,
+        somenteAluguel: 1,
+        vendaEAluguel: 1,
+      },
+    });
+    expect(resumo.venda + resumo.aluguel - resumo.conciliacao.vendaEAluguel).toBe(resumo.total);
+    expect(resumoAcervo([]).conciliacao).toMatchObject({ cadastrados: 0, visiveis: 0, foraDoSite: 0 });
+  });
 
   it("conta os problemas do acervo só entre os visíveis", () => {
     const p = problemasAcervo(imoveis, agora);
@@ -159,11 +200,13 @@ describe("plataforma da imobiliária", () => {
     const { visitante, repo, avancar } = montar();
     await visitante.publico.registrarBusca({
       site: "casanova",
+      eventoId: "10000000-0000-4000-a000-000000000010",
       texto: "casa com piscina",
       filtros: { tipos: ["casa"], caracteristicas: ["Piscina"] },
     });
     await visitante.publico.registrarBusca({
       site: "casanova",
+      eventoId: "10000000-0000-4000-a000-000000000010",
       filtros: { tipos: ["casa"], caracteristicas: ["Piscina"], pagina: 1 },
     });
     expect(repo.buscas).toHaveLength(1);
@@ -331,6 +374,13 @@ describe("plataforma da imobiliária", () => {
     });
     const r = await equipe.admin.plataforma.site({ site: "casanova" });
     expect(r.resumo.total).toBeGreaterThan(0);
+    expect(r.periodo).toEqual({
+      desde: new Date(+agora - 30 * 86400000).toISOString(),
+      ate: agora.toISOString(),
+      criterio: "janela_movel",
+    });
+    const hoje = await equipe.admin.plataforma.hoje({ site: "casanova" });
+    expect(hoje.acervo.conciliacao).toEqual(r.resumo.conciliacao);
     expect(r.procura[0]).toMatchObject({ frase: "fazenda até 10 mil", oferta: 0, situacao: "falta" });
     expect(r.buscas).toEqual({ total: 1, semResultado: 1, escritas: 1 });
     expect(r.funil[0]!.quantidade).toBe(1);
@@ -444,4 +494,42 @@ describe("mapa territorial protegido", () => {
     expect(r.pedidosDisponiveis).toBe(false);
     expect(r.regioes.every((x) => x.pedidos === null)).toBe(true);
   });
+});
+
+it("valida período e faixa do mapa antes de consultar, preservando o contrato legado", async () => {
+  const { equipe } = montar();
+  for (const entrada of [
+    { inicio: "2026-02-30", fim: "2026-03-01" },
+    { inicio: "2026-10-22", fim: "2026-10-23" },
+    { inicio: "2026-10-20" },
+    { finalidade: "venda" as const, precoMin: 300, precoMax: 200 },
+    { precoMin: 100 },
+  ])
+    await expect(equipe.admin.plataforma.mapaSite({ site: "casanova", ...entrada })).rejects.toThrow();
+  const r = await equipe.admin.plataforma.mapaSite({
+    site: "casanova",
+    tipos: ["casa", "terreno"],
+    inicio: "2026-10-01",
+    fim: "2026-10-21",
+  });
+  expect(r.desde).toBe("2026-10-01T00:00:00.000Z");
+  expect(r.ate).toBe(agora.toISOString());
+  expect(r.porTipo.every((t) => t.tipo === "casa" || t.tipo === "terreno")).toBe(true);
+});
+
+it("mapa não consulta histórico sem dados.ler e retorna zero confirmado apenas com fonte acessível", async () => {
+  let chamadas = 0;
+  const { leitor, equipe } = montar({
+    historicoVendas: async () => {
+      chamadas++;
+      return { itens: [], semVinculo: 0 };
+    },
+  });
+  const l = await leitor.admin.plataforma.mapaSite({ site: "casanova" });
+  expect(chamadas).toBe(0);
+  expect(l.resumo.contratosConfirmados).toBeNull();
+  expect(l.historicoEstado).toBe("sem_permissao");
+  const a = await equipe.admin.plataforma.mapaSite({ site: "casanova" });
+  expect(chamadas).toBe(1);
+  expect(a.resumo.contratosConfirmados).toBe(0);
 });

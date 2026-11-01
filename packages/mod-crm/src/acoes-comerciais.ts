@@ -1,9 +1,16 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 
 const origemSchema = z.enum(["imobiliaria", "construtora", "leiloes", "otica"]);
-const classeSchema = z.enum(["primeiro_contato", "confirmar_visita", "revisar_proposta", "encomenda", "recompra"]);
+const classeSchema = z.enum([
+  "primeiro_contato",
+  "confirmar_visita",
+  "revisar_proposta",
+  "encomenda",
+  "recompra",
+  "revisar_cadastro",
+]);
 const instante = z
   .string()
   .refine((s) => /^\d{4}-\d\d-\d\dT/.test(s) && Number.isFinite(Date.parse(s)), "Instante inválido.");
@@ -54,6 +61,7 @@ export interface AcaoComercial extends EntradaAcaoComercial {
   adiadaAte: string | null;
   registradaEm: string;
   atualizadaEm: string;
+  atribuicao?: { origemResponsavelId: string | null; em: string };
   historico: { ator: string; acao: string; em: string; motivo?: string }[];
 }
 export const motivoAcaoComercial = z.enum([
@@ -78,14 +86,23 @@ const rotulos = {
   revisar_proposta: "Retomar a proposta",
   encomenda: "Revisar oferta compatível",
   recompra: "Preparar retorno à ótica",
+  revisar_cadastro: "Conferir qualidade do imóvel",
 };
-const peso = { primeiro_contato: 90, confirmar_visita: 75, revisar_proposta: 80, encomenda: 65, recompra: 55 };
+const peso = {
+  primeiro_contato: 90,
+  confirmar_visita: 75,
+  revisar_proposta: 80,
+  encomenda: 65,
+  recompra: 55,
+  revisar_cadastro: 60,
+};
 const prazoMinutos = {
   primeiro_contato: 5,
   confirmar_visita: 1440,
   revisar_proposta: 2880,
   encomenda: 1440,
   recompra: 1440,
+  revisar_cadastro: 1440,
 };
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -148,7 +165,11 @@ export class AcoesComerciais {
         const em = this.agora().toISOString();
         if (
           anterior &&
-          JSON.stringify(entrada) === JSON.stringify(entradaAcao.strip().parse(anterior)) &&
+          JSON.stringify(entrada) ===
+            JSON.stringify({
+              ...entradaAcao.strip().parse(anterior),
+              responsavelId: anterior.atribuicao ? anterior.atribuicao.origemResponsavelId : anterior.responsavelId,
+            }) &&
           anterior.elegivel
         )
           continue;
@@ -156,6 +177,9 @@ export class AcoesComerciais {
           ? {
               ...anterior,
               ...entrada,
+              ...(anterior.atribuicao && anterior.atribuicao.origemResponsavelId === entrada.responsavelId
+                ? { responsavelId: anterior.responsavelId }
+                : { atribuicao: undefined }),
               elegivel: true,
               ...(entrada.classe === "encomenda" && anterior.versaoOrigem !== entrada.versaoOrigem
                 ? { estado: "aberta" as const, adiadaAte: null }
@@ -261,6 +285,119 @@ export class AcoesComerciais {
         aviso:
           "Pontuação operacional por regras, sem estimar probabilidade de venda. Concluir uma ação não comprova contato ou envio de mensagem.",
       };
+    });
+  }
+  async atribuir(
+    tenant: string,
+    empresa: string,
+    ator: string,
+    id: string,
+    versao: number,
+    responsavelId: string,
+    chave: string,
+  ) {
+    z.string().uuid().parse(responsavelId);
+    z.string().uuid().parse(chave);
+    return this.repo.transacao(tenant, async (tx) => {
+      const repetido = await tx.obter<{ id: string; versao: number; responsavelId: string; resultado: AcaoComercial }>(
+        "atribuicao_comercial",
+        chave,
+        empresa,
+      );
+      if (repetido) {
+        if (repetido.id !== id || repetido.versao !== versao || repetido.responsavelId !== responsavelId)
+          throw Error("Chave já usada em outra atribuição.");
+        return repetido.resultado;
+      }
+      const a = await tx.obter<AcaoComercial>("acao_comercial", id, empresa);
+      if (!a?.elegivel || a.estado !== "aberta" || a.versao !== versao) throw Error("Ação indisponível ou atualizada.");
+      const em = this.agora().toISOString();
+      a.atribuicao = { origemResponsavelId: a.atribuicao ? a.atribuicao.origemResponsavelId : a.responsavelId, em };
+      a.responsavelId = responsavelId;
+      a.versao++;
+      a.atualizadaEm = em;
+      a.historico.push({ ator, acao: "atribuir", em, motivo: "Atribuição explícita pelo gestor." });
+      await tx.salvar("acao_comercial", id, empresa, a);
+      await tx.salvar("atribuicao_comercial", chave, empresa, { id, versao, responsavelId, resultado: a });
+      return a;
+    });
+  }
+  async configurarDistribuicao(
+    tenant: string,
+    empresa: string,
+    ator: string,
+    entrada: { ativa: boolean; participantes: string[]; minutos: number },
+  ) {
+    const dados = z
+      .object({
+        ativa: z.boolean(),
+        participantes: z.array(z.string().uuid()).max(50),
+        minutos: z.number().int().min(5).max(1440),
+      })
+      .parse(entrada);
+    if (dados.ativa && !dados.participantes.length) throw Error("Selecione ao menos um responsável disponível.");
+    return this.repo.transacao(tenant, async (tx) => {
+      const d = { ...dados, participantes: [...new Set(dados.participantes)], ator, em: this.agora().toISOString() };
+      await tx.salvar("distribuicao_comercial", empresa, empresa, d);
+      await tx.salvar("auditoria_distribuicao", randomUUID(), empresa, d);
+      return d;
+    });
+  }
+  async distribuicao(tenant: string, empresa: string) {
+    return this.repo.transacao(tenant, (tx) =>
+      tx.obter<{ ativa: boolean; participantes: string[]; minutos: number }>(
+        "distribuicao_comercial",
+        empresa,
+        empresa,
+      ),
+    );
+  }
+  async distribuir(tenant: string, empresa: string, disponiveis: string[], origens: Origem[]) {
+    return this.repo.transacao(tenant, async (tx) => {
+      const d = await tx.obter<{ ativa: boolean; participantes: string[]; minutos: number }>(
+        "distribuicao_comercial",
+        empresa,
+        empresa,
+      );
+      if (!d?.ativa || (await tx.obter<{ ativa: boolean }>("config_acoes", empresa, empresa))?.ativa === false)
+        return { atribuidas: 0 };
+      const pool = d.participantes.filter((id) => disponiveis.includes(id));
+      if (!pool.length) return { atribuidas: 0 };
+      const todas = (await tx.listar<AcaoComercial>("acao_comercial", empresa)).filter(
+        (a) => a.elegivel && a.estado === "aberta" && origens.includes(a.origem),
+      );
+      const carga = new Map(pool.map((id) => [id, todas.filter((a) => a.responsavelId === id).length]));
+      let atribuidas = 0;
+      const agora = this.agora(),
+        em = agora.toISOString();
+      for (const a of todas.sort((a, b) => a.criadaEm.localeCompare(b.criadaEm))) {
+        if (
+          a.classe !== "primeiro_contato" ||
+          agora.getTime() - Date.parse(a.atribuicao?.em ?? a.criadaEm) < d.minutos * 60000
+        )
+          continue;
+        const candidatos = [...pool]
+          .filter((id) => id !== a.responsavelId)
+          .sort((a, b) => (carga.get(a) ?? 0) - (carga.get(b) ?? 0) || a.localeCompare(b));
+        const escolhido = candidatos[0];
+        if (!escolhido) continue;
+        const antes = a.responsavelId;
+        a.atribuicao = { origemResponsavelId: a.atribuicao ? a.atribuicao.origemResponsavelId : antes, em };
+        a.responsavelId = escolhido;
+        a.versao++;
+        a.atualizadaEm = em;
+        a.historico.push({
+          ator: "distribuicao_configurada",
+          acao: "atribuir",
+          em,
+          motivo: "Prazo de primeiro contato; menor carga entre participantes disponíveis.",
+        });
+        await tx.salvar("acao_comercial", a.id, empresa, a);
+        carga.set(escolhido, (carga.get(escolhido) ?? 0) + 1);
+        if (antes) carga.set(antes, Math.max(0, (carga.get(antes) ?? 0) - 1));
+        atribuidas++;
+      }
+      return { atribuidas };
     });
   }
   async comandar(

@@ -64,6 +64,23 @@ export class ControleColetas {
         true,
     );
   }
+  /** Uma aquisição de conexão para o catálogo; evita uma transação concorrente por fonte. */
+  async habilitados(tenant: string, empresa: string): Promise<ReadonlyMap<string, boolean>> {
+    return this.repo.transacao(tenant, async (tx) => {
+      const estados = new Map<string, boolean>();
+      for (const coletor of this.catalogo) {
+        const cfg =
+          coletor.disponivel === false
+            ? null
+            : await tx.obter<Configuracao>("coletor_config", `${empresa}:${coletor.id}`);
+        estados.set(
+          coletor.id,
+          coletor.disponivel !== false && (cfg?.habilitado ?? coletor.habilitadoPorPadrao ?? true),
+        );
+      }
+      return estados;
+    });
+  }
   async alterar(tenant: string, empresa: string, id: string, habilitado: boolean, ator: string, confirmado: boolean) {
     const coletor = this.exigir(id);
     if (habilitado && coletor.disponivel === false) throw Error("Conexão pendente: fonte indisponível para coleta.");

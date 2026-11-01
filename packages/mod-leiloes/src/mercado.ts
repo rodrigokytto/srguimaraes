@@ -4,6 +4,7 @@ import { z } from "zod";
 import { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
 import { VALIDADE_CAPTURA_DIAS } from "./captura.ts";
 import { indiceDoDia, type LinhaIndice } from "./comparativo.ts";
+import { sinaisOferta } from "./sinais-oferta.ts";
 
 export { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
 
@@ -29,7 +30,9 @@ const normalizar = (s: string) =>
     .trim()
     .replace(/\s+/g, " ");
 export type RegistroAnuncio = AnuncioMercado & {
-  historico: { em: string; preco: number }[];
+  historico: ({ em: string; preco: number } & Partial<
+    Pick<AnuncioMercado, "operacao" | "tipo" | "area" | "baseArea">
+  >)[];
   primeiraVezEm: string;
   ultimaColetaEm: string;
 };
@@ -210,6 +213,7 @@ export class RadarMercado {
     repositorio: RepositorioRegistros;
     fontes: FonteMercado[];
     habilitado?: (tenant: string, empresa: string, id: string) => Promise<boolean>;
+    habilitados?: (tenant: string, empresa: string) => Promise<ReadonlyMap<string, boolean>>;
     agora?: () => Date;
     identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
     projetar?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
@@ -236,7 +240,10 @@ export class RadarMercado {
       const anterior = await tx.obter<RegistroAnuncio>("radar_anuncio", id);
       if (anterior && Date.parse(anterior.observadoEm) > Date.parse(a.observadoEm)) continue;
       const historico = anterior?.historico ?? [];
-      if (!anterior || anterior.preco !== a.preco) historico.push({ em: this.agora().toISOString(), preco: a.preco });
+      const contexto = { preco: a.preco, operacao: a.operacao, tipo: a.tipo, area: a.area, baseArea: a.baseArea };
+      const ultimo = historico.at(-1);
+      if (!ultimo || Object.entries(contexto).some(([k, v]) => ultimo[k as keyof typeof contexto] !== v))
+        historico.push({ em: this.agora().toISOString(), ...contexto });
       await tx.salvar("radar_anuncio", id, empresa, {
         ...a,
         historico,
@@ -294,6 +301,7 @@ export class RadarMercado {
             detalhe: e.detalhe,
           }
         : undefined;
+    const habilitados = await this.config.habilitados?.(tenant, empresa);
     const fontes = await Promise.all(
       catalogo.map(async (f) => {
         const registros = salvo.execucoes
@@ -313,8 +321,12 @@ export class RadarMercado {
         return {
           ...f,
           habilitado:
-            f.modo === "coleta_diaria" && this.config.habilitado
-              ? await this.config.habilitado(tenant, empresa, f.id)
+            f.modo === "coleta_diaria"
+              ? habilitados
+                ? (habilitados.get(f.id) ?? false)
+                : this.config.habilitado
+                  ? await this.config.habilitado(tenant, empresa, f.id)
+                  : true
               : true,
           ultima: manual ?? evidencia(registros[0]),
           sucesso: manual ?? evidencia(registros.find((e) => e.estado === "concluida")),
@@ -350,6 +362,17 @@ export class RadarMercado {
       ).length,
     };
   }
+  private catalogoFontes() {
+    return [
+      ...this.config.fontes.map((f) => ({ id: f.id, nome: f.nome, modo: "coleta_diaria" as const })),
+      { id: "parceiro", nome: "Feeds parceiros", modo: "importacao_autorizada" as const },
+      { id: "facebook", nome: "Facebook Marketplace", modo: "aguardando_acesso_autorizado" as const },
+    ];
+  }
+  /** Metadados completos, inclusive cobertura, sem carregar anúncios ou calcular comparáveis. */
+  async registrosExecucoes(tenant: string, empresa: string) {
+    return this.config.repositorio.transacao(tenant, (tx) => tx.listar<Execucao>("radar_execucao", empresa));
+  }
   async consultar(tenant: string, empresa: string) {
     const { ativos, ...salvo } = await this.referencias(tenant, empresa);
     return {
@@ -358,18 +381,13 @@ export class RadarMercado {
         ...a,
         grafoId: this.config.identidadeAnalise?.(tenant, empresa, a) ?? null,
         quedaPrecoPct: (() => {
-          const h = salvo.anuncios.find((i) => chaveAnuncio(i) === chaveAnuncio(a.anuncio))?.historico ?? [];
-          const anterior = h.at(-2)?.preco,
-            atual = h.at(-1)?.preco;
-          return anterior && atual && atual < anterior ? Math.round((atual / anterior - 1) * 1000) / 10 : null;
+          const registro = salvo.anuncios.find((i) => chaveAnuncio(i) === chaveAnuncio(a.anuncio));
+          const mudanca = registro ? sinaisOferta(registro, this.agora()).mudanca : null;
+          return mudanca && mudanca.variacaoPct < 0 ? mudanca.variacaoPct : null;
         })(),
       })),
       cidades: CIDADES_RADAR,
-      fontes: [
-        ...this.config.fontes.map((f) => ({ id: f.id, nome: f.nome, modo: "coleta_diaria" as const })),
-        { id: "parceiro", nome: "Feeds parceiros", modo: "importacao_autorizada" as const },
-        { id: "facebook", nome: "Facebook Marketplace", modo: "aguardando_acesso_autorizado" as const },
-      ],
+      fontes: this.catalogoFontes(),
       consultadoEm: this.agora().toISOString(),
     };
   }
@@ -400,9 +418,7 @@ export class RadarMercado {
   }
   /** Histórico de execuções de coleta (todas as fontes), do mais antigo ao mais recente. */
   async execucoes(tenant: string, empresa: string) {
-    const lista = await this.config.repositorio.transacao(tenant, (tx) =>
-      tx.listar<Execucao>("radar_execucao", empresa),
-    );
+    const lista = await this.registrosExecucoes(tenant, empresa);
     return lista
       .sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm))
       .map((e) => ({
@@ -540,17 +556,16 @@ export class RadarMercado {
   }
   /** Anúncios ativos (reobservados na última coleta de cada fonte), com histórico e primeira vez no radar. */
   async ativos(tenant: string, empresa: string) {
-    const r = await this.consultar(tenant, empresa);
-    const porChave = new Map(r.anuncios.map((a) => [chaveAnuncio(a), a]));
+    const r = await this.referencias(tenant, empresa);
+    // Mesma deduplicação e ordem da análise, preservando o registro completo e o histórico.
+    const anuncios = [...new Map(r.ativos.map((a) => [chaveAnuncio(a), a])).values()];
     const ultimas = [
       ...new Map(
         [...r.execucoes].sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm)).map((e) => [e.fonte, e]),
       ).values(),
     ];
     return {
-      anuncios: r.analises.map(
-        (a): AnuncioMercado & Partial<RegistroAnuncio> => porChave.get(chaveAnuncio(a.anuncio)) ?? { ...a.anuncio },
-      ),
+      anuncios,
       execucoes: ultimas.map((e) => ({
         fonte: e.fonte,
         estado: e.estado,
@@ -558,7 +573,7 @@ export class RadarMercado {
         concluidaEm: e.concluidaEm ?? null,
         recebidos: e.recebidos ?? null,
       })),
-      fontes: r.fontes,
+      fontes: this.catalogoFontes(),
     };
   }
 }

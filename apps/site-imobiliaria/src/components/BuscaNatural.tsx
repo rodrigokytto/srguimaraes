@@ -66,10 +66,7 @@ export function BuscaNatural({
       campo.current?.focus();
       return;
     }
-    // Para a tela "Site e portais": o que as pessoas procuram (sem dado pessoal).
-    api.imobiliaria.publico.registrarBusca
-      .mutate({ site: SITE, texto: texto.trim(), filtros: (r?.filtros ?? filtrosBase) as never })
-      .catch(() => {});
+    // A página de resultados registra um único evento idempotente.
     if (r && r.entendido.length > 0) navegar(`/imoveis?${urlDosFiltros(r.filtros as never)}`);
     else navegar(`/imoveis?${urlDosFiltros({ ...filtrosBase, texto: texto.trim(), pagina: undefined })}`);
   };

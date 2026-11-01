@@ -55,6 +55,7 @@ import {
   uf,
   unidadeEntrada,
 } from "./tipos.ts";
+import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
@@ -751,6 +752,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           return regra(() => servico.cancelarCompra(ctx.tenantId, e.id, input.id, input.motivo));
         }),
     }),
+    viabilidade: router({
+      simular: procedimentoComPermissao("construtora.orcar")
+        .input(entradaViabilidade)
+        .mutation(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return simularViabilidade(input);
+        }),
+    }),
     vendas: router({
       unidades: procedimentoComPermissao("construtora.ler")
         .input(filtroObra)
@@ -786,6 +795,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return regra(() => servico.simular(ctx.tenantId, e.id, input.unidadeId, input.condicoes));
         }),
+      expirarReservas: procedimentoComPermissao("construtora.vender").mutation(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return regra(() => servico.expirarReservas(ctx.tenantId, e.id, autor(ctx)));
+      }),
       propostas: procedimentoComPermissao("construtora.vender")
         .input(filtroObra)
         .query(async ({ ctx, input }) => {
