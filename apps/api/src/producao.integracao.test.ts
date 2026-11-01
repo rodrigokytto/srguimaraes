@@ -17,6 +17,7 @@ import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { concederPermissoesRuntime } from "./permissoes-runtime.ts";
 import { prontidao, validarPapelBanco } from "./producao.ts";
+import { ServicoUsuarios } from "./usuarios.ts";
 
 const url = process.env.POSTGRES_TESTE_URL;
 describe.skipIf(!url)("Produção com Postgres real isolado", () => {
@@ -98,6 +99,21 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     expect((await chamar.perfil({ pessoaId: criada.id }))?.vinculos).toEqual(
       expect.arrayContaining([expect.objectContaining({ empresaId: empresa })]),
     );
+  });
+  it("retorno conservador respeita fator persistido no PostgreSQL sem apagá-lo", async () => {
+    const repo = new RegistrosPostgres(app.banco, "acesso"),
+      usuarios = new ServicoUsuarios(repo);
+    const site = "retorno-mfa-ficticio",
+      senha = "senha-ficticia-retorno-mfa-local";
+    await usuarios.inicializar(tenant, site, "admin", senha);
+    const u = await usuarios.autenticar(tenant, site, "admin", senha);
+    expect(u).not.toBeNull();
+    await repo.transacao(tenant, (tx) =>
+      tx.salvar("segundo_fator", u!.id, null, { site, usuarioId: u!.id, ativo: true }),
+    );
+    expect(await usuarios.autenticar(tenant, site, "admin", senha)).toBeNull();
+    expect(await repo.transacao(tenant, (tx) => tx.obter("segundo_fator", u!.id))).toMatchObject({ ativo: true });
+    expect(await repo.transacao(outroTenant, (tx) => tx.obter("segundo_fator", u!.id))).toBeNull();
   });
   it("persiste a ficha de mídia no Postgres real e isola leituras por tenant", async () => {
     const repo = new RepositorioPostgres(app.banco);

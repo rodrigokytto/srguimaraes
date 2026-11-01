@@ -177,6 +177,7 @@ app.get("/saude", async () => ({
   ok: true,
   modulos: [...ativos],
   ferramentasAgente: plataforma.ferramentas.length,
+  protecoesLogin: ["segundo-fator-falha-fechada-v1"],
 }));
 
 /** Catálogo de ferramentas para o orquestrador de agentes / servidor MCP. */

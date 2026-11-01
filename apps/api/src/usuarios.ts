@@ -111,7 +111,10 @@ export class ServicoUsuarios {
     );
     const hash = u?.senhaHash ?? `00000000000000000000000000000000:${"00".repeat(64)}`;
     const ok = await conferir(senha, hash);
-    return u?.ativo && ok ? publico(u) : null;
+    if (!u?.ativo || !ok) return null;
+    // Retorno conservador: esta revisão não conhece a validação do fator e não pode ignorá-lo.
+    const fator = await this.repositorio.transacao(tenant, (tx) => tx.obter<{ ativo: boolean }>("segundo_fator", u.id));
+    return fator?.ativo ? null : publico(u);
   }
   async validar(tenant: string, site: string, id: string, versao: number) {
     return this.repositorio.transacao(tenant, async (tx) => {
