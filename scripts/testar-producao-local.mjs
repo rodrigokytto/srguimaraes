@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { basename, join, resolve } from "node:path";
@@ -131,6 +132,75 @@ try {
     IMOB_USUARIO_PAINEL: "admin",
   });
   if (assinatura() !== antes) throw new Error("Bootstrap alterou configuração existente.");
+  // Ensaio real, exclusivamente no cluster descartável criado acima. A aplicação passa a usar a cópia
+  // restaurada: backup existente não conta como prova de que o runtime recuperado funciona.
+  const inicioRestauracao = performance.now();
+  const consultar = (nomeBanco, sql) =>
+    execFileSync(
+      join(bindir, "psql"),
+      ["-h", socket, "-p", "54582", "-U", "postgres", "-d", nomeBanco, "-At", "-v", "ON_ERROR_STOP=1", "-c", sql],
+      { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+    ).trim();
+  const tabelasSql = `SELECT schemaname, tablename FROM pg_tables
+    WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, 2`;
+  const identificador = (nome) => `"${nome.replaceAll('"', '""')}"`;
+  const impressao = (nomeBanco) => {
+    const tabelas = consultar(nomeBanco, tabelasSql).split("\n").filter(Boolean);
+    const dadosTabelas = tabelas.map((linha) => {
+      const [schema, tabela] = linha.split("|");
+      const nome = `${identificador(schema)}.${identificador(tabela)}`;
+      return `${linha}|${consultar(nomeBanco, `SELECT count(*), coalesce(md5(string_agg(md5(row_to_json(t)::text), '' ORDER BY md5(row_to_json(t)::text))), md5('')) FROM ${nome} t`)}`;
+    });
+    const politicas = consultar(
+      nomeBanco,
+      `SELECT schemaname, tablename, policyname, permissive,
+      roles, cmd, coalesce(qual, ''), coalesce(with_check, '') FROM pg_policies ORDER BY 1, 2, 3`,
+    );
+    const protecoes = consultar(
+      nomeBanco,
+      `SELECT n.nspname, c.relname, c.relrowsecurity, c.relforcerowsecurity,
+      pg_get_userbyid(c.relowner), coalesce(c.relacl::text, '') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, 2`,
+    );
+    const sequencias = consultar(
+      nomeBanco,
+      `SELECT schemaname, sequencename, sequenceowner, data_type,
+      start_value, min_value, max_value, increment_by, cycle, cache_size FROM pg_sequences ORDER BY 1, 2`,
+    )
+      .split("\n")
+      .filter(Boolean)
+      .map((linha) => {
+        const [schema, nome] = linha.split("|");
+        return `${linha}|${consultar(nomeBanco, `SELECT last_value, is_called FROM ${identificador(schema)}.${identificador(nome)}`)}`;
+      });
+    return {
+      tabelas: tabelas.length,
+      hash: createHash("sha256")
+        .update(JSON.stringify({ dadosTabelas, politicas, protecoes, sequencias }))
+        .digest("hex"),
+    };
+  };
+  const original = impressao(banco);
+  if (!original.tabelas) throw new Error("Ensaio de restauração sem tabelas não é válido.");
+  const copia = join(dir, "backup-local.dump");
+  pg("pg_dump", ["-h", socket, "-p", "54582", "-U", "postgres", "-Fc", "-f", copia, banco]);
+  const bancoRestaurado = `${banco}_restaurado`;
+  pg("createdb", ["-h", socket, "-p", "54582", "-U", "postgres", bancoRestaurado]);
+  pg("pg_restore", ["-h", socket, "-p", "54582", "-U", "postgres", "--exit-on-error", "-d", bancoRestaurado, copia]);
+  const recuperado = impressao(bancoRestaurado);
+  if (JSON.stringify(original) !== JSON.stringify(recuperado))
+    throw new Error("Restauração divergiu em dados, políticas RLS, proprietários ou concessões.");
+  const urlRestaurada = new URL(url);
+  urlRestaurada.pathname = `/${bancoRestaurado}`;
+  envBase.MIGRACAO_DATABASE_URL = urlRestaurada.toString();
+  const restauracaoLocal = {
+    bancoSeparado: true,
+    dadosEProtecoesConferidos: true,
+    tabelas: recuperado.tabelas,
+    sha256: recuperado.hash,
+    duracaoMs: Math.round(performance.now() - inicioRestauracao),
+    escopo: "cluster-local-descartavel-com-dados-ficticios",
+  };
   // Reserva uma porta livre logo antes de iniciar: testes de outros checkouts não compartilham o servidor.
   const portaHttp = await new Promise((resolver, rejeitar) => {
     const reserva = createServer();
@@ -142,7 +212,7 @@ try {
       reserva.close((erro) => (erro ? rejeitar(erro) : resolver(endereco.port)));
     });
   });
-  const runtime = url.replace("postgres@", "plataforma_app@"),
+  const runtime = urlRestaurada.toString().replace("postgres@", "plataforma_app@"),
     endereco = `http://localhost:${portaHttp}`;
   // Respostas externas determinísticas somente neste processo de teste local. A imagem não inclui fixtures.
   servidor = spawn(
@@ -218,6 +288,7 @@ try {
     runtimeRestrito: true,
     imagemEstruturaValidada: true,
     bootstrapPreservaConfiguracao: true,
+    restauracaoLocal,
     modo: "production",
     portalDesktopCelular: navegadorExecutado,
     filtroJornadas: filtro ?? null,
