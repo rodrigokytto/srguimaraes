@@ -2,11 +2,11 @@ name: Coleta gerenciada de mercado (opcional)
 
 on:
   schedule:
-    - cron: '0 9 * * *'
+    - cron: "0 9 * * *"
   workflow_dispatch:
     inputs:
       fonte:
-        description: 'ID da fonte já cadastrada na Central de Integrações'
+        description: "ID da fonte já cadastrada na Central de Integrações"
         required: true
         type: string
 
