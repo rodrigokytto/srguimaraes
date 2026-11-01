@@ -1,6 +1,8 @@
 # Deploy do ambiente de teste (Cloud Run) a cada push no main, ou manual.
 # Autentica por Workload Identity Federation (sem chave JSON), varre a imagem com o Trivy,
-# gera o SBOM com o Syft e só então publica. Fica desligado até as variáveis abaixo existirem.
+# gera o SBOM com o Syft. Este fluxo legado permanece desligado por padrão.
+# A produção principal usa o roteiro com backup, candidata sem tráfego e promoção por etag.
+# Não habilitar este fluxo para casanova-teste sem adequar região e promoção primeiro.
 #
 # Variáveis do repositório (Settings › Secrets and variables › Actions › Variables):
 #   GCP_PROJETO        ID do projeto no Google Cloud
@@ -25,7 +27,7 @@ env:
 
 jobs:
   deploy:
-    if: vars.GCP_WIF_PROVEDOR != ''
+    if: vars.CASANOVA_DEPLOY_LEGADO_HABILITADO == 'true' && vars.GCP_WIF_PROVEDOR != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: teste

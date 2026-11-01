@@ -36,6 +36,9 @@
         "src/importar-cliente360.ts",
         "src/importar-uisa-operacional.ts"
       ]
+    },
+    "packages/mod-pessoas": {
+      "entry": ["scripts/**/*.ts"]
     }
   },
   "ignoreBinaries": ["openssl", "ffprobe"]

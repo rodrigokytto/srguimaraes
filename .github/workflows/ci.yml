@@ -44,6 +44,9 @@ jobs:
         env:
           TESTES_INTEGRACAO: "1"
 
+      - name: Cliente opcional da coleta gerenciada (sem rede)
+        run: python3 -m unittest discover -s scripts -p 'test_atualizar_mercado.py'
+
       - name: Travas de publicação do mercado
         run: node --test scripts/publicacao-mercado.test.mjs
 
