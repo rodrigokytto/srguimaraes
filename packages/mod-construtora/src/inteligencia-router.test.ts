@@ -46,8 +46,13 @@ describe("acesso à inteligência da construtora", () => {
     const a = await admin.inteligencia({ site: "casanova" });
     const b = await modulo.router.createCaller(ctx(B)).inteligencia({ site: "casanova" });
     expect(a.obras.map((o) => o.codigo)).toEqual(["OB-A"]);
+    expect(a.operacao).toHaveLength(1);
+    const somenteLeitura = await modulo.router.createCaller(ctx(A)).inteligencia({ site: "casanova" });
+    expect(somenteLeitura.obras).toHaveLength(1);
+    expect(somenteLeitura.operacao).toEqual([]);
+    expect(somenteLeitura.grafo.nos.some((n) => n.id.startsWith("operacao:"))).toBe(false);
     expect(b.obras).toEqual([]);
-    expect(mercado.mock.calls.map((c) => (c as unknown as [ContextoPlataforma])[0].tenantId)).toEqual([A, B]);
+    expect(mercado.mock.calls.map((c) => (c as unknown as [ContextoPlataforma])[0].tenantId)).toEqual([A, B, A]);
     await expect(admin.inteligencia({ site: "casanova", empresaId: B } as never)).rejects.toThrow();
   });
   it("ferramenta é somente leitura e verifica permissão por conta própria", async () => {

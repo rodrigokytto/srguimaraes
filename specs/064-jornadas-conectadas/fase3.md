@@ -1,0 +1,18 @@
+# Fase 3 — grafo com relações explicáveis
+
+## Especificação
+A equipe seleciona um terreno e percorre projetos, documentos e oportunidades autorizadas. Cada ligação explica motivo, origem, data conhecida e estado. Sugestão não comprova identidade, propriedade, competência registral ou aprovação legal. Ausência de evidência fica explícita. A lista acessível deve alcançar todas as relações, sem limite silencioso de 80.
+
+## Plano
+Preservar o componente de grafo e os serviços existentes. Evoluir a projeção de relações com evidências, usar vínculos explícitos e revisões para terreno/projeto, restringir custos operacionais pela permissão de orçamento. Não consultar dados privados de outro módulo diretamente. Não criar relações confirmadas por semelhança de nome ou bairro. Datas de coleta e atualização são separadas. Projeções antigas permanecem compatíveis.
+
+## Tarefas e aceite
+- [x] F3-01 Reproduzir e corrigir acesso a totais financeiros operacionais sem permissão.
+- [ ] F3-02 Projetar motivo, fonte, referência/data e estado em todas as ligações.
+- [ ] F3-03 Integrar terreno autorizado e vínculo explícito com projeto, revisão e histórico.
+- [ ] F3-04 Exibir evidências e perguntas estruturadas, estados textuais e distinção visual.
+- [ ] F3-05 Remover truncamento silencioso, testar teclado, foco e quatro formatos.
+- [ ] F3-06 Testar isolamento, vínculos, concorrência, indisponibilidade e preservar os módulos existentes.
+- [ ] F3-07 Verificar completo, CI, revisão, candidata, produção e recibo após fase 2 aceita.
+
+Sem dependência/migração nova prevista. A fase 2 permanece congelada em e51c4cc para publicação independente. Fase 3 não está publicada.

@@ -306,7 +306,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             () => ({ mercado: null, falhou: true }),
           )
         : Promise.resolve({ mercado: null, falhou: false }),
-      servico.operacaoInteligencia(ctx.tenantId, e.id),
+      podeCustos(ctx) ? servico.operacaoInteligencia(ctx.tenantId, e.id) : Promise.resolve([]),
       privados.listar(ctx.tenantId, e.id, podeCustos(ctx)),
     ]);
     return {
