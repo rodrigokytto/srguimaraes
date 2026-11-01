@@ -74,6 +74,8 @@ export function registrarAssinaturaPublica(
     const p = token.safeParse(req.params);
     if (!p.success) return reply.code(400).send({ erro: "Link de assinatura inválido." });
     try {
+      if (excedeu(`pdf:${c.tenant}:${req.ip}`, 60))
+        return reply.header("retry-after", "900").code(429).send({ erro: "Muitas consultas. Aguarde alguns minutos." });
       const r = await c.servico.pdfPublico(c.tenant, p.data.token);
       return reply
         .header("content-type", "application/pdf")
@@ -123,6 +125,11 @@ export function registrarAssinaturaPublica(
     const corpo = z.object({ motivo: z.string().max(500) }).safeParse(req.body);
     if (!p.success || !corpo.success) return reply.code(400).send({ erro: "Dados inválidos." });
     try {
+      if (excedeu(`recusar:${c.tenant}:${req.ip}`, 20))
+        return reply
+          .header("retry-after", "900")
+          .code(429)
+          .send({ erro: "Muitas tentativas. Aguarde alguns minutos." });
       return await c.servico.recusar(c.tenant, p.data.token, corpo.data.motivo, rede(req));
     } catch (e) {
       return falha(reply, e);
