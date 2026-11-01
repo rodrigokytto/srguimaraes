@@ -16,6 +16,7 @@ type No = {
 type Entrada = {
   projetosPrivados?: ProjetoPrivado[];
   terrenos?: TerrenoProjeto[];
+  terrenosVinculadosAtuais?: TerrenoProjeto[];
   operacao?: ReturnType<typeof resumirOperacao>;
   sinais?: ReturnType<typeof projetarSinais>;
   cidades: readonly string[];
@@ -374,11 +375,14 @@ export function enriquecerInteligencia(d: Entrada) {
     link: atual ? `/imovel/${encodeURIComponent(t.slug)}` : null,
     detalhe: atual
       ? "Terreno na projeção pública atual do acervo. Preço pedido não é avaliação nem confirma disponibilidade."
-      : "Referência preservada no vínculo; imóvel fora da projeção pública atual. Consulte a equipe.",
+      : "Referência histórica preservada no vínculo; cadastro atual não conferido nesta consulta. Preço e área são os registrados no vínculo; não confirmam disponibilidade.",
     campos: [
       { nome: "Município / bairro", valor: `${t.cidade} / ${t.bairro || "Não informado"}` },
       { nome: "Área do terreno (m²)", valor: numero(t.areaTerreno ?? null) },
-      { nome: "Preço pedido de venda", valor: dinheiro(t.precoVenda ?? null) },
+      {
+        nome: atual ? "Preço pedido de venda" : "Preço pedido registrado no vínculo",
+        valor: dinheiro(t.precoVenda ?? null),
+      },
       { nome: "Atualização do cadastro", valor: t.atualizadoEm ?? "Não informada" },
     ],
   });
@@ -459,7 +463,9 @@ export function enriquecerInteligencia(d: Entrada) {
       ligar(id, nos.get(`obra:${p.obraId}`)!, "vínculo validado com obra própria");
     const v = p.terrenoVinculo;
     if (v?.terreno) {
-      const atual = d.terrenos?.find((t) => t.id === v.terreno?.id && t.site === v.terreno.site),
+      const atual = [...(d.terrenosVinculadosAtuais ?? []), ...(d.terrenos ?? [])].find(
+          (t) => t.id === v.terreno?.id && t.site === v.terreno.site,
+        ),
         t = atual ?? v.terreno;
       const no = terrenoNo(t, !!atual),
         relacao = "terreno vinculado pela equipe";

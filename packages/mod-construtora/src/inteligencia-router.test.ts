@@ -211,3 +211,49 @@ it("distingue projeção indisponível de acervo vazio sem apagar projetos", asy
   expect(d.terrenos).toEqual([]);
   expect(d.projetosPrivados).toHaveLength(1);
 });
+
+it("filtro de cidade não transforma terreno vinculado de outra cidade em referência histórica", async () => {
+  let precoVenda = 100000;
+  const terreno = {
+    id: "00000000-0000-4000-8000-000000000021",
+    site: "casanova",
+    codigo: "T21",
+    titulo: "Terreno fictício fora do recorte",
+    cidade: "Nova Olímpia",
+    bairro: "Centro",
+    slug: "terreno-fora-recorte",
+    areaTerreno: 300,
+    atualizadoEm: "2026-01-01T00:00:00.000Z",
+  };
+  const m = criarModuloConstrutora({
+    repositorio: new RegistrosMemoria(),
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async (t) => ({ id: t, nome: "Construtora" }),
+    terrenos: async () => [{ ...terreno, precoVenda }],
+  });
+  const a = m.router.createCaller(ctx(A, ["*"]));
+  const p = await a.projetosPrivados.salvar({
+    nome: "Projeto de Tangará",
+    cidade: "Tangará da Serra",
+    empresaFonte: "Fonte fictícia",
+    origem: "proprio",
+    etapa: "Estudo",
+    fonteUrl: "https://example.com/projeto",
+    referencia: "2026-01-01",
+  });
+  await a.projetosPrivados.vincularTerreno({
+    site: "casanova",
+    projetoId: p.id,
+    revisao: p.revisao,
+    terrenoId: terreno.id,
+    justificativa: "Estudo intermunicipal explícito",
+  });
+  precoVenda = 150000;
+  const d = await a.inteligencia({ site: "casanova", cidade: "Tangará da Serra" });
+  expect(d.terrenos).toEqual([]);
+  const no = d.grafo.nos.find((n) => n.id === `terreno:casanova:${terreno.id}`)!;
+  expect(no.link).toBe("/imovel/terreno-fora-recorte");
+  expect(no.campos?.find((c) => c.nome === "Preço pedido de venda")?.valor).toContain("150.000");
+  expect(no.detalhe).not.toContain("fora da projeção");
+  expect(d.projetosPrivados[0]?.terrenoVinculo?.terreno?.precoVenda).toBe(100000);
+});

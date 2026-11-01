@@ -125,7 +125,14 @@ export default function ProjetosPrivados({ dados, recarregar }: { dados: Dados; 
           <VinculoTerrenoProjeto
             key={`${p.id}:${p.revisao}`}
             projeto={p}
-            terrenos={dados.terrenos ?? []}
+            terrenos={[
+              ...new Map(
+                [...(dados.terrenos ?? []), ...(dados.terrenosVinculadosAtuais ?? [])].map((t) => [
+                  `${t.site}:${t.id}`,
+                  t,
+                ]),
+              ).values(),
+            ]}
             planejar={planejar && dados.terrenosEstado === "disponivel"}
             ocupado={ocupado}
             agir={agir}

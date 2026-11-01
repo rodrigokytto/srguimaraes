@@ -753,8 +753,8 @@ export const construtora = criarModuloConstrutora({
         cidade: i.cidade,
         bairro: i.bairro,
         slug: i.slug,
-        areaTerreno: i.areaTerreno,
-        precoVenda: i.precoVenda,
+        areaTerreno: i.areaTerreno && i.areaTerreno > 0 ? i.areaTerreno : null,
+        precoVenda: i.precoVenda && i.precoVenda > 0 ? i.precoVenda : null,
         atualizadoEm: i.atualizadoEm?.toISOString() ?? null,
       }));
   },

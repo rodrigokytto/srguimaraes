@@ -21,7 +21,8 @@ export default function VinculoTerrenoProjeto({
   > | null>(null);
   const [erro, setErro] = useState("");
   const vinculo = p.terrenoVinculo,
-    atual = vinculo?.terreno;
+    referencia = vinculo?.terreno,
+    atual = terrenos.find((t) => t.id === referencia?.id && t.site === referencia.site) ?? referencia;
   return (
     <section aria-label={`Terreno do projeto ${p.nome}`}>
       <h4>Terreno vinculado</h4>
@@ -31,7 +32,8 @@ export default function VinculoTerrenoProjeto({
       </p>
       {atual && !terrenos.some((t) => t.id === atual.id && t.site === atual.site) && (
         <p role="note">
-          Referência do vínculo fora da projeção atual do acervo. Confira com a equipe antes de decidir.
+          Referência histórica do vínculo sem cadastro atual conferido nesta consulta. Confira com a equipe antes de
+          decidir.
         </p>
       )}
       {vinculo && (
@@ -68,7 +70,7 @@ export default function VinculoTerrenoProjeto({
               )}
               {terrenos.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.codigo} · {t.titulo} · {t.bairro}
+                  {t.codigo} · {t.titulo} · {t.cidade} · {t.bairro}
                 </option>
               ))}
             </select>

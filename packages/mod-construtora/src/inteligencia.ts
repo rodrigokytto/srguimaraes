@@ -213,9 +213,14 @@ export function construirInteligencia(c: {
         link: "/plataforma/construtora/inteligencia",
       });
   }
+  const projetosNoRecorte = (c.projetosPrivados ?? []).filter((p) => pertence(p.cidade));
+  const vinculosAtuais = (c.terrenos ?? []).filter((t) =>
+    projetosNoRecorte.some((p) => p.terrenoVinculo?.terreno?.id === t.id && p.terrenoVinculo.terreno.site === t.site),
+  );
   const resultado = {
     terrenos: (c.terrenos ?? []).filter((t) => pertence(t.cidade)),
-    projetosPrivados: (c.projetosPrivados ?? []).filter((p) => pertence(p.cidade)),
+    projetosPrivados: projetosNoRecorte,
+    terrenosVinculadosAtuais: vinculosAtuais,
     operacao: (c.operacao ?? []).filter((o) => obras.some((obra) => obra.id === o.obraId)),
     atualizadoEm: c.agora.toISOString(),
     cidades: CIDADES_INTELIGENCIA,
