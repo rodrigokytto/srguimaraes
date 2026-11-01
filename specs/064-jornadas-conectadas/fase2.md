@@ -24,7 +24,7 @@ Base: a90df8a. Preparação em branch própria enquanto a fase 1 termina a publi
 - [x] F2-02 Ampliar contratos e projeção de atributos públicos.
 - [x] F2-03 Comparação acessível na seleção privada e retorno no pedido.
 - [x] F2-04 Jornada cliente → preferência → equipe, quatro formatos e persistência.
-- [ ] F2-05 Verificações, PR, publicação e recibo da fase.
+- [x] F2-05 Verificações, PR, publicação e recibo da fase.
 
 ## Validação local e limites
 - Testes falharam antes da implementação por ausência de motivo e da comparação. Teste adicional reproduziu perda de compatibilidade com cliente antigo; omissão do campo motivo agora preserva o existente, enquanto texto vazio explicitamente enviado o limpa.
@@ -36,3 +36,6 @@ Base: a90df8a. Preparação em branch própria enquanto a fase 1 termina a publi
 
 ## Regressão encontrada pelo CI
 O ensaio completo com PostgreSQL expôs que a projeção pública seguia a ordem de retorno do catálogo, que pode variar por atualização. A comparação agora conserva a ordem dos IDs gravados na seleção e omite imóveis indisponíveis. Um teste de rota reproduziu a inversão antes da correção e passou depois. Repetição: verificar 40/40; arquitetura 948 módulos/3226 dependências; 20 workspaces com licenças conferidas; 12 testes de integração da API, 2 de concorrência CRM e 2 jornadas desktop/celular compiladas com PostgreSQL passaram. CI precisa repetir sobre o novo commit antes de publicar.
+
+## Aceite técnico de produção — 01/11/2026
+Fonte e51c4cca7002940fdc11ba6c2ca54986a816f4b4, revisão casanova-teste-comp-e51c4cca em 100%. Backup 1793557879811 concluído; retorno casanova-teste-hoje-a90df8a6. Interface aprovada em quatro formatos, Hoje com dados reais e comparação com fixture exclusivamente no navegador. Persistência positiva e concorrência comprovadas no PostgreSQL local/CI; nenhuma resposta fictícia gravada em produção. Quinze módulos e contagens preservados. Recibo no workspace: entregas/jornadas-conectadas-20261101/fase2-publicacao-codex/relatorio-publicacao.txt. PR96 aberto para revisão humana, sem merge pelo agente. Fases seguintes não publicadas.
