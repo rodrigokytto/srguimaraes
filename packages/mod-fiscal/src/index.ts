@@ -19,6 +19,7 @@ import {
   perfilFiscalSchema,
 } from "./operacao.ts";
 import { gerarPdfRecibo } from "./pdf.ts";
+import { diagnosticarProntidao } from "./prontidao.ts";
 import { CaixaSaida, enfileirarDocumento, type TransporteEmailFiscal } from "./saida.ts";
 
 export * from "./documentos.ts";
@@ -174,8 +175,16 @@ export function criarModuloFiscal(config: {
       .input(entrada)
       .query(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
+        const perfil = await operacao.perfil(ctx.tenantId, e.id);
+        const pendenciasNfse = notas.pendencias(ctx.tenantId, e.id);
         return {
-          perfil: await operacao.perfil(ctx.tenantId, e.id),
+          perfil,
+          prontidao: diagnosticarProntidao({
+            perfilCadastrado: !!perfil,
+            servicoCadastrado: !!perfil?.servico,
+            ambiente: config.nfse.ambiente,
+            pendenciasNfse,
+          }),
           entregas: await saida.listar(ctx.tenantId, e.id),
           documentos: await operacao.documentos(ctx.tenantId, e.id),
           emailDisponivel: saida.disponivel(ctx.tenantId, e.id),
@@ -185,7 +194,7 @@ export function criarModuloFiscal(config: {
           empresa: e,
           recibos: await recibos.listar(ctx.tenantId, e.id),
           notas: await notas.listar(ctx.tenantId, e.id),
-          pendenciasNfse: notas.pendencias(ctx.tenantId, e.id),
+          pendenciasNfse,
           confirmacaoReciboDisponivel: !config.producao || config.repositorio.modo === "postgres",
         };
       }),

@@ -92,6 +92,43 @@ export default function FiscalGrupo() {
           : "Documentos armazenados em Postgres com isolamento por empresa e tenant."}{" "}
         Ambiente fiscal: <strong>{d.ambienteFiscal}</strong>. Recibo não substitui nota fiscal.
       </p>
+      <section className="grupo-cartao" aria-label="Prontidão fiscal por documento">
+        <h2>Prontidão fiscal desta empresa</h2>
+        <p>
+          Diagnóstico da configuração, sem consulta de conexão ao autorizador. Configuração não comprova autorização de
+          nota. Recibo não substitui documento fiscal.
+        </p>
+        {(d.prontidao ?? []).map((item) => (
+          <details key={item.id}>
+            <summary style={{ minHeight: 44, cursor: "pointer" }}>
+              {item.nome} ·{" "}
+              {
+                (
+                  {
+                    nao_implementado: "Integração ainda não implementada",
+                    pendente: "Configuração pendente",
+                    homologacao_configurada: "Configurada em homologação",
+                    producao_configurada: "Configuração de produção disponível; conferir emissão",
+                  } as Record<string, string>
+                )[item.estado]
+              }
+            </summary>
+            <p>{item.autoridade}</p>
+            {item.pendencias.length ? (
+              <ul>
+                {item.pendencias.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>
+                Sem bloqueios de configuração detectados. A emissão depende da validação do documento e da resposta do
+                autorizador.
+              </p>
+            )}
+          </details>
+        ))}
+      </section>
       <ConferenciaFiscal
         dados={d}
         abrir={(aba) => {
