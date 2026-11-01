@@ -65,6 +65,7 @@ export { ofertasMercado } from "./ofertas-mercado.ts";
 export * from "./plataforma.ts";
 export * from "./proprietario-token.ts";
 export * from "./regras.ts";
+export * from "./repasse.ts";
 export * from "./repositorio.ts";
 export * from "./repositorio-arquivo.ts";
 export * from "./repositorio-pg.ts";

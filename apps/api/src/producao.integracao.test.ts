@@ -353,4 +353,49 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     });
     expect(await outraInstancia.interacoes(tenant, empresa, pessoa)).toHaveLength(1);
   });
+  it("portal persiste edição concorrente, histórico e restauração entre duas conexões", async () => {
+    const servicoA = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);
+    const servicoB = new ServicoPortal(new RegistrosPostgres(outra.banco, "portal"), true);
+    const e = { tenant, empresa, ator: "equipe-ficticia-pg" };
+    const c = await servicoA.convidar(e, { nome: "Cliente manutenção PG", login: "manutencao-pg", papel: "locatario" });
+    const resultados = await Promise.allSettled([
+      servicoA.editarCliente(e, c.cliente.id, { revisao: 1, nome: "Cliente revisado A", login: "manutencao-pg" }),
+      servicoB.editarCliente(e, c.cliente.id, { revisao: 1, nome: "Cliente revisado B", login: "manutencao-pg" }),
+    ]);
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(resultados.find((r) => r.status === "rejected")).toMatchObject({ reason: { status: 409 } });
+    expect((await servicoB.resumo(e)).clientes.find((x) => x.id === c.cliente.id)?.revisaoCadastro).toBe(2);
+    const contrato = await servicoA.contrato(e, {
+      clienteId: c.cliente.id,
+      referencia: "MAN-PG",
+      titulo: "Locação fictícia PG",
+      inicio: "2026-11-01",
+      texto: "Texto original fictício PG",
+    });
+    const d = {
+      revisao: 1,
+      referencia: contrato.referencia,
+      titulo: "Contrato corrigido PG",
+      inicio: contrato.inicio,
+      texto: "Texto corrigido fictício PG",
+    };
+    const edicoes = await Promise.allSettled([
+      servicoA.editarContrato(e, contrato.id, d),
+      servicoB.editarContrato(e, contrato.id, d),
+    ]);
+    expect(edicoes.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await servicoB.versoesContrato(e, contrato.id)).versoes[0]?.contrato.texto).toBe(contrato.texto);
+    await expect(servicoA.versoesContrato({ ...e, tenant: outroTenant }, contrato.id)).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(servicoA.versoesContrato({ ...e, empresa: outroTenant }, contrato.id)).rejects.toMatchObject({
+      status: 404,
+    });
+    const base64 = Buffer.from("%PDF-1.4 ficticio PG").toString("base64");
+    const doc = await servicoA.publicarDocumento(e, { clienteId: c.cliente.id, nome: "ficticio-pg.pdf", base64 });
+    await servicoB.manterDocumento(e, doc.id, { revisao: 1, acao: "arquivar" });
+    expect((await servicoA.resumo(e)).documentos.find((x) => x.id === doc.id)?.arquivado).toBe(true);
+    await servicoA.manterDocumento(e, doc.id, { revisao: 2, acao: "restaurar" });
+    expect((await servicoB.resumo(e)).documentos.find((x) => x.id === doc.id)?.arquivado).toBe(false);
+  });
 });
