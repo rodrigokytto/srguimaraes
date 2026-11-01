@@ -31,8 +31,8 @@ const PAPEL: Record<string, string> = {
   cliente_construtora: "Cliente da construtora",
   cliente: "Cliente",
   fornecedor: "Fornecedor",
-  colaborador: "Colaborador",
-  ex_colaborador: "Ex-colaborador",
+  oportunidade: "Oportunidade",
+  cliente_fidelidade: "Cliente fidelidade",
 };
 const EVENTO: Record<string, string> = {
   cadastro: "Cadastro recebido",

@@ -266,7 +266,7 @@ export class ServicoCliente360 {
 
       const atuais = await tx.listar<Vinculo360>("vinculo_empresa", { registroId: registro.id });
       const papeis = new Set(atuais.map((v) => v.papel));
-      // Papéis que se excluem (colaborador × ex-colaborador): o novo encerra o outro e reabre o próprio se
+      // Papéis que se excluem (oportunidade × cliente fidelidade): o novo encerra o outro e reabre o próprio se
       // ele já existiu. A linha não é apagada, então "desde"/"ate" guardam o histórico.
       for (const papel of entrada.vinculos) {
         const grupo = PAPEIS_EXCLUSIVOS.find((g) => g.includes(papel));

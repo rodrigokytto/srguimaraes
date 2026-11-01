@@ -319,20 +319,20 @@ describe("Cliente 360: consentimento, LGPD e isolamento", () => {
   });
 });
 
-describe("Cliente 360: colaborador do grupo", () => {
-  it("desligamento encerra o papel de colaborador e readmissão reabre, sem apagar o histórico", async () => {
+describe("Cliente 360: oportunidade e cliente fidelidade", () => {
+  it("virar cliente fidelidade encerra a oportunidade e voltar reabre, sem apagar o histórico", async () => {
     const { servico, cadastro } = montar();
     const base = { nome: faker.person.fullName(), documento: cpfFicticio("518204917") };
-    const a = await cadastro("construtora", "c1", { ...base, vinculos: ["colaborador"] });
-    await cadastro("construtora", "c1", { ...base, vinculos: ["ex_colaborador"] });
+    const a = await cadastro("construtora", "c1", { ...base, vinculos: ["oportunidade"] });
+    await cadastro("construtora", "c1", { ...base, vinculos: ["cliente_fidelidade"] });
     let p = await servico.perfil(T, a.pessoaId, { completo: true, autor: "u" });
     const ativos = (v: { papel: string; ate: string | null }[]) => v.filter((x) => x.ate === null).map((x) => x.papel);
-    expect(ativos(p.vinculos)).toEqual(["ex_colaborador"]);
-    expect(p.vinculos.find((v) => v.papel === "colaborador")?.ate).toBeTruthy();
+    expect(ativos(p.vinculos)).toEqual(["cliente_fidelidade"]);
+    expect(p.vinculos.find((v) => v.papel === "oportunidade")?.ate).toBeTruthy();
 
-    await cadastro("construtora", "c1", { ...base, vinculos: ["colaborador"] });
+    await cadastro("construtora", "c1", { ...base, vinculos: ["oportunidade"] });
     p = await servico.perfil(T, a.pessoaId, { completo: true, autor: "u" });
-    expect(ativos(p.vinculos)).toEqual(["colaborador"]);
+    expect(ativos(p.vinculos)).toEqual(["oportunidade"]);
     expect(p.vinculos).toHaveLength(2);
   });
 });

@@ -15,7 +15,7 @@ describe("Cliente 360 no Postgres (PGlite + migrations + RLS)", () => {
   let pg: PGlite;
   beforeAll(async () => {
     pg = new PGlite();
-    for (const m of ["0001_pessoas.sql", "0002_cliente360.sql", "0003_papel_colaborador.sql"])
+    for (const m of ["0001_pessoas.sql", "0002_cliente360.sql", "0003_papel_oportunidade.sql"])
       await pg.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), "utf8"));
     // Papel sem privilégio: superusuário ignora RLS.
     await pg.exec(`
@@ -145,12 +145,12 @@ describe("Cliente 360 no Postgres (PGlite + migrations + RLS)", () => {
     expect(JSON.stringify(linhas)).not.toContain(cpf);
     expect((await pg.query("select * from pessoas.identidade")).rows).toHaveLength(0);
   }, 60_000);
-  it("aceita colaborador e ex-colaborador, e o desligamento encerra o papel no banco", async () => {
+  it("aceita oportunidade e cliente fidelidade, e virar fidelidade encerra a oportunidade no banco", async () => {
     const servico = new ServicoCliente360({ armazem: new ArmazemPessoasPostgres(drizzle(pg) as unknown as Banco) });
-    const base = { ...OT, sistema: "rh", idExterno: "77", nome: "Paula Campos Teixeira" } as const;
-    const a = await servico.identificar(A, { ...base, vinculos: ["colaborador"] }, "teste");
-    await servico.identificar(A, { ...base, vinculos: ["ex_colaborador"] }, "teste");
+    const base = { ...OT, sistema: "pdv", idExterno: "77", nome: "Paula Campos Teixeira" } as const;
+    const a = await servico.identificar(A, { ...base, vinculos: ["oportunidade"] }, "teste");
+    await servico.identificar(A, { ...base, vinculos: ["cliente_fidelidade"] }, "teste");
     const p = await servico.perfil(A, a.pessoaId, { completo: true, autor: "teste" });
-    expect(p.vinculos.filter((v) => v.ate === null).map((v) => v.papel)).toEqual(["ex_colaborador"]);
+    expect(p.vinculos.filter((v) => v.ate === null).map((v) => v.papel)).toEqual(["cliente_fidelidade"]);
   });
 });
