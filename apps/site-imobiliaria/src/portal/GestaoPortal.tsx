@@ -7,6 +7,7 @@ import { useCarregar } from "../lib/marca";
 import { type ConexaoBancaria, centavos, dia, moeda, nomes, type ResumoPortal, requisicao } from "./api";
 import { type Campo, Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import { AcoesDocumento, EditarCliente, EditarContrato, HistoricoContrato } from "./ManutencaoPortal";
+import SaudeLocacao from "./SaudeLocacao";
 import "./portal.css";
 
 const CobrancasMensais = lazy(() => import("./CobrancasMensais"));
@@ -512,6 +513,7 @@ export default function GestaoPortal() {
           )}
           {aba === "cobrancas" && (
             <section className="portal-duas-colunas">
+              <SaudeLocacao resumo={r} />
               <Suspense fallback={<p>Carregando mensalidades…</p>}>
                 <CobrancasMensais resumo={r} atualizar={carregar} />
               </Suspense>

@@ -59,6 +59,12 @@ test("locação prevê mensalidades e confirma sem duplicar nem emitir boleto", 
   await page.getByRole("button", { name: "Confirmar cobranças internas", exact: true }).click();
   expect((await gravacao).ok()).toBeTruthy();
   await expect(page.getByRole("status").filter({ hasText: "Mensalidades registradas." })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Saúde da locação" })).toContainText(
+    "Sicredi/Sicoob: implementação e homologação pendentes",
+  );
+  await expect(page.getByRole("region", { name: "Saúde da locação" })).toContainText(
+    "Falhas de webhook bancário: não monitoradas",
+  );
   const repeticao = await admin("/locacao/gerar", {
     contratoId: contrato.id,
     revisaoContrato: 1,
