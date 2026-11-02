@@ -24,6 +24,8 @@ PAINEL_SEGREDO precisa permanecer estável no cofre do serviço. O fator é cifr
 
 Depois da primeira inscrição, a reversão deve usar imagem com suporte completo ao MFA ou bloqueio conservador de contas protegidas. A revisão de retorno precisa conservar também o arquivamento de documentos do portal entregue em DD3. Consulte RETORNO-SEGURO-MFA.md na revisão de contingência e os recibos de publicação antes de alterar tráfego.
 
+Isso também vale para os endereços de revisões antigas: uma tag pública que aponte para código sem MFA pode continuar autenticando apenas por senha no mesmo banco. Antes de oferecer inscrição, o operador precisa preparar e validar a contingência, retirar roteamentos incompatíveis e conferir as dependências dos agendadores. Conservar imagens e histórico não exige manter esses endereços públicos. Não restaurar tags legadas depois que houver fatores ativos. A condição precisa ser conferida novamente em cada publicação; promover apenas o domínio principal não elimina esse caminho.
+
 /saude.protecoesLogin informa compatibilidade do código com esse estado persistido, sem expor inscrições ou códigos. Estado pessoal retorna apenas disponibilidade, ativação e quantidade de recuperações restantes. Auditoria registra ação e ator, sem chave, senha, código ou conteúdo documental.
 
 ## Homologação
