@@ -217,6 +217,7 @@
 .ev-output {
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 .ev-output {
@@ -225,6 +226,8 @@
 }
 .ev-card,
 .ev-preview-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: #fff;
   border: 1px solid #dbe5e7;
   border-radius: 13px;
@@ -561,13 +564,8 @@
   }
 }
 @media (max-width: 800px) {
-  .ev-page input:not([type="checkbox"]):not([type="range"]),
-  .ev-page select,
-  .ev-page textarea {
-    font-size: 16px;
-  }
   .ev-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ev-output {
     position: static;
@@ -797,7 +795,7 @@
 }
 @media (max-width: 760px) {
   .ev-cinema {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 18px;
   }
 }

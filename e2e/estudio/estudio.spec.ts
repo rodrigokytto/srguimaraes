@@ -64,40 +64,10 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page
     .getByLabel("Comentário", { exact: true })
     .fill("Fachada e encerramento revisados pela equipe de homologação.");
-  try {
-    await page.getByRole("button", { name: "Adicionar comentário" }).click();
-  } catch (erro) {
-    console.info(
-      "DIAGNOSTICO_ALVO_COMENTARIO",
-      await page.evaluate(() => {
-        const alvo = [...document.querySelectorAll("button")].find(
-          (b) => b.textContent?.trim() === "Adicionar comentário",
-        )!;
-        const r = alvo.getBoundingClientRect();
-        const x = r.x + r.width / 2,
-          y = r.y + r.height / 2;
-        return JSON.stringify({
-          viewport: {
-            largura: innerWidth,
-            altura: innerHeight,
-            escala: visualViewport?.scale,
-            x: visualViewport?.offsetLeft,
-            y: visualViewport?.offsetTop,
-          },
-          botao: r.toJSON(),
-          interceptores: document
-            .elementsFromPoint(x, y)
-            .slice(0, 5)
-            .map((e) => ({
-              html: e.outerHTML.slice(0, 600),
-              retangulo: e.getBoundingClientRect().toJSON(),
-              posicao: getComputedStyle(e).position,
-            })),
-        });
-      }),
-    );
-    throw erro;
-  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    (page.viewportSize()?.width ?? 0) + 2,
+  );
+  await page.getByRole("button", { name: "Adicionar comentário" }).click();
   await expect(page.getByText("Fachada e encerramento revisados pela equipe de homologação.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);

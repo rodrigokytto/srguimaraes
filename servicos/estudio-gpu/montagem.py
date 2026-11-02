@@ -85,7 +85,7 @@ def montar(m,clipes,destino,originais):
     if m.get('simularConstrucao')or m.get('ilustrativo'):d.text((w*.07,h*.9),'Simulação ilustrativa do projeto' if m.get('simularConstrucao')else'Perspectiva ilustrativa do projeto',font=font(.023),fill='white',stroke_width=1,stroke_fill='#00000080')
     sobre.save(pasta/'marca.png')
     partes=[]
-    teto=('6M'if m.get('padrao')=='whatsapp'else'12M')if m.get('acabamento')=='cinema'else('4M'if m.get('padrao')=='whatsapp'else'8M')
+    teto=('4M'if m.get('padrao')=='whatsapp'else'10M')if m.get('acabamento')=='cinema'else('4M'if m.get('padrao')=='whatsapp'else'8M')
     for i,clipe in enumerate(clipes):
         arquivo,segundos=clipe[:2];legenda=clipe[2]if len(clipe)>2 else ''
         camada=sobre.copy()
