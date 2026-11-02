@@ -6,6 +6,7 @@ import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
 import { criarModuloConstrutora, SinapiMemoria } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
+import { ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
 import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
 import { pessoasRouterLegado } from "@plataforma/mod-pessoas";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
@@ -100,6 +101,48 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     expect((await chamar.perfil({ pessoaId: criada.id }))?.vinculos).toEqual(
       expect.arrayContaining([expect.objectContaining({ empresaId: empresa })]),
     );
+  });
+  it("recusa empresa de outro tenant nas entradas documentais antes de gravar", async () => {
+    const eventos = new BarramentoMemoria(),
+      servicos = new RegistroServicos();
+    await moduloCore.iniciar?.({ db: app.banco, eventos, servicos });
+    const armazenamento = new ArmazenamentoMemoria();
+    const documentos = criarModuloDocumentos({
+      repositorio: new RegistrosPostgres(app.banco, "documentos"),
+      armazenamento,
+    });
+    const chamar = documentos.router.createCaller({
+      tenantId: tenant,
+      usuarioId: "operador-ficticio",
+      permissoes: new Set(["*"]),
+      db: app.banco,
+      eventos,
+      servicos,
+    });
+    const pessoaId = "00000000-0000-4000-8000-000000000071";
+    for (const empresaId of ["00000000-0000-4000-8000-000000000012", "00000000-0000-4000-8000-000000000099"]) {
+      await expect(
+        chamar.enviar({
+          pessoaId,
+          empresaId,
+          tipo: "rg",
+          nomeArquivo: "teste-ficticio.pdf",
+          mime: "application/pdf",
+          conteudoBase64: Buffer.from("%PDF-1.4\\nFicticio").toString("base64"),
+        }),
+      ).rejects.toThrow("Empresa não disponível neste contexto.");
+      await expect(chamar.dossies.criar({ jornada: "compra", titulo: "Teste fictício", empresaId })).rejects.toThrow(
+        "Empresa não disponível neste contexto.",
+      );
+    }
+    expect(await chamar.listar({ pessoaId })).toEqual([]);
+    expect(armazenamento.quantidade).toBe(0);
+    const dossie = await chamar.dossies.criar({
+      jornada: "compra",
+      titulo: "Empresa confirmada fictícia",
+      empresaId: empresa,
+    });
+    expect((await chamar.dossies.detalhar({ id: dossie.id })).dossie.empresaId).toBe(empresa);
   });
   it("consome recuperação MFA atomicamente em duas conexões PostgreSQL com isolamento", async () => {
     const segundaConexao = conectar(app.pool.options.connectionString!);
