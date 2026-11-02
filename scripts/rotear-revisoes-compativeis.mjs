@@ -34,13 +34,14 @@ export function prepararRoteamento(atual, plano) {
     JSON.stringify(Object.entries(tags).sort()) !== JSON.stringify(Object.entries(tagsEsperadas).sort())
   )
     throw Error("As associações públicas mudaram; revisar inventário.");
-  if (tags[tagPrincipal] !== destino || tags["retorno-mfa"] !== retorno)
+  const voltando = destino === retorno && tagPrincipal === "retorno-mfa" && tags["retorno-mfa"] === origem;
+  if ((!voltando && tags[tagPrincipal] !== destino) || (!voltando && tags["retorno-mfa"] !== retorno))
     throw Error("Candidata e retorno precisam estar preparados nas tags exatas.");
   const novos = traffic
     .filter((t) => t.tag)
     .map((t) => ({
       type: "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION",
-      revision: t.tag === "retorno-mfa" ? retorno : destino,
+      revision: destino,
       tag: t.tag,
       percent: t.tag === tagPrincipal ? 100 : 0,
     }));
@@ -75,7 +76,13 @@ async function principal() {
       throw Error("Digest e proteção explícitos são obrigatórios.");
     const rev = await get(`${url}/revisions/${revisao}`);
     if (rev.containers?.[0]?.image !== imagem) throw Error("Imagem da revisão diverge do plano.");
-    const uri = atual.trafficStatuses?.find((t) => t.tag === tag)?.uri;
+    const alvo = atual.trafficStatuses?.find((t) => t.tag === tag && curta(t.revision) === revisao);
+    const uri = alvo?.uri;
+    if (!uri && revisao === plano.retorno && plano.destino === plano.retorno && plano.tagPrincipal === "retorno-mfa") {
+      if (!rev.conditions?.some((c) => c.type === "Ready" && c.state === "CONDITION_SUCCEEDED"))
+        throw Error("Retorno isolado ainda não está pronto.");
+      continue;
+    }
     if (!uri || new URL(uri).hostname !== `${tag}---casanova-teste-nedqnqyahq-uc.a.run.app`)
       throw Error("Endereço da candidata não corresponde à tag.");
     const saude = await get(`${uri}/saude`, false);
