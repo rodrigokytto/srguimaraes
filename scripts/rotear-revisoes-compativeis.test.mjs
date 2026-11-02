@@ -52,7 +52,7 @@ test("retorno também remove todos os caminhos para a versão com problema", () 
       origem: destino,
       destino: retorno,
       tagPrincipal: "retorno-mfa",
-      tagsEsperadas: { antiga: destino, "retorno-mfa": retorno, "acesso-mfa": destino },
+      tagsEsperadas: { antiga: destino, "retorno-mfa": destino, "acesso-mfa": destino },
     },
   );
   assert.ok(r.traffic.every((t) => t.revision.endsWith(retorno)));
@@ -116,4 +116,36 @@ test("aceita status duplicado por alias da mesma revisão", () => {
 test("payload usa nome curto aceito pelo Cloud Run, sem caminho de recurso", () => {
   const { atual, plano } = fixture();
   for (const t of prepararRoteamento(atual, plano).traffic) assert.match(t.revision, /^casanova-teste-[a-z0-9-]+$/);
+});
+
+test("promoção completa não deixa leitor de contingência publicamente roteado", () => {
+  const { atual, plano } = fixture();
+  const r = prepararRoteamento(atual, plano);
+  assert.ok(r.traffic.every((t) => t.revision === destino));
+  assert.equal(r.traffic.find((t) => t.tag === "retorno-mfa").revision, destino);
+});
+
+test("permite retorno completo compatível em tag específica da parcela", () => {
+  const { atual, plano } = fixture();
+  atual.traffic.find((t) => t.tag === "retorno-mfa").tag = "retorno-g04";
+  plano.tagRetorno = "retorno-g04";
+  plano.tagsEsperadas["retorno-g04"] = plano.tagsEsperadas["retorno-mfa"];
+  delete plano.tagsEsperadas["retorno-mfa"];
+  const r = prepararRoteamento(atual, plano);
+  const volta = prepararRoteamento(
+    { ...r, trafficStatuses: [{ revision: destino, percent: 100 }] },
+    {
+      ...plano,
+      origem: destino,
+      destino: retorno,
+      tagPrincipal: "retorno-g04",
+      tagsEsperadas: { antiga: destino, "retorno-g04": destino, "acesso-mfa": destino },
+    },
+  );
+  assert.ok(volta.traffic.every((t) => t.revision === retorno));
+});
+test("recusa tag de retorno que não pode pertencer ao serviço", () => {
+  const { atual, plano } = fixture();
+  plano.tagRetorno = "https://outro.exemplo";
+  assert.throws(() => prepararRoteamento(atual, plano));
 });
