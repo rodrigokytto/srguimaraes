@@ -565,3 +565,52 @@
   margin-top: 0.35rem;
   flex: 0 0 auto;
 }
+
+.portal-filtros-manutencao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+  margin-block: 1rem;
+}
+.portal-filtros-manutencao > label {
+  display: grid;
+  gap: 0.4rem;
+  flex: 1 1 240px;
+}
+.portal-filtros-manutencao input[type="search"] {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #8dabb4;
+  border-radius: 0.5rem;
+  padding: 0.6rem;
+  font: inherit;
+}
+.portal-filtros-manutencao .portal-marcar {
+  display: flex;
+  align-items: center;
+}
+.portal-acoes-documento {
+  display: grid;
+  gap: 0.5rem;
+}
+.portal-documento pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.portal-gestao .portal-filtros-manutencao > .portal-marcar {
+  flex: 1 1 280px;
+  min-width: 0;
+  align-items: center;
+}
+.portal-gestao .portal-marcar input[type="checkbox"],
+.portal-cliente .portal-marcar input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  flex: 0 0 20px;
+}
+.portal-filtros-manutencao > button {
+  flex: 0 0 auto;
+}

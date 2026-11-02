@@ -31,6 +31,36 @@ export const entradaCliente = z.object({
   papel: z.enum(["locatario", "proprietario", "comprador", "cliente"]),
   pessoaId: z.string().uuid().optional(),
 });
+export const entradaEdicaoCliente = entradaCliente
+  .pick({ nome: true, login: true })
+  .extend({ revisao: z.number().int().positive() })
+  .strict();
+export const entradaEdicaoContrato = z
+  .object({
+    revisao: z.number().int().positive(),
+    referencia: texto,
+    titulo: texto,
+    inicio: data,
+    fim: data.optional(),
+    texto: z.string().trim().min(10).max(100000),
+  })
+  .strict()
+  .refine((v) => !v.fim || v.fim >= v.inicio, "Fim anterior ao início.");
+export const entradaManutencaoDocumento = z.discriminatedUnion("acao", [
+  z
+    .object({
+      revisao: z.number().int().positive(),
+      acao: z.literal("renomear"),
+      nome: z
+        .string()
+        .trim()
+        .min(5)
+        .max(100)
+        .regex(/^[^/\\<>:]+\.pdf$/i),
+    })
+    .strict(),
+  z.object({ revisao: z.number().int().positive(), acao: z.enum(["arquivar", "restaurar"]) }).strict(),
+]);
 export const entradaContrato = z
   .object({
     clienteId: z.string().uuid(),
@@ -113,6 +143,7 @@ type Cliente = z.infer<typeof entradaCliente> & {
   ativo: boolean;
   versao: number;
   criadoEm: string;
+  revisaoCadastro?: number;
   senhaHash?: string;
   conviteHash?: string;
   conviteAte?: number;
@@ -130,6 +161,7 @@ type Contrato = z.infer<typeof entradaContrato> & {
   id: string;
   empresa: string;
   criadoEm: string;
+  revisao?: number;
   confirmacao?: { data: string; evidencia: string; autor: string };
 };
 export type Cobranca = z.infer<typeof entradaCobranca> & {
@@ -144,6 +176,8 @@ type DocumentoPortal = z.infer<typeof entradaDocumento> & {
   empresa: string;
   criadoEm: string;
   tamanho: number;
+  revisao?: number;
+  arquivado?: boolean;
 };
 type Movimento = z.infer<typeof entradaConciliacao> & {
   id: string;
@@ -285,6 +319,42 @@ export class ServicoPortal {
       return publico(c);
     });
   }
+  async editarCliente(e: EscopoPortal, id: string, entrada: z.input<typeof entradaEdicaoCliente>) {
+    this.gravavel();
+    const d = entradaEdicaoCliente.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await this.cliente(tx, e.empresa, id);
+      if ((c.revisaoCadastro ?? 1) !== d.revisao)
+        throw new ErroPortal("Cadastro alterado por outra pessoa. Atualize a lista antes de editar.", 409);
+      if ((await tx.listar<Cliente>("cliente", e.empresa)).some((x) => x.id !== id && x.login === d.login))
+        throw new ErroPortal("Login já cadastrado nesta empresa.", 409);
+      if (c.login !== d.login) c.versao++;
+      c.nome = d.nome;
+      c.login = d.login;
+      c.revisaoCadastro = d.revisao + 1;
+      await tx.salvar("cliente", id, e.empresa, c);
+      await this.auditar(tx, e, "cliente.editado", id);
+      return publico(c);
+    });
+  }
+  async reativarCliente(e: EscopoPortal, id: string) {
+    this.gravavel();
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await tx.obter<Cliente>("cliente", id, e.empresa);
+      if (!c || c.empresa !== e.empresa) throw new ErroPortal("Cliente não disponível.", 404);
+      if (c.ativo) throw new ErroPortal("O acesso já está ativo. Atualize a lista.", 409);
+      const codigo = randomBytes(24).toString("base64url");
+      c.ativo = true;
+      c.versao++;
+      c.revisaoCadastro = (c.revisaoCadastro ?? 1) + 1;
+      delete c.senhaHash;
+      c.conviteHash = hash(codigo);
+      c.conviteAte = this.agora().getTime() + 24 * 3600000;
+      await tx.salvar("cliente", id, e.empresa, c);
+      await this.auditar(tx, e, "cliente.reativado", id);
+      return { cliente: publico(c), codigo, expiraEm: c.conviteAte };
+    });
+  }
   async ativar(tenant: string, empresa: string, codigo: string, senha: string) {
     this.gravavel();
     z.string().min(20).max(100).parse(codigo);
@@ -378,17 +448,72 @@ export class ServicoPortal {
       return c;
     });
   }
-  async confirmarContrato(e: EscopoPortal, id: string, entrada: { data: string; evidencia: string }) {
+  async editarContrato(e: EscopoPortal, id: string, entrada: z.input<typeof entradaEdicaoContrato>) {
     this.gravavel();
-    const d = z.object({ data, evidencia: z.string().trim().min(10).max(500) }).parse(entrada);
+    const d = entradaEdicaoContrato.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await tx.obter<Contrato>("contrato", id, e.empresa);
+      if (!c || c.empresa !== e.empresa) throw new ErroPortal("Contrato não disponível.", 404);
+      if (c.confirmacao)
+        throw new ErroPortal("Contrato conferido não pode ser sobrescrito. Registre um novo contrato ou aditivo.", 409);
+      if ((c.revisao ?? 1) !== d.revisao)
+        throw new ErroPortal("Contrato alterado. Atualize a lista antes de editar.", 409);
+      if ((await tx.listar<Contrato>("contrato", e.empresa)).some((x) => x.id !== id && x.referencia === d.referencia))
+        throw new ErroPortal("Referência de contrato já cadastrada.", 409);
+      await tx.salvar("contrato.versao", randomUUID(), e.empresa, {
+        contrato: c,
+        autor: e.ator,
+        em: this.agora().toISOString(),
+      });
+      const { revisao, ...campos } = d;
+      const atualizado: Contrato = { ...c, ...campos, fim: d.fim, revisao: revisao + 1 };
+      await tx.salvar("contrato", id, e.empresa, atualizado);
+      await this.auditar(tx, e, "contrato.editado", id);
+      return atualizado;
+    });
+  }
+  async versoesContrato(e: EscopoPortal, id: string) {
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const c = await tx.obter<Contrato>("contrato", id, e.empresa);
+      if (!c || c.empresa !== e.empresa) throw new ErroPortal("Contrato não disponível.", 404);
+      const versoes = (await tx.listar<{ contrato: Contrato; autor: string; em: string }>("contrato.versao", e.empresa))
+        .filter((v) => v.contrato.id === id)
+        .sort((a, b) => (b.contrato.revisao ?? 1) - (a.contrato.revisao ?? 1));
+      return { total: versoes.length, versoes: versoes.slice(0, 10) };
+    });
+  }
+  async manterDocumento(e: EscopoPortal, id: string, entrada: z.input<typeof entradaManutencaoDocumento>) {
+    this.gravavel();
+    const d = entradaManutencaoDocumento.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const doc = await tx.obter<DocumentoPortal>("documento", id, e.empresa);
+      if (!doc || doc.empresa !== e.empresa) throw new ErroPortal("Documento não disponível.", 404);
+      if ((doc.revisao ?? 1) !== d.revisao)
+        throw new ErroPortal("Documento alterado. Atualize a lista antes de continuar.", 409);
+      if (d.acao === "renomear") doc.nome = d.nome;
+      else doc.arquivado = d.acao === "arquivar";
+      doc.revisao = d.revisao + 1;
+      await tx.salvar("documento", id, e.empresa, doc);
+      await this.auditar(tx, e, `documento.${d.acao}`, id);
+      const { base64, ...meta } = doc;
+      return meta;
+    });
+  }
+  async confirmarContrato(e: EscopoPortal, id: string, entrada: { data: string; evidencia: string; revisao?: number }) {
+    this.gravavel();
+    const d = z
+      .object({ data, evidencia: z.string().trim().min(10).max(500), revisao: z.number().int().positive().optional() })
+      .parse(entrada);
     if (d.data > this.agora().toISOString().slice(0, 10)) throw new ErroPortal("Confirmação não pode estar no futuro.");
     return this.repositorio.transacao(e.tenant, async (tx) => {
       const c = await tx.obter<Contrato>("contrato", id);
       if (!c || c.empresa !== e.empresa) throw new ErroPortal("Contrato não disponível.", 404);
+      if ((d.revisao ?? 1) !== (c.revisao ?? 1))
+        throw new ErroPortal("Contrato alterado. Confira a versão atual antes de confirmar.", 409);
       if (c.confirmacao && (c.confirmacao.data !== d.data || c.confirmacao.evidencia !== d.evidencia))
         throw new ErroPortal("Confirmação já registrada com outros dados.", 409);
       if (!c.confirmacao) {
-        c.confirmacao = { ...d, autor: e.ator };
+        c.confirmacao = { data: d.data, evidencia: d.evidencia, autor: e.ator };
         await tx.salvar("contrato", id, e.empresa, c);
         await this.auditar(tx, e, "contrato.confirmado", id);
       }
@@ -487,7 +612,7 @@ export class ServicoPortal {
     return this.repositorio.transacao(s.tenant, async (tx) => {
       await this.sessao(tx, s);
       const doc = await tx.obter<DocumentoPortal>("documento", id);
-      if (!doc || doc.empresa !== s.empresa || doc.clienteId !== s.clienteId)
+      if (!doc || doc.arquivado || doc.empresa !== s.empresa || doc.clienteId !== s.clienteId)
         throw new ErroPortal("Documento não disponível.", 404);
       return doc;
     });
@@ -786,9 +911,9 @@ export class ServicoPortal {
                 : "aberta",
       };
     });
-    const documentos = filtrar(await tx.listar<DocumentoPortal>("documento", empresa)).map(
-      ({ base64, ...meta }) => meta,
-    );
+    const documentos = filtrar(await tx.listar<DocumentoPortal>("documento", empresa))
+      .filter((d) => !clienteId || !d.arquivado)
+      .map(({ base64, ...meta }) => meta);
     const creditos = filtrar(await tx.listar<DossieCredito>("credito_dossie", empresa)).map((d) => ({
       id: d.id,
       clienteId: d.clienteId,

@@ -34,7 +34,10 @@ import {
   entradaContrato,
   entradaDocumento,
   entradaDossie,
+  entradaEdicaoCliente,
+  entradaEdicaoContrato,
   entradaEmprestimo,
+  entradaManutencaoDocumento,
   entradaPagamento,
   entradaProposta,
   instituicoes,
@@ -620,6 +623,21 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/clientes", async (req) =>
       portal.convidar(await escopo(req), corpo(entradaCliente, req)),
     );
+    rotas.post("/api/gestao-portal/clientes/:id/editar", async (req) =>
+      portal.editarCliente(await escopo(req), id(req), corpo(entradaEdicaoCliente, req)),
+    );
+    rotas.post("/api/gestao-portal/clientes/:id/reativar", async (req) =>
+      portal.reativarCliente(await escopo(req), id(req)),
+    );
+    rotas.get("/api/gestao-portal/contratos/:id/versoes", async (req) =>
+      portal.versoesContrato(await escopo(req), id(req)),
+    );
+    rotas.post("/api/gestao-portal/contratos/:id/editar", async (req) =>
+      portal.editarContrato(await escopo(req), id(req), corpo(entradaEdicaoContrato, req)),
+    );
+    rotas.post("/api/gestao-portal/documentos/:id/manter", async (req) =>
+      portal.manterDocumento(await escopo(req), id(req), corpo(entradaManutencaoDocumento, req)),
+    );
     rotas.post("/api/gestao-portal/clientes/:id/recuperar", async (req) =>
       portal.recuperar(await escopo(req), id(req)),
     );
@@ -640,7 +658,14 @@ export async function registrarPortal(
       portal.confirmarContrato(
         await escopo(req, true),
         id(req),
-        corpo(z.object({ data: z.string().date(), evidencia: z.string().trim().min(10).max(500) }), req),
+        corpo(
+          z.object({
+            data: z.string().date(),
+            evidencia: z.string().trim().min(10).max(500),
+            revisao: z.number().int().positive().optional(),
+          }),
+          req,
+        ),
       ),
     );
     rotas.post("/api/gestao-portal/cobrancas", async (req) =>

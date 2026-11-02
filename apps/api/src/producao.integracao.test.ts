@@ -1,10 +1,13 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fakerPT_BR as faker } from "@faker-js/faker";
 import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
 import { criarModuloConstrutora, SinapiMemoria } from "@plataforma/mod-construtora";
+import { moduloCore } from "@plataforma/mod-core";
 import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
 import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
+import { pessoasRouterLegado } from "@plataforma/mod-pessoas";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { sql } from "drizzle-orm";
@@ -60,6 +63,41 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await expect(validarPapelBanco(app.pool)).resolves.toBeUndefined();
     await expect(app.pool.query("create table portal.proibida(id int)")).rejects.toThrow();
     expect(await prontidao([app.pool])).toBe(true);
+  });
+  it("valida a empresa no cadastro legado com Postgres real e não deixa gravação parcial", async () => {
+    await admin.pool.query(
+      "INSERT INTO core.tenants(id,nome) VALUES ($1,'Grupo fictício A'),($2,'Grupo fictício B') ON CONFLICT DO NOTHING",
+      [tenant, outroTenant],
+    );
+    const empresaOutra = "00000000-0000-4000-8000-000000000012";
+    await admin.pool.query(
+      "INSERT INTO core.empresas(id,tenant_id,tipo,razao_social,cnpj) VALUES ($1,$2,'imobiliaria','Empresa fictícia A','00000000000001'),($3,$4,'imobiliaria','Empresa fictícia B','00000000000002') ON CONFLICT DO NOTHING",
+      [empresa, tenant, empresaOutra, outroTenant],
+    );
+    const eventos = new BarramentoMemoria(),
+      servicos = new RegistroServicos();
+    await moduloCore.iniciar?.({ db: app.banco, eventos, servicos });
+    const chamar = pessoasRouterLegado.createCaller({
+      tenantId: tenant,
+      usuarioId: "operador-ficticio",
+      permissoes: new Set(["pessoas.gravar", "pessoas.ler"]),
+      db: app.banco,
+      eventos,
+      servicos,
+    });
+    const nome = faker.person.fullName();
+    await expect(
+      chamar.criar({
+        nome,
+        contatos: [{ tipo: "email", valor: faker.internet.email() }],
+        vinculo: { empresaId: empresaOutra, papel: "fornecedor" },
+      }),
+    ).rejects.toThrow("Empresa não disponível neste contexto");
+    expect(await chamar.buscar({ termo: nome })).toEqual([]);
+    const criada = await chamar.criar({ nome, vinculo: { empresaId: empresa, papel: "fornecedor" } });
+    expect((await chamar.perfil({ pessoaId: criada.id }))?.vinculos).toEqual(
+      expect.arrayContaining([expect.objectContaining({ empresaId: empresa })]),
+    );
   });
   it("persiste a ficha de mídia no Postgres real e isola leituras por tenant", async () => {
     const repo = new RepositorioPostgres(app.banco);
@@ -354,6 +392,51 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       ocorridoEm: new Date().toISOString(),
     });
     expect(await outraInstancia.interacoes(tenant, empresa, pessoa)).toHaveLength(1);
+  });
+  it("portal persiste edição concorrente, histórico e restauração entre duas conexões", async () => {
+    const servicoA = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);
+    const servicoB = new ServicoPortal(new RegistrosPostgres(outra.banco, "portal"), true);
+    const e = { tenant, empresa, ator: "equipe-ficticia-pg" };
+    const c = await servicoA.convidar(e, { nome: "Cliente manutenção PG", login: "manutencao-pg", papel: "locatario" });
+    const resultados = await Promise.allSettled([
+      servicoA.editarCliente(e, c.cliente.id, { revisao: 1, nome: "Cliente revisado A", login: "manutencao-pg" }),
+      servicoB.editarCliente(e, c.cliente.id, { revisao: 1, nome: "Cliente revisado B", login: "manutencao-pg" }),
+    ]);
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(resultados.find((r) => r.status === "rejected")).toMatchObject({ reason: { status: 409 } });
+    expect((await servicoB.resumo(e)).clientes.find((x) => x.id === c.cliente.id)?.revisaoCadastro).toBe(2);
+    const contrato = await servicoA.contrato(e, {
+      clienteId: c.cliente.id,
+      referencia: "MAN-PG",
+      titulo: "Locação fictícia PG",
+      inicio: "2026-11-01",
+      texto: "Texto original fictício PG",
+    });
+    const d = {
+      revisao: 1,
+      referencia: contrato.referencia,
+      titulo: "Contrato corrigido PG",
+      inicio: contrato.inicio,
+      texto: "Texto corrigido fictício PG",
+    };
+    const edicoes = await Promise.allSettled([
+      servicoA.editarContrato(e, contrato.id, d),
+      servicoB.editarContrato(e, contrato.id, d),
+    ]);
+    expect(edicoes.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await servicoB.versoesContrato(e, contrato.id)).versoes[0]?.contrato.texto).toBe(contrato.texto);
+    await expect(servicoA.versoesContrato({ ...e, tenant: outroTenant }, contrato.id)).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(servicoA.versoesContrato({ ...e, empresa: outroTenant }, contrato.id)).rejects.toMatchObject({
+      status: 404,
+    });
+    const base64 = Buffer.from("%PDF-1.4 ficticio PG").toString("base64");
+    const doc = await servicoA.publicarDocumento(e, { clienteId: c.cliente.id, nome: "ficticio-pg.pdf", base64 });
+    await servicoB.manterDocumento(e, doc.id, { revisao: 1, acao: "arquivar" });
+    expect((await servicoA.resumo(e)).documentos.find((x) => x.id === doc.id)?.arquivado).toBe(true);
+    await servicoA.manterDocumento(e, doc.id, { revisao: 2, acao: "restaurar" });
+    expect((await servicoB.resumo(e)).documentos.find((x) => x.id === doc.id)?.arquivado).toBe(false);
   });
   it("serializa vínculo terreno/projeto em duas conexões, preserva histórico e isola empresas/tenants", async () => {
     const terreno = {

@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import BuscaCadastro from "../componentes/BuscaCadastro";
 import BuscaPessoa from "../componentes/BuscaPessoa";
+import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { type ConexaoBancaria, centavos, dia, moeda, nomes, type ResumoPortal, requisicao } from "./api";
 import { type Campo, Formulario, Mensagem, Situacao, Vazio } from "./comum";
+import { AcoesDocumento, EditarCliente, EditarContrato, HistoricoContrato } from "./ManutencaoPortal";
 import "./portal.css";
 
 const FechamentosPortal = lazy(() => import("./FechamentosPortal"));
@@ -20,6 +22,11 @@ type Bancos = {
 };
 const opcoes = (valores: string[]) => valores.map((v) => ({ valor: v, rotulo: nomes[v] ?? v }));
 export default function GestaoPortal() {
+  const podeGerenciar = temPermissao(useAmbiente(), "portal.gerenciar");
+  const [busca, setBusca] = useState("");
+  const [mostrarExcluidos, setMostrarExcluidos] = useState(false);
+  const corresponde = (...valores: (string | undefined)[]) =>
+    valores.join(" ").toLocaleLowerCase("pt-BR").includes(busca.trim().toLocaleLowerCase("pt-BR"));
   const [pessoaOrigem, setPessoaOrigem] = useState("");
   const cadastroOrigem = useCarregar(
     () => (pessoaOrigem ? api.pessoas.clientes.referencia.query({ pessoaId: pessoaOrigem }) : Promise.resolve(null)),
@@ -52,8 +59,13 @@ export default function GestaoPortal() {
   }, [carregar]);
   async function enviar(caminho: string, dados: unknown) {
     const v = await requisicao(caminho, dados, true);
-    await carregar();
-    setAviso("Registro atualizado.");
+    setAviso("Registro salvo.");
+    try {
+      await carregar();
+    } catch {
+      setErro("O registro foi salvo, mas a lista não pôde ser atualizada. Use Atualizar lista antes de continuar.");
+    }
+
     return v;
   }
   async function acao(fn: () => Promise<unknown>) {
@@ -143,7 +155,13 @@ export default function GestaoPortal() {
                 key={v}
                 type="button"
                 aria-current={aba === v ? "page" : undefined}
-                onClick={() => {
+                onClick={(e) => {
+                  if (
+                    e.currentTarget.closest(".portal-gestao")?.querySelector('form[data-alterado="true"]') &&
+                    !window.confirm("Há alterações não salvas. Trocar de aba e descartá-las?")
+                  )
+                    return;
+                  setBusca("");
                   setAba(v!);
                   setAviso("");
                   setCodigo(null);
@@ -153,6 +171,32 @@ export default function GestaoPortal() {
               </button>
             ))}
           </nav>
+          {["clientes", "contratos"].includes(aba) && (
+            <div className="portal-filtros-manutencao">
+              <label>
+                Buscar {aba === "clientes" ? "cliente por nome ou login" : "contrato ou documento"}
+                <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              </label>
+              {aba === "contratos" && (
+                <label className="portal-marcar">
+                  <input
+                    type="checkbox"
+                    checked={mostrarExcluidos}
+                    onChange={(e) => setMostrarExcluidos(e.target.checked)}
+                  />
+                  Mostrar documentos excluídos para restauração
+                </label>
+              )}
+              <button
+                type="button"
+                className="portal-botao secundario"
+                disabled={ocupado}
+                onClick={() => acao(() => carregar())}
+              >
+                Atualizar lista
+              </button>
+            </div>
+          )}
           {codigo && (
             <section className="portal-instrumento">
               <h2>Código pessoal de ativação</h2>
@@ -240,22 +284,26 @@ export default function GestaoPortal() {
               </div>
               <div className="portal-card">
                 <h2>Acessos cadastrados</h2>
-                {r.clientes.map((c) => (
-                  <article className="portal-documento" key={c.id}>
-                    <h3>{c.nome}</h3>
-                    <p>
-                      {c.login} · {nomes[c.papel]} · {c.ativo ? "Ativo" : "Desativado"}
-                    </p>
-                    {c.ativo && (
-                      <div className="portal-acoes">
+                {r.clientes
+                  .filter((c) => corresponde(c.nome, c.login))
+                  .map((c) => (
+                    <article className="portal-documento" key={c.id}>
+                      <h3>{c.nome}</h3>
+                      <p>
+                        {c.login} · {nomes[c.papel]} · {c.ativo ? "Ativo" : "Desativado"}
+                      </p>
+                      {podeGerenciar && (
+                        <EditarCliente key={`${c.id}:${c.revisaoCadastro ?? 1}`} cliente={c} enviar={enviar} />
+                      )}
+                      {!c.ativo && podeGerenciar && (
                         <button
                           type="button"
-                          className="portal-botao secundario"
+                          className="portal-botao"
                           disabled={ocupado}
                           onClick={() =>
                             acao(async () => {
                               setCodigo(
-                                (await enviar(`/clientes/${c.id}/recuperar`, {})) as {
+                                (await enviar(`/clientes/${c.id}/reativar`, {})) as {
                                   codigo: string;
                                   expiraEm: number;
                                 },
@@ -263,25 +311,47 @@ export default function GestaoPortal() {
                             })
                           }
                         >
-                          Recuperar acesso
+                          Reativar e gerar novo convite
                         </button>
-                        <details>
-                          <summary>Desativar acesso</summary>
-                          <p>As sessões do cliente serão revogadas. Seus registros permanecem para histórico.</p>
+                      )}
+                      {c.ativo && (
+                        <div className="portal-acoes">
                           <button
                             type="button"
                             className="portal-botao secundario"
                             disabled={ocupado}
-                            onClick={() => acao(() => enviar(`/clientes/${c.id}/desativar`, {}))}
+                            onClick={() =>
+                              acao(async () => {
+                                setCodigo(
+                                  (await enviar(`/clientes/${c.id}/recuperar`, {})) as {
+                                    codigo: string;
+                                    expiraEm: number;
+                                  },
+                                );
+                              })
+                            }
                           >
-                            Confirmar desativação
+                            Recuperar acesso
                           </button>
-                        </details>
-                      </div>
-                    )}
-                  </article>
-                ))}
-                {!r.clientes.length && <Vazio>Nenhum cliente com acesso ao portal.</Vazio>}
+                          <details>
+                            <summary>Desativar acesso</summary>
+                            <p>As sessões do cliente serão revogadas. Seus registros permanecem para histórico.</p>
+                            <button
+                              type="button"
+                              className="portal-botao secundario"
+                              disabled={ocupado}
+                              onClick={() => acao(() => enviar(`/clientes/${c.id}/desativar`, {}))}
+                            >
+                              Confirmar desativação
+                            </button>
+                          </details>
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                {!r.clientes.some((c) => corresponde(c.nome, c.login)) && (
+                  <Vazio>Nenhum cliente corresponde à busca. Use o formulário para incluir um acesso.</Vazio>
+                )}
               </div>
             </section>
           )}
@@ -360,52 +430,82 @@ export default function GestaoPortal() {
                     });
                   }}
                 />
-                {r.documentos.map((d) => (
-                  <p key={d.id}>
-                    {d.nome} · {r.clientes.find((c) => c.id === d.clienteId)?.nome} · {Math.ceil(d.tamanho / 1024)} KB
-                  </p>
-                ))}
-                <h2>Contratos publicados</h2>
-                {r.contratos.map((c) => (
-                  <details key={c.id} className="portal-documento">
-                    <summary>
-                      {c.referencia} · {c.titulo}
-                    </summary>
-                    <p>
-                      {r.clientes.find((x) => x.id === c.clienteId)?.nome} · {dia(c.inicio)}
-                    </p>
-                    <pre>{c.texto}</pre>
-                    {c.confirmacao ? (
+                {r.documentos
+                  .filter(
+                    (d) =>
+                      (mostrarExcluidos || !d.arquivado) &&
+                      corresponde(d.nome, r.clientes.find((c) => c.id === d.clienteId)?.nome),
+                  )
+                  .map((d) => (
+                    <article className="portal-documento" key={`${d.id}:${d.revisao ?? 1}`}>
+                      <h3>{d.nome}</h3>
                       <p>
-                        Conferência administrativa registrada em {dia(c.confirmacao.data)}. Não comprova assinatura
-                        eletrônica.
+                        {r.clientes.find((c) => c.id === d.clienteId)?.nome} · {Math.ceil(d.tamanho / 1024)} KB
                       </p>
-                    ) : (
-                      <details>
-                        <summary>Registrar conferência do contrato</summary>
+                      {podeGerenciar && <AcoesDocumento documento={d} enviar={enviar} />}
+                    </article>
+                  ))}
+                {!r.documentos.some(
+                  (d) =>
+                    (mostrarExcluidos || !d.arquivado) &&
+                    corresponde(d.nome, r.clientes.find((c) => c.id === d.clienteId)?.nome),
+                ) && <Vazio>Nenhum documento corresponde aos filtros.</Vazio>}
+                <h2>Contratos publicados</h2>
+                {r.contratos
+                  .filter((c) =>
+                    corresponde(c.referencia, c.titulo, r.clientes.find((x) => x.id === c.clienteId)?.nome),
+                  )
+                  .map((c) => (
+                    <details key={c.id} className="portal-documento">
+                      <summary>
+                        {c.referencia} · {c.titulo}
+                      </summary>
+                      <p>
+                        {r.clientes.find((x) => x.id === c.clienteId)?.nome} · {dia(c.inicio)}
+                      </p>
+                      <pre>{c.texto}</pre>
+                      {podeGerenciar && (
+                        <EditarContrato key={`${c.id}:${c.revisao ?? 1}`} contrato={c} enviar={enviar} />
+                      )}
+                      {podeGerenciar && <HistoricoContrato id={c.id} revisao={c.revisao ?? 1} />}
+                      {c.confirmacao ? (
                         <p>
-                          Registre somente depois de conferir a evidência. Esta operação não assina documentos nem
-                          movimenta dinheiro.
+                          Conferência administrativa registrada em {dia(c.confirmacao.data)}. Não comprova assinatura
+                          eletrônica.
                         </p>
-                        <Formulario
-                          campos={[
-                            { nome: "data", rotulo: "Data da conferência", tipo: "date" },
-                            {
-                              nome: "evidencia",
-                              rotulo: "Evidência da conferência",
-                              tipo: "textarea",
-                              min: 10,
-                              max: 500,
-                            },
-                          ]}
-                          botao="Registrar conferência administrativa"
-                          enviar={(f) => enviar(`/contratos/${c.id}/confirmar`, Object.fromEntries(f))}
-                        />
-                      </details>
-                    )}
-                  </details>
-                ))}
-                {!r.contratos.length && <Vazio>Nenhum contrato publicado.</Vazio>}
+                      ) : (
+                        <details>
+                          <summary>Registrar conferência do contrato</summary>
+                          <p>
+                            Registre somente depois de conferir a evidência. Esta operação não assina documentos nem
+                            movimenta dinheiro.
+                          </p>
+                          <Formulario
+                            campos={[
+                              { nome: "data", rotulo: "Data da conferência", tipo: "date" },
+                              {
+                                nome: "evidencia",
+                                rotulo: "Evidência da conferência",
+                                tipo: "textarea",
+                                min: 10,
+                                max: 500,
+                              },
+                            ]}
+                            botao="Registrar conferência administrativa"
+                            enviar={(f) =>
+                              enviar(`/contratos/${c.id}/confirmar`, {
+                                ...Object.fromEntries(f),
+                                revisao: c.revisao ?? 1,
+                              })
+                            }
+                          />
+                        </details>
+                      )}
+                    </details>
+                  ))}
+                {!r.contratos.some((c) =>
+                  corresponde(c.referencia, c.titulo, r.clientes.find((x) => x.id === c.clienteId)?.nome),
+                ) && <Vazio>Nenhum contrato corresponde à busca.</Vazio>}
               </div>
             </section>
           )}

@@ -67,12 +67,17 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
     habilitado: () => true,
     resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: "casanova" } : null),
     sessaoEquipe: async (h) =>
-      h === "Bearer equipe" || h === "Bearer consulta"
+      h === "Bearer equipe" || h === "Bearer consulta" || h === "Bearer financeiro"
         ? {
             tenantId: tenant,
             usuarioId: "admin",
             site: "casanova",
-            permissoes: h === "Bearer equipe" ? ["portal.gerenciar", "portal.financeiro"] : ["portal.gerenciar"],
+            permissoes:
+              h === "Bearer equipe"
+                ? ["portal.gerenciar", "portal.financeiro"]
+                : h === "Bearer financeiro"
+                  ? ["portal.financeiro"]
+                  : ["portal.gerenciar"],
             expiraEm: Date.now() + 3600000,
           }
         : null,
@@ -810,4 +815,92 @@ describe("Taxas públicas por instituição", () => {
       await app.close();
     }
   });
+});
+
+it("manutenção HTTP exige gestão, origem e revisão; preserva versões e exclusão recuperável", async () => {
+  const { app, c } = await preparar();
+  try {
+    const url = `/api/gestao-portal/clientes/${c.cliente.id}/editar?site=casanova`;
+    const payload = { nome: "Nome corrigido HTTP", login: "cliente-http", revisao: 1 };
+    expect((await app.inject({ method: "POST", url, headers: { "x-portal-request": "1" }, payload })).statusCode).toBe(
+      401,
+    );
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url,
+          headers: { ...cabecalhos, authorization: "Bearer financeiro" },
+          payload,
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await app.inject({ method: "POST", url, headers: { authorization: "Bearer equipe" }, payload })).statusCode,
+    ).toBe(403);
+    const editado = await app.inject({ method: "POST", url, headers: cabecalhos, payload });
+    expect(editado.statusCode).toBe(200);
+    expect(editado.json()).toMatchObject({ nome: payload.nome, revisaoCadastro: 2 });
+    expect((await app.inject({ method: "POST", url, headers: cabecalhos, payload })).statusCode).toBe(409);
+    const contrato = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/contratos?site=casanova",
+      headers: cabecalhos,
+      payload: {
+        clienteId: c.cliente.id,
+        referencia: "HTTP-EDICAO",
+        titulo: "Contrato HTTP fictício",
+        inicio: "2026-11-01",
+        texto: "Texto fictício original HTTP",
+      },
+    });
+    expect(contrato.statusCode).toBe(200);
+    const d = contrato.json();
+    const alterado = await app.inject({
+      method: "POST",
+      url: `/api/gestao-portal/contratos/${d.id}/editar?site=casanova`,
+      headers: cabecalhos,
+      payload: {
+        referencia: d.referencia,
+        titulo: "Título atualizado HTTP",
+        inicio: d.inicio,
+        texto: "Texto fictício corrigido HTTP",
+        revisao: 1,
+      },
+    });
+    expect(alterado.statusCode).toBe(200);
+    const versoes = await app.inject({
+      method: "GET",
+      url: `/api/gestao-portal/contratos/${d.id}/versoes?site=casanova`,
+      headers: cabecalhos,
+    });
+    expect(versoes.json().versoes[0].contrato.texto).toBe(d.texto);
+    const doc = await app.inject({
+      method: "POST",
+      url: "/api/gestao-portal/documentos?site=casanova",
+      headers: cabecalhos,
+      payload: {
+        clienteId: c.cliente.id,
+        nome: "ficticio.pdf",
+        base64: Buffer.from("%PDF-1.4 ficticio").toString("base64"),
+      },
+    });
+    expect(doc.statusCode).toBe(200);
+    for (const [revisao, acao] of [
+      [1, "arquivar"],
+      [2, "restaurar"],
+    ] as const) {
+      const r = await app.inject({
+        method: "POST",
+        url: `/api/gestao-portal/documentos/${doc.json().id}/manter?site=casanova`,
+        headers: cabecalhos,
+        payload: { revisao, acao },
+      });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().arquivado).toBe(acao === "arquivar");
+      expect(r.json()).not.toHaveProperty("base64");
+    }
+  } finally {
+    await app.close();
+  }
 });

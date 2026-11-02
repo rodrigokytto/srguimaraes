@@ -1,5 +1,6 @@
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
 import BuscaCadastro from "../componentes/BuscaCadastro";
+import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import { nomes } from "./api";
 import { formatarReais, lerReais } from "./moeda";
 export type Campo = {
@@ -21,6 +22,7 @@ export function Formulario({
   enviar,
   children,
   limparAoEnviar = true,
+  cancelar,
   className = "",
 }: {
   campos: Campo[];
@@ -28,13 +30,18 @@ export function Formulario({
   enviar: (f: FormData) => Promise<unknown>;
   children?: ReactNode;
   limparAoEnviar?: boolean;
+  cancelar?: () => void;
   className?: string;
 }) {
   const prefixo = useId();
+  const emEnvio = useRef(false);
+  const [alterado, setAlterado] = useState(false);
   const [ocupado, setOcupado] = useState(false),
     [erro, setErro] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (emEnvio.current) return;
+    emEnvio.current = true;
     const form = e.currentTarget;
     setOcupado(true);
     setErro("");
@@ -51,15 +58,25 @@ export function Formulario({
         dados.set(c.nome, `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, "0")}`);
       }
       await enviar(dados);
+      setAlterado(false);
       if (limparAoEnviar) form.reset();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível concluir.");
     } finally {
+      emEnvio.current = false;
       setOcupado(false);
     }
   }
   return (
-    <form className={`portal-form ${className}`} aria-label={botao} onSubmit={submit}>
+    <form
+      className={`portal-form ${className}`}
+      aria-label={botao}
+      data-alterado={alterado}
+      aria-busy={ocupado}
+      onChange={() => setAlterado(true)}
+      onSubmit={submit}
+    >
+      <ProtecaoSaida pendente={alterado} />
       {campos.map((c) => (
         <div key={c.nome} className="portal-campo">
           <label htmlFor={`${prefixo}-${c.nome}`}>{c.rotulo}</label>
@@ -141,6 +158,21 @@ export function Formulario({
         <p role="alert" className="portal-erro">
           {erro}
         </p>
+      )}
+      {cancelar && (
+        <button
+          className="portal-botao secundario"
+          type="button"
+          disabled={ocupado}
+          onClick={() => {
+            if (!alterado || window.confirm("Descartar as alterações deste formulário?")) {
+              setAlterado(false);
+              cancelar();
+            }
+          }}
+        >
+          Cancelar edição
+        </button>
       )}
       <button className="portal-botao" disabled={ocupado} type="submit">
         {ocupado ? "Aguarde…" : botao}
