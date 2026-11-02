@@ -1,3 +1,4 @@
+import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
 import {
   ArrowDown,
   ArrowUp,
@@ -29,9 +30,11 @@ import {
   sugerirRoteiro,
 } from "../lib/estudio";
 import {
+  aplicarCinema,
   aplicarPadrao,
   direcaoVisualCasaNova,
   formatarContato,
+  impedimentosCinema,
   type PadraoFilme,
   selecionarCenasAutomaticas,
 } from "../lib/estudio-padrao";
@@ -183,20 +186,21 @@ export default function EstudioVideos() {
     window.addEventListener("beforeunload", sair);
     return () => window.removeEventListener("beforeunload", sair);
   }, []);
+  const quantidadeCenas = p?.cenas.length ?? 0;
+  const tempoPrevia = p ? (cronogramaCenas(p)[cenaIdx]?.duracao ?? 4) : 4;
   useEffect(() => {
-    if (!tocando || !p?.cenas.length) return;
-    const timer = setInterval(
-      () => setCenaIdx((n) => (n + 1) % (p.cenas.length + 1)),
-      ((p.duracao - 4) / p.cenas.length) * 1000,
-    );
-    return () => clearInterval(timer);
-  }, [tocando, p?.duracao, p?.cenas.length]);
+    if (!tocando || !quantidadeCenas) return;
+    const proximaCena = (cenaIdx + 1) % (quantidadeCenas + 1);
+    const timer = setTimeout(() => setCenaIdx(proximaCena), tempoPrevia * 1000);
+    return () => clearTimeout(timer);
+  }, [tocando, quantidadeCenas, tempoPrevia, cenaIdx]);
   useEffect(() => {
     return () => {
       if (filme) URL.revokeObjectURL(filme.url);
     };
   }, [filme]);
   const cena = p?.cenas[cenaIdx],
+    tempos = p ? cronogramaCenas(p) : [],
     final = p && cenaIdx >= p.cenas.length,
     ativo = p?.ativos.find((a) => a.id === cena?.ativoId);
   async function agir(texto: string, fn: () => Promise<unknown>) {
@@ -276,6 +280,7 @@ export default function EstudioVideos() {
       );
     const necessarias = Math.ceil((atual.duracao - 4) / 6);
     if (
+      atual.edicao?.acabamento !== "cinema" &&
       necessarias > atual.cenas.length &&
       atual.cenas.length &&
       atual.cenas.every((c) => {
@@ -307,6 +312,13 @@ export default function EstudioVideos() {
     }
   }
   async function exportar(projeto: Projeto) {
+    if (projeto.edicao?.acabamento === "cinema") {
+      const { revisarQualidade } = await import("../lib/estudio-qualidade");
+      const revisao = await revisarQualidade(projeto);
+      setQualidade(revisao);
+      const impedimentos = impedimentosCinema(projeto, revisao);
+      if (impedimentos.length) throw Error(`Revise o filme antes de produzir: ${impedimentos.join(" ")}`);
+    }
     const p = projeto.edicao?.motor === "gpu" ? await prepararGpu(projeto) : projeto;
     if (caps?.producaoGpu && p.edicao?.motor === "gpu") return;
     setOcupado("Preparando a exportação automática…");
@@ -591,20 +603,53 @@ export default function EstudioVideos() {
         </section>
       ) : (
         <fieldset className="ev-lock" disabled={!!ocupado}>
-          <div className="ev-workflow">
-            <span>
+          <nav className="ev-workflow" aria-label="Etapas da criação">
+            <a href="#ev-referencias">
               <b>01</b> Referências
-            </span>
-            <span>
-              <b>02</b> Roteiro e cenas
-            </span>
-            <span>
-              <b>03</b> Áudio e identidade
-            </span>
-            <span>
-              <b>04</b> Exportar
-            </span>
-          </div>
+            </a>
+            <a href="#ev-cenas">
+              <b>02</b> Direção e cenas
+            </a>
+            <a href="#ev-audio">
+              <b>03</b> Áudio e marca
+            </a>
+            <a href="#ev-entrega">
+              <b>04</b> Qualidade e entrega
+            </a>
+          </nav>
+          <section className="ev-cinema" aria-labelledby="ev-cinema-titulo">
+            <div>
+              <p className="ev-eyebrow">DIREÇÃO ANTES DA GERAÇÃO</p>
+              <h2 id="ev-cinema-titulo">Um filme pensado cena a cena.</h2>
+              <p>
+                Abra com a melhor vista, apresente os ambientes confirmados e feche com a sua marca. A ordem abaixo será
+                respeitada.
+              </p>
+              <p className="ev-muted">
+                Cinema preserva fotos por padrão, controla o ritmo e confere nitidez antes de produzir. No modo Nossa
+                Casa, o movimento usa as suas imagens; a GPU pode criar movimento de câmera. A fidelidade arquitetônica
+                precisa ser conferida no resultado.
+              </p>
+            </div>
+            <div className="ev-cinema-actions">
+              <strong>{p.edicao?.acabamento === "cinema" ? "Direção Cinema ativa" : "Edição de referência"}</strong>
+              <span>
+                {p.cenas.length} cenas · {p.duracao - 4}s de história + 4s de marca
+              </span>
+              <button type="button" onClick={() => editar(aplicarCinema(p))}>
+                Preparar direção Cinema
+              </button>
+              {p.edicao?.acabamento === "cinema" && (
+                <button type="button" onClick={() => editar({ edicao: { ...p.edicao!, acabamento: "referencia" } })}>
+                  Voltar à edição de referência
+                </button>
+              )}
+              <small>
+                A preparação preserva seus textos e arquivos e desativa a geração ao importar e a simulação de obra.
+                Revise antes de salvar.
+              </small>
+            </div>
+          </section>
           <div className="ev-grid">
             <main className="ev-editor">
               <section className="ev-card">
@@ -775,7 +820,7 @@ export default function EstudioVideos() {
               </section>
               <section className="ev-card">
                 <div className="ev-section-title">
-                  <h2>Referências do projeto</h2>
+                  <h2 id="ev-referencias">Referências do projeto</h2>
                   <span>Originais privados</span>
                 </div>
                 <div className="ev-drop">
@@ -836,7 +881,7 @@ export default function EstudioVideos() {
               )}
               <section className="ev-card">
                 <div className="ev-section-title">
-                  <h2>Roteiro e cenas</h2>
+                  <h2 id="ev-cenas">Roteiro e cenas</h2>
                   <button
                     type="button"
                     disabled={!p.cenas.length || !!ocupado}
@@ -863,7 +908,7 @@ export default function EstudioVideos() {
                     >
                       {imagens[c.ativoId] ? <img src={imagens[c.ativoId]} alt="" /> : <Film size={20} />}
                       <span>
-                        {String(i + 1).padStart(2, "0")} · {((p.duracao - 4) / p.cenas.length).toFixed(1)}s
+                        {String(i + 1).padStart(2, "0")} · {tempos[i]!.duracao.toFixed(1)}s
                       </span>
                     </button>
                   ))}
@@ -933,6 +978,45 @@ export default function EstudioVideos() {
                           ))}
                       </select>
                     </label>
+                    <div className="ev-fields">
+                      <label>
+                        Ritmo da cena · {tempos[cenaIdx]?.duracao.toFixed(1)}s
+                        <select
+                          aria-label="Ritmo da cena"
+                          value={cena.ritmo ?? "equilibrado"}
+                          onChange={(e) =>
+                            editar({
+                              cenas: p.cenas.map((c) =>
+                                c.id === cena.id ? { ...c, ritmo: e.target.value as typeof c.ritmo } : c,
+                              ),
+                            })
+                          }
+                        >
+                          <option value="breve">Breve · detalhe</option>
+                          <option value="equilibrado">Equilibrado · apresentação</option>
+                          <option value="destaque">Destaque · vista principal</option>
+                        </select>
+                      </label>
+                      {p.edicao?.acabamento === "cinema" && (
+                        <label>
+                          Referência para a GPU
+                          <select
+                            aria-label="Tratamento da referência"
+                            value={cena.tratamento ?? "preservar"}
+                            onChange={(e) =>
+                              editar({
+                                cenas: p.cenas.map((c) =>
+                                  c.id === cena.id ? { ...c, tratamento: e.target.value as typeof c.tratamento } : c,
+                                ),
+                              })
+                            }
+                          >
+                            <option value="preservar">Preservar foto e materiais</option>
+                            <option value="fotoreal">Tratar perspectiva em imagem fotográfica</option>
+                          </select>
+                        </label>
+                      )}
+                    </div>
                     <label>
                       Legenda na tela
                       <input
@@ -1105,7 +1189,7 @@ export default function EstudioVideos() {
                 </button>
               </section>
               <section className="ev-card">
-                <h2>Áudio e assinatura</h2>
+                <h2 id="ev-audio">Áudio e assinatura</h2>
                 <label>
                   Texto da narração
                   <textarea
@@ -1331,8 +1415,14 @@ export default function EstudioVideos() {
                 </p>
               </section>
               <section className="ev-card ev-export">
-                <h2>Pronto para ganhar o mundo.</h2>
+                <h2 id="ev-entrega">Pronto para ganhar o mundo.</h2>
                 <p>MP4 · H.264 + AAC · Full HD · 30 fps</p>
+                {p.edicao?.acabamento === "cinema" && (
+                  <p className="ev-muted">
+                    No modo Cinema, ampliação excessiva, repetição de clipes e cenas fora de 1–8 segundos interrompem a
+                    produção para revisão. Compare o filme final com as referências antes de publicar.
+                  </p>
+                )}
                 <button
                   type="button"
                   disabled={somenteSalvo || !p.cenas.length}

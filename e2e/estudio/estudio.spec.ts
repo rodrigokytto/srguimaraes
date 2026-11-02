@@ -48,9 +48,15 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page.locator('input[type="file"]').setInputFiles([
     { name: "fachada.png", mimeType: "image/png", buffer: foto("#397a8b", "Projeto de demonstração") },
     { name: "obra.png", mimeType: "image/png", buffer: foto("#777a81", "Evolução ilustrativa") },
+    { name: "detalhe.png", mimeType: "image/png", buffer: foto("#657575", "Detalhe fictício") },
   ]);
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
-  await expect(page.getByText("2 cenas", { exact: false })).toBeVisible();
+  await expect(page.locator(".ev-timeline > button")).toHaveCount(4);
+  await page.getByRole("button", { name: "Preparar direção Cinema", exact: true }).click();
+  await expect(page.getByText("Direção Cinema ativa", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Gerar filme automaticamente ao concluir a importação")).not.toBeChecked();
+  await page.getByLabel("Ritmo da cena", { exact: true }).selectOption("breve");
+  await expect(page.getByLabel("Tratamento da referência", { exact: true })).toHaveValue("preservar");
   await page.getByRole("button", { name: "Sugerir roteiro" }).click();
   await expect(page.getByLabel("Texto da narração")).not.toBeEmpty();
   await page.getByLabel("Legenda na tela").fill("Um novo olhar para o projeto.");
@@ -63,6 +69,8 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page.reload();
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
   await expect(page.getByLabel("Legenda na tela")).toHaveValue("Um novo olhar para o projeto.");
+  await expect(page.getByLabel("Ritmo da cena", { exact: true })).toHaveValue("breve");
+  await expect(page.getByText("Direção Cinema ativa", { exact: true })).toBeVisible();
   await page.locator("summary").filter({ hasText: "Animar esta imagem com IA" }).click();
   await expect(page.getByRole("button", { name: "Gerar clipe com IA" })).toBeDisabled();
   await expect(page.getByRole("option", { name: /Motor próprio.*tratamento arquitetônico/ })).toBeAttached();
@@ -231,7 +239,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
   await expect(page.getByText(/524 componentes.*176 materiais.*5 câmeras/)).toBeVisible({ timeout: 60000 });
   await page.screenshot({ path: info.outputPath("geometria-real.png"), fullPage: true });
   await expect(page.getByText("Sequência do documento pronta.", { exact: false })).toBeVisible();
-  await expect(page.getByText("3 cenas", { exact: false })).toBeVisible();
+  await expect(page.locator(".ev-timeline > button")).toHaveCount(4);
 
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,

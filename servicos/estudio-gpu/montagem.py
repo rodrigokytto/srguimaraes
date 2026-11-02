@@ -1,5 +1,6 @@
 """Montagem do filme no serviço GPU, com arquivos e textos privados locais."""
 import math
+import json
 import os
 import pathlib
 import re
@@ -11,6 +12,16 @@ from array import array
 def executar(args):
     r=subprocess.run(args,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=600)
     if r.returncode:raise RuntimeError('A montagem de vídeo não foi concluída')
+
+
+def validar_fonte_cinema(caminho,formato,enquadramento):
+    """Inspeciona o original antes de qualquer ampliação ou inferência."""
+    from PIL import Image,ImageOps
+    w,h={'vertical':(1080,1920),'horizontal':(1920,1080),'quadrado':(1080,1080)}[formato]
+    with Image.open(caminho)as imagem:
+        iw,ih=ImageOps.exif_transpose(imagem).size
+    escala=max(w/iw,h/ih)if enquadramento=='preencher'else min(w/iw,h/ih)
+    if escala>1.5:raise ValueError('Referência pequena para cinema: envie uma imagem maior ou escolha imagem inteira')
 
 
 def preparar_referencia(caminho,formato,enquadramento):
@@ -74,7 +85,7 @@ def montar(m,clipes,destino,originais):
     if m.get('simularConstrucao')or m.get('ilustrativo'):d.text((w*.07,h*.9),'Simulação ilustrativa do projeto' if m.get('simularConstrucao')else'Perspectiva ilustrativa do projeto',font=font(.023),fill='white',stroke_width=1,stroke_fill='#00000080')
     sobre.save(pasta/'marca.png')
     partes=[]
-    teto='4M'if m.get('padrao')=='whatsapp'else'8M'
+    teto=('6M'if m.get('padrao')=='whatsapp'else'12M')if m.get('acabamento')=='cinema'else('4M'if m.get('padrao')=='whatsapp'else'8M')
     for i,clipe in enumerate(clipes):
         arquivo,segundos=clipe[:2];legenda=clipe[2]if len(clipe)>2 else ''
         camada=sobre.copy()
@@ -82,7 +93,7 @@ def montar(m,clipes,destino,originais):
             cd=ImageDraw.Draw(camada);cd.rectangle((0,h*.72,w,h*.86),fill=(0,0,0,145));central(cd,legenda,h*.755,.041)
         marca_cena=pasta/f'marca-{i}.png';camada.save(marca_cena)
         p=pasta/f'cena-{i}.mp4'
-        movimento=f'trim=duration={segundos/2},setpts=2*(PTS-STARTPTS),minterpolate=fps=30:mi_mode=mci:mc_mode=obmc:vsbmc=1,tpad=stop_mode=clone:stop_duration=0.3,'if len(clipe)>3 and clipe[3]=='camera'else''
+        movimento=f'trim=duration={segundos/2},setpts=2*(PTS-STARTPTS),minterpolate=fps=30:mi_mode=mci:mc_mode=obmc:vsbmc=1,tpad=stop_mode=clone:stop_duration=0.3,'if m.get('acabamento')!='cinema'and len(clipe)>3 and clipe[3]=='camera'else''
         filtro=f'[0:v]{movimento}scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1,fps=30[v];[v][1:v]overlay=0:0:format=rgb,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709[out]'
         executar(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(arquivo),'-i',str(marca_cena),'-filter_complex',filtro,'-map','[out]','-an','-t',str(segundos),'-c:v','libx264','-preset','fast','-crf','18','-maxrate',teto,'-bufsize','16M','-threads','8',str(p)])
         partes.append(p)
@@ -111,3 +122,16 @@ def montar(m,clipes,destino,originais):
     else:filtro+=';[m]loudnorm=I=-14:TP=-1.5:LRA=9[a]'
     args+=['-filter_complex',filtro,'-map','0:v','-map','[a]','-t',str(m['duracao']),'-c:v','copy','-bsf:v','h264_metadata=video_full_range_flag=0:colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1','-color_range','tv','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',str(destino)]
     executar(args)
+
+
+def validar_entrega(caminho,m):
+    """Confere o arquivo real antes de marcar o trabalho como pronto."""
+    r=subprocess.run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(caminho)],capture_output=True,text=True,timeout=30,check=True)
+    meta=json.loads(r.stdout);video=next((s for s in meta.get('streams',[])if s.get('codec_type')=='video'),{})
+    audio=next((s for s in meta.get('streams',[])if s.get('codec_type')=='audio'),{})
+    w,h={'vertical':(1080,1920),'horizontal':(1920,1080),'quadrado':(1080,1080)}[m['formato']]
+    taxa=video.get('avg_frame_rate','0/1').split('/')
+    fps=float(taxa[0])/float(taxa[1])if len(taxa)==2 and float(taxa[1])else 0
+    if video.get('codec_name')!='h264'or audio.get('codec_name')!='aac'or(video.get('width'),video.get('height'))!=(w,h)or abs(fps-30)>.01 or abs(float(meta.get('format',{}).get('duration',0))-m['duracao'])>.15:
+        raise RuntimeError('O arquivo final não passou na conferência de resolução, duração, vídeo e áudio')
+    return {'largura':w,'altura':h,'fps':fps,'duracao':float(meta['format']['duration']),'video':'h264','audio':'aac'}

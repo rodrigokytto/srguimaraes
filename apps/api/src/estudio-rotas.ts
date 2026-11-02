@@ -19,6 +19,7 @@ import {
 } from "./estudio-modelo.ts";
 import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
+import { cronogramaCenas } from "./estudio-tempos.ts";
 
 class ErroEstudio extends Error {
   status: number;
@@ -655,7 +656,7 @@ export async function registrarEstudio(
           await armazem().ler(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, a.id)),
           a.mime,
           `${cena.prompt}\n${ctx.p.objetivo === "projeto" ? "Architectural visualization, illustrative project." : "Preserve the exact source property."}`,
-          (ctx.p.duracao - 4) / ctx.p.cenas.length,
+          cronogramaCenas(ctx.p)[ctx.p.cenas.findIndex((c) => c.id === cena.id)]!.duracao,
           ctx.p.formato,
         );
         return alterar(ctx, (p) => {

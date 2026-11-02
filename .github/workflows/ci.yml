@@ -148,6 +148,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Contratos do motor e qualidade das fontes
+        run: |
+          python3 -m venv /tmp/estudio-python
+          /tmp/estudio-python/bin/python -m pip install Pillow==13.0.0
+          /tmp/estudio-python/bin/python -m unittest discover -s servicos/estudio-gpu -p 'test_*.py'
       - run: brew install ffmpeg
       - run: pnpm exec playwright install chrome
       - name: Prévia vinculada à exportação, rascunhos e dois motores

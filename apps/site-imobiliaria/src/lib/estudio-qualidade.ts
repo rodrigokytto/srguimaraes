@@ -1,3 +1,4 @@
+import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
 import { arquivoEstudio, type Projeto } from "./estudio";
 import { type AvisoQualidade, avaliarFonte, type FonteFilme } from "./estudio-padrao";
 export type RevisaoFonte = { id: string; nome: string; fonte: FonteFilme; avisos: AvisoQualidade[] };
@@ -33,8 +34,8 @@ function lerVideo(blob: Blob): Promise<FonteFilme> {
 export async function revisarQualidade(p: Projeto): Promise<RevisaoFonte[]> {
   const fontes = new Map<string, FonteFilme>(),
     linhas: RevisaoFonte[] = [];
-  const passo = (p.duracao - 4) / Math.max(1, p.cenas.length);
-  for (const cena of p.cenas) {
+  const tempos = cronogramaCenas(p);
+  for (const [i, cena] of p.cenas.entries()) {
     const a = p.ativos.find((a) => a.id === cena.ativoId);
     if (!a) throw Error("Uma das cenas não possui mídia.");
     let fonte = fontes.get(a.id);
@@ -51,7 +52,7 @@ export async function revisarQualidade(p: Projeto): Promise<RevisaoFonte[]> {
       id: cena.id,
       nome: a.nome,
       fonte,
-      avisos: avaliarFonte(fonte, p.formato, cena.enquadramento, passo),
+      avisos: avaliarFonte(fonte, p.formato, cena.enquadramento, tempos[i]!.duracao),
     });
   }
   return linhas;
