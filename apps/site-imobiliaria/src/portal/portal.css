@@ -236,6 +236,8 @@
   padding-bottom: 6px;
 }
 .portal-abas button {
+  flex: 0 0 auto;
+  min-height: 44px;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -503,6 +505,7 @@
     font-size: 18px;
   }
   .portal-abas {
+    flex-wrap: wrap;
     margin-left: -4px;
     margin-right: -4px;
   }
