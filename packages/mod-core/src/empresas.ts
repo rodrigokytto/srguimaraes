@@ -18,6 +18,8 @@ export interface ServicoEmpresas {
 export function servicoEmpresas(banco: Banco, fonte?: () => FonteEmpresasOperacionais | null): ServicoEmpresas {
   return {
     async pertenceAoTenant(tenantId, empresaId) {
+      // Identidade já conferida pelo módulo de origem não exige duplicação no Core.
+      if ((await fonte?.()?.pertenceAoTenant(tenantId, empresaId)) === true) return true;
       const cadastrada = await comTenant(banco, tenantId, async (tx) => {
         const [empresa] = await tx
           .select({ id: empresas.id })
@@ -26,7 +28,7 @@ export function servicoEmpresas(banco: Banco, fonte?: () => FonteEmpresasOperaci
           .limit(1);
         return Boolean(empresa);
       });
-      return cadastrada || (await fonte?.()?.pertenceAoTenant(tenantId, empresaId)) === true;
+      return cadastrada;
     },
   };
 }
