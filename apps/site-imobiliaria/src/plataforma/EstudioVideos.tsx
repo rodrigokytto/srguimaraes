@@ -36,7 +36,9 @@ import {
   selecionarCenasAutomaticas,
 } from "../lib/estudio-padrao";
 import type { RevisaoFonte } from "../lib/estudio-qualidade";
+import { gpuDisponivel, type PreviaExportacao, previaDaExportacao } from "../lib/estudio-sessao";
 import { useSite } from "../lib/marca";
+import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import "./estudio-videos.css";
 
 import type { ControlesModelo3D } from "./EstudioModelo3D";
@@ -62,7 +64,10 @@ export default function EstudioVideos() {
     [consentimento, setConsentimento] = useState(false),
     [provedor, setProvedor] = useState("higgsfield");
   const [imagens, setImagens] = useState<Record<string, string>>({}),
-    [filme, setFilme] = useState<string | null>(null);
+    [filme, setFilme] = useState<PreviaExportacao | null>(null);
+  const previaPendente = useRef<AbortController | null>(null);
+  const filmeVisivel = previaDaExportacao(filme, p, selecionado);
+  const comentarioPendente = !!comentario.trim();
   const modeloAutomatico = useRef<ControlesModelo3D>(null);
   const arquivo = useRef<HTMLInputElement>(null),
     alteracoes = useRef(false),
@@ -83,11 +88,20 @@ export default function EstudioVideos() {
     };
   }, []);
   useEffect(() => {
+    setFilme(null);
+    setSujo(false);
+    setComentario("");
+    setConsentimento(false);
+    setTocando(false);
+    setErro("");
+    setAviso("");
     if (!selecionado) {
+      setSujo(false);
       setP(null);
       return;
     }
     let vivo = true;
+    setP(null);
     setOcupado("Abrindo projeto…");
     estudio<Projeto>(`/projetos/${selecionado}`)
       .then((d) => {
@@ -104,6 +118,12 @@ export default function EstudioVideos() {
       vivo = false;
     };
   }, [selecionado]);
+  const renderSelecionado = p?.id === selecionado ? p.render?.id : undefined;
+  useEffect(() => {
+    setFilme((f) => (f?.projetoId === selecionado && f?.renderId === renderSelecionado ? f : null));
+    return () => previaPendente.current?.abort();
+  }, [selecionado, renderSelecionado]);
+  useEffect(() => () => cancelamento.current?.abort(), []);
   const producaoPendente = p?.producaoGpu && !["pronto", "falhou"].includes(p.producaoGpu.estado) ? p.id : null;
   useEffect(() => {
     if (!producaoPendente || !caps?.producaoGpu) return;
@@ -173,7 +193,7 @@ export default function EstudioVideos() {
   }, [tocando, p?.duracao, p?.cenas.length]);
   useEffect(() => {
     return () => {
-      if (filme) URL.revokeObjectURL(filme);
+      if (filme) URL.revokeObjectURL(filme.url);
     };
   }, [filme]);
   const cena = p?.cenas[cenaIdx],
@@ -201,6 +221,20 @@ export default function EstudioVideos() {
     if (!p) return;
     const novo = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", p);
     setP(novo);
+    setLista((l) =>
+      l.map((v) =>
+        v.id === novo.id
+          ? {
+              ...v,
+              titulo: novo.titulo,
+              duracao: novo.duracao,
+              revisao: novo.revisao,
+              atualizadoEm: novo.atualizadoEm,
+              cenas: novo.cenas.length,
+            }
+          : v,
+      ),
+    );
     setSujo(false);
     setAviso("Versão salva para a equipe.");
     return novo;
@@ -225,9 +259,7 @@ export default function EstudioVideos() {
     setLista((l) => [{ ...d, cenas: 0 }, ...l]);
     setParams({ projeto: d.id });
   }
-  const gpuPronta = ["comfyui_archviz", "comfyui_wan"].every((id) =>
-    caps?.provedores.some((v) => v.id === id && v.configurado),
-  );
+  const gpuPronta = gpuDisponivel(caps);
   async function prepararGpu(atual: Projeto) {
     if (caps?.producaoGpu) {
       const pronto = await estudio<Projeto>(`/projetos/${atual.id}/produzir-gpu`, "POST", {
@@ -403,8 +435,34 @@ export default function EstudioVideos() {
   }
   async function verFilme() {
     if (!p?.render?.arquivo) return;
-    const blob = await arquivoEstudio(p.id, `arquivos/${p.render.arquivo}`);
-    setFilme(URL.createObjectURL(blob));
+    const projetoId = p.id,
+      renderId = p.render.id;
+    const controller = new AbortController();
+    previaPendente.current?.abort();
+    previaPendente.current = controller;
+    try {
+      const blob = await arquivoEstudio(projetoId, `arquivos/${p.render.arquivo}`, controller.signal);
+      if (!controller.signal.aborted) setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+    } catch (e) {
+      if (!controller.signal.aborted) throw e;
+    } finally {
+      if (previaPendente.current === controller) previaPendente.current = null;
+    }
+  }
+  async function descartar() {
+    if (!p || !window.confirm("Descartar as edições e o comentário não salvos e reabrir a versão da equipe?")) return;
+    await agir("Reabrindo a versão salva…", async () => {
+      const salvo = await estudio<Projeto>(`/projetos/${p.id}`);
+      setP(salvo);
+      setSujo(false);
+      setComentario("");
+      setConsentimento(false);
+      setQualidade([]);
+      setFilme(null);
+      setCenaIdx(0);
+      setTocando(false);
+      setAviso("Edições descartadas. A versão salva foi reaberta sem alterar o projeto da equipe.");
+    });
   }
   async function baixarFilme() {
     if (!p?.render?.arquivo) return;
@@ -423,6 +481,7 @@ export default function EstudioVideos() {
   const somenteSalvo = !p || sujo || !!ocupado;
   return (
     <div className="ev-page">
+      <ProtecaoSaida pendente={sujo || comentarioPendente || !!cancelamento.current} />
       <header className="ev-hero">
         <div>
           <p className="ev-eyebrow">
@@ -439,7 +498,7 @@ export default function EstudioVideos() {
           <select
             aria-label="Projeto compartilhado"
             value={selecionado ?? ""}
-            disabled={!!ocupado || sujo}
+            disabled={!!ocupado || sujo || comentarioPendente}
             onChange={(e) => setParams(e.target.value ? { projeto: e.target.value } : {})}
           >
             <option value="">Selecione um projeto</option>
@@ -450,7 +509,11 @@ export default function EstudioVideos() {
             ))}
           </select>
         </label>
-        <button type="button" disabled={!!ocupado || sujo || !caps} onClick={() => agir("Criando projeto…", novo)}>
+        <button
+          type="button"
+          disabled={!!ocupado || sujo || comentarioPendente || !caps}
+          onClick={() => agir("Criando projeto…", novo)}
+        >
           <Plus size={16} /> Novo filme
         </button>
         {p && (
@@ -463,7 +526,18 @@ export default function EstudioVideos() {
             <Save size={16} /> {sujo ? "Salvar alterações" : `Versão ${p.revisao} salva`}
           </button>
         )}
+        {p && (sujo || comentarioPendente) && (
+          <button type="button" disabled={!!ocupado} onClick={() => void descartar()}>
+            Descartar edições
+          </button>
+        )}
       </div>
+      {(sujo || comentarioPendente) && (
+        <p className="ev-muted">
+          Salve o roteiro ou envie o comentário antes de trocar de projeto. Para voltar à versão salva, use Descartar
+          edições.
+        </p>
+      )}
       <div aria-live="polite">
         {erro && (
           <p className="ev-alert ev-error" role="alert">
@@ -1160,10 +1234,13 @@ export default function EstudioVideos() {
                 </button>
                 <button
                   type="button"
-                  disabled={!!ocupado || sujo}
+                  disabled={!!ocupado || sujo || comentarioPendente}
                   onClick={() =>
                     agir("Atualizando versão…", async () => {
                       setP(await estudio<Projeto>(`/projetos/${p.id}`));
+                      setFilme(null);
+                      setQualidade([]);
+                      setCenaIdx(0);
                     })
                   }
                 >
@@ -1177,8 +1254,13 @@ export default function EstudioVideos() {
                   <h2>Prévia de composição</h2>
                   <span>{p.formato === "vertical" ? "9:16" : p.formato === "quadrado" ? "1:1" : "16:9"}</span>
                 </div>
-                {filme ? (
-                  <video controls src={filme} className="ev-result">
+                {filmeVisivel ? (
+                  <video
+                    aria-label="Última exportação do projeto selecionado"
+                    controls
+                    src={filmeVisivel}
+                    className="ev-result"
+                  >
                     <track
                       kind="captions"
                       label="Legendas das cenas"
@@ -1306,6 +1388,7 @@ export default function EstudioVideos() {
                 {p.render && (
                   <p>
                     Última exportação: {p.render.estado} · versão {p.render.revisao}
+                    {sujo ? " · há alterações não salvas" : ""}
                     {p.render.revisao !== p.revisao ? " · roteiro alterado desde esta exportação" : ""}
                   </p>
                 )}
@@ -1313,7 +1396,7 @@ export default function EstudioVideos() {
                 {p.render?.estado === "pronto" && (
                   <>
                     <button type="button" disabled={!!ocupado} onClick={() => agir("Carregando filme…", verFilme)}>
-                      <Play size={16} /> Revisar filme
+                      <Play size={16} /> Revisar última exportação
                     </button>
                     <button
                       type="button"

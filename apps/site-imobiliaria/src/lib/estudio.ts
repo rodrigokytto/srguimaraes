@@ -38,9 +38,10 @@ export async function estudio<T>(
   }
   return r.json() as Promise<T>;
 }
-export async function arquivoEstudio(projeto: string, arquivo: string) {
+export async function arquivoEstudio(projeto: string, arquivo: string, signal?: AbortSignal) {
   const r = await fetch(`/api/estudio/projetos/${projeto}/${arquivo}?site=${encodeURIComponent(SITE)}`, {
     headers: { authorization: `Bearer ${lerTokenPainel() ?? ""}` },
+    signal,
   });
   if (!r.ok) throw Error("Arquivo indisponível. Entre novamente ou atualize o projeto.");
   return r.blob();

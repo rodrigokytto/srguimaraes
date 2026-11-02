@@ -9,7 +9,7 @@ const outraEmpresa = "00000000-0000-4000-8000-000000000012";
 const senha = "Senha-ficticia-teste-2026";
 const escopo = { tenant, empresa, ator: "equipe-teste" };
 async function preparar() {
-  const s = new ServicoPortal(new RegistrosMemoria(), false);
+  const s = new ServicoPortal(new RegistrosMemoria(), false, () => new Date("2026-11-01T12:00:00Z"));
   const c = await s.convidar(escopo, { nome: "Cliente fictício A", login: "cliente-a", papel: "locatario" });
   await s.ativar(tenant, empresa, c.codigo, senha);
   const sessao = await s.entrar(tenant, empresa, "cliente-a", senha);
