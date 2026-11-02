@@ -8,7 +8,7 @@ const origem = "casanova-teste-anterior",
   destino = "casanova-teste-nova";
 const alvo = (tag, revision, percent = 0) => ({
   tag,
-  revision: `${nome}/revisions/${revision}`,
+  revision,
   percent,
   type: "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION",
 });
@@ -111,4 +111,9 @@ test("aceita status duplicado por alias da mesma revisão", () => {
   const { atual, plano } = fixture();
   atual.trafficStatuses.push({ revision: origem, percent: 100, tag: "antiga" });
   assert.equal(prepararRoteamento(atual, plano).traffic.length, 3);
+});
+
+test("payload usa nome curto aceito pelo Cloud Run, sem caminho de recurso", () => {
+  const { atual, plano } = fixture();
+  for (const t of prepararRoteamento(atual, plano).traffic) assert.match(t.revision, /^casanova-teste-[a-z0-9-]+$/);
 });

@@ -40,7 +40,7 @@ export function prepararRoteamento(atual, plano) {
     .filter((t) => t.tag)
     .map((t) => ({
       type: "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION",
-      revision: `${SERVICO}/revisions/${t.tag === "retorno-mfa" ? retorno : destino}`,
+      revision: t.tag === "retorno-mfa" ? retorno : destino,
       tag: t.tag,
       percent: t.tag === tagPrincipal ? 100 : 0,
     }));
