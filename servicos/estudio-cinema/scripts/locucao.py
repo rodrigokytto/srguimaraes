@@ -3,6 +3,8 @@
 Uso: python3 locucao.py roteiro.json saida.wav
 O roteiro traz "falas": [{"texto": ..., "inicio": segundos}]. Cada fala começa no tempo pedido (ou logo
 após a anterior, se ainda estiver falando). O motor de voz é configurável:
+- kokoro (local, padrão): Kokoro-82M (Apache-2.0) via kokoro-onnx (MIT), vozes pt-BR pf_dora, pm_alex e
+  pm_santa. Roda em CPU mais rápido que o tempo real e pode ser usada comercialmente.
 - piper (local, rascunho): voz pt_BR-faber-medium. ATENÇÃO: derivada da voz base "lessac", cuja licença
   restringe uso comercial — usar só para prévia.
 - google (produção): Google Cloud Text-to-Speech (Chirp 3 HD pt-BR), pela conta de serviço do GCP.
@@ -11,7 +13,7 @@ import json, os, subprocess, sys, tempfile, wave
 
 rot = json.load(open(sys.argv[1]))
 saida = sys.argv[2]
-motor = rot.get("voz", {}).get("motor", "piper")
+motor = rot.get("voz", {}).get("motor", "kokoro")
 modelo = rot.get("voz", {}).get("modelo", "")
 tmp = tempfile.mkdtemp()
 pedacos, legendas, cursor = [], [], 0.0
@@ -24,7 +26,17 @@ def duracao(arq):
 
 for i, f in enumerate(rot["falas"]):
     arq = os.path.join(tmp, f"f{i}.wav")
-    if motor == "piper":
+    if motor == "kokoro":
+        import soundfile as sf
+        from kokoro_onnx import Kokoro
+
+        if "kokoro" not in globals():
+            pasta = rot["voz"].get("pasta", os.path.dirname(modelo) if modelo else ".")
+            globals()["kokoro"] = Kokoro(os.path.join(pasta, "kokoro-v1.0.onnx"), os.path.join(pasta, "voices-v1.0.bin"))
+        audio, sr = kokoro.create(f["texto"], voice=rot["voz"].get("voz", "pf_dora"),
+                                  speed=rot["voz"].get("velocidade", 1.0), lang="pt-br")
+        sf.write(arq, audio, sr, subtype="PCM_16")
+    elif motor == "piper":
         subprocess.run([sys.executable, "-m", "piper", "-m", modelo, "-f", arq, "--length-scale",
                         str(rot.get("voz", {}).get("ritmo", 0.95))], input=f["texto"].encode(), check=True,
                        capture_output=True)

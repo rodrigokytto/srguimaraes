@@ -9,8 +9,9 @@ Fluxo (`pipeline.sh`):
 | 1. Modelo | `skp_para_glb.mjs` | Converte o SKP em GLB preservando nomes de materiais, camadas (tags) e as cenas/câmeras do SketchUp. Usa `frontSideOnly` para eliminar faces de verso coincidentes, que escurecem as paredes. |
 | 2. Fidelidade | `inventario.mjs`, `manifesto.py` | Gera o inventário (tags, materiais, cenas) e o **manifesto**: só os elementos que o arquivo comprova podem virar texto, locução ou selo. Lista termos proibidos sem ficha (cômodos, m², suíte…). |
 | 3. Render | `render_blender.py` | Usa Blender 4.2 LTS com Cycles. Atribui material físico por classe (vidro, água, madeira, pedra, grama, metal…), aplica céu Nishita com sol e hora do dia por plano, e usa câmeras 9:16. Também monta as **etapas de obra** (terreno → estrutura → revestimento → esquadrias → paisagismo) separando a malha por material. |
-| 4. Locução | `locucao.py` | Gera uma frase por vez já posicionada no tempo e exporta as legendas sincronizadas. O Piper serve **só como rascunho**, porque a voz pt_BR-faber deriva da lessac, que não permite uso comercial. Em produção use Google TTS (Chirp 3 HD). |
+| 4. Locução | `locucao.py` | Gera uma frase por vez já posicionada no tempo e exporta as legendas sincronizadas. Padrão: **Kokoro-82M** (Apache-2.0, vozes pt-BR `pf_dora`, `pm_alex`, `pm_santa`), mais rápido que o tempo real em CPU e com uso comercial liberado. O Piper fica só como rascunho (a voz pt_BR-faber deriva da lessac, sem uso comercial). |
 | 5. Montagem | `compor.py` | Aplica movimento de câmera suave, dissolve e textos da marca dentro da zona segura. Mantém o aviso "Imagens ilustrativas" sempre visível e fecha com cartão final de 2,5 s. O áudio sai em 48 kHz a −14 LUFS, com a trilha abaixando sob a fala. |
+| 5b. Efeitos | `efeitos.py` | **Movimento 2.5D** pela profundidade real do render (parallax: o que está perto anda mais; dolly: o que está perto cresce mais), cor em curva S com saturação leve, brilho difuso só no que estoura, grão fino, clarão âmbar nas transições, **cortes na batida** da trilha (librosa) e **efeitos sonoros sintetizados** (whoosh nos cortes, subida e impacto no cartão final) — sem banco de sons de terceiros. Ligado por `"efeitos"` e `"sincronizar_batida"` no roteiro. |
 | 6. Conferência | `qualidade.py` | Dá duas notas: técnica (0–100, aprova com ≥ 80) e fidelidade (0–15, aprova com ≥ 13). Sai com código 1 quando reprova. |
 
 ## Uso
@@ -39,6 +40,12 @@ Cada plano tem estes campos:
   - `etapa`: `terreno`, `estrutura`, `alvenaria`, `revestimento`, `esquadrias` ou `paisagismo`
   - `exposicao`
   - para o modo animação: `eye_fim` e `alvo_fim`
+
+## Movimento por plano (roteiro)
+
+`"movimento": {"zoom": [1.0, 1.08], "x": [0, 0], "y": [0, 0], "parallax": [0.02, -0.02], "parallax_y": [0, 0], "dolly": [0, 0.08]}`
+
+Os valores são de início e fim do plano. `parallax` está em fração da largura e se aplica ao que está mais perto. `dolly` é o crescimento extra do primeiro plano. Os dois exigem o passe `_profundidade_` do render.
 
 ## Regras de conteúdo (trava de fidelidade)
 

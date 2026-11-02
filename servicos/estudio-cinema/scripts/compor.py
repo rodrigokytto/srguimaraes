@@ -13,6 +13,7 @@ Regras de projeto aplicadas aqui:
 import json, math, os, subprocess, sys
 import numpy as np
 import cv2
+import efeitos
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROTEIRO = json.load(open(sys.argv[1]))
@@ -59,9 +60,25 @@ def suave(t):
     return t * t * (3 - 2 * t)
 
 
-def quadro_movimento(img, mov, t):
-    """Movimento de câmera sobre o plano: aproximar, afastar, deslocar (esq/dir/cima) com suavização."""
+_prof = {}
+
+
+def proximidade(nome):
+    """Mapa 0–1 de proximidade (1 = perto da câmera, 0 = céu) a partir do passe de profundidade do render."""
+    if nome not in _prof:
+        _prof[nome] = efeitos.proximidade(QUADROS, nome, plano(nome).shape[:2])
+    return _prof[nome]
+
+
+def quadro_movimento(img, mov, t, nome=None):
+    """Movimento de câmera sobre o plano: aproximar, afastar, deslocar (esq/dir/cima) com suavização.
+    Com "parallax" ou "dolly" e passe de profundidade, cada pixel se move conforme a distância real (2.5D):
+    o que está perto anda mais que o fundo, como numa câmera de verdade."""
     h0, w0 = img.shape[:2]
+    if nome and (mov.get("parallax") or mov.get("dolly")):
+        prox = proximidade(nome)
+        if prox is not None:
+            return efeitos.movimento_profundidade(img, prox, mov, suave(min(max(t, 0), 1)), W, H)
     p = suave(min(max(t, 0), 1))
     z0, z1 = mov.get("zoom", [1.0, 1.08])
     z = z0 + (z1 - z0) * p
@@ -190,6 +207,9 @@ def cartao_final(t):
 
 # ---------------------------------------------------------------- linha do tempo
 planos = ROTEIRO["planos"]
+FX = ROTEIRO.get("efeitos", {})  # acabamento de imagem e efeitos sonoros (vazio = desligado)
+if ROTEIRO.get("sincronizar_batida") and ROTEIRO.get("trilha"):
+    planos = efeitos.sincronizar_batida(planos, ROTEIRO["trilha"])  # cortes caem na batida da música
 dur_final = ROTEIRO["final"]["duracao"]
 total = sum(p["duracao"] for p in planos) + dur_final
 n_quadros = round(total * FPS)
@@ -258,14 +278,18 @@ for fi in range(n_quadros):
             acc += p["duracao"]
         p = planos[idx]
         tl = (t - acc) / p["duracao"]
-        frame = quadro_movimento(plano(p["imagem"]), p.get("movimento", {}), tl)
+        frame = quadro_movimento(plano(p["imagem"]), p.get("movimento", {}), tl, p["imagem"])
         # transição: dissolve curto para o próximo plano (ou corte seco quando "corte")
         restante = acc + p["duracao"] - t
         if idx + 1 < len(planos) and restante < TRANS and planos[idx + 1].get("transicao", "dissolve") != "corte":
             q = planos[idx + 1]
-            prox = quadro_movimento(plano(q["imagem"]), q.get("movimento", {}), 0)
+            prox = quadro_movimento(plano(q["imagem"]), q.get("movimento", {}), 0, q["imagem"])
             a = suave(1 - restante / TRANS)
             frame = cv2.addWeighted(frame, 1 - a, prox, a, 0)
+            if FX.get("luz_transicao", True):
+                frame = efeitos.vazamento_luz(frame, a, idx)
+        if FX:
+            frame = efeitos.acabamento(frame, fi, FX)
         img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)).convert("RGBA")
         # vinheta superior e inferior discreta para leitura dos textos
         if not hasattr(sys, "_grad"):
@@ -308,6 +332,11 @@ if trilha:
     entradas += ["-i", trilha]
 if voz:
     entradas += ["-i", voz]
+sfx = None
+if FX.get("sons"):
+    cortes = list(np.cumsum([p["duracao"] for p in planos]))
+    sfx = efeitos.efeitos_sonoros(cortes, total, os.path.join(SAIDA, "_sfx.wav"), FX.get("volume_sons", 0.5))
+    entradas += ["-i", sfx]
 if trilha or voz:
     partes = []
     if trilha:
@@ -327,6 +356,9 @@ if trilha or voz:
             partes = ["m", "v2"]
         else:
             partes = ["v"]
+    if sfx:
+        filtros.append(f"[{1 + bool(trilha) + bool(voz)}:a]aresample=48000[s]")
+        partes.append("s")
     mix = "".join(f"[{x}]" for x in partes)
     filtros.append(f"{mix}amix=inputs={len(partes)}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[a]")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", *entradas, "-filter_complex", ";".join(filtros), "-map", "0:v",
@@ -336,6 +368,8 @@ else:
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", video_tmp, "-c:v", "copy", saida_mp4]
 subprocess.run(cmd, check=True)
 os.remove(video_tmp)
+if sfx:
+    os.remove(sfx)
 
 
 # ---------------------------------------------------------------- legendas SRT e linha do tempo

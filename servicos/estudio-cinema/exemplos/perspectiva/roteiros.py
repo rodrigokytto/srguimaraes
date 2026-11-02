@@ -92,6 +92,26 @@ leg = f"{B}/audio/locucao_reels.legendas.json"  # gerado por locucao.py
 if os.path.exists(leg):
     reels["legendas"] = json.load(open(leg))
 
+# v2: movimento 2.5D pela profundidade do render, acabamento, cortes na batida e efeitos sonoros
+CAMERA = {
+    "aerea_lote": {"dolly": [0.0, 0.06]},
+    "fachada_34": {"parallax": [0.022, -0.022]},
+    "detalhe_entrada": {"dolly": [0.0, 0.08]},
+    "entrada_vidro": {"parallax": [-0.02, 0.02]},
+    "fundos": {"dolly": [0.0, 0.07]},
+    "piscina": {"parallax": [-0.025, 0.025], "zoom": [1.04, 1.08]},
+    "aerea_fundos": {"dolly": [0.05, 0.0]},
+}
+for r in (whatsapp, reels, feed):
+    r["arquivo"] = r["arquivo"].replace(".mp4", "_v2.mp4")
+    r["sincronizar_batida"] = True
+    r["efeitos"] = {"sons": True, "volume_sons": 0.45, "contraste": 0.12, "saturacao": 1.10, "brilho": 0.15,
+                    "grao": 2.2, "luz_transicao": True}
+    for p in r["planos"]:
+        if not p["imagem"].startswith("obra_") and p["imagem"] in CAMERA:
+            p["movimento"] = {**p["movimento"], **CAMERA[p["imagem"]]}
+reels["voz"] = {"motor": "kokoro", "pasta": f"{B}/voz/kokoro", "voz": "pf_dora", "velocidade": 1.0}
+
 for nome, r in (("whatsapp", whatsapp), ("reels", reels), ("feed", feed)):
     json.dump(r, open(f"{B}/roteiros/{nome}.json", "w"), ensure_ascii=False, indent=1)
 print("roteiros ok", [round(sum(p["duracao"] for p in r["planos"]) + 2.5, 1) for r in (whatsapp, reels, feed)])
