@@ -40,6 +40,18 @@ test("portal mantém edição de cliente e contrato e restaura PDF sem perder hi
   await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Portal dos clientes", exact: true })).toBeVisible();
+  const abas = page.getByRole("navigation", { name: "Gestão do portal", exact: true });
+  await expect(abas).toBeVisible();
+  expect(
+    await abas
+      .getByRole("button")
+      .evaluateAll((botoes) =>
+        botoes.every(
+          (botao) => botao.scrollWidth <= botao.clientWidth + 1 && botao.getBoundingClientRect().height >= 44,
+        ),
+      ),
+    "Cada aba precisa conter seu texto e manter alvo de toque sem sobreposição",
+  ).toBe(true);
   await page.getByRole("searchbox", { name: "Buscar cliente por nome ou login", exact: true }).fill(chave);
   await page.getByRole("button", { name: "Editar cliente", exact: true }).click();
   await page.getByLabel("Nome do cliente", { exact: true }).fill(`${nome} corrigido`);
