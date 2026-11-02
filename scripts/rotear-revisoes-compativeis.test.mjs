@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { prepararRoteamento } from "./rotear-revisoes-compativeis.mjs";
+
+const nome = "projects/avd-uisa-sistema-vision/locations/us-central1/services/casanova-teste";
+const origem = "casanova-teste-anterior",
+  retorno = "casanova-teste-retorno",
+  destino = "casanova-teste-nova";
+const alvo = (tag, revision, percent = 0) => ({
+  tag,
+  revision: `${nome}/revisions/${revision}`,
+  percent,
+  type: "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION",
+});
+function fixture() {
+  return {
+    atual: {
+      name: nome,
+      etag: "v1",
+      traffic: [alvo("antiga", origem, 100), alvo("retorno-mfa", retorno), alvo("acesso-mfa", destino)],
+      trafficStatuses: [{ revision: origem, percent: 100 }],
+    },
+    plano: {
+      origem,
+      destino,
+      retorno,
+      tagPrincipal: "acesso-mfa",
+      tagsEsperadas: { antiga: origem, "retorno-mfa": retorno, "acesso-mfa": destino },
+    },
+  };
+}
+test("preserva aliases, elimina leitor antigo e não altera configuração ou entrada", () => {
+  const { atual, plano } = fixture(),
+    antes = structuredClone(atual);
+  const r = prepararRoteamento(atual, plano);
+  assert.deepEqual(Object.keys(r).sort(), ["etag", "name", "traffic"]);
+  assert.deepEqual(
+    r.traffic.map((t) => t.tag),
+    atual.traffic.map((t) => t.tag),
+  );
+  assert.ok(r.traffic.every((t) => [destino, retorno].some((n) => t.revision.endsWith(n))));
+  assert.equal(r.traffic.find((t) => t.percent === 100).tag, "acesso-mfa");
+  assert.deepEqual(atual, antes);
+});
+test("retorno também remove todos os caminhos para a versão com problema", () => {
+  const { atual, plano } = fixture();
+  const novo = prepararRoteamento(atual, plano);
+  const r = prepararRoteamento(
+    { ...novo, trafficStatuses: [{ revision: destino, percent: 100 }] },
+    {
+      ...plano,
+      origem: destino,
+      destino: retorno,
+      tagPrincipal: "retorno-mfa",
+      tagsEsperadas: { antiga: destino, "retorno-mfa": retorno, "acesso-mfa": destino },
+    },
+  );
+  assert.ok(r.traffic.every((t) => t.revision.endsWith(retorno)));
+  assert.equal(r.traffic.find((t) => t.percent === 100).tag, "retorno-mfa");
+});
+for (const [nomeTeste, mudar] of [
+  [
+    "conciliação pendente",
+    (a) => {
+      a.reconciling = true;
+    },
+  ],
+  [
+    "sem etag",
+    (a) => {
+      delete a.etag;
+    },
+  ],
+  [
+    "revisão dinâmica",
+    (a) => {
+      a.traffic[0].type = "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST";
+    },
+  ],
+  [
+    "produção concorrente",
+    (a) => {
+      a.trafficStatuses[0].revision = destino;
+    },
+  ],
+  [
+    "tag adicionada",
+    (a) => {
+      a.traffic.push(alvo("nova", origem));
+    },
+  ],
+  [
+    "tag redirecionada",
+    (a) => {
+      a.traffic[0].revision = retorno;
+    },
+  ],
+  [
+    "candidata ausente",
+    (a) => {
+      a.traffic.pop();
+    },
+  ],
+])
+  test(`recusa ${nomeTeste}`, () => {
+    const { atual, plano } = fixture();
+    mudar(atual);
+    assert.throws(() => prepararRoteamento(atual, plano));
+  });
+test("aceita status duplicado por alias da mesma revisão", () => {
+  const { atual, plano } = fixture();
+  atual.trafficStatuses.push({ revision: origem, percent: 100, tag: "antiga" });
+  assert.equal(prepararRoteamento(atual, plano).traffic.length, 3);
+});
