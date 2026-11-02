@@ -6,12 +6,14 @@ import { z } from "zod";
 
 import type { DossieCredito } from "./credito.ts";
 import { ErroPortal } from "./erro.ts";
+import { entradaMensalidades, parcelasMensais } from "./recorrencia.ts";
 
 export * from "./bancos.ts";
 export * from "./credito.ts";
 export * from "./emissao.ts";
 export { ErroPortal } from "./erro.ts";
 export * from "./inteligencia-credito.ts";
+export { entradaMensalidades } from "./recorrencia.ts";
 export * from "./tipos-bancarios.ts";
 
 import type { EscopoPortal } from "./tipos-bancarios.ts";
@@ -615,6 +617,79 @@ export class ServicoPortal {
       if (!doc || doc.arquivado || doc.empresa !== s.empresa || doc.clienteId !== s.clienteId)
         throw new ErroPortal("Documento não disponível.", 404);
       return doc;
+    });
+  }
+  private async prepararMensalidades(tx: TransacaoRegistros, e: EscopoPortal, d: z.infer<typeof entradaMensalidades>) {
+    const contrato = await tx.obter<Contrato>("contrato", d.contratoId, e.empresa);
+    if (!contrato || contrato.empresa !== e.empresa) throw new ErroPortal("Contrato não disponível.", 404);
+    if ((contrato.revisao ?? 1) !== d.revisaoContrato)
+      throw new ErroPortal("O contrato mudou. Atualize a lista e confira novamente.", 409);
+    if (!contrato.confirmacao) throw new ErroPortal("Confira o contrato antes de gerar mensalidades.");
+    const cliente = await this.cliente(tx, e.empresa, contrato.clienteId);
+    if (cliente.papel !== "locatario") throw new ErroPortal("Selecione contrato de locatário.");
+    const parcelas = parcelasMensais(d);
+    if (parcelas.some((p) => p.vencimento < contrato.inicio || (contrato.fim && p.vencimento > contrato.fim)))
+      throw new ErroPortal(
+        "Os vencimentos devem estar dentro do período do contrato. Confira valores e proporcionalidade manualmente.",
+      );
+    const existentes = new Map((await tx.listar<Cobranca>("cobranca", e.empresa)).map((c) => [c.chave, c]));
+    const itens = parcelas.map((p) => {
+      const dados = {
+        clienteId: contrato.clienteId,
+        contratoId: contrato.id,
+        descricao: `Aluguel · ${p.competencia}`,
+        valorCentavos: p.valorCentavos,
+        vencimento: p.vencimento,
+        natureza: "receber" as const,
+        classificacao: "terceiros" as const,
+        chave: p.chave,
+      };
+      const anterior = existentes.get(p.chave);
+      if (
+        anterior &&
+        (anterior.cancelada || Object.entries(dados).some(([k, v]) => anterior[k as keyof Cobranca] !== v))
+      )
+        throw new ErroPortal(
+          `Competência ${p.competencia} já registrada com divergência ou cancelada. Confira a cobrança existente.`,
+          409,
+        );
+      return { parcela: p, dados, anterior };
+    });
+    return itens;
+  }
+  async preverMensalidades(e: EscopoPortal, entrada: z.input<typeof entradaMensalidades>) {
+    const d = entradaMensalidades.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const itens = await this.prepararMensalidades(tx, e, d);
+      return {
+        parcelas: itens.map((i) => ({ ...i.parcela, existente: !!i.anterior })),
+        totalCentavos: d.quantidade * d.valorCentavos,
+      };
+    });
+  }
+  async gerarMensalidades(e: EscopoPortal, entrada: z.input<typeof entradaMensalidades>) {
+    this.gravavel();
+    const d = entradaMensalidades.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const itens = await this.prepararMensalidades(tx, e, d);
+      const cobrancas: Cobranca[] = [];
+      for (const item of itens) {
+        if (item.anterior) {
+          cobrancas.push(item.anterior);
+          continue;
+        }
+        const c: Cobranca = {
+          ...item.dados,
+          id: randomUUID(),
+          empresa: e.empresa,
+          criadoEm: this.agora().toISOString(),
+          cancelada: false,
+        };
+        await tx.salvar("cobranca", c.id, e.empresa, c);
+        await this.auditar(tx, e, "locacao.mensalidade.criada", c.id);
+        cobrancas.push(c);
+      }
+      return cobrancas;
     });
   }
   async cobrar(e: EscopoPortal, entrada: z.input<typeof entradaCobranca>) {

@@ -8,8 +8,8 @@ const empresa = "00000000-0000-4000-8000-000000000011";
 const outraEmpresa = "00000000-0000-4000-8000-000000000012";
 const senha = "Senha-ficticia-teste-2026";
 const escopo = { tenant, empresa, ator: "equipe-teste" };
-async function preparar() {
-  const s = new ServicoPortal(new RegistrosMemoria(), false);
+async function preparar(agora = () => new Date()) {
+  const s = new ServicoPortal(new RegistrosMemoria(), false, agora);
   const c = await s.convidar(escopo, { nome: "Cliente fictício A", login: "cliente-a", papel: "locatario" });
   await s.ativar(tenant, empresa, c.codigo, senha);
   const sessao = await s.entrar(tenant, empresa, "cliente-a", senha);
@@ -58,8 +58,11 @@ describe("Portal: identidade, isolamento e financeiro", () => {
       ),
     ).rejects.toThrow();
   });
-  it("concilia uma vez, recusa conflito e compõe extrato sem duplicar", async () => {
-    const { s, c, sessao } = await preparar();
+  it.each([
+    ["2026-11-01T12:00:00Z", "aberta"],
+    ["2026-11-02T12:00:00Z", "vencida"],
+  ])("concilia sem duplicar e estorna em %s para %s", async (dataAtual, situacao) => {
+    const { s, c, sessao } = await preparar(() => new Date(dataAtual));
     const cobranca = await s.cobrar(escopo, {
       clienteId: c.cliente.id,
       descricao: "Aluguel fictício",
@@ -81,7 +84,7 @@ describe("Portal: identidade, isolamento e financeiro", () => {
     expect(painel.movimentos).toHaveLength(1);
     expect(painel.cobrancas[0]?.situacao).toBe("paga");
     await s.conciliar(escopo, cobranca.id, { ...evento, referencia: "estorno-teste-1", tipo: "estorno" });
-    expect((await s.painel((await s.validar(sessao.token))!)).cobrancas[0]?.situacao).toBe("aberta");
+    expect((await s.painel((await s.validar(sessao.token))!)).cobrancas[0]?.situacao).toBe(situacao);
   });
   it("recusa produção sem persistência", async () => {
     const s = new ServicoPortal(new RegistrosMemoria(), true);

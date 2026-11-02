@@ -9,6 +9,7 @@ import { type Campo, Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import { AcoesDocumento, EditarCliente, EditarContrato, HistoricoContrato } from "./ManutencaoPortal";
 import "./portal.css";
 
+const CobrancasMensais = lazy(() => import("./CobrancasMensais"));
 const FechamentosPortal = lazy(() => import("./FechamentosPortal"));
 const buscarImoveis = async (termo: string) =>
   (await api.dados.historicoImobiliario.mutate({ site: SITE, termo })).imoveis.map((i) => ({
@@ -511,6 +512,9 @@ export default function GestaoPortal() {
           )}
           {aba === "cobrancas" && (
             <section className="portal-duas-colunas">
+              <Suspense fallback={<p>Carregando mensalidades…</p>}>
+                <CobrancasMensais resumo={r} atualizar={carregar} />
+              </Suspense>
               <div className="portal-card">
                 <h2>Publicar cobrança ou repasse</h2>
                 <p>O registro interno não emite boleto. Emita ou vincule a cobrança oficial na etapa seguinte.</p>

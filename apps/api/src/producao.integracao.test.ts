@@ -393,6 +393,43 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     });
     expect(await outraInstancia.interacoes(tenant, empresa, pessoa)).toHaveLength(1);
   });
+  it("mensalidades persistem uma vez em duas conexões sem lote parcial", async () => {
+    const a = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);
+    const b = new ServicoPortal(new RegistrosPostgres(outra.banco, "portal"), true);
+    const e = { tenant, empresa, ator: "equipe-ficticia" };
+    const { cliente } = await a.convidar(e, {
+      nome: faker.person.fullName(),
+      login: "mensalidade-pg",
+      papel: "locatario",
+    });
+    const contrato = await a.contrato(e, {
+      clienteId: cliente.id,
+      referencia: "REC-PG",
+      titulo: "Contrato fictício",
+      inicio: "2026-01-01",
+      texto: "Condições fictícias para integração PostgreSQL.",
+    });
+    await a.confirmarContrato(e, contrato.id, {
+      revisao: 1,
+      data: "2026-01-01",
+      evidencia: "Conferência fictícia de integração.",
+    });
+    const d = {
+      contratoId: contrato.id,
+      revisaoContrato: 1,
+      competenciaInicial: "2026-02",
+      quantidade: 2,
+      diaVencimento: 31,
+      valorCentavos: 12345,
+    };
+    const [x, y] = await Promise.all([a.gerarMensalidades(e, d), b.gerarMensalidades(e, d)]);
+    expect(x.map((c) => c.id)).toEqual(y.map((c) => c.id));
+    await expect(
+      b.gerarMensalidades(e, { ...d, competenciaInicial: "2026-01", quantidade: 3, valorCentavos: 22222 }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await a.resumo(e)).cobrancas.filter((c) => c.contratoId === contrato.id)).toHaveLength(2);
+    await expect(a.gerarMensalidades({ ...e, tenant: outroTenant }, d)).rejects.toMatchObject({ status: 404 });
+  });
   it("portal persiste edição concorrente, histórico e restauração entre duas conexões", async () => {
     const servicoA = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);
     const servicoB = new ServicoPortal(new RegistrosPostgres(outra.banco, "portal"), true);

@@ -38,6 +38,7 @@ import {
   entradaEdicaoContrato,
   entradaEmprestimo,
   entradaManutencaoDocumento,
+  entradaMensalidades,
   entradaPagamento,
   entradaProposta,
   instituicoes,
@@ -667,6 +668,12 @@ export async function registrarPortal(
           req,
         ),
       ),
+    );
+    rotas.post("/api/gestao-portal/locacao/previa", async (req) =>
+      portal.preverMensalidades(await escopo(req, true), corpo(entradaMensalidades, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/gerar", async (req) =>
+      portal.gerarMensalidades(await escopo(req, true), corpo(entradaMensalidades, req)),
     );
     rotas.post("/api/gestao-portal/cobrancas", async (req) =>
       portal.cobrar(await escopo(req, true), corpo(entradaCobranca, req)),

@@ -904,3 +904,53 @@ it("manutenção HTTP exige gestão, origem e revisão; preserva versões e excl
     await app.close();
   }
 });
+
+it("mensalidades exigem sessão/origem, isolam site e repetem sem emissão externa", async () => {
+  const { app, portal, c, emitidos } = await preparar(true);
+  try {
+    const contrato = await portal.contrato(escopo, {
+      clienteId: c.cliente.id,
+      referencia: "REC-HTTP",
+      titulo: "Locação fictícia",
+      inicio: "2026-01-01",
+      texto: "Condições fictícias para teste HTTP de recorrência.",
+    });
+    await portal.confirmarContrato(escopo, contrato.id, {
+      revisao: 1,
+      data: "2026-01-01",
+      evidencia: "Conferência fictícia para teste.",
+    });
+    const payload = {
+      contratoId: contrato.id,
+      revisaoContrato: 1,
+      competenciaInicial: "2026-01",
+      quantidade: 2,
+      diaVencimento: 31,
+      valorCentavos: 10000,
+    };
+    const url = "/api/gestao-portal/locacao/gerar?site=casanova";
+    expect((await app.inject({ method: "POST", url, payload })).statusCode).toBeGreaterThanOrEqual(400);
+    expect(
+      (await app.inject({ method: "POST", url, payload, headers: { authorization: "Bearer equipe" } })).statusCode,
+    ).toBe(403);
+    expect(
+      (await app.inject({ method: "POST", url: url.replace("casanova", "outra"), payload, headers: cabecalhos }))
+        .statusCode,
+    ).toBeGreaterThanOrEqual(400);
+    const previa = await app.inject({
+      method: "POST",
+      url: url.replace("gerar", "previa"),
+      payload,
+      headers: cabecalhos,
+    });
+    expect(previa.statusCode).toBe(200);
+    expect((await portal.resumo(escopo)).cobrancas).toHaveLength(0);
+    const a = await app.inject({ method: "POST", url, payload, headers: cabecalhos });
+    const b = await app.inject({ method: "POST", url, payload, headers: cabecalhos });
+    expect(a.statusCode).toBe(200);
+    expect(b.json()).toEqual(a.json());
+    expect(emitidos()).toBe(0);
+  } finally {
+    await app.close();
+  }
+});

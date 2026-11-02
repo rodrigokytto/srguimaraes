@@ -1,0 +1,27 @@
+# Tarefas — locação integrada
+
+## Preparação
+- [x] T001 Auditar capacidades em specs/068-locacao-integrada/research.md.
+- [x] T002 Definir contratos e dados em specs/068-locacao-integrada/contracts/rotas.md.
+
+## US1 — competências mensais
+- [x] T003 [US1] Escrever testes de calendário, isolamento, revisão e concorrência em packages/mod-portal/src/recorrencia.test.ts.
+- [x] T004 [US1] Implementar entrada estrita e parcelas em packages/mod-portal/src/recorrencia.ts:1–24 meses, dia1–31, centavos positivos, AAAA-MM.
+- [x] T005 [US1] Implementar prévia e geração atômica no serviço em packages/mod-portal/src/index.ts.
+- [x] T006 [US1] Expor rotas protegidas em apps/api/src/portal.ts e testar permissões.
+- [x] T007 [US1] Exibir prévia, total e confirmação em apps/site-imobiliaria/src/portal/CobrancasMensais.tsx.
+- [x] T008 [US1] Validar jornada em e2e/portal/recorrencia.spec.ts com computador/celular e PostgreSQL.
+
+## Parcelas seguintes
+- [ ] T009 [US2] Especificar fechamento e origem dos valores de repasse em specs/068-locacao-integrada/contracts/repasse.md; depois conectar packages/mod-imobiliaria/src/repasse.ts.
+- [ ] T010 [US3] Integrar versão e evidências do contrato ao dossiê/assinatura em packages/mod-documentos/src/assinatura-servico.ts; testar revogação e isolamento.
+- [ ] T011 [US3] Implementar evidências e vigência da garantia em packages/mod-documentos/src/dossie.ts; não contratar automaticamente.
+- [ ] T012 [US4] Confirmar serviços contratados Mercado Pago/InfinitePay e registrar contratos em specs/068-locacao-integrada/contracts/parceiros.md antes de alterar packages/mod-portal/src/bancos.ts.
+- [ ] T013 [US5] Definir obrigação, exercício e leiaute em specs/068-locacao-integrada/contracts/dimob.md; implementar apuração e validar com responsável fiscal.
+- [ ] T014 [US6] Documentar custos, margem, preços propostos e métricas em specs/068-locacao-integrada/research.md; não publicar alegações sem evidências.
+
+## Validação e liberação
+- [x] T015 Executar verificar, navegador e revisão; registrar evidências em specs/068-locacao-integrada/quickstart.md.
+- [ ] T016 Consolidar com base efetivamente publicada e encaminhar recibo pelo chat publicador; não fazer merge próprio.
+
+Dependências: US1 antes de US2; US3 pode ser pesquisada em paralelo; US4 depende de cobertura contratada; US5 depende de dados conciliados; US6 depende de custos confirmados. Primeira liberação cobre somente US1, sem habilitar integração bancária.

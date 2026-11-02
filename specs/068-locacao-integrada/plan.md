@@ -1,0 +1,22 @@
+# Plano de implementação — Locação integrada
+
+Branch codex/locacao-integrada-20261102; base DD3; 02/11/2026.
+
+## Resumo
+Reutilizar portal e contratos, acrescentando prévia e geração transacional de competências mensais. Depois conectar prestação de contas, assinaturas, garantias, parceiros e DIMOB. Nenhuma geração de cobrança aciona banco.
+
+## Contexto técnico
+TypeScript, Zod, Fastify, React e repositório PostgreSQL existentes. Sem dependências ou tabelas novas. Valores em centavos; até 24 competências por lote. Testes Vitest, HTTP e Playwright. Aplicação web responsiva.
+
+## Constituição
+Isolamento tenant/empresa em transação; rotas com portal.gerenciar e proteção de origem existentes. Sem PII em fixtures/logs. Testes antes de código. Preservar guards de autenticação e arquivamento. Sem violações arquiteturais identificadas; revisão após design mantém os mesmos limites.
+
+## Estrutura
+packages/mod-portal/src/recorrencia.ts: validação e calendário puro.
+packages/mod-portal/src/index.ts: operação transacional e auditoria.
+apps/api/src/portal.ts: prévia e confirmação protegidas.
+apps/site-imobiliaria/src/portal/CobrancasMensais.tsx: prévia e confirmação.
+e2e/portal/recorrencia.spec.ts: jornada desktop/celular.
+
+## Estratégia
+Implementar US1 completa, revisar/publicar parcela separada. US2–US6 seguem tarefas explícitas e dependências próprias. Não confundir código de integração com serviço contratado ou homologado.
