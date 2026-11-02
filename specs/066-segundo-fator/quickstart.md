@@ -13,4 +13,6 @@ Usar conta fictícia e banco temporário. Nunca inscrever autenticador de teste 
 
 Publicação: candidata e revisão exata com checks, sem inscrição real automatizada; conferência de leitura e regressão das jornadas existentes. Anexar recibo e pendências de ativação pessoal.
 
+Antes da candidata com inscrição completa, validar a contingência compatível e o plano de retirada das tags legadas que ainda alcancem um login sem MFA. Conferir destinos e argumentos de Scheduler/Workflows para preservar as rotinas canônicas, mantendo dados, revisões e imagens. Somente runtimes com suporte ao fator ou bloqueio conservador podem permanecer roteáveis depois do corte. Testar essa condição com contas sintéticas em ambiente isolado; nunca ativar fator de teste em conta real.
+
 Reversão: após ativação de qualquer conta, não promover imagem que ignore o registro segundo_fator. Preparar e validar revisão de retorno com suporte MFA ou bloqueio explícito de contas protegidas. O bloqueio conservador evita senha sozinha, mas exige correção posterior para restabelecer o acesso dessas contas. Não apagar fatores nem códigos como parte da reversão. A capacidade é identificada em /saude.protecoesLogin; ela indica compatibilidade, não inscrição dos usuários ou disponibilidade do cofre.

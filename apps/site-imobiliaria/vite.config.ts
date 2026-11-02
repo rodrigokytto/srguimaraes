@@ -54,6 +54,7 @@ export default defineConfig(({ mode }) => ({
       "/painel/equipe": api,
       "/painel/usuarios": api,
       "/painel/minha-senha": api,
+      "/painel/segundo-fator": api,
       "/sitemap.xml": api,
       "/robots.txt": api,
       "/imobiliaria": api,
