@@ -66,7 +66,15 @@ import {
   criarModuloPessoas,
   fonteCadastrosFiscal,
 } from "@plataforma/mod-pessoas";
-import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
+import {
+  CadastroLocacao,
+  criarRouterLocacao,
+  LocacoesMemoria,
+  LocacoesPostgres,
+  MesaCredito,
+  moduloPortal,
+  ServicoPortal,
+} from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
@@ -1283,7 +1291,20 @@ export const microsoftIA = criarMicrosoftIA({
     return docs;
   },
 });
+const cadastroLocacao = new CadastroLocacao(
+  bancoGrupo ? new LocacoesPostgres(bancoGrupo) : new LocacoesMemoria(),
+  {
+    pessoa: async (t, e, p) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
+    imovel: async (t, e, i) => (await imobiliaria.repositorio.obterImovel(t, i))?.empresaId === e,
+  },
+  process.env.NODE_ENV === "production",
+);
+const rotasLocacao = criarRouterLocacao(cadastroLocacao, async (t, chave) => {
+  const site = await imobiliaria.repositorio.resolverSite(chave);
+  return site?.tenantId === t ? site.empresaId : null;
+});
 export const appRouter = router({
+  portal: router({ locacao: rotasLocacao }),
   core: moduloCore.router,
   pessoas: pessoas.router,
   crm: moduloCrm.router,

@@ -8,7 +8,13 @@ import { moduloCore } from "@plataforma/mod-core";
 import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
 import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
 import { pessoasRouterLegado } from "@plataforma/mod-pessoas";
-import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
+import {
+  CadastroLocacao,
+  EmissoesCobranca,
+  LocacoesPostgres,
+  MesaCredito,
+  ServicoPortal,
+} from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -392,6 +398,33 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       ocorridoEm: new Date().toISOString(),
     });
     expect(await outraInstancia.interacoes(tenant, empresa, pessoa)).toHaveLength(1);
+  });
+  it("contrato locatício normalizado preserva partes, revisão, histórico e RLS", async () => {
+    const fonte = { pessoa: async () => true, imovel: async () => true };
+    const a = new CadastroLocacao(new LocacoesPostgres(app.banco), fonte, true);
+    const b = new CadastroLocacao(new LocacoesPostgres(outra.banco), fonte, true);
+    const e = { tenant, empresa, ator: "equipe-ficticia" };
+    const id = faker.string.uuid();
+    const dados = {
+      referencia: "LOC-PG",
+      imovelId: faker.string.uuid(),
+      partes: [{ pessoaId: faker.string.uuid(), papel: "locador" as const, percentualRepasse: 10000 }],
+    };
+    const c = await a.salvar(e, { id, revisao: 0, dados });
+    expect(c.revisao).toBe(1);
+    const [x, y] = await Promise.allSettled([
+      a.salvar(e, { id, revisao: 1, dados }),
+      b.salvar(e, { id, revisao: 1, dados }),
+    ]);
+    expect([x, y].filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await b.obter(e, id))?.partes).toEqual(dados.partes);
+    expect((await a.historico(e, id)).filter((r) => r.acao === "salvar")).toHaveLength(2);
+    expect(await a.obter({ ...e, empresa: faker.string.uuid() }, id)).toBeNull();
+    expect(await a.obter({ ...e, tenant: outroTenant }, id)).toBeNull();
+    await comTenant(app.banco, outroTenant, async (tx) => {
+      const r = await tx.execute(sql`select id from portal.locacao_contrato where id=${id}::uuid`);
+      expect(r.rows).toHaveLength(0);
+    });
   });
   it("mensalidades persistem uma vez em duas conexões sem lote parcial", async () => {
     const a = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);

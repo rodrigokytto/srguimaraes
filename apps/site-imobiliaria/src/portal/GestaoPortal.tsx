@@ -10,6 +10,7 @@ import { AcoesDocumento, EditarCliente, EditarContrato, HistoricoContrato } from
 import SaudeLocacao from "./SaudeLocacao";
 import "./portal.css";
 
+const CadastroLocacao = lazy(() => import("./CadastroLocacao"));
 const CobrancasMensais = lazy(() => import("./CobrancasMensais"));
 const FechamentosPortal = lazy(() => import("./FechamentosPortal"));
 const buscarImoveis = async (termo: string) =>
@@ -359,6 +360,9 @@ export default function GestaoPortal() {
           )}
           {aba === "contratos" && (
             <section className="portal-duas-colunas">
+              <Suspense fallback={<p>Carregando cadastro locatício…</p>}>
+                {podeGerenciar && <CadastroLocacao />}
+              </Suspense>
               <div className="portal-card">
                 <h2>Disponibilizar contrato</h2>
                 <Formulario
