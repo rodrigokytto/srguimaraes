@@ -138,7 +138,7 @@ jobs:
 
   estudio:
     name: Estúdio — edição, prévia e exportação
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -148,8 +148,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: pnpm exec playwright install --with-deps chrome
+      - run: brew install ffmpeg
+      - run: pnpm exec playwright install chrome
       - name: Prévia vinculada à exportação, rascunhos e dois motores
         run: pnpm e2e:estudio --grep 'criação, cocriação|rascunhos e comentários|dois modos|produção GPU completa'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
