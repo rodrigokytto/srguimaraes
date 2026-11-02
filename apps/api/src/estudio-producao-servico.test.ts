@@ -133,7 +133,7 @@ it("Cinema respeita cenas repetidas na ordem e rejeita miniaturas antes de envia
     const iniciar = vi.fn(async (m: Record<string, unknown>) => ({ id: String(m.id), estado: "aguardando" as const }));
     const imagem = createCanvas(largura, Math.round((largura * 9) / 16)).toBuffer("image/png");
     const servico = criarServicoProducaoGpu({
-      gpu: { iniciar } as never,
+      gpu: { iniciar, conferirCinema: async () => {} } as never,
       registros,
       arquivos: { ler: async () => imagem, salvar: async () => {} },
       raizSite: "",

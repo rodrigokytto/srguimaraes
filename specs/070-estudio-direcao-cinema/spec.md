@@ -10,6 +10,7 @@ Os filmes fornecidos pelo usuário (WhatsApp 23,53s e Reels47s) mostram fachada,
 - Fotos são preservadas por padrão; tratamento de perspectiva é escolha por cena. Não há promessa de equivalência geométrica de uma geração: a conferência arquitetônica continua necessária.
 - Bloqueio de referências com ampliação superior a1,5vez, clipe curto e baixa fluidez na revisão local. API e worker conferem resolução original antes da inferência no Cinema GPU.
 - Sem desaceleração2x ou interpolação óptica artificial no Cinema. Legado preservado.
+- Contrato Cinema confirmado pelo motor privado antes de reservar/enviar a produção; um worker antigo não pode ignorar a nova direção silenciosamente. Atualizar o worker de forma imutável e conferir capacidade antes da integração.
 - Arquivo final do worker conferido por ffprobe: H264/AAC, dimensões,30fps e duração antes de estado pronto. Teste técnico não é certificado de qualidade estética.
 - Caminho próprio continua usando imagens/clipes enviados. GPU gera câmera via motores existentes; Higgsfield/Veo/Comfy permanecem disponíveis por cena. Nenhum provedor, rede ou GPU foi ativado nesta entrega.
 

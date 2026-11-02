@@ -109,6 +109,7 @@ export function criarServicoProducaoGpu(c: {
     async iniciar(tenant: string, site: SiteImobiliaria, p: Projeto, simular: boolean, publicar: boolean) {
       if (p.trilha === "arquivo" && !p.musicaId) throw Error("Selecione a trilha de áudio antes de produzir.");
       const cinema = p.edicao?.acabamento === "cinema";
+      if (cinema) await c.gpu.conferirCinema();
       const tempos = cronogramaCenas(p);
       if (cinema && (p.cenas.length === 0 || tempos.some((t) => t.duracao < 1 || t.duracao > 8)))
         throw Error("Para cinema, organize cenas de 1 a 8 segundos. Inclua mais referências ou ajuste o ritmo.");
