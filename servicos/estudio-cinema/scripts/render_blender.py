@@ -117,9 +117,10 @@ def ajustar_material(m):
             nt.links.new(mult.outputs[2], I["Base Color"])
     I["Specular IOR Level"].default_value = 0.5
     if c == "agua":
-        I["Base Color"].default_value = (0.05, 0.42, 0.48, 1)
-        I["Roughness"].default_value = 0.03
-        I["Transmission Weight"].default_value = 1.0
+        # água turquesa e clara (piscina de lazer ao sol): menos transmissão, cor própria mais viva
+        I["Base Color"].default_value = (0.18, 0.66, 0.74, 1)
+        I["Roughness"].default_value = 0.02
+        I["Transmission Weight"].default_value = 0.55
         I["IOR"].default_value = 1.33
         if tex:
             for l in list(nt.links):
@@ -185,9 +186,19 @@ def ajustar_material(m):
 resumo_materiais = {}
 for m in bpy.data.materials:
     resumo_materiais.setdefault(ajustar_material(m), []).append(m.name)
+VIDROS = [bpy.data.materials[n] for n in resumo_materiais.get("vidro", [])]
+
+
+def luz_interna(forca):
+    """Janelas acesas (luz quente atrás do vidro). Só luz: nenhum ambiente interno é desenhado."""
+    for m in VIDROS:
+        b = next((x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)
+        if b:
+            b.inputs["Emission Color"].default_value = (1.0, 0.58, 0.26, 1)
+            b.inputs["Emission Strength"].default_value = forca
 
 # ---------------------------------------------------------------- etapas da obra (por tipo de elemento)
-ORDEM_ETAPAS = ["terreno", "estrutura", "alvenaria", "revestimento", "esquadrias", "paisagismo"]
+ORDEM_ETAPAS = ["terreno", "estrutura", "alvenaria", "reboco", "revestimento", "esquadrias", "paisagismo"]
 
 
 def etapa_do_objeto(o):
@@ -199,7 +210,9 @@ def etapa_do_objeto(o):
         return "esquadrias"
     if any(c in ("madeira", "pedra", "ceramica", "agua") for c in mats):
         return "revestimento"
-    if any(c in ("asfalto", "grama") for c in mats):
+    if any(c == "grama" for c in mats):
+        return "paisagismo"  # durante a obra o lote é terra; o gramado entra no paisagismo
+    if any(c == "asfalto" for c in mats):
         return "terreno"
     return "alvenaria"
 
@@ -221,18 +234,82 @@ _rp.color_ramp.elements[1].color = (0.36, 0.34, 0.31, 1)
 OBRA.node_tree.links.new(_rz.outputs["Fac"], _rp.inputs["Fac"])
 OBRA.node_tree.links.new(_rp.outputs["Color"], _b.inputs["Base Color"])
 _b.inputs["Roughness"].default_value = 0.95
+
+
+def material_obra(nome, base, laje, escala_ruido, rug, tijolo=False):
+    """Material de simulação da obra. Faces horizontais (lajes) ficam em concreto; verticais no material."""
+    m = bpy.data.materials.new(nome)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = rug
+    if tijolo:
+        t = nt.nodes.new("ShaderNodeTexBrick")
+        t.inputs["Color1"].default_value = (0.34, 0.11, 0.045, 1)
+        t.inputs["Color2"].default_value = (0.45, 0.16, 0.07, 1)
+        t.inputs["Mortar"].default_value = (0.55, 0.52, 0.47, 1)
+        t.inputs["Scale"].default_value = 1.0
+        t.inputs["Mortar Size"].default_value = 0.012
+        t.inputs["Brick Width"].default_value = 0.29
+        t.inputs["Row Height"].default_value = 0.10
+        coord = nt.nodes.new("ShaderNodeTexCoord")
+        nt.links.new(coord.outputs["Object"], t.inputs["Vector"])
+        cor = t.outputs["Color"]
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.35
+        nt.links.new(t.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    else:
+        rz = nt.nodes.new("ShaderNodeTexNoise")
+        rz.inputs["Scale"].default_value = escala_ruido
+        rz.inputs["Detail"].default_value = 10.0
+        rp = nt.nodes.new("ShaderNodeValToRGB")
+        rp.color_ramp.elements[0].color = tuple(c * 0.78 for c in base) + (1,)
+        rp.color_ramp.elements[1].color = tuple(base) + (1,)
+        nt.links.new(rz.outputs["Fac"], rp.inputs["Fac"])
+        cor = rp.outputs["Color"]
+    if laje:
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
+        ab = nt.nodes.new("ShaderNodeMath")
+        ab.operation = "ABSOLUTE"
+        nt.links.new(sep.outputs["Z"], ab.inputs[0])
+        gt = nt.nodes.new("ShaderNodeMath")
+        gt.operation = "GREATER_THAN"
+        gt.inputs[1].default_value = 0.7
+        nt.links.new(ab.outputs[0], gt.inputs[0])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        nt.links.new(gt.outputs[0], mix.inputs["Factor"])
+        nt.links.new(cor, mix.inputs[6])
+        mix.inputs[7].default_value = (0.42, 0.41, 0.39, 1)
+        cor = mix.outputs[2]
+    nt.links.new(cor, b.inputs["Base Color"])
+    return m
+
+
+TIJOLO = material_obra("Obra_tijolo", None, True, 0, 0.9, tijolo=True)
+REBOCO = material_obra("Obra_reboco", (0.62, 0.60, 0.56), True, 30.0, 0.95)
+TERRA = material_obra("Obra_terra", (0.36, 0.25, 0.16), False, 6.0, 1.0)
 MATERIAL_ORIGINAL = {}
 
 
 def mostrar_ate(etapa):
     limite = ORDEM_ETAPAS.index(etapa) if etapa in ORDEM_ETAPAS else len(ORDEM_ETAPAS)
-    cru = limite < ORDEM_ETAPAS.index("revestimento")
+    if limite <= ORDEM_ETAPAS.index("alvenaria"):
+        cru = TIJOLO
+    elif limite == ORDEM_ETAPAS.index("reboco"):
+        cru = REBOCO
+    else:
+        cru = None
     for o in cena.objects:
         if o.type != "MESH" or ETAPA.get(o.name) != "alvenaria" or not o.material_slots:
             continue
         MATERIAL_ORIGINAL.setdefault(o.name, o.material_slots[0].material)
         o.material_slots[0].link = "OBJECT"
-        o.material_slots[0].material = OBRA if cru else MATERIAL_ORIGINAL[o.name]
+        o.material_slots[0].material = cru or MATERIAL_ORIGINAL[o.name]
+    LOTE.hide_render = limite >= ORDEM_ETAPAS.index("paisagismo")  # terra do lote só durante a obra
     for o in cena.objects:
         if o.type != "MESH" or o.name not in ETAPA:
             continue
@@ -266,6 +343,8 @@ HORAS = {  # elevação e azimute do sol (graus, azimute a partir de +Y no senti
     "tarde": (30, 215, 4.8, (1.0, 0.94, 0.86)),
     "fim_de_tarde": (17, 228, 4.6, (1.0, 0.80, 0.58)),
     "anoitecer": (3, 245, 0.6, (1.0, 0.6, 0.4)),
+    "dourado": (7, 240, 5.5, (1.0, 0.66, 0.40)),
+    "hora_azul": (1.5, 245, 0.0, (1.0, 0.6, 0.4)),
 }
 
 
@@ -273,9 +352,10 @@ def aplicar_hora(h, azimute=None, elevacao=None):
     elev, azi, forca, cor = HORAS.get(h, HORAS["fim_de_tarde"])
     azi = azi if azimute is None else azimute
     elev = elev if elevacao is None else elevacao
-    ceu.sun_elevation = math.radians(max(elev, 1))
+    ceu.sun_elevation = math.radians(elev if elev > 1 else max(elev, -6))
     ceu.sun_rotation = math.radians(azi)
-    fundo.inputs["Strength"].default_value = 0.42 if elev > 5 else 0.15
+    fundo.inputs["Strength"].default_value = 0.42 if elev > 5 else (0.10 if forca <= 0 else 0.15)
+    sol.hide_render = forca <= 0
     sold.energy = forca
     sold.color = cor
     # direção do sol: vem de (azimute, elevação) e aponta para o centro
@@ -331,6 +411,22 @@ plano("Entorno_rua", MIN.x - 80, MAX.x + 80, MIN.y - 9, MIN.y - 1.2, NIVEL - 0.0
       (0.09, 0.09, 0.09, 1), 0.9, 120.0)
 plano("Entorno_calcada", MIN.x - 80, MAX.x + 80, MIN.y - 1.2, MIN.y + 0.2, NIVEL - 0.03,
       (0.55, 0.54, 0.51, 1), 0.85, 60.0)
+# terra do lote durante a obra (some no paisagismo)
+def fim_da_rua():
+    """Maior y da rua do próprio modelo (faces de asfalto); o lote começa depois da calçada."""
+    y = None
+    for o in cena.objects:
+        if o.type == "MESH" and any(s.material and classe(s.material.name) == "asfalto" for s in o.material_slots):
+            for c in o.bound_box:
+                w = o.matrix_world @ mathutils.Vector(c)
+                y = w.y if y is None else max(y, w.y)
+    return y
+
+
+_rua = fim_da_rua()
+Y0_LOTE = float(arg("--lote-y0", (_rua + 1.6) if _rua is not None else MIN.y + 0.2))
+LOTE = plano("Obra_lote", MIN.x, MAX.x, Y0_LOTE, MAX.y, NIVEL + 0.015, (0.36, 0.25, 0.16, 1), 1.0, 6.0)
+LOTE.data.materials[0] = TERRA
 
 
 r = cena.render
@@ -393,6 +489,7 @@ planos = json.load(open(PLANOS))
 for p in planos:
     aplicar_hora(p.get("hora", "fim_de_tarde"), p.get("sol_azimute"), p.get("sol_elevacao"))
     mostrar_ate(p.get("etapa", "paisagismo"))
+    luz_interna(p.get("luz_interna", 0.0))
     cena.view_settings.exposure = p.get("exposicao", float(arg("--exposicao", "0.0")))
     prof.base_path = f"{SAIDA}/{p['id']}_profundidade_"
     if MODO == "animacao" and p.get("quadros", 1) > 1:

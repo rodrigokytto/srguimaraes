@@ -217,3 +217,37 @@ def efeitos_sonoros(cortes, total, saida, volume=0.5, sr=48000):
     out = out / (np.abs(out).max() + 1e-6) * volume
     sf.write(saida, out, sr, subtype="PCM_16")
     return saida
+
+
+# ---------------------------------------------------------------- obra: o próximo elemento surge como traço ciano
+
+
+def _mascara_contorno(atual, prox):
+    """Bordas do que muda entre a etapa atual e a próxima (só onde há diferença real entre os renders)."""
+    ga = cv2.cvtColor(atual, cv2.COLOR_BGR2GRAY)
+    gp = cv2.cvtColor(prox, cv2.COLOR_BGR2GRAY)
+    dif = cv2.GaussianBlur(cv2.absdiff(ga, gp), (0, 0), 3) > 14
+    dif = cv2.morphologyEx(dif.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    dif = cv2.dilate(dif, np.ones((9, 9), np.uint8))
+    bordas = cv2.Canny(cv2.GaussianBlur(gp, (0, 0), 1.2), 50, 140)
+    m = (bordas > 0) & (dif > 0)
+    m = cv2.dilate(m.astype(np.uint8) * 255, np.ones((3, 3), np.uint8))
+    return cv2.merge([m, m, m])
+
+
+def contorno_proximo(frame, atual, prox, mov, tl, W, H, mover, nome, cor=(232, 222, 70)):
+    chave = ("contorno", id(atual), id(prox))
+    if chave not in _cache:
+        _cache[chave] = _mascara_contorno(atual, prox)
+    m = mover(_cache[chave], mov, tl, nome)[..., 0].astype(np.float32) / 255
+    # desenho progressivo: o traço avança da esquerda para a direita entre 20% e 80% do plano
+    p = min(max((tl - 0.2) / 0.6, 0), 1)
+    if p <= 0:
+        return frame
+    x = np.linspace(0, 1, W, dtype=np.float32)[None, :]
+    frente = np.clip((p * 1.15 - x) / 0.15, 0, 1)
+    m = m * frente
+    brilho = cv2.GaussianBlur(m, (0, 0), 5) * 1.6
+    k = np.clip(m + brilho, 0, 1)[..., None]
+    c = np.array(cor, np.float32)[None, None, :]
+    return np.clip(frame.astype(np.float32) * (1 - k * 0.85) + c * k, 0, 255).astype(np.uint8)

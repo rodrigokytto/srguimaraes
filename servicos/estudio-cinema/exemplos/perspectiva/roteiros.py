@@ -110,7 +110,7 @@ for r in (whatsapp, reels, feed):
     for p in r["planos"]:
         if not p["imagem"].startswith("obra_") and p["imagem"] in CAMERA:
             p["movimento"] = {**p["movimento"], **CAMERA[p["imagem"]]}
-reels["voz"] = {"motor": "kokoro", "pasta": f"{B}/voz/kokoro", "voz": "pf_dora", "velocidade": 1.0}
+reels["voz"] = {"motor": "kokoro", "pasta": os.environ.get("KOKORO_DIR", "/modelos/kokoro"), "voz": "pf_dora", "velocidade": 1.0}
 
 for nome, r in (("whatsapp", whatsapp), ("reels", reels), ("feed", feed)):
     json.dump(r, open(f"{B}/roteiros/{nome}.json", "w"), ensure_ascii=False, indent=1)

@@ -47,6 +47,29 @@ Cada plano tem estes campos:
 
 Os valores são de início e fim do plano. `parallax` está em fração da largura e se aplica ao que está mais perto. `dolly` é o crescimento extra do primeiro plano. Os dois exigem o passe `_profundidade_` do render.
 
+## Padrão da marca (estilo "exemplo")
+
+Reproduz a linguagem do vídeo de referência da Casa Nova com o modelo enviado:
+
+- Câmera frontal ao nível da rua. A obra sobe etapa por etapa: tijolo, reboco, revestimento, esquadrias e pronto.
+- Cada etapa traz o próximo elemento desenhado em traço ciano antes de aparecer.
+- Luz dourada, piscina e hora azul com janelas acesas. A luz atrás do vidro não desenha nenhum ambiente.
+- Só o logo branco no canto superior direito e o aviso legal discreto no rodapé.
+- Cartão final medido no vídeo de referência e somente música.
+
+Para ativar, use `"estilo": "exemplo"` no roteiro. O exemplo completo está em `exemplos/perspectiva/roteiros_padrao_marca.py` e `planos_padrao_marca.json`.
+
+Parâmetros novos dos planos:
+
+- `luz_interna`: força da luz quente atrás do vidro.
+- `hora`: `dourado` ou `hora_azul`.
+- etapa `reboco`.
+
+Parâmetros novos do roteiro:
+
+- `contorno: true`, no plano, liga o traço ciano da próxima etapa.
+- `aviso`: aviso próprio do plano.
+
 ## Regras de conteúdo (trava de fidelidade)
 
 - Mostre só renders do modelo. Interiores que não foram modelados não aparecem e não são citados.

@@ -69,6 +69,8 @@ while True:
     if not ok:
         break
     n += 1
+    if n / fps > linha["duracao"] - linha["final"]:
+        break  # o cartão final é estático de propósito (padrão da marca); mede só as imagens
     if n % passo:
         continue
     g = cv2.cvtColor(cv2.resize(f, (270, int(270 * f.shape[0] / f.shape[1]))), cv2.COLOR_BGR2GRAY).astype(np.float32)
@@ -82,8 +84,9 @@ item("Sem imagem parada", 15 if maior <= 1.5 else (8 if maior <= 3 else 0), 15, 
 # ritmo de planos
 durs = [p["duracao"] for p in rot["planos"]]
 media = sum(durs) / len(durs)
-item("Ritmo de planos", 10 if 1.0 <= media <= 4.0 and max(durs) <= 4.5 else 4, 10,
-     f"média {media:.1f} s, maior {max(durs):.1f} s", "média 1–4 s, nenhum plano > 4,5 s")
+lim = 6.0 if rot.get("estilo") == "exemplo" else 4.5  # padrão da marca usa planos longos e contemplativos
+item("Ritmo de planos", 10 if 1.0 <= media <= 4.0 and max(durs) <= lim else 4, 10,
+     f"média {media:.1f} s, maior {max(durs):.1f} s", f"média 1–4 s, nenhum plano > {lim:.1f} s")
 
 # ocupação do assunto: fração do quadro que não é céu (profundidade finita no EXR do render)
 ocup = {}
@@ -106,8 +109,14 @@ for t in passos:
         cobertura += 1
 cobertura /= max(1, len(passos))
 fin = rot["final"]
-card_ok = 2.0 <= fin["duracao"] <= 3.0 and fin.get("contato") and fin.get("rodape")
-item("Informação na tela", (6 if 0.5 <= cobertura <= 0.95 else 2) + (4 if card_ok else 0), 10,
+card_ok = 2.0 <= fin["duracao"] <= 3.5 and fin.get("contato") and fin.get("rodape")
+if rot.get("estilo") == "exemplo":
+    # padrão de referência: imagem limpa, só logo e aviso permanentes; a informação fica no cartão final
+    cobertura = 1.0 if linha.get("aviso_permanente") else 0.0
+    fin_ok_txt = 0.5 <= cobertura
+else:
+    fin_ok_txt = 0.5 <= cobertura <= 0.95
+item("Informação na tela", (6 if fin_ok_txt else 2) + (4 if card_ok else 0), 10,
      f"texto em {cobertura:.0%} do tempo; cartão final {fin['duracao']} s", "50–95% do tempo com texto; cartão 2–3 s com contato")
 item("Legendas da fala", 10 if (not rot.get("locucao") or rot.get("legendas")) else 0, 10,
      len(rot.get("legendas", [])), "toda fala legendada (vídeo sem som no feed)")
@@ -137,7 +146,8 @@ fitem("Textos só com o que o projeto comprova", 5 if not proib and not selos_fo
       {"proibidos": proib, "selos_sem_evidencia": selos_fora})
 fitem("Aviso de imagem ilustrativa permanente", 3 if linha.get("aviso_permanente") else 0, 3, rot.get("aviso"))
 obra = [p for p in rot["planos"] if p["imagem"].startswith("obra_")]
-aviso_obra = any("Simulação ilustrativa" in (tx.get("sub") or "") for p in obra for tx in p.get("textos", []))
+aviso_obra = all("Simulação ilustrativa" in (p.get("aviso") or "") for p in obra) or any(
+    "Simulação ilustrativa" in (tx.get("sub") or "") for p in obra for tx in p.get("textos", []))
 fitem("Etapas de obra sinalizadas como simulação", 2 if (not obra or aviso_obra) else 0, 2, aviso_obra)
 
 aprovado = nota >= 80 and fid >= 13

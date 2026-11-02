@@ -205,6 +205,79 @@ def cartao_final(t):
     return base
 
 
+# ---------------------------------------------------------------- estilo "exemplo" (padrão de referência da marca)
+ESTILO = ROTEIRO.get("estilo", "selos")
+
+
+def logo_canto():
+    """Logo branco no canto superior direito, sem placa, com sombra suave (como no vídeo de referência)."""
+    lg = Image.open(M["logo_claro"]).convert("RGBA")
+    alvo = int(280 * ESC)
+    lg = lg.resize((alvo, round(lg.height * alvo / lg.width)), Image.LANCZOS)
+    im = Image.new("RGBA", (lg.width + 40, lg.height + 40), (0, 0, 0, 0))
+    sombra = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    sombra.paste((0, 0, 0, 90), (20, 22), lg)
+    im.alpha_composite(sombra.filter(ImageFilter.GaussianBlur(6)))
+    im.alpha_composite(lg, (20, 20))
+    return im
+
+
+def aviso_discreto(txt):
+    """Aviso legal pequeno, sem tarja, no rodapé (CDC art. 37): presente sem competir com a imagem."""
+    f = fonte(FONTE_TXT, 24)
+    med = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    w = int(med.textlength(txt, font=f)) + 40
+    im = Image.new("RGBA", (w, int(f.size * 1.4) + 40), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.text((22, 22), txt, font=f, fill=(0, 0, 0, 120))
+    im = im.filter(ImageFilter.GaussianBlur(2))
+    ImageDraw.Draw(im).text((20, 20), txt, font=f, fill=(255, 255, 255, 200))
+    return im
+
+
+def cartao_exemplo(t):
+    """Cartão final medido no vídeo de referência (1080x1920): degradê azul, logo grande, chamada em duas
+    linhas, traço laranja, convite, pílula do WhatsApp e rodapé com site, CRECI e cidade."""
+    fin = ROTEIRO["final"]
+    ky = H / 1920
+    if "_fundo_cartao" not in globals():
+        g = np.zeros((H, W, 3), np.uint8)
+        a, b = np.array([0, 98, 131]), np.array([0, 123, 163])
+        for y in range(H):
+            g[y] = a + (b - a) * (y / H)
+        globals()["_fundo_cartao"] = Image.fromarray(g).convert("RGBA")
+    base = _fundo_cartao.copy()
+    d = ImageDraw.Draw(base)
+    e = lambda k: suave(min(max((t - k) / 0.4, 0), 1))
+
+    def colar(im, cy, k):
+        a = e(k)
+        if a <= 0:
+            return
+        im2 = im.copy()
+        im2.putalpha(im2.getchannel("A").point(lambda v: int(v * a)))
+        base.alpha_composite(im2, (int(W / 2 - im2.width / 2), int(cy - im2.height / 2 + (1 - a) * 24 * ky)))
+
+    lg = Image.open(M["logo_claro"]).convert("RGBA")
+    alvo = int(712 * ESC)
+    lg = lg.resize((alvo, round(lg.height * alvo / lg.width)), Image.LANCZOS)
+    colar(lg, 675 * ky, 0.0)
+    f_tit = fonte(M.get("fonte_cartao", FONTE_TXT_B), 92)
+    for i, linha in enumerate(fin["chamada_linhas"]):
+        im = caixa_texto([linha], [f_tit], [(255, 255, 255, 255)], W, pad=(0, 0), sombra=False, alinh="center")
+        colar(im, (952 + i * 112) * ky, 0.12)
+    traco = Image.new("RGBA", (int(121 * ESC), max(2, int(10 * ky))), hex_rgb(COR_DEST))
+    colar(traco, 1150 * ky, 0.24)
+    colar(caixa_texto([fin["acao"]], [fonte(FONTE_TXT, 44)], [(255, 255, 255, 245)], W, pad=(0, 0), sombra=False,
+                      alinh="center"), 1235 * ky, 0.3)
+    pil = caixa_texto([fin["contato"]], [fonte(FONTE_TXT_B, 60)], [hex_rgb("#13354A")], W, pad=(58, 22),
+                      fundo=hex_rgb(COR_DEST), raio=int(55 * ESC), sombra=False, alinh="center")
+    colar(pil, 1360 * ky, 0.4)
+    colar(caixa_texto([fin["rodape"]], [fonte(FONTE_TXT, 34)], [(201, 235, 255, 255)], W, pad=(0, 0), sombra=False,
+                      alinh="center"), 1770 * ky, 0.5)
+    return base
+
+
 # ---------------------------------------------------------------- linha do tempo
 planos = ROTEIRO["planos"]
 FX = ROTEIRO.get("efeitos", {})  # acabamento de imagem e efeitos sonoros (vazio = desligado)
@@ -215,7 +288,7 @@ total = sum(p["duracao"] for p in planos) + dur_final
 n_quadros = round(total * FPS)
 
 camadas = []  # (inicio, fim, imagem RGBA, x, y, animar)
-LOGO = logo_placa()
+LOGO = logo_canto() if ESTILO == "exemplo" else logo_placa()
 inicio = 0.0
 linha_textos = []
 for p in planos:
@@ -248,7 +321,12 @@ for lg in ROTEIRO.get("legendas", []):
     camadas.append((lg["de"], lg["ate"], im, int((W - im.width) / 2), int(H * 0.585), False))
     linha_textos.append({"de": lg["de"], "ate": lg["ate"], "tipo": "legenda", "texto": lg["texto"]})
 
-AVISO = aviso_ilustrativo(ROTEIRO.get("aviso", "Imagens ilustrativas do projeto"))
+if ESTILO == "exemplo":
+    AVISO = aviso_discreto(ROTEIRO.get("aviso", "Imagens ilustrativas do projeto"))
+    AVISOS_PLANO = {p.get("aviso"): aviso_discreto(p["aviso"]) for p in planos if p.get("aviso")}
+else:
+    AVISO = aviso_ilustrativo(ROTEIRO.get("aviso", "Imagens ilustrativas do projeto"))
+    AVISOS_PLANO = {}
 fim_planos = sum(p["duracao"] for p in planos)
 
 
@@ -279,6 +357,10 @@ for fi in range(n_quadros):
         p = planos[idx]
         tl = (t - acc) / p["duracao"]
         frame = quadro_movimento(plano(p["imagem"]), p.get("movimento", {}), tl, p["imagem"])
+        if p.get("contorno") and idx + 1 < len(planos):
+            # o próximo elemento da obra aparece primeiro como traço ciano (projeto virando obra)
+            frame = efeitos.contorno_proximo(frame, plano(p["imagem"]), plano(planos[idx + 1]["imagem"]),
+                                             p.get("movimento", {}), tl, W, H, quadro_movimento, p["imagem"])
         # transição: dissolve curto para o próximo plano (ou corte seco quando "corte")
         restante = acc + p["duracao"] - t
         if idx + 1 < len(planos) and restante < TRANS and planos[idx + 1].get("transicao", "dissolve") != "corte":
@@ -292,6 +374,8 @@ for fi in range(n_quadros):
             frame = efeitos.acabamento(frame, fi, FX)
         img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)).convert("RGBA")
         # vinheta superior e inferior discreta para leitura dos textos
+        if ESTILO == "exemplo":
+            sys._grad = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         if not hasattr(sys, "_grad"):
             g = np.zeros((H, W, 4), np.uint8)
             for y in range(H):
@@ -303,8 +387,19 @@ for fi in range(n_quadros):
                 g[y, :, 3] = a
             sys._grad = Image.fromarray(g, "RGBA")
         img.alpha_composite(sys._grad)
-        img.alpha_composite(LOGO, (int(W * 0.045) - 20, int(H * 0.085) - 20))
-        img.alpha_composite(AVISO, (int((W - AVISO.width) / 2), int(H * 0.775)))
+        if ESTILO == "exemplo":
+            img.alpha_composite(LOGO, (W - int(72 * ESC) - LOGO.width + 20, int(80 * ESC) - 20))
+            av = AVISOS_PLANO.get(p.get("aviso"), AVISO)
+            img.alpha_composite(av, (int((W - av.width) / 2), int(H * 0.955) - av.height // 2))
+        else:
+            img.alpha_composite(LOGO, (int(W * 0.045) - 20, int(H * 0.085) - 20))
+            img.alpha_composite(AVISO, (int((W - AVISO.width) / 2), int(H * 0.775)))
+        ultimo = img
+    elif ESTILO == "exemplo":
+        tc = t - fim_planos
+        img = cartao_exemplo(tc)
+        if tc < 0.5:  # o cartão entra em fusão com a última imagem
+            img = Image.blend(ultimo, img, suave(tc / 0.5))
     else:
         img = cartao_final(t - fim_planos)
     for ti, tf, im, x, y, animar in camadas:
@@ -317,7 +412,7 @@ for fi in range(n_quadros):
             im2.putalpha(im2.getchannel("A").point(lambda v, a=a: int(v * a)))
         dy = int((1 - a) * 28) if animar else 0
         img.alpha_composite(im2, (x - 20, y - 20 + dy))
-    if t > total - 0.4:  # saída em fade
+    if t > total - 0.4 and ESTILO != "exemplo":  # saída em fade (no padrão de referência o cartão fica até o fim)
         k = (total - t) / 0.4
         img = Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 255)), img, max(0, k))
     ff.stdin.write(np.asarray(img.convert("RGB")).tobytes())

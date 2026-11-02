@@ -1,0 +1,102 @@
+[
+  {
+    "eye": [30.15, -4.6, 1.55],
+    "alvo": [30.15, 9.0, 1.55],
+    "lente_mm": 20,
+    "shift_y": 0.06,
+    "hora": "dourado",
+    "exposicao": -0.3,
+    "id": "obra_alvenaria",
+    "etapa": "alvenaria"
+  },
+  {
+    "eye": [30.15, -4.6, 1.55],
+    "alvo": [30.15, 9.0, 1.55],
+    "lente_mm": 20,
+    "shift_y": 0.06,
+    "hora": "dourado",
+    "exposicao": -0.3,
+    "id": "obra_reboco",
+    "etapa": "reboco"
+  },
+  {
+    "eye": [30.15, -4.6, 1.55],
+    "alvo": [30.15, 9.0, 1.55],
+    "lente_mm": 20,
+    "shift_y": 0.06,
+    "hora": "dourado",
+    "exposicao": -0.3,
+    "id": "obra_revestimento",
+    "etapa": "revestimento"
+  },
+  {
+    "eye": [30.15, -4.6, 1.55],
+    "alvo": [30.15, 9.0, 1.55],
+    "lente_mm": 20,
+    "shift_y": 0.06,
+    "hora": "dourado",
+    "exposicao": -0.3,
+    "id": "obra_esquadrias",
+    "etapa": "esquadrias"
+  },
+  {
+    "eye": [30.15, -4.6, 1.55],
+    "alvo": [30.15, 9.0, 1.55],
+    "lente_mm": 20,
+    "shift_y": 0.06,
+    "hora": "dourado",
+    "exposicao": -0.3,
+    "id": "frente",
+    "luz_interna": 0.0
+  },
+  {
+    "eye": [33.2, 2.5, 1.5],
+    "alvo": [31.0, 9.6, 2.0],
+    "lente_mm": 20,
+    "shift_y": 0.03,
+    "hora": "dourado",
+    "exposicao": -0.3,
+    "id": "entrada",
+    "luz_interna": 0.0
+  },
+  {
+    "id": "pele_vidro",
+    "eye": [36.06, 6.77, 1.6],
+    "alvo": [20, 30, 3.0],
+    "lente_mm": 22,
+    "hora": "dourado",
+    "exposicao": -0.3,
+    "luz_interna": 0.0
+  },
+  {
+    "id": "piscina",
+    "eye": [24.68, 47.95, 0.75],
+    "alvo": [24.68, 38.0, 1.2],
+    "lente_mm": 16,
+    "shift_y": 0.04,
+    "hora": "dourado",
+    "sol_azimute": 50,
+    "exposicao": -0.3,
+    "luz_interna": 0.0
+  },
+  {
+    "eye": [30.15, -4.6, 1.55],
+    "alvo": [30.15, 9.0, 1.55],
+    "lente_mm": 20,
+    "shift_y": 0.06,
+    "hora": "hora_azul",
+    "exposicao": 0.4,
+    "id": "frente_azul",
+    "luz_interna": 0.8
+  },
+  {
+    "eye": [33.2, 2.5, 1.5],
+    "alvo": [31.0, 9.6, 2.0],
+    "lente_mm": 20,
+    "shift_y": 0.03,
+    "hora": "hora_azul",
+    "exposicao": 0.4,
+    "id": "entrada_azul",
+    "luz_interna": 0.8
+  }
+]
