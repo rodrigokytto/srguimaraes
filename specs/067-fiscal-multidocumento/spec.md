@@ -1,5 +1,37 @@
 # Fiscal da NossaCasa — implantação por etapas
 
+## Consolidação em 02/11/2026
+
+Base publicada `dd3aeb2e07ae6175a701f6a779af5f8335c39386` integrada, preservando a
+manutenção do portal, documentos arquivados e controles de acesso. A especificação
+passou de 065 para 067 para não colidir com a manutenção do portal. O commit fiscal
+`88ee055` permanece ancestral. Esta integração local não equivale a merge do PR ou
+publicação. Se a base publicada avançar, reconciliar novamente antes da candidata.
+
+O usuário informou que os acessos fiscais ainda precisam ser providenciados.
+Nenhum certificado, CSC, credenciamento ou contrato de provedor foi validado nesta
+entrega. Não habilitar emissão real como consequência do cadastro declarativo.
+
+### Próximas parcelas e critérios de aceite
+
+1. Cadastro: histórico consultável, pendências e conferência de município/UF;
+   preservar entradas em conflito e testar isolamento e concorrência.
+2. NF-e/NFC-e: contrato do provedor escolhido, identificador único por operação,
+   consulta após resposta incerta, estados explícitos e eventos suportados;
+   comprovar ausência de duplicação e autorização com evidência válida.
+3. NFS-e: conferir cobertura do estabelecimento e homologar o adaptador aplicável;
+   configuração isolada não comprova conexão nem autorização.
+4. Classificação em massa: prévia, divergências, revisão do responsável fiscal,
+   aplicação versionada por operação e vigência; sugestões não aprovam tributação.
+5. SPED: definir obrigação/período antes do leiaute; conciliar fontes, validar o
+   arquivo e manter exportação, validação e transmissão como estados distintos.
+6. Dino: replicar somente após validar o núcleo, com estabelecimento e permissões
+   próprios. Os sete pedidos relatados precisam ser conferidos na origem.
+
+Cada parcela exige testes, revisão independente, candidata e recibo de publicação.
+O horizonte de 60 dias depende também dos acessos e da homologação externa; esta
+parcela não implementa nem publica as capacidades descritas como próximas.
+
 Desenvolver primeiro na NossaCasa; replicação para Dino posterior. Os sete pedidos relatados da Dino não são dados verificados da NossaCasa.
 
 Etapa inicial: diagnóstico de prontidão por empresa e documento. Expor somente fatos de configuração e pendências; nenhuma credencial, nenhum indicador de conexão real sem teste, nenhum envio automático. NF-e/NFC-e, classificação em massa e SPED permanecem não implementados até seus respectivos contratos, testes e integrações. NFS-e existente tem ambiente e pendências reais, sem equivaler configuração a autorização fiscal.
