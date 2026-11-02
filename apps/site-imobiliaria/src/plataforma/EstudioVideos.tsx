@@ -978,45 +978,47 @@ export default function EstudioVideos() {
                           ))}
                       </select>
                     </label>
-                    <div className="ev-fields">
-                      <label>
-                        Ritmo da cena · {tempos[cenaIdx]?.duracao.toFixed(1)}s
-                        <select
-                          aria-label="Ritmo da cena"
-                          value={cena.ritmo ?? "equilibrado"}
-                          onChange={(e) =>
-                            editar({
-                              cenas: p.cenas.map((c) =>
-                                c.id === cena.id ? { ...c, ritmo: e.target.value as typeof c.ritmo } : c,
-                              ),
-                            })
-                          }
-                        >
-                          <option value="breve">Breve · detalhe</option>
-                          <option value="equilibrado">Equilibrado · apresentação</option>
-                          <option value="destaque">Destaque · vista principal</option>
-                        </select>
-                      </label>
-                      {p.edicao?.acabamento === "cinema" && (
+                    {p.edicao?.acabamento === "cinema" && (
+                      <div className="ev-fields">
                         <label>
-                          Referência para a GPU
+                          Ritmo da cena · {tempos[cenaIdx]?.duracao.toFixed(1)}s
                           <select
-                            aria-label="Tratamento da referência"
-                            value={cena.tratamento ?? "preservar"}
+                            aria-label="Ritmo da cena"
+                            value={cena.ritmo ?? "equilibrado"}
                             onChange={(e) =>
                               editar({
                                 cenas: p.cenas.map((c) =>
-                                  c.id === cena.id ? { ...c, tratamento: e.target.value as typeof c.tratamento } : c,
+                                  c.id === cena.id ? { ...c, ritmo: e.target.value as typeof c.ritmo } : c,
                                 ),
                               })
                             }
                           >
-                            <option value="preservar">Preservar foto e materiais</option>
-                            <option value="fotoreal">Tratar perspectiva em imagem fotográfica</option>
+                            <option value="breve">Breve · detalhe</option>
+                            <option value="equilibrado">Equilibrado · apresentação</option>
+                            <option value="destaque">Destaque · vista principal</option>
                           </select>
                         </label>
-                      )}
-                    </div>
+                        {p.edicao?.acabamento === "cinema" && (
+                          <label>
+                            Referência para a GPU
+                            <select
+                              aria-label="Tratamento da referência"
+                              value={cena.tratamento ?? "preservar"}
+                              onChange={(e) =>
+                                editar({
+                                  cenas: p.cenas.map((c) =>
+                                    c.id === cena.id ? { ...c, tratamento: e.target.value as typeof c.tratamento } : c,
+                                  ),
+                                })
+                              }
+                            >
+                              <option value="preservar">Preservar foto e materiais</option>
+                              <option value="fotoreal">Tratar perspectiva em imagem fotográfica</option>
+                            </select>
+                          </label>
+                        )}
+                      </div>
+                    )}
                     <label>
                       Legenda na tela
                       <input

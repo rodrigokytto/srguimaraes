@@ -35,6 +35,7 @@ it("conclui filme privado e enfileira redes uma vez, preservando mudanças poste
   await registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, p.empresaId, p));
   let id = "";
   const gpu = {
+    conferirCinema: vi.fn(async () => {}),
     iniciar: vi.fn(async (m: Record<string, unknown>) => {
       id = String(m.id);
       return { id, estado: "aguardando" as const };
