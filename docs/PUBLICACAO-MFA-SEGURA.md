@@ -17,3 +17,5 @@ O arquivo de plano contém somente nomes de revisão, digest, marcadores e mapa 
 Referências: [migração de tráfego e requisições em andamento](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration), [PATCH com updateMask e validateOnly](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.services/patch).
 
 A aplicação é publicada pelo digest e pelo commit de código validado. Esta correção é do operador de roteamento e não altera os arquivos incluídos na imagem. O recibo deve identificar separadamente fonte da aplicação e fonte do roteiro operacional, seus testes e validação da API. Não contar CI pendente do roteiro como aprovação.
+
+Nas parcelas seguintes, `tagRetorno` e `protecaoRetorno` permitem indicar uma revisão completa compatível com os controles novos (por exemplo MFA mais validação de empresa). O retorno deve preservar todos os controles da primária; não reutilizar uma contingência que os ignore. A aplicação primária e a opção de retorno são validadas separadamente. Todos os aliases continuam na primária durante funcionamento normal.
