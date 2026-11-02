@@ -119,6 +119,8 @@
   margin: 22px 0;
 }
 .ev-page label {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -559,6 +561,11 @@
   }
 }
 @media (max-width: 800px) {
+  .ev-page input:not([type="checkbox"]):not([type="range"]),
+  .ev-page select,
+  .ev-page textarea {
+    font-size: 16px;
+  }
   .ev-grid {
     grid-template-columns: 1fr;
   }
