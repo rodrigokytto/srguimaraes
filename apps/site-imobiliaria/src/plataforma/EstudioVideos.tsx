@@ -1270,9 +1270,32 @@ export default function EstudioVideos() {
                   Chamada de encerramento
                   <input maxLength={140} value={p.chamada} onChange={(e) => editar({ chamada: e.target.value })} />
                 </label>
+                <label>
+                  Itens confirmados no projeto (um por linha)
+                  <textarea
+                    rows={4}
+                    maxLength={2400}
+                    placeholder={"Ex.: Piscina\nRipado de madeira na fachada\nPele de vidro na entrada"}
+                    value={(p.confirmados ?? []).join("\n")}
+                    onChange={(e) =>
+                      editar({
+                        confirmados: e.target.value
+                          .split("\n")
+                          .map((l) => l.trim())
+                          .filter((l) => l.length >= 2)
+                          .slice(0, 40),
+                      })
+                    }
+                  />
+                </label>
+                <p className="ev-muted">
+                  Só entra em legenda, narração ou prompt o que está no modelo enviado ou na ficha do imóvel. Cômodos,
+                  áreas e itens não confirmados são recusados ao salvar.
+                </p>
                 <label className="ev-check">
                   <input
                     type="checkbox"
+                    disabled={p.objetivo === "projeto"}
                     checked={p.ilustrativo}
                     onChange={(e) => editar({ ilustrativo: e.target.checked })}
                   />{" "}

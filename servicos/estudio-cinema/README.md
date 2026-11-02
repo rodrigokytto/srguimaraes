@@ -1,0 +1,54 @@
+# Estúdio cinema: vídeo fiel a partir do projeto SketchUp
+
+Este serviço gera vídeos de divulgação a partir do **próprio modelo 3D enviado** (`.skp`). Nenhum quadro é inventado por IA: toda imagem é um render do modelo, com materiais e luz física.
+
+Fluxo (`pipeline.sh`):
+
+| Etapa | Script | O que faz |
+|---|---|---|
+| 1. Modelo | `skp_para_glb.mjs` | Converte o SKP em GLB preservando nomes de materiais, camadas (tags) e as cenas/câmeras do SketchUp. Usa `frontSideOnly` para eliminar faces de verso coincidentes, que escurecem as paredes. |
+| 2. Fidelidade | `inventario.mjs`, `manifesto.py` | Gera o inventário (tags, materiais, cenas) e o **manifesto**: só os elementos que o arquivo comprova podem virar texto, locução ou selo. Lista termos proibidos sem ficha (cômodos, m², suíte…). |
+| 3. Render | `render_blender.py` | Usa Blender 4.2 LTS com Cycles. Atribui material físico por classe (vidro, água, madeira, pedra, grama, metal…), aplica céu Nishita com sol e hora do dia por plano, e usa câmeras 9:16. Também monta as **etapas de obra** (terreno → estrutura → revestimento → esquadrias → paisagismo) separando a malha por material. |
+| 4. Locução | `locucao.py` | Gera uma frase por vez já posicionada no tempo e exporta as legendas sincronizadas. O Piper serve **só como rascunho**, porque a voz pt_BR-faber deriva da lessac, que não permite uso comercial. Em produção use Google TTS (Chirp 3 HD). |
+| 5. Montagem | `compor.py` | Aplica movimento de câmera suave, dissolve e textos da marca dentro da zona segura. Mantém o aviso "Imagens ilustrativas" sempre visível e fecha com cartão final de 2,5 s. O áudio sai em 48 kHz a −14 LUFS, com a trilha abaixando sob a fala. |
+| 6. Conferência | `qualidade.py` | Dá duas notas: técnica (0–100, aprova com ≥ 80) e fidelidade (0–15, aprova com ≥ 13). Sai com código 1 quando reprova. |
+
+## Uso
+
+```bash
+docker build -t estudio-cinema servicos/estudio-cinema
+docker run --rm -v $PWD/trabalho:/trabalho estudio-cinema \
+  /trabalho/PERSPECTIVA.skp /trabalho/planos.json /trabalho/roteiros 20
+```
+
+`exemplos/perspectiva/` contém o exemplo completo do projeto PERSPECTIVA:
+
+- `planos.json`: 11 planos de câmera medidos no modelo.
+- `manifesto.json`: o manifesto de fidelidade.
+- `roteiros.py`: gera os roteiros de WhatsApp, Reels e Feed 4:5.
+
+## Planos (`planos.json`)
+
+Cada plano tem estes campos:
+
+- obrigatórios: `id`, `eye` e `alvo` (em metros, Z para cima)
+- opcionais:
+  - `lente_mm` ou `fov`, e `shift_y`
+  - `hora`: `manha`, `tarde`, `fim_de_tarde` ou `anoitecer`
+  - `sol_azimute` e `sol_elevacao`
+  - `etapa`: `terreno`, `estrutura`, `alvenaria`, `revestimento`, `esquadrias` ou `paisagismo`
+  - `exposicao`
+  - para o modo animação: `eye_fim` e `alvo_fim`
+
+## Regras de conteúdo (trava de fidelidade)
+
+- Mostre só renders do modelo. Interiores que não foram modelados não aparecem e não são citados.
+- Selos e locução usam apenas as frases do manifesto. Quartos, área, preço e bairro só entram depois de confirmados na ficha do imóvel (`imovelId`/`confirmados` no projeto do Estúdio). A API recusa salvar textos com termos não confirmados (HTTP 422).
+- Mostre "Imagens ilustrativas do projeto" o tempo todo e "Simulação ilustrativa da obra" nas etapas de obra (CDC art. 37).
+
+## Desempenho
+
+| Ambiente | Tempo por quadro 1080×1920 | Modo recomendado |
+|---|---|---|
+| CPU com 2 núcleos | ≈ 4 min (20 amostras, denoise OIDN) | `quadros`: still com movimento 2D |
+| GPU NVIDIA | segundos | `animacao`: câmera real em 3D, 30 fps |
