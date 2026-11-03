@@ -654,6 +654,19 @@
 .captacao-minuta p {
   white-space: pre-wrap;
 }
+.captacao-minuta {
+  overflow-wrap: anywhere;
+}
+.captacao-minuta dl > div {
+  margin-bottom: 10px;
+}
+.captacao-minuta dt {
+  font-weight: 700;
+}
+.captacao-minuta dd {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+}
 @media print {
   body:has(.captacao-minuta) * {
     visibility: hidden;

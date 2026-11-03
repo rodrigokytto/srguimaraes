@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { confirmarLocalColeta, imagemDocumentoFicticio, permitirColetaFicticia } from "../fixtures/coleta";
 
-test("fichas de venda e locação completam modelo, geram minuta e isolam anexos", async ({ page, request }, info) => {
+test("fichas de venda e locação completam modelo, geram minuta e isolam anexos", async ({
+  page,
+  request,
+  browserName,
+}, info) => {
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
@@ -32,6 +36,10 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     await expect(page.getByLabel("Nome do proprietário", { exact: true })).toHaveValue(nome);
     await page.getByLabel("CPF informado", { exact: true }).fill("00000000000");
     await page.getByLabel("RG informado", { exact: true }).fill("Identificação fictícia");
+    await page.getByLabel("Bairro do proprietário", { exact: true }).fill("Bairro residencial fictício");
+    await page
+      .getByLabel("Referência da residência do proprietário", { exact: true })
+      .fill("Referência residencial fictícia");
     await page.getByLabel("Endereço privado do imóvel", { exact: true }).fill("Endereço fictício, Tangará da Serra");
     await page.getByLabel("Valor pretendido (R$)", { exact: true }).fill(objetivo === "locar" ? "1500" : "300000");
     await page.getByText("Remuneração e autorização", { exact: true }).click();
@@ -73,6 +81,11 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     });
     await expect(revisao).not.toBeChecked();
     await revisao.check();
+    await page.getByRole("button", { name: "Preencher ficha por etapas", exact: true }).click();
+    await expect(page.getByLabel("Bairro do proprietário", { exact: true })).not.toBeVisible();
+    await page.getByRole("button", { name: /\d+\. Qualificação e condições do modelo de captação/ }).click();
+    await expect(page.getByLabel("Bairro do proprietário", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Mostrar ficha inteira", exact: true }).click();
     await page.getByRole("button", { name: "Salvar ficha revisada", exact: true }).click();
     const ficha = page.getByRole("article").filter({
       has: page.getByRole("heading", {
@@ -81,6 +94,27 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     });
     // A seção usa título interno; delimitar pelo bloco de ficha preserva a distinção das duas operações.
     const gerar = ficha.getByRole("button", { name: "Preparar autorização preenchida", exact: true });
+    await ficha.getByRole("button", { name: "Conferir / imprimir ficha completa", exact: true }).click();
+    const copia = page.getByRole("dialog");
+    await expect(copia).toContainText("USO INTERNO");
+    await expect(copia).toContainText("Bairro residencial fictício");
+    await expect(copia).toContainText("Referência residencial fictícia");
+    await expect(copia).toContainText("Pendências desta versão");
+    await expect(copia.getByRole("img", { name: "Logo Casa Nova Imóveis", exact: true })).toBeVisible();
+    await expect(copia).toContainText("Critérios do CRM");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("#raiz")).not.toBeVisible();
+    if (browserName === "chromium")
+      await page.pdf({ path: info.outputPath(`ficha-essencial-${objetivo}.pdf`), format: "A4", printBackground: true });
+    await page.emulateMedia({ media: "screen" });
+    await copia.getByRole("button", { name: "Completa", exact: true }).click();
+    await expect(copia).toContainText("VISÃO COMPLETA");
+    await page.emulateMedia({ media: "print" });
+    if (browserName === "chromium")
+      await page.pdf({ path: info.outputPath(`ficha-completa-${objetivo}.pdf`), format: "A4", printBackground: true });
+    await page.emulateMedia({ media: "screen" });
+    await copia.screenshot({ path: info.outputPath(`ficha-completa-${objetivo}.png`) });
+    await copia.getByRole("button", { name: "Fechar ficha completa", exact: true }).click();
     await expect(gerar).toBeEnabled();
     await gerar.click();
     const dialog = page.getByRole("dialog");
@@ -88,6 +122,24 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     await expect(dialog).toContainText("MINUTA PARA CONFERÊNCIA");
     await dialog.screenshot({ path: info.outputPath(`minuta-${objetivo}.png`) });
     await dialog.getByRole("button", { name: "Fechar minuta", exact: true }).click();
+    const atendimentos = page
+      .locator("details")
+      .filter({ has: page.locator("summary").filter({ hasText: /^Registrar ou consultar atendimentos/ }) })
+      .first();
+    await atendimentos.locator("summary").first().click();
+    const demanda = page.getByRole("combobox", { name: "Demanda ou captação deste atendimento", exact: true });
+    const opcao = (await demanda.locator("option").allTextContents()).find((o) =>
+      o.includes(objetivo === "locar" ? "Disponibilizar para locação" : "Vender imóvel"),
+    )!;
+    await demanda.selectOption({ label: opcao });
+    await page
+      .getByLabel("Resumo da conversa", { exact: true })
+      .fill(`Conversa fictícia vinculada à captação de ${objetivo}.`);
+    await page.getByRole("button", { name: "Registrar atendimento", exact: true }).click();
+    await expect(
+      page.getByText(`Conversa fictícia vinculada à captação de ${objetivo}.`, { exact: true }),
+    ).toBeVisible();
+    await atendimentos.locator("summary").first().click();
     await ficha.getByText("Documentos desta captação", { exact: true }).click();
     if (!documentosHabilitados) {
       await expect(ficha.getByText(/Documentos indisponíveis nesta instalação/)).toBeVisible();

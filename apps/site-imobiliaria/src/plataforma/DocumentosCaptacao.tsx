@@ -6,9 +6,11 @@ import { conferirArquivoColeta, type ColetaDocumento as DadosColeta } from "../l
 import { useCarregar } from "../lib/marca";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
+import FichaCaptacaoImpressao from "./FichaCaptacaoImpressao";
 
 type Ficha = Awaited<ReturnType<typeof api.crm.fichas.painel.query>>["fichas"][number];
 type Minuta = Awaited<ReturnType<typeof api.crm.fichas.prepararAutorizacao.mutate>>;
+type CopiaFicha = Awaited<ReturnType<typeof api.crm.fichas.prepararFichaCaptacao.mutate>>;
 const tipos = [
   ["rg", "Identificação do proprietário ou cônjuge"],
   ["comprovante_residencia", "Comprovante de residência"],
@@ -30,6 +32,7 @@ export default function DocumentosCaptacao({
   podeGravar: boolean;
 }) {
   const ambiente = useAmbiente();
+  const [copia, setCopia] = useState<CopiaFicha | null>(null);
   const [aberto, setAberto] = useState(false),
     [minuta, setMinuta] = useState<Minuta | null>(null),
     [erro, setErro] = useState(""),
@@ -37,8 +40,22 @@ export default function DocumentosCaptacao({
   async function gerar() {
     setOcupado(true);
     setErro("");
+    setCopia(null);
     try {
       setMinuta(await api.crm.fichas.prepararAutorizacao.mutate({ empresaId, pessoaId, id: f.id, versao: f.versao }));
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  async function prepararCopia(organizar = false) {
+    setOcupado(true);
+    setErro("");
+    try {
+      setMinuta(null);
+      if (organizar) await api.crm.fichas.organizar.mutate({ empresaId, pessoaId });
+      setCopia(await api.crm.fichas.prepararFichaCaptacao.mutate({ empresaId, pessoaId, id: f.id, versao: f.versao }));
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -64,6 +81,9 @@ export default function DocumentosCaptacao({
         </details>
       )}
       <p>Preencher a ficha ou gerar a minuta não comprova autorização assinada.</p>
+      <button type="button" className="plat-botao sec" disabled={ocupado} onClick={() => void prepararCopia()}>
+        Conferir / imprimir ficha completa
+      </button>
       {podeGravar && (
         <button
           type="button"
@@ -78,6 +98,15 @@ export default function DocumentosCaptacao({
         <p>Para gerar: {f.checklistCaptacao.minutaFaltantes.join("; ")}.</p>
       )}
       {erro && <p role="alert">{erro}</p>}
+      {copia && (
+        <FichaCaptacaoImpressao
+          ficha={copia}
+          fechar={() => setCopia(null)}
+          ocupado={ocupado}
+          erro={erro}
+          organizar={podeGravar ? () => void prepararCopia(true) : undefined}
+        />
+      )}
       <details onToggle={(e) => setAberto(e.currentTarget.open)}>
         <summary>Documentos desta captação</summary>
         {aberto && !ambiente && <Carregando texto="Conferindo módulos disponíveis…" />}

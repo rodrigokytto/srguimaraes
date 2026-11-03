@@ -262,7 +262,13 @@ function PainelFicha({
           )}
           <p>
             {f.dados.cidade || "Cidade a confirmar"} · {f.dados.bairros?.join(", ") || "Bairros a confirmar"} ·{" "}
-            {f.dados.orcamentoMax ? `Limite ${dinheiro(f.dados.orcamentoMax)}` : "Orçamento a confirmar"}
+            {f.analise.captacao
+              ? f.dados.captacao?.valorPretendido !== undefined
+                ? `Valor pretendido ${dinheiro(f.dados.captacao.valorPretendido)}`
+                : "Valor pretendido a confirmar"
+              : f.dados.orcamentoMax
+                ? `Limite ${dinheiro(f.dados.orcamentoMax)}`
+                : "Orçamento a confirmar"}
           </p>
           <p>
             <strong>Próxima ação:</strong> {f.dados.proximaAcao} · {new Date(f.dados.prazoAcao).toLocaleString("pt-BR")}{" "}
@@ -345,7 +351,13 @@ function PainelFicha({
             </button>
           )}
           {f.checklistCaptacao.aplicavel && (
-            <DocumentosCaptacao ficha={f} empresaId={empresaId} pessoaId={pessoaId} podeGravar={p.podeGravar} />
+            <DocumentosCaptacao
+              key={`${f.id}:${f.versao}:${p.podeFinanceiro}`}
+              ficha={f}
+              empresaId={empresaId}
+              pessoaId={pessoaId}
+              podeGravar={p.podeGravar}
+            />
           )}
           <AnexosFichaCliente empresaId={empresaId} pessoaId={pessoaId} fichaId={f.id} />
           <HistoricoFicha empresaId={empresaId} pessoaId={pessoaId} id={f.id} />
@@ -362,6 +374,7 @@ function PainelFicha({
   );
 }
 function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarregar: () => void }) {
+  const [fichaId, setFichaId] = useState("");
   const [tipo, setTipo] = useState<"ligacao" | "conversa" | "visita" | "email" | "anotacao">("ligacao"),
     [direcao, setDirecao] = useState<"recebido" | "realizado" | "interno">("recebido"),
     [texto, setTexto] = useState(""),
@@ -380,7 +393,7 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
       await api.crm.fichas.registrarInteracao.mutate({
         empresaId: p.empresa.id,
         pessoaId: p.pessoaId,
-        dados: { chave, tipo, direcao, resumo: texto, ocorridoEm: quando },
+        dados: { chave, tipo, direcao, resumo: texto, ocorridoEm: quando, fichaId: fichaId || undefined },
       });
       setTexto("");
       setSucesso("Atendimento registrado no histórico.");
@@ -403,6 +416,18 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
         <form className="c360-ficha-editor" onSubmit={registrar}>
           <fieldset disabled={ocupado}>
             <legend>Novo registro de atendimento</legend>
+            <label>
+              Demanda ou captação deste atendimento
+              <select value={fichaId} onChange={(e) => setFichaId(e.target.value)}>
+                <option value="">Atendimento geral do cliente</option>
+                {p.fichas.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {objetivos[f.dados.objetivo]} ·{" "}
+                    {f.dados.captacao?.codigoImovel || f.dados.cidade || f.id.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Tipo de interação
               <select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
@@ -467,10 +492,26 @@ function InteracoesCliente({ painel: p, recarregar }: { painel: Painel; recarreg
             </strong>{" "}
             · {new Date(i.ocorridoEm).toLocaleString("pt-BR")}
             <p>{i.resumo}</p>
+            {i.fichaId && (
+              <p>
+                Demanda vinculada: {(() => {
+                  const f = p.fichas.find((f) => f.id === i.fichaId);
+                  return f
+                    ? `${objetivos[f.dados.objetivo]} · ${f.dados.captacao?.codigoImovel || f.dados.cidade || f.id.slice(0, 8)}`
+                    : "Registro histórico";
+                })()}
+              </p>
+            )}
           </li>
         ))}
       </ol>
-      {p.interacoes.length === 0 && <p>Nenhuma interação registrada nesta ficha.</p>}
+      {p.interacoesParciais && (
+        <p role="note">
+          Exibindo os 200 atendimentos mais recentes de {p.totalInteracoes}. Os registros anteriores continuam
+          preservados.
+        </p>
+      )}
+      {p.interacoes.length === 0 && <p>Nenhuma interação registrada para este cliente nesta empresa.</p>}
     </section>
   );
 }
@@ -708,7 +749,9 @@ function EditorFicha({
         resumo={[
           `Objetivo: ${objetivos[d.objetivo]}`,
           `Cidade: ${d.cidade || "A confirmar"}`,
-          `Orçamento: ${d.orcamentoMax ? dinheiro(d.orcamentoMax) : "A confirmar"}`,
+          ["vender", "locar"].includes(d.objetivo)
+            ? `Valor pretendido: ${d.captacao?.valorPretendido !== undefined ? dinheiro(d.captacao.valorPretendido) : "A confirmar"}`
+            : `Orçamento: ${d.orcamentoMax ? dinheiro(d.orcamentoMax) : "A confirmar"}`,
           `Próxima ação: ${d.proximaAcao || "A confirmar"}`,
         ]}
       >
@@ -861,53 +904,57 @@ function EditorFicha({
               ))}
             </select>
           </label>
-          {numero(
-            "orcamentoMax",
-            d.objetivo === "alugar" ? "Teto mensal com condomínio e IPTU (R$)" : "Orçamento máximo (R$)",
+          {!["vender", "locar"].includes(d.objetivo) && (
+            <>
+              {numero(
+                "orcamentoMax",
+                d.objetivo === "alugar" ? "Teto mensal com condomínio e IPTU (R$)" : "Orçamento máximo (R$)",
+              )}
+              {numero("orcamentoMin", "Orçamento mínimo opcional (R$)")}
+              {numero("quartosMin", "Quartos mínimos")}
+              {numero("vagasMin", "Vagas mínimas")}
+              {numero("areaMin", "Área construída mínima (m²)")}
+              <label>
+                Características obrigatórias (separadas por vírgula)
+                <input
+                  value={d.caracteristicas?.join(", ") ?? ""}
+                  onChange={(e) =>
+                    mudar(
+                      "caracteristicas",
+                      e.target.value
+                        .split(",")
+                        .map((v) => v.trim())
+                        .filter(Boolean),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                Preferências negociáveis
+                <textarea
+                  maxLength={1000}
+                  value={d.preferencias ?? ""}
+                  onChange={(e) => mudar("preferencias", e.target.value)}
+                />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={d.necessitaFinanciamento ?? false}
+                  onChange={(e) => mudar("necessitaFinanciamento", e.target.checked)}
+                />
+                Precisa de financiamento (sujeito à análise, sem aprovação presumida)
+              </label>
+              <label>
+                Data pretendida
+                <input
+                  type="date"
+                  value={d.prazoPretendido ?? ""}
+                  onChange={(e) => mudar("prazoPretendido", e.target.value || undefined)}
+                />
+              </label>
+            </>
           )}
-          {numero("orcamentoMin", "Orçamento mínimo opcional (R$)")}
-          {numero("quartosMin", "Quartos mínimos")}
-          {numero("vagasMin", "Vagas mínimas")}
-          {numero("areaMin", "Área construída mínima (m²)")}
-          <label>
-            Características obrigatórias (separadas por vírgula)
-            <input
-              value={d.caracteristicas?.join(", ") ?? ""}
-              onChange={(e) =>
-                mudar(
-                  "caracteristicas",
-                  e.target.value
-                    .split(",")
-                    .map((v) => v.trim())
-                    .filter(Boolean),
-                )
-              }
-            />
-          </label>
-          <label>
-            Preferências negociáveis
-            <textarea
-              maxLength={1000}
-              value={d.preferencias ?? ""}
-              onChange={(e) => mudar("preferencias", e.target.value)}
-            />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={d.necessitaFinanciamento ?? false}
-              onChange={(e) => mudar("necessitaFinanciamento", e.target.checked)}
-            />
-            Precisa de financiamento (sujeito à análise, sem aprovação presumida)
-          </label>
-          <label>
-            Data pretendida
-            <input
-              type="date"
-              value={d.prazoPretendido ?? ""}
-              onChange={(e) => mudar("prazoPretendido", e.target.value || undefined)}
-            />
-          </label>
         </fieldset>
         {["vender", "locar"].includes(d.objetivo) && (
           <fieldset disabled={ocupado}>
@@ -1040,13 +1087,17 @@ function EditorFicha({
           </fieldset>
         )}
         {["vender", "locar"].includes(d.objetivo) && (
-          <CamposCaptacaoCompleta
-            dados={d.captacao ?? {}}
-            aoMudar={(c) => mudar("captacao", c)}
-            ocupado={ocupado}
-            financeiro={painel.podeFinanceiro}
-            responsaveis={painel.responsaveis.map((r) => r.nome)}
-          />
+          <fieldset disabled={ocupado}>
+            <legend>Qualificação e condições do modelo de captação</legend>
+            <CamposCaptacaoCompleta
+              dados={d.captacao ?? {}}
+              aoMudar={(c) => mudar("captacao", c)}
+              ocupado={ocupado}
+              financeiro={painel.podeFinanceiro}
+              objetivo={d.objetivo === "vender" ? "vender" : "locar"}
+              responsaveis={painel.responsaveis.map((r) => r.nome)}
+            />
+          </fieldset>
         )}
         <fieldset disabled={ocupado}>
           <legend>Quem atende e quando</legend>

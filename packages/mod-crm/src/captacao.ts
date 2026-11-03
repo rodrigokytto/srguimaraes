@@ -32,6 +32,7 @@ export function checklistCaptacao(d: DadosFicha) {
   conferir(c?.codigoImovel, "Código do imóvel");
   conferir(d.tipos.length, "Tipo de imóvel");
   conferir(c?.chaves, "Controle de chaves");
+  conferir(c?.proprietarioTelefone, "Telefone do proprietário");
   conferir(c?.profissao, "Profissão do proprietário");
   conferir(c?.estadoCivil && c.estadoCivil !== "a_confirmar", "Estado civil");
   conferir(c?.enderecoProprietario, "Residência do proprietário");
@@ -54,7 +55,11 @@ export function checklistCaptacao(d: DadosFicha) {
     conferir(c?.energiaUc, "UC Energisa");
     conferir(c?.samaeUc, "UC SAMAE");
     conferir(c?.encargosConfirmados, "Encargos confirmados");
+    conferir(c?.condominio !== undefined, "Valor do condomínio (inclusive zero quando não houver)");
+    if (c?.condominio && c.condominio > 0) conferir(c.condominioForma, "Forma de cobrança do condomínio");
     conferir(c?.iptuResponsavel && c.iptuResponsavel !== "a_confirmar", "Responsável pelo IPTU");
+    if (c?.iptuResponsavel === "inquilino") conferir(c.iptuForma, "Forma de cobrança do IPTU");
+    if (c?.cobraPintura === "sim") conferir(c.pintura, "Condições da pintura");
     for (const [valor, nome] of [
       [c?.proprietarioDeclaraIr, "Declaração de renda do proprietário"],
       [c?.autorizaDeclaracaoIr, "Autorização de declaração pelo inquilino"],
@@ -63,6 +68,169 @@ export function checklistCaptacao(d: DadosFicha) {
       conferir(valor && valor !== "a_confirmar", nome!);
   }
   return { aplicavel: true, faltantes, minutaFaltantes };
+}
+
+/** Cópia interna da versão salva; não atribui validação nem inclui repasse sem permissão. */
+export function prepararFichaCaptacao(
+  d: DadosFicha,
+  empresa: string,
+  versao: number,
+  financeiro = false,
+  responsavel = "A confirmar",
+) {
+  const checklist = checklistCaptacao(d);
+  if (!checklist.aplicavel) throw Error("Esta ficha não é uma captação.");
+  const c = d.captacao;
+  const valor = (v: unknown) =>
+    v === undefined || v === null || v === ""
+      ? "A confirmar"
+      : Array.isArray(v)
+        ? v.length
+          ? v.join(", ")
+          : "A confirmar"
+        : typeof v === "boolean"
+          ? v
+            ? "Sim"
+            : "Não"
+          : String(v).replaceAll("_", " ");
+  const moeda = (v: number | undefined) =>
+    v === undefined ? "A confirmar" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const secao = (titulo: string, linhas: [string, unknown][]) => ({
+    titulo,
+    campos: linhas.map(([rotulo, v]) => ({ rotulo, valor: valor(v) })),
+  });
+  const campos = (mapa: [keyof NonNullable<DadosFicha["captacao"]>, string][]) =>
+    mapa.map(([k, n]): [string, unknown] => [n, c?.[k]]);
+  const secoes = [
+    secao("Identificação da captação", [
+      ...campos([
+        ["dataCaptacao", "Data da captação"],
+        ["codigoImovel", "Código site"],
+        ["chaves", "Chaves e acesso"],
+        ["captadorId", "Captador"],
+      ]),
+      ["Tipo do imóvel", d.tipos],
+      ["Cidade", d.cidade],
+      ["Valor pretendido", moeda(c?.valorPretendido)],
+    ]),
+    secao(
+      "Proprietário — dados privados",
+      campos([
+        ["proprietarioNome", "Nome"],
+        ["proprietarioTelefone", "Contato"],
+        ["cpf", "CPF informado"],
+        ["rg", "RG informado"],
+        ["estadoCivil", "Estado civil"],
+        ["profissao", "Profissão"],
+        ["enderecoProprietario", "Endereço residencial"],
+        ["bairroProprietario", "Bairro do proprietário"],
+        ["referenciaProprietario", "Referência da residência"],
+        ["comprovanteResidencia", "Comprovante de residência"],
+        ["possuiConjuge", "Possui cônjuge"],
+      ]),
+    ),
+    ...(c?.possuiConjuge === "nao"
+      ? []
+      : [
+          secao(
+            "Cônjuge — dados privados",
+            campos([
+              ["conjugeNome", "Nome do cônjuge"],
+              ["conjugeCpf", "CPF informado"],
+              ["conjugeRg", "RG informado"],
+              ["conjugeProfissao", "Profissão"],
+              ["conjugeTelefone", "Contato"],
+              ["conjugeResidencia", "Residência"],
+            ]),
+          ),
+        ]),
+    secao(
+      "Imóvel e negociação",
+      campos([
+        ["enderecoPrivado", "Endereço privado do imóvel"],
+        ["bairroImovel", "Bairro do imóvel"],
+        ["referenciaImovel", "Referência do imóvel"],
+        ["matricula", "Situação informada da matrícula"],
+        ["areaTerreno", "Terreno (m²)"],
+        ["areaConstruida", "Construção (m²)"],
+        ["descricaoImovel", "Descrição"],
+        ["propostaTexto", "Proposta"],
+        ["situacaoImovel", "Situação interna"],
+        ["negociacaoInterna", "Negociação interna"],
+      ]),
+    ),
+    ...(d.objetivo === "locar"
+      ? [
+          secao("Locação e encargos", [
+            ...campos([
+              ["energiaUc", "UC Energisa"],
+              ["samaeUc", "UC SAMAE"],
+              ["condominioForma", "Forma de cobrança do condomínio"],
+              ["iptuResponsavel", "Responsável pelo IPTU"],
+              ["iptuForma", "Forma de cobrança do IPTU"],
+              ["proprietarioDeclaraIr", "Proprietário declara IR"],
+              ["autorizaDeclaracaoIr", "Autoriza declaração pelo inquilino"],
+              ["cobraPintura", "Cobra pintura"],
+              ["pintura", "Condições da pintura"],
+              ["encargosConfirmados", "Encargos conferidos pela equipe"],
+            ]),
+            ["Condomínio (R$)", moeda(c?.condominio)],
+            ["IPTU anual (R$)", moeda(c?.iptuAnual)],
+          ]),
+        ]
+      : []),
+    secao("Remuneração e autorização", [
+      ...campos(
+        d.objetivo === "vender"
+          ? [
+              ["comissaoVendaPct", "Comissão de venda (%)"],
+              ["formaPagamento", "Pagamento aceito"],
+            ]
+          : [
+              ["primeiroAluguelPct", "Primeiro aluguel (%)"],
+              ["administracaoPct", "Administração mensal (%)"],
+              ["renovacaoPct", "Renovação (%)"],
+            ],
+      ),
+      ...campos([
+        ["condicoesRemuneracao", "Condições negociadas"],
+        ["qualificacaoIntermediadora", "Intermediadora"],
+        ["textoPrivacidade", "Texto de privacidade para revisão"],
+        ["autorizacao", "Situação informada da autorização"],
+        ["autorizacaoModeloRevisado", "Revisão declarada pela equipe"],
+      ]),
+    ]),
+    secao("Acompanhamento interno", [
+      ["Etapa", d.etapa],
+      ["Próxima ação", d.proximaAcao],
+      [
+        "Prazo (Cuiabá)",
+        new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Cuiaba", dateStyle: "short", timeStyle: "short" }).format(
+          new Date(d.prazoAcao),
+        ),
+      ],
+      ["Responsável", responsavel],
+      ["Observações", d.observacoes],
+    ]),
+  ];
+  if (financeiro && c?.financeiro)
+    secoes.push(
+      secao("Repasse — acesso financeiro", [
+        ["Banco", c.financeiro.banco],
+        ["Agência", c.financeiro.agencia],
+        ["Conta", c.financeiro.conta],
+        ["Pix", c.financeiro.pix],
+      ]),
+    );
+  return {
+    titulo: `FICHA INTERNA DE CAPTAÇÃO — ${d.objetivo === "vender" ? "VENDA" : "LOCAÇÃO"}`,
+    empresa,
+    versao,
+    secoes,
+    pendencias: checklist.faltantes,
+    aviso:
+      "USO INTERNO — contém dados pessoais. Campos declarados não comprovam titularidade, conferência documental ou assinatura. Fotos, medidor e documentos permanecem nos anexos privados da ficha.",
+  };
 }
 export function prepararMinuta(d: DadosFicha, empresa: string, versao: number) {
   const checklist = checklistCaptacao(d);
