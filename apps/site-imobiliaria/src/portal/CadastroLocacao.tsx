@@ -5,6 +5,7 @@ import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import { centavos } from "./api";
+import SimulacaoRepasse from "./SimulacaoRepasse";
 
 type Registro = NonNullable<Awaited<ReturnType<typeof api.portal.locacao.obter.query>>>;
 type Parte = Registro["partes"][number];
@@ -85,6 +86,7 @@ export default function CadastroLocacao() {
       )}
       {atual && (
         <>
+          <SimulacaoRepasse key={atual.revisao} id={atual.id} revisao={atual.revisao} />
           <button
             type="button"
             className="portal-botao secundario"

@@ -13,7 +13,8 @@
     "@plataforma/db": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
     "zod": "^4.1.0",
-    "drizzle-orm": "0.45.2"
+    "drizzle-orm": "0.45.2",
+    "@plataforma/mod-imobiliaria": "workspace:*"
   },
   "devDependencies": {
     "@electric-sql/pglite": "~0.3.16",

@@ -76,3 +76,26 @@ it("rotas exigem permissão e empresa resolvida no servidor", async () => {
   ).rejects.toThrow();
   expect(await c.listar({ site: "ficticio" })).toEqual([]);
 });
+
+it("simula somente a versão salva da empresa e audita sem alterar o contrato", async () => {
+  const s = new CadastroLocacao(new LocacoesMemoria(), fonte);
+  const dados = dadosLocacao.parse({
+    referencia: "REP-FICTICIO",
+    taxaAdmTipo: "fixa",
+    taxaAdmValor: 100,
+    partes: [{ pessoaId: p, papel: "locador", percentualRepasse: 10000 }],
+  });
+  await s.salvar(e, { id, revisao: 0, dados });
+  const valores = { recebidoCentavos: 1000, despesasCentavos: 0, primeiraLocacao: false };
+  expect(await s.simularRepasse(e, id, 1, valores)).toMatchObject({
+    liquidoCentavos: 900,
+    revisao: 1,
+    modo: "simulacao",
+  });
+  expect((await s.historico(e, id)).some((h) => h.acao === "simular_repasse" && h.antes?.revisao === 1)).toBe(true);
+  expect((await s.obter(e, id))?.revisao).toBe(1);
+  await expect(s.simularRepasse(e, id, 2, valores)).rejects.toThrow(/Atualize/);
+  await expect(
+    s.simularRepasse({ ...e, empresa: "00000000-0000-4000-8000-000000000012" }, id, 1, valores),
+  ).rejects.toThrow(/indisponível/);
+});

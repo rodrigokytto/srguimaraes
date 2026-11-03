@@ -16,7 +16,7 @@
 - [ ] T009 [US2] Especificar fechamento e origem dos valores de repasse em specs/068-locacao-integrada/contracts/repasse.md; depois conectar packages/mod-imobiliaria/src/repasse.ts.
 - [ ] T010 [US3] Integrar versão e evidências do contrato ao dossiê/assinatura em packages/mod-documentos/src/assinatura-servico.ts; testar revogação e isolamento.
 - [ ] T011 [US3] Implementar evidências e vigência da garantia em packages/mod-documentos/src/dossie.ts; não contratar automaticamente.
-- [ ] T012 [US4] Confirmar serviços contratados Mercado Pago/InfinitePay e registrar contratos em specs/068-locacao-integrada/contracts/parceiros.md antes de alterar packages/mod-portal/src/bancos.ts.
+- [ ] T012 [US4] Confirmar convênio/API dos bancos diretos Sicredi/Sicoob e registrar contratos em specs/068-locacao-integrada/contracts/parceiros.md antes de alterar packages/mod-portal/src/bancos.ts.
 - [ ] T013 [US5] Definir obrigação, exercício e leiaute em specs/068-locacao-integrada/contracts/dimob.md; implementar apuração e validar com responsável fiscal.
 - [ ] T014 [US6] Documentar custos, margem, preços propostos e métricas em specs/068-locacao-integrada/research.md; não publicar alegações sem evidências.
 
@@ -25,3 +25,10 @@
 - [ ] T016 Consolidar com base efetivamente publicada e encaminhar recibo pelo chat publicador; não fazer merge próprio.
 
 Dependências: US1 antes de US2; US3 pode ser pesquisada em paralelo; US4 depende de cobertura contratada; US5 depende de dados conciliados; US6 depende de custos confirmados. Primeira liberação cobre somente US1, sem habilitar integração bancária.
+
+## Anexo 03/11 — conferência de repasse
+- [x] T017 [US2] Testar cenários financeiros e rateio em packages/mod-portal/src/locacao-repasse.test.ts.
+- [x] T018 [US2] Reutilizar motor público em packages/mod-portal/src/locacao-repasse.ts, sem acesso entre schemas.
+- [x] T019 [US2] Expor simulação com revisão e auditoria em packages/mod-portal/src/locacao-cadastro.ts.
+- [x] T020 [US2] Tela acessível de conferência em apps/site-imobiliaria/src/portal/SimulacaoRepasse.tsx; não chamar resultado de pagamento.
+- [x] T021 [US2] Testar jornada e validar base atual; entregar PR separado do111.

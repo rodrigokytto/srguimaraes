@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { RegistrosMemoria } from "@plataforma/db";
 import { procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { z } from "zod";
+import { entradaSimulacaoRepasse, simularRepasseLocacao } from "./locacao-repasse.ts";
 import type { EscopoPortal } from "./tipos-bancarios.ts";
 
 const centavos = z.number().int().min(0).max(1_000_000_000_000).nullable().default(null);
@@ -159,6 +160,16 @@ export class CadastroLocacao {
       return h.sort((a, b) => b.em.localeCompare(a.em)).slice(0, 50);
     });
   }
+  async simularRepasse(e: EscopoPortal, id: string, revisao: number, entrada: z.input<typeof entradaSimulacaoRepasse>) {
+    return this.repo.transacao(e, async (tx) => {
+      const c = await tx.obter(id);
+      if (!c) throw Error("Contrato indisponível nesta empresa.");
+      if (c.revisao !== revisao) throw Error("Contrato alterado. Atualize antes de simular.");
+      const resultado = simularRepasseLocacao(c, entrada);
+      await tx.auditar(this.evento(e, "simular_repasse", id, c, null));
+      return { ...resultado, contratoId: id, revisao };
+    });
+  }
   async salvar(e: EscopoPortal, entrada: z.input<typeof salvarLocacao>) {
     if (this.producao && this.repo.modo !== "postgres")
       throw Error("Cadastro produtivo exige persistência PostgreSQL.");
@@ -206,6 +217,20 @@ export function criarRouterLocacao(s: CadastroLocacao, resolver: (t: string, sit
     historico: base
       .input(z.object({ site, id: z.string().uuid() }).strict())
       .query(async ({ ctx, input }) => s.historico(await escopo(ctx.tenantId, ctx.usuarioId, input.site), input.id)),
+    simularRepasse: base
+      .input(
+        z
+          .object({
+            site,
+            id: z.string().uuid(),
+            revisao: z.number().int().positive(),
+            valores: entradaSimulacaoRepasse,
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) =>
+        s.simularRepasse(await escopo(ctx.tenantId, ctx.usuarioId, input.site), input.id, input.revisao, input.valores),
+      ),
     salvar: base.input(salvarLocacao.extend({ site })).mutation(async ({ ctx, input }) => {
       const { site, ...d } = input;
       return s.salvar(await escopo(ctx.tenantId, ctx.usuarioId, site), d);

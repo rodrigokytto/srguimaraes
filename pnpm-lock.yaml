@@ -689,6 +689,9 @@ importers:
       '@plataforma/db':
         specifier: workspace:*
         version: link:../db
+      '@plataforma/mod-imobiliaria':
+        specifier: workspace:*
+        version: link:../mod-imobiliaria
       '@plataforma/modulo-sdk':
         specifier: workspace:*
         version: link:../modulo-sdk
