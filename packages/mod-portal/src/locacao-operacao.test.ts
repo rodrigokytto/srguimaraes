@@ -86,7 +86,7 @@ it("liga cobrança aos termos, fecha recebimento líquido e acusa estorno poster
   };
   await expect(s.gerarMensalidades(e, { ...d, valorCentavos: 20000 })).rejects.toThrow();
   const [c] = await s.gerarMensalidades(e, d);
-  await expect(s.fecharLocacao(e, { contratoId: contrato.id, competencia: "2026-02" })).rejects.toThrow();
+  await expect(fechar(s, e, { contratoId: contrato.id, competencia: "2026-02" })).rejects.toThrow();
   await s.conciliar(e, c!.id, {
     referencia: "ficticio-recebido",
     valorCentavos: 10001,
@@ -94,9 +94,28 @@ it("liga cobrança aos termos, fecha recebimento líquido e acusa estorno poster
     evidencia: "Comprovante fictício de teste.",
     tipo: "liquidacao",
   });
-  const a = await s.fecharLocacao(e, { contratoId: contrato.id, competencia: "2026-02" });
+
+  const previa = await s.apurarLocacao(e, { contratoId: contrato.id, competencia: "2026-02" });
+  await s.conciliar(e, c!.id, {
+    referencia: "mudanca-estorno",
+    valorCentavos: 1,
+    data: "2026-03-01",
+    evidencia: "Mudança fictícia depois da prévia.",
+    tipo: "estorno",
+  });
+  await s.conciliar(e, c!.id, {
+    referencia: "mudanca-recebido",
+    valorCentavos: 1,
+    data: "2026-03-01",
+    evidencia: "Reposição fictícia depois da prévia.",
+    tipo: "liquidacao",
+  });
+  await expect(
+    s.fecharLocacao(e, { contratoId: contrato.id, competencia: "2026-02", impressaoEsperada: previa.impressao }),
+  ).rejects.toThrow(/prévia/);
+  const a = await fechar(s, e, { contratoId: contrato.id, competencia: "2026-02" });
   expect(a.resultado.liquidoCentavos).toBe(9001);
-  expect((await s.fecharLocacao(e, { contratoId: contrato.id, competencia: "2026-02" })).id).toBe(a.id);
+  expect((await fechar(s, e, { contratoId: contrato.id, competencia: "2026-02" })).id).toBe(a.id);
   await s.conciliar(e, c!.id, {
     referencia: "ficticio-estorno",
     valorCentavos: 1,
@@ -107,7 +126,7 @@ it("liga cobrança aos termos, fecha recebimento líquido e acusa estorno poster
   expect((await s.apurarLocacao(e, { contratoId: contrato.id, competencia: "2026-02" })).fechamentoDesatualizado).toBe(
     true,
   );
-  await expect(s.fecharLocacao(e, { contratoId: contrato.id, competencia: "2026-02" })).rejects.toThrow();
+  await expect(fechar(s, e, { contratoId: contrato.id, competencia: "2026-02" })).rejects.toThrow();
 });
 
 it("portal do locatário não expõe a cópia interna com identificadores das partes", async () => {
@@ -120,3 +139,108 @@ it("portal do locatário não expõe a cópia interna com identificadores das pa
   expect(painel.contratos[0]).not.toHaveProperty("locacaoOrigem");
   expect((await s.resumo(e)).contratos[0]).toHaveProperty("locacaoOrigem");
 });
+
+it("despesas exigem outro aprovador e reabertura conserva versões", async () => {
+  const { s, contrato } = await preparar();
+  const alvo = { contratoId: contrato.id, competencia: "2026-02" };
+  await s.confirmarContrato(e, contrato.id, { data: "2026-01-01", evidencia: "Conferência fictícia para teste." });
+  const [c] = await s.gerarMensalidades(e, {
+    contratoId: contrato.id,
+    revisaoContrato: 1,
+    competenciaInicial: "2026-02",
+    quantidade: 1,
+    diaVencimento: 31,
+    valorCentavos: 10001,
+  });
+  await s.conciliar(e, c!.id, {
+    referencia: "desp-recebimento",
+    valorCentavos: 10001,
+    data: "2026-02-28",
+    evidencia: "Evidência fictícia de recebimento.",
+    tipo: "liquidacao",
+  });
+  const primeira = await fechar(s, e, alvo);
+  const d = {
+    ...alvo,
+    id: "00000000-0000-4000-8000-000000000041",
+    descricao: "Reparo fictício",
+    valorCentavos: 101,
+    evidencia: "Autorização documental fictícia.",
+  };
+  const despesa = await s.registrarDespesaLocacao(e, d);
+  expect((await s.registrarDespesaLocacao(e, d)).id).toBe(despesa.id);
+  await expect(s.registrarDespesaLocacao(e, { ...d, valorCentavos: 102 })).rejects.toThrow();
+  await expect(
+    s.decidirDespesaLocacao(e, { id: d.id, revisao: 1, acao: "aprovar", motivo: "Conferência fictícia de despesa." }),
+  ).rejects.toThrow();
+  const outro = { ...e, ator: "aprovador-ficticio" };
+  await s.decidirDespesaLocacao(outro, {
+    id: d.id,
+    revisao: 1,
+    acao: "aprovar",
+    motivo: "Conferência fictícia de despesa.",
+  });
+  await expect(
+    s.decidirDespesaLocacao(outro, {
+      id: d.id,
+      revisao: 1,
+      acao: "aprovar",
+      motivo: "Conferência fictícia de despesa.",
+    }),
+  ).rejects.toThrow();
+  expect((await s.apurarLocacao(e, alvo)).resultado?.liquidoCentavos).toBe(8900);
+  await expect(fechar(s, e, alvo)).rejects.toThrow();
+  await expect(
+    reabrir(s, e, {
+      ...alvo,
+      impressaoAnterior: primeira.impressao,
+      motivo: "Incluir despesa aprovada fictícia.",
+    }),
+  ).rejects.toThrow();
+  await reabrir(s, outro, {
+    ...alvo,
+    impressaoAnterior: primeira.impressao,
+    motivo: "Incluir despesa aprovada fictícia.",
+  });
+
+  const nova = { ...d, id: "00000000-0000-4000-8000-000000000042", descricao: "Despesa para conferência fictícia" };
+  await s.registrarDespesaLocacao(e, nova);
+  expect((await s.apurarLocacao(e, alvo)).reaberturaAutorizada).toBe(false);
+  await expect(fechar(s, e, alvo)).rejects.toThrow();
+  await reabrir(s, outro, {
+    ...alvo,
+    impressaoAnterior: primeira.impressao,
+    motivo: "Conferência atualizada com nova despesa.",
+  });
+  await expect(fechar(s, e, alvo)).rejects.toThrow(/pendentes/);
+  await s.decidirDespesaLocacao(outro, {
+    id: nova.id,
+    revisao: 1,
+    acao: "rejeitar",
+    motivo: "Despesa fictícia sem autorização.",
+  });
+  await reabrir(s, outro, {
+    ...alvo,
+    impressaoAnterior: primeira.impressao,
+    motivo: "Conferência atualizada após rejeição.",
+  });
+  await expect(s.fecharLocacao(e, { ...alvo, impressaoEsperada: primeira.impressao })).rejects.toThrow(/prévia/);
+  const segunda = await fechar(s, e, alvo);
+  expect(segunda.revisao).toBe(2);
+  expect((await s.historicoFechamentoLocacao(e, alvo)).map((v) => v.revisao)).toEqual([2, 1]);
+  expect(segunda.resultado.despesasCentavos).toBe(101);
+  await expect(s.apurarLocacao({ ...e, empresa: "00000000-0000-4000-8000-000000000012" }, alvo)).rejects.toThrow();
+});
+
+async function fechar(s: ServicoPortal, escopo: typeof e, alvo: { contratoId: string; competencia: string }) {
+  const a = await s.apurarLocacao(escopo, alvo);
+  return s.fecharLocacao(escopo, { ...alvo, impressaoEsperada: a.impressao });
+}
+async function reabrir(
+  s: ServicoPortal,
+  escopo: typeof e,
+  entrada: { contratoId: string; competencia: string; impressaoAnterior: string; motivo: string },
+) {
+  const a = await s.apurarLocacao(escopo, { contratoId: entrada.contratoId, competencia: entrada.competencia });
+  return s.reabrirLocacao(escopo, { ...entrada, impressaoEsperada: a.impressao });
+}

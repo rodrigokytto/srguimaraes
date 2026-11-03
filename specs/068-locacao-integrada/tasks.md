@@ -41,3 +41,9 @@ Dependências: US1 antes de US2; US3 pode ser pesquisada em paralelo; US4 depend
 - [x] T026 [US2] Validar banco, concorrência, permissões, navegador e regressões antes da publicação coordenada.
 
 T026 refere-se à validação local desta parcela; revisão remota e publicação continuam pendentes. O escopo integral do anexo permanece aberto conforme auditoria-anexo-20261103.md.
+
+## Despesas e revisão
+- [x] T027 [US2] Testar despesas e reabertura em packages/mod-portal/src/locacao-operacao.test.ts.
+- [x] T028 [US2] Schemas estritos e serviço transacional de despesas/autorização/reabertura.
+- [x] T029 [US2] Rotas e interface com revisão, justificativa e histórico.
+- [x] T030 [US2] Validar regressões e PostgreSQL; manter PR em rascunho até escopo integral.

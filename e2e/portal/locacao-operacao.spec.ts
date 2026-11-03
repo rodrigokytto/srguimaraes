@@ -120,5 +120,81 @@ test("locação integra cadastro publicado, recebimento e fechamento com estorno
   await f.getByRole("button", { name: "Apurar recebimentos" }).click();
   await expect(f.getByRole("alert")).toContainText("Fechamento desatualizado");
   await expect(f.getByRole("button", { name: "Registrar fechamento preliminar" })).toHaveCount(0);
+
+  const despesas = f.getByRole("region", { name: "Despesas e revisão do fechamento" });
+  await despesas.getByLabel("Descrição da despesa", { exact: true }).fill("Reparo fictício de teste");
+  await despesas.getByLabel("Valor da despesa (R$)", { exact: true }).fill("1,01");
+  await despesas
+    .getByLabel("Evidência da despesa", { exact: true })
+    .fill("Evidência fictícia de reparo para teste local.");
+
+  await despesas.getByLabel("Valor da despesa (R$)", { exact: true }).fill("abc");
+  await despesas.getByRole("button", { name: "Registrar despesa pendente" }).click();
+  await expect(despesas.getByRole("alert")).toContainText("Informe um valor em reais");
+  await despesas.getByLabel("Valor da despesa (R$)", { exact: true }).fill("1,01");
+  let liberar!: () => void;
+  const espera = new Promise<void>((resolve) => {
+    liberar = resolve;
+  });
+  await page.route("**/api/gestao-portal/locacao/despesas?*", async (route) => {
+    await espera;
+    await route.continue();
+  });
+  await despesas.getByRole("button", { name: "Registrar despesa pendente" }).click();
+  try {
+    await expect(f.getByRole("combobox", { name: "Contrato vinculado" })).toBeDisabled();
+  } finally {
+    liberar();
+  }
+
+  await expect(despesas).toContainText("1 despesa(s) aguardando decisão.");
+  await despesas.getByLabel("Justificativa da decisão", { exact: true }).fill("Conferência fictícia para teste local.");
+  await despesas.getByRole("button", { name: "Registrar decisão", exact: true }).click();
+  await expect(despesas.getByRole("alert")).toContainText("Outro usuário");
+  const outroLogin = `conferente-${randomUUID().slice(0, 8)}`;
+  const senha = "Senha-ficticia-conferente-2026";
+  const criado = await request.post("/painel/usuarios", {
+    headers,
+    data: { login: outroLogin, nome: "Conferente fictício", perfil: "administrador", senha },
+  });
+  expect(criado.ok()).toBe(true);
+  const outroLoginResposta = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: outroLogin, senha },
+  });
+  expect(outroLoginResposta.ok()).toBe(true);
+  const outrosHeaders = { authorization: `Bearer ${(await outroLoginResposta.json()).token}`, "x-portal-request": "1" };
+  async function conferir(caminho: string, data: unknown) {
+    const r = await request.post(`/api/gestao-portal${caminho}?site=casanova`, { headers: outrosHeaders, data });
+    expect(r.ok(), await r.text()).toBe(true);
+    return r.json();
+  }
+  const alvo = { contratoId: contrato.id, competencia: "2026-02" };
+  const apuracao = await admin("/locacao/apurar", alvo);
+  await conferir("/locacao/despesas/decidir", {
+    id: apuracao.despesas[0].id,
+    revisao: 1,
+    acao: "aprovar",
+    motivo: "Aprovado por conferente fictício independente.",
+  });
+  await admin(`/cobrancas/${cobranca.id}/conciliar`, {
+    referencia: `ajuste-${randomUUID()}`,
+    valorCentavos: 1,
+    data: "2026-03-02",
+    evidencia: "Complemento fictício de recebimento.",
+    tipo: "liquidacao",
+  });
+  await conferir("/locacao/reabrir", {
+    ...alvo,
+    impressaoAnterior: apuracao.fechamentoImpressao,
+    impressaoEsperada: (await admin("/locacao/apurar", alvo)).impressao,
+    motivo: "Revisão fictícia com despesa e complemento.",
+  });
+  await f.getByRole("button", { name: "Apurar recebimentos" }).click();
+  await expect(f).toContainText("Reabertura autorizada para os dados atuais");
+  await expect(f).toContainText("89,00");
+  await f.getByRole("button", { name: "Registrar fechamento preliminar" }).click();
+  await despesas.getByRole("button", { name: "Consultar versões do fechamento" }).click();
+  await expect(despesas).toContainText("Revisão 2");
+  await expect(despesas).toContainText("Revisão 1");
   await f.screenshot({ path: `/tmp/operacao-${info.project.name}.png` });
 });
