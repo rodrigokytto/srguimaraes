@@ -1,17 +1,40 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { definirModulo, router } from "@plataforma/modulo-sdk";
 import { z } from "zod";
 
+import { type ContratoLocacao, dadosLocacao } from "./locacao-cadastro.ts";
+import {
+  competenciaLocacaoEntrada,
+  type DespesaLocacao,
+  decisaoDespesaLocacao,
+  despesaLocacaoEntrada,
+  fechamentoLocacaoEntrada,
+  publicarLocacaoEntrada,
+  type ReaberturaLocacao,
+  reaberturaLocacaoEntrada,
+} from "./locacao-operacao.ts";
+import { simularRepasseLocacao } from "./locacao-repasse.ts";
+
+export {
+  competenciaLocacaoEntrada,
+  decisaoDespesaLocacao,
+  despesaLocacaoEntrada,
+  fechamentoLocacaoEntrada,
+  reaberturaLocacaoEntrada,
+} from "./locacao-operacao.ts";
+
 import type { DossieCredito } from "./credito.ts";
 import { ErroPortal } from "./erro.ts";
+import { entradaMensalidades, parcelasMensais } from "./recorrencia.ts";
 
 export * from "./bancos.ts";
 export * from "./credito.ts";
 export * from "./emissao.ts";
 export { ErroPortal } from "./erro.ts";
 export * from "./inteligencia-credito.ts";
+export { entradaMensalidades } from "./recorrencia.ts";
 export * from "./tipos-bancarios.ts";
 
 import type { EscopoPortal } from "./tipos-bancarios.ts";
@@ -158,6 +181,8 @@ export type SessaoCliente = {
   sessaoId: string;
 };
 type Contrato = z.infer<typeof entradaContrato> & {
+  locacaoOrigem?: ContratoLocacao;
+  primeiraCompetencia?: string;
   id: string;
   empresa: string;
   criadoEm: string;
@@ -448,12 +473,326 @@ export class ServicoPortal {
       return c;
     });
   }
+  async publicarLocacao(e: EscopoPortal, origem: ContratoLocacao, entrada: z.input<typeof publicarLocacaoEntrada>) {
+    this.gravavel();
+    const d = publicarLocacaoEntrada.parse(entrada);
+    const {
+      id: _id,
+      revisao: _rev,
+      estado: _estado,
+      criadoPor: _autor,
+      criadoEm: _em,
+      atualizadoEm: _atualizado,
+      ...dados
+    } = origem;
+    const termos = dadosLocacao.parse(dados);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const cliente = await this.cliente(tx, e.empresa, d.clienteId);
+      if (
+        cliente.papel !== "locatario" ||
+        !cliente.pessoaId ||
+        !termos.partes.some((p) => p.papel === "locatario" && p.pessoaId === cliente.pessoaId)
+      )
+        throw new ErroPortal("O acesso do portal deve pertencer ao locatário do cadastro.");
+      if (!termos.inicio || !termos.fim || !termos.valorAluguelCentavos || !termos.diaVencimento || !termos.imovelId)
+        throw new ErroPortal("Complete imóvel, prazo, aluguel e vencimento.");
+      if (d.primeiraCompetencia < termos.inicio.slice(0, 7) || d.primeiraCompetencia > termos.fim.slice(0, 7))
+        throw new ErroPortal("Primeira competência fora da vigência.");
+      if (termos.taxaPrimeiraLocacaoCentavos === null)
+        throw new ErroPortal("Informe a taxa inicial, mesmo quando zero.");
+      simularRepasseLocacao(termos, {
+        recebidoCentavos: termos.valorAluguelCentavos,
+        despesasCentavos: 0,
+        primeiraLocacao: false,
+      });
+      const anteriores = await tx.listar<Contrato>("contrato", e.empresa);
+      const anterior = anteriores.find((c) => c.locacaoOrigem?.id === origem.id);
+      if (anterior) {
+        if (
+          !isDeepStrictEqual(anterior.locacaoOrigem, origem) ||
+          anterior.clienteId !== d.clienteId ||
+          anterior.texto !== d.texto ||
+          anterior.titulo !== d.titulo ||
+          anterior.primeiraCompetencia !== d.primeiraCompetencia
+        )
+          throw new ErroPortal(
+            "Origem já publicada com outra versão ou condições. Registre aditivo em fluxo próprio.",
+            409,
+          );
+        return anterior;
+      }
+      if (anteriores.some((c) => c.referencia === termos.referencia))
+        throw new ErroPortal("Referência de contrato já cadastrada.", 409);
+      const c: Contrato = {
+        ...d,
+        id: randomUUID(),
+        empresa: e.empresa,
+        criadoEm: this.agora().toISOString(),
+        revisao: 1,
+        referencia: termos.referencia,
+        inicio: termos.inicio,
+        fim: termos.fim,
+        locacaoOrigem: structuredClone(origem),
+      };
+      await tx.salvar("contrato", c.id, e.empresa, c);
+      await this.auditar(tx, e, "locacao.publicada", c.id);
+      return c;
+    });
+  }
+  async registrarDespesaLocacao(e: EscopoPortal, entrada: z.input<typeof despesaLocacaoEntrada>) {
+    this.gravavel();
+    const d = despesaLocacaoEntrada.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      await this.apuracaoLocacao(tx, e, d);
+      const chave = hash(`${e.empresa}:${d.id}`);
+      const anterior = await tx.obter<DespesaLocacao>("locacao.despesa", chave, e.empresa);
+      if (anterior) {
+        const {
+          autor: _autor,
+          em: _em,
+          revisao: _revisao,
+          situacao: _situacao,
+          decisao: _decisao,
+          ...original
+        } = anterior;
+        if (!isDeepStrictEqual(original, d))
+          throw new ErroPortal("Identificador da despesa já utilizado com outros dados.", 409);
+        return anterior;
+      }
+      const despesa: DespesaLocacao = {
+        ...d,
+        autor: e.ator,
+        em: this.agora().toISOString(),
+        revisao: 1,
+        situacao: "pendente",
+      };
+      await tx.salvar("locacao.despesa", chave, e.empresa, despesa);
+      await this.auditar(tx, e, "locacao.despesa.criada", d.id);
+      return despesa;
+    });
+  }
+  async decidirDespesaLocacao(e: EscopoPortal, entrada: z.input<typeof decisaoDespesaLocacao>) {
+    this.gravavel();
+    const d = decisaoDespesaLocacao.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const chave = hash(`${e.empresa}:${d.id}`);
+      const despesa = await tx.obter<DespesaLocacao>("locacao.despesa", chave, e.empresa);
+      if (!despesa) throw new ErroPortal("Despesa indisponível.", 404);
+      if (despesa.revisao !== d.revisao) throw new ErroPortal("Despesa alterada. Atualize antes de decidir.", 409);
+      if (despesa.situacao !== "pendente" && !(despesa.situacao === "aprovada" && d.acao === "cancelar"))
+        throw new ErroPortal("Despesa já decidida.", 409);
+      if ((d.acao === "aprovar" || despesa.situacao === "aprovada") && despesa.autor === e.ator)
+        throw new ErroPortal("Outro usuário deve conferir esta despesa.", 403);
+      const atualizado: DespesaLocacao = {
+        ...despesa,
+        revisao: d.revisao + 1,
+        situacao: d.acao === "aprovar" ? "aprovada" : d.acao === "rejeitar" ? "rejeitada" : "cancelada",
+        decisao: { ator: e.ator, motivo: d.motivo, em: this.agora().toISOString() },
+      };
+      await tx.salvar("locacao.despesa.versao", `${chave}:${despesa.revisao}`, e.empresa, despesa);
+      await tx.salvar("locacao.despesa", chave, e.empresa, atualizado);
+      await this.auditar(tx, e, `locacao.despesa.${d.acao}`, d.id);
+      return atualizado;
+    });
+  }
+  async reabrirLocacao(e: EscopoPortal, entrada: z.input<typeof reaberturaLocacaoEntrada>) {
+    this.gravavel();
+    const d = reaberturaLocacaoEntrada.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const a = await this.apuracaoLocacao(tx, e, d);
+      if (a.impressao !== d.impressaoEsperada)
+        throw new ErroPortal("A prévia mudou. Apure novamente antes de autorizar.", 409);
+      const f = await tx.obter<{ impressao: string; autor: string; revisao?: number }>(
+        "locacao.fechamento",
+        a.chave,
+        e.empresa,
+      );
+      if (!f || f.impressao !== d.impressaoAnterior) throw new ErroPortal("Fechamento alterado ou indisponível.", 409);
+      if (f.autor === e.ator) throw new ErroPortal("Outro usuário deve autorizar a reabertura.", 403);
+      if (!a.fechamentoDesatualizado) throw new ErroPortal("Fechamento não possui alterações para revisar.", 409);
+      const anterior = await tx.obter<ReaberturaLocacao>("locacao.reabertura", a.chave, e.empresa);
+      if (
+        anterior?.impressaoAnterior === f.impressao &&
+        anterior.revisaoAnterior === (f.revisao ?? 1) &&
+        anterior.impressaoNova === a.impressao
+      )
+        return anterior;
+      const r: ReaberturaLocacao = {
+        impressaoAnterior: f.impressao,
+        impressaoNova: a.impressao,
+        revisaoAnterior: f.revisao ?? 1,
+        autor: e.ator,
+        motivo: d.motivo,
+        em: this.agora().toISOString(),
+      };
+      await tx.salvar("locacao.reabertura", a.chave, e.empresa, r);
+      await this.auditar(tx, e, "locacao.fechamento.reabertura", a.chave);
+      return r;
+    });
+  }
+  async historicoFechamentoLocacao(e: EscopoPortal, entrada: z.input<typeof competenciaLocacaoEntrada>) {
+    const d = competenciaLocacaoEntrada.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const a = await this.apuracaoLocacao(tx, e, d);
+      type Versao = {
+        id: string;
+        contratoId: string;
+        competencia: string;
+        impressao: string;
+        revisao?: number;
+        autor: string;
+        em: string;
+      };
+      const anterior = await tx.obter<Versao>("locacao.fechamento", a.chave, e.empresa);
+      const versoes = (await tx.listar<Versao>("locacao.fechamento.versao", e.empresa)).filter((v) => v.id === a.chave);
+      if (anterior) versoes.push(anterior);
+      await this.auditar(tx, e, "locacao.fechamento.historico", a.chave);
+      return versoes
+        .map((v) => ({ revisao: v.revisao ?? 1, impressao: v.impressao, autor: v.autor, em: v.em }))
+        .sort((a, b) => b.revisao - a.revisao)
+        .slice(0, 50);
+    });
+  }
+  private async apuracaoLocacao(tx: TransacaoRegistros, e: EscopoPortal, d: z.infer<typeof competenciaLocacaoEntrada>) {
+    const contrato = await tx.obter<Contrato>("contrato", d.contratoId, e.empresa);
+    if (!contrato?.locacaoOrigem || !contrato.confirmacao)
+      throw new ErroPortal("Selecione locação vinculada e conferida.");
+    const cobrancas = (await tx.listar<Cobranca>("cobranca", e.empresa)).filter(
+      (c) => c.contratoId === contrato.id && c.chave === `locacao:${contrato.id}:${d.competencia}`,
+    );
+    if (cobrancas.length !== 1 || cobrancas[0]!.cancelada) throw new ErroPortal("Competência sem mensalidade válida.");
+    const cobranca = cobrancas[0]!;
+    const movimentos = (await tx.listar<Movimento>("movimento", e.empresa))
+      .filter((m) => m.cobrancaId === cobranca.id)
+      .sort((a, b) => a.id.localeCompare(b.id));
+    const recebidoCentavos = movimentos.reduce(
+      (s, m) => s + (m.tipo === "liquidacao" ? m.valorCentavos : -m.valorCentavos),
+      0,
+    );
+    const despesas = (await tx.listar<DespesaLocacao>("locacao.despesa", e.empresa))
+      .filter((x) => x.contratoId === contrato.id && x.competencia === d.competencia)
+      .sort((a, b) => a.id.localeCompare(b.id));
+    const soma = despesas
+      .filter((x) => x.situacao === "aprovada")
+      .reduce((total, x) => total + BigInt(x.valorCentavos), 0n);
+    const despesasCentavos = Number(soma);
+    const despesasPendentes = despesas.filter((x) => x.situacao === "pendente").length;
+    const impressao = hash(
+      JSON.stringify({
+        cobranca,
+        movimentos,
+        despesas,
+        origem: contrato.locacaoOrigem,
+        primeira: contrato.primeiraCompetencia,
+      }),
+    );
+    const chave = hash(`${e.empresa}:${contrato.id}:${d.competencia}`);
+    const anterior = await tx.obter<{ id: string; impressao: string; revisao?: number }>(
+      "locacao.fechamento",
+      chave,
+      e.empresa,
+    );
+    const reabertura = await tx.obter<ReaberturaLocacao>("locacao.reabertura", chave, e.empresa);
+    const reaberturaAutorizada =
+      !!anterior &&
+      reabertura?.impressaoAnterior === anterior.impressao &&
+      reabertura.revisaoAnterior === (anterior.revisao ?? 1) &&
+      reabertura.impressaoNova === impressao;
+    let resultado: Omit<ReturnType<typeof simularRepasseLocacao>, "modo" | "aviso"> | null = null;
+    let pendencia: string | null = null;
+    try {
+      if (soma > 1000000000000n) throw new ErroPortal("Total de despesas superior ao limite permitido.");
+      const {
+        modo: _modo,
+        aviso: _aviso,
+        ...valores
+      } = simularRepasseLocacao(contrato.locacaoOrigem, {
+        recebidoCentavos,
+        despesasCentavos,
+        primeiraLocacao: d.competencia === contrato.primeiraCompetencia,
+      });
+      resultado = valores;
+    } catch (erro) {
+      pendencia = erro instanceof Error ? erro.message : "Não foi possível calcular.";
+    }
+    return {
+      contratoId: contrato.id,
+      competencia: d.competencia,
+      origemRevisao: contrato.locacaoOrigem.revisao,
+      cobrancaId: cobranca.id,
+      valorCentavos: cobranca.valorCentavos,
+      recebidoCentavos,
+      movimentos: movimentos.map(({ id, valorCentavos, data, tipo, origem, referencia }) => ({
+        id,
+        valorCentavos,
+        data,
+        tipo,
+        origem,
+        referencia,
+      })),
+      impressao,
+      chave,
+      resultado,
+      pendencia,
+      despesas,
+      despesasPendentes,
+      reaberturaAutorizada,
+      fechamentoImpressao: anterior?.impressao ?? null,
+      fechamentoRevisao: anterior?.revisao ?? (anterior ? 1 : 0),
+      fechamentoId: reaberturaAutorizada ? null : (anterior?.id ?? null),
+      fechamentoDesatualizado: !!anterior && anterior.impressao !== impressao,
+    };
+  }
+  async apurarLocacao(e: EscopoPortal, entrada: z.input<typeof competenciaLocacaoEntrada>) {
+    const d = competenciaLocacaoEntrada.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const a = await this.apuracaoLocacao(tx, e, d);
+      await this.auditar(tx, e, "locacao.apuracao.consultada", d.contratoId);
+      return a;
+    });
+  }
+  async fecharLocacao(e: EscopoPortal, entrada: z.input<typeof fechamentoLocacaoEntrada>) {
+    this.gravavel();
+    const d = fechamentoLocacaoEntrada.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const a = await this.apuracaoLocacao(tx, e, d);
+      if (a.impressao !== d.impressaoEsperada)
+        throw new ErroPortal("A prévia mudou. Apure novamente antes de confirmar.", 409);
+      if (a.fechamentoDesatualizado && !a.reaberturaAutorizada)
+        throw new ErroPortal("Movimentos alterados após fechamento. Revisão e ajuste necessários.", 409);
+      if (a.despesasPendentes) throw new ErroPortal("Há despesas pendentes de decisão.");
+      if (!a.resultado || a.recebidoCentavos !== a.valorCentavos || !a.movimentos.length)
+        throw new ErroPortal("Liquidação integral e deduções válidas são necessárias para fechar.");
+      const r = {
+        id: a.chave,
+        impressao: a.impressao,
+        contratoId: d.contratoId,
+        competencia: d.competencia,
+        origemRevisao: a.origemRevisao,
+        movimentos: a.movimentos,
+        resultado: a.resultado,
+        despesas: a.despesas,
+        revisao: a.fechamentoRevisao + 1,
+        situacao: "aguarda_fiscal_e_autorizacao" as const,
+        autor: e.ator,
+        em: this.agora().toISOString(),
+      };
+      const anterior = await tx.obter<typeof r>("locacao.fechamento", a.chave, e.empresa);
+      if (anterior && !a.reaberturaAutorizada) return anterior;
+      if (anterior)
+        await tx.salvar("locacao.fechamento.versao", `${a.chave}:${anterior.revisao ?? 1}`, e.empresa, anterior);
+      await tx.salvar("locacao.fechamento", a.chave, e.empresa, r);
+      await this.auditar(tx, e, "locacao.fechamento.registrado", r.id);
+      return r;
+    });
+  }
   async editarContrato(e: EscopoPortal, id: string, entrada: z.input<typeof entradaEdicaoContrato>) {
     this.gravavel();
     const d = entradaEdicaoContrato.parse(entrada);
     return this.repositorio.transacao(e.tenant, async (tx) => {
       const c = await tx.obter<Contrato>("contrato", id, e.empresa);
       if (!c || c.empresa !== e.empresa) throw new ErroPortal("Contrato não disponível.", 404);
+      if (c.locacaoOrigem) throw new ErroPortal("Cópia locatícia imutável. Registre aditivo em fluxo próprio.", 409);
       if (c.confirmacao)
         throw new ErroPortal("Contrato conferido não pode ser sobrescrito. Registre um novo contrato ou aditivo.", 409);
       if ((c.revisao ?? 1) !== d.revisao)
@@ -615,6 +954,87 @@ export class ServicoPortal {
       if (!doc || doc.arquivado || doc.empresa !== s.empresa || doc.clienteId !== s.clienteId)
         throw new ErroPortal("Documento não disponível.", 404);
       return doc;
+    });
+  }
+  private async prepararMensalidades(tx: TransacaoRegistros, e: EscopoPortal, d: z.infer<typeof entradaMensalidades>) {
+    const contrato = await tx.obter<Contrato>("contrato", d.contratoId, e.empresa);
+    if (!contrato || contrato.empresa !== e.empresa) throw new ErroPortal("Contrato não disponível.", 404);
+    if ((contrato.revisao ?? 1) !== d.revisaoContrato)
+      throw new ErroPortal("O contrato mudou. Atualize a lista e confira novamente.", 409);
+    if (!contrato.confirmacao) throw new ErroPortal("Confira o contrato antes de gerar mensalidades.");
+    const cliente = await this.cliente(tx, e.empresa, contrato.clienteId);
+    if (cliente.papel !== "locatario") throw new ErroPortal("Selecione contrato de locatário.");
+    if (
+      contrato.locacaoOrigem &&
+      (d.valorCentavos !== contrato.locacaoOrigem.valorAluguelCentavos ||
+        d.diaVencimento !== contrato.locacaoOrigem.diaVencimento)
+    )
+      throw new ErroPortal("Valor e vencimento devem coincidir com os termos da locação publicada.");
+    if (contrato.primeiraCompetencia && d.competenciaInicial < contrato.primeiraCompetencia)
+      throw new ErroPortal("Competência anterior à primeira competência contratada.");
+    const parcelas = parcelasMensais(d);
+    if (parcelas.some((p) => p.vencimento < contrato.inicio || (contrato.fim && p.vencimento > contrato.fim)))
+      throw new ErroPortal(
+        "Os vencimentos devem estar dentro do período do contrato. Confira valores e proporcionalidade manualmente.",
+      );
+    const existentes = new Map((await tx.listar<Cobranca>("cobranca", e.empresa)).map((c) => [c.chave, c]));
+    const itens = parcelas.map((p) => {
+      const dados = {
+        clienteId: contrato.clienteId,
+        contratoId: contrato.id,
+        descricao: `Aluguel · ${p.competencia}`,
+        valorCentavos: p.valorCentavos,
+        vencimento: p.vencimento,
+        natureza: "receber" as const,
+        classificacao: "terceiros" as const,
+        chave: p.chave,
+      };
+      const anterior = existentes.get(p.chave);
+      if (
+        anterior &&
+        (anterior.cancelada || Object.entries(dados).some(([k, v]) => anterior[k as keyof Cobranca] !== v))
+      )
+        throw new ErroPortal(
+          `Competência ${p.competencia} já registrada com divergência ou cancelada. Confira a cobrança existente.`,
+          409,
+        );
+      return { parcela: p, dados, anterior };
+    });
+    return itens;
+  }
+  async preverMensalidades(e: EscopoPortal, entrada: z.input<typeof entradaMensalidades>) {
+    const d = entradaMensalidades.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const itens = await this.prepararMensalidades(tx, e, d);
+      return {
+        parcelas: itens.map((i) => ({ ...i.parcela, existente: !!i.anterior })),
+        totalCentavos: d.quantidade * d.valorCentavos,
+      };
+    });
+  }
+  async gerarMensalidades(e: EscopoPortal, entrada: z.input<typeof entradaMensalidades>) {
+    this.gravavel();
+    const d = entradaMensalidades.parse(entrada);
+    return this.repositorio.transacao(e.tenant, async (tx) => {
+      const itens = await this.prepararMensalidades(tx, e, d);
+      const cobrancas: Cobranca[] = [];
+      for (const item of itens) {
+        if (item.anterior) {
+          cobrancas.push(item.anterior);
+          continue;
+        }
+        const c: Cobranca = {
+          ...item.dados,
+          id: randomUUID(),
+          empresa: e.empresa,
+          criadoEm: this.agora().toISOString(),
+          cancelada: false,
+        };
+        await tx.salvar("cobranca", c.id, e.empresa, c);
+        await this.auditar(tx, e, "locacao.mensalidade.criada", c.id);
+        cobrancas.push(c);
+      }
+      return cobrancas;
     });
   }
   async cobrar(e: EscopoPortal, entrada: z.input<typeof entradaCobranca>) {
@@ -944,7 +1364,13 @@ export class ServicoPortal {
   async painel(s: SessaoCliente) {
     return this.repositorio.transacao(s.tenant, async (tx) => {
       const c = await this.sessao(tx, s);
-      return { cliente: publico(c), persistente: this.persistente, ...(await this.dados(tx, s.empresa, s.clienteId)) };
+      const dados = await this.dados(tx, s.empresa, s.clienteId);
+      return {
+        cliente: publico(c),
+        persistente: this.persistente,
+        ...dados,
+        contratos: dados.contratos.map(({ locacaoOrigem: _origem, ...contrato }) => contrato),
+      };
     });
   }
   async resumo(e: EscopoPortal) {
@@ -971,4 +1397,6 @@ export type ResumoPortal = Awaited<ReturnType<ServicoPortal["resumo"]>>;
 
 export * from "./comparacao-instituicoes.ts";
 export * from "./emprestimos.ts";
+export * from "./locacao-cadastro.ts";
+export * from "./locacao-postgres.ts";
 export * from "./mercado-pago.ts";

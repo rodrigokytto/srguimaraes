@@ -19,8 +19,11 @@ import {
   ConexoesBancarias,
   comandoCredito,
   compararInstituicoes,
+  competenciaLocacaoEntrada,
+  decisaoDespesaLocacao,
   decisaoPagamento,
   decisaoProposta,
+  despesaLocacaoEntrada,
   EmissoesCobranca,
   ErroPortal,
   type EscopoPortal,
@@ -38,14 +41,17 @@ import {
   entradaEdicaoContrato,
   entradaEmprestimo,
   entradaManutencaoDocumento,
+  entradaMensalidades,
   entradaPagamento,
   entradaProposta,
+  fechamentoLocacaoEntrada,
   instituicoes,
   MercadoPagoConsulta,
   MesaCredito,
   planoDossie,
   premissasCredito,
   premissasEmprestimo,
+  reaberturaLocacaoEntrada,
   type ServicoPortal,
   type SessaoCliente,
 } from "@plataforma/mod-portal";
@@ -667,6 +673,30 @@ export async function registrarPortal(
           req,
         ),
       ),
+    );
+    rotas.post("/api/gestao-portal/locacao/despesas", async (req) =>
+      portal.registrarDespesaLocacao(await escopo(req, true), corpo(despesaLocacaoEntrada, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/despesas/decidir", async (req) =>
+      portal.decidirDespesaLocacao(await escopo(req, true), corpo(decisaoDespesaLocacao, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/reabrir", async (req) =>
+      portal.reabrirLocacao(await escopo(req, true), corpo(reaberturaLocacaoEntrada, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/historico", async (req) =>
+      portal.historicoFechamentoLocacao(await escopo(req, true), corpo(competenciaLocacaoEntrada, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/apurar", async (req) =>
+      portal.apurarLocacao(await escopo(req, true), corpo(competenciaLocacaoEntrada, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/fechar", async (req) =>
+      portal.fecharLocacao(await escopo(req, true), corpo(fechamentoLocacaoEntrada, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/previa", async (req) =>
+      portal.preverMensalidades(await escopo(req, true), corpo(entradaMensalidades, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/gerar", async (req) =>
+      portal.gerarMensalidades(await escopo(req, true), corpo(entradaMensalidades, req)),
     );
     rotas.post("/api/gestao-portal/cobrancas", async (req) =>
       portal.cobrar(await escopo(req, true), corpo(entradaCobranca, req)),

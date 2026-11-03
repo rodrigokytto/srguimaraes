@@ -14,5 +14,13 @@ export default defineConfig({
   projects: [
     { name: "prd-desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "prd-celular", use: { ...devices["Pixel 7"] } },
+    ...(process.env.E2E_PRD_FORMATOS === "completos"
+      ? [
+          { name: "prd-android-tablet", use: { ...devices["Galaxy Tab S9"], browserName: "chromium" as const } },
+          { name: "prd-ipad-retrato", use: { ...devices["iPad Pro 11"], browserName: "webkit" as const } },
+          { name: "prd-ipad-paisagem", use: { ...devices["iPad Pro 11 landscape"], browserName: "webkit" as const } },
+          { name: "prd-iphone", use: { ...devices["iPhone 13"], browserName: "webkit" as const } },
+        ]
+      : []),
   ],
 });

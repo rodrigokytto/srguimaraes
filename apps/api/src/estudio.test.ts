@@ -170,6 +170,33 @@ describe("estúdio — isolamento, versões e montagem", () => {
     ]);
     expect(violacoesFidelidade({ ...base, cenas: [cena("Piscina")], confirmados: ["Piscina"] })).toEqual([]);
   });
+  it("fidelidade distingue proibição no prompt de característica anunciada", () => {
+    const base = projetoSchema.parse({
+      ...inicial,
+      cenas: [
+        {
+          id: randomUUID(),
+          ativoId: randomUUID(),
+          legenda: "Projeto",
+          movimento: "fixo",
+          prompt: "Não invente piscina, interiores ou áreas ausentes na referência.",
+        },
+      ],
+    });
+    expect(violacoesFidelidade(base)).toEqual([]);
+    expect(
+      violacoesFidelidade({
+        ...base,
+        cenas: [{ ...base.cenas[0]!, prompt: "Não invente piscina. Adicione cozinha e piscina de luxo." }],
+      }),
+    ).toEqual(['"piscina" em prompt da cena 1', '"cozinha" em prompt da cena 1']);
+    expect(
+      violacoesFidelidade({
+        ...base,
+        cenas: [{ ...base.cenas[0]!, legenda: "Piscina", prompt: "Não invente piscina." }],
+      }),
+    ).toEqual(['"piscina" em legenda da cena 1']);
+  });
   it("exige sessão, permissão, tenant e marcador de escrita", async () => {
     const { req, headers } = await montar();
     for (const [token, status] of [

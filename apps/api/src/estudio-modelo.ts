@@ -132,7 +132,13 @@ export function violacoesFidelidade(
   ];
   const v: string[] = [];
   for (const [onde, texto] of campos) {
-    const t = normalizar(texto);
+    let t = normalizar(texto);
+    if (onde.startsWith("prompt da cena ")) {
+      // A proibição explícita de gerar um elemento não é uma afirmação de que ele existe.
+      // Remove apenas o termo imediatamente após o verbo; outras alegações continuam conferidas.
+      for (const termo of TERMOS_COM_CONFIRMACAO)
+        t = t.replace(new RegExp(`\\bnao (?:invente|crie|adicione|inclua) (?:uma? )?${termo}\\b`, "g"), " ");
+    }
     for (const termo of TERMOS_COM_CONFIRMACAO)
       if (new RegExp(`\\b${termo}`).test(t) && !ok.includes(termo)) v.push(`"${termo}" em ${onde}`);
   }

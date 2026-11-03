@@ -36,6 +36,10 @@ test.beforeEach(async ({ page, request, baseURL }) => {
   await page.goto("/plataforma/estudio-videos");
   await expect(page.getByRole("heading", { name: "Seu projeto, em movimento." })).toBeVisible();
 });
+test.afterEach(async ({ page }) => {
+  // Consultas simuladas precisam terminar antes de fechar o contexto do teste.
+  await page.unrouteAll({ behavior: "wait" });
+});
 test("criação, cocriação, áudio, exportação real e proteção do resultado", async ({ page, request }, info) => {
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));

@@ -689,9 +689,15 @@ importers:
       '@plataforma/db':
         specifier: workspace:*
         version: link:../db
+      '@plataforma/mod-imobiliaria':
+        specifier: workspace:*
+        version: link:../mod-imobiliaria
       '@plataforma/modulo-sdk':
         specifier: workspace:*
         version: link:../modulo-sdk
+      drizzle-orm:
+        specifier: 0.45.2
+        version: 0.45.2(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
       zod:
         specifier: ^4.1.0
         version: 4.6.7
@@ -702,9 +708,6 @@ importers:
       '@testcontainers/postgresql':
         specifier: ^12.2.1
         version: 12.2.1
-      drizzle-orm:
-        specifier: 0.45.2
-        version: 0.45.2(@electric-sql/pglite@0.3.16)(@types/pg@8.23.1)(pg@8.23.1)
 
   packages/modulo-sdk:
     dependencies:
