@@ -32,3 +32,12 @@ Dependências: US1 antes de US2; US3 pode ser pesquisada em paralelo; US4 depend
 - [x] T019 [US2] Expor simulação com revisão e auditoria em packages/mod-portal/src/locacao-cadastro.ts.
 - [x] T020 [US2] Tela acessível de conferência em apps/site-imobiliaria/src/portal/SimulacaoRepasse.tsx; não chamar resultado de pagamento.
 - [x] T021 [US2] Testar jornada e validar base atual; entregar PR separado do111.
+
+## Operação integrada
+- [x] T022 [US1] Testar publicação idempotente/vínculo/versão e cobrança em packages/mod-portal/src/locacao-operacao.test.ts.
+- [x] T023 [US1] Publicar cópia imutável da origem no serviço portal e rota protegida do cadastro.
+- [x] T024 [US2] Apurar movimentos existentes, fechar competência e detectar alteração posterior sem apagar histórico.
+- [x] T025 [US2] Interface para publicação e fechamento, com dados reais do portal e avisos de escopo.
+- [x] T026 [US2] Validar banco, concorrência, permissões, navegador e regressões antes da publicação coordenada.
+
+T026 refere-se à validação local desta parcela; revisão remota e publicação continuam pendentes. O escopo integral do anexo permanece aberto conforme auditoria-anexo-20261103.md.

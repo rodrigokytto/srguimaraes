@@ -10,6 +10,7 @@ import { AcoesDocumento, EditarCliente, EditarContrato, HistoricoContrato } from
 import SaudeLocacao from "./SaudeLocacao";
 import "./portal.css";
 
+const FechamentoLocacao = lazy(() => import("./FechamentoLocacao"));
 const CadastroLocacao = lazy(() => import("./CadastroLocacao"));
 const CobrancasMensais = lazy(() => import("./CobrancasMensais"));
 const FechamentosPortal = lazy(() => import("./FechamentosPortal"));
@@ -361,7 +362,7 @@ export default function GestaoPortal() {
           {aba === "contratos" && (
             <section className="portal-duas-colunas">
               <Suspense fallback={<p>Carregando cadastro locatício…</p>}>
-                {podeGerenciar && <CadastroLocacao />}
+                {podeGerenciar && <CadastroLocacao resumo={r} atualizar={carregar} />}
               </Suspense>
               <div className="portal-card">
                 <h2>Disponibilizar contrato</h2>
@@ -520,6 +521,7 @@ export default function GestaoPortal() {
               <SaudeLocacao resumo={r} />
               <Suspense fallback={<p>Carregando mensalidades…</p>}>
                 <CobrancasMensais resumo={r} atualizar={carregar} />
+                <FechamentoLocacao resumo={r} />
               </Suspense>
               <div className="portal-card">
                 <h2>Publicar cobrança ou repasse</h2>

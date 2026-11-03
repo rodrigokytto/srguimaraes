@@ -1301,6 +1301,7 @@ export const microsoftIA = criarMicrosoftIA({
 const cadastroLocacao = new CadastroLocacao(
   bancoGrupo ? new LocacoesPostgres(bancoGrupo) : new LocacoesMemoria(),
   {
+    publicar: (e, c, d) => portal.publicarLocacao(e, c, d),
     pessoa: async (t, e, p) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
     imovel: async (t, e, i) => (await imobiliaria.repositorio.obterImovel(t, i))?.empresaId === e,
   },

@@ -88,7 +88,7 @@ export class LocacoesMemoria implements RepositorioLocacao {
     );
   }
 }
-function pendencias(d: DadosLocacao) {
+function pendencias(d: DadosLocacao, incluirBanco = true) {
   const p: string[] = [];
   if (!d.imovelId) p.push("Selecionar imóvel da empresa.");
   if (!d.inicio || !d.fim) p.push("Informar início e término do contrato.");
@@ -107,7 +107,7 @@ function pendencias(d: DadosLocacao) {
   )
     p.push("Rateio dos locadores deve totalizar 100%.");
   if (!d.taxaAdmTipo || d.taxaAdmValor === null) p.push("Conferir taxa de administração.");
-  p.push("Conta de repasse e integração bancária ainda não habilitadas nesta etapa.");
+  if (incluirBanco) p.push("Conta de repasse e integração bancária ainda não habilitadas nesta etapa.");
   return p;
 }
 export const salvarLocacao = z
@@ -116,6 +116,11 @@ export const salvarLocacao = z
 type Fonte = {
   pessoa: (t: string, e: string, id: string) => Promise<boolean>;
   imovel: (t: string, e: string, id: string) => Promise<boolean>;
+  publicar?: (
+    e: EscopoPortal,
+    c: ContratoLocacao,
+    d: { clienteId: string; titulo: string; texto: string; primeiraCompetencia: string },
+  ) => Promise<{ id: string; referencia: string }>;
 };
 export class CadastroLocacao {
   private repo: RepositorioLocacao;
@@ -158,6 +163,29 @@ export class CadastroLocacao {
       const h = await tx.historico(id);
       await tx.auditar(this.evento(e, "historico", id));
       return h.sort((a, b) => b.em.localeCompare(a.em)).slice(0, 50);
+    });
+  }
+  async publicar(
+    e: EscopoPortal,
+    id: string,
+    revisao: number,
+    d: { clienteId: string; titulo: string; texto: string; primeiraCompetencia: string },
+  ) {
+    if (!this.fonte.publicar) throw Error("Publicação indisponível.");
+    const publicar = this.fonte.publicar;
+    return this.repo.transacao(e, async (tx) => {
+      const c = await tx.obter(id);
+      if (!c || c.revisao !== revisao) throw Error("Cadastro indisponível ou alterado. Atualize antes de publicar.");
+      if (c.imovelId && !(await this.fonte.imovel(e.tenant, e.empresa, c.imovelId)))
+        throw Error("Imóvel não disponível nesta empresa.");
+      for (const p of c.partes)
+        if (!(await this.fonte.pessoa(e.tenant, e.empresa, p.pessoaId)))
+          throw Error("Pessoa não vinculada a esta empresa.");
+      const faltas = pendencias(c, false);
+      if (faltas.length) throw Error(faltas.join(" "));
+      const r = await publicar(e, c, d);
+      await tx.auditar(this.evento(e, "publicar_portal", id, c, null));
+      return { id: r.id, referencia: r.referencia };
     });
   }
   async simularRepasse(e: EscopoPortal, id: string, revisao: number, entrada: z.input<typeof entradaSimulacaoRepasse>) {
@@ -217,6 +245,24 @@ export function criarRouterLocacao(s: CadastroLocacao, resolver: (t: string, sit
     historico: base
       .input(z.object({ site, id: z.string().uuid() }).strict())
       .query(async ({ ctx, input }) => s.historico(await escopo(ctx.tenantId, ctx.usuarioId, input.site), input.id)),
+    publicar: base
+      .input(
+        z
+          .object({
+            site,
+            id: z.string().uuid(),
+            revisao: z.number().int().positive(),
+            clienteId: z.string().uuid(),
+            titulo: z.string().trim().min(2).max(200),
+            texto: z.string().trim().min(10).max(100000),
+            primeiraCompetencia: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const { site, id, revisao, ...d } = input;
+        return s.publicar(await escopo(ctx.tenantId, ctx.usuarioId, site), id, revisao, d);
+      }),
     simularRepasse: base
       .input(
         z

@@ -19,6 +19,7 @@ import {
   ConexoesBancarias,
   comandoCredito,
   compararInstituicoes,
+  competenciaLocacaoEntrada,
   decisaoPagamento,
   decisaoProposta,
   EmissoesCobranca,
@@ -668,6 +669,12 @@ export async function registrarPortal(
           req,
         ),
       ),
+    );
+    rotas.post("/api/gestao-portal/locacao/apurar", async (req) =>
+      portal.apurarLocacao(await escopo(req, true), corpo(competenciaLocacaoEntrada, req)),
+    );
+    rotas.post("/api/gestao-portal/locacao/fechar", async (req) =>
+      portal.fecharLocacao(await escopo(req, true), corpo(competenciaLocacaoEntrada, req)),
     );
     rotas.post("/api/gestao-portal/locacao/previa", async (req) =>
       portal.preverMensalidades(await escopo(req, true), corpo(entradaMensalidades, req)),

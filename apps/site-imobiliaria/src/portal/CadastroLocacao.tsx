@@ -4,7 +4,9 @@ import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
+import type { ResumoPortal } from "./api";
 import { centavos } from "./api";
+import PublicarLocacao from "./PublicarLocacao";
 import SimulacaoRepasse from "./SimulacaoRepasse";
 
 type Registro = NonNullable<Awaited<ReturnType<typeof api.portal.locacao.obter.query>>>;
@@ -18,7 +20,13 @@ const resolverImovel = async (id: string) => {
   const r = await api.imobiliaria.admin.imoveis.obter.query({ site: SITE, id });
   return { valor: r.imovel.id, rotulo: `${r.imovel.codigo} · ${r.imovel.titulo}` };
 };
-export default function CadastroLocacao() {
+export default function CadastroLocacao({
+  resumo,
+  atualizar,
+}: {
+  resumo: ResumoPortal;
+  atualizar: () => Promise<void>;
+}) {
   const lista = useCarregar(() => api.portal.locacao.listar.query({ site: SITE }), []);
   const [atual, setAtual] = useState<Registro | null>(null),
     [novo, setNovo] = useState(false);
@@ -87,6 +95,7 @@ export default function CadastroLocacao() {
       {atual && (
         <>
           <SimulacaoRepasse key={atual.revisao} id={atual.id} revisao={atual.revisao} />
+          <PublicarLocacao key={`publicar:${atual.revisao}`} cadastro={atual} resumo={resumo} atualizar={atualizar} />
           <button
             type="button"
             className="portal-botao secundario"
