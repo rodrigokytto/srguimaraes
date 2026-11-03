@@ -467,6 +467,7 @@ export async function registrarEstudio(
         d = z.object({ revisao: z.number().int(), simularConstrucao: z.boolean().default(false) }).parse(req.body);
       if (!config.producaoGpu) throw new ErroEstudio(503, "Produção GPU ainda indisponível.");
       if (ctx.p.revisao !== d.revisao) throw new ErroEstudio(409, "Salve e reabra a edição atual.");
+      exigirFidelidade(ctx.p);
       return config.producaoGpu.iniciar(
         ctx.s.tenantId,
         ctx.alvo,
@@ -486,6 +487,7 @@ export async function registrarEstudio(
       armazem();
       if (!ctx.p.cenas.length) throw new ErroEstudio(400, "Importe ao menos uma imagem ou vídeo.");
       if (ctx.p.trilha === "arquivo" && !ctx.p.musicaId) throw new ErroEstudio(400, "Selecione a trilha de áudio.");
+      exigirFidelidade(ctx.p);
       const renderId = randomUUID();
       await config.registros.transacao(ctx.s.tenantId, async (tx) => {
         const p = await tx.obter<Projeto>(tipoRegistro, ctx.p.id, ctx.alvo.empresaId);
