@@ -163,6 +163,9 @@ export default function FichaCaptacaoImpressao({
                 ? "VISÃO COMPLETA · inclui campos a confirmar"
                 : "VISÃO ESSENCIAL · informações preenchidas e pendências resumidas"}
             </p>
+            <p className="fci-aviso-impressao">
+              <strong>{f.empresa} · USO INTERNO.</strong> {f.aviso}
+            </p>
             <div className="fci-secoes">
               {f.secoes.map((s, i) => {
                 const campos = completa ? s.campos : s.campos.filter((c) => !ausente(c.valor));
