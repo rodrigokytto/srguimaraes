@@ -246,7 +246,8 @@ export function sinaisConstrutora(d: Construtora): FonteNegocios[] {
       cidade: p.cidade,
       referencia: `Dossiê ${p.id}`,
       url,
-      observadoEm: new Date(`${p.referencia}T12:00:00Z`).toISOString(),
+      // A referência tem só o dia: início do dia em MT, sem inventar uma hora futura na madrugada.
+      observadoEm: new Date(`${p.referencia}T00:00:00-04:00`).toISOString(),
       versao: hash([p.revisao, p.etapa, p.referencia]),
       natureza: "referencia_privada",
       pendencias: ["Conferir documentos e interesse atual do responsável pelo projeto."],
