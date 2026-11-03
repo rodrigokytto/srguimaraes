@@ -6,7 +6,7 @@ Branch codex/locacao-integrada-20261102; base DD3; 02/11/2026.
 Reutilizar portal e contratos, acrescentando prévia e geração transacional de competências mensais. Depois conectar prestação de contas, assinaturas, garantias, parceiros e DIMOB. Nenhuma geração de cobrança aciona banco.
 
 ## Contexto técnico
-TypeScript, Zod, Fastify, React e repositório PostgreSQL existentes. Sem dependências ou tabelas novas. Valores em centavos; até 24 competências por lote. Testes Vitest, HTTP e Playwright. Aplicação web responsiva.
+TypeScript, Zod, Fastify, React e repositório PostgreSQL existentes. A etapa de cadastro acrescentou as tabelas de contratos, partes e eventos pela migration aditiva0002; ela não altera cobranças/contratos legados. Pesquisa e despesas reutilizam essa estrutura, sem dependências ou tabelas adicionais. Valores em centavos; até 24 competências por lote. Testes Vitest, HTTP e Playwright. Aplicação web responsiva.
 
 ## Constituição
 Isolamento tenant/empresa em transação; rotas com portal.gerenciar e proteção de origem existentes. Sem PII em fixtures/logs. Testes antes de código. Preservar guards de autenticação e arquivamento. Sem violações arquiteturais identificadas; revisão após design mantém os mesmos limites.

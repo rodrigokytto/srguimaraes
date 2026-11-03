@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
+// O ensaio segura uma requisição real; service worker pode contornar page.route.
+// A jornada PWA tem suíte própria e continua com service worker habilitado.
+test.use({ serviceWorkers: "block" });
+
 test("locação integra cadastro publicado, recebimento e fechamento com estorno", async ({
   page,
   request,
@@ -136,12 +140,15 @@ test("locação integra cadastro publicado, recebimento e fechamento com estorno
   const espera = new Promise<void>((resolve) => {
     liberar = resolve;
   });
+  let interceptadas = 0;
   await page.route("**/api/gestao-portal/locacao/despesas?*", async (route) => {
+    interceptadas++;
     await espera;
     await route.continue();
   });
   await despesas.getByRole("button", { name: "Registrar despesa pendente" }).click();
   try {
+    await expect.poll(() => interceptadas).toBe(1);
     await expect(f.getByRole("combobox", { name: "Contrato vinculado" })).toBeDisabled();
   } finally {
     liberar();

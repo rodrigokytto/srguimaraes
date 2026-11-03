@@ -57,6 +57,8 @@ try {
     filter: (arquivo) => !arquivo.includes("/standard-fonts/") || !/ \d+\./.test(basename(arquivo)),
   });
   cpSync(join(raiz, "packages/mod-imobiliaria/dados"), join(imagem, "dados"), { recursive: true });
+  // Cada ensaio serve a própria cópia: recompilações não removem os arquivos da sessão em execução.
+  cpSync(join(raiz, "apps/site-imobiliaria/dist"), join(imagem, "site"), { recursive: true });
   // Imita a estrutura de migrations da imagem final sem mudar os arquivos do projeto.
   for (const modulo of [
     "core",
@@ -239,7 +241,7 @@ try {
         SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
         PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
         PORT: String(portaHttp),
-        SITE_DIR: join(raiz, "apps/site-imobiliaria/dist"),
+        SITE_DIR: join(imagem, "site"),
         IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
         MODULOS_HABILITADOS:
           "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,leiloes",

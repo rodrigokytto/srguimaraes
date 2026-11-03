@@ -557,6 +557,130 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     expect((await servico.pesquisar({ ...e, tenant: outroTenant }, {})).total).toBe(0);
     expect((await servico.pesquisar({ ...e, empresa: faker.string.uuid() }, {})).total).toBe(0);
   });
+  it("despesa e fechamento persistem com concorrência e prévia exata entre duas conexões", async () => {
+    const e = { tenant, empresa: faker.string.uuid(), ator: "operador-ficticio" };
+    const a = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);
+    const b = new ServicoPortal(new RegistrosPostgres(outra.banco, "portal"), true);
+    const pessoaId = faker.string.uuid();
+    const { cliente } = await a.convidar(e, {
+      nome: "Locatário fictício PG",
+      login: "locacao-concorrente-pg",
+      papel: "locatario",
+      pessoaId,
+    });
+    const cadastro = new CadastroLocacao(
+      new LocacoesPostgres(app.banco),
+      {
+        pessoa: async () => true,
+        imovel: async () => true,
+        publicar: (e, c, d) => a.publicarLocacao(e, c, d),
+      },
+      true,
+    );
+    const r = await cadastro.salvar(e, {
+      id: faker.string.uuid(),
+      revisao: 0,
+      dados: {
+        referencia: "DESPESA-PG-FICTICIA",
+        imovelId: faker.string.uuid(),
+        inicio: "2026-01-01",
+        fim: "2027-12-31",
+        valorAluguelCentavos: 10000,
+        diaVencimento: 10,
+        indice: "FIXO",
+        mesReajuste: 1,
+        garantiaTipo: "sem_garantia",
+        taxaAdmTipo: "percentual",
+        taxaAdmValor: 1000,
+        taxaPrimeiraLocacaoCentavos: 0,
+        partes: [
+          { pessoaId, papel: "locatario" },
+          { pessoaId: faker.string.uuid(), papel: "locador", percentualRepasse: 10000 },
+        ],
+      },
+    });
+    const contrato = await cadastro.publicar(e, r.id, 1, {
+      clienteId: cliente.id,
+      titulo: "Locação fictícia PG",
+      texto: "Condições fictícias conferidas pela equipe.",
+      primeiraCompetencia: "2026-02",
+    });
+    await a.confirmarContrato(e, contrato.id, {
+      revisao: 1,
+      data: "2026-01-01",
+      evidencia: "Conferência fictícia PostgreSQL.",
+    });
+    const [cobranca] = await a.gerarMensalidades(e, {
+      contratoId: contrato.id,
+      revisaoContrato: 1,
+      competenciaInicial: "2026-02",
+      quantidade: 1,
+      diaVencimento: 10,
+      valorCentavos: 10000,
+    });
+    await a.conciliar(e, cobranca!.id, {
+      referencia: "recebimento-ficticio-despesa",
+      tipo: "liquidacao",
+      data: "2026-02-10",
+      valorCentavos: 10000,
+      evidencia: "Comprovante fictício PostgreSQL.",
+    });
+    const alvo = { contratoId: contrato.id, competencia: "2026-02" };
+    const previa = await a.apurarLocacao(e, alvo);
+    const despesa = await a.registrarDespesaLocacao(e, {
+      ...alvo,
+      id: faker.string.uuid(),
+      descricao: "Reparo fictício PG",
+      valorCentavos: 1000,
+      evidencia: "Documento fictício de autorização.",
+    });
+    await expect(b.fecharLocacao(e, { ...alvo, impressaoEsperada: previa.impressao })).rejects.toMatchObject({
+      status: 409,
+    });
+    const decisoes = await Promise.allSettled([
+      a.decidirDespesaLocacao(
+        { ...e, ator: "revisor-ficticio-a" },
+        { id: despesa.id, revisao: 1, acao: "aprovar", motivo: "Conferência fictícia pela segunda pessoa." },
+      ),
+      b.decidirDespesaLocacao(
+        { ...e, ator: "revisor-ficticio-b" },
+        { id: despesa.id, revisao: 1, acao: "aprovar", motivo: "Conferência fictícia concorrente." },
+      ),
+    ]);
+    expect(decisoes.filter((d) => d.status === "fulfilled")).toHaveLength(1);
+    expect(decisoes.find((d) => d.status === "rejected")).toMatchObject({ reason: { status: 409 } });
+    const atual = await b.apurarLocacao(e, alvo);
+    expect(atual.resultado?.liquidoCentavos).toBe(8000);
+    expect(atual.despesas[0]!.revisao).toBe(2);
+    const [f1, f2] = await Promise.all([
+      a.fecharLocacao(e, { ...alvo, impressaoEsperada: atual.impressao }),
+      b.fecharLocacao(e, { ...alvo, impressaoEsperada: atual.impressao }),
+    ]);
+    expect(f1).toEqual(f2);
+    expect(f1.revisao).toBe(1);
+    await b.decidirDespesaLocacao(
+      { ...e, ator: "revisor-ficticio-a" },
+      { id: despesa.id, revisao: 2, acao: "cancelar", motivo: "Cancelamento fictício após conferência." },
+    );
+    const alterada = await b.apurarLocacao(e, alvo);
+    expect(alterada.fechamentoDesatualizado).toBe(true);
+    await expect(a.fecharLocacao(e, { ...alvo, impressaoEsperada: alterada.impressao })).rejects.toMatchObject({
+      status: 409,
+    });
+    await b.reabrirLocacao(
+      { ...e, ator: "revisor-ficticio-b" },
+      {
+        ...alvo,
+        impressaoEsperada: alterada.impressao,
+        impressaoAnterior: f1.impressao,
+        motivo: "Revisão fictícia do cancelamento da despesa.",
+      },
+    );
+    const f3 = await a.fecharLocacao(e, { ...alvo, impressaoEsperada: alterada.impressao });
+    expect(f3.resultado.liquidoCentavos).toBe(9000);
+    expect((await b.historicoFechamentoLocacao(e, alvo)).map((f) => f.revisao)).toEqual([2, 1]);
+    await expect(b.apurarLocacao({ ...e, empresa: faker.string.uuid() }, alvo)).rejects.toThrow();
+  });
   it("mensalidades persistem uma vez em duas conexões sem lote parcial", async () => {
     const a = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);
     const b = new ServicoPortal(new RegistrosPostgres(outra.banco, "portal"), true);

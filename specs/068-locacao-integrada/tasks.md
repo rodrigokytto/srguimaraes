@@ -47,3 +47,12 @@ T026 refere-se à validação local desta parcela; revisão remota e publicaçã
 - [x] T028 [US2] Schemas estritos e serviço transacional de despesas/autorização/reabertura.
 - [x] T029 [US2] Rotas e interface com revisão, justificativa e histórico.
 - [x] T030 [US2] Validar regressões e PostgreSQL; manter PR em rascunho até escopo integral.
+
+## Consolidação e experiência do cadastro — revisão independente 03/11
+- [x] T031 Reproduzir perda de alterações nas partes e proteger inclusão, remoção e seleção.
+- [x] T032 Pesquisar referências antes da limitação, paginar no banco e preservar a rota legada.
+- [x] T033 Testar acima de100 registros, curingas literais, empresa/tenant, permissões e duas conexões financeiras.
+- [x] T034 Regressão local consolidada:172 jornadas aprovadas/10condicionais; PostgreSQL21API+2CRM e restauração fictícia61tabelas.
+- [ ] T035 Concluir reexecução financeira nos seis formatos e PWA, CI remoto e revisão humana da consolidação.
+
+Pesquisa/UX não habilitam bancos, tributos ou repasse. A apuração permanece preliminar; lacunas dos14itens continuam na auditoria do anexo. A publicação segue suspensa até aceite do escopo integrado.
