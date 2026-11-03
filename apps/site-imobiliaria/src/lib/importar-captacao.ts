@@ -40,7 +40,7 @@ const numeros = {
   administracaoPct: [100, "administração mensal (%)"],
   renovacaoPct: [100, "renovação contratual (%)"],
 } as const;
-export function extrairCaptacaoComplementar(texto: string) {
+export function extrairCaptacaoComplementar(texto: string, captacaoJson?: Record<string, unknown>) {
   const campos: Partial<Captacao> = {},
     evidencias: { campo: string; trecho: string }[] = [];
   const registrar = (campo: keyof Captacao, v: string | number, trecho: string) => {
@@ -49,7 +49,7 @@ export function extrairCaptacaoComplementar(texto: string) {
   };
   const json = texto.trim().startsWith("{");
   const entradas: [string, unknown][] = json
-    ? Object.entries((JSON.parse(texto).captacao ?? {}) as Record<string, unknown>)
+    ? Object.entries(captacaoJson ?? {})
     : texto.split(/\r?\n/).flatMap((linha) => {
         const i = linha.indexOf(":");
         return i >= 0 ? [[normalizar(linha.slice(0, i)), linha.slice(i + 1).trim()] as [string, unknown]] : [];
@@ -61,7 +61,8 @@ export function extrairCaptacaoComplementar(texto: string) {
       if (typeof bruto !== "string") continue;
       const v = bruto.replace(/[_☐]+/g, "").trim();
       // Outro rótulo na mesma linha é ambíguo: não o transformar em valor.
-      if (v && v.length <= Number(limite) && !v.includes(":")) registrar(campo as keyof Captacao, v, `${rotulo}: ${v}`);
+      if (v && v.length <= Number(limite) && (json || !v.includes(":")))
+        registrar(campo as keyof Captacao, v, `${rotulo}: ${v}`);
     }
     for (const [campo, [limite, ...aliases]] of Object.entries(numeros)) {
       if (!(json ? campo === rotulo : aliases.some((a) => normalizar(String(a)) === rotulo))) continue;
@@ -70,7 +71,7 @@ export function extrairCaptacaoComplementar(texto: string) {
       const s = typeof bruto === "string" ? bruto.replace(/R\$|m²|m2|%|\s/g, "") : "";
       const n = json
         ? bruto
-        : /^[\d.]+(?:,\d{1,2})?$/.test(s)
+        : /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(s)
           ? Number(s.replace(/\./g, "").replace(",", "."))
           : undefined;
       if (typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= Number(limite))

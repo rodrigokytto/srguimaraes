@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { extrairCadastroDocumento, extrairPreviaFicha } from "./importar-ficha";
 
 describe("prévia de ficha documental", () => {
+  it("devolve erro compreensível para JSON incompleto e recusa número decimal ambíguo", () => {
+    expect(() => extrairPreviaFicha('{"captacao":')).toThrow("JSON inválido");
+    expect(extrairPreviaFicha("Área do terreno: 120.50").campos.captacao).toBeUndefined();
+    expect(extrairPreviaFicha("Área do terreno: 1.200,50").campos.captacao?.areaTerreno).toBe(1200.5);
+    expect(
+      extrairPreviaFicha('{"captacao":{"descricaoImovel":"Sala: integrada"}}').campos.captacao?.descricaoImovel,
+    ).toBe("Sala: integrada");
+  });
   it("importa campos completos de captação sem converter valor do imóvel em orçamento do cliente", () => {
     const r = extrairPreviaFicha(`CHECKLIST IMÓVEL PARA LOCAÇÃO
 Valor do aluguel: R$ 1.500,00
