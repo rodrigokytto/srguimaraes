@@ -59,15 +59,19 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
       .getByLabel("Descrição completa do imóvel", { exact: true })
       .fill("Descrição fictícia para validar a ficha completa de captação.");
     await page.getByText("Complementos do modelo e conferência", { exact: true }).click();
-    await page.getByLabel("Possui cônjuge ou companheiro?", { exact: true }).selectOption("nao");
+    await page.getByRole("combobox", { name: "Possui cônjuge ou companheiro?", exact: true }).selectOption("nao");
     if (objetivo === "locar") {
       await page.getByLabel("UC Energisa", { exact: true }).fill("UC_ENERGIA_FICTICIA");
       await page.getByLabel("UC SAMAE", { exact: true }).fill("UC_AGUA_FICTICIA");
       await page.getByLabel("Condomínio (R$)", { exact: true }).fill("0");
-      await page.getByLabel("Quem paga o IPTU", { exact: true }).selectOption("proprietario");
-      await page.getByLabel("Proprietário declara imposto de renda", { exact: true }).selectOption("nao");
-      await page.getByLabel("Proprietário autoriza declaração pelo inquilino", { exact: true }).selectOption("nao");
-      await page.getByLabel("Será cobrada pintura do inquilino?", { exact: true }).selectOption("nao");
+      await page.getByRole("combobox", { name: "Quem paga o IPTU", exact: true }).selectOption("proprietario");
+      await page
+        .getByRole("combobox", { name: "Proprietário declara imposto de renda", exact: true })
+        .selectOption("nao");
+      await page
+        .getByRole("combobox", { name: "Proprietário autoriza declaração pelo inquilino", exact: true })
+        .selectOption("nao");
+      await page.getByRole("combobox", { name: "Será cobrada pintura do inquilino?", exact: true }).selectOption("nao");
       await page.getByLabel("Encargos conferidos pela equipe", { exact: true }).check();
     }
 
