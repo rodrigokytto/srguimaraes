@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Publica o Estúdio de vídeos fiel ao projeto (branch feat/estudio-cinema-fiel) e o render "estudio-cinema".
+# Publica o Estúdio de vídeos fiel ao projeto (branch feat/estudio-cinema-prd) e o render "estudio-cinema".
 # Roda no Mac do responsável, com git, gh e gcloud já autenticados. Pedido do responsável em 02/11/2026
 # ("ok, vamos colocar em prd").
 #
-#   git -C ~/dev/Imob_facil worktree add ~/dev/Imob_facil-estudio feat/estudio-cinema-fiel   # (já existe em .wt-estudio)
-#   cd ~/dev/Imob_facil/.wt-estudio
+#   git -C ~/dev/Imob_facil worktree add ~/dev/Imob_facil-estudio-prd feat/estudio-cinema-prd
+#   cd ~/dev/Imob_facil-estudio-prd
 #   bash infra/gcp/producao/publicar-estudio-cinema.sh tudo        # integrar, enviar, imagem, candidata, promover, cinema
 #
 # Etapa por etapa:
@@ -23,7 +23,7 @@ set -euo pipefail
 PROJETO=${PROJETO:-avd-uisa-sistema-vision}
 REGIAO=${REGIAO:-us-central1}
 SERVICO=${SERVICO:-casanova-teste}
-BRANCH=feat/estudio-cinema-fiel
+BRANCH=feat/estudio-cinema-prd
 REPO=imob-facil
 IMAGEM_BASE=${REGIAO}-docker.pkg.dev/${PROJETO}/${REPO}/casanova-producao
 CINEMA_IMG_BASE=${REGIAO}-docker.pkg.dev/${PROJETO}/${REPO}/estudio-cinema
