@@ -518,3 +518,11 @@
     padding-top: 2.5mm;
   }
 }
+.fci-toolbar {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fci-toolbar > *,
+.fci-assistente-acao {
+  min-width: 0;
+  max-width: 100%;
+}

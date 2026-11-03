@@ -102,6 +102,15 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     await expect(copia).toContainText("Pendências desta versão");
     await expect(copia.getByRole("img", { name: "Logo Casa Nova Imóveis", exact: true })).toBeVisible();
     await expect(copia).toContainText("Critérios do CRM");
+    await copia.getByText("Análise assistida", { exact: true }).click();
+    const organizar = copia.getByRole("button", { name: "Atualizar análise assistida", exact: true });
+    await organizar.click();
+    await expect(organizar).toBeEnabled();
+    expect(await copia.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    ).toBe(true);
+    await copia.getByText("Análise assistida", { exact: true }).click();
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("#raiz")).not.toBeVisible();
     if (browserName === "chromium")
