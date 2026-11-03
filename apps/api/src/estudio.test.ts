@@ -169,6 +169,16 @@ describe("estúdio — isolamento, versões e montagem", () => {
       "aviso de perspectiva ilustrativa desligado em projeto",
     ]);
     expect(violacoesFidelidade({ ...base, cenas: [cena("Piscina")], confirmados: ["Piscina"] })).toEqual([]);
+    // proibição no prompt não é alegação: "Não invente piscina" passa; afirmação na mesma cena não passa
+    expect(
+      violacoesFidelidade({
+        ...base,
+        cenas: [cena("Fachada", "Fotografia editorial. Não invente piscina ou garagem.")],
+      }),
+    ).toEqual([]);
+    expect(violacoesFidelidade({ ...base, cenas: [cena("Fachada", "Sem cozinha. Mostre a piscina.")] })).toEqual([
+      '"piscina" em prompt da cena 1',
+    ]);
   });
   it("exige sessão, permissão, tenant e marcador de escrita", async () => {
     const { req, headers } = await montar();
