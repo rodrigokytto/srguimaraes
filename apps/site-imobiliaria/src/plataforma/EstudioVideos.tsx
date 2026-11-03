@@ -1177,7 +1177,7 @@ export default function EstudioVideos() {
                         {
                           id: crypto.randomUUID(),
                           ativoId: a.id,
-                          legenda: "Conheça cada detalhe.",
+                          legenda: (p.confirmados ?? [])[p.cenas.length] ?? "",
                           movimento: "aproximar",
                           enquadramento: "inteiro",
                           prompt: "Preserve a geometria e os materiais do projeto. Movimento suave de câmera.",
@@ -1420,7 +1420,7 @@ export default function EstudioVideos() {
                         </small>
                       </div>
                     ) : (
-                      p.ilustrativo && <small className="ev-ilustrativo">Perspectiva ilustrativa do projeto</small>
+                      p.ilustrativo && <small className="ev-ilustrativo">Imagens ilustrativas do projeto</small>
                     )}
                   </div>
                 )}

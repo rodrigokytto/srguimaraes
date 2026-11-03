@@ -286,7 +286,7 @@ export async function comporFilme(
     for (let f = 0; f < p.duracao * 30; f++) {
       verificar();
       const t = f / 30,
-        final = t >= p.duracao - FINAL;
+        final = t >= p.duracao - 4;
       c.globalAlpha = 1;
       c.fillStyle = final ? site.marca.cores.primaria : "#15232d";
       c.fillRect(0, 0, w, h);
