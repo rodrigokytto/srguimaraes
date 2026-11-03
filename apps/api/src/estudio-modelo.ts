@@ -132,9 +132,16 @@ export function violacoesFidelidade(
   ];
   const v: string[] = [];
   for (const [onde, texto] of campos) {
-    const t = normalizar(texto);
-    for (const termo of TERMOS_COM_CONFIRMACAO)
-      if (new RegExp(`\\b${termo}`).test(t) && !ok.includes(termo)) v.push(`"${termo}" em ${onde}`);
+    // Cada frase é lida à parte: "Não invente piscina" é uma proibição, não uma afirmação sobre o imóvel.
+    const frases = normalizar(texto).split(/[.;!?\n]+/);
+    for (const termo of TERMOS_COM_CONFIRMACAO) {
+      if (ok.includes(termo)) continue;
+      const afirma = frases.some((f) => {
+        const m = new RegExp(`\\b${termo}`).exec(f);
+        return m !== null && !/\b(nao|sem|nunca|jamais|evite|proibido)\b/.test(f.slice(0, m.index));
+      });
+      if (afirma) v.push(`"${termo}" em ${onde}`);
+    }
   }
   if (p.objetivo === "projeto" && !p.ilustrativo) v.push("aviso de perspectiva ilustrativa desligado em projeto");
   return v;
