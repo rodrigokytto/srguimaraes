@@ -14,6 +14,7 @@
         "playwright.precadastro.config.ts",
         "e2e/fixtures/bcb-credito.mjs"
       ],
+      "ignore": ["servicos/estudio-cinema/**"],
       "ignoreDependencies": ["license-checker-rseidelsohn"],
       "ignoreBinaries": ["pg_config", "gcloud"]
     },
