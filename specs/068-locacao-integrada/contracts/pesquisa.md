@@ -1,14 +1,25 @@
 # Pesquisa e paginação do cadastro locatício
 
-A lista não pode ocultar definitivamente contratos mais antigos após os primeiros100 registros. A equipe pesquisa a referência literal, sem diferenciar maiúsculas/minúsculas, e percorre páginas de até50 itens. Resposta contém total no escopo, página, tamanho e resumos; obter e histórico continuam operações separadas. A rota legada listar permanece compatível.
+A equipe deve conseguir localizar contratos anteriores aos 100 registros mais recentes. A pesquisa usa a referência literal, sem diferenciar maiúsculas de minúsculas, e permite páginas de até 50 itens. A resposta contém total no escopo, página, tamanho e resumos; consulta completa e histórico continuam operações separadas. A rota legada `listar` permanece compatível.
 
-Pesquisa, total e página são calculados pelo repositório dentro da transação com tenant/empresa. PostgreSQL filtra antes de limitar; memória tem os mesmos critérios. Ordem determinística por atualização decrescente e id decrescente. Mudança de registros entre consultas pode mover páginas; não é um snapshot imutável da carteira. Caracteres% e_ são literais, sem expansão de curingas. Não pesquisar CPF, telefone ou e-mail nem registrar o termo na auditoria.
+Pesquisa, total e página são calculados no repositório, dentro da transação com tenant e empresa. PostgreSQL filtra antes de limitar; memória usa os mesmos critérios. A ordem combina atualização decrescente e identificador decrescente. Alterações entre consultas podem mover registros de página; a consulta não representa uma cópia imutável da carteira. Os caracteres `%` e `_` são literais. Não pesquisar CPF, telefone ou e-mail nem registrar o termo na auditoria.
 
-Aceite: localizar referência anterior ao registro100; páginas sem repetição para base estável; total restrito à empresa/tenant; página vazia sem erro; entradas inválidas e permissão ausente recusadas; estado vazio/carregamento/falha explícitos, botão para tentar novamente, navegação por teclado e proteção contra perda de edições nas partes. Sem migrations ou dependências novas; testes unitários, PostgreSQL e computador/celular antes de concluir.
+O aceite exige localizar registros antigos, percorrer páginas sem repetição em uma base estável, manter o total restrito à empresa e tratar página vazia, entrada inválida e ausência de permissão. A interface informa carregamento, ausência de resultados e falhas, oferece nova tentativa e protege alterações nas partes. Esta parcela não acrescenta migration ou dependência.
 
-## Reprodução das validações
-`pnpm verificar` e `pnpm exec knip --include files,dependencies,unlisted,unresolved,binaries`. `pnpm test:prd` verifica a regressão completa com PostgreSQL local restrito e restauração fictícia. `E2E_PRD_FORMATOS=completos pnpm test:prd --grep 'cadastro locatício|alterações nas partes|pesquisa e páginas|locação integra cadastro|simulação locatícia|locação prevê mensalidades'` acrescenta tablet Android, iPad retrato/paisagem e iPhone aos formatos padrão, somente no runner local. Emulação não substitui ensaio em equipamentos físicos. Sem mudança nos verificadores remotos existentes.
+## Como reproduzir
 
-## Revisão independente
-A falha de perda de alterações foi reproduzida antes da correção em computador/celular. Pesquisa validada com121registros em memória e102 no PostgreSQL. Foram aprovadas6jornadas de cadastro com banco real e24jornadas ampliadas (18 da pesquisa/cadastro e6 de descoberta selecionadas pelo filtro). Decisões concorrentes e fechamento/revisão foram exercitados em duas conexões reais, sem dados de produção.
-A primeira regressão concorrente teve2falhas por arquivos reconstruídos na pasta compartilhada; o runner agora copia o site para sua imagem temporária. Repetição sequencial:172aprovadas e10condicionais não executadas. O ensaio de espera de rede foi ajustado conforme documentação do Playwright: somente sua fixture bloqueia o serviceworker e verifica que a requisição foi interceptada, mantendo a exigência de campos bloqueados. A suíte PWA separada continua habilitada. Fonte: https://playwright.dev/docs/network#missing-network-events-and-service-workers . Não se trata de homologação em equipamento físico ou banco externo.
+- `pnpm verificar`
+- `pnpm exec knip --include files,dependencies,unlisted,unresolved,binaries`
+- `pnpm test:prd`
+- `E2E_PRD_FORMATOS=completos pnpm test:prd --grep 'cadastro locatício|alterações nas partes|pesquisa e páginas|locação integra cadastro|simulação locatícia|locação prevê mensalidades'`
+- `pnpm e2e:pwa`
+
+O formato ampliado acrescenta tablet Android, iPad em retrato e paisagem e iPhone aos formatos padrão, somente no runner local. Emulação não substitui ensaio em equipamentos físicos. Os verificadores remotos existentes permanecem habilitados.
+
+## Evidências da revisão independente de 03/11/2026
+
+A perda de alterações nas partes foi reproduzida antes da correção em computador e celular. A pesquisa foi validada com 121 registros em memória e 102 no PostgreSQL. Foram aprovadas 6 jornadas de cadastro com banco real e 24 jornadas ampliadas: 18 de pesquisa/cadastro e 6 de descoberta incluídas pelo filtro. A operação financeira passou em 18 jornadas nos 6 formatos. Decisões concorrentes, fechamento idempotente e revisão foram exercitados em duas conexões reais, somente com dados fictícios.
+
+A primeira regressão concorrente teve 2 falhas porque uma reconstrução removeu arquivos da interface compartilhada. O runner agora serve sua própria cópia temporária. A repetição sequencial aprovou 172 jornadas, com 10 casos condicionais não executados, e restaurou 61 tabelas em um cluster local descartável. O teste de espera de rede foi ajustado conforme a documentação do Playwright: somente sua fixture bloqueia o service worker e verifica a interceptação da requisição, mantendo a exigência de campos bloqueados. A suíte PWA separada, com serviço offline habilitado, aprovou 180 jornadas em 5 formatos. Referência: https://playwright.dev/docs/network#missing-network-events-and-service-workers .
+
+Não houve homologação de banco externo, uso de dados de clientes, restauração de backup real do Cloud SQL ou publicação desta parcela em produção. O escopo integral dos 14 itens do anexo continua aberto.

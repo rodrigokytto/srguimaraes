@@ -1,6 +1,6 @@
 # Plano de implementação — Locação integrada
 
-Branch codex/locacao-integrada-20261102; base DD3; 02/11/2026.
+Plano inicial de 02/11/2026: branch codex/locacao-integrada-20261102, base histórica DD3. A consolidação de 03/11/2026 preserva a base produtiva 95e85022; DD3 não é referência de retorno desta entrega.
 
 ## Resumo
 Reutilizar portal e contratos, acrescentando prévia e geração transacional de competências mensais. Depois conectar prestação de contas, assinaturas, garantias, parceiros e DIMOB. Nenhuma geração de cobrança aciona banco.

@@ -53,6 +53,7 @@ T026 refere-se à validação local desta parcela; revisão remota e publicaçã
 - [x] T032 Pesquisar referências antes da limitação, paginar no banco e preservar a rota legada.
 - [x] T033 Testar acima de100 registros, curingas literais, empresa/tenant, permissões e duas conexões financeiras.
 - [x] T034 Regressão local consolidada:172 jornadas aprovadas/10condicionais; PostgreSQL21API+2CRM e restauração fictícia61tabelas.
-- [ ] T035 Concluir reexecução financeira nos seis formatos e PWA, CI remoto e revisão humana da consolidação.
+- [x] T035 Reexecutar operação financeira nos seis formatos (18/18) e PWA com serviço offline habilitado (180/180).
+- [ ] T036 Concluir CI remoto e revisão humana da consolidação; preservar a suspensão da publicação enquanto o escopo integral estiver aberto.
 
 Pesquisa/UX não habilitam bancos, tributos ou repasse. A apuração permanece preliminar; lacunas dos14itens continuam na auditoria do anexo. A publicação segue suspensa até aceite do escopo integrado.
