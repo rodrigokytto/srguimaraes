@@ -59,32 +59,25 @@ export const roteiroInicial: Roteiro = {
   vozId: null,
   volumeMusica: 0.18,
   ilustrativo: true,
+  imovelId: null,
+  confirmados: [],
   cenas: [],
 };
+/**
+ * Sugere legendas só com o que o projeto comprova: cada cena recebe um item confirmado (modelo ou ficha).
+ * Sem itens confirmados, usa frases neutras que não descrevem ambientes nem atributos.
+ */
 export function sugerirRoteiro(p: Projeto): Projeto {
-  const frases =
+  const confirmados = (p.confirmados ?? []).filter(Boolean);
+  const neutras =
     p.objetivo === "obra"
-      ? [
-          "Acompanhe a evolução da obra.",
-          "Cada etapa faz parte dessa história.",
-          "Veja os detalhes desta fase.",
-          "Um novo capítulo em construção.",
-        ]
+      ? ["Acompanhe a evolução da obra.", "Etapa por etapa, com transparência."]
       : p.objetivo === "imovel"
-        ? [
-            "Seu próximo endereço começa aqui.",
-            "Conheça os ambientes.",
-            "Observe cada detalhe.",
-            "Agende uma visita e conheça de perto.",
-          ]
-        : [
-            "Imagine a sua casa.",
-            "Conheça o projeto.",
-            "Espaços para novas histórias.",
-            "Do projeto ao seu próximo endereço.",
-          ];
+        ? ["Conheça este imóvel.", "Agende uma visita e conheça de perto."]
+        : ["Conheça o projeto.", "Do projeto ao seu próximo endereço."];
+  const frases = confirmados.length ? confirmados : neutras;
   const cenas = p.cenas.map((c, i) => ({ ...c, legenda: frases[Math.min(i, frases.length - 1)]! }));
-  return { ...p, cenas, narracao: [...cenas.map((c) => c.legenda), p.chamada].join(" ") };
+  return { ...p, cenas, narracao: [...new Set(cenas.map((c) => c.legenda))].concat(p.chamada).join(" ") };
 }
 export function baixarBlob(blob: Blob, nome: string) {
   const url = URL.createObjectURL(blob);

@@ -20,6 +20,9 @@
     "apps/site-imobiliaria": {
       "ignore": ["src/lib/transporte-estatico.ts"]
     },
+    "servicos/estudio-cinema": {
+      "entry": ["scripts/inventario.mjs", "scripts/skp_para_glb.mjs"]
+    },
     "packages/mod-imobiliaria": {
       "entry": ["scripts/**/*.ts"]
     },

@@ -21,6 +21,8 @@ describe("Google Veo — imagem, operação e resultado privado", () => {
       durationSeconds: 8,
       resolution: "1080p",
       aspectRatio: "9:16",
+      generateAudio: false,
+      resizeMode: "crop",
     });
     expect(buscar.mock.calls[1]![1].headers.authorization).toBe("Bearer token-ficticio");
   });

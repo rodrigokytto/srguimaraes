@@ -16,11 +16,21 @@ import {
   type Projeto,
   projetoSchema,
   validarModeloGlb,
+  violacoesFidelidade,
 } from "./estudio-modelo.ts";
 import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 import { cronogramaCenas } from "./estudio-tempos.ts";
 
+/** Recusa roteiro com ambiente ou atributo que o modelo/ficha não comprovam (CDC art. 37, publicidade enganosa). */
+function exigirFidelidade(p: Parameters<typeof violacoesFidelidade>[0]) {
+  const v = violacoesFidelidade({ ...p, confirmados: p.confirmados ?? [] });
+  if (v.length)
+    throw new ErroEstudio(
+      422,
+      `Trava de fidelidade: ${v.slice(0, 4).join("; ")}. Inclua o item em "Itens confirmados no projeto" (vindo do modelo ou da ficha do imóvel) ou retire do texto.`,
+    );
+}
 class ErroEstudio extends Error {
   status: number;
   constructor(status: number, mensagem: string) {
@@ -277,6 +287,7 @@ export async function registrarEstudio(
     rotas.post("/api/estudio/projetos", { bodyLimit: 50000 }, async (req) => {
       const { s, alvo } = await escopo(req),
         dados = projetoSchema.parse(req.body);
+      exigirFidelidade(dados);
       if (dados.cenas.length || dados.vozId || dados.musicaId)
         throw new ErroEstudio(400, "Crie o projeto antes de anexar mídias.");
       const p: Projeto = {
@@ -301,6 +312,7 @@ export async function registrarEstudio(
     rotas.put("/api/estudio/projetos/:id", { bodyLimit: 120000 }, async (req) => {
       const ctx = await projeto(req),
         dados = projetoSchema.extend({ revisao: z.number().int().positive() }).parse(req.body);
+      exigirFidelidade(dados);
       return alterar(ctx, (p) => {
         if (p.revisao !== dados.revisao)
           throw new ErroEstudio(409, "Outra pessoa alterou este projeto. Reabra a versão atual antes de salvar.");
@@ -419,11 +431,12 @@ export async function registrarEstudio(
               p.cenas.push({
                 id: randomUUID(),
                 ativoId: a.id,
-                legenda: "Conheça cada detalhe.",
+                // legenda nasce de um item confirmado; nunca de frase pronta que o projeto não comprova
+                legenda: (p.confirmados ?? [])[p.cenas.length] ?? "",
                 movimento: "aproximar",
                 enquadramento: p.edicao && p.edicao.padrao !== "livre" ? "preencher" : "inteiro",
                 prompt:
-                  "Movimento de câmera suave. Preserve a geometria, os materiais, as proporções e a implantação da referência. Não invente cômodos, fachadas, medidas ou características. Sem textos ou logos gerados.",
+                  "Movimento de câmera suave e lento. Preserve exatamente a geometria, os materiais, as cores, as proporções, a vegetação e a implantação da referência. Não crie ambientes internos, cômodos, fachadas, elementos de lazer, pessoas, veículos, medidas ou características que não estejam na imagem. Sem textos, letreiros ou logos gerados.",
               });
           p.revisao++;
         });
@@ -630,6 +643,7 @@ export async function registrarEstudio(
       const cena = ctx.p.cenas.find((c) => c.id === d.cenaId),
         a = ctx.p.ativos.find((a) => a.id === cena?.ativoId && a.tipo === "imagem");
       if (!cena || !a) throw new ErroEstudio(400, "Selecione uma cena com imagem.");
+      exigirFidelidade(ctx.p);
       const geracao = {
         id: randomUUID(),
         cenaId: cena.id,

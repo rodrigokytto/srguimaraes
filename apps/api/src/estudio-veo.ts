@@ -53,8 +53,9 @@ export function googleVeo(
           durationSeconds: 8,
           resolution: "1080p",
           aspectRatio: formato === "vertical" ? "9:16" : "16:9",
-          generateAudio: true,
-          resizeMode: "pad",
+          // áudio vem da trilha/locução da marca na montagem; recorte em vez de barras pretas
+          generateAudio: false,
+          resizeMode: "crop",
         },
       });
       if (!r.name?.startsWith(`${nome}/operations/`)) throw Error("Google não confirmou o identificador da geração.");

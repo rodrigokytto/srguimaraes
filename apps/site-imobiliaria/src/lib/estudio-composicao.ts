@@ -341,13 +341,20 @@ export async function comporFilme(
           g.addColorStop(1, "#000000bb");
           c.fillStyle = g;
           c.fillRect(0, h * 0.58, w, h * 0.32);
-          texto(cena.legenda, w * 0.043, h * 0.73);
+          // zona segura do Reels/Stories: legenda acima dos botões e do aviso
+          texto(cena.legenda, w * 0.043, h * 0.64);
         }
         if (p.ilustrativo) {
-          c.font = `${w * 0.019}px sans-serif`;
+          const aviso = "Imagens ilustrativas do projeto";
+          c.font = `700 ${w * 0.026}px sans-serif`;
+          const lw = c.measureText(aviso).width + w * 0.04;
+          c.fillStyle = "#00000080";
+          c.beginPath();
+          c.roundRect((w - lw) / 2, h * 0.775 - w * 0.03, lw, w * 0.045, w * 0.012);
+          c.fill();
           c.fillStyle = "#ffffff";
           c.textAlign = "center";
-          c.fillText("Perspectiva ilustrativa do projeto", w / 2, h * 0.86);
+          c.fillText(aviso, w / 2, h * 0.775);
         }
       } else {
         // Encerramento segue as referências: marca, frase, chamada, botão e rodapé.

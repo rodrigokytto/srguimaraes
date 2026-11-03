@@ -1,0 +1,108 @@
+{
+  "projeto": "PERSPECTIVA.skp",
+  "unidades": "Meter",
+  "cenas_originais": 5,
+  "elementos": {
+    "casa_terrea": {
+      "comprova": "altura máx. da edificação 6,6 m, um pavimento (medido no modelo)",
+      "frase": "Casa térrea"
+    },
+    "piscina": {
+      "comprova": ["[Water Pool Light]", "[Water_Pool_Light]7", "[Water Stream Shallow]"],
+      "frase": "Piscina",
+      "medida": "≈2,7 × 5,7 m (medida aproximada no modelo)"
+    },
+    "ripado_madeira": {
+      "comprova": ["[Wood Veneer 01]"],
+      "frase": "Ripado de madeira na fachada"
+    },
+    "pele_vidro": {
+      "comprova": [
+        "glass1",
+        "Glass 1",
+        "[Translucent_Glass_Gray]9",
+        "[Translucent_Glass_Green_Dark]2",
+        "[Translucent_Glass_Corrugated]",
+        "glass_basic",
+        "[Square Glass Tile 02]",
+        "vidro para pele",
+        "[Translucent_Glass_Blue]2",
+        "[Translucent_Glass_Gray]12"
+      ],
+      "frase": "Pele de vidro na entrada"
+    },
+    "revestimento_pedra": {
+      "comprova": ["[Groundcover River Rock 4 inch]"],
+      "frase": "Revestimento em pedra"
+    },
+    "jardim_entrada": {
+      "comprova": [
+        "[Vegetation_HoneyLocust]2",
+        "Veg.#002",
+        "Veg.#003.1",
+        "Veg.#003",
+        "Veg.#002.1",
+        "Veg.#001",
+        "Veg.#005",
+        "Veg.#004",
+        "Veg.Parede_Terra",
+        "Veg.Parede",
+        "Layer_Veg.#001",
+        "Layer_Veg.#002",
+        "Layer_Veg.#003",
+        "Layer_Veg.#004",
+        "Layer_veg.#005",
+        "Layer_Veg.Parede",
+        "Layer_LFX_Shrubs",
+        "Layer_LFX_Shrub_FaceMe",
+        "Veg.#001",
+        "Veg.#002",
+        "Veg.#003",
+        "Veg.#004",
+        "veg.#005",
+        "Veg.Parede",
+        "LFX_Shrubs",
+        "LFX_Shrub_FaceMe"
+      ],
+      "frase": "Jardim já na entrada"
+    },
+    "quintal_gramado": {
+      "comprova": "gramado nos fundos do lote (y 40–53 m)",
+      "frase": "Quintal amplo com gramado"
+    },
+    "portas_vidro_fundos": {
+      "comprova": [
+        "glass1",
+        "Glass 1",
+        "[Translucent_Glass_Gray]9",
+        "[Translucent_Glass_Green_Dark]2",
+        "[Translucent_Glass_Corrugated]",
+        "glass_basic",
+        "[Square Glass Tile 02]",
+        "vidro para pele",
+        "[Translucent_Glass_Blue]2",
+        "[Translucent_Glass_Gray]12"
+      ],
+      "frase": "Portas de vidro para os fundos"
+    }
+  },
+  "proibidos_sem_ficha": [
+    "cozinha",
+    "quarto",
+    "suíte",
+    "suite",
+    "banheiro",
+    "sala de estar",
+    "gourmet",
+    "churrasqueira",
+    "fachada noturna",
+    "sobrado",
+    "andar",
+    "m²",
+    "dormitório",
+    "garagem para",
+    "condomínio"
+  ],
+  "avisos_obrigatorios": ["Imagens ilustrativas do projeto", "Simulação ilustrativa da obra (nas etapas)"],
+  "regra": "Interiores não modelados não podem ser mostrados nem citados. Só renders do próprio modelo."
+}

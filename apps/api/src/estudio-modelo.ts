@@ -23,6 +23,10 @@ export const projetoSchema = z.object({
   vozId: z.uuid().nullable().default(null),
   volumeMusica: z.number().min(0).max(1).default(0.18),
   ilustrativo: z.boolean().default(true),
+  /** Ficha do imóvel vinculada: fonte dos dados de quartos, área, preço e bairro. */
+  imovelId: z.uuid().nullable().default(null),
+  /** Itens comprovados pelo modelo enviado ou pela ficha (ex.: "Piscina", "Ripado de madeira"). */
+  confirmados: z.array(z.string().trim().min(2).max(60)).max(40).default([]),
   cenas: z.array(cenaSchema).max(30),
   edicao: z
     .object({
@@ -83,6 +87,63 @@ export interface Projeto extends Roteiro {
     prompt: string;
     usuarioId: string;
   }[];
+}
+/**
+ * Trava de fidelidade: termos que descrevem ambientes, áreas ou atributos só podem aparecer em legenda,
+ * chamada, narração ou prompt quando constam nos itens confirmados (modelo enviado ou ficha do imóvel).
+ */
+export const TERMOS_COM_CONFIRMACAO = [
+  "piscina",
+  "cozinha",
+  "quarto",
+  "suite",
+  "dormitorio",
+  "banheiro",
+  "lavabo",
+  "closet",
+  "sala de estar",
+  "gourmet",
+  "churrasqueira",
+  "varanda",
+  "sobrado",
+  "garagem",
+  "condominio",
+  "m2",
+  "metros quadrados",
+  "vista para",
+] as const;
+const normalizar = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/²/g, "2")
+    .toLowerCase();
+export function violacoesFidelidade(
+  p: Pick<Roteiro, "objetivo" | "ilustrativo" | "chamada" | "narracao" | "cenas" | "confirmados">,
+) {
+  const ok = normalizar(p.confirmados.join(" | "));
+  const campos: [string, string][] = [
+    ["chamada", p.chamada],
+    ["narração", p.narracao],
+    ...p.cenas.flatMap((c, i): [string, string][] => [
+      [`legenda da cena ${i + 1}`, c.legenda],
+      [`prompt da cena ${i + 1}`, c.prompt],
+    ]),
+  ];
+  const v: string[] = [];
+  for (const [onde, texto] of campos) {
+    let t = normalizar(texto);
+    if (onde.startsWith("prompt da cena ")) {
+      // A proibição explícita de gerar um elemento não é uma afirmação de que ele existe.
+      // Remove apenas o termo imediatamente após o verbo; outras alegações continuam conferidas.
+      for (const termo of TERMOS_COM_CONFIRMACAO)
+        t = t.replace(new RegExp(`\\bnao (?:invente|crie|adicione|inclua) (?:uma? )?${termo}\\b`, "g"), " ");
+    }
+    for (const termo of TERMOS_COM_CONFIRMACAO)
+      if (new RegExp(`\\b${termo}`).test(t) && !ok.includes(termo)) v.push(`"${termo}" em ${onde}`);
+  }
+  if (p.objetivo === "projeto" && !p.ilustrativo) v.push("aviso de perspectiva ilustrativa desligado em projeto");
+  return v;
 }
 export const dimensoes = { vertical: [1080, 1920], quadrado: [1080, 1080], horizontal: [1920, 1080] } as const;
 export function legendasSrt(p: Roteiro) {

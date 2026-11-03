@@ -1177,7 +1177,7 @@ export default function EstudioVideos() {
                         {
                           id: crypto.randomUUID(),
                           ativoId: a.id,
-                          legenda: "Conheça cada detalhe.",
+                          legenda: (p.confirmados ?? [])[p.cenas.length] ?? "",
                           movimento: "aproximar",
                           enquadramento: "inteiro",
                           prompt: "Preserve a geometria e os materiais do projeto. Movimento suave de câmera.",
@@ -1270,9 +1270,32 @@ export default function EstudioVideos() {
                   Chamada de encerramento
                   <input maxLength={140} value={p.chamada} onChange={(e) => editar({ chamada: e.target.value })} />
                 </label>
+                <label>
+                  Itens confirmados no projeto (um por linha)
+                  <textarea
+                    rows={4}
+                    maxLength={2400}
+                    placeholder={"Ex.: Piscina\nRipado de madeira na fachada\nPele de vidro na entrada"}
+                    value={(p.confirmados ?? []).join("\n")}
+                    onChange={(e) =>
+                      editar({
+                        confirmados: e.target.value
+                          .split("\n")
+                          .map((l) => l.trim())
+                          .filter((l) => l.length >= 2)
+                          .slice(0, 40),
+                      })
+                    }
+                  />
+                </label>
+                <p className="ev-muted">
+                  Só entra em legenda, narração ou prompt o que está no modelo enviado ou na ficha do imóvel. Cômodos,
+                  áreas e itens não confirmados são recusados ao salvar.
+                </p>
                 <label className="ev-check">
                   <input
                     type="checkbox"
+                    disabled={p.objetivo === "projeto"}
                     checked={p.ilustrativo}
                     onChange={(e) => editar({ ilustrativo: e.target.checked })}
                   />{" "}
@@ -1397,7 +1420,7 @@ export default function EstudioVideos() {
                         </small>
                       </div>
                     ) : (
-                      p.ilustrativo && <small className="ev-ilustrativo">Perspectiva ilustrativa do projeto</small>
+                      p.ilustrativo && <small className="ev-ilustrativo">Imagens ilustrativas do projeto</small>
                     )}
                   </div>
                 )}
