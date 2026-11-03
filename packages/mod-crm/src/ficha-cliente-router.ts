@@ -140,9 +140,10 @@ export function criarRotasFichaCliente(
           referencia: f.id.slice(0, 8),
           analise: {
             origem: tarefas.some((t) => t.origem === "ia") ? ("ia" as const) : ("regras" as const),
-            prioridades: (tarefas.length ? tarefas : planejarFicha(f.dados, [], agora()))
-              .slice(0, 3)
-              .map((t) => ({ titulo: t.titulo, motivo: t.motivo })),
+            prioridades: (tarefas.length ? tarefas : planejarFicha(f.dados, [], agora())).slice(0, 3).map((t) => ({
+              titulo: t.codigo === "qualificar" ? "Completar informações da captação" : t.titulo,
+              motivo: t.motivo,
+            })),
             proximaAcao: f.dados.proximaAcao,
             encerrada: ["concluido", "suspenso"].includes(f.dados.etapa),
           },

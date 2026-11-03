@@ -487,3 +487,31 @@
     font-size: 8pt;
   }
 }
+.fci-referencia-impressa {
+  display: none;
+}
+@media print {
+  @page {
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font:
+        8pt Arial,
+        sans-serif;
+      color: #536a78;
+    }
+  }
+  .fci-referencia-impressa {
+    display: block;
+    position: fixed;
+    top: -8mm;
+    left: 0;
+    right: 0;
+    font:
+      7pt Arial,
+      sans-serif;
+    color: #536a78;
+  }
+  .fci-secao {
+    break-inside: avoid;
+  }
+}
