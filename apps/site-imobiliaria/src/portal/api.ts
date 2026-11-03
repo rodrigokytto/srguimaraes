@@ -1,4 +1,4 @@
-import { lerTokenPainel, SITE } from "../lib/api";
+import { lerTokenPainel, mensagemErro, SITE } from "../lib/api";
 import { formatarReais, lerReais } from "./moeda";
 
 export type { CobrancaExterna, ConexaoBancaria, PainelCliente, ResumoPortal } from "@plataforma/api/catalogo";
@@ -60,3 +60,10 @@ export const nomes: Record<string, string> = {
   cobrancas_emissao_consulta: "Emissão e consulta implementadas; ativação depende de homologação",
 };
 export const centavos = (v: FormDataEntryValue | null) => lerReais(typeof v === "string" ? v : "");
+
+/** Respostas do portal já fornecem mensagens de domínio; falhas de rede mantêm o aviso genérico. */
+export function mensagemErroPortal(erro: unknown) {
+  return erro instanceof Error && "status" in erro && typeof erro.status === "number"
+    ? erro.message
+    : mensagemErro(erro);
+}

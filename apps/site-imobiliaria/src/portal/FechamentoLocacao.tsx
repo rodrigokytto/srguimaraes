@@ -1,7 +1,8 @@
 import type { portal } from "@plataforma/api/catalogo";
 import { useState } from "react";
-import { mensagemErro } from "../lib/api";
-import { moeda, type ResumoPortal, requisicao } from "./api";
+import { mensagemErroPortal, moeda, type ResumoPortal, requisicao } from "./api";
+
+import DespesasLocacao from "./DespesasLocacao";
 
 type Apuracao = Awaited<ReturnType<typeof portal.apurarLocacao>>;
 export default function FechamentoLocacao({ resumo }: { resumo: ResumoPortal }) {
@@ -15,7 +16,7 @@ export default function FechamentoLocacao({ resumo }: { resumo: ResumoPortal }) 
       <h2>Fechamento locatício por competência</h2>
       <p>
         Lê liquidações e estornos registrados. Valores de origem manual continuam identificados. Não transfere dinheiro:
-        fiscal, despesas e autorização de repasse ainda precisam ser conferidos.
+        fiscal e autorização de repasse ainda precisam ser conferidos.
       </p>
       {!contratos.length ? (
         <p>Publique e confira uma cópia vinculada ao cadastro locatício para apurar os recebimentos.</p>
@@ -44,7 +45,7 @@ export default function FechamentoLocacao({ resumo }: { resumo: ResumoPortal }) 
                 ),
               );
             } catch (e) {
-              setErro(mensagemErro(e));
+              setErro(mensagemErroPortal(e));
             } finally {
               setOcupado(false);
             }
@@ -96,28 +97,41 @@ export default function FechamentoLocacao({ resumo }: { resumo: ResumoPortal }) 
                 Administração: {moeda(apuracao.resultado.administracaoCentavos)} · taxa inicial:{" "}
                 {moeda(apuracao.resultado.primeiraLocacaoCentavos)}
               </p>
-              <p>Líquido antes de despesas e tributos: {moeda(apuracao.resultado.liquidoCentavos)}</p>
+              <p>Despesas aprovadas: {moeda(apuracao.resultado.despesasCentavos)}</p>
+              <p>Líquido antes de tributos: {moeda(apuracao.resultado.liquidoCentavos)}</p>
             </>
           )}
-          {apuracao.fechamentoDesatualizado ? (
+          {apuracao.reaberturaAutorizada && (
+            <p>Reabertura autorizada para os dados atuais. Confira e registre a nova versão.</p>
+          )}
+          {apuracao.fechamentoDesatualizado && !apuracao.reaberturaAutorizada ? (
             <p role="alert">
               Fechamento desatualizado: houve alteração nos movimentos. Revisão e ajuste necessários; não efetue
               repasse.
             </p>
           ) : apuracao.fechamentoId ? (
-            <p>Fechamento preliminar registrado; aguarda fiscal, despesas e autorização.</p>
+            <p>Fechamento preliminar registrado; aguarda fiscal e autorização.</p>
           ) : (
             <button
               type="button"
               className="portal-botao"
-              disabled={ocupado || !apuracao.resultado || apuracao.recebidoCentavos !== apuracao.valorCentavos}
+              disabled={
+                ocupado ||
+                !apuracao.resultado ||
+                apuracao.despesasPendentes > 0 ||
+                apuracao.recebidoCentavos !== apuracao.valorCentavos
+              }
               onClick={async () => {
                 setOcupado(true);
                 setErro("");
                 try {
                   await requisicao(
                     "/locacao/fechar",
-                    { contratoId: apuracao.contratoId, competencia: apuracao.competencia },
+                    {
+                      contratoId: apuracao.contratoId,
+                      competencia: apuracao.competencia,
+                      impressaoEsperada: apuracao.impressao,
+                    },
                     true,
                   );
                   setApuracao(
@@ -129,7 +143,7 @@ export default function FechamentoLocacao({ resumo }: { resumo: ResumoPortal }) 
                   );
                   setMensagem("Fechamento preliminar registrado. Nenhum pagamento foi realizado.");
                 } catch (e) {
-                  setErro(mensagemErro(e));
+                  setErro(mensagemErroPortal(e));
                 } finally {
                   setOcupado(false);
                 }
@@ -138,6 +152,21 @@ export default function FechamentoLocacao({ resumo }: { resumo: ResumoPortal }) 
               Registrar fechamento preliminar
             </button>
           )}
+          <DespesasLocacao
+            key={`${apuracao.contratoId}:${apuracao.competencia}`}
+            apuracao={apuracao}
+            bloqueado={ocupado}
+            aoOcupar={setOcupado}
+            atualizar={async () => {
+              setApuracao(
+                await requisicao<Apuracao>(
+                  "/locacao/apurar",
+                  { contratoId: apuracao.contratoId, competencia: apuracao.competencia },
+                  true,
+                ),
+              );
+            }}
+          />
         </div>
       )}
     </section>
