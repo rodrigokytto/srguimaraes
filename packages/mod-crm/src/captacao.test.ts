@@ -11,6 +11,52 @@ const dados = () =>
     captacao: {},
   });
 describe("modelos de captação", () => {
+  it("zera pendências de preenchimento com todos os campos, sem validar documentos automaticamente", () => {
+    const d = dados();
+    Object.assign(d, { tipos: ["casa"] });
+    Object.assign(d.captacao!, {
+      dataCaptacao: "2026-11-03",
+      codigoImovel: "FICTICIO_01",
+      chaves: "Chaves fictícias",
+      proprietarioNome: "Proprietário fictício",
+      proprietarioTelefone: "Contato fictício",
+      cpf: "00000000000",
+      rg: "RG fictício",
+      profissao: "Profissão fictícia",
+      estadoCivil: "Solteiro(a)",
+      enderecoProprietario: "Residência fictícia",
+      possuiConjuge: "nao",
+      enderecoPrivado: "Endereço fictício",
+      valorPretendido: 1500,
+      areaTerreno: 300,
+      areaConstruida: 120,
+      descricaoImovel: "Descrição fictícia",
+      captadorId: "Equipe fictícia",
+      energiaUc: "ENERGIA_FICTICIA",
+      samaeUc: "AGUA_FICTICIA",
+      encargosConfirmados: true,
+      condominio: 0,
+      iptuResponsavel: "proprietario",
+      proprietarioDeclaraIr: "nao",
+      autorizaDeclaracaoIr: "nao",
+      cobraPintura: "nao",
+      primeiroAluguelPct: 100,
+      administracaoPct: 10,
+      renovacaoPct: 5,
+      comissaoVendaPct: 5,
+      formaPagamento: ["a_vista"],
+      qualificacaoIntermediadora: "Empresa fictícia",
+      textoPrivacidade: "Texto fictício revisado",
+      autorizacaoModeloRevisado: true,
+    });
+    for (const objetivo of ["locar", "vender"] as const) {
+      const ficha = { ...d, objetivo };
+      expect(checklistCaptacao(ficha).faltantes).toEqual([]);
+      expect(prepararMinuta(ficha, "Empresa", 1).assinada).toBe(false);
+      expect(ficha.captacao?.matricula).toBe("pendente");
+      expect(ficha.captacao?.autorizacao).toBe("pendente");
+    }
+  });
   it("imprime todos os campos sem confundir dado ausente, zero e conferência", () => {
     const d = dados();
     Object.assign(d.captacao!, {

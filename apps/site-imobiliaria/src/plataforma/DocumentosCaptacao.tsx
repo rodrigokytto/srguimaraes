@@ -25,11 +25,13 @@ export default function DocumentosCaptacao({
   empresaId,
   pessoaId,
   podeGravar,
+  editarPendencia,
 }: {
   ficha: Ficha;
   empresaId: string;
   pessoaId: string;
   podeGravar: boolean;
+  editarPendencia?: (rotulo: string) => void;
 }) {
   const ambiente = useAmbiente();
   const [copia, setCopia] = useState<CopiaFicha | null>(null);
@@ -75,7 +77,20 @@ export default function DocumentosCaptacao({
           <summary>Ver campos pendentes</summary>
           <ul>
             {f.checklistCaptacao.faltantes.map((x) => (
-              <li key={x}>{x}</li>
+              <li key={x}>
+                {podeGravar && editarPendencia ? (
+                  <button
+                    type="button"
+                    className="c360-pendencia"
+                    onClick={() => editarPendencia(x)}
+                    aria-label={`Completar campo: ${x}`}
+                  >
+                    {x}
+                  </button>
+                ) : (
+                  x
+                )}
+              </li>
             ))}
           </ul>
         </details>
@@ -105,6 +120,14 @@ export default function DocumentosCaptacao({
           ocupado={ocupado}
           erro={erro}
           organizar={podeGravar ? () => void prepararCopia(true) : undefined}
+          editarPendencia={
+            podeGravar && editarPendencia
+              ? (rotulo) => {
+                  setCopia(null);
+                  editarPendencia(rotulo);
+                }
+              : undefined
+          }
         />
       )}
       <details onToggle={(e) => setAberto(e.currentTarget.open)}>

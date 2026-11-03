@@ -1034,3 +1034,14 @@
 .c360-painel :is(input, select, textarea) {
   max-width: 100%;
 }
+.c360-pendencia {
+  border: 0;
+  background: transparent;
+  color: var(--azul, #007fa6);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  text-align: left;
+  padding: 6px 0;
+  cursor: pointer;
+}

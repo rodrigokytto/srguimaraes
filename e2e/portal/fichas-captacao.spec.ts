@@ -32,7 +32,45 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
   for (const objetivo of ["locar", "vender"]) {
     await page.getByRole("button", { name: "Nova demanda ou captação", exact: true }).click();
     await page.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption(objetivo);
+    await page.getByRole("button", { name: "Salvar ficha revisada", exact: true }).click();
+    const rascunho = page.getByRole("article").filter({
+      has: page.getByRole("heading", {
+        name: objetivo === "locar" ? /Disponibilizar para locação/ : /Vender imóvel/,
+      }),
+    });
+    await rascunho.getByRole("button", { name: "Conferir / imprimir ficha completa", exact: true }).click();
+    await expect(page.getByRole("dialog")).toContainText("Rascunho");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Completar campo: Código do imóvel", exact: true })
+      .click();
+    await expect(page.getByLabel("Referência do imóvel (código)", { exact: true })).toBeFocused();
+    await page.getByLabel("Referência do imóvel (código)", { exact: true }).fill(`FICTICIO_${objetivo}`);
     await page.getByRole("button", { name: "Preencher dados disponíveis do cadastro 360" }).click();
+    await page.getByRole("combobox", { name: "Tipo principal", exact: true }).selectOption("casa");
+    await page.getByLabel("Telefone do proprietário", { exact: true }).fill("Contato fictício para teste");
+    await page.getByLabel("Chaves e acesso para visita", { exact: true }).fill("Chave fictícia com a equipe");
+    await page.getByLabel("Profissão", { exact: true }).fill("Profissão fictícia");
+    await page.getByLabel("Estado civil", { exact: true }).fill("Solteiro(a)");
+    await page.getByLabel("Endereço do proprietário", { exact: true }).fill("Residência fictícia para teste");
+    await page.getByLabel("Área do terreno (m²)", { exact: true }).fill("300");
+    await page.getByLabel("Área construída (m²)", { exact: true }).fill("120");
+    await page
+      .getByLabel("Descrição completa do imóvel", { exact: true })
+      .fill("Descrição fictícia para validar a ficha completa de captação.");
+    await page.getByText("Complementos do modelo e conferência", { exact: true }).click();
+    await page.getByLabel("Possui cônjuge ou companheiro?", { exact: true }).selectOption("nao");
+    if (objetivo === "locar") {
+      await page.getByLabel("UC Energisa", { exact: true }).fill("UC_ENERGIA_FICTICIA");
+      await page.getByLabel("UC SAMAE", { exact: true }).fill("UC_AGUA_FICTICIA");
+      await page.getByLabel("Condomínio (R$)", { exact: true }).fill("0");
+      await page.getByLabel("Quem paga o IPTU", { exact: true }).selectOption("proprietario");
+      await page.getByLabel("Proprietário declara imposto de renda", { exact: true }).selectOption("nao");
+      await page.getByLabel("Proprietário autoriza declaração pelo inquilino", { exact: true }).selectOption("nao");
+      await page.getByLabel("Será cobrada pintura do inquilino?", { exact: true }).selectOption("nao");
+      await page.getByLabel("Encargos conferidos pela equipe", { exact: true }).check();
+    }
+
     await expect(page.getByLabel("Nome do proprietário", { exact: true })).toHaveValue(nome);
     await page.getByLabel("CPF informado", { exact: true }).fill("00000000000");
     await page.getByLabel("RG informado", { exact: true }).fill("Identificação fictícia");
@@ -100,6 +138,10 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     await expect(copia).toContainText("Bairro residencial fictício");
     await expect(copia).toContainText("Referência residencial fictícia");
     await expect(copia).toContainText("Pendências desta versão");
+    await expect(copia).toContainText("Dados preenchidos");
+    await expect(copia).toContainText("Os documentos e a autorização continuam sujeitos à conferência");
+    await expect(copia.getByRole("button", { name: /^Completar campo:/ })).toHaveCount(0);
+    await expect(copia).toContainText(`FICTICIO_${objetivo}`);
     await expect(copia.getByRole("img", { name: "Logo Casa Nova Imóveis", exact: true })).toBeVisible();
     await expect(copia).toContainText("Critérios do CRM");
     await copia.getByText("Análise assistida", { exact: true }).click();

@@ -4,6 +4,7 @@ import { api, mensagemErro } from "../lib/api";
 import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/coleta-documento";
 import { type CamposImportados, extrairPreviaFicha, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
+import { campoDaPendencia } from "../lib/pendencias-captacao";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
@@ -204,10 +205,13 @@ function PainelFicha({
   const r = useCarregar(() => api.crm.fichas.painel.query({ empresaId, pessoaId }), [empresaId, pessoaId]);
   const [editor, setEditor] = useState<Ficha | "novo" | null>(null);
   const edicaoPendente = useRef(false);
-  const abrirEditor = (proximo: Ficha | "novo") => {
+  const sequenciaFoco = useRef(0);
+  const [focoEdicao, setFocoEdicao] = useState<{ rotulo: string; sequencia: number } | null>(null);
+  const abrirEditor = (proximo: Ficha | "novo", pendencia?: string) => {
     if (!editor || !edicaoPendente.current || window.confirm("Trocar a edição sem guardar as alterações?")) {
       edicaoPendente.current = false;
       setEditor(proximo);
+      setFocoEdicao(pendencia ? { rotulo: campoDaPendencia(pendencia), sequencia: ++sequenciaFoco.current } : null);
     }
   };
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
@@ -228,6 +232,7 @@ function PainelFicha({
           ficha={editor === "novo" ? undefined : editor}
           painel={p}
           cadastro={cadastro}
+          foco={focoEdicao}
           documentoInicial={editor === "novo" ? documentoInicial : undefined}
           consumirDocumento={consumirDocumento}
           aoSalvar={() => {
@@ -357,6 +362,7 @@ function PainelFicha({
               empresaId={empresaId}
               pessoaId={pessoaId}
               podeGravar={p.podeGravar}
+              editarPendencia={(rotulo) => abrirEditor(f, rotulo)}
             />
           )}
           <AnexosFichaCliente empresaId={empresaId} pessoaId={pessoaId} fichaId={f.id} />
@@ -541,6 +547,7 @@ function HistoricoDados(props: { empresaId: string; pessoaId: string; id: string
   );
 }
 function EditorFicha({
+  foco,
   aoMudarPendencia,
   ficha,
   painel,
@@ -552,6 +559,7 @@ function EditorFicha({
 }: {
   documentoInicial?: DocumentoParaFicha;
   consumirDocumento?: () => void;
+  foco?: { rotulo: string; sequencia: number } | null;
   ficha?: Ficha;
   painel: Painel;
   cadastro: { nome: string; documento: string | null };
@@ -746,6 +754,7 @@ function EditorFicha({
         </button>
       )}
       <EtapasFicha
+        foco={foco}
         resumo={[
           `Objetivo: ${objetivos[d.objetivo]}`,
           `Cidade: ${d.cidade || "A confirmar"}`,

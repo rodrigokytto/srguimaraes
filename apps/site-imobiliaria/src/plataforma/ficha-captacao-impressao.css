@@ -527,3 +527,22 @@
     display: none !important;
   }
 }
+.fci-pendencia-link {
+  border: 0;
+  background: transparent;
+  color: #006281;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font: inherit;
+  text-align: left;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.fci-pendencia-papel {
+  display: none;
+}
+@media print {
+  .fci-pendencia-papel {
+    display: inline;
+  }
+}

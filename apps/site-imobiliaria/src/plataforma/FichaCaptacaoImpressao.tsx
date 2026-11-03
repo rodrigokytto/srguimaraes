@@ -18,12 +18,14 @@ export default function FichaCaptacaoImpressao({
   organizar,
   ocupado,
   erro,
+  editarPendencia,
 }: {
   ficha: Ficha;
   fechar: () => void;
   organizar?: () => void;
   ocupado: boolean;
   erro: string;
+  editarPendencia?: (rotulo: string) => void;
 }) {
   const site = useSite(),
     dialog = useRef<HTMLDialogElement>(null);
@@ -132,9 +134,9 @@ export default function FichaCaptacaoImpressao({
                 <strong>{campo("Responsável")}</strong>
               </div>
               <div>
-                <span>Conferência</span>
+                <span>Preenchimento</span>
                 <strong>
-                  {f.pendencias.length ? `${f.pendencias.length} pontos a conferir` : "Campos preenchidos"}
+                  {f.pendencias.length ? `Rascunho · ${f.pendencias.length} campos a completar` : "Dados preenchidos"}
                 </strong>
               </div>
             </div>
@@ -193,7 +195,23 @@ export default function FichaCaptacaoImpressao({
               {f.pendencias.length ? (
                 <ul>
                   {f.pendencias.map((p) => (
-                    <li key={p}>{p}</li>
+                    <li key={p}>
+                      {editarPendencia ? (
+                        <>
+                          <button
+                            type="button"
+                            className="fci-pendencia-link captacao-nao-imprimir"
+                            aria-label={`Completar campo: ${p}`}
+                            onClick={() => editarPendencia(p)}
+                          >
+                            {p}
+                          </button>
+                          <span className="fci-pendencia-papel">{p}</span>
+                        </>
+                      ) : (
+                        p
+                      )}
+                    </li>
                   ))}
                 </ul>
               ) : (
