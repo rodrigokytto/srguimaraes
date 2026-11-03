@@ -80,7 +80,7 @@ export default function FichaCaptacaoImpressao({
         {erro && <p role="alert">{erro}</p>}
         {logoFalhou && <p role="status">O logo não carregou. A identificação da empresa será mantida em texto.</p>}
       </div>
-      <style>{`@media print { @page { @top-left { content: ${JSON.stringify(`${f.empresa} · ficha ${f.referencia.toUpperCase()} · revisão ${f.versao} · USO INTERNO`.replace(/[\r\n\t]/g, " ").slice(0, 150))}; font: 7pt Arial, sans-serif; color: #536a78; } } }`}</style>
+
       <article className="fci-folha">
         <header className="fci-cabecalho">
           <div className="fci-marca">

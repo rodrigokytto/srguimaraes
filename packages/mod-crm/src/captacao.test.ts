@@ -35,6 +35,19 @@ describe("modelos de captação", () => {
     expect(JSON.stringify(prepararFichaCaptacao(d, "Empresa fictícia", 3, true))).toContain("Banco fictício");
     expect(() => prepararFichaCaptacao({ ...d, objetivo: "comprar" }, "Empresa", 1)).toThrow("captação");
   });
+  it("mantém códigos e textos privados exatos e traduz somente opções estruturadas", () => {
+    const d = dados();
+    Object.assign(d.captacao!, {
+      codigoImovel: "CA_FICTICIO_01",
+      negociacaoInterna: "Referência interna ITEM_02",
+      formaPagamento: ["a_vista"],
+    });
+    const campos = prepararFichaCaptacao({ ...d, objetivo: "vender" }, "Empresa", 1).secoes.flatMap((s) => s.campos);
+    expect(campos).toContainEqual({ rotulo: "Código site", valor: "CA_FICTICIO_01" });
+    expect(campos).toContainEqual({ rotulo: "Negociação interna", valor: "Referência interna ITEM_02" });
+    expect(campos).toContainEqual({ rotulo: "Pagamento aceito", valor: "À vista" });
+    expect(campos).toContainEqual({ rotulo: "Etapa", valor: "A qualificar" });
+  });
   it("checklist pede contato e formas de encargos somente quando aplicáveis", () => {
     const d = dados();
     Object.assign(d.captacao!, { iptuResponsavel: "inquilino", cobraPintura: "sim", condominio: 100 });

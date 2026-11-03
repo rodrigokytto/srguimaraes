@@ -92,7 +92,37 @@ export function prepararFichaCaptacao(
           ? v
             ? "Sim"
             : "Não"
-          : String(v).replaceAll("_", " ");
+          : String(v);
+  const rotulos: Record<string, string> = {
+    a_vista: "À vista",
+    parcelado: "Parcelado",
+    financiado: "Financiado",
+    permuta: "Permuta",
+    a_confirmar: "A confirmar",
+    sim: "Sim",
+    nao: "Não",
+    nao_aplicavel: "Não se aplica",
+    proprietario: "Proprietário",
+    inquilino: "Inquilino",
+    qualificar: "A qualificar",
+    busca: "Em busca / captação",
+    opcoes: "Opções apresentadas",
+    visita: "Visita",
+    proposta: "Proposta",
+    concluido: "Concluído",
+    suspenso: "Suspenso",
+  };
+  const opcoes = new Set([
+    "possuiConjuge",
+    "comprovanteResidencia",
+    "matricula",
+    "autorizacao",
+    "iptuResponsavel",
+    "proprietarioDeclaraIr",
+    "autorizaDeclaracaoIr",
+    "cobraPintura",
+    "formaPagamento",
+  ]);
   const moeda = (v: number | undefined) =>
     v === undefined ? "A confirmar" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const secao = (titulo: string, linhas: [string, unknown][]) => ({
@@ -100,7 +130,19 @@ export function prepararFichaCaptacao(
     campos: linhas.map(([rotulo, v]) => ({ rotulo, valor: valor(v) })),
   });
   const campos = (mapa: [keyof NonNullable<DadosFicha["captacao"]>, string][]) =>
-    mapa.map(([k, n]): [string, unknown] => [n, c?.[k]]);
+    mapa.map(([k, n]): [string, unknown] => {
+      const v = c?.[k];
+      return [
+        n,
+        !opcoes.has(k)
+          ? v
+          : Array.isArray(v)
+            ? v.map((x) => rotulos[x] ?? x)
+            : typeof v === "string"
+              ? (rotulos[v] ?? v)
+              : v,
+      ];
+    });
   const secoes = [
     secao("Identificação da captação", [
       ...campos([
@@ -201,7 +243,7 @@ export function prepararFichaCaptacao(
       ]),
     ]),
     secao("Acompanhamento interno", [
-      ["Etapa", d.etapa],
+      ["Etapa", rotulos[d.etapa] ?? d.etapa],
       ["Próxima ação", d.proximaAcao],
       [
         "Prazo (Cuiabá)",
