@@ -57,3 +57,10 @@ T026 refere-se à validação local desta parcela; revisão remota e publicaçã
 - [ ] T036 Concluir CI remoto e revisão humana da consolidação; preservar a suspensão da publicação enquanto o escopo integral estiver aberto.
 
 Pesquisa/UX não habilitam bancos, tributos ou repasse. A apuração permanece preliminar; lacunas dos14itens continuam na auditoria do anexo. A publicação segue suspensa até aceite do escopo integrado.
+
+## Publicação autorizada em 03/11/2026
+O responsável autorizou publicar a parcela validada do PR #121, sem declarar concluídos os demais itens do anexo. A suspensão da publicação desta parcela foi revogada. Permanecem obrigatórias a revisão humana, a conclusão das verificações, a conferência da candidata e o uso do roteiro de backup/migração/retorno. Nenhum merge próprio pelo agente.
+
+- [ ] T037 Concluir o Estúdio no executor padrão macOS Intel, mantendo os mesmos comandos e testes. Duas tentativas ARM foram canceladas sem iniciar por indisponibilidade de capacidade; evidências no recibo operacional. Referência: https://docs.github.com/en/actions/reference/runners/github-hosted-runners .
+- [ ] T038 Publicar candidata sem tráfego com imagem imutável, após backup novo e simulação do histórico real, e conferir computador/celulares/tablets.
+- [ ] T039 Após revisão/merge humano e aceite, promover por etag, conferir o domínio principal e entregar o recibo com retorno compatível.
