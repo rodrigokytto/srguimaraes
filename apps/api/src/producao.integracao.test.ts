@@ -523,6 +523,40 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       expect(r.rows).toHaveLength(0);
     });
   });
+  it("pesquisa locatícia PostgreSQL encontra antigos e não amplia curingas ou empresa", async () => {
+    const e = { tenant, empresa: faker.string.uuid(), ator: "equipe-ficticia" };
+    const repo = new LocacoesPostgres(app.banco);
+    const servico = new CadastroLocacao(repo, { pessoa: async () => true, imovel: async () => true }, true);
+    const antigo = await servico.salvar(e, {
+      id: faker.string.uuid(),
+      revisao: 0,
+      dados: { referencia: "Antigo 100% _ TGA" },
+    });
+    await repo.transacao(e, async (tx) => {
+      for (let i = 1; i <= 101; i++)
+        await tx.salvar({
+          ...antigo,
+          id: faker.string.uuid(),
+          referencia: `PESQUISA-FICTICIA ${i}`,
+          atualizadoEm: "2027-01-01T00:00:00Z",
+        });
+    });
+    const outraEmpresa = { ...e, empresa: faker.string.uuid() };
+    await servico.salvar(outraEmpresa, {
+      id: faker.string.uuid(),
+      revisao: 0,
+      dados: { referencia: "Antigo 100% _ TGA" },
+    });
+    const paginas = await Promise.all([1, 2, 3].map((pagina) => servico.pesquisar(e, { pagina, tamanho: 50 })));
+    expect(paginas.map((p) => p.itens.length)).toEqual([50, 50, 2]);
+    expect(paginas[0]!.total).toBe(102);
+    expect(new Set(paginas.flatMap((p) => p.itens.map((c) => c.id))).size).toBe(102);
+    expect((await servico.pesquisar(e, { texto: "antigo 100% _ tga" })).itens.map((c) => c.id)).toEqual([antigo.id]);
+    expect((await servico.pesquisar(e, { texto: "%" })).total).toBe(1);
+    expect((await servico.pesquisar(e, { texto: "_" })).total).toBe(1);
+    expect((await servico.pesquisar({ ...e, tenant: outroTenant }, {})).total).toBe(0);
+    expect((await servico.pesquisar({ ...e, empresa: faker.string.uuid() }, {})).total).toBe(0);
+  });
   it("mensalidades persistem uma vez em duas conexões sem lote parcial", async () => {
     const a = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);
     const b = new ServicoPortal(new RegistrosPostgres(outra.banco, "portal"), true);

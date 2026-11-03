@@ -48,6 +48,18 @@ export class LocacoesPostgres implements RepositorioLocacao {
                 .limit(100)
             ).map(montar),
           ),
+        pesquisar: async (d) => {
+          const filtro = and(escopo(contratos), sql`position(lower(${d.texto}) in lower(${contratos.referencia})) > 0`);
+          const [contagem] = await db.select({ total: sql<number>`count(*)::int` }).from(contratos).where(filtro);
+          const linhas = await db
+            .select()
+            .from(contratos)
+            .where(filtro)
+            .orderBy(desc(contratos.atualizadoEm), desc(contratos.id))
+            .limit(d.tamanho)
+            .offset((d.pagina - 1) * d.tamanho);
+          return { total: contagem?.total ?? 0, itens: await Promise.all(linhas.map(montar)) };
+        },
         obter: async (id) => {
           const [r] = await db
             .select()

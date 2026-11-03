@@ -27,7 +27,13 @@ export default function CadastroLocacao({
   resumo: ResumoPortal;
   atualizar: () => Promise<void>;
 }) {
-  const lista = useCarregar(() => api.portal.locacao.listar.query({ site: SITE }), []);
+  const [texto, setTexto] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [abrindo, setAbrindo] = useState(false);
+  const lista = useCarregar(
+    () => api.portal.locacao.pesquisar.query({ site: SITE, texto, pagina, tamanho: 25 }),
+    [texto, pagina],
+  );
   const [atual, setAtual] = useState<Registro | null>(null),
     [novo, setNovo] = useState(false);
   const [erro, setErro] = useState("");
@@ -43,6 +49,7 @@ export default function CadastroLocacao({
         <button
           type="button"
           className="portal-botao"
+          disabled={abrindo}
           onClick={() => {
             setAtual(null);
             setNovo(true);
@@ -53,20 +60,71 @@ export default function CadastroLocacao({
         </button>
       )}
       {erro && <p role="alert">{erro}</p>}
-      {lista.erro && <p role="alert">{lista.erro}</p>}
+      {lista.erro && (
+        <>
+          <p role="alert">{lista.erro}</p>
+          <button type="button" className="portal-botao secundario" onClick={lista.recarregar}>
+            Tentar carregar rascunhos novamente
+          </button>
+        </>
+      )}
       {!novo && !atual && (
+        <>
+          <form
+            className="portal-form"
+            aria-label="Pesquisar rascunhos de locação"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setTexto(String(new FormData(e.currentTarget).get("referencia") ?? "").trim());
+              setPagina(1);
+              lista.recarregar();
+            }}
+          >
+            <label>
+              Pesquisar referência da locação
+              <input name="referencia" type="search" maxLength={100} autoComplete="off" defaultValue={texto} />
+            </label>
+            <button type="submit" className="portal-botao">
+              Pesquisar rascunhos
+            </button>
+          </form>
+          {lista.carregando ? (
+            <p role="status">Carregando rascunhos…</p>
+          ) : (
+            lista.dados && (
+              <>
+                <p role="status">
+                  {lista.dados.total} {lista.dados.total === 1 ? "rascunho encontrado" : "rascunhos encontrados"} ·
+                  página {lista.dados.pagina} de {Math.max(1, Math.ceil(lista.dados.total / lista.dados.tamanho))}
+                </p>
+                {!lista.dados.itens.length && (
+                  <p>Nenhum rascunho nesta página. Pesquise outra referência ou volte à página anterior.</p>
+                )}
+              </>
+            )
+          )}
+        </>
+      )}
+      {!novo && !atual && !lista.carregando && (
         <ul>
-          {lista.dados?.map((c) => (
+          {lista.dados?.itens.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
                 className="portal-botao secundario"
+                disabled={abrindo}
                 onClick={async () => {
+                  setAbrindo(true);
+                  setErro("");
                   try {
-                    setAtual(await api.portal.locacao.obter.query({ site: SITE, id: c.id }));
+                    const encontrado = await api.portal.locacao.obter.query({ site: SITE, id: c.id });
+                    if (!encontrado) throw Error("Rascunho indisponível. Atualize a lista e tente novamente.");
+                    setAtual(encontrado);
                     setHistorico([]);
                   } catch (e) {
                     setErro(mensagemErro(e));
+                  } finally {
+                    setAbrindo(false);
                   }
                 }}
               >
@@ -75,6 +133,26 @@ export default function CadastroLocacao({
             </li>
           ))}
         </ul>
+      )}
+      {!novo && !atual && lista.dados && (
+        <nav aria-label="Páginas de rascunhos de locação">
+          <button
+            type="button"
+            className="portal-botao secundario"
+            disabled={lista.carregando || abrindo || pagina === 1}
+            onClick={() => setPagina((p) => p - 1)}
+          >
+            Página anterior de rascunhos
+          </button>
+          <button
+            type="button"
+            className="portal-botao secundario"
+            disabled={lista.carregando || abrindo || pagina * lista.dados.tamanho >= lista.dados.total}
+            onClick={() => setPagina((p) => p + 1)}
+          >
+            Próxima página de rascunhos
+          </button>
+        </nav>
       )}
       {(novo || atual) && (
         <Editor
@@ -223,7 +301,10 @@ function Editor({
                 nome={`pessoa-${i}`}
                 rotulo={`Pessoa da parte ${i + 1}`}
                 valor={p.pessoaId}
-                aoMudar={(pessoaId) => setPartes((ps) => ps.map((v, j) => (j === i ? { ...v, pessoaId } : v)))}
+                aoMudar={(pessoaId) => {
+                  setAlterado(true);
+                  setPartes((ps) => ps.map((v, j) => (j === i ? { ...v, pessoaId } : v)));
+                }}
               />
               <label>
                 Papel da parte {i + 1}
@@ -260,19 +341,26 @@ function Editor({
                   />
                 </label>
               )}
-              <button type="button" onClick={() => setPartes((ps) => ps.filter((_, j) => i !== j))}>
+              <button
+                type="button"
+                onClick={() => {
+                  setAlterado(true);
+                  setPartes((ps) => ps.filter((_, j) => i !== j));
+                }}
+              >
                 Remover parte {i + 1}
               </button>
             </div>
           ))}
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              setAlterado(true);
               setPartes((ps) => [
                 ...ps,
                 { chave: crypto.randomUUID(), pessoaId: "", papel: "locatario", percentualRepasse: null },
-              ])
-            }
+              ]);
+            }}
           >
             Adicionar parte
           </button>

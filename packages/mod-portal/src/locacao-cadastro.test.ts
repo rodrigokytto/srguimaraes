@@ -69,12 +69,16 @@ it("rotas exigem permissão e empresa resolvida no servidor", async () => {
     servicos: new RegistroServicos(),
   };
   await expect(r.createCaller(ctx).listar({ site: "ficticio" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(r.createCaller(ctx).pesquisar({ site: "ficticio" })).rejects.toMatchObject({ code: "FORBIDDEN" });
   const c = r.createCaller({ ...ctx, permissoes: new Set(["portal.gerenciar"]) });
   await expect(c.listar({ site: "outra" })).rejects.toThrow(/Empresa/);
   await expect(
     c.salvar({ site: "ficticio", id, revisao: 0, dados: { referencia: "Teste" }, empresaId: e.empresa } as never),
   ).rejects.toThrow();
   expect(await c.listar({ site: "ficticio" })).toEqual([]);
+  await expect(c.pesquisar({ site: "outra" })).rejects.toThrow(/Empresa/);
+  await expect(c.pesquisar({ site: "ficticio", empresaId: e.empresa } as never)).rejects.toThrow();
+  expect(await c.pesquisar({ site: "ficticio" })).toMatchObject({ total: 0, itens: [], pagina: 1 });
 });
 
 it("simula somente a versão salva da empresa e audita sem alterar o contrato", async () => {
@@ -98,4 +102,39 @@ it("simula somente a versão salva da empresa e audita sem alterar o contrato", 
   await expect(
     s.simularRepasse({ ...e, empresa: "00000000-0000-4000-8000-000000000012" }, id, 1, valores),
   ).rejects.toThrow(/indisponível/);
+});
+
+it("pesquisa literal antes do limite e pagina todo o acervo sem cruzar empresas", async () => {
+  const repo = new LocacoesMemoria();
+  const dados = dadosLocacao.parse({ referencia: "Rascunho fictício" });
+  await repo.transacao(e, async (tx) => {
+    for (let i = 1; i <= 121; i++)
+      await tx.salvar({
+        ...dados,
+        id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+        referencia: i === 1 ? "Antigo 100% _ TGA" : "Rascunho fictício",
+        revisao: 1,
+        estado: "rascunho",
+        criadoPor: e.ator,
+        criadoEm: "2026-01-01T00:00:00Z",
+        atualizadoEm: "2026-01-01T00:00:00Z",
+      });
+  });
+  const s = new CadastroLocacao(repo, fonte);
+  const paginas = await Promise.all([1, 2, 3].map((pagina) => s.pesquisar(e, { pagina, tamanho: 50 })));
+  expect(paginas.map((p) => p.itens.length)).toEqual([50, 50, 21]);
+  expect(paginas[0]!.total).toBe(121);
+  expect(new Set(paginas.flatMap((p) => p.itens.map((c) => c.id))).size).toBe(121);
+  expect(paginas[0]!.itens[0]!.id).toBe("00000000-0000-4000-8000-000000000121");
+  const busca = await s.pesquisar(e, { texto: "  antigo 100% _ tga  " });
+  expect(busca.total).toBe(1);
+  expect(busca.itens[0]!.referencia).toBe("Antigo 100% _ TGA");
+  expect(busca.itens[0]).not.toHaveProperty("partes");
+  expect((await s.pesquisar(e, { texto: "%" })).total).toBe(1);
+  expect((await s.pesquisar(e, { pagina: 10 })).itens).toEqual([]);
+  expect((await s.pesquisar({ ...e, empresa: "00000000-0000-4000-8000-000000000012" }, {})).total).toBe(0);
+  expect((await s.pesquisar({ ...e, tenant: "00000000-0000-4000-8000-000000000002" }, {})).total).toBe(0);
+  await expect(s.pesquisar(e, { tamanho: 51 })).rejects.toThrow();
+  await expect(s.pesquisar(e, { pagina: 0 })).rejects.toThrow();
+  await expect(s.pesquisar(e, { texto: "x".repeat(101) })).rejects.toThrow();
 });

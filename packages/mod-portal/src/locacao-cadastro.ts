@@ -61,8 +61,17 @@ export type EventoLocacao = {
   antes: ContratoLocacao | null;
   depois: ContratoLocacao | null;
 };
+const entradaPesquisaLocacao = z
+  .object({
+    texto: z.string().trim().max(100).default(""),
+    pagina: z.number().int().min(1).max(100000).default(1),
+    tamanho: z.number().int().min(1).max(50).default(25),
+  })
+  .strict();
+export type PesquisaLocacao = z.infer<typeof entradaPesquisaLocacao>;
 export interface TransacaoLocacao {
   listar(): Promise<ContratoLocacao[]>;
+  pesquisar(d: PesquisaLocacao): Promise<{ itens: ContratoLocacao[]; total: number }>;
   obter(id: string): Promise<ContratoLocacao | null>;
   salvar(c: ContratoLocacao): Promise<void>;
   auditar(e: EventoLocacao): Promise<void>;
@@ -79,6 +88,12 @@ export class LocacoesMemoria implements RepositorioLocacao {
     return this.repo.transacao(e.tenant, (tx) =>
       fn({
         listar: () => tx.listar("locacao", e.empresa),
+        pesquisar: async (d) => {
+          const todos = (await tx.listar<ContratoLocacao>("locacao", e.empresa))
+            .filter((c) => c.referencia.toLowerCase().includes(d.texto.toLowerCase()))
+            .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm) || b.id.localeCompare(a.id));
+          return { total: todos.length, itens: todos.slice((d.pagina - 1) * d.tamanho, d.pagina * d.tamanho) };
+        },
         obter: (id) => tx.obter("locacao", `${e.empresa}:${id}`, e.empresa),
         salvar: (c) => tx.salvar("locacao", `${e.empresa}:${c.id}`, e.empresa, c),
         auditar: (a) => tx.salvar("locacao_evento", a.id, e.empresa, a),
@@ -148,6 +163,25 @@ export class CadastroLocacao {
         .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
         .slice(0, 100)
         .map((c) => ({ ...c, pendencias: pendencias(c) }));
+    });
+  }
+  async pesquisar(e: EscopoPortal, entrada: z.input<typeof entradaPesquisaLocacao>) {
+    const d = entradaPesquisaLocacao.parse(entrada);
+    return this.repo.transacao(e, async (tx) => {
+      const r = await tx.pesquisar(d);
+      await tx.auditar(this.evento(e, "pesquisar", null));
+      return {
+        ...r,
+        pagina: d.pagina,
+        tamanho: d.tamanho,
+        itens: r.itens.map((c) => ({
+          id: c.id,
+          referencia: c.referencia,
+          revisao: c.revisao,
+          atualizadoEm: c.atualizadoEm,
+          pendencias: pendencias(c),
+        })),
+      };
     });
   }
   async obter(e: EscopoPortal, id: string) {
@@ -239,6 +273,10 @@ export function criarRouterLocacao(s: CadastroLocacao, resolver: (t: string, sit
     listar: base
       .input(z.object({ site }).strict())
       .query(async ({ ctx, input }) => s.listar(await escopo(ctx.tenantId, ctx.usuarioId, input.site))),
+    pesquisar: base.input(entradaPesquisaLocacao.extend({ site })).query(async ({ ctx, input }) => {
+      const { site, ...d } = input;
+      return s.pesquisar(await escopo(ctx.tenantId, ctx.usuarioId, site), d);
+    }),
     obter: base
       .input(z.object({ site, id: z.string().uuid() }).strict())
       .query(async ({ ctx, input }) => s.obter(await escopo(ctx.tenantId, ctx.usuarioId, input.site), input.id)),
