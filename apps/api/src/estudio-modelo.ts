@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cronogramaCenas } from "./estudio-tempos.ts";
 
 export const cenaSchema = z.object({
   id: z.uuid(),
@@ -7,6 +8,8 @@ export const cenaSchema = z.object({
   movimento: z.enum(["aproximar", "afastar", "panorama", "fixo"]),
   enquadramento: z.enum(["inteiro", "preencher"]).default("inteiro"),
   prompt: z.string().max(2500).default(""),
+  ritmo: z.enum(["breve", "equilibrado", "destaque"]).optional(),
+  tratamento: z.enum(["preservar", "fotoreal"]).optional(),
 });
 export const projetoSchema = z.object({
   titulo: z.string().trim().min(1).max(100),
@@ -24,6 +27,7 @@ export const projetoSchema = z.object({
   edicao: z
     .object({
       padrao: z.enum(["whatsapp", "reels", "livre"]),
+      acabamento: z.enum(["referencia", "cinema"]).optional(),
       legendas: z.boolean().default(true),
       gerarAoImportar: z.boolean().optional(),
       motor: z.enum(["nossacasa", "gpu"]).optional(),
@@ -86,9 +90,9 @@ export function legendasSrt(p: Roteiro) {
     const ms = Math.round(s * 1000);
     return `${String(Math.floor(ms / 3600000)).padStart(2, "0")}:${String(Math.floor(ms / 60000) % 60).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`;
   };
-  const passo = (p.duracao - 4) / Math.max(1, p.cenas.length);
+  const tempos = cronogramaCenas(p);
   return [
-    ...p.cenas.map((c, i) => `${i + 1}\n${tempo(i * passo)} --> ${tempo((i + 1) * passo)}\n${c.legenda}\n`),
+    ...p.cenas.map((c, i) => `${i + 1}\n${tempo(tempos[i]!.inicio)} --> ${tempo(tempos[i]!.fim)}\n${c.legenda}\n`),
     `${p.cenas.length + 1}\n${tempo(p.duracao - 4)} --> ${tempo(p.duracao)}\n${p.chamada}\n`,
   ].join("\n");
 }

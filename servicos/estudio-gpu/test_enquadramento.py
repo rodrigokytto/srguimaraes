@@ -1,5 +1,5 @@
 import importlib.util,pathlib,tempfile,unittest
-from montagem import preparar_referencia
+from montagem import preparar_referencia, validar_fonte_cinema
 
 @unittest.skipUnless(importlib.util.find_spec('PIL'),'Pillow disponível no runtime de mídia')
 class EnquadramentoTest(unittest.TestCase):
@@ -16,3 +16,15 @@ class EnquadramentoTest(unittest.TestCase):
         from PIL import Image
         with tempfile.TemporaryDirectory()as pasta:
             p=pathlib.Path(pasta)/'foto.png';Image.new('RGB',(1152,2048),'white').save(p);antes=p.read_bytes();preparar_referencia(p,'vertical','preencher');self.assertEqual(antes,p.read_bytes())
+
+
+@unittest.skipUnless(importlib.util.find_spec('PIL'),'Pillow disponível no runtime de mídia')
+class FonteCinemaTest(unittest.TestCase):
+    def test_recorte_vertical_de_paisagem_exige_resolucao_real(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory()as pasta:
+            p=pathlib.Path(pasta)/'foto.png';Image.new('RGB',(1920,1080),'white').save(p)
+            validar_fonte_cinema(p,'vertical','inteiro')
+            with self.assertRaises(ValueError):validar_fonte_cinema(p,'vertical','preencher')
+            Image.new('RGB',(256,256),'white').save(p)
+            with self.assertRaises(ValueError):validar_fonte_cinema(p,'vertical','inteiro')

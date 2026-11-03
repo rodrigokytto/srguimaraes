@@ -1,3 +1,4 @@
+import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import type { SitePublico } from "./api";
 import { arquivoEstudio, type Projeto } from "./estudio";
@@ -265,7 +266,7 @@ export async function comporFilme(
     await audio.flush();
     audio.close();
     progresso(10);
-    const passo = (p.duracao - 4) / p.cenas.length;
+    const tempos = cronogramaCenas(p);
     function texto(s: string, tamanho: number, y: number, cor = "#ffffff", largura = w * 0.84) {
       c.fillStyle = cor;
       c.textAlign = "center";
@@ -290,14 +291,17 @@ export async function comporFilme(
       c.fillStyle = final ? site.marca.cores.primaria : "#15232d";
       c.fillRect(0, 0, w, h);
       if (!final) {
-        const indice = Math.min(p.cenas.length - 1, Math.floor(t / passo)),
+        const indice = Math.max(
+            0,
+            tempos.findIndex((v) => t >= v.inicio && t < v.fim),
+          ),
           cena = p.cenas[indice]!,
-          fracao = (t - indice * passo) / passo;
+          fracao = (t - tempos[indice]!.inicio) / tempos[indice]!.duracao;
         await carregarMidia(cena.ativoId);
         const img = imagens.get(cena.ativoId),
           clip = videos.get(cena.ativoId);
         if (clip) {
-          const tempo = Math.max(0, Math.min(t - indice * passo, clip.duration - 1 / 30));
+          const tempo = Math.max(0, Math.min(t - tempos[indice]!.inicio, clip.duration - 1 / 30));
           if (Math.abs(clip.currentTime - tempo) > 0.005) {
             const pronto = esperarEvento(clip, "seeked");
             clip.currentTime = tempo;
@@ -321,13 +325,13 @@ export async function comporFilme(
           dh = ih * escala * zoom;
         const dx = cena.movimento === "panorama" ? (w - dw) * suave : (w - dw) / 2;
         c.drawImage(fonte, dx, (h - dh) / 2, dw, dh);
-        const inicioCena = t - indice * passo;
+        const inicioCena = t - tempos[indice]!.inicio;
         if (transicaoAnterior && inicioCena < parametrosEntrega().transicao) {
           c.globalAlpha = 1 - inicioCena / parametrosEntrega().transicao;
           c.drawImage(transicaoAnterior, 0, 0, w, h);
           c.globalAlpha = 1;
         }
-        if (Math.floor((f + 1) / 30 / passo) !== indice || f + 1 >= (p.duracao - 4) * 30) {
+        if ((f + 1) / 30 >= tempos[indice]!.fim) {
           transicaoAnterior?.close();
           transicaoAnterior = await createImageBitmap(canvas);
         }

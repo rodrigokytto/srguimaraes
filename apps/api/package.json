@@ -37,7 +37,8 @@
   "exports": {
     "./catalogo": "./src/catalogo.ts",
     "./estudio": "./src/estudio-modelo.ts",
-    "./estudio-redes": "./src/estudio-redes-modelo.ts"
+    "./estudio-redes": "./src/estudio-redes-modelo.ts",
+    "./estudio-tempos": "./src/estudio-tempos.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "~0.3.16",

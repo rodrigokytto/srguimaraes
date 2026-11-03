@@ -24,7 +24,12 @@ def validar_manifesto(m):
     if type(m.get('duracao'))is not int or not 20<=m['duracao']<=120:raise ValueError('Duração inválida')
     if m.get('formato')not in ['vertical','horizontal','quadrado']:raise ValueError('Formato inválido')
     fontes=m.get('fontes',[])
-    if not 1<=len(fontes)<=9:raise ValueError('Selecione de uma a nove referências')
+    if not isinstance(fontes,list) or not 1<=len(fontes)<=(30 if m.get('acabamento')=='cinema' else 9):raise ValueError('Quantidade de referências inválida')
+    if m.get('acabamento','referencia')not in ['referencia','cinema']:raise ValueError('Acabamento inválido')
+    if m.get('acabamento')=='cinema':
+        tempos=[f.get('segundos')if isinstance(f,dict)else None for f in fontes]
+        if any(type(s)not in [int,float]or not math.isfinite(s)or not 1<=s<=8 for s in tempos)or abs(sum(tempos)-(m['duracao']-4))>.04:raise ValueError('Cinema exige cenas de 1 a 8 segundos e duração coerente com o roteiro')
+        if any(f.get('tratamento','preservar')not in ['preservar','fotoreal']for f in fontes):raise ValueError('Tratamento inválido')
     for f in fontes:
         if not isinstance(f,dict) or not CHAVE.fullmatch(f.get('chave','')) or len(f.get('legenda',''))>180 or len(f.get('prompt',''))>2500:raise ValueError('Referência inválida')
     for f in fontes:
@@ -40,6 +45,8 @@ def validar_manifesto(m):
     return m
 
 def planejar(m):
+    if m.get('acabamento')=='cinema':
+        return [{'segundos':f['segundos'],'fonte':i,'tipo':'transformacao'if i==0 and m.get('simularConstrucao')else'camera'}for i,f in enumerate(m['fontes'])]
     duracao=m['duracao']-4
     tempos=[5,5,6,3] if duracao==19 else []
     if not tempos:
@@ -173,7 +180,7 @@ class Produtor:
     def recuperar_camera(self,d,chave,indice,imagem):
         """Reaproveita etapa concluída da mesma edição e mesmas imagens tratadas."""
         def identidade(m):
-            return {'duracao':m['duracao'],'formato':m['formato'],'simularConstrucao':m.get('simularConstrucao',False),'fontes':[{k:f.get(k,padrao)for k,padrao in [('chave',''),('prompt',''),('movimento','aproximar'),('enquadramento','preencher')]}for f in m['fontes']]}
+            return {'duracao':m['duracao'],'formato':m['formato'],'simularConstrucao':m.get('simularConstrucao',False),'acabamento':m.get('acabamento','referencia'),'fontes':[{k:f.get(k,padrao)for k,padrao in [('chave',''),('prompt',''),('movimento','aproximar'),('enquadramento','preencher'),('segundos',None),('tratamento','fotoreal')]}for f in m['fontes']]}
         atual=identidade(d['manifesto']);fonte=self.raiz/'input'/imagem
         for p in sorted(self.pasta.glob('*.json')):
             if p.stem==d['id']:continue
@@ -194,7 +201,11 @@ class Produtor:
         for i,f in enumerate(m['fontes']):
             etapa(f'Tratando referência {i+1} de {len(m["fontes"])}',round(5+25*i/len(m['fontes'])))
             nome=d['id']+f'-fonte-{i}.png';self.copiar(f['chave'],input/nome)
-            from montagem import preparar_referencia
+            from montagem import preparar_referencia, validar_fonte_cinema
+            if m.get('acabamento')=='cinema':validar_fonte_cinema(input/nome,m['formato'],f.get('enquadramento','inteiro'))
+            if m.get('acabamento')=='cinema'and f.get('tratamento','preservar')=='preservar':
+                preparar_referencia(input/nome,m['formato'],f.get('enquadramento','inteiro'))
+                dest=d['id']+f'-tratada-{i}.png';shutil.copyfile(input/nome,input/dest);tratadas.append(dest);continue
             preparar_referencia(input/nome,m['formato'],f.get('enquadramento','preencher'))
             cache=self.raiz/'cache';cache.mkdir(parents=True,exist_ok=True)
             identidade=hashlib.sha256((f['chave']+preservar+m['formato']+'klein4b-fotografia-v1').encode()+(input/nome).read_bytes()).hexdigest()
@@ -232,9 +243,10 @@ class Produtor:
                 d['tarefas'].setdefault(f'video-{i}',{})['arquivo']=arquivo;self.salvar(d)
             clipes.append((self.raiz/'output'/arquivo,c['segundos'],m['fontes'][c['fonte']].get('legenda',''),c['tipo']))
         etapa('Montando filme com marca e áudio',85)
-        from montagem import montar
+        from montagem import montar, validar_entrega
         resultado=self.raiz/'output'/'producoes'/(d['id']+'.mp4');resultado.parent.mkdir(parents=True,exist_ok=True)
         montar(m,clipes,resultado,self.originais)
+        d["verificacao"]=validar_entrega(resultado,m)
         d.update(estado='pronto',etapa='Filme concluído',progresso=100,fim=time.time(),arquivo='producoes/'+resultado.name,tamanho=resultado.stat().st_size);self.salvar(d)
     def ciclo(self):
         while True:

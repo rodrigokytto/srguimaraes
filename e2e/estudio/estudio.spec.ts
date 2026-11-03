@@ -48,9 +48,15 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page.locator('input[type="file"]').setInputFiles([
     { name: "fachada.png", mimeType: "image/png", buffer: foto("#397a8b", "Projeto de demonstração") },
     { name: "obra.png", mimeType: "image/png", buffer: foto("#777a81", "Evolução ilustrativa") },
+    { name: "detalhe.png", mimeType: "image/png", buffer: foto("#657575", "Detalhe fictício") },
   ]);
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
-  await expect(page.getByText("2 cenas", { exact: false })).toBeVisible();
+  await expect(page.locator(".ev-timeline > button")).toHaveCount(4);
+  await page.getByRole("button", { name: "Preparar direção Cinema", exact: true }).click();
+  await expect(page.getByText("Direção Cinema ativa", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Gerar filme automaticamente ao concluir a importação")).not.toBeChecked();
+  await page.getByLabel("Ritmo da cena", { exact: true }).selectOption("breve");
+  await expect(page.getByLabel("Tratamento da referência", { exact: true })).toHaveValue("preservar");
   await page.getByRole("button", { name: "Sugerir roteiro" }).click();
   await expect(page.getByLabel("Texto da narração")).not.toBeEmpty();
   await page.getByLabel("Legenda na tela").fill("Um novo olhar para o projeto.");
@@ -58,11 +64,16 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page
     .getByLabel("Comentário", { exact: true })
     .fill("Fachada e encerramento revisados pela equipe de homologação.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    (page.viewportSize()?.width ?? 0) + 2,
+  );
   await page.getByRole("button", { name: "Adicionar comentário" }).click();
   await expect(page.getByText("Fachada e encerramento revisados pela equipe de homologação.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
   await expect(page.getByLabel("Legenda na tela")).toHaveValue("Um novo olhar para o projeto.");
+  await expect(page.getByLabel("Ritmo da cena", { exact: true })).toHaveValue("breve");
+  await expect(page.getByText("Direção Cinema ativa", { exact: true })).toBeVisible();
   await page.locator("summary").filter({ hasText: "Animar esta imagem com IA" }).click();
   await expect(page.getByRole("button", { name: "Gerar clipe com IA" })).toBeDisabled();
   await expect(page.getByRole("option", { name: /Motor próprio.*tratamento arquitetônico/ })).toBeAttached();
@@ -80,11 +91,19 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
-  await page.getByRole("button", { name: "Revisar filme" }).click();
+  await page.getByRole("button", { name: "Revisar última exportação" }).click();
   await expect(page.locator("video.ev-result")).toBeVisible();
   await expect
     .poll(() => page.locator("video.ev-result").evaluate((v: HTMLVideoElement) => v.readyState))
     .toBeGreaterThanOrEqual(2);
+  // A prévia já carregada não pode seguir para o próximo projeto.
+  const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
+  await page.getByRole("button", { name: "Novo filme", exact: true }).click();
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue("Meu novo projeto");
+  await expect(page.locator("video.ev-result")).toHaveCount(0);
+  await page.getByLabel("Projeto compartilhado", { exact: true }).selectOption(projetoOriginal);
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
+  await expect(page.locator("video.ev-result")).toHaveCount(0);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar MP4" }).click();
   const f = await download;
@@ -223,7 +242,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
   await expect(page.getByText(/524 componentes.*176 materiais.*5 câmeras/)).toBeVisible({ timeout: 60000 });
   await page.screenshot({ path: info.outputPath("geometria-real.png"), fullPage: true });
   await expect(page.getByText("Sequência do documento pronta.", { exact: false })).toBeVisible();
-  await expect(page.getByText("3 cenas", { exact: false })).toBeVisible();
+  await expect(page.locator(".ev-timeline > button")).toHaveCount(4);
 
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
@@ -369,7 +388,7 @@ test("produção GPU completa segue no servidor e reaparece ao reabrir o módulo
     const r = await route.fetch();
     const caps = await r.json();
     caps.producaoGpu = true;
-    caps.provedores = caps.provedores.map((p: { id: string }) => ({ ...p, configurado: p.id.startsWith("comfyui_") }));
+    caps.provedores = caps.provedores.map((p: { id: string }) => ({ ...p, configurado: false }));
     await route.fulfill({ json: caps });
   });
   let iniciado = false,
@@ -405,4 +424,27 @@ test("produção GPU completa segue no servidor e reaparece ao reabrir o módulo
   await expect(page.getByRole("status")).toContainText("Animando cena 1 de 4");
   expect(iniciado).toBe(true);
   expect(exportacoes).toBe(0);
+});
+
+test("rascunhos e comentários protegem saída e podem ser descartados sem gravar", async ({ page }) => {
+  await criarManual(page);
+  const original = await page.getByLabel("Nome do projeto").inputValue();
+  await page.getByLabel("Nome do projeto").fill("Rascunho fictício não salvo");
+  const cancelarSaida = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+  await page.getByRole("link", { name: "Voltar à operação", exact: true }).click();
+  await cancelarSaida;
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue("Rascunho fictício não salvo");
+  const confirmarDescarte = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Descartar edições", exact: true }).click();
+  await confirmarDescarte;
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue(original);
+  await page.getByLabel("Comentário", { exact: true }).fill("Comentário fictício ainda não enviado");
+  await expect(page.getByLabel("Projeto compartilhado", { exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Novo filme", exact: true })).toBeDisabled();
+  const confirmarComentario = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Descartar edições", exact: true }).click();
+  await confirmarComentario;
+  await expect(page.getByLabel("Comentário", { exact: true })).toHaveValue("");
+  await page.reload();
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue(original);
 });

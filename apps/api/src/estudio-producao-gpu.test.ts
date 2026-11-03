@@ -30,3 +30,13 @@ describe("produção completa privada GPU", () => {
     expect(buscar).toHaveBeenCalledTimes(1);
   });
 });
+
+it("não envia Cinema a um worker antigo que ignora ritmo e tratamento", async () => {
+  const buscar = vi.fn().mockResolvedValue(Response.json({ cinema: 0 }));
+  const p = producaoGpu({ url: "https://gpu.example", token: "ficticio" }, buscar);
+  await expect(p.iniciar({ id: "11111111-1111-4111-8111-111111111111", acabamento: "cinema" })).rejects.toThrow(
+    "Cinema",
+  );
+  expect(buscar).toHaveBeenCalledTimes(1);
+  expect(buscar.mock.calls[0]![1].method).toBe("GET");
+});

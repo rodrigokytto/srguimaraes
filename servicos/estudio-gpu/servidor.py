@@ -84,11 +84,13 @@ class Rotas(BaseHTTPRequestHandler):
             except Exception:self.resposta(503,{"ok":False})
             return
         if not autorizado(self.headers.get("Authorization"),SEGREDO):self.resposta(401,{"erro":"Autorização necessária"});return
+        if caminho=="/capacidades"and self.command=="GET":
+            self.resposta(200,{"cinema":1 if PRODUTOR else 0});return
         if PRODUTOR and (caminho=="/producoes" or re.fullmatch(r"/producoes/[a-f0-9-]{36}",caminho)):
             try:
                 if self.command=="POST" and caminho=="/producoes":
                     n=int(self.headers.get("Content-Length","0"))
-                    if not 0<n<=32000:raise ValueError("Solicitação inválida")
+                    if not 0<n<=128000:raise ValueError("Solicitação inválida")
                     self.resposta(202,PRODUTOR.criar(json.loads(self.rfile.read(n))));return
                 if self.command=="GET":
                     d=PRODUTOR.consultar(caminho.rsplit("/",1)[1]);self.resposta(200 if d else 404,d or {"erro":"Produção não encontrada"});return

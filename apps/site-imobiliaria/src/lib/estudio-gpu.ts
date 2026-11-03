@@ -87,7 +87,7 @@ export async function produzirComGpu(
     const tratada = p.geracoes.some(
       (g) => g.provedor === "comfyui_archviz" && g.estado === "completed" && g.ativoResultadoId === ativo!.id,
     );
-    if (!tratada) {
+    if (!tratada && (p.edicao?.acabamento !== "cinema" || cena.tratamento === "fotoreal")) {
       const prompt =
         direcaoVisualCasaNova(true) +
         (p.objetivo === "obra"
@@ -100,7 +100,7 @@ export async function produzirComGpu(
       ativo = imagem;
     }
     cena = p.cenas.find((x) => x.id === id)!;
-    if (cena.prompt !== direcaoVisualCasaNova(false))
+    if (p.edicao?.acabamento !== "cinema" && cena.prompt !== direcaoVisualCasaNova(false))
       await salvarCena(id, ativo.id, ativo.id, direcaoVisualCasaNova(false));
     c.progresso?.(`GPU · cena ${i + 1}/${projeto.cenas.length} · animação`);
     const video = await etapa(id, "comfyui_wan");
