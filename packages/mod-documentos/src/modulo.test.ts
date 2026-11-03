@@ -39,7 +39,9 @@ const extracaoCnh: ResultadoExtracao = {
   ],
 };
 
-function montar(opcoes: { antivirus?: Antivirus; extrator?: ExtratorDocumentos; agora?: () => Date } = {}) {
+function montar(
+  opcoes: { antivirus?: Antivirus; extrator?: ExtratorDocumentos; agora?: () => Date; empresas?: string[] } = {},
+) {
   const armazenamento = new ArmazenamentoMemoria();
   const eventos = new BarramentoMemoria();
   const publicados: { tipo: string; dados: unknown }[] = [];
@@ -56,13 +58,18 @@ function montar(opcoes: { antivirus?: Antivirus; extrator?: ExtratorDocumentos; 
     extrator: opcoes.extrator,
     agora: () => relogio(),
   });
+  const servicos = new RegistroServicos();
+  if (opcoes.empresas)
+    servicos.registrar("core.empresas", {
+      pertenceAoTenant: async (t: string, e: string) => t === T && opcoes.empresas!.includes(e),
+    });
   const ctx = (permissoes: string[], tenantId: string | null = T, usuarioId = "revisor-1"): ContextoPlataforma => ({
     tenantId,
     usuarioId,
     permissoes: new Set(permissoes),
     db: null,
     eventos,
-    servicos: new RegistroServicos(),
+    servicos,
   });
   return {
     m,
@@ -101,17 +108,18 @@ describe("central de documentos", () => {
   });
 
   it("não devolve documento de outra pessoa, empresa ou processo pelo mesmo hash", async () => {
-    const { chamar, armazenamento } = montar({ antivirus: antivirusFalso });
+    const empresas = [faker.string.uuid(), faker.string.uuid()];
+    const { chamar, armazenamento } = montar({ antivirus: antivirusFalso, empresas });
     const c = chamar(TUDO);
     const e = {
       ...envio(faker.string.uuid()),
-      empresaId: faker.string.uuid(),
+      empresaId: empresas[0],
       processo: { tipo: "credito" as const, id: "dossie-a" },
     };
     const primeiro = await c.enviar(e);
     for (const outro of [
       { ...e, pessoaId: faker.string.uuid() },
-      { ...e, empresaId: faker.string.uuid() },
+      { ...e, empresaId: empresas[1] },
       { ...e, processo: { tipo: "credito" as const, id: "dossie-b" } },
       { ...e, tipo: "rg" as const },
     ]) {

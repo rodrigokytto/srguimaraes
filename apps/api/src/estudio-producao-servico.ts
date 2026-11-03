@@ -9,6 +9,7 @@ import type { Projeto } from "./estudio-modelo.ts";
 import { legendasSrt } from "./estudio-modelo.ts";
 import type { EstadoProducaoGpu, ProducaoGpu } from "./estudio-producao-gpu.ts";
 import type { ServicoRedesEstudio } from "./estudio-redes.ts";
+import { cronogramaCenas } from "./estudio-tempos.ts";
 
 const tipo = "imobiliaria.estudio.producao-gpu",
   projetoTipo = "imobiliaria.estudio.projeto";
@@ -107,11 +108,39 @@ export function criarServicoProducaoGpu(c: {
   return {
     async iniciar(tenant: string, site: SiteImobiliaria, p: Projeto, simular: boolean, publicar: boolean) {
       if (p.trilha === "arquivo" && !p.musicaId) throw Error("Selecione a trilha de áudio antes de produzir.");
-      const fontes = [...new Set(p.cenas.map((c) => c.ativoId))]
-        .map((id) => p.ativos.find((a) => a.id === id))
-        .filter((a) => a?.tipo === "imagem")
-        .slice(0, 9);
+      const cinema = p.edicao?.acabamento === "cinema";
+      if (cinema) await c.gpu.conferirCinema();
+      const tempos = cronogramaCenas(p);
+      if (cinema && (p.cenas.length === 0 || tempos.some((t) => t.duracao < 1 || t.duracao > 8)))
+        throw Error("Para cinema, organize cenas de 1 a 8 segundos. Inclua mais referências ou ajuste o ritmo.");
+      if (cinema && p.cenas.some((c) => !p.ativos.some((a) => a.id === c.ativoId && a.tipo === "imagem")))
+        throw Error("A produção GPU de cinema usa imagens. Monte os clipes importados no modo Nossa Casa.");
+      const cenas = cinema
+        ? p.cenas
+        : p.cenas
+            .filter(
+              (c, i, todas) =>
+                p.ativos.some((a) => a.id === c.ativoId && a.tipo === "imagem") &&
+                todas.findIndex((v) => v.ativoId === c.ativoId) === i,
+            )
+            .slice(0, 9);
+      const fontes = cenas.map((c) => p.ativos.find((a) => a.id === c.ativoId)!);
       if (!fontes.length) throw Error("Importe fotos ou prepare as perspectivas do modelo antes de produzir.");
+      if (cinema) {
+        const [w, h] =
+          p.formato === "vertical" ? [1080, 1920] : p.formato === "horizontal" ? [1920, 1080] : [1080, 1080];
+        for (const [i, a] of fontes.entries()) {
+          const imagem = await loadImage(await c.arquivos.ler(chaveArquivo(tenant, site.empresaId, p.id, a.id)));
+          const escala =
+            cenas[i]!.enquadramento === "preencher"
+              ? Math.max(w / imagem.width, h / imagem.height)
+              : Math.min(w / imagem.width, h / imagem.height);
+          if (escala > 1.5)
+            throw Error(
+              `A referência “${a.nome}” precisa de mais resolução. Envie uma imagem maior ou escolha imagem inteira.`,
+            );
+        }
+      }
       if (p.producaoGpu && !["pronto", "falhou"].includes(p.producaoGpu.estado)) return p;
       const id = randomUUID(),
         arquivoId = randomUUID();
@@ -120,12 +149,14 @@ export function criarServicoProducaoGpu(c: {
         id,
         duracao: p.duracao,
         formato: p.formato,
-        fontes: fontes.map((a) => ({
+        acabamento: p.edicao?.acabamento ?? "referencia",
+        fontes: fontes.map((a, i) => ({
           chave: key(a!.id),
-          legenda: p.cenas.find((c) => c.ativoId === a!.id)?.legenda ?? "",
-          prompt: p.cenas.find((c) => c.ativoId === a!.id)?.prompt ?? "",
-          movimento: p.cenas.find((c) => c.ativoId === a!.id)?.movimento ?? "aproximar",
-          enquadramento: p.cenas.find((c) => c.ativoId === a!.id)?.enquadramento ?? "inteiro",
+          ...(cinema ? { segundos: tempos[i]!.duracao, tratamento: cenas[i]!.tratamento ?? "preservar" } : {}),
+          legenda: cenas[i]?.legenda ?? "",
+          prompt: cenas[i]?.prompt ?? "",
+          movimento: cenas[i]?.movimento ?? "aproximar",
+          enquadramento: cenas[i]?.enquadramento ?? "inteiro",
         })),
         marca: {
           nome: site.marca.nomeCurto,

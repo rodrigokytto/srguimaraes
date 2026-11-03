@@ -6,6 +6,7 @@ import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
 import { criarModuloConstrutora, SinapiMemoria } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
+import { ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
 import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
 import { pessoasRouterLegado } from "@plataforma/mod-pessoas";
 import {
@@ -23,6 +24,8 @@ import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { concederPermissoesRuntime } from "./permissoes-runtime.ts";
 import { prontidao, validarPapelBanco } from "./producao.ts";
+import { codigoTemporal, ServicoSegundoFator } from "./segundo-fator.ts";
+import { ServicoUsuarios } from "./usuarios.ts";
 
 const url = process.env.POSTGRES_TESTE_URL;
 describe.skipIf(!url)("Produção com Postgres real isolado", () => {
@@ -105,6 +108,100 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
       expect.arrayContaining([expect.objectContaining({ empresaId: empresa })]),
     );
   });
+  it("recusa empresa de outro tenant nas entradas documentais antes de gravar", async () => {
+    const eventos = new BarramentoMemoria(),
+      servicos = new RegistroServicos();
+    await moduloCore.iniciar?.({ db: app.banco, eventos, servicos });
+    const armazenamento = new ArmazenamentoMemoria();
+    const documentos = criarModuloDocumentos({
+      repositorio: new RegistrosPostgres(app.banco, "documentos"),
+      armazenamento,
+    });
+    const chamar = documentos.router.createCaller({
+      tenantId: tenant,
+      usuarioId: "operador-ficticio",
+      permissoes: new Set(["*"]),
+      db: app.banco,
+      eventos,
+      servicos,
+    });
+    const pessoaId = "00000000-0000-4000-8000-000000000071";
+    for (const empresaId of ["00000000-0000-4000-8000-000000000012", "00000000-0000-4000-8000-000000000099"]) {
+      await expect(
+        chamar.enviar({
+          pessoaId,
+          empresaId,
+          tipo: "rg",
+          nomeArquivo: "teste-ficticio.pdf",
+          mime: "application/pdf",
+          conteudoBase64: Buffer.from("%PDF-1.4\\nFicticio").toString("base64"),
+        }),
+      ).rejects.toThrow("Empresa não disponível neste contexto.");
+      await expect(chamar.dossies.criar({ jornada: "compra", titulo: "Teste fictício", empresaId })).rejects.toThrow(
+        "Empresa não disponível neste contexto.",
+      );
+    }
+    expect(await chamar.listar({ pessoaId })).toEqual([]);
+    expect(armazenamento.quantidade).toBe(0);
+    const dossie = await chamar.dossies.criar({
+      jornada: "compra",
+      titulo: "Empresa confirmada fictícia",
+      empresaId: empresa,
+    });
+    expect((await chamar.dossies.detalhar({ id: dossie.id })).dossie.empresaId).toBe(empresa);
+  });
+  it("consome recuperação MFA atomicamente em duas conexões PostgreSQL com isolamento", async () => {
+    const segundaConexao = conectar(app.pool.options.connectionString!);
+    try {
+      const segredo = "chave-ficticia-exclusiva-teste-segundo-fator";
+      const repo = new RegistrosPostgres(app.banco, "acesso");
+      const um = new ServicoSegundoFator({ repositorio: repo, segredo });
+      const dois = new ServicoSegundoFator({
+        repositorio: new RegistrosPostgres(segundaConexao.banco, "acesso"),
+        segredo,
+      });
+      const usuarios = new ServicoUsuarios(repo, um);
+      const site = "mfa-ficticio",
+        senha = "senha-ficticia-segundo-fator-pg";
+      await usuarios.inicializar(tenant, site, "teste", senha);
+      const [u] = await usuarios.listar(tenant, site);
+      const c = { tenant, site, usuarioId: u!.id, versao: u!.versao };
+      const p = await usuarios.prepararSegundoFator(c, senha);
+      const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const bits = [...p.chave].map((x) => alfabeto.indexOf(x).toString(2).padStart(5, "0")).join("");
+      const bytes = Buffer.from(bits.match(/.{8}/g)!.map((x) => Number.parseInt(x, 2)));
+      const r = await um.confirmar(c, codigoTemporal(bytes, Math.floor(Date.now() / 30_000)));
+      const resultados = await Promise.all(
+        [um, dois].map((m) => m.verificarEntrada(tenant, site, u!.id, r.versao, r.codigosRecuperacao[0]!)),
+      );
+      expect(resultados.filter(Boolean)).toHaveLength(1);
+      const futuro = codigoTemporal(bytes, Math.floor(Date.now() / 30_000) + 1);
+      expect(
+        (await Promise.all([um, dois].map((m) => m.verificarEntrada(tenant, site, u!.id, r.versao, futuro)))).filter(
+          Boolean,
+        ),
+      ).toHaveLength(1);
+      let relogioLogin = Date.now();
+      const loginUm = new ServicoUsuarios(repo, um, () => relogioLogin);
+      const loginDois = new ServicoUsuarios(
+        new RegistrosPostgres(segundaConexao.banco, "acesso"),
+        dois,
+        () => relogioLogin,
+      );
+      for (let i = 0; i < 8; i++)
+        expect(await loginUm.autenticar(tenant, site, "teste", "senha-ficticia-incorreta")).toBeNull();
+      expect(await loginDois.autenticar(tenant, site, "teste", senha, r.codigosRecuperacao[1]!)).toBeNull();
+      relogioLogin += 15 * 60_000 + 1;
+      expect(await loginDois.autenticar(tenant, site, "teste", senha, r.codigosRecuperacao[1]!)).not.toBeNull();
+
+      expect(await dois.verificarEntrada(tenant, site, u!.id, r.versao, r.codigosRecuperacao[0]!)).toBe(false);
+      expect(await usuarios.validar(tenant, site, u!.id, c.versao)).toBeNull();
+      await expect(dois.estado({ ...c, tenant: outroTenant, versao: r.versao })).rejects.toThrow();
+      expect(await repo.transacao(outroTenant, (tx) => tx.obter("segundo_fator", u!.id))).toBeNull();
+    } finally {
+      await segundaConexao.pool.end();
+    }
+  }, 20_000);
   it("persiste a ficha de mídia no Postgres real e isola leituras por tenant", async () => {
     const repo = new RepositorioPostgres(app.banco);
     const original = imoveisDemonstracao()[0]!;

@@ -7,7 +7,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Sessao } from "./acesso.ts";
 import type { ArquivosEstudio } from "./estudio-arquivos.ts";
 import { higgsfieldApi, type ProvedorCinema } from "./estudio-higgsfield.ts";
-import { assinatura, legendasSrt, miniaturaSketchup, type Projeto, projetoSchema } from "./estudio-modelo.ts";
+import {
+  assinatura,
+  legendasSrt,
+  miniaturaSketchup,
+  type Projeto,
+  projetoSchema,
+  violacoesFidelidade,
+} from "./estudio-modelo.ts";
 import { registrarEstudio } from "./estudio-rotas.ts";
 
 const site = siteCasaNova();
@@ -142,6 +149,53 @@ describe("estúdio — isolamento, versões e montagem", () => {
     const atualizado = await importar(p);
     expect(atualizado.edicao).toEqual({ padrao: "whatsapp", legendas: false });
     expect(atualizado.cenas[0]?.enquadramento).toBe("preencher");
+  });
+  it("trava de fidelidade: recusa ambiente não confirmado e aceita o que o modelo comprova", () => {
+    const cena = (legenda: string, prompt = "") => ({
+      id: randomUUID(),
+      ativoId: randomUUID(),
+      legenda,
+      movimento: "fixo" as const,
+      enquadramento: "inteiro" as const,
+      prompt,
+    });
+    const base = projetoSchema.parse({ ...inicial, cenas: [cena("Cozinha integrada"), cena("Piscina")] });
+    expect(violacoesFidelidade(base)).toEqual(['"cozinha" em legenda da cena 1', '"piscina" em legenda da cena 2']);
+    expect(violacoesFidelidade({ ...base, cenas: [cena("Piscina e Suíte master")], confirmados: ["Piscina"] })).toEqual(
+      ['"suite" em legenda da cena 1'],
+    );
+    expect(violacoesFidelidade({ ...base, narracao: "Casa com 180 m²", cenas: [] })).toEqual(['"m2" em narração']);
+    expect(violacoesFidelidade({ ...base, cenas: [cena("Ripado de madeira")], ilustrativo: false })).toEqual([
+      "aviso de perspectiva ilustrativa desligado em projeto",
+    ]);
+    expect(violacoesFidelidade({ ...base, cenas: [cena("Piscina")], confirmados: ["Piscina"] })).toEqual([]);
+  });
+  it("fidelidade distingue proibição no prompt de característica anunciada", () => {
+    const base = projetoSchema.parse({
+      ...inicial,
+      cenas: [
+        {
+          id: randomUUID(),
+          ativoId: randomUUID(),
+          legenda: "Projeto",
+          movimento: "fixo",
+          prompt: "Não invente piscina, interiores ou áreas ausentes na referência.",
+        },
+      ],
+    });
+    expect(violacoesFidelidade(base)).toEqual([]);
+    expect(
+      violacoesFidelidade({
+        ...base,
+        cenas: [{ ...base.cenas[0]!, prompt: "Não invente piscina. Adicione cozinha e piscina de luxo." }],
+      }),
+    ).toEqual(['"piscina" em prompt da cena 1', '"cozinha" em prompt da cena 1']);
+    expect(
+      violacoesFidelidade({
+        ...base,
+        cenas: [{ ...base.cenas[0]!, legenda: "Piscina", prompt: "Não invente piscina." }],
+      }),
+    ).toEqual(['"piscina" em legenda da cena 1']);
   });
   it("exige sessão, permissão, tenant e marcador de escrita", async () => {
     const { req, headers } = await montar();

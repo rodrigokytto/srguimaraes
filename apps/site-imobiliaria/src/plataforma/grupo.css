@@ -5,6 +5,28 @@
   gap: 20px;
   min-width: 0;
 }
+.conexoes-ambiente summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  font-weight: 600;
+}
+.conexoes-ambiente dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+.conexoes-ambiente :is(dl, dl > div, dd) {
+  min-width: 0;
+}
+.conexoes-ambiente dt {
+  font-weight: 600;
+}
+.conexoes-ambiente dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
 .grupo-eyebrow {
   font-size: 11px;
   text-transform: uppercase;

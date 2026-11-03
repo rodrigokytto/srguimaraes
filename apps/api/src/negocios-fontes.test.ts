@@ -83,4 +83,33 @@ describe("Sinais comerciais derivados de fatos", () => {
     } as unknown as Parameters<typeof sinaisConstrutora>[0]);
     expect(r.find((f) => f.id === "construtora_pncp")?.disponivel).toBe(false);
   });
+  it("referência diária de projeto usa início do dia em MT e preserva data realmente futura", () => {
+    for (const referencia of ["2026-11-03", "2026-11-04"]) {
+      const r = sinaisConstrutora({
+        empresa: { id: pessoa, nome: "Construtora fictícia" },
+        exemplo: false,
+        observadoEm: "2026-11-03T04:10:00Z",
+        obras: [],
+        unidades: [],
+        propostas: [],
+        operacao: [],
+        projetosPrivados: [
+          {
+            id: pessoa,
+            nome: "Projeto fictício",
+            origem: "proprio",
+            etapa: "planejamento",
+            cidade: "Tangará da Serra",
+            fonteUrl: "https://example.com/projeto",
+            referencia,
+            revisao: 1,
+          },
+        ],
+        sinais: { fontes: [], editais: [], projetos: [] },
+      } as unknown as Parameters<typeof sinaisConstrutora>[0]);
+      const sinal = r.find((f) => f.id === "construtora_projetos_privados")!.sinais[0]!;
+      expect(sinal.observadoEm).toBe(`${referencia}T04:00:00.000Z`);
+      expect(Date.parse(sinal.observadoEm) <= Date.parse("2026-11-03T04:10:00Z")).toBe(referencia === "2026-11-03");
+    }
+  });
 });

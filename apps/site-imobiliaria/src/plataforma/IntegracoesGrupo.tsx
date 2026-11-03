@@ -99,6 +99,46 @@ export default function IntegracoesGrupo() {
           {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
         </button>
       </header>
+      <details className="grupo-cartao conexoes-ambiente">
+        <summary>Informações desta versão</summary>
+        <section aria-label="Ambiente desta versão">
+          {ambiente ? (
+            <>
+              <dl>
+                <div>
+                  <dt>Revisão em uso</dt>
+                  <dd>{ambiente.revisao}</dd>
+                </div>
+                <div>
+                  <dt>Identificação do código</dt>
+                  <dd>{ambiente.commit === "nao-informado" ? "Não informada" : ambiente.commit}</dd>
+                </div>
+                <div>
+                  <dt>Armazenamento do grupo</dt>
+                  <dd>{ambiente.armazenamento.grupo === "postgres" ? "PostgreSQL" : "Memória temporária"}</dd>
+                </div>
+                <div>
+                  <dt>Módulos desta versão</dt>
+                  <dd>{ambiente.modulos.length}</dd>
+                </div>
+              </dl>
+              <p>
+                <strong>Agendamento:</strong>{" "}
+                {ambiente.agendamentoSolicitado
+                  ? "Solicitado; a última execução precisa ser conferida."
+                  : "Não solicitado por esta versão."}
+              </p>
+              <p className="grupo-ajuda">
+                Estes dados identificam a versão que respondeu. Não comprovam execução de rotina externa, entrega de
+                mensagem ou ativação comercial de um provedor.
+              </p>
+              <Link to="/plataforma/automacoes">Conferir execução e pendências</Link>
+            </>
+          ) : (
+            <p>Informações do ambiente ainda não confirmadas.</p>
+          )}
+        </section>
+      </details>
       <AvisosEquipe />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <ControleColetas />

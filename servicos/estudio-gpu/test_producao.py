@@ -96,3 +96,29 @@ class RetomadaTest(unittest.TestCase):
             self.assertNotIn('/prompt',chamadas)
 
 if __name__=='__main__':unittest.main()
+
+class CinemaTest(unittest.TestCase):
+    def test_cinema_preserva_ordem_tempo_e_repeticoes_editoriais(self):
+        m=ProducaoTest().base();m['acabamento']='cinema';m['simularConstrucao']=True
+        m['fontes']=[dict(m['fontes'][0],segundos=s,legenda=t)for s,t in [(5,'Entrada'),(7,'Sala'),(7,'Detalhe')]]
+        plano=planejar(validar_manifesto(m))
+        self.assertEqual([c['fonte']for c in plano],[0,1,2])
+        self.assertEqual([c['segundos']for c in plano],[5,7,7])
+        self.assertEqual(plano[0]['tipo'],'transformacao')
+        self.assertIn('00:00:05,000 --> 00:00:12,000\nSala',legendas_producao(m))
+    def test_cinema_rejeita_duracao_incoerente_e_cena_longa_antes_de_inferir(self):
+        for tempos in [[5,5],[10,9],[float('nan'),19]]:
+            m=ProducaoTest().base();m['acabamento']='cinema';m['fontes']=[dict(m['fontes'][0],segundos=s)for s in tempos]
+            with self.assertRaises(ValueError):validar_manifesto(m)
+
+
+class EntregaTest(unittest.TestCase):
+    def test_nao_aprova_container_com_video_ou_audio_incorretos(self):
+        import json,subprocess
+        from montagem import validar_entrega
+        meta={'streams':[{'codec_type':'video','codec_name':'h264','width':1080,'height':1920,'avg_frame_rate':'30/1'},{'codec_type':'audio','codec_name':'aac'}],'format':{'duration':'23.0'}}
+        with patch('montagem.subprocess.run',return_value=subprocess.CompletedProcess([],0,stdout=json.dumps(meta))):
+            self.assertEqual(validar_entrega('ficticio.mp4',{'formato':'vertical','duracao':23})['video'],'h264')
+        meta['streams'][1]['codec_name']='opus'
+        with patch('montagem.subprocess.run',return_value=subprocess.CompletedProcess([],0,stdout=json.dumps(meta))):
+            with self.assertRaises(RuntimeError):validar_entrega('ficticio.mp4',{'formato':'vertical','duracao':23})

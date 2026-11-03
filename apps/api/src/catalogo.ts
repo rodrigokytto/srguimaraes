@@ -106,6 +106,7 @@ import {
   projetarMercado,
   ultimaImportacaoCaixaMercado,
 } from "./radar-mercado.ts";
+import { ServicoSegundoFator } from "./segundo-fator.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
@@ -629,7 +630,13 @@ async function sitesDoTenant(tenantId: string) {
   );
 }
 /** Usuários da equipe (schema "acesso"). O servidor usa esta mesma instância para login e administração. */
-export const usuarios = new ServicoUsuarios(registros("acesso"));
+const repositorioAcesso = registros("acesso");
+export const segundoFator = new ServicoSegundoFator({
+  repositorio: repositorioAcesso,
+  segredo: process.env.PAINEL_SEGREDO,
+  permitirMemoria: process.env.NODE_ENV !== "production",
+});
+export const usuarios = new ServicoUsuarios(repositorioAcesso, segundoFator);
 
 const avisosEquipe = criarServicoAvisos({
   escopoAmbiente: async () => {

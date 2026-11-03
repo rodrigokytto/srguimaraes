@@ -1,0 +1,10 @@
+{
+  "name": "estudio-cinema",
+  "private": true,
+  "description": "Conversão do SketchUp (.skp) para GLB com nomes, camadas e cenas preservados",
+  "type": "module",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "openskp": "1.4.0"
+  }
+}

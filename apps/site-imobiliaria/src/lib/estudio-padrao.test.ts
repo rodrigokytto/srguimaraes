@@ -83,3 +83,39 @@ it("distribui três visitas entre fachada, entrada e fundos quando há quatro c�
   cameras.push({ eye: [0, 0, 30], target: [0, 0, 0] });
   expect(selecionarCamerasVisuais(cameras)).toEqual([0, 2, 3]);
 });
+
+it("direção Cinema preserva textos, ordem e referências e exige conferência antes de geração", async () => {
+  const { aplicarCinema, impedimentosCinema } = await import("./estudio-padrao");
+  const p = {
+    ...roteiroInicial,
+    titulo: "Projeto real",
+    chamada: "Visite com a equipe",
+    narracao: "Texto confirmado",
+    duracao: 23,
+    edicao: { padrao: "whatsapp", legendas: false, gerarAoImportar: true, simularConstrucao: true },
+    cenas: ["frente", "sala", "detalhe"].map((id) => ({
+      id,
+      ativoId: id,
+      prompt: "Direção aprovada",
+      movimento: "fixo",
+      enquadramento: "inteiro",
+    })),
+  } as Roteiro;
+  const cinema = aplicarCinema(p);
+  expect(cinema.cenas.map((c) => c.ativoId)).toEqual(p.cenas.map((c) => c.ativoId));
+  expect(cinema.chamada).toBe(p.chamada);
+  expect(cinema.narracao).toBe(p.narracao);
+  expect(cinema.cenas.every((c) => c.prompt === "Direção aprovada" && c.tratamento === "preservar")).toBe(true);
+  expect(cinema.edicao).toMatchObject({ acabamento: "cinema", gerarAoImportar: false, simularConstrucao: false });
+  expect(p.edicao?.gerarAoImportar).toBe(true);
+  const fontes = cinema.cenas.map((c) => ({ id: c.id, avisos: [] }));
+  expect(impedimentosCinema(cinema, fontes)).toEqual([]);
+  expect(impedimentosCinema(cinema, [])).toHaveLength(3);
+  expect(
+    impedimentosCinema(cinema, [
+      { id: "frente", avisos: [{ codigo: "resolucao", texto: "Original pequeno" }] },
+      ...fontes.slice(1),
+    ]),
+  ).toEqual(["Cena 1: Original pequeno"]);
+  expect(impedimentosCinema({ ...cinema, duracao: 120 }, fontes).join(" ")).toContain("1 a 8 segundos");
+});

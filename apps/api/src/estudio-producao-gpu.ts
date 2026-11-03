@@ -35,9 +35,20 @@ export function producaoGpu(
     if (!r.ok) throw Error(`Produção GPU indisponível (HTTP ${r.status}). Consulte o pedido antes de repetir.`);
     return r;
   }
+  async function conferirCinema() {
+    try {
+      const caps = (await (await pedido("/capacidades")).json()) as { cinema?: number };
+      if (caps.cinema === 1) return;
+    } catch {
+      /* Não envia uma edição a um motor que não confirmou o contrato. */
+    }
+    throw Error("Cinema indisponível: confirme a atualização e a conexão do motor de renderização.");
+  }
   return {
+    conferirCinema,
     async iniciar(manifesto: Record<string, unknown>) {
       z.uuid().parse(manifesto.id);
+      if (manifesto.acabamento === "cinema") await conferirCinema();
       return estadoSchema.parse(await (await pedido("/producoes", manifesto)).json());
     },
     async consultar(id: string) {

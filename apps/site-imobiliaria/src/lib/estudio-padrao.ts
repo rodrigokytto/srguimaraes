@@ -1,4 +1,5 @@
 import type { Roteiro } from "@plataforma/api/estudio";
+import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
 
 export type PadraoFilme = "whatsapp" | "reels" | "livre";
 export type FonteFilme = { largura: number; altura: number; duracao?: number; fps?: number; codec?: string };
@@ -89,4 +90,40 @@ export function selecionarCamerasVisuais(cameras: { eye: number[]; target: numbe
     .map((c) => c.i);
   const validas = visitas.length ? visitas : cameras.map((_, i) => i);
   return validas.length <= 3 ? validas : [validas[0]!, validas[Math.round((validas.length - 1) / 2)]!, validas.at(-1)!];
+}
+
+/** Melhora a direção sem substituir mídias, textos comerciais ou alegações do projeto. */
+export function aplicarCinema<T extends Roteiro>(p: T): T {
+  return {
+    ...p,
+    edicao: {
+      ...p.edicao,
+      padrao: p.edicao?.padrao ?? "livre",
+      acabamento: "cinema",
+      gerarAoImportar: false,
+      simularConstrucao: false,
+      legendas: p.edicao?.legendas ?? false,
+    },
+    cenas: p.cenas.map((c) => ({
+      ...c,
+      ritmo: c.ritmo ?? "equilibrado",
+      tratamento: c.tratamento ?? "preservar",
+      prompt: c.prompt || direcaoVisualCasaNova(false),
+    })),
+  };
+}
+export function impedimentosCinema(p: Roteiro, fontes: { id: string; avisos: AvisoQualidade[] }[]) {
+  const problemas: string[] = [];
+  const tempos = cronogramaCenas(p);
+  if (!p.cenas.length) problemas.push("Inclua referências antes de produzir.");
+  if (tempos.some((t) => t.duracao < 1 || t.duracao > 8))
+    problemas.push("Organize cenas de 1 a 8 segundos: inclua mais referências ou ajuste o ritmo.");
+  for (const [i, c] of p.cenas.entries()) {
+    const revisao = fontes.find((f) => f.id === c.id);
+    if (!revisao) problemas.push(`Cena ${i + 1}: revise a qualidade da referência.`);
+    else
+      for (const a of revisao.avisos)
+        if (["resolucao", "repeticao", "fluidez"].includes(a.codigo)) problemas.push(`Cena ${i + 1}: ${a.texto}`);
+  }
+  return problemas;
 }

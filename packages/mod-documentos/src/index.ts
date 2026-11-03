@@ -103,6 +103,16 @@ export interface ConfigDocumentos {
 
 const tem = (ctx: ContextoPlataforma, p: string) => ctx.permissoes.has(p) || ctx.permissoes.has("*");
 const autor = (ctx: ContextoPlataforma) => ctx.usuarioId ?? "equipe";
+/** Pertencimento confirmado pelo Core, antes de gravar arquivo, numeração ou dossiê. */
+async function autorizarEmpresa(ctx: ContextoPlataforma, empresaId?: string | null): Promise<void> {
+  // Legados sem atribuição não recebem empresa por suposição; sua classificação é uma etapa própria.
+  if (empresaId == null) return;
+  const empresas = ctx.servicos.existe("core.empresas")
+    ? ctx.servicos.obter<{ pertenceAoTenant(tenantId: string, empresaId: string): Promise<boolean> }>("core.empresas")
+    : null;
+  if (!ctx.tenantId || !empresas || !(await empresas.pertenceAoTenant(ctx.tenantId, empresaId)))
+    throw new TRPCError({ code: "FORBIDDEN", message: "Empresa não disponível neste contexto." });
+}
 async function regra<T>(executar: () => Promise<T>): Promise<T> {
   try {
     return await executar();
@@ -326,7 +336,10 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           })
           .strict(),
       )
-      .mutation(({ ctx, input }) => regra(() => dossies.continuarNumeracao(ctx.tenantId, autor(ctx), input))),
+      .mutation(async ({ ctx, input }) => {
+        await autorizarEmpresa(ctx, input.empresaId);
+        return regra(() => dossies.continuarNumeracao(ctx.tenantId, autor(ctx), input));
+      }),
     catalogo: procedimentoDossie("documentos.ler").query(() => ({
       jornadas: JORNADAS.map((j) => ({ jornada: j, rotulo: ROTULO_JORNADA[j] })),
       papeis: PAPEIS.map((p) => ({ papel: p, rotulo: ROTULO_PAPEL[p] })),
@@ -381,7 +394,10 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           })
           .strict(),
       )
-      .mutation(({ ctx, input }) => regra(() => dossies.criar(ctx.tenantId, autor(ctx), input))),
+      .mutation(async ({ ctx, input }) => {
+        await autorizarEmpresa(ctx, input.empresaId);
+        return regra(() => dossies.criar(ctx.tenantId, autor(ctx), input));
+      }),
     salvar: procedimentoDossie("documentos.enviar")
       .input(z.object({ id: uuid, versaoRegistro: versao, alteracao: esquemaAlteracao }).strict())
       .mutation(({ ctx, input }) =>
@@ -752,6 +768,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     enviar: procedimentoComPermissao("documentos.enviar")
       .input(entradaEnvio)
       .mutation(async ({ ctx, input }) => {
+        await autorizarEmpresa(ctx, input.empresaId);
         if (input.processo && ["venda", "locacao"].includes(input.processo.tipo) && !input.coleta)
           throw new TRPCError({
             code: "BAD_REQUEST",
@@ -907,6 +924,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
                 )
               )
                 throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para continuar no dossiê." });
+              await autorizarEmpresa(ctx, origem.empresaId);
               return dossies.abrirCaptacao(ctx.tenantId, ctx.usuarioId, origem);
             },
           });
