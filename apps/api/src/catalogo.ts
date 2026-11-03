@@ -1,3 +1,4 @@
+import { createHash, createHmac } from "node:crypto";
 import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
   AGENTE_ATENDENTE,
@@ -16,9 +17,22 @@ import { moduloCore } from "@plataforma/mod-core";
 import { bancosPadrao, criarModuloCredito, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
-import { AntivirusClamd, ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
-import { criarModuloFiscal, FocusNfse } from "@plataforma/mod-fiscal";
-import { configPorAmbiente, criarLeitorImagem, criarModuloIA, lerConfigLeitorImagem } from "@plataforma/mod-ia";
+import {
+  AntivirusClamd,
+  ArmazenamentoMemoria,
+  carregarCertificado,
+  criarExtratorVisao,
+  criarModuloDocumentos,
+  resumir as resumirDocumento,
+} from "@plataforma/mod-documentos";
+import { criarModuloFiscal, emailFiscalPorAmbiente, FocusNfse } from "@plataforma/mod-fiscal";
+import {
+  configPorAmbiente,
+  criarLeitorImagem,
+  criarModuloIA,
+  lerConfigLeitorImagem,
+  pesquisaDocumentalPostgres,
+} from "@plataforma/mod-ia";
 import {
   acervoCasaNova,
   criarModuloImobiliaria,
@@ -46,29 +60,51 @@ import {
   ReceitasMemoria,
   ReceitasPostgres,
 } from "@plataforma/mod-otica";
-import { ArmazemPessoasMemoria, ArmazemPessoasPostgres, criarModuloPessoas } from "@plataforma/mod-pessoas";
+import {
+  ArmazemPessoasMemoria,
+  ArmazemPessoasPostgres,
+  criarModuloPessoas,
+  fonteCadastrosFiscal,
+} from "@plataforma/mod-pessoas";
 import { MesaCredito, moduloPortal, ServicoPortal } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
+import { opcoesPoolBanco } from "./capacidade-banco.ts";
+import { lerChavesAnteriores } from "./chaves-versionadas.ts";
+import { criarCofreCertificado } from "./cofre-certificado.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
 import { armazemGcs } from "./estado.ts";
+import { fonteAiAchei } from "./fonte-ai-achei.ts";
 import { fontesConcorrentes } from "./fonte-concorrentes.ts";
 import { coletorConstrutoras } from "./fonte-construtoras.ts";
-import { fonteDenilson } from "./fonte-denilson.ts";
 import { fonteKcf } from "./fonte-kcf.ts";
 import { fonteOlx } from "./fonte-olx.ts";
 import { coletarCatalogoConstrucao, coletarPrecosConstrucao } from "./fonte-suprimentos.ts";
 import { coletarTelhanorte } from "./fonte-telhanorte.ts";
 import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
+import { FONTES_TGA_SOLICITADAS } from "./fontes-tga-catalogo.ts";
+import { criarLimiteDescoberta } from "./limite-descoberta.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
-import { anunciosAcervo, fonteCaixaDaBase, identidadeAnaliseMercado, projetarMercado } from "./radar-mercado.ts";
+import { criarFonteMunicipiosComplementacao } from "./municipios-complementacao.ts";
+import { configurarNegocios } from "./negocios-config.ts";
+import {
+  anunciosAcervo,
+  fonteCaixaDaBase,
+  fonteOfertasArquivo,
+  identidadeAnaliseMercado,
+  projetarMercado,
+  ultimaImportacaoCaixaMercado,
+} from "./radar-mercado.ts";
+import { ServicoSegundoFator } from "./segundo-fator.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
-  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL ? conectar(process.env.DATABASE_URL) : null;
+  process.env.GRUPO_REPOSITORIO === "postgres" && process.env.DATABASE_URL
+    ? conectar(process.env.DATABASE_URL, opcoesPoolBanco())
+    : null;
 export const poolGrupo = conexaoGrupo?.pool ?? null;
 const bancoGrupo = conexaoGrupo?.banco ?? null;
 if (process.env.GRUPO_REPOSITORIO === "postgres" && !bancoGrupo)
@@ -84,6 +120,9 @@ export const registros = (schema: SchemaRegistro) =>
 const ia = criarModuloIA({
   ...configPorAmbiente(),
   repositorio: registros("ia"),
+  pesquisaDocumental: bancoGrupo ? pesquisaDocumentalPostgres(bancoGrupo) : undefined,
+  producao: process.env.NODE_ENV === "production",
+  resolverEmpresa: (tenant, site) => resolverEmpresa(tenant, site),
   exemplo: process.env.NODE_ENV !== "production" && process.env.IA_EXEMPLO !== "0",
 });
 
@@ -109,7 +148,10 @@ export function dadosIniciais() {
 
 function repositorioImobiliaria(): RepositorioImobiliaria {
   if (process.env.IMOB_REPOSITORIO === "postgres") {
-    const c = conectar(process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma");
+    const c = conectar(
+      process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma",
+      opcoesPoolBanco(),
+    );
     conexaoPostgres = c.pool;
     bancoPostgres = c.banco;
     return new RepositorioPostgres(c.banco);
@@ -125,6 +167,7 @@ export const estadoPersistente = repositorio instanceof RepositorioArquivo ? rep
 
 /** O redator de anúncios usa o Cérebro quando há um provedor de IA ligado (chave no cofre). */
 const temIA = configPorAmbiente().provedores.length > 0;
+const permitirOrdenacao = criarLimiteDescoberta();
 let referenciaImobiliaria: { em: number; dados: MercadoCredito } | null = null;
 let consultaReferencia: Promise<MercadoCredito> | null = null;
 async function referenciasFinanciamento() {
@@ -141,11 +184,25 @@ async function referenciasFinanciamento() {
   return consultaReferencia;
 }
 export const imobiliaria = criarModuloImobiliaria({
+  historicoVendas:
+    !process.env.MODULOS_HABILITADOS ||
+    process.env.MODULOS_HABILITADOS.split(",")
+      .map((v) => v.trim())
+      .includes("portal")
+      ? (tenant, empresa) => portal.historicoImobiliario(tenant, empresa)
+      : undefined,
   repositorio,
   referenciasFinanciamento,
   segredoProprietario: process.env.PROPRIETARIO_SEGREDO || process.env.PAINEL_SEGREDO || undefined,
   redigir: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "redacao_anuncio", prompt })).texto
+    : undefined,
+  ordenarDescoberta: temIA
+    ? async (tenantId, empresaId, prompt) => {
+        if (!permitirOrdenacao(`${tenantId}:${empresaId}`))
+          throw new Error("Ordenação por IA temporariamente ocupada.");
+        return ia.cerebro.executar({ tenantId, empresaId, tarefa: "ordenacao_catalogo", prompt });
+      }
     : undefined,
   atenderPublico: temIA
     ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "atendimento_site", prompt })
@@ -162,8 +219,48 @@ export const dados = criarModuloDados({
   repositorio: registros("dados"),
   resolverEmpresa,
   fonteImobiliaria: { listar: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa) },
+  fonteHistoricoImobiliario: {
+    listar: (tenant, empresa) => portal.historicoImobiliario(tenant, empresa),
+    comprador: (tenant, empresa, contratoId, ator) => portal.compradorContrato({ tenant, empresa, ator }, contratoId),
+  },
 });
+export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
 export const fiscal = criarModuloFiscal({
+  cadastros: bancoGrupo ? fonteCadastrosFiscal(bancoGrupo) : undefined,
+  transporteEmail: emailFiscalPorAmbiente(process.env),
+  pagamentos:
+    !process.env.MODULOS_HABILITADOS ||
+    process.env.MODULOS_HABILITADOS.split(",")
+      .map((m) => m.trim())
+      .includes("portal")
+      ? {
+          async listar(tenant, empresa) {
+            const r = await portal.resumo({ tenant, empresa, ator: "fiscal" });
+            return {
+              clientes: r.clientes.map((c) => ({ id: c.id, nome: c.nome })),
+              movimentos: r.movimentos.flatMap((m) => {
+                const c = r.cobrancas.find((c) => c.id === m.cobrancaId);
+                return c
+                  ? [
+                      {
+                        id: m.id,
+                        cobrancaId: c.id,
+                        clienteId: m.clienteId,
+                        descricao: c.descricao,
+                        natureza: c.natureza,
+                        tipo: m.tipo,
+                        valorCentavos: m.valorCentavos,
+                        data: m.data,
+                        origem: m.origem,
+                      },
+                    ]
+                  : [];
+              }),
+            };
+          },
+        }
+      : undefined,
+
   validarPedido: async (tenant, empresa, id) =>
     (await imobiliaria.repositorio.obterLead(tenant, id))?.empresaId === empresa,
   repositorio: registros("fiscal"),
@@ -196,7 +293,16 @@ export const oauthMercadoLivre = criarOAuthMercadoLivre({
 const mercadoLivrePronto = oauthMercadoLivre.configurado && process.env.MERCADO_LIVRE_COTACOES_HOMOLOGADAS === "1";
 export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
+  fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
+    ...FONTES_TGA_SOLICITADAS.filter((f) => f.pendencia).map((f) => ({
+      id: f.id,
+      nome: f.nome,
+      grupo: "mercado" as const,
+      disponivel: false,
+      habilitadoPorPadrao: false,
+      motivoIndisponivel: f.pendencia,
+    })),
     {
       id: "suprimentos_mercadolivre",
       nome: "Mercado Livre · itens e estimativa de frete",
@@ -325,31 +431,78 @@ export const integracoes = criarModuloIntegracoes({
   ],
   identidadeAnalise: identidadeAnaliseMercado,
   fontesMercado: [
+    fonteOfertasArquivo(),
     {
       id: "acervo",
       nome: "Casa Nova · acervo publicado",
       async coletar(tenant, empresa) {
         return anunciosAcervo(
           await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
-          process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+          process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
           new Date(),
         );
       },
     },
     fonteCaixaDaBase(async (tenant) => ({
       oportunidades: await leiloes.repositorio.listarOportunidades(tenant),
-      importacao: (await leiloes.repositorio.listarImportacoes(tenant, 100)).find(
-        (i) => i.fonte === "caixa" && i.lidos > 0 && i.erros.length === 0,
-      ),
+      importacao: ultimaImportacaoCaixaMercado(await leiloes.repositorio.listarImportacoes(tenant, 100)),
     })),
     fonteKcf(),
+    fonteAiAchei(),
     fonteOlx(),
-    fonteDenilson(),
-    // Imobiliárias e construtoras da região com site próprio (robots respeitado, até 40 anúncios/site/dia).
+    // Imobiliárias e construtoras da região com site próprio (robots respeitado e cobertura registrada).
     ...fontesConcorrentes(),
   ],
   projetarMercado: (tenant, empresa, analises) => projetarMercado(dados.cerebro, tenant, empresa, analises),
+  async projetarEmpresas(tenant, empresa, registros) {
+    for (let inicio = 0; inicio < registros.length; inicio += 100) {
+      const grupo = registros.slice(inicio, inicio + 100);
+      const resultado = await dados.cerebro.importar(
+        tenant,
+        empresa,
+        `empresas_tga_${createHash("sha256").update(JSON.stringify(grupo)).digest("hex")}`,
+        grupo.map((x) => ({
+          tipo: "empresa",
+          rotulo: x.nome.slice(0, 160),
+          fonte: {
+            sistema: "empresas_tga",
+            registroId: x.cnpj,
+            versao: "1",
+            observadoEm: x.observadoEm,
+            confianca: 0.8,
+          },
+          propriedades: {
+            codigo: x.cnpj,
+            empresaPublica: {
+              municipioIbge: 5107958,
+              bairro: x.bairro,
+              cnae: x.cnae,
+              atividade: x.atividade,
+              dataBase: x.dataBase,
+              natureza: "cadastro_publico_sem_interesse_confirmado",
+            },
+            situacao: x.suprimida
+              ? "nao_prospectar"
+              : x.defasada
+                ? "base_defasada"
+                : x.situacao === 2
+                  ? "cadastro_ativo_sem_interesse"
+                  : "cadastro_inativo",
+            data: x.dataBase,
+            evidenciaMercado: {
+              fonte: "minha_receita",
+              referencia: `CNPJ ${x.cnpj}`,
+              url: x.url,
+              observadoEm: x.observadoEm,
+            },
+          },
+        })),
+      );
+      if (resultado.rejeitados) throw Error("Projeção empresarial incompleta.");
+    }
+  },
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
+  requisitarTerritorio: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
   prazoConsultaMs: process.env.IBGE_GATEWAY_URL ? 30_000 : 10_000,
   repositorio: registros("integracoes"),
   resolverEmpresa,
@@ -469,7 +622,13 @@ async function sitesDoTenant(tenantId: string) {
   );
 }
 /** Usuários da equipe (schema "acesso"). O servidor usa esta mesma instância para login e administração. */
-export const usuarios = new ServicoUsuarios(registros("acesso"));
+const repositorioAcesso = registros("acesso");
+export const segundoFator = new ServicoSegundoFator({
+  repositorio: repositorioAcesso,
+  segredo: process.env.PAINEL_SEGREDO,
+  permitirMemoria: process.env.NODE_ENV !== "production",
+});
+export const usuarios = new ServicoUsuarios(repositorioAcesso, segundoFator);
 
 const avisosEquipe = criarServicoAvisos({
   escopoAmbiente: async () => {
@@ -487,7 +646,7 @@ export const leiloes = criarModuloLeiloes({
     repositorio: registros("leiloes"),
     // Configuração por empresa feita na tela (cofre com o segredo do painel); sem ela, valem as variáveis.
     notificador: avisosEquipe.notificador,
-    linkBase: process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+    linkBase: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
   },
   // Construtoras da região: dados abertos do MCMV (gov.br) e catálogo dos sites que permitem robôs.
   construtoras: { repositorio: registros("leiloes"), coletar: coletorConstrutoras() },
@@ -497,7 +656,7 @@ export const leiloes = criarModuloLeiloes({
   anunciosProprios: async (tenant, empresa) =>
     anunciosAcervo(
       await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado"]),
-      process.env.SITE_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
+      process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
       new Date(),
     ),
   repositorio: repositorioLeiloes,
@@ -588,6 +747,24 @@ export const otica = criarModuloOtica({
  * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
 export const construtora = criarModuloConstrutora({
+  terrenos: async (ctx, chave) => {
+    const site = await imobiliaria.repositorio.resolverSite(chave);
+    if (!site || site.tenantId !== ctx.tenantId) return [];
+    return (await imobiliaria.repositorio.listarImoveis(ctx.tenantId, site.empresaId, ["publicado", "reservado"]))
+      .filter((i) => i.tipo === "terreno")
+      .map((i) => ({
+        id: i.id,
+        site: site.chave,
+        codigo: i.codigo,
+        titulo: i.titulo,
+        cidade: i.cidade,
+        bairro: i.bairro,
+        slug: i.slug,
+        areaTerreno: i.areaTerreno && i.areaTerreno > 0 ? i.areaTerreno : null,
+        precoVenda: i.precoVenda && i.precoVenda > 0 ? i.precoVenda : null,
+        atualizadoEm: i.atualizadoEm?.toISOString() ?? null,
+      }));
+  },
   analisarCompras:
     temIA && process.env.IA_GUARDA_URL && process.env.IA_COMPRAS_HOMOLOGADA === "1"
       ? (tenantId, empresaId, prompt) => ia.cerebro.executar({ tenantId, empresaId, tarefa: "copiloto", prompt })
@@ -618,6 +795,162 @@ export const construtora = criarModuloConstrutora({
 
 /** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */
 export const moduloCrm = criarModuloCrm({
+  async responsaveisDisponiveis(tenant, empresa) {
+    const chave = process.env.IMOB_SITE_PADRAO ?? "casanova",
+      e = await resolverEmpresa(tenant, chave);
+    if (e?.id !== empresa) return [];
+    return (await usuarios.listar(tenant, chave))
+      .filter((u) => u.ativo && ["administrador", "operacao", "atendente"].includes(u.perfil))
+      .map((u) => ({ id: u.id, nome: u.nome }));
+  },
+  selecoes: {
+    async resolverSite(chave) {
+      const s = await imobiliaria.repositorio.resolverSite(chave);
+      return s ? { tenantId: s.tenantId, empresaId: s.empresaId } : null;
+    },
+    async validarPedido(tenant, empresa, id) {
+      const pedido = await imobiliaria.repositorio.obterLead(tenant, id);
+      return pedido?.empresaId === empresa && !["ganho", "perdido"].includes(pedido.status);
+    },
+    async itens(tenant, empresa, ids) {
+      return (await imobiliaria.repositorio.listarImoveis(tenant, empresa, ["publicado", "reservado"]))
+        .filter((i) => ids.includes(i.id))
+        .map((i) => ({
+          id: i.id,
+          codigo: i.codigo,
+          slug: i.slug,
+          titulo: i.titulo,
+          bairro: i.bairro,
+          tipo: i.tipo,
+          precoVenda: i.precoVenda,
+          precoAluguel: i.precoAluguel,
+          foto: i.fotos[0]?.url,
+          status: i.status as "publicado" | "reservado",
+          cidade: i.cidade,
+          finalidades: i.finalidades,
+          areaConstruida: i.areaConstruida,
+          areaTerreno: i.areaTerreno,
+          valorCondominio: i.valorCondominio,
+          iptuAnual: i.iptuAnual,
+          atualizadoEm: i.atualizadoEm,
+        }));
+    },
+  },
+  preCadastros: {
+    fonte: (tenant, empresa, cursor, limite) => pessoas.servico.preCadastrosEmpresa(tenant, empresa, cursor, limite),
+  },
+  producao: process.env.NODE_ENV === "production",
+  negocios: configurarNegocios({
+    imobiliaria,
+    construtora,
+    pessoas: () => pessoas,
+    usuarios,
+    portal,
+    site: process.env.IMOB_SITE_PADRAO ?? "casanova",
+    resolverEmpresa,
+  }),
+  fichaCliente: {
+    ordenar: temIA
+      ? (ctx, empresaId, prompt) =>
+          ia.cerebro.executar({ tenantId: ctx.tenantId, empresaId, tarefa: "copiloto", prompt })
+      : undefined,
+    arquivos: {
+      disponivel: () => !!process.env.DOCUMENTOS_GCS || process.env.NODE_ENV === "test",
+      async listar(ctx, empresa, pessoas, fichaId) {
+        const itens = (
+          await Promise.all(
+            pessoas.map((pessoaId) => documentos.servico.listar(ctx.tenantId, { pessoaId, processoId: fichaId })),
+          )
+        ).flat();
+        return itens
+          .filter((d) => d.empresaId === empresa)
+          .map((d) => ({
+            id: d.id,
+            nomeArquivo: d.nomeArquivo,
+            coletaRegistrada: d.coletaRegistrada,
+            tipo: d.tipo,
+            estado: d.estado,
+            tamanhoBytes: d.tamanhoBytes,
+            antivirus: d.antivirus,
+            criadoEm: d.criadoEm,
+          }));
+      },
+      async enviar(ctx, empresa, pessoaId, fichaId, objetivo, dados) {
+        const r = await documentos.servico.enviar(
+          ctx.tenantId,
+          ctx.usuarioId ?? "equipe",
+          {
+            pessoaId,
+            coleta: dados.coleta,
+            empresaId: empresa,
+            tipo: dados.tipo,
+            nomeArquivo: dados.nomeArquivo,
+            mime: dados.mime,
+            processo: { tipo: objetivo === "vender" || objetivo === "comprar" ? "venda" : "locacao", id: fichaId },
+          },
+          new Uint8Array(Buffer.from(dados.conteudoBase64, "base64")),
+        );
+        if (
+          r.documento.pessoaId !== pessoaId ||
+          r.documento.empresaId !== empresa ||
+          r.documento.processo?.id !== fichaId
+        )
+          throw Error("Associação diferente.");
+        const d = resumirDocumento(r.documento);
+        return {
+          id: d.id,
+          nomeArquivo: d.nomeArquivo,
+          tipo: d.tipo,
+          estado: d.estado,
+          tamanhoBytes: d.tamanhoBytes,
+          antivirus: d.antivirus,
+          criadoEm: d.criadoEm,
+        };
+      },
+      async baixar(ctx, id) {
+        const r = await documentos.servico.abrir(ctx.tenantId, ctx.usuarioId ?? "equipe", ctx.permissoes, id, "baixar");
+        const v = r.documento.versoes.at(-1)!;
+        return {
+          nomeArquivo: v.nomeArquivo,
+          mime: v.mime,
+          conteudoBase64: Buffer.from(r.conteudo ?? new Uint8Array()).toString("base64"),
+        };
+      },
+    },
+    acesso: configurarNegocios({
+      imobiliaria,
+      construtora,
+      pessoas: () => pessoas,
+      usuarios,
+      portal,
+      site: process.env.IMOB_SITE_PADRAO ?? "casanova",
+      resolverEmpresa,
+    }),
+    async ofertas(ctx, empresaId) {
+      const empresa = await resolverEmpresa(ctx.tenantId, process.env.IMOB_SITE_PADRAO ?? "casanova");
+      if (empresa?.id !== empresaId) return [];
+      const estoque = await imobiliaria.repositorio.listarImoveis(ctx.tenantId, empresaId, ["publicado"]);
+      return estoque.map((i) => ({
+        id: i.id,
+        codigo: i.codigo,
+        tipo: i.tipo,
+        cidade: i.cidade,
+        bairro: i.bairro,
+        finalidades: i.finalidades,
+        precoVenda: i.precoVenda,
+        precoAluguel: i.precoAluguel,
+        valorCondominio: i.valorCondominio,
+        iptuAnual: i.iptuAnual,
+        quartos: i.quartos,
+        vagas: i.vagas,
+        areaConstruida: i.areaConstruida,
+        areaTerreno: i.areaTerreno,
+        caracteristicas: i.caracteristicas,
+        aceitaFinanciamento: i.aceitaFinanciamento,
+        atualizadoEm: new Date(i.atualizadoEm).toISOString(),
+      }));
+    },
+  },
   repositorio: registros("crm"),
   nomeResponsavel: (tenant, id) => usuarios.nome(tenant, id),
   async prepararContato(ctx, empresa, acao) {
@@ -663,7 +996,24 @@ export const moduloCrm = criarModuloCrm({
         acoes(tenant: string, empresa: string): Promise<EntradaAcaoComercial[]>;
         acoesExternas(tenant: string, empresa: string, ofertas: OfertaComparavel[]): Promise<EntradaAcaoComercial[]>;
       }>("imobiliaria.comercial");
-      const resultados: FonteComercial[] = [{ origem: "imobiliaria", itens: await fonte.acoes(ctx.tenantId, empresa) }];
+      const tarefas: EntradaAcaoComercial[] =
+        ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.imovel.gravar")
+          ? (await imobiliaria.repositorio.listarSugestoes(ctx.tenantId, empresa, { status: ["pendente"] }))
+              .filter((s) => s.tipo === "tarefa" || s.tipo === "alerta")
+              .map((s) => ({
+                origem: "imobiliaria",
+                referenciaId: `sugestao:${s.id}`,
+                classe: "revisar_cadastro",
+                responsavelId: null,
+                pessoaId: null,
+                criadaEm: s.criadoEm.toISOString(),
+                versaoOrigem: s.criadoEm.toISOString(),
+                itemId: s.imovelId ?? undefined,
+              }))
+          : [];
+      const resultados: FonteComercial[] = [
+        { origem: "imobiliaria", itens: [...(await fonte.acoes(ctx.tenantId, empresa)), ...tarefas] },
+      ];
       const pode = (p: string) => ctx.permissoes.has("*") || ctx.permissoes.has(p);
       for (const origem of ["construtora", "leiloes"] as const) {
         if (!pode(`${origem}.ler`) || !ctx.servicos.existe(`${origem}.comercial`)) continue;
@@ -683,6 +1033,7 @@ export const moduloCrm = criarModuloCrm({
         const cache = new Map<string, string | null>();
         for (const resultado of resultados)
           for (const item of resultado.indisponivel ? [] : resultado.itens) {
+            if (item.classe === "revisar_cadastro") continue;
             if (!cache.has(item.referenciaId))
               cache.set(
                 item.referenciaId,
@@ -731,13 +1082,118 @@ export const canais = criarModuloCanais({
  * memória. Antivírus só com CLAMAV_HOST (clamd); sem ele, nada pode ser aprovado para uso decisivo.
  * Extração automática (OCR/Docling + CerebroIA `leitura_documentos`) ainda não ligada: campos digitados na revisão.
  */
+/**
+ * Leitura de documentos por modelo de visão: DOCUMENTOS_LEITOR="vertex:<projeto>/<região>:<modelo>" (Gemini na
+ * Vertex AI do próprio GCP, conta de serviço) ou "compativel:https://servidor/v1:<modelo>" (modelo aberto nosso).
+ * O conteúdo vai direto ao modelo; o Cérebro recebe apenas limites, tokens e custo, sem documento nem resultado.
+ */
+const configLeitorDocumentos = lerConfigLeitorImagem(
+  process.env.DOCUMENTOS_LEITOR,
+  process.env.DOCUMENTOS_LEITOR_CHAVE,
+);
+const leitorDocumentos = configLeitorDocumentos ? criarLeitorImagem(configLeitorDocumentos) : null;
+
+/** Certificado e-CNPJ A1 (ICP-Brasil) da imobiliária para o selo dos PDFs assinados; aberto uma vez e guardado. */
+let certificadoEmpresa: ReturnType<typeof carregarCertificado> | null | undefined;
+const certificadoAssinatura = async (tenant: string) => {
+  if (!(await siteDoTenant(tenant))) return null;
+  if (certificadoEmpresa === undefined) {
+    try {
+      certificadoEmpresa = process.env.DOCUMENTOS_CERT_P12_B64
+        ? carregarCertificado(process.env.DOCUMENTOS_CERT_P12_B64, process.env.DOCUMENTOS_CERT_SENHA)
+        : null;
+    } catch (e) {
+      console.error(`Documentos: certificado ICP-Brasil não carregado (${(e as Error).message}).`);
+      certificadoEmpresa = null;
+    }
+  }
+  // Vencido depois de carregado: deixa de selar.
+  return certificadoEmpresa && Date.parse(certificadoEmpresa.info.validoAte) > Date.now() ? certificadoEmpresa : null;
+};
+const siteDoTenant = async (tenant: string) => {
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  return site?.tenantId === tenant ? site : null;
+};
+const chaveAssinaturaDedicada = process.env.ASSINATURA_PIMENTA?.trim();
+const segredoAssinatura = chaveAssinaturaDedicada || process.env.PAINEL_SEGREDO;
+const derivarChaveAssinatura = (segredo: string) =>
+  createHmac("sha256", segredo).update("assinatura-eletronica").digest("hex");
+
 export const documentos = criarModuloDocumentos({
   repositorio: registros("documentos"),
   armazenamento: process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : new ArmazenamentoMemoria(),
   antivirus: process.env.CLAMAV_HOST
     ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
     : undefined,
+  extrator: leitorDocumentos
+    ? criarExtratorVisao(
+        (instrucao, conteudo, mime, contexto) =>
+          ia.cerebro.executarPrivado(
+            {
+              tenantId: contexto.tenantId,
+              empresaId: contexto.empresaId,
+              tarefa: "leitura_documentos",
+              modeloId: configLeitorDocumentos!.modelo,
+              tipo: configLeitorDocumentos!.tipo,
+              destino: configLeitorDocumentos!.destino,
+            },
+            async () => {
+              const r = await leitorDocumentos.lerComUso(instrucao, conteudo, mime, { maxTokens: 8192 });
+              return { valor: r.texto, tokensEntrada: r.tokensEntrada, tokensSaida: r.tokensSaida };
+            },
+          ),
+        `visao:${leitorDocumentos.descricao}`,
+      )
+    : undefined,
   exemplo: process.env.NODE_ENV !== "production" && process.env.DOCUMENTOS_EXEMPLO !== "0",
+  imobiliaria: { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+  // Certificado ICP-Brasil enviado pela tela (Documentos → Certificado ICP), guardado cifrado no banco.
+  cofreCertificado: criarCofreCertificado({
+    segredo: process.env.CERTIFICADO_SEGREDO,
+    chaveId: process.env.CERTIFICADO_CHAVE_ID,
+    segredoLegado: process.env.CERTIFICADO_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO,
+    anteriores: lerChavesAnteriores(process.env.CERTIFICADO_CHAVES_ANTERIORES),
+  }),
+  // Fora de produção aceita certificado de teste (autoassinado) para homologar o fluxo.
+  certificadoTeste: process.env.NODE_ENV !== "production" && process.env.AMBIENTE_IMPLANTACAO !== "producao",
+  assinatura: segredoAssinatura
+    ? {
+        pimenta: derivarChaveAssinatura(segredoAssinatura),
+        chaveId: process.env.ASSINATURA_CHAVE_ID || (chaveAssinaturaDedicada ? "assinatura-v1" : "painel-legado"),
+        pimentaLegada:
+          (process.env.ASSINATURA_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO)
+            ? derivarChaveAssinatura((process.env.ASSINATURA_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO)!)
+            : undefined,
+        pimentasAnteriores: Object.fromEntries(
+          Object.entries(lerChavesAnteriores(process.env.ASSINATURA_CHAVES_ANTERIORES)).map(([id, chave]) => [
+            id,
+            derivarChaveAssinatura(chave),
+          ]),
+        ),
+        permitirNovos: (chaveAssinaturaDedicada?.length ?? 0) >= 32 || process.env.NODE_ENV === "test",
+        urlPublica: async (tenant) =>
+          (await siteDoTenant(tenant))?.urlPublica ?? process.env.SITE_URL_PUBLICA ?? "http://localhost:5173",
+        certificado: certificadoAssinatura,
+        emissor: async (tenant) => {
+          const site = await siteDoTenant(tenant);
+          return site ? `${site.marca.nome} (${site.marca.creci})` : "Plataforma do grupo";
+        },
+        emailDisponivel: async (tenant) => {
+          const site = await siteDoTenant(tenant);
+          return site ? avisosEquipe.emailTransacional.disponivel(tenant, site.empresaId) : false;
+        },
+        enviarEmail: async (tenant, para, assunto, texto) => {
+          const site = await siteDoTenant(tenant);
+          if (!site) throw new Error("Site da empresa não encontrado para o envio do e-mail.");
+          await avisosEquipe.emailTransacional.enviar(tenant, site.empresaId, {
+            para,
+            assunto,
+            texto,
+            nomeRemetente: site.marca.nome,
+          });
+        },
+      }
+    : undefined,
 });
 if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
   console.warn("Documentos: metadados no Postgres, mas arquivos em memória. Defina DOCUMENTOS_GCS (bucket privado).");
@@ -767,10 +1223,11 @@ export const credito = criarModuloCredito({
 export const pessoas = criarModuloPessoas({
   armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
   exemplo: process.env.NODE_ENV !== "production" && process.env.PESSOAS_EXEMPLO !== "0",
+  municipiosReferencia: criarFonteMunicipiosComplementacao(requisitadorPublico(process.env.IBGE_GATEWAY_URL)),
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
-export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
+
 export const catalogoModulos = [
   moduloPortal,
   moduloCore,
@@ -857,9 +1314,11 @@ export type {
   AnaliseCredito,
   AnaliseEmprestimo,
   CobrancaExterna,
+  ComparacaoInstituicoes,
   ConexaoBancaria,
   DossieCredito,
   PainelCliente,
   PlanoDossie,
   ResumoPortal,
 } from "@plataforma/mod-portal";
+export type { PainelDocumentosCreditoCliente, ResultadoEnvioDocumentoCliente } from "./documentos-credito-cliente.ts";

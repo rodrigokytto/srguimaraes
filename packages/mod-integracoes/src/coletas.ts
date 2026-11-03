@@ -13,9 +13,11 @@ export interface ColetorDefinido {
 }
 export class ErroColetaAdiada extends Error {
   readonly retomarEm: string;
-  constructor(retomarEm: string) {
+  readonly recebidos: number;
+  constructor(retomarEm: string, recebidos = 0) {
     super("Fonte solicitou aguardar antes de nova tentativa.");
     this.retomarEm = retomarEm;
+    this.recebidos = recebidos;
   }
 }
 type Configuracao = { habilitado: boolean; alteradoEm: string; alteradoPor: string };
@@ -61,6 +63,23 @@ export class ControleColetas {
         coletor.habilitadoPorPadrao ??
         true,
     );
+  }
+  /** Uma aquisição de conexão para o catálogo; evita uma transação concorrente por fonte. */
+  async habilitados(tenant: string, empresa: string): Promise<ReadonlyMap<string, boolean>> {
+    return this.repo.transacao(tenant, async (tx) => {
+      const estados = new Map<string, boolean>();
+      for (const coletor of this.catalogo) {
+        const cfg =
+          coletor.disponivel === false
+            ? null
+            : await tx.obter<Configuracao>("coletor_config", `${empresa}:${coletor.id}`);
+        estados.set(
+          coletor.id,
+          coletor.disponivel !== false && (cfg?.habilitado ?? coletor.habilitadoPorPadrao ?? true),
+        );
+      }
+      return estados;
+    });
   }
   async alterar(tenant: string, empresa: string, id: string, habilitado: boolean, ator: string, confirmado: boolean) {
     const coletor = this.exigir(id);
@@ -194,6 +213,8 @@ export class ControleColetas {
             }
           } catch (erro) {
             estado = "falha";
+            if (erro instanceof ErroColetaAdiada && Number.isSafeInteger(erro.recebidos) && erro.recebidos >= 0)
+              recebidos = erro.recebidos;
             if (
               erro instanceof ErroColetaAdiada &&
               Number.isFinite(Date.parse(erro.retomarEm)) &&

@@ -15,6 +15,7 @@ import {
   taxaMensalEquivalente,
   totalItem,
 } from "./financeiro.ts";
+import { resumirOperacao } from "./operacao-inteligencia.ts";
 import { type Desoneracao, lerTabelaSinapi, type RepositorioSinapi, type TipoSinapi } from "./sinapi.ts";
 import {
   type Compra,
@@ -349,6 +350,16 @@ export class ServicoConstrutora {
       obra.atualizadaEm = this.instante();
       await tx.salvar("obra", obra.id, empresa, obra);
       return { obra, mudou: true };
+    });
+  }
+
+  async operacaoInteligencia(tenant: string, empresa: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      const obras = await tx.listar<Obra>("obra", empresa);
+      const orcamentos = await tx.listar<Orcamento>("orcamento", empresa);
+      const compras = await tx.listar<Compra>("compra", empresa);
+      const medicoes = await tx.listar<Medicao>("medicao", empresa);
+      return resumirOperacao(obras, orcamentos, compras, medicoes);
     });
   }
 
@@ -1068,6 +1079,32 @@ export class ServicoConstrutora {
         .sort((a, b) => b.numero - a.numero),
     );
   }
+  async expirarReservas(tenant: string, empresa: string, autor: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      let expiradas = 0;
+      for (const p of await tx.listar<Proposta>("proposta", empresa)) {
+        if (p.status !== "aberta" || !p.reservaAte || Date.parse(p.reservaAte) > this.agora().getTime()) continue;
+        const u = await this.registroDaObra<Unidade>(tx, "unidade", empresa, p.unidadeId, "Unidade");
+        p.status = "expirada";
+        p.decididaEm = this.instante();
+        p.decididaPor = autor;
+        p.motivoRecusa = "Prazo de reserva encerrado.";
+        if (u.status === "reservada") {
+          u.status = "disponivel";
+          await tx.salvar("unidade", u.id, empresa, u);
+        }
+        await tx.salvar("proposta", p.id, empresa, p);
+        await tx.salvar("auditoria_reserva", randomUUID(), empresa, {
+          acao: "reserva.expirada",
+          propostaId: p.id,
+          ator: autor,
+          em: this.instante(),
+        });
+        expiradas++;
+      }
+      return { expiradas };
+    });
+  }
   async criarProposta(tenant: string, empresa: string, autor: string, dados: z.input<typeof propostaEntrada>) {
     const d = propostaEntrada.parse(dados);
     return this.repo.transacao(tenant, async (tx) => {
@@ -1090,6 +1127,7 @@ export class ServicoConstrutora {
         status: "aberta",
         autor,
         criadaEm: this.instante(),
+        reservaAte: new Date(this.agora().getTime() + d.reservaHoras * 3600000).toISOString(),
         decididaPor: null,
         decididaEm: null,
         motivoRecusa: null,
@@ -1106,6 +1144,8 @@ export class ServicoConstrutora {
       const p = await this.registroDaObra<Proposta>(tx, "proposta", empresa, id, "Proposta");
       const existentes = (await tx.listar<Recebivel>("recebivel", empresa)).filter((r) => r.propostaId === p.id);
       if (p.status === "aprovada") return { proposta: p, recebiveis: existentes, mudou: false };
+      if (p.status === "expirada" || (p.reservaAte && Date.parse(p.reservaAte) <= this.agora().getTime()))
+        throw new ErroConstrutora("Reserva expirada; libere a unidade e registre uma nova proposta.");
       if (p.status !== "aberta") throw new ErroConstrutora("Proposta recusada não pode ser aprovada.");
       const u = await this.registroDaObra<Unidade>(tx, "unidade", empresa, p.unidadeId, "Unidade");
       const sim = simularCondicoes(p.condicoes, p.mesBaseIncc, []);

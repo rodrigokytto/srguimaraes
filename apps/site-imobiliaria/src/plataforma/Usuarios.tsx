@@ -1,35 +1,11 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { guardarTokenPainel, lerTokenPainel } from "../lib/api";
+import { type Perfil, ROTULO_PERFIL } from "../lib/perfis";
 import "./grupo.css";
+import { SegundoFator } from "./SegundoFator";
 
-type Perfil =
-  | "administrador"
-  | "operacao"
-  | "financeiro"
-  | "consulta"
-  | "otica_atendente"
-  | "otica_optometrista"
-  | "construtora_engenheiro"
-  | "construtora_mestre"
-  | "construtora_comercial"
-  | "atendente"
-  | "analista_credito"
-  | "gestor_ia";
 type Usuario = { id: string; nome: string; login: string; perfil: Perfil; ativo: boolean };
-const perfis: Record<Perfil, string> = {
-  administrador: "Administrador",
-  operacao: "Operação",
-  financeiro: "Financeiro",
-  consulta: "Consulta",
-  otica_atendente: "Ótica · atendente",
-  otica_optometrista: "Ótica · optometrista",
-  construtora_engenheiro: "Construtora · engenheiro",
-  construtora_mestre: "Construtora · mestre de obras",
-  construtora_comercial: "Construtora · comercial",
-  atendente: "Atendimento WhatsApp",
-  analista_credito: "Analista de crédito",
-  gestor_ia: "Gestor de IA",
-};
+const perfis = ROTULO_PERFIL;
 async function requisitar<T>(url: string, method = "GET", dados?: unknown): Promise<T> {
   const r = await fetch(url, {
     method,
@@ -55,6 +31,13 @@ export default function Usuarios() {
   useEffect(() => {
     carregar().catch((e) => setErro(e.message));
   }, [carregar]);
+  // Atalho "Alterar minha senha" do card do usuário: leva direto ao formulário.
+  useEffect(() => {
+    if (!sessao || window.location.hash !== "#minha-senha") return;
+    const alvo = document.getElementById("minha-senha");
+    alvo?.scrollIntoView({ block: "start" });
+    alvo?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [sessao]);
   async function salvar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget,
@@ -148,6 +131,7 @@ export default function Usuarios() {
               banco configurado.
             </p>
           )}
+          <SegundoFator key={sessao.usuario.id} />
           {sessao.gerenciar && (
             <>
               <section className="grupo-cartao">
@@ -245,7 +229,7 @@ export default function Usuarios() {
               </section>
             </>
           )}
-          <section className="grupo-cartao">
+          <section className="grupo-cartao" id="minha-senha">
             <h2>Alterar minha senha</h2>
             <form onSubmit={minhaSenha} className="grupo-form">
               <label>

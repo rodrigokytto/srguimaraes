@@ -1,14 +1,19 @@
 import { Database, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import AlertaMercado, { alertaVermelhoAtivo, useRelogioMercado } from "./AlertaMercado";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 
+const HistoricoImobiliario = lazy(() => import("./HistoricoImobiliario"));
+
 export default function DadosGrupo() {
+  const [explorarImoveis, setExplorarImoveis] = useState(false);
   const ambiente = useAmbiente();
+  const agora = useRelogioMercado();
   const [parametros] = useSearchParams();
   const [raiz, setRaiz] = useState<string | undefined>(() => parametros.get("raiz") ?? undefined);
   const [termo, setTermo] = useState("");
@@ -91,6 +96,19 @@ export default function DadosGrupo() {
         <Link to="/plataforma/grafo">mapa operacional da imobiliária</Link>, montado na consulta. Zero entidades
         significa que a projeção ainda não foi carregada, não que o acervo esteja vazio.
       </p>
+      <button
+        type="button"
+        className="plat-botao"
+        aria-expanded={explorarImoveis}
+        onClick={() => setExplorarImoveis((v) => !v)}
+      >
+        Explorar imóveis e contratos confirmados
+      </button>
+      {explorarImoveis && (
+        <Suspense fallback={<Carregando texto="Abrindo relações imobiliárias…" />}>
+          <HistoricoImobiliario />
+        </Suspense>
+      )}
       <section className="grupo-cartao" aria-label="Atualização da projeção imobiliária">
         <h2>Atualização do acervo na base do grupo</h2>
         {situacao.erro && <Erro mensagem={situacao.erro} tentar={situacao.recarregar} />}
@@ -177,7 +195,8 @@ export default function DadosGrupo() {
             )}
           </div>
           <p className="grupo-ajuda">
-            Visão resumida de até 16 entidades. Use a lista para consultar qualquer entidade disponível.
+            Visão resumida de até 16 entidades. Vermelho indica revisão prioritária com evidências ainda válidas, nunca
+            compra garantida. Use a lista para consultar qualquer entidade disponível.
           </p>
           <svg
             className="grupo-grafo"
@@ -192,14 +211,24 @@ export default function DadosGrupo() {
               return (
                 <g key={n.id}>
                   <line x1="420" y1="190" x2={x} y2={y} stroke="#ccd9d2" />
-                  <circle cx={x} cy={y} r="8" fill="#4c9d87" />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r="8"
+                    fill={alertaVermelhoAtivo(n.propriedades.alertaMercado, agora) ? "#B42318" : "#4c9d87"}
+                  />
                   <text x={x} y={y + 23} textAnchor="middle" fontSize="10">
                     {n.propriedades.codigo ?? n.rotulo.slice(0, 20)}
                   </text>
                 </g>
               );
             })}
-            <circle cx="420" cy="190" r="33" fill="#0e6b57" />
+            <circle
+              cx="420"
+              cy="190"
+              r="33"
+              fill={alertaVermelhoAtivo(centro.propriedades.alertaMercado, agora) ? "#B42318" : "#0e6b57"}
+            />
             <text x="420" y="194" fill="white" textAnchor="middle" fontSize="10">
               {centro.tipo}
             </text>
@@ -207,9 +236,38 @@ export default function DadosGrupo() {
               {centro.rotulo.slice(0, 44)}
             </text>
           </svg>
+          <AlertaMercado alerta={centro.propriedades.alertaMercado} agora={agora} />
+          {centro.propriedades.evidenciaMercado && (
+            <p>
+              <a href={centro.propriedades.evidenciaMercado.url} target="_blank" rel="noreferrer">
+                Conferir anúncio na fonte original
+              </a>{" "}
+              · {centro.propriedades.evidenciaMercado.fonte} · referência{" "}
+              {centro.propriedades.evidenciaMercado.referencia}
+            </p>
+          )}
           {centro.propriedades.mercado && (
             <section aria-label="Evidência da análise de mercado">
               <h3>Análise de mercado · preço anunciado</h3>
+              <ul aria-label="Fontes da análise">
+                {vizinhos
+                  .filter((n) => n.propriedades.evidenciaMercado)
+                  .map((n) => (
+                    <li key={n.id}>
+                      {d.arestas.some((a) => a.de === centro.id && a.para === n.id && a.tipo === "BASEIA_SE")
+                        ? "Comparável"
+                        : "Anúncio analisado"}
+                      :{" "}
+                      <a href={n.propriedades.evidenciaMercado!.url} target="_blank" rel="noreferrer">
+                        {n.rotulo}
+                      </a>{" "}
+                      · observado em{" "}
+                      {new Date(n.propriedades.evidenciaMercado!.observadoEm).toLocaleString("pt-BR", {
+                        timeZone: "America/Cuiaba",
+                      })}
+                    </li>
+                  ))}
+              </ul>
               <p>
                 {centro.propriedades.mercado.cidade} · {centro.propriedades.mercado.bairro} ·{" "}
                 {centro.propriedades.mercado.tipo} · {centro.propriedades.mercado.operacao}
@@ -277,6 +335,9 @@ export default function DadosGrupo() {
                     <button type="button" className="grupo-link" onClick={() => setRaiz(n.id)}>
                       {n.propriedades.codigo ? `${n.propriedades.codigo} · ` : ""}
                       {n.rotulo}
+                      {alertaVermelhoAtivo(n.propriedades.alertaMercado, agora) && (
+                        <strong className="mercado-alerta-etiqueta"> · Alerta vermelho</strong>
+                      )}
                     </button>
                   </td>
                   <td>{n.tipo}</td>

@@ -340,6 +340,7 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
   }
 
   async registrarBusca(busca: RegistroBusca) {
+    if (this.buscas.some((b) => b.id === busca.id)) return;
     this.buscas.push(busca);
     // Em memória guarda só as últimas 20 mil; no Postgres a retenção é de 180 dias.
     if (this.buscas.length > 20_000) this.buscas.splice(0, this.buscas.length - 20_000);

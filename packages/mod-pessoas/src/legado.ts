@@ -1,6 +1,8 @@
 /** Cadastro original do módulo pessoas, sujeito à mesma política de dados pessoais do Cliente 360. */
 import { type Banco, comTenant } from "@plataforma/db";
+import { NOME_SERVICO_EMPRESAS, type ServicoEmpresas } from "@plataforma/mod-core";
 import { type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import { TRPCError } from "@trpc/server";
 import { and, eq, ilike, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { normalizarDocumento, normalizarEmail, normalizarTelefoneBR } from "./documentos.ts";
@@ -115,6 +117,12 @@ export const pessoasRouterLegado = router({
   criar: procedimentoComPermissao("pessoas.gravar")
     .input(entradaPessoa)
     .mutation(async ({ ctx, input }) => {
+      // Validar antes de qualquer gravação, inclusive ao reaproveitar uma pessoa existente.
+      if (input.vinculo) {
+        const empresas = ctx.servicos.obter<ServicoEmpresas>(NOME_SERVICO_EMPRESAS);
+        if (!(await empresas.pertenceAoTenant(ctx.tenantId, input.vinculo.empresaId)))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Empresa não disponível neste contexto." });
+      }
       const resultado = await comTenant(ctx.db as Banco, ctx.tenantId, (tx) => criarOuObter(tx, ctx.tenantId, input));
       if (resultado.nova) {
         await ctx.eventos.publicar("pessoas.pessoa.criada", ctx.tenantId, { pessoaId: resultado.pessoa.id });

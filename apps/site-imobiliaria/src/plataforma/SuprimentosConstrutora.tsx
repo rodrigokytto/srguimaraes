@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import CadernoCotacoes from "./CadernoCotacoes";
 import InteligenciaCompras from "./InteligenciaCompras";
 import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./grupo.css";
@@ -338,6 +339,7 @@ export default function SuprimentosConstrutora() {
           )}
         </section>
       )}
+      <CadernoCotacoes />
       <MarketplacesSuprimentos />
       <InteligenciaCompras />
       <ReferenciasSuprimentos />

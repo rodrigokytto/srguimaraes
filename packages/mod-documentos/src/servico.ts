@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import { type ColetaDocumento, validarColetaDocumento } from "@plataforma/modulo-sdk";
 import type { Antivirus, ArmazenamentoDocumentos, CampoBruto, ExtratorDocumentos } from "./adaptadores.ts";
+import { validarArquivoColetado } from "./qualidade-arquivo.ts";
 import {
   DEFINICAO_TIPO,
   LIMITE_BYTES,
@@ -34,6 +36,8 @@ export interface SituacaoAntivirus {
   assinatura?: string;
 }
 export interface VersaoArquivo {
+  coleta?: ColetaDocumento;
+  verificacaoTecnica?: Awaited<ReturnType<typeof validarArquivoColetado>>;
   numero: number;
   sha256: string;
   tamanhoBytes: number;
@@ -90,7 +94,13 @@ export interface Documento {
   estado: EstadoDocumento;
   motivoEstado: string | null;
   versoes: VersaoArquivo[];
-  extracao: { extrator: string; em: string; versaoArquivo: number; campos: CampoExtraido[] } | null;
+  extracao: {
+    extrator: string;
+    em: string;
+    versaoArquivo: number;
+    campos: CampoExtraido[];
+    tipoDetectado?: TipoDocumento | null;
+  } | null;
   revisao: Revisao | null;
   retencao: { anos: number; descartarEm: string; suspensa: boolean; motivoSuspensao: string | null };
   assinaturas: PedidoAssinatura[];
@@ -145,6 +155,7 @@ const somarAnos = (data: string, anos: number) => {
 };
 
 export interface EntradaEnvio {
+  coleta?: ColetaDocumento;
   pessoaId: string;
   empresaId?: string | null;
   tipo: TipoDocumento;
@@ -170,6 +181,9 @@ export function resumir(d: Documento) {
     motivoEstado: d.motivoEstado,
     versao: v.numero,
     nomeArquivo: v.nomeArquivo,
+    coletaRegistrada: !!v.coleta,
+    verificacaoTecnica: v.verificacaoTecnica ?? null,
+    autenticidade: "nao_verificada" as const,
     tamanhoBytes: v.tamanhoBytes,
     mime: v.mime,
     antivirus: v.antivirus.situacao,
@@ -257,10 +271,36 @@ export class ServicoDocumentos {
     const real = mimePeloConteudo(conteudo);
     if (!real) throw new ErroDocumentos("Tipo de arquivo não aceito. Envie PDF, JPG ou PNG.");
     if (real !== e.mime) throw new ErroDocumentos("O conteúdo do arquivo não corresponde ao tipo informado.");
+    let coleta: ColetaDocumento | undefined;
+    let verificacaoTecnica: Awaited<ReturnType<typeof validarArquivoColetado>> | undefined;
+    if (e.coleta) {
+      try {
+        coleta = validarColetaDocumento(e.coleta, new Date(this.agoraIso()));
+        verificacaoTecnica = await validarArquivoColetado(conteudo, real);
+      } catch {
+        throw new ErroDocumentos(
+          "Coleta recusada. Confira localização recente, legibilidade e integridade do arquivo. PDFs precisam estar sem senha e ter até 100 páginas.",
+        );
+      }
+    }
     const sha256 = createHash("sha256").update(conteudo).digest("hex");
+    // O mesmo conteúdo em outro cadastro/processo é outro documento privado. Nunca reutilizar
+    // metadados ou identificador de outra pessoa, empresa, finalidade ou tipo pelo hash do arquivo.
+    const hashEscopo = createHash("sha256")
+      .update(
+        JSON.stringify([
+          e.pessoaId,
+          e.empresaId ?? null,
+          e.processo?.tipo ?? null,
+          e.processo?.id ?? null,
+          e.tipo,
+          sha256,
+        ]),
+      )
+      .digest("hex");
 
     const existente = await this.repo.transacao(tenant, async (tx) => {
-      const h = await tx.obter<{ documentoId: string }>("hash", sha256);
+      const h = await tx.obter<{ documentoId: string }>("hash", hashEscopo);
       return h ? tx.obter<Documento>("documento", h.documentoId) : null;
     });
     if (existente && existente.estado !== "descartado") return { documento: existente, duplicado: true };
@@ -282,7 +322,7 @@ export class ServicoDocumentos {
 
     try {
       return await this.repo.transacao(tenant, async (tx) => {
-        const h = await tx.obter<{ documentoId: string }>("hash", sha256);
+        const h = await tx.obter<{ documentoId: string }>("hash", hashEscopo);
         if (h) {
           const outro = await tx.obter<Documento>("documento", h.documentoId);
           if (outro && outro.estado !== "descartado") {
@@ -292,6 +332,7 @@ export class ServicoDocumentos {
         }
         const agora = this.agoraIso();
         const versao: VersaoArquivo = {
+          ...(coleta ? { coleta, verificacaoTecnica } : {}),
           numero: 1,
           sha256,
           tamanhoBytes: conteudo.length,
@@ -355,7 +396,7 @@ export class ServicoDocumentos {
           detalhe: antivirus.situacao === "nao_verificado" ? "sem antivírus configurado" : antivirus.situacao,
         });
         await this.gravarTx(tx, d);
-        await tx.salvar("hash", sha256, d.empresaId, { documentoId: d.id });
+        await tx.salvar("hash", hashEscopo, d.empresaId, { documentoId: d.id });
         return { documento: d, duplicado: false };
       });
     } catch (erro) {
@@ -377,6 +418,7 @@ export class ServicoDocumentos {
     if (!conteudo) throw new ErroDocumentos("Arquivo não encontrado no armazenamento.");
     const r = await this.extrator.extrair({
       tenantId: tenant,
+      empresaId: d.empresaId ?? undefined,
       tipo: d.tipo,
       mime: v.mime,
       conteudo,
@@ -406,7 +448,25 @@ export class ServicoDocumentos {
       const atual = await this.obterTx(tx, id);
       if (versaoAtual(atual).numero !== v.numero)
         throw new ErroDocumentos("Chegou nova versão; extraia de novo.", "conflito");
-      atual.extracao = { extrator: this.extrator?.nome ?? "", em: this.agoraIso(), versaoArquivo: v.numero, campos };
+      const detectado = r.tipoDetectado ?? null;
+      if (detectado && detectado !== atual.tipo) {
+        if (atual.tipo === "outros" && detectado !== "outros") {
+          // Arquivo enviado sem tipo: passa a ter o tipo reconhecido (e o prazo de guarda dele).
+          atual.trilha.push({ em: this.agoraIso(), autor, acao: "reclassificado", detalhe: `outros → ${detectado}` });
+          atual.tipo = detectado;
+          const anos = DEFINICAO_TIPO[detectado].retencaoAnos;
+          atual.retencao.anos = anos;
+          atual.retencao.descartarEm = somarAnos(atual.criadoEm.slice(0, 10), anos);
+        } else
+          atual.trilha.push({ em: this.agoraIso(), autor, acao: "tipo_divergente", detalhe: `lido como ${detectado}` });
+      }
+      atual.extracao = {
+        extrator: this.extrator?.nome ?? "",
+        em: this.agoraIso(),
+        versaoArquivo: v.numero,
+        campos,
+        tipoDetectado: detectado,
+      };
       atual.estado = "extraido";
       atual.trilha.push({
         em: this.agoraIso(),

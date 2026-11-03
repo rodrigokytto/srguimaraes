@@ -39,7 +39,9 @@ const extracaoCnh: ResultadoExtracao = {
   ],
 };
 
-function montar(opcoes: { antivirus?: Antivirus; extrator?: ExtratorDocumentos; agora?: () => Date } = {}) {
+function montar(
+  opcoes: { antivirus?: Antivirus; extrator?: ExtratorDocumentos; agora?: () => Date; empresas?: string[] } = {},
+) {
   const armazenamento = new ArmazenamentoMemoria();
   const eventos = new BarramentoMemoria();
   const publicados: { tipo: string; dados: unknown }[] = [];
@@ -56,13 +58,18 @@ function montar(opcoes: { antivirus?: Antivirus; extrator?: ExtratorDocumentos; 
     extrator: opcoes.extrator,
     agora: () => relogio(),
   });
+  const servicos = new RegistroServicos();
+  if (opcoes.empresas)
+    servicos.registrar("core.empresas", {
+      pertenceAoTenant: async (t: string, e: string) => t === T && opcoes.empresas!.includes(e),
+    });
   const ctx = (permissoes: string[], tenantId: string | null = T, usuarioId = "revisor-1"): ContextoPlataforma => ({
     tenantId,
     usuarioId,
     permissoes: new Set(permissoes),
     db: null,
     eventos,
-    servicos: new RegistroServicos(),
+    servicos,
   });
   return {
     m,
@@ -98,6 +105,30 @@ describe("central de documentos", () => {
       "Permissão necessária: documentos.enviar",
     );
     await expect(chamar(TUDO, null).listar()).rejects.toThrow("Tenant");
+  });
+
+  it("não devolve documento de outra pessoa, empresa ou processo pelo mesmo hash", async () => {
+    const empresas = [faker.string.uuid(), faker.string.uuid()];
+    const { chamar, armazenamento } = montar({ antivirus: antivirusFalso, empresas });
+    const c = chamar(TUDO);
+    const e = {
+      ...envio(faker.string.uuid()),
+      empresaId: empresas[0],
+      processo: { tipo: "credito" as const, id: "dossie-a" },
+    };
+    const primeiro = await c.enviar(e);
+    for (const outro of [
+      { ...e, pessoaId: faker.string.uuid() },
+      { ...e, empresaId: empresas[1] },
+      { ...e, processo: { tipo: "credito" as const, id: "dossie-b" } },
+      { ...e, tipo: "rg" as const },
+    ]) {
+      const r = await c.enviar(outro);
+      expect(r.duplicado).toBe(false);
+      expect(r.documento.id).not.toBe(primeiro.documento.id);
+    }
+    expect((await c.enviar(e)).duplicado).toBe(true);
+    expect(armazenamento.quantidade).toBe(5);
   });
 
   it("detecta duplicado pelo SHA-256 sem guardar o arquivo de novo", async () => {
@@ -397,4 +428,35 @@ describe("extrator pelo CerebroIA", () => {
       }),
     ).rejects.toThrow("legível");
   });
+  it("dados bancários da captação têm acesso financeiro e não aparecem no resumo", async () => {
+    const { chamar } = montar({ antivirus: antivirusFalso });
+    const c = chamar(TUDO);
+    const { documento } = await c.enviar(envio(faker.string.uuid(), { tipo: "comprovante_bancario" }));
+    await expect(chamar(["documentos.ler"]).detalhar({ id: documento.id })).rejects.toThrow();
+    await expect(
+      chamar(["documentos.ler", "documentos.revisar"]).detalhar({ id: documento.id }),
+    ).resolves.toHaveProperty("id", documento.id);
+    const lista = await c.listar({ pessoaId: documento.pessoaId });
+    expect(lista[0]).not.toHaveProperty("campos");
+  });
+});
+
+it("exige leitura antes de extrair dados financeiros e não chama a IA sem acesso", async () => {
+  let chamadas = 0;
+  const { chamar } = montar({
+    extrator: {
+      nome: "ficticio",
+      extrair: async () => {
+        chamadas++;
+        return { classificacao: "documento", campos: [] };
+      },
+    },
+  });
+  const admin = chamar(TUDO);
+  const { documento } = await admin.enviar(envio(faker.string.uuid(), { tipo: "comprovante_bancario" }));
+  const antes = chamadas;
+  await expect(chamar(["documentos.revisar"]).extrair({ id: documento.id })).rejects.toThrow("Acesso negado");
+  expect(chamadas).toBe(antes);
+  await admin.extrair({ id: documento.id });
+  expect(chamadas).toBe(antes + 1);
 });

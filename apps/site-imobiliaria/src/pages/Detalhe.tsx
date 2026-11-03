@@ -16,15 +16,19 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CartaoImovel } from "../components/CartaoImovel";
+import { DadosAnuncio } from "../components/DadosAnuncio";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { Foto } from "../components/Foto";
+import { PreAnaliseCompra } from "../components/PreAnaliseCompra";
 import { Simulador } from "../components/Simulador";
+import { VideosImovel } from "../components/VideosImovel";
 import { api, type ImovelPublico, SITE } from "../lib/api";
 import { useFavoritos } from "../lib/favoritos";
 import { area, haQuanto, linkWhatsApp, num, precos, reais, TIPOS } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { noBairro } from "../lib/texto";
+import { videosDoImovel } from "../lib/videos";
 import { NaoEncontrado } from "./NaoEncontrado";
 
 export function Detalhe() {
@@ -243,6 +247,11 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
 
       <div className="conteudo detalhe-grade">
         <div className="detalhe-principal">
+          {videosDoImovel(i).length > 0 && (
+            <a className="botao botao-contorno" href="#videos-imovel">
+              Assistir aos vídeos do imóvel ({videosDoImovel(i).length})
+            </a>
+          )}
           <header className="detalhe-cabeca">
             <p className="detalhe-local">
               <MapPin aria-hidden="true" /> {i.bairro}, {i.cidade} - {i.uf}
@@ -254,10 +263,11 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                 {i.status === "reservado"
                   ? "Reservado"
                   : i.atualizadoEm || i.publicadoEm
-                    ? `Disponível (conf. ${haQuanto(i.atualizadoEm || i.publicadoEm)})`
-                    : "Disponível"}
+                    ? `Anúncio atualizado ${haQuanto(i.atualizadoEm || i.publicadoEm)}`
+                    : "Disponibilidade a confirmar"}
               </span>
               <span className="codigo">Código {i.codigo}</span>
+              {i.status !== "reservado" && <small>Confirme a disponibilidade com a equipe antes de agendar.</small>}
               <button
                 type="button"
                 className={`botao-texto ${eFavorito(i.codigo) ? "ativo" : ""}`}
@@ -286,6 +296,7 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             </ul>
           )}
 
+          <DadosAnuncio imovel={i} />
           <section className="detalhe-secao">
             <h2>Sobre o imóvel</h2>
             {i.descricao.split(/\n{2,}/).map((p, n) => (
@@ -293,6 +304,63 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
               <p key={n}>{p}</p>
             ))}
           </section>
+
+          <div className="detalhe-midia">
+            <VideosImovel key={i.id} videos={videosDoImovel(i)} />
+            {i.fichaDetalhada && (
+              <section className="ficha-publica" aria-labelledby="ficha-titulo">
+                <h2 id="ficha-titulo">Mais detalhes para escolher seu imóvel</h2>
+                <dl className="ficha-dados">
+                  {Object.entries({
+                    Condição: (
+                      {
+                        novo: "Novo",
+                        usado: "Usado",
+                        em_construcao: "Em construção",
+                        na_planta: "Na planta",
+                      } as Record<string, string>
+                    )[i.fichaDetalhada.condicao ?? ""],
+                    Conservação: (
+                      { excelente: "Excelente", boa: "Boa", requer_reforma: "Requer reforma" } as Record<string, string>
+                    )[i.fichaDetalhada.conservacao ?? ""],
+                    Mobiliado: ({ sim: "Sim", parcial: "Parcialmente", nao: "Não" } as Record<string, string>)[
+                      i.fichaDetalhada.mobiliado ?? ""
+                    ],
+                    Acessibilidade: ({ sim: "Sim", parcial: "Parcial", nao: "Não" } as Record<string, string>)[
+                      i.fichaDetalhada.acessibilidade ?? ""
+                    ],
+                    "Ano de construção": i.fichaDetalhada.anoConstrucao,
+                    Andar: i.fichaDetalhada.andar === 0 ? "Térreo" : i.fichaDetalhada.andar,
+                    Elevador:
+                      i.fichaDetalhada.elevador === undefined ? undefined : i.fichaDetalhada.elevador ? "Sim" : "Não",
+                    "Orientação solar": i.fichaDetalhada.orientacaoSolar,
+                  })
+                    .filter(([, v]) => v !== undefined)
+                    .map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                </dl>
+                {(i.fichaDetalhada.ambientes?.length ?? 0) > 0 && (
+                  <>
+                    <h3>Conheça os ambientes</h3>
+                    <ul className="ambientes-publicos">
+                      {i.fichaDetalhada.ambientes?.map((a, n) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: lista pública sem estado; ambientes podem ter o mesmo nome.
+                        <li key={`${a.nome}-${n}`}>
+                          <strong>{a.nome}</strong>
+                          {a.area ? ` · ${a.area.toLocaleString("pt-BR")} m²` : ""}
+                          {a.descricao && <p>{a.descricao}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </section>
+            )}
+          </div>
 
           {i.caracteristicas.length > 0 && (
             <section className="detalhe-secao">
@@ -312,28 +380,24 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             <dl className="valores">
               {i.precoVenda ? (
                 <div>
-                  <dt>Venda</dt>
+                  <dt>Preço pedido de venda</dt>
                   <dd>{reais(i.precoVenda)}</dd>
                 </div>
               ) : null}
               {i.precoAluguel ? (
                 <div>
-                  <dt>Aluguel</dt>
+                  <dt>Aluguel anunciado</dt>
                   <dd>{reais(i.precoAluguel)}/mês</dd>
                 </div>
               ) : null}
-              {i.valorCondominio ? (
-                <div>
-                  <dt>Condomínio</dt>
-                  <dd>{reais(i.valorCondominio)}/mês</dd>
-                </div>
-              ) : null}
-              {i.iptuAnual ? (
-                <div>
-                  <dt>IPTU</dt>
-                  <dd>{reais(i.iptuAnual)}/ano</dd>
-                </div>
-              ) : null}
+              <div>
+                <dt>Condomínio</dt>
+                <dd>{i.valorCondominio == null ? "Não informado" : `${reais(i.valorCondominio)}/mês`}</dd>
+              </div>
+              <div>
+                <dt>IPTU</dt>
+                <dd>{i.iptuAnual == null ? "Não informado" : `${reais(i.iptuAnual)}/ano`}</dd>
+              </div>
             </dl>
             {i.mercado && (
               <div className="mercado">
@@ -343,9 +407,13 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                     ? `· ${Math.abs(i.mercado.diferencaPct)}% abaixo`
                     : i.mercado.diferencaPct >= 3
                       ? `· ${i.mercado.diferencaPct}% acima`
-                      : "· na média"}{" "}
-                  do m² de {i.mercado.amostra} {i.mercado.grupo} à venda {noBairro(i.bairro)} (R${" "}
+                      : "· próximo da mediana"}{" "}
+                  da mediana anunciada de {i.mercado.amostra} {i.mercado.grupo} à venda {noBairro(i.bairro)} (R${" "}
                   {i.mercado.medianaBairro.toLocaleString("pt-BR")}/m²).
+                </p>
+                <p>
+                  Base: área {i.mercado.base === "terreno" ? "do terreno" : "construída"}. Comparação de preços pedidos
+                  no acervo, sem incluir este anúncio. Não representa preço de venda concluída nem avaliação do imóvel.
                 </p>
                 <div
                   className="mercado-barra"
@@ -360,12 +428,18 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                 </div>
                 <div className="mercado-eixo">
                   <span>mais barato</span>
-                  <span>média do bairro</span>
+                  <span>mediana do acervo</span>
                   <span>mais caro</span>
                 </div>
                 <p className="nota">
                   Comparação pela área {i.mercado.base === "terreno" ? "do terreno" : "construída"} com os anúncios da
-                  imobiliária; não é avaliação oficial.
+                  imobiliária, sem anúncios marcados como vendidos; não é avaliação oficial nem preço transacionado.
+                  Calculado em {new Date(i.mercado.calculadoEm).toLocaleString("pt-BR")}. Atualizações cadastrais do
+                  recorte: {new Date(i.mercado.referenciaMaisAntiga).toLocaleDateString("pt-BR")} a{" "}
+                  {new Date(i.mercado.referenciaMaisRecente).toLocaleDateString("pt-BR")}.{" "}
+                  {i.mercado.amostra < 20
+                    ? "Amostra pequena; não representa todo o mercado local."
+                    : "Amostra exclusiva do acervo próprio; não representa todo o mercado local."}
                 </p>
               </div>
             )}
@@ -375,6 +449,16 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
               {i.mcmv && <li>Enquadra no Minha Casa, Minha Vida</li>}
             </ul>
           </section>
+
+          {vende && i.precoVenda && !reservado ? (
+            <PreAnaliseCompra
+              key={i.id}
+              imovel={i.slug}
+              codigo={i.codigo}
+              valor={i.precoVenda}
+              financiamentoInformado={i.aceitaFinanciamento}
+            />
+          ) : null}
 
           {vende && i.precoVenda && i.aceitaFinanciamento ? (
             <section className="detalhe-secao">
@@ -411,6 +495,11 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
                 </p>
               ))}
             </div>
+            {vende && i.precoVenda && !reservado && (
+              <a className="botao botao-largo" href="#credito-imovel">
+                Gostei! Quero analisar meu financiamento
+              </a>
+            )}
             {whats && (
               <a className="botao botao-whats botao-largo" href={whats} target="_blank" rel="noreferrer">
                 <MessageCircle aria-hidden="true" /> Conversar no WhatsApp

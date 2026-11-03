@@ -6,6 +6,7 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import { DistribuicaoAcoes } from "./DistribuicaoAcoes";
 
 type Motivo = inferRouterInputs<AppRouter>["crm"]["comercial"]["comandar"]["motivo"];
 type Painel = inferRouterOutputs<AppRouter>["crm"]["comercial"]["painel"];
@@ -19,6 +20,7 @@ function Fila({ empresaId }: { empresaId: string }) {
   const [ativaPretendida, setAtivaPretendida] = useState<boolean | null>(null);
   const ambiente = useAmbiente();
   const editar = temPermissao(ambiente, "crm.comercial.gravar");
+  const distribuicao = useCarregar(() => api.crm.comercial.distribuicao.query({ empresaId }), [empresaId]);
   const r = useCarregar(
     () =>
       api.crm.comercial.painel.query({
@@ -82,6 +84,7 @@ function Fila({ empresaId }: { empresaId: string }) {
   }
   return (
     <>
+      <DistribuicaoAcoes empresaId={empresaId} />
       <div className="plat-acoes">
         <label>
           Atribuição{" "}
@@ -148,6 +151,36 @@ function Fila({ empresaId }: { empresaId: string }) {
                     {indice + 1}
                   </span>
                   <div className="plat-decisao-texto">
+                    {temPermissao(ambiente, "crm.comercial.configurar") && (
+                      <label>
+                        Responsável pela ação
+                        <select
+                          aria-label={`Responsável pela ação ${indice + 1}`}
+                          value={a.responsavelId ?? ""}
+                          disabled={ocupado}
+                          onChange={(e) => {
+                            const responsavelId = e.target.value;
+                            if (responsavelId)
+                              void executar(() =>
+                                api.crm.comercial.atribuir.mutate({
+                                  empresaId,
+                                  id: a.id,
+                                  versao: a.versao,
+                                  responsavelId,
+                                  chave: crypto.randomUUID(),
+                                }),
+                              );
+                          }}
+                        >
+                          <option value="">Sem responsável</option>
+                          {distribuicao.dados?.participantes.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.nome}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <h3>{a.titulo}</h3>
                     {a.evidencia && (
                       <p>
@@ -178,9 +211,13 @@ function Fila({ empresaId }: { empresaId: string }) {
                       <Link
                         className="plat-botao sec"
                         to={
-                          a.origem === "otica"
-                            ? "/plataforma/otica"
-                            : `/plataforma/pedidos?id=${encodeURIComponent(a.referenciaId)}`
+                          a.classe === "revisar_cadastro"
+                            ? a.itemId
+                              ? `/plataforma/imoveis/${a.itemId}`
+                              : "/plataforma/agentes"
+                            : a.origem === "otica"
+                              ? "/plataforma/otica"
+                              : `/plataforma/pedidos?id=${encodeURIComponent(a.referenciaId)}`
                         }
                       >
                         Abrir registro
@@ -286,7 +323,14 @@ function Empresas() {
               ))}
             </select>
           </label>
-          <Fila key={empresa.id} empresaId={empresa.id} />
+          {empresa.origem === "construtora" ? (
+            <p>
+              As oportunidades próprias da construtora estão na{" "}
+              <Link to="/plataforma/negocios">Central de negócios</Link>, com qualificação, proposta e resultado.
+            </p>
+          ) : (
+            <Fila key={empresa.id} empresaId={empresa.id} />
+          )}
         </>
       )}
     </section>

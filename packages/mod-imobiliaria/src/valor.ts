@@ -45,10 +45,16 @@ export interface EntradaAvaliacao {
   bairro: string;
   area: number;
   quartos?: number;
+  cidade?: string;
+  uf?: string;
+  agora?: Date;
 }
 
 export interface Avaliacao {
   possivel: boolean;
+  metodo: string;
+  idadeMaximaDias: number;
+
   motivo: string | null;
   valorEstimado: number | null;
   faixa: { min: number; max: number } | null;
@@ -72,6 +78,8 @@ export function estimarValor(e: EntradaAvaliacao, imoveis: Imovel[]): Avaliacao 
   const grupo = GRUPO[e.tipo];
   const vazio = (motivo: string): Avaliacao => ({
     possivel: false,
+    metodo: "Mediana de preços anunciados de ofertas atuais; não são valores de transação",
+    idadeMaximaDias: 180,
     motivo,
     valorEstimado: null,
     faixa: null,
@@ -88,7 +96,11 @@ export function estimarValor(e: EntradaAvaliacao, imoveis: Imovel[]): Avaliacao 
     const preco = precoReferencia(i, "venda");
     const area = base(i);
     if (GRUPO[i.tipo] !== grupo || !preco || !area || area < 20) return false;
-    if (!STATUS_VISIVEIS.includes(i.status) && i.status !== "vendido") return false;
+    if (!STATUS_VISIVEIS.includes(i.status)) return false;
+    if (e.cidade && normalizarTexto(i.cidade) !== normalizarTexto(e.cidade)) return false;
+    if (e.uf && i.uf.toUpperCase() !== e.uf.toUpperCase()) return false;
+    if (e.agora && (i.atualizadoEm > e.agora || i.atualizadoEm.getTime() < e.agora.getTime() - 180 * 86400000))
+      return false;
     const m2 = preco / area;
     return m2 >= 20 && m2 <= 30_000;
   });
@@ -110,6 +122,8 @@ export function estimarValor(e: EntradaAvaliacao, imoveis: Imovel[]): Avaliacao 
   const m2 = mediana(m2s);
   return {
     possivel: true,
+    metodo: "Mediana de preços anunciados de ofertas atuais; não são valores de transação",
+    idadeMaximaDias: 180,
     motivo: null,
     valorEstimado: arredondar(m2 * e.area),
     faixa: { min: arredondar(quantil(m2s, 0.25) * e.area), max: arredondar(quantil(m2s, 0.75) * e.area) },
@@ -317,7 +331,7 @@ export function montarPainelProprietario(
   const rec: string[] = [];
   if (imovel.fotos.length < 8)
     rec.push(
-      `Anúncios com 8 fotos ou mais recebem mais visitas. Hoje são ${imovel.fotos.length}: o corretor pode ir fotografar.`,
+      `O anúncio tem ${imovel.fotos.length} fotos. Confira se mostram os ambientes e características; a quantidade sozinha não comprova melhor resultado.`,
     );
   if (imovel.descricao.trim().length < 300)
     rec.push("A descrição está curta. O redator da imobiliária prepara um texto completo para você aprovar.");

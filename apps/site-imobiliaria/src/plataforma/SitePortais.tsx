@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { ConciliacaoAcervo } from "./ConciliacaoAcervo";
 import { AvisoTeste, BotaoTodos, Carregando, Erro, milhoes, numero, Painel, quando, usePaineis } from "./comum";
+import MapaSite from "./MapaSite";
 
 const PERIODOS = [7, 30, 90] as const;
 const GRUPOS_ETAPA: Record<string, string> = {
@@ -53,6 +55,12 @@ export function SitePortais() {
         </div>
       </header>
       <AvisoTeste />
+      <p>
+        Eventos de {new Date(d.periodo.desde).toLocaleString("pt-BR")} a{" "}
+        {new Date(d.periodo.ate).toLocaleString("pt-BR")}. Estoque consultado em{" "}
+        {new Date(d.consultadoEm).toLocaleString("pt-BR")}.
+      </p>
+      <MapaSite dias={dias} />
 
       <section aria-label="Números do site" className="plat-numeros">
         <div className="plat-numero">
@@ -70,7 +78,7 @@ export function SitePortais() {
           </small>
         </div>
         <div className="plat-numero">
-          <span>Abaixo do m² do bairro</span>
+          <span>Abaixo da mediana anunciada</span>
           <strong>{d.resumo.abaixoDoBairro}</strong>
           <small>de {d.resumo.comComparacao} com comparação</small>
         </div>
@@ -80,6 +88,7 @@ export function SitePortais() {
           <small>{d.portais.foraDoFeed.length} fora por falta de foto ou texto</small>
         </div>
       </section>
+      <ConciliacaoAcervo dados={d.resumo.conciliacao} />
 
       <Painel
         id="procura"

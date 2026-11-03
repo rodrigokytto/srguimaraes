@@ -52,7 +52,10 @@ export function lerLinhaImportacao(texto: string): LeituraLinha {
     return { ok: false, motivo: "json_invalido" };
   }
   const r = entradaRegistro.safeParse(bruto);
-  if (r.success) return { ok: true, entrada: r.data };
+  if (r.success) {
+    if (!/\p{L}/u.test(r.data.nome)) return { ok: false, motivo: "nome_sem_identificacao" };
+    return { ok: true, entrada: r.data };
+  }
   const problema = r.error.issues[0];
   const caminho = problema?.path.length ? problema.path.join(".") : (problema?.code ?? "desconhecido");
   const chaves = problema && "keys" in problema && Array.isArray(problema.keys) ? problema.keys.join(",") : "";

@@ -1,8 +1,11 @@
 import { AlertTriangle, ArrowLeft, Download, GitMerge, Search, ShieldCheck, Undo2, Users } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
-import { Link, Navigate, NavLink, useParams } from "react-router-dom";
+import { type FormEvent, type KeyboardEvent, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
+import type { DocumentoParaFicha } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import { useArquivoPendente } from "../lib/use-arquivo-pendente";
+import { AndamentosCreditoCliente } from "./AndamentosCreditoCliente";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./cliente360.css";
@@ -13,7 +16,12 @@ type Conflito = Awaited<ReturnType<typeof api.pessoas.clientes.conflitos.query>>
 type Lado = Conflito["a"];
 type Campo = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.campos.query>>[number];
 type Segmento = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.listar.query>>[number];
-type Tela = "lista" | "perfil" | "revisao" | "segmentos";
+const FilaCrm360 = lazy(() => import("./FilaCrm360"));
+const NovoCliente360 = lazy(() => import("./NovoCliente360"));
+const FichaCliente360 = lazy(() => import("./FichaCliente360"));
+const CadastroInicial = lazy(() => import("./CadastroInicial"));
+const Complementacao360 = lazy(() => import("./Complementacao360"));
+type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
 const BASE = "/plataforma/cliente-360";
 const EMPRESA: Record<string, string> = {
@@ -148,7 +156,12 @@ function Chip({ children, tom }: { children: ReactNode; tom?: string }) {
 }
 
 export default function Clientes360({ tela }: { tela: Tela }) {
-  const resumo = useCarregar(async () => api.pessoas.clientes.resumo.query(), []);
+  const [complementar, setComplementar] = useState(false);
+  const [originalPendente, setOriginalPendente] = useState<{ pessoaId: string; documento: DocumentoParaFicha } | null>(
+    null,
+  );
+  useArquivoPendente(!!originalPendente);
+  const resumo = useCarregar(async () => api.pessoas.clientes.resumo.query(), [tela]);
   if (resumo.erro) return <Erro mensagem={resumo.erro} tentar={resumo.recarregar} />;
   if (!resumo.dados) return <Carregando texto="Carregando o Cliente 360…" />;
   const r = resumo.dados;
@@ -181,11 +194,59 @@ export default function Clientes360({ tela }: { tela: Tela }) {
         <NavLink to={BASE} end>
           Clientes <span className="c360-contagem">{r.pessoas}</span>
         </NavLink>
+        <NavLink to={`${BASE}/inicial`}>Cadastro inicial</NavLink>
+        <NavLink to={`${BASE}/pre-cadastros`}>Pré-cadastro 360</NavLink>
         <NavLink to={`${BASE}/revisao`}>Fila de revisão</NavLink>
         <NavLink to={`${BASE}/segmentos`}>Segmentos</NavLink>
       </nav>
+      <div className="c360-completar-acoes">
+        <button type="button" className="plat-botao" disabled={resumo.carregando} onClick={resumo.recarregar}>
+          Atualizar indicadores
+        </button>
+        {r.dadosCompletos && (
+          <button
+            type="button"
+            className="plat-botao"
+            aria-expanded={complementar}
+            aria-controls="c360-complementacao"
+            onClick={() => setComplementar((v) => !v)}
+          >
+            Completar perfis
+          </button>
+        )}
+      </div>
+      {r.dadosCompletos && complementar && (
+        <div id="c360-complementacao">
+          <Suspense fallback={<Carregando texto="Abrindo diagnóstico…" />}>
+            <Complementacao360 />
+          </Suspense>
+        </div>
+      )}
+      {tela === "inicial" && (
+        <Suspense fallback={<Carregando texto="Abrindo cadastro inicial…" />}>
+          <CadastroInicial />
+        </Suspense>
+      )}
+      {(tela === "lista" || tela === "inicial") && (r.dadosCompletos || r.podeCaptar) && (
+        <Suspense fallback={<Carregando texto="Abrindo cadastro…" />}>
+          <NovoCliente360
+            aoClienteCriado={(pessoaId, documento) => setOriginalPendente(documento ? { pessoaId, documento } : null)}
+          />
+        </Suspense>
+      )}
+      {(tela === "lista" || tela === "inicial") && (r.dadosCompletos || r.podeCaptar) && (
+        <Suspense fallback={<Carregando texto="Abrindo esteira…" />}>
+          <FilaCrm360 />
+        </Suspense>
+      )}
       {tela === "lista" && <Lista resumo={r} />}
-      {tela === "perfil" && <PerfilCliente resumo={r} />}
+      {tela === "perfil" && (
+        <PerfilCliente
+          resumo={r}
+          originalPendente={originalPendente}
+          consumirDocumento={() => setOriginalPendente(null)}
+        />
+      )}
       {tela === "revisao" && <Revisao resumo={r} />}
       {tela === "segmentos" && <Segmentos resumo={r} />}
     </div>
@@ -299,12 +360,39 @@ function Lista({ resumo }: { resumo: Resumo }) {
 
 // ---------------------------------------------------------------- perfil
 
-type Aba = "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico";
+type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico" | "anexos" | "revisoes";
 
-function PerfilCliente({ resumo }: { resumo: Resumo }) {
+function PerfilCliente({
+  resumo,
+  originalPendente,
+  consumirDocumento,
+}: {
+  resumo: Resumo;
+  originalPendente: { pessoaId: string; documento: DocumentoParaFicha } | null;
+  consumirDocumento: () => void;
+}) {
   const { id = "" } = useParams();
   const perfil = useCarregar(async () => api.pessoas.clientes.perfil.query({ pessoaId: id }), [id]);
-  const [aba, setAba] = useState<Aba>("geral");
+  const [parametros, setParametros] = useSearchParams();
+  const abaEscolhida = parametros.get("aba");
+  const faixaAbas = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: aba e perfil determinam quando o controle selecionado está disponível.
+  useEffect(() => {
+    const faixa = faixaAbas.current;
+    const ativa = faixa?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    if (!faixa || !ativa) return;
+    const limite = faixa.getBoundingClientRect();
+    const botao = ativa.getBoundingClientRect();
+    if (botao.left < limite.left || botao.right > limite.right)
+      faixa.scrollLeft += botao.left - limite.left - (faixa.clientWidth - botao.width) / 2;
+  }, [abaEscolhida, perfil.dados]);
+  const setAba = (proxima: Aba) => {
+    setParametros((anteriores) => {
+      const novos = new URLSearchParams(anteriores);
+      novos.set("aba", proxima);
+      return novos;
+    });
+  };
   if (perfil.erro) return <Erro mensagem={perfil.erro} tentar={perfil.recarregar} />;
   if (!perfil.dados) return <Carregando texto="Abrindo o perfil…" />;
   const p = perfil.dados;
@@ -313,16 +401,30 @@ function PerfilCliente({ resumo }: { resumo: Resumo }) {
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
   const abas: [Aba, string][] = [
     ["geral", "Visão geral"],
+    ["ficha", "Ficha e oportunidades"],
     ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
     ["scores", "Scores e próximas ações"],
     ["familia", `Família (${p.familia.length})`],
     ["conflitos", `Conflitos (${p.conflitos.length})`],
     ["historico", "Histórico"],
+    ["anexos", "Anexos"],
+    ["revisoes", "Revisões cadastrais"],
   ];
+  const aba =
+    abas.find(([valor]) => valor === abaEscolhida)?.[0] ??
+    (empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo)) ? "ficha" : "geral");
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
     const i = abas.findIndex(([v]) => v === aba);
-    const proxima = abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length];
+    const proxima =
+      abas[
+        e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? abas.length - 1
+            : (i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length
+      ];
     if (proxima) {
       setAba(proxima[0]);
       document.getElementById(`aba-c360-${proxima[0]}`)?.focus();
@@ -372,7 +474,13 @@ function PerfilCliente({ resumo }: { resumo: Resumo }) {
           )}
         </div>
       </section>
-      <div className="plat-abas" role="tablist" aria-label="Seções do perfil" onKeyDown={teclado}>
+      <div
+        ref={faixaAbas}
+        className="plat-abas c360-abas-perfil"
+        role="tablist"
+        aria-label="Seções do perfil"
+        onKeyDown={teclado}
+      >
         {abas.map(([v, nome]) => (
           <button
             key={v}
@@ -389,12 +497,47 @@ function PerfilCliente({ resumo }: { resumo: Resumo }) {
         ))}
       </div>
       <section role="tabpanel" id={`painel-c360-${aba}`} aria-labelledby={`aba-c360-${aba}`} className="c360-painel">
-        {aba === "geral" && <VisaoGeral p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+        {aba === "ficha" && (
+          <Suspense fallback={<Carregando texto="Abrindo ficha comercial…" />}>
+            <FichaCliente360
+              pessoaId={p.pessoa.id}
+              documentoInicial={originalPendente?.pessoaId === p.pessoa.id ? originalPendente.documento : undefined}
+              consumirDocumento={consumirDocumento}
+              empresas={empresas}
+              cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
+            />
+          </Suspense>
+        )}
+        {aba === "geral" && (
+          <>
+            <VisaoGeral p={p} resumo={resumo} recarregar={perfil.recarregar} />
+            {empresas.map((e) => (
+              <AndamentosCreditoCliente
+                key={`${p.pessoa.id}:${e.empresaId}`}
+                pessoa={p.pessoa.id}
+                empresa={e.empresaId}
+                nome={e.empresaNome}
+              />
+            ))}
+          </>
+        )}
         {aba === "linha" && <LinhaDoTempo p={p} />}
         {aba === "scores" && <Scores p={p} />}
         {aba === "familia" && <Familia p={p} />}
         {aba === "conflitos" && <ConflitosPerfil p={p} resumo={resumo} recarregar={perfil.recarregar} />}
-        {aba === "historico" && <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+        {(aba === "historico" || aba === "anexos") && (
+          <Suspense fallback={<Carregando />}>
+            <FichaCliente360
+              key={`${p.pessoa.id}:${aba}`}
+              pessoaId={p.pessoa.id}
+              empresas={empresas}
+              cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
+              secao={aba}
+            />
+          </Suspense>
+        )}
+        {aba === "historico" && <LinhaDoTempo p={p} />}
+        {aba === "revisoes" && <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />}
       </section>
       {resumo.podeLgpd && <Lgpd p={p} recarregar={perfil.recarregar} />}
     </>
@@ -410,6 +553,7 @@ function Origem({ empresa, sistema }: { empresa: string; sistema: string }) {
 }
 
 function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
+  const [conferirComplemento, setConferirComplemento] = useState(false);
   const acao = useAcao();
   const [separar, setSeparar] = useState<string[]>([]);
   const [motivo, setMotivo] = useState("");
@@ -455,6 +599,25 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
   return (
     <div className="c360-grade">
       {acao.avisos}
+      {p.dadosCompletos && p.pessoa.status === "ativa" && (
+        <article className="grupo-cartao">
+          <h3>Complementação cadastral</h3>
+          <p>Compare o que falta nas fontes existentes e consulte a referência pública de municípios.</p>
+          <button
+            type="button"
+            className="plat-botao"
+            aria-expanded={conferirComplemento}
+            onClick={() => setConferirComplemento((v) => !v)}
+          >
+            Conferir complemento do perfil
+          </button>
+          {conferirComplemento && (
+            <Suspense fallback={<Carregando texto="Abrindo conferência…" />}>
+              <Complementacao360 pessoaId={p.pessoa.id} />
+            </Suspense>
+          )}
+        </article>
+      )}
       <article className="grupo-cartao">
         <h3>Dados consolidados e origem</h3>
         <dl className="c360-campos">
@@ -524,42 +687,44 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
         {p.consentimentos.length === 0 ? (
           <p className="c360-vazio">Nenhum consentimento registrado. Sem ele, ofertas ficam bloqueadas.</p>
         ) : (
-          <table className="c360-tabela">
-            <thead>
-              <tr>
-                <th scope="col">Empresa</th>
-                <th scope="col">Finalidade</th>
-                <th scope="col">Situação</th>
-                <th scope="col">
-                  <span className="so-leitor">Ações</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.consentimentos.map((c) => (
-                <tr key={`${c.empresaId}-${c.finalidade}`}>
-                  <td>{c.empresaNome}</td>
-                  <td>{FINALIDADE[c.finalidade] ?? c.finalidade}</td>
-                  <td>
-                    <Chip tom={c.situacao}>{SITUACAO[c.situacao]}</Chip> {data(c.em)}
-                    {c.divergente && <div className="grupo-ajuda">Cadastros discordam: vale o mais restritivo.</div>}
-                  </td>
-                  <td>
-                    {resumo.podeConsentimento && c.situacao === "concedido" && (
-                      <button
-                        type="button"
-                        className="plat-botao sec peq"
-                        disabled={acao.ocupado}
-                        onClick={() => revogar(c.empresaId, c.finalidade)}
-                      >
-                        Revogar
-                      </button>
-                    )}
-                  </td>
+          <div className="c360-rolagem">
+            <table className="c360-tabela c360-consentimentos">
+              <thead>
+                <tr>
+                  <th scope="col">Empresa</th>
+                  <th scope="col">Finalidade</th>
+                  <th scope="col">Situação</th>
+                  <th scope="col">
+                    <span className="so-leitor">Ações</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {p.consentimentos.map((c) => (
+                  <tr key={`${c.empresaId}-${c.finalidade}`}>
+                    <td>{c.empresaNome}</td>
+                    <td>{FINALIDADE[c.finalidade] ?? c.finalidade}</td>
+                    <td>
+                      <Chip tom={c.situacao}>{SITUACAO[c.situacao]}</Chip> {data(c.em)}
+                      {c.divergente && <div className="grupo-ajuda">Cadastros discordam: vale o mais restritivo.</div>}
+                    </td>
+                    <td>
+                      {resumo.podeConsentimento && c.situacao === "concedido" && (
+                        <button
+                          type="button"
+                          className="plat-botao sec peq"
+                          disabled={acao.ocupado}
+                          onClick={() => revogar(c.empresaId, c.finalidade)}
+                        >
+                          Revogar
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </article>
       <article className="grupo-cartao c360-largo">

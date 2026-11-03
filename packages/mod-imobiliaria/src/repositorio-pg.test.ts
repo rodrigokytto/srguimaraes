@@ -24,6 +24,7 @@ describe("repositório Postgres", () => {
     await pg.exec(readFileSync(new URL("../migrations/0003_auditoria.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0004_proxima_acao.sql", import.meta.url), "utf8"));
     await pg.exec(readFileSync(new URL("../migrations/0005_eventos_pedido.sql", import.meta.url), "utf8"));
+    await pg.exec(readFileSync(new URL("../migrations/0006_videos_ficha.sql", import.meta.url), "utf8"));
     repo = new RepositorioPostgres(drizzle(pg) as unknown as Banco);
     await repo.salvarSite(siteCasaNova());
     for (const i of imoveisDemonstracao(agora)) await repo.salvarImovel(i);
@@ -141,6 +142,12 @@ describe("repositório Postgres", () => {
     // Ids em ordem alfabética inversa à de chegada, para provar que a fila segue a chegada.
     const primeiro = await criar("b");
     const segundo = await criar("a");
+    // Relógio do JavaScript tem precisão de ms; chegadas rápidas podem empatar ao ler timestamps do Postgres.
+    // A fixture fixa instantes distintos para testar a ordem sem depender da velocidade da máquina.
+    await banco.query(
+      "update imobiliaria.evento_pedido set criado_em = case when id = $1 then '2026-10-21T12:00:00Z'::timestamptz else '2026-10-21T12:00:01Z'::timestamptz end where id in ($1, $2)",
+      [primeiro.id, segundo.id],
+    );
     const daFila = (lista: { evento: { id: string } }[]) =>
       lista.map((r) => r.evento.id).filter((id) => id.startsWith("fila-teste-"));
     // Dois reprocessadores ao mesmo tempo: cada evento sai para um só.
@@ -186,6 +193,29 @@ describe("repositório Postgres", () => {
     expect(i?.caracteristicas).toContain("Piscina");
     const pelaUrl = await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, i!.slug);
     expect(pelaUrl?.id).toBe(i?.id);
+  });
+
+  it("persiste vídeos e ficha detalhada preservando desconhecido, falso e térreo", async () => {
+    const original = (await repo.obterImovelPorChave(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, "CA2615"))!;
+    const atualizado = {
+      ...original,
+      videos: [
+        {
+          url: "https://exemplo.com/tour.mp4",
+          titulo: "Visita completa",
+          descricao: "Ambientes",
+          categoria: "visita_completa" as const,
+          ordem: 0,
+        },
+      ],
+      fichaDetalhada: { andar: 0, elevador: false, ambientes: [{ nome: "Sala", area: 18, descricao: "Integrada" }] },
+    };
+    await repo.salvarImovel(atualizado);
+    const lido = await repo.obterImovel(DEMO_TENANT, original.id);
+    expect(lido?.videos).toEqual(atualizado.videos);
+    expect(lido?.fichaDetalhada).toEqual(atualizado.fichaDetalhada);
+    expect(lido?.fichaDetalhada?.mobiliado).toBeUndefined();
+    await repo.salvarImovel(original);
   });
 
   it("a busca dá o mesmo resultado que em memória", async () => {
@@ -368,5 +398,25 @@ describe("repositório Postgres", () => {
     expect((await repo.confirmarDecisao(nova, "pendente", mudanca))?.proposta.anterior).toBe(i.descricao);
     expect(await repo.confirmarDecisao(nova, "pendente", mudanca)).toBeNull();
     expect((await repo.obterImovel(DEMO_TENANT, i.id))?.descricao).toBe(mudanca.descricao);
+  });
+  it("idempotência de buscas vale entre instâncias do repositório", async () => {
+    const b = {
+      id: crypto.randomUUID(),
+      tenantId: DEMO_TENANT,
+      empresaId: DEMO_EMPRESA_CASA_NOVA,
+      texto: null,
+      filtros: {},
+      total: 0,
+      criadoEm: agora,
+    };
+    const outra = new RepositorioPostgres(drizzle(banco) as unknown as Banco);
+    await Promise.all([repo.registrarBusca(b), outra.registrarBusca(b)]);
+    const segunda = { ...b, id: crypto.randomUUID() };
+    await outra.registrarBusca(segunda);
+    expect(
+      (await repo.listarBuscas(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, agora)).filter(
+        (x) => x.id === b.id || x.id === segunda.id,
+      ),
+    ).toHaveLength(2);
   });
 });

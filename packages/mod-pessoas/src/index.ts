@@ -9,6 +9,7 @@ export * from "./agrupamento.ts";
 export * from "./armazem.ts";
 export * from "./cliente360.ts";
 export * from "./comparacao.ts";
+export * from "./complementacao.ts";
 export * from "./contatos.ts";
 export * from "./documentos.ts";
 export * from "./endereco.ts";
@@ -47,3 +48,5 @@ export const moduloPessoas = definirModulo({
     servicos.registrar(NOME_SERVICO_VINCULOS, servico);
   },
 });
+
+export * from "./cadastro-fiscal.ts";

@@ -2,6 +2,10 @@ import { PGlite } from "@electric-sql/pglite";
 import { expect, it } from "vitest";
 import { atualizarUrlPublica, URL_PRINCIPAL } from "./url-publica.ts";
 
+it("usa o domínio correto como endereço principal", () => {
+  expect(URL_PRINCIPAL).toBe("https://nossacasa.kytto.com.br");
+});
+
 it("troca somente o endereço autorizado, preserva configuração e aceita repetição", async () => {
   const db = new PGlite();
   try {

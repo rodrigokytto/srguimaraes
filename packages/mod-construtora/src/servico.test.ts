@@ -529,3 +529,45 @@ describe("vendas na planta", () => {
     expect(await s.statusParaCliente(T, E, "OB-V1", faker.string.uuid())).toEqual({ encontrada: false });
   });
 });
+
+it("reserva vence no prazo explícito, bloqueia aprovação e pode ser liberada sem criar recebíveis", async () => {
+  let instante = Date.parse("2026-10-21T15:00:00Z");
+  const s = new ServicoConstrutora(new RegistrosMemoria(), new SinapiMemoria(), () => new Date(instante));
+  const obra = await s.salvarObra(T, E, ENG, {
+    codigo: "PRAZO",
+    nome: "Reserva com prazo",
+    tipo: "casa_venda",
+    endereco,
+    inicioPrevisto: "2026-11-01",
+    fimPrevisto: "2027-06-30",
+    responsavelTecnico,
+  });
+  const u = await s.salvarUnidade(T, E, ENG, {
+    obraId: obra.id,
+    codigo: "U1",
+    descricao: "Unidade teste",
+    areaM2: 70,
+    precoTabelaCentavos: 30000000,
+    mesBaseIncc: "2026-07",
+  });
+  const p = await s.criarProposta(T, E, ENG, {
+    chave: "reserva-prazo-1",
+    unidadeId: u.id,
+    pessoaId: faker.string.uuid(),
+    reservaHoras: 1,
+    condicoes: {
+      valorCentavos: 30000000,
+      entradaCentavos: 3000000,
+      entradaVencimento: "2026-11-01",
+      parcelas: { quantidade: 1, valorCentavos: 1000000, primeiroVencimento: "2026-12-01" },
+      vencimentoChaves: "2027-06-30",
+      financiamento: null,
+    },
+  });
+  instante += 3600001;
+  await expect(s.aprovarProposta(T, E, ENG, p.proposta.id)).rejects.toThrow(/expirad/);
+  expect((await s.expirarReservas(T, E, ENG)).expiradas).toBe(1);
+  expect((await s.expirarReservas(T, E, ENG)).expiradas).toBe(0);
+  expect((await s.propostas(T, E))[0]?.status).toBe("expirada");
+  expect((await s.unidades(T, E))[0]?.status).toBe("disponivel");
+});

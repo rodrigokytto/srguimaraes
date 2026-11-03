@@ -15,6 +15,12 @@ import {
   qualidadeCadastro,
 } from "./agrupamento.ts";
 import type { ArmazemPessoas, TransacaoPessoas } from "./armazem.ts";
+import {
+  CAMPOS_COMPLEMENTACAO,
+  type CatalogoMunicipios,
+  diagnosticarComplementacao,
+  sugerirMunicipios,
+} from "./complementacao.ts";
 import { analisarEmail, normalizarTelefone } from "./contatos.ts";
 import { normalizarDocumento, somenteDigitos } from "./documentos.ts";
 import { chaveEndereco, type Endereco } from "./endereco.ts";
@@ -139,6 +145,8 @@ export interface ConfigCliente360 {
   agora?: () => Date;
   novoId?: () => string;
   limiares?: typeof LIMIARES;
+  /** Cargas operacionais com CPF/CNPJ validado não aproximam pessoas por nome ou endereço. */
+  identificacaoPorDocumento?: boolean;
 }
 
 export interface EventoDominioPessoas {
@@ -165,12 +173,14 @@ export class ServicoCliente360 {
   private readonly agora: () => Date;
   private readonly novoId: () => string;
   private readonly limiares: typeof LIMIARES;
+  private readonly identificacaoPorDocumento: boolean;
 
   constructor(config: ConfigCliente360) {
     this.armazem = config.armazem;
     this.agora = config.agora ?? (() => new Date());
     this.novoId = config.novoId ?? randomUUID;
     this.limiares = config.limiares ?? LIMIARES;
+    this.identificacaoPorDocumento = config.identificacaoPorDocumento ?? false;
   }
 
   // ------------------------------------------------------------ identify / track / alias
@@ -197,6 +207,8 @@ export class ServicoCliente360 {
           eventos: [] as EventoDominioPessoas[],
         };
       const doc = entrada.documento ? normalizarDocumento(entrada.documento) : null;
+      if (this.identificacaoPorDocumento && !doc)
+        throw new ErroCliente360("A carga operacional exige documento válido.");
       const tipo = doc?.tipo ?? entrada.tipo ?? (pareceEmpresa(entrada.nome) ? "PJ" : "PF");
       const emails = entrada.emails.map(analisarEmail).filter((e) => e !== null);
       const telefones = entrada.telefones.map(normalizarTelefone).filter((t) => t !== null);
@@ -295,16 +307,21 @@ export class ServicoCliente360 {
         });
 
       // Candidatos (blocking): mesmas identidades, mesmo bloco fonético ou mesmo endereço.
-      const valores = identidades.filter((i) => !i.descartavel).map((i) => i.valor);
+      const valores = this.identificacaoPorDocumento
+        ? [doc!.documento]
+        : identidades.filter((i) => !i.descartavel).map((i) => i.valor);
       const porIdentidade = valores.length
         ? (await tx.listar<Identidade>("identidade", { valor: valores })).map((i) => i.registroId)
         : [];
-      const porBloco = (await tx.listar<RegistroFonte>("registro_fonte", { chaveBloco: registro.chaveBloco })).map(
-        (r) => r.id,
-      );
-      const porEndereco = registro.chaveEndereco
-        ? (await tx.listar<RegistroFonte>("registro_fonte", { chaveEndereco: registro.chaveEndereco })).map((r) => r.id)
-        : [];
+      const porBloco = this.identificacaoPorDocumento
+        ? []
+        : (await tx.listar<RegistroFonte>("registro_fonte", { chaveBloco: registro.chaveBloco })).map((r) => r.id);
+      const porEndereco =
+        !this.identificacaoPorDocumento && registro.chaveEndereco
+          ? (await tx.listar<RegistroFonte>("registro_fonte", { chaveEndereco: registro.chaveEndereco })).map(
+              (r) => r.id,
+            )
+          : [];
       const candidatosIds = unicos([...porIdentidade, ...porBloco, ...porEndereco])
         .filter((id) => id !== registro.id)
         .slice(0, 200);
@@ -351,6 +368,60 @@ export class ServicoCliente360 {
         novoCadastro: !existente,
         julgamentos: julgamentosNovos,
         eventos: resultado.eventos,
+      };
+    });
+  }
+
+  /** Andamento mínimo de atendimento; não alimenta score nem divulga decisão financeira. */
+  async registrarAndamentoCredito(
+    tenantId: string,
+    bruto: {
+      pessoaId: string;
+      empresaId: string;
+      dossieId: string;
+      versao: number;
+      ocorridoEm: string;
+      etapa: "documentacao" | "revisao" | "acompanhamento" | "encerrado";
+    },
+  ) {
+    const e = z
+      .strictObject({
+        pessoaId: uuid,
+        empresaId: uuid,
+        dossieId: uuid,
+        versao: z.number().int().positive(),
+        ocorridoEm: z.string().datetime(),
+        etapa: z.enum(["documentacao", "revisao", "acompanhamento", "encerrado"]),
+      })
+      .parse(bruto);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, e.pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0];
+      if (!pessoa || pessoa.status === "anonimizada") throw new ErroCliente360("Pessoa indisponível.");
+      const registros = (await this.dados(tx, pessoaId)).registros.filter(
+        (r) => r.empresaId === e.empresaId && !r.anonimizadoEm,
+      );
+      const registro = registros.sort((a, b) => a.id.localeCompare(b.id))[0];
+      if (!registro) throw new ErroCliente360("Cadastro da pessoa não confirmado nesta empresa.");
+      const chave = `credito:${e.empresaId}:${e.dossieId}:${e.versao}`;
+      const anterior = (await tx.listar<Evento360>("evento", { chave }))[0];
+      if (anterior) return { eventoId: anterior.id, duplicado: true };
+      const resumo = {
+        documentacao: "Processo de crédito: reunir e conferir documentação no canal privado.",
+        revisao: "Processo de crédito: aguardar conferência da equipe responsável.",
+        acompanhamento: "Processo de crédito: acompanhar próximos passos com a equipe responsável.",
+        encerrado: "Processo de crédito encerrado; consultar a equipe responsável para orientação.",
+      }[e.etapa];
+      return {
+        eventoId: await this.inserirEvento(tx, tenantId, registro, {
+          tipo: "atendimento",
+          ocorridoEm: e.ocorridoEm,
+          canal: "mesa_credito",
+          referencia: `credito:${e.dossieId}`,
+          resumo,
+          chave,
+        }),
+        duplicado: false,
       };
     });
   }
@@ -687,7 +758,9 @@ export class ServicoCliente360 {
         for (const r of await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: pessoas })) ids.add(r.id);
       julgamentos = await tx.julgamentosDe([...ids]);
       const antes = ids.size;
-      for (const j of julgamentos) if (j.decisao !== "incerto") ids.add(j.registroA).add(j.registroB);
+      for (const j of julgamentos)
+        if (j.decisao !== "incerto" && (!this.identificacaoPorDocumento || j.decisao === "mesma"))
+          ids.add(j.registroA).add(j.registroB);
       if (ids.size === antes) break;
     }
     julgamentos = await tx.julgamentosDe([...ids]);
@@ -983,6 +1056,49 @@ export class ServicoCliente360 {
     });
   }
 
+  /** Fila restrita às fontes próprias, sem enriquecimento patrimonial ou score de compra. */
+  async preCadastrosEmpresa(tenantId: string, empresaId: string, cursor?: string, limite = 50) {
+    z.string().uuid().parse(empresaId);
+    if (cursor) z.string().uuid().parse(cursor);
+    z.number().int().min(1).max(100).parse(limite);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const fontes = new Set(["imobiliaria", "crm_casanova", "meta-leads"]);
+      const registros = (await tx.listar<RegistroFonte>("registro_fonte", { empresaId })).filter(
+        (r) => !r.anonimizadoEm,
+      );
+      const pessoas = (await tx.listar<Pessoa360>("pessoa", { status: "ativa" }))
+        .filter(
+          (p) => (!cursor || p.id > cursor) && registros.some((r) => r.pessoaId === p.id && fontes.has(r.sistema)),
+        )
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .slice(0, limite + 1);
+      const consentimentos = (await tx.listar<Consentimento360>("consentimento", { empresaId })).filter(
+        (c) => c.em <= this.agora().toISOString(),
+      );
+      const itens = pessoas.slice(0, limite).map((p) => {
+        const todos = registros.filter((r) => r.pessoaId === p.id);
+        const proprios = todos
+          .filter((r) => fontes.has(r.sistema))
+          .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm) || a.id.localeCompare(b.id));
+        const efetivo = efetivosPorEmpresa({ registros: todos, consentimentos }).find(
+          (c) => c.finalidade === "atendimento",
+        );
+        return {
+          pessoaId: p.id,
+          nome: proprios[0]!.nome,
+          fontes: [...new Set(proprios.map((r) => r.sistema))].sort(),
+          atualizadoEm: proprios[0]!.atualizadoEm,
+          contatos: {
+            emails: [...new Set(proprios.flatMap((r) => r.emails))].map(mascararEmail),
+            telefones: [...new Set(proprios.flatMap((r) => r.telefones))].map(mascararTelefone),
+          },
+          atendimentoAutorizado: efetivo?.situacao === "concedido",
+        };
+      });
+      return { itens, proximoCursor: pessoas.length > limite ? itens.at(-1)!.pessoaId : null };
+    });
+  }
+
   private async segmentosAtivos(tx: TransacaoPessoas) {
     return (await tx.listar<Segmento>("segmento", { ativo: true })).sort((a, b) =>
       a.nome.localeCompare(b.nome, "pt-BR"),
@@ -1033,6 +1149,26 @@ export class ServicoCliente360 {
   }
 
   /** Lista para a tela: busca por nome, CPF/CNPJ, telefone ou e-mail. Sem identidades na lista. */
+  async referenciaCadastro(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return null;
+      const p = (await tx.listar<Pessoa360>("pessoa", { id }))[0];
+      return p?.status === "ativa" ? { id: p.id, nome: p.nome, tipo: p.tipo } : null;
+    });
+  }
+
+  async opcoesCadastro(tenantId: string, termo: string) {
+    return this.armazem.transacao(tenantId, async (tx) =>
+      (await tx.buscarPessoas(limparTexto(termo), 20, true)).map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        tipo: p.tipo,
+        cidade: p.campos?.cidade?.valor ?? null,
+      })),
+    );
+  }
+
   async listar(tenantId: string, termo: string | undefined, limite = 50) {
     return this.armazem.transacao(tenantId, async (tx) => {
       let pessoas: Pessoa360[];
@@ -1299,6 +1435,70 @@ export class ServicoCliente360 {
           a: this.resumoRegistro(a!, opcoes.completo),
           b: this.resumoRegistro(b!, opcoes.completo),
         }));
+    });
+  }
+
+  async diagnosticoComplementacao(tenantId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoas = await tx.listar<Pessoa360>("pessoa", { status: "ativa" });
+      const registros = (await tx.listar<RegistroFonte>("registro_fonte")).filter(
+        (r) => !r.anonimizadoEm && r.pessoaId,
+      );
+      const porPessoa = new Map<string, RegistroFonte[]>();
+      for (const r of registros) {
+        const grupo = porPessoa.get(r.pessoaId!) ?? [];
+        grupo.push(r);
+        porPessoa.set(r.pessoaId!, grupo);
+      }
+      const ativas = pessoas.filter((p) => porPessoa.has(p.id));
+      const idsAtivos = new Set(ativas.map((p) => p.id));
+      const lacunas = CAMPOS_COMPLEMENTACAO.map((c) => ({
+        ...c,
+        pessoas: 0,
+        aplicaveis: c.campo === "nascimento" ? ativas.filter((p) => p.tipo === "PF").length : ativas.length,
+      }));
+      let comLacunas = 0,
+        comConflitos = 0,
+        operacionaisUisa = 0;
+      for (const p of ativas) {
+        const d = diagnosticarComplementacao(p, porPessoa.get(p.id)!);
+        if (d.ausentes.length) comLacunas++;
+        if (d.conflitos.length) comConflitos++;
+        if (d.operacionalUisa) operacionaisUisa++;
+        for (const l of lacunas) if (d.ausentes.includes(l.campo)) l.pessoas++;
+      }
+      return {
+        pessoas: ativas.length,
+        cadastros: registros.filter((r) => idsAtivos.has(r.pessoaId!)).length,
+        comLacunas,
+        comConflitos,
+        operacionaisUisa,
+        lacunas,
+        calculadoEm: this.agora().toISOString(),
+      };
+    });
+  }
+
+  async complementacaoPerfil(
+    tenantId: string,
+    pessoaIdPedido: string,
+    autor: string,
+    catalogo: CatalogoMunicipios | null,
+  ) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0]!;
+      const registros = pessoa.status === "ativa" ? await tx.listar<RegistroFonte>("registro_fonte", { pessoaId }) : [];
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      return {
+        ...diagnosticarComplementacao(pessoa, registros),
+        pessoaId,
+        sugestoes: sugerirMunicipios(registros, catalogo?.municipios ?? []),
+        fonte: catalogo
+          ? { nome: "IBGE · municípios de Mato Grosso", url: catalogo.url, coletadoEm: catalogo.coletadoEm }
+          : null,
+        estadoFonte: catalogo ? ("disponivel" as const) : ("indisponivel" as const),
+      };
     });
   }
 

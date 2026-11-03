@@ -73,6 +73,8 @@ function imovelDeLinha(l: LinhaImovel): Imovel {
     caracteristicas: l.caracteristicas,
     fotos: l.fotos as Imovel["fotos"],
     videoUrl: opc(l.videoUrl),
+    videos: l.videos as Imovel["videos"],
+    fichaDetalhada: opc(l.fichaDetalhada) as Imovel["fichaDetalhada"],
     tourUrl: opc(l.tourUrl),
     destaque: l.destaque,
     aceitaFinanciamento: l.aceitaFinanciamento,
@@ -119,6 +121,8 @@ function linhaDeImovel(i: Imovel): typeof imoveis.$inferInsert {
     caracteristicas: i.caracteristicas,
     fotos: i.fotos,
     videoUrl: i.videoUrl ?? null,
+    videos: i.videos ?? [],
+    fichaDetalhada: i.fichaDetalhada ?? null,
     tourUrl: i.tourUrl ?? null,
     destaque: i.destaque,
     aceitaFinanciamento: i.aceitaFinanciamento,
@@ -469,7 +473,10 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
 
   async registrarBusca(b: RegistroBusca) {
     await comTenant(this.banco, b.tenantId, (tx) =>
-      tx.insert(buscas).values({ ...b, texto: b.texto?.slice(0, 200) ?? null, filtros: b.filtros }),
+      tx
+        .insert(buscas)
+        .values({ ...b, texto: b.texto?.slice(0, 200) ?? null, filtros: b.filtros })
+        .onConflictDoNothing({ target: buscas.id }),
     );
   }
 

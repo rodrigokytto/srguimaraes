@@ -533,28 +533,3 @@ export function acervoCasaNova(opcoes: { fotosBase?: string } = {}): Imovel[] {
     return imovel;
   });
 }
-
-/** Ofertas coletadas do mercado (ZAP/VivaReal) para inteligência e radar, sem duplicar o acervo. */
-export function ofertasMercado(): Imovel[] {
-  const arquivo = JSON.parse(readFileSync(new URL("../dados/ofertas-mercado.json", import.meta.url), "utf8")) as {
-    imoveis: any[];
-  };
-  return arquivo.imoveis.map((i) => {
-    const publicado = new Date(i.publicadoEm);
-    const imovel: Imovel = {
-      ...i.dados,
-      id: idDoCodigo(i.codigo),
-      tenantId: DEMO_TENANT,
-      empresaId: DEMO_EMPRESA_CASA_NOVA,
-      codigo: i.codigo,
-      slug: "",
-      status: "publicado",
-      visualizacoes: 0,
-      criadoEm: publicado,
-      atualizadoEm: publicado,
-      publicadoEm: publicado,
-    };
-    imovel.slug = gerarSlug(imovel);
-    return imovel;
-  });
-}

@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import { type Banco, comTenant, RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
-import { NOME_SERVICO_CONSENTIMENTOS, type ServicoConsentimentos } from "@plataforma/mod-core";
+import {
+  NOME_SERVICO_CONSENTIMENTOS,
+  NOME_SERVICO_IDENTIDADE,
+  type ServicoConsentimentos,
+  type ServicoIdentidade,
+} from "@plataforma/mod-core";
 import {
   type ContextoPlataforma,
   type DependenciasModulo,
@@ -19,12 +24,25 @@ import {
   type EntradaAcaoComercial,
   motivoAcaoComercial,
 } from "./acoes-comerciais.ts";
+import { AndamentosCreditoCrm } from "./andamento-credito.ts";
 import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import { fechamentoRouter } from "./fechamento.ts";
+import type { InteracaoFicha } from "./ficha-cliente.ts";
+import {
+  type ConfigFichaCliente,
+  criarFerramentaAssistenteFicha,
+  criarRotasFichaCliente,
+} from "./ficha-cliente-router.ts";
+import { CentralNegocios } from "./negocios.ts";
+import { type ConfigNegocios, criarRotasNegocios } from "./negocios-router.ts";
+import { type ConfigPreCadastro, criarRotasPreCadastro } from "./precadastro-router.ts";
 import { exigeConsentimentoGrupo } from "./regras.ts";
 import { funis, oportunidades, reservasContato } from "./schema.ts";
+import { SelecoesPrivadas } from "./selecoes.ts";
+import { type ConfigSelecoes, criarRotasSelecoes } from "./selecoes-router.ts";
 
 export { type AcaoComercial, AcoesComerciais, type EntradaAcaoComercial } from "./acoes-comerciais.ts";
+export * from "./andamento-credito.ts";
 export * from "./contatos.ts";
 export * from "./fechamento.ts";
 
@@ -33,12 +51,18 @@ export type FonteComercial =
   | { origem: EntradaAcaoComercial["origem"]; indisponivel: true };
 
 interface ConfigComercial {
+  selecoes?: ConfigSelecoes;
+  preCadastros?: ConfigPreCadastro;
+  fichaCliente?: ConfigFichaCliente;
+  negocios?: ConfigNegocios;
+  producao?: boolean;
   prepararContato?: (
     ctx: Ctx,
     empresa: string,
     acao: AcaoComercial,
   ) => Promise<{ disponivel: boolean; motivo: string; conversaId?: string }>;
 
+  responsaveisDisponiveis?: (tenant: string, empresa: string) => Promise<{ id: string; nome: string }[]>;
   nomeResponsavel?: (tenant: string, id: string) => Promise<string | null>;
   origens?: (ctx: Ctx) => EntradaAcaoComercial["origem"][];
   repositorio?: RepositorioRegistros;
@@ -47,6 +71,10 @@ interface ConfigComercial {
   fontes?: (ctx: Ctx, empresa: string) => Promise<FonteComercial[]>;
 }
 
+export * from "./ficha-cliente.ts";
+export * from "./ficha-cliente-router.ts";
+export * from "./negocios.ts";
+export * from "./negocios-router.ts";
 export * from "./regras.ts";
 export * as schemaCrm from "./schema.ts";
 
@@ -120,7 +148,13 @@ async function criarOportunidade(ctx: Ctx, input: z.infer<typeof entradaOportuni
   return registro;
 }
 
-function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
+function criarRouterCrm(
+  comercial: AcoesComerciais,
+  andamentosCredito: AndamentosCreditoCrm,
+  selecoes: SelecoesPrivadas,
+  config: ConfigComercial,
+  negocios: ReturnType<typeof criarRotasNegocios>["rotas"],
+) {
   const empresas = (ctx: Ctx) => config.empresas?.(ctx) ?? Promise.resolve([]);
   const autorizar = async (ctx: Ctx, empresa: string) => {
     if (!(await empresas(ctx)).some((e) => e.id === empresa))
@@ -147,7 +181,14 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
         ...(await comercial.sincronizar(ctx.tenantId, empresa, fonte.origem, fonte.itens)),
       });
     }
-    return { resultados, enviosExecutados: false };
+    const disponiveis = (await config.responsaveisDisponiveis?.(ctx.tenantId, empresa)) ?? [];
+    const distribuicao = await comercial.distribuir(
+      ctx.tenantId,
+      empresa,
+      disponiveis.map((u) => u.id),
+      config.origens?.(ctx) ?? [],
+    );
+    return { resultados, distribuicao, enviosExecutados: false };
   };
   const entradaEmpresa = z.object({ empresaId: z.string().uuid() });
   /** Contato manual só pela empresa disponível ao perfil (quando o catálogo informa as empresas). */
@@ -234,6 +275,60 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
           };
         return config.prepararContato(ctx, input.empresaId, acao);
       }),
+    atribuir: procedimentoComPermissao("crm.comercial.configurar")
+      .input(
+        entradaEmpresa.extend({
+          id: z.string().regex(/^[a-f0-9]{64}$/),
+          versao: z.number().int().positive(),
+          responsavelId: z.string().uuid(),
+          chave: z.string().uuid(),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        await autorizar(ctx, input.empresaId);
+        if (!ctx.usuarioId) throw new TRPCError({ code: "FORBIDDEN" });
+        const disponiveis = (await config.responsaveisDisponiveis?.(ctx.tenantId, input.empresaId)) ?? [];
+        if (!disponiveis.some((u) => u.id === input.responsavelId))
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Responsável indisponível nesta empresa." });
+        const a = await comercial.obter(ctx.tenantId, input.empresaId, input.id);
+        if (!a || (config.origens && !config.origens(ctx).includes(a.origem)))
+          throw new TRPCError({ code: "FORBIDDEN" });
+        return comercial.atribuir(
+          ctx.tenantId,
+          input.empresaId,
+          ctx.usuarioId,
+          input.id,
+          input.versao,
+          input.responsavelId,
+          input.chave,
+        );
+      }),
+    distribuicao: procedimentoComPermissao("crm.comercial.ler")
+      .input(entradaEmpresa)
+      .query(async ({ ctx, input }) => {
+        await autorizar(ctx, input.empresaId);
+        return {
+          config: await comercial.distribuicao(ctx.tenantId, input.empresaId),
+          participantes: (await config.responsaveisDisponiveis?.(ctx.tenantId, input.empresaId)) ?? [],
+          podeConfigurar: ctx.permissoes.has("*") || ctx.permissoes.has("crm.comercial.configurar"),
+        };
+      }),
+    configurarDistribuicao: procedimentoComPermissao("crm.comercial.configurar")
+      .input(
+        entradaEmpresa.extend({
+          ativa: z.boolean(),
+          participantes: z.array(z.string().uuid()).max(50),
+          minutos: z.number().int().min(5).max(1440),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        await autorizar(ctx, input.empresaId);
+        if (!ctx.usuarioId) throw new TRPCError({ code: "FORBIDDEN", message: "Entre com usuário individual." });
+        const disponiveis = (await config.responsaveisDisponiveis?.(ctx.tenantId, input.empresaId)) ?? [];
+        if (input.participantes.some((id) => !disponiveis.some((u) => u.id === id)))
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Há participante indisponível nesta empresa." });
+        return comercial.configurarDistribuicao(ctx.tenantId, input.empresaId, ctx.usuarioId, input);
+      }),
     configurar: procedimentoComPermissao("crm.comercial.configurar")
       .input(entradaEmpresa.extend({ ativa: z.boolean(), confirmado: z.literal(true) }))
       .mutation(async ({ ctx, input }) => {
@@ -274,7 +369,28 @@ function criarRouterCrm(comercial: AcoesComerciais, config: ConfigComercial) {
       }),
   });
   const roteador = router({
+    negocios,
+    andamentosCredito: procedimentoComPermissao("crm.ler")
+      .input(z.strictObject({ empresaId: z.string().uuid(), pessoaId: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        await autorizar(ctx, input.empresaId);
+        const vinculos = ctx.servicos.obter<ServicoVinculos>(SERVICO_VINCULOS);
+        if (!(await vinculos.empresasDaPessoa(ctx.tenantId, input.pessoaId)).includes(input.empresaId))
+          throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa não disponível nesta empresa." });
+        const identidade = await ctx.servicos
+          .obter<ServicoIdentidade>(NOME_SERVICO_IDENTIDADE)
+          .resolver(ctx.tenantId, input.pessoaId);
+        if (!identidade) throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa indisponível." });
+        return andamentosCredito.listar(ctx.tenantId, input.empresaId, identidade.aliases);
+      }),
+    preCadastros: criarRotasPreCadastro(
+      config.repositorio ?? new RegistrosMemoria(),
+      config.preCadastros,
+      config.negocios,
+    ),
+    fichas: criarRotasFichaCliente(config.repositorio ?? new RegistrosMemoria(), config.fichaCliente, config.agora),
     comercial: comercialRouter,
+    selecoes: criarRotasSelecoes(selecoes, config.selecoes, autorizar),
     fechamento: fechamentoRouter,
     funis: router({
       listar: procedimentoComPermissao("crm.ler").query(({ ctx }) =>
@@ -448,7 +564,19 @@ const ferramentaRegistrarInteresse: FerramentaAgente = {
 export function criarModuloCrm(config: ConfigComercial = {}) {
   const comercialRepositorio = config.repositorio ?? new RegistrosMemoria();
   const comercial = new AcoesComerciais(comercialRepositorio, config.agora);
-  const { roteador, atualizar, empresas } = criarRouterCrm(comercial, config);
+  const andamentosCredito = new AndamentosCreditoCrm(comercialRepositorio);
+  const centralNegocios = new CentralNegocios(comercialRepositorio, config.agora, config.producao);
+  const negocios = criarRotasNegocios(
+    centralNegocios,
+    config.negocios ?? { empresas: async () => [], fontes: async () => [], responsaveis: async () => [] },
+  );
+  const { roteador, atualizar, empresas } = criarRouterCrm(
+    comercial,
+    andamentosCredito,
+    new SelecoesPrivadas(comercialRepositorio, config.agora),
+    config,
+    negocios.rotas,
+  );
   let deps: DependenciasModulo | undefined;
   const identidade = (valor: string) => {
     const h = createHash("sha256").update(valor).digest("hex");
@@ -482,15 +610,41 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
       "crm.oportunidade.gravar",
       "crm.comercial.ler",
       "crm.comercial.gravar",
+      "crm.ficha.captar",
       "crm.comercial.configurar",
       "crm.contato.gravar",
     ],
-    eventosPublicados: ["crm.oportunidade.criada", "crm.oportunidade.movida"],
+    eventosPublicados: [
+      "crm.oportunidade.criada",
+      "crm.oportunidade.movida",
+      "crm.ficha.atualizada",
+      "crm.ficha.interacao",
+      "crm.ficha.organizada",
+      "crm.ficha.autorizacao_preparada",
+    ],
     router: roteador,
-    ferramentas: [ferramentaPodeContatar, ferramentaRegistrarInteresse],
+    ferramentas: [
+      negocios.ferramenta,
+      ferramentaPodeContatar,
+      ferramentaRegistrarInteresse,
+      criarFerramentaAssistenteFicha(comercialRepositorio, config.fichaCliente, config.agora),
+    ],
     iniciar(d) {
       deps = d;
       d.servicos.registrar("crm.acoes.comerciais", { atualizar, empresas });
+      d.servicos.registrar("crm.fichas.contatos", {
+        listar: (tenantId: string, pessoas: string[]) =>
+          comercialRepositorio.transacao(tenantId, async (tx) =>
+            (await tx.listar<InteracaoFicha>("ficha_cliente_interacao"))
+              .filter((i) => pessoas.includes(i.pessoaId) && i.direcao === "realizado" && i.tipo !== "anotacao")
+              .map((i) => ({
+                chave: `ficha:${i.chave}`,
+                pessoaId: i.pessoaId,
+                empresaId: i.empresaId,
+                ocorridaEm: new Date(i.ocorridoEm),
+              })),
+          ),
+      });
       // Diário único de contatos do grupo: Canais e CRM reservam aqui (4 em 30 dias, 48 h).
       d.servicos.registrar(NOME_SERVICO_CONTATOS, criarServicoContatos(d.db as Banco, d.servicos));
     },
@@ -559,13 +713,20 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
             tipo: z.string().max(40),
             imovelId: z.string().uuid().nullable(),
             origem: z.string().max(40),
+            negocio: z.enum(["imobiliaria", "otica", "construtora", "outra"]).default("imobiliaria"),
           })
           .parse(evento.dados);
         const qualificacao = await comercialRepositorio.transacao(evento.tenantId, (tx) =>
           tx.obter<{ proximaAcao: string }>("qualificacao_lead", d.leadId, d.empresaId),
         );
         let pessoaDaOportunidade = d.pessoaId;
-        const funilId = identidade(`${evento.tenantId}:${d.empresaId}:imobiliaria:entrada`),
+        const nomeFunil = {
+          imobiliaria: "Atendimento imobiliário",
+          otica: "Atendimento da ótica",
+          construtora: "Atendimento da construtora",
+          outra: "Atendimento comercial",
+        }[d.negocio];
+        const funilId = identidade(`${evento.tenantId}:${d.empresaId}:${d.negocio}:entrada`),
           oportunidadeId = identidade(`${evento.tenantId}:${d.empresaId}:lead:${d.leadId}`);
         if (config.repositorio?.modo === "memoria") {
           const nova = await comercialRepositorio.transacao(evento.tenantId, async (tx) => {
@@ -575,7 +736,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
                 id: funilId,
                 tenantId: evento.tenantId,
                 empresaId: d.empresaId,
-                nome: "Atendimento imobiliário",
+                nome: nomeFunil,
                 etapas: [{ chave: "novo", nome: "Novo interesse", tipo: "aberta" }],
                 criadoEm: new Date(),
               } satisfies typeof funis.$inferSelect);
@@ -609,7 +770,7 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
                 id: funilId,
                 tenantId: evento.tenantId,
                 empresaId: d.empresaId,
-                nome: "Atendimento imobiliário",
+                nome: nomeFunil,
                 etapas: [
                   { chave: "novo", nome: "Novo interesse", tipo: "aberta" },
                   { chave: "atendimento", nome: "Em atendimento", tipo: "aberta" },
@@ -652,6 +813,14 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
       },
     },
   });
-  return { ...modulo, router: roteador, comercial, atualizarComercial: atualizar, empresasComerciais: empresas };
+  return {
+    ...modulo,
+    router: roteador,
+    comercial,
+    andamentosCredito,
+    centralNegocios,
+    atualizarComercial: atualizar,
+    empresasComerciais: empresas,
+  };
 }
 export const moduloCrm = criarModuloCrm();

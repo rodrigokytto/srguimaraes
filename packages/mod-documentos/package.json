@@ -12,12 +12,20 @@
   "dependencies": {
     "@plataforma/db": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
+    "@signpdf/placeholder-pdf-lib": "3.4.0",
+    "@signpdf/signpdf": "3.4.0",
     "@trpc/server": "^11.4.0",
+    "jpeg-js": "0.4.4",
+    "pdf-lib": "1.17.1",
+    "pngjs": "7.0.0",
+    "qrcode": "1.5.4",
     "zod": "^4.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
     "@faker-js/faker": "^10.6.0",
-    "drizzle-orm": "^0.44.0"
+    "@types/pngjs": "6.0.5",
+    "@types/qrcode": "1.5.5",
+    "drizzle-orm": "0.45.2"
   }
 }

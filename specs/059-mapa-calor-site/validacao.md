@@ -1,0 +1,14 @@
+# Validação — mapa de calor
+
+25 testes de agregação/contratos passaram, incluindo isolamento de tenant, sessão e ausência de leitura de pedidos sem permissão. Cinco testes móveis passaram em Android celular/tablet, iPad retrato/paisagem e iPhone: calor com buscas fictícias, seleção, critérios de preço, filtros, zoom/toque e lista preservada sob falha de tiles. A interceptação de falha de tiles exige bloquear o worker somente nesse teste; não muda o PWA publicado.
+
+pnpm verificar:40 tarefas aprovadas; arquitetura sem violações (881 módulos,3019 dependências), licenças conferidas em20 workspaces. Biome dos10 arquivos de código aprovados. Leaflet1.9.4 BSD-2-Clause, importado apenas ao abrir o mapa. Sem plugin externo de calor.
+
+Nenhum dado real, migration, serviço ou tráfego principal alterado. As coordenadas são referências aproximadas do próprio acervo, não limites oficiais ou posição de visitantes. Bairros sem coordenadas ficam na lista. Origem de visitantes permanece indisponível até a instrumentação própria. Validação física e homologação da candidata permanecem pendentes.
+
+Base geográfica:28 testes de agregação/contratos/integridade aprovados e5 jornadas móveis aprovadas com os28 polígonos renderizados. Teste vermelho comprovou falta de referência para imóvel sem coordenada; implementação passou com fonteIBGE explícita. Nenhum dado real alterado. OSV aponta cinco alertas médios preexistentes glob/minimatch da cadeia de desenvolvimento, sem alteração dessas versões por esta PR; pnpm why --prod não apresenta esses pacotes. Não houve supressão de alertas. A imagem tem verificação Trivy própria de execução; o CI permanece em revisão.
+
+Regressão completa com a base geográfica:160 testes PWA aprovados (4,7min). Inspeção visual encontrou o reset global de SVG estreitando o pane customizado: novo teste RED confirmou largura0 no Safari; CSS restrito ao mapa corrigiu e os cinco formatos passaram GREEN, incluindo28 polígonos e largura real maior que100px. As referências, o calor e a lista foram conferidos na prévia local fictícia.
+
+Candidata publicada:casanova-teste-mapa-1e477451, fonte de execução1e47745159c6b01c679927fa1954c21fd8fe6cf5, tag mapa0%. Produção preservada:menu-4ecaaf6b100%. Configuração igual exceto imagem, com trava de concorrência. Cloud Build e36d3c1d-6cb1-40db-a626-add48cb89002 SUCCESS, incluindo teste da imagem, vulnerabilidades e inventário. Licença integral Leaflet e cópia pública das referências OSM acompanham a distribuição.
+Conferência HTTP autenticada aprovada:73 bairros,35 localizados,38 pendentes,339 imóveis;28 polígonos IBGE,130 referências OSM e licença disponíveis, endpoint anônimo recusado. Nenhum cadastro/documento/operação criado. Origem de visitantes permanece indisponível. URL:https://mapa---casanova-teste-nedqnqyahq-uc.a.run.app/plataforma/site?versao=1e47745 . Homologação física e promoção ao principal ainda pendentes. O registro posterior é documental e não muda a imagem validada.

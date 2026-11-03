@@ -1,3 +1,9 @@
+export { sinaisOferta } from "./sinais-oferta.ts";
+
+import { diagnosticarRegiao, referenciasGrafoConfirmadas } from "./negocios-regionais.ts";
+
+export * from "./negocios-regionais.ts";
+
 import type { AnuncioMercado, RadarMercado } from "./mercado.ts";
 
 export * from "./mercado.ts";
@@ -31,6 +37,7 @@ import {
 } from "./analise-humana.ts";
 import { entradaAvisos, type ServicoAvisos } from "./avisos.ts";
 import { baixarPadrao, previaResposta } from "./baixar.ts";
+import { CadastroInicial, entradaCadastroInicial } from "./cadastro-inicial.ts";
 import { URL_LISTA_CAIXA } from "./caixa.ts";
 import { anuncioCapturado, camposCaptura, lerAnuncioColado } from "./captura.ts";
 import {
@@ -52,6 +59,7 @@ import { Localidades, normalizarNome } from "./localidades.ts";
 import { ANO_POPULACAO } from "./populacao.ts";
 import type { RepositorioLeiloes } from "./repositorio.ts";
 import { type Notificador, RotinaMercado } from "./rotina-mercado.ts";
+import { SinaisConstrutora } from "./sinais-construtora.ts";
 import {
   type Acompanhamento,
   type BuscaSalva,
@@ -1342,7 +1350,25 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Radar indisponível para esta empresa." });
     return e.id;
   }
+  async function diagnosticoRegional(tenant: string, empresa: string) {
+    if (!opcoes.mercado)
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Mercado regional não configurado." });
+    const [dados, saude] = await Promise.all([
+      opcoes.mercado.consultar(tenant, empresa),
+      opcoes.mercado.saude(tenant, empresa),
+    ]);
+    return diagnosticarRegiao({
+      analises: referenciasGrafoConfirmadas(dados.analises, dados.grafo),
+      fontes: saude.fontes,
+      agora: agora(),
+    });
+  }
   const mercado = router({
+    regional: procedimentoComPermissao("integracoes.ler")
+      .input(entradaMercado)
+      .query(async ({ ctx, input }) =>
+        diagnosticoRegional(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site)),
+      ),
     consultar: procedimentoComPermissao("integracoes.ler")
       .input(entradaMercado)
       .query(async ({ ctx, input }) =>
@@ -1548,6 +1574,44 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
           ),
         ),
     }),
+    cadastroInicial: router({
+      listar: procedimentoComPermissao("pessoas.ler")
+        .input(entradaMercado)
+        .query(async ({ ctx, input }) => {
+          if (!cadastroInicial)
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Cadastro inicial indisponível." });
+          return cadastroInicial.listar(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site));
+        }),
+      importar: procedimentoComPermissao("pessoas.gravar")
+        .input(entradaMercado.extend({ registros: z.array(entradaCadastroInicial).min(1).max(200) }))
+        .mutation(({ ctx, input }) =>
+          comErro(async () => {
+            if (!cadastroInicial)
+              throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Cadastro inicial indisponível." });
+            return cadastroInicial.importar(
+              ctx.tenantId,
+              await mercadoEmpresa(ctx.tenantId, input.site),
+              input.registros,
+              ctx.usuarioId ?? "equipe",
+            );
+          }),
+        ),
+    }),
+    sinaisConstrutora: router({
+      atualizar: procedimentoComPermissao("integracoes.verificar")
+        .input(
+          entradaMercado.extend({
+            confirmado: z.literal(true),
+            fonte: z.enum(["ibge", "sinapi", "pncp", "obrasgov", "contratos", "pca", "transferegov"]),
+            continuar: z.boolean().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const empresa = await mercadoEmpresa(ctx.tenantId, input.site);
+          if (!sinais) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Fontes não configuradas." });
+          return sinais.atualizar(ctx.tenantId, empresa, input.fonte, input.continuar);
+        }),
+    }),
     construtoras: router({
       consultar: procedimentoComPermissao("integracoes.ler")
         .input(entradaMercado)
@@ -1578,6 +1642,8 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       throw new TRPCError({ code: "BAD_REQUEST", message: (e as Error).message.slice(0, 300) });
     }
   }
+  const sinais = opcoes.construtoras ? new SinaisConstrutora(opcoes.construtoras.repositorio, undefined, agora) : null;
+  const cadastroInicial = opcoes.construtoras ? new CadastroInicial(opcoes.construtoras.repositorio, agora) : null;
   const construtoras = opcoes.construtoras
     ? new ConstrutorasRegiao({ repositorio: opcoes.construtoras.repositorio, agora })
     : null;
@@ -1590,9 +1656,11 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
   const inteligenciaConstrutora = {
     async consultar(tenant: string, site: string) {
       const empresa = await mercadoEmpresa(tenant, site);
+      const publicos = sinais ? await sinais.consultar(tenant, empresa) : null;
       return {
+        sinais: publicos,
         regional: construtoras ? await construtoras.consultar(tenant, empresa) : null,
-        custo: sinapi?.valor ?? null,
+        custo: publicos?.fontes.sinapi.dados ?? sinapi?.valor ?? null,
       };
     },
   };
@@ -1864,6 +1932,7 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       deps.servicos.registrar("leiloes.inteligenciaConstrutora", inteligenciaConstrutora);
       if (opcoes.mercado)
         deps.servicos.registrar("leiloes.comercial", {
+          diagnosticoRegional,
           async ofertas(tenant: string, empresa: string) {
             const resultado = await opcoes.mercado!.consultar(tenant, empresa);
             return resultado.analises

@@ -135,3 +135,33 @@ it("oculta embalagem zerada em retrato anterior sem apagar o registro armazenado
   );
   expect(armazenado[0]?.registros).toHaveLength(1);
 });
+
+it("caderno e habilitação exigem orçamento, confirmação e administração para andamento", async () => {
+  const modulo = criarModuloConstrutora({
+    repositorio: new RegistrosMemoria(),
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async (t) => ({ id: t, nome: "Construtora" }),
+  });
+  const leitura = modulo.router.createCaller(ctx(["construtora.ler"]));
+  await expect(leitura.compras.cadernos()).rejects.toThrow();
+  await expect(
+    leitura.compras.importarPropostas({ conteudo: "{}", formato: "json", confirmado: true }),
+  ).rejects.toThrow();
+  const orcar = modulo.router.createCaller(ctx(["construtora.orcar"]));
+  expect(await orcar.compras.cadernos()).toEqual([]);
+  await expect(
+    orcar.compras.importarPropostas({ conteudo: "{}", formato: "json", confirmado: false } as never),
+  ).rejects.toThrow();
+  await expect(
+    orcar.compras.registrarHabilitacao({
+      provedor: "magalu",
+      etapa: "solicitado",
+      versao: 0,
+      evidencia: "Consulta fictícia",
+      confirmado: true,
+    }),
+  ).rejects.toThrow("automacao.administrar");
+  await expect(modulo.router.createCaller(ctx(["construtora.orcar"], null)).compras.cadernos()).rejects.toThrow(
+    "Tenant",
+  );
+});

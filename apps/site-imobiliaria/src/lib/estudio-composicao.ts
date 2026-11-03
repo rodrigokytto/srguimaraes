@@ -1,0 +1,458 @@
+import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
+import { ArrayBufferTarget, Muxer } from "mp4-muxer";
+import type { SitePublico } from "./api";
+import { arquivoEstudio, type Projeto } from "./estudio";
+import { formatarContato, type PadraoFilme, parametrosEntrega } from "./estudio-padrao";
+
+const dimensoes = { vertical: [1080, 1920], quadrado: [1080, 1080], horizontal: [1920, 1080] } as const;
+const configAudio: AudioEncoderConfig = { codec: "mp4a.40.2", sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 };
+export async function verificarExportacao(formato: Projeto["formato"], padrao: PadraoFilme = "livre") {
+  if (typeof VideoEncoder === "undefined" || typeof AudioEncoder === "undefined")
+    throw Error(
+      "Este navegador não oferece exportação Full HD com áudio. Abra o estúdio no Chrome ou Edge atualizado em um computador compatível.",
+    );
+  const [width, height] = dimensoes[formato];
+  const video: VideoEncoderConfig = {
+    codec: "avc1.640033",
+    width,
+    height,
+    bitrate: parametrosEntrega(padrao).bitrate,
+    framerate: 30,
+    avc: { format: "avc" },
+  };
+  const [v, a] = await Promise.all([
+    VideoEncoder.isConfigSupported(video),
+    AudioEncoder.isConfigSupported(configAudio),
+  ]);
+  if (!v.supported || !a.supported)
+    throw Error(
+      "A exportação MP4 com H.264 e AAC não está disponível neste dispositivo. Use Chrome ou Edge em um computador com estes codecs habilitados.",
+    );
+  return video;
+}
+async function prepararAudio(p: Projeto) {
+  const hz = 48000,
+    contexto = new OfflineAudioContext(2, p.duracao * hz, hz);
+  const compressor = contexto.createDynamicsCompressor();
+  compressor.threshold.value = -5;
+  compressor.knee.value = 6;
+  compressor.ratio.value = 12;
+  compressor.connect(contexto.destination);
+  const musica = contexto.createGain();
+  musica.gain.value = p.volumeMusica;
+  musica.gain.setValueAtTime(0, 0);
+  musica.gain.linearRampToValueAtTime(p.volumeMusica, 1);
+  musica.gain.setValueAtTime(p.volumeMusica, Math.max(1, p.duracao - 2));
+  musica.gain.linearRampToValueAtTime(0, p.duracao);
+  musica.connect(compressor);
+  if (p.trilha === "original") {
+    const b = contexto.createBuffer(2, p.duracao * hz, hz),
+      acordes = [
+        [130.813, 164.814, 195.998],
+        [110, 130.813, 164.814],
+        [87.307, 110, 130.813],
+        [97.999, 123.471, 146.832],
+      ];
+    for (let canal = 0; canal < 2; canal++) {
+      const d = b.getChannelData(canal);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / hz,
+          a = acordes[Math.floor(t / 4) % 4]!,
+          fase = t % 4;
+        const envelope = Math.min(1, fase / 0.35, (4 - fase) / 0.5);
+        const pad =
+          a.reduce(
+            (v, f) => v + Math.sin(2 * Math.PI * f * t + canal * 0.1) + 0.15 * Math.sin(4 * Math.PI * f * t),
+            0,
+          ) / 4;
+        const toque = Math.exp(-(t % 0.75) * 12) * Math.sin(2 * Math.PI * a[2]! * 4 * t) * 0.15;
+        d[i] = (pad * 0.5 + toque) * envelope;
+      }
+    }
+    const fonte = contexto.createBufferSource();
+    fonte.buffer = b;
+    fonte.connect(musica);
+    fonte.start();
+  }
+  if (p.trilha === "arquivo" && p.musicaId) {
+    const b = await contexto.decodeAudioData(
+      await (await arquivoEstudio(p.id, `arquivos/${p.musicaId}`)).arrayBuffer(),
+    );
+    const fonte = contexto.createBufferSource();
+    fonte.buffer = b;
+    fonte.loop = true;
+    fonte.connect(musica);
+    fonte.start();
+  }
+  if (p.vozId) {
+    const b = await contexto.decodeAudioData(await (await arquivoEstudio(p.id, `arquivos/${p.vozId}`)).arrayBuffer());
+    if (b.duration > p.duracao)
+      throw Error(
+        `A narração tem ${Math.ceil(b.duration)}s e excede a duração do filme. Aumente a duração ou envie uma locução mais curta.`,
+      );
+    const fonte = contexto.createBufferSource(),
+      ganho = contexto.createGain();
+    fonte.buffer = b;
+    let pico = 0;
+    for (let c = 0; c < b.numberOfChannels; c++)
+      for (const n of b.getChannelData(c)) pico = Math.max(pico, Math.abs(n));
+    ganho.gain.value = Math.min(4, 0.85 / Math.max(0.05, pico));
+    fonte.connect(ganho);
+    ganho.connect(compressor);
+    fonte.start(0);
+    musica.gain.cancelScheduledValues(0);
+    musica.gain.setValueAtTime(p.volumeMusica * 0.4, 0);
+    musica.gain.setValueAtTime(p.volumeMusica * 0.4, Math.min(b.duration, p.duracao - 2));
+    musica.gain.linearRampToValueAtTime(p.volumeMusica, Math.min(b.duration + 0.5, p.duracao - 1));
+    musica.gain.linearRampToValueAtTime(0, p.duracao);
+  }
+  return contexto.startRendering();
+}
+function esperarEvento(alvo: HTMLVideoElement, nome: "loadeddata" | "seeked") {
+  return new Promise<void>((ok, erro) => {
+    const limpar = () => {
+      clearTimeout(timer);
+      alvo.removeEventListener(nome, pronto);
+      alvo.removeEventListener("error", falha);
+    };
+    const pronto = () => {
+        limpar();
+        ok();
+      },
+      falha = () => {
+        limpar();
+        erro(Error("Não foi possível decodificar um dos clipes. Converta-o para MP4 H.264 antes de importar."));
+      };
+    const timer = setTimeout(falha, 15000);
+    alvo.addEventListener(nome, pronto, { once: true });
+    alvo.addEventListener("error", falha, { once: true });
+  });
+}
+export async function comporFilme(
+  p: Projeto,
+  site: SitePublico,
+  progresso: (pct: number) => void,
+  signal?: AbortSignal,
+) {
+  const configuracao = await verificarExportacao(p.formato, p.edicao?.padrao),
+    [w, h] = dimensoes[p.formato];
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const c = canvas.getContext("2d", { alpha: false })!;
+  const alvo = new ArrayBufferTarget(),
+    muxer = new Muxer({
+      target: alvo,
+      video: { codec: "avc", width: w, height: h, frameRate: 30 },
+      audio: { codec: "aac", sampleRate: 48000, numberOfChannels: 2 },
+      fastStart: "in-memory",
+      firstTimestampBehavior: "offset",
+    });
+  let falha: Error | undefined;
+  const video = new VideoEncoder({
+    output: (chunk, meta) => {
+      try {
+        muxer.addVideoChunk(chunk, meta);
+      } catch (e) {
+        falha = e instanceof Error ? e : Error("Falha ao montar quadros.");
+      }
+    },
+    error: (e) => {
+      falha = e;
+    },
+  });
+  let metadadosAudio: EncodedAudioChunkMetadata | undefined;
+  const audio = new AudioEncoder({
+    output: (chunk, meta) => {
+      if (meta?.decoderConfig) metadadosAudio = meta;
+      if (chunk.timestamp < 0 || chunk.timestamp >= p.duracao * 1000000) return;
+      const bytes = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(bytes);
+      try {
+        muxer.addAudioChunkRaw(
+          bytes,
+          chunk.type,
+          chunk.timestamp,
+          Math.min(chunk.duration ?? 21333, p.duracao * 1000000 - chunk.timestamp),
+          metadadosAudio,
+        );
+      } catch (e) {
+        falha = e instanceof Error ? e : Error("Falha ao montar áudio.");
+      }
+    },
+    error: (e) => {
+      falha = e;
+    },
+  });
+  const recursos: { fechar(): void }[] = [],
+    imagens = new Map<string, ImageBitmap>(),
+    videos = new Map<string, HTMLVideoElement>();
+  const verificar = () => {
+    if (signal?.aborted) throw Error("Exportação cancelada. Seu roteiro foi preservado.");
+    if (falha) throw falha;
+  };
+  let vigilia: WakeLockSentinel | undefined;
+  let logoFinal: ImageBitmap | undefined;
+  let transicaoAnterior: ImageBitmap | undefined;
+  try {
+    if ("wakeLock" in navigator) vigilia = await navigator.wakeLock.request("screen").catch(() => undefined);
+    video.configure(configuracao);
+    audio.configure(configAudio);
+    async function carregarMidia(id: string) {
+      if (imagens.has(id) || videos.has(id)) return;
+      for (const r of recursos.splice(0)) r.fechar();
+      imagens.clear();
+      videos.clear();
+      verificar();
+      const a = p.ativos.find((a) => a.id === id)!;
+      const blob = await arquivoEstudio(p.id, `arquivos/${id}`);
+      if (a.tipo === "imagem") {
+        const img = await createImageBitmap(blob);
+        imagens.set(id, img);
+        recursos.push({ fechar: () => img.close() });
+      } else {
+        const v = document.createElement("video"),
+          url = URL.createObjectURL(blob);
+        v.muted = true;
+        v.preload = "auto";
+        v.playsInline = true;
+        const pronto = esperarEvento(v, "loadeddata");
+        v.src = url;
+        v.load();
+        await pronto;
+        if (!Number.isFinite(v.duration) || v.duration <= 0) throw Error("Clipe com duração inválida.");
+        videos.set(id, v);
+        recursos.push({
+          fechar: () => {
+            v.removeAttribute("src");
+            v.load();
+            URL.revokeObjectURL(url);
+          },
+        });
+      }
+    }
+    let logo: ImageBitmap | undefined;
+    const logoUrl = site.marca.logoClaroUrl ?? site.marca.logoUrl;
+    if (logoUrl) {
+      const r = await fetch(logoUrl);
+      if (!r.ok) throw Error("A marca não pôde ser carregada. Confira o cadastro antes de exportar.");
+      logo = await createImageBitmap(await r.blob());
+      logoFinal = logo;
+    }
+    await document.fonts.ready;
+    const faixa = await prepararAudio(p);
+    verificar();
+    for (let i = 0; i < faixa.length; i += 1024) {
+      verificar();
+      const n = Math.min(1024, faixa.length - i),
+        dados = new Float32Array(n * 2);
+      dados.set(faixa.getChannelData(0).subarray(i, i + n), 0);
+      dados.set(faixa.getChannelData(1).subarray(i, i + n), n);
+      const frame = new AudioData({
+        format: "f32-planar",
+        sampleRate: 48000,
+        numberOfFrames: n,
+        numberOfChannels: 2,
+        timestamp: Math.round((i / 48000) * 1000000),
+        data: dados,
+      });
+      audio.encode(frame);
+      frame.close();
+      while (audio.encodeQueueSize > 24) {
+        verificar();
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+    await audio.flush();
+    audio.close();
+    progresso(10);
+    const tempos = cronogramaCenas(p);
+    function texto(s: string, tamanho: number, y: number, cor = "#ffffff", largura = w * 0.84) {
+      c.fillStyle = cor;
+      c.textAlign = "center";
+      c.font = `700 ${tamanho}px "Public Sans Variable", sans-serif`;
+      const linhas: string[] = [];
+      let linha = "";
+      for (const palavra of s.split(/\s+/)) {
+        const nova = `${linha} ${palavra}`.trim();
+        if (c.measureText(nova).width > largura && linha) {
+          linhas.push(linha);
+          linha = palavra;
+        } else linha = nova;
+      }
+      if (linha) linhas.push(linha);
+      for (const [i, l] of linhas.slice(0, 5).entries()) c.fillText(l, w / 2, y + i * tamanho * 1.27, largura);
+    }
+    for (let f = 0; f < p.duracao * 30; f++) {
+      verificar();
+      const t = f / 30,
+        final = t >= p.duracao - 4;
+      c.globalAlpha = 1;
+      c.fillStyle = final ? site.marca.cores.primaria : "#15232d";
+      c.fillRect(0, 0, w, h);
+      if (!final) {
+        const indice = Math.max(
+            0,
+            tempos.findIndex((v) => t >= v.inicio && t < v.fim),
+          ),
+          cena = p.cenas[indice]!,
+          fracao = (t - tempos[indice]!.inicio) / tempos[indice]!.duracao;
+        await carregarMidia(cena.ativoId);
+        const img = imagens.get(cena.ativoId),
+          clip = videos.get(cena.ativoId);
+        if (clip) {
+          const tempo = Math.max(0, Math.min(t - tempos[indice]!.inicio, clip.duration - 1 / 30));
+          if (Math.abs(clip.currentTime - tempo) > 0.005) {
+            const pronto = esperarEvento(clip, "seeked");
+            clip.currentTime = tempo;
+            await pronto;
+          }
+        }
+        const fonte = img ?? clip!,
+          iw = img?.width ?? clip!.videoWidth,
+          ih = img?.height ?? clip!.videoHeight;
+        const escala = cena.enquadramento === "preencher" ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+        const suave = fracao * fracao * (3 - 2 * fracao);
+        const zoom =
+          cena.movimento === "aproximar"
+            ? 1 + suave * 0.045
+            : cena.movimento === "afastar"
+              ? 1.045 - suave * 0.045
+              : cena.movimento === "panorama"
+                ? 1.045
+                : 1;
+        const dw = iw * escala * zoom,
+          dh = ih * escala * zoom;
+        const dx = cena.movimento === "panorama" ? (w - dw) * suave : (w - dw) / 2;
+        c.drawImage(fonte, dx, (h - dh) / 2, dw, dh);
+        const inicioCena = t - tempos[indice]!.inicio;
+        if (transicaoAnterior && inicioCena < parametrosEntrega().transicao) {
+          c.globalAlpha = 1 - inicioCena / parametrosEntrega().transicao;
+          c.drawImage(transicaoAnterior, 0, 0, w, h);
+          c.globalAlpha = 1;
+        }
+        if ((f + 1) / 30 >= tempos[indice]!.fim) {
+          transicaoAnterior?.close();
+          transicaoAnterior = await createImageBitmap(canvas);
+        }
+        if (p.edicao?.legendas !== false && cena.legenda.trim()) {
+          const g = c.createLinearGradient(0, h * 0.58, 0, h * 0.9);
+          g.addColorStop(0, "#00000000");
+          g.addColorStop(1, "#000000bb");
+          c.fillStyle = g;
+          c.fillRect(0, h * 0.58, w, h * 0.32);
+          // zona segura do Reels/Stories: legenda acima dos botões e do aviso
+          texto(cena.legenda, w * 0.043, h * 0.64);
+        }
+        if (p.ilustrativo) {
+          const aviso = "Imagens ilustrativas do projeto";
+          c.font = `700 ${w * 0.026}px sans-serif`;
+          const lw = c.measureText(aviso).width + w * 0.04;
+          c.fillStyle = "#00000080";
+          c.beginPath();
+          c.roundRect((w - lw) / 2, h * 0.775 - w * 0.03, lw, w * 0.045, w * 0.012);
+          c.fill();
+          c.fillStyle = "#ffffff";
+          c.textAlign = "center";
+          c.fillText(aviso, w / 2, h * 0.775);
+        }
+      } else {
+        // Encerramento segue as referências: marca, frase, chamada, botão e rodapé.
+        texto(p.chamada, w * 0.061, h * 0.47, "#ffffff", w * 0.78);
+        const contato = formatarContato(site.contatos.whatsappVendas ?? site.contatos.telefoneFixo ?? "");
+        if (contato) {
+          texto(
+            `Fale com a ${site.marca.nomeCurto}${site.contatos.whatsappVendas ? " no WhatsApp" : ""}`,
+            w * 0.027,
+            h * 0.63,
+          );
+          c.fillStyle = site.marca.cores.destaque;
+          c.beginPath();
+          c.roundRect(w * 0.17, h * 0.66, w * 0.66, h * 0.055, h * 0.0275);
+          c.fill();
+          texto(contato, w * 0.047, h * 0.696, site.marca.cores.primaria);
+        }
+        c.font = `${w * 0.021}px "Public Sans Variable", sans-serif`;
+        c.fillStyle = "#ffffff";
+        c.textAlign = "center";
+        c.fillText(new URL(site.urlPublica).hostname, w / 2, h * 0.85);
+        c.fillText(site.marca.creci, w / 2, h * 0.89);
+        const q = Math.min(1, (t - p.duracao + 4) / parametrosEntrega().transicao);
+        if (transicaoAnterior && q < 1) {
+          c.globalAlpha = 1 - q;
+          c.drawImage(transicaoAnterior, 0, 0, w, h);
+          c.globalAlpha = 1;
+        }
+      }
+      if (!final) {
+        const topo = c.createLinearGradient(0, 0, 0, h * 0.18);
+        topo.addColorStop(0, "#00000070");
+        topo.addColorStop(1, "#00000000");
+        c.fillStyle = topo;
+        c.fillRect(0, 0, w, h * 0.18);
+      }
+      if (logo) {
+        const lw = w * (final ? 0.65 : 0.26),
+          lh = (logo.height / logo.width) * lw;
+        c.drawImage(logo, final ? (w - lw) / 2 : w * 0.935 - lw, final ? h * 0.26 : h * 0.055, lw, lh);
+      } else texto(site.marca.nomeCurto, w * 0.04, h * (final ? 0.3 : 0.08));
+      if (t > p.duracao - 0.5) {
+        c.fillStyle = `rgba(0,0,0,${(t - p.duracao + 0.5) * 2})`;
+        c.fillRect(0, 0, w, h);
+      }
+      const frame = new VideoFrame(canvas, { timestamp: Math.round(t * 1000000), duration: Math.round(1000000 / 30) });
+      video.encode(frame, { keyFrame: f % 60 === 0 });
+      frame.close();
+      while (video.encodeQueueSize > 12) {
+        verificar();
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      if (f % 15 === 0) {
+        progresso(10 + Math.round((f / (p.duracao * 30)) * 85));
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+    await video.flush();
+    verificar();
+    video.close();
+    muxer.finalize();
+    progresso(100);
+    return new File([alvo.buffer], "filme.mp4", { type: "video/mp4" });
+  } finally {
+    if (video.state !== "closed") video.close();
+    if (audio.state !== "closed") audio.close();
+    for (const r of recursos) r.fechar();
+    logoFinal?.close();
+    transicaoAnterior?.close();
+    await vigilia?.release().catch(() => {});
+  }
+}
+
+export async function paginasDoProjeto(arquivo: File): Promise<File[]> {
+  const pdfjs = await import("pdfjs-dist"),
+    worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  const tarefa = pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()), isEvalSupported: false });
+  try {
+    const doc = await tarefa.promise,
+      paginas: File[] = [];
+    for (let i = 1; i <= Math.min(12, doc.numPages); i++) {
+      const pagina = await doc.getPage(i),
+        inicial = pagina.getViewport({ scale: 1 }),
+        viewport = pagina.getViewport({ scale: Math.min(2, 1800 / Math.max(inicial.width, inicial.height)) });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await pagina.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport }).promise;
+      const blob = await new Promise<Blob>((ok, erro) =>
+        canvas.toBlob((b) => (b ? ok(b) : erro(Error("Falha ao preparar página do PDF."))), "image/png"),
+      );
+      paginas.push(new File([blob], `${arquivo.name} · página ${i}.png`, { type: "image/png" }));
+      pagina.cleanup();
+      canvas.width = canvas.height = 1;
+    }
+    return paginas;
+  } finally {
+    await tarefa.destroy();
+  }
+}

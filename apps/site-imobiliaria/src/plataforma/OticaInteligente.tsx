@@ -11,7 +11,8 @@ import {
   Sparkles,
   Truck,
 } from "lucide-react";
-import { type FormEvent, lazy, type ReactNode, Suspense, useState } from "react";
+import { type FormEvent, lazy, type ReactNode, Suspense, useRef, useState } from "react";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -822,6 +823,7 @@ export function AcoesOs({ os, resumo, aoMudar }: { os: Os; resumo: Resumo; aoMud
 export function LerReceita({ resumo, aoLer }: { resumo: Resumo; aoLer: (r: Rascunho, pessoaId: string) => void }) {
   const acao = useAcao();
   const [pessoa, setPessoa] = useState("");
+  const clienteLeitura = useRef("");
   if (!resumo.leitorReceita.disponivel)
     return (
       <p className="grupo-ajuda">
@@ -845,6 +847,8 @@ export function LerReceita({ resumo, aoLer }: { resumo: Resumo; aoLer: (r: Rascu
     });
     await acao.executar(async () => {
       const r = await api.otica.receitas.ler.mutate({ pessoaId: pessoa, mime, arquivoBase64: base64 });
+      if (clienteLeitura.current !== pessoa)
+        throw Error("O cliente mudou durante a leitura. Refaça a coleta para o cadastro correto.");
       aoLer(r, pessoa);
     }, "Receita lida. Confira cada campo com a receita em mãos antes de gravar.");
   };
@@ -858,15 +862,15 @@ export function LerReceita({ resumo, aoLer }: { resumo: Resumo; aoLer: (r: Rascu
         e nada é gravado sem a sua conferência.
       </p>
       <div className="grupo-acoes">
-        <label>
-          Código do cliente
-          <input
-            value={pessoa}
-            onChange={(e) => setPessoa(e.target.value.trim())}
-            pattern="[0-9a-fA-F-]{36}"
-            autoComplete="off"
-          />
-        </label>
+        <BuscaPessoa
+          nome="clienteLeitura"
+          rotulo="Cliente da leitura"
+          valor={pessoa}
+          aoMudar={(id) => {
+            setPessoa(id);
+            clienteLeitura.current = id;
+          }}
+        />
         <label className="plat-botao sec otica-arquivo">
           <Camera aria-hidden="true" /> {acao.ocupado ? "Lendo…" : "Tirar ou escolher foto"}
           <input
@@ -882,7 +886,7 @@ export function LerReceita({ resumo, aoLer }: { resumo: Resumo; aoLer: (r: Rascu
           />
         </label>
       </div>
-      {pessoa.length !== 36 && <p className="grupo-ajuda">Informe o código do cliente para liberar a foto.</p>}
+      {pessoa.length !== 36 && <p className="grupo-ajuda">Busque e selecione o cliente para liberar a foto.</p>}
       {acao.avisos}
     </div>
   );

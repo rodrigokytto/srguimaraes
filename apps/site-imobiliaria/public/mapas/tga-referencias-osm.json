@@ -1,0 +1,2222 @@
+{
+  "municipio": "Tangará da Serra/MT",
+  "codigoMunicipioIbge": "5107958",
+  "consultadoEm": "2026-10-30",
+  "licencaDadosOsm": "ODbL-1.0",
+  "atribuicao": "© OpenStreetMap contributors",
+  "licencaUrl": "https://www.openstreetmap.org/copyright",
+  "fonteLimiteMunicipal": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima",
+  "observacao": "Referências públicas de lugares, não localização de visitantes nem dados do acervo. Ambiguidades são preservadas; não equivalem a limites oficiais de bairros.",
+  "referencias": [
+    {
+      "nome": "Jardim São Cristovão",
+      "lat": -14.6128646,
+      "lon": -57.4874091,
+      "type": "node",
+      "id": 5894861786,
+      "url": "https://www.openstreetmap.org/node/5894861786",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vila Esmeralda",
+      "lat": -14.6313745,
+      "lon": -57.5248862,
+      "type": "node",
+      "id": 12507119627,
+      "url": "https://www.openstreetmap.org/node/12507119627",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vila Esmeralda II",
+      "lat": -14.6343199,
+      "lon": -57.5253299,
+      "type": "node",
+      "id": 12507119628,
+      "url": "https://www.openstreetmap.org/node/12507119628",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Figueira",
+      "lat": -14.6379329,
+      "lon": -57.5270183,
+      "type": "node",
+      "id": 12507119629,
+      "url": "https://www.openstreetmap.org/node/12507119629",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Presidente",
+      "lat": -14.637599,
+      "lon": -57.524344,
+      "type": "node",
+      "id": 12507119630,
+      "url": "https://www.openstreetmap.org/node/12507119630",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Vitória",
+      "lat": -14.638708,
+      "lon": -57.5189953,
+      "type": "node",
+      "id": 12507119631,
+      "url": "https://www.openstreetmap.org/node/12507119631",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "San Diego",
+      "lat": -14.6417725,
+      "lon": -57.5217189,
+      "type": "node",
+      "id": 12507119632,
+      "url": "https://www.openstreetmap.org/node/12507119632",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "San Diego II",
+      "lat": -14.6420825,
+      "lon": -57.5188104,
+      "type": "node",
+      "id": 12507119633,
+      "url": "https://www.openstreetmap.org/node/12507119633",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Reserva do Parque",
+      "lat": -14.6135326,
+      "lon": -57.4687959,
+      "type": "node",
+      "id": 12509157839,
+      "url": "https://www.openstreetmap.org/node/12509157839",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Reserva do Parque 2",
+      "lat": -14.6162899,
+      "lon": -57.4651903,
+      "type": "node",
+      "id": 12509157840,
+      "url": "https://www.openstreetmap.org/node/12509157840",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Ipanema",
+      "lat": -14.6485115,
+      "lon": -57.5152237,
+      "type": "node",
+      "id": 12509304401,
+      "url": "https://www.openstreetmap.org/node/12509304401",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Cidade Alta IV",
+      "lat": -14.6416825,
+      "lon": -57.4947831,
+      "type": "node",
+      "id": 12509304402,
+      "url": "https://www.openstreetmap.org/node/12509304402",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Porto Seguro",
+      "lat": -14.6463463,
+      "lon": -57.487011,
+      "type": "node",
+      "id": 12509304403,
+      "url": "https://www.openstreetmap.org/node/12509304403",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Porto Seguro 2",
+      "lat": -14.6482775,
+      "lon": -57.4864731,
+      "type": "node",
+      "id": 12509304404,
+      "url": "https://www.openstreetmap.org/node/12509304404",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim São Luiz",
+      "lat": -14.6464627,
+      "lon": -57.4845053,
+      "type": "node",
+      "id": 12509304405,
+      "url": "https://www.openstreetmap.org/node/12509304405",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vila Nazaré",
+      "lat": -14.642437,
+      "lon": -57.4838283,
+      "type": "node",
+      "id": 12509304410,
+      "url": "https://www.openstreetmap.org/node/12509304410",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Alto Alegre",
+      "lat": -14.6379941,
+      "lon": -57.4863067,
+      "type": "node",
+      "id": 12509304411,
+      "url": "https://www.openstreetmap.org/node/12509304411",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Santa Marta",
+      "lat": -14.6360841,
+      "lon": -57.4860492,
+      "type": "node",
+      "id": 12509304412,
+      "url": "https://www.openstreetmap.org/node/12509304412",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Itapirapuã",
+      "lat": -14.6375997,
+      "lon": -57.4912741,
+      "type": "node",
+      "id": 12509304413,
+      "url": "https://www.openstreetmap.org/node/12509304413",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vila Santa Teresinha",
+      "lat": -14.6350356,
+      "lon": -57.4915638,
+      "type": "node",
+      "id": 12509304414,
+      "url": "https://www.openstreetmap.org/node/12509304414",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Portuguesa",
+      "lat": -14.6312882,
+      "lon": -57.492347,
+      "type": "node",
+      "id": 12509304415,
+      "url": "https://www.openstreetmap.org/node/12509304415",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Rio Preto",
+      "lat": -14.6294403,
+      "lon": -57.4895146,
+      "type": "node",
+      "id": 12509304416,
+      "url": "https://www.openstreetmap.org/node/12509304416",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Shangri-lá",
+      "lat": -14.6299594,
+      "lon": -57.4859741,
+      "type": "node",
+      "id": 12509304417,
+      "url": "https://www.openstreetmap.org/node/12509304417",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Uirapuru",
+      "lat": -14.6273849,
+      "lon": -57.4849334,
+      "type": "node",
+      "id": 12509304418,
+      "url": "https://www.openstreetmap.org/node/12509304418",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Uirapuru II",
+      "lat": -14.6254644,
+      "lon": -57.4857595,
+      "type": "node",
+      "id": 12509304419,
+      "url": "https://www.openstreetmap.org/node/12509304419",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Nova Londrina",
+      "lat": -14.6245508,
+      "lon": -57.484,
+      "type": "node",
+      "id": 12509304420,
+      "url": "https://www.openstreetmap.org/node/12509304420",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Goiás",
+      "lat": -14.6227549,
+      "lon": -57.4822512,
+      "type": "node",
+      "id": 12509304421,
+      "url": "https://www.openstreetmap.org/node/12509304421",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Maringá",
+      "lat": -14.6258854,
+      "lon": -57.4767415,
+      "type": "node",
+      "id": 12509304520,
+      "url": "https://www.openstreetmap.org/node/12509304520",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim São Marcos",
+      "lat": -14.6265809,
+      "lon": -57.4776481,
+      "type": "node",
+      "id": 12509304521,
+      "url": "https://www.openstreetmap.org/node/12509304521",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Paulista",
+      "lat": -14.6275879,
+      "lon": -57.4785011,
+      "type": "node",
+      "id": 12509304522,
+      "url": "https://www.openstreetmap.org/node/12509304522",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim San Rafael",
+      "lat": -14.6286987,
+      "lon": -57.4794774,
+      "type": "node",
+      "id": 12509304523,
+      "url": "https://www.openstreetmap.org/node/12509304523",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Coelho",
+      "lat": -14.6302662,
+      "lon": -57.4779593,
+      "type": "node",
+      "id": 12509304524,
+      "url": "https://www.openstreetmap.org/node/12509304524",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Estádio",
+      "lat": -14.6244978,
+      "lon": -57.4712807,
+      "type": "node",
+      "id": 12509304525,
+      "url": "https://www.openstreetmap.org/node/12509304525",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vila Goiás",
+      "lat": -14.6243745,
+      "lon": -57.4752658,
+      "type": "node",
+      "id": 12509304526,
+      "url": "https://www.openstreetmap.org/node/12509304526",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Acapulco",
+      "lat": -14.6212171,
+      "lon": -57.4722504,
+      "type": "node",
+      "id": 12509304527,
+      "url": "https://www.openstreetmap.org/node/12509304527",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim do Sul II",
+      "lat": -14.6199911,
+      "lon": -57.4777078,
+      "type": "node",
+      "id": 12509304528,
+      "url": "https://www.openstreetmap.org/node/12509304528",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim do Sul",
+      "lat": -14.6177993,
+      "lon": -57.4771274,
+      "type": "node",
+      "id": 12509304529,
+      "url": "https://www.openstreetmap.org/node/12509304529",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Floriza",
+      "lat": -14.6159569,
+      "lon": -57.4778706,
+      "type": "node",
+      "id": 12509304530,
+      "url": "https://www.openstreetmap.org/node/12509304530",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Europa",
+      "lat": -14.6130253,
+      "lon": -57.4764408,
+      "type": "node",
+      "id": 12509304531,
+      "url": "https://www.openstreetmap.org/node/12509304531",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Europa",
+      "lat": -14.6092513,
+      "lon": -57.4749968,
+      "type": "node",
+      "id": 12509304532,
+      "url": "https://www.openstreetmap.org/node/12509304532",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Europa II",
+      "lat": -14.607717,
+      "lon": -57.4763488,
+      "type": "node",
+      "id": 12509304533,
+      "url": "https://www.openstreetmap.org/node/12509304533",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Paraíso",
+      "lat": -14.6073745,
+      "lon": -57.4791518,
+      "type": "node",
+      "id": 12509304534,
+      "url": "https://www.openstreetmap.org/node/12509304534",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Monte Carlo",
+      "lat": -14.6049086,
+      "lon": -57.4766673,
+      "type": "node",
+      "id": 12509304535,
+      "url": "https://www.openstreetmap.org/node/12509304535",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Balneário",
+      "lat": -14.6027921,
+      "lon": -57.4693695,
+      "type": "node",
+      "id": 12509304536,
+      "url": "https://www.openstreetmap.org/node/12509304536",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Balneário II",
+      "lat": -14.6010933,
+      "lon": -57.4682582,
+      "type": "node",
+      "id": 12509304537,
+      "url": "https://www.openstreetmap.org/node/12509304537",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vale do Sol I",
+      "lat": -14.600508,
+      "lon": -57.4798365,
+      "type": "node",
+      "id": 12509304538,
+      "url": "https://www.openstreetmap.org/node/12509304538",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vale do Sol",
+      "lat": -14.6023664,
+      "lon": -57.482626,
+      "type": "node",
+      "id": 12509304539,
+      "url": "https://www.openstreetmap.org/node/12509304539",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim São Paulo",
+      "lat": -14.6001654,
+      "lon": -57.4847074,
+      "type": "node",
+      "id": 12509304540,
+      "url": "https://www.openstreetmap.org/node/12509304540",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Residencial Horizonte",
+      "lat": -14.5983796,
+      "lon": -57.4858768,
+      "type": "node",
+      "id": 12509304541,
+      "url": "https://www.openstreetmap.org/node/12509304541",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Taiamã",
+      "lat": -14.5977567,
+      "lon": -57.4867351,
+      "type": "node",
+      "id": 12509304542,
+      "url": "https://www.openstreetmap.org/node/12509304542",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Parque do Bosque",
+      "lat": -14.5877062,
+      "lon": -57.4832375,
+      "type": "node",
+      "id": 12509304543,
+      "url": "https://www.openstreetmap.org/node/12509304543",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Parque Tarumã",
+      "lat": -14.5967911,
+      "lon": -57.4994488,
+      "type": "node",
+      "id": 12509304544,
+      "url": "https://www.openstreetmap.org/node/12509304544",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Altos do Tarumã",
+      "lat": -14.5992933,
+      "lon": -57.4928398,
+      "type": "node",
+      "id": 12509304545,
+      "url": "https://www.openstreetmap.org/node/12509304545",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Tarumã II",
+      "lat": -14.6015151,
+      "lon": -57.4927862,
+      "type": "node",
+      "id": 12509304546,
+      "url": "https://www.openstreetmap.org/node/12509304546",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Novo Tarumã",
+      "lat": -14.6036019,
+      "lon": -57.4925502,
+      "type": "node",
+      "id": 12509304547,
+      "url": "https://www.openstreetmap.org/node/12509304547",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Tarumã",
+      "lat": -14.6055849,
+      "lon": -57.4923248,
+      "type": "node",
+      "id": 12509304548,
+      "url": "https://www.openstreetmap.org/node/12509304548",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Olímpico",
+      "lat": -14.6069035,
+      "lon": -57.4981184,
+      "type": "node",
+      "id": 12509304549,
+      "url": "https://www.openstreetmap.org/node/12509304549",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Santiago",
+      "lat": -14.6088968,
+      "lon": -57.4918313,
+      "type": "node",
+      "id": 12509304550,
+      "url": "https://www.openstreetmap.org/node/12509304550",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Mirante",
+      "lat": -14.6100596,
+      "lon": -57.4937196,
+      "type": "node",
+      "id": 12509304551,
+      "url": "https://www.openstreetmap.org/node/12509304551",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim do Lago II",
+      "lat": -14.6108486,
+      "lon": -57.4953718,
+      "type": "node",
+      "id": 12509304552,
+      "url": "https://www.openstreetmap.org/node/12509304552",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim do Lago",
+      "lat": -14.613226,
+      "lon": -57.4957903,
+      "type": "node",
+      "id": 12509304553,
+      "url": "https://www.openstreetmap.org/node/12509304553",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Mirante II",
+      "lat": -14.6117518,
+      "lon": -57.4908228,
+      "type": "node",
+      "id": 12509304554,
+      "url": "https://www.openstreetmap.org/node/12509304554",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Parque Mansões",
+      "lat": -14.6165378,
+      "lon": -57.4942131,
+      "type": "node",
+      "id": 12509304555,
+      "url": "https://www.openstreetmap.org/node/12509304555",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Tanaka",
+      "lat": -14.6151051,
+      "lon": -57.491885,
+      "type": "node",
+      "id": 12509304556,
+      "url": "https://www.openstreetmap.org/node/12509304556",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim do Amor",
+      "lat": -14.6140254,
+      "lon": -57.489986,
+      "type": "node",
+      "id": 12509304557,
+      "url": "https://www.openstreetmap.org/node/12509304557",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Eldorado",
+      "lat": -14.6116169,
+      "lon": -57.488559,
+      "type": "node",
+      "id": 12509304558,
+      "url": "https://www.openstreetmap.org/node/12509304558",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Pomares",
+      "lat": -14.6102672,
+      "lon": -57.4855871,
+      "type": "node",
+      "id": 12509304560,
+      "url": "https://www.openstreetmap.org/node/12509304560",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Primavera II",
+      "lat": -14.6107448,
+      "lon": -57.4844177,
+      "type": "node",
+      "id": 12509304561,
+      "url": "https://www.openstreetmap.org/node/12509304561",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Primavera",
+      "lat": -14.6132987,
+      "lon": -57.4820895,
+      "type": "node",
+      "id": 12509304562,
+      "url": "https://www.openstreetmap.org/node/12509304562",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim 13 de Maio",
+      "lat": -14.6077236,
+      "lon": -57.4839456,
+      "type": "node",
+      "id": 12509304563,
+      "url": "https://www.openstreetmap.org/node/12509304563",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Rosalino",
+      "lat": -14.6078067,
+      "lon": -57.4824865,
+      "type": "node",
+      "id": 12509304564,
+      "url": "https://www.openstreetmap.org/node/12509304564",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Santa Izabel",
+      "lat": -14.60545,
+      "lon": -57.4825509,
+      "type": "node",
+      "id": 12509304565,
+      "url": "https://www.openstreetmap.org/node/12509304565",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Angola",
+      "lat": -14.6096962,
+      "lon": -57.482111,
+      "type": "node",
+      "id": 12509304566,
+      "url": "https://www.openstreetmap.org/node/12509304566",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim dos Ipês",
+      "lat": -14.6589307,
+      "lon": -57.4639512,
+      "type": "node",
+      "id": 12509402502,
+      "url": "https://www.openstreetmap.org/node/12509402502",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim dos Ipês",
+      "lat": -14.6455896,
+      "lon": -57.4768331,
+      "type": "node",
+      "id": 12509402596,
+      "url": "https://www.openstreetmap.org/node/12509402596",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Bela Vista",
+      "lat": -14.597413,
+      "lon": -57.511754,
+      "type": "node",
+      "id": 12509427927,
+      "url": "https://www.openstreetmap.org/node/12509427927",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Buritis",
+      "lat": -14.6015452,
+      "lon": -57.5183629,
+      "type": "node",
+      "id": 12509427928,
+      "url": "https://www.openstreetmap.org/node/12509427928",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Buritis II",
+      "lat": -14.6020595,
+      "lon": -57.5129359,
+      "type": "node",
+      "id": 12509427929,
+      "url": "https://www.openstreetmap.org/node/12509427929",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Morada do Sol",
+      "lat": -14.6132791,
+      "lon": -57.5177634,
+      "type": "node",
+      "id": 12509427930,
+      "url": "https://www.openstreetmap.org/node/12509427930",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Imperial",
+      "lat": -14.6142654,
+      "lon": -57.5129784,
+      "type": "node",
+      "id": 12509427931,
+      "url": "https://www.openstreetmap.org/node/12509427931",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Barcelona",
+      "lat": -14.6215394,
+      "lon": -57.5178483,
+      "type": "node",
+      "id": 12509427932,
+      "url": "https://www.openstreetmap.org/node/12509427932",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Nadri",
+      "lat": -14.6235256,
+      "lon": -57.5199294,
+      "type": "node",
+      "id": 12509427933,
+      "url": "https://www.openstreetmap.org/node/12509427933",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Valência",
+      "lat": -14.6249502,
+      "lon": -57.5176926,
+      "type": "node",
+      "id": 12509427934,
+      "url": "https://www.openstreetmap.org/node/12509427934",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Califórnia",
+      "lat": -14.6259091,
+      "lon": -57.5118175,
+      "type": "node",
+      "id": 12509427935,
+      "url": "https://www.openstreetmap.org/node/12509427935",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Tangará II",
+      "lat": -14.6243064,
+      "lon": -57.5067211,
+      "type": "node",
+      "id": 12509427936,
+      "url": "https://www.openstreetmap.org/node/12509427936",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Itália",
+      "lat": -14.6180326,
+      "lon": -57.507712,
+      "type": "node",
+      "id": 12509427937,
+      "url": "https://www.openstreetmap.org/node/12509427937",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Bigolin",
+      "lat": -14.6198271,
+      "lon": -57.5027713,
+      "type": "node",
+      "id": 12509427938,
+      "url": "https://www.openstreetmap.org/node/12509427938",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim São José",
+      "lat": -14.6220462,
+      "lon": -57.5010442,
+      "type": "node",
+      "id": 12509427939,
+      "url": "https://www.openstreetmap.org/node/12509427939",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Santa Lúcia",
+      "lat": -14.6198819,
+      "lon": -57.498227,
+      "type": "node",
+      "id": 12509427940,
+      "url": "https://www.openstreetmap.org/node/12509427940",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Parati",
+      "lat": -14.6216215,
+      "lon": -57.4969812,
+      "type": "node",
+      "id": 12509427941,
+      "url": "https://www.openstreetmap.org/node/12509427941",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Santa Amália",
+      "lat": -14.6176353,
+      "lon": -57.4972927,
+      "type": "node",
+      "id": 12509427942,
+      "url": "https://www.openstreetmap.org/node/12509427942",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Acácia",
+      "lat": -14.6244449,
+      "lon": -57.4947418,
+      "type": "node",
+      "id": 12509427943,
+      "url": "https://www.openstreetmap.org/node/12509427943",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vila São Pedro",
+      "lat": -14.6225932,
+      "lon": -57.4960641,
+      "type": "node",
+      "id": 12509427944,
+      "url": "https://www.openstreetmap.org/node/12509427944",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Tangará",
+      "lat": -14.6248671,
+      "lon": -57.5014295,
+      "type": "node",
+      "id": 12509427945,
+      "url": "https://www.openstreetmap.org/node/12509427945",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Nações Unidas",
+      "lat": -14.6265657,
+      "lon": -57.4988247,
+      "type": "node",
+      "id": 12509427946,
+      "url": "https://www.openstreetmap.org/node/12509427946",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim São Simão",
+      "lat": -14.6283507,
+      "lon": -57.4998118,
+      "type": "node",
+      "id": 12509427947,
+      "url": "https://www.openstreetmap.org/node/12509427947",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Dias",
+      "lat": -14.6270986,
+      "lon": -57.5007731,
+      "type": "node",
+      "id": 12509427948,
+      "url": "https://www.openstreetmap.org/node/12509427948",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Amélia II",
+      "lat": -14.626884,
+      "lon": -57.5020671,
+      "type": "node",
+      "id": 12509427949,
+      "url": "https://www.openstreetmap.org/node/12509427949",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Amélia",
+      "lat": -14.6282672,
+      "lon": -57.5009456,
+      "type": "node",
+      "id": 12509427950,
+      "url": "https://www.openstreetmap.org/node/12509427950",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Vila Santo Antônio",
+      "lat": -14.6292331,
+      "lon": -57.5012291,
+      "type": "node",
+      "id": 12509427951,
+      "url": "https://www.openstreetmap.org/node/12509427951",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Tangará II",
+      "lat": -14.629579,
+      "lon": -57.5056042,
+      "type": "node",
+      "id": 12509427952,
+      "url": "https://www.openstreetmap.org/node/12509427952",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim América",
+      "lat": -14.6291258,
+      "lon": -57.5029175,
+      "type": "node",
+      "id": 12509427953,
+      "url": "https://www.openstreetmap.org/node/12509427953",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "neighbourhood",
+        "metodo": "node",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Parque da Serra",
+      "lat": -14.6231557,
+      "lon": -57.5268118,
+      "type": "relation",
+      "id": 18561925,
+      "url": "https://www.openstreetmap.org/relation/18561925",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Esmeralda",
+      "lat": -14.6380291,
+      "lon": -57.523502,
+      "type": "relation",
+      "id": 18561926,
+      "url": "https://www.openstreetmap.org/relation/18561926",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Monte Líbano",
+      "lat": -14.6354278,
+      "lon": -57.5123252,
+      "type": "relation",
+      "id": 18561927,
+      "url": "https://www.openstreetmap.org/relation/18561927",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Parque Figueira",
+      "lat": -14.646495,
+      "lon": -57.5084685,
+      "type": "relation",
+      "id": 18561928,
+      "url": "https://www.openstreetmap.org/relation/18561928",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Parque Universitário",
+      "lat": -14.6435578,
+      "lon": -57.4977367,
+      "type": "relation",
+      "id": 18561929,
+      "url": "https://www.openstreetmap.org/relation/18561929",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Cidade Alta",
+      "lat": -14.6330585,
+      "lon": -57.5039767,
+      "type": "relation",
+      "id": 18561930,
+      "url": "https://www.openstreetmap.org/relation/18561930",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Acácia",
+      "lat": -14.6260156,
+      "lon": -57.5020373,
+      "type": "relation",
+      "id": 18561931,
+      "url": "https://www.openstreetmap.org/relation/18561931",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Rio Preto",
+      "lat": -14.6316894,
+      "lon": -57.49157,
+      "type": "relation",
+      "id": 18561932,
+      "url": "https://www.openstreetmap.org/relation/18561932",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Shangri-lá",
+      "lat": -14.6323206,
+      "lon": -57.4822259,
+      "type": "relation",
+      "id": 18561933,
+      "url": "https://www.openstreetmap.org/relation/18561933",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Nazaré",
+      "lat": -14.6439659,
+      "lon": -57.4836734,
+      "type": "relation",
+      "id": 18561934,
+      "url": "https://www.openstreetmap.org/relation/18561934",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim dos Ipês",
+      "lat": -14.6402253,
+      "lon": -57.4716544,
+      "type": "relation",
+      "id": 18561935,
+      "url": "https://www.openstreetmap.org/relation/18561935",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Alto da Boa Vista",
+      "lat": -14.6553191,
+      "lon": -57.4663506,
+      "type": "relation",
+      "id": 18561936,
+      "url": "https://www.openstreetmap.org/relation/18561936",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Aeroporto",
+      "lat": -14.6556301,
+      "lon": -57.445938,
+      "type": "relation",
+      "id": 18561937,
+      "url": "https://www.openstreetmap.org/relation/18561937",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Goiás",
+      "lat": -14.624591,
+      "lon": -57.4758035,
+      "type": "relation",
+      "id": 18561938,
+      "url": "https://www.openstreetmap.org/relation/18561938",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Floriza",
+      "lat": -14.6149694,
+      "lon": -57.475358,
+      "type": "relation",
+      "id": 18561939,
+      "url": "https://www.openstreetmap.org/relation/18561939",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Europa",
+      "lat": -14.6068844,
+      "lon": -57.4750235,
+      "type": "relation",
+      "id": 18561940,
+      "url": "https://www.openstreetmap.org/relation/18561940",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim São Paulo",
+      "lat": -14.5921515,
+      "lon": -57.4839088,
+      "type": "relation",
+      "id": 18562139,
+      "url": "https://www.openstreetmap.org/relation/18562139",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Mituo",
+      "lat": -14.600608,
+      "lon": -57.4767086,
+      "type": "relation",
+      "id": 18562140,
+      "url": "https://www.openstreetmap.org/relation/18562140",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Centro",
+      "lat": -14.6197057,
+      "lon": -57.487543,
+      "type": "relation",
+      "id": 18562141,
+      "url": "https://www.openstreetmap.org/relation/18562141",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Morada do Sol",
+      "lat": -14.6193294,
+      "lon": -57.5174918,
+      "type": "relation",
+      "id": 18562142,
+      "url": "https://www.openstreetmap.org/relation/18562142",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Buritis",
+      "lat": -14.6048701,
+      "lon": -57.5140962,
+      "type": "relation",
+      "id": 18562143,
+      "url": "https://www.openstreetmap.org/relation/18562143",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Dona Júlia",
+      "lat": -14.6067157,
+      "lon": -57.5050602,
+      "type": "relation",
+      "id": 18562144,
+      "url": "https://www.openstreetmap.org/relation/18562144",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Parque Mansões",
+      "lat": -14.6112696,
+      "lon": -57.4954621,
+      "type": "relation",
+      "id": 18562145,
+      "url": "https://www.openstreetmap.org/relation/18562145",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Tanaka",
+      "lat": -14.6111035,
+      "lon": -57.4904217,
+      "type": "relation",
+      "id": 18562208,
+      "url": "https://www.openstreetmap.org/relation/18562208",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Tarumã",
+      "lat": -14.6012978,
+      "lon": -57.4986418,
+      "type": "relation",
+      "id": 18562209,
+      "url": "https://www.openstreetmap.org/relation/18562209",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Horizonte",
+      "lat": -14.6031963,
+      "lon": -57.4856489,
+      "type": "relation",
+      "id": 18562229,
+      "url": "https://www.openstreetmap.org/relation/18562229",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Parque Tangará",
+      "lat": -14.625416,
+      "lon": -57.510445,
+      "type": "relation",
+      "id": 18562253,
+      "url": "https://www.openstreetmap.org/relation/18562253",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    },
+    {
+      "nome": "Jardim Santa Lúcia",
+      "lat": -14.6197562,
+      "lon": -57.502862,
+      "type": "relation",
+      "id": 18562254,
+      "url": "https://www.openstreetmap.org/relation/18562254",
+      "fonteReferencia": {
+        "provedor": "OpenStreetMap",
+        "place": "suburb",
+        "metodo": "center_Overpass",
+        "referenciaOsm": "2026-10-31T02:16:57Z",
+        "licenca": "ODbL",
+        "validacaoMunicipio": "ponto_contido_no_limite_IBGE_5107958",
+        "limite": "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/5107958?formato=application/vnd.geo%2Bjson&qualidade=minima"
+      }
+    }
+  ]
+}

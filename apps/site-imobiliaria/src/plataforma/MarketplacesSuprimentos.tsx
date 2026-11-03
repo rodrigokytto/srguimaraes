@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import DiagnosticoMercadoLivre from "./DiagnosticoMercadoLivre";
 import MercadoLivreConexao from "./MercadoLivreConexao";
 import TesteMercadoLivre from "./TesteMercadoLivre";
 
@@ -124,6 +125,7 @@ export default function MarketplacesSuprimentos() {
       ) : (
         <>
           <MercadoLivreConexao />
+          <DiagnosticoMercadoLivre />
           <TesteMercadoLivre />
           <h3>Anúncios que queremos acompanhar</h3>
           <p>

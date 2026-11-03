@@ -3,12 +3,23 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { pwaCaptacao } from "./scripts/pwa";
 
 // Em desenvolvimento a API roda em :3000 (pnpm dev:api); o Vite repassa as chamadas.
 const api = process.env.API_URL ?? "http://localhost:3000";
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), pwaCaptacao()],
+  optimizeDeps: {
+    include: [
+      "mp4box",
+      "three/addons/environments/RoomEnvironment.js",
+      "openskp",
+      "three",
+      "three/addons/loaders/GLTFLoader.js",
+      "three/addons/controls/OrbitControls.js",
+    ],
+  },
   publicDir: process.env.VITE_E2E_DEMO === "1" ? join(tmpdir(), "imob-facil-e2e-public") : "public",
   // Protótipo estático (mode "estatico"): sem servidor, caminhos relativos.
   base: mode === "estatico" ? "./" : "/",
@@ -27,21 +38,33 @@ export default defineConfig(({ mode }) => ({
     port: 5173,
     proxy: {
       "/trpc": api,
+      "/assinar/api": api,
+      "/verificar-assinatura/api": api,
+      "/api/imoveis-midia": api,
+      "/api/estudio": api,
       "/saude": api,
       "/api/cliente": api,
       "/api/gestao-portal": api,
       "/painel/entrar": api,
       "/painel/mercadolivre": api,
+      "/painel/meta": api,
       "/integracoes/mercadolivre": api,
       "/painel/sessao": api,
       "/painel/ambiente": api,
       "/painel/equipe": api,
       "/painel/usuarios": api,
       "/painel/minha-senha": api,
+      "/painel/segundo-fator": api,
       "/sitemap.xml": api,
       "/robots.txt": api,
       "/imobiliaria": api,
     },
   },
-  build: { sourcemap: mode !== "estatico", outDir: mode === "estatico" ? "dist-estatico" : "dist" },
+  build: {
+    sourcemap: mode !== "estatico",
+    outDir: mode === "estatico" ? "dist-estatico" : "dist",
+    rollupOptions: {
+      input: mode === "estatico" ? "index.html" : { principal: "index.html", offline: "campo-offline.html" },
+    },
+  },
 }));

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
 import { VALIDADE_CAPTURA_DIAS } from "./captura.ts";
 import { indiceDoDia, type LinhaIndice } from "./comparativo.ts";
+import { sinaisOferta } from "./sinais-oferta.ts";
 
 export { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
 
@@ -16,6 +17,10 @@ export const CIDADES_RADAR = [
   "Sapezal",
   "Diamantino",
   "Arenápolis",
+  "Nortelândia",
+  "Santo Afonso",
+  "Nova Marilândia",
+  "Brasnorte",
 ];
 const normalizar = (s: string) =>
   s
@@ -25,7 +30,9 @@ const normalizar = (s: string) =>
     .trim()
     .replace(/\s+/g, " ");
 export type RegistroAnuncio = AnuncioMercado & {
-  historico: { em: string; preco: number }[];
+  historico: ({ em: string; preco: number } & Partial<
+    Pick<AnuncioMercado, "operacao" | "tipo" | "area" | "baseArea">
+  >)[];
   primeiraVezEm: string;
   ultimaColetaEm: string;
 };
@@ -37,6 +44,13 @@ export type AnaliseMercado = {
   diferencaPct: number | null;
   comparaveis: string[];
   versaoComparaveis: string;
+  alerta: {
+    nivel: "vermelho" | "amarelo" | "nenhum";
+    motivo: string;
+    avaliadoEm: string;
+    validoAte: string;
+    versao: "prioridade_regional_v1";
+  };
   oportunidade: boolean;
   motivo: string;
   possiveisDuplicados: string[];
@@ -48,10 +62,23 @@ export class ErroFonteMercado extends Error {
     this.motivo = motivo;
   }
 }
+export interface CoberturaColetaMercado {
+  estado: "percorrida" | "parcial";
+  paginas: number;
+  descobertos: number;
+  lidos: number;
+  semDados: number;
+  falhas: number;
+  limite: number;
+}
 export interface FonteMercado {
   id: string;
   nome: string;
   coletar: (tenant: string, empresa: string) => Promise<AnuncioMercado[]>;
+  coletarDetalhado?: (
+    tenant: string,
+    empresa: string,
+  ) => Promise<{ anuncios: AnuncioMercado[]; cobertura: CoberturaColetaMercado }>;
 }
 type Execucao = {
   id: string;
@@ -62,66 +89,113 @@ type Execucao = {
   concluidaEm?: string;
   recebidos?: number;
   detalhe?: string;
+  cobertura?: CoberturaColetaMercado;
   posse: string;
 };
 const chaveAnuncio = (a: AnuncioMercado) => `${a.fonte}:${a.referencia}`;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): AnaliseMercado[] {
   const unicos = [...new Map(entradas.map((a) => [chaveAnuncio(a), a])).values()];
-  const recente = (a: AnuncioMercado) => {
-    const idade = agora.getTime() - Date.parse(a.observadoEm);
-    return idade >= 0 && idade <= 30 * 86_400_000;
-  };
-  return unicos.map((a) => {
-    const candidatos = unicos.filter(
-      (b) =>
-        chaveAnuncio(b) !== chaveAnuncio(a) &&
-        b.fonte === "acervo" &&
-        a.operacao !== "leilao" &&
-        b.operacao === a.operacao &&
-        b.tipo === a.tipo &&
-        b.uf === a.uf &&
-        normalizar(b.cidade) === normalizar(a.cidade) &&
-        !!a.bairro &&
-        normalizar(b.bairro) === normalizar(a.bairro) &&
-        !!a.area &&
-        !!b.area &&
-        a.baseArea !== null &&
-        b.baseArea === a.baseArea &&
-        b.area >= a.area * 0.7 &&
-        b.area <= a.area * 1.3 &&
-        recente(b),
-    );
-    const pares = [...new Map(candidatos.map((b) => [`${b.preco}|${b.area}`, b])).values()];
+  const instante = agora.getTime();
+  const preparados = unicos.map((anuncio) => {
+    const cidade = normalizar(anuncio.cidade),
+      bairro = normalizar(anuncio.bairro),
+      observadoMs = Date.parse(anuncio.observadoEm),
+      idade = instante - observadoMs;
+    return {
+      anuncio,
+      chave: chaveAnuncio(anuncio),
+      bairro,
+      observadoMs,
+      recente: idade >= 0 && idade <= 30 * 86_400_000,
+      grupoComparaveis: JSON.stringify([anuncio.operacao, anuncio.tipo, anuncio.uf, cidade, bairro, anuncio.baseArea]),
+      // A regra publicada de duplicidade não inclui UF; preservá-la também na indexação.
+      grupoDuplicados: JSON.stringify([
+        anuncio.baseArea,
+        anuncio.tipo,
+        anuncio.operacao,
+        cidade,
+        bairro,
+        anuncio.area,
+        anuncio.preco,
+      ]),
+    };
+  });
+  const porComparaveis = new Map<string, typeof preparados>(),
+    porDuplicados = new Map<string, typeof preparados>();
+  for (const p of preparados) {
+    if (p.anuncio.fonte === "acervo" && p.recente && p.anuncio.area && p.anuncio.baseArea !== null && p.bairro) {
+      const grupo = porComparaveis.get(p.grupoComparaveis) ?? [];
+      grupo.push(p);
+      porComparaveis.set(p.grupoComparaveis, grupo);
+    }
+    if (p.anuncio.area !== null && p.bairro) {
+      const grupo = porDuplicados.get(p.grupoDuplicados) ?? [];
+      grupo.push(p);
+      porDuplicados.set(p.grupoDuplicados, grupo);
+    }
+  }
+  return preparados.map((p) => {
+    const a = p.anuncio;
+    const candidatos =
+      a.operacao !== "leilao" && a.area && a.baseArea !== null && p.bairro
+        ? (porComparaveis.get(p.grupoComparaveis) ?? []).filter(
+            (b) =>
+              b.chave !== p.chave &&
+              b.anuncio.url !== a.url &&
+              b.anuncio.area! >= a.area! * 0.7 &&
+              b.anuncio.area! <= a.area! * 1.3,
+          )
+        : [];
+    const paginas = [
+      ...new Map(
+        [...candidatos].sort((a, b) => a.observadoMs - b.observadoMs).map(({ anuncio: b }) => [b.url, b]),
+      ).values(),
+    ];
+    const pares = [...new Map(paginas.map((b) => [`${b.preco}|${b.area}`, b])).values()];
     const valores = pares.map((b) => b.preco / b.area!).sort((a, b) => a - b);
     const meio = Math.floor(valores.length / 2);
     const medianaM2 =
       valores.length >= 3 ? (valores.length % 2 ? valores[meio]! : (valores[meio - 1]! + valores[meio]!) / 2) : null;
     const precoM2 = a.area && a.baseArea ? a.preco / a.area : null;
-    const diferencaPct = medianaM2 && precoM2 ? Math.round((precoM2 / medianaM2 - 1) * 1000) / 10 : null;
-    const possiveisDuplicados = unicos
-      .filter(
-        (b) =>
-          chaveAnuncio(b) !== chaveAnuncio(a) &&
-          b.baseArea === a.baseArea &&
-          b.tipo === a.tipo &&
-          b.operacao === a.operacao &&
-          normalizar(b.cidade) === normalizar(a.cidade) &&
-          !!a.bairro &&
-          normalizar(b.bairro) === normalizar(a.bairro) &&
-          a.area !== null &&
-          b.area === a.area &&
-          b.preco === a.preco,
-      )
-      .map(chaveAnuncio);
+    const diferencaReal = medianaM2 && precoM2 ? (precoM2 / medianaM2 - 1) * 100 : null;
+    const diferencaPct = diferencaReal === null ? null : Math.round(diferencaReal * 10) / 10;
+    const possiveisDuplicados = (porDuplicados.get(p.grupoDuplicados) ?? [])
+      .filter((b) => b.chave !== p.chave)
+      .map((b) => b.chave);
     const oportunidade =
-      recente(a) &&
+      p.recente &&
       a.fonte !== "acervo" &&
       a.operacao !== "leilao" &&
-      diferencaPct !== null &&
-      diferencaPct <= -15 &&
+      diferencaReal !== null &&
+      diferencaReal <= -15 &&
       possiveisDuplicados.length === 0;
+    const datas = [a, ...pares].map((p) => Date.parse(p.observadoEm));
+    const limiteRecencia = Math.min(...datas) + 7 * 86_400_000;
+    const vermelho =
+      oportunidade &&
+      a.operacao === "venda" &&
+      pares.length >= 5 &&
+      diferencaReal !== null &&
+      diferencaReal <= -25 &&
+      diferencaReal >= -60 &&
+      limiteRecencia > agora.getTime() &&
+      valores[valores.length - 1]! / valores[0]! <= 1.5;
+    const alerta: AnaliseMercado["alerta"] = {
+      nivel: vermelho ? "vermelho" : oportunidade ? "amarelo" : "nenhum",
+      motivo: vermelho
+        ? "Prioridade de revisão: 25% a 60% abaixo da mediana anunciada, cinco ou mais comparáveis recentes e consistentes. Conferir existência, estado, documentação e custos antes de negociar."
+        : oportunidade
+          ? "Sinal para revisão; não atende à evidência adicional do alerta vermelho. Preços extremos exigem verificação."
+          : "Sem sinal de prioridade suficiente neste recorte.",
+      avaliadoEm: agora.toISOString(),
+      validoAte: new Date(
+        vermelho ? Math.min(agora.getTime() + 86_400_000, limiteRecencia) : agora.getTime() + 86_400_000,
+      ).toISOString(),
+      versao: "prioridade_regional_v1",
+    };
     return {
+      alerta,
       anuncio: a,
       precoM2: precoM2 === null ? null : Math.round(precoM2 * 100) / 100,
       amostra: pares.length,
@@ -133,7 +207,7 @@ export function analisarAnuncios(entradas: AnuncioMercado[], agora: Date): Anali
       ),
       oportunidade,
       possiveisDuplicados,
-      motivo: !recente(a)
+      motivo: !p.recente
         ? "Referência com mais de 30 dias ou data futura; não sinaliza oportunidade."
         : possiveisDuplicados.length
           ? "Possível republicação ou unidade com a mesma assinatura de preço e área; revisar antes de considerar oportunidade."
@@ -153,6 +227,7 @@ export class RadarMercado {
     repositorio: RepositorioRegistros;
     fontes: FonteMercado[];
     habilitado?: (tenant: string, empresa: string, id: string) => Promise<boolean>;
+    habilitados?: (tenant: string, empresa: string) => Promise<ReadonlyMap<string, boolean>>;
     agora?: () => Date;
     identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
     projetar?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
@@ -179,7 +254,10 @@ export class RadarMercado {
       const anterior = await tx.obter<RegistroAnuncio>("radar_anuncio", id);
       if (anterior && Date.parse(anterior.observadoEm) > Date.parse(a.observadoEm)) continue;
       const historico = anterior?.historico ?? [];
-      if (!anterior || anterior.preco !== a.preco) historico.push({ em: this.agora().toISOString(), preco: a.preco });
+      const contexto = { preco: a.preco, operacao: a.operacao, tipo: a.tipo, area: a.area, baseArea: a.baseArea };
+      const ultimo = historico.at(-1);
+      if (!ultimo || Object.entries(contexto).some(([k, v]) => ultimo[k as keyof typeof contexto] !== v))
+        historico.push({ em: this.agora().toISOString(), ...contexto });
       await tx.salvar("radar_anuncio", id, empresa, {
         ...a,
         historico,
@@ -215,7 +293,63 @@ export class RadarMercado {
       ...(await this.projetar(tenant, empresa)),
     };
   }
-  async consultar(tenant: string, empresa: string) {
+  /** Somente catálogo e duas evidências por fonte; não lê anúncios nem executa coletas. */
+  async saude(tenant: string, empresa: string) {
+    const salvo = await this.config.repositorio.transacao(tenant, async (tx) => ({
+      execucoes: await tx.listar<Execucao>("radar_execucao", empresa),
+      importacoes: await tx.listar<{ fonte: string; em: string; aceitos: number }>("radar_importacao", empresa),
+    }));
+    const catalogo = [
+      ...this.config.fontes.map((f) => ({ id: f.id, nome: f.nome, modo: "coleta_diaria" })),
+      { id: "parceiro", nome: "Feeds parceiros", modo: "importacao_autorizada" },
+      { id: "facebook", nome: "Facebook Marketplace · importação autorizada", modo: "importacao_autorizada" },
+      { id: "captura", nome: "Captura assistida", modo: "importacao_autorizada" },
+    ];
+    const evidencia = (e: Execucao | undefined) =>
+      e
+        ? {
+            estado: e.estado,
+            iniciadaEm: e.iniciadaEm,
+            concluidaEm: e.concluidaEm,
+            recebidos: e.recebidos,
+            detalhe: e.detalhe,
+          }
+        : undefined;
+    const habilitados = await this.config.habilitados?.(tenant, empresa);
+    const fontes = await Promise.all(
+      catalogo.map(async (f) => {
+        const registros = salvo.execucoes
+          .filter((e) => e.fonte === f.id)
+          .sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm));
+        const importacao = salvo.importacoes
+          .filter((i) => i.fonte === f.id)
+          .sort((a, b) => b.em.localeCompare(a.em))[0];
+        const manual = importacao
+          ? {
+              estado: "concluida" as const,
+              iniciadaEm: importacao.em,
+              concluidaEm: importacao.em,
+              recebidos: importacao.aceitos,
+            }
+          : undefined;
+        return {
+          ...f,
+          habilitado:
+            f.modo === "coleta_diaria"
+              ? habilitados
+                ? (habilitados.get(f.id) ?? false)
+                : this.config.habilitado
+                  ? await this.config.habilitado(tenant, empresa, f.id)
+                  : true
+              : true,
+          ultima: manual ?? evidencia(registros[0]),
+          sucesso: manual ?? evidencia(registros.find((e) => e.estado === "concluida")),
+        };
+      }),
+    );
+    return { fontes, consultadoEm: this.agora().toISOString() };
+  }
+  async referencias(tenant: string, empresa: string) {
     const salvo = await this.config.repositorio.transacao(tenant, async (tx) => ({
       anuncios: await tx.listar<RegistroAnuncio>("radar_anuncio", empresa),
       execucoes: await tx.listar<Execucao>("radar_execucao", empresa),
@@ -223,32 +357,57 @@ export class RadarMercado {
     }));
     // Captura assistida não tem coleta diária: vale por VALIDADE_CAPTURA_DIAS desde a última captura.
     const limiteCaptura = this.agora().getTime() - VALIDADE_CAPTURA_DIAS * 86_400_000;
+    const ultimas = new Map<string, Execucao>();
+    for (const e of salvo.execucoes)
+      if (e.estado === "concluida" && (!ultimas.has(e.fonte) || e.iniciadaEm > ultimas.get(e.fonte)!.iniciadaEm))
+        ultimas.set(e.fonte, e);
     const ativos = salvo.anuncios.filter((a) => {
       if (a.fonte === "captura") return Date.parse(a.observadoEm) >= limiteCaptura;
-      const ultima = salvo.execucoes
-        .filter((e) => e.fonte === a.fonte && e.estado === "concluida")
-        .sort((x, y) => y.iniciadaEm.localeCompare(x.iniciadaEm))[0];
-      return !ultima || a.ultimaColetaEm >= ultima.iniciadaEm;
+      const ultima = ultimas.get(a.fonte);
+      return !ultima || ultima.cobertura?.estado === "parcial" || a.ultimaColetaEm >= ultima.iniciadaEm;
     });
     return {
       ...salvo,
-      naoReobservados: salvo.anuncios.length - ativos.length,
+      ativos,
+      naoReobservados: salvo.anuncios.filter((a) =>
+        a.fonte === "captura"
+          ? Date.parse(a.observadoEm) < limiteCaptura
+          : !!ultimas.get(a.fonte) && a.ultimaColetaEm < ultimas.get(a.fonte)!.iniciadaEm,
+      ).length,
+    };
+  }
+  private catalogoFontes() {
+    return [
+      ...this.config.fontes.map((f) => ({ id: f.id, nome: f.nome, modo: "coleta_diaria" as const })),
+      { id: "parceiro", nome: "Feeds parceiros", modo: "importacao_autorizada" as const },
+      { id: "facebook", nome: "Facebook Marketplace", modo: "aguardando_acesso_autorizado" as const },
+    ];
+  }
+  /** Metadados completos, inclusive cobertura, sem carregar anúncios ou calcular comparáveis. */
+  async registrosExecucoes(tenant: string, empresa: string) {
+    return this.config.repositorio.transacao(tenant, (tx) => tx.listar<Execucao>("radar_execucao", empresa));
+  }
+  async consultar(tenant: string, empresa: string) {
+    const { ativos, ...salvo } = await this.referencias(tenant, empresa);
+    // Preserva a primeira ocorrência usada anteriormente por Array.find.
+    const registrosPorChave = new Map<string, RegistroAnuncio>();
+    for (const registro of salvo.anuncios) {
+      const chave = chaveAnuncio(registro);
+      if (!registrosPorChave.has(chave)) registrosPorChave.set(chave, registro);
+    }
+    return {
+      ...salvo,
       analises: analisarAnuncios(ativos, this.agora()).map((a) => ({
         ...a,
         grafoId: this.config.identidadeAnalise?.(tenant, empresa, a) ?? null,
         quedaPrecoPct: (() => {
-          const h = salvo.anuncios.find((i) => chaveAnuncio(i) === chaveAnuncio(a.anuncio))?.historico ?? [];
-          const anterior = h.at(-2)?.preco,
-            atual = h.at(-1)?.preco;
-          return anterior && atual && atual < anterior ? Math.round((atual / anterior - 1) * 1000) / 10 : null;
+          const registro = registrosPorChave.get(chaveAnuncio(a.anuncio));
+          const mudanca = registro ? sinaisOferta(registro, this.agora()).mudanca : null;
+          return mudanca && mudanca.variacaoPct < 0 ? mudanca.variacaoPct : null;
         })(),
       })),
       cidades: CIDADES_RADAR,
-      fontes: [
-        ...this.config.fontes.map((f) => ({ id: f.id, nome: f.nome, modo: "coleta_diaria" as const })),
-        { id: "parceiro", nome: "Feeds parceiros", modo: "importacao_autorizada" as const },
-        { id: "facebook", nome: "Facebook Marketplace", modo: "aguardando_acesso_autorizado" as const },
-      ],
+      fontes: this.catalogoFontes(),
       consultadoEm: this.agora().toISOString(),
     };
   }
@@ -279,9 +438,7 @@ export class RadarMercado {
   }
   /** Histórico de execuções de coleta (todas as fontes), do mais antigo ao mais recente. */
   async execucoes(tenant: string, empresa: string) {
-    const lista = await this.config.repositorio.transacao(tenant, (tx) =>
-      tx.listar<Execucao>("radar_execucao", empresa),
-    );
+    const lista = await this.registrosExecucoes(tenant, empresa);
     return lista
       .sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm))
       .map((e) => ({
@@ -323,7 +480,7 @@ export class RadarMercado {
         const atual = await tx.obter<Execucao>("radar_execucao", id);
         if (
           atual?.estado === "concluida" ||
-          (atual?.estado === "executando" && this.agora().getTime() - Date.parse(atual.iniciadaEm) < 300_000)
+          (atual?.estado === "executando" && this.agora().getTime() - Date.parse(atual.iniciadaEm) < 1_200_000)
         )
           return false;
         await tx.salvar("radar_execucao", id, empresa, {
@@ -338,10 +495,25 @@ export class RadarMercado {
       });
       if (!liberada) continue;
       let itens: AnuncioMercado[] = [];
+      let cobertura: CoberturaColetaMercado | undefined;
       let falha = false;
       let motivo = "Fonte indisponível ou contrato inválido; dados anteriores preservados.";
       try {
-        itens = this.validar(await fonte.coletar(tenant, empresa), fonte.id);
+        if (fonte.coletarDetalhado) {
+          const resultado = await fonte.coletarDetalhado(tenant, empresa);
+          itens = this.validar(resultado.anuncios, fonte.id);
+          cobertura = z
+            .object({
+              estado: z.enum(["percorrida", "parcial"]),
+              paginas: z.number().int().nonnegative().max(100),
+              descobertos: z.number().int().nonnegative().max(5000),
+              lidos: z.number().int().nonnegative().max(5000),
+              semDados: z.number().int().nonnegative().max(5000),
+              falhas: z.number().int().nonnegative().max(5000),
+              limite: z.number().int().positive().max(5000),
+            })
+            .parse(resultado.cobertura);
+        } else itens = this.validar(await fonte.coletar(tenant, empresa), fonte.id);
       } catch (e) {
         falha = true;
         if (e instanceof ErroFonteMercado)
@@ -364,7 +536,12 @@ export class RadarMercado {
           estado: falha ? "falha" : "concluida",
           concluidaEm: this.agora().toISOString(),
           recebidos: falha ? 0 : itens.length,
-          detalhe: falha ? motivo : undefined,
+          detalhe: falha
+            ? motivo
+            : cobertura?.estado === "parcial"
+              ? "Cobertura parcial: há páginas ou anúncios pendentes; não representa todo o catálogo."
+              : undefined,
+          cobertura: falha ? undefined : cobertura,
         });
       });
     }
@@ -399,17 +576,16 @@ export class RadarMercado {
   }
   /** Anúncios ativos (reobservados na última coleta de cada fonte), com histórico e primeira vez no radar. */
   async ativos(tenant: string, empresa: string) {
-    const r = await this.consultar(tenant, empresa);
-    const porChave = new Map(r.anuncios.map((a) => [chaveAnuncio(a), a]));
+    const r = await this.referencias(tenant, empresa);
+    // Mesma deduplicação e ordem da análise, preservando o registro completo e o histórico.
+    const anuncios = [...new Map(r.ativos.map((a) => [chaveAnuncio(a), a])).values()];
     const ultimas = [
       ...new Map(
         [...r.execucoes].sort((a, b) => a.iniciadaEm.localeCompare(b.iniciadaEm)).map((e) => [e.fonte, e]),
       ).values(),
     ];
     return {
-      anuncios: r.analises.map(
-        (a): AnuncioMercado & Partial<RegistroAnuncio> => porChave.get(chaveAnuncio(a.anuncio)) ?? { ...a.anuncio },
-      ),
+      anuncios,
       execucoes: ultimas.map((e) => ({
         fonte: e.fonte,
         estado: e.estado,
@@ -417,7 +593,7 @@ export class RadarMercado {
         concluidaEm: e.concluidaEm ?? null,
         recebidos: e.recebidos ?? null,
       })),
-      fontes: r.fontes,
+      fontes: this.catalogoFontes(),
     };
   }
 }

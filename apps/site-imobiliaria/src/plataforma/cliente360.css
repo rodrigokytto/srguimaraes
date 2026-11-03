@@ -204,6 +204,18 @@
   gap: 20px;
   min-width: 0;
 }
+.c360-completar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+.c360-completar-acoes button,
+.c360 [aria-label="Conferência de complemento do perfil"] button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
 .c360-grade > .grupo-erro,
 .c360-grade > .c360-ok,
 .c360-largo {
@@ -526,4 +538,486 @@
   .c360 .grupo-form {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.c360-ficha-editor fieldset {
+  border: 1px solid var(--plat-borda, #cbd5d1);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+.c360-ficha-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.c360-ficha-editor input:not([type="checkbox"]),
+.c360-ficha-editor select,
+.c360-ficha-editor textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem;
+  border: 1px solid #b7c8c0;
+  border-radius: 6px;
+  font: inherit;
+}
+.c360-ficha-editor fieldset > p,
+.c360-ficha-editor fieldset > section {
+  grid-column: 1 / -1;
+}
+
+.c360-assistente-tarefas {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style-position: inside;
+}
+.c360-assistente-tarefas > li {
+  padding: 16px;
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  background: var(--p-fundo, #f5f7f4);
+  overflow-wrap: anywhere;
+}
+.c360-assistente details {
+  margin-top: 12px;
+}
+.c360-assistente summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.c360-assistente .plat-botao {
+  white-space: normal;
+  text-align: left;
+}
+.c360-assistente [role="status"]:empty {
+  display: none;
+}
+
+.captacao-campos label,
+.captacao-upload label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.captacao-campos input,
+.captacao-campos select,
+.captacao-campos textarea,
+.captacao-upload input,
+.captacao-upload select {
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px;
+  font: inherit;
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+}
+.captacao-campos input[type="checkbox"] {
+  width: auto;
+}
+.captacao-campos details {
+  border-top: 1px solid var(--p-borda);
+  padding: 12px 0;
+}
+.captacao-campos summary,
+.captacao-documentos summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.captacao-documentos {
+  margin: 16px 0;
+  padding: 16px;
+  background: var(--p-fundo, #f5f7f4);
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.captacao-minuta {
+  position: fixed;
+  inset: 4vh 0;
+  width: min(90vw, 800px);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 24px;
+  z-index: 100;
+  border: 1px solid var(--p-borda);
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax #0008;
+}
+.captacao-minuta p {
+  white-space: pre-wrap;
+}
+@media print {
+  body:has(.captacao-minuta) * {
+    visibility: hidden;
+  }
+  body .captacao-minuta,
+  body .captacao-minuta * {
+    visibility: visible;
+  }
+  body .captacao-minuta {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  body .captacao-minuta .captacao-nao-imprimir,
+  body .captacao-minuta .captacao-nao-imprimir * {
+    display: none;
+  }
+}
+/* Campos e ações de captação confortáveis para toque no celular/tablet. */
+.c360-ficha-editor input:not([type="checkbox"]),
+.c360-ficha-editor select,
+.c360-ficha-editor textarea {
+  font-size: 16px;
+  min-height: 44px;
+}
+.c360-ficha-editor textarea {
+  min-height: 96px;
+}
+.c360-ficha-editor button,
+.c360 details > summary {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.c360 details > summary {
+  padding: 0.6rem 0;
+  cursor: pointer;
+}
+
+.ficha-etapas {
+  scroll-margin-top: 24px;
+  min-width: 0;
+}
+.ficha-etapas [hidden] {
+  display: none !important;
+}
+.ficha-etapas nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.ficha-etapas nav button {
+  flex: 1 1 160px;
+  white-space: normal;
+}
+.ficha-etapas [aria-current="step"] {
+  border: 2px solid #14735c;
+  font-weight: 700;
+}
+.foto-documento figure {
+  margin: 12px 0;
+}
+.foto-documento label {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+@media (min-width: 1000px) {
+  .ficha-etapas-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 18px;
+    align-items: start;
+  }
+  .ficha-etapas-layout aside {
+    position: sticky;
+    top: 16px;
+    margin-top: 0;
+  }
+}
+
+.campo-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+}
+.campo-atalhos a {
+  flex: 1 1 130px;
+  min-height: 48px;
+  padding: 12px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--p-borda, #bdcec9);
+  border-radius: 10px;
+  background: var(--p-papel, #fff);
+  touch-action: manipulation;
+}
+.campo-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.campo-indicadores > div {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--p-borda, #bdcec9);
+  border-radius: 10px;
+}
+.campo-indicadores strong {
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+}
+.campo-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.campo-filtros label {
+  display: grid;
+  gap: 8px;
+}
+.campo-filtros input,
+.campo-filtros select {
+  min-height: 44px;
+  font-size: 16px;
+}
+.campo-fila {
+  list-style: none;
+  padding: 0;
+}
+.campo-fila > li {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--p-borda, #bdcec9);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 350px;
+}
+
+.campo-atalhos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.campo-atalhos a {
+  min-width: 0;
+  padding: 10px 4px;
+  font-size: clamp(12px, 3.2vw, 16px);
+  text-align: center;
+}
+.pwa-compacto {
+  margin: 8px 0 16px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.pwa-compacto summary {
+  min-height: 32px;
+}
+
+/* Safari/iPad: os controles nativos não podem impor sua largura ao campo vizinho. */
+.campo-indicadores {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.campo-indicadores > div {
+  min-width: 0;
+  padding: 12px;
+  align-content: start;
+}
+.campo-indicadores span {
+  overflow-wrap: anywhere;
+}
+.campo-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+}
+.campo-filtros label {
+  min-width: 0;
+  margin: 0;
+}
+.campo-filtros input:not([type="checkbox"]),
+.campo-filtros select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+}
+.campo-filtros input[type="date"] {
+  display: block;
+  overflow: hidden;
+}
+.campo-filtros input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-width: 0;
+}
+.campo-filtros .campo-filtro-minhas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.campo-filtros .campo-filtro-minhas input {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  flex: 0 0 22px;
+  margin: 0;
+}
+.pwa-painel.pwa-compacto {
+  margin: 0;
+  padding: 6px 12px;
+}
+.pwa-painel.pwa-compacto > summary {
+  min-height: 44px;
+  padding: 8px 0;
+}
+@media (max-width: 599px) {
+  .campo-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1440px) {
+  .campo-indicadores {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.campo-central > label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.campo-central input:not([type="checkbox"]),
+.campo-central select {
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--p-tinta);
+  font: inherit;
+  font-size: 16px;
+}
+.campo-central > label select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+.campo-central .pwa-acoes {
+  margin-top: 16px;
+}
+.campo-central .pwa-acoes button {
+  border: 1px solid var(--p-borda);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--p-verde);
+  min-height: 48px;
+  cursor: pointer;
+}
+@media (max-width: 599px) {
+  .grupo-cartao.campo-central {
+    padding: 16px;
+  }
+}
+
+/* O seletor nativo compacto do Safari ignora min-height sem remover a aparência do sistema. */
+.campo-central select {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding-right: 40px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #52665f 50%), linear-gradient(135deg, #52665f 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) center,
+    calc(100% - 15px) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* A tabela do perfil precisa caber também no cartão estreito, com a ação inteira acessível. */
+.c360-consentimentos {
+  table-layout: fixed;
+}
+.c360-consentimentos th,
+.c360-consentimentos td {
+  overflow-wrap: anywhere;
+}
+.c360-consentimentos td .plat-botao.peq {
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.c360-campo-sugestoes {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin-block: 10px;
+}
+.c360-campo-sugestoes input,
+.c360-campo-sugestoes select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+.c360-campo-sugestoes small {
+  color: #52665f;
+}
+.c360-pagamentos label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.c360-pagamentos input[type="checkbox"] {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+
+/* Abas compactas: o conteúdo nunca aumenta a largura da página no celular. */
+.c360-abas-perfil {
+  display: flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  padding: 6px;
+  gap: 4px;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 8px;
+}
+.c360-abas-perfil > button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+.c360-abas-perfil > button:focus-visible,
+.c360-painel :is(input, select, textarea, button, a):focus-visible {
+  outline: 3px solid #236c94;
+  outline-offset: 3px;
+}
+.c360-estado-vazio {
+  padding: 20px;
+  border: 1px solid #cbd5ce;
+  border-radius: 12px;
+  background: #f4f7f4;
+  margin-block: 16px;
+}
+.c360-painel :is(input, select, textarea) {
+  max-width: 100%;
 }

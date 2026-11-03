@@ -1,14 +1,25 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { conectar, RegistrosPostgres } from "@plataforma/db";
-import { AcoesComerciais } from "@plataforma/mod-crm";
+import { fakerPT_BR as faker } from "@faker-js/faker";
+import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
+import { criarModuloConstrutora, SinapiMemoria } from "@plataforma/mod-construtora";
+import { moduloCore } from "@plataforma/mod-core";
+import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
+import { ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
+import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
+import { pessoasRouterLegado } from "@plataforma/mod-pessoas";
 import { EmissoesCobranca, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
+import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { concederPermissoesRuntime } from "./permissoes-runtime.ts";
 import { prontidao, validarPapelBanco } from "./producao.ts";
+import { codigoTemporal, ServicoSegundoFator } from "./segundo-fator.ts";
+import { ServicoUsuarios } from "./usuarios.ts";
 
 const url = process.env.POSTGRES_TESTE_URL;
 describe.skipIf(!url)("Produção com Postgres real isolado", () => {
@@ -56,9 +67,165 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await expect(app.pool.query("create table portal.proibida(id int)")).rejects.toThrow();
     expect(await prontidao([app.pool])).toBe(true);
   });
+  it("valida a empresa no cadastro legado com Postgres real e não deixa gravação parcial", async () => {
+    await admin.pool.query(
+      "INSERT INTO core.tenants(id,nome) VALUES ($1,'Grupo fictício A'),($2,'Grupo fictício B') ON CONFLICT DO NOTHING",
+      [tenant, outroTenant],
+    );
+    const empresaOutra = "00000000-0000-4000-8000-000000000012";
+    await admin.pool.query(
+      "INSERT INTO core.empresas(id,tenant_id,tipo,razao_social,cnpj) VALUES ($1,$2,'imobiliaria','Empresa fictícia A','00000000000001'),($3,$4,'imobiliaria','Empresa fictícia B','00000000000002') ON CONFLICT DO NOTHING",
+      [empresa, tenant, empresaOutra, outroTenant],
+    );
+    const eventos = new BarramentoMemoria(),
+      servicos = new RegistroServicos();
+    await moduloCore.iniciar?.({ db: app.banco, eventos, servicos });
+    const chamar = pessoasRouterLegado.createCaller({
+      tenantId: tenant,
+      usuarioId: "operador-ficticio",
+      permissoes: new Set(["pessoas.gravar", "pessoas.ler"]),
+      db: app.banco,
+      eventos,
+      servicos,
+    });
+    const nome = faker.person.fullName();
+    await expect(
+      chamar.criar({
+        nome,
+        contatos: [{ tipo: "email", valor: faker.internet.email() }],
+        vinculo: { empresaId: empresaOutra, papel: "fornecedor" },
+      }),
+    ).rejects.toThrow("Empresa não disponível neste contexto");
+    expect(await chamar.buscar({ termo: nome })).toEqual([]);
+    const criada = await chamar.criar({ nome, vinculo: { empresaId: empresa, papel: "fornecedor" } });
+    expect((await chamar.perfil({ pessoaId: criada.id }))?.vinculos).toEqual(
+      expect.arrayContaining([expect.objectContaining({ empresaId: empresa })]),
+    );
+  });
+  it("recusa empresa de outro tenant nas entradas documentais antes de gravar", async () => {
+    const eventos = new BarramentoMemoria(),
+      servicos = new RegistroServicos();
+    await moduloCore.iniciar?.({ db: app.banco, eventos, servicos });
+    const armazenamento = new ArmazenamentoMemoria();
+    const documentos = criarModuloDocumentos({
+      repositorio: new RegistrosPostgres(app.banco, "documentos"),
+      armazenamento,
+    });
+    const chamar = documentos.router.createCaller({
+      tenantId: tenant,
+      usuarioId: "operador-ficticio",
+      permissoes: new Set(["*"]),
+      db: app.banco,
+      eventos,
+      servicos,
+    });
+    const pessoaId = "00000000-0000-4000-8000-000000000071";
+    for (const empresaId of ["00000000-0000-4000-8000-000000000012", "00000000-0000-4000-8000-000000000099"]) {
+      await expect(
+        chamar.enviar({
+          pessoaId,
+          empresaId,
+          tipo: "rg",
+          nomeArquivo: "teste-ficticio.pdf",
+          mime: "application/pdf",
+          conteudoBase64: Buffer.from("%PDF-1.4\\nFicticio").toString("base64"),
+        }),
+      ).rejects.toThrow("Empresa não disponível neste contexto.");
+      await expect(chamar.dossies.criar({ jornada: "compra", titulo: "Teste fictício", empresaId })).rejects.toThrow(
+        "Empresa não disponível neste contexto.",
+      );
+    }
+    expect(await chamar.listar({ pessoaId })).toEqual([]);
+    expect(armazenamento.quantidade).toBe(0);
+    const dossie = await chamar.dossies.criar({
+      jornada: "compra",
+      titulo: "Empresa confirmada fictícia",
+      empresaId: empresa,
+    });
+    expect((await chamar.dossies.detalhar({ id: dossie.id })).dossie.empresaId).toBe(empresa);
+  });
+  it("consome recuperação MFA atomicamente em duas conexões PostgreSQL com isolamento", async () => {
+    const segundaConexao = conectar(app.pool.options.connectionString!);
+    try {
+      const segredo = "chave-ficticia-exclusiva-teste-segundo-fator";
+      const repo = new RegistrosPostgres(app.banco, "acesso");
+      const um = new ServicoSegundoFator({ repositorio: repo, segredo });
+      const dois = new ServicoSegundoFator({
+        repositorio: new RegistrosPostgres(segundaConexao.banco, "acesso"),
+        segredo,
+      });
+      const usuarios = new ServicoUsuarios(repo, um);
+      const site = "mfa-ficticio",
+        senha = "senha-ficticia-segundo-fator-pg";
+      await usuarios.inicializar(tenant, site, "teste", senha);
+      const [u] = await usuarios.listar(tenant, site);
+      const c = { tenant, site, usuarioId: u!.id, versao: u!.versao };
+      const p = await usuarios.prepararSegundoFator(c, senha);
+      const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const bits = [...p.chave].map((x) => alfabeto.indexOf(x).toString(2).padStart(5, "0")).join("");
+      const bytes = Buffer.from(bits.match(/.{8}/g)!.map((x) => Number.parseInt(x, 2)));
+      const r = await um.confirmar(c, codigoTemporal(bytes, Math.floor(Date.now() / 30_000)));
+      const resultados = await Promise.all(
+        [um, dois].map((m) => m.verificarEntrada(tenant, site, u!.id, r.versao, r.codigosRecuperacao[0]!)),
+      );
+      expect(resultados.filter(Boolean)).toHaveLength(1);
+      const futuro = codigoTemporal(bytes, Math.floor(Date.now() / 30_000) + 1);
+      expect(
+        (await Promise.all([um, dois].map((m) => m.verificarEntrada(tenant, site, u!.id, r.versao, futuro)))).filter(
+          Boolean,
+        ),
+      ).toHaveLength(1);
+      let relogioLogin = Date.now();
+      const loginUm = new ServicoUsuarios(repo, um, () => relogioLogin);
+      const loginDois = new ServicoUsuarios(
+        new RegistrosPostgres(segundaConexao.banco, "acesso"),
+        dois,
+        () => relogioLogin,
+      );
+      for (let i = 0; i < 8; i++)
+        expect(await loginUm.autenticar(tenant, site, "teste", "senha-ficticia-incorreta")).toBeNull();
+      expect(await loginDois.autenticar(tenant, site, "teste", senha, r.codigosRecuperacao[1]!)).toBeNull();
+      relogioLogin += 15 * 60_000 + 1;
+      expect(await loginDois.autenticar(tenant, site, "teste", senha, r.codigosRecuperacao[1]!)).not.toBeNull();
+
+      expect(await dois.verificarEntrada(tenant, site, u!.id, r.versao, r.codigosRecuperacao[0]!)).toBe(false);
+      expect(await usuarios.validar(tenant, site, u!.id, c.versao)).toBeNull();
+      await expect(dois.estado({ ...c, tenant: outroTenant, versao: r.versao })).rejects.toThrow();
+      expect(await repo.transacao(outroTenant, (tx) => tx.obter("segundo_fator", u!.id))).toBeNull();
+    } finally {
+      await segundaConexao.pool.end();
+    }
+  }, 20_000);
+  it("persiste a ficha de mídia no Postgres real e isola leituras por tenant", async () => {
+    const repo = new RepositorioPostgres(app.banco);
+    const original = imoveisDemonstracao()[0]!;
+    const imovel = {
+      ...original,
+      id: "00000000-0000-4000-8000-000000000051",
+      tenantId: tenant,
+      empresaId: empresa,
+      videos: [
+        {
+          url: "https://example.com/video-ficticio.mp4",
+          titulo: "Visita fictícia",
+          descricao: "Ambientes fictícios",
+          categoria: "visita_completa" as const,
+          ordem: 0,
+        },
+      ],
+      fichaDetalhada: { andar: 0, elevador: false, ambientes: [{ nome: "Sala fictícia", area: 20, descricao: "" }] },
+    };
+    await repo.salvarImovel(imovel);
+    expect((await repo.obterImovel(tenant, imovel.id))?.videos).toEqual(imovel.videos);
+    expect((await repo.obterImovel(tenant, imovel.id))?.fichaDetalhada).toEqual(imovel.fichaDetalhada);
+    expect(await repo.obterImovel(outroTenant, imovel.id)).toBeNull();
+  });
   it("runtime consulta os schemas IA e Cliente 360 sem receber DDL", async () => {
-    await expect(app.pool.query("select count(*) from ia.registro")).resolves.toBeDefined();
-    await expect(app.pool.query("select count(*) from pessoas.registro_fonte")).resolves.toBeDefined();
+    // O pool pode reutilizar uma conexão cuja configuração local de tenant foi limpa no commit anterior.
+    await comTenant(app.banco, tenant, async (b) => {
+      await expect(b.execute(sql`select count(*) from ia.registro`)).resolves.toBeDefined();
+      await expect(b.execute(sql`select count(*) from pessoas.registro_fonte`)).resolves.toBeDefined();
+    });
     await expect(app.pool.query("create table ia.nao_permitida(id int)")).rejects.toThrow();
     await expect(app.pool.query("create table pessoas.nao_permitida(id int)")).rejects.toThrow();
   });
@@ -240,5 +407,204 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
     await aplicarMigracoes(admin.pool, [{ modulo: "integridade", dir }], () => {});
     writeFileSync(arquivo, "create table public.integridade_producao(id bigint);");
     await expect(aplicarMigracoes(admin.pool, [{ modulo: "integridade", dir }], () => {})).rejects.toThrow("alterada");
+  });
+  it("aguarda uma conexão ocupada além de cinco segundos sem ampliar o pool", async () => {
+    const limitado = conectar(url!, opcoesPoolBanco({ DB_POOL_MAX: "1" }));
+    const retido = await limitado.pool.connect();
+    let liberado = false;
+    const liberar = () => {
+      if (!liberado) {
+        liberado = true;
+        retido.release();
+      }
+    };
+    const timer = setTimeout(liberar, 5500);
+    try {
+      const inicio = Date.now();
+      const resultado = await limitado.pool.query<{ valor: number }>("select 1::integer as valor");
+      expect(resultado.rows[0]?.valor).toBe(1);
+      expect(Date.now() - inicio).toBeGreaterThanOrEqual(5000);
+      expect(limitado.pool.totalCount).toBe(1);
+    } finally {
+      clearTimeout(timer);
+      liberar();
+      await limitado.pool.end();
+    }
+  }, 20000);
+  it("limita concorrência real do pool e expõe somente contagens de capacidade", async () => {
+    const limitado = conectar(url!, { maximoConexoes: 2 });
+    let simultaneas = 0,
+      pico = 0;
+    try {
+      await Promise.all(
+        Array.from({ length: 6 }, async () => {
+          const cliente = await limitado.pool.connect();
+          simultaneas++;
+          pico = Math.max(pico, simultaneas);
+          try {
+            await cliente.query("select pg_sleep(0.02)");
+          } finally {
+            simultaneas--;
+            cliente.release();
+          }
+        }),
+      );
+      expect(pico).toBe(2);
+      expect(limitado.pool.totalCount).toBeLessThanOrEqual(2);
+      const capacidade = await capacidadeBanco(limitado.pool);
+      expect(capacidade.limiteConexoes).toBeGreaterThan(0);
+      expect(capacidade.conexoesEmUso).toBeGreaterThan(0);
+      expect(capacidade.poolsPorInstancia).toBe(3);
+    } finally {
+      await limitado.pool.end();
+    }
+  });
+  it("ficha CRM persiste revisões e interações com RLS e conflito concorrente", async () => {
+    const repo = new RegistrosPostgres(app.banco, "crm"),
+      fichas = new FichasCliente(repo),
+      pessoa = "00000000-0000-4000-8000-000000000081",
+      id = "00000000-0000-4000-8000-000000000082";
+    const dados = fichaClienteSchema.parse({
+      objetivo: "locar",
+      responsavelId: pessoa,
+      proximaAcao: "Conferir UC fictícia",
+      prazoAcao: new Date().toISOString(),
+      captacao: { energiaUc: "UC-FICTICIA-PG", samaeUc: "UC-SAMAE-FICTICIA-PG" },
+    });
+    await fichas.salvar(tenant, empresa, pessoa, pessoa, { chave: id, versao: 0, dados });
+    const outraInstancia = new FichasCliente(new RegistrosPostgres(app.banco, "crm"));
+    expect((await outraInstancia.listar(tenant, empresa, pessoa))[0]?.dados.captacao?.energiaUc).toBe("UC-FICTICIA-PG");
+    expect(await outraInstancia.listar(outroTenant, empresa, pessoa)).toHaveLength(0);
+    expect(await outraInstancia.listar(tenant, outroTenant, pessoa)).toHaveLength(0);
+    const resultados = await Promise.allSettled(
+      [1, 2].map(() => fichas.salvar(tenant, empresa, pessoa, pessoa, { chave: id, versao: 1, dados })),
+    );
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await fichas.historico(tenant, empresa, pessoa, id)).toHaveLength(2);
+    await fichas.registrarInteracao(tenant, empresa, pessoa, pessoa, {
+      chave: pessoa,
+      tipo: "ligacao",
+      direcao: "recebido",
+      resumo: "Conversa fictícia persistente",
+      ocorridoEm: new Date().toISOString(),
+    });
+    expect(await outraInstancia.interacoes(tenant, empresa, pessoa)).toHaveLength(1);
+  });
+  it("portal persiste edição concorrente, histórico e restauração entre duas conexões", async () => {
+    const servicoA = new ServicoPortal(new RegistrosPostgres(app.banco, "portal"), true);
+    const servicoB = new ServicoPortal(new RegistrosPostgres(outra.banco, "portal"), true);
+    const e = { tenant, empresa, ator: "equipe-ficticia-pg" };
+    const c = await servicoA.convidar(e, { nome: "Cliente manutenção PG", login: "manutencao-pg", papel: "locatario" });
+    const resultados = await Promise.allSettled([
+      servicoA.editarCliente(e, c.cliente.id, { revisao: 1, nome: "Cliente revisado A", login: "manutencao-pg" }),
+      servicoB.editarCliente(e, c.cliente.id, { revisao: 1, nome: "Cliente revisado B", login: "manutencao-pg" }),
+    ]);
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(resultados.find((r) => r.status === "rejected")).toMatchObject({ reason: { status: 409 } });
+    expect((await servicoB.resumo(e)).clientes.find((x) => x.id === c.cliente.id)?.revisaoCadastro).toBe(2);
+    const contrato = await servicoA.contrato(e, {
+      clienteId: c.cliente.id,
+      referencia: "MAN-PG",
+      titulo: "Locação fictícia PG",
+      inicio: "2026-11-01",
+      texto: "Texto original fictício PG",
+    });
+    const d = {
+      revisao: 1,
+      referencia: contrato.referencia,
+      titulo: "Contrato corrigido PG",
+      inicio: contrato.inicio,
+      texto: "Texto corrigido fictício PG",
+    };
+    const edicoes = await Promise.allSettled([
+      servicoA.editarContrato(e, contrato.id, d),
+      servicoB.editarContrato(e, contrato.id, d),
+    ]);
+    expect(edicoes.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await servicoB.versoesContrato(e, contrato.id)).versoes[0]?.contrato.texto).toBe(contrato.texto);
+    await expect(servicoA.versoesContrato({ ...e, tenant: outroTenant }, contrato.id)).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(servicoA.versoesContrato({ ...e, empresa: outroTenant }, contrato.id)).rejects.toMatchObject({
+      status: 404,
+    });
+    const base64 = Buffer.from("%PDF-1.4 ficticio PG").toString("base64");
+    const doc = await servicoA.publicarDocumento(e, { clienteId: c.cliente.id, nome: "ficticio-pg.pdf", base64 });
+    await servicoB.manterDocumento(e, doc.id, { revisao: 1, acao: "arquivar" });
+    expect((await servicoA.resumo(e)).documentos.find((x) => x.id === doc.id)?.arquivado).toBe(true);
+    await servicoA.manterDocumento(e, doc.id, { revisao: 2, acao: "restaurar" });
+    expect((await servicoB.resumo(e)).documentos.find((x) => x.id === doc.id)?.arquivado).toBe(false);
+  });
+  it("serializa vínculo terreno/projeto em duas conexões, preserva histórico e isola empresas/tenants", async () => {
+    const terreno = {
+      id: "00000000-0000-4000-8000-000000000091",
+      site: "casanova",
+      codigo: "PG91",
+      titulo: "Terreno fictício PostgreSQL",
+      cidade: "Tangará da Serra",
+      bairro: "Centro",
+      slug: "terreno-pg-ficticio",
+      areaTerreno: 300,
+      precoVenda: 150000,
+      atualizadoEm: null,
+    };
+    const segunda = conectar(app.pool.options.connectionString!);
+    const modulo = (banco: typeof app.banco, empresaId = empresa) =>
+      criarModuloConstrutora({
+        repositorio: new RegistrosPostgres(banco, "construtora"),
+        sinapi: new SinapiMemoria(),
+        resolverEmpresa: async () => ({ id: empresaId, nome: "Construtora fictícia" }),
+        terrenos: async () => [terreno],
+      });
+    const contexto = (tenantId = tenant) => ({
+      tenantId,
+      usuarioId: "teste-local",
+      permissoes: new Set(["*"]),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    });
+    try {
+      const a = modulo(app.banco).router.createCaller(contexto()),
+        b = modulo(segunda.banco).router.createCaller(contexto());
+      const p = await a.projetosPrivados.salvar({
+        nome: "Projeto fictício terreno PostgreSQL",
+        cidade: terreno.cidade,
+        empresaFonte: "Fonte fictícia",
+        origem: "proprio",
+        etapa: "Estudo",
+        fonteUrl: "https://example.com/pg",
+        referencia: "2026-01-01",
+      });
+      const entrada = {
+        site: "casanova",
+        projetoId: p.id,
+        revisao: p.revisao,
+        terrenoId: terreno.id,
+        justificativa: "Estudo territorial explícito",
+      };
+      const r = await Promise.allSettled([
+        a.projetosPrivados.vincularTerreno(entrada),
+        b.projetosPrivados.vincularTerreno({ ...entrada, justificativa: "Segundo estudo simultâneo" }),
+      ]);
+      expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+      expect(r.filter((x) => x.status === "rejected")).toHaveLength(1);
+      const salvo = (await b.projetosPrivados.listar()).find((x) => x.id === p.id)!;
+      expect(salvo.revisao).toBe(2);
+      expect(salvo.terrenoVinculo?.terreno?.id).toBe(terreno.id);
+      expect(await a.projetosPrivados.historicoTerreno({ projetoId: p.id })).toHaveLength(1);
+      await expect(
+        modulo(app.banco)
+          .router.createCaller(contexto(outroTenant))
+          .projetosPrivados.historicoTerreno({ projetoId: p.id }),
+      ).rejects.toThrow();
+      await expect(
+        modulo(app.banco, "00000000-0000-4000-8000-000000000099")
+          .router.createCaller(contexto())
+          .projetosPrivados.historicoTerreno({ projetoId: p.id }),
+      ).rejects.toThrow();
+    } finally {
+      await segunda.pool.end();
+    }
   });
 });

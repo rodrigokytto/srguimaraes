@@ -24,7 +24,7 @@ export function Simulador({
   const [taxa, setTaxa] = useState(cfg.taxaReferenciaAnual);
   const [sistema, setSistema] = useState<"sac" | "price">("sac");
   const [renda, setRenda] = useState<number | "">("");
-  const [calculo, setCalculo] = useState<{ chave: string; resultado: Resultado } | null>(null);
+  const [calculo, setCalculo] = useState<{ chave: string; resultado: Resultado; em: string } | null>(null);
   const chave = JSON.stringify([valor, entradaPct, anos, taxa, sistema, renda]);
   const r = calculo?.chave === chave ? calculo.resultado : null;
   const [referencias, setReferencias] = useState<Saidas["publico"]["referenciasFinanciamento"] | null>(null);
@@ -69,7 +69,7 @@ export function Simulador({
         .mutate(entrada)
         .then((res) => {
           if (!vivo) return;
-          setCalculo({ chave, resultado: res });
+          setCalculo({ chave, resultado: res, em: new Date().toISOString() });
           setErro(null);
           aoSimular?.(res, valor, entrada);
         })
@@ -281,6 +281,33 @@ export function Simulador({
               {a}
             </p>
           ))}
+          {!compacto && (
+            <details>
+              <summary>Ver tabela do saldo devedor por ano</summary>
+              <table>
+                <caption>Saldo devedor estimado no fim de cada ano</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Ano</th>
+                    <th scope="col">Saldo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {r.saldoPorAno.map((s) => (
+                    <tr key={s.ano}>
+                      <th scope="row">{s.ano}</th>
+                      <td>{reais(s.saldo, true)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
+          <p className="sim-premissas">
+            Calculado em {new Date(calculo!.em).toLocaleString("pt-BR")}. Entrada {reais((valor * entradaPct) / 100)},
+            prazo {anos * 12} meses, sistema {sistema.toUpperCase()}. Sem validade de proposta comercial; confirme as
+            condições vigentes com o banco.
+          </p>
           <p className="nota">
             Juros de {taxa.toLocaleString("pt-BR")}% ao ano neste cenário. Estimativa sem seguros obrigatórios, tarifas
             ou correção monetária. A contratação depende da proposta e da análise do banco.

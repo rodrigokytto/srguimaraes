@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { AcoesDoGrupo } from "./AcoesDoGrupo";
+import { ConciliacaoAcervo } from "./ConciliacaoAcervo";
 import {
   AvisoTeste,
   BotaoTodos,
@@ -18,6 +19,7 @@ import {
   usePaineis,
 } from "./comum";
 import { Decisoes } from "./Decisoes";
+import { HojePendencias } from "./HojePendencias";
 import PrioridadesGrupo from "./PrioridadesGrupo";
 
 export type Processo = Plataforma["hoje"]["processos"][number];
@@ -67,6 +69,35 @@ export function Hoje() {
         </div>
       </header>
       <AvisoTeste />
+      <HojePendencias />
+      <section className="grupo-cartao">
+        <h2>Estoque, captação e resultado</h2>
+        <p>
+          Confira a disponibilidade registrada, investigue lacunas da procura e acompanhe ações e conversão pela mesma
+          base.
+        </p>
+        <Link className="plat-botao" to="/plataforma/operacao-imobiliaria">
+          Abrir operação imobiliária
+        </Link>
+      </section>
+      <section className="grupo-cartao">
+        <h2>Oportunidades comerciais</h2>
+        <p>Qualifique sinais, acompanhe propostas e registre resultados da imobiliária e da construtora.</p>
+        <Link className="plat-botao" to="/plataforma/negocios">
+          Abrir central de negócios
+        </Link>
+      </section>
+      <section className="grupo-cartao">
+        <h2>Antecipar procura e lacunas de oferta</h2>
+        <p>
+          Cruze buscas estruturadas, encomendas abertas e imóveis compatíveis com o contexto territorial, com evidências
+          e limites por fonte.
+        </p>
+        <Link className="plat-botao sec" to="/plataforma/demanda">
+          Abrir radar de demanda e grafo
+        </Link>
+      </section>
+
       <AcoesDoGrupo />
       <details>
         <summary>Fila operacional da imobiliária</summary>
@@ -117,6 +148,7 @@ export function Hoje() {
           <small>{d.pedidos.ganhos30Dias} negócios fechados</small>
         </div>
       </section>
+      <ConciliacaoAcervo dados={d.acervo.conciliacao} />
 
       <div className="plat-colunas">
         <div className="plat-pilha">

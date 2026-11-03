@@ -125,8 +125,10 @@ it("data diária usa Cuiabá, preserva ausentes sem compará-los e recupera proj
   expect(dados.naoReobservados).toBe(1);
 });
 it("distingue queda observada de oportunidade por comparação", async () => {
-  const r = new RadarMercado({ repositorio: new RegistrosMemoria(), fontes: [], agora });
+  let momento = agora();
+  const r = new RadarMercado({ repositorio: new RegistrosMemoria(), fontes: [], agora: () => momento });
   await r.importar(T, E, "parceiro", [item("queda", 200000, "parceiro")], "equipe");
+  momento = new Date(+momento + 1000);
   await r.importar(T, E, "parceiro", [item("queda", 180000, "parceiro")], "equipe");
   const a = (await r.consultar(T, E)).analises[0];
   expect(a?.quedaPrecoPct).toBe(-10);
@@ -169,4 +171,202 @@ it("coleta grava o índice diário do m² só com anúncios de terceiros e devol
   ]);
   // Outra empresa não vê o índice.
   expect(await radar.indices(T, "00000000-0000-4000-8000-000000000099")).toEqual([]);
+});
+
+it("saúde das fontes isola empresa e tenant e não devolve anúncios nem dispara coleta", async () => {
+  const repo = new RegistrosMemoria();
+  const coletar = vi.fn(async () => [item("publico", 200000, "teste")]);
+  const radar = new RadarMercado({
+    repositorio: repo,
+    fontes: [{ id: "teste", nome: "Fonte de teste", coletar }],
+    agora,
+  });
+  await radar.coletar(T, E);
+  coletar.mockClear();
+  const saude = await radar.saude(T, E);
+  expect(saude.fontes[0]).toMatchObject({
+    id: "teste",
+    ultima: { estado: "concluida", recebidos: 1 },
+    sucesso: { estado: "concluida" },
+  });
+  expect(saude).not.toHaveProperty("anuncios");
+  expect(JSON.stringify(saude)).not.toContain("example.com/imovel");
+  expect((await radar.saude(T, "outra")).fontes[0]?.ultima).toBeUndefined();
+  expect((await radar.saude("00000000-0000-4000-8000-000000000099", E)).fontes[0]?.ultima).toBeUndefined();
+  expect(coletar).not.toHaveBeenCalled();
+});
+
+it("diagnóstico diferencia coletor desabilitado de importação manual sem expor seu autor", async () => {
+  const repo = new RegistrosMemoria();
+  const radar = new RadarMercado({
+    repositorio: repo,
+    fontes: [{ id: "teste", nome: "Teste", coletar: async () => [] }],
+    habilitado: async () => false,
+    agora,
+  });
+  await radar.importar(T, E, "parceiro", [item("parceiro", 200000, "parceiro")], "autor-ficticio-privado");
+  const d = await radar.saude(T, E);
+  expect(d.fontes[0]?.habilitado).toBe(false);
+  expect(d.fontes.find((f) => f.id === "parceiro")?.sucesso?.recebidos).toBe(1);
+  expect(JSON.stringify(d)).not.toContain("autor-ficticio-privado");
+});
+
+describe("Prioridade regional explicável", () => {
+  const pares = () => [200000, 205000, 210000, 215000, 220000].map((p, n) => item(`ref-${n}`, p));
+  it("reserva vermelho à venda externa recente e consistente, com validade de 24 horas", () => {
+    const r = analisarAnuncios([item("externo", 150000, "parceiro"), ...pares()], agora())[0]!;
+    expect(r.alerta).toMatchObject({
+      nivel: "vermelho",
+      avaliadoEm: agora().toISOString(),
+      validoAte: "2026-10-23T14:00:00.000Z",
+    });
+    expect(r.alerta.motivo).toContain("revisão");
+  });
+  it("não promove amostra fraca, preço extremo, locação, dispersão, duplicidade ou data antiga", () => {
+    const externo = item("externo", 150000, "parceiro");
+    const casos = [
+      [externo, ...pares().slice(0, 3)],
+      [{ ...externo, preco: 1000 }, ...pares()],
+      [externo, ...pares().map((p, i) => (i === 0 ? { ...p, preco: 50000 } : p))],
+      [externo, ...pares().map((p, i) => (i === 0 ? { ...p, observadoEm: "2026-10-10T14:00:00Z" } : p))],
+      [externo, { ...externo, id: "dup", referencia: "dup" }, ...pares()],
+      [{ ...externo, observadoEm: "2026-10-23T14:00:00Z" }, ...pares()],
+      [externo, ...pares()].map((p) => ({ ...p, operacao: "locacao" as const })),
+    ];
+    for (const anuncios of casos) expect(analisarAnuncios(anuncios, agora())[0]?.alerta.nivel).not.toBe("vermelho");
+  });
+});
+
+it("não inventa prioridade arredondando um desconto menor que o limite nem agrupando bairro vazio", () => {
+  const refs = [200000, 205000, 210000, 215000, 220000].map((p, n) => item(`ref-${n}`, p));
+  // 24,96% é mostrado como -25%, mas não alcança o critério real de 25%.
+  const oferta = item("externo", 157584, "parceiro");
+  expect(analisarAnuncios([oferta, ...refs], agora())[0]?.alerta.nivel).not.toBe("vermelho");
+  const semBairro = [item("externo", 150000, "parceiro"), ...refs].map((p) => ({ ...p, bairro: "   " }));
+  expect(analisarAnuncios(semBairro, agora())[0]).toMatchObject({ oportunidade: false, amostra: 0 });
+});
+
+it("não conta a mesma página de evidência como cinco comparáveis", () => {
+  const refs = [200000, 205000, 210000, 215000, 220000].map((preco, n) => ({
+    ...item(`ref-${n}`, preco),
+    url: "https://example.com/imovel/mesma-pagina",
+  }));
+  expect(analisarAnuncios([item("externo", 150000, "parceiro"), ...refs], agora())[0]).toMatchObject({
+    amostra: 1,
+    oportunidade: false,
+  });
+});
+
+it("exclui a própria página da oferta mesmo quando reaparece com outra referência", () => {
+  const oferta = item("externo", 150000, "parceiro");
+  const refs = [200000, 205000, 210000, 215000, 220000].map((preco, n) => ({
+    ...item(`ref-${n}`, preco),
+    ...(n === 0 ? { url: oferta.url } : {}),
+  }));
+  expect(analisarAnuncios([oferta, ...refs], agora())[0]).toMatchObject({ amostra: 4, alerta: { nivel: "amarelo" } });
+});
+
+it("persiste cobertura parcial e não repete fonte concluída no mesmo dia", async () => {
+  const cobertura = {
+    estado: "parcial" as const,
+    paginas: 2,
+    descobertos: 3,
+    lidos: 1,
+    semDados: 0,
+    falhas: 0,
+    limite: 1,
+  };
+  const detalhado = vi.fn().mockResolvedValue({ anuncios: [item("a")], cobertura });
+  const r = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes: [{ id: "acervo", nome: "Teste", coletar: vi.fn(), coletarDetalhado: detalhado }],
+    agora,
+  });
+  await r.coletar(T, E);
+  await r.coletar(T, E);
+  expect(detalhado).toHaveBeenCalledTimes(1);
+  expect((await r.consultar(T, E)).execucoes[0]).toMatchObject({
+    estado: "concluida",
+    cobertura,
+    detalhe: expect.stringContaining("parcial"),
+  });
+});
+
+it("uma leitura parcial não retira do histórico anúncios que não conseguiu rever", async () => {
+  let dia = new Date("2026-10-21T14:00:00Z"),
+    parcial = false;
+  const anuncios = () => [
+    { ...item("a"), observadoEm: dia.toISOString() },
+    ...(!parcial ? [{ ...item("b"), observadoEm: dia.toISOString() }] : []),
+  ];
+  const r = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    agora: () => dia,
+    fontes: [
+      {
+        id: "acervo",
+        nome: "Teste",
+        coletar: async () => anuncios(),
+        coletarDetalhado: async () => ({
+          anuncios: anuncios(),
+          cobertura: {
+            estado: parcial ? "parcial" : "percorrida",
+            paginas: 1,
+            descobertos: 2,
+            lidos: parcial ? 1 : 2,
+            semDados: 0,
+            falhas: 0,
+            limite: 2,
+          },
+        }),
+      },
+    ],
+  });
+  await r.coletar(T, E);
+  dia = new Date("2026-10-22T14:00:00Z");
+  parcial = true;
+  await r.coletar(T, E);
+  const referencias = await r.referencias(T, E);
+  expect(referencias.anuncios).toHaveLength(2);
+  expect(referencias.ativos).toHaveLength(2);
+  expect(referencias.naoReobservados).toBe(1);
+});
+
+it("saúde usa uma leitura de estados para muitas fontes e não dispara coleta ou fanout de transações", async () => {
+  const coletar = vi.fn(),
+    individual = vi.fn().mockRejectedValue(Error("leitura individual não esperada"));
+  const fontes = Array.from({ length: 40 }, (_, i) => ({ id: `fonte_${i}`, nome: `Fonte ${i}`, coletar }));
+  const estados = new Map(fontes.slice(0, -1).map((f, i) => [f.id, i % 2 === 0]));
+  const lote = vi.fn().mockResolvedValue(estados);
+  const radar = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes,
+    habilitado: individual,
+    habilitados: lote,
+  });
+  const saude = await radar.saude(T, E);
+  expect(lote).toHaveBeenCalledExactlyOnceWith(T, E);
+  expect(individual).not.toHaveBeenCalled();
+  expect(coletar).not.toHaveBeenCalled();
+  expect(saude.fontes.find((f) => f.id === "fonte_0")?.habilitado).toBe(true);
+  expect(saude.fontes.find((f) => f.id === "fonte_1")?.habilitado).toBe(false);
+  expect(saude.fontes.find((f) => f.id === "fonte_39")?.habilitado).toBe(false);
+  expect(saude.fontes.find((f) => f.id === "facebook")?.habilitado).toBe(true);
+});
+
+it("ativos preservam anúncios, histórico e catálogo sem executar análise de preços", async () => {
+  const repo = new RegistrosMemoria(),
+    radar = new RadarMercado({ repositorio: repo, fontes: [], agora });
+  await radar.importar(T, E, "parceiro", [item("ativo", 200000, "parceiro")], "equipe");
+  const esperado = await radar.consultar(T, E);
+  const analise = vi.spyOn(radar, "consultar").mockRejectedValue(Error("Análise não deve rodar na leitura de ativos"));
+  const ativos = await radar.ativos(T, E);
+  expect(analise).not.toHaveBeenCalled();
+  expect(ativos.anuncios).toEqual(esperado.analises.map((a) => a.anuncio));
+  expect(ativos.fontes).toEqual(esperado.fontes);
+  expect(ativos.anuncios[0]).toMatchObject({
+    primeiraVezEm: agora().toISOString(),
+    historico: [{ em: agora().toISOString(), preco: 200000 }],
+  });
+  expect((await radar.ativos(T, "00000000-0000-4000-8000-000000000099")).anuncios).toEqual([]);
 });

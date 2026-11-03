@@ -215,12 +215,26 @@ test("marketplaces: diagnóstico não salva monitoramento e outras redes mostram
   await expect(diagnostico.getByRole("status")).toContainText("Não informado");
   await expect(diagnostico).toContainText("Este teste não habilita a rotina automática.");
   await page.route("**/painel/mercadolivre/testar", async (rota) =>
-    rota.fulfill({ status: 409, json: { motivo: "acesso", erro: "texto remoto não exibido" } }),
+    rota.fulfill({ status: 409, json: { motivo: "acesso", etapa: "frete", erro: "texto remoto não exibido" } }),
   );
   await f.getByRole("button", { name: "Testar leitura e frete" }).click();
-  await expect(diagnostico.getByRole("alert")).toContainText("recusou o acesso da aplicação");
+  await expect(diagnostico.getByRole("alert")).toContainText("recusou esta consulta");
+  await expect(diagnostico.getByRole("alert")).toContainText("Etapa: estimativa de frete");
   await expect(diagnostico).not.toContainText("texto remoto não exibido");
   await expect(diagnostico.getByRole("status")).toHaveCount(0);
+  await page.route("**/painel/mercadolivre/diagnostico", async (rota) =>
+    rota.fulfill({
+      json: {
+        conta: { http: 200, ativa: true },
+        aplicacao: { http: 403, ativa: null, modoTeste: null, certificada: null, escopos: [] },
+      },
+    }),
+  );
+  const acesso = page.getByRole("region", { name: "Diagnóstico de acesso Mercado Livre" });
+  await acesso.getByRole("checkbox").check();
+  await acesso.getByRole("button", { name: "Verificar acesso da aplicação" }).click();
+  await expect(acesso.getByRole("status")).toContainText("Conta: consulta HTTP 200");
+  await expect(acesso.getByRole("status")).toContainText("Aplicação: consulta HTTP 403");
 
   await page.getByText("Conectar outras redes: requisitos e acesso oficial", { exact: true }).click();
   await expect(page.getByRole("link", { name: "Magalu Empresas", exact: true })).toHaveAttribute(

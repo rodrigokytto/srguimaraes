@@ -1,0 +1,475 @@
+import { ArrayBufferTarget, Muxer } from "mp4-muxer";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { arquivoEstudio, estudio, type Projeto } from "../lib/estudio";
+import { selecionarCamerasVisuais } from "../lib/estudio-padrao";
+
+type CameraOrigem = {
+  name: string;
+  eye: [number, number, number];
+  target: [number, number, number];
+  up: [number, number, number];
+  fov: number;
+  parallel: boolean;
+};
+type Motor = {
+  modeloId: string;
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  controls: OrbitControls;
+  cameras: CameraOrigem[];
+  aplicar: (idx: number) => void;
+  desenhar: () => void;
+  componentes: number;
+  materiais: number;
+};
+export type ControlesModelo3D = {
+  pronto: (id?: string) => boolean;
+  criarSequencia: () => Promise<Projeto | undefined>;
+  criarPerspectivas: () => Promise<Projeto | undefined>;
+};
+const EstudioModelo3D = forwardRef<
+  ControlesModelo3D,
+  { projeto: Projeto; atualizar: (p: Projeto) => void; bloquear: (v: boolean) => void }
+>(function EstudioModelo3D(
+  {
+    projeto,
+    atualizar,
+    bloquear,
+  }: {
+    projeto: Projeto;
+    atualizar: (p: Projeto) => void;
+    bloquear: (v: boolean) => void;
+  },
+  ref,
+) {
+  const modelos = projeto.ativos.filter((a) => a.tipo === "modelo");
+  const [modeloId, setModeloId] = useState(modelos.at(-1)?.id ?? ""),
+    [erro, setErro] = useState(""),
+    [estado, setEstado] = useState(""),
+    [cameraIdx, setCameraIdx] = useState(0),
+    [resumo, setResumo] = useState(""),
+    [camerasSequencia, setCamerasSequencia] = useState<number[]>([]);
+  const ultimoModelo = modelos.at(-1)?.id;
+  useEffect(() => {
+    if (ultimoModelo) setModeloId(ultimoModelo);
+  }, [ultimoModelo]);
+  const local = useRef<HTMLDivElement>(null),
+    motor = useRef<Motor | null>(null),
+    vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
+      vivo.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!modeloId || !local.current) return;
+    let encerrado = false;
+    const disposicoes: (() => void)[] = [];
+    setEstado("Abrindo geometria e materiais do modelo…");
+    setErro("");
+    async function abrir() {
+      const blob = await arquivoEstudio(projeto.id, `arquivos/${modeloId}`);
+      const gltf = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), "");
+      if (encerrado || !local.current) return;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#e9eef0");
+      scene.add(gltf.scene);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xa2a4a0, 2.5));
+      const luz = new THREE.DirectionalLight(0xfff2dc, 3);
+      luz.position.set(40, 70, 30);
+      scene.add(luz);
+      luz.castShadow = true;
+      luz.shadow.mapSize.set(2048, 2048);
+      luz.shadow.camera.left = -65;
+      luz.shadow.camera.right = 65;
+      luz.shadow.camera.top = 65;
+      luz.shadow.camera.bottom = -65;
+      luz.shadow.camera.far = 250;
+      luz.shadow.bias = -0.0001;
+      gltf.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.01, 10000);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(960, 540);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.setPixelRatio(1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.9;
+      // Reflexos procedurais, sem baixar HDR ou mudar os materiais do arquivo.
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const ambiente = new RoomEnvironment();
+      const reflexos = pmrem.fromScene(ambiente, 0.04);
+      scene.environment = reflexos.texture;
+      scene.environmentIntensity = 0.55;
+      ambiente.dispose();
+      pmrem.dispose();
+      disposicoes.push(() => reflexos.dispose());
+      local.current.replaceChildren(renderer.domElement);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = false;
+      const box = new THREE.Box3().setFromObject(gltf.scene),
+        centro = box.getCenter(new THREE.Vector3()),
+        tamanho = box.getSize(new THREE.Vector3()),
+        diagonal = tamanho.length();
+      const origem = gltf.scene.userData.origemSketchup as
+        | { cameras?: CameraOrigem[]; componentes?: number; materiais?: number }
+        | undefined;
+      const cameras = (origem?.cameras ?? []).filter(
+        (c) => c.eye?.length === 3 && c.target?.length === 3 && [...c.eye, ...c.target, ...c.up].every(Number.isFinite),
+      );
+      const ponto = (v: [number, number, number]) => new THREE.Vector3(v[0] * 0.0254, v[2] * 0.0254, -v[1] * 0.0254);
+      function aplicar(idx: number) {
+        const fonte = cameras[idx];
+        if (fonte) {
+          camera.position.copy(ponto(fonte.eye));
+          camera.up.set(fonte.up[0], fonte.up[2], -fonte.up[1]);
+          controls.target.copy(ponto(fonte.target));
+          camera.fov = Math.max(15, Math.min(100, fonte.fov));
+        } else {
+          camera.up.set(0, 1, 0);
+          camera.position.copy(centro).add(new THREE.Vector3(diagonal * 0.6, diagonal * 0.35, diagonal * 0.6));
+          controls.target.copy(centro);
+          camera.fov = 45;
+        }
+        camera.lookAt(controls.target);
+        camera.updateProjectionMatrix();
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      const desenhar = () => renderer.render(scene, camera);
+      controls.addEventListener("change", desenhar);
+      aplicar(cameras.length ? 0 : -1);
+      motor.current = {
+        modeloId,
+        renderer,
+        scene,
+        camera,
+        controls,
+        cameras,
+        aplicar,
+        desenhar,
+        componentes: origem?.componentes ?? 0,
+        materiais: origem?.materiais ?? 0,
+      };
+      setResumo(
+        `${origem?.componentes ?? gltf.scene.children.length} componentes · ${origem?.materiais ?? 0} materiais · ${cameras.length} câmeras do arquivo`,
+      );
+      setCameraIdx(0);
+      setCamerasSequencia(selecionarCamerasVisuais(cameras));
+      setEstado("");
+      disposicoes.push(() => {
+        controls.dispose();
+        renderer.dispose();
+        gltf.scene.traverse((o) => {
+          if (o instanceof THREE.Mesh) {
+            o.geometry.dispose();
+            for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+              for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+              m.dispose();
+            }
+          }
+        });
+        renderer.domElement.remove();
+      });
+    }
+    abrir().catch((e) => {
+      if (!encerrado) {
+        setErro(e instanceof Error ? e.message : "Não foi possível abrir o modelo.");
+        setEstado("");
+      }
+    });
+    return () => {
+      encerrado = true;
+      motor.current = null;
+      for (const d of disposicoes) d();
+    };
+  }, [modeloId, projeto.id]);
+  async function importar(arquivo: File) {
+    const p = await estudio<Projeto>(`/projetos/${projeto.id}/arquivos`, "POST", undefined, { arquivo });
+    atualizar(p);
+    return p;
+  }
+  async function capturar() {
+    const m = motor.current;
+    if (!m) return;
+    bloquear(true);
+    setEstado("Salvando vista do modelo…");
+    setErro("");
+    try {
+      m.renderer.setSize(1920, 1080, false);
+      m.camera.aspect = 16 / 9;
+      m.camera.updateProjectionMatrix();
+      m.desenhar();
+      const b = await new Promise<Blob>((ok, falha) =>
+        m.renderer.domElement.toBlob((b) => (b ? ok(b) : falha(Error("Falha ao capturar vista."))), "image/png"),
+      );
+      await importar(
+        new File([b], `Vista 3D · ${m.cameras[cameraIdx]?.name ?? "câmera livre"}.png`, { type: "image/png" }),
+      );
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao capturar.");
+    } finally {
+      m.renderer.setSize(960, 540, false);
+      m.desenhar();
+      setEstado("");
+      bloquear(false);
+    }
+  }
+  async function perspectivas() {
+    const m = motor.current;
+    if (!m) return;
+    bloquear(true);
+    m.controls.enabled = false;
+    let atual = projeto;
+    const ids: string[] = [];
+    try {
+      const escolhidas = camerasSequencia.length ? camerasSequencia.slice(0, 3) : [-1];
+      for (const [i, idx] of escolhidas.entries()) {
+        setEstado(`Salvando perspectiva ${i + 1}/${escolhidas.length} para a GPU…`);
+        m.aplicar(idx);
+        const [w, h] =
+          projeto.formato === "vertical" ? [1152, 2048] : projeto.formato === "quadrado" ? [1536, 1536] : [2048, 1152];
+        m.renderer.setSize(w!, h!, false);
+        m.camera.aspect = w! / h!;
+        m.camera.updateProjectionMatrix();
+        m.desenhar();
+        const blob = await new Promise<Blob>((ok, erro) =>
+          m.renderer.domElement.toBlob((b) => (b ? ok(b) : erro(Error("Falha ao capturar perspectiva."))), "image/png"),
+        );
+        const antes = new Set(atual.ativos.map((a) => a.id));
+        atual = await importar(
+          new File([blob], `Perspectiva do modelo · ${m.cameras[idx]?.name ?? "vista geral"}.png`, {
+            type: "image/png",
+          }),
+        );
+        ids.push(...atual.ativos.filter((a) => !antes.has(a.id) && a.tipo === "imagem").map((a) => a.id));
+      }
+      const salvo = await estudio<Projeto>(`/projetos/${projeto.id}`, "PUT", {
+        ...atual,
+        edicao: projeto.edicao,
+        cenas: atual.cenas.filter((c) => ids.includes(c.ativoId)),
+      });
+      atualizar(salvo);
+      return salvo;
+    } finally {
+      m.renderer.setSize(960, 540, false);
+      m.camera.aspect = 16 / 9;
+      m.aplicar(cameraIdx);
+      m.controls.enabled = true;
+      setEstado("");
+      bloquear(false);
+    }
+  }
+  async function clipe(m: Motor, indice: number, segundos: number, progresso: (pct: number) => void) {
+    const { VideoEncoder, VideoFrame } = window;
+    if (!VideoEncoder)
+      throw Error(
+        "Este dispositivo não oferece codificação de vídeo. Capture vistas ou utilize Chrome/Edge compatível.",
+      );
+    const cfg: VideoEncoderConfig = {
+      codec: "avc1.640033",
+      width: projeto.formato === "vertical" ? 1080 : projeto.formato === "quadrado" ? 1080 : 1920,
+      height: projeto.formato === "vertical" ? 1920 : 1080,
+      bitrate: Math.min(9000000, Math.floor((38 * 1024 * 1024 * 8) / segundos)),
+      framerate: 30,
+      avc: { format: "avc" },
+    };
+    if (!(await VideoEncoder.isConfigSupported(cfg)).supported) throw Error("Codificação H.264 Full HD indisponível.");
+    const alvo = new ArrayBufferTarget(),
+      mux = new Muxer({
+        target: alvo,
+        video: { codec: "avc", width: cfg.width, height: cfg.height, frameRate: 30 },
+        fastStart: "in-memory",
+        firstTimestampBehavior: "offset",
+      });
+    let erro: Error | undefined;
+    const encoder = new VideoEncoder({
+      output: (c, meta) => {
+        try {
+          mux.addVideoChunk(c, meta);
+        } catch (e) {
+          erro = e as Error;
+        }
+      },
+      error: (e) => {
+        erro = e;
+      },
+    });
+    try {
+      encoder.configure(cfg);
+      m.aplicar(indice);
+      const fov = m.camera.fov;
+      m.renderer.setSize(cfg.width, cfg.height, false);
+      m.camera.aspect = cfg.width / cfg.height;
+      const frames = Math.round(segundos * 30);
+      for (let i = 0; i < frames; i++) {
+        if (!vivo.current) throw Error("Composição interrompida.");
+        if (erro) throw erro;
+        const q = i / frames;
+        m.camera.fov = fov - 1.5 * q * q * (3 - 2 * q);
+        m.camera.updateProjectionMatrix();
+        m.desenhar();
+        const frame = new VideoFrame(m.renderer.domElement, {
+          timestamp: Math.round((i / 30) * 1000000),
+          duration: Math.round(1000000 / 30),
+        });
+        encoder.encode(frame, { keyFrame: i % 60 === 0 });
+        frame.close();
+        while (encoder.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 0));
+        if (i % 8 === 0) {
+          progresso(Math.round((i / frames) * 100));
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+      await encoder.flush();
+      if (erro) throw erro;
+      mux.finalize();
+      return new File([alvo.buffer], `Modelo 3D · ${m.cameras[indice]?.name ?? "vista geral"}.mp4`, {
+        type: "video/mp4",
+      });
+    } finally {
+      encoder.close();
+      m.renderer.setSize(960, 540, false);
+      m.camera.aspect = 16 / 9;
+      m.aplicar(indice);
+    }
+  }
+  async function sequencia() {
+    const m = motor.current;
+    if (!m) return;
+    setErro("");
+    bloquear(true);
+    m.controls.enabled = false;
+    try {
+      const escolhidas = camerasSequencia.length ? camerasSequencia.slice(0, 3) : [-1],
+        quantidade = escolhidas.length,
+        ids: string[] = [];
+      let atual = projeto;
+      for (let i = 0; i < quantidade; i++) {
+        const arquivo = await clipe(m, escolhidas[i]!, (projeto.duracao - 4) / quantidade, (pct) =>
+          setEstado(`Criando clipe 3D ${i + 1}/${quantidade} · ${pct}%`),
+        );
+        const antes = new Set(atual.ativos.map((a) => a.id));
+        atual = await importar(arquivo);
+        ids.push(...atual.ativos.filter((a) => !antes.has(a.id) && a.tipo === "video").map((a) => a.id));
+      }
+      const cenas = atual.cenas
+        .filter((c) => ids.includes(c.ativoId))
+        .map((c, i) => ({
+          ...c,
+          legenda:
+            ["Conheça o projeto.", "Explore os espaços do modelo.", "Cada detalhe, uma nova perspectiva."][i] ??
+            "Conheça o projeto.",
+          movimento: "fixo" as const,
+          enquadramento: "inteiro" as const,
+        }));
+      const salvo = await estudio<Projeto>(`/projetos/${projeto.id}`, "PUT", {
+        ...atual,
+        duracao: projeto.duracao,
+        cenas,
+        ilustrativo: true,
+        narracao: "Conheça este projeto e explore os espaços do modelo. Fale com a nossa equipe para saber mais.",
+      });
+      atualizar(salvo);
+      setEstado("Sequência do documento pronta. Revise e clique em Exportar filme para aplicar marca e áudio.");
+      return salvo;
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao criar clipes do modelo.");
+      setEstado("");
+    } finally {
+      m.controls.enabled = true;
+      bloquear(false);
+    }
+  }
+  useImperativeHandle(ref, () => ({
+    pronto: (id?: string) => !!motor.current && motor.current.modeloId === (id ?? modeloId),
+    criarSequencia: sequencia,
+    criarPerspectivas: perspectivas,
+  }));
+  const trabalhando = estado.startsWith("Criando") || estado.startsWith("Salvando") || estado.startsWith("Abrindo");
+  return (
+    <section className="ev-card">
+      <h2>Modelo 3D do seu documento</h2>
+      <p className="ev-muted">
+        Use a geometria, os materiais e as câmeras do documento para criar cenas sem consumir créditos de IA.
+      </p>
+      <label>
+        Modelo convertido
+        <select disabled={trabalhando} value={modeloId} onChange={(e) => setModeloId(e.target.value)}>
+          {modelos.map((m) => (
+            <option value={m.id} key={m.id}>
+              {m.nome}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div ref={local} className="ev-modelo-canvas" role="img" aria-label="Visualização tridimensional do projeto" />
+      <p>{resumo}</p>
+      <label>
+        Câmera do documento
+        <select
+          disabled={trabalhando}
+          value={cameraIdx}
+          onChange={(e) => {
+            const i = Number(e.target.value);
+            setCameraIdx(i);
+            motor.current?.aplicar(i);
+          }}
+        >
+          <option value={-1}>Vista geral</option>
+          {motor.current?.cameras.map((c, i) => (
+            <option key={`${c.name}-${c.eye.join(",")}`} value={i}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="ev-fields">
+        {motor.current?.cameras.map((c, i) => (
+          <label className="ev-check" key={`${c.name}-${c.eye.join(",")}`}>
+            <input
+              type="checkbox"
+              disabled={trabalhando || (!camerasSequencia.includes(i) && camerasSequencia.length >= 3)}
+              checked={camerasSequencia.includes(i)}
+              onChange={(e) => setCamerasSequencia((v) => (e.target.checked ? [...v, i] : v.filter((n) => n !== i)))}
+            />
+            Incluir {c.name} na sequência
+          </label>
+        ))}
+      </div>
+      <p className="ev-muted">
+        Arraste para girar; use a roda para aproximar. Materiais e câmeras devem ser conferidos antes da publicação. A
+        sequência usa até três câmeras salvas do arquivo.
+      </p>
+      {erro && (
+        <p className="ev-alert ev-error" role="alert">
+          {erro}
+        </p>
+      )}
+      {estado && <p role="status">{estado}</p>}
+      <button type="button" disabled={trabalhando || !motor.current} onClick={capturar}>
+        Salvar vista como cena
+      </button>
+      <button type="button" disabled={trabalhando || !motor.current} onClick={sequencia}>
+        Criar sequência de {projeto.duracao}s só do modelo
+      </button>
+      <p className="ev-muted">
+        Criar sequência substitui as cenas do roteiro atual; as referências importadas continuam disponíveis. Depois,
+        exporte o filme para acrescentar trilha, legendas e encerramento.
+      </p>
+    </section>
+  );
+});
+export default EstudioModelo3D;

@@ -9,10 +9,21 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { carregarExemplo } from "./exemplo.ts";
+import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
 import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
+import {
+  entradaCustoProjeto,
+  entradaDocumentoProjeto,
+  entradaProjetoPrivado,
+  entradaVinculoTerreno,
+  ProjetosPrivados,
+  type TerrenoProjeto,
+  visaoProjeto,
+} from "./projetos-privados.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
 import {
@@ -46,6 +57,7 @@ import {
   uf,
   unidadeEntrada,
 } from "./tipos.ts";
+import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
@@ -123,6 +135,7 @@ export interface ConfigConstrutora {
   exemplo?: boolean;
   /** Serviço declarado do radar, resolvido na composição da API; nenhuma leitura de outro schema. */
   mercado?: (ctx: ContextoPlataforma & { tenantId: string }, site: string) => Promise<MercadoConstrutora | null>;
+  terrenos?: (ctx: ContextoPlataforma & { tenantId: string }, site: string) => Promise<TerrenoProjeto[]>;
   agora?: () => Date;
 }
 
@@ -130,6 +143,8 @@ export interface ConfigConstrutora {
 export const LIMITE_LOTE_SINAPI = 800_000;
 
 export function criarModuloConstrutora(config: ConfigConstrutora) {
+  const privados = new ProjetosPrivados(config.repositorio, config.agora);
+  const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const carregando = new Map<string, Promise<void>>();
@@ -154,6 +169,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     .max(10)
     .refine((c) => new Set(c).size === c.length, "Códigos repetidos.");
   const lojasMonitoradas = criarMonitoramentosLojas(config.repositorio, empresa, config.agora);
+  const caderno = criarCadernoCotacoes(config.repositorio, empresa, config.agora);
+  const habilitacaoCompras = criarHabilitacaoCompras(config.repositorio, empresa, config.agora);
   const fontesSuprimentos = {
     async codigos(tenant: string) {
       const e = await empresa(tenant);
@@ -276,6 +293,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     .object({
       site: z.string().min(2).max(120),
       cidade: z.string().trim().min(2).max(80).optional(),
+      periodo: z.enum(["historico", "60_meses"]).optional(),
     })
     .strict();
   async function inteligencia(
@@ -283,7 +301,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     input: z.infer<typeof entradaInteligencia>,
   ) {
     const e = await empresa(ctx.tenantId);
-    const [obras, fonte] = await Promise.all([
+    const [obras, fonte, operacao, projetosPrivados, terrenos] = await Promise.all([
       servico.listarObras(ctx.tenantId, e.id),
       config.mercado
         ? config.mercado(ctx, input.site).then(
@@ -291,20 +309,105 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             () => ({ mercado: null, falhou: true }),
           )
         : Promise.resolve({ mercado: null, falhou: false }),
+      podeCustos(ctx) ? servico.operacaoInteligencia(ctx.tenantId, e.id) : Promise.resolve([]),
+      privados.listar(ctx.tenantId, e.id, podeCustos(ctx)),
+      config.terrenos
+        ? config.terrenos(ctx, input.site).then(
+            (itens) => ({ itens, estado: "disponivel" as const }),
+            () => ({ itens: [] as TerrenoProjeto[], estado: "indisponivel" as const }),
+          )
+        : Promise.resolve({ itens: [] as TerrenoProjeto[], estado: "nao_configurado" as const }),
     ]);
     return {
       ...construirInteligencia({
         obras,
+        projetosPrivados,
+        terrenos: terrenos.itens,
+        operacao,
         mercado: fonte.mercado,
         falhaMercado: fonte.falhou,
         cidade: input.cidade,
+        periodo: input.periodo,
         agora: config.agora?.() ?? new Date(),
       }),
+      terrenosEstado: terrenos.estado,
       empresa: e,
       exemplo,
     };
   }
   const r = router({
+    projetosPrivados: router({
+      historicoTerreno: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ projetoId: z.uuid() }).strict())
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => privados.historicoTerreno(ctx.tenantId, e.id, input.projetoId));
+        }),
+      vincularTerreno: procedimentoComPermissao("construtora.planejar")
+        .input(
+          entradaVinculoTerreno.extend({ site: z.string().min(2).max(120), terrenoId: z.uuid().nullable() }).strict(),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId),
+            { site, terrenoId, ...dados } = input;
+          let terreno: TerrenoProjeto | null = null;
+          if (terrenoId) {
+            if (!config.terrenos)
+              throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Projeção de terrenos não configurada." });
+            terreno = (await config.terrenos(ctx, site)).find((t) => t.id === terrenoId) ?? null;
+            if (!terreno)
+              throw new TRPCError({
+                code: "NOT_FOUND",
+                message: "Terreno fora da projeção autorizada atual. Atualize o acervo.",
+              });
+          }
+          return visaoProjeto(
+            await regra(() => privados.vincularTerreno(ctx.tenantId, e.id, autor(ctx), dados, terreno)),
+            podeCustos(ctx),
+          );
+        }),
+
+      listar: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) =>
+        privados.listar(ctx.tenantId, (await empresa(ctx.tenantId)).id, podeCustos(ctx)),
+      ),
+      salvar: procedimentoComPermissao("construtora.planejar")
+        .input(entradaProjetoPrivado)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return visaoProjeto(
+            await regra(() => privados.salvar(ctx.tenantId, e.id, autor(ctx), input)),
+            podeCustos(ctx),
+          );
+        }),
+      documento: procedimentoComPermissao("construtora.planejar")
+        .input(z.object({ projetoId: z.string().uuid(), documento: entradaDocumentoProjeto }).strict())
+        .mutation(async ({ ctx, input }) => {
+          if (["orcamento", "contrato", "comprovante"].includes(input.documento.tipo) && !podeCustos(ctx))
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "É necessária a permissão construtora.orcar para documentos financeiros.",
+            });
+          const e = await empresa(ctx.tenantId);
+          return visaoProjeto(
+            await regra(() => privados.documento(ctx.tenantId, e.id, autor(ctx), input.projetoId, input.documento)),
+            podeCustos(ctx),
+          );
+        }),
+      custo: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ projetoId: z.string().uuid(), custo: entradaCustoProjeto }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return visaoProjeto(
+            await regra(() => privados.custo(ctx.tenantId, e.id, autor(ctx), input.projetoId, input.custo)),
+            true,
+          );
+        }),
+      importarReferencias: procedimentoComPermissao("construtora.planejar")
+        .input(z.object({ confirmado: z.literal(true) }).strict())
+        .mutation(async ({ ctx }) =>
+          privados.importarReferencias(ctx.tenantId, (await empresa(ctx.tenantId)).id, autor(ctx)),
+        ),
+    }),
     inteligencia: procedimentoComPermissao("construtora.ler")
       .input(entradaInteligencia)
       .query(({ ctx, input }) => inteligencia(ctx, input)),
@@ -551,6 +654,45 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         return regra(() => servico.indicadores(ctx.tenantId, e.id, input.obraId, input.dataStatus));
       }),
     compras: router({
+      historicoCaderno: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.uuid() }).strict())
+        .query(({ ctx, input }) => regra(() => caderno.historico(ctx.tenantId, input.id))),
+      complementarProposta: procedimentoComPermissao("construtora.orcar")
+        .input(complementoCotacao)
+        .mutation(({ ctx, input }) => regra(() => caderno.complementar(ctx.tenantId, input, autor(ctx)))),
+      habilitacoes: procedimentoComPermissao("construtora.orcar").query(({ ctx }) =>
+        regra(() => habilitacaoCompras.listar(ctx.tenantId)),
+      ),
+      registrarHabilitacao: procedimentoComPermissao("construtora.orcar")
+        .input(entradaHabilitacaoCompras)
+        .mutation(({ ctx, input }) => {
+          exigir(ctx, "automacao.administrar");
+          return regra(() => habilitacaoCompras.salvar(ctx.tenantId, input, autor(ctx)));
+        }),
+      cadernos: procedimentoComPermissao("construtora.orcar").query(({ ctx }) =>
+        regra(() => caderno.listar(ctx.tenantId)),
+      ),
+      caderno: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.uuid() }).strict())
+        .query(({ ctx, input }) => regra(() => caderno.obter(ctx.tenantId, input.id))),
+      importarPropostas: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z
+            .object({ conteudo: z.string().max(150000), formato: z.enum(["json", "csv"]), confirmado: z.literal(true) })
+            .strict(),
+        )
+        .mutation(({ ctx, input }) =>
+          regra(() => caderno.importar(ctx.tenantId, input.conteudo, input.formato, autor(ctx))),
+        ),
+      revisarProposta: procedimentoComPermissao("construtora.orcar")
+        .input(revisaoCotacao)
+        .mutation(({ ctx, input }) => regra(() => caderno.revisar(ctx.tenantId, input, autor(ctx)))),
+      arquivarCaderno: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.uuid(), versao: z.number().int().positive(), confirmado: z.literal(true) }).strict())
+        .mutation(({ ctx, input }) => regra(() => caderno.arquivar(ctx.tenantId, input.id, input.versao, autor(ctx)))),
+      compararCaderno: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.uuid() }).strict())
+        .mutation(({ ctx, input }) => regra(() => caderno.comparar(ctx.tenantId, input.id))),
       inteligencia: procedimentoComPermissao("construtora.orcar").query(async ({ ctx }) => ({
         ...inteligenciaCompras(await fontesSuprimentos.consultar(ctx.tenantId, false), config.agora?.()),
         iaDisponivel: !!config.analisarCompras,
@@ -651,6 +793,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           return regra(() => servico.cancelarCompra(ctx.tenantId, e.id, input.id, input.motivo));
         }),
     }),
+    viabilidade: router({
+      simular: procedimentoComPermissao("construtora.orcar")
+        .input(entradaViabilidade)
+        .mutation(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return simularViabilidade(input);
+        }),
+    }),
     vendas: router({
       unidades: procedimentoComPermissao("construtora.ler")
         .input(filtroObra)
@@ -686,6 +836,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return regra(() => servico.simular(ctx.tenantId, e.id, input.unidadeId, input.condicoes));
         }),
+      expirarReservas: procedimentoComPermissao("construtora.vender").mutation(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return regra(() => servico.expirarReservas(ctx.tenantId, e.id, autor(ctx)));
+      }),
       propostas: procedimentoComPermissao("construtora.vender")
         .input(filtroObra)
         .query(async ({ ctx, input }) => {
@@ -836,6 +990,49 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
 
   const comercial = {
     empresa,
+    async diagnosticoNegocios(ctx: ContextoPlataforma & { tenantId: string }, site: string) {
+      exigir(ctx, "construtora.ler");
+      const e = await empresa(ctx.tenantId);
+      const [obras, unidades, propostas, diagnostico] = await Promise.all([
+        servico.listarObras(ctx.tenantId, e.id),
+        servico.unidades(ctx.tenantId, e.id),
+        servico.propostas(ctx.tenantId, e.id),
+        inteligencia(ctx, { site }),
+      ]);
+      return {
+        empresa: e,
+        exemplo,
+        observadoEm: (config.agora?.() ?? new Date()).toISOString(),
+        obras: obras.map((o) => ({
+          id: o.id,
+          codigo: o.codigo,
+          tipo: o.tipo,
+          status: o.status,
+          cidade: o.endereco.cidade,
+          clientePessoaId: o.clientePessoaId,
+        })),
+        unidades: unidades.map((u) => ({
+          id: u.id,
+          obraId: u.obraId,
+          status: u.status,
+          precoTabelaCentavos: u.precoTabelaCentavos,
+          atualizadaEm: u.atualizadaEm,
+        })),
+        propostas: propostas.map((p) => ({
+          id: p.id,
+          obraId: p.obraId,
+          unidadeId: p.unidadeId,
+          status: p.status,
+          pessoaId: p.pessoaId,
+          valorCentavos: p.condicoes.valorCentavos,
+          criadaEm: p.criadaEm,
+          decididaEm: p.decididaEm,
+        })),
+        operacao: diagnostico.operacao,
+        sinais: diagnostico.sinais,
+        projetosPrivados: diagnostico.projetosPrivados,
+      };
+    },
     async ofertas(tenant: string) {
       const e = await empresa(tenant);
       const [obras, unidades] = await Promise.all([servico.listarObras(tenant, e.id), servico.unidades(tenant, e.id)]);

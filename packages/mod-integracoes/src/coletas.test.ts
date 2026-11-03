@@ -159,3 +159,66 @@ it("persiste Retry-After por empresa e fonte inclusive ao mudar o dia", async ()
   await c.executarAdicionais(T, E);
   expect(executar).toHaveBeenCalledTimes(2);
 });
+
+it("leitura do catálogo usa uma transação e conserva decisões e isolamento por empresa", async () => {
+  const repo = new RegistrosMemoria();
+  const controle = new ControleColetas(repo, [
+    { id: "a", nome: "A", grupo: "mercado" },
+    { id: "b", nome: "B", grupo: "publica", habilitadoPorPadrao: false },
+    { id: "pendente", nome: "Pendente", grupo: "publica", disponivel: false },
+  ]);
+  await controle.alterar(T, E, "a", false, "equipe", true);
+  await controle.alterar(T, E, "b", true, "equipe", true);
+  const transacoes = vi.spyOn(repo, "transacao");
+  expect(await controle.habilitados(T, E)).toEqual(
+    new Map([
+      ["a", false],
+      ["b", true],
+      ["pendente", false],
+    ]),
+  );
+  expect(transacoes).toHaveBeenCalledTimes(1);
+  expect(await controle.habilitados(T, "outra")).toEqual(
+    new Map([
+      ["a", true],
+      ["b", false],
+      ["pendente", false],
+    ]),
+  );
+  expect(await controle.habilitados("00000000-0000-4000-8000-000000000099", E)).toEqual(
+    new Map([
+      ["a", true],
+      ["b", false],
+      ["pendente", false],
+    ]),
+  );
+  expect(await controle.historico(T, E)).toHaveLength(2);
+});
+
+it("listar estados da integração não calcula comparáveis nem consulta anúncios", async () => {
+  const { criarModuloIntegracoes } = await import("./index.ts");
+  const { RadarMercado } = await import("@plataforma/mod-leiloes");
+  const analise = vi
+    .spyOn(RadarMercado.prototype, "consultar")
+    .mockRejectedValue(Error("Análise não pertence à leitura de estados"));
+  const referencias = vi
+    .spyOn(RadarMercado.prototype, "referencias")
+    .mockRejectedValue(Error("Anúncios não pertencem à leitura de estados"));
+  try {
+    const m = criarModuloIntegracoes({
+      repositorio: new RegistrosMemoria(),
+      resolverEmpresa: async () => ({ id: E, nome: "Empresa fictícia" }),
+      pendenciasFiscal: () => [],
+      feedValido: async () => true,
+      iaConfigurada: false,
+      fontesMercado: [{ id: "fonte", nome: "Fonte", coletar: vi.fn() }],
+    });
+    const lista = await m.coletas.listar(T, E);
+    expect(lista.find((c) => c.id === "fonte")).toMatchObject({ habilitado: true, ultimaExecucao: null });
+    expect(analise).not.toHaveBeenCalled();
+    expect(referencias).not.toHaveBeenCalled();
+  } finally {
+    analise.mockRestore();
+    referencias.mockRestore();
+  }
+});

@@ -10,7 +10,12 @@
     },
     "test": {
       "dependsOn": ["^typecheck"],
-      "env": ["TESTES_INTEGRACAO"],
+      "env": [
+        "TESTES_INTEGRACAO",
+        "TESTES_IA_POSTGRES_URL",
+        "TESTES_FISCAL_POSTGRES_URL",
+        "TESTES_NEGOCIOS_POSTGRES_URL"
+      ],
       "passThroughEnv": ["DOCKER_HOST", "TESTCONTAINERS_*"]
     },
     "dev": {
@@ -24,6 +29,12 @@
     "E2E_PRD_URL",
     "E2E_PRD_LOCAL_CONFIRMADO",
     "PG_BINDIR",
-    "POSTGRES_TESTE_URL"
+    "POSTGRES_TESTE_URL",
+    "ESTUDIO_GCS",
+    "ESTUDIO_DIR",
+    "HF_API_KEY",
+    "ESTUDIO_SKP_EXEMPLO",
+    "ESTUDIO_VERTEX_VEO",
+    "GOOGLE_CLOUD_PROJECT"
   ]
 }

@@ -9,6 +9,7 @@ import {
   procedimentoPublico,
   router,
 } from "@plataforma/modulo-sdk";
+import { descobrirImoveis, preferenciasDescoberta } from "./descoberta.ts";
 import { reprocessarEventosPedidos } from "./eventos-pedido.ts";
 
 export { reprocessarEventosPedidos } from "./eventos-pedido.ts";
@@ -20,6 +21,7 @@ import { entradaSimulacao, simularFinanciamento } from "./financiamento.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { type IndicadorMercado, indicadoresMercado } from "./mercado.ts";
 import { criarRouterPlataforma } from "./plataforma.ts";
+import { entradaPreAnalise, preAnalisarCompra } from "./pre-analise.ts";
 import { lerTokenProprietario, tokenProprietario } from "./proprietario-token.ts";
 import {
   atendeFiltros,
@@ -59,9 +61,11 @@ export * from "./inteligencia.ts";
 export * from "./linguagem.ts";
 export * from "./locacao.ts";
 export * from "./mercado.ts";
+export { ofertasMercado } from "./ofertas-mercado.ts";
 export * from "./plataforma.ts";
 export * from "./proprietario-token.ts";
 export * from "./regras.ts";
+export * from "./repasse.ts";
 export * from "./repositorio.ts";
 export * from "./repositorio-arquivo.ts";
 export * from "./repositorio-pg.ts";
@@ -82,6 +86,7 @@ export const EVENTOS_IMOBILIARIA = {
 } as const;
 
 export interface OpcoesModuloImobiliaria {
+  historicoVendas?: import("./plataforma.ts").DepsPlataforma["historicoVendas"];
   repositorio: RepositorioImobiliaria;
   referenciasFinanciamento?: () => Promise<{
     modalidade: string;
@@ -111,6 +116,12 @@ export interface OpcoesModuloImobiliaria {
     bloqueado?: boolean;
     moderacao?: { entrada?: { acao: string }; saida?: { acao: string } };
   }>;
+  /** Ordenação de catálogo público: o domínio aceita somente permutação de códigos elegíveis, sem texto livre. */
+  ordenarDescoberta?: (
+    tenantId: string,
+    empresaId: string,
+    prompt: string,
+  ) => Promise<{ texto: string; exigeAprovacao: boolean; bloqueado?: boolean }>;
   validarResponsavel?: (site: SiteImobiliaria, id: string) => Promise<boolean>;
   /** Segredo dos links privados do proprietário (o mesmo do painel serve). Sem ele, os links mudam a cada reinício. */
   segredoProprietario?: string;
@@ -121,6 +132,7 @@ const entradaSite = z.object({ site: z.string().min(2).max(120) });
 const entradaLead = entradaSite.extend({
   tipo: tipoLead,
   qualificacao: entradaSimulacao.optional(),
+  preAnalise: entradaPreAnalise.optional(),
   imovel: z.string().max(160).optional(),
   nome: z.string().trim().min(2).max(100),
   telefone: z.string().min(8).max(30),
@@ -221,7 +233,6 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   const tentativas = new Map<string, number[]>();
   let eventos: BarramentoEventos | null = null;
   /** Última busca registrada por filtros, para não contar duas vezes a mesma busca (texto + lista). */
-  const ultimasBuscas = new Map<string, number>();
   const segredoProprietario = opcoes.segredoProprietario ?? randomUUID();
 
   async function publicar(tipo: string, tenantId: string, dados: Record<string, unknown>) {
@@ -306,6 +317,25 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         });
       }
     }
+    let triagem: ReturnType<typeof preAnalisarCompra> | null = null;
+    if (entrada.preAnalise) {
+      if (
+        entrada.tipo !== "simulacao" ||
+        !imovel ||
+        !imovel.precoVenda ||
+        !imovel.finalidades.includes("venda") ||
+        imovel.status === "reservado"
+      )
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "A pré-análise exige imóvel à venda, disponível para financiamento e pedido de simulação.",
+        });
+      try {
+        triagem = preAnalisarCompra(imovel.precoVenda, entrada.preAnalise, s.financiamento);
+      } catch {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Confira os valores da pré-análise." });
+      }
+    }
     const qualificacao = entrada.qualificacao ? simularFinanciamento(entrada.qualificacao) : null;
     if (qualificacao && entrada.tipo !== "simulacao")
       throw new TRPCError({ code: "BAD_REQUEST", message: "Qualificação financeira exige pedido de simulação." });
@@ -349,7 +379,16 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       origem,
       utm: entrada.utm ?? null,
       responsavelId: manual?.responsavelId ?? null,
-      proximaAcao: manual?.proximaAcao ?? null,
+      proximaAcao:
+        manual?.proximaAcao ??
+        (triagem
+          ? {
+              id: gerarId(),
+              descricao: `Crédito do imóvel: ${triagem.situacao === "enquadramento_preliminar" ? "enquadramento preliminar" : "ajustes necessários"}. Confirmar identidade, ativar acesso individual e solicitar documentação privada. Nenhuma aprovação bancária.`,
+              prazo: new Date(momento.getTime() + 86_400_000),
+              concluidaEm: null,
+            }
+          : null),
       observacoesInternas: null,
       criadoEm: momento,
       atualizadoEm: momento,
@@ -414,7 +453,14 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     if (id && (!existente || existente.empresaId !== s.empresaId)) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel não encontrado." });
     }
-    const base = { ...dados, bairro: formatarBairro(dados.bairro), uf: dados.uf.toUpperCase() };
+    const base = {
+      ...dados,
+      // Clientes anteriores que não conhecem a ficha nova não apagam mídias ou detalhes já cadastrados.
+      videos: dados.videos ?? existente?.videos ?? [],
+      fichaDetalhada: dados.fichaDetalhada ?? existente?.fichaDetalhada,
+      bairro: formatarBairro(dados.bairro),
+      uf: dados.uf.toUpperCase(),
+    };
     const codigo = existente?.codigo ?? gerarCodigo(dados.tipo, await repo.proximoSequencial(s.tenantId, s.empresaId));
     const imovel: Imovel = {
       ...base,
@@ -481,17 +527,82 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         const s = await site(input.site);
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         const r = buscarImoveis(todos, input.filtros);
-        return { ...r, itens: comMercado(r.itens, indicadoresMercado(todos)) };
+        return {
+          ...r,
+          itens: comMercado(r.itens, indicadoresMercado(todos)),
+          consultadoEm: agora().toISOString(),
+          escopo: "acervo_proprio" as const,
+        };
+      }),
+
+    mapaResultados: procedimentoPublico
+      .input(
+        entradaSite.extend({
+          filtros: filtrosBusca.partial().default({}),
+          area: z
+            .object({
+              sul: z.number().min(-90).max(90),
+              norte: z.number().min(-90).max(90),
+              oeste: z.number().min(-180).max(180),
+              leste: z.number().min(-180).max(180),
+            })
+            .refine((a) => a.sul < a.norte && a.oeste < a.leste, "Área de mapa inválida.")
+            .optional(),
+        }),
+      )
+      .query(async ({ input }) => {
+        const s = await site(input.site),
+          todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS),
+          f = { ...input.filtros, pagina: 1, porPagina: 48 };
+        const validos = todos.filter(
+          (i) =>
+            i.latitude !== undefined &&
+            i.longitude !== undefined &&
+            Number.isFinite(i.latitude) &&
+            Number.isFinite(i.longitude) &&
+            Math.abs(i.latitude) <= 90 &&
+            Math.abs(i.longitude) <= 180 &&
+            !(i.latitude === 0 && i.longitude === 0),
+        );
+        const totalRecorte = buscarImoveis(todos, f).total,
+          geolocalizados = buscarImoveis(validos, f).total;
+        const a = input.area,
+          naArea = a
+            ? validos.filter(
+                (i) =>
+                  i.latitude! >= a.sul && i.latitude! <= a.norte && i.longitude! >= a.oeste && i.longitude! <= a.leste,
+              )
+            : validos;
+        const resultado = buscarImoveis(naArea, f, 1000);
+        return {
+          totalRecorte,
+          totalArea: resultado.total,
+          semCoordenadas: totalRecorte - geolocalizados,
+          limitado: resultado.total > resultado.itens.length,
+          itens: resultado.itens.map((i) => ({
+            id: i.id,
+            codigo: i.codigo,
+            slug: i.slug,
+            bairro: i.bairro,
+            latitude: i.latitude!,
+            longitude: i.longitude!,
+            precoVenda: i.precoVenda,
+            precoAluguel: i.precoAluguel,
+          })),
+        };
       }),
 
     /** Busca escrita do jeito da pessoa: devolve os filtros entendidos (o site mostra em chips). */
-    entender: procedimentoPublico.input(entradaSite.extend({ texto: z.string().max(200) })).query(async ({ input }) => {
-      const s = await site(input.site);
-      const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
-      const bairros = [...new Set(todos.map((i) => i.bairro))];
-      const r = interpretarBusca(input.texto, bairros);
-      return { ...r, total: buscarImoveis(todos, { ...r.filtros, porPagina: 1 }).total };
-    }),
+    entender: procedimentoPublico
+      .input(entradaSite.extend({ texto: z.string().max(200), filtrosBase: filtrosBusca.partial().optional() }))
+      .query(async ({ input }) => {
+        const s = await site(input.site);
+        const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
+        const bairros = [...new Set(todos.map((i) => i.bairro))];
+        const r = interpretarBusca(input.texto, bairros);
+        const filtros = { ...input.filtrosBase, ...r.filtros, texto: r.filtros.texto, pagina: undefined };
+        return { ...r, filtros, total: buscarImoveis(todos, { ...filtros, porPagina: 1 }).total };
+      }),
 
     colecoes: procedimentoPublico.input(entradaSite).query(async ({ input }) => {
       const s = await site(input.site);
@@ -543,6 +654,31 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         return comMercado(todos.filter((i) => codigos.has(i.codigo)).map(paraPublico), indicadoresMercado(todos));
       }),
 
+    preAnalisarCompra: procedimentoPublico
+      .input(entradaSite.extend({ imovel: z.string().min(1).max(160), dados: entradaPreAnalise }))
+      .mutation(async ({ input }) => {
+        const s = await site(input.site);
+        const imovel = await repo.obterImovelPorChave(s.tenantId, s.empresaId, input.imovel);
+        if (
+          !imovel ||
+          !STATUS_VISIVEIS.includes(imovel.status) ||
+          imovel.status === "reservado" ||
+          !imovel.finalidades.includes("venda") ||
+          !imovel.precoVenda
+        )
+          throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel indisponível para esta pré-análise." });
+        try {
+          return {
+            ...preAnalisarCompra(imovel.precoVenda, input.dados, s.financiamento),
+            imovelCodigo: imovel.codigo,
+            valorImovel: imovel.precoVenda,
+            financiamentoInformado: imovel.aceitaFinanciamento,
+          };
+        } catch {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Confira renda, entrada e prazo informados." });
+        }
+      }),
+
     simularFinanciamento: procedimentoPublico.input(entradaSimulacao).mutation(({ input }) => {
       try {
         return simularFinanciamento(input);
@@ -579,7 +715,52 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
       )
       .query(async ({ input }) => {
         const s = await site(input.site);
-        return estimarValor(input, await repo.listarImoveis(s.tenantId, s.empresaId));
+        return estimarValor(
+          { ...input, cidade: s.contatos.cidade, uf: s.contatos.uf, agora: agora() },
+          await repo.listarImoveis(s.tenantId, s.empresaId),
+        );
+      }),
+
+    /** Seleção guiada: critérios verificáveis; modelo restrito à ordem de candidatos elegíveis. */
+    descobrir: procedimentoPublico
+      .input(entradaSite.extend({ preferencias: preferenciasDescoberta }))
+      .mutation(async ({ input }) => {
+        const s = await site(input.site);
+        const imoveis = await repo.listarImoveis(s.tenantId, s.empresaId, ["publicado"]);
+        const r = await descobrirImoveis(
+          imoveis,
+          input.preferencias,
+          s,
+          opcoes.ordenarDescoberta
+            ? async (prompt) => {
+                const resposta = await opcoes.ordenarDescoberta!(s.tenantId, s.empresaId, prompt);
+                if (resposta.bloqueado || resposta.exigeAprovacao)
+                  throw Error("Ordenação não liberada pelo roteador de IA.");
+                return resposta.texto;
+              }
+            : undefined,
+        );
+        await repo.registrarBusca({
+          id: gerarId(),
+          tenantId: s.tenantId,
+          empresaId: s.empresaId,
+          texto: "Descoberta guiada",
+          filtros: r.filtros,
+          total: r.total,
+          criadoEm: agora(),
+        });
+        const porCodigo = new Map(
+          imoveis.filter((i) => i.tenantId === s.tenantId && i.empresaId === s.empresaId).map((i) => [i.codigo, i]),
+        );
+        const mercado = indicadoresMercado(imoveis);
+        return {
+          ...r,
+          consultadoEm: agora().toISOString(),
+          cartoes: comMercado(
+            r.selecao.map((i) => paraPublico(porCodigo.get(i.codigo)!)),
+            mercado,
+          ),
+        };
       }),
 
     /** Assistente do site: conversa sobre o acervo e oferece o próximo passo. Não guarda a conversa. */
@@ -660,23 +841,27 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
 
     /** Registra a busca para a tela "Site e portais" (o que procuram × o que temos). Sem dado pessoal. */
     registrarBusca: procedimentoPublico
-      .input(entradaSite.extend({ texto: z.string().max(200).optional(), filtros: filtrosBusca.partial().default({}) }))
+      .input(
+        entradaSite.extend({
+          eventoId: z.string().uuid().optional(),
+          texto: z.string().max(200).optional(),
+          filtros: filtrosBusca.partial().default({}),
+        }),
+      )
       .mutation(async ({ input }) => {
         const s = await site(input.site);
         const { pagina: _p, porPagina: _pp, ordem: _o, ...filtros } = input.filtros;
-        const chave = `${s.chave}:${JSON.stringify(
-          Object.entries(filtros)
-            .filter(([, v]) => v !== undefined)
-            .sort(),
-        )}`;
         const momento = agora();
-        const anterior = ultimasBuscas.get(chave);
-        ultimasBuscas.set(chave, momento.getTime());
-        if (ultimasBuscas.size > 5000) ultimasBuscas.clear();
-        if (anterior && momento.getTime() - anterior < 30_000) return { ok: true };
+        // ID estável por evento, isolado por empresa. Não identifica o visitante.
+        const hash = input.eventoId
+          ? createHash("sha256").update(`${s.tenantId}:${s.empresaId}:${input.eventoId}`).digest("hex")
+          : null;
+        const eventoId = hash
+          ? `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+          : gerarId();
         const todos = await repo.listarImoveis(s.tenantId, s.empresaId, STATUS_VISIVEIS);
         await repo.registrarBusca({
-          id: gerarId(),
+          id: eventoId,
           tenantId: s.tenantId,
           empresaId: s.empresaId,
           texto: input.texto?.trim() || null,
@@ -695,6 +880,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   });
 
   const plataforma = criarRouterPlataforma({
+    historicoVendas: opcoes.historicoVendas,
     repo,
     agora,
     gerarId,
@@ -1160,6 +1346,54 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   ];
 
   const comercial = {
+    async diagnosticoNegocios(tenant: string, empresa: string) {
+      const [pedidos, estoque] = await Promise.all([
+        repo.listarLeads(tenant, empresa, { status: ["novo", "em_atendimento", "visita_agendada", "proposta"] }),
+        repo.listarImoveis(tenant, empresa, ["publicado"]),
+      ]);
+      const imoveis = estoque.slice(0, 1000);
+      return {
+        parcial: pedidos.length > 1000 || estoque.length > 1000,
+        pedidos: pedidos.slice(0, 1000).map((l) => ({
+          id: l.id,
+          protocolo: l.protocolo,
+          tipo: l.tipo,
+          status: l.status,
+          imovelId: l.imovelId,
+          responsavelId: l.responsavelId,
+          atualizadoEm: new Date(l.atualizadoEm).toISOString(),
+          criadoEm: new Date(l.criadoEm).toISOString(),
+          procura: l.encomenda
+            ? {
+                criteriosHash: createHash("sha256").update(JSON.stringify(l.encomenda)).digest("hex"),
+                textoLivre: !!l.encomenda.texto?.trim(),
+                cidade: l.encomenda.cidade,
+                bairros: l.encomenda.bairros,
+                tipos: l.encomenda.tipos,
+                finalidade: l.encomenda.finalidade,
+                precoMin: l.encomenda.precoMin,
+                precoMax: l.encomenda.precoMax,
+                quartosMin: l.encomenda.quartosMin,
+                areaMin: l.encomenda.areaMin,
+              }
+            : null,
+          anuncio: l.anuncio,
+          compativeis: l.encomenda ? imoveis.filter((i) => atendeFiltros(i, l.encomenda!)).map((i) => i.id) : [],
+        })),
+        imoveis: imoveis.map((i) => ({
+          id: i.id,
+          codigo: i.codigo,
+          tipo: i.tipo,
+          cidade: i.cidade,
+          bairro: i.bairro,
+          finalidades: i.finalidades,
+          precoVenda: i.precoVenda,
+          precoAluguel: i.precoAluguel,
+          aceitaPermuta: i.aceitaPermuta,
+          atualizadoEm: new Date(i.atualizadoEm).toISOString(),
+        })),
+      };
+    },
     async acoesExternas(tenant: string, empresa: string, ofertas: OfertaComparavel[]) {
       const leads = await repo.listarLeads(tenant, empresa, {
         tipo: ["encomenda"],
@@ -1244,6 +1478,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     permissoes: [
       "imobiliaria.ler",
       "imobiliaria.imovel.gravar",
+      "imobiliaria.midia.publicar",
       "imobiliaria.imovel.publicar",
       "imobiliaria.lead.ler",
       "imobiliaria.lead.gravar",
@@ -1301,6 +1536,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         `${base}/imoveis?finalidade=venda`,
         `${base}/imoveis?finalidade=aluguel`,
         `${base}/financiamento`,
+        `${base}/descobrir`,
         `${base}/anunciar`,
         `${base}/encomendar`,
         `${base}/a-imobiliaria`,
@@ -1319,6 +1555,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   return {
     modulo,
     router: routerImobiliaria,
+    comercial,
     http,
     repositorio: repo,
     definirValidadorResponsavel: (validar: NonNullable<OpcoesModuloImobiliaria["validarResponsavel"]>) => {

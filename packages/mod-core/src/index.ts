@@ -13,10 +13,17 @@ import {
   type ServicoConsentimentos,
   type ServicoIdentidade,
 } from "./consentimentos.ts";
+import {
+  type FonteEmpresasOperacionais,
+  NOME_FONTE_EMPRESAS_OPERACIONAIS,
+  NOME_SERVICO_EMPRESAS,
+  servicoEmpresas,
+} from "./empresas.ts";
 import { auditoria, consentimentos, empresas } from "./schema.ts";
 
 export * from "./consentimentos.ts";
 export * from "./consolidacao.ts";
+export * from "./empresas.ts";
 export * as schemaCore from "./schema.ts";
 
 const finalidades = z.enum([
@@ -152,6 +159,14 @@ export const moduloCore = definirModulo({
   eventosPublicados: ["core.consentimento.registrado", "core.consentimento.revogado"],
   router: coreRouter,
   iniciar({ db, servicos, eventos }) {
+    servicos.registrar(
+      NOME_SERVICO_EMPRESAS,
+      servicoEmpresas(db as Banco, () =>
+        servicos.existe(NOME_FONTE_EMPRESAS_OPERACIONAIS)
+          ? servicos.obter<FonteEmpresasOperacionais>(NOME_FONTE_EMPRESAS_OPERACIONAIS)
+          : null,
+      ),
+    );
     const servico: ServicoConsentimentos = {
       async possuiBase(tenantId: string, pessoaId: string, finalidade: Finalidade, empresaId?: string) {
         const identidade = servicos.existe(NOME_SERVICO_IDENTIDADE)

@@ -1,0 +1,197 @@
+/* Dossiê imobiliário: semáforo, ficha editável, importação e achados. */
+.dossie-semaforo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dossie-luz {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.dossie-luz.verde {
+  background: #1e8a4c;
+}
+.dossie-luz.amarelo {
+  background: #d39b00;
+}
+.dossie-luz.vermelho {
+  background: #b3261e;
+}
+.dossie-contagem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 8px 0 12px;
+  color: var(--p-texto2);
+}
+.dossie-contagem strong {
+  font-size: 1.15rem;
+  color: var(--p-tinta);
+  margin-right: 4px;
+}
+.dossie-parte {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 10px 14px 12px;
+  margin: 0 0 12px;
+}
+.dossie-parte legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.dossie-valor {
+  display: block;
+  padding: 6px 0;
+  color: var(--p-tinta);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.dossie-novas-partes,
+.dossie-rodape {
+  margin: 8px 0 16px;
+}
+.dossie-rodape {
+  position: sticky;
+  bottom: 0;
+  background: var(--p-cartao);
+  padding: 10px 0;
+  border-top: 1px solid var(--p-borda2);
+}
+.dossie-importar {
+  border: 1px dashed var(--p-borda);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: var(--p-fundo);
+}
+.dossie-importar h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+.dossie-resultado,
+.dossie-achados {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.dossie-resultado li,
+.dossie-achados li {
+  padding: 8px 10px;
+  border-left: 4px solid var(--p-borda);
+  margin-bottom: 6px;
+  background: var(--p-cartao);
+}
+.dossie-resultado li.importado,
+.dossie-resultado li.duplicado {
+  border-left-color: #1e8a4c;
+}
+.dossie-resultado li.sem_classificacao,
+.dossie-achados li.atencao {
+  border-left-color: #d39b00;
+  background: var(--p-aviso-fundo);
+}
+.dossie-resultado li.recusado,
+.dossie-achados li.bloqueio {
+  border-left-color: #b3261e;
+  background: var(--p-alerta-fundo);
+}
+.dossie-doc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dossie-minuta,
+.dossie-justificativa textarea {
+  width: 100%;
+  font: inherit;
+  margin-top: 8px;
+}
+.dossie-justificativa {
+  display: block;
+  margin-bottom: 8px;
+}
+.dossie-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.plat-botao.perigo {
+  color: var(--p-alerta);
+  border-color: var(--p-alerta);
+}
+@media (max-width: 640px) {
+  .dossie-contagem {
+    gap: 6px 12px;
+  }
+  .dossie-parte {
+    padding: 8px 10px;
+  }
+}
+.dossie-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+  color: var(--p-texto2);
+}
+.dossie-campo.inteiro {
+  grid-column: 1 / -1;
+}
+.dossie-preencher {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 12px 0 16px;
+  background: var(--p-fundo);
+}
+.dossie-preencher h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+.dossie-envelope {
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 10px 0;
+}
+.dossie-links {
+  list-style: none;
+  padding: 0;
+}
+.dossie-links li {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.dossie-codigo {
+  font-size: 1.3rem;
+  letter-spacing: 0.2em;
+}
+.dossie-certificado {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 6px 16px;
+  margin: 12px 0;
+}
+.dossie-certificado dt {
+  color: var(--p-texto3);
+}
+.dossie-certificado dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .dossie-certificado {
+    grid-template-columns: 1fr;
+  }
+  .dossie-certificado dd {
+    margin-bottom: 6px;
+  }
+}

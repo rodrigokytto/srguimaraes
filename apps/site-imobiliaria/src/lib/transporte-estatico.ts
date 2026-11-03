@@ -6,6 +6,7 @@
 import type { AppRouter } from "@plataforma/api/catalogo";
 import type { createTRPCClient } from "@trpc/client";
 import { siteCasaNova } from "../../../../packages/mod-imobiliaria/src/casanova.ts";
+import { descobrirImoveis } from "../../../../packages/mod-imobiliaria/src/descoberta.ts";
 import { simularFinanciamento } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
 import { interpretarBusca } from "../../../../packages/mod-imobiliaria/src/linguagem.ts";
 import { indicadoresMercado } from "../../../../packages/mod-imobiliaria/src/mercado.ts";
@@ -163,12 +164,18 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     buscar: consulta(async (e: { filtros?: Record<string, unknown> }) => {
       const a = await carregar();
       const r = buscarImoveis(a.imoveis, (e.filtros ?? {}) as never);
-      return { ...r, itens: r.itens.map((i) => ({ ...i, mercado: a.mercado.get(i.id) ?? null })) };
+      return {
+        ...r,
+        itens: r.itens.map((i) => ({ ...i, mercado: a.mercado.get(i.id) ?? null })),
+        consultadoEm: new Date().toISOString(),
+        escopo: "acervo_proprio" as const,
+      };
     }),
-    entender: consulta(async (e: { texto: string }) => {
+    entender: consulta(async (e: { texto: string; filtrosBase?: Record<string, unknown> }) => {
       const a = await carregar();
       const r = interpretarBusca(e.texto, [...new Set(a.imoveis.map((i) => i.bairro))]);
-      return { ...r, total: buscarImoveis(a.imoveis, { ...r.filtros, porPagina: 1 }).total };
+      const filtros = { ...e.filtrosBase, ...r.filtros, texto: r.filtros.texto, pagina: undefined };
+      return { ...r, filtros, total: buscarImoveis(a.imoveis, { ...filtros, porPagina: 1 }).total };
     }),
     colecoes: consulta(async () => {
       const a = await carregar();
@@ -217,6 +224,21 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     avaliar: consulta(async (e: { tipo: never; bairro: string; area: number; quartos?: number }) =>
       estimarValor(e, (await carregar()).imoveis),
     ),
+    descobrir: {
+      mutate: async ({
+        preferencias,
+      }: {
+        preferencias: import("../../../../packages/mod-imobiliaria/src/descoberta.ts").PreferenciasDescoberta;
+      }) => {
+        const { imoveis } = await carregar();
+        const r = await descobrirImoveis(imoveis, preferencias, site);
+        return {
+          ...r,
+          consultadoEm: new Date().toISOString(),
+          cartoes: r.selecao.map((i) => paraPublico(imoveis.find((x) => x.codigo === i.codigo)!)),
+        };
+      },
+    },
     assistente: {
       mutate: async (e: { mensagem: string; historico?: { papel: "pessoa" | "assistente"; texto: string }[] }) => {
         const a = await carregar();

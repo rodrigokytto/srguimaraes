@@ -46,6 +46,30 @@ describe("persistência de documentos no schema documentos (PGlite + RLS)", () =
     });
   const TUDO = ["documentos.ler", "documentos.enviar", "documentos.revisar", "documentos.administrar"];
 
+  it("continua numeração após reiniciar o serviço, aplica permissões e isola tenants", async () => {
+    const tenant = "00000000-0000-4000-8000-00000000000c";
+    const admin = chamador(montar(), tenant, TUDO).dossies;
+    await expect(
+      chamador(montar(), tenant, ["documentos.enviar"]).dossies.continuarNumeracao({
+        ultimoNumero: 4200,
+        referencia: "Livro fictício",
+      }),
+    ).rejects.toThrow("documentos.administrar");
+    await admin.continuarNumeracao({ ultimoNumero: 4200, referencia: "Livro fictício" });
+    const primeiro = await admin.criar({ jornada: "compra", titulo: "Teste fictício persistente" });
+    expect(primeiro.numero).toBe(4201);
+    const segundo = await chamador(montar(), tenant, TUDO).dossies.criar({
+      jornada: "compra",
+      titulo: "Teste após reinício",
+    });
+    expect(segundo.numero).toBe(4202);
+    const outro = await chamador(montar(), "00000000-0000-4000-8000-00000000000d", TUDO).dossies.criar({
+      jornada: "compra",
+      titulo: "Outro tenant fictício",
+    });
+    expect(outro.numero).toBe(1);
+  });
+
   it("persiste documento, duplicado, revisão e trilha de acesso; RLS isola tenants", async () => {
     const m = montar();
     const a = chamador(m, A, TUDO);

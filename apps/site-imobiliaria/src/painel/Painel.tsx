@@ -134,6 +134,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
   const site = useSite();
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
+  const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const enviar = async (e: React.FormEvent) => {
@@ -141,7 +142,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     setEnviando(true);
     setErro(null);
     try {
-      await entrarNoPainel(senha, usuario);
+      await entrarNoPainel(senha, usuario, codigo);
       aoEntrar();
     } catch (err) {
       setErro((err as Error).message);
@@ -151,14 +152,22 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
   };
   return (
     <div className="entrar">
-      <form className="entrar-cartao" onSubmit={enviar}>
+      <form className="entrar-cartao" method="post" action="/painel/entrar" onSubmit={enviar}>
         <Logo />
         <h1>{titulo}</h1>
-        <p>Imóveis, pedidos e anúncios da {site.marca.nome}.</p>
+        <p>
+          <strong>Acesso restrito à equipe autorizada</strong>
+        </p>
+        <p>
+          Gestão de imóveis, pedidos e indicadores internos da {site.marca.nome}. Para consultar anúncios, acesse o
+          catálogo público.
+        </p>
         <div className="campo">
           <label htmlFor="usuario">Usuário</label>
           <input
             id="usuario"
+            name="usuario"
+            spellCheck={false}
             autoComplete="username"
             required
             value={usuario}
@@ -170,6 +179,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
           <label htmlFor="senha">Senha</label>
           <input
             id="senha"
+            name="senha"
             type="password"
             autoComplete="current-password"
             required
@@ -179,6 +189,21 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
             aria-describedby={erro ? "erro-login" : undefined}
           />
         </div>
+        <details>
+          <summary>Usar proteção em duas etapas</summary>
+          <div className="campo">
+            <label htmlFor="codigo-login">Código do autenticador ou de recuperação</label>
+            <input
+              id="codigo-login"
+              name="codigo"
+              autoComplete="one-time-code"
+              maxLength={32}
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value)}
+            />
+          </div>
+          <p>Preencha somente se você ativou a proteção na sua conta.</p>
+        </details>
         {erro && (
           <p id="erro-login" className="erro" role="alert">
             {erro}
@@ -187,6 +212,15 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
         <button className="botao botao-largo" type="submit" disabled={enviando || !usuario || !senha}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
+        <Link to="/imoveis" className="botao botao-contorno">
+          Ver imóveis
+        </Link>
+        <details>
+          <summary>Preciso recuperar meu acesso</summary>
+          <p>
+            Peça à administração da sua empresa a recuperação da conta. Não envie sua senha ou códigos de confirmação.
+          </p>
+        </details>
         <Link to="/" className="nota">
           Voltar para o site
         </Link>

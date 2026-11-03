@@ -150,3 +150,13 @@ describe("construtoras por dados abertos", () => {
     },
   );
 });
+
+// Endereço sem município nunca autoriza atribuir uma cidade por padrão.
+it("catálogo não inventa Tangará quando a localização não está na fonte", () => {
+  const registros = lerCatalogoLorenzetti(
+    "Reset Filters Em Obras Rua fictícia 2 quartos 50 Metros 2 Empreendimento fictício Converse",
+    "https://example.com",
+  );
+  expect(registros.length).toBe(1);
+  expect(registros[0]?.cidade).toBe("Município não identificado");
+});

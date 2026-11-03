@@ -23,6 +23,7 @@ import {
   entradaRegistro,
   ServicoCliente360,
 } from "./cliente360.ts";
+import type { FonteMunicipios } from "./complementacao.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { ErroRegra } from "./jsonlogic.ts";
 import { ferramentaBuscarCliente, pessoasRouterLegado } from "./legado.ts";
@@ -57,6 +58,7 @@ export interface ConfigPessoas {
   /** Carrega dados de exemplo identificados no primeiro acesso do tenant (só em memória). */
   exemplo?: boolean;
   agora?: () => Date;
+  municipiosReferencia?: FonteMunicipios;
 }
 
 type Ctx = ContextoPlataforma & { tenantId: string };
@@ -100,11 +102,36 @@ export function criarModuloPessoas(config: ConfigPessoas) {
   const ler = procedimentoComPermissao("pessoas.ler");
 
   const clientes = router({
+    opcoes: ler.input(z.object({ termo: z.string().trim().min(2).max(120) })).mutation(async ({ ctx, input }) => {
+      await preparar(ctx.tenantId);
+      return servico.opcoesCadastro(ctx.tenantId, input.termo);
+    }),
+    referencia: ler
+      .input(z.object({ pessoaId: id }))
+      .query(({ ctx, input }) => servico.referenciaCadastro(ctx.tenantId, input.pessoaId)),
+    complementacao: router({
+      diagnostico: procedimentoComPermissao("pessoas.ver_dados_completos").query(async ({ ctx }) => {
+        if (!tem(ctx, "pessoas.ler")) throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.ler." });
+        await preparar(ctx.tenantId);
+        return servico.diagnosticoComplementacao(ctx.tenantId);
+      }),
+      perfil: procedimentoComPermissao("pessoas.ver_dados_completos")
+        .input(z.object({ pessoaId: id }))
+        .query(async ({ ctx, input }) => {
+          if (!tem(ctx, "pessoas.ler")) throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.ler." });
+          // Confere tenant e pessoa antes da rede; a leitura termina antes de consultar o catálogo público.
+          const resolvida = await servico.resolverPessoa(ctx.tenantId, input.pessoaId);
+          if (!resolvida) throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa não encontrada." });
+          const catalogo = (await config.municipiosReferencia?.().catch(() => null)) ?? null;
+          return regra(() => servico.complementacaoPerfil(ctx.tenantId, resolvida, autor(ctx), catalogo));
+        }),
+    }),
     resumo: ler.query(async ({ ctx }) => {
       await preparar(ctx.tenantId);
       return {
         ...(await servico.resumo(ctx.tenantId)),
         dadosCompletos: tem(ctx, "pessoas.ver_dados_completos"),
+        podeCaptar: tem(ctx, "crm.ficha.captar"),
         podeRevisar: tem(ctx, "pessoas.revisar"),
         podeConsentimento: tem(ctx, "pessoas.consentimento"),
         podeSegmentos: tem(ctx, "pessoas.segmentos"),
@@ -114,6 +141,13 @@ export function criarModuloPessoas(config: ConfigPessoas) {
     listar: ler
       .input(z.object({ termo: z.string().max(120).optional(), limite: z.number().int().min(1).max(200).default(50) }))
       .query(async ({ ctx, input }) => {
+        await preparar(ctx.tenantId);
+        return servico.listar(ctx.tenantId, input.termo, input.limite);
+      }),
+    /** Busca com dados de contato pelo corpo da requisição, sem CPF/telefone/e-mail na URL. */
+    pesquisar: ler
+      .input(z.object({ termo: z.string().max(120).optional(), limite: z.number().int().min(1).max(200).default(50) }))
+      .mutation(async ({ ctx, input }) => {
         await preparar(ctx.tenantId);
         return servico.listar(ctx.tenantId, input.termo, input.limite);
       }),

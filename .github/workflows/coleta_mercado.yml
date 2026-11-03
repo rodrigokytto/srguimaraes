@@ -1,41 +1,33 @@
-name: Atualizacao Diaria de Mercado
+name: Coleta gerenciada de mercado (opcional)
 
 on:
   schedule:
-    # Roda todos os dias às 06:00 BRT (09:00 UTC)
-    - cron: '0 9 * * *'
-  workflow_dispatch: # Permite rodar manualmente no painel do GitHub
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+    inputs:
+      fonte:
+        description: "ID da fonte já cadastrada na Central de Integrações"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coleta-mercado-opcional
+  cancel-in-progress: false
 
 jobs:
   coletar-mercado:
+    # A agenda diária principal permanece no GCP. Esta alternativa depende de configuração explícita.
+    if: vars.MERCADO_COLETA_GITHUB_HABILITADA == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Checkout do Repositorio
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.12'
-
-      - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          pip install requests beautifulsoup4 pandas
-
-      - name: Rodar Coleta de Ofertas
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Solicitar uma fonte ao coletor existente
         env:
-          ANCHOR_API_KEY: ${{ secrets.ANCHOR_API_KEY }}
-        run: |
-          # O script gerado baixará o JSON do mercado e sobrescreverá o arquivo local.
-          # Vamos colocar o script `gerar_painel_ofertas.py` em uma pasta de rotinas se necessário.
-          # Mas aqui faremos um script resumido inline para atualizar a base de mercado
-          python scripts/atualizar_mercado.py
-
-      - name: Commit e Push dos Novos Dados
-        run: |
-          git config --global user.name 'GitHub Action Bot'
-          git config --global user.email 'action@github.com'
-          git add packages/mod-imobiliaria/dados/ofertas-mercado.json
-          git commit -m "cron: atualizar estoque do mercado em Tangara da Serra" || exit 0
-          git push
+          MERCADO_FONTE: ${{ inputs.fonte || vars.MERCADO_COLETA_FONTE }}
+          MERCADO_PLATAFORMA_URL: ${{ vars.MERCADO_PLATAFORMA_URL || 'https://nossacasa.kytto.com.br' }}
+          MERCADO_AGENDADOR_TOKEN: ${{ secrets.MERCADO_AGENDADOR_TOKEN }}
+        run: python3 scripts/atualizar_mercado.py --fonte "$MERCADO_FONTE" --executar

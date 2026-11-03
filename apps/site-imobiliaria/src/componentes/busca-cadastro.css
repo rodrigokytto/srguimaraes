@@ -1,0 +1,17 @@
+.busca-cadastro {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  width: 100%;
+}
+.busca-cadastro input,
+.busca-cadastro select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.busca-cadastro small {
+  overflow-wrap: anywhere;
+}

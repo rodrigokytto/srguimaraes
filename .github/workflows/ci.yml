@@ -44,6 +44,9 @@ jobs:
         env:
           TESTES_INTEGRACAO: "1"
 
+      - name: Cliente opcional da coleta gerenciada (sem rede)
+        run: python3 -m unittest discover -s scripts -p 'test_atualizar_mercado.py'
+
       - name: Travas de publicação do mercado
         run: node --test scripts/publicacao-mercado.test.mjs
 
@@ -60,7 +63,9 @@ jobs:
   e2e:
     name: Ponta a ponta (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # A suíte consolidada inclui PostgreSQL, negócios, fichas e quatro formatos de coleta.
+    # O limite anterior cancelou o job depois do ensaio de produção, sem terminar as jornadas.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -77,11 +82,88 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql
       - name: Produção local com PostgreSQL real
         run: pnpm test:prd
+      - name: Central de negócios com API real
+        run: pnpm e2e:negocios
+      - name: Instala WebKit para iPad e iPhone
+        run: pnpm exec playwright install --with-deps webkit
+      - name: Hoje com evidências em quatro formatos
+        run: pnpm e2e:hoje
+      - name: Comparação privada e retorno ao atendimento
+        run: pnpm e2e:comparacao
+      - name: Grafo, evidências e vínculo de terreno em quatro formatos
+        run: pnpm e2e:grafo-evidencias
+      - name: Ponte CRM e dossiê em computador, celular e tablets
+        run: pnpm e2e:dossie
+      - name: Prospecção empresarial em computador, celular e tablets
+        run: pnpm e2e:prospeccao
+      - name: Coleta em tablets Android e iPad/iOS
+        run: pnpm e2e:dispositivos
+
       - name: Plano de produção
-        run: node --test scripts/preparar-producao.test.mjs scripts/promover-revisao-exata.test.mjs
+        run: node --test scripts/preparar-producao.test.mjs scripts/promover-revisao-exata.test.mjs scripts/rotear-revisoes-compativeis.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: relatorio-playwright
-          path: playwright-report/
+          path: |
+            playwright-report/
+            test-results/hoje/
+            test-results/comparacao/
+            test-results/grafo-evidencias/
+            test-results/dossie/
+            test-results-dispositivos/
+          retention-days: 7
+
+  pwa:
+    name: Jornada PWA em iOS e Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: PWA e jornada de campo nos cinco formatos
+        run: pnpm e2e:pwa
+      - name: Segundo fator em computador tablets e celulares
+        run: pnpm exec playwright test --config playwright.segundo-fator.config.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: relatorio-pwa
+          path: |
+            test-results-pwa/
+            test-results-segundo-fator/
+          retention-days: 7
+
+  estudio:
+    name: Estúdio — edição, prévia e exportação
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Contratos do motor e qualidade das fontes
+        run: |
+          python3 -m venv /tmp/estudio-python
+          /tmp/estudio-python/bin/python -m pip install Pillow==13.0.0
+          /tmp/estudio-python/bin/python -m unittest discover -s servicos/estudio-gpu -p 'test_*.py'
+      - run: brew install ffmpeg
+      - run: pnpm exec playwright install chrome
+      - name: Prévia vinculada à exportação, rascunhos e dois motores
+        run: pnpm e2e:estudio --grep 'criação, cocriação|rascunhos e comentários|dois modos|produção GPU completa'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: relatorio-estudio
+          path: output/estudio/
           retention-days: 7

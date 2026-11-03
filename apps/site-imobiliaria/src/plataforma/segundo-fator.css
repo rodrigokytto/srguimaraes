@@ -1,0 +1,29 @@
+.segundo-fator {
+  min-width: 0;
+}
+.segundo-fator input,
+.segundo-fator textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.segundo-fator-chave,
+.segundo-fator-recuperacao textarea {
+  font-family: ui-monospace, monospace;
+  font-size: 1rem;
+}
+.segundo-fator-recuperacao {
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 2px solid currentColor;
+  border-radius: 0.75rem;
+}
+.segundo-fator-recuperacao textarea {
+  display: block;
+  width: 100%;
+  margin-block: 0.5rem;
+}
+.segundo-fator summary {
+  min-height: 44px;
+  padding-block: 0.75rem;
+  cursor: pointer;
+}

@@ -1,6 +1,7 @@
 import { AlertTriangle, HardHat, Plus, Trash2 } from "lucide-react";
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
@@ -26,7 +27,6 @@ const pct = (v: number | null | undefined, casas = 1) =>
   v === null || v === undefined ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: casas })}%`;
 const indice = (v: number | null) =>
   v === null ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 const diasEntre = (de: string, ate: string) =>
   Math.round((Date.parse(`${ate.slice(0, 10)}T00:00:00Z`) - Date.parse(`${de.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 const somarDias = (d: string, n: number) =>
@@ -349,20 +349,7 @@ function NovaObra({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => void }
             <option value="casa_venda">Casa própria para venda</option>
           </select>
         </label>
-        {tipo === "encomenda" ? (
-          <label>
-            Cliente (código do cadastro de pessoas)
-            <input
-              name="cliente"
-              required
-              pattern={UUID}
-              autoComplete="off"
-              placeholder="00000000-0000-0000-0000-000000000000"
-            />
-          </label>
-        ) : (
-          <span />
-        )}
+        {tipo === "encomenda" ? <BuscaPessoa nome="cliente" rotulo="Cliente da obra" obrigatorio /> : <span />}
         <label>
           Logradouro
           <input name="logradouro" required minLength={3} />
@@ -2214,10 +2201,7 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
             Fornecedor
             <input name="fornecedor" minLength={2} maxLength={120} />
           </label>
-          <label>
-            ou código do fornecedor no cadastro de pessoas
-            <input name="fornecedorPessoa" pattern={UUID} autoComplete="off" />
-          </label>
+          <BuscaPessoa nome="fornecedorPessoa" rotulo="Fornecedor cadastrado (opcional)" />
           <label className="inteiro">
             Descrição
             <input name="descricao" required minLength={3} maxLength={300} />
@@ -2351,6 +2335,7 @@ type Simulacao = Awaited<ReturnType<typeof api.construtora.vendas.simular.query>
 type Condicoes = Parameters<typeof api.construtora.vendas.simular.query>[0]["condicoes"];
 
 function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
+  const [reservaHoras, setReservaHoras] = useState(24);
   const unidades = useCarregar(async () => api.construtora.vendas.unidades.query({ obraId: obra.id }), [obra.id]);
   const incc = useCarregar(async () => api.construtora.vendas.incc.query(), []);
   const propostas = useCarregar(
@@ -2622,13 +2607,15 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
             </Tabela>
             {v && (
               <div className="grupo-acoes obra-proposta">
+                <BuscaPessoa nome="comprador" id="comprador" rotulo="Comprador da unidade" />
                 <label>
-                  Comprador (código do cadastro de pessoas)
+                  Prazo de reserva (horas)
                   <input
-                    id="comprador"
-                    pattern={UUID}
-                    autoComplete="off"
-                    placeholder="00000000-0000-0000-0000-000000000000"
+                    type="number"
+                    min="1"
+                    max="168"
+                    value={reservaHoras}
+                    onChange={(e) => setReservaHoras(Number(e.target.value))}
                   />
                 </label>
                 <button
@@ -2642,6 +2629,7 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
                       .executar(
                         () =>
                           api.construtora.vendas.criarProposta.mutate({
+                            reservaHoras,
                             chave,
                             unidadeId: sim.resultado.unidade.id,
                             pessoaId,
@@ -2669,6 +2657,25 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
       {v && (
         <div className="grupo-cartao">
           <h2>Propostas</h2>
+          <p>
+            Novas propostas reservam a unidade pelo prazo informado (padrão de 24 horas). Após o prazo, a aprovação é
+            bloqueada; libere as reservas vencidas para negociar novamente. Propostas antigas sem prazo não são
+            alteradas automaticamente.
+          </p>
+          {v && (
+            <button
+              type="button"
+              className="plat-botao sec"
+              disabled={acao.ocupado}
+              onClick={() =>
+                void acao
+                  .executar(() => api.construtora.vendas.expirarReservas.mutate(), "Reservas vencidas conferidas.")
+                  .then((ok) => ok && recarregar())
+              }
+            >
+              Liberar reservas vencidas
+            </button>
+          )}
           {!propostas.dados ? (
             <Carregando />
           ) : propostas.dados.length === 0 ? (
@@ -2700,8 +2707,13 @@ function AbaVendas({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
                           ? "Aberta"
                           : p.status === "aprovada"
                             ? "Contrato aprovado"
-                            : `Recusada (${p.motivoRecusa})`}
+                            : p.status === "expirada"
+                              ? "Reserva expirada"
+                              : `Recusada (${p.motivoRecusa})`}
                       </span>
+                      {p.reservaAte && (
+                        <p className="grupo-ajuda">Reserva até {new Date(p.reservaAte).toLocaleString("pt-BR")}</p>
+                      )}
                       {p.status === "aberta" && (
                         <div className="grupo-acoes">
                           <button

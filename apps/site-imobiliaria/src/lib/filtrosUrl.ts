@@ -13,6 +13,7 @@ export function filtrosDaUrl(p: URLSearchParams): Filtros {
     finalidade: fin === "venda" || fin === "aluguel" ? fin : undefined,
     tipos: lista("tipos") as Filtros["tipos"],
     bairros: lista("bairros"),
+    cidade: p.get("cidade")?.slice(0, 80) || undefined,
     precoMin: n("precoMin"),
     precoMax: n("precoMax"),
     quartosMin: n("quartosMin"),
@@ -22,7 +23,9 @@ export function filtrosDaUrl(p: URLSearchParams): Filtros {
     mcmv: p.get("mcmv") === "1" || undefined,
     caracteristicas: lista("itens"),
     texto: p.get("texto") || undefined,
-    ordem: (["menor_preco", "maior_preco", "recentes", "maior_area"].includes(ordem ?? "") ? ordem : undefined) as Filtros["ordem"],
+    ordem: (["menor_preco", "maior_preco", "recentes", "maior_area"].includes(ordem ?? "")
+      ? ordem
+      : undefined) as Filtros["ordem"],
     pagina: n("pagina"),
   };
 }
@@ -31,6 +34,7 @@ export function urlDosFiltros(f: Filtros): URLSearchParams {
   const p = new URLSearchParams();
   if (f.finalidade) p.set("finalidade", f.finalidade);
   if (f.tipos?.length) p.set("tipos", f.tipos.join(","));
+  if (f.cidade) p.set("cidade", f.cidade);
   if (f.bairros?.length) p.set("bairros", f.bairros.join(","));
   if (f.precoMin) p.set("precoMin", String(f.precoMin));
   if (f.precoMax) p.set("precoMax", String(f.precoMax));

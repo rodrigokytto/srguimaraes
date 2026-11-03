@@ -1,10 +1,13 @@
 import type { DossieCredito, ResumoPortal } from "@plataforma/api/catalogo";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { centavos, dia, moeda, requisicao } from "../portal/api";
 import { type Campo, Formulario, Mensagem } from "../portal/comum";
 import FilaCreditoUnificada from "./FilaCreditoUnificada";
 import "../portal/portal.css";
 import "./credito.css";
+import { AnexosCreditoEquipe } from "./AnexosCreditoEquipe";
+import { ComparacaoBancariaCredito } from "./ComparacaoBancariaCredito";
+import { ConexoesCredito } from "./ConexoesCredito";
 import DiagnosticoCredito from "./DiagnosticoCredito";
 import EmprestimosCredito from "./EmprestimosCredito";
 import InteligenciaCredito from "./InteligenciaCredito";
@@ -62,6 +65,7 @@ const numero = (nome: string, rotulo: string, valor?: string): Campo => ({
   valor,
 });
 export default function MesaCredito() {
+  const novoDossie = useRef<HTMLDetailsElement>(null);
   const [dossies, setDossies] = useState<DossieCredito[]>([]),
     [resumo, setResumo] = useState<ResumoPortal | null>(null),
     [selecionado, setSelecionado] = useState(""),
@@ -128,10 +132,33 @@ export default function MesaCredito() {
           <h1>Mesa de crédito</h1>
           <p>Do cadastro ao registro da liberação: documentos, análise, revisão e acompanhamento por instituição.</p>
         </div>
-        <a className="portal-botao secundario" href="/plataforma/portal-clientes">
-          Clientes e documentos
-        </a>
+        <div className="credito-topo-acoes">
+          <button
+            type="button"
+            className="portal-botao"
+            disabled={!resumo || carregando}
+            onClick={() => {
+              const alvo = novoDossie.current;
+              if (!alvo) return;
+              alvo.open = true;
+              alvo.scrollIntoView({
+                block: "start",
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+              });
+            }}
+          >
+            Cadastrar operação
+          </button>
+          <a className="portal-botao secundario" href="/plataforma/portal-clientes">
+            Clientes e documentos
+          </a>
+        </div>
       </header>
+      {import.meta.env.DEV && ["localhost", "127.0.0.1"].includes(window.location.hostname) && (
+        <p className="portal-aviso" role="note">
+          Ambiente local de validação · dados fictícios · sem propostas ou operações bancárias reais.
+        </p>
+      )}
       <FilaCreditoUnificada selecionar={setSelecionado} versao={dossies.map((d) => `${d.id}:${d.versao}`).join("|")} />
       <Mensagem texto={aviso} />
       {erro && (
@@ -167,11 +194,13 @@ export default function MesaCredito() {
               </article>
             ))}
           </div>
-          <MercadoCreditoPublico />
-          <InteligenciaCredito />
-          <EmprestimosCredito />
-          <details className="portal-cartao">
+          <details ref={novoDossie} className="portal-cartao credito-novo-dossie">
             <summary>Novo dossiê</summary>
+            <p className="portal-ajuda">
+              Busque pelo nome entre os clientes ativos do Portal. Se a pessoa estiver apenas no Cliente 360, vincule o
+              cadastro em “Clientes e documentos” antes de criar o dossiê. Selecionar um cadastro não autoriza análise
+              de crédito nem preenche renda automaticamente.
+            </p>
             <Formulario
               botao="Criar dossiê"
               campos={[
@@ -325,6 +354,8 @@ export default function MesaCredito() {
                 <InteligenciaCredito key={`analise-${d.id}-${d.versao}`} dossie={d} />
               )}
               {!["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) && <SimulacaoCredito d={d} />}
+              <ComparacaoBancariaCredito key={`instituicoes-${d.id}-${d.versao}`} dossie={d} />
+              <AnexosCreditoEquipe key={d.id} dossie={d.id} />
               <h3>Documentação e conferência</h3>
               <p>
                 Os documentos privados são publicados em Clientes e documentos. A dispensa exige justificativa; a
@@ -483,8 +514,28 @@ export default function MesaCredito() {
               </ol>
             </section>
           )}
+          <section className="credito-ferramentas" aria-label="Ferramentas de análise de crédito">
+            <h2>Ferramentas de análise</h2>
+            <p>Abra a ferramenta necessária. Seus valores permanecem nesta página ao recolher.</p>
+            <details className="credito-ferramenta">
+              <summary>Viabilidade imobiliária</summary>
+              <InteligenciaCredito />
+            </details>
+            <details className="credito-ferramenta">
+              <summary>Empréstimos e capital de giro</summary>
+              <EmprestimosCredito />
+            </details>
+            <details className="credito-ferramenta">
+              <summary>Taxas por instituição</summary>
+              <MercadoCreditoPublico />
+            </details>
+          </section>
         </>
       )}
+      <details className="credito-ferramenta">
+        <summary>Conexões de crédito</summary>
+        <ConexoesCredito />
+      </details>
     </div>
   );
 }

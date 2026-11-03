@@ -1,203 +1,101 @@
-import os
-import time
-import requests
+"""Entrada opcional para a coleta gerenciada da plataforma, sem regravar o acervo em Git.
+
+A coleta diária principal permanece no Cloud Workflows. Este cliente só solicita uma
+fonte já cadastrada; habilitação, limites, bloqueios e idempotência continuam no servidor.
+Por padrão apenas confere o plano. --executar exige credencial fornecida pelo operador.
+"""
+import argparse
 import json
-import csv
-from bs4 import BeautifulSoup
+import os
 import re
-import pandas as pd
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
+import sys
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-ANCHOR_API_KEY = os.environ.get("ANCHOR_API_KEY")
-HEADERS = {
-    "anchor-api-key": ANCHOR_API_KEY,
-    "Content-Type": "application/json"
-}
 
-SOURCES = [
-    {"nome": "VivaReal", "url": "https://www.vivareal.com.br/venda/mato-grosso/tangara-da-serra/?pagina={}"},
-    {"nome": "ZAP Imoveis", "url": "https://www.zapimoveis.com.br/venda/imoveis/mt+tangara-da-serra/?pagina={}"}
-]
+class FalhaColeta(Exception):
+    pass
 
-all_listings = []
-seen_ids = set()
 
-def classificar_tipo(nome):
-    nome_l = nome.lower()
-    if "lote" in nome_l or "terreno" in name_l:
-        return "Lote/Terreno"
-    elif "casa" in nome_l or "sobrado" in nome_l:
-        return "Casa"
-    elif "apartamento" in nome_l or "flat" in nome_l or "kitnet" in nome_l:
-        return "Apartamento"
-    elif "comercial" in nome_l or "galpão" in nome_l or "sala/conjunto" in nome_l or "loja" in nome_l or "ponto" in nome_l:
-        return "Comercial"
-    elif "fazenda" in nome_l or "sítio" in nome_l or "chácara" in nome_l or "rural" in nome_l:
-        return "Rural/Fazenda"
-    return "Outro"
+class SemRedirecionamento(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
-for source in SOURCES:
-    print(f"\nIniciando raspagem em {source['nome']}...")
-    for page in range(1, 10):
-        print(f"  Página {page}...")
-        payload = {"url": source['url'].format(page)}
-        
-        try:
-            resp = requests.post("https://api.anchorbrowser.io/v1/tools/fetch/webpage", json=payload, headers=HEADERS, timeout=120)
-            if resp.status_code != 200:
-                print(f"    Erro {resp.status_code}")
-                break
-                
-            soup = BeautifulSoup(resp.text, "html.parser")
-            scripts = soup.find_all("script", type="application/ld+json")
-            
-            page_listings = []
-            for s in scripts:
-                if not s.string: continue
-                try:
-                    data = json.loads(s.string)
-                except:
-                    continue
-                    
-                if isinstance(data, dict):
-                    data = [data]
-                    
-                for d in data:
-                    if d.get("@type") == "ItemList":
-                        items = d.get("itemListElement", [])
-                        for item in items:
-                            prod = item.get("item", {})
-                            if prod.get("@type") in ("Product", "Place", "SingleFamilyResidence", "Apartment", "House"):
-                                page_listings.append(prod)
-                                
-            if not page_listings:
-                print("    Sem anúncios (ou fim da paginação).")
-                break
-                
-            new_listings = 0
-            for prod in page_listings:
-                # ZAP e VivaReal compartilham o mesmo banco às vezes, mas as URLs mudam. Vamos tentar normalizar o ID.
-                # Se não houver ID explícito, pegamos do URL
-                url_str = prod.get("url", "")
-                match_id = re.search(r'id-(\d+)/', url_str)
-                listing_id = match_id.group(1) if match_id else prod.get("@id", url_str)
-                
-                if not listing_id or listing_id in seen_ids:
-                    continue
-                    
-                seen_ids.add(listing_id)
-                new_listings += 1
-                
-                preco = None
-                offers = prod.get("offers")
-                if isinstance(offers, dict):
-                    preco = offers.get("price")
-                elif isinstance(offers, list) and len(offers) > 0:
-                    preco = offers[0].get("price")
-                    
-                address = prod.get("address", {})
-                bairro = address.get("streetAddress", "")
-                
-                name_l = prod.get("name", "")
-                tipo = classificar_tipo(name_l)
-                
-                area = None
-                floorSize = prod.get("floorSize")
-                if isinstance(floorSize, dict):
-                    area = floorSize.get("value")
-                    
-                quartos = prod.get("numberOfRooms")
-                if isinstance(quartos, dict):
-                    quartos = quartos.get("value")
-                    
-                all_listings.append({
-                    "anuncio_id": listing_id,
-                    "fonte": source["nome"],
-                    "tipo": tipo,
-                    "bairro_published": bairro,
-                    "preco_pedido_brl": preco,
-                    "area_util_m2": area,
-                    "quartos": quartos,
-                    "nome_original": name_l,
-                    "url": url_str
-                })
-                
-            if new_listings == 0:
-                print("    Todos já vistos. Fim desta fonte.")
-                break
-                
-        except Exception as e:
-            print(f"    Erro: {e}")
-            break
 
-print(f"\nTotal único final: {len(all_listings)}")
+def conferir_base(base):
+    u = urlsplit(base)
+    permitido = u.hostname in {
+        "nossacasa.kytto.com.br",
+        "casanova-teste-nedqnqyahq-uc.a.run.app",
+    } or bool(re.fullmatch(r"[a-z0-9-]+---casanova-teste-nedqnqyahq-uc\.a\.run\.app", u.hostname or ""))
+    if (u.scheme != "https" or not permitido or u.username is not None or u.password is not None
+            or u.port is not None or u.path not in ("", "/") or u.query or u.fragment):
+        raise FalhaColeta("Use somente o endereço HTTPS autorizado da plataforma.")
+    return base.rstrip("/")
 
-import pathlib
-csv_path = "ofertas-tangara-consolidado.csv"
-df = pd.DataFrame(all_listings)
-df.to_csv(csv_path, index=False)
-print(f"Base salva em {csv_path}")
 
-# Gerar Dashboards
-plt.style.use('seaborn-v0_8-whitegrid')
+def requisitar_json(url, token, metodo):
+    req = Request(url, data=b"{}" if metodo == "POST" else None, method=metodo,
+                  headers={"x-agendador-token": token, "Accept": "application/json",
+                           "Content-Type": "application/json"})
+    try:
+        with build_opener(SemRedirecionamento()).open(req, timeout=900) as resp:
+            bruto = resp.read(65537)
+            if len(bruto) > 65536:
+                raise FalhaColeta("Resposta excede o limite do contrato.")
+            return json.loads(bruto)
+    except HTTPError as e:
+        # O corpo e os cabeçalhos podem conter contexto interno; nunca são impressos.
+        raise FalhaColeta(f"Servidor respondeu HTTP {e.code}; confira a Central de Integrações.") from None
+    except (URLError, TimeoutError, ValueError):
+        raise FalhaColeta("Não foi possível concluir a leitura do servidor.") from None
 
-# 1. Quantidade por Tipo
-fig, ax = plt.subplots(figsize=(8, 5))
-tipo_counts = df['tipo'].value_counts()
-tipo_counts.plot(kind='bar', color='#15788b', ax=ax)
-ax.set_title("Estoque de Imóveis à Venda por Tipo (Tangará da Serra)")
-ax.set_ylabel("Quantidade")
-plt.xticks(rotation=45, ha='right')
-plt.tight_layout()
-fig.savefig("estoque_por_tipo.png", dpi=150)
-plt.close(fig)
 
-# 2. Preço Médio por Tipo (excluindo Rural que distorce com dezenas de milhões)
-df_urbano = df[df['tipo'] != 'Rural/Fazenda'].dropna(subset=['preco_pedido_brl'])
-if not df_urbano.empty:
-    fig, ax = plt.subplots(figsize=(8, 5))
-    preco_medio = df_urbano.groupby('tipo')['preco_pedido_brl'].mean().sort_values(ascending=False)
-    preco_medio.plot(kind='bar', color='#e07a5f', ax=ax)
-    ax.set_title("Preço Médio Pedido por Tipo (Tangará da Serra)")
-    ax.set_ylabel("Preço (R$)")
-    ax.yaxis.set_major_formatter(matplotlib.ticker.StrMethodFormatter('{x:,.0f}'))
-    plt.xticks(rotation=45, ha='right')
-    plt.tight_layout()
-    fig.savefig("preco_medio_tipo.png", dpi=150)
-    plt.close(fig)
+def rodar(base, fonte, token, executar=False, requisitar=requisitar_json):
+    base = conferir_base(base)
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,79}", fonte):
+        raise FalhaColeta("Informe o identificador de uma fonte cadastrada.")
+    if not executar:
+        return {"modo": "validacao_sem_coleta", "fonte": fonte,
+                "credencialConfigurada": bool(token), "gravacoesLocais": 0}
+    if not token:
+        raise FalhaColeta("Credencial do agendador não configurada; nenhuma coleta solicitada.")
+    lista = requisitar(base + "/mercado/fontes", token, "GET")
+    if not isinstance(lista, dict) or not isinstance(lista.get("fontes"), list):
+        raise FalhaColeta("Lista de fontes fora do contrato.")
+    if fonte not in lista["fontes"]:
+        raise FalhaColeta("Fonte não consta no catálogo autorizado do servidor.")
+    r = requisitar(base + "/mercado/coletar/" + fonte, token, "POST")
+    if not isinstance(r, dict) or r.get("fonte") != fonte or r.get("estado") not in {
+        "concluida", "executando", "sem_execucao"
+    }:
+        raise FalhaColeta("Estado da coleta exige conferência na Central de Integrações.")
+    recebidos = r.get("recebidos")
+    if type(recebidos) is not int or recebidos < 0:
+        raise FalhaColeta("Contagem da coleta fora do contrato.")
+    return {"modo": "solicitacao_gerenciada", "fonte": fonte,
+            "estadoInformadoPeloServidor": r["estado"], "ultimoTotalRecebido": recebidos,
+            "execucaoNovaNaoInferida": True, "gravacoesLocais": 0}
 
-# 3. Distribuição de Áreas (Casas)
-df_casas = df[(df['tipo'] == 'Casa') & (df['area_util_m2'].notna())]
-if not df_casas.empty:
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.hist(df_casas['area_util_m2'], bins=15, color='#3d405b', edgecolor='white')
-    ax.set_title("Distribuição de Área Útil (Casas) em m²")
-    ax.set_xlabel("Metros Quadrados (m²)")
-    ax.set_ylabel("Frequência")
-    plt.tight_layout()
-    fig.savefig("distribuicao_area_casas.png", dpi=150)
-    plt.close(fig)
 
-print("Gráficos de análise gerados com sucesso.")
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--fonte", required=True)
+    p.add_argument("--executar", action="store_true")
+    args = p.parse_args()
+    try:
+        resultado = rodar(os.environ.get("MERCADO_PLATAFORMA_URL", "https://nossacasa.kytto.com.br"),
+                          args.fonte, os.environ.get("MERCADO_AGENDADOR_TOKEN", ""), args.executar)
+        print(json.dumps(resultado, ensure_ascii=False))
+        return 0
+    except FalhaColeta as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    except ValueError:
+        print("Configuração ou resposta fora do contrato.", file=sys.stderr)
+        return 1
 
-novas_ofertas = []
-for row in all_listings:
-    novo = {
-        "codigo": f"MERC-{row['anuncio_id']}",
-        "publicadoEm": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-        "urlOrigem": row['url'],
-        "dados": {
-            "tipo": row['tipo'].lower() if row['tipo'] != 'Rural/Fazenda' else 'fazenda',
-            "finalidades": ["venda"],
-            "titulo": row['nome_original'],
-            "bairro": row['bairro_published'],
-            "precoVenda": row['preco_pedido_brl'],
-        }
-    }
-    novas_ofertas.append(novo)
-mercado_path = pathlib.Path('packages/mod-imobiliaria/dados/ofertas-mercado.json')
-mercado_path.parent.mkdir(parents=True, exist_ok=True)
-with open(mercado_path, "w", encoding="utf-8") as f:
-    json.dump({"coletadoEm": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), "total": len(novas_ofertas), "imoveis": novas_ofertas}, f, indent=1)
+
+if __name__ == "__main__":
+    sys.exit(main())

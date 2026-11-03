@@ -43,7 +43,7 @@ async function ler(url: string, buscar: typeof fetch) {
   const r = await buscar(url, {
     redirect: "error",
     signal: AbortSignal.timeout(20_000),
-    headers: { accept: "application/json", "user-agent": "CasaNovaRadar/1.0 (+https://nossacasa.kytto.com.br)" },
+    headers: { accept: "application/json", "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)" },
   });
   if (!r.ok) throw Error(`Fonte pública indisponível (HTTP ${r.status}).`);
   if (Number(r.headers.get("content-length") ?? 0) > 1_500_000 || !r.body)

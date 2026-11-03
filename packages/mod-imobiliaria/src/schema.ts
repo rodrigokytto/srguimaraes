@@ -62,6 +62,8 @@ export const imoveis = imobiliaria.table(
     caracteristicas: text("caracteristicas").array().notNull().default([]),
     fotos: jsonb("fotos").notNull().default([]),
     videoUrl: text("video_url"),
+    videos: jsonb("videos").notNull().default([]),
+    fichaDetalhada: jsonb("ficha_detalhada"),
     tourUrl: text("tour_url"),
     destaque: boolean("destaque").notNull().default(false),
     aceitaFinanciamento: boolean("aceita_financiamento").notNull().default(false),

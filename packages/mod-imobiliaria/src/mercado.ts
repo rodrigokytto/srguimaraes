@@ -1,5 +1,5 @@
 import { normalizarTexto, precoReferencia } from "./regras.ts";
-import { STATUS_VISIVEIS, type Imovel, type TipoImovel } from "./tipos.ts";
+import { type Imovel, STATUS_VISIVEIS, type TipoImovel } from "./tipos.ts";
 
 /** Preço do m² do imóvel comparado com os parecidos do mesmo bairro. */
 export interface IndicadorMercado {
@@ -9,6 +9,12 @@ export interface IndicadorMercado {
   amostra: number;
   base: "construida" | "terreno";
   grupo: string;
+  calculadoEm: string;
+  referenciaMaisAntiga: string;
+  referenciaMaisRecente: string;
+  semantica: "preco_pedido_venda";
+  metodo: "mediana_ofertas_acervo_v2";
+  minimoAmostra: number;
 }
 
 const GRUPO: Partial<Record<TipoImovel, string>> = {
@@ -19,43 +25,77 @@ const GRUPO: Partial<Record<TipoImovel, string>> = {
   terreno: "terrenos",
 };
 
-const mediana = (v: number[]) => {
-  const s = [...v].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-};
-
 /**
- * Para cada imóvel à venda: R$/m² e quanto está acima ou abaixo da mediana dos
- * parecidos no mesmo bairro (pelo menos 4 comparáveis, senão não mostra nada).
+ * Ordena cada recorte uma única vez. A mediana dos demais é obtida por índices,
+ * sem filtrar e reordenar o grupo para cada anúncio. Nunca mistura empresas ou cidades.
  */
 export function indicadoresMercado(imoveis: Imovel[], minimoAmostra = 4): Map<string, IndicadorMercado> {
-  const porGrupo = new Map<string, { id: string; m2: number }[]>();
-  const base = (i: Imovel) => (GRUPO[i.tipo] === "terrenos" ? i.areaTerreno : i.areaConstruida);
+  const porGrupo = new Map<string, { grupo: string; itens: { id: string; m2: number; atualizadoEm: string }[] }>();
+  const calculadoEm = new Date().toISOString();
+  const vistos = new Set<string>();
+  const minimo = Number.isFinite(minimoAmostra) ? Math.max(4, Math.floor(minimoAmostra)) : 4;
   for (const i of imoveis) {
     const grupo = GRUPO[i.tipo];
     const preco = precoReferencia(i, "venda");
-    const area = base(i);
-    if (!grupo || !preco || !area || area < 20 || !STATUS_VISIVEIS.includes(i.status) && i.status !== "vendido") continue;
+    const area = grupo === "terrenos" ? i.areaTerreno : i.areaConstruida;
+    if (
+      !grupo ||
+      !normalizarTexto(i.bairro) ||
+      !normalizarTexto(i.cidade) ||
+      !normalizarTexto(i.uf) ||
+      !i.finalidades.includes("venda") ||
+      !preco ||
+      !Number.isFinite(preco) ||
+      !area ||
+      !Number.isFinite(area) ||
+      area < 20 ||
+      !STATUS_VISIVEIS.includes(i.status)
+    )
+      continue;
     const m2 = preco / area;
-    if (m2 < 20 || m2 > 30_000) continue; // dado errado (área ou preço digitado fora da escala)
-    const chave = `${grupo}|${normalizarTexto(i.bairro)}`;
-    porGrupo.set(chave, [...(porGrupo.get(chave) ?? []), { id: i.id, m2 }]);
+    if (m2 < 20 || m2 > 30000) continue;
+    const identidade = JSON.stringify([i.tenantId, i.empresaId, i.id]);
+    if (vistos.has(identidade)) continue;
+    vistos.add(identidade);
+    const chave = JSON.stringify([
+      i.tenantId,
+      i.empresaId,
+      normalizarTexto(i.uf),
+      normalizarTexto(i.cidade),
+      normalizarTexto(i.bairro),
+      grupo,
+    ]);
+    let recorte = porGrupo.get(chave);
+    if (!recorte) {
+      recorte = { grupo, itens: [] };
+      porGrupo.set(chave, recorte);
+    }
+    recorte.itens.push({ id: i.id, m2, atualizadoEm: i.atualizadoEm.toISOString() });
   }
   const resultado = new Map<string, IndicadorMercado>();
-  for (const [chave, lista] of porGrupo) {
-    if (lista.length < minimoAmostra + 1) continue;
-    const grupo = chave.split("|")[0]!;
-    for (const item of lista) {
-      const outros = lista.filter((x) => x.id !== item.id).map((x) => x.m2);
-      const med = mediana(outros);
+  for (const { grupo, itens } of porGrupo.values()) {
+    if (itens.length - 1 < minimo) continue;
+    itens.sort((a, b) => a.m2 - b.m2 || a.id.localeCompare(b.id));
+    const quantidade = itens.length - 1,
+      meio = Math.floor(quantidade / 2);
+    const datas = itens.map((i) => i.atualizadoEm).sort();
+    for (let removido = 0; removido < itens.length; removido++) {
+      const item = itens[removido]!;
+      const valor = (posicao: number) => itens[posicao >= removido ? posicao + 1 : posicao]!.m2;
+      const med = quantidade % 2 ? valor(meio) : (valor(meio - 1) + valor(meio)) / 2;
       resultado.set(item.id, {
         precoM2: Math.round(item.m2),
         medianaBairro: Math.round(med),
         diferencaPct: Math.round(((item.m2 - med) / med) * 100),
-        amostra: outros.length,
+        amostra: quantidade,
         base: grupo === "terrenos" ? "terreno" : "construida",
         grupo,
+        calculadoEm,
+        referenciaMaisAntiga: datas[0]!,
+        referenciaMaisRecente: datas.at(-1)!,
+        semantica: "preco_pedido_venda",
+        metodo: "mediana_ofertas_acervo_v2",
+        minimoAmostra: minimo,
       });
     }
   }

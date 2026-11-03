@@ -14,3 +14,7 @@ docs
 *.bundle
 output
 tmp
+
+# Evidencias locais de testes nao entram no contexto da imagem
+test-results*/
+playwright-report/

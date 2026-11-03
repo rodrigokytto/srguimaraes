@@ -1,0 +1,2 @@
+# Implementação
+Catálogo tipado de referência no módulo construtora. Projetar nós cartorio ligados somente à localização municipal já declarada. Usar limite existente do grafo e autorização da consulta. Nova categoria e atalho no componente existente; sem dependências, tabelas ou leitura entre módulos. Preservar a base publicada be971d8b. Validar testes, tipos, arquitetura, licenças e tela antes da entrega.

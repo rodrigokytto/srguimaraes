@@ -3767,3 +3767,249 @@ body:has(.barra-acao) .assistente-abrir {
   font: inherit;
   font-size: 13px;
 }
+
+/* Ficha de imóveis: mídia só é carregada quando o visitante pede reprodução. */
+.videos-imovel,
+.ficha-publica {
+  margin-block: 2rem;
+  scroll-margin-top: 5rem;
+}
+.videos-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+}
+.video-imovel {
+  padding: 1.25rem;
+  border: 1px solid var(--borda, #d8e1df);
+  border-radius: 1rem;
+  background: var(--fundo, #fff);
+  min-width: 0;
+}
+.video-imovel video,
+.video-imovel iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #18231e;
+}
+.video-imovel p,
+.videos-lista p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.videos-editor fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.videos-lista {
+  display: grid;
+  gap: 1rem;
+  padding-left: 1.5rem;
+}
+.videos-editor progress {
+  max-width: 100%;
+}
+.ficha-dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+}
+.ficha-dados dt {
+  color: #53665e;
+  font-size: 0.875rem;
+}
+.ficha-dados dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+.ambientes-publicos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+.ambientes-publicos li {
+  padding: 1rem;
+  border: 1px solid #d8e1df;
+  border-radius: 0.75rem;
+}
+
+.perfil-comparacao {
+  margin-block: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #d8e1df;
+  border-radius: 1rem;
+  background: #f6faf7;
+}
+.perfil-comparacao fieldset {
+  border: 0;
+  padding: 0;
+  margin-top: 1rem;
+}
+.perfil-comparacao legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.compartilhar-selecao {
+  margin-block: 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.compartilhar-selecao input {
+  width: 100%;
+  min-width: 0;
+}
+.comparar caption {
+  text-align: left;
+  padding-block: 0.75rem;
+  font-weight: 600;
+}
+.comparar details {
+  margin-top: 0.75rem;
+}
+.comparar details ul {
+  padding-left: 1.25rem;
+}
+.comparar details p {
+  white-space: normal;
+}
+
+.resumo-perfil {
+  margin-block: 1.5rem;
+}
+.resumo-perfil-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+.resumo-perfil-grade article {
+  padding: 1.25rem;
+  border: 1px solid #d8e1df;
+  border-radius: 1rem;
+  background: #fff;
+  min-width: 0;
+}
+.resumo-perfil-grade h3 {
+  margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Diagnóstico público: alternativas de visualização, custos e sobreposições. */
+.modos-resultados {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.lista-cartoes {
+  display: grid;
+  gap: 18px;
+}
+.lista-cartoes .cartao-link {
+  display: grid;
+  grid-template-columns: minmax(160px, 36%) 1fr;
+}
+.lista-cartoes .cartao-foto {
+  height: 100%;
+  min-height: 220px;
+}
+.mapa-resultados {
+  margin: 0 0 24px;
+}
+.mapa-resultados-canvas {
+  height: 380px;
+  width: 100%;
+  z-index: 0;
+  border-radius: 16px;
+  background: var(--nevoa);
+}
+#lista-resultados {
+  scroll-margin-top: 100px;
+}
+.armadilha[hidden] {
+  display: none !important;
+}
+.entrar-cartao details {
+  margin-block: 16px;
+}
+.detalhe-secao time,
+.cartao-preco {
+  font-variant-numeric: tabular-nums;
+}
+:root {
+  scroll-padding-bottom: calc(var(--altura-aviso-privacidade, 0px) + 100px);
+}
+.assistente-abrir {
+  bottom: max(24px, var(--altura-aviso-privacidade, 0px));
+}
+body:has(.barra-acao) .assistente-abrir {
+  bottom: calc(84px + var(--altura-aviso-privacidade, 0px));
+}
+body:has(.aviso-lgpd) #conteudo {
+  padding-bottom: var(--altura-aviso-privacidade, 0px);
+}
+dialog.filtros {
+  position: sticky;
+  width: auto;
+  margin: 0;
+  color: inherit;
+  border: 0;
+}
+@media (max-width: 900px) {
+  .lista-cartoes .cartao-link {
+    display: block;
+  }
+  .lista-cartoes .cartao-foto {
+    min-height: 0;
+    height: auto;
+  }
+  .mapa-resultados-canvas {
+    height: 320px;
+  }
+  dialog.filtros {
+    position: fixed;
+    width: min(360px, 88vw);
+  }
+  .busca .filtros {
+    z-index: 65;
+    overscroll-behavior: contain;
+  }
+  .busca > .veu {
+    z-index: 64;
+    border: 0;
+  }
+  .assistente-abrir {
+    bottom: max(18px, var(--altura-aviso-privacidade, 0px));
+  }
+  .aviso-lgpd {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .assistente {
+    height: calc(100dvh - 16px);
+  }
+
+  body:has(.barra-acao) .aviso-lgpd {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filtros {
+    transition: none;
+  }
+}
+
+body:has(.assistente) .aviso-lgpd {
+  visibility: hidden;
+}
+body:has(.aviso-lgpd) .whats-flutuante {
+  bottom: max(18px, var(--altura-aviso-privacidade, 0px));
+}
+
+.sim-premissas {
+  color: var(--tinta-suave);
+  font-size: 0.88rem;
+}

@@ -27,12 +27,24 @@ import {
   resumoAcervo,
   situacaoPortais,
 } from "./inteligencia.ts";
+import { type HistoricoVendasMapa, mapaTerritorialSite } from "./mapa-site.ts";
+import {
+  diagnosticarEstoque,
+  fontesConferencia,
+  lerArquivoEstoque,
+  medirPedidos,
+  orientarCaptacao,
+  reconciliarEstoque,
+} from "./operacao-confiavel.ts";
+import { periodoMapa } from "./periodo-mapa.ts";
+import { CIDADES_RADAR, radarDemanda } from "./radar-demanda.ts";
 import type { RepositorioImobiliaria } from "./repositorio.ts";
-import { type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS } from "./tipos.ts";
+import { finalidade, type Imovel, type Lead, type SiteImobiliaria, STATUS_VISIVEIS, tipoImovel } from "./tipos.ts";
 import { anonimizarPedido, exportacaoTitular, motivoGuardaLegal, pedidosDoTitular, pseudonimo } from "./titular.ts";
 
 export interface DepsPlataforma {
   repo: RepositorioImobiliaria;
+  historicoVendas?: (tenant: string, empresa: string) => Promise<HistoricoVendasMapa>;
   agora: () => Date;
   gerarId: () => string;
   siteDoTenant: (chave: string, tenantId: string) => Promise<SiteImobiliaria>;
@@ -365,6 +377,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
               : null,
           acervo: {
             total: resumo.total,
+            conciliacao: resumo.conciliacao,
             venda: resumo.venda,
             aluguel: resumo.aluguel,
             valorAnunciado: resumo.valorAnunciado,
@@ -390,6 +403,80 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         };
       }),
 
+    mapaSite: procedimentoComPermissao("imobiliaria.ler")
+      .input(
+        entradaSite
+          .extend({
+            dias: z.number().int().min(1).max(180).default(30),
+            finalidade: finalidade.optional(),
+            tipo: tipoImovel.optional(),
+            tipos: z.array(tipoImovel).max(13).optional(),
+            inicio: z.string().max(10).optional(),
+            fim: z.string().max(10).optional(),
+            precoMin: z.number().nonnegative().optional(),
+            precoMax: z.number().nonnegative().optional(),
+            quartosMin: z.number().int().min(0).max(50).optional(),
+          })
+          .refine(
+            (i) => !(i.precoMin !== undefined || i.precoMax !== undefined) || !!i.finalidade,
+            "Selecione venda ou locação para filtrar por preço.",
+          )
+          .refine(
+            (i) => i.precoMin === undefined || i.precoMax === undefined || i.precoMin <= i.precoMax,
+            "O preço mínimo deve ser menor ou igual ao máximo.",
+          ),
+      )
+      .query(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId);
+        const agora = d.agora();
+        let periodo: ReturnType<typeof periodoMapa>;
+        try {
+          periodo = periodoMapa(input, agora);
+        } catch (erro) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: erro instanceof Error ? erro.message : "Período inválido.",
+          });
+        }
+        const podePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const podeVendas = ctx.permissoes.has("*") || ctx.permissoes.has("dados.ler");
+        const podeValores = ctx.permissoes.has("*") || ctx.permissoes.has("portal.financeiro");
+        let historicoEstado = !podeVendas ? "sem_permissao" : !d.historicoVendas ? "nao_configurado" : "disponivel";
+        const [imoveis, buscas, leads, historico] = await Promise.all([
+          d.repo.listarImoveis(s.tenantId, s.empresaId),
+          d.repo.listarBuscas(s.tenantId, s.empresaId, periodo.consultarDesde),
+          podePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId, { desde: periodo.inicio }) : Promise.resolve(null),
+          podeVendas && d.historicoVendas
+            ? d.historicoVendas(s.tenantId, s.empresaId).catch(() => {
+                historicoEstado = "indisponivel";
+                return null;
+              })
+            : Promise.resolve(null),
+        ]);
+        return {
+          historicoEstado,
+          ...mapaTerritorialSite({
+            historico,
+            valoresVendasDisponiveis: podeValores,
+            tenantId: s.tenantId,
+            empresaId: s.empresaId,
+            agora,
+            dias: input.dias,
+            finalidade: input.finalidade,
+            tipo: input.tipo,
+            tipos: input.tipos,
+            inicio: periodo.inicio,
+            fim: periodo.fim,
+            precoMin: input.precoMin,
+            precoMax: input.precoMax,
+            quartosMin: input.quartosMin,
+            imoveis,
+            buscas,
+            leads,
+          }),
+        };
+      }),
+
     site: procedimentoComPermissao("imobiliaria.ler")
       .input(entradaSite.extend({ dias: z.number().int().min(1).max(180).default(30) }))
       .query(async ({ ctx, input }) => {
@@ -405,6 +492,8 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
         return {
           urlPublica: s.urlPublica,
           dias: input.dias,
+          periodo: { desde: desde.toISOString(), ate: agora.toISOString(), criterio: "janela_movel" as const },
+          consultadoEm: agora.toISOString(),
           resumo: resumoAcervo(imoveis),
           problemas: problemasAcervo(imoveis, agora),
           procura: procuraOferta(buscas, imoveis),
@@ -542,6 +631,151 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           return decidirSugestao(s, sug, "recusar", {}, ctx.usuarioId ?? "equipe", true);
         }),
     }),
+
+    pendenciasHoje: procedimentoComPermissao("imobiliaria.ler")
+      .input(entradaSite)
+      .query(async ({ ctx, input }) => {
+        const site = await d.siteDoTenant(input.site, ctx.tenantId),
+          agora = d.agora();
+        const podePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const [imoveis, auditoria, leads] = await Promise.all([
+          d.repo.listarImoveis(site.tenantId, site.empresaId),
+          d.repo.listarAuditoria(site.tenantId, site.empresaId, 20000),
+          podePedidos ? d.repo.listarLeads(site.tenantId, site.empresaId) : Promise.resolve([]),
+        ]);
+        const estoque = diagnosticarEstoque({ site, imoveis, auditoria, agora });
+        return {
+          calculadoEm: agora,
+          estoque: {
+            ...estoque,
+            itens: estoque.itens.slice(0, 1000),
+            historicoLimitado: auditoria.length >= 20000,
+            limiteItens: 1000,
+          },
+          pedidos: podePedidos
+            ? priorizarPedidos(leads, { tenantId: site.tenantId, empresaId: site.empresaId, agora })
+            : null,
+        };
+      }),
+    operacao: procedimentoComPermissao("imobiliaria.ler")
+      .input(entradaSite.extend({ dias: z.number().int().min(7).max(90).default(30) }))
+      .query(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId),
+          agora = d.agora();
+        const permitePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const [imoveis, auditoria, buscas, leads] = await Promise.all([
+          d.repo.listarImoveis(s.tenantId, s.empresaId),
+          d.repo.listarAuditoria(s.tenantId, s.empresaId, 20000),
+          d.repo.listarBuscas(s.tenantId, s.empresaId, new Date(+agora - input.dias * 2 * DIA)),
+          permitePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId) : Promise.resolve([]),
+        ]);
+        const estoque = diagnosticarEstoque({ site: s, imoveis, auditoria, agora });
+        const confirmados = new Set(
+          estoque.itens.filter((i) => i.conferencia.estado === "recente" && i.status === "publicado").map((i) => i.id),
+        );
+        const radar = radarDemanda({ site: s, imoveis, buscas, leads, agora, dias: input.dias });
+        // A lista de exemplos do radar é limitada; a contagem confirmada usa toda a oferta do escopo.
+        const confirmado = imoveis.filter((i) => confirmados.has(i.id));
+        const radarConfirmado = radarDemanda({ site: s, imoveis: confirmado, buscas, leads, agora, dias: input.dias });
+        return {
+          empresaId: s.empresaId,
+          calculadoEm: agora,
+          estoque: {
+            ...estoque,
+            itens: estoque.itens.slice(0, 1000),
+            limiteItens: 1000,
+            historicoLimitado: auditoria.length >= 20000,
+          },
+          captacao: radar.segmentos
+            .filter((s) => s.buscas + s.encomendasAbertas > 0)
+            .slice(0, 30)
+            .map((s) => {
+              const ofertaConfirmada = radarConfirmado.segmentos.find((x) => x.id === s.id)?.oferta ?? 0;
+              return { ...s, ofertaConfirmada, orientacao: orientarCaptacao({ ...s, ofertaConfirmada }) };
+            }),
+          pedidos: permitePedidos ? medirPedidos({ site: s, agora, dias: input.dias, leads }) : null,
+          acoes: permitePedidos
+            ? priorizarPedidos(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora })
+            : null,
+          permitePedidos,
+        };
+      }),
+    conferirEstoque: procedimentoComPermissao("imobiliaria.imovel.gravar")
+      .input(
+        entradaSite.extend({
+          id: z.string().uuid(),
+          assinatura: z.string().regex(/^[a-f0-9]{64}$/),
+          fonte: fontesConferencia,
+          conferido: z.literal(true),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId),
+          i = await d.repo.obterImovel(s.tenantId, input.id);
+        if (!i || i.empresaId !== s.empresaId)
+          throw new TRPCError({ code: "NOT_FOUND", message: "Imóvel não encontrado." });
+        if (!["publicado", "reservado"].includes(i.status))
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Confira o estado atual do imóvel antes de registrar disponibilidade.",
+          });
+        if (assinaturaImovel(i) !== input.assinatura)
+          throw new TRPCError({ code: "CONFLICT", message: "O imóvel mudou. Atualize a leitura e confira novamente." });
+        const em = d.agora();
+        await d.repo.registrarAuditoria({
+          id: d.gerarId(),
+          tenantId: s.tenantId,
+          empresaId: s.empresaId,
+          acao: "estoque.conferido",
+          alvo: i.id,
+          detalhe: JSON.stringify({ assinatura: input.assinatura, fonte: input.fonte }),
+          usuario: ctx.usuarioId ?? "equipe",
+          criadoEm: em,
+        });
+        return { codigo: i.codigo, conferidoEm: em };
+      }),
+    reconciliarEstoque: procedimentoComPermissao("imobiliaria.imovel.gravar")
+      .input(entradaSite.extend({ arquivo: z.string().min(1).max(300000) }))
+      .mutation(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId);
+        const imoveis = await d.repo.listarImoveis(s.tenantId, s.empresaId);
+        try {
+          return reconciliarEstoque({ site: s, imoveis, linhas: lerArquivoEstoque(input.arquivo) });
+        } catch (e) {
+          if (e instanceof TRPCError) throw e;
+          throw new TRPCError({ code: "BAD_REQUEST", message: e instanceof Error ? e.message : "Confira o arquivo." });
+        }
+      }),
+
+    demanda: procedimentoComPermissao("imobiliaria.ler")
+      .input(
+        entradaSite.extend({
+          dias: z.number().int().min(7).max(90).default(30),
+          cidade: z.enum(CIDADES_RADAR).optional(),
+        }),
+      )
+      .query(async ({ ctx, input }) => {
+        const s = await d.siteDoTenant(input.site, ctx.tenantId);
+        const agora = d.agora();
+        const permitePedidos = ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler");
+        const [buscas, imoveis, leads] = await Promise.all([
+          d.repo.listarBuscas(s.tenantId, s.empresaId, new Date(+agora - input.dias * 2 * DIA)),
+          d.repo.listarImoveis(s.tenantId, s.empresaId),
+          permitePedidos ? d.repo.listarLeads(s.tenantId, s.empresaId) : Promise.resolve([]),
+        ]);
+        return {
+          ...radarDemanda({
+            site: s,
+            agora,
+            dias: input.dias,
+            cidade: input.cidade,
+            buscas,
+            imoveis,
+            leads,
+          }),
+          permitePedidos,
+        };
+      }),
 
     grafo: procedimentoComPermissao("imobiliaria.ler")
       .input(entradaSite.extend({ minimoItem: z.number().int().min(1).max(500).default(25) }))

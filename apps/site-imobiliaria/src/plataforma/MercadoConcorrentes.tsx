@@ -115,7 +115,11 @@ export function CapturaConcorrente() {
           <form className="mdi-form" onSubmit={analisar}>
             <label>
               Concorrente
-              <select value={concorrente} onChange={(e) => setConcorrente(e.target.value)}>
+              <select
+                aria-label="Concorrente da captura"
+                value={concorrente}
+                onChange={(e) => setConcorrente(e.target.value)}
+              >
                 {CONCORRENTES.map((c) => (
                   <option key={c}>{c}</option>
                 ))}

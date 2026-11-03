@@ -1,0 +1,93 @@
+{
+  "estado": "publicada_validada",
+  "pr": "https://github.com/rrodrigogon-byte/Imob_facil/pull/87",
+  "branch": "codex/liberacao-cadastros-mapa-20261031",
+  "commitImagem": "7f4dfd0b9f2859a8d186e684debe97903608b206",
+  "commitCI": "17a82631c158d7e53cd0af71a7df038081bfb286",
+  "build": "642437c4-2359-4b40-b5e9-1ce05240c239",
+  "backup": {
+    "id": "1793454726733",
+    "instancia": "casanova-pg",
+    "estado": "SUCCESSFUL",
+    "fim": "2026-10-31T13:53:07.660Z"
+  },
+  "publicacao": {
+    "ok": true,
+    "revisao": "casanova-teste-cadastros-7f4dfd0b",
+    "trafego": 100,
+    "digest": "sha256:45453cc398fe38f2f94e10eefe4c09ad8eb1fe4c56a7d96914e8c6424231bb6e",
+    "configuracaoPreservada": true,
+    "tagsAnterioresPreservadas": true,
+    "reversao": "casanova-teste-menu-4ecaaf6b",
+    "em": "2026-10-31T14:50:40.822036+00:00"
+  },
+  "ci": {
+    "commit": "17a82631c158d7e53cd0af71a7df038081bfb286",
+    "aprovados": 8,
+    "verificacoes": [
+      "Tipos, estilo, testes e arquitetura",
+      "Tipos, testes e compilação",
+      "revisar",
+      "Segredos (gitleaks)",
+      "Ponta a ponta (Playwright)",
+      "Licenças das dependências",
+      "Jornada PWA em iOS e Android",
+      "Vulnerabilidades (OSV-Scanner) / osv-scan"
+    ]
+  },
+  "ensaios": {
+    "verificarTarefas": 40,
+    "prdLocalAprovados": 142,
+    "prdLocalSaltados": 8,
+    "pwaCincoFormatosAprovados": 160,
+    "fichasQuatroFormatosAprovados": 12,
+    "biomeArquivos": 559,
+    "knipObrigatorio": "aprovado"
+  },
+  "historicoBanco": {
+    "ok": true,
+    "postgres": "postgres (PostgreSQL) 16.15 (Homebrew)",
+    "historicoReal": 40,
+    "legadasSemChecksum": [
+      "otica/0001_registros.sql"
+    ],
+    "aplicadasHistoricas": 39,
+    "pendentesAplicadas": 0,
+    "migracoesVerificadas": 36,
+    "novas": [],
+    "checksumsHistoricosPreservados": true,
+    "mercadoHistoricoPreservadoSemApagarOrigem": true,
+    "copiaMercadoExecutadaNestaSimulacao": false,
+    "migradorSemBypassRls": true,
+    "rlsIsolaTenant": true,
+    "rlsForcado": true,
+    "segundaExecucao": 0
+  },
+  "certificacaoFisicaDeDispositivos": false,
+  "gravacoesNegocioNaHomologacaoRemota": 0,
+  "segredosOuDadosPessoaisNoGit": false,
+  "mergeDePrPeloAgente": false,
+  "incrementoPosteriorPR86Incluido": false,
+  "validadaEm": "2026-10-31T14:52:48.546653+00:00",
+  "interface": {
+    "candidata": true,
+    "principal": true,
+    "formatos": [
+      "computador",
+      "android",
+      "tablet-android",
+      "ipad-ios"
+    ],
+    "erros": 0,
+    "rolagemHorizontal": false,
+    "metodo": "Navegadores isolados Playwright, Chromium/WebKit; não substitui teste físico de câmera/GPS."
+  },
+  "preservacao": {
+    "pessoasAntes": 7363,
+    "pessoasDepois": 7363,
+    "cadastrosAntes": 8047,
+    "cadastrosDepois": 8047,
+    "migrationsAplicadasNaPublicacao": 0,
+    "gravacoesNegocioNosEnsaiosRemotos": 0
+  }
+}

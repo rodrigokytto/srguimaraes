@@ -48,6 +48,19 @@ const pedidoBase = {
 };
 
 describe("site público", () => {
+  it("prévia natural respeita filtros anteriores e sua contagem é a da aplicação", async () => {
+    const { visitante } = montar();
+    const previa = await visitante.publico.entender({
+      site: "casanova",
+      texto: "casa com 3 quartos",
+      filtrosBase: { finalidade: "venda", precoMax: 800000, texto: "texto anterior", pagina: 3 },
+    });
+    expect(previa.filtros).toMatchObject({ finalidade: "venda", precoMax: 800000, quartosMin: 3 });
+    expect(previa.filtros.texto).toBeUndefined();
+    expect(previa.filtros.pagina).toBeUndefined();
+    const aplicado = await visitante.publico.buscar({ site: "casanova", filtros: previa.filtros });
+    expect(aplicado.total).toBe(previa.total);
+  });
   it("resolve o site pelo domínio e não expõe token nem ids internos", async () => {
     const { visitante } = montar();
     const site = await visitante.publico.site({ site: "www.casanovaimoveistga.com.br" });
@@ -114,6 +127,41 @@ describe("site público", () => {
         qualificacao: { valorImovel: 300000, entrada: 60000, prazoMeses: 360, taxaAnual: 12 },
       }),
     ).rejects.toThrow("pedido de simulação");
+  });
+
+  it("triagem usa o valor vigente do imóvel e gera tarefa sem guardar renda, dívidas ou documentos", async () => {
+    const { visitante, repo, recebidos } = montar();
+    const i = [...repo.imoveis.values()].find((i) => i.codigo === "CA2615")!;
+    i.aceitaFinanciamento = false;
+    await repo.salvarImovel(i);
+    const dados = {
+      entrada: i.precoVenda! / 2,
+      rendaMensal: 98765,
+      compromissosMensais: 1234,
+      prazoMeses: 360,
+      taxaAnual: 10,
+      capacidadeCivilDeclarada: true,
+    };
+    const r = await visitante.publico.preAnalisarCompra({ site: "casanova", imovel: i.slug, dados });
+    expect(r.valorImovel).toBe(i.precoVenda);
+    expect(r.financiamentoInformado).toBe(false);
+    expect(r.aprovacaoBancaria).toBe(false);
+    expect(repo.leads.size).toBe(0);
+    await visitante.publico.enviarPedido({ ...pedidoBase, tipo: "simulacao", imovel: i.slug, preAnalise: dados });
+    const lead = [...repo.leads.values()][0]!;
+    expect(lead.imovelId).toBe(i.id);
+    expect(lead.proximaAcao?.descricao).toContain("ativar acesso individual");
+    expect(JSON.stringify([lead, recebidos])).not.toContain("98765");
+    expect(JSON.stringify([lead, recebidos])).not.toContain('"compromissosMensais"');
+    await expect(visitante.publico.preAnalisarCompra({ site: "outro-site", imovel: i.slug, dados })).rejects.toThrow();
+    await expect(
+      visitante.publico.enviarPedido({ ...pedidoBase, tipo: "interesse", imovel: i.slug, preAnalise: dados }),
+    ).rejects.toThrow("pré-análise exige");
+    i.status = "reservado";
+    await repo.salvarImovel(i);
+    await expect(visitante.publico.preAnalisarCompra({ site: "casanova", imovel: i.slug, dados })).rejects.toThrow(
+      "indisponível",
+    );
   });
 
   it("recusa pedido sem consentimento, de robô, sem dados obrigatórios e para imóvel reservado", async () => {
@@ -192,6 +240,42 @@ describe("painel da imobiliária", () => {
     expect(recebidos.map((e) => e.tipo)).toContain(EVENTOS_IMOBILIARIA.encomendaCompativel);
     const busca = await visitante.publico.buscar({ site: "casanova", filtros: { texto: "AP2711" } });
     expect(busca.itens[0]?.codigo).toBe("AP2711");
+  });
+
+  it("preserva vídeos e ficha em clientes legados, permite limpar vídeos e bloqueia URL executável", async () => {
+    const { equipe, visitante } = montar();
+    const dados = {
+      ...novo,
+      videos: [{ titulo: "Visita detalhada", url: "https://exemplo.com/tour.mp4", ordem: 0 }],
+      fichaDetalhada: {
+        conservacao: "boa" as const,
+        elevador: false,
+        andar: 0,
+        ambientes: [{ nome: "Sala", area: 20, descricao: "Integrada" }],
+      },
+    };
+    const { imovel } = await equipe.admin.imoveis.salvar({ site: "casanova", dados });
+    await equipe.admin.imoveis.salvar({ site: "casanova", id: imovel.id, dados: novo });
+    const salvo = await equipe.admin.imoveis.obter({ site: "casanova", id: imovel.id });
+    expect(salvo.imovel.videos?.[0]?.titulo).toBe("Visita detalhada");
+    expect(salvo.imovel.fichaDetalhada).toMatchObject({ elevador: false, andar: 0 });
+    await equipe.admin.imoveis.alterarStatus({ site: "casanova", id: imovel.id, status: "publicado" });
+    const publico = await visitante.publico.detalhe({ site: "casanova", chave: salvo.imovel.codigo });
+    expect(publico.imovel.videos).toHaveLength(1);
+    expect(publico.imovel).not.toHaveProperty("enderecoPrivado");
+    await expect(
+      equipe.admin.imoveis.salvar({
+        site: "casanova",
+        id: imovel.id,
+        dados: { ...novo, videos: [{ titulo: "Inválido", url: "javascript:alert(1)", ordem: 0 }] },
+      }),
+    ).rejects.toThrow();
+    const limpo = await equipe.admin.imoveis.salvar({
+      site: "casanova",
+      id: imovel.id,
+      dados: { ...novo, videos: [] },
+    });
+    expect(limpo.imovel.videos).toHaveLength(0);
   });
 
   it("não publica imóvel sem foto", async () => {
@@ -291,4 +375,33 @@ it("reconcilia pedidos anteriores para os consumidores novos sem contatos ou dup
   });
   await imob.http.reconciliarLeads(site.tenantId, site.empresaId);
   expect(recebidos.filter((e) => e.tipo === EVENTOS_IMOBILIARIA.leadRecebido)).toHaveLength(2);
+});
+
+it("eventos de busca distinguem acessos iguais e reenvio é idempotente", async () => {
+  const { visitante, repo } = montar();
+  const entrada = { site: "casanova", filtros: { tipos: ["casa" as const] } };
+  const eventoId = "10000000-0000-4000-a000-000000000001";
+  await Promise.all([
+    visitante.publico.registrarBusca({ ...entrada, eventoId }),
+    visitante.publico.registrarBusca({ ...entrada, eventoId }),
+  ]);
+  await visitante.publico.registrarBusca({ ...entrada, eventoId: "10000000-0000-4000-a000-000000000002" });
+  expect(repo.buscas).toHaveLength(2);
+});
+
+it("mapa público cobre o recorte além da página e nunca devolve campos privados", async () => {
+  const { visitante } = montar();
+  const filtros = { tipos: ["casa" as const], porPagina: 1 };
+  const lista = await visitante.publico.buscar({ site: "casanova", filtros });
+  const mapa = await visitante.publico.mapaResultados({ site: "casanova", filtros });
+  expect(mapa.totalRecorte).toBe(lista.total);
+  expect(mapa.itens.length).toBeGreaterThanOrEqual(lista.itens.length);
+  expect(JSON.stringify(mapa)).not.toContain("enderecoPrivado");
+  expect(JSON.stringify(mapa)).not.toContain("proprietarioPessoaId");
+  const vazio = await visitante.publico.mapaResultados({
+    site: "casanova",
+    filtros,
+    area: { sul: 0, oeste: 0, norte: 1, leste: 1 },
+  });
+  expect(vazio.totalArea).toBe(0);
 });

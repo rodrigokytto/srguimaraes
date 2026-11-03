@@ -24,8 +24,12 @@ LABEL org.opencontainers.image.revision=$REVISAO
 ENV RELEASE_SHA=$REVISAO
 # O runtime usa somente os executáveis empacotados; remove o npm e suas dependências vulneráveis.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+RUN mkdir -p licencas && cp /usr/share/doc/openssl/copyright licencas/openssl.txt
 COPY --from=build /app/apps/api/dist ./dist
+COPY --from=build /app/packages/mod-fiscal/LICENCAS-TERCEIROS.txt ./licencas/fiscal.txt
+COPY --from=build /app/packages/mod-documentos/LICENCAS-TERCEIROS.txt ./licencas/documentos.txt
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
 COPY --from=build /app/packages/mod-core/migrations ./migrations/core
 COPY --from=build /app/packages/mod-pessoas/migrations ./migrations/pessoas

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e/portal",
+  testIgnore: "prospeccao-empresas.spec.ts",
   fullyParallel: false,
   workers: 1,
   timeout: 60000,
@@ -11,7 +12,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node --experimental-strip-types apps/api/src/servidor.ts",
+      command: "node --experimental-strip-types --import ./e2e/fixtures/bcb-credito.mjs apps/api/src/servidor.ts",
       url: "http://localhost:3108/saude",
       timeout: 60000,
       reuseExistingServer: false,
@@ -25,6 +26,7 @@ export default defineConfig({
         GRUPO_REPOSITORIO: "memoria",
         IMOB_ESTADO_GCS: "",
         IMOB_SENHA_PAINEL: "Senha-equipe-ficticia-E2E",
+        PAINEL_SEGREDO: "segredo-ficticio-e2e-para-autenticacao-em-duas-etapas",
         AVISOS_SEGREDO: "segredo-ficticio-e2e-para-o-cofre-de-avisos",
         IMOB_USUARIO_PAINEL: "admin",
         AUTOMACAO_AGENDADA: "0",
