@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
@@ -207,6 +207,12 @@ function Anexos({
       ),
     };
   }, [pessoaId, empresaId, f.id]);
+  const recarregarAnexos = r.recarregar;
+  useEffect(() => {
+    const reconectar = () => recarregarAnexos();
+    window.addEventListener("online", reconectar);
+    return () => window.removeEventListener("online", reconectar);
+  }, [recarregarAnexos]);
   const [arquivoSelecionado, setArquivoSelecionado] = useState<{ arquivo: File; coleta?: DadosColeta } | null>(null);
   const [erro, setErro] = useState(""),
     [aviso, setAviso] = useState(""),
