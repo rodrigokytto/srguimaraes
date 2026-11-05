@@ -146,6 +146,9 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     });
     // A seção usa título interno; delimitar pelo bloco de ficha preserva a distinção das duas operações.
     const gerar = ficha.getByRole("button", { name: "Preparar autorização preenchida", exact: true });
+    // O rascunho já existe: esperar a versão salva evita imprimir a versão anterior durante a gravação.
+    await expect(ficha).toContainText("Revisão 2");
+    await expect(gerar).toBeEnabled();
     await ficha.getByRole("button", { name: "Conferir / imprimir ficha completa", exact: true }).click();
     const copia = page.getByRole("dialog");
     await expect(async () => {
