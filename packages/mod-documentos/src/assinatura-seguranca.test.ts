@@ -1,6 +1,6 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ArmazenamentoMemoria } from "./adaptadores.ts";
 import { sha256 } from "./assinatura.ts";
 import { gerarPdfTexto } from "./assinatura-pdf.ts";
@@ -59,6 +59,32 @@ async function criar(h: ReturnType<typeof montar>) {
 }
 
 describe("travas de assinatura antes da publicação", () => {
+  it("bloqueia preparação concorrente da mesma captação e versão, sem PDF órfão", async () => {
+    const h = montar();
+    const empresaId = faker.string.uuid();
+    const origemCaptacao = { empresaId, pessoaId: faker.string.uuid(), fichaId: faker.string.uuid(), versao: 1 };
+    const entrada = { ...h.entrada, origemCaptacao };
+    const gravar = vi.spyOn(h.armazenamento, "gravar");
+    const resultados = await Promise.allSettled([
+      h.s.criar(T, "operador-ficticio", entrada, empresaId),
+      h.s.criar(T, "operador-ficticio", entrada, empresaId),
+    ]);
+    expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const recusas = resultados.filter((r) => r.status === "rejected");
+    expect(recusas).toHaveLength(1);
+    expect((recusas[0] as PromiseRejectedResult).reason.message).toMatch(/já existe.*assinatura/i);
+    const lista = await h.s.listar(T);
+    expect(lista).toHaveLength(1);
+    const objetos = await Promise.all(gravar.mock.calls.map(([chave]) => h.armazenamento.ler(chave)));
+    expect(objetos.filter(Boolean)).toHaveLength(1);
+    await h.s.cancelar(T, "operador-ficticio", lista[0]!.id, "Cancelamento fictício para repetir a preparação");
+    const novo = await h.s.criar(T, "operador-ficticio", entrada, empresaId);
+    expect(novo.envelope.id).not.toBe(lista[0]!.id);
+    await expect(
+      h.s.criar(T, "operador-ficticio", { ...entrada, origemCaptacao: { ...origemCaptacao, versao: 2 } }, empresaId),
+    ).resolves.toBeDefined();
+  });
+
   it("recusa documento da central sem aprovação e antivírus limpo", async () => {
     const h = montar();
     const pdf = await gerarPdfTexto("Fictício", "PDF sem aprovação", "Homologação");

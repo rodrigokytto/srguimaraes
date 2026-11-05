@@ -6,7 +6,12 @@ import { comTenant, conectar, RegistrosPostgres } from "@plataforma/db";
 import { criarModuloConstrutora, SinapiMemoria } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { AcoesComerciais, FichasCliente, fichaClienteSchema } from "@plataforma/mod-crm";
-import { ArmazenamentoMemoria, criarModuloDocumentos } from "@plataforma/mod-documentos";
+import {
+  ArmazenamentoMemoria,
+  criarModuloDocumentos,
+  ServicoAssinaturas,
+  ServicoDocumentos,
+} from "@plataforma/mod-documentos";
 import { imoveisDemonstracao, RepositorioPostgres } from "@plataforma/mod-imobiliaria";
 import { pessoasRouterLegado } from "@plataforma/mod-pessoas";
 import {
@@ -831,6 +836,63 @@ describe.skipIf(!url)("Produção com Postgres real isolado", () => {
           .router.createCaller(contexto())
           .projetosPrivados.historicoTerreno({ projetoId: p.id }),
       ).rejects.toThrow();
+    } finally {
+      await segunda.pool.end();
+    }
+  });
+  it("serializa a assinatura da captação em duas conexões e conclui o PDF persistido", async () => {
+    const segunda = conectar(app.pool.options.connectionString!);
+    const armazenamento = new ArmazenamentoMemoria();
+    const servico = (banco: typeof app.banco) => {
+      const repositorio = new RegistrosPostgres(banco, "documentos");
+      return new ServicoAssinaturas({
+        repositorio,
+        armazenamento,
+        documentos: new ServicoDocumentos({ repositorio, armazenamento }),
+        pimenta: "segredo-ficticio-concorrencia-documental",
+        chaveId: "teste-local",
+        urlPublica: async () => "https://exemplo.invalid",
+      });
+    };
+    try {
+      const a = servico(app.banco),
+        b = servico(segunda.banco);
+      const n = Array.from({ length: 9 }, () => faker.number.int({ min: 0, max: 9 }));
+      if (new Set(n).size === 1) n[0] = ((n[0] ?? 0) + 1) % 10;
+      const dv = (v: number[]) => {
+        const r = (v.reduce((s, d, i) => s + d * (v.length + 1 - i), 0) * 10) % 11;
+        return r === 10 ? 0 : r;
+      };
+      const cpf = [...n, dv(n), dv([...n, dv(n)])].join("");
+      const entrada = {
+        titulo: "Autorização fictícia de teste local",
+        texto: "Documento exclusivamente fictício para verificar persistência e concorrência.",
+        origemCaptacao: { empresaId: empresa, pessoaId: faker.string.uuid(), fichaId: faker.string.uuid(), versao: 1 },
+        signatarios: [{ nome: "Pessoa fictícia de teste", cpf, papel: "proprietario", canal: "presencial" as const }],
+      };
+      const resultados = await Promise.allSettled([
+        a.criar(tenant, "equipe-ficticia", entrada, empresa),
+        b.criar(tenant, "equipe-ficticia", entrada, empresa),
+      ]);
+      expect(resultados.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(resultados.filter((r) => r.status === "rejected")).toHaveLength(1);
+      const sucesso = resultados.find((r) => r.status === "fulfilled");
+      if (sucesso?.status !== "fulfilled") throw Error("Preparação fictícia não concluiu");
+      const r = sucesso.value,
+        link = r.links[0]!;
+      const token = new URL(link.link).pathname.split("/assinar/")[1]!;
+      const rede = { ip: "203.0.113.10", navegador: "Homologação fictícia local" };
+      const codigo = await a.codigoPresencial(tenant, "equipe-ficticia", r.envelope.id, link.signatarioId);
+      await b.abrir(tenant, token, rede);
+      await b.assinar(tenant, token, { cpf, codigo: codigo.codigo, aceite: true }, rede);
+      expect(await a.detalhar(tenant, r.envelope.id)).toMatchObject({ estado: "concluido", pdfPronto: true });
+      const final = await b.pdfPublico(tenant, token);
+      expect(await a.verificar(tenant, r.envelope.codigo, final.bytes)).toMatchObject({
+        estado: "concluido",
+        cadeiaIntegra: true,
+        arquivo: { confere: "final" },
+      });
+      await expect(a.detalhar(outroTenant, r.envelope.id)).rejects.toThrow();
     } finally {
       await segunda.pool.end();
     }

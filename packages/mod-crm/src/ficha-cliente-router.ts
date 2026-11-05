@@ -222,7 +222,7 @@ export function criarRotasFichaCliente(
         if (!ctx.servicos.existe(NOME_SERVICO_ASSINATURA_CAPTACAO)) return [];
         return ctx.servicos
           .obter<ServicoAssinaturaCaptacao>(NOME_SERVICO_ASSINATURA_CAPTACAO)
-          .listar(ctx, { fichaId: input.id, empresaId: a.empresa.id, pessoaId: a.pessoaId });
+          .listar(ctx, { fichaId: input.id, empresaId: a.empresa.id, pessoaId: a.pessoaId, aliasesPessoa: a.aliases });
       }),
     assinarAutorizacao: procedimentoComPermissao("crm.comercial.gravar")
       .input(
