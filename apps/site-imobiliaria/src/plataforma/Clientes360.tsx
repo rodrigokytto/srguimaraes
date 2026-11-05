@@ -62,6 +62,13 @@ const FINALIDADE: Record<string, string> = {
   compartilhamento_grupo: "Compartilhamento no grupo",
   analise_credito: "Análise de crédito",
 };
+const CANAL: Record<string, string> = {
+  email: "E-mail",
+  whatsapp: "WhatsApp",
+  presencial: "Presencial",
+  telefone: "Telefone",
+  site: "Site",
+};
 const SITUACAO: Record<string, string> = { concedido: "Concedido", negado: "Negado", revogado: "Revogado" };
 const SCORE: Record<string, string> = {
   rfm: "RFM",
@@ -763,7 +770,7 @@ function LinhaDoTempo({ p }: { p: Perfil }) {
           <div>
             <strong>{EVENTO[e.tipo] ?? e.tipo}</strong> · {"Atendimento"}
             {e.valorCentavos !== null && <span className="num"> · {reais(e.valorCentavos)}</span>}
-            {e.canal && <span className="grupo-ajuda"> · {e.canal}</span>}
+            {e.canal && <span className="grupo-ajuda"> · {CANAL[e.canal] ?? "Atendimento"}</span>}
             {e.resumo && <p>{e.resumo}</p>}
           </div>
         </li>
@@ -1060,8 +1067,9 @@ function Historico({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recar
               <time dateTime={h.criadoEm}>{dataHora(h.criadoEm)}</time>
             </div>
             <p>
-              {h.motivo} · por {h.autor} · {h.registros.length} cadastro(s), {h.contagens.eventos} evento(s),{" "}
-              {h.contagens.vinculos} vínculo(s), {h.contagens.consentimentos} consentimento(s)
+              {h.motivo.startsWith("Cadastro recebido de ") ? "Cadastro recebido" : h.motivo} · por {h.autor} ·{" "}
+              {h.registros.length} cadastro(s), {h.contagens.eventos} evento(s), {h.contagens.vinculos} vínculo(s),{" "}
+              {h.contagens.consentimentos} consentimento(s)
             </p>
             {resumo.podeRevisar && h.podeDesfazer && (
               <button

@@ -133,6 +133,11 @@ test("perfil importado permite inclusão explícita no CRM sem expor marcas de o
   await page.getByRole("tab", { name: "Histórico", exact: true }).click();
   await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
   await expect(page.getByText(/UISA|NossaGente|nossagente/)).toHaveCount(0);
+  for (const nome of ["Linha do tempo", "Revisões cadastrais", "Histórico"]) {
+    await page.getByRole("tab", { name: new RegExp(nome) }).click();
+    await expect(page.getByText(/UISA|NossaGente|nossagente/)).toHaveCount(0);
+  }
+  await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
   await page
     .getByLabel("Motivo e contexto da solicitação")
     .fill("Cliente solicitou atendimento presencial para compra.");
