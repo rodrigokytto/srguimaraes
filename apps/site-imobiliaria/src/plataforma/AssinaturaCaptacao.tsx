@@ -119,7 +119,7 @@ export default function AssinaturaCaptacao({
       {!online && <p role="status">Sem conexão. A criação e a conclusão de assinaturas exigem internet.</p>}
       {!situacao.ligada || !situacao.novosEnvelopesHabilitados ? (
         <p role="status">
-          A assinatura própria precisa ser habilitada pela administração em Integrações. Os registros existentes
+          A assinatura própria precisa ser habilitada pela administração da plataforma. Os registros existentes
           continuam disponíveis.
         </p>
       ) : (
