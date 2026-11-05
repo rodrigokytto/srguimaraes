@@ -312,8 +312,14 @@ export function prepararAutorizacaoAssinavel(d: DadosFicha, empresa: string, ver
   const minuta = prepararMinuta(d, empresa, versao);
   return {
     titulo: minuta.titulo.replace("MINUTA — ", ""),
+    // Somente os blocos de data/assinatura manuscrita são substituídos pelo manifesto.
+    // Sublinhados nos dados declarados devem ser preservados integralmente.
     texto: minuta.paragrafos
-      .filter((p, i) => i > 0 && !p.includes("____"))
+      .slice(1, -3)
+      .concat(minuta.paragrafos.at(-1)!)
+      .map((p) =>
+        p.replace(/^Tratamento de dados — texto informado e revisado pela equipe: /, "Tratamento de dados pessoais: "),
+      )
       .concat(
         "Assinatura eletrônica realizada pela plataforma, com data, consentimento e evidências no manifesto anexo.",
       )

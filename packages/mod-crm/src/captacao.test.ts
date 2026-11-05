@@ -16,7 +16,7 @@ describe("modelos de captação", () => {
     Object.assign(d, { tipos: ["casa"] });
     Object.assign(d.captacao!, {
       dataCaptacao: "2026-11-03",
-      codigoImovel: "FICTICIO_01",
+      codigoImovel: "FICTICIO____01",
       chaves: "Chaves fictícias",
       proprietarioNome: "Proprietário fictício",
       proprietarioTelefone: "Contato fictício",
@@ -55,8 +55,9 @@ describe("modelos de captação", () => {
       expect(prepararMinuta(ficha, "Empresa", 1).assinada).toBe(false);
       const assinavel = prepararAutorizacaoAssinavel(ficha, "Empresa", 1);
       expect(assinavel.titulo).not.toContain("MINUTA");
-      expect(assinavel.texto).toContain("FICTICIO_01");
-      expect(assinavel.texto).not.toContain("____");
+      expect(assinavel.texto).toContain("FICTICIO____01");
+      expect(assinavel.texto).not.toContain("____ de ____________________");
+      expect(assinavel.texto).not.toContain("texto informado e revisado pela equipe:");
       expect(assinavel.texto).not.toContain("MINUTA PARA CONFERÊNCIA");
       expect(assinavel.texto).toContain("Texto fictício revisado");
       expect(ficha.captacao?.matricula).toBe("pendente");

@@ -121,9 +121,12 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     await page
       .getByRole("textbox", { name: "Qualificação da intermediadora para a autorização", exact: true })
       .fill("Empresa fictícia para homologação local");
+    const privacidadeDoModelo = await page
+      .getByRole("textbox", { name: "Cláusula de tratamento de dados revisada", exact: true })
+      .inputValue();
     await page
       .getByRole("textbox", { name: "Cláusula de tratamento de dados revisada", exact: true })
-      .fill("Cláusula fictícia para testar o preenchimento, sem efeito jurídico.");
+      .fill(`DOCUMENTO FICTÍCIO DE HOMOLOGAÇÃO, SEM EFEITO JURÍDICO. ${privacidadeDoModelo}`);
     await page
       .getByLabel("Conferi a intermediadora, as comissões e o texto da autorização para esta captação", { exact: true })
       .check();
@@ -179,6 +182,9 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     // A seção usa título interno; delimitar pelo bloco de ficha preserva a distinção das duas operações.
     const gerar = ficha.getByRole("button", { name: "Preparar autorização preenchida", exact: true });
     await expect(ficha.getByRole("button", { name: "Conferir / imprimir ficha completa", exact: true })).toBeEnabled();
+    // O rascunho já existe: esperar a versão salva evita imprimir a versão anterior durante a gravação.
+    await expect(ficha).toContainText("Revisão 2");
+    await expect(gerar).toBeEnabled();
     await ficha.getByRole("button", { name: "Conferir / imprimir ficha completa", exact: true }).click();
     const copia = page.getByRole("dialog");
     await expect(async () => {
