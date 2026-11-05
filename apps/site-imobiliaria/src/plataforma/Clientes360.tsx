@@ -538,6 +538,10 @@ function PerfilCliente({
 }
 
 function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
+  const areas = useCarregar(() => api.crm.fichas.empresasAtendimento.query({ pessoaId: p.pessoa.id }), [p.pessoa.id]);
+  const nomes = new Map((areas.dados ?? []).map((e) => [e.id, e.nome]));
+  const vinculos = p.vinculos.filter((v) => nomes.has(v.empresaId));
+  const consentimentos = p.consentimentos.filter((c) => nomes.has(c.empresaId));
   const [conferirComplemento, setConferirComplemento] = useState(false);
   const acao = useAcao();
   const [separar, setSeparar] = useState<string[]>([]);
@@ -641,13 +645,17 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
       </article>
       <article className="grupo-cartao">
         <h3>Empresas e vínculos</h3>
-        {p.vinculos.length === 0 ? (
-          <p className="c360-vazio">Nenhum vínculo cadastrado.</p>
+        {areas.erro ? (
+          <Erro mensagem={areas.erro} tentar={areas.recarregar} />
+        ) : !areas.dados ? (
+          <Carregando />
+        ) : vinculos.length === 0 ? (
+          <p className="c360-vazio">Nenhum vínculo de atendimento disponível.</p>
         ) : (
           <ul className="c360-lista">
-            {p.vinculos.map((v) => (
+            {vinculos.map((v) => (
               <li key={v.id}>
-                <strong>{PAPEL[v.papel] ?? v.papel}</strong> em {"atendimento registrado"} · desde {data(v.desde)}
+                <strong>{PAPEL[v.papel] ?? v.papel}</strong> em {nomes.get(v.empresaId)} · desde {data(v.desde)}
                 {v.ate && ` até ${data(v.ate)}`}
               </li>
             ))}
@@ -660,7 +668,11 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
           Cada empresa vale por si: nada é herdado de outra empresa. Se dois cadastros da mesma empresa discordam, vale
           o mais restritivo.
         </p>
-        {p.consentimentos.length === 0 ? (
+        {areas.erro ? (
+          <Erro mensagem={areas.erro} tentar={areas.recarregar} />
+        ) : !areas.dados ? (
+          <Carregando />
+        ) : consentimentos.length === 0 ? (
           <p className="c360-vazio">Nenhum consentimento registrado. Sem ele, ofertas ficam bloqueadas.</p>
         ) : (
           <div className="c360-rolagem">
@@ -676,9 +688,9 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
                 </tr>
               </thead>
               <tbody>
-                {p.consentimentos.map((c) => (
+                {consentimentos.map((c) => (
                   <tr key={`${c.empresaId}-${c.finalidade}`}>
-                    <td>{EMPRESA[c.empresaTipo] ?? "Cadastro de origem"}</td>
+                    <td>{nomes.get(c.empresaId)}</td>
                     <td>{FINALIDADE[c.finalidade] ?? c.finalidade}</td>
                     <td>
                       <Chip tom={c.situacao}>{SITUACAO[c.situacao]}</Chip> {data(c.em)}

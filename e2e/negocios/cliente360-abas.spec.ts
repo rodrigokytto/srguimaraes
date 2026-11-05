@@ -135,12 +135,18 @@ test("perfil importado permite inclusão explícita no CRM sem expor marcas de o
   await expect(page.getByText(/UISA|NossaGente|nossagente/)).toHaveCount(0);
   for (const nome of ["Linha do tempo", "Revisões cadastrais", "Histórico"]) {
     await page.getByRole("tab", { name: new RegExp(nome) }).click();
+    await expect(page.getByRole("tab", { name: new RegExp(nome) })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText(/UISA|NossaGente|nossagente/)).toHaveCount(0);
   }
   await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");
   await page
+    .getByRole("tabpanel", { name: "Visão geral" })
     .getByLabel("Motivo e contexto da solicitação")
     .fill("Cliente solicitou atendimento presencial para compra.");
+  await expect(page.getByLabel("Motivo e contexto da solicitação")).toHaveValue(
+    "Cliente solicitou atendimento presencial para compra.",
+  );
   await page.getByLabel("Confirmo que o cliente solicitou este atendimento.").check();
   await page.getByRole("button", { name: "Incluir no CRM", exact: true }).click();
   await page.getByRole("link", { name: "Abrir CRM e registrar ação" }).click();

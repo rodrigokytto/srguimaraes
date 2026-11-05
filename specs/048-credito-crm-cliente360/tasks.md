@@ -12,4 +12,5 @@
 - [x] Testar inclusão explícita sem duplicação de identidade e sem consentimento herdado.
 - [x] Restringir áreas e inclusão por permissão no servidor.
 - [x] Conectar botão da visão geral à ficha e inclusão no atendimento.
-- [ ] Validar persistência, revisão, desktop/celular e regressões antes do PR.
+- [x] Validar persistência, desktop/celular e regressões antes do PR.
+- [ ] Concluir revisão independente, CI remoto e publicação centralizada.

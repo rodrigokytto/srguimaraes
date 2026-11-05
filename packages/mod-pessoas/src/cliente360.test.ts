@@ -325,6 +325,7 @@ describe("Inclusão explícita no atendimento", () => {
     const origem = await cadastro("otica", "inclusao", {
       nome: faker.person.fullName(),
       emails: [faker.internet.email()],
+      consentimentos: [{ finalidade: "atendimento", situacao: "concedido", canal: "presencial" }],
     });
     const entrada = { pessoaId: origem.pessoaId, ...EMP.imobiliaria, motivo: "Atendimento solicitado presencialmente" };
     const a = await servico.iniciarAtendimento(T, entrada, "operador");
@@ -334,6 +335,7 @@ describe("Inclusão explícita no atendimento", () => {
     const perfil = await servico.perfil(T, origem.pessoaId, { completo: true, autor: "operador" });
     expect(perfil.cadastros.filter((c) => c.empresaId === IM)).toHaveLength(1);
     expect(perfil.consentimentos.filter((c) => c.empresaId === IM)).toHaveLength(0);
+    expect(perfil.consentimentos.filter((c) => c.empresaId === OT && c.situacao === "concedido")).toHaveLength(1);
     await expect(servico.iniciarAtendimento(T2, entrada, "operador")).rejects.toThrow();
   });
 });
