@@ -63,7 +63,12 @@ test("apoio à venda mantém destinos e recusas sem reexpor procedência externa
   );
   await page.goto(`/plataforma/cliente-360/${a.pessoaId}?aba=geral`);
   await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
+  // O catálogo geográfico pode levar até dez segundos; confira o resultado real antes da apresentação.
+  const complemento = page.waitForResponse((resposta) =>
+    new URL(resposta.url()).pathname.includes("pessoas.clientes.complementacao.perfil"),
+  );
   await page.getByRole("button", { name: "Conferir complemento do perfil", exact: true }).click();
+  expect((await complemento).ok()).toBe(true);
   const painel = page.getByRole("region", { name: "Conferência de complemento do perfil" });
   await expect(painel.getByRole("heading", { name: "Apoio à venda", exact: true })).toBeVisible();
   await expect(painel).not.toContainText(
