@@ -5,7 +5,7 @@ import { api, mensagemErro } from "../lib/api";
 import type { DocumentoParaFicha } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
-import { AndamentosCreditoCliente } from "./AndamentosCreditoCliente";
+import AtendimentoCrmCliente from "./AtendimentoCrmCliente";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./cliente360.css";
@@ -61,6 +61,13 @@ const FINALIDADE: Record<string, string> = {
   marketing_proprio: "Ofertas da própria empresa",
   compartilhamento_grupo: "Compartilhamento no grupo",
   analise_credito: "Análise de crédito",
+};
+const CANAL: Record<string, string> = {
+  email: "E-mail",
+  whatsapp: "WhatsApp",
+  presencial: "Presencial",
+  telefone: "Telefone",
+  site: "Site",
 };
 const SITUACAO: Record<string, string> = { concedido: "Concedido", negado: "Negado", revogado: "Revogado" };
 const SCORE: Record<string, string> = {
@@ -172,16 +179,15 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           <span className="grupo-eyebrow">Imobiliária · Óticas · Construtora</span>
           <h1>Cliente 360 do grupo</h1>
           <p>
-            Um cadastro por pessoa, com a origem de cada dado, a linha do tempo de todas as empresas, consentimentos por
-            empresa e sugestões que respeitam o limite de contato do grupo.
+            Um cadastro por pessoa, com dados de contato, histórico de relacionamento, consentimentos por empresa e
+            sugestões que respeitam o limite de contato do grupo.
           </p>
         </div>
       </header>
       {r.exemplo && (
         <p className="grupo-aviso" role="note">
           <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, esta
-          tela mostra pessoas fictícias, guardadas só até o servidor reiniciar. Nada aqui veio dos sistemas das
-          empresas.
+          tela mostra pessoas fictícias, guardadas só até o servidor reiniciar.
         </p>
       )}
       {!r.dadosCompletos && (
@@ -308,7 +314,7 @@ function Lista({ resumo }: { resumo: Resumo }) {
         <p className="c360-vazio">
           {busca
             ? "Nenhum cliente encontrado com essa busca. Confira o número com DDD ou tente parte do nome."
-            : "Nenhum cliente ainda. Os cadastros chegam dos sistemas da imobiliária, das óticas e da construtora."}
+            : "Nenhum cliente cadastrado. Use o cadastro inicial para incluir uma pessoa."}
         </p>
       )}
       {lista.dados && lista.dados.length > 0 && (
@@ -399,20 +405,24 @@ function PerfilCliente({
   // Pessoa unida a outra: o id antigo redireciona para o id que ficou.
   if (p.redirecionadoDe && p.pessoa.id !== id) return <Navigate to={`${BASE}/${p.pessoa.id}`} replace />;
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
-  const abas: [Aba, string][] = [
-    ["geral", "Visão geral"],
-    ["ficha", "Ficha e oportunidades"],
-    ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
-    ["scores", "Scores e próximas ações"],
-    ["familia", `Família (${p.familia.length})`],
-    ["conflitos", `Conflitos (${p.conflitos.length})`],
-    ["historico", "Histórico"],
-    ["anexos", "Anexos"],
-    ["revisoes", "Revisões cadastrais"],
-  ];
+  const abas = (
+    [
+      ["geral", "Visão geral"],
+      ["ficha", "Ficha e oportunidades"],
+      ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
+      ["scores", "Scores e próximas ações"],
+      ["familia", `Família (${p.familia.length})`],
+      ["conflitos", `Conflitos (${p.conflitos.length})`],
+      ["historico", "Histórico"],
+      ["anexos", "Anexos"],
+      ["revisoes", "Revisões cadastrais"],
+    ] satisfies [Aba, string][]
+  ).filter(([v]) => resumo.podeConsultarCrm || !["ficha", "historico", "anexos"].includes(v));
   const aba =
     abas.find(([valor]) => valor === abaEscolhida)?.[0] ??
-    (empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo)) ? "ficha" : "geral");
+    (resumo.podeConsultarCrm && empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))
+      ? "ficha"
+      : "geral");
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
@@ -443,14 +453,6 @@ function PerfilCliente({
             desde {data(p.pessoa.criadoEm)}
             {p.pessoa.status === "anonimizada" && " · anonimizada a pedido do titular"}
           </p>
-          <div className="c360-chips">
-            <span className="so-leitor">Empresas:</span>
-            {empresas.map((c) => (
-              <Chip key={c.empresaId} tom={c.empresaTipo}>
-                {c.empresaNome}
-              </Chip>
-            ))}
-          </div>
           {p.segmentos.length > 0 && (
             <div className="c360-chips">
               <span className="so-leitor">Segmentos:</span>
@@ -501,6 +503,7 @@ function PerfilCliente({
           <Suspense fallback={<Carregando texto="Abrindo ficha comercial…" />}>
             <FichaCliente360
               pessoaId={p.pessoa.id}
+              atualizarCadastro={perfil.recarregar}
               documentoInicial={originalPendente?.pessoaId === p.pessoa.id ? originalPendente.documento : undefined}
               consumirDocumento={consumirDocumento}
               empresas={empresas}
@@ -511,14 +514,9 @@ function PerfilCliente({
         {aba === "geral" && (
           <>
             <VisaoGeral p={p} resumo={resumo} recarregar={perfil.recarregar} />
-            {empresas.map((e) => (
-              <AndamentosCreditoCliente
-                key={`${p.pessoa.id}:${e.empresaId}`}
-                pessoa={p.pessoa.id}
-                empresa={e.empresaId}
-                nome={e.empresaNome}
-              />
-            ))}
+            {resumo.podeConsultarCrm && (
+              <AtendimentoCrmCliente key={p.pessoa.id} pessoa={p.pessoa.id} atualizado={perfil.recarregar} />
+            )}
           </>
         )}
         {aba === "linha" && <LinhaDoTempo p={p} />}
@@ -530,6 +528,7 @@ function PerfilCliente({
             <FichaCliente360
               key={`${p.pessoa.id}:${aba}`}
               pessoaId={p.pessoa.id}
+              atualizarCadastro={perfil.recarregar}
               empresas={empresas}
               cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
               secao={aba}
@@ -544,15 +543,12 @@ function PerfilCliente({
   );
 }
 
-function Origem({ empresa, sistema }: { empresa: string; sistema: string }) {
-  return (
-    <span className="c360-origem">
-      {empresa} · {sistema}
-    </span>
-  );
-}
-
 function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
+  // O perfil já passou pela autorização cadastral do servidor. A consulta comercial não abrange a
+  // ótica e não deve esconder seus vínculos ou a possibilidade de revogar consentimentos.
+  const nomes = new Map(p.cadastros.filter((c) => c.empresaTipo !== "outra").map((c) => [c.empresaId, c.empresaNome]));
+  const vinculos = p.vinculos.filter((v) => nomes.has(v.empresaId));
+  const consentimentos = p.consentimentos;
   const [conferirComplemento, setConferirComplemento] = useState(false);
   const acao = useAcao();
   const [separar, setSeparar] = useState<string[]>([]);
@@ -602,7 +598,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
       {p.dadosCompletos && p.pessoa.status === "ativa" && (
         <article className="grupo-cartao">
           <h3>Complementação cadastral</h3>
-          <p>Compare o que falta nas fontes existentes e consulte a referência pública de municípios.</p>
+          <p>Confira os dados faltantes e complete as informações com o titular.</p>
           <button
             type="button"
             className="plat-botao"
@@ -619,22 +615,14 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
         </article>
       )}
       <article className="grupo-cartao">
-        <h3>Dados consolidados e origem</h3>
+        <h3>Dados cadastrais</h3>
         <dl className="c360-campos">
           {campos.map(([k, rotulo]) => {
             const c = p.pessoa.campos[k];
             return (
               <div key={k}>
                 <dt>{rotulo}</dt>
-                <dd>
-                  {c?.valor ?? "—"}
-                  {c?.valor && c.registroId && (
-                    <span className="c360-origem">
-                      de {p.cadastros.find((x) => x.id === c.registroId)?.empresaNome ?? "cadastro"} ({c.sistema}) ·
-                      regra {c.regra.replaceAll("_", " ")}
-                    </span>
-                  )}
-                </dd>
+                <dd>{c?.valor ?? "—"}</dd>
               </div>
             );
           })}
@@ -657,7 +645,6 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
                   {i.verificada ? " · verificada" : ""}
                   {i.descartavel ? " · descartável" : ""}
                 </Chip>
-                <Origem empresa={i.origem.empresaNome} sistema={i.origem.sistema} />
               </li>
             ))}
           </ul>
@@ -665,13 +652,13 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
       </article>
       <article className="grupo-cartao">
         <h3>Empresas e vínculos</h3>
-        {p.vinculos.length === 0 ? (
-          <p className="c360-vazio">Sem papel informado pelos sistemas.</p>
+        {vinculos.length === 0 ? (
+          <p className="c360-vazio">Nenhum vínculo de atendimento disponível.</p>
         ) : (
           <ul className="c360-lista">
-            {p.vinculos.map((v) => (
+            {vinculos.map((v) => (
               <li key={v.id}>
-                <strong>{PAPEL[v.papel] ?? v.papel}</strong> em {v.empresaNome} · desde {data(v.desde)}
+                <strong>{PAPEL[v.papel] ?? v.papel}</strong> em {nomes.get(v.empresaId)} · desde {data(v.desde)}
                 {v.ate && ` até ${data(v.ate)}`}
               </li>
             ))}
@@ -684,7 +671,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
           Cada empresa vale por si: nada é herdado de outra empresa. Se dois cadastros da mesma empresa discordam, vale
           o mais restritivo.
         </p>
-        {p.consentimentos.length === 0 ? (
+        {consentimentos.length === 0 ? (
           <p className="c360-vazio">Nenhum consentimento registrado. Sem ele, ofertas ficam bloqueadas.</p>
         ) : (
           <div className="c360-rolagem">
@@ -700,9 +687,9 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
                 </tr>
               </thead>
               <tbody>
-                {p.consentimentos.map((c) => (
+                {consentimentos.map((c) => (
                   <tr key={`${c.empresaId}-${c.finalidade}`}>
-                    <td>{c.empresaNome}</td>
+                    <td>{nomes.get(c.empresaId) ?? `Cadastro ${c.empresaId.slice(0, 8)}`}</td>
                     <td>{FINALIDADE[c.finalidade] ?? c.finalidade}</td>
                     <td>
                       <Chip tom={c.situacao}>{SITUACAO[c.situacao]}</Chip> {data(c.em)}
@@ -728,7 +715,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
         )}
       </article>
       <article className="grupo-cartao c360-largo">
-        <h3>Cadastros de origem ({p.cadastros.length})</h3>
+        <h3>Registros cadastrais ({p.cadastros.length})</h3>
         <form onSubmit={enviarSeparacao}>
           <ul className="c360-cadastros">
             {p.cadastros.map((c) => (
@@ -744,7 +731,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
                   />
                 )}
                 <label htmlFor={`sep-${c.id}`}>
-                  <strong>{c.nome}</strong> <Origem empresa={c.empresaNome} sistema={`${c.sistema} #${c.idExterno}`} />
+                  <strong>{c.nome}</strong>
                   <span className="grupo-ajuda">
                     {[c.documento, ...c.telefones, ...c.emails, c.endereco].filter(Boolean).join(" · ") ||
                       "sem contatos"}{" "}
@@ -792,9 +779,9 @@ function LinhaDoTempo({ p }: { p: Perfil }) {
         <li key={e.id} className={e.empresaTipo}>
           <time dateTime={e.ocorridoEm}>{dataHora(e.ocorridoEm)}</time>
           <div>
-            <strong>{EVENTO[e.tipo] ?? e.tipo}</strong> · {e.empresaNome}
+            <strong>{EVENTO[e.tipo] ?? e.tipo}</strong> · {"Atendimento"}
             {e.valorCentavos !== null && <span className="num"> · {reais(e.valorCentavos)}</span>}
-            {e.canal && <span className="grupo-ajuda"> · {e.canal}</span>}
+            {e.canal && <span className="grupo-ajuda"> · {CANAL[e.canal] ?? "Atendimento"}</span>}
             {e.resumo && <p>{e.resumo}</p>}
           </div>
         </li>
@@ -804,8 +791,7 @@ function LinhaDoTempo({ p }: { p: Perfil }) {
 }
 
 function Scores({ p }: { p: Perfil }) {
-  const nomeEscopo = (e: string) =>
-    e === "grupo" ? "grupo" : (EMPRESA[e] ?? p.cadastros.find((c) => c.empresaId === e)?.empresaNome ?? e);
+  const nomeEscopo = (e: string) => (e === "grupo" ? "grupo" : (EMPRESA[e] ?? "Atendimento"));
   return (
     <div className="c360-grade">
       <article className="grupo-cartao c360-largo">
@@ -825,7 +811,7 @@ function Scores({ p }: { p: Perfil }) {
                   <Chip tom={a.permitida ? "concedido" : "revogado"}>{a.permitida ? "Permitida" : "Bloqueada"}</Chip>
                 </div>
                 <p className="grupo-ajuda">
-                  {a.empresaNome}
+                  {"Atendimento"}
                   {a.ofertaCruzada && " · oferta de outra empresa do grupo"} · {a.pontos} pontos
                 </p>
                 <ol>
@@ -925,7 +911,6 @@ function Familia({ p }: { p: Perfil }) {
 
 function Cartao({ lado, titulo }: { lado: Lado; titulo: string }) {
   const linhas: [string, string | null][] = [
-    ["Empresa", `${lado.empresaNome} (${lado.sistema})`],
     ["Documento", lado.documento],
     ["Nascimento", lado.nascimento],
     ["Telefones", lado.telefones.join(", ") || null],
@@ -1093,8 +1078,9 @@ function Historico({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recar
               <time dateTime={h.criadoEm}>{dataHora(h.criadoEm)}</time>
             </div>
             <p>
-              {h.motivo} · por {h.autor} · {h.registros.length} cadastro(s), {h.contagens.eventos} evento(s),{" "}
-              {h.contagens.vinculos} vínculo(s), {h.contagens.consentimentos} consentimento(s)
+              {h.motivo.startsWith("Cadastro recebido de ") ? "Cadastro recebido" : h.motivo} · por {h.autor} ·{" "}
+              {h.registros.length} cadastro(s), {h.contagens.eventos} evento(s), {h.contagens.vinculos} vínculo(s),{" "}
+              {h.contagens.consentimentos} consentimento(s)
             </p>
             {resumo.podeRevisar && h.podeDesfazer && (
               <button

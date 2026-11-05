@@ -585,3 +585,36 @@ it("assinatura usa texto e identidade da versão salva, recusa adulteração e n
   expect(listar).toHaveBeenCalledTimes(1);
   await expect(c.assinaturasCaptacao({ ...base, id: randomUUID() })).rejects.toThrow("indisponível");
 });
+
+it("inclusão exige cadastro completo, empresa autorizada e solicitação explícita", async () => {
+  const iniciar = vi.fn(async () => ({ pessoaId: P }));
+  const r = criarRotasFichaCliente(new RegistrosMemoria(), {
+    acesso: {
+      empresas: async () => [{ id: E, nome: "Atendimento", origem: "imobiliaria" }],
+      fontes: async () => [],
+      responsaveis: async () => [],
+      iniciarAtendimento: iniciar,
+    },
+    ofertas: async () => [],
+  });
+  const chamar = (permissoes: string[]) =>
+    r.createCaller({
+      tenantId: T,
+      usuarioId: U,
+      permissoes: new Set(permissoes),
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+      db: null,
+    } as ContextoPlataforma);
+  const entrada = {
+    empresaId: E,
+    pessoaId: P,
+    motivo: "Atendimento solicitado na recepção",
+    solicitadoPeloCliente: true as const,
+  };
+  await expect(chamar(["crm.comercial.gravar"]).iniciarAtendimento(entrada)).rejects.toThrow();
+  await expect(chamar(["*"]).iniciarAtendimento({ ...entrada, empresaId: randomUUID() })).rejects.toThrow();
+  expect(iniciar).not.toHaveBeenCalled();
+  await expect(chamar(["*"]).iniciarAtendimento(entrada)).resolves.toEqual({ pessoaId: P });
+  expect(iniciar).toHaveBeenCalledTimes(1);
+});

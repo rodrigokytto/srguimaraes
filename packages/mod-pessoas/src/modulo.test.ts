@@ -18,6 +18,15 @@ function montar(exemplo = false) {
 }
 
 describe("módulo pessoas: rotas do Cliente 360", () => {
+  it("separa a consulta cadastral da permissão para consultar atendimento comercial", async () => {
+    const { chamar } = montar();
+    expect(await chamar(["pessoas.ler"]).clientes.resumo()).toMatchObject({ podeConsultarCrm: false });
+    expect(await chamar(["pessoas.ler", "crm.comercial.ler"]).clientes.resumo()).toMatchObject({
+      podeConsultarCrm: true,
+    });
+    expect(await chamar(["*"]).clientes.resumo()).toMatchObject({ podeConsultarCrm: true });
+  });
+
   it("mantém as rotas e a ferramenta originais e acrescenta as novas", () => {
     const { m } = montar();
     const rotas = Object.keys(m.router._def.procedures);

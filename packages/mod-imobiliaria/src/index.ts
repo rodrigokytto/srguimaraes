@@ -56,6 +56,7 @@ import { gerarFeedVrsync, lerFeedVrsync } from "./vrsync.ts";
 export * from "./agentes.ts";
 export * from "./demo.ts";
 export * from "./financiamento.ts";
+export { referenciaBairroTga } from "./geografia-tga.ts";
 export * from "./grafo.ts";
 export * from "./inteligencia.ts";
 export * from "./linguagem.ts";

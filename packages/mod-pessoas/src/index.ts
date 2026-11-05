@@ -6,6 +6,7 @@ import { vinculos } from "./schema.ts";
 import { NOME_SERVICO_VINCULOS, type ServicoVinculos } from "./tipos.ts";
 
 export * from "./agrupamento.ts";
+export * from "./apoio-venda.ts";
 export * from "./armazem.ts";
 export * from "./cliente360.ts";
 export * from "./comparacao.ts";

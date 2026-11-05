@@ -32,7 +32,7 @@ export default function CadastroInicial() {
     }
   }, [texto]);
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
-  if (!r.dados) return <Carregando texto="Conferindo o cadastro inicial e suas fontes…" />;
+  if (!r.dados) return <Carregando texto="Conferindo o cadastro inicial…" />;
   const d = r.dados;
   const registros = d.registros.filter(
     (i) =>
@@ -56,18 +56,18 @@ export default function CadastroInicial() {
     }
   }
   return (
-    <section className="grupo-cartao" aria-label="Cadastro inicial de fontes públicas">
-      <h2>Cadastro inicial de fontes públicas</h2>
+    <section className="grupo-cartao" aria-label="Cadastro inicial">
+      <h2>Cadastro inicial</h2>
       <p>
-        Registros pesquisados na região, com evidência e pendências. Encontrar uma empresa em fonte pública não confirma
-        que ela é cliente do grupo, proprietária, compradora ou que concluiu uma obra.
+        Registros para qualificação na região. Um cadastro ainda precisa ser confirmado antes de ser tratado como
+        cliente, proprietário, comprador ou responsável por uma obra.
       </p>
       <p>
         Janela de pesquisa: {d.janela.de} a {d.janela.ate}. {d.ativosNaJanela} registros com evidência na janela ·{" "}
         {d.registros.length} no histórico.
       </p>
       <p>
-        O primeiro lote aceita empresas. Pessoas físicas aguardam fontes homologadas e finalidade definida. Contato e
+        O primeiro lote aceita empresas. Pessoas físicas exigem finalidade definida e cadastro autorizado. Contato e
         consentimento não são presumidos.
       </p>
       <Link to="/plataforma/construtora/inteligencia">Explorar o grafo da construtora</Link>
@@ -109,7 +109,6 @@ export default function CadastroInicial() {
               <tr>
                 <th>Empresa</th>
                 <th>Papel pesquisado</th>
-                <th>Evidência</th>
                 <th>Qualificação</th>
               </tr>
             </thead>
@@ -125,15 +124,6 @@ export default function CadastroInicial() {
                   <td>
                     {papeis[i.papelPesquisado]}
                     <small>A confirmar · não é cliente comprovado</small>
-                  </td>
-                  <td>
-                    {i.evidencia}
-                    <small>
-                      {i.dataEvidencia} · {i.tipoEvidencia.replaceAll("_", " ")}
-                    </small>
-                    <a href={i.fonteUrl} target="_blank" rel="noreferrer">
-                      Abrir evidência
-                    </a>
                   </td>
                   <td>
                     <ul>
@@ -152,7 +142,7 @@ export default function CadastroInicial() {
       <details>
         <summary>Importar lote pesquisado</summary>
         <p>
-          Selecione o arquivo da pesquisa com até 200 empresas. Cada registro deve conter fonte, data e evidência. A
+          Selecione o arquivo da pesquisa com até 200 empresas. O arquivo deve seguir o modelo de importação. A
           importação preserva revisões e não ativa campanhas.
         </p>
         <label>

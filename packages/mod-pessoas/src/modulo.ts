@@ -13,6 +13,7 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { CATEGORIAS_PREFERENCIA, ErroPreferencia, ORIGENS_PREFERENCIA } from "./apoio-venda.ts";
 import type { ArmazemPessoas } from "./armazem.ts";
 import {
   chaveRegistro,
@@ -59,6 +60,29 @@ export interface ConfigPessoas {
   exemplo?: boolean;
   agora?: () => Date;
   municipiosReferencia?: FonteMunicipios;
+  /** Referência pública do bairro (IBGE/OSM), sem geocodificar o endereço da pessoa. */
+  referenciaBairro?: (nome: string) => ReferenciaBairroPublica | undefined;
+  /** Dados públicos de um CNPJ já informado no cadastro da própria pessoa (Receita via BrasilAPI). */
+  consultarCnpj?: (cnpj: string) => Promise<EmpresaPublica | null>;
+}
+export interface ReferenciaBairroPublica {
+  nome: string;
+  codigoIbge: string | null;
+  fonte: string;
+  url: string;
+}
+export interface EmpresaPublica {
+  cnpj: string;
+  razaoSocial: string;
+  nomeFantasia: string | null;
+  situacao: string | null;
+  abertura: string | null;
+  atividade: string | null;
+  porte: string | null;
+  municipio: string | null;
+  uf: string | null;
+  fonte: string;
+  url: string;
 }
 
 type Ctx = ContextoPlataforma & { tenantId: string };
@@ -70,7 +94,12 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
   try {
     return await executar();
   } catch (e) {
-    if (e instanceof ErroCliente360 || e instanceof ErroDadoSaude || e instanceof ErroRegra)
+    if (
+      e instanceof ErroCliente360 ||
+      e instanceof ErroDadoSaude ||
+      e instanceof ErroRegra ||
+      e instanceof ErroPreferencia
+    )
       throw new TRPCError({ code: "BAD_REQUEST", message: e.message });
     if (e instanceof z.ZodError)
       throw new TRPCError({ code: "BAD_REQUEST", message: e.issues[0]?.message ?? "Dados inválidos." });
@@ -123,8 +152,55 @@ export function criarModuloPessoas(config: ConfigPessoas) {
           const resolvida = await servico.resolverPessoa(ctx.tenantId, input.pessoaId);
           if (!resolvida) throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa não encontrada." });
           const catalogo = (await config.municipiosReferencia?.().catch(() => null)) ?? null;
-          return regra(() => servico.complementacaoPerfil(ctx.tenantId, resolvida, autor(ctx), catalogo));
+          const r = await regra(() => servico.complementacaoPerfil(ctx.tenantId, resolvida, autor(ctx), catalogo));
+          // Fontes públicas depois da transação: bairro já informado e CNPJ da própria pessoa. Nada por nome ou CPF.
+          const bairros = r.bairros.flatMap((nome) => {
+            const ref = config.referenciaBairro?.(nome);
+            return ref ? [{ informado: nome, ...ref }] : [];
+          });
+          const empresas = config.consultarCnpj
+            ? (await Promise.all(r.cnpjs.map((c) => config.consultarCnpj!(c).catch(() => null)))).filter(
+                (e): e is EmpresaPublica => !!e,
+              )
+            : [];
+          const { cnpjs, ...resto } = r;
+          return {
+            ...resto,
+            podeGravarPreferencias: tem(ctx, "pessoas.gravar"),
+            bairrosReferencia: bairros,
+            empresasPublicas: empresas,
+            cnpjsConsultados: config.consultarCnpj ? cnpjs.length : 0,
+          };
         }),
+      preferencia: router({
+        registrar: procedimentoComPermissao("pessoas.ver_dados_completos")
+          .input(
+            z.object({
+              pessoaId: id,
+              empresaId: id.optional(),
+              categoria: z.enum(Object.keys(CATEGORIAS_PREFERENCIA) as [keyof typeof CATEGORIAS_PREFERENCIA]),
+              origem: z.enum(Object.keys(ORIGENS_PREFERENCIA) as [keyof typeof ORIGENS_PREFERENCIA]),
+              texto: z.string().trim().min(3).max(280),
+            }),
+          )
+          .mutation(({ ctx, input }) => {
+            if (!tem(ctx, "pessoas.gravar"))
+              throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.gravar." });
+            if (!tem(ctx, "pessoas.ler")) throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.ler." });
+            const { pessoaId, ...entrada } = input;
+            return regra(() => servico.registrarPreferencia(ctx.tenantId, pessoaId, entrada, autor(ctx)));
+          }),
+        remover: procedimentoComPermissao("pessoas.ver_dados_completos")
+          .input(z.object({ pessoaId: id, preferenciaId: id }))
+          .mutation(({ ctx, input }) => {
+            if (!tem(ctx, "pessoas.gravar"))
+              throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.gravar." });
+            if (!tem(ctx, "pessoas.ler")) throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.ler." });
+            return regra(() =>
+              servico.removerPreferencia(ctx.tenantId, input.pessoaId, input.preferenciaId, autor(ctx)),
+            );
+          }),
+      }),
     }),
     resumo: ler.query(async ({ ctx }) => {
       await preparar(ctx.tenantId);
@@ -132,6 +208,7 @@ export function criarModuloPessoas(config: ConfigPessoas) {
         ...(await servico.resumo(ctx.tenantId)),
         dadosCompletos: tem(ctx, "pessoas.ver_dados_completos"),
         podeCaptar: tem(ctx, "crm.ficha.captar"),
+        podeConsultarCrm: tem(ctx, "crm.comercial.ler"),
         podeRevisar: tem(ctx, "pessoas.revisar"),
         podeConsentimento: tem(ctx, "pessoas.consentimento"),
         podeSegmentos: tem(ctx, "pessoas.segmentos"),

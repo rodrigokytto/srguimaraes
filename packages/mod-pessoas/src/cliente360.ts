@@ -14,6 +14,15 @@ import {
   julgamentoEfetivo,
   qualidadeCadastro,
 } from "./agrupamento.ts";
+import {
+  bairrosInformados,
+  CANAL_PREFERENCIA,
+  lerPreferencias,
+  montarApoioVenda,
+  referenciaPreferencia,
+  situacaoConsentimentos,
+  validarPreferencia,
+} from "./apoio-venda.ts";
 import type { ArmazemPessoas, TransacaoPessoas } from "./armazem.ts";
 import {
   CAMPOS_COMPLEMENTACAO,
@@ -369,6 +378,98 @@ export class ServicoCliente360 {
         julgamentos: julgamentosNovos,
         eventos: resultado.eventos,
       };
+    });
+  }
+
+  /** Vincula a identidade selecionada sem copiar contatos, documentos ou consentimentos da origem. */
+  async iniciarAtendimento(
+    tenantId: string,
+    bruto: {
+      pessoaId: string;
+      empresaId: string;
+      empresaNome: string;
+      empresaTipo: "imobiliaria" | "construtora";
+      motivo: string;
+    },
+    autor: string,
+  ) {
+    const entrada = z
+      .strictObject({
+        pessoaId: z.string().uuid(),
+        empresaId: z.string().uuid(),
+        empresaNome: z.string().trim().min(2).max(120),
+        empresaTipo: z.enum(["imobiliaria", "construtora"]),
+        motivo: z.string().trim().min(10).max(300),
+      })
+      .parse(bruto);
+    garantirSemSaude(entrada, "atendimento");
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, entrada.pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0]!;
+      if (pessoa.status !== "ativa") throw new ErroCliente360("Cadastro indisponível para atendimento.");
+      const registros = (await tx.listar<RegistroFonte>("registro_fonte", { pessoaId })).filter(
+        (r) => !r.anonimizadoEm,
+      );
+      const existente = registros.find((r) => r.empresaId === entrada.empresaId);
+      if (existente) return { pessoaId, registroId: existente.id, eventos: [] as EventoDominioPessoas[] };
+      const origem = registros[0];
+      if (!origem) throw new ErroCliente360("Cadastro indisponível para atendimento.");
+      const agora = this.agora().toISOString();
+      const registro: RegistroFonte = {
+        ...origem,
+        id: this.novoId(),
+        pessoaId: null,
+        empresaId: entrada.empresaId,
+        empresaNome: entrada.empresaNome,
+        empresaTipo: entrada.empresaTipo,
+        sistema: "crm_casanova",
+        idExterno: `atendimento:${pessoaId}`,
+        documento: null,
+        nascimento: null,
+        emails: [],
+        telefones: [],
+        endereco: null,
+        chaveEndereco: null,
+        recebidoEm: agora,
+        atualizadoEm: agora,
+        anonimizadoEm: null,
+      };
+      await tx.inserir("registro_fonte", registro);
+      await tx.inserir<Vinculo360>("vinculo_empresa", {
+        id: this.novoId(),
+        tenantId,
+        registroId: registro.id,
+        empresaId: registro.empresaId,
+        papel: "cliente",
+        desde: agora,
+        ate: null,
+      });
+      const j = await this.julgamento(
+        tx,
+        tenantId,
+        origem.id,
+        registro.id,
+        "mesma",
+        "humano",
+        autor,
+        entrada.motivo,
+        null,
+        [],
+      );
+      await this.inserirEvento(tx, tenantId, registro, {
+        tipo: "atendimento",
+        ocorridoEm: agora,
+        canal: "crm_casanova",
+        resumo: entrada.motivo,
+        chave: `atendimento:${registro.id}`,
+      });
+      const resultado = await this.resolver(tx, tenantId, [origem.id, registro.id], {
+        autor,
+        motivo: entrada.motivo,
+        julgamentoId: j.id,
+        reservar: { pessoaId, registroId: origem.id },
+      });
+      return { pessoaId, registroId: registro.id, eventos: resultado.eventos };
     });
   }
 
@@ -1490,8 +1591,33 @@ export class ServicoCliente360 {
       const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0]!;
       const registros = pessoa.status === "ativa" ? await tx.listar<RegistroFonte>("registro_fonte", { pessoaId }) : [];
       await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      const d = pessoa.status === "ativa" ? await this.dados(tx, pessoaId) : null;
+      const identidades = registros.length
+        ? await tx.listar<Identidade>("identidade", { registroId: registros.map((r) => r.id) })
+        : [];
       return {
         ...diagnosticarComplementacao(pessoa, registros),
+        apoioVenda: d
+          ? montarApoioVenda({
+              registros: d.registros,
+              eventos: d.eventos,
+              vinculos: d.vinculos,
+              consentimentos: d.consentimentos,
+              agora: this.agora(),
+            })
+          : null,
+        bairros: bairrosInformados(registros),
+        // CNPJs já informados pelos cadastros (empresa da própria pessoa); a consulta pública é feita fora da transação.
+        cnpjs: [
+          ...new Set(
+            [
+              ...identidades.filter((i) => i.tipo === "cnpj").map((i) => i.valor),
+              ...registros.filter((r) => r.tipo === "PJ" && r.documento).map((r) => r.documento!),
+            ].map((x) => somenteDigitos(x)),
+          ),
+        ]
+          .filter((x) => x.length === 14)
+          .slice(0, 3),
         pessoaId,
         sugestoes: sugerirMunicipios(registros, catalogo?.municipios ?? []),
         fonte: catalogo
@@ -1499,6 +1625,57 @@ export class ServicoCliente360 {
           : null,
         estadoFonte: catalogo ? ("disponivel" as const) : ("indisponivel" as const),
       };
+    });
+  }
+
+  /** Preferência dita pelo titular (imóvel, rotina, lazer, contato), com autor e data; nunca coletada fora. */
+  async registrarPreferencia(
+    tenantId: string,
+    pessoaIdPedido: string,
+    entrada: { categoria: string; texto: string; origem: string; empresaId?: string },
+    autor: string,
+  ) {
+    const v = validarPreferencia(entrada);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const d = await this.dados(tx, pessoaId);
+      const ativos = d.registros
+        .filter((r) => !r.anonimizadoEm)
+        .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+      if (!ativos.length) throw new ErroCliente360("Pessoa sem cadastro ativo para registrar a preferência.");
+      const situacao = situacaoConsentimentos(d.consentimentos, d.registros).atendimento;
+      if (situacao === "revogado" || situacao === "negado")
+        throw new ErroCliente360("O titular recusou atendimento; preferências não podem ser registradas.");
+      if (lerPreferencias(d.eventos).length >= 60)
+        throw new ErroCliente360("Limite de 60 preferências por pessoa. Retire as que não valem mais.");
+      const empresas = new Set(ativos.map((r) => r.empresaId));
+      if (!entrada.empresaId && empresas.size > 1)
+        throw new ErroCliente360("Selecione a empresa responsável pelo atendimento.");
+      const registro = ativos.find((r) => !entrada.empresaId || r.empresaId === entrada.empresaId);
+      if (!registro) throw new ErroCliente360("Empresa sem cadastro ativo para esta pessoa.");
+      const id = await this.inserirEvento(tx, tenantId, registro, {
+        tipo: "atendimento",
+        ocorridoEm: this.agora().toISOString(),
+        canal: CANAL_PREFERENCIA,
+        referencia: referenciaPreferencia(v.categoria, v.origem, autor),
+        resumo: v.texto,
+      });
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      return { id, pessoaId };
+    });
+  }
+
+  /** Retira a preferência a pedido do titular ou por correção: o resumo é apagado, o evento fica na auditoria. */
+  async removerPreferencia(tenantId: string, pessoaIdPedido: string, eventoId: string, autor: string) {
+    z.string().uuid().parse(eventoId);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const d = await this.dados(tx, pessoaId);
+      if (!lerPreferencias(d.eventos).some((p) => p.id === eventoId))
+        throw new ErroCliente360("Preferência não encontrada para esta pessoa.");
+      await tx.apagarResumoEvento(eventoId);
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      return { removida: eventoId };
     });
   }
 

@@ -10,6 +10,7 @@ import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
 import AnexosFichaCliente, { arquivoEmBase64 } from "./AnexosFichaCliente";
 import AssistenteCliente360 from "./AssistenteCliente360";
+import AtendimentoCrmCliente from "./AtendimentoCrmCliente";
 import CampoComSugestoes from "./CampoComSugestoes";
 import CamposCaptacao from "./CamposCaptacao";
 import CamposCaptacaoCompleta from "./CamposCaptacaoCompleta";
@@ -44,7 +45,9 @@ export default function FichaCliente360({
   documentoInicial,
   consumirDocumento,
   secao = "ficha",
+  atualizarCadastro,
 }: {
+  atualizarCadastro?: () => void;
   secao?: "ficha" | "historico" | "anexos";
   pessoaId: string;
   documentoInicial?: DocumentoParaFicha;
@@ -53,7 +56,16 @@ export default function FichaCliente360({
   empresas: { empresaId: string; empresaNome: string; empresaTipo: string }[];
 }) {
   const [parametros, setParametros] = useSearchParams();
-  const empresasComerciais = empresas.filter((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo));
+  const areas = useCarregar(() => api.crm.fichas.empresasAtendimento.query({ pessoaId }), [pessoaId, empresas]);
+  if (areas.erro) return <Erro mensagem={areas.erro} tentar={areas.recarregar} />;
+  if (!areas.dados) return <Carregando texto="Consultando áreas de atendimento…" />;
+  const empresasComerciais = areas.dados
+    .filter((e) => e.vinculada)
+    .map((e) => ({
+      empresaId: e.id,
+      empresaNome: e.origem === "imobiliaria" ? "Imobiliária" : "Construtora",
+      empresaTipo: e.origem,
+    }));
   const empresa =
     empresasComerciais.find((e) => e.empresaId === parametros.get("empresa"))?.empresaId ??
     empresasComerciais[0]?.empresaId ??
@@ -82,13 +94,11 @@ export default function FichaCliente360({
         <label>
           Empresa do atendimento
           <select value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
-            {empresas
-              .filter((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))
-              .map((e) => (
-                <option key={e.empresaId} value={e.empresaId}>
-                  {e.empresaNome}
-                </option>
-              ))}
+            {empresasComerciais.map((e) => (
+              <option key={e.empresaId} value={e.empresaId}>
+                {e.empresaNome}
+              </option>
+            ))}
           </select>
         </label>
       )}
@@ -126,6 +136,13 @@ export default function FichaCliente360({
             Os dados de origem continuam disponíveis na visão geral e na linha do tempo. A importação não autoriza
             contato nem cria um atendimento automaticamente.
           </p>
+          <AtendimentoCrmCliente
+            pessoa={pessoaId}
+            atualizado={() => {
+              atualizarCadastro?.();
+              setParametros({ aba: "geral" });
+            }}
+          />
           <Link className="plat-botao" to={`?aba=geral`}>
             Conferir cadastro e autorizações
           </Link>

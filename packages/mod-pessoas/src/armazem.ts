@@ -198,6 +198,8 @@ export interface TransacaoPessoas {
   remover(tabela: NomeTabela, filtro: Filtro): Promise<number>;
   /** Única alteração permitida na linha do tempo: apagar o resumo (anonimização do titular). */
   apagarResumoEventos(registroIds: string[]): Promise<void>;
+  /** Apaga o resumo de um evento (o titular retirou uma preferência declarada). */
+  apagarResumoEvento(eventoId: string): Promise<void>;
   julgamentosDe(registroIds: string[]): Promise<Julgamento[]>;
   buscarPessoas(termoNormalizado: string, limite: number, apenasAtivas?: boolean): Promise<Pessoa360[]>;
 }
@@ -272,6 +274,9 @@ export class ArmazemPessoasMemoria implements ArmazemPessoas {
       },
       apagarResumoEventos: async (ids) => {
         for (const l of tabela("evento").values()) if (ids.includes(l.registroId as string)) l.resumo = null;
+      },
+      apagarResumoEvento: async (id) => {
+        for (const l of tabela("evento").values()) if (l.id === id) l.resumo = null;
       },
       julgamentosDe: async (ids) => {
         const s = new Set(ids);
@@ -414,6 +419,11 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
               ids.map((x) => sql`${x}`),
               sql`, `,
             )})`,
+          );
+        },
+        apagarResumoEvento: async (id) => {
+          await banco.execute(
+            sql`update pessoas.evento set resumo = null where tenant_id = ${tenantId}::uuid and id = ${id}::uuid`,
           );
         },
         julgamentosDe: async (ids) => {
