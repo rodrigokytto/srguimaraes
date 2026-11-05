@@ -2,6 +2,85 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { confirmarLocalColeta, imagemDocumentoFicticio, permitirColetaFicticia } from "../fixtures/coleta";
 
+test("visão geral preserva vínculo e consentimento da ótica sem exigir acesso ao CRM", async ({ page, request }) => {
+  const login = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  const sessao = await login.json();
+  const cadastro = await request.post("/trpc/pessoas.clientes.identificar", {
+    headers: { authorization: `Bearer ${sessao.token}` },
+    data: {
+      empresaId: randomUUID(),
+      empresaTipo: "otica",
+      empresaNome: "Ótica Fictícia Homologação",
+      sistema: "pdv_ficticio",
+      idExterno: randomUUID(),
+      nome: "Pessoa Fictícia Ótica",
+      vinculos: ["cliente_otica"],
+      consentimentos: [{ finalidade: "marketing_proprio", situacao: "concedido", canal: "presencial" }],
+    },
+  });
+  expect(cadastro.ok()).toBe(true);
+  const { pessoaId, registroId } = (await cadastro.json()).result.data;
+  const imobiliaria = await request.post("/trpc/pessoas.clientes.identificar", {
+    headers: { authorization: `Bearer ${sessao.token}` },
+    data: {
+      empresaId: randomUUID(),
+      empresaTipo: "imobiliaria",
+      empresaNome: "Imobiliária Fictícia Homologação",
+      sistema: "crm_ficticio",
+      idExterno: randomUUID(),
+      nome: "Pessoa Fictícia Ótica",
+    },
+  });
+  expect(imobiliaria.ok()).toBe(true);
+  const uniao = await request.post("/trpc/pessoas.clientes.julgar", {
+    headers: { authorization: `Bearer ${sessao.token}` },
+    data: {
+      registroA: registroId,
+      registroB: (await imobiliaria.json()).result.data.registroId,
+      decisao: "mesma",
+      motivo: "Identidade confirmada apenas neste cenário fictício local",
+    },
+  });
+  expect(uniao.ok()).toBe(true);
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    sessao,
+  );
+  await page.route("**/trpc/**", async (route) => {
+    const rotas = new URL(route.request().url()).pathname.slice("/trpc/".length).split(",");
+    if (!rotas.includes("pessoas.clientes.resumo")) return route.continue();
+    const resposta = await route.fetch();
+    const corpo = await resposta.json();
+    const respostas = Array.isArray(corpo) ? corpo : [corpo];
+    const resumos = respostas.filter((r) => r.result?.data?.podeConsentimento !== undefined);
+    expect(resumos.length).toBeGreaterThan(0);
+    for (const resumo of resumos) resumo.result.data.podeConsultarCrm = false;
+    await route.fulfill({ response: resposta, json: corpo });
+  });
+  const consultasCrm: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("crm.fichas.empresasAtendimento")) consultasCrm.push(r.method());
+  });
+  await page.goto(`/plataforma/cliente-360/${pessoaId}`);
+  await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");
+  const vinculos = page
+    .locator("article")
+    .filter({ has: page.getByRole("heading", { name: "Empresas e vínculos", exact: true }) });
+  await expect(vinculos.getByText(/Cliente da ótica em Ótica Fictícia Homologação/)).toBeVisible();
+  const consentimento = page.getByRole("row").filter({ hasText: "Ótica Fictícia Homologação" });
+  await expect(consentimento).toContainText("Ofertas da própria empresa");
+  await expect(consentimento).toContainText("Concedido");
+  await expect(consentimento.getByRole("button", { name: "Revogar", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Atendimento no CRM", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Ficha e oportunidades", exact: true })).toHaveCount(0);
+  await page.goto(`/plataforma/cliente-360/${pessoaId}?aba=ficha`);
+  await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(consentimento).toBeVisible();
+  expect(consultasCrm).toEqual([]);
+});
+
 test("abas do cliente: seleção e texto livre, histórico persistido e anexos por ficha", async ({
   page,
   request,

@@ -13,4 +13,5 @@
 - [x] Restringir áreas e inclusão por permissão no servidor.
 - [x] Conectar botão da visão geral à ficha e inclusão no atendimento.
 - [x] Validar persistência, desktop/celular e regressões antes do PR.
+- [x] Corrigir na revisão independente a preservação da ótica e a navegação sem acesso comercial; regressão reproduzida e jornadas locais aprovadas.
 - [ ] Concluir revisão independente, CI remoto e publicação centralizada.

@@ -405,20 +405,24 @@ function PerfilCliente({
   // Pessoa unida a outra: o id antigo redireciona para o id que ficou.
   if (p.redirecionadoDe && p.pessoa.id !== id) return <Navigate to={`${BASE}/${p.pessoa.id}`} replace />;
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
-  const abas: [Aba, string][] = [
-    ["geral", "Visão geral"],
-    ["ficha", "Ficha e oportunidades"],
-    ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
-    ["scores", "Scores e próximas ações"],
-    ["familia", `Família (${p.familia.length})`],
-    ["conflitos", `Conflitos (${p.conflitos.length})`],
-    ["historico", "Histórico"],
-    ["anexos", "Anexos"],
-    ["revisoes", "Revisões cadastrais"],
-  ];
+  const abas = (
+    [
+      ["geral", "Visão geral"],
+      ["ficha", "Ficha e oportunidades"],
+      ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
+      ["scores", "Scores e próximas ações"],
+      ["familia", `Família (${p.familia.length})`],
+      ["conflitos", `Conflitos (${p.conflitos.length})`],
+      ["historico", "Histórico"],
+      ["anexos", "Anexos"],
+      ["revisoes", "Revisões cadastrais"],
+    ] satisfies [Aba, string][]
+  ).filter(([v]) => resumo.podeConsultarCrm || !["ficha", "historico", "anexos"].includes(v));
   const aba =
     abas.find(([valor]) => valor === abaEscolhida)?.[0] ??
-    (empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo)) ? "ficha" : "geral");
+    (resumo.podeConsultarCrm && empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))
+      ? "ficha"
+      : "geral");
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
@@ -510,7 +514,9 @@ function PerfilCliente({
         {aba === "geral" && (
           <>
             <VisaoGeral p={p} resumo={resumo} recarregar={perfil.recarregar} />
-            <AtendimentoCrmCliente key={p.pessoa.id} pessoa={p.pessoa.id} atualizado={perfil.recarregar} />
+            {resumo.podeConsultarCrm && (
+              <AtendimentoCrmCliente key={p.pessoa.id} pessoa={p.pessoa.id} atualizado={perfil.recarregar} />
+            )}
           </>
         )}
         {aba === "linha" && <LinhaDoTempo p={p} />}
@@ -538,8 +544,9 @@ function PerfilCliente({
 }
 
 function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
-  const areas = useCarregar(() => api.crm.fichas.empresasAtendimento.query({ pessoaId: p.pessoa.id }), [p.pessoa.id]);
-  const nomes = new Map((areas.dados ?? []).map((e) => [e.id, e.nome]));
+  // O perfil já passou pela autorização cadastral do servidor. A consulta comercial não abrange a
+  // ótica e não deve esconder seus vínculos ou a possibilidade de revogar consentimentos.
+  const nomes = new Map(p.cadastros.filter((c) => c.empresaTipo !== "outra").map((c) => [c.empresaId, c.empresaNome]));
   const vinculos = p.vinculos.filter((v) => nomes.has(v.empresaId));
   const consentimentos = p.consentimentos.filter((c) => nomes.has(c.empresaId));
   const [conferirComplemento, setConferirComplemento] = useState(false);
@@ -645,11 +652,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
       </article>
       <article className="grupo-cartao">
         <h3>Empresas e vínculos</h3>
-        {areas.erro ? (
-          <Erro mensagem={areas.erro} tentar={areas.recarregar} />
-        ) : !areas.dados ? (
-          <Carregando />
-        ) : vinculos.length === 0 ? (
+        {vinculos.length === 0 ? (
           <p className="c360-vazio">Nenhum vínculo de atendimento disponível.</p>
         ) : (
           <ul className="c360-lista">
@@ -668,11 +671,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
           Cada empresa vale por si: nada é herdado de outra empresa. Se dois cadastros da mesma empresa discordam, vale
           o mais restritivo.
         </p>
-        {areas.erro ? (
-          <Erro mensagem={areas.erro} tentar={areas.recarregar} />
-        ) : !areas.dados ? (
-          <Carregando />
-        ) : consentimentos.length === 0 ? (
+        {consentimentos.length === 0 ? (
           <p className="c360-vazio">Nenhum consentimento registrado. Sem ele, ofertas ficam bloqueadas.</p>
         ) : (
           <div className="c360-rolagem">
