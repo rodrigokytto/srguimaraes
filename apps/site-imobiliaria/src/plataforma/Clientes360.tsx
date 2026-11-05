@@ -548,7 +548,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
   // ótica e não deve esconder seus vínculos ou a possibilidade de revogar consentimentos.
   const nomes = new Map(p.cadastros.filter((c) => c.empresaTipo !== "outra").map((c) => [c.empresaId, c.empresaNome]));
   const vinculos = p.vinculos.filter((v) => nomes.has(v.empresaId));
-  const consentimentos = p.consentimentos.filter((c) => nomes.has(c.empresaId));
+  const consentimentos = p.consentimentos;
   const [conferirComplemento, setConferirComplemento] = useState(false);
   const acao = useAcao();
   const [separar, setSeparar] = useState<string[]>([]);
@@ -689,7 +689,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
               <tbody>
                 {consentimentos.map((c) => (
                   <tr key={`${c.empresaId}-${c.finalidade}`}>
-                    <td>{nomes.get(c.empresaId)}</td>
+                    <td>{nomes.get(c.empresaId) ?? `Cadastro ${c.empresaId.slice(0, 8)}`}</td>
                     <td>{FINALIDADE[c.finalidade] ?? c.finalidade}</td>
                     <td>
                       <Chip tom={c.situacao}>{SITUACAO[c.situacao]}</Chip> {data(c.em)}

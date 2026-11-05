@@ -10,3 +10,5 @@ O Cliente 360 deve consultar somente áreas autorizadas do CRM. A origem histór
 Aceite: repetição não duplica cadastro; outra empresa não autorizada/tenant/usuário sem acesso completo é recusado; inclusão não envia mensagens; navegador desktop/celular abre ficha da mesma pessoa após recarregar; nenhum nome externo do cenário de teste aparece na visão geral.
 
 A consulta cadastral permanece independente da permissão comercial. Vínculos e consentimentos da ótica continuam visíveis, com identificação da empresa destinatária e revogação para quem já possui essa permissão. Sem acesso ao CRM, a ficha abre na visão geral e não consulta rotas comerciais, inclusive quando o endereço pede uma aba restrita. O filtro visual de procedência externa não altera registros, consentimentos ou exportações de auditoria.
+
+Consentimentos recebidos de cadastros externos também continuam consultáveis e revogáveis por usuários autorizados, identificados na tela por referência neutra estável do cadastro, sem expor marcas ou sistemas de procedência. Nenhuma finalidade é concedida, revogada ou transferida pela simples mudança de apresentação.

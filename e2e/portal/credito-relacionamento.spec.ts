@@ -78,7 +78,7 @@ test("andamento de crédito integra CRM e histórico 360 sem expor finanças", a
   );
   await page.goto(`/plataforma/cliente-360/${pessoaId}`);
   await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
-  const painel = page.getByRole("region", { name: "Crédito no CRM · Casa Nova" });
+  const painel = page.getByRole("region", { name: "Crédito no CRM", exact: true });
   await painel.getByRole("button", { name: "Consultar andamento no CRM" }).click();
   await expect(painel).toContainText("Orientar o envio e a conferência");
   await expect(painel).not.toContainText("R$");
