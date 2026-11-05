@@ -372,9 +372,7 @@ export class ServicoAssinaturas {
     };
     this.evento(env, "criado", autor, null, { sha256Original: env.original.sha256, signatarios: signatarios.length });
     const origem = entrada.origemCaptacao;
-    const chaveOrigem = origem
-      ? sha256(JSON.stringify([origem.empresaId, origem.pessoaId, origem.fichaId, origem.versao]))
-      : null;
+    const chaveOrigem = origem ? sha256(JSON.stringify([origem.empresaId, origem.fichaId, origem.versao])) : null;
     let duplicado = false;
     try {
       await this.d.repositorio.transacao(tenant, async (tx) => {

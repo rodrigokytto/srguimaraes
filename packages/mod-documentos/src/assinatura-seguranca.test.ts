@@ -77,6 +77,14 @@ describe("travas de assinatura antes da publicação", () => {
     expect(lista).toHaveLength(1);
     const objetos = await Promise.all(gravar.mock.calls.map(([chave]) => h.armazenamento.ler(chave)));
     expect(objetos.filter(Boolean)).toHaveLength(1);
+    await expect(
+      h.s.criar(
+        T,
+        "operador-ficticio",
+        { ...entrada, origemCaptacao: { ...origemCaptacao, pessoaId: faker.string.uuid() } },
+        empresaId,
+      ),
+    ).rejects.toThrow(/já existe.*assinatura/i);
     await h.s.cancelar(T, "operador-ficticio", lista[0]!.id, "Cancelamento fictício para repetir a preparação");
     const novo = await h.s.criar(T, "operador-ficticio", entrada, empresaId);
     expect(novo.envelope.id).not.toBe(lista[0]!.id);
