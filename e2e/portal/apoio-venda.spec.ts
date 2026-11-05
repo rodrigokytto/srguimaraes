@@ -1,6 +1,80 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
+test("apoio à venda mantém destinos e recusas sem reexpor procedência externa", async ({ page, request }) => {
+  const login = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  const sessao = await login.json(),
+    headers = { authorization: `Bearer ${sessao.token}` };
+  const externa = randomUUID(),
+    interna = randomUUID();
+  const registro = { empresaId: externa, sistema: "sistema_externo_ficticio", idExterno: randomUUID() };
+  const origem = await request.post("/trpc/pessoas.clientes.identificar", {
+    headers,
+    data: {
+      ...registro,
+      empresaTipo: "outra",
+      empresaNome: "Empresa Externa Fictícia",
+      nome: "Pessoa Fictícia Multiorigem",
+      consentimentos: [{ finalidade: "atendimento", situacao: "negado", canal: "presencial" }],
+    },
+  });
+  expect(origem.ok()).toBe(true);
+  const a = (await origem.json()).result.data;
+  const destino = await request.post("/trpc/pessoas.clientes.identificar", {
+    headers,
+    data: {
+      empresaId: interna,
+      empresaTipo: "imobiliaria",
+      empresaNome: "Imobiliária Fictícia de Atendimento",
+      sistema: "crm_casanova",
+      idExterno: randomUUID(),
+      nome: "Pessoa Fictícia Multiorigem",
+    },
+  });
+  expect(destino.ok()).toBe(true);
+  const b = (await destino.json()).result.data;
+  const uniao = await request.post("/trpc/pessoas.clientes.julgar", {
+    headers,
+    data: {
+      registroA: a.registroId,
+      registroB: b.registroId,
+      decisao: "mesma",
+      motivo: "Identidade confirmada no cenário fictício multiorigem",
+    },
+  });
+  expect(uniao.ok()).toBe(true);
+  const evento = await request.post("/trpc/pessoas.clientes.rastrear", {
+    headers,
+    data: {
+      registro,
+      tipo: "contato_recebido",
+      ocorridoEm: new Date().toISOString(),
+      canal: "sistema_externo_ficticio",
+      referencia: "REF-EXTERNA-FICTICIA",
+      resumo: "Contato fictício registrado",
+    },
+  });
+  expect(evento.ok()).toBe(true);
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    sessao,
+  );
+  await page.goto(`/plataforma/cliente-360/${a.pessoaId}?aba=geral`);
+  await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
+  await page.getByRole("button", { name: "Conferir complemento do perfil", exact: true }).click();
+  const painel = page.getByRole("region", { name: "Conferência de complemento do perfil" });
+  await expect(painel.getByRole("heading", { name: "Apoio à venda", exact: true })).toBeVisible();
+  await expect(painel).not.toContainText(
+    /Empresa Externa Fictícia|sistema_externo_ficticio|crm_casanova|REF-EXTERNA-FICTICIA/,
+  );
+  await expect(painel).toContainText("Imobiliária Fictícia de Atendimento");
+  await expect(painel).toContainText(`Cadastro ${externa.slice(0, 8)}`);
+  await expect(painel).toContainText("O titular recusou atendimento");
+  await expect(painel.getByRole("button", { name: "Registrar preferência", exact: true })).toBeDisabled();
+});
+
 test("apoio à venda registra e retira declaração sem mostrar procedência técnica", async ({ page, request }, info) => {
   test.setTimeout(60_000);
   const login = await request.post("/painel/entrar", {

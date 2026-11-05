@@ -163,7 +163,7 @@ export function montarApoioVenda(e: EntradaApoioVenda) {
   const historico = eventos
     .filter((x) => x.canal !== CANAL_PREFERENCIA && x.tipo !== "cadastro")
     .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm));
-  const empresas = new Map(registros.map((r) => [r.empresaId, r.empresaNome]));
+  const empresas = new Map(registros.map((r) => [r.empresaId, { nome: r.empresaNome, tipo: r.empresaTipo }]));
   const contagem = new Map<string, number>();
   for (const x of historico) contagem.set(x.tipo, (contagem.get(x.tipo) ?? 0) + 1);
   const compras = historico.filter((x) => x.tipo === "compra");
@@ -213,10 +213,10 @@ export function montarApoioVenda(e: EntradaApoioVenda) {
 
   if (consentimentos.atendimento === "negado" || consentimentos.atendimento === "revogado") proximosPassos.splice(1);
   return {
-    empresas: [...empresas].map(([id, nome]) => ({ id, nome })),
+    empresas: [...empresas].map(([id, empresa]) => ({ id, ...empresa })),
     consentimentosPorEmpresa: efetivosPorEmpresa({ registros, consentimentos: e.consentimentos }),
     relacionamento: {
-      empresas: [...empresas.values()].sort((a, b) => a.localeCompare(b, "pt-BR")),
+      empresas: [...empresas.values()].map((e) => e.nome).sort((a, b) => a.localeCompare(b, "pt-BR")),
       papeis: [...new Set(e.vinculos.filter((v) => ids.has(v.registroId)).map((v) => v.papel))],
       primeiroContato: primeiro,
       ultimoContato: ultimo,
@@ -231,7 +231,8 @@ export function montarApoioVenda(e: EntradaApoioVenda) {
         tipo: x.tipo,
         rotulo: ROTULO_EVENTO[x.tipo] ?? x.tipo,
         em: x.ocorridoEm,
-        empresa: empresas.get(x.empresaId) ?? "",
+        empresa: empresas.get(x.empresaId)?.nome ?? "",
+        empresaId: x.empresaId,
         referencia: x.referencia,
         resumo: x.resumo,
       })),
