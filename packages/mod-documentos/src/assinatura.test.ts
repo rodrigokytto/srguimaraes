@@ -288,6 +288,9 @@ it("captação usa assinatura própria, preserva versão e empresa e gera PDF fi
   expect(lista).toHaveLength(1);
   expect(lista[0]).toMatchObject({ id: r.id, versao: 3, estado: "enviado", pdfPronto: false });
   expect(await servico.listar(ctx, { ...origem, fichaId: faker.string.uuid() })).toHaveLength(0);
+  const unificada = { ...origem, pessoaId: faker.string.uuid(), aliasesPessoa: [pessoaId] };
+  expect(await servico.listar(ctx, unificada)).toHaveLength(1);
+  expect(await servico.listar(ctx, { ...unificada, aliasesPessoa: [] })).toHaveLength(0);
   const det = await h.c.envelopes.detalhar({ id: r.id });
   expect(det.origemCaptacao).toEqual(origem);
   const original = await h.c.envelopes.baixar({ id: r.id, qual: "original" });

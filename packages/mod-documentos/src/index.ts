@@ -940,7 +940,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
                   (e) =>
                     e.origemCaptacao?.fichaId === origem.fichaId &&
                     e.origemCaptacao.empresaId === origem.empresaId &&
-                    e.origemCaptacao.pessoaId === origem.pessoaId,
+                    [origem.pessoaId, ...(origem.aliasesPessoa ?? [])].includes(e.origemCaptacao.pessoaId),
                 )
                 .map((e) => ({
                   id: e.id,

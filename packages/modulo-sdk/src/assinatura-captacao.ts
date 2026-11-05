@@ -20,7 +20,7 @@ export interface ResumoAssinaturaCaptacao {
 export interface ServicoAssinaturaCaptacao {
   listar(
     ctx: ContextoPlataforma,
-    origem: Omit<OrigemAssinaturaCaptacao, "versao">,
+    origem: Omit<OrigemAssinaturaCaptacao, "versao"> & { aliasesPessoa?: readonly string[] },
   ): Promise<ResumoAssinaturaCaptacao[]>;
   criar(
     ctx: ContextoPlataforma,
