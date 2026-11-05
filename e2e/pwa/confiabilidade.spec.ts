@@ -179,7 +179,7 @@ test("recuperação de rascunho preserva os dados bancários fora do cofre", asy
   await page.getByLabel("Nome do cliente", { exact: true }).fill(`Fictício Banco ${info.project.name}`);
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360", exact: true }).click();
   await page.getByRole("button", { name: "Nova demanda ou captação", exact: true }).click();
-  await page.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption("vender");
+  await page.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption("locar");
   await page.getByRole("textbox", { name: "Banco", exact: true }).fill("BANCO-FICTICIO-PRIVADO");
   const cofre = page.locator("details.pwa-painel");
   await cofre.locator("summary").click();

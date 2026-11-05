@@ -1,4 +1,7 @@
-/** Importação assistida: somente campos da procura, nunca identidade, consentimento ou comandos do arquivo. */
+import type { api } from "./api";
+import { extrairCaptacaoComplementar } from "./importar-captacao";
+
+/** Importação assistida: campos permitidos e revisáveis, sem executar comandos nem conceder consentimento. */
 export type CamposImportados = {
   objetivo?: "comprar" | "alugar" | "vender" | "locar";
   cidade?: string;
@@ -7,25 +10,7 @@ export type CamposImportados = {
   quartosMin?: number;
   vagasMin?: number;
   areaMin?: number;
-  captacao?: {
-    proprietarioNome?: string;
-    proprietarioTelefone?: string;
-    enderecoPrivado?: string;
-    energiaUc?: string;
-    samaeUc?: string;
-    cpf?: string;
-    rg?: string;
-    estadoCivil?: string;
-    profissao?: string;
-    enderecoProprietario?: string;
-    conjugeNome?: string;
-    conjugeCpf?: string;
-    conjugeRg?: string;
-    conjugeProfissao?: string;
-    conjugeTelefone?: string;
-    descricaoImovel?: string;
-    propostaTexto?: string;
-  };
+  captacao?: Partial<NonNullable<Parameters<typeof api.crm.fichas.salvar.mutate>[0]["dados"]["captacao"]>>;
 };
 const limpar = (v: string) => v.replace(/[_☐]+/g, "").trim();
 const valor = (s: string) => {
@@ -41,6 +26,7 @@ export function extrairPreviaFicha(texto: string) {
   if (texto.length > 100000) throw new Error("Texto acima do limite de 100 mil caracteres.");
   const campos: CamposImportados = {},
     evidencias: { campo: string; trecho: string }[] = [];
+  let captacaoJson: Record<string, unknown> | undefined;
   const registrar = (campo: keyof CamposImportados, v: unknown, trecho: string) => {
     Object.assign(campos, { [campo]: v });
     evidencias.push({ campo, trecho: trecho.slice(0, 200) });
@@ -52,6 +38,8 @@ export function extrairPreviaFicha(texto: string) {
     } catch {
       throw new Error("JSON inválido. Confira o documento.");
     }
+    if (d.captacao && typeof d.captacao === "object" && !Array.isArray(d.captacao))
+      captacaoJson = d.captacao as Record<string, unknown>;
     for (const [k, v] of Object.entries(d)) {
       if (k === "captacao" && v && typeof v === "object" && !Array.isArray(v)) {
         for (const campo of [
@@ -138,7 +126,7 @@ export function extrairPreviaFicha(texto: string) {
         if (valido) {
           campos.captacao ??= {};
           if (!campos.captacao[chave]) {
-            campos.captacao[chave] = v;
+            Object.assign(campos.captacao, { [chave]: v });
             evidencias.push({ campo: `captacao.${chave}`, trecho: linha.slice(0, 200) });
           }
         }
@@ -200,6 +188,12 @@ export function extrairPreviaFicha(texto: string) {
           registrar(chave.startsWith("quartos") ? "quartosMin" : "vagasMin", v, linha);
       }
     }
+  }
+  const complementar = extrairCaptacaoComplementar(texto, captacaoJson);
+  if (Object.keys(complementar.campos).length) {
+    campos.captacao = { ...campos.captacao, ...complementar.campos };
+    const anteriores = new Set(evidencias.map((e) => e.campo));
+    evidencias.push(...complementar.evidencias.filter((e) => !anteriores.has(e.campo)));
   }
   return { campos, evidencias };
 }
