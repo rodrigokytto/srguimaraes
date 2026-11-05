@@ -26,7 +26,7 @@ function Diagnostico() {
     <section className="grupo-cartao" aria-label="Diagnóstico de complementação cadastral">
       <h2>Completar perfis com evidências</h2>
       <p>
-        {d.pessoas.toLocaleString("pt-BR")} pessoas · {d.cadastros.toLocaleString("pt-BR")} cadastros de origem
+        {d.pessoas.toLocaleString("pt-BR")} pessoas · {d.cadastros.toLocaleString("pt-BR")} registros cadastrais
       </p>
       <p>
         <strong>{d.comLacunas.toLocaleString("pt-BR")}</strong> pessoas com dados faltantes ·{" "}
@@ -36,44 +36,26 @@ function Diagnostico() {
         Dados presentes ainda precisam de confirmação. Nenhum contato ou dado pessoal é enviado a buscadores.
       </p>
       {d.pessoas === 0 ? (
-        <p>Nenhum perfil ativo com cadastro de origem neste ambiente.</p>
+        <p>Nenhum perfil ativo com cadastro neste ambiente.</p>
       ) : (
         <ul className="c360-lista">
           {d.lacunas.map((l) => (
             <li key={l.campo}>
               <strong>{l.rotulo}</strong>: {l.pessoas.toLocaleString("pt-BR")} pessoas sem esse dado, de{" "}
               {l.aplicaveis.toLocaleString("pt-BR")} aplicáveis.
-              <p className="c360-origem">Próxima fonte: {l.fonte}.</p>
             </li>
           ))}
         </ul>
       )}
-      {d.operacionaisUisa > 0 && (
-        <p className="grupo-aviso">
-          {d.operacionaisUisa.toLocaleString("pt-BR")} perfis têm origem cadastral. A importação não autoriza ofertas
-          nem compartilhamento comercial.
-        </p>
-      )}
-      <h3>Fontes e próximos passos</h3>
-      <ul className="c360-lista">
-        <li>
-          <strong>IBGE · municípios MT</strong> — abra a conferência de um perfil para comparar a cidade e a UF
-          existentes com a referência oficial. Sem cadastro alterado ou comprovação de residência.
-          <p>
-            <a href="https://servicodados.ibge.gov.br/api/docs/localidades" target="_blank" rel="noreferrer">
-              Documentação da fonte pública
-            </a>
-          </p>
-        </li>
-        <li>
-          <strong>Contato e documentos</strong> — complementar com exportação de um sistema autorizado ou confirmação do
-          titular. Nenhum telefone ou e-mail é deduzido.
-        </li>
-        <li>
-          <strong>ViaCEP</strong> — indicado para preenchimento durante o atendimento. A fonte restringe validação
-          massiva de bases; essa coleta em lote permanece desativada.
-        </li>
-      </ul>
+      <h3>Próximos passos</h3>
+      <p>
+        Confira os dados faltantes com o titular. Contato e documentos dependem de confirmação; nenhum telefone ou
+        e-mail é deduzido.
+      </p>
+      <p className="c360-nota">
+        O cadastro não autoriza ofertas nem compartilhamento comercial. Confira os consentimentos antes de iniciar
+        contato.
+      </p>
       <p className="c360-origem">Diagnóstico de {new Date(d.calculadoEm).toLocaleString("pt-BR")}. Somente leitura.</p>
       <button type="button" className="plat-botao" disabled={consulta.carregando} onClick={consulta.recarregar}>
         Atualizar diagnóstico
@@ -95,17 +77,14 @@ function Individual({ pessoaId }: { pessoaId: string }) {
       </p>
       {p.conflitos.length > 0 && (
         <p role="note" className="grupo-aviso">
-          Divergências entre fontes: {p.conflitos.map((c) => ROTULOS[c]).join(", ")}. Confira com o titular; nenhum
-          valor foi escolhido automaticamente.
+          Dados divergentes: {p.conflitos.map((c) => ROTULOS[c]).join(", ")}. Confira com o titular; nenhum valor foi
+          escolhido automaticamente.
         </p>
-      )}
-      {p.operacionalUisa && (
-        <p className="c360-nota">Origem cadastral. Não usar esta conferência para autorizar contato comercial.</p>
       )}
       {p.estadoFonte === "indisponivel" ? (
         <p role="status">
-          Catálogo IBGE indisponível. Os dados do perfil foram preservados; nenhuma consulta por nome ou CPF foi
-          realizada.
+          Conferência geográfica indisponível. Os dados do perfil foram preservados; nenhuma consulta por nome ou CPF
+          foi realizada.
         </p>
       ) : (
         <>
@@ -114,10 +93,10 @@ function Individual({ pessoaId }: { pessoaId: string }) {
             <ul className="c360-lista">
               {p.sugestoes.map((s) => (
                 <li key={s.registroId}>
-                  {s.municipio}/{s.uf} · código IBGE {s.municipioId}.
+                  {s.municipio}/{s.uf}.
                   <p className="c360-origem">
-                    Correspondência com o município já informado em um cadastro de origem. Confirme o endereço com o
-                    titular antes de aplicar qualquer mudança.
+                    Município já informado no cadastro. Confirme o endereço com o titular antes de aplicar qualquer
+                    mudança.
                   </p>
                 </li>
               ))}
@@ -128,19 +107,11 @@ function Individual({ pessoaId }: { pessoaId: string }) {
               nome.
             </p>
           )}
-          {p.fonte && (
-            <p className="c360-origem">
-              <a href={p.fonte.url} target="_blank" rel="noreferrer">
-                {p.fonte.nome}
-              </a>{" "}
-              · leitura em {new Date(p.fonte.coletadoEm).toLocaleString("pt-BR")}.
-            </p>
-          )}
         </>
       )}
       <p>
-        Telefone, e-mail, documentos e endereço completo dependem de fonte autorizada ou confirmação do titular. Nenhuma
-        alteração é feita por esta conferência.
+        Telefone, e-mail, documentos e endereço completo dependem de confirmação do titular. Nenhuma alteração é feita
+        por esta conferência.
       </p>
       <button type="button" className="plat-botao" disabled={consulta.carregando} onClick={consulta.recarregar}>
         Conferir novamente
