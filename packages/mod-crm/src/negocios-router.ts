@@ -27,6 +27,12 @@ export interface ConfigNegocios {
   empresas: (ctx: Ctx) => Promise<EmpresaNegocios[]>;
   fontes: (ctx: Ctx, empresa: EmpresaNegocios) => Promise<FonteNegocios[]>;
   responsaveis: (ctx: Ctx, empresa: EmpresaNegocios) => Promise<{ id: string; nome: string }[]>;
+  iniciarAtendimento?: (
+    ctx: Ctx,
+    empresa: EmpresaNegocios,
+    pessoa: string,
+    motivo: string,
+  ) => Promise<{ pessoaId: string }>;
   pessoaValida?: (ctx: Ctx, empresa: EmpresaNegocios, pessoa: string) => Promise<boolean>;
   contratoPortal?: (ctx: Ctx, empresa: EmpresaNegocios, id: string) => Promise<ContratoPortalNegocio | null>;
 }

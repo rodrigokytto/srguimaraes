@@ -28,6 +28,41 @@ describe("Cliente 360 no Postgres (PGlite + migrations + RLS)", () => {
   afterAll(async () => {
     await pg?.close();
   });
+  it("inclui atendimento persistido sem duplicar a pessoa nem transferir contatos", async () => {
+    const C = "00000000-0000-4000-8000-0000000000c4";
+    const servico = new ServicoCliente360({ armazem: new ArmazemPessoasPostgres(drizzle(pg) as unknown as Banco) });
+    const origem = await servico.identificar(
+      C,
+      {
+        ...OT,
+        sistema: "teste-inclusao",
+        idExterno: "isolado",
+        nome: "Pessoa Fictícia Inclusão",
+        emails: ["inclusao@example.invalid"],
+      },
+      "operador",
+    );
+    const entrada = {
+      pessoaId: origem.pessoaId,
+      ...IM,
+      empresaTipo: "imobiliaria" as const,
+      motivo: "Atendimento presencial solicitado",
+    };
+    const a = await servico.iniciarAtendimento(C, entrada, "operador");
+    const b = await servico.iniciarAtendimento(C, entrada, "operador");
+    expect(a.pessoaId).toBe(origem.pessoaId);
+    expect(b.registroId).toBe(a.registroId);
+    await expect(servico.iniciarAtendimento(B, entrada, "operador")).rejects.toThrow();
+    await pg.query("begin");
+    await pg.query("select set_config('app.tenant_id',$1,true)", [C]);
+    const linhas = await pg.query<{ emails: string[]; telefones: string[] }>(
+      "select emails,telefones from pessoas.registro_fonte where id=$1",
+      [a.registroId],
+    );
+    await pg.query("commit");
+    expect(linhas.rows[0]).toEqual({ emails: [], telefones: [] });
+  });
+
   it("busca por nome inclui cadastros originais sem nome normalizado e mantém RLS", async () => {
     const legado = "00000000-0000-4000-8000-0000000000c3";
     await pg.query("begin");

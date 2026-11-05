@@ -34,8 +34,8 @@ test("complementação 360 diagnostica lacunas sem pesquisar pessoas ou alterar 
   await expect(page.getByRole("heading", { name: "Completar perfis com evidências" })).not.toBeVisible();
   await abrir.click();
   const painel = page.getByRole("region", { name: "Diagnóstico de complementação cadastral" });
-  await expect(painel).toContainText("origem operacional UISA");
-  await expect(painel).toContainText("Contato confirmado pelo titular");
+  await expect(painel).not.toContainText(/UISA|uisa_gt|Próxima fonte|cadastros de origem/i);
+  await expect(painel).toContainText("Contato e documentos dependem de confirmação");
   await page.getByRole("button", { name: "Atualizar diagnóstico", exact: true }).click();
   await expect(painel).toContainText("Nenhum contato ou dado pessoal é enviado a buscadores");
   for (const width of [390, 820, 1280]) {
@@ -66,10 +66,15 @@ test("complementação 360 diagnostica lacunas sem pesquisar pessoas ou alterar 
       },
     }),
   );
+  await expect(page.getByRole("heading", { name: "Dados cadastrais", exact: true })).toBeVisible();
+  await expect(page.locator(".c360-cabecalho")).not.toContainText(
+    /Operação fictícia|uisa_gt|regra mais recente|Dados consolidados e origem/,
+  );
   await page.getByRole("button", { name: "Conferir complemento do perfil", exact: true }).click();
   const individual = page.getByRole("region", { name: "Conferência de complemento do perfil" });
-  await expect(individual).toContainText("Catálogo IBGE indisponível");
+  await expect(individual).toContainText("Conferência geográfica indisponível");
   await expect(individual).toContainText("Telefone, E-mail");
+  await expect(individual).not.toContainText(/UISA|uisa_gt|Origem operacional/);
   await expect(page.getByRole("heading", { name: nome, exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("perfil-complementacao.png"), fullPage: true });
   await page.unroute("**/trpc/pessoas.clientes.complementacao.perfil*");
@@ -104,7 +109,7 @@ test("complementação 360 diagnostica lacunas sem pesquisar pessoas ou alterar 
     }),
   );
   await individual.getByRole("button", { name: "Conferir novamente" }).click();
-  await expect(individual).toContainText("Tangará da Serra/MT · código IBGE 5107958");
+  await expect(individual).toContainText("Tangará da Serra/MT.");
   await expect(individual).toContainText("Confirme o endereço com o titular");
   await individual.screenshot({ path: info.outputPath("sugestao-geografica.png") });
 });

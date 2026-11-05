@@ -41,6 +41,21 @@ export function configurarNegocios(d: {
           : ["administrador", "operacao", "construtora_comercial", "construtora_engenheiro"];
       return lista.filter((u) => u.ativo && perfis.includes(u.perfil)).map((u) => ({ id: u.id, nome: u.nome }));
     },
+    async iniciarAtendimento(ctx, e, pessoaId, motivo) {
+      const r = await pessoas().servico.iniciarAtendimento(
+        ctx.tenantId,
+        {
+          pessoaId,
+          empresaId: e.id,
+          empresaNome: e.nome,
+          empresaTipo: e.origem,
+          motivo,
+        },
+        ctx.usuarioId!,
+      );
+      for (const evento of r.eventos) await ctx.eventos.publicar(evento.tipo, ctx.tenantId, evento.dados);
+      return { pessoaId: r.pessoaId };
+    },
     async pessoaValida(ctx, e, id) {
       return (await pessoas().servico.empresasDaPessoa(ctx.tenantId, id)).includes(e.id);
     },

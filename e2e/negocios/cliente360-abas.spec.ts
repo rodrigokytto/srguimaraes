@@ -95,7 +95,7 @@ test("abas do cliente: seleção e texto livre, histórico persistido e anexos p
   await page.screenshot({ path: `test-results/cliente360-anexos-${info.project.name}.png`, fullPage: true });
 });
 
-test("perfil importado explica ausência de atendimento sem seletor vazio", async ({ page, request }) => {
+test("perfil importado permite inclusão explícita no CRM sem expor marcas de origem", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
@@ -105,8 +105,8 @@ test("perfil importado explica ausência de atendimento sem seletor vazio", asyn
     data: {
       empresaId: randomUUID(),
       empresaTipo: "outra",
-      empresaNome: "Origem fictícia",
-      sistema: "teste-ux",
+      empresaNome: "UISA (NossaGente)",
+      sistema: "nossagente",
       idExterno: randomUUID(),
       nome: "Perfil importado fictício",
       consentimentos: [],
@@ -131,5 +131,28 @@ test("perfil importado explica ausência de atendimento sem seletor vazio", asyn
   await page.keyboard.press("Home");
   await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toBeFocused();
   await page.getByRole("tab", { name: "Histórico", exact: true }).click();
-  await expect(page.getByRole("tabpanel").getByText("Origem fictícia", { exact: false }).first()).toBeVisible();
+  await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
+  await expect(page.getByText(/UISA|NossaGente|nossagente/)).toHaveCount(0);
+  for (const nome of ["Linha do tempo", "Revisões cadastrais", "Histórico"]) {
+    await page.getByRole("tab", { name: new RegExp(nome) }).click();
+    await expect(page.getByRole("tab", { name: new RegExp(nome) })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText(/UISA|NossaGente|nossagente/)).toHaveCount(0);
+  }
+  await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page
+    .getByRole("tabpanel", { name: "Visão geral" })
+    .getByLabel("Motivo e contexto da solicitação")
+    .fill("Cliente solicitou atendimento presencial para compra.");
+  await expect(page.getByLabel("Motivo e contexto da solicitação")).toHaveValue(
+    "Cliente solicitou atendimento presencial para compra.",
+  );
+  await page.getByLabel("Confirmo que o cliente solicitou este atendimento.").check();
+  await page.getByRole("button", { name: "Incluir no CRM", exact: true }).click();
+  await page.getByRole("link", { name: "Abrir CRM e registrar ação" }).click();
+  await expect(page.getByRole("button", { name: "Nova demanda ou captação" })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(pessoaId));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Nova demanda ou captação" })).toBeVisible();
+  await page.screenshot({ path: "test-results/crm-inclusao.png", fullPage: true });
 });

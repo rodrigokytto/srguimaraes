@@ -3,3 +3,8 @@
 Atualização da mesa deve fornecer contexto mínimo ao atendimento, sem copiar anexos, renda, compromissos, parecer, protocolo ou decisão externa. Identidade deve estar confirmada na empresa; não adivinhar vínculo por nome/telefone. Etapas: documentação, revisão, acompanhamento e encerrado. Aprovação interna nunca significa aprovação bancária.
 
 Aceite: entrega idempotente por dossiê/versão; falha parcial recuperável; isolamento tenant/empresa; histórico 360 e contexto CRM consultáveis; não alterar oportunidade/responsável/ação do operador; não transformar atualização técnica em aumento de score. Nenhuma nova base de pessoas será coletada automaticamente.
+
+
+## Continuidade do atendimento — 05/11/2026
+O Cliente 360 deve consultar somente áreas autorizadas do CRM. A origem histórica não é a empresa do atendimento. Pessoas importadas podem ser incluídas explicitamente no atendimento solicitado pelo cliente, com motivo, usuário e trilha, preservando o identificador e sem transferir contatos ou consentimentos. A interface oferece acesso à ficha, objetivos, responsável, próximas ações, histórico e anexos existentes. Nomes de sistemas e marcas externas são substituídos por rótulos de origem na apresentação; registros originais de auditoria não são alterados.
+Aceite: repetição não duplica cadastro; outra empresa não autorizada/tenant/usuário sem acesso completo é recusado; inclusão não envia mensagens; navegador desktop/celular abre ficha da mesma pessoa após recarregar; nenhum nome externo do cenário de teste aparece na visão geral.
