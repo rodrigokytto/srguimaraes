@@ -172,16 +172,15 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           <span className="grupo-eyebrow">Imobiliária · Óticas · Construtora</span>
           <h1>Cliente 360 do grupo</h1>
           <p>
-            Um cadastro por pessoa, com a origem de cada dado, a linha do tempo de todas as empresas, consentimentos por
-            empresa e sugestões que respeitam o limite de contato do grupo.
+            Um cadastro por pessoa, com dados de contato, histórico de relacionamento, consentimentos por empresa e
+            sugestões que respeitam o limite de contato do grupo.
           </p>
         </div>
       </header>
       {r.exemplo && (
         <p className="grupo-aviso" role="note">
           <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, esta
-          tela mostra pessoas fictícias, guardadas só até o servidor reiniciar. Nada aqui veio dos sistemas das
-          empresas.
+          tela mostra pessoas fictícias, guardadas só até o servidor reiniciar.
         </p>
       )}
       {!r.dadosCompletos && (
@@ -308,7 +307,7 @@ function Lista({ resumo }: { resumo: Resumo }) {
         <p className="c360-vazio">
           {busca
             ? "Nenhum cliente encontrado com essa busca. Confira o número com DDD ou tente parte do nome."
-            : "Nenhum cliente ainda. Os cadastros chegam dos sistemas da imobiliária, das óticas e da construtora."}
+            : "Nenhum cliente cadastrado. Use o cadastro inicial para incluir uma pessoa."}
         </p>
       )}
       {lista.dados && lista.dados.length > 0 && (
@@ -443,14 +442,6 @@ function PerfilCliente({
             desde {data(p.pessoa.criadoEm)}
             {p.pessoa.status === "anonimizada" && " · anonimizada a pedido do titular"}
           </p>
-          <div className="c360-chips">
-            <span className="so-leitor">Empresas:</span>
-            {empresas.map((c) => (
-              <Chip key={c.empresaId} tom={c.empresaTipo}>
-                {c.empresaNome}
-              </Chip>
-            ))}
-          </div>
           {p.segmentos.length > 0 && (
             <div className="c360-chips">
               <span className="so-leitor">Segmentos:</span>
@@ -544,14 +535,6 @@ function PerfilCliente({
   );
 }
 
-function Origem({ empresa, sistema }: { empresa: string; sistema: string }) {
-  return (
-    <span className="c360-origem">
-      {empresa} · {sistema}
-    </span>
-  );
-}
-
 function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; recarregar: () => void }) {
   const [conferirComplemento, setConferirComplemento] = useState(false);
   const acao = useAcao();
@@ -602,7 +585,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
       {p.dadosCompletos && p.pessoa.status === "ativa" && (
         <article className="grupo-cartao">
           <h3>Complementação cadastral</h3>
-          <p>Compare o que falta nas fontes existentes e consulte a referência pública de municípios.</p>
+          <p>Confira os dados faltantes e complete as informações com o titular.</p>
           <button
             type="button"
             className="plat-botao"
@@ -619,22 +602,14 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
         </article>
       )}
       <article className="grupo-cartao">
-        <h3>Dados consolidados e origem</h3>
+        <h3>Dados cadastrais</h3>
         <dl className="c360-campos">
           {campos.map(([k, rotulo]) => {
             const c = p.pessoa.campos[k];
             return (
               <div key={k}>
                 <dt>{rotulo}</dt>
-                <dd>
-                  {c?.valor ?? "—"}
-                  {c?.valor && c.registroId && (
-                    <span className="c360-origem">
-                      de {p.cadastros.find((x) => x.id === c.registroId)?.empresaNome ?? "cadastro"} ({c.sistema}) ·
-                      regra {c.regra.replaceAll("_", " ")}
-                    </span>
-                  )}
-                </dd>
+                <dd>{c?.valor ?? "—"}</dd>
               </div>
             );
           })}
@@ -657,7 +632,6 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
                   {i.verificada ? " · verificada" : ""}
                   {i.descartavel ? " · descartável" : ""}
                 </Chip>
-                <Origem empresa={i.origem.empresaNome} sistema={i.origem.sistema} />
               </li>
             ))}
           </ul>
@@ -666,7 +640,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
       <article className="grupo-cartao">
         <h3>Empresas e vínculos</h3>
         {p.vinculos.length === 0 ? (
-          <p className="c360-vazio">Sem papel informado pelos sistemas.</p>
+          <p className="c360-vazio">Nenhum vínculo cadastrado.</p>
         ) : (
           <ul className="c360-lista">
             {p.vinculos.map((v) => (
@@ -728,7 +702,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
         )}
       </article>
       <article className="grupo-cartao c360-largo">
-        <h3>Cadastros de origem ({p.cadastros.length})</h3>
+        <h3>Registros cadastrais ({p.cadastros.length})</h3>
         <form onSubmit={enviarSeparacao}>
           <ul className="c360-cadastros">
             {p.cadastros.map((c) => (
@@ -744,7 +718,7 @@ function VisaoGeral({ p, resumo, recarregar }: { p: Perfil; resumo: Resumo; reca
                   />
                 )}
                 <label htmlFor={`sep-${c.id}`}>
-                  <strong>{c.nome}</strong> <Origem empresa={c.empresaNome} sistema={`${c.sistema} #${c.idExterno}`} />
+                  <strong>{c.nome}</strong>
                   <span className="grupo-ajuda">
                     {[c.documento, ...c.telefones, ...c.emails, c.endereco].filter(Boolean).join(" · ") ||
                       "sem contatos"}{" "}
@@ -925,7 +899,6 @@ function Familia({ p }: { p: Perfil }) {
 
 function Cartao({ lado, titulo }: { lado: Lado; titulo: string }) {
   const linhas: [string, string | null][] = [
-    ["Empresa", `${lado.empresaNome} (${lado.sistema})`],
     ["Documento", lado.documento],
     ["Nascimento", lado.nascimento],
     ["Telefones", lado.telefones.join(", ") || null],

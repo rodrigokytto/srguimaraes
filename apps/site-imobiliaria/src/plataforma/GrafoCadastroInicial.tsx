@@ -6,7 +6,6 @@ type Registros = Awaited<ReturnType<typeof api.leiloes.mercado.cadastroInicial.l
 const categorias = {
   empresa: { nome: "Empresas pesquisadas", cor: "#0E6B57" },
   cidade: { nome: "Cidades", cor: "#2F6FDB" },
-  fonte: { nome: "Evidências", cor: "#7A5AF0" },
 };
 export default function GrafoCadastroInicial({ registros }: { registros: Registros }) {
   const [selecionado, setSelecionado] = useState<string | null>(null);
@@ -17,15 +16,13 @@ export default function GrafoCadastroInicial({ registros }: { registros: Registr
     const arestas: { de: string; para: string; tipo: string }[] = [];
     for (const r of registros) {
       const empresa = `empresa:${r.id}`,
-        cidade = `cidade:${r.cidade}`,
-        fonte = `fonte:${r.id}`;
+        cidade = `cidade:${r.cidade}`;
       nos.set(empresa, {
         id: empresa,
         tipo: "empresa",
         rotulo: r.nome,
         peso: 4,
         detalhe: `Papel pesquisado: ${r.papelPesquisado}, a confirmar. ${r.pendencias.join("; ")}`,
-        link: r.fonteUrl,
       });
       nos.set(cidade, {
         id: cidade,
@@ -34,18 +31,7 @@ export default function GrafoCadastroInicial({ registros }: { registros: Registr
         peso: 4,
         detalhe: "Município do evento publicado; não comprova sede ou residência.",
       });
-      nos.set(fonte, {
-        id: fonte,
-        tipo: "fonte",
-        rotulo: `Evidência ${r.dataEvidencia}`,
-        peso: 4,
-        detalhe: r.evidencia,
-        link: r.fonteUrl,
-      });
-      arestas.push(
-        { de: empresa, para: cidade, tipo: "evento observado em" },
-        { de: empresa, para: fonte, tipo: "pesquisa documentada por" },
-      );
+      arestas.push({ de: empresa, para: cidade, tipo: "cadastro associado a" });
     }
     return { nos: [...nos.values()], arestas };
   }, [registros]);
@@ -65,8 +51,8 @@ export default function GrafoCadastroInicial({ registros }: { registros: Registr
         aoSelecionar={setSelecionado}
         orientacao={
           <p>
-            Empresas pesquisadas, cidades e evidências. As ligações representam a pesquisa; não comprovam compra,
-            propriedade, conclusão de obra ou vínculo com o grupo.
+            Empresas e cidades para qualificação. As ligações não comprovam compra, propriedade, conclusão de obra ou
+            vínculo com o grupo.
           </p>
         }
       />
