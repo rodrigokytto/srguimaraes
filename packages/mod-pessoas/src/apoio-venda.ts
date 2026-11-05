@@ -202,7 +202,7 @@ export function montarApoioVenda(e: EntradaApoioVenda) {
     proximosPassos.push(`Sem contato há ${diasSemContato} dias: retome pelo canal que ele já usou.`);
   if (empresas.size > 1)
     proximosPassos.push(
-      "Cliente de mais de uma empresa do grupo. Use o histórico só onde houver consentimento de compartilhamento.",
+      "Cadastros em mais de uma empresa: confirme as autorizações antes de usar informações no atendimento.",
     );
   if (!preferencias.some((p) => p.categoria === "imovel"))
     proximosPassos.push("Pergunte e registre o imóvel desejado (tipo, bairro, faixa de valor, quartos).");
