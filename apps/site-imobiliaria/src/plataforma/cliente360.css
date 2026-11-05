@@ -1092,3 +1092,30 @@
     display: none;
   }
 }
+/* Apoio à venda na conferência do perfil */
+.c360-apoio {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--p-borda, #e2e2dc);
+}
+.c360-apoio h5 {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.c360-form {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+}
+.c360-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.c360-form select,
+.c360-form textarea {
+  min-height: 44px;
+  font: inherit;
+}

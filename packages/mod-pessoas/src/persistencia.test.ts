@@ -195,4 +195,39 @@ describe("Cliente 360 no Postgres (PGlite + migrations + RLS)", () => {
     expect(JSON.stringify(linhas)).not.toContain(cpf);
     expect((await pg.query("select * from pessoas.identidade")).rows).toHaveLength(0);
   }, 60_000);
+  it("retira preferência persistida sem apagar auditoria nem cruzar tenants", async () => {
+    const tenantA = "00000000-0000-4000-8000-0000000000d1";
+    const tenantB = "00000000-0000-4000-8000-0000000000d2";
+    const armazem = new ArmazemPessoasPostgres(drizzle(pg) as unknown as Banco);
+    const servico = new ServicoCliente360({ armazem });
+    const registro = {
+      ...IM,
+      sistema: "crm",
+      idExterno: "preferencia-persistida",
+      nome: "Pessoa Fictícia Preferência",
+    };
+    const a = await servico.identificar(tenantA, registro, "teste");
+    const b = await servico.identificar(tenantB, registro, "teste");
+    const preferencia = await servico.registrarPreferencia(
+      tenantA,
+      a.pessoaId,
+      { categoria: "imovel", origem: "titular", empresaId: IM.empresaId, texto: "Quer casa com jardim" },
+      "teste",
+    );
+    await armazem.transacao(tenantB, (tx) => tx.apagarResumoEvento(preferencia.id));
+    expect(
+      (await servico.complementacaoPerfil(tenantA, a.pessoaId, "teste", null)).apoioVenda!.preferencias,
+    ).toHaveLength(1);
+    await expect(servico.removerPreferencia(tenantB, b.pessoaId, preferencia.id, "teste")).rejects.toThrow(
+      "não encontrada",
+    );
+    await servico.removerPreferencia(tenantA, a.pessoaId, preferencia.id, "teste");
+    expect((await servico.complementacaoPerfil(tenantA, a.pessoaId, "teste", null)).apoioVenda!.preferencias).toEqual(
+      [],
+    );
+    const eventos = await armazem.transacao(tenantA, (tx) =>
+      tx.listar<{ id: string; resumo: string | null }>("evento", { id: preferencia.id }),
+    );
+    expect(eventos).toEqual([expect.objectContaining({ id: preferencia.id, resumo: null })]);
+  });
 });

@@ -42,6 +42,7 @@ import {
   type RepositorioImobiliaria,
   RepositorioMemoria,
   RepositorioPostgres,
+  referenciaBairroTga,
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
 import { consultarMercadoCredito, criarModuloIntegracoes, type MercadoCredito } from "@plataforma/mod-integracoes";
@@ -80,6 +81,7 @@ import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
 import { opcoesPoolBanco } from "./capacidade-banco.ts";
 import { lerChavesAnteriores } from "./chaves-versionadas.ts";
+import { criarConsultaCnpjPublico } from "./cnpj-publico.ts";
 import { criarCofreCertificado } from "./cofre-certificado.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
 import { armazenamentoGcs } from "./documentos-gcs.ts";
@@ -1232,6 +1234,11 @@ export const pessoas = criarModuloPessoas({
   armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
   exemplo: process.env.NODE_ENV !== "production" && process.env.PESSOAS_EXEMPLO !== "0",
   municipiosReferencia: criarFonteMunicipiosComplementacao(requisitadorPublico(process.env.IBGE_GATEWAY_URL)),
+  referenciaBairro: (nome) => {
+    const r = referenciaBairroTga(nome);
+    return r ? { nome: r.nome, codigoIbge: r.codigoIbge, fonte: r.fonte, url: r.url } : undefined;
+  },
+  consultarCnpj: process.env.CNPJ_PUBLICO === "1" ? criarConsultaCnpjPublico() : undefined,
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */

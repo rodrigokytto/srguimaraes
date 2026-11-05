@@ -1,4 +1,5 @@
-import { api } from "../lib/api";
+import { type FormEvent, useState } from "react";
+import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 
@@ -109,6 +110,9 @@ function Individual({ pessoaId }: { pessoaId: string }) {
           )}
         </>
       )}
+      {p.apoioVenda && (
+        <ApoioVenda p={p} pessoaId={pessoaId} recarregar={consulta.recarregar} carregando={consulta.carregando} />
+      )}
       <p>
         Telefone, e-mail, documentos e endereço completo dependem de confirmação do titular. Nenhuma alteração é feita
         por esta conferência.
@@ -117,5 +121,282 @@ function Individual({ pessoaId }: { pessoaId: string }) {
         Conferir novamente
       </button>
     </section>
+  );
+}
+
+type Perfil = Awaited<ReturnType<typeof api.pessoas.clientes.complementacao.perfil.query>>;
+const CATEGORIAS: Record<string, string> = {
+  imovel: "Imóvel desejado",
+  estilo_de_vida: "Estilo de vida e hobbies",
+  familia: "Composição da família e rotina",
+  financeiro: "Forma de pagamento e prazo",
+  contato: "Melhor canal e horário",
+  ocasioes: "Datas e ocasiões",
+};
+const SITUACAO: Record<string, string> = {
+  concedido: "concedido",
+  negado: "negado",
+  revogado: "revogado",
+  sem_registro: "sem registro",
+};
+const data = (v: string | null) => (v ? new Date(v).toLocaleDateString("pt-BR") : "—");
+const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Apoio à venda: só fontes próprias, preferências ditas pelo titular e referências públicas sem dado pessoal. */
+function ApoioVenda({
+  p,
+  pessoaId,
+  recarregar,
+  carregando,
+}: {
+  p: Perfil;
+  pessoaId: string;
+  recarregar: () => void;
+  carregando: boolean;
+}) {
+  const a = p.apoioVenda!;
+  const [categoria, setCategoria] = useState("imovel");
+  const [empresaId, setEmpresaId] = useState(a.empresas.length === 1 ? a.empresas[0]!.id : "");
+  const [origem, setOrigem] = useState<"titular" | "atendimento">("atendimento");
+  const [texto, setTexto] = useState("");
+  const [aviso, setAviso] = useState<{ tom: "ok" | "erro"; texto: string } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const executar = async (f: () => Promise<unknown>, ok: string) => {
+    if (enviando || carregando) return false;
+    setEnviando(true);
+    setAviso(null);
+    try {
+      await f();
+      setAviso({ tom: "ok", texto: ok });
+      recarregar();
+      return true;
+    } catch (e) {
+      setAviso({ tom: "erro", texto: mensagemErro(e) });
+      return false;
+    } finally {
+      setEnviando(false);
+    }
+  };
+  const registrar = (e: FormEvent) => {
+    e.preventDefault();
+    void executar(
+      () =>
+        api.pessoas.clientes.complementacao.preferencia.registrar.mutate({
+          pessoaId,
+          empresaId,
+          categoria: categoria as "imovel",
+          origem,
+          texto,
+        }),
+      "Preferência registrada com autor e data.",
+    ).then((ok) => ok && setTexto(""));
+  };
+  const remover = (id: string) =>
+    void executar(
+      () => api.pessoas.clientes.complementacao.preferencia.remover.mutate({ pessoaId, preferenciaId: id }),
+      "Preferência retirada. O registro de auditoria foi mantido sem o texto.",
+    );
+  const r = a.relacionamento;
+  return (
+    <div className="c360-apoio">
+      <h4>Apoio à venda</h4>
+      <p className="c360-nota">
+        Informações para orientar o atendimento, com preferências declaradas e respeito às autorizações do cliente.
+      </p>
+
+      <h5>Próximos passos sugeridos</h5>
+      <ul className="c360-lista">
+        {a.proximosPassos.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+
+      <h5>Relacionamento com o grupo</h5>
+      <dl className="c360-campos">
+        <div>
+          <dt>Empresas</dt>
+          <dd>{r.empresas.join(", ") || "—"}</dd>
+        </div>
+        <div>
+          <dt>Papéis no relacionamento</dt>
+          <dd>{r.papeis.map((papel) => papel.replaceAll("_", " ")).join(", ") || "—"}</dd>
+        </div>
+        <div>
+          <dt>Primeiro contato</dt>
+          <dd>{data(r.primeiroContato)}</dd>
+        </div>
+        <div>
+          <dt>Último contato</dt>
+          <dd>
+            {data(r.ultimoContato)}
+            {r.diasSemContato !== null && <span className="c360-origem"> há {r.diasSemContato} dias</span>}
+          </dd>
+        </div>
+        <div>
+          <dt>Compras</dt>
+          <dd>
+            {r.compras.quantidade} · {reais(r.compras.totalCentavos)}
+          </dd>
+        </div>
+        <div>
+          <dt>Canais já usados</dt>
+          <dd>{r.canais.join(", ") || "—"}</dd>
+        </div>
+      </dl>
+      {r.interacoes.length > 0 && <p>{r.interacoes.map((i) => `${i.rotulo}: ${i.quantidade}`).join(" · ")}</p>}
+      {r.recentes.length > 0 && (
+        <ul className="c360-lista">
+          {r.recentes.map((x) => (
+            <li key={x.id}>
+              <strong>{x.rotulo}</strong> · {data(x.em)} · {x.empresa}
+              {x.referencia && <span className="c360-origem"> · {x.referencia}</span>}
+              {x.resumo && <p className="c360-origem">{x.resumo}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h5>Consentimentos por empresa</h5>
+      {a.consentimentosPorEmpresa.length === 0 && <p>Nenhum consentimento registrado.</p>}
+      <ul className="c360-lista">
+        {a.consentimentosPorEmpresa.map((c) => (
+          <li key={`${c.empresaId}-${c.finalidade}`}>
+            {c.empresaNome} ·{" "}
+            {c.finalidade === "atendimento"
+              ? "Atendimento"
+              : c.finalidade === "marketing_proprio"
+                ? "Marketing próprio"
+                : c.finalidade === "compartilhamento_grupo"
+                  ? "Compartilhamento no grupo"
+                  : "Análise de crédito"}
+            : {SITUACAO[c.situacao]}
+          </li>
+        ))}
+      </ul>
+      <h5>Resumo das autorizações</h5>
+      <p>
+        Atendimento: {SITUACAO[a.consentimentos.atendimento]} · Marketing próprio:{" "}
+        {SITUACAO[a.consentimentos.marketingProprio]} · Compartilhamento no grupo:{" "}
+        {SITUACAO[a.consentimentos.compartilhamentoGrupo]} · Análise de crédito:{" "}
+        {SITUACAO[a.consentimentos.analiseCredito]}
+      </p>
+
+      <h5>Preferências declaradas pelo titular</h5>
+      {a.preferencias.length === 0 ? (
+        <p className="c360-vazio">Nenhuma preferência registrada. Pergunte no atendimento e anote abaixo.</p>
+      ) : (
+        <ul className="c360-lista">
+          {a.preferencias.map((x) => (
+            <li key={x.id}>
+              <strong>{x.categoriaRotulo}</strong>: {x.texto}
+              <span className="grupo-ajuda"> · {data(x.registradaEm)}</span>{" "}
+              <button
+                type="button"
+                className="botao-texto"
+                disabled={enviando || carregando || !p.podeGravarPreferencias}
+                onClick={() => remover(x.id)}
+              >
+                Retirar
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="c360-form" onSubmit={registrar}>
+        <fieldset
+          disabled={
+            enviando ||
+            carregando ||
+            !p.podeGravarPreferencias ||
+            a.consentimentos.atendimento === "negado" ||
+            a.consentimentos.atendimento === "revogado"
+          }
+        >
+          <legend>Registrar preferência declarada</legend>
+          <label>
+            Empresa responsável pelo atendimento
+            <select value={empresaId} onChange={(e) => setEmpresaId(e.target.value)} required>
+              <option value="">Selecione</option>
+              {a.empresas.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Categoria
+            <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+              {Object.entries(CATEGORIAS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Quem disse
+            <select value={origem} onChange={(e) => setOrigem(e.target.value as "titular" | "atendimento")}>
+              <option value="atendimento">Titular, no atendimento</option>
+              <option value="titular">Titular, por formulário ou mensagem</option>
+            </select>
+          </label>
+          <label>
+            O que ele contou
+            <textarea
+              value={texto}
+              maxLength={280}
+              rows={2}
+              placeholder="Ex.: quer casa térrea com quintal para dois cachorros; joga beach tennis; trabalha de casa"
+              onChange={(e) => setTexto(e.target.value)}
+            />
+          </label>
+          <button type="submit" className="plat-botao" disabled={enviando || !empresaId || texto.trim().length < 3}>
+            Registrar preferência
+          </button>
+        </fieldset>
+      </form>
+      <p className="c360-origem">
+        Saúde, religião, política, orientação sexual, origem racial e documentos não são aceitos como preferência.
+      </p>
+      {aviso && (
+        <p role={aviso.tom === "erro" ? "alert" : "status"} className={aviso.tom === "erro" ? "grupo-aviso" : ""}>
+          {aviso.texto}
+        </p>
+      )}
+
+      {p.bairrosReferencia.length > 0 && (
+        <>
+          <h5>Bairro de referência</h5>
+          <ul className="c360-lista">
+            {p.bairrosReferencia.map((b) => (
+              <li key={b.informado}>{b.nome}</li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {p.cnpjsConsultados > 0 && (
+        <>
+          <h5>Empresa informada pela pessoa</h5>
+          {p.empresasPublicas.length === 0 ? (
+            <p className="c360-vazio">Consulta pública de CNPJ indisponível agora.</p>
+          ) : (
+            <ul className="c360-lista">
+              {p.empresasPublicas.map((e) => (
+                <li key={e.cnpj}>
+                  <strong>{e.nomeFantasia || e.razaoSocial}</strong>
+                  {e.atividade && ` · ${e.atividade}`}
+                  {e.porte && ` · ${e.porte}`}
+                  {e.situacao && ` · ${e.situacao}`}
+                  {e.abertura && ` · desde ${data(e.abertura)}`}
+                  {e.municipio && ` · ${e.municipio}/${e.uf}`}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
   );
 }
