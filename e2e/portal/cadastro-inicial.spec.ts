@@ -14,7 +14,7 @@ test("cadastro inicial importa sem duplicar, mantém pendência e navega pelo gr
   await page.goto("/plataforma/cliente-360");
   // O menu modular também lista "Cadastro inicial"; aqui vale o atalho dentro do Cliente 360.
   await page.locator("#conteudo-plataforma").getByRole("link", { name: "Cadastro inicial", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Cadastro inicial de fontes públicas" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cadastro inicial", exact: true })).toBeVisible();
   await page.getByText("Importar lote pesquisado", { exact: true }).click();
   const lote = [
     {
@@ -44,6 +44,8 @@ test("cadastro inicial importa sem duplicar, mantém pendência e navega pelo gr
   await page.getByRole("button", { name: "Salvar cadastro inicial", exact: true }).click();
   await expect(page.getByRole("cell", { name: new RegExp(`Empresa fictícia E2E ${info.project.name}`) })).toBeVisible();
   await expect(page.getByText("Conferir contrato assinado", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Abrir evidência" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Evidência", exact: true })).toHaveCount(0);
   if (!(await page.getByRole("button", { name: "Salvar cadastro inicial", exact: true }).isVisible()))
     await page.getByText("Importar lote pesquisado", { exact: true }).click();
   await upload();
@@ -59,6 +61,7 @@ test("cadastro inicial importa sem duplicar, mantém pendência e navega pelo gr
     page.getByRole("heading", { name: `Empresa fictícia E2E ${info.project.name}`, exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Tela cheia", exact: true })).toBeVisible();
+  await expect(page.locator('a[href="https://example.com/documento-ficticio"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
     true,
   );
