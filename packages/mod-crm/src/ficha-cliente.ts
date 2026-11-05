@@ -65,6 +65,8 @@ export const fichaClienteSchema = z
         estadoCivil: texto.default(""),
         profissao: texto.default(""),
         enderecoProprietario: z.string().trim().max(500).default(""),
+        bairroProprietario: texto.default(""),
+        referenciaProprietario: texto.default(""),
         conjugeNome: texto.default(""),
         conjugeCpf: z.string().trim().max(20).default(""),
         conjugeRg: z.string().trim().max(30).default(""),
@@ -151,6 +153,7 @@ export const interacaoFichaSchema = z
     direcao: z.enum(["recebido", "realizado", "interno"]),
     resumo: z.string().trim().min(3).max(2000),
     ocorridoEm: z.string().datetime({ offset: true }),
+    fichaId: z.string().uuid().optional(),
   })
   .strict();
 export interface InteracaoFicha extends z.infer<typeof interacaoFichaSchema> {
@@ -209,6 +212,7 @@ export class FichasCliente {
           antes.valor.tipo !== entrada.tipo ||
           antes.valor.resumo !== entrada.resumo ||
           antes.valor.direcao !== entrada.direcao ||
+          antes.valor.fichaId !== entrada.fichaId ||
           antes.valor.ocorridoEm !== entrada.ocorridoEm
         )
           throw new Error("Registro já utilizado.");

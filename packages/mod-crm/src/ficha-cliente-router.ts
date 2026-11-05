@@ -10,16 +10,18 @@ import {
   type ContextoPlataforma,
   coletaDocumentoSchema,
   type FerramentaAgente,
+  NOME_SERVICO_ASSINATURA_CAPTACAO,
   NOME_SERVICO_DOSSIE_CAPTACAO,
   procedimentoComPermissao,
   router,
+  type ServicoAssinaturaCaptacao,
   type ServicoDossieCaptacao,
   validarColetaDocumento,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { AssistenteFicha } from "./assistente-ficha.ts";
-import { checklistCaptacao, prepararMinuta } from "./captacao.ts";
+import { AssistenteFicha, planejarFicha } from "./assistente-ficha.ts";
+import { checklistCaptacao, prepararAutorizacaoAssinavel, prepararFichaCaptacao, prepararMinuta } from "./captacao.ts";
 import { NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import {
   analisarFicha,
@@ -104,6 +106,51 @@ export function criarRotasFichaCliente(
           },
         };
   return router({
+    prepararFichaCaptacao: procedimentoComPermissao("crm.comercial.ler")
+      .input(base.extend({ id: z.string().uuid(), versao: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input);
+        const lista = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))).flat();
+        const f = lista.find((f) => f.id === input.id && f.versao === input.versao);
+        if (!f)
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Ficha alterada ou indisponível. Atualize antes de imprimir.",
+          });
+        if (!["vender", "locar"].includes(f.dados.objetivo))
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Esta ficha não é uma captação." });
+        const responsavel =
+          (await config!.acesso.responsaveis(ctx, a.empresa)).find((r) => r.id === f.dados.responsavelId)?.nome ??
+          "Responsável a conferir";
+        const resultado = prepararFichaCaptacao(
+          financeiro(ctx, f).dados,
+          a.empresa.nome,
+          f.versao,
+          tem(ctx, "portal.financeiro"),
+          responsavel,
+        );
+        await ctx.eventos.publicar("crm.ficha.copia_preparada", ctx.tenantId, {
+          empresaId: a.empresa.id,
+          fichaId: f.id,
+          versao: f.versao,
+        });
+        const tarefas = (await assistente.tarefas(ctx.tenantId, a.empresa.id, f.pessoaId)).filter(
+          (t) => t.fichaId === f.id && t.versaoFicha === f.versao && t.estado === "pendente",
+        );
+        return {
+          ...resultado,
+          referencia: f.id.slice(0, 8),
+          analise: {
+            origem: tarefas.some((t) => t.origem === "ia") ? ("ia" as const) : ("regras" as const),
+            prioridades: (tarefas.length ? tarefas : planejarFicha(f.dados, [], agora())).slice(0, 3).map((t) => ({
+              titulo: t.codigo === "qualificar" ? "Completar informações da captação" : t.titulo,
+              motivo: t.motivo,
+            })),
+            proximaAcao: f.dados.proximaAcao,
+            encerrada: ["concluido", "suspenso"].includes(f.dados.etapa),
+          },
+        };
+      }),
     abrirDossie: procedimentoComPermissao("crm.comercial.gravar")
       .input(base.extend({ id: z.string().uuid(), versao: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
@@ -165,6 +212,93 @@ export function criarRotasFichaCliente(
           renovacaoPct: c.renovacaoPct,
         });
       }),
+    assinaturasCaptacao: procedimentoComPermissao("crm.comercial.ler")
+      .input(base.extend({ id: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input);
+        const lista = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))).flat();
+        if (!lista.some((f) => f.id === input.id))
+          throw new TRPCError({ code: "NOT_FOUND", message: "Ficha indisponível." });
+        if (!ctx.servicos.existe(NOME_SERVICO_ASSINATURA_CAPTACAO)) return [];
+        return ctx.servicos
+          .obter<ServicoAssinaturaCaptacao>(NOME_SERVICO_ASSINATURA_CAPTACAO)
+          .listar(ctx, { fichaId: input.id, empresaId: a.empresa.id, pessoaId: a.pessoaId, aliasesPessoa: a.aliases });
+      }),
+    assinarAutorizacao: procedimentoComPermissao("crm.comercial.gravar")
+      .input(
+        base
+          .extend({
+            id: z.string().uuid(),
+            versao: z.number().int().positive(),
+            revisada: z.literal(true),
+            canais: z
+              .array(
+                z
+                  .object({
+                    papel: z.enum(["proprietario", "conjuge"]),
+                    canal: z.enum(["email", "presencial"]),
+                    email: z.string().trim().max(200).optional(),
+                  })
+                  .strict(),
+              )
+              .min(1)
+              .max(2),
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const a = await acesso(ctx, input, true);
+        if (!["documentos.ler", "documentos.enviar"].every((p) => tem(ctx, p)))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para assinatura documental." });
+        const lista = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))).flat();
+        const f = lista.find((f) => f.id === input.id && f.versao === input.versao);
+        if (!f)
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Ficha alterada. Atualize e confira a autorização novamente.",
+          });
+        if (
+          f.autor !== ctx.usuarioId &&
+          f.dados.responsavelId !== ctx.usuarioId &&
+          !tem(ctx, "crm.comercial.configurar")
+        )
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Somente responsável ou gestor pode preparar a assinatura.",
+          });
+        if (
+          !input.canais.some((c) => c.papel === "proprietario") ||
+          new Set(input.canais.map((c) => c.papel)).size !== input.canais.length
+        )
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Inclua o proprietário uma única vez." });
+        const c = f.dados.captacao;
+        if (input.canais.some((s) => s.papel === "conjuge") && c?.possuiConjuge !== "sim")
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Confira o cônjuge na ficha antes de incluí-lo." });
+        let autorizacao: ReturnType<typeof prepararAutorizacaoAssinavel>;
+        try {
+          autorizacao = prepararAutorizacaoAssinavel(f.dados, a.empresa.nome, f.versao);
+        } catch {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Complete e revise a autorização antes da assinatura.",
+          });
+        }
+        if (!ctx.servicos.existe(NOME_SERVICO_ASSINATURA_CAPTACAO))
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Assinatura própria indisponível nesta instalação.",
+          });
+        return ctx.servicos.obter<ServicoAssinaturaCaptacao>(NOME_SERVICO_ASSINATURA_CAPTACAO).criar(ctx, {
+          origem: { fichaId: f.id, versao: f.versao, empresaId: a.empresa.id, pessoaId: a.pessoaId },
+          ...autorizacao,
+          empresaNome: a.empresa.nome,
+          signatarios: input.canais.map((s) => ({
+            ...s,
+            nome: s.papel === "proprietario" ? c!.proprietarioNome : c!.conjugeNome,
+            cpf: s.papel === "proprietario" ? c!.cpf : c!.conjugeCpf,
+          })),
+        });
+      }),
     prepararAutorizacao: procedimentoComPermissao("crm.comercial.gravar")
       .input(base.extend({ id: z.string().uuid(), versao: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
@@ -190,7 +324,7 @@ export function criarRotasFichaCliente(
           fichaId: f.id,
           versao: f.versao,
         });
-        return minuta;
+        return { ...minuta, assinatura: prepararAutorizacaoAssinavel(f.dados, a.empresa.nome, f.versao) };
       }),
 
     configurarAssistente: procedimentoComPermissao("crm.comercial.configurar")
@@ -366,6 +500,9 @@ export function criarRotasFichaCliente(
           : false;
         if (!baseContato)
           contato = { permitido: false, motivo: "Confirmar a base de atendimento no Cliente 360 antes de abordar." };
+        const interacoes = (await Promise.all(a.aliases.map((p) => fichas.interacoes(ctx.tenantId, a.empresa.id, p))))
+          .flat()
+          .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm));
         return {
           assistente: {
             ...(await assistente.configuracao(ctx.tenantId, a.empresa.id)),
@@ -383,10 +520,9 @@ export function criarRotasFichaCliente(
               )
             ).filter((x) => a.aliases.includes(x.pessoaId)),
           },
-          interacoes: (await Promise.all(a.aliases.map((p) => fichas.interacoes(ctx.tenantId, a.empresa.id, p))))
-            .flat()
-            .sort((a, b) => b.ocorridoEm.localeCompare(a.ocorridoEm))
-            .slice(0, 200),
+          interacoes: interacoes.slice(0, 200),
+          totalInteracoes: interacoes.length,
+          interacoesParciais: interacoes.length > 200,
           empresa: a.empresa,
           pessoaId: a.pessoaId,
           usuarioId: ctx.usuarioId,
@@ -590,6 +726,11 @@ export function criarRotasFichaCliente(
       .input(base.extend({ dados: interacaoFichaSchema }))
       .mutation(async ({ ctx, input }) => {
         const a = await acesso(ctx, input, true);
+        if (input.dados.fichaId) {
+          const lista = (await Promise.all(a.aliases.map((p) => fichas.listar(ctx.tenantId, a.empresa.id, p)))).flat();
+          if (!lista.some((f) => f.id === input.dados.fichaId))
+            throw new TRPCError({ code: "NOT_FOUND", message: "Ficha indisponível neste atendimento." });
+        }
         let interacao: Awaited<ReturnType<typeof fichas.registrarInteracao>>;
         try {
           interacao = await fichas.registrarInteracao(

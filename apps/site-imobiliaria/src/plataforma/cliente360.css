@@ -654,6 +654,19 @@
 .captacao-minuta p {
   white-space: pre-wrap;
 }
+.captacao-minuta {
+  overflow-wrap: anywhere;
+}
+.captacao-minuta dl > div {
+  margin-bottom: 10px;
+}
+.captacao-minuta dt {
+  font-weight: 700;
+}
+.captacao-minuta dd {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+}
 @media print {
   body:has(.captacao-minuta) * {
     visibility: hidden;
@@ -1020,4 +1033,62 @@
 }
 .c360-painel :is(input, select, textarea) {
   max-width: 100%;
+}
+.c360-pendencia {
+  border: 0;
+  background: transparent;
+  color: var(--azul, #007fa6);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  text-align: left;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.c360-atualizacao {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.captacao-assinatura {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--borda, #ccdbe2);
+  border-radius: 12px;
+}
+.captacao-assinatura article {
+  margin-block: 1rem;
+  padding: 0.75rem;
+  border-top: 1px solid #ccdbe2;
+}
+.captacao-assinatura button {
+  margin: 0.35rem 0.35rem 0.35rem 0;
+}
+.captacao-assinatura label {
+  display: block;
+  margin-block: 0.65rem;
+}
+.captacao-assinatura input:not([type="checkbox"]),
+.captacao-assinatura select {
+  display: block;
+  max-width: 100%;
+}
+.captacao-texto-assinatura {
+  max-height: 24rem;
+  overflow: auto;
+  padding: 1rem;
+  background: #f5f9fb;
+  border: 1px solid #ccdbe2;
+  border-radius: 8px;
+  line-height: 1.65;
+}
+.captacao-link-assinatura {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .captacao-assinatura {
+    display: none;
+  }
 }

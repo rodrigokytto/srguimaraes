@@ -1,5 +1,13 @@
 import { Children, cloneElement, isValidElement, type ReactNode, useEffect, useRef, useState } from "react";
-export default function EtapasFicha({ children, resumo }: { children: ReactNode; resumo: string[] }) {
+export default function EtapasFicha({
+  children,
+  resumo,
+  foco,
+}: {
+  children: ReactNode;
+  resumo: string[];
+  foco?: { rotulo: string; sequencia: number } | null;
+}) {
   const [modo, setModo] = useState(() => {
       try {
         return localStorage.getItem("casanova-ficha-etapas") === "1";
@@ -18,6 +26,46 @@ export default function EtapasFicha({ children, resumo }: { children: ReactNode;
     return isValidElement<{ children?: ReactNode }>(legenda) ? legenda.props.children : "Preenchimento";
   });
   const indice = Math.min(atual, campos.length);
+  const focoAplicado = useRef<number | null>(null);
+  useEffect(() => {
+    if (!foco || focoAplicado.current === foco.sequencia) return;
+    setAtual(campos.length);
+    const quadro = requestAnimationFrame(() => {
+      focoAplicado.current = foco.sequencia;
+      const controles = raiz.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        "input,select,textarea",
+      );
+      const normalizar = (s: string) => s.replace(/\s+/g, " ").trim();
+      const destino = Array.from(controles ?? []).find(
+        (c) =>
+          c.getAttribute("aria-label") === foco.rotulo ||
+          Array.from(c.labels ?? []).some(
+            (l) =>
+              normalizar(
+                Array.from(l.childNodes)
+                  .filter((n) => n.nodeType === Node.TEXT_NODE)
+                  .map((n) => n.textContent)
+                  .join(" "),
+              ) === foco.rotulo,
+          ),
+      );
+      if (!destino) {
+        setAviso(`Confira o campo ${foco.rotulo} na revisão completa.`);
+        return;
+      }
+      for (
+        let ancestral = destino.parentElement;
+        ancestral && ancestral !== raiz.current;
+        ancestral = ancestral.parentElement
+      ) {
+        if (ancestral instanceof HTMLDetailsElement) ancestral.open = true;
+      }
+      destino.focus();
+      destino.scrollIntoView({ block: "center" });
+      setAviso(`Complete ${foco.rotulo} e salve a ficha para atualizar as pendências.`);
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [foco, campos.length]);
   useEffect(() => {
     const form = raiz.current?.closest("form");
     if (!form) return;

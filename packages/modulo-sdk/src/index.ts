@@ -1,3 +1,4 @@
+export * from "./assinatura-captacao.ts";
 export * from "./coleta.ts";
 export * from "./dossie-captacao.ts";
 export * from "./eventos.ts";

@@ -60,6 +60,58 @@ function montar(
   return { chamar, servicos, eventos, repo };
 }
 describe("ficha 360 autorizada e histórico de atendimento", () => {
+  it("identifica IA na cópia somente após prioridades validadas, sem enviar dados privados ao modelo", async () => {
+    const modelo = vi.fn(
+      async (_ctx: Parameters<NonNullable<ConfigFichaCliente["ordenar"]>>[0], _empresa: string, prompt: string) => {
+        const contexto = JSON.parse(prompt.split("Contexto: ")[1]!);
+        return { texto: JSON.stringify({ ordem: contexto.acoes }) };
+      },
+    );
+    const { chamar } = montar(modelo);
+    const caller = chamar(),
+      chave = randomUUID();
+    await caller.salvar({ empresaId: E, pessoaId: P, chave, versao: 0, dados: dados() });
+    const entrada = { empresaId: E, pessoaId: P, id: chave, versao: 1 };
+    expect((await caller.prepararFichaCaptacao(entrada)).analise.origem).toBe("regras");
+    await caller.organizar({ empresaId: E, pessoaId: P });
+    expect((await caller.prepararFichaCaptacao(entrada)).analise.origem).toBe("ia");
+    expect(modelo).toHaveBeenCalled();
+    expect(JSON.stringify(modelo.mock.calls)).not.toContain("UC-FICTICIA");
+    expect(JSON.stringify(modelo.mock.calls)).not.toContain("Proprietário fictício");
+  });
+  it("vincula conversa à demanda autorizada sem aceitar ficha de outra pessoa", async () => {
+    const { chamar } = montar();
+    const caller = chamar();
+    const chave = randomUUID();
+    await caller.salvar({ empresaId: E, pessoaId: P, chave, versao: 0, dados: dados() });
+    const entrada = {
+      empresaId: E,
+      pessoaId: P,
+      dados: {
+        chave: randomUUID(),
+        tipo: "conversa" as const,
+        direcao: "recebido" as const,
+        resumo: "Conversa fictícia sobre a captação",
+        ocorridoEm: em,
+        fichaId: chave,
+      },
+    };
+    await caller.registrarInteracao(entrada);
+    await caller.registrarInteracao(entrada);
+    expect((await caller.painel({ empresaId: E, pessoaId: P })).interacoes).toHaveLength(1);
+    await expect(
+      caller.registrarInteracao({
+        ...entrada,
+        dados: { ...entrada.dados, chave: randomUUID(), fichaId: randomUUID() },
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    const ficha = await caller.prepararFichaCaptacao({ empresaId: E, pessoaId: P, id: chave, versao: 1 });
+    expect(ficha.titulo).toContain("LOCAÇÃO");
+    await caller.salvar({ empresaId: E, pessoaId: P, chave, versao: 1, dados: dados() });
+    await expect(
+      caller.prepararFichaCaptacao({ empresaId: E, pessoaId: P, id: chave, versao: 1 }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+  });
   it("oferece cidades e bairros do acervo autorizado sem incluir endereços privados", async () => {
     const oferta = {
       id: "oferta",
@@ -171,6 +223,12 @@ describe("ficha 360 autorizada e histórico de atendimento", () => {
       },
     });
     const perfil = await restrito.painel({ empresaId: E, pessoaId: P });
+    const imprimir = { empresaId: E, pessoaId: P, id: chave, versao: 1 };
+    expect(JSON.stringify(await restrito.prepararFichaCaptacao(imprimir))).not.toContain("PIX-FICTICIO");
+    expect(JSON.stringify(await admin.prepararFichaCaptacao(imprimir))).toContain("PIX-FICTICIO");
+    await expect(chamar(["crm.comercial.ler"]).prepararFichaCaptacao(imprimir)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
     expect(JSON.stringify(perfil)).not.toContain("CONTA-FICTICIA");
     expect(JSON.stringify(await restrito.historico({ empresaId: E, pessoaId: P, id: chave }))).not.toContain(
       "PIX-FICTICIO",
@@ -462,4 +520,68 @@ it("central retorna opções com motivos e atualização, sem presumir autoriza�
   expect(fila.itens[0]?.analise?.opcoes[0]?.motivos).toContain("Conferir disponibilidade antes de apresentar.");
   expect(fila.itens[0]?.analise?.opcoes[0]?.atualizadoEm).toBe(em);
   expect(fila.itens[0]).not.toHaveProperty("podePrepararContato");
+});
+
+it("assinatura usa texto e identidade da versão salva, recusa adulteração e não compartilha dados bancários", async () => {
+  const { chamar, servicos } = montar();
+  const criar = vi.fn(async (_ctx: unknown, _entrada: unknown) => ({ id: randomUUID(), links: [] }));
+  const listar = vi.fn(async () => []);
+  servicos.registrar("documentos.assinatura-captacao", { criar, listar });
+  const c = chamar(),
+    base = { empresaId: E, pessoaId: P };
+  const d = dados();
+  const f = await c.salvar({
+    ...base,
+    chave: randomUUID(),
+    versao: 0,
+    dados: {
+      ...d,
+      captacao: {
+        ...d.captacao,
+        cpf: "00000000000",
+        rg: "RG fictício",
+        valorPretendido: 1000,
+        primeiroAluguelPct: 100,
+        administracaoPct: 10,
+        renovacaoPct: 5,
+        qualificacaoIntermediadora: "Empresa fictícia",
+        textoPrivacidade: "Cláusula fictícia revisada",
+        autorizacaoModeloRevisado: true,
+        financeiro: { banco: "BANCO_PRIVADO", agencia: "1", conta: "2", pix: "PIX_PRIVADO" },
+      },
+    },
+  });
+  const entrada = {
+    ...base,
+    id: f.id,
+    versao: f.versao,
+    revisada: true as const,
+    canais: [{ papel: "proprietario" as const, canal: "presencial" as const }],
+  };
+  await expect(c.assinarAutorizacao({ ...entrada, versao: f.versao + 1 })).rejects.toThrow("Ficha alterada");
+  await expect(c.assinarAutorizacao({ ...entrada, empresaId: P })).rejects.toThrow("Cliente não disponível");
+  await expect(
+    chamar(["crm.comercial.gravar", "pessoas.ler", "crm.ficha.captar"]).assinarAutorizacao(entrada),
+  ).rejects.toThrow("assinatura documental");
+  await expect(
+    c.assinarAutorizacao({ ...entrada, canais: [{ papel: "conjuge", canal: "presencial" }] }),
+  ).rejects.toThrow("proprietário");
+  await expect(c.assinarAutorizacao({ ...entrada, canais: [...entrada.canais, ...entrada.canais] })).rejects.toThrow(
+    "única vez",
+  );
+  expect(criar).not.toHaveBeenCalled();
+  const minuta = await c.prepararAutorizacao({ ...base, id: f.id, versao: f.versao });
+  await c.assinarAutorizacao(entrada);
+  const enviado = criar.mock.calls[0]?.[1];
+  expect(enviado).toMatchObject({
+    origem: { fichaId: f.id, versao: f.versao, empresaId: E, pessoaId: P },
+    titulo: minuta.assinatura.titulo,
+    texto: minuta.assinatura.texto,
+    signatarios: [{ nome: "Proprietário fictício", cpf: "00000000000", papel: "proprietario", canal: "presencial" }],
+  });
+  expect(JSON.stringify(enviado)).not.toContain("BANCO_PRIVADO");
+  expect(JSON.stringify(enviado)).not.toContain("PIX_PRIVADO");
+  await c.assinaturasCaptacao({ ...base, id: f.id });
+  expect(listar).toHaveBeenCalledTimes(1);
+  await expect(c.assinaturasCaptacao({ ...base, id: randomUUID() })).rejects.toThrow("indisponível");
 });

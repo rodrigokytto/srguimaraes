@@ -3,10 +3,12 @@ import {
   type ContextoPlataforma,
   coletaDocumentoSchema,
   definirModulo,
+  NOME_SERVICO_ASSINATURA_CAPTACAO,
   NOME_SERVICO_DOSSIE_CAPTACAO,
   procedimentoComPermissao,
   procedimentoTenant,
   router,
+  type ServicoAssinaturaCaptacao,
   type ServicoDossieCaptacao,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
@@ -567,8 +569,9 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
   const autorizarEnvelope = async (ctx: ContextoPlataforma & { tenantId: string }, id: string) => {
     if (!tem(ctx, "documentos.ler"))
       throw new TRPCError({ code: "FORBIDDEN", message: "Acesso exige documentos.ler." });
-    if (acessoFinanceiro(ctx)) return;
     const env = await regra(() => comAssinatura().detalhar(ctx.tenantId, id));
+    if (env.origemCaptacao) await autorizarEmpresa(ctx, env.origemCaptacao.empresaId);
+    if (acessoFinanceiro(ctx)) return;
     if (env.sigilosoFinanceiro === true)
       throw new TRPCError({
         code: "FORBIDDEN",
@@ -913,6 +916,63 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       router: documentosRouter,
       iniciar({ servicos }) {
         if (!servicos.existe(NOME_SERVICO_DOCUMENTOS)) servicos.registrar(NOME_SERVICO_DOCUMENTOS, situacao);
+        if (!servicos.existe(NOME_SERVICO_ASSINATURA_CAPTACAO)) {
+          const conferir = async (ctx: ContextoPlataforma, empresaId: string, gravar: boolean) => {
+            if (
+              !ctx.tenantId ||
+              !ctx.usuarioId ||
+              ![
+                "crm.comercial.ler",
+                "documentos.ler",
+                ...(gravar ? ["crm.comercial.gravar", "documentos.enviar"] : []),
+              ].every((p) => ctx.permissoes.has("*") || ctx.permissoes.has(p))
+            )
+              throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para assinatura da captação." });
+            await autorizarEmpresa(ctx, empresaId);
+            return ctx.tenantId;
+          };
+          servicos.registrar<ServicoAssinaturaCaptacao>(NOME_SERVICO_ASSINATURA_CAPTACAO, {
+            async listar(ctx, origem) {
+              const tenant = await conferir(ctx, origem.empresaId, false);
+              if (!assinaturas) return [];
+              return (await assinaturas.listar(tenant))
+                .filter(
+                  (e) =>
+                    e.origemCaptacao?.fichaId === origem.fichaId &&
+                    e.origemCaptacao.empresaId === origem.empresaId &&
+                    [origem.pessoaId, ...(origem.aliasesPessoa ?? [])].includes(e.origemCaptacao.pessoaId),
+                )
+                .map((e) => ({
+                  id: e.id,
+                  codigo: e.codigo,
+                  estado: e.estado,
+                  versao: e.origemCaptacao!.versao,
+                  pdfPronto: e.pdfPronto,
+                  finalizacaoPendente: e.finalizacaoPendente,
+                  expiraEm: e.expiraEm,
+                  signatarios: e.signatarios,
+                }));
+            },
+            async criar(ctx, entrada) {
+              const tenant = await conferir(ctx, entrada.origem.empresaId, true);
+              const r = await regra(() =>
+                comAssinatura().criar(
+                  tenant,
+                  ctx.usuarioId!,
+                  {
+                    titulo: entrada.titulo,
+                    empresaNome: entrada.empresaNome,
+                    texto: entrada.texto,
+                    origemCaptacao: entrada.origem,
+                    signatarios: entrada.signatarios,
+                  },
+                  entrada.origem.empresaId,
+                ),
+              );
+              return { id: r.envelope.id, links: r.links };
+            },
+          });
+        }
         if (!servicos.existe(NOME_SERVICO_DOSSIE_CAPTACAO)) {
           servicos.registrar<ServicoDossieCaptacao>(NOME_SERVICO_DOSSIE_CAPTACAO, {
             async abrir(ctx, origem) {
