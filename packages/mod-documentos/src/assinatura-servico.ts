@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import type { OrigemAssinaturaCaptacao } from "@plataforma/modulo-sdk";
 import type { ArmazenamentoDocumentos } from "./adaptadores.ts";
 import {
   type CanalCodigo,
@@ -38,6 +39,7 @@ import {
   verificarCadeia,
 } from "./assinatura.ts";
 import { contarPaginas, gerarPdfTexto, montarPdfFinal } from "./assinatura-pdf.ts";
+import { logoCasaNovaPng } from "./marca-casanova.ts";
 import type { CertificadoCarregado } from "./selo-icp.ts";
 import { selarPdf } from "./selo-icp.ts";
 import { aptoUsoDecisivo, type Documento, ErroDocumentos, type ServicoDocumentos } from "./servico.ts";
@@ -66,6 +68,7 @@ export interface Signatario {
   motivoRecusa: string | null;
 }
 export interface Envelope {
+  origemCaptacao?: OrigemAssinaturaCaptacao;
   sigilosoFinanceiro?: boolean;
   /** Ausente somente em envelopes anteriores à separação da chave. */
   chaveId?: string;
@@ -95,6 +98,8 @@ export interface Envelope {
 }
 
 export interface EntradaEnvelope {
+  empresaNome?: string;
+  origemCaptacao?: OrigemAssinaturaCaptacao;
   /** Classificação interna da minuta; o navegador não escolhe esta permissão. */
   sigilosoFinanceiro?: boolean;
   titulo: string;
@@ -144,6 +149,7 @@ const publico = (s: Signatario) => ({
 export function resumirEnvelope(e: Envelope) {
   return {
     id: e.id,
+    origemCaptacao: e.origemCaptacao,
     codigo: formatarCodigo(e.codigo),
     titulo: e.titulo,
     dossieId: e.dossieId,
@@ -286,7 +292,20 @@ export class ServicoAssinaturas {
       nomeArquivo = v.nomeArquivo;
     } else if (entrada.texto?.trim()) {
       const emissor = (await this.d.emissor?.(tenant)) ?? "Plataforma do grupo";
-      pdf = await gerarPdfTexto(titulo, entrada.texto, `${emissor} · documento para assinatura eletrônica`);
+      const nomeMarca = entrada.empresaNome;
+      const logoPng =
+        nomeMarca
+          ?.normalize("NFD")
+          .replace(/\p{Diacritic}/gu, "")
+          .toLowerCase() === "casa nova imoveis"
+          ? logoCasaNovaPng
+          : undefined;
+      pdf = await gerarPdfTexto(
+        titulo,
+        entrada.texto,
+        `${emissor} · documento para assinatura eletrônica`,
+        nomeMarca ? { nome: nomeMarca, logoPng } : undefined,
+      );
       nomeArquivo = `${titulo
         .replace(/[^\p{L}\d]+/gu, "-")
         .toLowerCase()
@@ -328,6 +347,7 @@ export class ServicoAssinaturas {
     });
     let codigo = gerarCodigoEnvelope();
     const env: Envelope = {
+      origemCaptacao: entrada.origemCaptacao,
       sigilosoFinanceiro,
       chaveId: this.d.chaveId ?? "principal",
       consentimento: { versao: VERSAO_CONSENTIMENTO, texto: TEXTO_CONSENTIMENTO },

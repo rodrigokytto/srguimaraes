@@ -521,3 +521,67 @@ it("central retorna opções com motivos e atualização, sem presumir autoriza�
   expect(fila.itens[0]?.analise?.opcoes[0]?.atualizadoEm).toBe(em);
   expect(fila.itens[0]).not.toHaveProperty("podePrepararContato");
 });
+
+it("assinatura usa texto e identidade da versão salva, recusa adulteração e não compartilha dados bancários", async () => {
+  const { chamar, servicos } = montar();
+  const criar = vi.fn(async (_ctx: unknown, _entrada: unknown) => ({ id: randomUUID(), links: [] }));
+  const listar = vi.fn(async () => []);
+  servicos.registrar("documentos.assinatura-captacao", { criar, listar });
+  const c = chamar(),
+    base = { empresaId: E, pessoaId: P };
+  const d = dados();
+  const f = await c.salvar({
+    ...base,
+    chave: randomUUID(),
+    versao: 0,
+    dados: {
+      ...d,
+      captacao: {
+        ...d.captacao,
+        cpf: "00000000000",
+        rg: "RG fictício",
+        valorPretendido: 1000,
+        primeiroAluguelPct: 100,
+        administracaoPct: 10,
+        renovacaoPct: 5,
+        qualificacaoIntermediadora: "Empresa fictícia",
+        textoPrivacidade: "Cláusula fictícia revisada",
+        autorizacaoModeloRevisado: true,
+        financeiro: { banco: "BANCO_PRIVADO", agencia: "1", conta: "2", pix: "PIX_PRIVADO" },
+      },
+    },
+  });
+  const entrada = {
+    ...base,
+    id: f.id,
+    versao: f.versao,
+    revisada: true as const,
+    canais: [{ papel: "proprietario" as const, canal: "presencial" as const }],
+  };
+  await expect(c.assinarAutorizacao({ ...entrada, versao: f.versao + 1 })).rejects.toThrow("Ficha alterada");
+  await expect(c.assinarAutorizacao({ ...entrada, empresaId: P })).rejects.toThrow("Cliente não disponível");
+  await expect(
+    chamar(["crm.comercial.gravar", "pessoas.ler", "crm.ficha.captar"]).assinarAutorizacao(entrada),
+  ).rejects.toThrow("assinatura documental");
+  await expect(
+    c.assinarAutorizacao({ ...entrada, canais: [{ papel: "conjuge", canal: "presencial" }] }),
+  ).rejects.toThrow("proprietário");
+  await expect(c.assinarAutorizacao({ ...entrada, canais: [...entrada.canais, ...entrada.canais] })).rejects.toThrow(
+    "única vez",
+  );
+  expect(criar).not.toHaveBeenCalled();
+  const minuta = await c.prepararAutorizacao({ ...base, id: f.id, versao: f.versao });
+  await c.assinarAutorizacao(entrada);
+  const enviado = criar.mock.calls[0]?.[1];
+  expect(enviado).toMatchObject({
+    origem: { fichaId: f.id, versao: f.versao, empresaId: E, pessoaId: P },
+    titulo: minuta.assinatura.titulo,
+    texto: minuta.assinatura.texto,
+    signatarios: [{ nome: "Proprietário fictício", cpf: "00000000000", papel: "proprietario", canal: "presencial" }],
+  });
+  expect(JSON.stringify(enviado)).not.toContain("BANCO_PRIVADO");
+  expect(JSON.stringify(enviado)).not.toContain("PIX_PRIVADO");
+  await c.assinaturasCaptacao({ ...base, id: f.id });
+  expect(listar).toHaveBeenCalledTimes(1);
+  await expect(c.assinaturasCaptacao({ ...base, id: randomUUID() })).rejects.toThrow("indisponível");
+});

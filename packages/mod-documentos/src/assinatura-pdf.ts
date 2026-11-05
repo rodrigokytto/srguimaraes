@@ -28,7 +28,12 @@ function quebrar(texto: string, fonte: PDFFont, tamanho: number, largura: number
 }
 
 /** Documento de texto (minuta) em A4, com título e paginação. */
-export async function gerarPdfTexto(titulo: string, texto: string, rodape: string): Promise<Uint8Array> {
+export async function gerarPdfTexto(
+  titulo: string,
+  texto: string,
+  rodape: string,
+  marca?: { nome: string; logoPng?: Uint8Array },
+): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(limpar(titulo));
   doc.setProducer("Plataforma do grupo");
@@ -38,8 +43,25 @@ export async function gerarPdfTexto(titulo: string, texto: string, rodape: strin
   const [L, A, M] = [595.28, 841.89, 56];
   let pagina = doc.addPage([L, A]);
   let y = A - M;
-  pagina.drawText(limpar(titulo), { x: M, y, size: 13, font: negrito });
-  y -= 28;
+  if (marca) {
+    pagina.drawRectangle({ x: M, y: A - 32, width: L - 2 * M, height: 3, color: rgb(0, 0.5, 0.66) });
+    if (marca.logoPng) {
+      const logo = await doc.embedPng(marca.logoPng);
+      const fator = Math.min(130 / logo.width, 48 / logo.height);
+      pagina.drawImage(logo, { x: M, y: y - 40, width: logo.width * fator, height: logo.height * fator });
+    } else {
+      for (const linha of quebrar(marca.nome, negrito, 13, L - 2 * M)) {
+        pagina.drawText(linha, { x: M, y, size: 13, font: negrito, color: rgb(0.05, 0.25, 0.32) });
+        y -= 16;
+      }
+    }
+    y -= 64;
+  }
+  for (const linha of quebrar(titulo, negrito, 13, L - 2 * M)) {
+    pagina.drawText(linha, { x: M, y, size: 13, font: negrito });
+    y -= 17;
+  }
+  y -= 11;
   for (const linha of quebrar(texto, normal, 10.5, L - 2 * M)) {
     if (y < M + 30) {
       pagina = doc.addPage([L, A]);

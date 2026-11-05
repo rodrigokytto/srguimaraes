@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checklistCaptacao, prepararFichaCaptacao, prepararMinuta } from "./captacao.ts";
+import { checklistCaptacao, prepararAutorizacaoAssinavel, prepararFichaCaptacao, prepararMinuta } from "./captacao.ts";
 import { fichaClienteSchema } from "./ficha-cliente.ts";
 
 const dados = () =>
@@ -53,6 +53,12 @@ describe("modelos de captação", () => {
       const ficha = { ...d, objetivo };
       expect(checklistCaptacao(ficha).faltantes).toEqual([]);
       expect(prepararMinuta(ficha, "Empresa", 1).assinada).toBe(false);
+      const assinavel = prepararAutorizacaoAssinavel(ficha, "Empresa", 1);
+      expect(assinavel.titulo).not.toContain("MINUTA");
+      expect(assinavel.texto).toContain("FICTICIO_01");
+      expect(assinavel.texto).not.toContain("____");
+      expect(assinavel.texto).not.toContain("MINUTA PARA CONFERÊNCIA");
+      expect(assinavel.texto).toContain("Texto fictício revisado");
       expect(ficha.captacao?.matricula).toBe("pendente");
       expect(ficha.captacao?.autorizacao).toBe("pendente");
     }

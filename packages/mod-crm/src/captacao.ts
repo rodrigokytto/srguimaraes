@@ -306,3 +306,17 @@ export function prepararMinuta(d: DadosFicha, empresa: string, versao: number) {
     ],
   };
 }
+
+/** Conteúdo canônico enviado ao motor próprio, sem notas internas ou dados bancários. */
+export function prepararAutorizacaoAssinavel(d: DadosFicha, empresa: string, versao: number) {
+  const minuta = prepararMinuta(d, empresa, versao);
+  return {
+    titulo: minuta.titulo.replace("MINUTA — ", ""),
+    texto: minuta.paragrafos
+      .filter((p, i) => i > 0 && !p.includes("____"))
+      .concat(
+        "Assinatura eletrônica realizada pela plataforma, com data, consentimento e evidências no manifesto anexo.",
+      )
+      .join("\n\n"),
+  };
+}

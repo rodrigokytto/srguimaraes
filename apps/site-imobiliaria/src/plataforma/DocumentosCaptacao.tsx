@@ -4,6 +4,7 @@ import { useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { conferirArquivoColeta, type ColetaDocumento as DadosColeta } from "../lib/coleta-documento";
 import { useCarregar } from "../lib/marca";
+import AssinaturaCaptacao from "./AssinaturaCaptacao";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 import FichaCaptacaoImpressao from "./FichaCaptacaoImpressao";
@@ -130,6 +131,15 @@ export default function DocumentosCaptacao({
           }
         />
       )}
+      {ambiente?.modulos.includes("documentos") && (
+        <AssinaturaCaptacao
+          key={`${f.id}:${f.versao}`}
+          ficha={f}
+          empresaId={empresaId}
+          pessoaId={pessoaId}
+          podeGravar={podeGravar}
+        />
+      )}
       <details onToggle={(e) => setAberto(e.currentTarget.open)}>
         <summary>Documentos desta captação</summary>
         {aberto && !ambiente && <Carregando texto="Conferindo módulos disponíveis…" />}
@@ -240,25 +250,6 @@ function Anexos({
       setOcupado(false);
     }
   }
-  async function assinatura(id: string) {
-    setOcupado(true);
-    setErro("");
-    setAviso("");
-    try {
-      const pedido = await api.documentos.assinaturas.solicitar.mutate({
-        id,
-        modalidade: "avancada",
-        paraRegistro: false,
-        signatarios: [{ papel: "proprietario", pessoaId }],
-      });
-      setAviso(`Pedido registrado: ${pedido.estado.replaceAll("_", " ")}. Nenhum documento foi considerado assinado.`);
-      r.recarregar();
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      setOcupado(false);
-    }
-  }
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Conferindo documentos privados da ficha…" />;
   const { resumo, lista } = r.dados;
@@ -289,17 +280,6 @@ function Anexos({
                           : "Registro histórico sem localização."}{" "}
                         Autenticidade: não verificada.
                       </p>
-                      {tipo === "contrato" && x.aptoUsoDecisivo && resumo.permissoes.revisar && (
-                        <button
-                          type="button"
-                          disabled={ocupado || x.assinaturasPendentes > 0}
-                          onClick={() => void assinatura(x.id)}
-                        >
-                          {x.assinaturasPendentes
-                            ? "Aguardando provedor de assinatura"
-                            : "Solicitar assinatura do proprietário"}
-                        </button>
-                      )}
                     </li>
                   ))}
                 </ul>

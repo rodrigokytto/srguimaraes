@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { confirmarLocalColeta, imagemDocumentoFicticio, permitirColetaFicticia } from "../fixtures/coleta";
 
@@ -26,6 +27,15 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
   await empresa.selectOption({
     label: (await empresa.locator("option").allTextContents()).find((x) => /Casa Nova/.test(x))!,
   });
+  const numeros = Array.from({ length: 9 }, () => randomInt(0, 10));
+  if (new Set(numeros).size === 1) numeros[0] = ((numeros[0] ?? 0) + 1) % 10;
+  const digito = (n: number[]) => {
+    const v = (n.reduce((s, d, i) => s + d * (n.length + 1 - i), 0) * 10) % 11;
+    return v === 10 ? 0 : v;
+  };
+  numeros.push(digito(numeros));
+  numeros.push(digito(numeros));
+  const cpfFicticio = numeros.join("");
   const nome = `Pessoa fictícia captação ${info.project.name}`;
   await page.getByLabel("Nome do cliente", { exact: true }).fill(nome);
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
@@ -76,7 +86,7 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     }
 
     await expect(page.getByLabel("Nome do proprietário", { exact: true })).toHaveValue(nome);
-    await page.getByLabel("CPF informado", { exact: true }).fill("00000000000");
+    await page.getByLabel("CPF informado", { exact: true }).fill(cpfFicticio);
     await page.getByLabel("RG informado", { exact: true }).fill("Identificação fictícia");
     await page.getByLabel("Bairro do proprietário", { exact: true }).fill("Bairro residencial fictício");
     await page
@@ -138,7 +148,10 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
     const gerar = ficha.getByRole("button", { name: "Preparar autorização preenchida", exact: true });
     await ficha.getByRole("button", { name: "Conferir / imprimir ficha completa", exact: true }).click();
     const copia = page.getByRole("dialog");
-    await expect(copia).toContainText("USO INTERNO");
+    await expect(async () => {
+      expect(await ficha.getByRole("alert").allTextContents()).toEqual([]);
+      await expect(copia).toContainText("USO INTERNO");
+    }).toPass({ timeout: 5000 });
     await expect(copia).toContainText("Bairro residencial fictício");
     await expect(copia).toContainText("Referência residencial fictícia");
     await expect(copia).toContainText("Pendências desta versão");
@@ -200,6 +213,41 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
       await expect(ficha.getByText(/Documentos indisponíveis nesta instalação/)).toBeVisible();
       continue;
     }
+    const assinatura = ficha.getByRole("region", { name: "Assinatura própria da autorização", exact: true });
+    await page.context().setOffline(true);
+    await expect(
+      assinatura.getByRole("button", { name: "Revisar autorização para assinatura", exact: true }),
+    ).toBeDisabled();
+    await expect(assinatura.getByRole("status")).toContainText("Sem conexão");
+    await page.context().setOffline(false);
+    await assinatura.getByRole("button", { name: "Revisar autorização para assinatura", exact: true }).click();
+    await expect(assinatura.getByRole("region", { name: "Texto que será assinado", exact: true })).toContainText(
+      `FICTICIO_${objetivo}`,
+    );
+    await assinatura.getByRole("checkbox", { name: /Conferi o texto e os signatários/ }).check();
+    await assinatura.getByRole("button", { name: "Criar solicitação de assinatura", exact: true }).click();
+    const linkAssinatura = await assinatura
+      .getByRole("link", { name: "Abrir link individual de assinatura", exact: true })
+      .getAttribute("href");
+    expect(linkAssinatura).toBeTruthy();
+    await assinatura.getByRole("button", { name: "Gerar código presencial", exact: true }).click();
+    const textoCodigo = await assinatura.getByRole("status").filter({ hasText: "Código presencial:" }).textContent();
+    const codigoAssinatura = textoCodigo!.match(/\b\d{6}\b/)![0];
+    const signatario = await page.context().newPage();
+    await signatario.goto(new URL(linkAssinatura!).pathname);
+    await signatario.getByLabel("Seu CPF", { exact: true }).fill(cpfFicticio);
+    await signatario.getByLabel("Código de 6 dígitos", { exact: true }).fill(codigoAssinatura);
+    await expect(signatario.getByRole("button", { name: "Assinar o documento", exact: true })).toBeDisabled();
+    await signatario.locator(".assinatura-aceite input").check();
+    await signatario.getByRole("button", { name: "Assinar o documento", exact: true }).click();
+    await expect(signatario.getByText(/Você já assinou este documento/)).toBeVisible();
+    await signatario.screenshot({ path: info.outputPath(`assinatura-${objetivo}.png`), fullPage: true });
+    await signatario.close();
+    await assinatura.getByRole("button", { name: "Atualizar assinaturas da ficha", exact: true }).click();
+    await expect(assinatura.getByText(/Assinado por todos/)).toBeVisible();
+    const downloadAssinado = page.waitForEvent("download");
+    await assinatura.getByRole("button", { name: "Baixar PDF assinado e evidências", exact: true }).click();
+    await (await downloadAssinado).saveAs(info.outputPath(`autorizacao-assinada-${objetivo}.pdf`));
     await expect(ficha.getByText("nenhum arquivo vinculado", { exact: false }).first()).toBeVisible();
     await ficha.getByRole("combobox", { name: "Tipo do anexo da captação", exact: true }).selectOption("foto_imovel");
     await confirmarLocalColeta(ficha);

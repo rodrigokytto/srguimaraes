@@ -1045,3 +1045,44 @@
   padding: 6px 0;
   cursor: pointer;
 }
+
+.captacao-assinatura {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--borda, #ccdbe2);
+  border-radius: 12px;
+}
+.captacao-assinatura article {
+  margin-block: 1rem;
+  padding: 0.75rem;
+  border-top: 1px solid #ccdbe2;
+}
+.captacao-assinatura button {
+  margin: 0.35rem 0.35rem 0.35rem 0;
+}
+.captacao-assinatura label {
+  display: block;
+  margin-block: 0.65rem;
+}
+.captacao-assinatura input:not([type="checkbox"]),
+.captacao-assinatura select {
+  display: block;
+  max-width: 100%;
+}
+.captacao-texto-assinatura {
+  max-height: 24rem;
+  overflow: auto;
+  padding: 1rem;
+  background: #f5f9fb;
+  border: 1px solid #ccdbe2;
+  border-radius: 8px;
+  line-height: 1.65;
+}
+.captacao-link-assinatura {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .captacao-assinatura {
+    display: none;
+  }
+}
