@@ -1,6 +1,11 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
-import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import {
+  BarramentoMemoria,
+  type ContextoPlataforma,
+  RegistroServicos,
+  type ServicoAssinaturaCaptacao,
+} from "@plataforma/modulo-sdk";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import {
@@ -63,6 +68,7 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
   if (!publico) throw new Error("assinatura não ligada");
   return {
     m,
+    ctx,
     c,
     publico,
     emails,
@@ -248,4 +254,55 @@ describe("leitura por modelo de visão", () => {
     expect(r.campos.find((c) => c.nome === "valor_venda")?.confianca).toBe(0);
     expect(instrucaoLeitura("matricula_imovel")).toContain("ônus");
   });
+});
+
+it("captação usa assinatura própria, preserva versão e empresa e gera PDF final com marca e evidências", async () => {
+  const h = montar();
+  const empresaId = faker.string.uuid(),
+    pessoaId = faker.string.uuid(),
+    fichaId = faker.string.uuid();
+  const ctx = { ...h.ctx, permissoes: new Set([...h.ctx.permissoes, "crm.comercial.ler", "crm.comercial.gravar"]) };
+  h.ctx.servicos.registrar("core.empresas", {
+    pertenceAoTenant: async (t: string, e: string) => t === T && e === empresaId,
+  });
+  await h.m.modulo.iniciar!({ db: null, eventos: h.ctx.eventos, servicos: h.ctx.servicos });
+  const servico = h.ctx.servicos.obter<ServicoAssinaturaCaptacao>("documentos.assinatura-captacao");
+  const cpf = gerarCpf(),
+    nome = faker.person.fullName();
+  const origem = { fichaId, versao: 3, empresaId, pessoaId };
+  const entrada = {
+    origem,
+    empresaNome: "Casa Nova Imóveis",
+    titulo: "Autorização de venda fictícia",
+    texto: "Autorização fictícia de venda. Texto conferido para o ensaio sem efeito jurídico.",
+    signatarios: [{ nome, cpf, papel: "proprietario", canal: "presencial" as const }],
+  };
+  await expect(
+    servico.criar(ctx, { ...entrada, origem: { ...origem, empresaId: faker.string.uuid() } }),
+  ).rejects.toThrow("Empresa não disponível");
+  await expect(
+    servico.criar(ctx, { ...entrada, signatarios: [{ ...entrada.signatarios[0]!, cpf: "00000000000" }] }),
+  ).rejects.toThrow("CPF inválido");
+  const r = await servico.criar(ctx, entrada);
+  const lista = await servico.listar(ctx, origem);
+  expect(lista).toHaveLength(1);
+  expect(lista[0]).toMatchObject({ id: r.id, versao: 3, estado: "enviado", pdfPronto: false });
+  expect(await servico.listar(ctx, { ...origem, fichaId: faker.string.uuid() })).toHaveLength(0);
+  const det = await h.c.envelopes.detalhar({ id: r.id });
+  expect(det.origemCaptacao).toEqual(origem);
+  const original = await h.c.envelopes.baixar({ id: r.id, qual: "original" });
+  const pdf = await PDFDocument.load(Buffer.from(original.conteudoBase64, "base64"));
+  expect(pdf.getPageCount()).toBeGreaterThan(0);
+  expect(Buffer.from(original.conteudoBase64, "base64").toString("latin1")).toContain("/Subtype /Image");
+  const token = tokenDe(r.links[0]!.link);
+  const codigo = await h.c.envelopes.codigoPresencial({ id: r.id, signatarioId: lista[0]!.signatarios[0]!.id });
+  await expect(h.publico.assinar(T, token, { cpf, codigo: codigo.codigo, aceite: false }, rede)).rejects.toThrow(
+    "aceitar",
+  );
+  expect((await h.publico.assinar(T, token, { cpf, codigo: codigo.codigo, aceite: true }, rede)).concluido).toBe(true);
+  const final = await h.c.envelopes.baixar({ id: r.id, qual: "final" });
+  expect((await PDFDocument.load(Buffer.from(final.conteudoBase64, "base64"))).getPageCount()).toBeGreaterThan(
+    pdf.getPageCount(),
+  );
+  expect((await servico.listar(ctx, origem))[0]).toMatchObject({ estado: "concluido", pdfPronto: true, versao: 3 });
 });

@@ -112,6 +112,7 @@ jobs:
             test-results/grafo-evidencias/
             test-results/dossie/
             test-results-dispositivos/
+            test-results-prd/
           retention-days: 7
 
   pwa:
@@ -184,9 +185,16 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Fichas completas em computador e celular, incluindo PDFs reais
         run: pnpm exec playwright test --config playwright.portal.config.ts e2e/portal/fichas-captacao.spec.ts
+      - name: PostgreSQL para a regressão da ficha em produção local
+        run: sudo apt-get update && sudo apt-get install -y postgresql
+      - name: Fichas no servidor empacotado com banco real
+        run: pnpm test:prd --grep 'fichas de venda e locação'
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: fichas-crm-impressao
-          path: test-results/
+          path: |
+            test-results/
+            test-results-prd/
           retention-days: 7
