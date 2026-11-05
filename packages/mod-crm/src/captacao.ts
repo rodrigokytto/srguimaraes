@@ -321,7 +321,7 @@ export function prepararAutorizacaoAssinavel(d: DadosFicha, empresa: string, ver
         p.replace(/^Tratamento de dados — texto informado e revisado pela equipe: /, "Tratamento de dados pessoais: "),
       )
       .concat(
-        "Assinatura eletrônica realizada pela plataforma, com data, consentimento e evidências no manifesto anexo.",
+        "A assinatura eletrônica, quando concluída, é comprovada no manifesto anexo, com data, consentimento e evidências.",
       )
       .join("\n\n"),
   };
