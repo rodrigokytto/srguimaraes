@@ -50,8 +50,8 @@ function Diagnostico() {
       )}
       {d.operacionaisUisa > 0 && (
         <p className="grupo-aviso">
-          {d.operacionaisUisa.toLocaleString("pt-BR")} perfis têm origem operacional UISA. A importação não autoriza
-          ofertas nem compartilhamento comercial.
+          {d.operacionaisUisa.toLocaleString("pt-BR")} perfis têm origem cadastral. A importação não autoriza ofertas
+          nem compartilhamento comercial.
         </p>
       )}
       <h3>Fontes e próximos passos</h3>
@@ -100,9 +100,7 @@ function Individual({ pessoaId }: { pessoaId: string }) {
         </p>
       )}
       {p.operacionalUisa && (
-        <p className="c360-nota">
-          Origem operacional UISA. Não usar esta conferência para autorizar contato comercial.
-        </p>
+        <p className="c360-nota">Origem cadastral. Não usar esta conferência para autorizar contato comercial.</p>
       )}
       {p.estadoFonte === "indisponivel" ? (
         <p role="status">

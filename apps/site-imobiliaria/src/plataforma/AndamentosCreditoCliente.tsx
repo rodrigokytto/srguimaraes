@@ -8,13 +8,13 @@ const orientacao = {
   acompanhamento: "Combinar os próximos passos com a equipe responsável.",
   encerrado: "Processo encerrado. Consultar a equipe antes de uma nova solicitação.",
 };
-export function AndamentosCreditoCliente({ pessoa, empresa, nome }: { pessoa: string; empresa: string; nome: string }) {
+export function AndamentosCreditoCliente({ pessoa, empresa }: { pessoa: string; empresa: string }) {
   const [dados, setDados] = useState<Dados | null>(null),
     [erro, setErro] = useState(""),
     [ocupado, setOcupado] = useState(false);
   return (
-    <section className="grupo-cartao" aria-label={`Crédito no CRM · ${nome}`}>
-      <h3>Crédito no atendimento · {nome}</h3>
+    <section className="grupo-cartao" aria-label="Crédito no CRM">
+      <h3>Crédito no atendimento</h3>
       <p>Contexto do CRM para orientar o atendimento. Documentos, renda e pareceres permanecem no processo privado.</p>
       <button
         type="button"
