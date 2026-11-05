@@ -27,6 +27,8 @@ test("perfil 360 mantém consentimentos e revogação acessíveis sem alargar a 
   );
   await page.goto(`/plataforma/cliente-360/${pessoaId}`);
   await expect(page.getByRole("heading", { name: "Perfil fictício de consentimento", exact: true })).toBeVisible();
+  await expect(page.getByText(/UISA|NossaGente|teste-responsivo/)).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: /^Cadastro [a-f0-9]{8}/ })).toContainText("Atendimento");
   for (const width of [390, 820, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await expect
@@ -42,4 +44,8 @@ test("perfil 360 mantém consentimentos e revogação acessíveis sem alargar a 
     expect(posicao!.x + posicao!.width).toBeLessThanOrEqual(width);
     await expect(page.getByText("Concedido", { exact: true })).toBeVisible();
   }
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Revogar", exact: true }).click();
+  await expect(page.getByText("Revogado", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revogar", exact: true })).toHaveCount(0);
 });

@@ -381,6 +381,98 @@ export class ServicoCliente360 {
     });
   }
 
+  /** Vincula a identidade selecionada sem copiar contatos, documentos ou consentimentos da origem. */
+  async iniciarAtendimento(
+    tenantId: string,
+    bruto: {
+      pessoaId: string;
+      empresaId: string;
+      empresaNome: string;
+      empresaTipo: "imobiliaria" | "construtora";
+      motivo: string;
+    },
+    autor: string,
+  ) {
+    const entrada = z
+      .strictObject({
+        pessoaId: z.string().uuid(),
+        empresaId: z.string().uuid(),
+        empresaNome: z.string().trim().min(2).max(120),
+        empresaTipo: z.enum(["imobiliaria", "construtora"]),
+        motivo: z.string().trim().min(10).max(300),
+      })
+      .parse(bruto);
+    garantirSemSaude(entrada, "atendimento");
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, entrada.pessoaId);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0]!;
+      if (pessoa.status !== "ativa") throw new ErroCliente360("Cadastro indisponível para atendimento.");
+      const registros = (await tx.listar<RegistroFonte>("registro_fonte", { pessoaId })).filter(
+        (r) => !r.anonimizadoEm,
+      );
+      const existente = registros.find((r) => r.empresaId === entrada.empresaId);
+      if (existente) return { pessoaId, registroId: existente.id, eventos: [] as EventoDominioPessoas[] };
+      const origem = registros[0];
+      if (!origem) throw new ErroCliente360("Cadastro indisponível para atendimento.");
+      const agora = this.agora().toISOString();
+      const registro: RegistroFonte = {
+        ...origem,
+        id: this.novoId(),
+        pessoaId: null,
+        empresaId: entrada.empresaId,
+        empresaNome: entrada.empresaNome,
+        empresaTipo: entrada.empresaTipo,
+        sistema: "crm_casanova",
+        idExterno: `atendimento:${pessoaId}`,
+        documento: null,
+        nascimento: null,
+        emails: [],
+        telefones: [],
+        endereco: null,
+        chaveEndereco: null,
+        recebidoEm: agora,
+        atualizadoEm: agora,
+        anonimizadoEm: null,
+      };
+      await tx.inserir("registro_fonte", registro);
+      await tx.inserir<Vinculo360>("vinculo_empresa", {
+        id: this.novoId(),
+        tenantId,
+        registroId: registro.id,
+        empresaId: registro.empresaId,
+        papel: "cliente",
+        desde: agora,
+        ate: null,
+      });
+      const j = await this.julgamento(
+        tx,
+        tenantId,
+        origem.id,
+        registro.id,
+        "mesma",
+        "humano",
+        autor,
+        entrada.motivo,
+        null,
+        [],
+      );
+      await this.inserirEvento(tx, tenantId, registro, {
+        tipo: "atendimento",
+        ocorridoEm: agora,
+        canal: "crm_casanova",
+        resumo: entrada.motivo,
+        chave: `atendimento:${registro.id}`,
+      });
+      const resultado = await this.resolver(tx, tenantId, [origem.id, registro.id], {
+        autor,
+        motivo: entrada.motivo,
+        julgamentoId: j.id,
+        reservar: { pessoaId, registroId: origem.id },
+      });
+      return { pessoaId, registroId: registro.id, eventos: resultado.eventos };
+    });
+  }
+
   /** Andamento mínimo de atendimento; não alimenta score nem divulga decisão financeira. */
   async registrarAndamentoCredito(
     tenantId: string,

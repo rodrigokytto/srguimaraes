@@ -106,6 +106,38 @@ export function criarRotasFichaCliente(
           },
         };
   return router({
+    empresasAtendimento: procedimentoComPermissao("crm.comercial.ler")
+      .input(z.strictObject({ pessoaId: z.string().uuid() }))
+      .query(async ({ ctx, input }) => {
+        if (!tem(ctx, "pessoas.ler")) throw new TRPCError({ code: "FORBIDDEN", message: "Sem acesso ao cadastro." });
+        if (!config) return [];
+        return Promise.all(
+          (await config.acesso.empresas(ctx)).map(async (empresa) => ({
+            ...empresa,
+            vinculada: !!(await config.acesso.pessoaValida?.(ctx, empresa, input.pessoaId)),
+            podeIncluir:
+              tem(ctx, "crm.comercial.gravar") &&
+              tem(ctx, "pessoas.gravar") &&
+              tem(ctx, "pessoas.ver_dados_completos") &&
+              !!config.acesso.iniciarAtendimento,
+          })),
+        );
+      }),
+    iniciarAtendimento: procedimentoComPermissao("crm.comercial.gravar")
+      .input(
+        base.extend({ motivo: z.string().trim().min(10).max(300), solicitadoPeloCliente: z.literal(true) }).strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        if (!tem(ctx, "pessoas.ler") || !tem(ctx, "pessoas.gravar") || !tem(ctx, "pessoas.ver_dados_completos"))
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "A inclusão exige permissão para cadastrar e consultar dados completos.",
+          });
+        const empresa = (await config?.acesso.empresas(ctx))?.find((e) => e.id === input.empresaId);
+        if (!empresa || !config?.acesso.iniciarAtendimento)
+          throw new TRPCError({ code: "FORBIDDEN", message: "Atendimento não disponível para este perfil." });
+        return config.acesso.iniciarAtendimento(ctx, empresa, input.pessoaId, input.motivo);
+      }),
     prepararFichaCaptacao: procedimentoComPermissao("crm.comercial.ler")
       .input(base.extend({ id: z.string().uuid(), versao: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
