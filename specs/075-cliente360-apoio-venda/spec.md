@@ -12,6 +12,8 @@ Dar ao atendimento um resumo de relacionamento e preferências declaradas no bot
 - Referência de bairro local, sem envio de pessoa/endereço. Consulta CNPJ somente com CNPJ_PUBLICO=1; sem configuração, nenhuma consulta. Ativação externa e documentação de finalidade são etapas separadas, sem mudança de infraestrutura nesta entrega.
 - CNPJ fixo, prazo de consulta, resposta limitada, confirmação do identificador, lista permitida sem sócios, cache 24h e objetos isolados entre respostas.
 - Interface mostra dados e datas, sem fornecedores, sistemas de origem, regras de consolidação ou links de procedência. Empresas em consentimentos/atendimento são identificadas para não tornar as ações ambíguas.
+- No cenário multiorigem, referências externas usam o mesmo rótulo neutro estável do Cliente 360; destinos internos mantêm seus nomes. Canais técnicos e referências externas permanecem na rastreabilidade, fora da apresentação. Consentimentos, inclusive recusas externas, não são removidos ou transferidos por essa projeção.
+- Mais de um registro empresarial não comprova que a pessoa seja cliente de várias empresas do grupo; as orientações não afirmam esse relacionamento sem evidência.
 - Validar criação, retirada, permissão de leitura, isolamento, consentimento conflitante, limite e fluxos em computador/celular. CI e revisão humana antes de publicar.
 
 ## Limites

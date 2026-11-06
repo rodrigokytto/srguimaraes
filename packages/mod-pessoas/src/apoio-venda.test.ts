@@ -45,6 +45,27 @@ function montar() {
 }
 
 describe("apoio à venda no Cliente 360", () => {
+  it("cadastros em empresas diferentes não comprovam que a pessoa seja cliente de várias empresas do grupo", async () => {
+    const { m, tenant, caller } = montar();
+    const r = await m.servico.identificar(tenant, entrada, "teste");
+    await m.servico.identificar(
+      tenant,
+      {
+        ...entrada,
+        empresaId: randomUUID(),
+        empresaTipo: "outra",
+        empresaNome: "Empresa externa fictícia",
+        idExterno: "operacional-ficticio",
+      },
+      "teste",
+    );
+    const p = await caller().clientes.complementacao.perfil({ pessoaId: r.pessoaId });
+    const orientacoes = p.apoioVenda!.proximosPassos.join(" ");
+    expect(orientacoes).not.toContain("Cliente de mais de uma empresa do grupo");
+    expect(orientacoes).toContain("Cadastros em mais de uma empresa");
+    expect(p.apoioVenda!.consentimentos.compartilhamentoGrupo).toBe("sem_registro");
+  });
+
   it("recusa dado sensível, documento e contato como preferência", () => {
     expect(
       validarPreferencia({ categoria: "estilo_de_vida", origem: "titular", texto: "  joga   beach tennis " }).texto,

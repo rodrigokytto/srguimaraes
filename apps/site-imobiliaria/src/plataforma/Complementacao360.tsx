@@ -141,6 +141,13 @@ const SITUACAO: Record<string, string> = {
 };
 const data = (v: string | null) => (v ? new Date(v).toLocaleDateString("pt-BR") : "—");
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const CANAIS: Record<string, string> = {
+  email: "E-mail",
+  whatsapp: "WhatsApp",
+  presencial: "Presencial",
+  telefone: "Telefone",
+  site: "Site",
+};
 
 /** Apoio à venda: só fontes próprias, preferências ditas pelo titular e referências públicas sem dado pessoal. */
 function ApoioVenda({
@@ -155,6 +162,10 @@ function ApoioVenda({
   carregando: boolean;
 }) {
   const a = p.apoioVenda!;
+  const rotuloEmpresa = (id: string) => {
+    const empresa = a.empresas.find((e) => e.id === id);
+    return empresa && empresa.tipo !== "outra" ? empresa.nome : `Cadastro ${id.slice(0, 8)}`;
+  };
   const [categoria, setCategoria] = useState("imovel");
   const [empresaId, setEmpresaId] = useState(a.empresas.length === 1 ? a.empresas[0]!.id : "");
   const [origem, setOrigem] = useState<"titular" | "atendimento">("atendimento");
@@ -215,7 +226,7 @@ function ApoioVenda({
       <dl className="c360-campos">
         <div>
           <dt>Empresas</dt>
-          <dd>{r.empresas.join(", ") || "—"}</dd>
+          <dd>{a.empresas.map((e) => rotuloEmpresa(e.id)).join(", ") || "—"}</dd>
         </div>
         <div>
           <dt>Papéis no relacionamento</dt>
@@ -240,7 +251,7 @@ function ApoioVenda({
         </div>
         <div>
           <dt>Canais já usados</dt>
-          <dd>{r.canais.join(", ") || "—"}</dd>
+          <dd>{[...new Set(r.canais.map((c) => CANAIS[c.toLowerCase()] ?? "Atendimento"))].join(", ") || "—"}</dd>
         </div>
       </dl>
       {r.interacoes.length > 0 && <p>{r.interacoes.map((i) => `${i.rotulo}: ${i.quantidade}`).join(" · ")}</p>}
@@ -248,8 +259,7 @@ function ApoioVenda({
         <ul className="c360-lista">
           {r.recentes.map((x) => (
             <li key={x.id}>
-              <strong>{x.rotulo}</strong> · {data(x.em)} · {x.empresa}
-              {x.referencia && <span className="c360-origem"> · {x.referencia}</span>}
+              <strong>{x.rotulo}</strong> · {data(x.em)} · {rotuloEmpresa(x.empresaId)}
               {x.resumo && <p className="c360-origem">{x.resumo}</p>}
             </li>
           ))}
@@ -261,7 +271,7 @@ function ApoioVenda({
       <ul className="c360-lista">
         {a.consentimentosPorEmpresa.map((c) => (
           <li key={`${c.empresaId}-${c.finalidade}`}>
-            {c.empresaNome} ·{" "}
+            {rotuloEmpresa(c.empresaId)} ·{" "}
             {c.finalidade === "atendimento"
               ? "Atendimento"
               : c.finalidade === "marketing_proprio"
@@ -319,7 +329,7 @@ function ApoioVenda({
               <option value="">Selecione</option>
               {a.empresas.map((e) => (
                 <option key={e.id} value={e.id}>
-                  {e.nome}
+                  {rotuloEmpresa(e.id)}
                 </option>
               ))}
             </select>
