@@ -94,3 +94,59 @@ test("falha no carregamento apresenta recuperação e mantém a navegação", as
   await expect(page.getByRole("heading", { name: "Mesa de crédito", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Não foi possível abrir esta tela", exact: true })).toHaveCount(0);
 });
+
+test("captação só consulta clientes ao digitar e limpa resultados sem listar a carteira", async ({ page }, info) => {
+  const consultas: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("pessoas.clientes.pesquisar")) consultas.push(r.postData() ?? "");
+  });
+  await page.goto("/plataforma/captacao");
+  const campo = page.getByRole("searchbox", { name: "Buscar cliente pelo nome ou contato", exact: true });
+  await expect(campo).toBeVisible();
+  await expect(page.getByText("Digite o nome ou contato para buscar um cliente.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Buscar cliente", exact: true })).toBeDisabled();
+  await campo.fill("   ");
+  await page.waitForTimeout(500);
+  expect(consultas).toEqual([]);
+  await expect(page.getByRole("list", { name: "Clientes encontrados", exact: true })).toHaveCount(0);
+
+  const nome = `Fictício Busca PWA ${info.project.name} ${Date.now()}`;
+  await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
+  await page.getByLabel("Nome do cliente", { exact: true }).fill(nome);
+  await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360", exact: true }).click();
+  await expect(page.getByRole("heading", { name: `Atendimento de ${nome}`, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Trocar cliente", exact: true }).click();
+  expect(consultas).toEqual([]);
+  await campo.fill(nome);
+  const resultados = page.getByRole("list", { name: "Clientes encontrados", exact: true });
+  await expect(resultados.getByRole("button", { name: nome, exact: true })).toBeVisible();
+  expect(consultas.length).toBeGreaterThan(0);
+  expect(consultas.every((c) => c.includes(nome))).toBe(true);
+  const quantidade = consultas.length;
+  await page.getByRole("button", { name: "Limpar busca", exact: true }).click();
+  await expect(campo).toBeEmpty();
+  await expect(campo).toBeFocused();
+  await expect(resultados).toHaveCount(0);
+  await page.waitForTimeout(500);
+  expect(consultas).toHaveLength(quantidade);
+});
+
+test("busca da captação tem controles de toque e cabe em celular e tablet", async ({ page }, info) => {
+  await page.goto("/plataforma/captacao");
+  const busca = page.getByRole("region", { name: "Cliente já cadastrado", exact: true });
+  await expect(busca).toBeVisible();
+  const campo = busca.getByRole("searchbox");
+  await expect(campo).toHaveAttribute("enterkeyhint", "search");
+  const medidas = await busca.locator("input, button").evaluateAll((controles) =>
+    controles.map((e) => ({
+      altura: e.getBoundingClientRect().height,
+      fonte: Number.parseFloat(getComputedStyle(e).fontSize),
+    })),
+  );
+  expect(medidas.every((m) => m.altura >= 48)).toBe(true);
+  expect(medidas[0]?.fonte).toBeGreaterThanOrEqual(16);
+  await expect(page.locator('.campo-atalhos a[aria-current="page"]')).toHaveText("Clientes");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+  await busca.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("busca-clientes.png"), fullPage: true });
+});

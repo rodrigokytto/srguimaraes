@@ -1119,3 +1119,86 @@
   min-height: 44px;
   font: inherit;
 }
+
+/* Captação: busca e seleção confortáveis em telefones e tablets. */
+.campo-captacao {
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+.campo-captacao .campo-atalhos a[aria-current="page"] {
+  background: var(--p-verde, #14735c);
+  border-color: var(--p-verde, #14735c);
+  color: #fff;
+  font-weight: 700;
+}
+.campo-busca-clientes form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.campo-busca-clientes label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.campo-busca-clientes input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--p-borda, #bdcec9);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--p-tinta, #153d35);
+  font: inherit;
+  font-size: 16px;
+}
+.campo-busca-clientes button,
+.campo-captacao > button {
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--p-borda, #bdcec9);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--p-verde, #14735c);
+  font: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.campo-busca-clientes button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.campo-captacao :focus-visible {
+  outline: 3px solid #14735c;
+  outline-offset: 3px;
+  scroll-margin-block: 100px;
+}
+.campo-clientes-resultados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.campo-clientes-resultados li {
+  min-width: 0;
+}
+.campo-clientes-resultados button {
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}
+@media (max-width: 599px) {
+  .campo-captacao > .grupo-cartao {
+    padding: 16px;
+  }
+  .campo-busca-clientes form > button {
+    flex: 1 1 120px;
+  }
+}
