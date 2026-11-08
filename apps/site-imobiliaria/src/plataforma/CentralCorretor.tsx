@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
-import { diaComercial, gerarAgendaIcs, indicadoresCampo } from "../lib/central-corretor";
+import {
+  diaComercial,
+  gerarAgendaIcs,
+  indicadoresCampo,
+  moverAgenda,
+  periodoAgenda,
+  type VisaoAgenda,
+} from "../lib/central-corretor";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 
@@ -70,20 +77,26 @@ function DadosCentral({
   const r = useCarregar(() => api.crm.fichas.fila.query({ empresaId, limite: 100, incluirAnalise: true }), [empresaId]),
     [minhas, setMinhas] = useState(false),
     [dia, setDia] = useState(""),
+    [visao, setVisao] = useState<VisaoAgenda | "todas">("todas"),
     [etapa, setEtapa] = useState(""),
     [alerta, setAlerta] = useState("");
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Conferindo ações, prazos e opções do acervo…" />;
   const d = r.dados,
     agora = new Date(),
+    periodo = painel === "agenda" && visao !== "todas" ? periodoAgenda(dia || diaComercial(agora), visao) : null,
     base = d.itens.filter((i) => !minhas || i.responsavelId === d.usuarioId),
     m = indicadoresCampo(base, agora),
-    itens = base.filter(
-      (i) =>
-        (!dia || diaComercial(i.prazo) === dia) &&
-        (!etapa || i.etapa === etapa) &&
-        (painel !== "oportunidades" || !i.analise?.captacao),
-    );
+    itens = base
+      .filter(
+        (i) =>
+          (periodo
+            ? diaComercial(i.prazo) >= periodo.inicio && diaComercial(i.prazo) <= periodo.fim
+            : !dia || diaComercial(i.prazo) === dia) &&
+          (!etapa || i.etapa === etapa) &&
+          (painel !== "oportunidades" || !i.analise?.captacao),
+      )
+      .sort((a, b) => Date.parse(a.prazo) - Date.parse(b.prazo) || a.id.localeCompare(b.id));
   function exportar() {
     try {
       const ativos = itens.filter((i) => !["concluido", "suspenso"].includes(i.etapa));
@@ -147,6 +160,59 @@ function DadosCentral({
           </select>
         </label>
       </div>
+      {painel === "agenda" && (
+        <section className="campo-agenda-periodo" aria-label="Período da agenda">
+          <fieldset className="campo-agenda-visoes" aria-label="Visualização da agenda">
+            {(
+              [
+                ["todas", "Todas"],
+                ["dia", "Dia"],
+                ["semana", "Semana"],
+                ["mes", "Mês"],
+              ] as const
+            ).map(([valor, rotulo]) => (
+              <button
+                key={valor}
+                type="button"
+                aria-pressed={visao === valor}
+                onClick={() => {
+                  setVisao(valor);
+                  setDia(valor === "todas" ? "" : dia || diaComercial(new Date()));
+                }}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </fieldset>
+          {periodo && visao !== "todas" && (
+            <>
+              <fieldset className="campo-agenda-visoes" aria-label="Navegar no período">
+                <button type="button" onClick={() => setDia(moverAgenda(dia || diaComercial(agora), visao, -1))}>
+                  Período anterior
+                </button>
+                <button type="button" onClick={() => setDia(diaComercial(new Date()))}>
+                  Hoje
+                </button>
+                <button type="button" onClick={() => setDia(moverAgenda(dia || diaComercial(agora), visao, 1))}>
+                  Próximo período
+                </button>
+              </fieldset>
+              <p role="status">
+                {periodo.inicio.split("-").reverse().join("/")} a {periodo.fim.split("-").reverse().join("/")}
+                {" · "}
+                {itens.length} ação(ões) nas fichas carregadas · horário de Cuiabá.
+              </p>
+            </>
+          )}
+          <Link className="plat-botao" to="/plataforma/captacao">
+            Criar ficha e programar próxima ação
+          </Link>
+          <p>
+            Escolha ou cadastre o cliente, crie a ficha e informe responsável, próxima ação e prazo. Visitas confirmadas
+            ficam na agenda de visitas.
+          </p>
+        </section>
+      )}
       <div className="pwa-acoes">
         <button type="button" onClick={r.recarregar}>
           Atualizar central

@@ -38,7 +38,7 @@
 .fci-acoes button,
 .fci-assistente-acao button {
   padding: 9px 14px;
-  min-height: 42px;
+  min-height: 48px;
   border: 1px solid #bdcdd6;
   border-radius: 8px;
   background: #fff;
@@ -46,6 +46,7 @@
   font: inherit;
   font-size: 13px;
   cursor: pointer;
+  touch-action: manipulation;
 }
 .fci-acoes button[aria-pressed="true"] {
   background: #e9f5f9;
@@ -541,8 +542,27 @@
 .fci-pendencia-papel {
   display: none;
 }
+@media screen and (max-width: 600px) {
+  .fci-acoes button {
+    flex: 1 1 140px;
+    font-size: 14px;
+  }
+  .fci-toolbar {
+    position: static;
+  }
+  .fci {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+  }
+}
 @media print {
   .fci-pendencia-papel {
     display: inline;
   }
+}
+
+.fci-acoes {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
 }

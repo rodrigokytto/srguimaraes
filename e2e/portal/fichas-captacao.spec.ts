@@ -43,8 +43,13 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
   await page.getByLabel("Nome do cliente", { exact: true }).fill(nome);
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
   for (const objetivo of ["locar", "vender"]) {
-    await page.getByRole("button", { name: "Nova demanda ou captação", exact: true }).click();
-    await page.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption(objetivo);
+    await page
+      .getByRole("button", {
+        name: objetivo === "locar" ? "Nova ficha de locação" : "Nova ficha de venda",
+        exact: true,
+      })
+      .click();
+    await expect(page.getByRole("combobox", { name: "Objetivo", exact: true })).toHaveValue(objetivo);
     await page.getByRole("button", { name: "Salvar ficha revisada", exact: true }).click();
     const rascunho = page.getByRole("article").filter({
       has: page.getByRole("heading", {

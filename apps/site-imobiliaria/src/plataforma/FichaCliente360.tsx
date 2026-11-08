@@ -220,11 +220,11 @@ function PainelFicha({
   cadastro: { nome: string; documento: string | null };
 }) {
   const r = useCarregar(() => api.crm.fichas.painel.query({ empresaId, pessoaId }), [empresaId, pessoaId]);
-  const [editor, setEditor] = useState<Ficha | "novo" | null>(null);
+  const [editor, setEditor] = useState<Ficha | "novo" | "novo-vender" | "novo-locar" | null>(null);
   const edicaoPendente = useRef(false);
   const sequenciaFoco = useRef(0);
   const [focoEdicao, setFocoEdicao] = useState<{ rotulo: string; sequencia: number } | null>(null);
-  const abrirEditor = (proximo: Ficha | "novo", pendencia?: string) => {
+  const abrirEditor = (proximo: Ficha | "novo" | "novo-vender" | "novo-locar", pendencia?: string) => {
     if (!editor || !edicaoPendente.current || window.confirm("Trocar a edição sem guardar as alterações?")) {
       edicaoPendente.current = false;
       setEditor(proximo);
@@ -245,18 +245,27 @@ function PainelFicha({
       <AssistenteCliente360 key={`${p.pessoaId}:${p.empresa.id}`} painel={p} atualizar={r.recarregar} />
       <p>As opções são recalculadas ao abrir ou atualizar esta ficha. Nenhuma mensagem é enviada por esta tela.</p>
       {p.podeGravar && (
-        <button className="plat-botao" type="button" onClick={() => abrirEditor("novo")}>
-          Nova demanda ou captação
-        </button>
+        <div className="c360-completar-acoes">
+          <button className="plat-botao" type="button" onClick={() => abrirEditor("novo")}>
+            Nova demanda ou captação
+          </button>
+          <button className="plat-botao sec" type="button" onClick={() => abrirEditor("novo-vender")}>
+            Nova ficha de venda
+          </button>
+          <button className="plat-botao sec" type="button" onClick={() => abrirEditor("novo-locar")}>
+            Nova ficha de locação
+          </button>
+        </div>
       )}
       {editor && (
         <EditorFicha
-          key={typeof editor === "string" ? "novo" : `${editor.id}:${editor.versao}`}
-          ficha={editor === "novo" ? undefined : editor}
+          key={typeof editor === "string" ? editor : `${editor.id}:${editor.versao}`}
+          ficha={typeof editor === "string" ? undefined : editor}
+          objetivoInicial={editor === "novo-vender" ? "vender" : editor === "novo-locar" ? "locar" : "comprar"}
           painel={p}
           cadastro={cadastro}
           foco={focoEdicao}
-          documentoInicial={editor === "novo" ? documentoInicial : undefined}
+          documentoInicial={typeof editor === "string" ? documentoInicial : undefined}
           consumirDocumento={consumirDocumento}
           aoSalvar={() => {
             setEditor(null);
@@ -570,6 +579,7 @@ function HistoricoDados(props: { empresaId: string; pessoaId: string; id: string
   );
 }
 function EditorFicha({
+  objetivoInicial = "comprar",
   foco,
   aoMudarPendencia,
   ficha,
@@ -584,6 +594,7 @@ function EditorFicha({
   consumirDocumento?: () => void;
   foco?: { rotulo: string; sequencia: number } | null;
   ficha?: Ficha;
+  objetivoInicial?: Dados["objetivo"];
   painel: Painel;
   cadastro: { nome: string; documento: string | null };
   aoSalvar: () => void;
@@ -600,7 +611,7 @@ function EditorFicha({
   const [d, setD] = useState<Dados>(
     () =>
       ficha?.dados ?? {
-        objetivo: "comprar",
+        objetivo: objetivoInicial,
         cidade: "Tangará da Serra",
         responsavelId:
           painel.responsaveis.find((u) => u.id === painel.usuarioId)?.id ?? painel.responsaveis[0]?.id ?? "",

@@ -1202,3 +1202,47 @@
     flex: 1 1 120px;
   }
 }
+
+/* Agenda de ações: navegação por período sem depender de gestos. */
+.campo-agenda-periodo {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  min-width: 0;
+}
+.campo-agenda-visoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.campo-agenda-visoes button {
+  flex: 1 1 100px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--p-borda, #bdcec9);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--p-tinta, #153d35);
+  font: inherit;
+  white-space: normal;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.campo-agenda-visoes button[aria-pressed="true"] {
+  background: var(--p-verde, #14735c);
+  color: #fff;
+  font-weight: 700;
+}
+.campo-agenda-periodo > .plat-botao {
+  min-height: 48px;
+  height: auto;
+  white-space: normal;
+  text-align: center;
+}
+
+.campo-agenda-visoes {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}

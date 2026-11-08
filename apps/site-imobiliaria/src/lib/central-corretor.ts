@@ -18,6 +18,29 @@ export function diaComercial(data: string | Date) {
   }).formatToParts(new Date(data));
   return ["year", "month", "day"].map((t) => partes.find((p) => p.type === t)?.value).join("-");
 }
+export type VisaoAgenda = "dia" | "semana" | "mes";
+const isoDia = (data: Date) => data.toISOString().slice(0, 10);
+function dataAgenda(dia: string) {
+  const data = new Date(`${dia}T12:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !Number.isFinite(data.getTime()) || isoDia(data) !== dia)
+    throw Error("Data da agenda inválida.");
+  return data;
+}
+export function periodoAgenda(dia: string, visao: VisaoAgenda) {
+  const inicio = dataAgenda(dia);
+  if (visao === "semana") inicio.setUTCDate(inicio.getUTCDate() - ((inicio.getUTCDay() + 6) % 7));
+  if (visao === "mes") inicio.setUTCDate(1);
+  const fim = new Date(inicio);
+  if (visao === "semana") fim.setUTCDate(fim.getUTCDate() + 6);
+  if (visao === "mes") fim.setUTCMonth(fim.getUTCMonth() + 1, 0);
+  return { inicio: isoDia(inicio), fim: isoDia(fim) };
+}
+export function moverAgenda(dia: string, visao: VisaoAgenda, direcao: -1 | 1) {
+  const data = dataAgenda(dia);
+  if (visao === "mes") data.setUTCMonth(data.getUTCMonth() + direcao, 1);
+  else data.setUTCDate(data.getUTCDate() + direcao * (visao === "semana" ? 7 : 1));
+  return isoDia(data);
+}
 export function indicadoresCampo(itens: AcaoCampo[], agora: Date) {
   const ativas = itens.filter((i) => !["concluido", "suspenso"].includes(i.etapa)),
     hoje = diaComercial(agora);

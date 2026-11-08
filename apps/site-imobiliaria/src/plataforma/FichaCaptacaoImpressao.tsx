@@ -55,7 +55,7 @@ export default function FichaCaptacaoImpressao({
               <strong>Sua ficha, pronta para apresentar à equipe</strong>
               <p>Confira o conteúdo e escolha quanto detalhar na impressão.</p>
             </div>
-            <div className="fci-acoes">
+            <fieldset className="fci-acoes" aria-label="Opções de impressão da ficha">
               <button type="button" aria-pressed={!completa} onClick={() => setCompleta(false)}>
                 Essencial
               </button>
@@ -73,7 +73,11 @@ export default function FichaCaptacaoImpressao({
               <button type="button" onClick={fechar}>
                 Fechar ficha completa
               </button>
-            </div>
+            </fieldset>
+            <p className="fci-ajuda-pdf">
+              Escolha Essencial ou Completa e toque em Imprimir ficha / salvar PDF. No diálogo do aparelho, selecione
+              uma impressora ou a opção de salvar/compartilhar PDF disponível.
+            </p>
             {organizar && (
               <details className="fci-assistente-acao">
                 <summary>Análise assistida</summary>

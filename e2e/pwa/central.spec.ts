@@ -56,3 +56,26 @@ test("conexão do aparelho não é apresentada como disponibilidade do servidor"
   await page.goto("/plataforma/captacao");
   await expect(page.getByText("Servidor indisponível, mesmo com conexão no aparelho.", { exact: false })).toBeVisible();
 });
+test("agenda navega por dia, semana e mês sem perder a largura do aparelho", async ({ page }) => {
+  await page.goto("/plataforma/captacao?painel=agenda");
+  const periodo = page.getByRole("region", { name: "Período da agenda", exact: true });
+  await expect(periodo).toBeVisible();
+  await page.getByLabel("Dia da ação (Cuiabá)", { exact: true }).fill("2028-01-31");
+  await periodo.getByRole("button", { name: "Mês", exact: true }).click();
+  await expect(periodo.getByRole("status")).toContainText("01/01/2028 a 31/01/2028");
+  await periodo.getByRole("button", { name: "Próximo período", exact: true }).click();
+  await expect(periodo.getByRole("status")).toContainText("01/02/2028 a 29/02/2028");
+  await periodo.getByRole("button", { name: "Semana", exact: true }).click();
+  await expect(periodo.getByRole("status")).toContainText("31/01/2028 a 06/02/2028");
+  await periodo.getByRole("button", { name: "Dia", exact: true }).click();
+  await expect(periodo.getByRole("status")).toContainText("01/02/2028 a 01/02/2028");
+  await periodo.getByRole("button", { name: "Todas", exact: true }).click();
+  await expect(page.getByLabel("Dia da ação (Cuiabá)", { exact: true })).toBeEmpty();
+  const alturas = await periodo
+    .locator("button")
+    .evaluateAll((botoes) => botoes.map((b) => b.getBoundingClientRect().height));
+  expect(alturas.every((h) => h >= 48)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+  await periodo.getByRole("link", { name: "Criar ficha e programar próxima ação", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true })).toBeVisible();
+});

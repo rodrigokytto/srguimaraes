@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { diaComercial, gerarAgendaIcs, indicadoresCampo } from "./central-corretor";
+import { diaComercial, gerarAgendaIcs, indicadoresCampo, moverAgenda, periodoAgenda } from "./central-corretor";
 
 const item = {
   id: "ficticio",
@@ -11,6 +11,18 @@ const item = {
   vencida: false,
   responsavelId: "ficticio",
 };
+it("agenda usa semana de segunda a domingo e atravessa mês e ano", () => {
+  expect(periodoAgenda("2027-01-01", "semana")).toEqual({ inicio: "2026-12-28", fim: "2027-01-03" });
+  expect(periodoAgenda("2026-11-08", "dia")).toEqual({ inicio: "2026-11-08", fim: "2026-11-08" });
+  expect(moverAgenda("2026-12-31", "dia", 1)).toBe("2027-01-01");
+  expect(moverAgenda("2027-01-01", "semana", -1)).toBe("2026-12-25");
+});
+it("agenda mensal respeita fevereiro bissexto sem saltar meses", () => {
+  expect(periodoAgenda("2028-02-15", "mes")).toEqual({ inicio: "2028-02-01", fim: "2028-02-29" });
+  expect(moverAgenda("2028-01-31", "mes", 1)).toBe("2028-02-01");
+  expect(moverAgenda("2027-01-31", "mes", -1)).toBe("2026-12-01");
+  expect(() => periodoAgenda("2027-02-30", "mes")).toThrow("Data da agenda inválida");
+});
 it("considera a data comercial de Cuiabá e não conta encerrados como atrasados", () => {
   expect(diaComercial(item.prazo)).toBe("2026-10-30");
   const d = indicadoresCampo(
