@@ -23,11 +23,15 @@ export default function CaptacaoCorretor() {
   }, [cliente]);
   const painel = params.get("painel");
   const central = painel === "hoje" || painel === "agenda" || painel === "oportunidades" ? painel : null;
-  const r = useCarregar(
-    () =>
-      central ? Promise.resolve([]) : api.pessoas.clientes.pesquisar.mutate({ termo: busca || undefined, limite: 50 }),
-    [busca, central],
-  );
+  const termoNormalizado = termo.trim();
+  useEffect(() => {
+    if (central || cliente || !termoNormalizado) {
+      setBusca("");
+      return;
+    }
+    const espera = window.setTimeout(() => setBusca(termoNormalizado), 300);
+    return () => window.clearTimeout(espera);
+  }, [termoNormalizado, central, cliente]);
   return (
     <div className="grupo-pagina c360">
       <ProtecaoSaida pendente={!!documentoInicial} />
@@ -96,29 +100,32 @@ export default function CaptacaoCorretor() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                setBusca(termo);
+                setBusca(termoNormalizado);
               }}
             >
               <label>
                 Buscar cliente pelo nome ou contato
-                <input maxLength={120} value={termo} onChange={(e) => setTermo(e.target.value)} />
+                <input
+                  type="search"
+                  autoComplete="off"
+                  placeholder="Digite o nome, telefone ou e-mail"
+                  maxLength={120}
+                  value={termo}
+                  onChange={(e) => setTermo(e.target.value)}
+                />
               </label>
-              <button type="submit">Buscar cliente</button>
+              <button type="submit" disabled={!termoNormalizado}>Buscar cliente</button>
             </form>
-            {r.erro ? (
-              <Erro mensagem={r.erro} tentar={r.recarregar} />
-            ) : !r.dados ? (
-              <Carregando />
+            {!termoNormalizado ? (
+              <p role="status">Digite o nome ou contato para buscar um cliente.</p>
+            ) : busca !== termoNormalizado ? (
+              <p role="status">Preparando busca…</p>
             ) : (
-              <ul>
-                {r.dados.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" onClick={() => setParams({ cliente: p.id })}>
-                      {p.nome}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <ResultadosClientes
+                key={busca}
+                termo={busca}
+                selecionar={(pessoaId) => setParams({ cliente: pessoaId })}
+              />
             )}
           </section>
         </>
@@ -129,6 +136,32 @@ export default function CaptacaoCorretor() {
       </p>
       <Link to="/plataforma/cliente-360">Abrir Cliente 360</Link>
     </div>
+  );
+}
+function ResultadosClientes({ termo, selecionar }: { termo: string; selecionar: (id: string) => void }) {
+  const r = useCarregar(
+    () => api.pessoas.clientes.pesquisar.mutate({ termo, limite: 20 }),
+    [termo],
+  );
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (!r.dados) return <Carregando />;
+  if (!r.dados.length) return <p role="status">Nenhum cliente encontrado. Confira a busca ou cadastre um novo cliente.</p>;
+  return (
+    <>
+      <p role="status">
+        {r.dados.length} cliente(s) encontrado(s).
+        {r.dados.length === 20 && " Exibindo até 20 resultados. Refine a busca se necessário."}
+      </p>
+      <ul>
+        {r.dados.map((p) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => selecionar(p.id)}>
+              {p.nome}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 function PerfilCaptacao({
