@@ -114,7 +114,9 @@ export default function CaptacaoCorretor() {
                   onChange={(e) => setTermo(e.target.value)}
                 />
               </label>
-              <button type="submit" disabled={!termoNormalizado}>Buscar cliente</button>
+              <button type="submit" disabled={!termoNormalizado}>
+                Buscar cliente
+              </button>
             </form>
             {!termoNormalizado ? (
               <p role="status">Digite o nome ou contato para buscar um cliente.</p>
@@ -139,13 +141,11 @@ export default function CaptacaoCorretor() {
   );
 }
 function ResultadosClientes({ termo, selecionar }: { termo: string; selecionar: (id: string) => void }) {
-  const r = useCarregar(
-    () => api.pessoas.clientes.pesquisar.mutate({ termo, limite: 20 }),
-    [termo],
-  );
+  const r = useCarregar(() => api.pessoas.clientes.pesquisar.mutate({ termo, limite: 20 }), [termo]);
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando />;
-  if (!r.dados.length) return <p role="status">Nenhum cliente encontrado. Confira a busca ou cadastre um novo cliente.</p>;
+  if (!r.dados.length)
+    return <p role="status">Nenhum cliente encontrado. Confira a busca ou cadastre um novo cliente.</p>;
   return (
     <>
       <p role="status">
