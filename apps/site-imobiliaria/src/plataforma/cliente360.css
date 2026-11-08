@@ -1246,3 +1246,42 @@
   margin: 0;
   border: 0;
 }
+.campo-calendario {
+  min-width: 0;
+}
+.campo-calendario-semana,
+.campo-calendario-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.campo-calendario-semana {
+  text-align: center;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.campo-calendario-dias button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 2px;
+  border: 1px solid var(--p-borda, #bdcec9);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--p-tinta, #153d35);
+  font: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.campo-calendario-dias button[aria-current="date"] {
+  background: #e5f3ec;
+  font-weight: 700;
+}
+.campo-calendario-dias button[data-vencidas] {
+  border: 2px solid #b34b13;
+}
+.campo-calendario-dias button span {
+  font-size: 12px;
+}

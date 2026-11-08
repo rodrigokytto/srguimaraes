@@ -65,6 +65,11 @@ test("agenda navega por dia, semana e mês sem perder a largura do aparelho", as
   await expect(periodo.getByRole("status")).toContainText("01/01/2028 a 31/01/2028");
   await periodo.getByRole("button", { name: "Próximo período", exact: true }).click();
   await expect(periodo.getByRole("status")).toContainText("01/02/2028 a 29/02/2028");
+  const calendario = page.getByRole("region", { name: "Calendário de ações", exact: true });
+  await expect(calendario.locator("button")).toHaveCount(29);
+  await calendario.getByRole("button", { name: /^15\/02\/2028:/ }).click();
+  await expect(periodo.getByRole("status")).toContainText("15/02/2028 a 15/02/2028");
+  await page.getByLabel("Dia da ação (Cuiabá)", { exact: true }).fill("2028-02-01");
   await periodo.getByRole("button", { name: "Semana", exact: true }).click();
   await expect(periodo.getByRole("status")).toContainText("31/01/2028 a 06/02/2028");
   await periodo.getByRole("button", { name: "Dia", exact: true }).click();

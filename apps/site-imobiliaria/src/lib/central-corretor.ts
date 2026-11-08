@@ -41,6 +41,31 @@ export function moverAgenda(dia: string, visao: VisaoAgenda, direcao: -1 | 1) {
   else data.setUTCDate(data.getUTCDate() + direcao * (visao === "semana" ? 7 : 1));
   return isoDia(data);
 }
+export function diasAgenda(dia: string, visao: VisaoAgenda, itens: AcaoCampo[], agora: Date) {
+  const periodo = periodoAgenda(dia, visao);
+  const contagens = new Map<string, { total: number; vencidas: number }>();
+  for (const item of itens) {
+    const chave = diaComercial(item.prazo);
+    const contagem = contagens.get(chave) ?? { total: 0, vencidas: 0 };
+    contagem.total++;
+    if (!["concluido", "suspenso"].includes(item.etapa) && Date.parse(item.prazo) < agora.getTime())
+      contagem.vencidas++;
+    contagens.set(chave, contagem);
+  }
+  const dias = [];
+  const data = dataAgenda(periodo.inicio);
+  while (isoDia(data) <= periodo.fim) {
+    const chave = isoDia(data);
+    dias.push({
+      dia: chave,
+      coluna: ((data.getUTCDay() + 6) % 7) + 1,
+      total: contagens.get(chave)?.total ?? 0,
+      vencidas: contagens.get(chave)?.vencidas ?? 0,
+    });
+    data.setUTCDate(data.getUTCDate() + 1);
+  }
+  return dias;
+}
 export function indicadoresCampo(itens: AcaoCampo[], agora: Date) {
   const ativas = itens.filter((i) => !["concluido", "suspenso"].includes(i.etapa)),
     hoje = diaComercial(agora);

@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { diaComercial, gerarAgendaIcs, indicadoresCampo, moverAgenda, periodoAgenda } from "./central-corretor";
+import {
+  diaComercial,
+  diasAgenda,
+  gerarAgendaIcs,
+  indicadoresCampo,
+  moverAgenda,
+  periodoAgenda,
+} from "./central-corretor";
 
 const item = {
   id: "ficticio",
@@ -22,6 +29,19 @@ it("agenda mensal respeita fevereiro bissexto sem saltar meses", () => {
   expect(moverAgenda("2028-01-31", "mes", 1)).toBe("2028-02-01");
   expect(moverAgenda("2027-01-31", "mes", -1)).toBe("2026-12-01");
   expect(() => periodoAgenda("2027-02-30", "mes")).toThrow("Data da agenda inválida");
+});
+it("calendário agrupa por Cuiabá e não marca fichas encerradas como vencidas", () => {
+  const dias = diasAgenda(
+    "2026-10-30",
+    "mes",
+    [item, { ...item, id: "encerrada", etapa: "concluido" }],
+    new Date("2026-11-01T12:00:00Z"),
+  );
+  expect(dias).toHaveLength(31);
+  expect(dias[0]).toMatchObject({ dia: "2026-10-01", coluna: 4, total: 0 });
+  expect(dias.find((d) => d.dia === "2026-10-30")).toMatchObject({ total: 2, vencidas: 1 });
+  expect(dias.find((d) => d.dia === "2026-10-31")).toMatchObject({ total: 0, vencidas: 0 });
+  expect(diasAgenda("2028-02-29", "mes", [], new Date())).toHaveLength(29);
 });
 it("considera a data comercial de Cuiabá e não conta encerrados como atrasados", () => {
   expect(diaComercial(item.prazo)).toBe("2026-10-30");

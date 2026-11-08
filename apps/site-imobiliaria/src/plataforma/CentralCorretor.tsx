@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import {
   diaComercial,
+  diasAgenda,
   gerarAgendaIcs,
   indicadoresCampo,
   moverAgenda,
@@ -202,6 +203,43 @@ function DadosCentral({
                 {" · "}
                 {itens.length} ação(ões) nas fichas carregadas · horário de Cuiabá.
               </p>
+              {visao !== "dia" && (
+                <section aria-label="Calendário de ações" className="campo-calendario">
+                  <div className="campo-calendario-semana" aria-hidden="true">
+                    {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((rotulo) => (
+                      <span key={rotulo}>{rotulo}</span>
+                    ))}
+                  </div>
+                  <div className="campo-calendario-dias">
+                    {diasAgenda(
+                      dia || diaComercial(agora),
+                      visao,
+                      base.filter((i) => !etapa || i.etapa === etapa),
+                      agora,
+                    ).map((d, indice) => (
+                      <button
+                        key={d.dia}
+                        type="button"
+                        style={indice === 0 ? { gridColumnStart: d.coluna } : undefined}
+                        aria-current={d.dia === diaComercial(agora) ? "date" : undefined}
+                        aria-label={`${d.dia.split("-").reverse().join("/")}: ${d.total} ações, ${d.vencidas} vencidas`}
+                        data-vencidas={d.vencidas > 0 || undefined}
+                        onClick={() => {
+                          setDia(d.dia);
+                          setVisao("dia");
+                        }}
+                      >
+                        <strong>{Number(d.dia.slice(-2))}</strong>
+                        <span>{d.total}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p>
+                    Toque em um dia para abrir suas ações. O número indica ações nas fichas carregadas; borda laranja
+                    indica vencidas.
+                  </p>
+                </section>
+              )}
             </>
           )}
           <Link className="plat-botao" to="/plataforma/captacao">
