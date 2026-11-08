@@ -22,15 +22,17 @@ export default function NovoCliente360({
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 } = {}) {
   const [abrir, setAbrir] = useState(false);
+  const [inicio, setInicio] = useState<"dados" | "documento">("dados");
   const [pendente, setPendente] = useState(false);
   return (
-    <section className="grupo-cartao">
+    <section className="grupo-cartao c360-novo-cliente">
       <button
         type="button"
         className="plat-botao"
         aria-expanded={abrir}
         onClick={() => {
           if (!abrir || !pendente || window.confirm("Fechar cadastro sem guardar as alterações?")) {
+            setInicio("dados");
             setAbrir(!abrir);
             setPendente(false);
           }
@@ -38,6 +40,18 @@ export default function NovoCliente360({
       >
         {abrir ? "Fechar cadastro" : "Cadastrar cliente / interessado"}
       </button>
+      {!abrir && (
+        <button
+          type="button"
+          className="plat-botao"
+          onClick={() => {
+            setInicio("documento");
+            setAbrir(true);
+          }}
+        >
+          Começar digitalizando documento
+        </button>
+      )}
       {abrir && (
         <Formulario
           destinoCaptacao={destinoCaptacao}
@@ -45,6 +59,7 @@ export default function NovoCliente360({
           aoMudarPendencia={setPendente}
           empresaInicial={empresaInicial}
           modo={modo}
+          inicio={inicio}
         />
       )}
     </section>
@@ -56,7 +71,9 @@ function Formulario({
   aoClienteCriado,
   empresaInicial,
   modo,
+  inicio,
 }: {
+  inicio: "dados" | "documento";
   destinoCaptacao: boolean;
   aoMudarPendencia: (pendente: boolean) => void;
   empresaInicial?: string;
@@ -64,6 +81,19 @@ function Formulario({
   aoClienteCriado?: (pessoaId: string, documento: DocumentoParaFicha | null) => void;
 }) {
   const salvo = useRef(false);
+  const documento = useRef<HTMLDetailsElement>(null);
+  const nome = useRef<HTMLInputElement>(null);
+  const [documentoAberto, setDocumentoAberto] = useState(inicio === "documento" || modo === "completo");
+  function irParaDocumento() {
+    setDocumentoAberto(true);
+    if (documento.current) documento.current.open = true;
+    documento.current?.scrollIntoView({ block: "start" });
+    documento.current?.querySelector("summary")?.focus({ preventScroll: true });
+  }
+  function irParaDados() {
+    nome.current?.focus();
+    nome.current?.scrollIntoView({ block: "center" });
+  }
   const [documentoLido, setDocumentoLido] = useState<DocumentoParaFicha | null>(null);
   useArquivoPendente(!!documentoLido);
   const r = useCarregar(() => api.crm.comercial.empresas.query(), []),
@@ -141,6 +171,15 @@ function Formulario({
   return (
     <form className="c360-ficha-editor" onSubmit={salvar}>
       <h3>Novo cliente ou interessado</h3>
+      <p>Comece pelo documento ou pelos dados. Você pode alternar sem apagar o que já preencheu.</p>
+      <nav className="c360-fluxo-livre" aria-label="Atalhos do cadastro">
+        <button type="button" onClick={irParaDocumento}>
+          Digitalizar documento
+        </button>
+        <button type="button" onClick={irParaDados} disabled={ocupado}>
+          Revisar dados do cliente
+        </button>
+      </nav>
       <ProtecaoSaida pendente={!!documentoLido} salvo={salvo} />
       <RascunhoProtegido
         identificador="novo-cliente"
@@ -180,7 +219,7 @@ function Formulario({
           anexar à ficha após o cadastro.
         </p>
       )}
-      <details open={modo === "completo"}>
+      <details ref={documento} open={documentoAberto} onToggle={(e) => setDocumentoAberto(e.currentTarget.open)}>
         <summary>Preencher com documento (opcional)</summary>
         <fieldset disabled={ocupado}>
           <legend>Digitalizar dados do cliente</legend>
@@ -210,6 +249,7 @@ function Formulario({
                   onClick={() => {
                     setCadastro((c) => ({ ...c, ...sugerido }));
                     setSugerido(null);
+                    irParaDados();
                   }}
                 >
                   Aplicar dados conferidos do cliente
@@ -240,6 +280,7 @@ function Formulario({
         <label>
           Nome do cliente
           <input
+            ref={nome}
             name="nome"
             minLength={2}
             maxLength={200}

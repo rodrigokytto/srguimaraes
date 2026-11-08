@@ -84,3 +84,27 @@ test("agenda navega por dia, semana e mês sem perder a largura do aparelho", as
   await periodo.getByRole("link", { name: "Criar ficha e programar próxima ação", exact: true }).click();
   await expect(page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true })).toBeVisible();
 });
+
+test("cadastro começa pelo documento e permite alternar sem perder dados", async ({ page }) => {
+  await page.goto("/plataforma/captacao");
+  await page.getByRole("button", { name: "Começar digitalizando documento", exact: true }).click();
+  await expect(page.getByText("Preencher com documento (opcional)", { exact: true }).locator("..")).toHaveAttribute(
+    "open",
+    "",
+  );
+  const atalhos = page.getByRole("navigation", { name: "Atalhos do cadastro" });
+  await atalhos.getByRole("button", { name: "Revisar dados do cliente", exact: true }).click();
+  const nome = page.getByLabel("Nome do cliente", { exact: true });
+  await expect(nome).toBeFocused();
+  await nome.fill("Cliente fictício fluxo livre");
+  await page.getByText("Preencher com documento (opcional)", { exact: true }).click();
+  await atalhos.getByRole("button", { name: "Digitalizar documento", exact: true }).click();
+  await expect(page.getByText("Preencher com documento (opcional)", { exact: true }).locator("..")).toHaveAttribute(
+    "open",
+    "",
+  );
+  await atalhos.getByRole("button", { name: "Revisar dados do cliente", exact: true }).click();
+  await expect(nome).toHaveValue("Cliente fictício fluxo livre");
+  await expect(page.locator("form").filter({ has: nome })).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+});

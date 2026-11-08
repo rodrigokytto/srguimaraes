@@ -1285,3 +1285,33 @@
 .campo-calendario-dias button span {
   font-size: 12px;
 }
+
+.c360-novo-cliente > button {
+  margin: 0 8px 8px 0;
+}
+.c360-fluxo-livre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.c360-novo-cliente button,
+.c360-fluxo-livre button {
+  min-height: 48px;
+  touch-action: manipulation;
+  white-space: normal;
+}
+.c360-novo-cliente details {
+  scroll-margin-top: 80px;
+}
+@media (max-width: 600px) {
+  .c360-novo-cliente > button,
+  .c360-fluxo-livre button {
+    width: 100%;
+    margin-right: 0;
+  }
+  .c360-novo-cliente input:not([type="checkbox"]),
+  .c360-novo-cliente select {
+    font-size: 16px;
+  }
+}
