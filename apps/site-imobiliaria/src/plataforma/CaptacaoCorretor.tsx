@@ -48,7 +48,9 @@ export default function CaptacaoCorretor() {
         </div>
       </header>
       <nav className="campo-atalhos" aria-label="Atalhos do corretor">
-        <Link aria-current={central === "hoje" ? "page" : undefined} to="/plataforma/captacao?painel=hoje">Meu dia</Link>
+        <Link aria-current={central === "hoje" ? "page" : undefined} to="/plataforma/captacao?painel=hoje">
+          Meu dia
+        </Link>
         <Link aria-current={!central ? "page" : undefined} to="/plataforma/captacao">
           Clientes
         </Link>
