@@ -17,6 +17,8 @@ export type ResumoEstudio = Pick<Projeto, "id" | "titulo" | "atualizadoEm" | "du
   temRender?: boolean;
   padrao?: string;
   ehMaisRecente?: boolean;
+  aprovado?: boolean;
+  aprovadoEm?: string;
 };
 export async function estudio<T>(
   path: string,

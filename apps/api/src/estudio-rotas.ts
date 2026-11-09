@@ -272,12 +272,35 @@ export async function registrarEstudio(
       const { s, alvo } = await escopo(req);
       return config.registros.transacao(s.tenantId, async (tx) => {
         const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
-        todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
-        return todos.slice(0, 100).map((p, idx) => {
+        // 1. Limpeza de rascunhos vazios abandonados (sem cenas, sem ativos e sem render)
+        const ehAbandonado = (p: Projeto) => p.cenas.length === 0 && !p.render && (p.ativos?.length ?? 0) === 0;
+        const vazios = todos.filter(ehAbandonado);
+        // Se todos forem vazios, preservar o mais recente
+        const paraExcluir = vazios.length === todos.length ? vazios.slice(1) : vazios;
+        for (const v of paraExcluir) {
+          await tx.remover(tipoRegistro, v.id, alvo.empresaId);
+        }
+        const validos = todos.filter(
+          (p) => !ehAbandonado(p) || (vazios.length === todos.length && p.id === vazios[0]?.id),
+        );
+        validos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
+        const vistos = new Set<string>();
+        const unicos: Projeto[] = [];
+        for (const p of validos) {
+          const normalizado = p.titulo.toLowerCase();
+          if (normalizado.includes("perspectiva")) {
+            if (vistos.has("perspectiva_base")) {
+              await tx.remover(tipoRegistro, p.id, alvo.empresaId);
+              continue;
+            }
+            vistos.add("perspectiva_base");
+          }
+          unicos.push(p);
+        }
+        return unicos.slice(0, 100).map((p, idx) => {
           let titulo = p.titulo;
-          if (!titulo || titulo.trim() === "Meu novo projeto" || titulo.trim() === "") {
-            const dataStr = p.atualizadoEm ? new Date(p.atualizadoEm).toLocaleDateString("pt-BR") : "";
-            titulo = `Projeto #${p.id.slice(0, 6).toUpperCase()} (${dataStr || "Rascunho"})`;
+          if (idx === 0) {
+            titulo = `⭐ [ÚLTIMA VERSÃO COMPLETA] ${p.titulo.replace(/^⭐\s*\[.*?\]\s*/, "")}`;
           }
           return {
             id: p.id,
@@ -290,6 +313,8 @@ export async function registrarEstudio(
             padrao: p.edicao?.padrao,
             temRender: p.render?.estado === "pronto" && !!p.render.arquivo,
             ehMaisRecente: idx === 0,
+            aprovado: !!p.aprovado,
+            aprovadoEm: p.aprovado?.em,
           };
         });
       });
@@ -339,6 +364,24 @@ export async function registrarEstudio(
           excluidos++;
         }
         return { ok: true, excluidos, restantes: todos.length - excluidos };
+      });
+    });
+    rotas.post("/api/estudio/projetos/:id/aprovar", async (req) => {
+      const ctx = await projeto(req);
+      return alterar(ctx, (p) => {
+        p.aprovado = {
+          em: new Date().toISOString(),
+          autorId: ctx.s.usuarioId,
+          autorNome: ctx.s.nome ?? "Administrador",
+        };
+        p.revisao++;
+      });
+    });
+    rotas.post("/api/estudio/projetos/:id/desaprovar", async (req) => {
+      const ctx = await projeto(req);
+      return alterar(ctx, (p) => {
+        delete p.aprovado;
+        p.revisao++;
       });
     });
     rotas.put("/api/estudio/projetos/:id", { bodyLimit: 120000 }, async (req) => {
