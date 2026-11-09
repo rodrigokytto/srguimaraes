@@ -183,6 +183,24 @@ export class AgenteCompradorAutonomo {
     const prazoGeral = Math.max(1, ...itensComparados.map((i) => i.melhorOpcao.prazoDias));
     const dataPrevisao = new Date(Date.now() + prazoGeral * 86400000).toISOString().slice(0, 10);
 
+    const opcoesCotadasParaSalvar = (primeiroItem ? primeiroItem.todasOpcoes : []).map((op) => ({
+      canal: op.canal,
+      nomeFornecedor: op.nomeFornecedor,
+      documentoFornecedor: op.documentoFornecedor,
+      reputacao: op.reputacao,
+      scoreGlobal: op.scoreFornecedor.scoreGlobal,
+      nivelRisco: op.scoreFornecedor.classificacaoRisco.toUpperCase(),
+      precoUnitarioCentavos: op.precoUnitarioCentavos,
+      freteItemCentavos: op.freteItemCentavos,
+      prazoDias: op.prazoDias,
+      dataEstimadaEntrega: new Date(Date.now() + op.prazoDias * 86400000).toISOString().slice(0, 10),
+      tcoUnitarioCentavos: op.tcoUnitarioCentavos,
+      totalLoteCentavos: op.totalLoteCentavos,
+      destaque: op.destaque,
+      eleito: op.nomeFornecedor === fornecedorPrincipal.nomeFornecedor,
+      linkAnuncio: op.linkAnuncio,
+    }));
+
     const pedido = await RepositorioPedidosCompra.salvar(tenantId, {
       tenantId,
       empresaId,
@@ -193,6 +211,7 @@ export class AgenteCompradorAutonomo {
       fornecedorTipo: fornecedorPrincipal.canal,
       reputacaoFornecedor: `${fornecedorPrincipal.reputacao} · Score IA: ${scoreVencedor.scoreGlobal}/100 [${scoreVencedor.classificacaoRisco.toUpperCase()}]`,
       itens: itensPedidoParaCriar,
+      opcoesCotadas: opcoesCotadasParaSalvar,
       valorProdutosCentavos: somaProdutos,
       valorFreteCentavos: somaFrete,
       descontoCentavos: 0,

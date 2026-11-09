@@ -833,6 +833,16 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .mutation(({ ctx, input }) =>
           RepositorioPedidosCompra.atualizarStatus(ctx.tenantId, input.id, input.status, input.observacao),
         ),
+      trocarOpcaoPedido: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            nomeFornecedor: z.string(),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          RepositorioPedidosCompra.trocarOpcaoFornecedor(ctx.tenantId, input.id, input.nomeFornecedor),
+        ),
       cotacaoAutonoma: procedimentoComPermissao("construtora.orcar")
         .input(entradaCotacaoAutonoma)
         .mutation(async ({ ctx, input }) => {
