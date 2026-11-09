@@ -2544,6 +2544,55 @@ body:has(.barra-acao) .rodape {
   margin: 18px 0 0;
 }
 
+.campo-senha-container {
+  position: relative;
+}
+
+.campo-senha-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.campo-senha-wrapper input {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.botao-olho-senha {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 8px;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+
+.botao-olho-senha:hover {
+  color: #0f172a;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.aviso-capslock {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: #d97706;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
 .painel {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);

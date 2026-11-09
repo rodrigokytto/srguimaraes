@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { AgenteCompradorAutonomo } from "./agente-comprador-autonomo.ts";
+import { AnalisadorPropostasIa } from "./analisador-propostas-ia.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { GeradorMinutasContratos } from "./gerador-minutas-contratos.ts";
+import { RepositorioCotacoesRfq } from "./integracao-marketplaces-regionais.ts";
 import { RepositorioPedidosCompra } from "./pedidos-compra.ts";
 import { RepositorioRequisicoesCompra } from "./requisicoes-compra.ts";
 
@@ -319,5 +321,73 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     // Verifica presença da cláusula essencial de garantia de 5 anos do Código Civil
     const temArt618 = minuta.clausulas.some((c) => c.conteudo.includes("618"));
     expect(temArt618).toBe(true);
+  });
+
+  it("integra marketplaces e empresas de MT, criando RFQ e analisando propostas com IA", async () => {
+    const tenantRfq = "tenant-rfq-teste-01";
+    const rfq = RepositorioCotacoesRfq.criarRfq(tenantRfq, "empresa-01", {
+      obraId: "obra-manaca-03",
+      obraNome: "Residencial Manacá - Casa 03",
+      cepDestino: "78300000",
+      cidadeUf: "Tangará da Serra - MT",
+      prioridade: "urgente",
+      dataLimiteDias: 3,
+      canaisDestino: ["distribuidor_local", "usina_parecis", "hiperliga", "mercadolivre"],
+      itens: [
+        {
+          descricao: "Cimento CP II-Z-32 50kg Votoran",
+          categoria: "Alvenaria",
+          quantidade: 100,
+          unidade: "saco",
+          especificacaoTecnica: "NBR 16697",
+        },
+      ],
+    });
+
+    expect(rfq.numero).toMatch(/^RFQ-\d{4}-\d{4}$/);
+    expect(rfq.status).toBe("enviada_parceiros");
+    expect(rfq.canaisNotificados.length).toBe(4);
+
+    // Ingestão de proposta de empresa regional
+    const propostaRegional = AnalisadorPropostasIa.ingerirProposta(tenantRfq, "empresa-01", {
+      rfqId: rfq.id,
+      fornecedorNome: "Distribuidora Regional Tangará de Materiais",
+      tipoFornecedor: "empresa_regional",
+      canal: "distribuidor_local",
+      cidadeOrigem: "Tangará da Serra - MT",
+      prazoEntregaDias: 1,
+      tipoFrete: "CIF",
+      condicaoPagamento: "Boleto 28 dias",
+      validadeDias: 10,
+      itens: [
+        {
+          descricao: "Cimento CP II-Z-32 50kg Votoran",
+          quantidade: 100,
+          unidade: "saco",
+          marcaOfertada: "Votoran",
+          precoUnitarioCentavos: 3950,
+          freteUnitarioCentavos: 50,
+          normaAbntAtendida: true,
+        },
+      ],
+    });
+
+    expect(propostaRegional.status).toBe("analisada_ia");
+    expect(propostaRegional.parecerIa).toBeDefined();
+    expect(propostaRegional.parecerIa?.scorePrazoSla).toBe(100); // 1 dia = nota máxima em SLA
+    expect(propostaRegional.parecerIa?.classificacao).toBe("RECOMENDADA_VENCEDORA");
+
+    // Adjudicação da proposta vencedora
+    const adjudicacao = await AnalisadorPropostasIa.adjudicarProposta(tenantRfq, "empresa-01", propostaRegional.id);
+    expect(adjudicacao.proposta.status).toBe("adjudicada");
+    expect(adjudicacao.pedido).toBeDefined();
+    expect(adjudicacao.pedido.status).toBe("emitido");
+    expect(adjudicacao.pedido.prazoEntregaDias).toBe(1);
+    expect(adjudicacao.pedido.fornecedorNome).toBe("Distribuidora Regional Tangará de Materiais");
+
+    // RFQ deve estar marcada como adjudicada
+    const rfqFinal = RepositorioCotacoesRfq.obterPorId(tenantRfq, rfq.id);
+    expect(rfqFinal?.status).toBe("adjudicada");
+    expect(rfqFinal?.pedidoCompraGeradoId).toBe(adjudicacao.pedido.id);
   });
 });

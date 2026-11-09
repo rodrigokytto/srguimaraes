@@ -3,10 +3,13 @@ import {
   Building2,
   CalendarDays,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileInput,
   Inbox,
   KanbanSquare,
   LayoutDashboard,
+  Lock,
   LogOut,
   Menu,
   Sparkles,
@@ -137,6 +140,18 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [capsLockAtivo, setCapsLockAtivo] = useState(false);
+  useEffect(() => {
+    try {
+      localStorage.removeItem("imob_biometria_usuario");
+      localStorage.removeItem("imob_biometria_token");
+      localStorage.removeItem("imob_biometria_expira");
+    } catch {
+      // O login continua disponível se o navegador restringir o armazenamento local.
+    }
+  }, []);
+
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     setEnviando(true);
@@ -175,19 +190,37 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
             aria-invalid={!!erro}
           />
         </div>
-        <div className="campo">
+        <div className="campo campo-senha-container">
           <label htmlFor="senha">Senha</label>
-          <input
-            id="senha"
-            name="senha"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            aria-invalid={!!erro}
-            aria-describedby={erro ? "erro-login" : undefined}
-          />
+          <div className="campo-senha-wrapper">
+            <input
+              id="senha"
+              name="senha"
+              type={mostrarSenha ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              onKeyDown={(e) => setCapsLockAtivo(e.getModifierState("CapsLock"))}
+              onKeyUp={(e) => setCapsLockAtivo(e.getModifierState("CapsLock"))}
+              aria-invalid={!!erro}
+              aria-describedby={erro ? "erro-login" : undefined}
+            />
+            <button
+              type="button"
+              className="botao-olho-senha"
+              onClick={() => setMostrarSenha(!mostrarSenha)}
+              title={mostrarSenha ? "Ocultar senha" : "Ver senha"}
+              aria-label={mostrarSenha ? "Ocultar senha" : "Ver senha"}
+            >
+              {mostrarSenha ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+          {capsLockAtivo && (
+            <span className="aviso-capslock">
+              <Lock size={12} /> Fixa / Caps Lock ativado
+            </span>
+          )}
         </div>
         <details>
           <summary>Usar proteção em duas etapas</summary>
@@ -212,6 +245,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
         <button className="botao botao-largo" type="submit" disabled={enviando || !usuario || !senha}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
+
         <Link to="/imoveis" className="botao botao-contorno">
           Ver imóveis
         </Link>

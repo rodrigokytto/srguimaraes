@@ -1047,6 +1047,9 @@ if (pastaSite && existsSync(pastaSite)) {
     ".ico": "image/x-icon",
     ".json": "application/json",
     ".webmanifest": "application/manifest+json",
+    ".mp4": "video/mp4",
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
   };
   app.setNotFoundHandler(async (req, reply) => {
     if (req.method !== "GET" || req.url.startsWith("/api/"))

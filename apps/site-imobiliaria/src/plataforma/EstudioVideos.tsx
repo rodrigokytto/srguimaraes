@@ -1702,6 +1702,48 @@ export default function EstudioVideos() {
                   >
                     🎬 WhatsApp 23s (3D)
                   </button>
+                  <button
+                    type="button"
+                    style={{
+                      fontSize: "0.75rem",
+                      padding: "0.3rem 0.6rem",
+                      background:
+                        videoOficial === "/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"
+                          ? "#00f0ff"
+                          : "",
+                      color:
+                        videoOficial === "/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"
+                          ? "#0f172a"
+                          : "",
+                    }}
+                    onClick={() => setVideoOficial("/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4")}
+                  >
+                    ⚡ Super Tour 76s
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      fontSize: "0.75rem",
+                      padding: "0.3rem 0.6rem",
+                      background: videoOficial === "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4" ? "#00f0ff" : "",
+                      color: videoOficial === "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4" ? "#0f172a" : "",
+                    }}
+                    onClick={() => setVideoOficial("/videos/CasaNova_Instagram_Post_Feed_1x1.mp4")}
+                  >
+                    🖼️ Feed 1:1
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      fontSize: "0.75rem",
+                      padding: "0.3rem 0.6rem",
+                      background: videoOficial === "/videos/CasaNova_YouTube_Apresentacao_16x9.mp4" ? "#00f0ff" : "",
+                      color: videoOficial === "/videos/CasaNova_YouTube_Apresentacao_16x9.mp4" ? "#0f172a" : "",
+                    }}
+                    onClick={() => setVideoOficial("/videos/CasaNova_YouTube_Apresentacao_16x9.mp4")}
+                  >
+                    📺 TV 16:9
+                  </button>
                   {(videoOficial || filmeVisivel) && (
                     <button
                       type="button"

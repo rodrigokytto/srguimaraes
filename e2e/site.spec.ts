@@ -79,9 +79,21 @@ test("anúncio informa atualização sem afirmar confirmação de disponibilidad
 
 test("cadastro salva com medidas e contagens vazias", async ({ page }) => {
   test.skip(!!process.env.E2E_URL, "Criação fictícia restrita ao servidor local de testes.");
+  await page.addInitScript(() => {
+    localStorage.setItem("imob_biometria_token", "token-ficticio-antigo");
+    localStorage.setItem("imob_biometria_expira", String(Date.now() + 60000));
+    localStorage.setItem("imob_biometria_usuario", "usuario-ficticio");
+  });
   await page.goto("/painel");
+  await expect(page.getByRole("button", { name: /Face ID|Touch ID/ })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("imob_biometria_token"))).toBeNull();
   await page.getByLabel(/Usuário/i).fill("admin");
-  await page.getByLabel(/Senha/i).fill("Senha-equipe-ficticia-E2E");
+  const senha = page.getByLabel("Senha", { exact: true });
+  await senha.fill("Senha-equipe-ficticia-E2E");
+  await page.getByRole("button", { name: "Ver senha", exact: true }).click();
+  await expect(senha).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Ocultar senha", exact: true }).click();
+  await expect(senha).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Área da equipe", exact: true })).toBeHidden();
   await page.goto("/painel/imoveis/novo");

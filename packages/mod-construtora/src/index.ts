@@ -10,11 +10,19 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
+import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
+import {
+  CANAIS_MARKETPLACE_INTEGRADOS,
+  EMPRESAS_REGIONAIS_TANGARA_MT,
+  RepositorioCotacoesRfq,
+  rfqCriarSchema,
+  TODOS_FORNECEDORES_CATALOGO,
+} from "./integracao-marketplaces-regionais.ts";
 import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
@@ -69,6 +77,7 @@ import {
 import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
 export * from "./agente-comprador-autonomo.ts";
+export * from "./analisador-propostas-ia.ts";
 export * from "./avaliador-fornecedores.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
@@ -81,6 +90,7 @@ export {
 } from "./financeiro.ts";
 export type { ColetaFonteSuprimentos, FonteSuprimentos } from "./fontes-suprimentos.ts";
 export * from "./gerador-minutas-contratos.ts";
+export * from "./integracao-marketplaces-regionais.ts";
 export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
@@ -903,6 +913,35 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       fornecedoresHomologados: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
         AvaliadorFornecedores.listarFornecedoresHomologados(ctx.tenantId),
       ),
+      catalogoFornecedores: procedimentoDemonstracao("construtora.ler").query(() => ({
+        marketplaces: CANAIS_MARKETPLACE_INTEGRADOS,
+        regionais: EMPRESAS_REGIONAIS_TANGARA_MT,
+        todos: TODOS_FORNECEDORES_CATALOGO,
+      })),
+      rfqs: procedimentoDemonstracao("construtora.ler").query(({ ctx }) => RepositorioCotacoesRfq.listar(ctx.tenantId)),
+      criarRfq: procedimentoDemonstracao("construtora.orcar")
+        .input(rfqCriarSchema)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return RepositorioCotacoesRfq.criarRfq(ctx.tenantId, e.id, input);
+        }),
+      propostas: procedimentoDemonstracao("construtora.ler")
+        .input(z.object({ rfqId: z.string().optional() }).optional())
+        .query(({ ctx, input }) => AnalisadorPropostasIa.listar(ctx.tenantId, input?.rfqId)),
+      ingerirProposta: procedimentoDemonstracao("construtora.orcar")
+        .input(propostaIngerirSchema)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return AnalisadorPropostasIa.ingerirProposta(ctx.tenantId, e.id, input);
+        }),
+      adjudicarProposta: procedimentoDemonstracao("construtora.orcar")
+        .input(z.object({ propostaId: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return AnalisadorPropostasIa.adjudicarProposta(ctx.tenantId, e.id, input.propostaId, (tipo, tId, dados) =>
+            ctx.eventos.publicar(tipo, tId, dados),
+          );
+        }),
       gerarMinutaContrato: procedimentoDemonstracao("construtora.orcar")
         .input(entradaGerarMinuta)
         .mutation(({ ctx, input }) =>
