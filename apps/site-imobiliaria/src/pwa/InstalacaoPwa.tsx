@@ -195,8 +195,8 @@ export default function InstalacaoPwa({
       {aviso && <p role="status">{aviso}</p>}
       {campoDisponivel && <a href="/campo-offline.html">Área de campo sem internet</a>}
       <p className="pwa-limite">
-        Sem internet, o trabalho se limita aos rascunhos de campo preparados e protegidos por senha. Consultas,
-        documentos e gravações dos demais módulos exigem conexão.
+        Na área de campo, prepare a leitura local e edite rascunhos protegidos por senha. Conecte-se para revisar no
+        CRM, enviar os originais e conferir documentos.
       </p>
     </Estrutura>
   );

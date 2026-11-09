@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { DossieEntradaPortal, PropostaEntradaPortal } from "@plataforma/mod-credito";
+import type { DossieEntradaPortal, PropostaEntradaPortal, SituacaoBanco } from "@plataforma/mod-credito";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
 import {
   consultarMercadoCredito,
@@ -103,6 +103,7 @@ export async function registrarPortal(
     documentosCredito?: Pick<ConfigDocumentosCreditoCliente, "servico" | "habilitado" | "pessoaNaEmpresa">;
     relacionamentoCredito?: (tenant: string, andamento: AndamentoCredito) => Promise<void>;
     validarImovelContrato?: (tenant: string, empresa: string, imovelId: string) => Promise<boolean>;
+    situacaoBancosCredito?: () => Pick<SituacaoBanco, "codigo" | "nome" | "conectado">[];
     creditoIntegrado?: {
       ativo: () => boolean;
       receber: (tenant: string, empresa: string, dados: PropostaEntradaPortal) => Promise<DossieEntradaPortal>;
@@ -347,6 +348,19 @@ export async function registrarPortal(
       if (!s?.permissoes.includes("portal.financeiro")) throw new ErroPortal("Permissão financeira necessária.", 403);
       return e;
     };
+    rotas.get("/api/gestao-portal/credito/conexoes", async (req) => {
+      await escopoCredito(req);
+      if (!config.situacaoBancosCredito) throw new ErroPortal("Diagnóstico de conexões indisponível.", 503);
+      const moduloCreditoAtivo = !!config.creditoIntegrado?.ativo();
+      return {
+        moduloCreditoAtivo,
+        bancos: config.situacaoBancosCredito().map(({ codigo, nome, conectado }) => ({
+          codigo,
+          nome,
+          conectado: moduloCreditoAtivo && conectado,
+        })),
+      };
+    });
     async function fontesCredito(e: EscopoPortal): Promise<PropostaEntradaPortal[]> {
       const [resumo, mesa] = await Promise.all([portal.resumo(e), mesaCredito.listar(e)]);
       const convertidas = new Set(mesa.map((d) => d.propostaOrigemId).filter(Boolean));

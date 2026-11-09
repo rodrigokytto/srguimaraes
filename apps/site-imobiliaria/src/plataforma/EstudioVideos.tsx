@@ -12,6 +12,7 @@ import {
   Play,
   Plus,
   Save,
+  Share2,
   Sparkles,
   Trash2,
   Upload,
@@ -53,6 +54,8 @@ export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
     selecionado = params.get("projeto");
+  const contatoRedes = formatarContato(marca.contatos.whatsappVendas || marca.contatos.telefoneFixo || "");
+  const linhaContatoRedes = contatoRedes ? `\n📲 Contato: ${contatoRedes}` : "";
   const [p, setP] = useState<Projeto | null>(null),
     [lista, setLista] = useState<ResumoEstudio[]>([]),
     [caps, setCaps] = useState<CapacidadesEstudio | null>(null);
@@ -61,6 +64,7 @@ export default function EstudioVideos() {
     [aviso, setAviso] = useState(""),
     [ocupado, setOcupado] = useState(""),
     [sujo, setSujo] = useState(false);
+  const [generoVoz, setGeneroVoz] = useState<"masculino" | "feminino">("masculino");
   const [cenaIdx, setCenaIdx] = useState(0),
     [tocando, setTocando] = useState(false),
     [comentario, setComentario] = useState(""),
@@ -461,6 +465,35 @@ export default function EstudioVideos() {
       if (previaPendente.current === controller) previaPendente.current = null;
     }
   }
+  async function gerarVozIA(genero: "masculino" | "feminino") {
+    if (!p?.narracao.trim()) throw Error("Digite ou confirme o texto da narração antes de gerar a voz.");
+    await agir(`Sintetizando locução com voz ${genero === "feminino" ? "feminina" : "masculina"}…`, async () => {
+      let atualizado: Projeto;
+      try {
+        atualizado = await estudio<Projeto>(`/projetos/${p.id}/locucao`, "POST", {
+          texto: p.narracao,
+          genero,
+        });
+      } catch (_e) {
+        const { sintetizarLocucaoNavegador } = await import("../lib/estudio-voz");
+        const blob = await sintetizarLocucaoNavegador(p.narracao, genero);
+        const nomeArquivo = `Locução ${genero === "feminino" ? "Feminina (Francisca)" : "Masculina (Antônio)"}.wav`;
+        const arquivoAudio = new File([blob], nomeArquivo, { type: "audio/wav" });
+        atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, {
+          arquivo: arquivoAudio,
+        });
+        const novoAtivo = atualizado.ativos.find((a) => a.nome === nomeArquivo);
+        if (novoAtivo) {
+          atualizado = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", {
+            ...atualizado,
+            vozId: novoAtivo.id,
+          });
+        }
+      }
+      setP(atualizado);
+      setAviso(`Locução ${genero === "feminino" ? "feminina" : "masculina"} gerada e vinculada ao projeto!`);
+    });
+  }
   async function descartar() {
     if (!p || !window.confirm("Descartar as edições e o comentário não salvos e reabrir a versão da equipe?")) return;
     await agir("Reabrindo a versão salva…", async () => {
@@ -730,13 +763,14 @@ export default function EstudioVideos() {
                     </button>
                   )}
                   <label>
-                    Modelo de edição
+                    Modelo de edição & Canal
                     <select
                       value={p.edicao?.padrao ?? "livre"}
                       onChange={(e) => editar(aplicarPadrao(p, e.target.value as PadraoFilme))}
                     >
-                      <option value="whatsapp">WhatsApp · 23 segundos</option>
-                      <option value="reels">Reels · 47 segundos</option>
+                      <option value="whatsapp">📱 WhatsApp · 23s (Otimizado ~6 MB para envio instantâneo)</option>
+                      <option value="reels">📸 Instagram Reels · 47s (Full HD 1080x1920)</option>
+                      <option value="tiktok">🎵 TikTok · 30s (Vertical 9:16 com Legendas)</option>
                       <option value="livre">Personalizado · 20 a 120 segundos</option>
                     </select>
                   </label>
@@ -1192,8 +1226,64 @@ export default function EstudioVideos() {
               </section>
               <section className="ev-card">
                 <h2 id="ev-audio">Áudio e assinatura</h2>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "0.4rem",
+                    flexWrap: "wrap",
+                    gap: "0.4rem",
+                  }}
+                >
+                  <span style={{ fontWeight: 600 }}>Texto da narração</span>
+                  <div style={{ display: "flex", gap: "0.3rem", alignItems: "center", flexWrap: "wrap" }}>
+                    <small style={{ color: "var(--p-muted)" }}>Roteiros rápidos:</small>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
+                      onClick={() =>
+                        editar({
+                          titulo: "Do Terreno à Chave",
+                          chamada: "Fale com nosso corretor: (65) 99902-5800",
+                          narracao:
+                            "Imagine a sua casa pronta aqui em Tangará da Serra. O lote dos seus sonhos com projeto exclusivo Casa Nova. Fachada contemporânea, acabamento de alto padrão e conforto para toda a família.",
+                        })
+                      }
+                    >
+                      🏡 Do Terreno à Chave
+                    </button>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
+                      onClick={() =>
+                        editar({
+                          titulo: "Sobrado Alto Padrão",
+                          chamada: "Agende sua visita: (65) 99902-5800",
+                          narracao:
+                            "O endereço definitivo do seu conforto em Tangará da Serra. Sobrado com arquitetura imponente, living integrado, suíte master e área gourmet completa. Agende sua visita com a Casa Nova.",
+                        })
+                      }
+                    >
+                      ✨ Sobrado Moderno
+                    </button>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
+                      onClick={() =>
+                        editar({
+                          titulo: "Lote & Investimento",
+                          chamada: "CRECI J 6949 · WhatsApp (65) 99902-5800",
+                          narracao:
+                            "Localização privilegiada e valorização garantida. Terreno pronto para construir com infraestrutura completa e condições especiais de financiamento em Tangará da Serra.",
+                        })
+                      }
+                    >
+                      📈 Lote & Investimento
+                    </button>
+                  </div>
+                </div>
                 <label>
-                  Texto da narração
                   <textarea
                     maxLength={5000}
                     rows={4}
@@ -1201,10 +1291,35 @@ export default function EstudioVideos() {
                     onChange={(e) => editar({ narracao: e.target.value })}
                   />
                 </label>
-                <p className="ev-muted">
-                  Prepare a locução com este texto e importe o áudio gravado ou gerado pelo seu serviço de voz. O texto
-                  sozinho não produz fala.
-                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.75rem",
+                    alignItems: "flex-end",
+                    flexWrap: "wrap",
+                    margin: "0.5rem 0 0.8rem 0",
+                  }}
+                >
+                  <label style={{ flex: 1, minWidth: "240px", margin: 0 }}>
+                    Voz para narração (IA Neural pt-BR)
+                    <select
+                      value={generoVoz}
+                      onChange={(e) => setGeneroVoz(e.target.value as "masculino" | "feminino")}
+                    >
+                      <option value="masculino">Voz Masculina · Antônio (Confiável, quente e firme)</option>
+                      <option value="feminino">Voz Feminina · Francisca (Elegante, acolhedora e sofisticada)</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="ev-primary"
+                    disabled={!p.narracao.trim() || !!ocupado}
+                    onClick={() => agir("Sintetizando locução…", () => gerarVozIA(generoVoz))}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.55rem 1rem" }}
+                  >
+                    <Sparkles size={16} /> Gerar voz {generoVoz === "feminino" ? "Feminina" : "Masculina"}
+                  </button>
+                </div>
                 <div className="ev-fields">
                   <label>
                     Narração importada
@@ -1266,6 +1381,28 @@ export default function EstudioVideos() {
                   />
                   Mostrar legendas sobre as imagens
                 </label>
+                {p.edicao?.legendas !== false && (
+                  <label style={{ marginTop: "0.3rem" }}>
+                    Estilo de Legenda (Remotion / Viral)
+                    <select
+                      value={p.edicao?.estiloLegenda ?? "karaoke"}
+                      onChange={(e) =>
+                        editar({
+                          edicao: {
+                            ...p.edicao,
+                            legendas: p.edicao?.legendas ?? true,
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: p.edicao?.legendas ?? true,
+                            estiloLegenda: e.target.value as "karaoke" | "cinema" | "padrao",
+                          },
+                        })
+                      }
+                    >
+                      <option value="karaoke">✨ Karaoke Dinâmico (Destaque palavra a palavra · TikTok/Reels)</option>
+                      <option value="cinema">🎬 Cinema Clássico (Degradê inferior suave)</option>
+                    </select>
+                  </label>
+                )}
                 <label>
                   Chamada de encerramento
                   <input maxLength={140} value={p.chamada} onChange={(e) => editar({ chamada: e.target.value })} />
@@ -1520,6 +1657,52 @@ export default function EstudioVideos() {
                     >
                       <Download size={16} /> Baixar MP4
                     </button>
+                    <div
+                      style={{
+                        borderTop: "1px solid var(--p-borda, #e2e8f0)",
+                        paddingTop: "0.75rem",
+                        marginTop: "0.5rem",
+                        width: "100%",
+                      }}
+                    >
+                      <small style={{ fontWeight: 600, display: "block", marginBottom: "0.5rem" }}>
+                        Envio e Redes Sociais:
+                      </small>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const texto = `🏡 *${p.titulo}*\n${p.chamada || "Confira este projeto exclusivo da Casa Nova Imóveis em Tangará da Serra."}\n${linhaContatoRedes}\n🌐 casanova.kytto.com.br`;
+                            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, "_blank");
+                          }}
+                          title="Enviar pelo WhatsApp para clientes e grupos"
+                        >
+                          <Share2 size={15} /> Compartilhar no WhatsApp
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const legenda = `✨ ${p.titulo}\n${p.chamada || "Seu sonho tem endereço."}\n\n📍 Tangará da Serra - MT${linhaContatoRedes}\nCRECI J 6949\n\n#CasaNovaImoveis #ImoveisTangara #TangaraDaSerra #ReelsImobiliario #CasaDosSonhos`;
+                            navigator.clipboard?.writeText(legenda);
+                            setAviso("Legenda e hashtags do Instagram copiadas para a área de transferência!");
+                          }}
+                          title="Copiar legenda e hashtags para Instagram Reels"
+                        >
+                          📸 Copiar Legenda Instagram Reels
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const tags = `${p.titulo} 🏡 #tangarádaserra #matogrosso #construção #casadossonhos #tourvirtual #imobiliaria`;
+                            navigator.clipboard?.writeText(tags);
+                            setAviso("Roteiro e tags do TikTok copiados para a área de transferência!");
+                          }}
+                          title="Copiar tags para o TikTok"
+                        >
+                          🎵 Copiar Tags TikTok
+                        </button>
+                      </div>
+                    </div>
                   </>
                 )}
                 <button
@@ -1596,6 +1779,132 @@ export default function EstudioVideos() {
                   ))}
                 </section>
               )}
+              <section className="ev-card" style={{ borderLeft: "4px solid #38bdf8" }}>
+                <h2 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Sparkles size={18} style={{ color: "#38bdf8" }} /> Motores Open Source & Repositórios Git
+                </h2>
+                <p className="ev-muted" style={{ fontSize: "0.85rem" }}>
+                  Tecnologias públicas integradas no fluxo cinematográfico da Casa Nova:
+                </p>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.5rem" }}>
+                  <div
+                    style={{
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      background: "var(--p-fundo-cartao, #f8fafc)",
+                      border: "1px solid var(--p-borda, #e2e8f0)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "0.85rem" }}>Depth-Anything-V2</strong>
+                      <a
+                        href="https://github.com/DepthAnything/Depth-Anything-V2"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
+                      >
+                        GitHub ↗
+                      </a>
+                    </div>
+                    <small style={{ color: "var(--p-muted)", display: "block" }}>
+                      Parallax 3D e mapa de profundidade monocular para voos de câmera sobre fotos de lotes e fachadas.
+                    </small>
+                  </div>
+                  <div
+                    style={{
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      background: "var(--p-fundo-cartao, #f8fafc)",
+                      border: "1px solid var(--p-borda, #e2e8f0)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "0.85rem" }}>Remotion Captions Kit</strong>
+                      <a
+                        href="https://github.com/Fats403/remotion-captions-kit"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
+                      >
+                        GitHub ↗
+                      </a>
+                    </div>
+                    <small style={{ color: "var(--p-muted)", display: "block" }}>
+                      Legendas cinéticas com destaque dinâmico palavra por palavra (efeito karaoke viral para TikTok e
+                      Reels).
+                    </small>
+                  </div>
+                  <div
+                    style={{
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      background: "var(--p-fundo-cartao, #f8fafc)",
+                      border: "1px solid var(--p-borda, #e2e8f0)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "0.85rem" }}>Kokoro-82M ONNX & Edge-TTS</strong>
+                      <a
+                        href="https://github.com/thewh1teagle/kokoro-onnx"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
+                      >
+                        GitHub ↗
+                      </a>
+                    </div>
+                    <small style={{ color: "var(--p-muted)", display: "block" }}>
+                      Síntese neural ultrarrápida de vozes masculina e feminina pt-BR sem custo de nuvem.
+                    </small>
+                  </div>
+                  <div
+                    style={{
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      background: "var(--p-fundo-cartao, #f8fafc)",
+                      border: "1px solid var(--p-borda, #e2e8f0)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "0.85rem" }}>OpenSKP & WebGL</strong>
+                      <a
+                        href="https://github.com/topics/sketchup"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
+                      >
+                        GitHub ↗
+                      </a>
+                    </div>
+                    <small style={{ color: "var(--p-muted)", display: "block" }}>
+                      Leitura e extração direta de câmeras e perspectivas de arquivos SketchUp (.skp).
+                    </small>
+                  </div>
+                  <div
+                    style={{
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      background: "var(--p-fundo-cartao, #f8fafc)",
+                      border: "1px solid var(--p-borda, #e2e8f0)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "0.85rem" }}>ComfyUI ArchAI Workflows</strong>
+                      <a
+                        href="https://github.com/amir84ferdos/ComfyUI-ArchAi3d-Qwen"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
+                      >
+                        GitHub ↗
+                      </a>
+                    </div>
+                    <small style={{ color: "var(--p-muted)", display: "block" }}>
+                      Workflows abertos para transição dia/noite e virtual staging de projetos imobiliários.
+                    </small>
+                  </div>
+                </div>
+              </section>
             </aside>
           </div>
         </fieldset>

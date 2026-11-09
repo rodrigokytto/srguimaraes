@@ -15,6 +15,9 @@ from threading import BoundedSemaphore
 
 LIMITE = 8 * 1024 * 1024
 BLOCO = 64 * 1024
+# O ingresso HTTP/1 do Cloud Run aceita até 32 MiB. O scanner só analisa até LIMITE.
+TETO_HTTP = 32 * 1024 * 1024
+PRAZO_CORPO = 4
 MOTOR = "clamav"
 SOCKET = "/tmp/casanova-clamd.sock"
 CONFIG = "/opt/casanova-antivirus"
@@ -128,17 +131,21 @@ class Requisicao(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.responder(503, {"ok": False, "motor": MOTOR})
 
-    def ler_bytes(self, tamanho):
-        prazo = time.monotonic() + 4
+    def ler_bytes(self, tamanho, *, descartar=False):
+        prazo = time.monotonic() + PRAZO_CORPO
         conteudo = bytearray()
-        while len(conteudo) < tamanho:
-            self.connection.settimeout(restante(prazo))
-            bloco = self.rfile.read1(min(BLOCO, tamanho - len(conteudo)))
-            if not bloco:
-                raise ValueError("Corpo incompleto")
-            conteudo.extend(bloco)
-        self.connection.settimeout(5)
-        return conteudo
+        try:
+            while tamanho:
+                self.connection.settimeout(restante(prazo))
+                bloco = self.rfile.read1(min(BLOCO, tamanho))
+                if not bloco:
+                    raise ValueError("Corpo incompleto")
+                tamanho -= len(bloco)
+                if not descartar:
+                    conteudo.extend(bloco)
+            return conteudo
+        finally:
+            self.connection.settimeout(5)
 
     def do_POST(self):
         if self.path != "/verificar":
@@ -150,6 +157,12 @@ class Requisicao(BaseHTTPRequestHandler):
             return self.responder(400, {"ok": False})
         tamanho = int(tamanhos[0])
         if not 0 < tamanho <= LIMITE:
+            if LIMITE < tamanho <= TETO_HTTP:
+                # Fechar com dados pendentes na conexão pode ocultar o 413 do cliente.
+                try:
+                    self.ler_bytes(tamanho, descartar=True)
+                except (OSError, ValueError):
+                    pass
             return self.responder(413, {"ok": False})
         if not self.server.vagas.acquire(blocking=False):
             return self.responder(429, {"ok": False})

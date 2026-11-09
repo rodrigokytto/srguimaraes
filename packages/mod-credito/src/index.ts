@@ -15,7 +15,7 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, TIPOS_CONSULTA } from "./bancos.ts";
+import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, type SituacaoBanco, TIPOS_CONSULTA } from "./bancos.ts";
 import { calcularIndicadores, OPERACOES, ROTULO_OPERACAO } from "./calculos.ts";
 import { carregarExemploCredito } from "./exemplo.ts";
 import { regrasSchema } from "./regras.ts";
@@ -106,6 +106,13 @@ export function criarModuloCredito(config: ConfigCredito) {
   const servico = new ServicoCredito(config.repositorio, agora);
   const entradaPortal = new EntradaCreditoPortal(config.repositorio);
   const bancos = config.bancos ?? bancosPadrao();
+  const situacaoBancos = (): SituacaoBanco[] =>
+    bancos.map((b) => ({
+      codigo: b.codigo,
+      nome: b.nome,
+      ...b.situacao(),
+      credencialReferenciada: !!b.credencialRef,
+    }));
   const fontes = config.fontes ?? [];
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const carregados = new Map<string, Promise<void>>();
@@ -218,13 +225,7 @@ export function criarModuloCredito(config: ConfigCredito) {
         operacoes: OPERACOES.map((o) => ({ operacao: o, rotulo: ROTULO_OPERACAO[o] })),
         iaParecer: !!config.redigirParecer,
         documentosDisponiveis: ctx.servicos.existe(NOME_SERVICO_DOCUMENTOS),
-        bancos: bancos.map((b) => ({
-          codigo: b.codigo,
-          nome: b.nome,
-          ...b.situacao(),
-          // Só se há referência; o nome do segredo não vai à tela.
-          credencialReferenciada: !!b.credencialRef,
-        })),
+        bancos: situacaoBancos(),
         fontes: TIPOS_CONSULTA.map((t) => ({ tipo: t, nome: fontes.find((f) => f.tipo === t)?.nome ?? null })),
         permissoes: {
           analisar: tem(ctx, "credito.analisar"),
@@ -437,6 +438,7 @@ export function criarModuloCredito(config: ConfigCredito) {
 
   return {
     entradaPortal,
+    situacaoBancos,
     servico,
     router: creditoRouter,
     modulo: definirModulo({

@@ -1,7 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { extrairCadastroDocumento, extrairPreviaFicha } from "./importar-ficha";
+import { extrairCadastroDocumento, extrairPreviaFicha, sugestoesFicha } from "./importar-ficha";
 
 describe("prévia de ficha documental", () => {
+  it("lê os rótulos na mesma linha do checklist sem trocar proprietário e cônjuge", () => {
+    const { campos } = extrairPreviaFicha(`CHECKLIST IMÓVEL PARA LOCAÇÃO
+FOTO _____ CHAVE PORTARIA DATA 03 / 05 / 2026 CODIGO SITE: TESTE-10
+TIPO: Casa   VALOR: R$ 2.000,00
+Nome: Pessoa Fictícia
+☐CPF: 111.444.777-35 e ☐RG: TESTE-1 ☐Estado Civil: Casado
+Qualificação (profissão): Professora   Contato: (65) 99999-0000
+Nome Cônjuge: Pessoa Cônjuge
+☐CPF: _____ e RG: TESTE-2
+Qualificação (profissão): Analista   Contato: (65) 99999-0001
+☐Comprovante de residência, endereço: Rua Fictícia
+☐ENERGISA Nº UC: 123456
+☐SAMAE Nº UC: 987654
+AUTORIZAÇÃO PARA ALUGUEL DE IMÓVEL
+Nome: Outra Pessoa
+Pix: NÃO IMPORTAR`);
+    expect(campos.captacao).toMatchObject({
+      proprietarioNome: "Pessoa Fictícia",
+      cpf: "111.444.777-35",
+      rg: "TESTE-1",
+      estadoCivil: "Casado",
+      profissao: "Professora",
+      proprietarioTelefone: "(65) 99999-0000",
+      conjugeNome: "Pessoa Cônjuge",
+      conjugeRg: "TESTE-2",
+      conjugeProfissao: "Analista",
+      conjugeTelefone: "(65) 99999-0001",
+      conjugeResidencia: "Rua Fictícia",
+      energiaUc: "123456",
+      samaeUc: "987654",
+      codigoImovel: "TESTE-10",
+      valorPretendido: 2000,
+      dataCaptacao: "2026-05-03",
+      chaves: "PORTARIA",
+    });
+    expect(campos.captacao?.conjugeCpf).toBeUndefined();
+    expect(campos.captacao?.financeiro).toBeUndefined();
+  });
+
+  it("separa conflitos para preservar valores digitados, inclusive zero", () => {
+    const previa = extrairPreviaFicha("Descrição: Casa lida\nCondomínio: 100\nTerreno m²: 300");
+    expect(sugestoesFicha(previa, { captacao: { condominio: 0, descricaoImovel: "Já digitada" } })).toMatchObject([
+      { campo: "captacao.descricaoImovel", preenchido: true },
+      { campo: "captacao.condominio", preenchido: true },
+      { campo: "captacao.areaTerreno", preenchido: false },
+    ]);
+  });
+
   it("devolve erro compreensível para JSON incompleto e recusa número decimal ambíguo", () => {
     expect(() => extrairPreviaFicha('{"captacao":')).toThrow("JSON inválido");
     expect(extrairPreviaFicha("Área do terreno: 120.50").campos.captacao).toBeUndefined();

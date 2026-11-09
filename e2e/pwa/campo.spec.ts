@@ -136,3 +136,123 @@ async function quantidadeRascunhos(page: Page) {
       }),
   );
 }
+
+test("digitaliza fotografia e PDF sem rede, preserva digitação e recupera sugestões no CRM", async ({
+  page,
+  context,
+}, info) => {
+  await page.goto("/plataforma/captacao");
+  await expect(page.getByText("Área offline preparada neste navegador.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
+  await page.getByLabel("Nome do cliente", { exact: true }).fill(`Cliente Digitalização ${info.project.name}`);
+  await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360", exact: true }).click();
+  await page.getByRole("button", { name: "Nova demanda ou captação", exact: true }).click();
+  const endereco = page.url();
+  const editor = page.locator(".c360-ficha-editor");
+  await editor.getByRole("combobox", { name: "Objetivo", exact: true }).selectOption("locar");
+  await editor.getByLabel("Referência do imóvel (código)", { exact: true }).fill("CODIGO-DIGITADO");
+  const protegido = editor.locator("details").filter({
+    has: page.getByText("Rascunho protegido para trabalhar sem internet", { exact: true }),
+  });
+  await protegido.locator("summary").click();
+  await protegido.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
+  await protegido.getByRole("button", { name: "Guardar rascunho no aparelho", exact: true }).click();
+  await expect(protegido.getByRole("status")).toContainText("Rascunho protegido salvo");
+  await page.goto("/campo-offline.html");
+  const leitor = page.getByRole("region", { name: "Digitalização sem internet" });
+  await leitor.getByRole("button", { name: "Preparar leitura para usar sem internet" }).click();
+  await expect(leitor.getByText("Recursos de leitura disponíveis neste aparelho.")).toBeVisible({ timeout: 45000 });
+  const imagem = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 640;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "black";
+    ctx.font = "45px Arial";
+    [
+      "CHECKLIST IMOVEL PARA LOCACAO",
+      "Codigo site: SUBSTITUIR",
+      "Area do terreno: 320",
+      "Nome: Proprietario Ficticio",
+    ].forEach((linha, i) => {
+      ctx.fillText(linha, 60, 120 + 115 * i);
+    });
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByLabel("Senha do rascunho", { exact: true }).fill(senha);
+  await page.getByRole("button", { name: /^Abrir rascunho 1/ }).click();
+  await expect(leitor.getByText("Recursos de leitura disponíveis neste aparelho.")).toBeVisible();
+  await leitor.getByLabel("Fotografar para ler no aparelho").setInputFiles({
+    name: "foto-ficticia.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(imagem, "base64"),
+  });
+  const previa = leitor.getByRole("region", { name: "Prévia da importação" });
+  await expect(previa.getByText(/CODIGO-DIGITADO/)).toBeVisible({ timeout: 45000 });
+  await expect(previa.getByRole("checkbox", { name: /SUBSTITUIR/i })).not.toBeChecked();
+  await leitor.screenshot({ path: info.outputPath("conferencia-ocr-offline.png") });
+  await previa.getByRole("button", { name: "Aplicar campos revisados ao formulário" }).click();
+  await expect(page.getByLabel("Código do imóvel", { exact: true })).toHaveValue("CODIGO-DIGITADO");
+  await expect(page.getByLabel("Área do terreno (m²)", { exact: true })).toHaveValue("320");
+  const texto = "BT /F1 18 Tf 20 120 Td (Proposta: Visita na sexta-feira) Tj ET";
+  const objetos = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Length ${texto.length} >>\nstream\n${texto}\nendstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objetos.map((objeto, i) => {
+    const offset = pdf.length;
+    pdf += `${i + 1} 0 obj\n${objeto}\nendobj\n`;
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 6\n0000000000 65535 f \n${offsets.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  await leitor.getByLabel("Importar para leitura local").setInputFiles({
+    name: "ficha-ficticia.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(pdf),
+  });
+  await expect(previa.getByText(/Visita na sexta-feira/)).toBeVisible({ timeout: 30000 });
+  await previa.getByRole("button", { name: "Aplicar campos revisados ao formulário" }).click();
+  const largura = await page.evaluate(() => ({
+    tela: innerWidth,
+    conteudo: document.documentElement.scrollWidth,
+    fora: Array.from(document.querySelectorAll("main *"))
+      .filter((el) => el.getBoundingClientRect().right > innerWidth + 2)
+      .map((el) => ({ tag: el.tagName, tipo: el.getAttribute("type"), largura: el.getBoundingClientRect().width })),
+  }));
+  expect(largura.conteudo, JSON.stringify(largura)).toBeLessThanOrEqual(largura.tela + 2);
+  await page.getByRole("button", { name: "Guardar alterações protegidas", exact: true }).click();
+  await expect(page.getByText(/Alterações protegidas guardadas/)).toBeVisible();
+  await page.getByLabel("Senha do rascunho", { exact: true }).fill(senha);
+  await page.getByRole("button", { name: "Novo interessado sem internet", exact: true }).click();
+  await leitor.getByLabel("Importar para leitura local").setInputFiles({
+    name: "cadastro-ficticio.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Nome: Interessado Fictício Offline\nE-mail: offline@example.invalid"),
+  });
+  await expect(previa.getByText(/Interessado Fictício Offline/)).toBeVisible();
+  await previa.getByRole("button", { name: "Aplicar campos revisados ao formulário" }).click();
+  await expect(page.getByRole("textbox", { name: "Nome do cliente", exact: true })).toHaveValue(
+    "Interessado Fictício Offline",
+  );
+  await page.getByRole("button", { name: "Guardar alterações protegidas", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Abrir rascunho 2/ })).toBeVisible();
+  await context.setOffline(false);
+  await page.goto(endereco);
+  await page.getByRole("button", { name: "Nova demanda ou captação", exact: true }).click();
+  await protegido.locator("summary").click();
+  await protegido.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
+  await protegido.getByRole("button", { name: "Recuperar rascunho para revisar", exact: true }).click();
+  await expect(editor.getByLabel("Referência do imóvel (código)", { exact: true })).toHaveValue("CODIGO-DIGITADO");
+  await expect(editor.getByRole("textbox", { name: "Proposta e condições", exact: true })).toHaveValue(
+    "Visita na sexta-feira",
+  );
+});

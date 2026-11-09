@@ -8,6 +8,40 @@ const normalizar = (s: string) =>
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ");
+/** Reconhece a disposição dos dois checklists da equipe antes de ler os rótulos. */
+export function separarChecklistCaptacao(texto: string) {
+  if (!/CHECKLIST IMOVEL PARA (?:LOCACAO|VENDA)/i.test(normalizar(texto))) return texto;
+  const linhas: string[] = [];
+  let conjuge = false;
+  for (const original of texto.split(/\r?\n|\f/)) {
+    const linha = original
+      .replace(/[☐☑]/g, "")
+      .replace(/^\s*Condom[íi]nio\s+Valor/i, "Valor do condomínio")
+      .trim();
+    if (/^autorizacao para (?:venda|aluguel|locacao) de imovel/.test(normalizar(linha))) break;
+    if (/^nome (?:do )?conjuge\s*:/i.test(normalizar(linha))) conjuge = true;
+    if (/^(?:energisa|samae|condominio|4\s*-|2\s*-)/i.test(normalizar(linha))) conjuge = false;
+    const cabecalho = linha.match(/^FOTO\s+.*?\s+CHAVE\s+(.+?)\s+DATA\s+(.+?)\s+C[ÓO]DIGO SITE\s*:\s*(.*)$/i);
+    if (cabecalho) {
+      linhas.push(`Chave: ${cabecalho[1]}`, `Data da captação: ${cabecalho[2]}`, `Código site: ${cabecalho[3]}`);
+      continue;
+    }
+    const partes = linha.split(/\s+(?:e\s+)?(?=(?:CPF|RG|Estado Civil|Contato|Valor)\s*:)/i);
+    for (const parte of partes) {
+      const item = parte
+        .replace(/^Qualifica[çc][ãa]o\s*\(profiss[ãa]o\)/i, "Profissão")
+        .replace(
+          /^Comprovante de resid[êe]ncia, endere[çc]o/i,
+          conjuge ? "Residência do cônjuge" : "Endereço do proprietário",
+        )
+        .replace(/^(Energisa|Samae)\s+N[º°o]?\s*UC/i, "UC $1")
+        .replace(/^Bairro\s*:/i, "Bairro do proprietário:")
+        .replace(/^Refer[êe]ncia\s*:/i, "Referência do proprietário:");
+      linhas.push(conjuge ? item.replace(/^(CPF|RG|Profissão|Contato)\s*:/i, "$1 do cônjuge:") : item);
+    }
+  }
+  return linhas.join("\n");
+}
 // Somente dados declarados. Nunca importa banco, situação documental, aceite ou revisão.
 const textos = {
   codigoImovel: [200, "código site", "código do imóvel"],
@@ -56,6 +90,13 @@ export function extrairCaptacaoComplementar(texto: string, captacaoJson?: Record
       });
   const modelo = /CHECKLIST IMOVEL PARA (?:LOCACAO|VENDA)/i.test(normalizar(texto));
   for (const [rotulo, bruto] of entradas) {
+    if (rotulo === (json ? "dataCaptacao" : "data da captacao") && typeof bruto === "string") {
+      const br = bruto.replace(/\s/g, "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      const iso = br ? `${br[3]}-${br[2]}-${br[1]}` : bruto;
+      const data = new Date(iso);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && Number.isFinite(data.valueOf()) && data.toISOString().slice(0, 10) === iso)
+        registrar("dataCaptacao", iso, `${rotulo}: ${bruto}`);
+    }
     for (const [campo, [limite, ...aliases]] of Object.entries(textos)) {
       if (!(json ? campo === rotulo : aliases.some((a) => normalizar(String(a)) === rotulo))) continue;
       if (typeof bruto !== "string") continue;

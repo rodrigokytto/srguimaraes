@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/coleta-documento";
@@ -8,6 +8,7 @@ import { campoDaPendencia } from "../lib/pendencias-captacao";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
+import RevisaoImportacao from "../pwa/RevisaoImportacao";
 import AnexosFichaCliente, { arquivoEmBase64 } from "./AnexosFichaCliente";
 import AssistenteCliente360 from "./AssistenteCliente360";
 import AtendimentoCrmCliente from "./AtendimentoCrmCliente";
@@ -689,27 +690,32 @@ function EditorFicha({
   }
   const [progresso, setProgresso] = useState("");
   const leituraAtual = useRef<AbortController | null>(null);
+  useEffect(() => () => leituraAtual.current?.abort(), []);
   const paginas = useRef(new Map<File, { texto: string; documento: DocumentoParaFicha }>());
   async function importar(arquivo: File, coleta: DadosColeta, leitura?: File, adicionar = false) {
-    if (ocupado) return;
-    leituraAtual.current = new AbortController();
+    if (ocupado || leituraAtual.current) return;
+    const controle = new AbortController();
+    leituraAtual.current = controle;
     setOcupado(true);
     setErro("");
-    setPrevia(null);
+    setProgresso("Preparando documento…");
     try {
+      const trecho = await lerArquivoFicha(leitura ?? arquivo, setProgresso, controle.signal);
+      if (controle.signal.aborted) return;
+      const novasPaginas = new Map(adicionar || leitura ? paginas.current : []);
+      novasPaginas.set(arquivo, { texto: trecho, documento: { arquivo, coleta } });
+      const texto = Array.from(novasPaginas.values(), (p) => p.texto).join("\n\n");
+      const novaPrevia = extrairPreviaFicha(texto);
+      paginas.current = novasPaginas;
       setColetaOriginal(coleta);
-      const trecho = await lerArquivoFicha(leitura ?? arquivo, setProgresso, leituraAtual.current.signal);
-      if (!adicionar && !leitura) paginas.current.clear();
-      paginas.current.set(arquivo, { texto: trecho, documento: { arquivo, coleta } });
-      const texto = Array.from(paginas.current.values(), (p) => p.texto).join("\n\n");
       setTextoReconhecido(texto);
       setOriginal(
         ["application/pdf", "image/jpeg", "image/png"].includes(arquivo.type) && arquivo.size <= 8 * 1024 * 1024
           ? arquivo
           : null,
       );
-      setPrevia(extrairPreviaFicha(texto));
-      setNomeArquivo(arquivo.name);
+      setPrevia(novaPrevia);
+      setNomeArquivo(arquivo.name.slice(0, 160));
       setOrigem(
         arquivo.type.startsWith("image/")
           ? "imagem"
@@ -721,15 +727,16 @@ function EditorFicha({
       );
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível ler a ficha.");
-      if (leituraAtual.current?.signal.aborted) throw e;
+      setProgresso("");
+      if (controle.signal.aborted) throw e;
     } finally {
       leituraAtual.current = null;
       setOcupado(false);
     }
   }
-  const aplicar = () => {
-    if (!previa) return;
-    const c: CamposImportados = previa.campos;
+  const [objetivoEditado, setObjetivoEditado] = useState(false);
+  const aplicar = (c: CamposImportados) => {
+    if (c.objetivo) setObjetivoEditado(true);
     setD((atual) => ({
       ...atual,
       ...c,
@@ -753,6 +760,7 @@ function EditorFicha({
         aoRecuperar={(r) => {
           const { _chave, ...campos } = r as Partial<Dados> & { _chave?: string };
           const recuperado = campos as Partial<Dados>;
+          if (recuperado.objetivo) setObjetivoEditado(true);
           if (!ficha && typeof _chave === "string" && /^[a-f0-9-]{36}$/i.test(_chave)) setChave(_chave);
           setD((atual) => ({
             ...atual,
@@ -833,36 +841,26 @@ function EditorFicha({
             salvar.
           </p>
           {previa && (
-            <section aria-label="Prévia da importação">
-              <h4>Campos encontrados</h4>
-              {previa.evidencias.length ? (
-                <>
-                  <ul>
-                    {previa.evidencias.map((v) => (
-                      <li key={v.campo}>{v.trecho}</li>
-                    ))}
-                  </ul>
-                  <button type="button" onClick={aplicar}>
-                    Aplicar campos revisados ao formulário
-                  </button>
-                </>
-              ) : (
-                <p>
-                  Nenhum campo preenchido reconhecido. Complete a ficha abaixo; modelos vazios e imagens não são
-                  transformados em dados inventados.
-                </p>
-              )}
-              <button type="button" onClick={() => setPrevia(null)}>
-                Descartar prévia
-              </button>
-            </section>
+            <RevisaoImportacao
+              previa={previa}
+              atual={d}
+              aplicar={aplicar}
+              descartar={() => setPrevia(null)}
+              sugerirObjetivo={!ficha && !objetivoEditado}
+            />
           )}
         </fieldset>
         <fieldset disabled={ocupado}>
           <legend>Necessidade e acompanhamento</legend>
           <label>
             Objetivo
-            <select value={d.objetivo} onChange={(e) => mudar("objetivo", e.target.value as Dados["objetivo"])}>
+            <select
+              value={d.objetivo}
+              onChange={(e) => {
+                setObjetivoEditado(true);
+                mudar("objetivo", e.target.value as Dados["objetivo"]);
+              }}
+            >
               {Object.entries(objetivos).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}

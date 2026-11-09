@@ -159,8 +159,8 @@ describe("rotas", () => {
     const novos = [...menu.inicio, ...menu.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes))];
     const caminhos = novos.map(caminhoCompleto);
     for (const antigo of MENU_ANTIGO) expect(caminhos, antigo).toContain(antigo);
-    // 38 telas nos módulos (37 + Estúdio de vídeos) + o Hoje no Início.
-    expect(novos.length).toBe(39);
+    // 40 telas nos módulos (38 + Comprador Inteligente + Central de Contratos) + o Hoje no Início.
+    expect(novos.length).toBe(41);
   });
 
   it("endereço direto ativa o módulo e o domínio certos", () => {
