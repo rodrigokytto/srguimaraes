@@ -56,6 +56,9 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
     await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.requisicoes()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.trocarOpcaoPedido({ id: "pedido-teste", nomeFornecedor: "Fornecedor fictício" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.fornecedoresHomologados()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       operacional.compras.comprarAutonomoRequisicao({ requisicaoId: "requisicao-teste" }),

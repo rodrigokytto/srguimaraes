@@ -103,6 +103,8 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
     expect(resultado.economiaTotalCentavos).toBeGreaterThan(0);
     expect(resultado.pedidoCriado).toBeDefined();
     expect(resultado.pedidoCriado.numero).toMatch(/^PC-\d{4}-\d{4}$/);
+    expect(resultado.pedidoCriado.opcoesCotadas.length).toBeGreaterThanOrEqual(3);
+    expect(resultado.pedidoCriado.opcoesCotadas.some((op) => op.prazoDias > 0)).toBe(true);
     expect(resultado.parecerIa).toContain("Comprador Inteligente analisou");
     expect(resultado.recomendacoes.length).toBeGreaterThanOrEqual(2);
 
@@ -185,6 +187,30 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
     const reqAtualizada = RepositorioRequisicoesCompra.obterPorId(tenantId, req.id);
     expect(reqAtualizada?.status).toBe("convertida_pedido");
     expect(reqAtualizada?.pedidoCompraNumero).toBe(resultado.pedidoCriado.numero);
+  });
+
+  it("traz opções de compras avaliadas nos pedidos e permite alternar fornecedor por prazo ou custo", async () => {
+    const lista = await RepositorioPedidosCompra.listar(tenantId);
+    const pedido = lista[0];
+    expect(pedido).toBeDefined();
+    expect(pedido?.opcoesCotadas.length).toBeGreaterThanOrEqual(3);
+
+    // Localiza opção mais rápida
+    const opcaoMaisRapida = pedido?.opcoesCotadas.find((op) => op.prazoDias === 1);
+    expect(opcaoMaisRapida).toBeDefined();
+    if (pedido && opcaoMaisRapida) {
+      const pedidoModificado = await RepositorioPedidosCompra.trocarOpcaoFornecedor(
+        tenantId,
+        pedido.id,
+        opcaoMaisRapida.nomeFornecedor,
+      );
+      expect(pedidoModificado).not.toBeNull();
+      expect(pedidoModificado?.fornecedorNome).toBe(opcaoMaisRapida.nomeFornecedor);
+      expect(pedidoModificado?.prazoEntregaDias).toBe(1);
+      expect(pedidoModificado?.opcoesCotadas.find((op) => op.eleito)?.nomeFornecedor).toBe(
+        opcaoMaisRapida.nomeFornecedor,
+      );
+    }
   });
 });
 

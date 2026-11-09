@@ -42,6 +42,26 @@ export const itemPedidoSchema = z.object({
 });
 export type ItemPedido = z.infer<typeof itemPedidoSchema>;
 
+/** Opção de fornecedor/canal avaliada durante a cotação inteligente com prazo de entrega e TCO. */
+export const opcaoCotadaSchema = z.object({
+  canal: z.enum(ORIGENS_LOJA),
+  nomeFornecedor: z.string(),
+  documentoFornecedor: z.string().default("Não informado"),
+  reputacao: z.string(),
+  scoreGlobal: z.number().int().min(0).max(100),
+  nivelRisco: z.string().default("BAIXO"),
+  precoUnitarioCentavos: z.number().int().nonnegative(),
+  freteItemCentavos: z.number().int().nonnegative().default(0),
+  prazoDias: z.number().int().nonnegative(),
+  dataEstimadaEntrega: z.string(),
+  tcoUnitarioCentavos: z.number().int().nonnegative(),
+  totalLoteCentavos: z.number().int().nonnegative(),
+  destaque: z.string(),
+  eleito: z.boolean().default(false),
+  linkAnuncio: z.string().optional(),
+});
+export type OpcaoCotada = z.infer<typeof opcaoCotadaSchema>;
+
 export const pedidoCompraSchema = z.object({
   id: z.string().default(() => randomUUID()),
   numero: z.string().trim().min(3),
@@ -54,6 +74,8 @@ export const pedidoCompraSchema = z.object({
   fornecedorTipo: z.enum(ORIGENS_LOJA),
   reputacaoFornecedor: z.string().default("Verificado"),
   itens: z.array(itemPedidoSchema).min(1),
+  /** Opções de compras concorrentes avaliadas com prazos de entrega e custos. */
+  opcoesCotadas: z.array(opcaoCotadaSchema).optional().default([]),
   valorProdutosCentavos: z.number().int().nonnegative(),
   valorFreteCentavos: z.number().int().nonnegative().default(0),
   descontoCentavos: z.number().int().nonnegative().default(0),
@@ -76,12 +98,16 @@ export const pedidoCompraSchema = z.object({
 });
 export type PedidoCompra = z.infer<typeof pedidoCompraSchema>;
 
-export const entradaCriarPedido = pedidoCompraSchema.omit({
-  id: true,
-  numero: true,
-  criadoEm: true,
-  atualizadoEm: true,
-});
+export const entradaCriarPedido = pedidoCompraSchema
+  .omit({
+    id: true,
+    numero: true,
+    criadoEm: true,
+    atualizadoEm: true,
+  })
+  .extend({
+    opcoesCotadas: z.array(opcaoCotadaSchema).optional(),
+  });
 export type EntradaCriarPedido = z.infer<typeof entradaCriarPedido>;
 
 /** Repositório de pedidos de compra em memória com persistência compartilhada por tenant. */
@@ -101,6 +127,7 @@ export class RepositorioPedidosCompra {
       ...entrada,
       id: randomUUID(),
       numero,
+      opcoesCotadas: entrada.opcoesCotadas ?? [],
       criadoEm: agora,
       atualizadoEm: agora,
     };
@@ -136,6 +163,7 @@ export class RepositorioPedidosCompra {
           p.itens.some((i) => i.descricao.toLowerCase().includes(q)),
       );
     }
+
     return lista;
   }
 
@@ -163,16 +191,62 @@ export class RepositorioPedidosCompra {
       ...(observacao ? { observacoes: observacao } : {}),
       atualizadoEm: new Date().toISOString(),
     };
+
     lista[index] = pedido;
     RepositorioPedidosCompra.pedidos.set(tenantId, lista);
     return pedido;
   }
 
+  /** Permite ao comprador alternar o fornecedor eleito para outra opção de compra avaliada (ex: por prazo ou custo). */
+  static async trocarOpcaoFornecedor(
+    tenantId: string,
+    pedidoId: string,
+    nomeFornecedor: string,
+  ): Promise<PedidoCompra | null> {
+    const lista = await RepositorioPedidosCompra.listar(tenantId);
+    const index = lista.findIndex((p) => p.id === pedidoId);
+    if (index === -1) return null;
+
+    const pedido = lista[index];
+    if (!pedido) return null;
+
+    const novaOpcao = pedido.opcoesCotadas.find((op) => op.nomeFornecedor === nomeFornecedor);
+    if (!novaOpcao) return null;
+
+    const opcoesAtualizadas = pedido.opcoesCotadas.map((op) => ({
+      ...op,
+      eleito: op.nomeFornecedor === nomeFornecedor,
+    }));
+
+    const novoValorTotal = novaOpcao.totalLoteCentavos;
+    const novoValorFrete = novaOpcao.freteItemCentavos * (pedido.itens[0]?.quantidade ?? 1);
+    const novoValorProdutos = Math.max(0, novoValorTotal - novoValorFrete);
+
+    const pedidoAtualizado: PedidoCompra = {
+      ...pedido,
+      fornecedorNome: novaOpcao.nomeFornecedor,
+      fornecedorDocumento: novaOpcao.documentoFornecedor,
+      fornecedorTipo: novaOpcao.canal,
+      reputacaoFornecedor: `${novaOpcao.reputacao} · Score ${novaOpcao.scoreGlobal}/100`,
+      prazoEntregaDias: novaOpcao.prazoDias,
+      dataPrevisaoEntrega: novaOpcao.dataEstimadaEntrega,
+      valorProdutosCentavos: novoValorProdutos,
+      valorFreteCentavos: novoValorFrete,
+      valorTotalCentavos: novoValorTotal,
+      opcoesCotadas: opcoesAtualizadas,
+      observacoes: `Opção de compra alterada pelo gestor para ${novaOpcao.nomeFornecedor} (Prazo de Entrega: ${novaOpcao.prazoDias} dias).`,
+      atualizadoEm: new Date().toISOString(),
+    };
+
+    lista[index] = pedidoAtualizado;
+    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
+    return pedidoAtualizado;
+  }
+
   private static gerarExemplosIniciais(tenantId: string): PedidoCompra[] {
     const agora = new Date();
     const dataIso = agora.toISOString();
-    const previsao1 = new Date(agora.getTime() + 4 * 86400000).toISOString().slice(0, 10);
-    const previsao2 = new Date(agora.getTime() + 2 * 86400000).toISOString().slice(0, 10);
+    const dtPrevisao = (dias: number) => new Date(agora.getTime() + dias * 86400000).toISOString().slice(0, 10);
 
     return [
       {
@@ -183,9 +257,9 @@ export class RepositorioPedidosCompra {
         obraId: "obra-taruma-01",
         obraNome: "Residencial Tarumã - Casa 12 (Tangará da Serra)",
         fornecedorNome: "Mercado Livre Oficial (Distribuidor Votoran MT)",
-        fornecedorDocumento: "01.234.567/0001-89",
+        fornecedorDocumento: "03.007.331/0001-41",
         fornecedorTipo: "mercadolivre",
-        reputacaoFornecedor: "MercadoLíder Platinum · Envio FULL",
+        reputacaoFornecedor: "MercadoLíder Platinum · Envio FULL · Score 95/100",
         itens: [
           {
             id: randomUUID(),
@@ -214,13 +288,79 @@ export class RepositorioPedidosCompra {
             lojaOrigem: "mercadolivre",
           },
         ],
+        opcoesCotadas: [
+          {
+            canal: "mercadolivre",
+            nomeFornecedor: "Mercado Livre Oficial (Distribuidor Votoran MT)",
+            documentoFornecedor: "03.007.331/0001-41",
+            reputacao: "MercadoLíder Platinum · FULL",
+            scoreGlobal: 95,
+            nivelRisco: "BAIXO",
+            precoUnitarioCentavos: 3890,
+            freteItemCentavos: 150,
+            prazoDias: 4,
+            dataEstimadaEntrega: dtPrevisao(4),
+            tcoUnitarioCentavos: 4040,
+            totalLoteCentavos: 288600,
+            destaque: "Melhor TCO Combinado (Eleito pela IA)",
+            eleito: true,
+          },
+          {
+            canal: "distribuidor_local",
+            nomeFornecedor: "Distribuidora Regional Tangará de Materiais",
+            documentoFornecedor: "09.432.111/0001-55",
+            reputacao: "Fornecedor Local Tangará da Serra",
+            scoreGlobal: 88,
+            nivelRisco: "BAIXO",
+            precoUnitarioCentavos: 4300,
+            freteItemCentavos: 50,
+            prazoDias: 1,
+            dataEstimadaEntrega: dtPrevisao(1),
+            tcoUnitarioCentavos: 4350,
+            totalLoteCentavos: 304000,
+            destaque: "⚡ Opção Mais Rápida (Entrega em 24h no Canteiro)",
+            eleito: false,
+          },
+          {
+            canal: "hiperliga",
+            nomeFornecedor: "Hiperliga Atacado da Construção",
+            documentoFornecedor: "12.890.123/0001-90",
+            reputacao: "Atacado Regional Cuiabá",
+            scoreGlobal: 94,
+            nivelRisco: "BAIXO",
+            precoUnitarioCentavos: 3750,
+            freteItemCentavos: 250,
+            prazoDias: 5,
+            dataEstimadaEntrega: dtPrevisao(5),
+            tcoUnitarioCentavos: 4000,
+            totalLoteCentavos: 289000,
+            destaque: "💰 Menor Preço de Tabela (Carga de Usina)",
+            eleito: false,
+          },
+          {
+            canal: "telhanorte",
+            nomeFornecedor: "Telhanorte Corporativo B2B",
+            documentoFornecedor: "61.345.890/0001-12",
+            reputacao: "Loja Oficial B2B",
+            scoreGlobal: 91,
+            nivelRisco: "BAIXO",
+            precoUnitarioCentavos: 3990,
+            freteItemCentavos: 180,
+            prazoDias: 3,
+            dataEstimadaEntrega: dtPrevisao(3),
+            tcoUnitarioCentavos: 4170,
+            totalLoteCentavos: 298000,
+            destaque: "Nota Fiscal Direta & Faturamento 28d",
+            eleito: false,
+          },
+        ],
         valorProdutosCentavos: 291400,
         valorFreteCentavos: 12200,
         descontoCentavos: 15000,
         valorTotalCentavos: 288600,
         cepDestino: "78300000",
         prazoEntregaDias: 4,
-        dataPrevisaoEntrega: previsao1,
+        dataPrevisaoEntrega: dtPrevisao(4),
         condicaoPagamento: "boleto_faturado_28d",
         status: "em_transito",
         alcada: {
@@ -230,7 +370,7 @@ export class RepositorioPedidosCompra {
           dataAprovacao: dataIso,
         },
         observacoes:
-          "Cotação autônoma realizada pelo Comprador Inteligente com economia de 14.8% frente à tabela local.",
+          "Cotação autônoma realizada pelo Comprador Inteligente com economia de 14.8% frente à tabela local. 4 opções de fornecedores avaliadas.",
         criadoEm: dataIso,
         atualizadoEm: dataIso,
       },
@@ -244,7 +384,7 @@ export class RepositorioPedidosCompra {
         fornecedorNome: "Telhanorte Corporativo",
         fornecedorDocumento: "61.345.890/0001-12",
         fornecedorTipo: "telhanorte",
-        reputacaoFornecedor: "Loja Oficial B2B",
+        reputacaoFornecedor: "Loja Oficial B2B · Score 91/100",
         itens: [
           {
             id: randomUUID(),
@@ -273,13 +413,63 @@ export class RepositorioPedidosCompra {
             lojaOrigem: "telhanorte",
           },
         ],
+        opcoesCotadas: [
+          {
+            canal: "telhanorte",
+            nomeFornecedor: "Telhanorte Corporativo",
+            documentoFornecedor: "61.345.890/0001-12",
+            reputacao: "Loja Oficial B2B",
+            scoreGlobal: 91,
+            nivelRisco: "BAIXO",
+            precoUnitarioCentavos: 18990,
+            freteItemCentavos: 0,
+            prazoDias: 2,
+            dataEstimadaEntrega: dtPrevisao(2),
+            tcoUnitarioCentavos: 18990,
+            totalLoteCentavos: 163720,
+            destaque: "✓ Melhor Custo-Benefício & Frete Grátis (Eleito)",
+            eleito: true,
+          },
+          {
+            canal: "distribuidor_local",
+            nomeFornecedor: "Distribuidora Regional Tangará de Materiais",
+            documentoFornecedor: "09.432.111/0001-55",
+            reputacao: "Fornecedor Local Tangará da Serra",
+            scoreGlobal: 88,
+            nivelRisco: "BAIXO",
+            precoUnitarioCentavos: 20500,
+            freteItemCentavos: 0,
+            prazoDias: 1,
+            dataEstimadaEntrega: dtPrevisao(1),
+            tcoUnitarioCentavos: 20500,
+            totalLoteCentavos: 180800,
+            destaque: "⚡ Opção Mais Rápida (Entrega Imediata)",
+            eleito: false,
+          },
+          {
+            canal: "mercadolivre",
+            nomeFornecedor: "Mercado Livre Oficial (Distribuidor Elétrico)",
+            documentoFornecedor: "03.007.331/0001-41",
+            reputacao: "MercadoLíder Platinum",
+            scoreGlobal: 93,
+            nivelRisco: "BAIXO",
+            precoUnitarioCentavos: 19400,
+            freteItemCentavos: 200,
+            prazoDias: 3,
+            dataEstimadaEntrega: dtPrevisao(3),
+            tcoUnitarioCentavos: 19600,
+            totalLoteCentavos: 172000,
+            destaque: "Prysmian Homologado",
+            eleito: false,
+          },
+        ],
         valorProdutosCentavos: 168720,
         valorFreteCentavos: 0,
         descontoCentavos: 5000,
         valorTotalCentavos: 163720,
         cepDestino: "78300000",
         prazoEntregaDias: 2,
-        dataPrevisaoEntrega: previsao2,
+        dataPrevisaoEntrega: dtPrevisao(2),
         condicaoPagamento: "pix",
         status: "entregue_obra",
         alcada: {
@@ -288,7 +478,7 @@ export class RepositorioPedidosCompra {
           aprovadoPor: "Agente IA Autônomo (Regra Construtora MT)",
           dataAprovacao: dataIso,
         },
-        observacoes: "Frete grátis negociado na campanha B2B para o canteiro de Tangará da Serra.",
+        observacoes: "Frete grátis negociado na campanha B2B para o canteiro de Tangará da Serra. 3 opções avaliadas.",
         criadoEm: dataIso,
         atualizadoEm: dataIso,
       },

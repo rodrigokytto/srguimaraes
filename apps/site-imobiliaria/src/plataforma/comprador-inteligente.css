@@ -520,3 +520,151 @@
 .ci-btn-acao-destaque:hover {
   background: #d1fae5;
 }
+
+/* Bloco de Opções de Compras & Prazos de Entrega Avaliados */
+.ci-pedido-opcoes-bloco {
+  margin-top: 14px;
+  padding: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.ci-pedido-opcoes-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ci-pedido-opcoes-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ci-opcoes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.ci-opcao-card {
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: all 0.2s;
+}
+.ci-opcao-card:hover {
+  border-color: #94a3b8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+.ci-opcao-eleita {
+  border-color: #0d9488 !important;
+  background: #f0fdfa !important;
+  box-shadow: 0 0 0 1px #0d9488;
+}
+.ci-opcao-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ci-tag-eleito {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f766e;
+  background: #ccfbf1;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.ci-tag-rapido {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.ci-tag-alternativa {
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.ci-opcao-fornecedor {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.3;
+}
+.ci-opcao-metricas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #475569;
+}
+.ci-sublabel {
+  color: #64748b;
+  margin-right: 4px;
+}
+.ci-prazo-urgente {
+  color: #b45309;
+  font-weight: 700;
+}
+.ci-prazo-normal {
+  color: #047857;
+  font-weight: 600;
+}
+.ci-opcao-destaque {
+  font-size: 11px;
+  color: #64748b;
+  font-style: italic;
+  background: #f8fafc;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+.ci-btn-trocar-opcao {
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0080a9;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ci-btn-trocar-opcao:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
+.ci-urgencia-alerta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.ci-urgencia-alta {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.ci-urgencia-media {
+  background: #fef3c7;
+  color: #b45309;
+}
+.ci-urgencia-baixa {
+  background: #dcfce7;
+  color: #15803d;
+}

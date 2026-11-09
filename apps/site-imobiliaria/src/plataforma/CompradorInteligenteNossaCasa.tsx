@@ -203,6 +203,28 @@ export default function CompradorInteligenteNossaCasa() {
     }
   }
 
+  const [trocandoOpcaoId, setTrocandoOpcaoId] = useState<string | null>(null);
+
+  async function trocarOpcaoFornecedor(pedidoId: string, nomeFornecedor: string) {
+    try {
+      setTrocandoOpcaoId(pedidoId);
+      const res = await api.construtora.compras.trocarOpcaoPedido.mutate({
+        id: pedidoId,
+        nomeFornecedor,
+      });
+      if (res) {
+        setMensagemSucesso(
+          `Opção simulada alterada para ${nomeFornecedor}! Novo prazo de entrega: ${res.prazoEntregaDias} dia(s).`,
+        );
+        await carregarTudo();
+      }
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setTrocandoOpcaoId(null);
+    }
+  }
+
   const totalGastoCentavos = pedidos.reduce((acc, p) => acc + p.valorTotalCentavos, 0);
   const pedidosEntregues = pedidos.filter((p) => p.status === "entregue_obra").length;
   const requisicoesAbertas = requisicoes.filter((r) => r.status === "aberta" || r.status === "em_cotacao").length;
@@ -1009,6 +1031,95 @@ export default function CompradorInteligenteNossaCasa() {
                     <strong>Itens do Pedido:</strong>{" "}
                     {p.itens.map((it) => `${it.quantidade}x ${it.descricao}`).join(" | ")}
                   </div>
+
+                  {/* Opções de compras avaliadas pela IA */}
+                  {p.opcoesCotadas && p.opcoesCotadas.length > 0 && (
+                    <div className="ci-pedido-opcoes-bloco">
+                      <div className="ci-pedido-opcoes-header">
+                        <span className="ci-pedido-opcoes-titulo">
+                          <Clock size={14} color="#0080a9" />
+                          Opções de Compras & Prazos de Entrega Avaliados pela IA ({p.opcoesCotadas.length} canais)
+                        </span>
+                        <span style={{ fontSize: 11, color: "#64748b" }}>
+                          Simulação de frete para Tangará da Serra (CEP {p.cepDestino})
+                        </span>
+                      </div>
+                      <div className="ci-opcoes-grid">
+                        {p.opcoesCotadas.map((op) => {
+                          const badgeTipo =
+                            op.canal === "mercadolivre"
+                              ? "ml"
+                              : op.canal === "telhanorte"
+                                ? "telha"
+                                : op.canal === "hiperliga"
+                                  ? "hiper"
+                                  : "local";
+                          return (
+                            <div
+                              key={`${op.canal}-${op.nomeFornecedor}`}
+                              className={`ci-opcao-card ${op.eleito ? "ci-opcao-eleita" : ""}`}
+                            >
+                              <div className="ci-opcao-topo">
+                                <span className={`ci-badge-canal ci-badge-${badgeTipo}`}>{op.canal.toUpperCase()}</span>
+                                {op.eleito ? (
+                                  <span className="ci-tag-eleito">✓ Eleito (TCO)</span>
+                                ) : op.prazoDias < p.prazoEntregaDias ? (
+                                  <span className="ci-tag-rapido">
+                                    ⚡ {p.prazoEntregaDias - op.prazoDias}d mais rápido
+                                  </span>
+                                ) : (
+                                  <span className="ci-tag-alternativa">Alternativa</span>
+                                )}
+                              </div>
+                              <div className="ci-opcao-fornecedor">{op.nomeFornecedor}</div>
+                              <div className="ci-opcao-metricas">
+                                <div>
+                                  <span className="ci-sublabel">Prazo de Entrega:</span>
+                                  <strong className={op.prazoDias <= 2 ? "ci-prazo-urgente" : "ci-prazo-normal"}>
+                                    {op.prazoDias} dia(s) úteis ({op.dataEstimadaEntrega})
+                                  </strong>
+                                </div>
+                                <div>
+                                  <span className="ci-sublabel">Preço + Frete:</span>
+                                  <span>
+                                    {centavosParaReais(op.precoUnitarioCentavos)} +{" "}
+                                    {op.freteItemCentavos === 0 ? "Grátis" : centavosParaReais(op.freteItemCentavos)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="ci-sublabel">Total do Lote:</span>
+                                  <strong style={{ color: "#0f172a" }}>
+                                    {centavosParaReais(op.totalLoteCentavos)}
+                                  </strong>
+                                </div>
+                                <div>
+                                  <span className="ci-sublabel">Score Fornecedor:</span>
+                                  <span className={`ci-score-tag ci-score-${op.nivelRisco.toLowerCase()}`}>
+                                    {op.scoreGlobal}/100 [{op.nivelRisco}]
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="ci-opcao-destaque">{op.destaque}</div>
+                              {!op.eleito &&
+                                (p.status === "emitido" || p.status === "rascunho" || p.status === "cotado") &&
+                                podeComprar && (
+                                  <button
+                                    type="button"
+                                    className="ci-btn-trocar-opcao"
+                                    onClick={() => trocarOpcaoFornecedor(p.id, op.nomeFornecedor)}
+                                    disabled={!podeComprar || trocandoOpcaoId === p.id}
+                                  >
+                                    {trocandoOpcaoId === p.id
+                                      ? "Alterando..."
+                                      : `Trocar para esta opção (${op.prazoDias}d)`}
+                                  </button>
+                                )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Ações de Status */}
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 4 }}>
