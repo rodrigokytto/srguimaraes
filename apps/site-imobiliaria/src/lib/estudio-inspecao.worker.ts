@@ -2,7 +2,7 @@ import { createFile, MP4BoxBuffer } from "mp4box";
 
 self.onmessage = (e: MessageEvent<ArrayBuffer>) => {
   try {
-    if (e.data.byteLength > 40 * 1024 * 1024) throw Error("Arquivo acima de 40 MB.");
+    if (e.data.byteLength > 500 * 1024 * 1024) throw Error("Arquivo acima de 500 MB.");
     const arquivo = createFile(false);
     let pronto = false;
     arquivo.onError = () => {
