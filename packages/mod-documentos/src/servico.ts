@@ -45,6 +45,8 @@ export interface VersaoArquivo {
   nomeArquivo: string;
   /** Chave no armazenamento privado; null depois do descarte ou quando o arquivo foi recusado. */
   chave: string | null;
+  /** Objeto retido após detecção, inacessível pelos caminhos de abertura. */
+  chaveQuarentena?: string;
   recebidoEm: string;
   enviadoPor: string;
   antivirus: SituacaoAntivirus;
@@ -122,6 +124,8 @@ export interface AcessoDocumento {
 }
 
 const versaoAtual = (d: Documento) => d.versoes[d.versoes.length - 1] as VersaoArquivo;
+const pendenteAntivirus = (v: VersaoArquivo) =>
+  v.antivirus.situacao === "nao_verificado" || v.antivirus.situacao === "erro";
 
 /** Só documento aprovado por pessoa, com arquivo verificado pelo antivírus, serve para decisão (crédito, contrato). */
 export function aptoUsoDecisivo(d: Documento): boolean {
@@ -258,6 +262,71 @@ export class ServicoDocumentos {
       .map(resumir);
   }
 
+  private async verificarArquivo(conteudo: Uint8Array): Promise<SituacaoAntivirus> {
+    if (!this.antivirus) return { situacao: "nao_verificado", motor: null, em: null };
+    try {
+      const resultado = await this.antivirus.verificar(conteudo);
+      return { ...resultado, em: this.agoraIso() };
+    } catch {
+      return { situacao: "erro", motor: this.antivirus.nome, em: this.agoraIso() };
+    }
+  }
+
+  /** Verifica a versão guardada, mantendo revisão humana e retenção do original. */
+  async reverificar(tenant: string, autor: string, id: string, versaoRegistro: number) {
+    if (!this.antivirus) throw new ErroDocumentos("Antivírus não configurado.");
+    const documento = await this.obter(tenant, id);
+    const versao = versaoAtual(documento);
+    if (documento.versaoRegistro !== versaoRegistro)
+      throw new ErroDocumentos("O documento mudou. Atualize antes de reverificar.", "conflito");
+    if (!EM_REVISAO.includes(documento.estado) || !versao.chave || !pendenteAntivirus(versao))
+      throw new ErroDocumentos("A versão atual não está pendente de verificação antivírus.");
+
+    const conteudo = await this.armazenamento.ler(versao.chave);
+    if (
+      !conteudo ||
+      conteudo.length !== versao.tamanhoBytes ||
+      conteudo.length > LIMITE_BYTES ||
+      createHash("sha256").update(conteudo).digest("hex") !== versao.sha256
+    )
+      throw new ErroDocumentos("O arquivo guardado não confere com esta versão. Solicite uma nova versão.");
+    const resultado = await this.verificarArquivo(conteudo);
+
+    return this.repo.transacao(tenant, async (tx) => {
+      const atual = await this.obterTx(tx, id);
+      const arquivo = versaoAtual(atual);
+      if (
+        atual.versaoRegistro !== versaoRegistro ||
+        arquivo.numero !== versao.numero ||
+        arquivo.sha256 !== versao.sha256 ||
+        arquivo.chave !== versao.chave
+      )
+        throw new ErroDocumentos("O documento mudou durante a verificação. Atualize e tente novamente.", "conflito");
+      arquivo.antivirus = resultado;
+      if (resultado.situacao === "limpo") {
+        if (atual.estado === "recebido") atual.estado = "verificado";
+        atual.motivoEstado = null;
+      } else if (resultado.situacao === "infectado") {
+        arquivo.chaveQuarentena = versao.chave!;
+        arquivo.chave = null;
+        atual.estado = "rejeitado";
+        atual.motivoEstado = "Antivírus detectou uma ameaça. O arquivo está em quarentena.";
+        atual.extracao = null;
+        atual.revisao = null;
+      } else {
+        atual.motivoEstado = "Verificação indisponível. Tente novamente antes de usar o documento.";
+      }
+      atual.trilha.push({
+        em: this.agoraIso(),
+        autor,
+        acao: "antivirus",
+        detalhe: `reverificação da versão ${arquivo.numero}: ${resultado.situacao}`,
+      });
+      await this.gravarTx(tx, atual);
+      return atual;
+    });
+  }
+
   /**
    * Recebe o arquivo: confere tipo e tamanho, recusa dado de saúde, calcula SHA-256 (duplicado devolve o
    * documento existente sem gravar de novo), passa no antivírus quando há um ligado e guarda no armazenamento
@@ -303,19 +372,20 @@ export class ServicoDocumentos {
       const h = await tx.obter<{ documentoId: string }>("hash", hashEscopo);
       return h ? tx.obter<Documento>("documento", h.documentoId) : null;
     });
-    if (existente && existente.estado !== "descartado") return { documento: existente, duplicado: true };
+    if (existente && existente.estado !== "descartado") {
+      const v = versaoAtual(existente);
+      const documento =
+        this.antivirus &&
+        EM_REVISAO.includes(existente.estado) &&
+        v.chave &&
+        v.sha256 === sha256 &&
+        pendenteAntivirus(v)
+          ? await this.reverificar(tenant, autor, existente.id, existente.versaoRegistro)
+          : existente;
+      return { documento, duplicado: true };
+    }
 
-    const antivirus: SituacaoAntivirus = this.antivirus
-      ? await this.antivirus.verificar(conteudo).then(
-          (r) => ({
-            situacao: r.situacao,
-            motor: r.motor,
-            em: this.agoraIso(),
-            ...(r.assinatura ? { assinatura: r.assinatura } : {}),
-          }),
-          () => ({ situacao: "erro" as const, motor: this.antivirus?.nome ?? null, em: this.agoraIso() }),
-        )
-      : { situacao: "nao_verificado", motor: null, em: null };
+    const antivirus = await this.verificarArquivo(conteudo);
     const infectado = antivirus.situacao === "infectado";
     const chave = infectado ? null : `${tenant}/${randomUUID()}`;
     if (chave) await this.armazenamento.gravar(chave, conteudo, real);
@@ -412,7 +482,7 @@ export class ServicoDocumentos {
     const d = await this.obter(tenant, id);
     if (!EM_REVISAO.includes(d.estado)) throw new ErroDocumentos("Só documento aguardando revisão pode ser extraído.");
     const v = versaoAtual(d);
-    if (v.antivirus.situacao === "infectado" || !v.chave)
+    if (v.antivirus.situacao === "infectado" || (this.antivirus && pendenteAntivirus(v)) || !v.chave)
       throw new ErroDocumentos("Arquivo indisponível para extração.");
     const conteudo = await this.armazenamento.ler(v.chave);
     if (!conteudo) throw new ErroDocumentos("Arquivo não encontrado no armazenamento.");
@@ -425,10 +495,10 @@ export class ServicoDocumentos {
       camposEsperados: DEFINICAO_TIPO[d.tipo].campos,
     });
     if (r.classificacao === "saude") {
-      for (const versao of d.versoes) if (versao.chave) await this.armazenamento.remover(versao.chave);
+      await this.removerArquivos(d);
       return this.repo.transacao(tenant, async (tx) => {
         const atual = await this.obterTx(tx, id);
-        for (const versao of atual.versoes) versao.chave = null;
+        this.limparChaves(atual);
         atual.estado = "rejeitado";
         atual.motivoEstado = MENSAGEM_SAUDE;
         atual.extracao = null;
@@ -520,7 +590,7 @@ export class ServicoDocumentos {
       }
       if (v.antivirus.situacao !== "limpo")
         throw new ErroDocumentos(
-          "Arquivo sem verificação antivírus não pode ser aprovado para uso decisivo. Ligue o antivírus e reenvie.",
+          "Arquivo sem verificação antivírus não pode ser aprovado para uso decisivo. Use a opção de verificação antivírus.",
         );
       if (d.tipo !== "outros" && r.campos.length === 0)
         throw new ErroDocumentos("Confirme ao menos um campo do documento.");
@@ -584,10 +654,25 @@ export class ServicoDocumentos {
     if (!p.ok) throw new ErroDocumentos("Acesso negado a este documento.", "negado");
     if (acao === "detalhar") return { documento: d, conteudo: null };
     const v = versaoAtual(d);
-    if (!v.chave) throw new ErroDocumentos("Arquivo não disponível (recusado ou descartado).");
+    if (!v.chave || v.antivirus.situacao === "infectado" || (this.antivirus && pendenteAntivirus(v)))
+      throw new ErroDocumentos("Arquivo não disponível. Confira o resultado da verificação antivírus.");
     const conteudo = await this.armazenamento.ler(v.chave);
     if (!conteudo) throw new ErroDocumentos("Arquivo não encontrado no armazenamento.");
     return { documento: d, conteudo };
+  }
+
+  private async removerArquivos(d: Documento) {
+    for (const versao of d.versoes) {
+      if (versao.chave) await this.armazenamento.remover(versao.chave);
+      if (versao.chaveQuarentena) await this.armazenamento.remover(versao.chaveQuarentena);
+    }
+  }
+
+  private limparChaves(d: Documento) {
+    for (const versao of d.versoes) {
+      versao.chave = null;
+      delete versao.chaveQuarentena;
+    }
   }
 
   // ---------- Retenção ----------
@@ -607,10 +692,10 @@ export class ServicoDocumentos {
     if (d.retencao.suspensa) throw new ErroDocumentos("Descarte suspenso por retenção legal deste documento.");
     if (d.retencao.descartarEm > this.hoje() && d.estado !== "rejeitado")
       throw new ErroDocumentos(`Prazo de guarda vai até ${d.retencao.descartarEm}.`);
-    for (const v of d.versoes) if (v.chave) await this.armazenamento.remover(v.chave);
+    await this.removerArquivos(d);
     return this.repo.transacao(tenant, async (tx) => {
       const atual = await this.obterTx(tx, id);
-      for (const v of atual.versoes) v.chave = null;
+      this.limparChaves(atual);
       atual.extracao = null;
       if (atual.revisao) atual.revisao.campos = [];
       atual.estado = "descartado";

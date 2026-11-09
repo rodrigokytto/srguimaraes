@@ -40,9 +40,16 @@ const extracaoCnh: ResultadoExtracao = {
 };
 
 function montar(
-  opcoes: { antivirus?: Antivirus; extrator?: ExtratorDocumentos; agora?: () => Date; empresas?: string[] } = {},
+  opcoes: {
+    antivirus?: Antivirus;
+    extrator?: ExtratorDocumentos;
+    agora?: () => Date;
+    empresas?: string[];
+    repositorio?: RegistrosMemoria;
+    armazenamento?: ArmazenamentoMemoria;
+  } = {},
 ) {
-  const armazenamento = new ArmazenamentoMemoria();
+  const armazenamento = opcoes.armazenamento ?? new ArmazenamentoMemoria();
   const eventos = new BarramentoMemoria();
   const publicados: { tipo: string; dados: unknown }[] = [];
   const original = eventos.publicar.bind(eventos);
@@ -52,7 +59,7 @@ function montar(
   };
   let relogio = opcoes.agora ?? (() => new Date("2026-10-21T15:00:00Z"));
   const m = criarModuloDocumentos({
-    repositorio: new RegistrosMemoria(),
+    repositorio: opcoes.repositorio ?? new RegistrosMemoria(),
     armazenamento,
     antivirus: opcoes.antivirus,
     extrator: opcoes.extrator,
@@ -179,6 +186,116 @@ describe("central de documentos", () => {
         ],
       }),
     ).rejects.toThrow("sem verificação antivírus");
+  });
+
+  it("reenvio de legado verifica a mesma versão sem criar outro arquivo ou aprovar", async () => {
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const dados = envio(faker.string.uuid());
+    const inicial = await montar({ repositorio, armazenamento }).chamar(TUDO).enviar(dados);
+    const c = montar({ repositorio, armazenamento, antivirus: antivirusFalso }).chamar(TUDO);
+    const novo = await c.enviar(dados);
+    expect(novo).toMatchObject({
+      duplicado: true,
+      documento: {
+        id: inicial.documento.id,
+        versao: 1,
+        estado: "verificado",
+        antivirus: "limpo",
+        aptoUsoDecisivo: false,
+      },
+    });
+    expect(armazenamento.quantidade).toBe(1);
+  });
+
+  it("retém ameaça em quarentena sem expor a chave, mesmo com o motor desligado", async () => {
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const anterior = montar({ repositorio, armazenamento }).chamar(TUDO);
+    const envioInicial = await anterior.enviar(envio(faker.string.uuid(), { conteudoBase64: pdf("VIRUS-DE-TESTE") }));
+    const id = envioInicial.documento.id;
+    const legado = await anterior.detalhar({ id });
+    const ativo = montar({ repositorio, armazenamento, antivirus: antivirusFalso });
+    const c = ativo.chamar(TUDO);
+    await expect(
+      ativo.chamar(["documentos.ler"]).reverificar({ id, versaoRegistro: legado.versaoRegistro }),
+    ).rejects.toThrow("documentos.revisar");
+    await expect(ativo.chamar(TUDO, OUTRO).reverificar({ id, versaoRegistro: legado.versaoRegistro })).rejects.toThrow(
+      "não encontrado",
+    );
+    await expect(c.baixar({ id })).rejects.toThrow("não disponível");
+    const rejeitado = await c.reverificar({ id, versaoRegistro: legado.versaoRegistro });
+    expect(rejeitado).toMatchObject({
+      estado: "rejeitado",
+      versoes: [{ antivirus: { situacao: "infectado" }, arquivoDisponivel: false }],
+    });
+    expect(rejeitado.versoes[0]).not.toHaveProperty("chaveQuarentena");
+    expect(rejeitado.trilha.at(-1)).toMatchObject({ autor: "revisor-1", acao: "antivirus" });
+    expect(armazenamento.quantidade).toBe(1);
+    await expect(anterior.baixar({ id })).rejects.toThrow("não disponível");
+    await c.retencao.descartar({ id });
+    expect(armazenamento.quantidade).toBe(0);
+  });
+
+  it("impede que uma verificação atrasada altere uma versão nova", async () => {
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const anterior = montar({ repositorio, armazenamento }).chamar(TUDO);
+    const pessoaId = faker.string.uuid();
+    const inicial = await anterior.enviar(envio(pessoaId));
+    const id = inicial.documento.id;
+    const legado = await anterior.detalhar({ id });
+    let avisarInicio!: () => void;
+    const iniciou = new Promise<void>((resolve) => {
+      avisarInicio = resolve;
+    });
+    let concluir!: (resultado: Awaited<ReturnType<Antivirus["verificar"]>>) => void;
+    const terminou = new Promise<Awaited<ReturnType<Antivirus["verificar"]>>>((resolve) => {
+      concluir = resolve;
+    });
+    const antivirus: Antivirus = {
+      nome: "atrasado",
+      verificar: () => {
+        avisarInicio();
+        return terminou;
+      },
+    };
+    const c = montar({ repositorio, armazenamento, antivirus }).chamar(TUDO);
+    const resposta = expect(c.reverificar({ id, versaoRegistro: legado.versaoRegistro })).rejects.toThrow(
+      "mudou durante a verificação",
+    );
+    await iniciou;
+    await anterior.enviar(envio(pessoaId, { substitui: id }));
+    concluir({ situacao: "infectado", motor: "atrasado" });
+    await resposta;
+    const atual = await c.detalhar({ id });
+    expect(atual).toMatchObject({ estado: "recebido" });
+    expect(atual.versoes.at(-1)).toMatchObject({ numero: 2, antivirus: { situacao: "nao_verificado" } });
+    expect(armazenamento.quantidade).toBe(2);
+  });
+
+  it("permite nova tentativa quando o scanner está indisponível", async () => {
+    let disponivel = false;
+    const antivirus: Antivirus = {
+      nome: "teste",
+      async verificar() {
+        if (!disponivel) throw new Error("sem conexão");
+        return { situacao: "limpo", motor: "teste" };
+      },
+    };
+    const c = montar({ antivirus }).chamar(TUDO);
+    const inicial = await c.enviar(envio(faker.string.uuid()));
+    expect(inicial.documento.antivirus).toBe("erro");
+    const id = inicial.documento.id;
+    const pendente = await c.detalhar({ id });
+    expect(pendente.versoes[0]?.arquivoDisponivel).toBe(false);
+    disponivel = true;
+    const verificado = await c.reverificar({ id, versaoRegistro: pendente.versaoRegistro });
+    expect(verificado).toMatchObject({
+      estado: "verificado",
+      versoes: [{ arquivoDisponivel: true, antivirus: { situacao: "limpo" } }],
+    });
+    expect(verificado.revisao).toBeNull();
   });
 
   it("antivírus que acusa infecção recusa o arquivo sem guardar", async () => {
