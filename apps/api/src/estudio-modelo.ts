@@ -30,9 +30,10 @@ export const projetoSchema = z.object({
   cenas: z.array(cenaSchema).max(30),
   edicao: z
     .object({
-      padrao: z.enum(["whatsapp", "reels", "livre"]),
+      padrao: z.enum(["whatsapp", "reels", "tiktok", "livre"]),
       acabamento: z.enum(["referencia", "cinema"]).optional(),
       legendas: z.boolean().default(true),
+      estiloLegenda: z.enum(["karaoke", "cinema", "padrao"]).optional(),
       gerarAoImportar: z.boolean().optional(),
       motor: z.enum(["nossacasa", "gpu"]).optional(),
       simularConstrucao: z.boolean().optional(),

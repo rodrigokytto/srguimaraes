@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
@@ -40,9 +41,16 @@ const extracaoCnh: ResultadoExtracao = {
 };
 
 function montar(
-  opcoes: { antivirus?: Antivirus; extrator?: ExtratorDocumentos; agora?: () => Date; empresas?: string[] } = {},
+  opcoes: {
+    antivirus?: Antivirus;
+    extrator?: ExtratorDocumentos;
+    agora?: () => Date;
+    empresas?: string[];
+    repositorio?: RegistrosMemoria;
+    armazenamento?: ArmazenamentoMemoria;
+  } = {},
 ) {
-  const armazenamento = new ArmazenamentoMemoria();
+  const armazenamento = opcoes.armazenamento ?? new ArmazenamentoMemoria();
   const eventos = new BarramentoMemoria();
   const publicados: { tipo: string; dados: unknown }[] = [];
   const original = eventos.publicar.bind(eventos);
@@ -52,7 +60,7 @@ function montar(
   };
   let relogio = opcoes.agora ?? (() => new Date("2026-10-21T15:00:00Z"));
   const m = criarModuloDocumentos({
-    repositorio: new RegistrosMemoria(),
+    repositorio: opcoes.repositorio ?? new RegistrosMemoria(),
     armazenamento,
     antivirus: opcoes.antivirus,
     extrator: opcoes.extrator,
@@ -131,6 +139,59 @@ describe("central de documentos", () => {
     expect(armazenamento.quantidade).toBe(5);
   });
 
+  it("substituição preserva empresa e processo e autoriza o escopo real quando omitido", async () => {
+    const empresas = [faker.string.uuid(), faker.string.uuid()];
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const pessoaId = faker.string.uuid();
+    const processo = { tipo: "credito" as const, id: "dossie-a" };
+    const c = montar({ repositorio, armazenamento, empresas }).chamar(TUDO);
+    const primeiro = await c.enviar(envio(pessoaId, { empresaId: empresas[0], processo }));
+    const entrada = envio(pessoaId, { substitui: primeiro.documento.id });
+    await expect(c.enviar({ ...entrada, empresaId: empresas[1] })).rejects.toThrow("mesma empresa e processo");
+    await expect(c.enviar({ ...entrada, processo: { ...processo, id: "dossie-b" } })).rejects.toThrow(
+      "mesma empresa e processo",
+    );
+    const outraEmpresa = montar({ repositorio, armazenamento, empresas: [empresas[1]!] }).chamar(TUDO);
+    await expect(outraEmpresa.enviar(entrada)).rejects.toThrow("Empresa não disponível");
+    expect(armazenamento.quantidade).toBe(1);
+    const nova = await c.enviar(entrada);
+    expect(nova.documento).toMatchObject({ id: primeiro.documento.id, empresaId: empresas[0], processo, versao: 2 });
+    expect(await c.enviar({ ...entrada, substitui: undefined, empresaId: empresas[0], processo })).toMatchObject({
+      duplicado: true,
+      documento: { id: primeiro.documento.id },
+    });
+    expect(armazenamento.quantidade).toBe(2);
+  });
+
+  it("ignora índice legado divergente e não coloca arquivo de outra empresa em quarentena", async () => {
+    const empresas = [faker.string.uuid(), faker.string.uuid()];
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const dados = envio(faker.string.uuid(), { conteudoBase64: pdf("VIRUS-DE-TESTE"), empresaId: empresas[0] });
+    const legado = montar({ repositorio, armazenamento, empresas }).chamar(TUDO);
+    const original = await legado.enviar(dados);
+    const sha = createHash("sha256").update(Buffer.from(dados.conteudoBase64, "base64")).digest("hex");
+    const indiceDivergente = createHash("sha256")
+      .update(JSON.stringify([dados.pessoaId, empresas[1], null, null, dados.tipo, sha]))
+      .digest("hex");
+    await repositorio.transacao(T, (tx) =>
+      tx.salvar("hash", indiceDivergente, empresas[0]!, { documentoId: original.documento.id }),
+    );
+    const c = montar({ repositorio, armazenamento, empresas, antivirus: antivirusFalso }).chamar(TUDO);
+    const novo = await c.enviar({ ...dados, empresaId: empresas[1] });
+    expect(novo).toMatchObject({
+      duplicado: false,
+      documento: { empresaId: empresas[1], estado: "rejeitado", antivirus: "infectado" },
+    });
+    expect(novo.documento.id).not.toBe(original.documento.id);
+    expect(await legado.detalhar({ id: original.documento.id })).toMatchObject({
+      estado: "recebido",
+      versoes: [{ antivirus: { situacao: "nao_verificado" }, arquivoDisponivel: true }],
+    });
+    expect(armazenamento.quantidade).toBe(1);
+  });
+
   it("detecta duplicado pelo SHA-256 sem guardar o arquivo de novo", async () => {
     const { chamar, armazenamento, publicados } = montar({ antivirus: antivirusFalso });
     const c = chamar(TUDO);
@@ -179,6 +240,159 @@ describe("central de documentos", () => {
         ],
       }),
     ).rejects.toThrow("sem verificação antivírus");
+  });
+
+  it("reenvio de legado verifica a mesma versão sem criar outro arquivo ou aprovar", async () => {
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const dados = envio(faker.string.uuid());
+    const inicial = await montar({ repositorio, armazenamento }).chamar(TUDO).enviar(dados);
+    const c = montar({ repositorio, armazenamento, antivirus: antivirusFalso }).chamar(TUDO);
+    const novo = await c.enviar(dados);
+    expect(novo).toMatchObject({
+      duplicado: true,
+      documento: {
+        id: inicial.documento.id,
+        versao: 1,
+        estado: "verificado",
+        antivirus: "limpo",
+        aptoUsoDecisivo: false,
+      },
+    });
+    expect(armazenamento.quantidade).toBe(1);
+  });
+
+  it("retém ameaça em quarentena sem expor a chave, mesmo com o motor desligado", async () => {
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const anterior = montar({ repositorio, armazenamento }).chamar(TUDO);
+    const envioInicial = await anterior.enviar(envio(faker.string.uuid(), { conteudoBase64: pdf("VIRUS-DE-TESTE") }));
+    const id = envioInicial.documento.id;
+    const legado = await anterior.detalhar({ id });
+    const ativo = montar({ repositorio, armazenamento, antivirus: antivirusFalso });
+    const c = ativo.chamar(TUDO);
+    await expect(
+      ativo.chamar(["documentos.ler"]).reverificar({ id, versaoRegistro: legado.versaoRegistro }),
+    ).rejects.toThrow("documentos.revisar");
+    await expect(ativo.chamar(TUDO, OUTRO).reverificar({ id, versaoRegistro: legado.versaoRegistro })).rejects.toThrow(
+      "não encontrado",
+    );
+    await expect(c.baixar({ id })).rejects.toThrow("não disponível");
+    const rejeitado = await c.reverificar({ id, versaoRegistro: legado.versaoRegistro });
+    expect(rejeitado).toMatchObject({
+      estado: "rejeitado",
+      versoes: [{ antivirus: { situacao: "infectado" }, arquivoDisponivel: false }],
+    });
+    expect(rejeitado.versoes[0]).not.toHaveProperty("chaveQuarentena");
+    expect(rejeitado.trilha.at(-1)).toMatchObject({ autor: "revisor-1", acao: "antivirus" });
+    expect(armazenamento.quantidade).toBe(1);
+    await expect(anterior.baixar({ id })).rejects.toThrow("não disponível");
+    await c.retencao.descartar({ id });
+    expect(armazenamento.quantidade).toBe(0);
+  });
+
+  it("impede que uma verificação atrasada altere uma versão nova", async () => {
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const anterior = montar({ repositorio, armazenamento }).chamar(TUDO);
+    const pessoaId = faker.string.uuid();
+    const inicial = await anterior.enviar(envio(pessoaId));
+    const id = inicial.documento.id;
+    const legado = await anterior.detalhar({ id });
+    let avisarInicio!: () => void;
+    const iniciou = new Promise<void>((resolve) => {
+      avisarInicio = resolve;
+    });
+    let concluir!: (resultado: Awaited<ReturnType<Antivirus["verificar"]>>) => void;
+    const terminou = new Promise<Awaited<ReturnType<Antivirus["verificar"]>>>((resolve) => {
+      concluir = resolve;
+    });
+    const antivirus: Antivirus = {
+      nome: "atrasado",
+      verificar: () => {
+        avisarInicio();
+        return terminou;
+      },
+    };
+    const c = montar({ repositorio, armazenamento, antivirus }).chamar(TUDO);
+    const resposta = expect(c.reverificar({ id, versaoRegistro: legado.versaoRegistro })).rejects.toThrow(
+      "mudou durante a verificação",
+    );
+    await iniciou;
+    await anterior.enviar(envio(pessoaId, { substitui: id }));
+    concluir({ situacao: "infectado", motor: "atrasado" });
+    await resposta;
+    const atual = await c.detalhar({ id });
+    expect(atual).toMatchObject({ estado: "recebido" });
+    expect(atual.versoes.at(-1)).toMatchObject({ numero: 2, antivirus: { situacao: "nao_verificado" } });
+    expect(armazenamento.quantidade).toBe(2);
+  });
+
+  it("permite nova tentativa quando o scanner está indisponível", async () => {
+    let disponivel = false;
+    const antivirus: Antivirus = {
+      nome: "teste",
+      async verificar() {
+        if (!disponivel) throw new Error("sem conexão");
+        return { situacao: "limpo", motor: "teste" };
+      },
+    };
+    const c = montar({ antivirus }).chamar(TUDO);
+    const inicial = await c.enviar(envio(faker.string.uuid()));
+    expect(inicial.documento.antivirus).toBe("erro");
+    const id = inicial.documento.id;
+    const pendente = await c.detalhar({ id });
+    expect(pendente.versoes[0]?.arquivoDisponivel).toBe(false);
+    disponivel = true;
+    const verificado = await c.reverificar({ id, versaoRegistro: pendente.versaoRegistro });
+    expect(verificado).toMatchObject({
+      estado: "verificado",
+      versoes: [{ arquivoDisponivel: true, antivirus: { situacao: "limpo" } }],
+    });
+    expect(verificado.revisao).toBeNull();
+  });
+
+  it("coleta de renda permite primeiro envio, mas só revisor pode reverificar no reenvio", async () => {
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const dados = envio(faker.string.uuid(), { tipo: "comprovante_renda" });
+    const permissoesColeta = ["documentos.enviar", "documentos.ler"];
+    const legado = montar({ repositorio, armazenamento });
+    const { documento } = await legado.chamar(permissoesColeta).enviar(dados);
+    expect(documento.antivirus).toBe("nao_verificado");
+    let verificacoes = 0;
+    const antivirus: Antivirus = {
+      ...antivirusFalso,
+      async verificar(conteudo) {
+        verificacoes += 1;
+        return antivirusFalso.verificar(conteudo);
+      },
+    };
+    const atual = montar({ repositorio, armazenamento, antivirus });
+    for (const permissoes of [permissoesColeta, [...permissoesColeta, "credito.analisar"]]) {
+      const reenvio = await atual.chamar(permissoes).enviar(dados);
+      expect(reenvio).toMatchObject({ duplicado: true, documento: { id: documento.id, antivirus: "nao_verificado" } });
+    }
+    await expect(
+      atual
+        .chamar(permissoesColeta)
+        .enviar(envio(documento.pessoaId, { tipo: "comprovante_renda", substitui: documento.id })),
+    ).rejects.toThrow("Acesso negado");
+    expect(armazenamento.quantidade).toBe(1);
+    const { conteudoBase64, ...entrada } = dados;
+    // Importação de dossiê e canais de coleta chamam o serviço sem autorização de revisor.
+    const direto = await atual.m.servico.enviar(T, "importacao", entrada, Buffer.from(conteudoBase64, "base64"));
+    expect(direto.documento.versoes[0]?.antivirus.situacao).toBe("nao_verificado");
+    expect(verificacoes).toBe(0);
+    const revisor = atual.chamar(TUDO);
+    expect(await revisor.enviar(dados)).toMatchObject({
+      duplicado: true,
+      documento: { id: documento.id, antivirus: "limpo" },
+    });
+    expect(verificacoes).toBe(1);
+    expect(
+      await revisor.enviar(envio(documento.pessoaId, { tipo: "comprovante_renda", substitui: documento.id })),
+    ).toMatchObject({ documento: { id: documento.id, versao: 2 } });
   });
 
   it("antivírus que acusa infecção recusa o arquivo sem guardar", async () => {

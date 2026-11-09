@@ -283,6 +283,47 @@ export async function comporFilme(
       if (linha) linhas.push(linha);
       for (const [i, l] of linhas.slice(0, 5).entries()) c.fillText(l, w / 2, y + i * tamanho * 1.27, largura);
     }
+    function textoLegenda(s: string, tamanho: number, y: number, progressoCena = 0, estilo = "padrao") {
+      c.textAlign = "center";
+      c.font = `800 ${tamanho}px "Public Sans Variable", sans-serif`;
+      const palavras = s.split(/\s+/).filter(Boolean);
+      if (!palavras.length) return;
+      if (estilo === "karaoke") {
+        const indicePalavraAtiva = Math.min(palavras.length - 1, Math.floor(progressoCena * palavras.length));
+        const linhaCompleta = palavras.join(" ");
+        const larguraTexto = c.measureText(linhaCompleta).width;
+        const boxLargura = Math.min(w * 0.92, larguraTexto + w * 0.08);
+        const boxAltura = tamanho * 1.8;
+        const boxX = (w - boxLargura) / 2;
+        const boxY = y - tamanho * 1.1;
+        c.fillStyle = "rgba(15, 23, 42, 0.88)";
+        c.beginPath();
+        c.roundRect(boxX, boxY, boxLargura, boxAltura, w * 0.02);
+        c.fill();
+        c.strokeStyle = "#38bdf8";
+        c.lineWidth = 2;
+        c.stroke();
+        let posX = (w - larguraTexto) / 2;
+        c.textAlign = "left";
+        for (let i = 0; i < palavras.length; i++) {
+          const pal = palavras[i]!;
+          const palLargura = c.measureText(`${pal} `).width;
+          if (i === indicePalavraAtiva) {
+            c.fillStyle = "#facc15";
+            c.shadowColor = "rgba(250, 204, 21, 0.6)";
+            c.shadowBlur = 8;
+          } else {
+            c.fillStyle = "#ffffff";
+            c.shadowBlur = 0;
+          }
+          c.fillText(pal, posX, y);
+          posX += palLargura;
+        }
+        c.shadowBlur = 0;
+      } else {
+        texto(s, tamanho, y, "#ffffff");
+      }
+    }
     for (let f = 0; f < p.duracao * 30; f++) {
       verificar();
       const t = f / 30,
@@ -341,8 +382,10 @@ export async function comporFilme(
           g.addColorStop(1, "#000000bb");
           c.fillStyle = g;
           c.fillRect(0, h * 0.58, w, h * 0.32);
-          // zona segura do Reels/Stories: legenda acima dos botões e do aviso
-          texto(cena.legenda, w * 0.043, h * 0.64);
+          const duracaoCena = Math.max(0.1, tempos[indice]!.duracao);
+          const progressoCena = Math.min(1, Math.max(0, (t - tempos[indice]!.inicio) / duracaoCena));
+          const estilo = p.edicao?.estiloLegenda ?? (p.edicao?.padrao === "tiktok" ? "karaoke" : "padrao");
+          textoLegenda(cena.legenda, w * 0.043, h * 0.64, progressoCena, estilo);
         }
         if (p.ilustrativo) {
           const aviso = "Imagens ilustrativas do projeto";

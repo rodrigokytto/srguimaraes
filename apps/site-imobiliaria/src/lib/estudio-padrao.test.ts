@@ -10,15 +10,16 @@ import {
 
 const roteiroInicial = { titulo: "", formato: "vertical", duracao: 20, chamada: "", cenas: [] } as unknown as Roteiro;
 describe("padrão Casa Nova dos filmes de referência", () => {
-  it("prepara WhatsApp 23s e Reels 47s preservando referências e roteiro", () => {
-    for (const [padrao, duracao] of [
-      ["whatsapp", 23],
-      ["reels", 47],
+  it("prepara WhatsApp 23s, Reels 47s e TikTok 30s preservando referências e roteiro", () => {
+    for (const [padrao, duracao, legendas] of [
+      ["whatsapp", 23, false],
+      ["reels", 47, false],
+      ["tiktok", 30, true],
     ] as const) {
       const p = aplicarPadrao({ ...roteiroInicial, titulo: "Projeto confirmado" }, padrao);
       expect(p.duracao).toBe(duracao);
       expect(p.formato).toBe("vertical");
-      expect(p.edicao?.legendas).toBe(false);
+      expect(p.edicao?.legendas).toBe(legendas);
       expect(p.titulo).toBe("Projeto confirmado");
       expect(p.chamada).toBe("Seu sonho tem endereço.");
     }
@@ -49,6 +50,7 @@ describe("padrão Casa Nova dos filmes de referência", () => {
   });
   it("separa compressão de WhatsApp da entrega de Reels e formata contato da marca", () => {
     expect(parametrosEntrega("whatsapp").bitrate).toBeLessThan(parametrosEntrega("reels").bitrate);
+    expect(parametrosEntrega("whatsapp").bitrate).toBeLessThan(parametrosEntrega("tiktok").bitrate);
     expect(formatarContato("+5565999025800")).toBe("(65) 99902-5800");
     expect(formatarContato("")).toBe("");
   });

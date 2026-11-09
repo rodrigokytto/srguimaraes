@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./pwa.css";
 
 type Pedido = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -13,10 +13,15 @@ export default function InstalacaoPwa({
     [online, setOnline] = useState(navigator.onLine),
     [aviso, setAviso] = useState(""),
     [pronto, setPronto] = useState(false),
+    [instalando, setInstalando] = useState(false),
     [servidor, setServidor] = useState<"conferindo" | "disponivel" | "indisponivel">("conferindo");
-  const instalado =
-    matchMedia("(display-mode: standalone)").matches ||
-    !!(navigator as Navigator & { standalone?: boolean }).standalone;
+  const instalacaoEmCurso = useRef(false);
+  const conferirConexao = useRef<() => void>(() => {});
+  const [instalado, setInstalado] = useState(
+    () =>
+      matchMedia("(display-mode: standalone)").matches ||
+      !!(navigator as Navigator & { standalone?: boolean }).standalone,
+  );
   useEffect(() => {
     const instalar = (e: Event) => {
       e.preventDefault();
@@ -25,6 +30,7 @@ export default function InstalacaoPwa({
     const rede = () => setOnline(navigator.onLine);
     const concluiu = () => {
       setPedido(null);
+      setInstalado(true);
       setAviso("Aplicativo instalado. Abra pelo ícone na tela inicial.");
     };
     window.addEventListener("beforeinstallprompt", instalar);
@@ -76,6 +82,7 @@ export default function InstalacaoPwa({
       controle?.abort();
       controle = new AbortController();
       const atual = controle;
+      setServidor("conferindo");
       const timer = setTimeout(() => atual.abort(), 5000);
       try {
         const r = await fetch("/saude", { cache: "no-store", signal: atual.signal });
@@ -86,15 +93,24 @@ export default function InstalacaoPwa({
         clearTimeout(timer);
       }
     };
+    const interromper = () => {
+      controle?.abort();
+      controle = null;
+      setServidor("conferindo");
+    };
+    conferirConexao.current = () => void conferir();
     void conferir();
     const timer = setInterval(() => void conferir(), 30000);
     window.addEventListener("online", conferir);
+    window.addEventListener("offline", interromper);
     document.addEventListener("visibilitychange", conferir);
     return () => {
       vivo = false;
       controle?.abort();
+      conferirConexao.current = () => {};
       clearInterval(timer);
       window.removeEventListener("online", conferir);
+      window.removeEventListener("offline", interromper);
       document.removeEventListener("visibilitychange", conferir);
     };
   }, []);
@@ -127,23 +143,39 @@ export default function InstalacaoPwa({
           : "Sem conexão. Guarde o rascunho protegido; não tente salvar no CRM até a conexão voltar."}{" "}
         {pronto ? "Área offline preparada neste navegador." : "Abra conectado para preparar a área offline."}
       </p>
+      <button type="button" disabled={!online || servidor === "conferindo"} onClick={() => conferirConexao.current()}>
+        {online && servidor === "conferindo" ? "Verificando conexão…" : "Verificar conexão novamente"}
+      </button>
       {!instalado && (
         <>
           {pedido && (
             <button
               type="button"
+              disabled={instalando}
               onClick={async () => {
-                await pedido.prompt();
-                const escolha = await pedido.userChoice;
-                setPedido(null);
-                setAviso(
-                  escolha.outcome === "accepted"
-                    ? "Instalação solicitada."
-                    : "Você pode instalar depois pelo menu do navegador.",
-                );
+                if (instalacaoEmCurso.current) return;
+                instalacaoEmCurso.current = true;
+                setInstalando(true);
+                try {
+                  await pedido.prompt();
+                  const escolha = await pedido.userChoice;
+                  setAviso(
+                    escolha.outcome === "accepted"
+                      ? "Instalação solicitada."
+                      : "Você pode instalar depois pelo menu do navegador.",
+                  );
+                } catch {
+                  setAviso(
+                    "Não foi possível iniciar a instalação. Abra as instruções de instalação para continuar pelo menu do navegador.",
+                  );
+                } finally {
+                  setPedido(null);
+                  setInstalando(false);
+                  instalacaoEmCurso.current = false;
+                }
               }}
             >
-              Instalar aplicativo Casa Nova
+              {instalando ? "Aguardando instalação…" : "Instalar aplicativo Casa Nova"}
             </button>
           )}
           <details>

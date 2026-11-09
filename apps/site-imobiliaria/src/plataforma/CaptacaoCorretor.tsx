@@ -9,6 +9,7 @@ import FichaCliente360 from "./FichaCliente360";
 import NovoCliente360 from "./NovoCliente360";
 import "./grupo.css";
 import "./cliente360.css";
+import "./agenda-campo.css";
 import InstalacaoPwa from "../pwa/InstalacaoPwa";
 
 const CentralCorretor = lazy(() => import("./CentralCorretor"));
@@ -43,13 +44,25 @@ export default function CaptacaoCorretor() {
         </div>
       </header>
       <nav className="campo-atalhos" aria-label="Atalhos do corretor">
-        <Link to="/plataforma/captacao?painel=hoje">Meu dia</Link>
-        <Link to="/plataforma/captacao">Clientes</Link>
+        <Link to="/plataforma/captacao?painel=hoje" aria-current={central === "hoje" ? "page" : undefined}>
+          Meu dia
+        </Link>
+        <Link to="/plataforma/captacao" aria-current={!central ? "page" : undefined}>
+          Clientes
+        </Link>
         <Link to="/plataforma/imoveis">Imóveis</Link>
-        <Link aria-label="Agenda de ações" to="/plataforma/captacao?painel=agenda">
+        <Link
+          aria-label="Agenda de ações"
+          aria-current={central === "agenda" ? "page" : undefined}
+          to="/plataforma/captacao?painel=agenda"
+        >
           Agenda
         </Link>
-        <Link aria-label="Oportunidades" to="/plataforma/captacao?painel=oportunidades">
+        <Link
+          aria-label="Oportunidades"
+          aria-current={central === "oportunidades" ? "page" : undefined}
+          to="/plataforma/captacao?painel=oportunidades"
+        >
           Opções
         </Link>
       </nav>
@@ -123,10 +136,12 @@ export default function CaptacaoCorretor() {
           </section>
         </>
       )}
-      <p>
-        A câmera depende da permissão do aparelho. Use boa luz, documento inteiro e sem reflexos. A leitura pode errar:
-        revise antes de salvar. É necessária conexão para carregar o leitor e gravar a ficha.
-      </p>
+      {!central && (
+        <p>
+          A câmera depende da permissão do aparelho. Use boa luz, documento inteiro e sem reflexos. A leitura pode
+          errar: revise antes de salvar. É necessária conexão para carregar o leitor e gravar a ficha.
+        </p>
+      )}
       <Link to="/plataforma/cliente-360">Abrir Cliente 360</Link>
     </div>
   );
