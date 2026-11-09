@@ -70,6 +70,8 @@ export const comandoCredito = z.discriminatedUnion("acao", [
     validade: z.string().date().optional(),
     taxaAnual: z.number().min(0).max(100).optional(),
     cetAnual: z.number().min(0).max(200).optional(),
+    indexador: z.enum(["prefixado", "tr", "ipca", "cdi", "outro"]).optional(),
+    amortizacao: z.enum(["sac", "price", "outra"]).optional(),
     parcelaCentavos: valor.positive().optional(),
     prazoMeses: z.number().int().min(1).max(600).optional(),
     valorAprovadoCentavos: valor.positive().optional(),
@@ -289,9 +291,16 @@ export class MesaCredito {
           throw new ErroPortal("Já existe contratação para este dossiê.");
         if (
           c.situacao !== "aprovada" &&
-          [c.validade, c.valorAprovadoCentavos, c.parcelaCentavos, c.prazoMeses, c.taxaAnual, c.cetAnual].some(
-            (v) => v !== undefined,
-          )
+          [
+            c.validade,
+            c.valorAprovadoCentavos,
+            c.parcelaCentavos,
+            c.prazoMeses,
+            c.taxaAnual,
+            c.cetAnual,
+            c.indexador,
+            c.amortizacao,
+          ].some((v) => v !== undefined)
         )
           throw new ErroPortal("As condições são registradas apenas no retorno de aprovação.");
         const chave = c.instituicao.toLocaleLowerCase("pt-BR");

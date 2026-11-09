@@ -119,8 +119,18 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
   await expect(page.getByRole("heading", { name: referencia, exact: true })).toBeVisible();
   await page.getByText("Registrar envio ou retorno externo", { exact: true }).click();
   const retorno = page.getByRole("form", { name: "Registrar operação externa", exact: true });
-  for (const situacao of ["enviada", "aprovada", "contratada", "liberada"]) {
-    await retorno.getByLabel("Instituição ou parceiro").fill("Banco fictício E2E");
+  const bancoA = "Banco fictício E2E";
+  const bancoB = "Banco fictício Alternativo";
+  const quadro = page.getByRole("table", { name: "Propostas registradas por instituição" });
+  for (const [banco, situacao] of [
+    [bancoA, "enviada"],
+    [bancoA, "aprovada"],
+    [bancoB, "enviada"],
+    [bancoB, "aprovada"],
+    [bancoA, "contratada"],
+    [bancoA, "liberada"],
+  ] as const) {
+    await retorno.getByLabel("Instituição ou parceiro").fill(banco);
     await retorno.getByLabel("Situação externa").selectOption(situacao);
     await retorno.getByLabel("Protocolo ou contrato da instituição").fill(`FICT-${chave}`);
     await retorno.getByLabel("Justificativa e evidência").fill(`Operação ${situacao} fictícia conferida manualmente.`);
@@ -129,7 +139,9 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
       await retorno.getByLabel("Valor aprovado (R$)").fill("240000");
       await retorno.getByLabel("Parcela informada (R$)").fill("2500");
       await retorno.getByLabel("Taxa efetiva anual (%)", { exact: true }).fill("10");
-      await retorno.getByLabel("CET anual informado (%)").fill("12");
+      await retorno.getByLabel("CET anual informado (%)").fill(banco === bancoA ? "12" : "12.5");
+      await retorno.getByLabel("Indexador da proposta").selectOption("prefixado");
+      await retorno.getByLabel("Sistema de amortização da proposta").selectOption("sac");
       await retorno.getByLabel("Prazo aprovado (meses)").fill("360");
     }
     const operacao = page.waitForResponse(
@@ -143,13 +155,21 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
       contratada: "Contratação externa registrada",
       liberada: "Liberação externa registrada",
     };
-    await expect(
-      page.getByRole("heading", { name: `Banco fictício E2E · ${etapas[situacao]}`, exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: `${banco} · ${etapas[situacao]}`, exact: true })).toBeVisible();
     await expect(retorno.getByRole("button", { name: "Registrar operação externa", exact: true })).toBeEnabled();
     const r = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
     d = (await r.json()).find((x: { referencia: string }) => x.referencia === referencia);
-    expect(d.instituicoes[0].situacao).toBe(situacao);
+    expect(d.instituicoes.find((i: { instituicao: string }) => i.instituicao === banco).situacao).toBe(situacao);
+    if (banco === bancoB && situacao === "aprovada") {
+      await expect(quadro.getByRole("row", { name: new RegExp(bancoA) })).toContainText(
+        "Menor CET do grupo comparável",
+      );
+      await expect(quadro.getByRole("row", { name: new RegExp(bancoB) })).toContainText("12,5% a.a.");
+      await expect(quadro).toContainText("R$ 240.000,00");
+      await quadro.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath("quadro-propostas.png") });
+    }
+    if (situacao === "contratada") await expect(quadro).not.toContainText("Menor CET do grupo comparável");
   }
   await expect(page.getByRole("heading", { name: "Banco fictício E2E · Liberação externa registrada" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));

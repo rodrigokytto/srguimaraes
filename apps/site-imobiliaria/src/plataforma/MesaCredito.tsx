@@ -12,6 +12,7 @@ import DiagnosticoCredito from "./DiagnosticoCredito";
 import EmprestimosCredito from "./EmprestimosCredito";
 import InteligenciaCredito from "./InteligenciaCredito";
 import MercadoCreditoPublico from "./MercadoCreditoPublico";
+import { amortizacoes, indexadores, QuadroPropostasCredito } from "./QuadroPropostasCredito";
 
 const rotulos: Record<string, string> = {
   documentacao: "Documentação",
@@ -454,6 +455,7 @@ export default function MesaCredito() {
               )}
               <h3>Instituições e condições</h3>
               <p>Registros manuais de operações externas. O sistema não envia propostas nem libera recursos por API.</p>
+              <QuadroPropostasCredito dossie={d} rotulos={rotulos} />
               {d.instituicoes.length === 0 ? (
                 <p>Nenhuma instituição com envio registrado.</p>
               ) : (
@@ -567,6 +569,21 @@ function RetornoInstituicao({ enviar }: { enviar: (dados: Record<string, unknown
             numero("cetAnual", "CET anual informado (%)"),
             { nome: "prazoMeses", rotulo: "Prazo aprovado (meses)", tipo: "number", min: 1, max: 600 } as Campo,
           ].map((c) => ({ ...c, opcional: true })),
+          {
+            nome: "indexador",
+            rotulo: "Indexador da proposta",
+            tipo: "select",
+            opcional: true,
+            opcoes: Object.entries(indexadores).map(([valor, rotulo]) => ({ valor, rotulo })),
+            ajuda: "Informe no retorno de aprovação, conforme a proposta da instituição.",
+          },
+          {
+            nome: "amortizacao",
+            rotulo: "Sistema de amortização da proposta",
+            tipo: "select",
+            opcional: true,
+            opcoes: Object.entries(amortizacoes).map(([valor, rotulo]) => ({ valor, rotulo })),
+          },
           justificativa,
         ]}
         enviar={(f) =>
@@ -581,6 +598,8 @@ function RetornoInstituicao({ enviar }: { enviar: (dados: Record<string, unknown
             taxaAnual: f.get("taxaAnual") !== "" ? Number(f.get("taxaAnual")) : undefined,
             cetAnual: f.get("cetAnual") !== "" ? Number(f.get("cetAnual")) : undefined,
             prazoMeses: f.get("prazoMeses") ? Number(f.get("prazoMeses")) : undefined,
+            indexador: f.get("indexador") || undefined,
+            amortizacao: f.get("amortizacao") || undefined,
             evidencia: f.get("evidencia"),
           })
         }

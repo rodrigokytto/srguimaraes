@@ -140,6 +140,9 @@ it("percorre o fluxo externo completo e preserva condições e evidências", asy
     protocolo: "FICT-123",
     evidencia: "Operação fictícia registrada por conferência humana",
   };
+  await expect(
+    mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "enviada", indexador: "tr" }),
+  ).rejects.toThrow("apenas no retorno");
   atual = await mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "enviada" });
   await expect(mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "liberada" })).rejects.toThrow(
     "Transição",
@@ -157,13 +160,21 @@ it("percorre o fluxo externo completo e preserva condições e evidências", asy
     prazoMeses: 360,
     taxaAnual: 10,
     cetAnual: 12,
+    indexador: "tr",
+    amortizacao: "sac",
   });
   atual = await mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "contratada" });
   await expect(
     mesa.comandar(e, d.id, { versao: atual.versao, acao: "cancelar", evidencia: "Tentativa fictícia de encerramento" }),
   ).rejects.toThrow("externas");
   atual = await mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "liberada" });
-  expect(atual.instituicoes[0]).toMatchObject({ situacao: "liberada", valorAprovadoCentavos: 24000000, cetAnual: 12 });
+  expect(atual.instituicoes[0]).toMatchObject({
+    situacao: "liberada",
+    valorAprovadoCentavos: 24000000,
+    cetAnual: 12,
+    indexador: "tr",
+    amortizacao: "sac",
+  });
   expect(atual.historico.at(-1)?.evidencia).toContain("FICT-123");
 });
 it("documento de outro cliente não entra no dossiê e falha não altera versão", async () => {
