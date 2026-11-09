@@ -1,10 +1,14 @@
 import type { api } from "./api";
-import { extrairCaptacaoComplementar } from "./importar-captacao";
+import { extrairCaptacaoComplementar, separarChecklistCaptacao } from "./importar-captacao";
 
 /** Importação assistida: campos permitidos e revisáveis, sem executar comandos nem conceder consentimento. */
 export type CamposImportados = {
+  nome?: string;
+  telefone?: string;
+  email?: string;
   objetivo?: "comprar" | "alugar" | "vender" | "locar";
   cidade?: string;
+  tipos?: NonNullable<Parameters<typeof api.crm.fichas.salvar.mutate>[0]["dados"]["tipos"]>;
   bairros?: string[];
   orcamentoMax?: number;
   quartosMin?: number;
@@ -24,6 +28,7 @@ const valor = (s: string) => {
 };
 export function extrairPreviaFicha(texto: string) {
   if (texto.length > 100000) throw new Error("Texto acima do limite de 100 mil caracteres.");
+  if (!texto.trim().startsWith("{")) texto = separarChecklistCaptacao(texto);
   const campos: CamposImportados = {},
     evidencias: { campo: string; trecho: string }[] = [];
   let captacaoJson: Record<string, unknown> | undefined;
@@ -95,8 +100,22 @@ export function extrairPreviaFicha(texto: string) {
     if (/CHECKLIST IMOVEL PARA LOCACAO/i.test(normal))
       registrar("objetivo", "locar", "Modelo de captação para locação");
     if (/CHECKLIST IMOVEL PARA VENDA/i.test(normal)) registrar("objetivo", "vender", "Modelo de captação para venda");
+    const modeloCaptacao = /CHECKLIST IMOVEL PARA (?:LOCACAO|VENDA)/i.test(normal);
     for (const linha of texto.split(/\r?\n/)) {
       const n = linha.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      const tipo = n
+        .match(/^\s*tipo(?: de imovel)?\s*:\s*(.+)$/i)?.[1]
+        ?.trim()
+        .toLowerCase()
+        .replace(/\s+/g, "_");
+      if (
+        modeloCaptacao &&
+        tipo &&
+        /^(?:casa|apartamento|terreno|sitio|chacara|fazenda|sala_comercial|casa_condominio|predio_comercial|outro|barracao|sobrado|kitnet)$/.test(
+          tipo,
+        )
+      )
+        registrar("tipos", [tipo], linha);
       const identificacao = n.match(
         /^\s*(cpf(?: do conjuge)?|rg(?: do conjuge)?|estado civil|profissao(?: do conjuge)?|nome (?:do )?conjuge|contato do conjuge|endereco do proprietario)\s*:\s*(.+)$/i,
       );
@@ -121,7 +140,7 @@ export function extrairPreviaFicha(texto: string) {
         const valido =
           v &&
           !v.includes(":") &&
-          v.length <= 200 &&
+          v.length <= (/rg$/i.test(chave) ? 30 : /cpf$/i.test(chave) ? 20 : 200) &&
           (!chave.toLowerCase().includes("cpf") || /^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(v));
         if (valido) {
           campos.captacao ??= {};
@@ -136,7 +155,6 @@ export function extrairPreviaFicha(texto: string) {
       );
       if (privado) {
         const label = privado[1]!.toLowerCase();
-        const modeloCaptacao = /CHECKLIST IMOVEL PARA (?:LOCACAO|VENDA)/i.test(normal);
         const chave =
           label === "nome do proprietario" || label === "proprietario" || (label === "nome" && modeloCaptacao)
             ? "proprietarioNome"
@@ -197,33 +215,68 @@ export function extrairPreviaFicha(texto: string) {
   }
   return { campos, evidencias };
 }
+export function sugestoesFicha(previa: ReturnType<typeof extrairPreviaFicha>, atual: CamposImportados) {
+  const informados = new Map<string, unknown>([
+    ...Object.entries(atual),
+    ...Object.entries(atual.captacao ?? {}).map(([campo, valor]): [string, unknown] => [`captacao.${campo}`, valor]),
+  ]);
+  const evidencias = new Map(previa.evidencias.map((e) => [e.campo, e]));
+  return Array.from(evidencias.values(), (evidencia) => {
+    const existente = informados.get(evidencia.campo);
+    const preenchido = Array.isArray(existente)
+      ? existente.length > 0
+      : existente != null && String(existente).trim() !== "";
+    return { ...evidencia, existente, preenchido };
+  });
+}
+
+export function selecionarCamposFicha(campos: CamposImportados, selecionados: ReadonlySet<string>): CamposImportados {
+  const { captacao, ...principais } = campos;
+  const result: CamposImportados = Object.fromEntries(
+    Object.entries(principais).filter(([campo]) => selecionados.has(campo)),
+  );
+  const privados = Object.entries(captacao ?? {}).filter(([campo]) => selecionados.has(`captacao.${campo}`));
+  if (privados.length) result.captacao = Object.fromEntries(privados);
+  return result;
+}
+
 export async function lerArquivoFicha(
   arquivo: File,
   progresso?: (mensagem: string) => void,
   signal?: AbortSignal,
 ): Promise<string> {
-  if (arquivo.size > 10 * 1024 * 1024) throw new Error("Arquivo acima de 10 MB.");
+  if (signal?.aborted) throw new Error("Leitura cancelada.");
+  if (!arquivo.size || arquivo.size > 10 * 1024 * 1024) throw new Error("Selecione um arquivo de até 10 MB.");
   if (arquivo.type.startsWith("image/")) {
     const { prepararImagemOcr, reconhecerImagemLocal } = await import("./ocr-local");
     progresso?.("Preparando foto para leitura…");
     const canvas = await prepararImagemOcr(arquivo);
-    const r = await reconhecerImagemLocal(canvas, (p) => progresso?.(`Lendo documento: ${p}%`), signal);
-    if (!r.texto.trim())
-      throw new Error("Não foi possível ler a foto. Melhore iluminação, foco e enquadramento ou digite os campos.");
-    progresso?.(`Leitura concluída. Confiança média ${Math.round(r.confianca)}%; confira todos os campos.`);
-    return r.texto;
+    try {
+      const r = await reconhecerImagemLocal(canvas, (p) => progresso?.(`Lendo documento: ${p}%`), signal);
+      if (!r.texto.trim())
+        throw new Error("Não foi possível ler a foto. Melhore iluminação, foco e enquadramento ou digite os campos.");
+      progresso?.(`Leitura concluída. Confiança média ${Math.round(r.confianca)}%; confira todos os campos.`);
+      return r.texto;
+    } finally {
+      canvas.width = 1;
+      canvas.height = 1;
+    }
   }
 
-  if (arquivo.size > 10 * 1024 * 1024) throw new Error("Arquivo acima de 10 MB.");
-  if (/\.pdf$/i.test(arquivo.name)) {
+  if (arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name)) {
     const pdfjs = await import("pdfjs-dist");
     const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
     pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-    const tarefa = pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()), isEvalSupported: false });
+    const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    if (signal?.aborted) throw new Error("Leitura cancelada.");
+    const tarefa = pdfjs.getDocument({ data: bytes, isEvalSupported: false });
+    const cancelar = () => void tarefa.destroy().catch(() => {});
+    signal?.addEventListener("abort", cancelar, { once: true });
     try {
       const doc = await tarefa.promise;
       if (doc.numPages > 20) throw new Error("PDF com mais de 20 páginas. Selecione apenas a ficha.");
       let texto = "";
+      const confiancas: number[] = [];
       for (let i = 1; i <= doc.numPages; i++) {
         if (signal?.aborted) throw new Error("Leitura cancelada.");
         const pagina = await doc.getPage(i);
@@ -247,16 +300,20 @@ export async function lerArquivoFicha(
           canvas.height = Math.round(viewport.height);
           const ctx = canvas.getContext("2d");
           if (!ctx) throw new Error("Leitura de imagem indisponível.");
-          await pagina.render({ canvasContext: ctx, canvas, viewport }).promise;
-          const { reconhecerImagemLocal } = await import("./ocr-local");
-          const leitura = await reconhecerImagemLocal(
-            canvas,
-            (p) => progresso?.(`Página ${i}/${doc.numPages}: ${p}%`),
-            signal,
-          );
-          texto += leitura.texto + "\n";
-          canvas.width = 1;
-          canvas.height = 1;
+          try {
+            await pagina.render({ canvasContext: ctx, canvas, viewport }).promise;
+            const { reconhecerImagemLocal } = await import("./ocr-local");
+            const leitura = await reconhecerImagemLocal(
+              canvas,
+              (p) => progresso?.(`Página ${i}/${doc.numPages}: ${p}%`),
+              signal,
+            );
+            texto += `${leitura.texto}\n`;
+            confiancas.push(leitura.confianca);
+          } finally {
+            canvas.width = 1;
+            canvas.height = 1;
+          }
         }
         if (texto.length > 100000) throw new Error("PDF acima do limite de texto.");
       }
@@ -264,13 +321,23 @@ export async function lerArquivoFicha(
         throw new Error(
           "Não foi possível extrair texto. Confira a qualidade do arquivo ou preencha os campos manualmente.",
         );
+      const menor = confiancas.length ? Math.round(Math.min(...confiancas)) : null;
+      progresso?.(
+        menor === null
+          ? `${doc.numPages} página(s) lida(s). Confira os campos sugeridos.`
+          : `${doc.numPages} página(s) lida(s). Menor confiança média entre páginas escaneadas: ${menor}%. Confira todos os campos.`,
+      );
       return texto;
     } finally {
-      await tarefa.destroy();
+      signal?.removeEventListener("abort", cancelar);
+      if (!signal?.aborted) await tarefa.destroy();
     }
   }
   if (!/\.(txt|json)$/i.test(arquivo.name)) throw new Error("Selecione PDF, foto JPEG/PNG, TXT ou JSON.");
-  return arquivo.text();
+  const texto = await arquivo.text();
+  if (signal?.aborted) throw new Error("Leitura cancelada.");
+  progresso?.("Texto lido. Confira os campos sugeridos.");
+  return texto;
 }
 
 /** Sugestão de cadastro por rótulos explícitos; aplicação e identidade dependem de revisão da equipe. */
@@ -306,4 +373,14 @@ export function extrairCadastroDocumento(texto: string) {
       dados.email = valor;
   }
   return dados;
+}
+
+export function extrairPreviaCadastro(texto: string): ReturnType<typeof extrairPreviaFicha> {
+  const campos = extrairCadastroDocumento(texto);
+  const rotulos = { nome: "Nome", telefone: "Telefone", email: "E-mail" };
+  const evidencias = (Object.keys(campos) as (keyof typeof campos)[]).map((campo) => ({
+    campo,
+    trecho: `${rotulos[campo]}: ${campos[campo]}`,
+  }));
+  return { campos, evidencias };
 }

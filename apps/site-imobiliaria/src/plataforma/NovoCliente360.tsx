@@ -1,12 +1,13 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { ColetaDocumento as DadosColeta, DocumentoParaFicha } from "../lib/coleta-documento";
-import { extrairCadastroDocumento, lerArquivoFicha } from "../lib/importar-ficha";
+import { extrairPreviaCadastro, lerArquivoFicha } from "../lib/importar-ficha";
 import { useCarregar } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import RascunhoProtegido from "../pwa/RascunhoProtegido";
+import RevisaoImportacao from "../pwa/RevisaoImportacao";
 import ColetaDocumento from "./ColetaDocumento";
 import { Carregando, Erro } from "./comum";
 import "./cliente360.css";
@@ -73,27 +74,32 @@ function Formulario({
   const [chave, setChave] = useState<string>(() => crypto.randomUUID());
   const [contato, setContato] = useState(false);
   const [cadastro, setCadastro] = useState({ nome: "", telefone: "", email: "" }),
-    [sugerido, setSugerido] = useState<ReturnType<typeof extrairCadastroDocumento> | null>(null),
+    [sugerido, setSugerido] = useState<ReturnType<typeof extrairPreviaCadastro> | null>(null),
     [leitura, setLeitura] = useState("");
   const paginas = useRef(new Map<File, { texto: string; documento: DocumentoParaFicha }>());
   const controleLeitura = useRef<AbortController | null>(null);
+  useEffect(() => () => controleLeitura.current?.abort(), []);
   async function digitalizar(arquivo: File, coleta: DadosColeta, leitura?: File, adicionar = false) {
-    if (ocupado) return;
+    if (ocupado || controleLeitura.current) return;
+    const controle = new AbortController();
+    controleLeitura.current = controle;
     setOcupado(true);
     setErro("");
+    setLeitura("Preparando documento…");
     try {
-      controleLeitura.current = new AbortController();
-      const trecho = await lerArquivoFicha(leitura ?? arquivo, setLeitura, controleLeitura.current.signal);
-      if (!adicionar && !leitura) paginas.current.clear();
-      paginas.current.set(arquivo, { texto: trecho, documento: { arquivo, coleta } });
-      const texto = Array.from(paginas.current.values(), (p) => p.texto).join("\n\n");
-      const originais = Array.from(paginas.current.values(), (p) => p.documento);
-      setSugerido(extrairCadastroDocumento(texto));
+      const trecho = await lerArquivoFicha(leitura ?? arquivo, setLeitura, controle.signal);
+      if (controle.signal.aborted) return;
+      const novasPaginas = new Map(adicionar || leitura ? paginas.current : []);
+      novasPaginas.set(arquivo, { texto: trecho, documento: { arquivo, coleta } });
+      const texto = Array.from(novasPaginas.values(), (p) => p.texto).join("\n\n");
+      const originais = Array.from(novasPaginas.values(), (p) => p.documento);
+      setSugerido(extrairPreviaCadastro(texto));
+      paginas.current = novasPaginas;
       setDocumentoLido({ ...originais[0]!, adicionais: originais.slice(1) });
-      setLeitura("Leitura concluída. Confira os dados antes de aplicar.");
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível ler o documento.");
-      if (controleLeitura.current?.signal.aborted) throw e;
+      setLeitura("");
+      if (controle.signal.aborted) throw e;
     } finally {
       controleLeitura.current = null;
       setOcupado(false);
@@ -194,30 +200,21 @@ function Formulario({
           />
           <p role="status">{leitura}</p>
           {sugerido && (
-            <section aria-label="Cadastro sugerido pelo documento">
-              <h4>Conferir dados reconhecidos</h4>
-              <dl>
-                {Object.entries(sugerido).map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              {Object.keys(sugerido).length ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCadastro((c) => ({ ...c, ...sugerido }));
-                    setSugerido(null);
-                  }}
-                >
-                  Aplicar dados conferidos do cliente
-                </button>
-              ) : (
-                <p>Não foram encontrados rótulos suficientes. Digite os dados abaixo.</p>
-              )}
-            </section>
+            <RevisaoImportacao
+              previa={sugerido}
+              atual={cadastro}
+              rotulo="Cadastro sugerido pelo documento"
+              acao="Aplicar dados conferidos do cliente"
+              aplicar={({ nome, telefone, email }) => {
+                setCadastro((c) => ({
+                  nome: nome ?? c.nome,
+                  telefone: telefone ?? c.telefone,
+                  email: email ?? c.email,
+                }));
+                setSugerido(null);
+              }}
+              descartar={() => setSugerido(null)}
+            />
           )}
           <p>
             O documento é lido no aparelho. A leitura não confirma identidade nem autorização de contato e não arquiva o
