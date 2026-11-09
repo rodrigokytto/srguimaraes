@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { AgenteCompradorAutonomo } from "./agente-comprador-autonomo.ts";
+import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { GeradorMinutasContratos } from "./gerador-minutas-contratos.ts";
 import { RepositorioPedidosCompra } from "./pedidos-compra.ts";
+import { RepositorioRequisicoesCompra } from "./requisicoes-compra.ts";
 
 describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
   const tenantId = "tenant-teste-nossacasa-01";
@@ -108,6 +110,81 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
     const ev = eventoPublicado as EventoTipo | null;
     expect(ev).not.toBeNull();
     expect(ev?.tipo).toBe("construtora.compras.pedido_emitido");
+  });
+
+  it("avalia e pontua fornecedores com matriz de risco multidimensional", () => {
+    const scoreHiperliga = AvaliadorFornecedores.calcularScore({
+      tipo: "hiperliga",
+      nomeFornecedor: "Hiperliga Atacado da Construção",
+      documento: "12.890.123/0001-90",
+      prazoDias: 4,
+      insumo: "Cimento CP II 50kg Votoran",
+      reputacaoDeclarada: "Atacadista Homologado",
+      entregaFullOuLocal: false,
+    });
+
+    expect(scoreHiperliga.scoreGlobal).toBeGreaterThanOrEqual(85);
+    expect(scoreHiperliga.classificacaoRisco).toBe("excelente");
+    expect(scoreHiperliga.homologado).toBe(true);
+    expect(scoreHiperliga.motivosPontuacao.length).toBeGreaterThanOrEqual(3);
+
+    const scoreMercadoLivre = AvaliadorFornecedores.calcularScore({
+      tipo: "mercadolivre",
+      nomeFornecedor: "Mercado Livre Oficial (Distribuidor Certificado MT)",
+      documento: "03.007.331/0001-41",
+      prazoDias: 2,
+      insumo: "Cabo Flexível 2.5mm Sil",
+      reputacaoDeclarada: "MercadoLíder Platinum · Envio FULL",
+      entregaFullOuLocal: true,
+    });
+
+    expect(scoreMercadoLivre.scoreGlobal).toBeGreaterThanOrEqual(90);
+    expect(scoreMercadoLivre.scorePontualidadeSla).toBeGreaterThanOrEqual(95);
+  });
+
+  it("abre requisição de compra no canteiro e executa compra autônoma com score de fornecedor", async () => {
+    const req = RepositorioRequisicoesCompra.criar(tenantId, empresaId, {
+      obraId: "obra-taruma-01",
+      obraNome: "Residencial Tarumã - Casa 12",
+      cepDestino: "78300000",
+      solicitanteNome: "Sebastião Morais",
+      solicitanteCargo: "Mestre de Obras",
+      prioridade: "urgente",
+      dataNecessidadeCanteiro: "2026-11-14",
+      itens: [
+        {
+          descricao: "Cimento CP II 50kg Votoran",
+          categoria: "Estrutural",
+          quantidade: 60,
+          unidade: "saco",
+          precoAlvoUnitarioCentavos: 4100,
+          especificacaoTecnica: "Cimento Portland composto Votoran NBR 16697",
+        },
+      ],
+      justificativa: "Concretagem da laje programada para sábado.",
+    });
+
+    expect(req.numero).toMatch(/^RC-\d{4}-\d{4}$/);
+    expect(req.status).toBe("aberta");
+    expect(req.prioridade).toBe("urgente");
+
+    // Executa a compra autônoma a partir da requisição
+    const resultado = await AgenteCompradorAutonomo.cotarEComprarRequisicao(
+      tenantId,
+      empresaId,
+      req.id,
+      500000, // Limite R$ 5.000,00
+    );
+
+    expect(resultado.requisicaoId).toBe(req.id);
+    expect(resultado.scoreFornecedorPrincipal).toBeDefined();
+    expect(resultado.scoreFornecedorPrincipal.scoreGlobal).toBeGreaterThanOrEqual(70);
+    expect(resultado.pedidoCriado.status).toBe("emitido");
+
+    // Verifica se a requisição foi atualizada para convertida_pedido
+    const reqAtualizada = RepositorioRequisicoesCompra.obterPorId(tenantId, req.id);
+    expect(reqAtualizada?.status).toBe("convertida_pedido");
+    expect(reqAtualizada?.pedidoCompraNumero).toBe(resultado.pedidoCriado.numero);
   });
 });
 

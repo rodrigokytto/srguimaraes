@@ -1,10 +1,24 @@
-import { Bot, CheckCircle2, Package, ShoppingCart, Sparkles, Store, TrendingDown } from "lucide-react";
+import {
+  Bot,
+  Building2,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  Package,
+  PlusCircle,
+  ShieldCheck,
+  ShoppingCart,
+  Sparkles,
+  TrendingDown,
+} from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import "./comprador-inteligente.css";
 
 type Pedido = Awaited<ReturnType<typeof api.construtora.compras.pedidos.query>>[number];
+type Requisicao = Awaited<ReturnType<typeof api.construtora.compras.requisicoes.query>>[number];
+type Fornecedor = Awaited<ReturnType<typeof api.construtora.compras.fornecedoresHomologados.query>>[number];
 type ResultadoCotacao = Awaited<ReturnType<typeof api.construtora.compras.cotacaoAutonoma.mutate>>;
 
 const centavosParaReais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -13,11 +27,32 @@ export default function CompradorInteligenteNossaCasa() {
   const ambiente = useAmbiente();
   const podeComprar = temPermissao(ambiente, "construtora.orcar");
 
-  const [abaAtiva, setAbaAtiva] = useState<"mesa" | "cotacao" | "pedidos" | "lojas">("mesa");
+  const [abaAtiva, setAbaAtiva] = useState<"mesa" | "requisicoes" | "cotacao" | "pedidos" | "fornecedores">("mesa");
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
-  const [carregandoPedidos, setCarregandoPedidos] = useState(true);
+  const [requisicoes, setRequisicoes] = useState<Requisicao[]>([]);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [carregandoDados, setCarregandoDados] = useState(true);
 
-  // Estado da Cotação Autônoma
+  // Estado para Nova Requisição de Compra
+  const [mostrarFormRequisicao, setMostrarFormRequisicao] = useState(false);
+  const [reqObraNome, setReqObraNome] = useState("Residencial Tarumã - Casa 12");
+  const [reqSolicitante, setReqSolicitante] = useState("Mestre Sebastião Morais");
+  const [reqCargo, setReqCargo] = useState("Mestre de Obras");
+  const [reqPrioridade, setReqPrioridade] = useState<"baixa" | "normal" | "urgente" | "parada_obra">("urgente");
+  const [reqDataNecessidade, setReqDataNecessidade] = useState(() => {
+    const d = new Date(Date.now() + 4 * 86400000);
+    return d.toISOString().slice(0, 10);
+  });
+  const [reqItemDescricao, setReqItemDescricao] = useState("Cimento CP II 50kg Votoran");
+  const [reqItemQtd, setReqItemQtd] = useState(60);
+  const [reqItemUnidade, setReqItemUnidade] = useState<
+    "saco" | "barra" | "un" | "kg" | "m" | "m2" | "m3" | "l" | "rolo" | "lata"
+  >("saco");
+  const [reqPrecoAlvo, setReqPrecoAlvo] = useState(41);
+  const [reqJustificativa, setReqJustificativa] = useState("Concretagem da laje programada para o fim de semana.");
+  const [criandoRequisicao, setCriandoRequisicao] = useState(false);
+
+  // Estado da Cotação Autônoma Direta
   const [obraNome, setObraNome] = useState("Residencial Tarumã - Casa 12");
   const [cepDestino, setCepDestino] = useState("78300000"); // Tangará da Serra - MT
   const [itemTermo, setItemTermo] = useState("Cimento CP II 50kg Votoran");
@@ -26,31 +61,103 @@ export default function CompradorInteligenteNossaCasa() {
     "saco",
   );
   const [limiteAlcada, setLimiteAlcada] = useState(5000); // R$ 5.000,00
+  const [criterioPrioridade, setCriterioPrioridade] = useState<"tco" | "prazo" | "reputacao" | "score_global">("tco");
 
   const [cotando, setCotando] = useState(false);
+  const [comprandoReqId, setComprandoReqId] = useState<string | null>(null);
   const [resultadoCotacao, setResultadoCotacao] = useState<ResultadoCotacao | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
   const [erro, setErro] = useState("");
   const [demonstracaoDisponivel, setDemonstracaoDisponivel] = useState(false);
 
-  const carregarPedidos = async () => {
+  const carregarTudo = async () => {
     try {
-      setCarregandoPedidos(true);
-      const res = await api.construtora.compras.pedidos.query();
+      setCarregandoDados(true);
+      const [ped, req, forn] = await Promise.all([
+        api.construtora.compras.pedidos.query(),
+        api.construtora.compras.requisicoes.query(),
+        api.construtora.compras.fornecedoresHomologados.query(),
+      ]);
       setDemonstracaoDisponivel(true);
-      setPedidos(res);
+      setPedidos(ped);
+      setRequisicoes(req);
+      setFornecedores(forn);
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
-      setCarregandoPedidos(false);
+      setCarregandoDados(false);
     }
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
   useEffect(() => {
-    void carregarPedidos();
+    void carregarTudo();
   }, []);
 
+  // Criar Requisição de Compra no Canteiro
+  async function handleCriarRequisicao(e: FormEvent) {
+    e.preventDefault();
+    setCriandoRequisicao(true);
+    setErro("");
+    setMensagemSucesso("");
+
+    try {
+      const nova = await api.construtora.compras.criarRequisicao.mutate({
+        obraId: reqObraNome.toLowerCase().replace(/\s+/g, "-"),
+        obraNome: reqObraNome,
+        cepDestino: "78300000",
+        solicitanteNome: reqSolicitante,
+        solicitanteCargo: reqCargo,
+        prioridade: reqPrioridade,
+        dataNecessidadeCanteiro: reqDataNecessidade,
+        itens: [
+          {
+            descricao: reqItemDescricao,
+            quantidade: reqItemQtd,
+            unidade: reqItemUnidade,
+            precoAlvoUnitarioCentavos: Math.round(reqPrecoAlvo * 100),
+            categoria: "Estrutural",
+          },
+        ],
+        justificativa: reqJustificativa,
+      });
+
+      setMensagemSucesso(`Requisição ${nova.numero} aberta com sucesso pelo canteiro!`);
+      setMostrarFormRequisicao(false);
+      await carregarTudo();
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setCriandoRequisicao(false);
+    }
+  }
+
+  // Comprar Autonomamente a partir de uma Requisição de Compra
+  async function handleComprarRequisicao(reqId: string) {
+    setComprandoReqId(reqId);
+    setErro("");
+    setMensagemSucesso("");
+
+    try {
+      const res = await api.construtora.compras.comprarAutonomoRequisicao.mutate({
+        requisicaoId: reqId,
+        limiteAlcadaCentavos: Math.round(limiteAlcada * 100),
+      });
+
+      setResultadoCotacao(res);
+      setMensagemSucesso(
+        `Simulação concluída. Pedido de exemplo ${res.pedidoCriado.numero} gerado para ${res.pedidoCriado.fornecedorNome}.`,
+      );
+      setAbaAtiva("cotacao");
+      await carregarTudo();
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setComprandoReqId(null);
+    }
+  }
+
+  // Executar Cotação Direta no formulário
   async function executarCotacao(e: FormEvent) {
     e.preventDefault();
     setCotando(true);
@@ -71,12 +178,12 @@ export default function CompradorInteligenteNossaCasa() {
             categoria: "Estrutural",
           },
         ],
-        priorizar: "tco",
+        priorizar: criterioPrioridade,
       });
 
       setResultadoCotacao(res);
       setMensagemSucesso(`Simulação concluída. Pedido de exemplo ${res.pedidoCriado.numero} gerado automaticamente.`);
-      await carregarPedidos();
+      await carregarTudo();
     } catch (err) {
       setErro(mensagemErro(err));
     } finally {
@@ -90,7 +197,7 @@ export default function CompradorInteligenteNossaCasa() {
         id,
         status: novoStatus,
       });
-      await carregarPedidos();
+      await carregarTudo();
     } catch (e) {
       setErro(mensagemErro(e));
     }
@@ -98,6 +205,7 @@ export default function CompradorInteligenteNossaCasa() {
 
   const totalGastoCentavos = pedidos.reduce((acc, p) => acc + p.valorTotalCentavos, 0);
   const pedidosEntregues = pedidos.filter((p) => p.status === "entregue_obra").length;
+  const requisicoesAbertas = requisicoes.filter((r) => r.status === "aberta" || r.status === "em_cotacao").length;
 
   if (!demonstracaoDisponivel) {
     return (
@@ -110,7 +218,7 @@ export default function CompradorInteligenteNossaCasa() {
 
   return (
     <div className="ci-container">
-      <p role="status">Demonstração com dados fictícios, sem emissão de pedidos reais ou aprovação jurídica.</p>
+      <p role="status">Demonstração de compras e requisições com dados fictícios. Os registros ficam em memória.</p>
       {/* Topo Executivo */}
       <div className="ci-header">
         <div className="ci-titulo-bloco">
@@ -118,10 +226,7 @@ export default function CompradorInteligenteNossaCasa() {
             <Bot size={28} color="#0080a9" />
             Comprador Inteligente Nossa Casa
           </h1>
-          <p>
-            Motor de compras autônomas em marketplaces (Mercado Livre, Hiperliga, Telhanorte) com estimativas simuladas
-            de custo e frete para Tangará da Serra - MT.
-          </p>
+          <p>Simule requisições de canteiro, custo com frete para Tangará da Serra e avaliação de fornecedores.</p>
         </div>
         <div className="ci-status-badge">
           <Sparkles size={16} />
@@ -166,7 +271,7 @@ export default function CompradorInteligenteNossaCasa() {
       {/* Métricas Principais */}
       <div className="ci-metricas-grid">
         <div className="ci-metrica-card">
-          <span className="ci-metrica-label">Economia Gerada (TCO)</span>
+          <span className="ci-metrica-label">Exemplo de economia (TCO)</span>
           <span className="ci-metrica-valor">R$ 18.420,00</span>
           <span className="ci-metrica-sub">
             <TrendingDown size={14} style={{ display: "inline", marginRight: 4 }} />
@@ -174,25 +279,25 @@ export default function CompradorInteligenteNossaCasa() {
           </span>
         </div>
         <div className="ci-metrica-card">
-          <span className="ci-metrica-label">Total de Pedidos Emitidos</span>
+          <span className="ci-metrica-label">Requisições de Canteiro</span>
+          <span className="ci-metrica-valor">{requisicoesAbertas} abertas</span>
+          <span className="ci-metrica-sub">{requisicoes.length} cadastradas</span>
+        </div>
+        <div className="ci-metrica-card">
+          <span className="ci-metrica-label">Pedidos de exemplo</span>
           <span className="ci-metrica-valor">{pedidos.length}</span>
-          <span className="ci-metrica-sub">{centavosParaReais(totalGastoCentavos)} faturados</span>
+          <span className="ci-metrica-sub">{centavosParaReais(totalGastoCentavos)} simulados</span>
         </div>
         <div className="ci-metrica-card">
           <span className="ci-metrica-label">Entregas no Canteiro (TGA)</span>
           <span className="ci-metrica-valor">
             {pedidosEntregues} / {pedidos.length}
           </span>
-          <span className="ci-metrica-sub">SLA médio de 2.8 dias úteis</span>
-        </div>
-        <div className="ci-metrica-card">
-          <span className="ci-metrica-label">Alçada de Auto-Aprovação</span>
-          <span className="ci-metrica-valor">{centavosParaReais(limiteAlcada * 100)}</span>
-          <span className="ci-metrica-sub">Alçada usada na simulação</span>
+          <span className="ci-metrica-sub">Prazo de exemplo: 2,8 dias úteis</span>
         </div>
       </div>
 
-      {/* Abas */}
+      {/* Abas de Navegação */}
       <div className="ci-abas">
         <button
           type="button"
@@ -204,11 +309,19 @@ export default function CompradorInteligenteNossaCasa() {
         </button>
         <button
           type="button"
+          className={`ci-aba-btn ${abaAtiva === "requisicoes" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("requisicoes")}
+        >
+          <ClipboardList size={16} />
+          Requisições de Compra ({requisicoes.length})
+        </button>
+        <button
+          type="button"
           className={`ci-aba-btn ${abaAtiva === "cotacao" ? "ativa" : ""}`}
           onClick={() => setAbaAtiva("cotacao")}
         >
           <Sparkles size={16} />
-          Disparar Cotação Autônoma
+          Cotação Autônoma Multi-Canal
         </button>
         <button
           type="button"
@@ -220,24 +333,37 @@ export default function CompradorInteligenteNossaCasa() {
         </button>
         <button
           type="button"
-          className={`ci-aba-btn ${abaAtiva === "lojas" ? "ativa" : ""}`}
-          onClick={() => setAbaAtiva("lojas")}
+          className={`ci-aba-btn ${abaAtiva === "fornecedores" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("fornecedores")}
         >
-          <Store size={16} />
-          Marketplaces & Canais Conectados
+          <ShieldCheck size={16} />
+          Score & Homologação de Fornecedores ({fornecedores.length})
         </button>
       </div>
 
       {/* Aba 1: Mesa de Operações */}
       {abaAtiva === "mesa" && (
         <div className="ci-painel-bloco">
-          <h2 style={{ fontSize: 18, margin: "0 0 12px 0", color: "#0f172a" }}>
-            Demandas Pendentes de Obras em Tangará da Serra
-          </h2>
-          <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 20px 0" }}>
-            A IA monitora os cronogramas de etapas das obras e cruza com os estoques locais para sugerir compras
-            antecipadas com menor preço de frete.
-          </p>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <div>
+              <h2 style={{ fontSize: 18, margin: "0 0 6px 0", color: "#0f172a" }}>
+                Demandas Pendentes de Obras em Tangará da Serra
+              </h2>
+              <p style={{ fontSize: 13, color: "#64748b", margin: 0 }}>
+                A IA cruza os cronogramas das obras com os estoques locais para disparar compras antecipadas.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="ci-btn-secundario"
+              onClick={() => {
+                setAbaAtiva("requisicoes");
+                setMostrarFormRequisicao(true);
+              }}
+            >
+              <PlusCircle size={16} />+ Abrir Nova Requisição
+            </button>
+          </div>
 
           <div className="ci-tabela-rolagem">
             <table className="ci-resultado-tabela">
@@ -248,7 +374,7 @@ export default function CompradorInteligenteNossaCasa() {
                   <th>Qtd Planejada</th>
                   <th>Preço Alvo Unit.</th>
                   <th>Status da Demanda</th>
-                  <th>Ação Rápida</th>
+                  <th>Ação Rápida com IA</th>
                 </tr>
               </thead>
               <tbody>
@@ -275,7 +401,7 @@ export default function CompradorInteligenteNossaCasa() {
                         setAbaAtiva("cotacao");
                       }}
                     >
-                      Cotar Autonomamente
+                      Cotar com IA
                     </button>
                   </td>
                 </tr>
@@ -302,7 +428,7 @@ export default function CompradorInteligenteNossaCasa() {
                         setAbaAtiva("cotacao");
                       }}
                     >
-                      Cotar Agora
+                      Cotar com IA
                     </button>
                   </td>
                 </tr>
@@ -339,15 +465,269 @@ export default function CompradorInteligenteNossaCasa() {
         </div>
       )}
 
-      {/* Aba 2: Disparar Cotação Autônoma */}
+      {/* Aba 2: Requisições de Compra */}
+      {abaAtiva === "requisicoes" && (
+        <div className="ci-painel-bloco">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <div>
+              <h2 style={{ fontSize: 18, margin: 0, color: "#0f172a" }}>Requisições de Compra do Canteiro</h2>
+              <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
+                Demandas abertas pelos mestres de obras e engenheiros residentes com disparo autônomo imediato.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="ci-btn-principal"
+              style={{ padding: "8px 16px", fontSize: 13 }}
+              onClick={() => setMostrarFormRequisicao(!mostrarFormRequisicao)}
+            >
+              <PlusCircle size={16} />
+              {mostrarFormRequisicao ? "Fechar Formulário" : "+ Nova Requisição"}
+            </button>
+          </div>
+
+          {/* Formulário de Abertura de Requisição */}
+          {mostrarFormRequisicao && (
+            <form
+              onSubmit={handleCriarRequisicao}
+              className="ci-form-cotacao"
+              style={{
+                background: "#f8fafc",
+                border: "1px solid #cbd5e1",
+                borderRadius: 10,
+                padding: 20,
+                marginBottom: 24,
+              }}
+            >
+              <h3
+                style={{
+                  fontSize: 15,
+                  margin: "0 0 14px 0",
+                  color: "#0f172a",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <Building2 size={18} color="#0080a9" />
+                Dados da Nova Requisição de Canteiro
+              </h3>
+
+              <div className="ci-grid-campos">
+                <label className="ci-campo">
+                  <span>Obra / Canteiro</span>
+                  <input
+                    type="text"
+                    value={reqObraNome}
+                    onChange={(e) => setReqObraNome(e.target.value)}
+                    placeholder="Ex: Residencial Tarumã - Casa 12"
+                    required
+                  />
+                </label>
+                <label className="ci-campo">
+                  <span>Nome do Solicitante</span>
+                  <input
+                    type="text"
+                    value={reqSolicitante}
+                    onChange={(e) => setReqSolicitante(e.target.value)}
+                    placeholder="Ex: Sebastião Morais"
+                    required
+                  />
+                </label>
+                <label className="ci-campo">
+                  <span>Cargo / Função</span>
+                  <input
+                    type="text"
+                    value={reqCargo}
+                    onChange={(e) => setReqCargo(e.target.value)}
+                    placeholder="Ex: Mestre de Obras / Engenheiro"
+                    required
+                  />
+                </label>
+                <label className="ci-campo">
+                  <span>Grau de Prioridade</span>
+                  <select
+                    value={reqPrioridade}
+                    onChange={(e) => setReqPrioridade(e.target.value as typeof reqPrioridade)}
+                  >
+                    <option value="normal">Normal (Planejamento regular)</option>
+                    <option value="urgente">Urgente (Próxima etapa)</option>
+                    <option value="parada_obra">Parada de Obra (Imediato)</option>
+                    <option value="baixa">Baixa (Estoque de segurança)</option>
+                  </select>
+                </label>
+                <label className="ci-campo">
+                  <span>Data Necessária no Canteiro</span>
+                  <input
+                    type="date"
+                    value={reqDataNecessidade}
+                    onChange={(e) => setReqDataNecessidade(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="ci-campo">
+                  <span>Descrição do Insumo</span>
+                  <input
+                    type="text"
+                    value={reqItemDescricao}
+                    onChange={(e) => setReqItemDescricao(e.target.value)}
+                    placeholder="Ex: Cimento CP II 50kg Votoran"
+                    required
+                  />
+                </label>
+                <label className="ci-campo">
+                  <span>Quantidade Necessária</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={reqItemQtd}
+                    onChange={(e) => setReqItemQtd(Number(e.target.value))}
+                    required
+                  />
+                </label>
+                <label className="ci-campo">
+                  <span>Unidade de Medida</span>
+                  <select
+                    value={reqItemUnidade}
+                    onChange={(e) => setReqItemUnidade(e.target.value as typeof reqItemUnidade)}
+                  >
+                    <option value="saco">Saco</option>
+                    <option value="barra">Barra</option>
+                    <option value="un">Unidade</option>
+                    <option value="kg">Quilo (kg)</option>
+                    <option value="m">Metro (m)</option>
+                    <option value="m2">Metro Quadrado (m²)</option>
+                    <option value="m3">Metro Cúbico (m³)</option>
+                    <option value="l">Litro (L)</option>
+                    <option value="rolo">Rolo</option>
+                    <option value="lata">Lata / Galão</option>
+                  </select>
+                </label>
+                <label className="ci-campo">
+                  <span>Preço Alvo Unitário Estimado (R$)</span>
+                  <input type="number" value={reqPrecoAlvo} onChange={(e) => setReqPrecoAlvo(Number(e.target.value))} />
+                </label>
+              </div>
+
+              <label className="ci-campo" style={{ marginTop: 8 }}>
+                <span>Justificativa Técnica de Uso na Obra</span>
+                <textarea
+                  rows={2}
+                  value={reqJustificativa}
+                  onChange={(e) => setReqJustificativa(e.target.value)}
+                  placeholder="Explique o destino deste material no canteiro"
+                />
+              </label>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                <button type="button" className="ci-btn-secundario" onClick={() => setMostrarFormRequisicao(false)}>
+                  Cancelar
+                </button>
+                <button type="submit" disabled={criandoRequisicao || !podeComprar} className="ci-btn-principal">
+                  <CheckCircle2 size={16} />
+                  {criandoRequisicao ? "Registrando..." : "Confirmar e Registrar Requisição"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Listagem das Requisições */}
+          <div className="ci-tabela-rolagem">
+            <table className="ci-resultado-tabela">
+              <thead>
+                <tr>
+                  <th>Nº Requisição</th>
+                  <th>Obra / Canteiro</th>
+                  <th>Solicitante</th>
+                  <th>Prioridade</th>
+                  <th>Itens Requisitados</th>
+                  <th>Data Limite</th>
+                  <th>Status</th>
+                  <th>Ação Autônoma</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requisicoes.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <strong style={{ color: "#0080a9", fontFamily: "monospace" }}>{r.numero}</strong>
+                    </td>
+                    <td>{r.obraNome}</td>
+                    <td>
+                      <span style={{ fontSize: 13, color: "#334155" }}>{r.solicitanteNome}</span>
+                      <span style={{ display: "block", fontSize: 11, color: "#94a3b8" }}>{r.solicitanteCargo}</span>
+                    </td>
+                    <td>
+                      <span className={`ci-prioridade-tag ci-prioridade-${r.prioridade}`}>
+                        {r.prioridade.replace("_", " ")}
+                      </span>
+                    </td>
+                    <td>
+                      {r.itens.map((it) => (
+                        <div key={it.id}>
+                          <strong>
+                            {it.quantidade} {it.unidade}
+                          </strong>{" "}
+                          de {it.descricao}
+                        </div>
+                      ))}
+                    </td>
+                    <td>
+                      <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12 }}>
+                        <Clock size={12} color="#64748b" />
+                        {r.dataNecessidadeCanteiro}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`ci-pedido-status ci-status-${r.status}`}>{r.status.replace("_", " ")}</span>
+                      {r.pedidoCompraNumero && (
+                        <span
+                          style={{
+                            display: "block",
+                            fontSize: 11,
+                            color: "#0080a9",
+                            fontFamily: "monospace",
+                            marginTop: 2,
+                          }}
+                        >
+                          {r.pedidoCompraNumero}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {r.status === "aberta" && (
+                        <button
+                          type="button"
+                          disabled={comprandoReqId === r.id || !podeComprar}
+                          className="ci-btn-principal"
+                          style={{ padding: "6px 12px", fontSize: 12 }}
+                          onClick={() => handleComprarRequisicao(r.id)}
+                        >
+                          <Sparkles size={14} />
+                          {comprandoReqId === r.id ? "Simulando…" : "Simular cotação e pedido"}
+                        </button>
+                      )}
+                      {r.status === "convertida_pedido" && (
+                        <span style={{ fontSize: 12, color: "#047857", fontWeight: 600 }}>✓ Atendido em Pedido</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Aba 3: Disparar Cotação Autônoma Multi-Canal */}
       {abaAtiva === "cotacao" && (
         <div className="ci-painel-bloco">
           <h2 style={{ fontSize: 18, margin: "0 0 8px 0", color: "#0f172a" }}>
-            Nova Cotação Multi-Marketplace com Frete Tangará da Serra
+            Cotação Autônoma Multi-Marketplace com Validação de Score de Fornecedores
           </h2>
           <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 20px 0" }}>
-            Informe o material desejado. A IA buscará simultaneamente no Mercado Livre (calculando frete pelo CEP de
-            Tangará), Hiperliga, Telhanorte e distribuidores locais, elegendo a melhor proposta por TCO.
+            A IA busca simultaneamente no Mercado Livre, Hiperliga, Telhanorte, Magalu e distribuidores locais do MT,
+            estimando o custo com frete simulado para Tangará da Serra e a pontuação de risco do fornecedor.
           </p>
 
           <form onSubmit={executarCotacao} className="ci-form-cotacao">
@@ -408,6 +788,17 @@ export default function CompradorInteligenteNossaCasa() {
                 </select>
               </label>
               <label className="ci-campo">
+                <span>Critério de Decisão da IA</span>
+                <select
+                  value={criterioPrioridade}
+                  onChange={(e) => setCriterioPrioridade(e.target.value as typeof criterioPrioridade)}
+                >
+                  <option value="tco">Menor TCO (Preço + Frete Real TGA)</option>
+                  <option value="score_global">Melhor Score Global de Fornecedor</option>
+                  <option value="prazo">Menor Prazo de Entrega (Urgência)</option>
+                </select>
+              </label>
+              <label className="ci-campo">
                 <span>Limite Alçada Auto-Aprovação (R$)</span>
                 <input
                   type="number"
@@ -421,19 +812,33 @@ export default function CompradorInteligenteNossaCasa() {
             <div>
               <button type="submit" disabled={cotando || !podeComprar} className="ci-btn-principal">
                 <Sparkles size={18} />
-                {cotando ? "Cotando em 5 Marketplaces..." : "Executar Cotação & Emitir Pedido com IA"}
+                {cotando ? "Cotando em 5 Marketplaces com IA..." : "Executar Cotação & Emitir Pedido com IA"}
               </button>
             </div>
           </form>
 
-          {/* Resultado da Cotação */}
+          {/* Resultado da Cotação com Score de Fornecedores */}
           {resultadoCotacao && (
             <div style={{ marginTop: 28, paddingTop: 24, borderTop: "1px solid #e2e8f0" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <h3 style={{ fontSize: 16, color: "#0f172a", margin: 0 }}>
-                  Resultado da Equalização Multi-Canal (TCO Tangará da Serra)
-                </h3>
-                <span style={{ fontSize: 13, color: "#16a34a", fontWeight: 600 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 10,
+                }}
+              >
+                <div>
+                  <h3 style={{ fontSize: 16, color: "#0f172a", margin: 0 }}>
+                    Resultado da Equalização Multi-Canal (TCO Tangará da Serra)
+                  </h3>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>
+                    Fornecedor eleito avaliado com Score Global {resultadoCotacao.scoreFornecedorPrincipal?.scoreGlobal}
+                    /100 [{resultadoCotacao.scoreFornecedorPrincipal?.classificacaoRisco.toUpperCase()}]
+                  </span>
+                </div>
+                <span style={{ fontSize: 14, color: "#16a34a", fontWeight: 700 }}>
                   Economia de {centavosParaReais(resultadoCotacao.economiaTotalCentavos)} identificada!
                 </span>
               </div>
@@ -449,18 +854,19 @@ export default function CompradorInteligenteNossaCasa() {
                       <thead>
                         <tr>
                           <th>Canal / Fornecedor</th>
-                          <th>Reputação / Selo</th>
+                          <th>Score Risco (IA)</th>
                           <th>Preço Unit.</th>
                           <th>Frete Unit. (TGA)</th>
                           <th>TCO Unit.</th>
                           <th>Total do Lote</th>
-                          <th>Prazo</th>
+                          <th>Prazo SLA</th>
                           <th>Status Escolha</th>
                         </tr>
                       </thead>
                       <tbody>
                         {it.todasOpcoes.map((op) => {
                           const isMelhor = op.canal === it.melhorOpcao.canal;
+                          const s = op.scoreFornecedor;
                           return (
                             <tr
                               key={`${op.canal}-${op.nomeFornecedor}`}
@@ -473,8 +879,14 @@ export default function CompradorInteligenteNossaCasa() {
                                   {op.canal.toUpperCase()}
                                 </span>{" "}
                                 <strong>{op.nomeFornecedor}</strong>
+                                <span style={{ display: "block", fontSize: 11, color: "#64748b" }}>{op.reputacao}</span>
                               </td>
-                              <td>{op.reputacao}</td>
+                              <td>
+                                <span className={`ci-score-tag ci-score-${s?.classificacaoRisco || "bom"}`}>
+                                  {s?.scoreGlobal ?? 85}/100{" "}
+                                  {s?.classificacaoRisco ? `(${s.classificacaoRisco.toUpperCase()})` : ""}
+                                </span>
+                              </td>
                               <td>{centavosParaReais(op.precoUnitarioCentavos)}</td>
                               <td>{op.freteItemCentavos === 0 ? "Grátis" : centavosParaReais(op.freteItemCentavos)}</td>
                               <td>
@@ -511,7 +923,7 @@ export default function CompradorInteligenteNossaCasa() {
                 </div>
               ))}
 
-              {/* Parecer IA */}
+              {/* Parecer Técnico da IA com Recomendações */}
               <div className="ci-parecer-ia">
                 <div className="ci-parecer-ia-topo">
                   <Sparkles size={18} />
@@ -529,7 +941,7 @@ export default function CompradorInteligenteNossaCasa() {
         </div>
       )}
 
-      {/* Aba 3: Pedidos de Compra (PO) */}
+      {/* Aba 4: Pedidos de Compra */}
       {abaAtiva === "pedidos" && (
         <div className="ci-painel-bloco">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
@@ -543,13 +955,13 @@ export default function CompradorInteligenteNossaCasa() {
               type="button"
               className="ci-btn-principal"
               style={{ padding: "8px 16px", fontSize: 13 }}
-              onClick={carregarPedidos}
+              onClick={carregarTudo}
             >
               Atualizar Pedidos
             </button>
           </div>
 
-          {carregandoPedidos ? (
+          {carregandoDados ? (
             <p style={{ color: "#64748b" }}>Carregando pedidos...</p>
           ) : pedidos.length === 0 ? (
             <p style={{ color: "#64748b" }}>Nenhum pedido de compra registrado até o momento.</p>
@@ -566,15 +978,7 @@ export default function CompradorInteligenteNossaCasa() {
                     <span className={`ci-pedido-status ci-status-${p.status}`}>{p.status.replace("_", " ")}</span>
                   </div>
 
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                      gap: 12,
-                      fontSize: 13,
-                      color: "#475569",
-                    }}
-                  >
+                  <div className="ci-pedido-detalhes">
                     <div>
                       <span style={{ color: "#94a3b8", display: "block" }}>Fornecedor:</span>
                       <strong>{p.fornecedorNome}</strong> ({p.fornecedorTipo})
@@ -601,15 +1005,7 @@ export default function CompradorInteligenteNossaCasa() {
                     </div>
                   </div>
 
-                  <div
-                    style={{
-                      background: "#f8fafc",
-                      padding: "10px 14px",
-                      borderRadius: 6,
-                      fontSize: 12,
-                      color: "#334155",
-                    }}
-                  >
+                  <div className="ci-pedido-itens">
                     <strong>Itens do Pedido:</strong>{" "}
                     {p.itens.map((it) => `${it.quantidade}x ${it.descricao}`).join(" | ")}
                   </div>
@@ -620,16 +1016,8 @@ export default function CompradorInteligenteNossaCasa() {
                       <button
                         type="button"
                         onClick={() => atualizarStatus(p.id, "em_transito")}
-                        style={{
-                          background: "#eff6ff",
-                          color: "#1d4ed8",
-                          border: "1px solid #bfdbfe",
-                          padding: "6px 12px",
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                        }}
+                        className="ci-btn-acao"
+                        style={{ color: "#1d4ed8", borderColor: "#bfdbfe", background: "#eff6ff" }}
                       >
                         Marcar como Em Trânsito
                       </button>
@@ -638,16 +1026,7 @@ export default function CompradorInteligenteNossaCasa() {
                       <button
                         type="button"
                         onClick={() => atualizarStatus(p.id, "entregue_obra")}
-                        style={{
-                          background: "#ecfdf5",
-                          color: "#047857",
-                          border: "1px solid #a7f3d0",
-                          padding: "6px 12px",
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                        }}
+                        className="ci-btn-acao ci-btn-acao-destaque"
                       >
                         Confirmar Entrega no Canteiro
                       </button>
@@ -660,108 +1039,101 @@ export default function CompradorInteligenteNossaCasa() {
         </div>
       )}
 
-      {/* Aba 4: Marketplaces e Canais */}
-      {abaAtiva === "lojas" && (
+      {/* Aba 5: Score & Homologação de Fornecedores */}
+      {abaAtiva === "fornecedores" && (
         <div className="ci-painel-bloco">
-          <h2 style={{ fontSize: 18, margin: "0 0 12px 0", color: "#0f172a" }}>
-            Canais Conectados para Compras Autônomas
-          </h2>
-          <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 20px 0" }}>
-            Status de integração com os marketplaces homologados para faturamento direto na construtora.
-          </p>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
-            <div style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: 18, background: "white" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                <strong style={{ fontSize: 15, color: "#0f172a" }}>Mercado Livre</strong>
-                <span
-                  style={{
-                    background: "#ecfdf5",
-                    color: "#047857",
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    fontSize: 11,
-                    fontWeight: 700,
-                  }}
-                >
-                  ATIVO
-                </span>
-              </div>
-              <p style={{ fontSize: 12, color: "#64748b", margin: "0 0 12px 0", lineHeight: 1.5 }}>
-                Conexão OAuth2 com cálculo dinâmico de frete por CEP em Tangará da Serra. Filtro prioritário para
-                vendedores Platinum e produtos Full.
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <div>
+              <h2 style={{ fontSize: 18, margin: 0, color: "#0f172a" }}>Fornecedores Homologados & Matriz de Risco</h2>
+              <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
+                Monitoramento contínuo de pontualidade em Tangará da Serra, regularidade fiscal de CNPJ e conformidade
+                técnica ABNT.
               </p>
-              <span style={{ fontSize: 11, color: "#0080a9", fontWeight: 600 }}>• Modo Autônomo Habilitado</span>
             </div>
+            <span className="ci-badge-agente">
+              <ShieldCheck size={16} />
+              Auditoria de Fornecedores Ativa
+            </span>
+          </div>
 
-            <div style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: 18, background: "white" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                <strong style={{ fontSize: 15, color: "#0f172a" }}>Telhanorte B2B</strong>
-                <span
-                  style={{
-                    background: "#ecfdf5",
-                    color: "#047857",
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    fontSize: 11,
-                    fontWeight: 700,
-                  }}
-                >
-                  ATIVO
-                </span>
-              </div>
-              <p style={{ fontSize: 12, color: "#64748b", margin: "0 0 12px 0", lineHeight: 1.5 }}>
-                Catálogo corporativo com faturamento em boleto 28 dias para PJ e frete dedicado de materiais pesados e
-                acabamento.
-              </p>
-              <span style={{ fontSize: 11, color: "#0080a9", fontWeight: 600 }}>• Tabela de Volume B2B Ativa</span>
-            </div>
-
-            <div style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: 18, background: "white" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                <strong style={{ fontSize: 15, color: "#0f172a" }}>Hiperliga Atacado</strong>
-                <span
-                  style={{
-                    background: "#ecfdf5",
-                    color: "#047857",
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    fontSize: 11,
-                    fontWeight: 700,
-                  }}
-                >
-                  ATIVO
-                </span>
-              </div>
-              <p style={{ fontSize: 12, color: "#64748b", margin: "0 0 12px 0", lineHeight: 1.5 }}>
-                Catálogo aberto de materiais estruturais básicos (cimento, cal, argamassa e tijolos) com frete
-                rodoviário de carga fechada.
-              </p>
-              <span style={{ fontSize: 11, color: "#0080a9", fontWeight: 600 }}>• Atualização Diária de Preços</span>
-            </div>
-
-            <div style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: 18, background: "white" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                <strong style={{ fontSize: 15, color: "#0f172a" }}>Distribuidores Tangará da Serra - MT</strong>
-                <span
-                  style={{
-                    background: "#ecfdf5",
-                    color: "#047857",
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    fontSize: 11,
-                    fontWeight: 700,
-                  }}
-                >
-                  LOCAL
-                </span>
-              </div>
-              <p style={{ fontSize: 12, color: "#64748b", margin: "0 0 12px 0", lineHeight: 1.5 }}>
-                Fornecedores da região com pronta-entrega para emergências e materiais de curva A (areia, brita, ferro e
-                cimento local).
-              </p>
-              <span style={{ fontSize: 11, color: "#0080a9", fontWeight: 600 }}>• Entrega em até 24h na Obra</span>
-            </div>
+          <div className="ci-tabela-rolagem">
+            <table className="ci-resultado-tabela">
+              <thead>
+                <tr>
+                  <th>Fornecedor / Razão Social</th>
+                  <th>CNPJ / Documento</th>
+                  <th>Localidade</th>
+                  <th>Score Global</th>
+                  <th>SLA Pontualidade (TGA)</th>
+                  <th>Taxa Entrega no Prazo</th>
+                  <th>Marcas Oficiais</th>
+                  <th>Status Homologação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fornecedores.map((f) => (
+                  <tr key={f.id}>
+                    <td>
+                      <strong>{f.nome}</strong>
+                      <span style={{ display: "block", fontSize: 11, color: "#64748b" }}>
+                        Categoria: {f.categoriaPrincipal}
+                      </span>
+                    </td>
+                    <td>
+                      <span style={{ fontFamily: "monospace", fontSize: 12 }}>{f.documento}</span>
+                    </td>
+                    <td>
+                      {f.cidade} - {f.uf}
+                    </td>
+                    <td>
+                      <span className={`ci-score-tag ci-score-${f.score.classificacaoRisco}`}>
+                        {f.score.scoreGlobal}/100 [{f.score.classificacaoRisco.toUpperCase()}]
+                      </span>
+                    </td>
+                    <td>
+                      <strong>{f.score.scorePontualidadeSla}/100</strong>
+                    </td>
+                    <td>
+                      <span style={{ color: "#047857", fontWeight: 700 }}>{f.taxaEntregaNoPrazoPercentual}%</span>
+                    </td>
+                    <td>
+                      <span style={{ fontSize: 12, color: "#334155" }}>
+                        {f.marcasDistribuidas.slice(0, 3).join(", ")}
+                      </span>
+                    </td>
+                    <td>
+                      {f.score.homologado ? (
+                        <span
+                          style={{
+                            background: "#ecfdf5",
+                            color: "#047857",
+                            padding: "3px 8px",
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}
+                        >
+                          ✓ HOMOLOGADO
+                        </span>
+                      ) : (
+                        <span
+                          style={{
+                            background: "#fef2f2",
+                            color: "#b91c1c",
+                            padding: "3px 8px",
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}
+                        >
+                          EM REVISÃO
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
