@@ -12,6 +12,7 @@ import {
   Play,
   Plus,
   Save,
+  Share2,
   Sparkles,
   Trash2,
   Upload,
@@ -61,6 +62,7 @@ export default function EstudioVideos() {
     [aviso, setAviso] = useState(""),
     [ocupado, setOcupado] = useState(""),
     [sujo, setSujo] = useState(false);
+  const [generoVoz, setGeneroVoz] = useState<"masculino" | "feminino">("masculino");
   const [cenaIdx, setCenaIdx] = useState(0),
     [tocando, setTocando] = useState(false),
     [comentario, setComentario] = useState(""),
@@ -461,6 +463,35 @@ export default function EstudioVideos() {
       if (previaPendente.current === controller) previaPendente.current = null;
     }
   }
+  async function gerarVozIA(genero: "masculino" | "feminino") {
+    if (!p?.narracao.trim()) throw Error("Digite ou confirme o texto da narração antes de gerar a voz.");
+    await agir(`Sintetizando locução com voz ${genero === "feminino" ? "feminina" : "masculina"}…`, async () => {
+      let atualizado: Projeto;
+      try {
+        atualizado = await estudio<Projeto>(`/projetos/${p.id}/locucao`, "POST", {
+          texto: p.narracao,
+          genero,
+        });
+      } catch (_e) {
+        const { sintetizarLocucaoNavegador } = await import("../lib/estudio-voz");
+        const blob = await sintetizarLocucaoNavegador(p.narracao, genero);
+        const nomeArquivo = `Locução ${genero === "feminino" ? "Feminina (Francisca)" : "Masculina (Antônio)"}.wav`;
+        const arquivoAudio = new File([blob], nomeArquivo, { type: "audio/wav" });
+        atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, {
+          arquivo: arquivoAudio,
+        });
+        const novoAtivo = atualizado.ativos.find((a) => a.nome === nomeArquivo);
+        if (novoAtivo) {
+          atualizado = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", {
+            ...atualizado,
+            vozId: novoAtivo.id,
+          });
+        }
+      }
+      setP(atualizado);
+      setAviso(`Locução ${genero === "feminino" ? "feminina" : "masculina"} gerada e vinculada ao projeto!`);
+    });
+  }
   async function descartar() {
     if (!p || !window.confirm("Descartar as edições e o comentário não salvos e reabrir a versão da equipe?")) return;
     await agir("Reabrindo a versão salva…", async () => {
@@ -730,13 +761,14 @@ export default function EstudioVideos() {
                     </button>
                   )}
                   <label>
-                    Modelo de edição
+                    Modelo de edição & Canal
                     <select
                       value={p.edicao?.padrao ?? "livre"}
                       onChange={(e) => editar(aplicarPadrao(p, e.target.value as PadraoFilme))}
                     >
-                      <option value="whatsapp">WhatsApp · 23 segundos</option>
-                      <option value="reels">Reels · 47 segundos</option>
+                      <option value="whatsapp">📱 WhatsApp · 23s (Otimizado ~6 MB para envio instantâneo)</option>
+                      <option value="reels">📸 Instagram Reels · 47s (Full HD 1080x1920)</option>
+                      <option value="tiktok">🎵 TikTok · 30s (Vertical 9:16 com Legendas)</option>
                       <option value="livre">Personalizado · 20 a 120 segundos</option>
                     </select>
                   </label>
@@ -1201,10 +1233,35 @@ export default function EstudioVideos() {
                     onChange={(e) => editar({ narracao: e.target.value })}
                   />
                 </label>
-                <p className="ev-muted">
-                  Prepare a locução com este texto e importe o áudio gravado ou gerado pelo seu serviço de voz. O texto
-                  sozinho não produz fala.
-                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.75rem",
+                    alignItems: "flex-end",
+                    flexWrap: "wrap",
+                    margin: "0.5rem 0 0.8rem 0",
+                  }}
+                >
+                  <label style={{ flex: 1, minWidth: "240px", margin: 0 }}>
+                    Voz para narração (IA Neural pt-BR)
+                    <select
+                      value={generoVoz}
+                      onChange={(e) => setGeneroVoz(e.target.value as "masculino" | "feminino")}
+                    >
+                      <option value="masculino">Voz Masculina · Antônio (Confiável, quente e firme)</option>
+                      <option value="feminino">Voz Feminina · Francisca (Elegante, acolhedora e sofisticada)</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="ev-primary"
+                    disabled={!p.narracao.trim() || !!ocupado}
+                    onClick={() => agir("Sintetizando locução…", () => gerarVozIA(generoVoz))}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.55rem 1rem" }}
+                  >
+                    <Sparkles size={16} /> Gerar voz {generoVoz === "feminino" ? "Feminina" : "Masculina"}
+                  </button>
+                </div>
                 <div className="ev-fields">
                   <label>
                     Narração importada
@@ -1520,6 +1577,53 @@ export default function EstudioVideos() {
                     >
                       <Download size={16} /> Baixar MP4
                     </button>
+                    <div
+                      style={{
+                        borderTop: "1px solid var(--p-borda, #e2e8f0)",
+                        paddingTop: "0.75rem",
+                        marginTop: "0.5rem",
+                        width: "100%",
+                      }}
+                    >
+                      <small style={{ fontWeight: 600, display: "block", marginBottom: "0.5rem" }}>
+                        Envio e Redes Sociais:
+                      </small>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const tel = formatarContato(marca.marca.telefone || "65999025800");
+                            const texto = `🏡 *${p.titulo}*\n${p.chamada || "Confira este projeto exclusivo da Casa Nova Imóveis em Tangará da Serra."}\n\n📲 Fale com nosso corretor: ${tel}\n🌐 casanova.kytto.com.br`;
+                            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, "_blank");
+                          }}
+                          title="Enviar pelo WhatsApp para clientes e grupos"
+                        >
+                          <Share2 size={15} /> Compartilhar no WhatsApp
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const legenda = `✨ ${p.titulo}\n${p.chamada || "Seu sonho tem endereço."}\n\n📍 Tangará da Serra - MT\n📲 WhatsApp: ${formatarContato(marca.marca.telefone || "65999025800")}\nCRECI J 6949\n\n#CasaNovaImoveis #ImoveisTangara #TangaraDaSerra #ReelsImobiliario #CasaDosSonhos`;
+                            navigator.clipboard?.writeText(legenda);
+                            setAviso("Legenda e hashtags do Instagram copiadas para a área de transferência!");
+                          }}
+                          title="Copiar legenda e hashtags para Instagram Reels"
+                        >
+                          📸 Copiar Legenda Instagram Reels
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const tags = `${p.titulo} 🏡 #tangarádaserra #matogrosso #construção #casadossonhos #tourvirtual #imobiliaria`;
+                            navigator.clipboard?.writeText(tags);
+                            setAviso("Roteiro e tags do TikTok copiados para a área de transferência!");
+                          }}
+                          title="Copiar tags para o TikTok"
+                        >
+                          🎵 Copiar Tags TikTok
+                        </button>
+                      </div>
+                    </div>
                   </>
                 )}
                 <button

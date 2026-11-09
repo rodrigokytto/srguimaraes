@@ -1,23 +1,29 @@
 import type { Roteiro } from "@plataforma/api/estudio";
 import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
 
-export type PadraoFilme = "whatsapp" | "reels" | "livre";
+export type PadraoFilme = "whatsapp" | "reels" | "tiktok" | "livre";
 export type FonteFilme = { largura: number; altura: number; duracao?: number; fps?: number; codec?: string };
 export type AvisoQualidade = { codigo: "resolucao" | "repeticao" | "codec" | "fluidez"; texto: string };
+
 export function aplicarPadrao<T extends Roteiro>(p: T, padrao: PadraoFilme): T {
   if (padrao === "livre") return { ...p, edicao: { ...p.edicao, padrao } };
   return {
     ...p,
     formato: "vertical",
-    duracao: padrao === "whatsapp" ? 23 : 47,
+    duracao: padrao === "whatsapp" ? 23 : padrao === "tiktok" ? 30 : 47,
     chamada: "Seu sonho tem endereço.",
-    edicao: { ...p.edicao, padrao, legendas: false },
+    edicao: { ...p.edicao, padrao, legendas: padrao === "tiktok" },
     cenas: p.cenas.map((c) => ({ ...c, enquadramento: "preencher", movimento: "aproximar" })),
   };
 }
+
 export function parametrosEntrega(padrao: PadraoFilme = "livre") {
-  return { bitrate: padrao === "whatsapp" ? 4000000 : padrao === "reels" ? 10000000 : 6000000, transicao: 0.45 };
+  return {
+    bitrate: padrao === "whatsapp" ? 2200000 : padrao === "reels" ? 8500000 : padrao === "tiktok" ? 7500000 : 5000000,
+    transicao: 0.45,
+  };
 }
+
 export function formatarContato(contato: string) {
   const n = contato.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
   return n.length === 11
@@ -26,6 +32,7 @@ export function formatarContato(contato: string) {
       ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`
       : contato;
 }
+
 export function avaliarFonte(
   f: FonteFilme,
   formato: Roteiro["formato"],
@@ -112,6 +119,7 @@ export function aplicarCinema<T extends Roteiro>(p: T): T {
     })),
   };
 }
+
 export function impedimentosCinema(p: Roteiro, fontes: { id: string; avisos: AvisoQualidade[] }[]) {
   const problemas: string[] = [];
   const tempos = cronogramaCenas(p);
