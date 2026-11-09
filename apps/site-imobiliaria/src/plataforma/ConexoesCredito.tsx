@@ -4,8 +4,7 @@ import { mensagemErroPortal, requisicao } from "../portal/api";
 
 const situacoes = {
   modulo_inativo: "Ative o módulo de Crédito para preparar o envio integrado.",
-  sem_configuracao: "Canal sem configuração. Confirme o convênio e a disponibilidade de um adaptador homologado.",
-  adaptador_indisponivel: "Configuração parcial. Confira a implementação e a homologação do adaptador.",
+  homologacao_pendente: "Canal aguarda homologação e habilitação para a empresa.",
   disponivel: "Confira a modalidade, a elegibilidade do dossiê e a autorização antes de enviar.",
 } as const;
 const horario = new Intl.DateTimeFormat("pt-BR", {
@@ -41,8 +40,8 @@ export function ConexoesCredito() {
       <span className="portal-sobrancelha">Integrações financeiras</span>
       <h2>Conexões e automação de crédito</h2>
       <p>
-        Veja quais canais podem receber propostas e qual etapa falta para os demais. A consulta lê a configuração da
-        plataforma, sem testar o banco ou enviar dados do cliente.
+        Confira a disponibilidade de envio pela Mesa. A consulta mostra a situação operacional, sem testar o banco ou
+        enviar dados do cliente.
       </p>
       <dl className="credito-canais">
         <div>
@@ -71,7 +70,7 @@ export function ConexoesCredito() {
             {dados.consultadoEm && (
               <>
                 {" "}
-                · Última consulta da configuração:{" "}
+                · Última consulta de disponibilidade:{" "}
                 <time dateTime={dados.consultadoEm}>{horario.format(new Date(dados.consultadoEm))}</time> (Tangará da
                 Serra).
               </>
@@ -95,7 +94,18 @@ export function ConexoesCredito() {
                   <tr key={b.codigo}>
                     <th scope="row">{b.nome}</th>
                     <td>{b.conectado ? "Disponível no adaptador" : "Bloqueado"}</td>
-                    <td>{situacoes[b.estado ?? (b.conectado ? "disponivel" : "sem_configuracao")]}</td>
+                    <td>
+                      {
+                        situacoes[
+                          b.estado ??
+                            (b.conectado
+                              ? "disponivel"
+                              : dados.moduloCreditoAtivo
+                                ? "homologacao_pendente"
+                                : "modulo_inativo")
+                        ]
+                      }
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -72,7 +72,7 @@ test("conexões reais e cenários por instituição distinguem simulação de co
   await conexoes.getByRole("button", { name: "Conferir conexões de crédito" }).click();
   await expect(conexoes).toContainText("0 de 8 conectores disponíveis para envio");
   await expect(conexoes.getByRole("table")).toContainText("Bloqueado");
-  await expect(conexoes).toContainText("Última consulta da configuração");
+  await expect(conexoes).toContainText("Última consulta de disponibilidade");
   if (info.project.name.startsWith("prd-")) {
     await expect(conexoes).toContainText("O módulo nativo de Crédito está desativado");
   }

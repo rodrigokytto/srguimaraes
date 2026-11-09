@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { DossieEntradaPortal, PropostaEntradaPortal, SituacaoBanco } from "@plataforma/mod-credito";
+import { BANCOS_CONHECIDOS, type DossieEntradaPortal, type PropostaEntradaPortal } from "@plataforma/mod-credito";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
 import {
   consultarMercadoCredito,
@@ -103,7 +103,6 @@ export async function registrarPortal(
     documentosCredito?: Pick<ConfigDocumentosCreditoCliente, "servico" | "habilitado" | "pessoaNaEmpresa">;
     relacionamentoCredito?: (tenant: string, andamento: AndamentoCredito) => Promise<void>;
     validarImovelContrato?: (tenant: string, empresa: string, imovelId: string) => Promise<boolean>;
-    situacaoBancosCredito?: () => Pick<SituacaoBanco, "codigo" | "nome" | "conectado" | "credencialReferenciada">[];
     creditoIntegrado?: {
       ativo: () => boolean;
       receber: (tenant: string, empresa: string, dados: PropostaEntradaPortal) => Promise<DossieEntradaPortal>;
@@ -350,22 +349,16 @@ export async function registrarPortal(
     };
     rotas.get("/api/gestao-portal/credito/conexoes", async (req) => {
       await escopoCredito(req);
-      if (!config.situacaoBancosCredito) throw new ErroPortal("Diagnóstico de conexões indisponível.", 503);
       const moduloCreditoAtivo = !!config.creditoIntegrado?.ativo();
       return {
         moduloCreditoAtivo,
         consultadoEm: new Date().toISOString(),
-        bancos: config.situacaoBancosCredito().map(({ codigo, nome, conectado, credencialReferenciada }) => ({
+        // O catálogo é público. Configuração global de runtime não comprova habilitação para esta empresa.
+        bancos: BANCOS_CONHECIDOS.map(({ codigo, nome }) => ({
           codigo,
           nome,
-          conectado: moduloCreditoAtivo && conectado,
-          estado: !moduloCreditoAtivo
-            ? "modulo_inativo"
-            : conectado
-              ? "disponivel"
-              : credencialReferenciada
-                ? "adaptador_indisponivel"
-                : "sem_configuracao",
+          conectado: false,
+          estado: moduloCreditoAtivo ? "homologacao_pendente" : "modulo_inativo",
         })),
       };
     });

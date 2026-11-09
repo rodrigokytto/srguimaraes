@@ -1,5 +1,4 @@
 import { RegistrosMemoria } from "@plataforma/db";
-import { bancosPadrao, criarModuloCredito } from "@plataforma/mod-credito";
 import { modalidadesMercado } from "@plataforma/mod-integracoes";
 import { MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
@@ -31,13 +30,8 @@ async function preparar(falha = false, creditoAtivo = false) {
   });
   let consultas = 0;
   const app = Fastify();
-  const credito = criarModuloCredito({
-    repositorio: portal.repositorio,
-    bancos: bancosPadrao({ CREDITO_CAIXA_CREDENCIAL_REF: "referencia-interna-ficticia" }),
-  });
   await registrarPortal(app, {
     portal,
-    situacaoBancosCredito: credito.situacaoBancos,
     creditoIntegrado: {
       ativo: () => creditoAtivo,
       receber: async () => {
@@ -119,7 +113,7 @@ describe("conexões de crédito na mesa do portal", () => {
       await app.close();
     }
   });
-  it("distingue configuração parcial e canal sem configuração sem revelar a referência", async () => {
+  it("mantém os canais bloqueados sem autorização de envio por empresa", async () => {
     const { app, consultas } = await preparar(false, true);
     try {
       const resposta = await app.inject({ url: "/api/gestao-portal/credito/conexoes?site=casanova", headers });
@@ -127,11 +121,10 @@ describe("conexões de crédito na mesa do portal", () => {
       expect(resposta.json()).toMatchObject({
         moduloCreditoAtivo: true,
         bancos: expect.arrayContaining([
-          { codigo: "caixa", nome: expect.any(String), conectado: false, estado: "adaptador_indisponivel" },
-          { codigo: "bb", nome: expect.any(String), conectado: false, estado: "sem_configuracao" },
+          { codigo: "caixa", nome: expect.any(String), conectado: false, estado: "homologacao_pendente" },
+          { codigo: "bb", nome: expect.any(String), conectado: false, estado: "homologacao_pendente" },
         ]),
       });
-      expect(resposta.body).not.toContain("referencia-interna-ficticia");
       expect(consultas()).toBe(0);
     } finally {
       await app.close();

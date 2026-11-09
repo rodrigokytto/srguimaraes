@@ -6,7 +6,7 @@ O dossiê aponta para documentação, parecer, revisão, instituições ou hist�
 
 Entradas pendentes do portal com cadastro ativo permitem preparar um dossiê. O formulário carrega titular, origem, produto e valores da solicitação. A equipe verifica os valores e informa renda, compromissos, prazo e responsável antes de gravar. A associação continua sujeita à validação de empresa, titular e unicidade da origem no servidor.
 
-Valores usam reais com centavos e taxas aceitam vírgula decimal. O diagnóstico bancário protegido por permissão financeira mostra o horário da leitura e distingue módulo inativo, canal sem configuração, configuração parcial e adaptador disponível. A leitura de configuração não chama o banco. Referências públicas, protocolos registrados manualmente e envio integrado ocupam funções distintas.
+Valores usam reais com centavos e taxas aceitam vírgula decimal. O diagnóstico bancário protegido por permissão financeira mostra o horário da leitura e distingue módulo inativo e canal pendente de homologação por empresa. O diagnóstico não consulta credenciais globais nem chama o banco. Referências públicas, protocolos registrados manualmente e envio integrado ocupam funções distintas.
 
 ## Validação
 
