@@ -290,7 +290,20 @@ export default function EstudioVideos() {
       },
     });
     setLista((l) => [
-      { ...d, cenas: 0, temRender: false, ehMaisRecente: true },
+      {
+        id: d.id,
+        titulo: d.titulo,
+        atualizadoEm: d.atualizadoEm,
+        duracao: d.duracao,
+        revisao: d.revisao,
+        formato: d.formato,
+        padrao: d.edicao?.padrao,
+        cenas: 0,
+        temRender: false,
+        ehMaisRecente: true,
+        aprovado: !!d.aprovado,
+        aprovadoEm: d.aprovado?.em,
+      },
       ...l.map((v) => ({ ...v, ehMaisRecente: false })),
     ]);
     setParams({ projeto: d.id });
