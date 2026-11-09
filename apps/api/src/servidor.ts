@@ -540,6 +540,7 @@ await registrarPortal(app, {
     habilitado: () => ativos.has("documentos") && (!producaoEstrita || portal.persistente),
     pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   },
+  situacaoBancosCredito: credito.situacaoBancos,
   creditoIntegrado: {
     ativo: () => ativos.has("credito") && ativos.has("documentos"),
     receber: (t, e, d) => credito.entradaPortal.receber(t, e, d),
