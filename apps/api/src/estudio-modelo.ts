@@ -59,6 +59,11 @@ export interface Projeto extends Roteiro {
   atualizadoEm: string;
   ativos: Ativo[];
   comentarios: { id: string; autorId: string; texto: string; em: string }[];
+  aprovado?: {
+    em: string;
+    autorId: string;
+    autorNome?: string;
+  };
   render?: {
     id: string;
     estado: "renderizando" | "pronto" | "falhou";

@@ -96,11 +96,19 @@ export default function EstudioVideos() {
     };
   }, []);
   useEffect(() => {
-    const maisRecente = lista[0];
-    if (!selecionado && maisRecente) {
-      setParams({ projeto: maisRecente.id });
+    const maisRecenteCompleto = lista.find((v) => v.temRender || v.cenas > 0) || lista[0];
+    if (maisRecenteCompleto && (!selecionado || !lista.some((l) => l.id === selecionado))) {
+      setParams({ projeto: maisRecenteCompleto.id });
     }
   }, [selecionado, lista, setParams]);
+  useEffect(() => {
+    if (p && p.cenas.length === 0 && p.render?.estado !== "pronto") {
+      const maisRecenteCompleto = lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id);
+      if (maisRecenteCompleto) {
+        setParams({ projeto: maisRecenteCompleto.id });
+      }
+    }
+  }, [p, lista, setParams]);
   useEffect(() => {
     setFilme(null);
     setVideoOficial(null);
@@ -329,6 +337,37 @@ export default function EstudioVideos() {
       }
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falha ao limpar rascunhos.");
+    } finally {
+      setOcupado("");
+    }
+  }
+  async function aprovarProjeto() {
+    if (!p) return;
+    try {
+      setOcupado("Aprovando filme para publicação…");
+      const atualizado = await estudio<Projeto>(`/projetos/${p.id}/aprovar`, "POST", {});
+      setP(atualizado);
+      setLista((l) =>
+        l.map((v) => (v.id === atualizado.id ? { ...v, aprovado: true, aprovadoEm: atualizado.aprovado?.em } : v)),
+      );
+      setAviso("🎉 Filme APROVADO com sucesso! Agora está liberado e disponível para publicação oficial.");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível aprovar o filme.");
+    } finally {
+      setOcupado("");
+    }
+  }
+  async function desaprovarProjeto() {
+    if (!p) return;
+    if (!window.confirm("Deseja reverter este filme para o status de Rascunho?")) return;
+    try {
+      setOcupado("Revertendo para rascunho…");
+      const atualizado = await estudio<Projeto>(`/projetos/${p.id}/desaprovar`, "POST", {});
+      setP(atualizado);
+      setLista((l) => l.map((v) => (v.id === atualizado.id ? { ...v, aprovado: false, aprovadoEm: undefined } : v)));
+      setAviso("Filme retornado para o status de Rascunho em edição.");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível alterar o status.");
     } finally {
       setOcupado("");
     }
@@ -603,9 +642,10 @@ export default function EstudioVideos() {
                 : "";
               const nome = v.id === p?.id ? p.titulo : v.titulo;
               const nomeFormatado = nome === "Meu novo projeto" ? `Projeto #${v.id.slice(0, 6).toUpperCase()}` : nome;
+              const statusFinal = v.aprovado ? "✅ APROVADO" : status;
               return (
                 <option key={v.id} value={v.id}>
-                  {`${ehRecente}${nomeFormatado} · ${versaoStr} · [${status}] (${duracaoStr ? `${duracaoStr} · ` : ""}${dataStr})`}
+                  {`${ehRecente}${nomeFormatado} · ${versaoStr} · [${statusFinal}] (${duracaoStr ? `${duracaoStr} · ` : ""}${dataStr})`}
                 </option>
               );
             })}
@@ -810,15 +850,23 @@ export default function EstudioVideos() {
               >
                 <span
                   style={{
-                    background: p.render?.estado === "pronto" ? "#10b981" : "#f59e0b",
+                    background: p.aprovado ? "#10b981" : p.render?.estado === "pronto" ? "#0284c7" : "#f59e0b",
                     color: "#fff",
-                    padding: "0.2rem 0.6rem",
+                    padding: "0.25rem 0.75rem",
                     borderRadius: "999px",
-                    fontSize: "0.75rem",
+                    fontSize: "0.8rem",
                     fontWeight: 700,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.35rem",
+                    boxShadow: p.aprovado ? "0 0 12px rgba(16, 185, 129, 0.4)" : "none",
                   }}
                 >
-                  {p.render?.estado === "pronto" ? "🎬 VÍDEO PRONTO PARA VALIDAÇÃO" : "⚙️ PROJETO EM EDIÇÃO"}
+                  {p.aprovado
+                    ? "✅ APROVADO PARA PUBLICAR"
+                    : p.render?.estado === "pronto"
+                      ? "🎬 VÍDEO PRONTO (AGUARDANDO APROVAÇÃO)"
+                      : "⚙️ PROJETO EM EDIÇÃO"}
                 </span>
                 <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>
                   Versão {p.revisao} · {p.cenas.length} cenas · {p.duracao}s ·{" "}
@@ -831,6 +879,48 @@ export default function EstudioVideos() {
               </small>
             </div>
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              {p.aprovado ? (
+                <button
+                  type="button"
+                  style={{
+                    background: "rgba(16, 185, 129, 0.2)",
+                    color: "#34d399",
+                    border: "1px solid #10b981",
+                    fontWeight: 700,
+                    padding: "0.6rem 1rem",
+                    borderRadius: "8px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    cursor: "pointer",
+                  }}
+                  onClick={() => void desaprovarProjeto()}
+                  title="Filme aprovado. Clique para reverter para rascunho se desejar alterar."
+                >
+                  <Check size={18} /> Filme Aprovado
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  style={{
+                    background: "#10b981",
+                    color: "#fff",
+                    fontWeight: 700,
+                    border: "none",
+                    padding: "0.6rem 1.1rem",
+                    borderRadius: "8px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    cursor: "pointer",
+                    boxShadow: "0 4px 15px rgba(16, 185, 129, 0.35)",
+                  }}
+                  onClick={() => void aprovarProjeto()}
+                  title="Aprovar este filme e torná-lo oficial e disponível para publicação"
+                >
+                  <Check size={18} /> Aprovar Filme para Publicar
+                </button>
+              )}
               <button
                 type="button"
                 style={{
