@@ -81,7 +81,7 @@ test("cadastro salva com medidas e contagens vazias", async ({ page }) => {
   test.skip(!!process.env.E2E_URL, "Criação fictícia restrita ao servidor local de testes.");
   await page.goto("/painel");
   await page.getByLabel(/Usuário/i).fill("admin");
-  await page.getByLabel(/Senha/i).fill("Senha-equipe-ficticia-E2E");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Área da equipe", exact: true })).toBeHidden();
   await page.goto("/painel/imoveis/novo");
