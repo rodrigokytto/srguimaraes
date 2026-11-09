@@ -7,6 +7,26 @@ import { converterAnuncioWidesys, lerValorBR } from "./widesys.ts";
 const url = (k: string) => `https://fotos.exemplo/${k}`;
 
 describe("conversão do acervo Widesys", () => {
+  it("separa bairro e cidade quando a ficha inclui rua, número e complemento", () => {
+    const r = converterAnuncioWidesys(
+      {
+        url: "/imoveis-locacao/exemplo",
+        codigo: "CA99999",
+        nome: "Casa para aluguel",
+        bairro: "Rua Exemplo, 999 - Bairro Teste",
+        cidade: "Cidade Teste",
+        uf: "MT",
+        ficha: { "Endereço Principal": "Rua Exemplo, 999, N, Bairro Teste, Cidade Teste, Mato Grosso" },
+        descricao: "",
+        fotos: [],
+      },
+      url,
+    )!;
+    expect(r.dados).toMatchObject({ bairro: "Bairro Teste", cidade: "Cidade Teste", uf: "MT" });
+    expect(r.dados.titulo).not.toContain("999");
+    expect(r.dados.descricao).not.toContain("Rua Exemplo");
+  });
+
   it("lê valores e medidas no formato brasileiro", () => {
     expect(lerValorBR("R$ 1.380.000,00")).toBe(1380000);
     expect(lerValorBR("R$ 0,00")).toBeUndefined();
@@ -24,14 +44,30 @@ describe("conversão do acervo Widesys", () => {
         bairro: "PARQUE DO BOSQUE",
         cidade: "Tangará da Serra",
         uf: "MT",
-        ficha: { "Valor Venda": "R$ 700.000,00", Casa: "Casa para venda", "Área construída": "116 M²", "Vagas(s)": "2 Vagas" },
-        descricao: "Imóvel possui:\n3 dormitórios, sendo 1 suíte\nÁREA GOURMET COM CHURRASQUEIRA\n*Estuda terreno como forma de pagamento\nFale com a gente e agende sua visita: (65)99902-5800\nCRECI J-6949\n*Casa Nova Imóveis*",
+        ficha: {
+          "Valor Venda": "R$ 700.000,00",
+          Casa: "Casa para venda",
+          "Área construída": "116 M²",
+          "Vagas(s)": "2 Vagas",
+        },
+        descricao:
+          "Imóvel possui:\n3 dormitórios, sendo 1 suíte\nÁREA GOURMET COM CHURRASQUEIRA\n*Estuda terreno como forma de pagamento\nFale com a gente e agende sua visita: (65)99902-5800\nCRECI J-6949\n*Casa Nova Imóveis*",
         fotos: ["images/a.jpg", "images/b.jpg"],
       },
       url,
     )!;
     expect(r.codigo).toBe("CA2615");
-    expect(r.dados).toMatchObject({ tipo: "casa", finalidades: ["venda"], precoVenda: 700000, quartos: 3, suites: 1, vagas: 2, areaConstruida: 116, bairro: "Parque do Bosque", aceitaPermuta: true });
+    expect(r.dados).toMatchObject({
+      tipo: "casa",
+      finalidades: ["venda"],
+      precoVenda: 700000,
+      quartos: 3,
+      suites: 1,
+      vagas: 2,
+      areaConstruida: 116,
+      bairro: "Parque do Bosque",
+      aceitaPermuta: true,
+    });
     expect(r.dados.titulo).toBe("Casa com 3 quartos e 1 suíte no Parque do Bosque");
     expect(r.dados.descricao).not.toContain("CRECI");
     expect(r.dados.descricao).toContain("Área gourmet com churrasqueira");
@@ -40,10 +76,35 @@ describe("conversão do acervo Widesys", () => {
   });
 
   it("converte terreno pelas medidas e barracão de venda e aluguel", () => {
-    const t = converterAnuncioWidesys({ url: "/imoveis-venda/x", nome: "Terreno para venda", codigo: "TE1", ficha: { "Valor Venda": "R$ 70.000,00", Terreno: "10 FRENTE x\n   25 ESQUERDO", "Endereço Principal": "PARQUE FIGUEIRA, Tangará da Serra, Mato Grosso" }, descricao: "", fotos: [] }, url)!;
+    const t = converterAnuncioWidesys(
+      {
+        url: "/imoveis-venda/x",
+        nome: "Terreno para venda",
+        codigo: "TE1",
+        ficha: {
+          "Valor Venda": "R$ 70.000,00",
+          Terreno: "10 FRENTE x\n   25 ESQUERDO",
+          "Endereço Principal": "PARQUE FIGUEIRA, Tangará da Serra, Mato Grosso",
+        },
+        descricao: "",
+        fotos: [],
+      },
+      url,
+    )!;
     expect(t.dados).toMatchObject({ tipo: "terreno", areaTerreno: 250, bairro: "Parque Figueira", uf: "MT" });
     expect(t.dados.titulo).toBe("Terreno de 250 m² no Parque Figueira");
-    const b = converterAnuncioWidesys({ url: "/imoveis-locacao/y", nome: "Barracão para aluguel", codigo: "BA2", ficha: { Barracão: "x", "Valor Venda": "R$ 850.000,00", "Valor Aluguel": "R$ 4.000,00" }, descricao: "", fotos: [], bairro: "Vila Goiania" }, url)!;
+    const b = converterAnuncioWidesys(
+      {
+        url: "/imoveis-locacao/y",
+        nome: "Barracão para aluguel",
+        codigo: "BA2",
+        ficha: { Barracão: "x", "Valor Venda": "R$ 850.000,00", "Valor Aluguel": "R$ 4.000,00" },
+        descricao: "",
+        fotos: [],
+        bairro: "Vila Goiania",
+      },
+      url,
+    )!;
     expect(b.dados.finalidades.sort()).toEqual(["aluguel", "venda"]);
     expect(b.dados).toMatchObject({ precoVenda: 850000, precoAluguel: 4000 });
     expect(noBairro("Vila Goiania")).toBe("na Vila Goiania");

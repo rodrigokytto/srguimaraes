@@ -314,13 +314,17 @@ describe("painel da imobiliária", () => {
   it("importa feed VRSync mantendo os códigos antigos e sem duplicar", async () => {
     const { equipe, imob } = montar();
     const xml = (await imob.http.feedVrsync("casanova", "demo-feed"))!;
-    const outro = xml.replaceAll("CA2615", "CA9001").replaceAll("AP2690", "AP9002");
+    const outro = xml.replaceAll("CA2615", "CA9001").replaceAll("AP2690", "909090");
     const r = await equipe.admin.imoveis.importarVrsync({ site: "casanova", xml: outro });
     expect(r.criados).toBe(2);
     expect(r.ignorados).toBeGreaterThan(10);
     const lista = await equipe.admin.imoveis.listar({ site: "casanova", texto: "CA9001" });
     expect(lista[0]?.codigo).toBe("CA9001");
     expect(lista[0]?.status).toBe("rascunho");
+    const numerico = await equipe.admin.imoveis.listar({ site: "casanova", texto: "909090" });
+    expect(numerico[0]?.codigo).toBe("909090");
+    const repetido = await equipe.admin.imoveis.importarVrsync({ site: "casanova", xml: outro });
+    expect(repetido.criados).toBe(0);
   });
 });
 
