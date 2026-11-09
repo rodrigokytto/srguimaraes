@@ -282,7 +282,7 @@ export default function EstudioVideos() {
       },
     });
     setLista((l) => [
-      { ...d, cenas: 0, temRender: false, ehMaisRecente: true },
+      { ...d, cenas: 0, temRender: false, ehMaisRecente: true, aprovado: false },
       ...l.map((v) => ({ ...v, ehMaisRecente: false })),
     ]);
     setParams({ projeto: d.id });
