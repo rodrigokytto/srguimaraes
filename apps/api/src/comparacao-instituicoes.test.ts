@@ -1,5 +1,5 @@
 import { RegistrosMemoria } from "@plataforma/db";
-import { criarModuloCredito } from "@plataforma/mod-credito";
+import { bancosPadrao, criarModuloCredito } from "@plataforma/mod-credito";
 import { modalidadesMercado } from "@plataforma/mod-integracoes";
 import { MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
@@ -8,7 +8,7 @@ import { registrarPortal } from "./portal.ts";
 
 const tenant = "00000000-0000-4000-8000-000000000001",
   empresa = "00000000-0000-4000-8000-000000000011";
-async function preparar(falha = false) {
+async function preparar(falha = false, creditoAtivo = false) {
   const portal = new ServicoPortal(new RegistrosMemoria(), false),
     mesa = new MesaCredito(portal.repositorio, false);
   const e = { tenant, empresa, ator: "equipe-ficticia" };
@@ -31,10 +31,21 @@ async function preparar(falha = false) {
   });
   let consultas = 0;
   const app = Fastify();
-  const credito = criarModuloCredito({ repositorio: portal.repositorio });
+  const credito = criarModuloCredito({
+    repositorio: portal.repositorio,
+    bancos: bancosPadrao({ CREDITO_CAIXA_CREDENCIAL_REF: "referencia-interna-ficticia" }),
+  });
   await registrarPortal(app, {
     portal,
     situacaoBancosCredito: credito.situacaoBancos,
+    creditoIntegrado: {
+      ativo: () => creditoAtivo,
+      receber: async () => {
+        throw Error("O diagnóstico não deve sincronizar dossiês.");
+      },
+      listar: async () => [],
+      filaNativa: async () => [],
+    },
     producao: false,
     habilitado: () => true,
     resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: s } : null),
@@ -96,11 +107,31 @@ describe("conexões de crédito na mesa do portal", () => {
       const resposta = await app.inject({ url, headers });
       expect(resposta.statusCode).toBe(200);
       expect(resposta.headers["cache-control"]).toBe("no-store");
-      const { bancos, moduloCreditoAtivo } = resposta.json();
+      const { bancos, moduloCreditoAtivo, consultadoEm } = resposta.json();
+      expect(new Date(consultadoEm).toISOString()).toBe(consultadoEm);
       expect(moduloCreditoAtivo).toBe(false);
       expect(bancos).toHaveLength(8);
-      expect(Object.keys(bancos[0]).sort()).toEqual(["codigo", "conectado", "nome"]);
+      expect(Object.keys(bancos[0]).sort()).toEqual(["codigo", "conectado", "estado", "nome"]);
       expect(bancos.every((b: { conectado: boolean }) => !b.conectado)).toBe(true);
+      expect(bancos.map((b: { estado: string }) => b.estado)).toEqual(Array(8).fill("modulo_inativo"));
+      expect(consultas()).toBe(0);
+    } finally {
+      await app.close();
+    }
+  });
+  it("distingue configuração parcial e canal sem configuração sem revelar a referência", async () => {
+    const { app, consultas } = await preparar(false, true);
+    try {
+      const resposta = await app.inject({ url: "/api/gestao-portal/credito/conexoes?site=casanova", headers });
+      expect(resposta.statusCode).toBe(200);
+      expect(resposta.json()).toMatchObject({
+        moduloCreditoAtivo: true,
+        bancos: expect.arrayContaining([
+          { codigo: "caixa", nome: expect.any(String), conectado: false, estado: "adaptador_indisponivel" },
+          { codigo: "bb", nome: expect.any(String), conectado: false, estado: "sem_configuracao" },
+        ]),
+      });
+      expect(resposta.body).not.toContain("referencia-interna-ficticia");
       expect(consultas()).toBe(0);
     } finally {
       await app.close();

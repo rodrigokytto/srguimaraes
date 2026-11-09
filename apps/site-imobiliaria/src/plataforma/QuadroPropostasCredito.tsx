@@ -1,6 +1,7 @@
 import type { DossieCredito } from "@plataforma/api/catalogo";
 import { dia, moeda } from "../portal/api";
 import { compararPropostas } from "./comparar-propostas-credito";
+import { hojeMesa } from "./mesa-prioridades";
 
 type Instituicao = DossieCredito["instituicoes"][number];
 export const indexadores = {
@@ -27,7 +28,7 @@ export function QuadroPropostasCredito({
 }) {
   if (dossie.instituicoes.length === 0) return null;
   // A mesma referência de data usada para aceitar o retorno e a contratação na API.
-  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" });
+  const hoje = hojeMesa();
   const propostas = compararPropostas(dossie.instituicoes, hoje);
   const solicitado = dossie.valorBemCentavos - dossie.entradaCentavos;
   return (

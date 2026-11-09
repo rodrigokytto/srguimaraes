@@ -30,7 +30,7 @@ export default function InteligenciaCredito({ dossie }: { dossie?: DossieCredito
           {
             nome: "limite",
             rotulo: "Premissa de comprometimento (%)",
-            tipo: "number" as const,
+            tipo: "decimal" as const,
             min: 1,
             max: 100,
             passo: "0.1",
@@ -41,7 +41,7 @@ export default function InteligenciaCredito({ dossie }: { dossie?: DossieCredito
     {
       nome: "taxa",
       rotulo: "Taxa efetiva anual para análise (%)",
-      tipo: "number",
+      tipo: "decimal",
       min: 0,
       max: 40,
       passo: "0.01",
@@ -52,7 +52,7 @@ export default function InteligenciaCredito({ dossie }: { dossie?: DossieCredito
     {
       nome: "queda",
       rotulo: "Queda de renda a testar (%)",
-      tipo: "number",
+      tipo: "decimal",
       min: 0,
       max: 80,
       passo: "0.1",
@@ -61,7 +61,7 @@ export default function InteligenciaCredito({ dossie }: { dossie?: DossieCredito
     {
       nome: "aumento",
       rotulo: "Aumento da taxa a testar (pontos anuais)",
-      tipo: "number",
+      tipo: "decimal",
       min: 0,
       max: 30,
       passo: "0.1",

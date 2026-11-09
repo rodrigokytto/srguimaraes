@@ -139,7 +139,7 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
       await retorno.getByLabel("Valor aprovado (R$)").fill("240000");
       await retorno.getByLabel("Parcela informada (R$)").fill("2500");
       await retorno.getByLabel("Taxa efetiva anual (%)", { exact: true }).fill("10");
-      await retorno.getByLabel("CET anual informado (%)").fill(banco === bancoA ? "12" : "12.5");
+      await retorno.getByLabel("CET anual informado (%)").fill(banco === bancoA ? "12" : "12,50");
       await retorno.getByLabel("Indexador da proposta").selectOption("prefixado");
       await retorno.getByLabel("Sistema de amortização da proposta").selectOption("sac");
       await retorno.getByLabel("Prazo aprovado (meses)").fill("360");

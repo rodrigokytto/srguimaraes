@@ -103,7 +103,7 @@ export async function registrarPortal(
     documentosCredito?: Pick<ConfigDocumentosCreditoCliente, "servico" | "habilitado" | "pessoaNaEmpresa">;
     relacionamentoCredito?: (tenant: string, andamento: AndamentoCredito) => Promise<void>;
     validarImovelContrato?: (tenant: string, empresa: string, imovelId: string) => Promise<boolean>;
-    situacaoBancosCredito?: () => Pick<SituacaoBanco, "codigo" | "nome" | "conectado">[];
+    situacaoBancosCredito?: () => Pick<SituacaoBanco, "codigo" | "nome" | "conectado" | "credencialReferenciada">[];
     creditoIntegrado?: {
       ativo: () => boolean;
       receber: (tenant: string, empresa: string, dados: PropostaEntradaPortal) => Promise<DossieEntradaPortal>;
@@ -354,10 +354,18 @@ export async function registrarPortal(
       const moduloCreditoAtivo = !!config.creditoIntegrado?.ativo();
       return {
         moduloCreditoAtivo,
-        bancos: config.situacaoBancosCredito().map(({ codigo, nome, conectado }) => ({
+        consultadoEm: new Date().toISOString(),
+        bancos: config.situacaoBancosCredito().map(({ codigo, nome, conectado, credencialReferenciada }) => ({
           codigo,
           nome,
           conectado: moduloCreditoAtivo && conectado,
+          estado: !moduloCreditoAtivo
+            ? "modulo_inativo"
+            : conectado
+              ? "disponivel"
+              : credencialReferenciada
+                ? "adaptador_indisponivel"
+                : "sem_configuracao",
         })),
       };
     });
