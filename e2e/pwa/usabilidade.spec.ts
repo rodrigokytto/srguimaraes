@@ -49,7 +49,6 @@ test("telas principais cabem na largura do aparelho", async ({ page }) => {
   for (const secao of NAV_SECTIONS) {
     const rota = secao.path ?? "";
     await page.goto(`/plataforma${rota}`);
-    await page.waitForLoadState("networkidle", { timeout: 10000 });
     await expect(page.locator("main h1").first(), rota).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), rota).toBe(true);
   }

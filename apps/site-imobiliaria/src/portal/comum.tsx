@@ -2,11 +2,11 @@ import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
 import BuscaCadastro from "../componentes/BuscaCadastro";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import { nomes } from "./api";
-import { formatarReais, lerReais } from "./moeda";
+import { formatarDecimal, formatarReais, lerDecimal, lerReais } from "./moeda";
 export type Campo = {
   nome: string;
   rotulo: string;
-  tipo?: "text" | "number" | "date" | "password" | "textarea" | "select" | "file";
+  tipo?: "text" | "number" | "decimal" | "date" | "password" | "textarea" | "select" | "file";
   opcoes?: { valor: string; rotulo: string }[];
   valor?: string;
   opcional?: boolean;
@@ -16,6 +16,13 @@ export type Campo = {
   ajuda?: string;
   autocompletar?: string;
 };
+const monetario = (c: Campo) => c.tipo === "number" && c.rotulo.includes("R$");
+const decimal = (c: Campo) => c.tipo === "decimal";
+function formatarCampo(c: Campo, texto: string) {
+  if (monetario(c)) return formatarReais(lerReais(texto));
+  if (decimal(c)) return formatarDecimal(lerDecimal(texto));
+  return texto;
+}
 export function Formulario({
   campos,
   botao,
@@ -48,14 +55,28 @@ export function Formulario({
     try {
       const dados = new FormData(form);
       for (const c of campos) {
-        if (c.tipo !== "number" || !c.rotulo.includes("R$")) continue;
+        if (!monetario(c) && !decimal(c)) continue;
         const texto = String(dados.get(c.nome) ?? "");
-        if (!texto && c.opcional) continue;
-        const centavos = lerReais(texto);
-        const reais = centavos / 100;
-        if ((c.min !== undefined && reais < c.min) || (c.max !== undefined && reais > c.max))
-          throw new Error(`${c.rotulo}: valor fora dos limites permitidos.`);
-        dados.set(c.nome, `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, "0")}`);
+        if (!texto.trim() && c.opcional) {
+          dados.set(c.nome, "");
+          continue;
+        }
+        try {
+          const centavos = monetario(c) ? lerReais(texto) : null;
+          const valor = centavos === null ? lerDecimal(texto) : centavos / 100;
+          if ((c.min !== undefined && valor < c.min) || (c.max !== undefined && valor > c.max))
+            throw new Error("Valor fora dos limites permitidos.");
+          dados.set(
+            c.nome,
+            centavos === null
+              ? valor.toFixed(2)
+              : `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, "0")}`,
+          );
+        } catch (e) {
+          const campo = form.elements.namedItem(c.nome);
+          if (campo instanceof HTMLInputElement) campo.focus();
+          throw new Error(`${c.rotulo} — ${e instanceof Error ? e.message : "Valor inválido."}`);
+        }
       }
       await enviar(dados);
       setAlterado(false);
@@ -121,14 +142,14 @@ export function Formulario({
               id={`${prefixo}-${c.nome}`}
               name={c.nome}
               aria-describedby={c.ajuda ? `${prefixo}-${c.nome}-ajuda` : undefined}
-              type={c.tipo === "number" && c.rotulo.includes("R$") ? "text" : (c.tipo ?? "text")}
-              inputMode={c.tipo === "number" && c.rotulo.includes("R$") ? "decimal" : undefined}
+              type={monetario(c) || decimal(c) ? "text" : (c.tipo ?? "text")}
+              inputMode={monetario(c) || decimal(c) ? "decimal" : undefined}
               onBlur={
-                c.tipo === "number" && c.rotulo.includes("R$")
+                monetario(c) || decimal(c)
                   ? (e) => {
                       if (!e.currentTarget.value) return;
                       try {
-                        e.currentTarget.value = formatarReais(lerReais(e.currentTarget.value));
+                        e.currentTarget.value = formatarCampo(c, e.currentTarget.value);
                       } catch {
                         /* A submissão informa o erro sem alterar a entrada. */
                       }
@@ -137,15 +158,11 @@ export function Formulario({
               }
               accept={c.tipo === "file" ? "application/pdf,.pdf" : undefined}
               required={!c.opcional}
-              defaultValue={
-                c.tipo === "number" && c.rotulo.includes("R$") && c.valor ? formatarReais(lerReais(c.valor)) : c.valor
-              }
+              defaultValue={c.valor ? formatarCampo(c, c.valor) : c.valor}
               min={c.tipo === "number" ? c.min : undefined}
               max={c.tipo === "number" ? c.max : undefined}
-              minLength={c.tipo !== "number" ? c.min : undefined}
-              maxLength={
-                c.tipo === "number" && c.rotulo.includes("R$") ? 30 : c.tipo !== "number" ? (c.max ?? 200) : undefined
-              }
+              minLength={c.tipo !== "number" && !decimal(c) ? c.min : undefined}
+              maxLength={monetario(c) || decimal(c) ? 30 : c.tipo !== "number" ? (c.max ?? 200) : undefined}
               step={c.tipo === "number" ? (c.passo ?? "1") : undefined}
               autoComplete={c.autocompletar ?? "off"}
             />

@@ -20,17 +20,20 @@ function foto(cor: string, texto: string) {
   c.fillText(texto, 120, 180);
   return cv.encodeSync("png");
 }
-async function criarManual(page: Page) {
+async function criarFilme(page: Page) {
   const [resposta] = await Promise.all([
     page.waitForResponse(
-      (resposta) =>
-        new URL(resposta.url()).pathname === "/api/estudio/projetos" && resposta.request().method() === "POST",
+      (r) => new URL(r.url()).pathname === "/api/estudio/projetos" && r.request().method() === "POST",
     ),
     page.getByRole("button", { name: "Novo filme", exact: true }).click(),
   ]);
   expect(resposta.ok()).toBeTruthy();
-  const { titulo } = await resposta.json();
+  const { id, titulo } = await resposta.json();
+  await expect(page).toHaveURL((url) => url.searchParams.get("projeto") === id);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(titulo);
+}
+async function criarManual(page: Page) {
+  await criarFilme(page);
   const automatico = page.getByLabel("Gerar filme automaticamente ao concluir a importação");
   await expect(automatico).toBeChecked();
   await automatico.uncheck();
@@ -114,7 +117,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
     .toBeGreaterThanOrEqual(2);
   // A prévia já carregada não pode seguir para o próximo projeto.
   const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
-  await page.getByRole("button", { name: "Novo filme", exact: true }).click();
+  await criarFilme(page);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Novo Filme · Casa Nova/);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
   await page.getByLabel("Projeto compartilhado", { exact: true }).selectOption(projetoOriginal);
@@ -324,7 +327,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
 
 test("gera o filme automaticamente após receber as fotos", async ({ page }, info) => {
   test.skip(info.project.name !== "estudio-computador", "Fluxo automático completo no computador.");
-  await page.getByRole("button", { name: "Novo filme", exact: true }).click();
+  await criarFilme(page);
   await page.getByLabel("Modelo de edição").selectOption("whatsapp");
   await expect(page.getByLabel("Gerar filme automaticamente ao concluir a importação")).toBeChecked();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
