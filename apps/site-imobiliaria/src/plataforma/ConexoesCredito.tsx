@@ -4,7 +4,7 @@ import { mensagemErroPortal, requisicao } from "../portal/api";
 
 type Resumo = {
   moduloCreditoAtivo: boolean;
-  bancos: ReturnType<typeof credito.situacaoBancos>;
+  bancos: Pick<ReturnType<typeof credito.situacaoBancos>[number], "codigo" | "nome" | "conectado">[];
 };
 export function ConexoesCredito() {
   const [dados, setDados] = useState<Resumo | null>(null),
@@ -22,7 +22,7 @@ export function ConexoesCredito() {
       setOcupado(false);
     }
   }
-  const disponiveis = dados?.moduloCreditoAtivo ? dados.bancos.filter((b) => b.conectado).length : 0;
+  const disponiveis = dados?.bancos.filter((b) => b.conectado).length ?? 0;
   return (
     <section className="credito-inteligencia" aria-label="Conexões e automação de crédito">
       <span className="portal-sobrancelha">Integrações financeiras</span>
@@ -60,8 +60,12 @@ export function ConexoesCredito() {
                 {dados.bancos.map((b) => (
                   <tr key={b.codigo}>
                     <th scope="row">{b.nome}</th>
-                    <td>{dados.moduloCreditoAtivo && b.conectado ? "Disponível no adaptador" : "Bloqueado"}</td>
-                    <td>{b.motivo ?? "Conferir produto, autorização e condições antes de enviar."}</td>
+                    <td>{b.conectado ? "Disponível no adaptador" : "Bloqueado"}</td>
+                    <td>
+                      {b.conectado
+                        ? "Confira o produto e a autorização antes de enviar."
+                        : "Envio indisponível pela mesa."}
+                    </td>
                   </tr>
                 ))}
               </tbody>

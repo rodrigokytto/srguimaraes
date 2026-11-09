@@ -103,7 +103,7 @@ export async function registrarPortal(
     documentosCredito?: Pick<ConfigDocumentosCreditoCliente, "servico" | "habilitado" | "pessoaNaEmpresa">;
     relacionamentoCredito?: (tenant: string, andamento: AndamentoCredito) => Promise<void>;
     validarImovelContrato?: (tenant: string, empresa: string, imovelId: string) => Promise<boolean>;
-    situacaoBancosCredito?: () => SituacaoBanco[];
+    situacaoBancosCredito?: () => Pick<SituacaoBanco, "codigo" | "nome" | "conectado">[];
     creditoIntegrado?: {
       ativo: () => boolean;
       receber: (tenant: string, empresa: string, dados: PropostaEntradaPortal) => Promise<DossieEntradaPortal>;
@@ -351,9 +351,14 @@ export async function registrarPortal(
     rotas.get("/api/gestao-portal/credito/conexoes", async (req) => {
       await escopoCredito(req);
       if (!config.situacaoBancosCredito) throw new ErroPortal("Diagnóstico de conexões indisponível.", 503);
+      const moduloCreditoAtivo = !!config.creditoIntegrado?.ativo();
       return {
-        moduloCreditoAtivo: !!config.creditoIntegrado?.ativo(),
-        bancos: config.situacaoBancosCredito(),
+        moduloCreditoAtivo,
+        bancos: config.situacaoBancosCredito().map(({ codigo, nome, conectado }) => ({
+          codigo,
+          nome,
+          conectado: moduloCreditoAtivo && conectado,
+        })),
       };
     });
     async function fontesCredito(e: EscopoPortal): Promise<PropostaEntradaPortal[]> {

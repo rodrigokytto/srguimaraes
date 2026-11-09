@@ -99,6 +99,7 @@ describe("conexões de crédito na mesa do portal", () => {
       const { bancos, moduloCreditoAtivo } = resposta.json();
       expect(moduloCreditoAtivo).toBe(false);
       expect(bancos).toHaveLength(8);
+      expect(Object.keys(bancos[0]).sort()).toEqual(["codigo", "conectado", "nome"]);
       expect(bancos.every((b: { conectado: boolean }) => !b.conectado)).toBe(true);
       expect(consultas()).toBe(0);
     } finally {
