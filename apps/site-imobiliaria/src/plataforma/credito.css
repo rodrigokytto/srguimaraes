@@ -264,3 +264,28 @@
 .credito-tabela-comparacao td {
   white-space: nowrap;
 }
+
+.credito-propostas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 12px;
+}
+.credito-propostas article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.credito-propostas dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 12px;
+}
+.credito-propostas dt {
+  font-weight: 600;
+}
+.credito-propostas dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.credito-propostas details {
+  margin-bottom: 0;
+}

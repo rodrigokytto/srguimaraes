@@ -456,28 +456,7 @@ export default function MesaCredito() {
               <h3>Instituições e condições</h3>
               <p>Registros manuais de operações externas. O sistema não envia propostas nem libera recursos por API.</p>
               <QuadroPropostasCredito dossie={d} rotulos={rotulos} />
-              {d.instituicoes.length === 0 ? (
-                <p>Nenhuma instituição com envio registrado.</p>
-              ) : (
-                d.instituicoes.map((i) => (
-                  <article className="portal-cartao" key={i.instituicao}>
-                    <h4>
-                      {i.instituicao} · {rotulos[i.situacao]}
-                    </h4>
-                    <p>
-                      Protocolo {i.protocolo}
-                      {i.validade ? ` · Validade ${dia(i.validade)}` : ""}
-                    </p>
-                    {i.valorAprovadoCentavos && (
-                      <p>
-                        Valor aprovado {moeda(i.valorAprovadoCentavos)} · Parcela {moeda(i.parcelaCentavos ?? 0)} ·{" "}
-                        {i.prazoMeses} meses · Taxa efetiva {i.taxaAnual}% a.a. · CET informado {i.cetAnual}% a.a.
-                      </p>
-                    )}
-                    <p>{i.evidencia}</p>
-                  </article>
-                ))
-              )}
+              {d.instituicoes.length === 0 && <p>Nenhuma instituição com envio registrado.</p>}
               {d.situacao === "aprovada_internamente" && <RetornoInstituicao enviar={comandar} />}
               {!["cancelada", "recusada_internamente"].includes(d.situacao) && (
                 <details className="portal-cartao">

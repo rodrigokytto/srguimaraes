@@ -121,7 +121,7 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
   const retorno = page.getByRole("form", { name: "Registrar operação externa", exact: true });
   const bancoA = "Banco fictício E2E";
   const bancoB = "Banco fictício Alternativo";
-  const quadro = page.getByRole("table", { name: "Propostas registradas por instituição" });
+  const quadro = page.getByRole("region", { name: "Comparação de propostas registradas" });
   for (const [banco, situacao] of [
     [bancoA, "enviada"],
     [bancoA, "aprovada"],
@@ -161,10 +161,12 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
     d = (await r.json()).find((x: { referencia: string }) => x.referencia === referencia);
     expect(d.instituicoes.find((i: { instituicao: string }) => i.instituicao === banco).situacao).toBe(situacao);
     if (banco === bancoB && situacao === "aprovada") {
-      await expect(quadro.getByRole("row", { name: new RegExp(bancoA) })).toContainText(
-        "Menor CET do grupo comparável",
-      );
-      await expect(quadro.getByRole("row", { name: new RegExp(bancoB) })).toContainText("12,5% a.a.");
+      await expect(
+        quadro.getByRole("article").filter({ has: page.getByRole("heading", { name: new RegExp(bancoA) }) }),
+      ).toContainText("Menor CET do grupo comparável");
+      await expect(
+        quadro.getByRole("article").filter({ has: page.getByRole("heading", { name: new RegExp(bancoB) }) }),
+      ).toContainText("12,5% a.a.");
       await expect(quadro).toContainText("R$ 240.000,00");
       await quadro.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath("quadro-propostas.png") });

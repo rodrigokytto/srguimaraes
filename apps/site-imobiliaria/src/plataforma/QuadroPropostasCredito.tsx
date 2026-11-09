@@ -36,55 +36,67 @@ export function QuadroPropostasCredito({
         Valor solicitado <strong>{moeda(solicitado)}</strong>. O destaque de menor CET compara aprovações vigentes,
         prefixadas e com o mesmo valor, prazo e sistema de amortização. Confira a proposta original e seus custos.
       </p>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: permite rolar a tabela horizontalmente pelo teclado */}
-      <section className="credito-tabela" tabIndex={0} aria-label="Tabela de condições por instituição">
-        <table>
-          <caption>Propostas registradas por instituição</caption>
-          <thead>
-            <tr>
-              <th scope="col">Instituição</th>
-              <th scope="col">Situação e validade</th>
-              <th scope="col">Valor aprovado</th>
-              <th scope="col">Parcela e prazo</th>
-              <th scope="col">Indexador e amortização</th>
-              <th scope="col">CET anual informado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {propostas.map(({ instituicao: i, vencida, menorCet }) => (
-              <tr key={i.instituicao}>
-                <th scope="row">{i.instituicao}</th>
-                <td>
-                  {vencida ? <strong>Aprovação vencida</strong> : rotulos[i.situacao]}
-                  {i.validade ? <div>Até {dia(i.validade)}</div> : null}
-                </td>
-                <td>
-                  {i.valorAprovadoCentavos === undefined ? "—" : moeda(i.valorAprovadoCentavos)}
-                  {i.valorAprovadoCentavos !== undefined && i.valorAprovadoCentavos < solicitado ? (
-                    <div>Faltam {moeda(solicitado - i.valorAprovadoCentavos)}</div>
-                  ) : null}
-                </td>
-                <td>
-                  {i.parcelaCentavos === undefined ? "—" : moeda(i.parcelaCentavos)}
-                  {i.prazoMeses ? <div>{i.prazoMeses} meses</div> : null}
-                </td>
-                <td>
-                  {i.indexador ? indexadores[i.indexador] : "Indexador não informado"}
-                  <div>{i.amortizacao ? amortizacoes[i.amortizacao] : "Amortização não informada"}</div>
-                </td>
-                <td>
-                  {i.cetAnual === undefined ? "—" : `${percentual.format(i.cetAnual)}% a.a.`}
-                  {menorCet ? (
-                    <div>
-                      <strong>Menor CET do grupo comparável</strong>
-                    </div>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <div className="credito-propostas">
+        {propostas.map(({ instituicao: i, vencida, menorCet }) => (
+          <article className="portal-cartao" key={i.instituicao}>
+            <h4>
+              {i.instituicao} · {rotulos[i.situacao]}
+            </h4>
+            {vencida ? (
+              <p>
+                <strong>Aprovação vencida</strong>
+              </p>
+            ) : null}
+            {menorCet ? (
+              <p>
+                <strong>Menor CET do grupo comparável</strong>
+              </p>
+            ) : null}
+            <dl>
+              <div>
+                <dt>Valor aprovado</dt>
+                <dd>{i.valorAprovadoCentavos === undefined ? "—" : moeda(i.valorAprovadoCentavos)}</dd>
+                {i.valorAprovadoCentavos !== undefined && i.valorAprovadoCentavos < solicitado ? (
+                  <dd>Faltam {moeda(solicitado - i.valorAprovadoCentavos)}</dd>
+                ) : null}
+              </div>
+              <div>
+                <dt>CET anual informado</dt>
+                <dd>{i.cetAnual === undefined ? "—" : `${percentual.format(i.cetAnual)}% a.a.`}</dd>
+              </div>
+              <div>
+                <dt>Parcela informada</dt>
+                <dd>{i.parcelaCentavos === undefined ? "—" : moeda(i.parcelaCentavos)}</dd>
+              </div>
+              <div>
+                <dt>Prazo</dt>
+                <dd>{i.prazoMeses ? `${i.prazoMeses} meses` : "—"}</dd>
+              </div>
+              <div>
+                <dt>Indexador</dt>
+                <dd>{i.indexador ? indexadores[i.indexador] : "Não informado"}</dd>
+              </div>
+              <div>
+                <dt>Amortização</dt>
+                <dd>{i.amortizacao ? amortizacoes[i.amortizacao] : "Não informada"}</dd>
+              </div>
+              <div>
+                <dt>Validade da aprovação</dt>
+                <dd>{i.validade ? dia(i.validade) : "—"}</dd>
+              </div>
+              <div>
+                <dt>Taxa efetiva anual</dt>
+                <dd>{i.taxaAnual === undefined ? "—" : `${percentual.format(i.taxaAnual)}% a.a.`}</dd>
+              </div>
+            </dl>
+            <details>
+              <summary>Protocolo e evidência</summary>
+              <p>Protocolo {i.protocolo}</p>
+              <p>{i.evidencia}</p>
+            </details>
+          </article>
+        ))}
+      </div>
       <p>Em propostas indexadas, a correção pode alterar os pagamentos. A escolha cabe ao titular.</p>
     </section>
   );
