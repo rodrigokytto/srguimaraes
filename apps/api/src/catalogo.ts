@@ -77,6 +77,7 @@ import {
   ServicoPortal,
 } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
+import { antivirusPrivado } from "./antivirus-privado.ts";
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
 import { opcoesPoolBanco } from "./capacidade-banco.ts";
@@ -1132,9 +1133,11 @@ const derivarChaveAssinatura = (segredo: string) =>
 export const documentos = criarModuloDocumentos({
   repositorio: registros("documentos"),
   armazenamento: process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : new ArmazenamentoMemoria(),
-  antivirus: process.env.CLAMAV_HOST
-    ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
-    : undefined,
+  antivirus: process.env.CLAMAV_URL
+    ? antivirusPrivado(process.env.CLAMAV_URL)
+    : process.env.CLAMAV_HOST
+      ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
+      : undefined,
   extrator: leitorDocumentos
     ? criarExtratorVisao(
         (instrucao, conteudo, mime, contexto) =>

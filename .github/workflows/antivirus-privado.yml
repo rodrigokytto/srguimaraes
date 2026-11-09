@@ -1,0 +1,33 @@
+name: Antivírus privado
+
+on:
+  pull_request:
+    paths:
+      - "servicos/antivirus/**"
+      - ".github/workflows/antivirus-privado.yml"
+  push:
+    branches: [main]
+    paths:
+      - "servicos/antivirus/**"
+      - ".github/workflows/antivirus-privado.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  motor:
+    name: ClamAV real e contrato HTTP
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --platform=linux/amd64 -t casanova-antivirus:teste servicos/antivirus
+      - run: bash servicos/antivirus/testar-imagem.sh casanova-antivirus:teste /tmp/antivirus-evidencias
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: antivirus-evidencias
+          path: /tmp/antivirus-evidencias/
+          if-no-files-found: ignore

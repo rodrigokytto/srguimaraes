@@ -1,0 +1,26 @@
+# Contexto exclusivo servicos/antivirus. Constrói e audita a imagem sem mudar tráfego ou IAM.
+steps:
+  - id: construir
+    name: gcr.io/cloud-builders/docker
+    args: [build, --platform=linux/amd64, -t, "${_IMAGEM}", .]
+  - id: testar-motor
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args: [testar-imagem.sh, "${_IMAGEM}", relatorios]
+  - id: salvar-imagem
+    name: gcr.io/cloud-builders/docker
+    args: [save, -o, /workspace/antivirus.tar, "${_IMAGEM}"]
+  - id: vulnerabilidades
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    args: [image, --input, /workspace/antivirus.tar, --scanners, vuln, --severity, "HIGH,CRITICAL", --ignore-unfixed, --exit-code, "1", --format, json, --output, /workspace/relatorios/trivy-antivirus.json]
+  - id: inventario
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    args: [image, --input, /workspace/antivirus.tar, --format, cyclonedx, --output, /workspace/relatorios/sbom-antivirus.cdx.json]
+images: ["${_IMAGEM}"]
+artifacts:
+  objects:
+    location: "gs://avd-uisa-sistema-vision_cloudbuild/antivirus/${BUILD_ID}/"
+    paths: [relatorios/trivy-antivirus.json, relatorios/sbom-antivirus.cdx.json, relatorios/smoke-antivirus.json, relatorios/clamav-runtime.log]
+timeout: 1800s
+options:
+  logging: CLOUD_LOGGING_ONLY
