@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import type { CamposImportados } from "../lib/importar-ficha";
+import DigitalizacaoOffline from "./DigitalizacaoOffline";
 import { useAvisoSaida } from "./ProtecaoSaida";
 import {
   abrirRascunho,
@@ -11,6 +13,51 @@ import {
   type Rascunho,
 } from "./rascunhos";
 import "./pwa.css";
+
+const camposComuns = {
+  proprietarioNome: "Nome do proprietário",
+  cpf: "CPF informado",
+  rg: "RG informado",
+  estadoCivil: "Estado civil",
+  profissao: "Profissão",
+  proprietarioTelefone: "Contato do proprietário",
+  enderecoProprietario: "Endereço do proprietário",
+  bairroProprietario: "Bairro do proprietário",
+  referenciaProprietario: "Referência da residência",
+  conjugeNome: "Nome do cônjuge",
+  conjugeCpf: "CPF do cônjuge",
+  conjugeRg: "RG do cônjuge",
+  conjugeProfissao: "Profissão do cônjuge",
+  conjugeTelefone: "Contato do cônjuge",
+  conjugeResidencia: "Residência do cônjuge",
+  enderecoPrivado: "Endereço do imóvel",
+  bairroImovel: "Bairro do imóvel",
+  referenciaImovel: "Referência do imóvel",
+  codigoImovel: "Código do imóvel",
+  chaves: "Local das chaves",
+  dataCaptacao: "Data da captação",
+  valorPretendido: "Valor pretendido",
+  areaTerreno: "Área do terreno (m²)",
+  areaConstruida: "Área construída (m²)",
+  descricaoImovel: "Descrição do imóvel",
+  propostaTexto: "Proposta e condições",
+};
+const camposLocacao = {
+  energiaUc: "Unidade consumidora Energisa",
+  samaeUc: "Unidade consumidora SAMAE",
+  condominio: "Valor do condomínio",
+  condominioForma: "Forma de cobrança do condomínio",
+  iptuAnual: "IPTU anual",
+  iptuForma: "Forma de cobrança do IPTU",
+  pintura: "Condições de pintura",
+  primeiroAluguelPct: "Remuneração do primeiro aluguel (%)",
+  administracaoPct: "Administração mensal (%)",
+  renovacaoPct: "Renovação contratual (%)",
+};
+const camposVenda = { comissaoVendaPct: "Comissão de venda (%)" };
+const numericos = /^(?:valorPretendido|areaTerreno|areaConstruida|condominio|iptuAnual)$|Pct$/;
+const somenteOnline =
+  /^(?:matricula|comprovanteResidencia|encargosConfirmados|qualificacaoIntermediadora|textoPrivacidade|financeiro)$|autoriza|consent|assinatura/i;
 
 const rotulo = (k: string) =>
   ({
@@ -25,12 +72,34 @@ const rotulo = (k: string) =>
     orcamentoMax: "Orçamento máximo",
     cidade: "Cidade",
   })[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
-function Campos({ dados, mudar }: { dados: Record<string, unknown>; mudar: (d: Record<string, unknown>) => void }) {
+function Campos({
+  dados,
+  mudar,
+  modelo,
+}: {
+  dados: Record<string, unknown>;
+  mudar: (d: Record<string, unknown>) => void;
+  modelo?: Record<string, string>;
+}) {
   const id = useId();
+  const nomes = new Set([...Object.keys(modelo ?? {}), ...Object.keys(dados)]);
+  if (!modelo && (dados.objetivo === "vender" || dados.objetivo === "locar")) nomes.add("captacao");
   return (
-    <>
-      {Object.entries(dados).map(([k, v]) => {
-        if (k.endsWith("Id") || k.startsWith("_")) return null;
+    <div className="pwa-grade-campos">
+      {Array.from(nomes, (k) => {
+        if (k.endsWith("Id") || k.startsWith("_") || somenteOnline.test(k)) return null;
+        const v = dados[k];
+        if (k === "captacao")
+          return (
+            <fieldset key={k} className="pwa-campo-largo">
+              <legend>{rotulo(k)}</legend>
+              <Campos
+                dados={(v ?? {}) as Record<string, unknown>}
+                modelo={{ ...camposComuns, ...(dados.objetivo === "locar" ? camposLocacao : camposVenda) }}
+                mudar={(d) => mudar({ ...dados, [k]: d })}
+              />
+            </fieldset>
+          );
         if (v && typeof v === "object" && !Array.isArray(v))
           return (
             <fieldset key={k}>
@@ -45,6 +114,7 @@ function Campos({ dados, mudar }: { dados: Record<string, unknown>; mudar: (d: R
               {rotulo(k)}
             </label>
           );
+        const numero = typeof v === "number" || (!!modelo && numericos.test(k));
         const opcoes =
           k === "objetivo"
             ? ["comprar", "alugar", "vender", "locar"]
@@ -53,7 +123,7 @@ function Campos({ dados, mudar }: { dados: Record<string, unknown>; mudar: (d: R
               : null;
         return (
           <label key={k} htmlFor={`${id}-${k}`}>
-            {rotulo(k)}
+            {modelo?.[k] ?? rotulo(k)}
             {opcoes ? (
               <select
                 id={`${id}-${k}`}
@@ -64,29 +134,61 @@ function Campos({ dados, mudar }: { dados: Record<string, unknown>; mudar: (d: R
                   <option key={o}>{o}</option>
                 ))}
               </select>
-            ) : Array.isArray(v) ? (
+            ) : Array.isArray(v) || k === "descricaoImovel" || k === "propostaTexto" ? (
               <textarea
                 id={`${id}-${k}`}
-                maxLength={2000}
-                value={v.join("\n")}
-                onChange={(e) => mudar({ ...dados, [k]: e.target.value.split("\n").filter(Boolean) })}
+                maxLength={k === "descricaoImovel" ? 4000 : 2000}
+                value={Array.isArray(v) ? v.join("\n") : String(v ?? "")}
+                onChange={(e) =>
+                  mudar({
+                    ...dados,
+                    [k]: Array.isArray(v) ? e.target.value.split("\n").filter(Boolean) : e.target.value,
+                  })
+                }
               />
             ) : (
               <input
                 id={`${id}-${k}`}
                 name={k}
-                type={typeof v === "number" ? "number" : k === "email" ? "email" : /telefone/i.test(k) ? "tel" : "text"}
-                maxLength={2000}
+                type={
+                  numero
+                    ? "number"
+                    : k === "dataCaptacao"
+                      ? "date"
+                      : k === "email"
+                        ? "email"
+                        : /telefone/i.test(k)
+                          ? "tel"
+                          : "text"
+                }
+                inputMode={numero ? "decimal" : /cpf/i.test(k) ? "numeric" : undefined}
+                min={numero ? 0 : undefined}
+                max={numero ? (k.endsWith("Pct") ? 100 : 1e9) : undefined}
+                step={numero ? "any" : undefined}
+                maxLength={
+                  modelo
+                    ? /cpf/i.test(k)
+                      ? 20
+                      : /rg$/i.test(k)
+                        ? 30
+                        : /endereco|residencia|forma|pintura/i.test(k)
+                          ? 500
+                          : 200
+                    : 2000
+                }
                 value={String(v ?? "")}
                 onChange={(e) =>
-                  mudar({ ...dados, [k]: typeof v === "number" ? Number(e.target.value) : e.target.value })
+                  mudar({
+                    ...dados,
+                    [k]: numero ? (e.target.value === "" ? undefined : Number(e.target.value)) : e.target.value,
+                  })
                 }
               />
             )}
           </label>
         );
       })}
-    </>
+    </div>
   );
 }
 function CampoOffline() {
@@ -229,11 +331,28 @@ function CampoOffline() {
       <h1>Casa Nova · campo sem internet</h1>
       <p>
         Cofre deste aparelho. Texto cifrado por senha, até 10 rascunhos e validade de 24 horas desde o último
-        salvamento. Não há envio automático ao CRM. Documentos e campos bancários ficam fora do modo offline.
+        salvamento. A gravação no CRM ocorre após sua revisão online. Anexos originais e dados bancários são tratados na
+        área conectada.
       </p>
       <a href="/plataforma/captacao">Voltar à captação e conferir conexão</a>
       <section className="pwa-painel">
         <h2>Rascunhos protegidos</h2>
+        <DigitalizacaoOffline
+          key={atual?.id ?? "bloqueado"}
+          dados={dados as CamposImportados | null}
+          bloqueado={ocupado}
+          aplicar={(campos) =>
+            setDados((atual) => {
+              if (!atual) return atual;
+              const { captacao, ...principais } = campos;
+              return {
+                ...atual,
+                ...principais,
+                ...(captacao ? { captacao: { ...(atual.captacao as object | undefined), ...captacao } } : {}),
+              };
+            })
+          }
+        />
         {!dados ? (
           <>
             <label>

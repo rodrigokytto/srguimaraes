@@ -83,3 +83,87 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+.pwa-grade-campos {
+  display: grid;
+  gap: 0 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pwa-grade-campos > * {
+  min-width: 0;
+}
+.pwa-campo-largo {
+  grid-column: 1 / -1;
+}
+.revisao-digitalizacao {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.revisao-digitalizacao ul {
+  padding: 0;
+  list-style: none;
+}
+.revisao-digitalizacao li {
+  padding: 4px 0;
+  border-bottom: 1px solid #b7cdc7;
+}
+.revisao-digitalizacao li label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+}
+.revisao-digitalizacao li input[type="checkbox"] {
+  flex: 0 0 20px;
+  width: 20px;
+  min-height: 0;
+}
+.revisao-digitalizacao small {
+  display: block;
+}
+@media (max-width: 600px) {
+  .pwa-grade-campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pwa-offline :is(fieldset, label, input, textarea, select, button) {
+  min-width: 0;
+}
+.pwa-offline :is(input:not([type="checkbox"]), textarea, select) {
+  width: 100%;
+}
+.pwa-offline :is(input, textarea, select, button) {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+@media (max-width: 600px) {
+  .pwa-offline .pwa-acoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pwa-offline .pwa-capturar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #19634f;
+  border-radius: 8px;
+  background: #fff;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.pwa-capturar input[type="file"] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pwa-capturar:focus-within {
+  outline: 3px solid #14735c;
+  outline-offset: 3px;
+}
