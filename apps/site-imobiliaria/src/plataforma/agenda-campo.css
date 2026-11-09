@@ -1,0 +1,88 @@
+.campo-agenda,
+.campo-agenda-visitas {
+  border-top: 1px solid #c7d7d1;
+  margin-block: 1rem;
+  padding-block-start: 0.85rem;
+}
+
+.campo-agenda-controles,
+.campo-agenda-topo {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin-block: 0.5rem;
+}
+
+.campo-agenda-dias {
+  display: grid;
+  gap: clamp(0.12rem, 1vw, 0.45rem);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+@media (max-width: 380px) {
+  .campo-agenda-dias {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.campo-central--agenda .campo-fila > li {
+  /* A lista curta acima dos filtros mantém a altura real antes da rolagem no Safari. */
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+}
+
+.campo-agenda button,
+.campo-agenda-topo button,
+.campo-agenda-topo a {
+  border: 1px solid #9db6ad;
+  border-radius: 0.55rem;
+  color: #153d35;
+  background: #fff;
+  font: inherit;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  touch-action: manipulation;
+}
+
+.campo-agenda-dias button {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding-inline: 0;
+}
+
+.campo-agenda-dias span {
+  font-size: clamp(0.65rem, 2.6vw, 0.85rem);
+}
+
+.campo-agenda button:hover,
+.campo-agenda-topo button:hover:not(:disabled),
+.campo-agenda-topo a:hover {
+  background: #e9f3ee;
+}
+
+.campo-agenda button[aria-pressed="true"] {
+  color: #fff;
+  background: #195d49;
+  border-color: #195d49;
+}
+
+.campo-agenda-topo button:disabled {
+  opacity: 0.65;
+}
+
+.campo-agenda button:focus-visible,
+.campo-agenda-topo button:focus-visible,
+.campo-agenda-topo a:focus-visible,
+.campo-atalhos a:focus-visible {
+  outline: 3px solid #14735c;
+  outline-offset: 2px;
+}
+
+.campo-atalhos a[aria-current="page"] {
+  background: #195d49;
+  border-color: #195d49;
+  color: #fff;
+}
