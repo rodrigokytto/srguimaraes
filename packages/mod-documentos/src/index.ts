@@ -778,8 +778,10 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     enviar: procedimentoComPermissao("documentos.enviar")
       .input(entradaEnvio)
       .mutation(async ({ ctx, input }) => {
-        await autorizarEmpresa(ctx, input.empresaId);
-        if (input.processo && ["venda", "locacao"].includes(input.processo.tipo) && !input.coleta)
+        const alvo = input.substitui ? await regra(() => servico.obter(ctx.tenantId, input.substitui!)) : null;
+        await autorizarEmpresa(ctx, alvo ? alvo.empresaId : input.empresaId);
+        const processo = alvo ? alvo.processo : input.processo;
+        if (processo && ["venda", "locacao"].includes(processo.tipo) && !input.coleta)
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: "Confirme a localização para registrar a coleta do documento.",

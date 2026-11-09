@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
@@ -136,6 +137,59 @@ describe("central de documentos", () => {
     }
     expect((await c.enviar(e)).duplicado).toBe(true);
     expect(armazenamento.quantidade).toBe(5);
+  });
+
+  it("substituição preserva empresa e processo e autoriza o escopo real quando omitido", async () => {
+    const empresas = [faker.string.uuid(), faker.string.uuid()];
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const pessoaId = faker.string.uuid();
+    const processo = { tipo: "credito" as const, id: "dossie-a" };
+    const c = montar({ repositorio, armazenamento, empresas }).chamar(TUDO);
+    const primeiro = await c.enviar(envio(pessoaId, { empresaId: empresas[0], processo }));
+    const entrada = envio(pessoaId, { substitui: primeiro.documento.id });
+    await expect(c.enviar({ ...entrada, empresaId: empresas[1] })).rejects.toThrow("mesma empresa e processo");
+    await expect(c.enviar({ ...entrada, processo: { ...processo, id: "dossie-b" } })).rejects.toThrow(
+      "mesma empresa e processo",
+    );
+    const outraEmpresa = montar({ repositorio, armazenamento, empresas: [empresas[1]!] }).chamar(TUDO);
+    await expect(outraEmpresa.enviar(entrada)).rejects.toThrow("Empresa não disponível");
+    expect(armazenamento.quantidade).toBe(1);
+    const nova = await c.enviar(entrada);
+    expect(nova.documento).toMatchObject({ id: primeiro.documento.id, empresaId: empresas[0], processo, versao: 2 });
+    expect(await c.enviar({ ...entrada, substitui: undefined, empresaId: empresas[0], processo })).toMatchObject({
+      duplicado: true,
+      documento: { id: primeiro.documento.id },
+    });
+    expect(armazenamento.quantidade).toBe(2);
+  });
+
+  it("ignora índice legado divergente e não coloca arquivo de outra empresa em quarentena", async () => {
+    const empresas = [faker.string.uuid(), faker.string.uuid()];
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const dados = envio(faker.string.uuid(), { conteudoBase64: pdf("VIRUS-DE-TESTE"), empresaId: empresas[0] });
+    const legado = montar({ repositorio, armazenamento, empresas }).chamar(TUDO);
+    const original = await legado.enviar(dados);
+    const sha = createHash("sha256").update(Buffer.from(dados.conteudoBase64, "base64")).digest("hex");
+    const indiceDivergente = createHash("sha256")
+      .update(JSON.stringify([dados.pessoaId, empresas[1], null, null, dados.tipo, sha]))
+      .digest("hex");
+    await repositorio.transacao(T, (tx) =>
+      tx.salvar("hash", indiceDivergente, empresas[0]!, { documentoId: original.documento.id }),
+    );
+    const c = montar({ repositorio, armazenamento, empresas, antivirus: antivirusFalso }).chamar(TUDO);
+    const novo = await c.enviar({ ...dados, empresaId: empresas[1] });
+    expect(novo).toMatchObject({
+      duplicado: false,
+      documento: { empresaId: empresas[1], estado: "rejeitado", antivirus: "infectado" },
+    });
+    expect(novo.documento.id).not.toBe(original.documento.id);
+    expect(await legado.detalhar({ id: original.documento.id })).toMatchObject({
+      estado: "recebido",
+      versoes: [{ antivirus: { situacao: "nao_verificado" }, arquivoDisponivel: true }],
+    });
+    expect(armazenamento.quantidade).toBe(1);
   });
 
   it("detecta duplicado pelo SHA-256 sem guardar o arquivo de novo", async () => {

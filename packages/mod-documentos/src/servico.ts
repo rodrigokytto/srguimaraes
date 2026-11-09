@@ -167,8 +167,24 @@ export interface EntradaEnvio {
   processo?: { tipo: TipoProcesso; id: string } | null;
   nomeArquivo: string;
   mime: Mime;
-  /** Nova versão de um documento existente (mesma pessoa e tipo). */
+  /** Nova versão de um documento existente, com o mesmo escopo. */
   substitui?: string;
+}
+
+/** O conteúdo só é duplicado dentro do mesmo cadastro, empresa, processo e tipo. */
+function hashDoEscopo(escopo: Pick<EntradaEnvio, "pessoaId" | "empresaId" | "processo" | "tipo">, sha256: string) {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        escopo.pessoaId,
+        escopo.empresaId ?? null,
+        escopo.processo?.tipo ?? null,
+        escopo.processo?.id ?? null,
+        escopo.tipo,
+        sha256,
+      ]),
+    )
+    .digest("hex");
 }
 
 /** Item resumido (lista e serviço para outros módulos): sem valores de campos. */
@@ -353,25 +369,33 @@ export class ServicoDocumentos {
       }
     }
     const sha256 = createHash("sha256").update(conteudo).digest("hex");
-    // O mesmo conteúdo em outro cadastro/processo é outro documento privado. Nunca reutilizar
-    // metadados ou identificador de outra pessoa, empresa, finalidade ou tipo pelo hash do arquivo.
-    const hashEscopo = createHash("sha256")
-      .update(
-        JSON.stringify([
-          e.pessoaId,
-          e.empresaId ?? null,
-          e.processo?.tipo ?? null,
-          e.processo?.id ?? null,
-          e.tipo,
-          sha256,
-        ]),
+    const alvo = e.substitui ? await this.obter(tenant, e.substitui) : null;
+    if (alvo) {
+      if (alvo.pessoaId !== e.pessoaId || alvo.tipo !== e.tipo)
+        throw new ErroDocumentos("A nova versão precisa ser da mesma pessoa e do mesmo tipo.");
+      if (
+        (e.empresaId !== undefined && e.empresaId !== alvo.empresaId) ||
+        (e.processo !== undefined && (e.processo?.tipo !== alvo.processo?.tipo || e.processo?.id !== alvo.processo?.id))
       )
-      .digest("hex");
+        throw new ErroDocumentos("A nova versão precisa ser da mesma empresa e processo.");
+      if (alvo.estado === "descartado") throw new ErroDocumentos("Documento descartado não recebe nova versão.");
+    }
+    const hashEscopo = hashDoEscopo(alvo ?? e, sha256);
 
-    const existente = await this.repo.transacao(tenant, async (tx) => {
-      const h = await tx.obter<{ documentoId: string }>("hash", hashEscopo);
-      return h ? tx.obter<Documento>("documento", h.documentoId) : null;
-    });
+    const duplicadoNoEscopo = async (tx: TransacaoRegistros) => {
+      const indice = await tx.obter<{ documentoId: string }>("hash", hashEscopo);
+      const documento = indice && (await tx.obter<Documento>("documento", indice.documentoId));
+      // Índices históricos divergentes não autorizam devolver ou alterar outro documento.
+      if (
+        !documento ||
+        documento.estado === "descartado" ||
+        hashDoEscopo(documento, sha256) !== hashEscopo ||
+        !documento.versoes.some((v) => v.sha256 === sha256)
+      )
+        return null;
+      return documento;
+    };
+    const existente = await this.repo.transacao(tenant, duplicadoNoEscopo);
     if (existente && existente.estado !== "descartado") {
       const v = versaoAtual(existente);
       const documento =
@@ -392,13 +416,13 @@ export class ServicoDocumentos {
 
     try {
       return await this.repo.transacao(tenant, async (tx) => {
-        const h = await tx.obter<{ documentoId: string }>("hash", hashEscopo);
-        if (h) {
-          const outro = await tx.obter<Documento>("documento", h.documentoId);
-          if (outro && outro.estado !== "descartado") {
-            if (chave) await this.armazenamento.remover(chave);
-            return { documento: outro, duplicado: true };
-          }
+        const alvoAtual = alvo && (await this.obterTx(tx, alvo.id));
+        if (alvoAtual && (alvoAtual.estado === "descartado" || hashDoEscopo(alvoAtual, sha256) !== hashEscopo))
+          throw new ErroDocumentos("O documento mudou antes de receber a nova versão.", "conflito");
+        const outro = await duplicadoNoEscopo(tx);
+        if (outro) {
+          if (chave) await this.armazenamento.remover(chave);
+          return { documento: outro, duplicado: true };
         }
         const agora = this.agoraIso();
         const versao: VersaoArquivo = {
@@ -424,11 +448,8 @@ export class ServicoDocumentos {
             ? null
             : "Sem verificação antivírus: não pode ser aprovado para uso decisivo.";
         let d: Documento;
-        if (e.substitui) {
-          d = await this.obterTx(tx, e.substitui);
-          if (d.pessoaId !== e.pessoaId || d.tipo !== e.tipo)
-            throw new ErroDocumentos("A nova versão precisa ser da mesma pessoa e do mesmo tipo.");
-          if (d.estado === "descartado") throw new ErroDocumentos("Documento descartado não recebe nova versão.");
+        if (alvoAtual) {
+          d = alvoAtual;
           versao.numero = versaoAtual(d).numero + 1;
           d.versoes.push(versao);
           d.estado = estado;
