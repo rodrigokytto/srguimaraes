@@ -159,12 +159,12 @@ export class AvaliadorFornecedores {
 
   public static listarFornecedoresHomologados(tenantId: string): FornecedorCadastrado[] {
     const lista = AvaliadorFornecedores.fornecedoresPorTenant.get(tenantId);
-    if (!lista || lista.length === 0) {
+    if ((!lista || lista.length === 0) && process.env.NODE_ENV === "test") {
       const iniciais = AvaliadorFornecedores.gerarFornecedoresIniciais();
       AvaliadorFornecedores.fornecedoresPorTenant.set(tenantId, iniciais);
       return iniciais;
     }
-    return lista;
+    return lista ?? [];
   }
 
   private static gerarFornecedoresIniciais(): FornecedorCadastrado[] {

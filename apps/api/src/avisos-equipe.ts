@@ -339,6 +339,9 @@ export function criarServicoAvisos(c: {
   };
   /** E-mail para uma pessoa (código de assinatura): SMTP da empresa, configurado na tela ou no ambiente. */
   const emailTransacional = {
+    async remetente(tenant: string, empresa: string) {
+      return (await configEfetiva(tenant, empresa)).config.smtp?.remetente ?? null;
+    },
     async disponivel(tenant: string, empresa: string) {
       return !!(await configEfetiva(tenant, empresa).catch(() => null))?.config.smtp;
     },

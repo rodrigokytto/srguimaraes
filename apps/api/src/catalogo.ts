@@ -24,6 +24,7 @@ import {
   criarExtratorVisao,
   criarModuloDocumentos,
   resumir as resumirDocumento,
+  validarArquivoColetado,
 } from "@plataforma/mod-documentos";
 import { criarModuloFiscal, emailFiscalPorAmbiente, FocusNfse } from "@plataforma/mod-fiscal";
 import {
@@ -757,7 +758,48 @@ export const otica = criarModuloOtica({
  * Construtora: schema `construtora` (registro operacional + catálogo SINAPI). A empresa construtora vem de
  * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
+const arquivosCompras = process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : undefined;
+const antivirusCompras = process.env.CLAMAV_URL
+  ? antivirusPrivado(process.env.CLAMAV_URL)
+  : process.env.CLAMAV_HOST
+    ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
+    : undefined;
+async function empresaEmailCompras(tenant: string) {
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (!site || site.tenantId !== tenant) throw Error("Empresa de envio não configurada.");
+  return site.empresaId;
+}
 export const construtora = criarModuloConstrutora({
+  portalFornecedores: {
+    origem: "https://nossacasa.kytto.com.br",
+    email: {
+      async disponivel(t) {
+        const e = await empresaEmailCompras(t);
+        return (
+          (await avisosEquipe.emailTransacional.remetente(t, e))?.trim().toLowerCase() === "contato@kytto.com.br" &&
+          (await avisosEquipe.emailTransacional.disponivel(t, e))
+        );
+      },
+      async enviar(t, _e, m) {
+        const e = await empresaEmailCompras(t);
+        if ((await avisosEquipe.emailTransacional.remetente(t, e))?.trim().toLowerCase() !== "contato@kytto.com.br")
+          throw Error("Remetente de compras não configurado.");
+        await avisosEquipe.emailTransacional.enviar(t, e, { ...m, nomeRemetente: "NossaCasa — Compras" });
+      },
+    },
+    arquivos:
+      arquivosCompras && antivirusCompras
+        ? {
+            gravar: (chave, bytes, mime) => arquivosCompras.gravar(chave, bytes, mime),
+            ler: (chave) => arquivosCompras.ler(chave),
+            remover: (chave) => arquivosCompras.remover(chave),
+            async verificar(bytes, mime) {
+              await validarArquivoColetado(bytes, mime);
+              return (await antivirusCompras.verificar(bytes)).situacao === "limpo";
+            },
+          }
+        : undefined,
+  },
   terrenos: async (ctx, chave) => {
     const site = await imobiliaria.repositorio.resolverSite(chave);
     if (!site || site.tenantId !== ctx.tenantId) return [];

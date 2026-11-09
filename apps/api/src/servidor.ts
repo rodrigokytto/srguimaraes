@@ -20,6 +20,7 @@ import {
   canais,
   catalogoModulos,
   conexaoPostgres,
+  construtora,
   credito,
   dadosIniciais,
   documentos,
@@ -49,6 +50,7 @@ import { googleVeo } from "./estudio-veo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
+import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
@@ -518,6 +520,7 @@ await registrarImoveisMidia(app, {
   habilitado: () => ativos.has("imobiliaria"),
 });
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
+await registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {
   servico: () => (ativos.has("documentos") ? documentos.assinaturas : null),
   resolverSite: async (host) =>

@@ -1018,3 +1018,5 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     }),
   };
 }
+
+export { validarArquivoColetado } from "./qualidade-arquivo.ts";
