@@ -23,7 +23,6 @@ steps:
       - --platform=managed
       - --memory=2Gi
       - --cpu=2
-      - --use-http2
       - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes|GRUPO_REPOSITORIO=postgres
       - --quiet
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
