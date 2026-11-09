@@ -45,7 +45,7 @@ export default function DigitalizacaoOffline({
   const [kit, setKit] = useState(false);
   const [preparando, setPreparando] = useState(false);
   const [aviso, setAviso] = useState("");
-  const [texto, setTexto] = useState("");
+  const [texto, setTexto] = useState<string | null>(null);
   const [previa, setPrevia] = useState<ReturnType<typeof extrairPreviaFicha> | null>(null);
   const [lendo, setLendo] = useState(false);
   const leitura = useRef<AbortController | null>(null);
@@ -69,6 +69,10 @@ export default function DigitalizacaoOffline({
   }, []);
 
   async function preparar() {
+    if (!navigator.onLine) {
+      setAviso("Reconecte o aparelho à internet para preparar a leitura.");
+      return;
+    }
     setPreparando(true);
     setAviso("Baixando os recursos de leitura para este aparelho…");
     try {
@@ -88,6 +92,8 @@ export default function DigitalizacaoOffline({
     if (leitura.current || bloqueado) return;
     const controle = new AbortController();
     leitura.current = controle;
+    setPrevia(null);
+    setTexto(null);
     setLendo(true);
     setAviso("Preparando documento…");
     try {
@@ -95,6 +101,7 @@ export default function DigitalizacaoOffline({
       if (controle.signal.aborted) return;
       setPrevia(extrair(lido));
       setTexto(lido);
+      setAviso("Leitura concluída. Confira as sugestões antes de aplicar.");
     } catch (erro) {
       setAviso(
         controle.signal.aborted ? "Leitura cancelada." : erro instanceof Error ? erro.message : "Falha na leitura.",
@@ -157,7 +164,7 @@ export default function DigitalizacaoOffline({
               Cancelar leitura local
             </button>
           )}
-          {texto && (
+          {texto !== null && (
             <details>
               <summary>Conferir e corrigir o texto reconhecido</summary>
               <label>
@@ -165,16 +172,21 @@ export default function DigitalizacaoOffline({
                 <textarea
                   value={texto}
                   maxLength={100000}
-                  onChange={(e) => setTexto(e.target.value)}
+                  onChange={(e) => {
+                    setTexto(e.target.value);
+                    setPrevia(null);
+                    setAviso("Texto alterado. Recalcule as sugestões para conferir.");
+                  }}
                   disabled={lendo || bloqueado}
                 />
               </label>
               <button
                 type="button"
-                disabled={lendo || bloqueado}
+                disabled={lendo || bloqueado || !texto.trim()}
                 onClick={() => {
                   try {
                     setPrevia(extrair(texto));
+                    setAviso("Sugestões atualizadas. Confira antes de aplicar.");
                   } catch (erro) {
                     setAviso(erro instanceof Error ? erro.message : "Confira o texto reconhecido.");
                   }
@@ -191,12 +203,12 @@ export default function DigitalizacaoOffline({
               aplicar={(campos) => {
                 aplicar(campos);
                 setPrevia(null);
-                setTexto("");
+                setTexto(null);
                 setAviso("Sugestões aplicadas ao rascunho. Guarde as alterações protegidas.");
               }}
               descartar={() => {
                 setPrevia(null);
-                setTexto("");
+                setTexto(null);
               }}
             />
           )}
