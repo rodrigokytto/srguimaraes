@@ -185,7 +185,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible({
     timeout: 30000,
   });
-  await expect(page.getByText("2 cenas", { exact: false })).toBeVisible();
+  await expect(page.getByText(/^2 cenas · \d+s de história/)).toBeVisible();
   await page.getByLabel("Narração importada").selectOption({ label: "locucao-teste.wav" });
   await page.getByLabel("Duração total").selectOption("120");
   await page.getByLabel("Formato").selectOption("quadrado");

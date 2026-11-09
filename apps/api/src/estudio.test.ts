@@ -111,10 +111,14 @@ describe("estúdio — isolamento, versões e montagem", () => {
       registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
     await salvar();
     expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, temRender: false }]);
+    expect((await req(`/projetos/${p.id}/aprovar`, "POST", {})).statusCode).toBe(409);
 
     p.render.estado = "pronto";
     await salvar();
     expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, temRender: true }]);
+    expect((await req(`/projetos/${p.id}/aprovar`, "POST", {})).json<Projeto>().aprovado?.autorId).toBe("pessoa-teste");
+    expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, aprovado: true }]);
+    expect((await req(`/projetos/${p.id}/desaprovar`, "POST", {})).json<Projeto>().aprovado).toBeUndefined();
   });
   it("guarda perspectiva tratada como imagem privada, sem trocar a cena do editor", async () => {
     const png = await createCanvas(1080, 1920).encode("png");
@@ -444,6 +448,21 @@ describe("estúdio — isolamento, versões e montagem", () => {
     expect(r.json<Projeto>().cenas[0]!.ativoId).toBe(p.cenas[0]!.ativoId);
     expect((await req(path, "POST", {})).json<Projeto>().ativos).toHaveLength(2);
     expect(cinema.consultar).toHaveBeenCalledTimes(1);
+  });
+  it("lista projetos sem apagar rascunhos ou perspectivas com o mesmo título", async () => {
+    const { req, criar, importar } = await montar();
+    const rascunho = await criar();
+    const perspectivas = await Promise.all(
+      Array.from({ length: 2 }, async () => {
+        const p = (await req("/projetos", "POST", { ...inicial, titulo: "Perspectiva do imóvel" })).json<Projeto>();
+        return importar(p);
+      }),
+    );
+    const projetos = (await req("/projetos")).json<{ id: string }[]>();
+    expect(projetos.map(({ id }) => id).sort()).toEqual([rascunho.id, ...perspectivas.map(({ id }) => id)].sort());
+    for (const { id } of [rascunho, ...perspectivas]) {
+      expect((await req(`/projetos/${id}`)).statusCode).toBe(200);
+    }
   });
   it("exclui projeto individualmente e limpa rascunhos vazios mantendo versões finalizadas", async () => {
     const { req, criar, importar } = await montar();

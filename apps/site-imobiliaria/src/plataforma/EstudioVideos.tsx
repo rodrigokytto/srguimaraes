@@ -96,19 +96,9 @@ export default function EstudioVideos() {
     };
   }, []);
   useEffect(() => {
-    const maisRecenteCompleto = lista.find((v) => v.temRender || v.cenas > 0) || lista[0];
-    if (maisRecenteCompleto && (!selecionado || !lista.some((l) => l.id === selecionado))) {
-      setParams({ projeto: maisRecenteCompleto.id });
-    }
+    const maisRecenteCompleto = lista.find((v) => v.temRender) ?? lista[0];
+    if (!selecionado && maisRecenteCompleto) setParams({ projeto: maisRecenteCompleto.id });
   }, [selecionado, lista, setParams]);
-  useEffect(() => {
-    if (p && p.cenas.length === 0 && p.render?.estado !== "pronto") {
-      const maisRecenteCompleto = lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id);
-      if (maisRecenteCompleto) {
-        setParams({ projeto: maisRecenteCompleto.id });
-      }
-    }
-  }, [p, lista, setParams]);
   useEffect(() => {
     setFilme(null);
     setVideoOficial(null);
@@ -291,7 +281,7 @@ export default function EstudioVideos() {
       },
     });
     setLista((l) => [
-      { ...d, cenas: 0, temRender: false, ehMaisRecente: true },
+      { ...d, cenas: 0, temRender: false, ehMaisRecente: true, aprovado: false },
       ...l.map((v) => ({ ...v, ehMaisRecente: false })),
     ]);
     setParams({ projeto: d.id });
@@ -915,6 +905,7 @@ export default function EstudioVideos() {
                     cursor: "pointer",
                     boxShadow: "0 4px 15px rgba(16, 185, 129, 0.35)",
                   }}
+                  disabled={!!ocupado || sujo || p.render?.estado !== "pronto" || !p.render.arquivo}
                   onClick={() => void aprovarProjeto()}
                   title="Aprovar este filme e torná-lo oficial e disponível para publicação"
                 >
