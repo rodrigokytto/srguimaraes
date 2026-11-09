@@ -10,6 +10,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
+import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
@@ -27,6 +28,11 @@ import {
   type TerrenoProjeto,
   visaoProjeto,
 } from "./projetos-privados.ts";
+import {
+  entradaCriarRequisicao,
+  RepositorioRequisicoesCompra,
+  STATUS_REQUISICAO_COMPRA,
+} from "./requisicoes-compra.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
 import {
@@ -63,6 +69,7 @@ import {
 import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
 export * from "./agente-comprador-autonomo.ts";
+export * from "./avaliador-fornecedores.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
 export {
@@ -75,6 +82,7 @@ export {
 export type { ColetaFonteSuprimentos, FonteSuprimentos } from "./fontes-suprimentos.ts";
 export * from "./gerador-minutas-contratos.ts";
 export * from "./pedidos-compra.ts";
+export * from "./requisicoes-compra.ts";
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
 export * from "./tipos.ts";
@@ -833,6 +841,48 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             ctx.eventos.publicar(tipo, tId, dados),
           );
         }),
+      requisicoes: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        RepositorioRequisicoesCompra.listar(ctx.tenantId),
+      ),
+      requisicaoPorId: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ id: z.string() }))
+        .query(({ ctx, input }) => RepositorioRequisicoesCompra.obterPorId(ctx.tenantId, input.id)),
+      criarRequisicao: procedimentoComPermissao("construtora.orcar")
+        .input(entradaCriarRequisicao)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return RepositorioRequisicoesCompra.criar(ctx.tenantId, e.id, input);
+        }),
+      atualizarStatusRequisicao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            status: z.enum(STATUS_REQUISICAO_COMPRA),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          RepositorioRequisicoesCompra.atualizarStatus(ctx.tenantId, input.id, input.status),
+        ),
+      comprarAutonomoRequisicao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            requisicaoId: z.string(),
+            limiteAlcadaCentavos: z.number().int().nonnegative().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return AgenteCompradorAutonomo.cotarEComprarRequisicao(
+            ctx.tenantId,
+            e.id,
+            input.requisicaoId,
+            input.limiteAlcadaCentavos,
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
+          );
+        }),
+      fornecedoresHomologados: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        AvaliadorFornecedores.listarFornecedoresHomologados(ctx.tenantId),
+      ),
       gerarMinutaContrato: procedimentoComPermissao("construtora.orcar")
         .input(entradaGerarMinuta)
         .mutation(({ ctx, input }) =>

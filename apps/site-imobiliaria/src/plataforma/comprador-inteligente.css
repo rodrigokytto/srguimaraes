@@ -158,7 +158,8 @@
 }
 
 .ci-campo input,
-.ci-campo select {
+.ci-campo select,
+.ci-campo textarea {
   padding: 10px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -166,10 +167,12 @@
   color: #0f172a;
   outline: none;
   transition: border-color 0.2s;
+  background: white;
 }
 
 .ci-campo input:focus,
-.ci-campo select:focus {
+.ci-campo select:focus,
+.ci-campo textarea:focus {
   border-color: #0080a9;
   box-shadow: 0 0 0 2px rgba(0, 128, 169, 0.15);
 }
@@ -196,6 +199,25 @@
 .ci-btn-principal:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.ci-btn-secundario {
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.2s;
+}
+
+.ci-btn-secundario:hover {
+  background: #e2e8f0;
 }
 
 /* Tabela de Resultados Comparativos */
@@ -264,6 +286,79 @@
   border: 1px solid #bbf7d0;
 }
 
+.ci-badge-magalu {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+/* Badges de Score de Fornecedor */
+.ci-score-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ci-score-excelente {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+
+.ci-score-bom {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #93c5fd;
+}
+
+.ci-score-regular {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.ci-score-alto_risco {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+/* Badges de Prioridade da Requisição */
+.ci-prioridade-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.ci-prioridade-urgente {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.ci-prioridade-parada_obra {
+  background: #7f1d1d;
+  color: white;
+}
+
+.ci-prioridade-normal {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.ci-prioridade-baixa {
+  background: #f1f5f9;
+  color: #475569;
+}
+
 /* Card do Parecer IA */
 .ci-parecer-ia {
   background: #f0fdfa;
@@ -292,7 +387,7 @@
   line-height: 1.6;
 }
 
-/* Lista de Pedidos de Compra */
+/* Lista de Pedidos de Compra e Requisições */
 .ci-pedidos-grid {
   display: flex;
   flex-direction: column;
@@ -356,4 +451,72 @@
 .ci-status-emitido {
   background: #f1f5f9;
   color: #475569;
+}
+
+.ci-status-convertida_pedido {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.ci-status-aberta {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.ci-status-em_cotacao {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.ci-pedido-detalhes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  font-size: 13px;
+  color: #475569;
+}
+
+.ci-pedido-detalhes strong {
+  color: #0f172a;
+}
+
+.ci-pedido-itens {
+  background: #f8fafc;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.ci-pedido-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ci-btn-acao {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+  background: white;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ci-btn-acao:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.ci-btn-acao-destaque {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.ci-btn-acao-destaque:hover {
+  background: #d1fae5;
 }
