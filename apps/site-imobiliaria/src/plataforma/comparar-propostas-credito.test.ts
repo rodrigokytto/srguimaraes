@@ -1,6 +1,6 @@
 import type { DossieCredito } from "@plataforma/api/catalogo";
 import { describe, expect, it } from "vitest";
-import { compararPropostas } from "./QuadroPropostasCredito";
+import { compararPropostas } from "./comparar-propostas-credito";
 
 type Proposta = DossieCredito["instituicoes"][number];
 const hoje = "2026-11-09";
