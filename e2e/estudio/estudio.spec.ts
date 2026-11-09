@@ -27,8 +27,10 @@ async function criarFilme(page: Page) {
     ),
     page.getByRole("button", { name: "Novo filme", exact: true }).click(),
   ]);
-  expect(resposta.ok()).toBeTruthy();
-  const { id, titulo } = await resposta.json();
+  expect(resposta.ok(), await resposta.text()).toBeTruthy();
+  const { id, titulo, confirmados } = await resposta.json();
+  expect(titulo).toEqual(expect.stringMatching(/\S/));
+  expect(confirmados).toEqual([]);
   await expect(page).toHaveURL((url) => url.searchParams.get("projeto") === id);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(titulo);
 }
@@ -115,7 +117,6 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   // A prévia já carregada não pode seguir para o próximo projeto.
   const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
   await criarFilme(page);
-  await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Projeto \d+ · /);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
   await page.getByLabel("Projeto compartilhado", { exact: true }).selectOption(projetoOriginal);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);

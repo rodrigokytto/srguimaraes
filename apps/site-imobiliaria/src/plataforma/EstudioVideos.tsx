@@ -274,20 +274,12 @@ export default function EstudioVideos() {
         padrao: "whatsapp",
         legendas: true,
         estiloLegenda: "karaoke",
-        ritmoVoz: "emocional-lento",
-        efeitoVisual: "scan_laser",
+        efeitoVisual: "laser-scan",
         selosInfo: true,
         gerarAoImportar: true,
         motor: "nossacasa",
         simularConstrucao: true,
       },
-      confirmados: [
-        `Imóvel de Alto Padrão em Tangará da Serra`,
-        `Fachada contemporânea com ripado e pedra natural`,
-        `Espaço gourmet integrado à piscina privativa`,
-        `Suíte master com amplo closet`,
-        sloganEmpresa,
-      ],
     });
     setLista((l) => [
       { ...d, cenas: 0, temRender: false, ehMaisRecente: true },

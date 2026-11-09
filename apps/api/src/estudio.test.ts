@@ -73,7 +73,7 @@ async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; 
               : null,
   });
   const headers = { authorization: "Bearer teste", "x-estudio-request": "1" };
-  const req = (path: string, method: "GET" | "POST" | "PUT" = "GET", payload?: unknown, h = headers) =>
+  const req = (path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", payload?: unknown, h = headers) =>
     app.inject({
       method,
       url: `/api/estudio${path}${path.includes("?") ? "&" : "?"}site=${site.chave}`,
