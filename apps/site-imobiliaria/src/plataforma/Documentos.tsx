@@ -284,6 +284,13 @@ function Revisao({ id, resumo, aoConcluir }: { id: string; resumo: Resumo; aoCon
   const nomes = [...new Set([...extraidos.map((c) => c.nome), ...(extraidos.length ? [] : esperados), ...extras])];
   const valor = (nome: string) => valores[nome] ?? extraidos.find((c) => c.nome === nome)?.valor ?? "";
   const versao = d.versoes[d.versoes.length - 1];
+  const emRevisao = d.estado === "recebido" || d.estado === "verificado" || d.estado === "extraido";
+  const reverificar =
+    resumo.antivirus &&
+    resumo.permissoes.revisar &&
+    emRevisao &&
+    (versao?.antivirus.situacao === "nao_verificado" || versao?.antivirus.situacao === "erro");
+  const ocupado = acao.ocupado || det.carregando;
   const decidir = (decisao: "aprovado" | "rejeitado") =>
     void acao
       .executar(
@@ -316,11 +323,28 @@ function Revisao({ id, resumo, aoConcluir }: { id: string; resumo: Resumo; aoCon
           Revisar: {rotuloTipo(resumo, d.tipo)} · {pessoa(d.pessoaId)}
         </h2>
         <div className="grupo-acoes">
-          {resumo.extrator && (
+          {reverificar && (
             <button
               type="button"
               className="plat-botao sec peq"
-              disabled={acao.ocupado}
+              disabled={ocupado}
+              onClick={() =>
+                void acao
+                  .executar(
+                    () => api.documentos.reverificar.mutate({ id: d.id, versaoRegistro: d.versaoRegistro }),
+                    "Verificação concluída. Confira o estado do arquivo.",
+                  )
+                  .then((ok) => ok && det.recarregar())
+              }
+            >
+              <ShieldCheck aria-hidden="true" /> Verificar antivírus
+            </button>
+          )}
+          {resumo.extrator && emRevisao && versao?.arquivoDisponivel && (
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              disabled={ocupado}
               onClick={() =>
                 void acao
                   .executar(() => api.documentos.extrair.mutate({ id: d.id }), "Campos extraídos.")
@@ -333,7 +357,7 @@ function Revisao({ id, resumo, aoConcluir }: { id: string; resumo: Resumo; aoCon
           <button
             type="button"
             className="plat-botao sec peq"
-            disabled={!versao?.arquivoDisponivel}
+            disabled={ocupado || !versao?.arquivoDisponivel}
             onClick={() => void acao.executar(() => baixar(d.id), "Download iniciado (acesso registrado na trilha).")}
           >
             <Download aria-hidden="true" /> Baixar arquivo
@@ -414,7 +438,7 @@ function Revisao({ id, resumo, aoConcluir }: { id: string; resumo: Resumo; aoCon
             <button
               type="button"
               className="plat-botao"
-              disabled={acao.ocupado || versao?.antivirus.situacao !== "limpo"}
+              disabled={ocupado || !emRevisao || versao?.antivirus.situacao !== "limpo"}
               onClick={() => decidir("aprovado")}
             >
               Aprovar para uso
@@ -422,14 +446,16 @@ function Revisao({ id, resumo, aoConcluir }: { id: string; resumo: Resumo; aoCon
             <button
               type="button"
               className="plat-botao sec"
-              disabled={acao.ocupado}
+              disabled={ocupado || !emRevisao}
               onClick={() => decidir("rejeitado")}
             >
               Rejeitar
             </button>
           </div>
           {versao?.antivirus.situacao !== "limpo" && (
-            <p className="grupo-ajuda">Aprovação bloqueada: arquivo sem verificação antivírus.</p>
+            <p className="grupo-ajuda" role="status">
+              {d.motivoEstado ?? "Aguardando verificação antivírus."}
+            </p>
           )}
         </div>
         <div>
