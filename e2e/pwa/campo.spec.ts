@@ -220,6 +220,28 @@ test("digitaliza fotografia e PDF sem rede, preserva digitação e recupera suge
     buffer: Buffer.from(pdf),
   });
   await expect(previa.getByText(/Visita na sexta-feira/)).toBeVisible({ timeout: 30000 });
+  await leitor.getByLabel("Importar para leitura local").setInputFiles({
+    name: "formato-incompativel.docx",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("Arquivo fictício"),
+  });
+  await expect(leitor.getByText("Selecione PDF, foto JPEG/PNG, TXT ou JSON.", { exact: true })).toBeVisible();
+  await expect(previa).toHaveCount(0);
+  await leitor.getByLabel("Importar para leitura local").setInputFiles({
+    name: "ficha-ficticia.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(pdf),
+  });
+  await expect(previa.getByText(/Visita na sexta-feira/)).toBeVisible({ timeout: 30000 });
+  await leitor.getByText("Conferir e corrigir o texto reconhecido", { exact: true }).click();
+  const campoTexto = leitor.getByLabel("Texto da leitura local");
+  const textoReconhecido = await campoTexto.inputValue();
+  await campoTexto.clear();
+  await expect(previa).toHaveCount(0);
+  await expect(leitor.getByRole("button", { name: "Recalcular sugestões" })).toBeDisabled();
+  await campoTexto.fill(textoReconhecido);
+  await leitor.getByRole("button", { name: "Recalcular sugestões" }).click();
+  await expect(previa.getByText(/Visita na sexta-feira/)).toBeVisible();
   await previa.getByRole("button", { name: "Aplicar campos revisados ao formulário" }).click();
   const largura = await page.evaluate(() => ({
     tela: innerWidth,

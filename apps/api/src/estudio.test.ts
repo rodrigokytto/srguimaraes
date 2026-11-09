@@ -36,6 +36,18 @@ const apps: ReturnType<typeof Fastify>[] = [];
 afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
+
+it("listar projetos preserva rascunhos e versões com o mesmo título", async () => {
+  const { req } = await montar();
+  const dados = { ...inicial, titulo: "Perspectiva de teste" };
+  const primeiro = (await req("/projetos", "POST", dados)).json<Projeto>();
+  const segundo = (await req("/projetos", "POST", dados)).json<Projeto>();
+  const lista = (await req("/projetos")).json<Array<{ id: string }>>();
+  expect(lista.map((p) => p.id)).toEqual(expect.arrayContaining([primeiro.id, segundo.id]));
+  expect((await req(`/projetos/${primeiro.id}`)).statusCode).toBe(200);
+  expect((await req(`/projetos/${segundo.id}`)).statusCode).toBe(200);
+});
+
 async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; registros?: RegistrosMemoria } = {}) {
   const registros = opcoes.registros ?? new RegistrosMemoria(),
     objetos = new Map<string, Buffer>(),
@@ -73,7 +85,7 @@ async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; 
               : null,
   });
   const headers = { authorization: "Bearer teste", "x-estudio-request": "1" };
-  const req = (path: string, method: "GET" | "POST" | "PUT" = "GET", payload?: unknown, h = headers) =>
+  const req = (path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", payload?: unknown, h = headers) =>
     app.inject({
       method,
       url: `/api/estudio${path}${path.includes("?") ? "&" : "?"}site=${site.chave}`,
@@ -444,6 +456,22 @@ describe("estúdio — isolamento, versões e montagem", () => {
     expect(r.json<Projeto>().cenas[0]!.ativoId).toBe(p.cenas[0]!.ativoId);
     expect((await req(path, "POST", {})).json<Projeto>().ativos).toHaveLength(2);
     expect(cinema.consultar).toHaveBeenCalledTimes(1);
+  });
+  it("exclui projeto individualmente e limpa rascunhos vazios mantendo versões finalizadas", async () => {
+    const { req, criar, importar } = await montar();
+    const vazio1 = await criar();
+    await criar();
+    const comCena = await importar(await criar());
+    expect((await req(`/projetos/${vazio1.id}`, "DELETE")).statusCode).toBe(200);
+    expect((await req(`/projetos/${vazio1.id}`)).statusCode).toBe(404);
+    const limpeza = (await req("/projetos/limpar-rascunhos", "POST", {})).json<{
+      ok: boolean;
+      excluidos: number;
+      restantes: number;
+    }>();
+    expect(limpeza.ok).toBe(true);
+    expect(limpeza.excluidos).toBeGreaterThanOrEqual(1);
+    expect((await req(`/projetos/${comCena.id}`)).statusCode).toBe(200);
   });
 });
 describe("Higgsfield REST — contrato e credenciais", () => {

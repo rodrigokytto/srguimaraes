@@ -115,7 +115,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   // A prévia já carregada não pode seguir para o próximo projeto.
   const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
   await page.getByRole("button", { name: "Novo filme", exact: true }).click();
-  await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Projeto Tangará #\d+/);
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Novo Filme · Casa Nova/);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
   await page.getByLabel("Projeto compartilhado", { exact: true }).selectOption(projetoOriginal);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
