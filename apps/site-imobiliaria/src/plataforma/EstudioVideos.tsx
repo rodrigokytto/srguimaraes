@@ -23,7 +23,6 @@ import {
   arquivoEstudio,
   baixarBlob,
   type CapacidadesEstudio,
-  criarTituloInicial,
   estudio,
   guardarFilme,
   type Projeto,
@@ -265,7 +264,7 @@ export default function EstudioVideos() {
     const sloganEmpresa = marca.marca.slogan || "Das primeiras ideias à entrega das chaves.";
     const d = await estudio<Projeto>("/projetos", "POST", {
       ...roteiroInicial,
-      titulo: criarTituloInicial(lista.length + 1),
+      titulo: `Novo Filme · ${nomeEmpresa}`,
       chamada: sloganEmpresa,
       duracao: 23,
       formato: "vertical",

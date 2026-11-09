@@ -334,7 +334,7 @@ export async function registrarEstudio(
         const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
         todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
         const vazios = todos.filter(
-          (p) => p.cenas.length === 0 && p.render?.estado !== "pronto" && p.ativos.length === 0,
+          (p) => !p.cenas.length && !p.ativos.length && !p.comentarios.length && !p.geracoes.length && !p.render,
         );
         let excluidos = 0;
         const paraExcluir = vazios.length === todos.length ? vazios.slice(1) : vazios;

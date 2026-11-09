@@ -36,6 +36,7 @@ const apps: ReturnType<typeof Fastify>[] = [];
 afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
+
 async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; registros?: RegistrosMemoria } = {}) {
   const registros = opcoes.registros ?? new RegistrosMemoria(),
     objetos = new Map<string, Buffer>(),
