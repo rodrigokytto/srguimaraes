@@ -155,6 +155,16 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
+  const procedimentoDemonstracao = (permissao: "construtora.ler" | "construtora.orcar") =>
+    procedimentoComPermissao(permissao).use(({ next }) => {
+      if (!exemplo) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Compras simuladas e minutas de exemplo estão disponíveis somente em demonstração.",
+        });
+      }
+      return next();
+    });
   const carregando = new Map<string, Promise<void>>();
   const empresa = async (tenant: string) => {
     const e = await config.resolverEmpresa(tenant);
@@ -800,7 +810,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return regra(() => servico.cancelarCompra(ctx.tenantId, e.id, input.id, input.motivo));
         }),
-      pedidos: procedimentoComPermissao("construtora.ler")
+      pedidos: procedimentoDemonstracao("construtora.ler")
         .input(
           z
             .object({
@@ -811,10 +821,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             .optional(),
         )
         .query(({ ctx, input }) => RepositorioPedidosCompra.listar(ctx.tenantId, input)),
-      pedidoPorId: procedimentoComPermissao("construtora.ler")
+      pedidoPorId: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ id: z.string() }).strict())
         .query(({ ctx, input }) => RepositorioPedidosCompra.obterPorId(ctx.tenantId, input.id)),
-      atualizarStatusPedido: procedimentoComPermissao("construtora.orcar")
+      atualizarStatusPedido: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
@@ -825,7 +835,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .mutation(({ ctx, input }) =>
           RepositorioPedidosCompra.atualizarStatus(ctx.tenantId, input.id, input.status, input.observacao),
         ),
-      cotacaoAutonoma: procedimentoComPermissao("construtora.orcar")
+      cotacaoAutonoma: procedimentoDemonstracao("construtora.orcar")
         .input(entradaCotacaoAutonoma)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
@@ -833,14 +843,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             ctx.eventos.publicar(tipo, tId, dados),
           );
         }),
-      gerarMinutaContrato: procedimentoComPermissao("construtora.orcar")
+      gerarMinutaContrato: procedimentoDemonstracao("construtora.orcar")
         .input(entradaGerarMinuta)
         .mutation(({ ctx, input }) =>
           GeradorMinutasContratos.gerarMinuta(ctx.tenantId, input, (tipo, tId, dados) =>
             ctx.eventos.publicar(tipo, tId, dados),
           ),
         ),
-      listarMinutas: procedimentoComPermissao("construtora.ler")
+      listarMinutas: procedimentoDemonstracao("construtora.ler")
         .input(
           z
             .object({
@@ -850,7 +860,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             .optional(),
         )
         .query(({ ctx, input }) => GeradorMinutasContratos.listarMinutas(ctx.tenantId, input)),
-      obterMinutaPorId: procedimentoComPermissao("construtora.ler")
+      obterMinutaPorId: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ id: z.string() }).strict())
         .query(({ ctx, input }) => GeradorMinutasContratos.obterPorId(ctx.tenantId, input.id)),
     }),

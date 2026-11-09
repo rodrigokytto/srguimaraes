@@ -31,11 +31,13 @@ export default function CompradorInteligenteNossaCasa() {
   const [resultadoCotacao, setResultadoCotacao] = useState<ResultadoCotacao | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
   const [erro, setErro] = useState("");
+  const [demonstracaoDisponivel, setDemonstracaoDisponivel] = useState(false);
 
   const carregarPedidos = async () => {
     try {
       setCarregandoPedidos(true);
       const res = await api.construtora.compras.pedidos.query();
+      setDemonstracaoDisponivel(true);
       setPedidos(res);
     } catch (e) {
       setErro(mensagemErro(e));
@@ -73,7 +75,7 @@ export default function CompradorInteligenteNossaCasa() {
       });
 
       setResultadoCotacao(res);
-      setMensagemSucesso(`Cotação concluída! Pedido oficial ${res.pedidoCriado.numero} gerado automaticamente.`);
+      setMensagemSucesso(`Simulação concluída. Pedido de exemplo ${res.pedidoCriado.numero} gerado automaticamente.`);
       await carregarPedidos();
     } catch (err) {
       setErro(mensagemErro(err));
@@ -97,8 +99,18 @@ export default function CompradorInteligenteNossaCasa() {
   const totalGastoCentavos = pedidos.reduce((acc, p) => acc + p.valorTotalCentavos, 0);
   const pedidosEntregues = pedidos.filter((p) => p.status === "entregue_obra").length;
 
+  if (!demonstracaoDisponivel) {
+    return (
+      <section>
+        <h1>Comprador Inteligente Nossa Casa</h1>
+        {erro ? <p role="alert">{erro}</p> : <p role="status">Conferindo disponibilidade…</p>}
+      </section>
+    );
+  }
+
   return (
     <div className="ci-container">
+      <p role="status">Demonstração com dados fictícios, sem emissão de pedidos reais ou aprovação jurídica.</p>
       {/* Topo Executivo */}
       <div className="ci-header">
         <div className="ci-titulo-bloco">
@@ -107,13 +119,13 @@ export default function CompradorInteligenteNossaCasa() {
             Comprador Inteligente Nossa Casa
           </h1>
           <p>
-            Motor de compras autônomas em marketplaces (Mercado Livre, Hiperliga, Telhanorte) com TCO e frete real para
-            Tangará da Serra - MT.
+            Motor de compras autônomas em marketplaces (Mercado Livre, Hiperliga, Telhanorte) com estimativas simuladas
+            de custo e frete para Tangará da Serra - MT.
           </p>
         </div>
         <div className="ci-status-badge">
           <Sparkles size={16} />
-          <span>Agente IA Autônomo Ativo</span>
+          <span>Simulador de compras</span>
         </div>
       </div>
 
@@ -176,7 +188,7 @@ export default function CompradorInteligenteNossaCasa() {
         <div className="ci-metrica-card">
           <span className="ci-metrica-label">Alçada de Auto-Aprovação</span>
           <span className="ci-metrica-valor">{centavosParaReais(limiteAlcada * 100)}</span>
-          <span className="ci-metrica-sub">Disparo imediato sem fila</span>
+          <span className="ci-metrica-sub">Alçada usada na simulação</span>
         </div>
       </div>
 
@@ -584,7 +596,7 @@ export default function CompradorInteligenteNossaCasa() {
                     <div>
                       <span style={{ color: "#94a3b8", display: "block" }}>Alçada de Aprovação:</span>
                       <span style={{ color: "#047857", fontWeight: 600 }}>
-                        {p.alcada.aprovadoAutomaticamente ? "✓ Auto-Aprovado" : "Pendente Diretoria"}
+                        {p.alcada.aprovadoAutomaticamente ? "✓ Aprovação simulada" : "Pendente Diretoria"}
                       </span>
                     </div>
                   </div>

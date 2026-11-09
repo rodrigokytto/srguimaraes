@@ -51,6 +51,18 @@ const obraBase = (clientePessoaId: string) => ({
 });
 
 describe("módulo construtora (router, permissões, eventos e ferramentas)", () => {
+  it("restringe compras e minutas simuladas ao ambiente de demonstração", async () => {
+    const operacional = montar().chamar(TODAS);
+    await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.atualizarStatusPedido({ id: "pedido-teste", status: "emitido" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(montar(true).chamar(TODAS, "teste", faker.string.uuid()).compras.pedidos()).resolves.toBeInstanceOf(
+      Array,
+    );
+  });
+
   it("declara permissões e eventos; nega chamada sem permissão ou sem tenant", async () => {
     const { m, chamar } = montar();
     expect(m.modulo.permissoes).toEqual(TODAS);

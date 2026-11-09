@@ -44,11 +44,13 @@ export default function CentralContratosMinutas() {
 
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState("");
+  const [demonstracaoDisponivel, setDemonstracaoDisponivel] = useState(false);
   const [sucesso, setSucesso] = useState("");
 
   const carregarMinutas = async () => {
     try {
       const res = await api.construtora.compras.listarMinutas.query();
+      setDemonstracaoDisponivel(true);
       setMinutas(res);
       if (res[0] && !minutaAtiva) {
         setMinutaAtiva(res[0]);
@@ -139,8 +141,18 @@ export default function CentralContratosMinutas() {
     setTimeout(() => janela.print(), 250);
   }
 
+  if (!demonstracaoDisponivel) {
+    return (
+      <section>
+        <h1>Central de Contratos e Minutas</h1>
+        {erro ? <p role="alert">{erro}</p> : <p role="status">Conferindo disponibilidade…</p>}
+      </section>
+    );
+  }
+
   return (
     <div className="cm-container">
+      <p role="status">Demonstração com dados fictícios, sem emissão de pedidos reais ou aprovação jurídica.</p>
       {/* Topo Executivo */}
       <div className="cm-header">
         <div className="cm-titulo-bloco">
@@ -451,7 +463,7 @@ export default function CentralContratosMinutas() {
                 <div className="cm-score-bloco">
                   <div>
                     <span style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>
-                      Score de Segurança
+                      Pontuação ilustrativa
                     </span>
                     <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>Conformidade Legal</div>
                   </div>
@@ -507,8 +519,7 @@ export default function CentralContratosMinutas() {
             Acervo de Contratos e Minutas Emitidos
           </h2>
           <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 20px 0" }}>
-            Histórico de todos os instrumentos gerados na plataforma com auditoria de segurança jurídica e metadados
-            arquivados.
+            Histórico de minutas geradas em demonstração, com dados de exemplo arquivados.
           </p>
 
           <div className="cm-contratos-lista">
@@ -535,7 +546,7 @@ export default function CentralContratosMinutas() {
                       fontWeight: 600,
                     }}
                   >
-                    Score IA: {m.parecerIa.scoreConformidade}/100
+                    Pontuação ilustrativa: {m.parecerIa.scoreConformidade}/100
                   </span>
                   <button
                     type="button"
