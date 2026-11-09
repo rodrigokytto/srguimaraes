@@ -151,7 +151,7 @@ const app = Fastify({
     ],
   },
   routerOptions: { maxParamLength: 5000 },
-  bodyLimit: 20 * 1024 * 1024,
+  bodyLimit: 500 * 1024 * 1024,
 });
 // Corpo grande só onde precisa: upload de documento (até 8 MB em base64) e a lista nacional da Caixa
 // enviada pela tela do radar (8 MB, cerca de 11 MB em base64). O resto do tRPC fica no limite de 1 MB.
@@ -543,7 +543,6 @@ await registrarPortal(app, {
     habilitado: () => ativos.has("documentos") && (!producaoEstrita || portal.persistente),
     pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   },
-  situacaoBancosCredito: credito.situacaoBancos,
   creditoIntegrado: {
     ativo: () => ativos.has("credito") && ativos.has("documentos"),
     receber: (t, e, d) => credito.entradaPortal.receber(t, e, d),

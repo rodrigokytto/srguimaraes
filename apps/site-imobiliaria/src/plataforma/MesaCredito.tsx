@@ -2,6 +2,7 @@ import type { DossieCredito, ResumoPortal } from "@plataforma/api/catalogo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { centavos, dia, moeda, requisicao } from "../portal/api";
 import { type Campo, Formulario, Mensagem } from "../portal/comum";
+import { formatarDecimal } from "../portal/moeda";
 import FilaCreditoUnificada from "./FilaCreditoUnificada";
 import "../portal/portal.css";
 import "./credito.css";
@@ -12,6 +13,7 @@ import DiagnosticoCredito from "./DiagnosticoCredito";
 import EmprestimosCredito from "./EmprestimosCredito";
 import InteligenciaCredito from "./InteligenciaCredito";
 import MercadoCreditoPublico from "./MercadoCreditoPublico";
+import { acompanhamento, etapaOperacional, hojeMesa } from "./mesa-prioridades";
 import { amortizacoes, indexadores, QuadroPropostasCredito } from "./QuadroPropostasCredito";
 
 const rotulos: Record<string, string> = {
@@ -60,18 +62,41 @@ const justificativa: Campo = {
 const numero = (nome: string, rotulo: string, valor?: string): Campo => ({
   nome,
   rotulo,
-  tipo: "number",
+  tipo: rotulo.includes("(%)") ? "decimal" : "number",
   min: 0,
   passo: "0.01",
   valor,
 });
+const prioridade = {
+  documentos: ["Conferir documentos", "documentos"],
+  parecer: ["Preparar parecer", "parecer"],
+  revisao: ["Abrir revisão independente", "revisao"],
+  instituicoes: ["Acompanhar instituições", "instituicoes"],
+  encerrado: ["Consultar histórico", "historico"],
+} as const;
+const contagem = new Intl.NumberFormat("pt-BR");
+const situacoesAbertas = ["documentacao", "revisao", "aprovada_internamente"] as const;
+
+function focarSecao(id: string) {
+  const alvo = document.getElementById(id);
+  if (alvo instanceof HTMLDetailsElement) {
+    alvo.open = true;
+    alvo.querySelector("summary")?.focus();
+  } else {
+    alvo?.focus();
+  }
+}
+
 export default function MesaCredito() {
   const novoDossie = useRef<HTMLDetailsElement>(null);
+  const tituloDossie = useRef<HTMLHeadingElement>(null);
   const [dossies, setDossies] = useState<DossieCredito[]>([]),
     [resumo, setResumo] = useState<ResumoPortal | null>(null),
     [selecionado, setSelecionado] = useState(""),
+    [origemCadastro, setOrigemCadastro] = useState(""),
     [busca, setBusca] = useState(""),
     [filtro, setFiltro] = useState(""),
+    [filtroPrazo, setFiltroPrazo] = useState(""),
     [erro, setErro] = useState(""),
     [aviso, setAviso] = useState(""),
     [carregando, setCarregando] = useState(true);
@@ -98,16 +123,64 @@ export default function MesaCredito() {
     return () => c.abort();
   }, [carregar]);
   const d = dossies.find((x) => x.id === selecionado);
+  const hoje = hojeMesa();
+  const [acao, secao] = d ? prioridade[etapaOperacional(d)] : prioridade.encerrado;
   const clientes = new Map(resumo?.clientes.map((c) => [c.id, c.nome]) ?? []);
+  const abertos = dossies.filter((x) => etapaOperacional(x) !== "encerrado");
+  const vencidos = abertos.filter((x) => acompanhamento(x, hoje) === "vencido");
+  const vencemHoje = abertos.filter((x) => acompanhamento(x, hoje) === "vence_hoje");
+  const convertidas = new Set(dossies.map((x) => x.propostaOrigemId));
+  const clientesAtivos = new Set(resumo?.clientes.filter((c) => c.ativo).map((c) => c.id));
+  const propostas = resumo?.propostas.filter((p) => !convertidas.has(p.id)) ?? [];
+  const propostasPortal = new Map(
+    propostas.map((p) => [
+      p.id,
+      {
+        instituicao: p.instituicao,
+        preparavel: ["solicitada", "documentacao"].includes(p.situacao) && clientesAtivos.has(p.clienteId),
+      },
+    ]),
+  );
+  const propostaCadastro = propostasPortal.get(origemCadastro)?.preparavel
+    ? propostas.find((p) => p.id === origemCadastro)
+    : undefined;
+  function prepararCadastro(id: string) {
+    if (id !== origemCadastro) {
+      if (
+        novoDossie.current?.querySelector('form[data-alterado="true"]') &&
+        !window.confirm("Descartar os dados ainda não salvos e carregar esta solicitação?")
+      )
+        return;
+      setOrigemCadastro(id);
+    }
+    if (novoDossie.current) {
+      novoDossie.current.open = true;
+      novoDossie.current.querySelector("summary")?.focus();
+    }
+  }
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
   const visiveis = dossies
     .filter(
       (x) =>
         (!filtro || x.situacao === filtro) &&
+        (!filtroPrazo || acompanhamento(x, hoje) === filtroPrazo) &&
         `${x.referencia} ${clientes.get(x.clienteId) ?? ""} ${x.responsavel}`
           .toLocaleLowerCase("pt-BR")
-          .includes(busca.toLocaleLowerCase("pt-BR")),
+          .includes(termo),
     )
-    .sort((a, b) => a.prazo.localeCompare(b.prazo));
+    .sort(
+      (a, b) =>
+        Number(etapaOperacional(a) === "encerrado") - Number(etapaOperacional(b) === "encerrado") ||
+        a.prazo.localeCompare(b.prazo),
+    );
+  const dossieAberto = d?.id;
+  useEffect(() => {
+    if (dossieAberto) tituloDossie.current?.focus();
+  }, [dossieAberto]);
+  function abrirDossie(id: string) {
+    if (id === selecionado) tituloDossie.current?.focus();
+    else setSelecionado(id);
+  }
   async function comandar(dados: Record<string, unknown>) {
     if (!d) return;
     try {
@@ -119,19 +192,13 @@ export default function MesaCredito() {
       throw e;
     }
   }
-  const vencidos = dossies.filter(
-    (x) =>
-      !["cancelada", "recusada_internamente"].includes(x.situacao) &&
-      !x.instituicoes.some((i) => i.situacao === "liberada") &&
-      x.prazo < new Date().toISOString().slice(0, 10),
-  );
   return (
     <div className="portal-gestao mesa-credito">
       <header className="portal-boas-vindas">
         <div>
           <span className="portal-sobrancelha">Operação financeira · propostas e dossiês</span>
           <h1>Mesa de crédito</h1>
-          <p>Do cadastro ao registro da liberação: documentos, análise, revisão e acompanhamento por instituição.</p>
+          <p>Organize prazos, revise dossiês e compare as propostas recebidas de cada instituição.</p>
         </div>
         <div className="credito-topo-acoes">
           <button
@@ -142,6 +209,7 @@ export default function MesaCredito() {
               const alvo = novoDossie.current;
               if (!alvo) return;
               alvo.open = true;
+              alvo.querySelector("summary")?.focus({ preventScroll: true });
               alvo.scrollIntoView({
                 block: "start",
                 behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
@@ -160,7 +228,14 @@ export default function MesaCredito() {
           Ambiente local de validação · dados fictícios · sem propostas ou operações bancárias reais.
         </p>
       )}
-      <FilaCreditoUnificada selecionar={setSelecionado} versao={dossies.map((d) => `${d.id}:${d.versao}`).join("|")} />
+      <nav className="credito-atalhos" aria-label="Seções da mesa">
+        <a href="#mesa-operacoes">Operações</a>
+        <a href="#mesa-entradas">Entradas e CRM</a>
+        <a href="#mesa-ferramentas">Simulações e taxas</a>
+        <button type="button" onClick={() => focarSecao("mesa-conexoes")}>
+          Conexões bancárias
+        </button>
+      </nav>
       <Mensagem texto={aviso} />
       {erro && (
         <p role="alert" className="portal-erro">
@@ -175,26 +250,45 @@ export default function MesaCredito() {
         </button>
       ) : (
         <>
-          <div className="portal-indicadores">
-            {[
-              ["Dossiês", dossies.length],
-              ["Aguardando revisão", dossies.filter((x) => x.situacao === "revisao").length],
-              ["Prazo vencido", vencidos.length],
-              [
-                "Valor solicitado",
-                moeda(
-                  dossies
-                    .filter((x) => !["cancelada", "recusada_internamente"].includes(x.situacao))
-                    .reduce((v, x) => v + x.valorBemCentavos - x.entradaCentavos, 0),
-                ),
-              ],
-            ].map(([nome, valor]) => (
-              <article key={nome}>
-                <span>{nome}</span>
-                <strong>{valor}</strong>
+          <section className="credito-resumo" aria-labelledby="mesa-prioridades">
+            <div>
+              <span className="portal-sobrancelha">Visão de acompanhamento</span>
+              <h2 id="mesa-prioridades">Prioridades da Mesa</h2>
+              <p>Prazos no horário de Tangará da Serra. Os atalhos aplicam filtros à fila de operações.</p>
+            </div>
+            <div className="portal-indicadores">
+              <article>
+                <span>Operações em aberto</span>
+                <strong>{contagem.format(abertos.length)}</strong>
+                <small>
+                  {moeda(abertos.reduce((valor, x) => valor + x.valorBemCentavos - x.entradaCentavos, 0))} solicitados
+                </small>
               </article>
-            ))}
-          </div>
+              {(
+                [
+                  ["Prazo vencido", "vencido", vencidos.length],
+                  ["Vence hoje", "vence_hoje", vencemHoje.length],
+                  ["Aguardando revisão", "revisao", abertos.filter((x) => x.situacao === "revisao").length],
+                ] as const
+              ).map(([rotulo, alvo, quantidade]) => (
+                <button
+                  type="button"
+                  className="credito-indicador-acao"
+                  key={alvo}
+                  onClick={() => {
+                    setBusca("");
+                    setFiltro(alvo === "revisao" ? alvo : "");
+                    setFiltroPrazo(alvo === "revisao" ? "" : alvo);
+                    focarSecao("mesa-operacoes");
+                  }}
+                >
+                  <span>{rotulo}</span>
+                  <strong>{contagem.format(quantidade)}</strong>
+                  <small>Ver na fila</small>
+                </button>
+              ))}
+            </div>
+          </section>
           <details ref={novoDossie} className="portal-cartao credito-novo-dossie">
             <summary>Novo dossiê</summary>
             <p className="portal-ajuda">
@@ -202,13 +296,21 @@ export default function MesaCredito() {
               cadastro em “Clientes e documentos” antes de criar o dossiê. Selecionar um cadastro não autoriza análise
               de crédito nem preenche renda automaticamente.
             </p>
+            {propostaCadastro && (
+              <p className="portal-aviso" role="status">
+                Solicitação do portal carregada. Confira os valores e preencha renda comprovada, compromissos, prazo e
+                responsável.
+              </p>
+            )}
             <Formulario
+              key={origemCadastro}
               botao="Criar dossiê"
               campos={[
                 {
                   nome: "clienteId",
                   rotulo: "Cliente",
                   tipo: "select",
+                  valor: propostaCadastro?.clienteId,
                   opcoes: resumo.clientes.filter((c) => c.ativo).map((c) => ({ valor: c.id, rotulo: c.nome })),
                 },
                 {
@@ -216,17 +318,17 @@ export default function MesaCredito() {
                   rotulo: "Solicitação do portal (opcional)",
                   tipo: "select",
                   opcional: true,
-                  opcoes: resumo.propostas
-                    .filter((p) => !dossies.some((d) => d.propostaOrigemId === p.id))
-                    .map((p) => ({
-                      valor: p.id,
-                      rotulo: `${clientes.get(p.clienteId) ?? "Cliente"} · ${p.instituicao}`,
-                    })),
+                  valor: propostaCadastro?.id,
+                  opcoes: propostas.map((p) => ({
+                    valor: p.id,
+                    rotulo: `${clientes.get(p.clienteId) ?? "Cliente"} · ${p.instituicao}`,
+                  })),
                 },
                 {
                   nome: "produto",
                   rotulo: "Produto",
                   tipo: "select",
+                  valor: propostaCadastro && "imobiliario",
                   opcoes: opcoes([
                     "imobiliario",
                     "home_equity",
@@ -240,14 +342,18 @@ export default function MesaCredito() {
                 { nome: "referencia", rotulo: "Referência do imóvel ou operação", max: 200 },
                 { nome: "responsavel", rotulo: "Responsável pela operação", max: 200 },
                 { nome: "prazo", rotulo: "Prazo de acompanhamento", tipo: "date" },
-                numero("valorBem", "Valor do bem ou crédito solicitado (R$)"),
-                numero("entrada", "Entrada (R$)"),
+                numero(
+                  "valorBem",
+                  "Valor do bem ou crédito solicitado (R$)",
+                  propostaCadastro && String(propostaCadastro.valorImovelCentavos / 100),
+                ),
+                numero("entrada", "Entrada (R$)", propostaCadastro && String(propostaCadastro.entradaCentavos / 100)),
                 numero("renda", "Renda mensal comprovada (R$)"),
                 numero("compromissos", "Compromissos mensais existentes (R$)"),
                 {
                   nome: "limiteComprometimento",
                   rotulo: "Limite interno de comprometimento (%)",
-                  tipo: "number",
+                  tipo: "decimal",
                   min: 1,
                   max: 100,
                   valor: "30",
@@ -274,50 +380,90 @@ export default function MesaCredito() {
                 );
                 await carregar();
                 setSelecionado(novo.id);
+                setOrigemCadastro("");
+                if (novoDossie.current) novoDossie.current.open = false;
                 setAviso("Dossiê criado. Confira a documentação antes de emitir parecer.");
               }}
             />
           </details>
-          <section aria-label="Fila de crédito">
-            <h2>Fila de operações</h2>
+          <section className="credito-painel-fila" aria-label="Fila de crédito">
+            <h2 id="mesa-operacoes" tabIndex={-1}>
+              Fila de operações
+            </h2>
             <div className="credito-filtros">
               <label>
                 Buscar cliente, referência ou responsável
-                <input value={busca} onChange={(e) => setBusca(e.target.value)} />
+                <input
+                  name="buscaOperacao"
+                  type="search"
+                  autoComplete="off"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                />
               </label>
               <label>
                 Etapa
                 <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
                   <option value="">Todas</option>
-                  {opcoes([
-                    "documentacao",
-                    "revisao",
-                    "aprovada_internamente",
-                    "recusada_internamente",
-                    "cancelada",
-                  ]).map((o) => (
+                  {opcoes([...situacoesAbertas, "recusada_internamente", "cancelada"]).map((o) => (
                     <option key={o.valor} value={o.valor}>
                       {o.rotulo}
                     </option>
                   ))}
                 </select>
               </label>
+              <label>
+                Acompanhamento
+                <select value={filtroPrazo} onChange={(e) => setFiltroPrazo(e.target.value)}>
+                  <option value="">Todos os prazos</option>
+                  <option value="vencido">Prazo vencido</option>
+                  <option value="vence_hoje">Vence hoje</option>
+                  <option value="em_dia">Em dia</option>
+                  <option value="encerrado">Encerrado</option>
+                </select>
+              </label>
             </div>
+            <p className="portal-ajuda" role="status">
+              {contagem.format(visiveis.length)} de {contagem.format(dossies.length)} operações
+            </p>
             <div className="credito-fila">
               {visiveis.length === 0 ? (
-                <p>Nenhum dossiê nesta seleção.</p>
+                <div className="credito-fila-vazia">
+                  <strong>Nenhum dossiê nesta seleção.</strong>
+                  <p>
+                    {dossies.length
+                      ? "Ajuste a busca ou limpe os filtros para localizar a operação."
+                      : "Cadastre uma operação ou confira as entradas recebidas pelo portal."}
+                  </p>
+                  {dossies.length > 0 && (
+                    <button
+                      className="portal-botao secundario"
+                      type="button"
+                      onClick={() => {
+                        setBusca("");
+                        setFiltro("");
+                        setFiltroPrazo("");
+                      }}
+                    >
+                      Limpar filtros
+                    </button>
+                  )}
+                </div>
               ) : (
                 visiveis.map((x) => (
                   <button
                     type="button"
                     className={`credito-operacao ${d?.id === x.id ? "selecionada" : ""}`}
                     key={x.id}
-                    onClick={() => setSelecionado(x.id)}
+                    onClick={() => abrirDossie(x.id)}
                     aria-pressed={d?.id === x.id}
                   >
                     <strong>{clientes.get(x.clienteId) ?? "Cliente"}</strong>
                     <span>{x.referencia}</span>
-                    <span>{rotulos[x.situacao]}</span>
+                    <span className="credito-etapa">{rotulos[x.situacao]}</span>
+                    {(acompanhamento(x, hoje) === "vencido" || acompanhamento(x, hoje) === "vence_hoje") && (
+                      <span className="credito-prazo">{x.prazo === hoje ? "Vence hoje" : "Prazo vencido"}</span>
+                    )}
                     <span>
                       {moeda(x.valorBemCentavos - x.entradaCentavos)} · Prazo {dia(x.prazo)}
                     </span>
@@ -329,7 +475,9 @@ export default function MesaCredito() {
           </section>
           {d && (
             <section className="credito-dossie" aria-label="Dossiê selecionado" key={d.id}>
-              <h2>{d.referencia}</h2>
+              <h2 ref={tituloDossie} tabIndex={-1}>
+                {d.referencia}
+              </h2>
               <p>
                 {clientes.get(d.clienteId)} · {rotulos[d.produto]} · {rotulos[d.situacao]} · Versão {d.versao}
               </p>
@@ -347,6 +495,19 @@ export default function MesaCredito() {
                   <strong>{moeda(d.compromissosCentavos)}</strong>
                 </article>
               </div>
+              <div className="credito-proxima-acao">
+                <div>
+                  <span className="portal-sobrancelha">Próxima ação</span>
+                  <strong>{acao}</strong>
+                </div>
+                <button
+                  className="portal-botao secundario"
+                  type="button"
+                  onClick={() => focarSecao(`mesa-dossie-${secao}`)}
+                >
+                  Ir para a etapa
+                </button>
+              </div>
               {d.situacao === "documentacao" && <EditarDossie d={d} enviar={comandar} />}
               <DiagnosticoCredito key={`diagnostico-${d.id}-${d.versao}`} dossie={d} />
               {["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) ? (
@@ -357,7 +518,9 @@ export default function MesaCredito() {
               {!["emprestimo_pessoal", "capital_giro", "consignado"].includes(d.produto) && <SimulacaoCredito d={d} />}
               <ComparacaoBancariaCredito key={`instituicoes-${d.id}-${d.versao}`} dossie={d} />
               <AnexosCreditoEquipe key={d.id} dossie={d.id} />
-              <h3>Documentação e conferência</h3>
+              <h3 id="mesa-dossie-documentos" tabIndex={-1}>
+                Documentação e conferência
+              </h3>
               <p>
                 Os documentos privados são publicados em Clientes e documentos. A dispensa exige justificativa; a
                 conferência pode registrar evidência de documento mantido no sistema autorizado da instituição.
@@ -412,14 +575,19 @@ export default function MesaCredito() {
                 </article>
               )}
               {d.situacao === "documentacao" && (
-                <Formulario
-                  botao="Encaminhar parecer para revisão"
-                  campos={[justificativa]}
-                  enviar={(f) => comandar({ acao: "parecer", evidencia: f.get("evidencia") })}
-                />
+                <section aria-label="Preparar parecer">
+                  <h3 id="mesa-dossie-parecer" tabIndex={-1}>
+                    Preparar parecer
+                  </h3>
+                  <Formulario
+                    botao="Encaminhar parecer para revisão"
+                    campos={[justificativa]}
+                    enviar={(f) => comandar({ acao: "parecer", evidencia: f.get("evidencia") })}
+                  />
+                </section>
               )}
               {["revisao", "aprovada_internamente"].includes(d.situacao) && (
-                <details className="portal-cartao">
+                <details className="portal-cartao" id="mesa-dossie-revisao">
                   <summary>Revisão independente</summary>
                   <p>
                     Uma pessoa diferente do criador e do analista deve registrar a decisão. Aprovação interna autoriza o
@@ -453,8 +621,10 @@ export default function MesaCredito() {
                   />
                 </details>
               )}
-              <h3>Instituições e condições</h3>
-              <p>Registros manuais de operações externas. O sistema não envia propostas nem libera recursos por API.</p>
+              <h3 id="mesa-dossie-instituicoes" tabIndex={-1}>
+                Instituições e condições
+              </h3>
+              <p>Registre aqui protocolos e retornos recebidos pelos canais externos de cada instituição.</p>
               <QuadroPropostasCredito dossie={d} rotulos={rotulos} />
               {d.instituicoes.length === 0 && <p>Nenhuma instituição com envio registrado.</p>}
               {d.situacao === "aprovada_internamente" && <RetornoInstituicao enviar={comandar} />}
@@ -479,7 +649,9 @@ export default function MesaCredito() {
                   />
                 </details>
               )}
-              <h3>Histórico auditável</h3>
+              <h3 id="mesa-dossie-historico" tabIndex={-1}>
+                Histórico auditável
+              </h3>
               <ol className="credito-historico">
                 {[...d.historico].reverse().map((h) => (
                   <li key={h.versao}>
@@ -495,25 +667,33 @@ export default function MesaCredito() {
               </ol>
             </section>
           )}
-          <section className="credito-ferramentas" aria-label="Ferramentas de análise de crédito">
-            <h2>Ferramentas de análise</h2>
-            <p>Abra a ferramenta necessária. Seus valores permanecem nesta página ao recolher.</p>
-            <details className="credito-ferramenta">
-              <summary>Viabilidade imobiliária</summary>
-              <InteligenciaCredito />
-            </details>
-            <details className="credito-ferramenta">
-              <summary>Empréstimos e capital de giro</summary>
-              <EmprestimosCredito />
-            </details>
-            <details className="credito-ferramenta">
-              <summary>Taxas por instituição</summary>
-              <MercadoCreditoPublico />
-            </details>
-          </section>
         </>
       )}
-      <details className="credito-ferramenta">
+      <FilaCreditoUnificada
+        selecionar={abrirDossie}
+        prepararCadastro={prepararCadastro}
+        propostasPortal={propostasPortal}
+        versao={dossies.map((x) => `${x.id}:${x.versao}`).join("|")}
+      />
+      <section className="credito-ferramentas" aria-label="Ferramentas de análise de crédito">
+        <h2 id="mesa-ferramentas" tabIndex={-1}>
+          Ferramentas de análise
+        </h2>
+        <p>Abra a ferramenta necessária. Seus valores permanecem nesta página ao recolher.</p>
+        <details className="credito-ferramenta">
+          <summary>Viabilidade imobiliária</summary>
+          <InteligenciaCredito />
+        </details>
+        <details className="credito-ferramenta">
+          <summary>Empréstimos e capital de giro</summary>
+          <EmprestimosCredito />
+        </details>
+        <details className="credito-ferramenta">
+          <summary>Taxas por instituição</summary>
+          <MercadoCreditoPublico />
+        </details>
+      </section>
+      <details id="mesa-conexoes" className="credito-ferramenta">
         <summary>Conexões de crédito</summary>
         <ConexoesCredito />
       </details>
@@ -640,8 +820,8 @@ function SimulacaoCredito({ d }: { d: DossieCredito }) {
             {moeda(Math.round(resultado.simulacao.totalJuros * 100))}
           </p>
           <p>
-            Comprometimento total {resultado.comprometimentoTotal.toFixed(2)}% · Limite interno{" "}
-            {resultado.limiteInterno}% ·{" "}
+            Comprometimento total {formatarDecimal(resultado.comprometimentoTotal)}% · Limite interno{" "}
+            {formatarDecimal(resultado.limiteInterno)}% ·{" "}
             {resultado.acimaLimiteInterno
               ? "Acima da premissa interna: avaliar alternativas."
               : "Dentro da premissa interna informada."}
@@ -673,7 +853,7 @@ function EditarDossie({ d, enviar }: { d: DossieCredito; enviar: (dados: Record<
           {
             nome: "limiteComprometimento",
             rotulo: "Limite interno atualizado (%)",
-            tipo: "number",
+            tipo: "decimal",
             min: 1,
             max: 100,
             valor: String(d.limiteComprometimento),

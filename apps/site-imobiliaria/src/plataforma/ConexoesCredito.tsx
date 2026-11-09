@@ -2,9 +2,22 @@ import type { credito } from "@plataforma/api/catalogo";
 import { useState } from "react";
 import { mensagemErroPortal, requisicao } from "../portal/api";
 
+const situacoes = {
+  modulo_inativo: "Ative o módulo de Crédito para preparar o envio integrado.",
+  homologacao_pendente: "Canal aguarda homologação e habilitação para a empresa.",
+  disponivel: "Confira a modalidade, a elegibilidade do dossiê e a autorização antes de enviar.",
+} as const;
+const horario = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: "America/Cuiaba",
+});
 type Resumo = {
   moduloCreditoAtivo: boolean;
-  bancos: Pick<ReturnType<typeof credito.situacaoBancos>[number], "codigo" | "nome" | "conectado">[];
+  consultadoEm?: string;
+  bancos: (Pick<ReturnType<typeof credito.situacaoBancos>[number], "codigo" | "nome" | "conectado"> & {
+    estado?: keyof typeof situacoes;
+  })[];
 };
 export function ConexoesCredito() {
   const [dados, setDados] = useState<Resumo | null>(null),
@@ -13,7 +26,6 @@ export function ConexoesCredito() {
   async function conferir() {
     setOcupado(true);
     setErro("");
-    setDados(null);
     try {
       setDados(await requisicao<Resumo>("/credito/conexoes", undefined, true));
     } catch (e) {
@@ -28,9 +40,23 @@ export function ConexoesCredito() {
       <span className="portal-sobrancelha">Integrações financeiras</span>
       <h2>Conexões e automação de crédito</h2>
       <p>
-        Confira os canais disponíveis antes de encaminhar uma operação. Referência pública, simulação interna e proposta
-        recebida pelo banco são etapas diferentes.
+        Confira a disponibilidade de envio pela Mesa. A consulta mostra a situação operacional, sem testar o banco ou
+        enviar dados do cliente.
       </p>
+      <dl className="credito-canais">
+        <div>
+          <dt>Taxas de mercado</dt>
+          <dd>Referências públicas para simular cenários.</dd>
+        </div>
+        <div>
+          <dt>Registro manual</dt>
+          <dd>Protocolos e retornos externos no dossiê.</dd>
+        </div>
+        <div>
+          <dt>Envio integrado</dt>
+          <dd>Canal de concessão com adaptador habilitado.</dd>
+        </div>
+      </dl>
       <button type="button" className="portal-botao secundario" disabled={ocupado} onClick={conferir}>
         {ocupado ? "Conferindo…" : "Conferir conexões de crédito"}
       </button>
@@ -40,8 +66,15 @@ export function ConexoesCredito() {
           <p>
             <strong>
               {disponiveis} de {dados.bancos.length} conectores disponíveis para envio.
-            </strong>{" "}
-            A situação vem da configuração real; uma referência de credencial sozinha não implementa o conector.
+            </strong>
+            {dados.consultadoEm && (
+              <>
+                {" "}
+                · Última consulta de disponibilidade:{" "}
+                <time dateTime={dados.consultadoEm}>{horario.format(new Date(dados.consultadoEm))}</time> (Tangará da
+                Serra).
+              </>
+            )}
           </p>
           {!dados.moduloCreditoAtivo && (
             <p>Envio integrado indisponível. O módulo nativo de Crédito está desativado.</p>
@@ -62,9 +95,16 @@ export function ConexoesCredito() {
                     <th scope="row">{b.nome}</th>
                     <td>{b.conectado ? "Disponível no adaptador" : "Bloqueado"}</td>
                     <td>
-                      {b.conectado
-                        ? "Confira o produto e a autorização antes de enviar."
-                        : "Envio indisponível pela mesa."}
+                      {
+                        situacoes[
+                          b.estado ??
+                            (b.conectado
+                              ? "disponivel"
+                              : dados.moduloCreditoAtivo
+                                ? "homologacao_pendente"
+                                : "modulo_inativo")
+                        ]
+                      }
                     </td>
                   </tr>
                 ))}
@@ -72,8 +112,7 @@ export function ConexoesCredito() {
             </table>
           </div>
           <p>
-            Disponibilidade do adaptador não significa aprovação de um cliente ou contratação. Cada envio exige dossiê
-            elegível, autorização e os controles do produto.
+            Cada envio exige dossiê elegível, autorização e os controles do produto. A instituição decide a concessão.
           </p>
         </div>
       )}

@@ -20,8 +20,22 @@ function foto(cor: string, texto: string) {
   c.fillText(texto, 120, 180);
   return cv.encodeSync("png");
 }
+async function criarFilme(page: Page) {
+  const [resposta] = await Promise.all([
+    page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/estudio/projetos" && r.request().method() === "POST",
+    ),
+    page.getByRole("button", { name: "Novo filme", exact: true }).click(),
+  ]);
+  expect(resposta.ok(), await resposta.text()).toBeTruthy();
+  const { id, titulo, confirmados } = await resposta.json();
+  expect(titulo).toEqual(expect.stringMatching(/\S/));
+  expect(confirmados).toEqual([]);
+  await expect(page).toHaveURL((url) => url.searchParams.get("projeto") === id);
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue(titulo);
+}
 async function criarManual(page: Page) {
-  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await criarFilme(page);
   await page.getByLabel("Gerar filme automaticamente ao concluir a importação").uncheck();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
@@ -102,14 +116,13 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
     .toBeGreaterThanOrEqual(2);
   // A prévia já carregada não pode seguir para o próximo projeto.
   const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
-  await page.getByRole("button", { name: "Novo filme", exact: true }).click();
-  await expect(page.getByLabel("Nome do projeto")).toHaveValue("Meu novo projeto");
+  await criarFilme(page);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
   await page.getByLabel("Projeto compartilhado", { exact: true }).selectOption(projetoOriginal);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
-  await expect(page.locator("video.ev-result")).toHaveCount(0);
+  await expect(page.locator("video.ev-result")).toBeVisible();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Baixar MP4" }).click();
+  await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4" }).click();
   const f = await download;
   const destino = info.outputPath("filme-homologacao.mp4");
   await f.saveAs(destino);
@@ -183,7 +196,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
     timeout: 180000,
   });
   const baixar = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Baixar MP4" }).click();
+  await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4" }).click();
   const video = await baixar,
     destino = info.outputPath("filme-120-quadrado.mp4");
   await video.saveAs(destino);
@@ -208,7 +221,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
     timeout: 180000,
   });
   const baixar2 = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Baixar MP4" }).click();
+  await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4" }).click();
   const v2 = await baixar2,
     destino2 = info.outputPath("filme-horizontal.mp4");
   await v2.saveAs(destino2);
@@ -252,7 +265,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
     timeout: 180000,
   });
   const baixar = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Baixar MP4" }).click();
+  await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4" }).click();
   await (await baixar).saveAs(info.outputPath("CasaNova-documento-3D-20s.mp4"));
   await page.screenshot({ path: info.outputPath("sketchup-estudio.png"), fullPage: true });
 });
@@ -284,7 +297,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
       timeout: 180000,
     });
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Baixar MP4" }).click();
+    await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4" }).click();
     const destino = info.outputPath(`casanova-v2-${perfil}-${duracao}s.mp4`);
     await (await download).saveAs(destino);
     const meta = JSON.parse(
@@ -312,7 +325,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
 
 test("gera o filme automaticamente após receber as fotos", async ({ page }, info) => {
   test.skip(info.project.name !== "estudio-computador", "Fluxo automático completo no computador.");
-  await page.getByRole("button", { name: "Criar meu primeiro filme" }).click();
+  await criarFilme(page);
   await page.getByLabel("Modelo de edição").selectOption("whatsapp");
   await expect(page.getByLabel("Gerar filme automaticamente ao concluir a importação")).toBeChecked();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
@@ -322,7 +335,7 @@ test("gera o filme automaticamente após receber as fotos", async ({ page }, inf
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
-  await expect(page.getByRole("button", { name: "Baixar MP4" })).toBeEnabled();
+  await expect(page.getByRole("complementary").getByRole("button", { name: "Baixar MP4" })).toBeEnabled();
   await page.screenshot({ path: info.outputPath("filme-automatico.png"), fullPage: true });
 });
 

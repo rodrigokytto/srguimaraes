@@ -27,9 +27,13 @@ const estados: Record<string, string> = {
 };
 export default function FilaCreditoUnificada({
   selecionar,
+  prepararCadastro,
+  propostasPortal,
   versao,
 }: {
   selecionar: (id: string) => void;
+  prepararCadastro: (id: string) => void;
+  propostasPortal: ReadonlyMap<string, { instituicao: string; preparavel: boolean }>;
   versao: string;
 }) {
   const r = useCarregar(() => requisicao<Fila>("/credito/fila-unificada", undefined, true), [versao]);
@@ -37,7 +41,9 @@ export default function FilaCreditoUnificada({
     [aviso, setAviso] = useState("");
   return (
     <section className="grupo-cartao" aria-label="Fila unificada de crédito">
-      <h2>Fila unificada de crédito</h2>
+      <h2 id="mesa-entradas" tabIndex={-1}>
+        Fila unificada de crédito
+      </h2>
       <p>
         Propostas do cliente, operação do portal e análise documental em uma fila. A decisão e o vínculo com o titular
         permanecem humanos.
@@ -58,6 +64,9 @@ export default function FilaCreditoUnificada({
                     {e.origem === "mesa_portal" ? "Operação do portal" : "Proposta do cliente"} ·{" "}
                     {e.produto.replaceAll("_", " ")}
                   </strong>
+                  {e.origem === "proposta" && propostasPortal.get(e.id)?.instituicao && (
+                    <span>{propostasPortal.get(e.id)?.instituicao}</span>
+                  )}
                   <span>{moeda(e.valorBemCentavos - e.entradaCentavos)}</span>
                   <span>{estados[e.situacao] ?? e.situacao}</span>
                   {r.dados?.integrado && !e.sincronizado && (
@@ -74,6 +83,10 @@ export default function FilaCreditoUnificada({
                   {e.origem === "mesa_portal" ? (
                     <button type="button" className="portal-botao secundario" onClick={() => selecionar(e.id)}>
                       Abrir operação
+                    </button>
+                  ) : propostasPortal.get(e.id)?.preparavel ? (
+                    <button type="button" className="portal-botao secundario" onClick={() => prepararCadastro(e.id)}>
+                      Preparar dossiê
                     </button>
                   ) : (
                     <a className="portal-botao secundario" href="/plataforma/portal-clientes">

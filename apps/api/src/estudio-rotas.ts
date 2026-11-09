@@ -39,7 +39,9 @@ class ErroEstudio extends Error {
   }
 }
 const tipoRegistro = "imobiliaria.estudio.projeto";
-const limite = 40 * 1024 * 1024;
+const limite = 500 * 1024 * 1024; // 500 MB por arquivo para suportar projetos de engenharia e arquitetura
+const LIMITE_PROJETO_TOTAL = 2048 * 1024 * 1024; // 2 GB de capacidade total do projeto
+const LIMITE_MAX_ATIVOS = 200; // ate 200 arquivos
 export async function registrarEstudio(
   app: FastifyInstance,
   config: {
@@ -272,36 +274,9 @@ export async function registrarEstudio(
       const { s, alvo } = await escopo(req);
       return config.registros.transacao(s.tenantId, async (tx) => {
         const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
-        // 1. Limpeza de rascunhos vazios abandonados (sem cenas, sem ativos e sem render)
-        const ehAbandonado = (p: Projeto) => p.cenas.length === 0 && !p.render && (p.ativos?.length ?? 0) === 0;
-        const vazios = todos.filter(ehAbandonado);
-        // Se todos forem vazios, preservar o mais recente
-        const paraExcluir = vazios.length === todos.length ? vazios.slice(1) : vazios;
-        for (const v of paraExcluir) {
-          await tx.remover(tipoRegistro, v.id, alvo.empresaId);
-        }
-        const validos = todos.filter(
-          (p) => !ehAbandonado(p) || (vazios.length === todos.length && p.id === vazios[0]?.id),
-        );
-        validos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
-        const vistos = new Set<string>();
-        const unicos: Projeto[] = [];
-        for (const p of validos) {
-          const normalizado = p.titulo.toLowerCase();
-          if (normalizado.includes("perspectiva")) {
-            if (vistos.has("perspectiva_base")) {
-              await tx.remover(tipoRegistro, p.id, alvo.empresaId);
-              continue;
-            }
-            vistos.add("perspectiva_base");
-          }
-          unicos.push(p);
-        }
-        return unicos.slice(0, 100).map((p, idx) => {
-          let titulo = p.titulo;
-          if (idx === 0) {
-            titulo = `⭐ [ÚLTIMA VERSÃO COMPLETA] ${p.titulo.replace(/^⭐\s*\[.*?\]\s*/, "")}`;
-          }
+        todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
+        return todos.slice(0, 100).map((p, idx) => {
+          const titulo = p.titulo.trim() || `Projeto #${p.id.slice(0, 6).toUpperCase()}`;
           return {
             id: p.id,
             titulo,
@@ -372,7 +347,6 @@ export async function registrarEstudio(
         p.aprovado = {
           em: new Date().toISOString(),
           autorId: ctx.s.usuarioId,
-          autorNome: ctx.s.nome ?? "Administrador",
         };
         p.revisao++;
       });
@@ -420,14 +394,18 @@ export async function registrarEstudio(
         const nome = z.string().min(1).max(200).parse(req.headers["x-arquivo-nome"]);
         const bytes = req.body as Buffer;
         if (!Buffer.isBuffer(bytes) || !bytes.length) throw new ErroEstudio(400, "Arquivo vazio.");
-        const mime = assinatura(bytes);
+        const nomeDecodificado = decodeURIComponent(nome).replace(/[\r\n]/g, " ");
+        const mime = assinatura(bytes, nomeDecodificado);
         if (!mime)
-          throw new ErroEstudio(415, "Formato não reconhecido. Use JPG, PNG, WebP, PDF, SKP, MP4, MP3 ou WAV.");
+          throw new ErroEstudio(
+            415,
+            "Formato não reconhecido. Formatos suportados: SKP (SketchUp), DWG, DXF, IFC, RVT, GLB, OBJ, FBX, PDF, JPG, PNG, WebP, MP4, MOV, MP3, WAV e ZIP.",
+          );
         if (
-          ctx.p.ativos.length >= 80 ||
-          ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + bytes.length > 400 * 1024 * 1024
+          ctx.p.ativos.length >= LIMITE_MAX_ATIVOS ||
+          ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + bytes.length > LIMITE_PROJETO_TOTAL
         )
-          throw new ErroEstudio(429, "Limite do projeto: 80 arquivos e 400 MB.");
+          throw new ErroEstudio(429, `Limite do projeto: ${LIMITE_MAX_ATIVOS} arquivos e 2 GB.`);
         const novos: { a: Ativo; b: Buffer }[] = [];
         const adicionar = (b: Buffer, m: string, tipo: Ativo["tipo"], sufixo = "", aviso?: string) =>
           novos.push({
@@ -443,8 +421,8 @@ export async function registrarEstudio(
           });
         async function imagem(b: Buffer, sufixo = "", aviso?: string) {
           const im = await loadImage(b);
-          if (im.width * im.height > 40000000 || im.width < 16 || im.height < 16)
-            throw new ErroEstudio(400, "Imagem deve ter entre 16 pixels por lado e 40 megapixels.");
+          if (im.width * im.height > 100000000 || im.width < 16 || im.height < 16)
+            throw new ErroEstudio(400, "Imagem deve ter entre 16 pixels por lado e 100 megapixels.");
           const fator = Math.min(1, 2560 / Math.max(im.width, im.height));
           const cv = createCanvas(Math.round(im.width * fator), Math.round(im.height * fator));
           cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
@@ -478,28 +456,51 @@ export async function registrarEstudio(
         } else if (mime.startsWith("image/")) await imagem(bytes);
         else if (mime === "application/vnd.sketchup.skp") {
           adicionar(bytes, mime, "original");
-          await imagem(
-            miniaturaSketchup(bytes),
-            " · perspectiva",
-            "Miniatura do SketchUp. Não representa uma conversão da geometria 3D; envie perspectivas em alta resolução para o filme final.",
-          );
+          try {
+            await imagem(
+              miniaturaSketchup(bytes),
+              " · perspectiva",
+              "Miniatura do SketchUp. Para maior fidelidade, inclua também perspectivas em alta resolução do projeto.",
+            );
+          } catch {
+            // Se o arquivo SketchUp nao contiver preview PNG interno embutido, preserva o modelo original com sucesso
+          }
         } else if (mime === "application/pdf") {
           adicionar(
             bytes,
             mime,
             "original",
             "",
-            "Original privado. As páginas são preparadas pelo navegador e importadas separadamente.",
+            "Original de projeto (plantas e pranchas). As páginas são preparadas e importadas como referência.",
+          );
+        } else if (
+          mime.includes("acad") ||
+          mime.includes("dxf") ||
+          mime.includes("step") ||
+          mime.includes("revit") ||
+          mime.includes("zip") ||
+          mime.startsWith("model/")
+        ) {
+          adicionar(
+            bytes,
+            mime,
+            "original",
+            "",
+            "Arquivo de engenharia/arquitetura preservado com sucesso para referência do projeto.",
           );
         } else adicionar(bytes, mime, mime.startsWith("audio/") ? "audio" : "video");
         for (const n of novos)
           await store.salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, n.a.id), n.b, n.a.mime);
         return alterar(ctx, (p) => {
           if (
-            p.ativos.length + novos.length > 80 ||
-            p.ativos.reduce((n, a) => n + a.tamanho, 0) + novos.reduce((n, v) => n + v.b.length, 0) > 400 * 1024 * 1024
+            p.ativos.length + novos.length > LIMITE_MAX_ATIVOS ||
+            p.ativos.reduce((n, a) => n + a.tamanho, 0) + novos.reduce((n, v) => n + v.b.length, 0) >
+              LIMITE_PROJETO_TOTAL
           )
-            throw new ErroEstudio(429, "Limite de armazenamento do projeto atingido.");
+            throw new ErroEstudio(
+              429,
+              `Limite de armazenamento do projeto atingido (máx 2 GB e ${LIMITE_MAX_ATIVOS} arquivos).`,
+            );
           p.ativos.push(...novos.map((n) => n.a));
           for (const { a } of novos)
             if (["imagem", "video"].includes(a.tipo) && p.cenas.length < 30)
@@ -815,8 +816,11 @@ export async function registrarEstudio(
         if (atual.estado === "completed") return;
         atual.estado = r.estado;
         if (ativo) {
-          if (p.ativos.length >= 80 || p.ativos.reduce((n, a) => n + a.tamanho, 0) + ativo.tamanho > 400 * 1024 * 1024)
-            throw new ErroEstudio(429, "Projeto sem espaço para esta geração.");
+          if (
+            p.ativos.length >= LIMITE_MAX_ATIVOS ||
+            p.ativos.reduce((n, a) => n + a.tamanho, 0) + ativo.tamanho > LIMITE_PROJETO_TOTAL
+          )
+            throw new ErroEstudio(429, "Projeto sem espaço para esta geração (máx 2 GB).");
           p.ativos.push(ativo);
           atual.ativoResultadoId = ativo.id;
           p.revisao++;

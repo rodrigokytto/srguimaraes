@@ -289,3 +289,143 @@
 .credito-propostas details {
   margin-bottom: 0;
 }
+
+/* Resumo e atalhos da operação. */
+.mesa-credito {
+  font-variant-numeric: tabular-nums;
+}
+.mesa-credito :is(h2, h3, details)[id^="mesa-"] {
+  scroll-margin-top: 6rem;
+}
+.mesa-credito :is(a, button, summary, input, select):focus-visible {
+  outline: 2px solid #90601e;
+  outline-offset: 3px;
+}
+.credito-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+.credito-atalhos :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eaf3ee;
+  color: #204b3b;
+  font: inherit;
+  font-weight: 650;
+  border: 0;
+  cursor: pointer;
+}
+.credito-resumo,
+.credito-painel-fila {
+  padding: clamp(14px, 2.5vw, 26px);
+  border: 1px solid #cbdad1;
+  border-radius: 16px;
+  background: #f7faf8;
+}
+.credito-resumo h2,
+.credito-painel-fila h2 {
+  margin: 6px 0;
+  text-wrap: balance;
+}
+.credito-resumo p {
+  margin: 0;
+}
+.mesa-credito .credito-resumo .portal-indicadores {
+  margin-bottom: 0;
+}
+.credito-indicador-acao {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: clamp(10px, 2vw, 20px);
+  border: 1px solid #cbdad1;
+  border-radius: 12px;
+  background: #fff;
+  color: #204b3b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.credito-indicador-acao:hover,
+.credito-atalhos :is(a, button):hover,
+button.credito-operacao:hover {
+  background: #dfeee6;
+}
+.credito-indicador-acao small {
+  text-decoration: underline;
+}
+.credito-fila-vazia {
+  grid-column: 1 / -1;
+  border: 1px dashed #b6c9be;
+  border-radius: 12px;
+  background: white;
+  padding: 16px;
+}
+.credito-operacao > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.credito-operacao .credito-etapa,
+.credito-operacao .credito-prazo {
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e7f1eb;
+  color: #244e3f;
+  font-weight: 650;
+}
+.credito-operacao .credito-prazo {
+  background: #ffefdb;
+  color: #733b12;
+}
+.credito-proxima-acao,
+.credito-canais {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px 18px;
+  border: 1px solid #a9c8b6;
+  border-radius: 12px;
+  background: #eaf4ef;
+  color: #244e3f;
+}
+.credito-proxima-acao strong,
+.credito-canais dt {
+  display: block;
+  font-weight: 750;
+}
+.credito-canais > div {
+  flex: 1 1 165px;
+  min-width: 0;
+}
+.credito-canais dd {
+  margin: 2px 0 0;
+}
+.mesa-credito .credito-dossie h2 {
+  scroll-margin-top: 6rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .mesa-credito .credito-resumo .portal-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mesa-credito .credito-resumo .portal-indicadores article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 6px;
+    padding: 10px;
+  }
+  .credito-resumo .portal-indicadores > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

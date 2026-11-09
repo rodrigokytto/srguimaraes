@@ -4,7 +4,7 @@ import { buildInstancedScene, parseSkp, toInstancedGLB } from "openskp";
 self.onmessage = (evento: MessageEvent<ArrayBuffer>) => {
   try {
     const bytes = evento.data;
-    if (bytes.byteLength > 40 * 1024 * 1024) throw Error("Modelo acima de 40 MB.");
+    if (bytes.byteLength > 500 * 1024 * 1024) throw Error("Modelo acima de 500 MB.");
     const modelo = parseSkp(bytes);
     const cena = buildInstancedScene(bytes);
     if (!cena.meshResources.length || !cena.bounds) throw Error("O arquivo não contém geometria renderizável.");
@@ -34,8 +34,8 @@ self.onmessage = (evento: MessageEvent<ArrayBuffer>) => {
     saida.fill(32, 20, 20 + alinhado);
     saida.set(texto, 20);
     saida.set(bin, 20 + alinhado);
-    if (saida.byteLength > 40 * 1024 * 1024)
-      throw Error("O modelo convertido excede 40 MB. Divida o projeto em partes.");
+    if (saida.byteLength > 500 * 1024 * 1024)
+      throw Error("O modelo convertido excede 500 MB. Divida o projeto em partes.");
     self.postMessage(
       {
         glb: saida.buffer,
