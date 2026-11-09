@@ -135,13 +135,13 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Comprador Inteligente",
     icon: Bot,
     path: "/construtora/comprador-inteligente",
-    permissao: "construtora.orcar",
+    permissao: "construtora.ler",
   },
   {
     label: "Central de Minutas & Contratos",
     icon: FileCheck,
     path: "/construtora/contratos-minutas",
-    permissao: "construtora.orcar",
+    permissao: "construtora.ler",
   },
 
   // Ótica › Ótica
