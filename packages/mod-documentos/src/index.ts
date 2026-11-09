@@ -232,8 +232,15 @@ const esquemaAlteracao = z
 const versao = z.number().int().nonnegative();
 
 /** Visão do documento para a tela de revisão (sem a chave interna do armazenamento). */
-function visao(d: Documento) {
-  return { ...d, versoes: d.versoes.map(({ chave, ...v }) => ({ ...v, arquivoDisponivel: !!chave })) };
+function visao(d: Documento, antivirusAtivo: boolean) {
+  return {
+    ...d,
+    versoes: d.versoes.map(({ chave, chaveQuarentena: _chaveQuarentena, ...v }) => ({
+      ...v,
+      arquivoDisponivel:
+        !!chave && v.antivirus.situacao !== "infectado" && (!antivirusAtivo || v.antivirus.situacao === "limpo"),
+    })),
+  };
 }
 
 export function criarModuloDocumentos(config: ConfigDocumentos) {
@@ -771,15 +778,23 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     enviar: procedimentoComPermissao("documentos.enviar")
       .input(entradaEnvio)
       .mutation(async ({ ctx, input }) => {
-        await autorizarEmpresa(ctx, input.empresaId);
-        if (input.processo && ["venda", "locacao"].includes(input.processo.tipo) && !input.coleta)
+        const alvo = input.substitui ? await regra(() => servico.obter(ctx.tenantId, input.substitui!)) : null;
+        await autorizarEmpresa(ctx, alvo ? alvo.empresaId : input.empresaId);
+        const processo = alvo ? alvo.processo : input.processo;
+        if (processo && ["venda", "locacao"].includes(processo.tipo) && !input.coleta)
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: "Confirme a localização para registrar a coleta do documento.",
           });
         const { conteudoBase64, ...dados } = input;
         const r = await regra(() =>
-          servico.enviar(ctx.tenantId, autor(ctx), dados, new Uint8Array(Buffer.from(conteudoBase64, "base64"))),
+          servico.enviar(
+            ctx.tenantId,
+            autor(ctx),
+            dados,
+            new Uint8Array(Buffer.from(conteudoBase64, "base64")),
+            ctx.permissoes,
+          ),
         );
         if (!r.duplicado)
           await ctx.eventos.publicar("documentos.documento.recebido", ctx.tenantId, {
@@ -791,7 +806,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     /** Sem `procedimentoComPermissao`: a negação também precisa ficar na trilha de acesso. */
     detalhar: procedimentoTenant.input(z.object({ id: uuid })).query(async ({ ctx, input }) => {
       const r = await regra(() => servico.abrir(ctx.tenantId, autor(ctx), ctx.permissoes, input.id, "detalhar"));
-      return visao(r.documento);
+      return visao(r.documento, !!servico.antivirus);
     }),
     baixar: procedimentoTenant.input(z.object({ id: uuid })).mutation(async ({ ctx, input }) => {
       const r = await regra(() => servico.abrir(ctx.tenantId, autor(ctx), ctx.permissoes, input.id, "baixar"));
@@ -802,6 +817,16 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         conteudoBase64: Buffer.from(r.conteudo ?? new Uint8Array()).toString("base64"),
       };
     }),
+    reverificar: procedimentoComPermissao("documentos.revisar")
+      .input(z.object({ id: uuid, versaoRegistro: z.number().int().nonnegative() }))
+      .mutation(async ({ ctx, input }) => {
+        const documento = await regra(() => servico.obter(ctx.tenantId, input.id));
+        if (!podeAbrir(ctx.permissoes, documento.tipo).ok)
+          throw new TRPCError({ code: "FORBIDDEN", message: "Acesso negado a este documento." });
+        await autorizarEmpresa(ctx, documento.empresaId);
+        const d = await regra(() => servico.reverificar(ctx.tenantId, autor(ctx), input.id, input.versaoRegistro));
+        return visao(d, !!servico.antivirus);
+      }),
     extrair: procedimentoComPermissao("documentos.revisar")
       .input(z.object({ id: uuid }))
       .mutation(async ({ ctx, input }) => {
@@ -809,7 +834,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         if (!podeAbrir(ctx.permissoes, documento.tipo).ok)
           throw new TRPCError({ code: "FORBIDDEN", message: "Acesso negado a este documento." });
         const d = await regra(() => servico.extrair(ctx.tenantId, autor(ctx), input.id));
-        return visao(d);
+        return visao(d, !!servico.antivirus);
       }),
     revisar: procedimentoComPermissao("documentos.revisar")
       .input(
@@ -844,7 +869,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           documentoId: d.id,
           estado: d.estado,
         });
-        return visao(d);
+        return visao(d, !!servico.antivirus);
       }),
     acessos: procedimentoComPermissao("documentos.administrar")
       .input(z.object({ documentoId: uuid.optional() }).optional())
