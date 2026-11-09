@@ -54,6 +54,8 @@ export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
     selecionado = params.get("projeto");
+  const contatoRedes = formatarContato(marca.contatos.whatsappVendas || marca.contatos.telefoneFixo || "");
+  const linhaContatoRedes = contatoRedes ? `\n📲 Contato: ${contatoRedes}` : "";
   const [p, setP] = useState<Projeto | null>(null),
     [lista, setLista] = useState<ResumoEstudio[]>([]),
     [caps, setCaps] = useState<CapacidadesEstudio | null>(null);
@@ -1669,10 +1671,7 @@ export default function EstudioVideos() {
                         <button
                           type="button"
                           onClick={() => {
-                            const tel = formatarContato(
-                              (marca.marca as { telefone?: string }).telefone || "65999025800",
-                            );
-                            const texto = `🏡 *${p.titulo}*\n${p.chamada || "Confira este projeto exclusivo da Casa Nova Imóveis em Tangará da Serra."}\n\n📲 Fale com nosso corretor: ${tel}\n🌐 casanova.kytto.com.br`;
+                            const texto = `🏡 *${p.titulo}*\n${p.chamada || "Confira este projeto exclusivo da Casa Nova Imóveis em Tangará da Serra."}\n${linhaContatoRedes}\n🌐 casanova.kytto.com.br`;
                             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, "_blank");
                           }}
                           title="Enviar pelo WhatsApp para clientes e grupos"
@@ -1682,7 +1681,7 @@ export default function EstudioVideos() {
                         <button
                           type="button"
                           onClick={() => {
-                            const legenda = `✨ ${p.titulo}\n${p.chamada || "Seu sonho tem endereço."}\n\n📍 Tangará da Serra - MT\n📲 WhatsApp: ${formatarContato((marca.marca as { telefone?: string }).telefone || "65999025800")}\nCRECI J 6949\n\n#CasaNovaImoveis #ImoveisTangara #TangaraDaSerra #ReelsImobiliario #CasaDosSonhos`;
+                            const legenda = `✨ ${p.titulo}\n${p.chamada || "Seu sonho tem endereço."}\n\n📍 Tangará da Serra - MT${linhaContatoRedes}\nCRECI J 6949\n\n#CasaNovaImoveis #ImoveisTangara #TangaraDaSerra #ReelsImobiliario #CasaDosSonhos`;
                             navigator.clipboard?.writeText(legenda);
                             setAviso("Legenda e hashtags do Instagram copiadas para a área de transferência!");
                           }}

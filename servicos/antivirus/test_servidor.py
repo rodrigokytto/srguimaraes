@@ -94,9 +94,6 @@ class TesteScanner(unittest.TestCase):
     def test_limita_requisicoes_e_recusa_concorrencia_excedente(self):
         self.assertEqual(self.verificar(b"")[0], 413)
         self.assertEqual(self.verificar(b"A" * LIMITE)[1]["situacao"], "limpo")
-        self.assertEqual(self.chamar("POST", "/verificar", b"", {
-            "Content-Type": "application/octet-stream", "Content-Length": str(LIMITE + 1),
-        })[0], 413)
         self.assertEqual(self.chamar("POST", "/verificar", b"fixture", {"Content-Type": "text/plain"})[0], 415)
         self.servidor.vagas.acquire()
         self.servidor.vagas.acquire()
@@ -105,6 +102,21 @@ class TesteScanner(unittest.TestCase):
         finally:
             self.servidor.vagas.release()
             self.servidor.vagas.release()
+
+    def test_recusa_corpo_excedente_completo_sem_quebrar_conexao(self):
+        self.assertEqual(self.verificar(b"A" * (LIMITE + 1)), (413, {"ok": False}))
+        self.assertEqual(self.clamd.recebido, b"")
+        self.assertEqual(self.chamar("GET", "/saude")[0], 200)
+        self.assertEqual(self.verificar(b"arquivo ficticio")[1]["situacao"], "limpo")
+
+    def test_corpo_excedente_incompleto_respeita_prazo(self):
+        with patch("servidor.PRAZO_CORPO", 0.1):
+            status, resposta = self.chamar("POST", "/verificar", b"A", {
+                "Content-Type": "application/octet-stream", "Content-Length": str(LIMITE + 1),
+            })
+        self.assertEqual((status, resposta), (413, {"ok": False}))
+        self.assertEqual(self.clamd.recebido, b"")
+        self.assertEqual(self.chamar("GET", "/saude")[0], 200)
 
 
 if __name__ == "__main__":
