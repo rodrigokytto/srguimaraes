@@ -14,31 +14,7 @@ test("conexões reais e cenários por instituição distinguem simulação de co
     data: { nome: `Cliente Fictício Cenários ${chave}`, login: `comparacao-${chave}`, papel: "comprador" },
   });
   expect(c.ok()).toBeTruthy();
-  const convite = await c.json();
-  const clienteId = convite.cliente.id;
-  const senha = "Senha-cliente-ficticia-E2E";
-  const ativacao = await request.post("/api/cliente/ativar", {
-    headers,
-    data: { site: "casanova", codigo: convite.codigo, senha },
-  });
-  expect(ativacao.ok()).toBeTruthy();
-  const acessoCliente = await request.post("/api/cliente/entrar", {
-    headers,
-    data: { site: "casanova", login: `comparacao-${chave}`, senha },
-  });
-  expect(acessoCliente.ok()).toBeTruthy();
-  const proposta = await request.post("/api/cliente/propostas", {
-    headers,
-    data: {
-      instituicao: `Instituição fictícia do portal ${chave}`,
-      valorImovelCentavos: 27500050,
-      entradaCentavos: 5500025,
-      prazoMeses: 360,
-      taxaAnual: 10.75,
-      sistema: "sac",
-    },
-  });
-  expect(proposta.ok(), await proposta.text()).toBeTruthy();
+  const clienteId = (await c.json()).cliente.id;
   const d = await request.post("/api/gestao-portal/credito?site=casanova", {
     headers,
     data: {
@@ -102,32 +78,4 @@ test("conexões reais e cenários por instituição distinguem simulação de co
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     (page.viewportSize()?.width ?? 0) + 2,
   );
-  const fila = page.getByRole("region", { name: "Fila unificada de crédito" });
-  await fila
-    .getByRole("article")
-    .filter({ hasText: `Instituição fictícia do portal ${chave}` })
-    .getByRole("button", { name: "Preparar dossiê" })
-    .click();
-  const formulario = page.getByRole("form", { name: "Criar dossiê" });
-  await expect(formulario.getByLabel("Produto")).toHaveValue("imobiliario");
-  await expect(formulario.getByLabel("Valor do bem ou crédito solicitado (R$)")).toHaveValue(/R\$\s275\.000,50/);
-  await expect(formulario.getByLabel("Entrada (R$)")).toHaveValue(/R\$\s55\.000,25/);
-  await expect(formulario.getByLabel("Renda mensal comprovada (R$)")).toHaveValue("");
-  await formulario.getByLabel("Referência do imóvel ou operação").fill(`Solicitação vinculada ${chave}`);
-  await formulario.getByLabel("Responsável pela operação").fill("Equipe fictícia");
-  await formulario.getByLabel("Prazo de acompanhamento").fill("2030-01-15");
-  await formulario.getByLabel("Renda mensal comprovada (R$)").fill("R$ 9.500,50");
-  await formulario.getByLabel("Compromissos mensais existentes (R$)").fill("0");
-  await formulario.getByLabel("Limite interno de comprometimento (%)").fill("30,25");
-  await formulario.getByRole("button", { name: "Criar dossiê" }).click();
-  await expect(page.getByRole("heading", { name: `Solicitação vinculada ${chave}` })).toBeFocused();
-  const resposta = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
-  expect(
-    (await resposta.json()).find((x: { referencia: string }) => x.referencia === `Solicitação vinculada ${chave}`),
-  ).toMatchObject({
-    valorBemCentavos: 27500050,
-    entradaCentavos: 5500025,
-    rendaCentavos: 950050,
-    limiteComprometimento: 30.25,
-  });
 });

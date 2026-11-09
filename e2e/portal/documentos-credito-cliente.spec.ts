@@ -66,6 +66,57 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
   await page.getByLabel("Senha", { exact: true }).fill("Senha-cliente-ficticia-E2E");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Seu portal", exact: true })).toBeVisible();
+  await test.step("A equipe converte a solicitação já autenticada em dossiê com origem preservada", async () => {
+    const proposta = await page.request.post("/api/cliente/propostas", {
+      headers: { "x-portal-request": "1" },
+      data: {
+        instituicao: `Instituição fictícia do portal ${chave}`,
+        valorImovelCentavos: 27500050,
+        entradaCentavos: 5500025,
+        prazoMeses: 360,
+        taxaAnual: 10.75,
+        sistema: "sac",
+      },
+    });
+    expect(proposta.ok(), await proposta.text()).toBeTruthy();
+    const mesa = await page.context().newPage();
+    await mesa.addInitScript(
+      ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+      sessaoEquipe,
+    );
+    await mesa.goto("/plataforma/credito");
+    const fila = mesa.getByRole("region", { name: "Fila unificada de crédito" });
+    await fila
+      .getByRole("article")
+      .filter({ hasText: `Instituição fictícia do portal ${chave}` })
+      .getByRole("button", { name: "Preparar dossiê" })
+      .click();
+    const formulario = mesa.getByRole("form", { name: "Criar dossiê" });
+    await expect(formulario.getByLabel("Produto")).toHaveValue("imobiliario");
+    await expect(formulario.getByLabel("Valor do bem ou crédito solicitado (R$)")).toHaveValue(/R\$\s275\.000,50/);
+    await expect(formulario.getByLabel("Entrada (R$)")).toHaveValue(/R\$\s55\.000,25/);
+    await expect(formulario.getByLabel("Renda mensal comprovada (R$)")).toHaveValue("");
+    await formulario.getByLabel("Referência do imóvel ou operação").fill(`Solicitação vinculada ${chave}`);
+    await formulario.getByLabel("Responsável pela operação").fill("Equipe fictícia");
+    await formulario.getByLabel("Prazo de acompanhamento").fill("2030-01-15");
+    await formulario.getByLabel("Renda mensal comprovada (R$)").fill("R$ 9.500,50");
+    await formulario.getByLabel("Compromissos mensais existentes (R$)").fill("0");
+    await formulario.getByLabel("Limite interno de comprometimento (%)").fill("30,25");
+    await formulario.getByRole("button", { name: "Criar dossiê" }).click();
+    await expect(mesa.getByRole("heading", { name: `Solicitação vinculada ${chave}` })).toBeFocused();
+    const resposta = await request.get("/api/gestao-portal/credito?site=casanova", { headers });
+    expect(
+      (await resposta.json()).find((x: { referencia: string }) => x.referencia === `Solicitação vinculada ${chave}`),
+    ).toMatchObject({
+      clienteId: c.cliente.id,
+      propostaOrigemId: (await proposta.json()).id,
+      valorBemCentavos: 27500050,
+      entradaCentavos: 5500025,
+      rendaCentavos: 950050,
+      limiteComprometimento: 30.25,
+    });
+    await mesa.close();
+  });
   await page.getByRole("button", { name: "Financiamento", exact: true }).click();
   const canal = page.getByRole("region", { name: "Documentos deste processo" });
   await canal.getByRole("button", { name: "Abrir canal de documentos" }).click();
