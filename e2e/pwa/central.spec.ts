@@ -29,6 +29,8 @@ test("central integra ações, filtros, indicadores e exportação sem enviar me
   await expect(page.getByRole("region", { name: "Indicadores das fichas carregadas", exact: true })).toBeVisible();
   await expect(page.getByText("Indicadores limitados", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Agenda de ações", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Visitas da Casa Nova", exact: true })).toBeVisible();
+  await expect(page.getByText("Consultando visitas…", { exact: true })).toHaveCount(0);
   await page.getByRole("combobox", { name: "Etapa da central", exact: true }).selectOption("proposta");
   await expect(page.getByRole("link", { name: nome, exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: "Somente minhas ações", exact: true }).check();

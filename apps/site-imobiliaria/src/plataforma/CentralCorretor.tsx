@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { diaComercial, gerarAgendaIcs, indicadoresCampo } from "../lib/central-corretor";
 import { useCarregar } from "../lib/marca";
+import AgendaCampo, { diaValido } from "./AgendaCampo";
 import { Carregando, Erro } from "./comum";
 
 const etapas: Record<string, string> = {
@@ -21,37 +22,76 @@ const objetivos: Record<string, string> = {
   locar: "Disponibilizar para locação",
 };
 export default function CentralCorretor({ painel }: { painel: "hoje" | "agenda" | "oportunidades" }) {
-  const r = useCarregar(async () => {
-      const [empresas, pessoas] = await Promise.all([
-        api.crm.comercial.empresas.query(),
-        api.pessoas.clientes.pesquisar.mutate({ limite: 100 }),
-      ]);
-      return { empresas: empresas.filter((e) => ["imobiliaria", "construtora"].includes(e.origem)), pessoas };
-    }, []),
-    [empresa, setEmpresa] = useState("");
-  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
-  if (!r.dados) return <Carregando texto="Preparando a central do corretor…" />;
-  const atual = empresa || r.dados.empresas[0]?.id;
+  const r = useCarregar(() => api.crm.comercial.empresas.query(), []);
+  const pessoas = useCarregar(() => api.pessoas.clientes.pesquisar.mutate({ limite: 100 }), []);
+  const [empresa, setEmpresa] = useState("");
+  const [online, setOnline] = useState(navigator.onLine);
+  const [params, setParams] = useSearchParams();
+  const agenda = painel === "agenda";
+  const dia = diaValido(params.get("dia"));
+  const empresas = (r.dados ?? []).filter((e) => ["imobiliaria", "construtora"].includes(e.origem));
+  const atual = empresas.find((e) => e.id === empresa)?.id ?? empresas[0]?.id;
+  useEffect(() => {
+    if (!agenda) return;
+    setOnline(navigator.onLine);
+    const conectou = () => {
+      setOnline(true);
+      r.recarregar();
+      pessoas.recarregar();
+    };
+    const desconectou = () => setOnline(false);
+    window.addEventListener("online", conectou);
+    window.addEventListener("offline", desconectou);
+    return () => {
+      window.removeEventListener("online", conectou);
+      window.removeEventListener("offline", desconectou);
+    };
+  }, [agenda, r.recarregar, pessoas.recarregar]);
+
+  function escolherDia(valor: string) {
+    const proximo = new URLSearchParams(params);
+    if (diaValido(valor)) proximo.set("dia", valor);
+    else proximo.delete("dia");
+    setParams(proximo);
+  }
   return (
-    <section className="grupo-cartao campo-central">
+    <section className={`grupo-cartao campo-central${agenda ? " campo-central--agenda" : ""}`}>
       <h2>{painel === "hoje" ? "Meu dia" : painel === "agenda" ? "Agenda de ações" : "Oportunidades para conferir"}</h2>
-      <label>
-        Empresa da central
-        <select value={atual ?? ""} onChange={(e) => setEmpresa(e.target.value)}>
-          {r.dados.empresas.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.nome}
-            </option>
-          ))}
-        </select>
-      </label>
-      {atual ? (
-        <DadosCentral
-          key={atual}
-          empresaId={atual}
-          painel={painel}
-          nomes={new Map(r.dados.pessoas.map((p) => [p.id, p.nome]))}
-        />
+      {agenda && (
+        <>
+          {!online && (
+            <p role="status">
+              Sem conexão. Você pode consultar a agenda já carregada nesta aba. Reconecte para atualizar os dados.
+            </p>
+          )}
+          <AgendaCampo dia={dia} escolherDia={escolherDia} online={online} />
+          <h3>Próximas ações do CRM</h3>
+        </>
+      )}
+      {r.erro ? (
+        <Erro mensagem={r.erro} tentar={!agenda || online ? r.recarregar : undefined} />
+      ) : !r.dados ? (
+        <Carregando texto="Preparando a central do corretor…" />
+      ) : atual ? (
+        <>
+          <label>
+            Empresa da central
+            <select value={atual} onChange={(e) => setEmpresa(e.target.value)}>
+              {empresas.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <DadosCentral
+            key={`${atual}:${agenda ? "agenda" : "central"}`}
+            empresaId={atual}
+            painel={painel}
+            nomes={new Map((pessoas.dados ?? []).map((p) => [p.id, p.nome]))}
+            filtroAgenda={{ dia, online }}
+          />
+        </>
       ) : (
         <p>Nenhuma empresa imobiliária ou construtora autorizada disponível.</p>
       )}
@@ -62,31 +102,45 @@ function DadosCentral({
   empresaId,
   painel,
   nomes,
+  filtroAgenda,
 }: {
   empresaId: string;
   painel: "hoje" | "agenda" | "oportunidades";
   nomes: Map<string, string>;
+  filtroAgenda: { dia: string; online: boolean };
 }) {
-  const r = useCarregar(() => api.crm.fichas.fila.query({ empresaId, limite: 100, incluirAnalise: true }), [empresaId]),
+  const agenda = painel === "agenda";
+  const r = useCarregar(
+      () => api.crm.fichas.fila.query({ empresaId, limite: 100, incluirAnalise: !agenda }),
+      [empresaId, agenda],
+    ),
     [minhas, setMinhas] = useState(false),
     [dia, setDia] = useState(""),
     [etapa, setEtapa] = useState(""),
-    [alerta, setAlerta] = useState("");
-  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+    [alerta, setAlerta] = useState(""),
+    [limiteVisivel, setLimiteVisivel] = useState(20);
+  useEffect(() => {
+    if (!agenda) return;
+    window.addEventListener("online", r.recarregar);
+    return () => window.removeEventListener("online", r.recarregar);
+  }, [agenda, r.recarregar]);
+  if (r.erro) return <Erro mensagem={r.erro} tentar={!agenda || filtroAgenda.online ? r.recarregar : undefined} />;
   if (!r.dados) return <Carregando texto="Conferindo ações, prazos e opções do acervo…" />;
   const d = r.dados,
     agora = new Date(),
     base = d.itens.filter((i) => !minhas || i.responsavelId === d.usuarioId),
     m = indicadoresCampo(base, agora),
+    diaFiltro = agenda ? filtroAgenda.dia : dia,
     itens = base.filter(
       (i) =>
-        (!dia || diaComercial(i.prazo) === dia) &&
+        (!diaFiltro || diaComercial(i.prazo) === diaFiltro) &&
         (!etapa || i.etapa === etapa) &&
         (painel !== "oportunidades" || !i.analise?.captacao),
-    );
+    ),
+    exibidos = agenda ? itens.slice(0, limiteVisivel) : itens,
+    ativos = itens.filter((i) => !["concluido", "suspenso"].includes(i.etapa));
   function exportar() {
     try {
-      const ativos = itens.filter((i) => !["concluido", "suspenso"].includes(i.etapa));
       if (!ativos.length) throw Error("Não há ações ativas nos filtros para exportar.");
       const url = URL.createObjectURL(new Blob([gerarAgendaIcs(ativos)], { type: "text/calendar;charset=utf-8" })),
         a = document.createElement("a");
@@ -117,8 +171,12 @@ function DadosCentral({
           ["Ações vencidas", m.vencidas],
           ["Ações com prazo hoje", m.hoje],
           ["Em proposta", m.propostas],
-          ["Com opções compatíveis", m.comOpcoes],
-          ["Com pendências", m.comPendencias],
+          ...(agenda
+            ? []
+            : [
+                ["Com opções compatíveis", m.comOpcoes],
+                ["Com pendências", m.comPendencias],
+              ]),
         ].map(([n, v]) => (
           <div key={String(n)}>
             <span>{n}</span>
@@ -131,10 +189,12 @@ function DadosCentral({
           <input type="checkbox" checked={minhas} onChange={(e) => setMinhas(e.target.checked)} />
           Somente minhas ações
         </label>
-        <label>
-          Dia da ação (Cuiabá)
-          <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} />
-        </label>
+        {!agenda && (
+          <label>
+            Dia da ação (Cuiabá)
+            <input name="dia" type="date" value={dia} onChange={(e) => setDia(e.target.value)} />
+          </label>
+        )}
         <label>
           Etapa da central
           <select value={etapa} onChange={(e) => setEtapa(e.target.value)}>
@@ -148,23 +208,27 @@ function DadosCentral({
         </label>
       </div>
       <div className="pwa-acoes">
-        <button type="button" onClick={r.recarregar}>
+        <button type="button" disabled={r.carregando || (agenda && !filtroAgenda.online)} onClick={r.recarregar}>
           Atualizar central
         </button>
         {painel === "agenda" && (
-          <button type="button" onClick={exportar}>
+          <button type="button" disabled={!ativos.length} onClick={exportar}>
             Exportar ações exibidas para calendário (.ics)
           </button>
         )}
       </div>
       <p>
-        <Link to="/plataforma/agenda">Abrir agenda de visitas</Link> ·{" "}
+        {!agenda && (
+          <>
+            <Link to="/plataforma/agenda">Abrir agenda de visitas</Link> ·{" "}
+          </>
+        )}
         <Link to="/plataforma/funil">Abrir funil comercial</Link>
       </p>
       {painel === "agenda" && (
         <p>
-          Esta agenda reúne próximas ações das fichas; uma ação de visita não confirma presença ou agendamento com o
-          cliente. O arquivo exportado pode conter texto privado: use somente seu calendário autorizado.
+          A exportação inclui as ações ativas do CRM que correspondem aos filtros. Uma ação de visita não confirma
+          presença. O arquivo pode conter texto privado. Use apenas o calendário autorizado.
         </p>
       )}
       {alerta && <p role="status">{alerta}</p>}
@@ -172,7 +236,7 @@ function DadosCentral({
         <p>Nenhuma ficha corresponde aos filtros. Cadastre uma demanda ou ajuste o período.</p>
       ) : (
         <ul className="campo-fila">
-          {itens.map((i) => (
+          {exibidos.map((i) => (
             <li key={i.id}>
               <article>
                 <h3>
@@ -241,6 +305,11 @@ function DadosCentral({
             </li>
           ))}
         </ul>
+      )}
+      {exibidos.length < itens.length && (
+        <button type="button" onClick={() => setLimiteVisivel((n) => n + 20)}>
+          Mostrar mais ações ({exibidos.length} de {itens.length})
+        </button>
       )}
     </>
   );
