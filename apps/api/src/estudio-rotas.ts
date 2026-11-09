@@ -372,7 +372,6 @@ export async function registrarEstudio(
         p.aprovado = {
           em: new Date().toISOString(),
           autorId: ctx.s.usuarioId,
-          autorNome: ctx.s.nome ?? "Administrador",
         };
         p.revisao++;
       });
