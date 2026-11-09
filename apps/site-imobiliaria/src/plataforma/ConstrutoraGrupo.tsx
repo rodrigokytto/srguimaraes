@@ -182,6 +182,9 @@ export default function ConstrutoraGrupo() {
           </p>
           {resumo.permissoes.orcar && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
+              <Link className="grupo-link" to="/plataforma/construtora/suprimentos">
+                Compras planejadas: comparar materiais entregues na obra
+              </Link>
               <Link
                 className="grupo-link"
                 to="/plataforma/construtora/comprador-inteligente"
@@ -195,9 +198,6 @@ export default function ConstrutoraGrupo() {
                 style={{ fontWeight: 600, color: "#0080a9" }}
               >
                 📜 Central de Contratos & Minutas em Minutos
-              </Link>
-              <Link className="grupo-link" to="/plataforma/construtora/suprimentos">
-                Compras planejadas e suprimentos
               </Link>
             </div>
           )}

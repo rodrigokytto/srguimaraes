@@ -64,7 +64,8 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
   });
 
   it("executa cotação autônoma multi-canal com TCO e frete real para Tangará da Serra", async () => {
-    let eventoPublicado: { tipo: string; dados: unknown } | null = null;
+    type EventoTipo = { tipo: string; dados: unknown };
+    let eventoPublicado: EventoTipo | null = null;
 
     const resultado = await AgenteCompradorAutonomo.executarCotacao(
       tenantId,
@@ -104,8 +105,9 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
     expect(resultado.recomendacoes.length).toBeGreaterThanOrEqual(2);
 
     // Verifica se publicou evento de integração interno (preferência do usuário)
-    expect(eventoPublicado).not.toBeNull();
-    expect(eventoPublicado?.tipo).toBe("construtora.compras.pedido_emitido");
+    const ev = eventoPublicado as EventoTipo | null;
+    expect(ev).not.toBeNull();
+    expect(ev?.tipo).toBe("construtora.compras.pedido_emitido");
   });
 });
 
@@ -113,7 +115,8 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
   const tenantId = "tenant-teste-nossacasa-02";
 
   it("gera contrato de compra e venda de lote em Tangará da Serra com parecer IA", async () => {
-    let eventoContrato: { tipo: string; dados: unknown } | null = null;
+    type EventoTipo = { tipo: string; dados: unknown };
+    let eventoContrato: EventoTipo | null = null;
 
     const minuta = await GeradorMinutasContratos.gerarMinuta(
       tenantId,
@@ -165,8 +168,9 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(minuta.parecerIa.aprovadoSegurancaJuridica).toBe(true);
     expect(minuta.parecerIa.scoreConformidade).toBeGreaterThanOrEqual(95);
 
-    expect(eventoContrato).not.toBeNull();
-    expect(eventoContrato?.tipo).toBe("construtora.contratos.minuta_gerada");
+    const evCtr = eventoContrato as EventoTipo | null;
+    expect(evCtr).not.toBeNull();
+    expect(evCtr?.tipo).toBe("construtora.contratos.minuta_gerada");
   });
 
   it("gera contrato de construção civil e empreitada com garantia legal de 5 anos (Art. 618 CC)", async () => {
