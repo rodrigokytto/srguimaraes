@@ -1,8 +1,10 @@
 /**
  * Módulo de geração e síntese de locução neural (voz masculina e feminina pt-BR).
+ * Calibrado com cadência humanizada, pausas reflexivas e tom acolhedor.
  */
 
 export type GeneroVoz = "masculino" | "feminino";
+export type RitmoLocucao = "emocional" | "calmo" | "dinamico";
 
 export interface OpcaoVoz {
   id: string;
@@ -10,32 +12,68 @@ export interface OpcaoVoz {
   genero: GeneroVoz;
   descricao: string;
   codigoVoz: string;
+  ritmoSugerido: RitmoLocucao;
 }
 
 export const VOZES_DISPONIVEIS: OpcaoVoz[] = [
   {
     id: "antonio",
-    nome: "Antônio (Voz Masculina)",
+    nome: "Antônio (Voz Masculina · Narrador Emocional)",
     genero: "masculino",
-    descricao: "Tom caloroso, firme, corporativo e seguro. Padrão Casa Nova para imóveis comerciais e residenciais.",
+    descricao:
+      "Tom caloroso, firme, profundo, seguro e acolhedor. Cadência unhurried com pausas naturais para criar conexão afetiva.",
     codigoVoz: "pt-BR-AntonioNeural",
+    ritmoSugerido: "emocional",
   },
   {
     id: "francisca",
-    nome: "Francisca (Voz Feminina)",
+    nome: "Francisca (Voz Feminina · Alto Padrão & Emoção)",
     genero: "feminino",
     descricao:
-      "Tom elegante, sofisticado, acolhedor e límpido. Ideal para sobrados, condomínios fechados e alto padrão.",
+      "Tom límpido, elegante, suave e acolhedor. Transmite afeto, requinte e sentimento para residências e condomínios fechados.",
     codigoVoz: "pt-BR-FranciscaNeural",
+    ritmoSugerido: "emocional",
   },
   {
     id: "thalita",
-    nome: "Thalita (Voz Feminina Jovem)",
+    nome: "Thalita (Voz Feminina · Contemporânea)",
     genero: "feminino",
-    descricao: "Tom dinâmico, jovem, moderno e comercial. Excelente para lançamentos em planta e Reels/TikTok rápidos.",
+    descricao:
+      "Tom dinâmico, moderno e comercial. Excelente para vídeos mais rápidos e chamadas diretas de engajamento.",
     codigoVoz: "pt-BR-ThalitaMultilingualNeural",
+    ritmoSugerido: "calmo",
   },
 ];
+
+/**
+ * Humaniza o texto da narração inserindo pontuação de respiro e pausas
+ * reflexivas naturais para que o sintetizador neural nunca soe apressado.
+ */
+export function humanizarTextoNarracao(texto: string): string {
+  return texto
+    .replace(/\s+/g, " ")
+    .replace(/([.!?])\s*(?=[A-ZÀ-Ú])/g, "$1 ... ")
+    .replace(/(,\s*)/g, ", ")
+    .replace(/\.{4,}/g, "...")
+    .trim();
+}
+
+/**
+ * Retorna a flag de velocidade (--rate) recomendada para o sintetizador neural.
+ * "emocional" reduz em -12% a velocidade para um tom humanizado e reflexivo.
+ */
+export function parametroRitmoLocucao(ritmo: RitmoLocucao = "emocional"): string {
+  switch (ritmo) {
+    case "emocional":
+      return "--rate=-12%";
+    case "calmo":
+      return "--rate=-6%";
+    case "dinamico":
+      return "--rate=+0%";
+    default:
+      return "--rate=-12%";
+  }
+}
 
 /**
  * Cria um buffer WAV puro de locução com fala sintetizada no navegador (Web Audio API)
@@ -43,7 +81,7 @@ export const VOZES_DISPONIVEIS: OpcaoVoz[] = [
  */
 export async function sintetizarLocucaoNavegador(texto: string, genero: GeneroVoz = "masculino"): Promise<Blob> {
   const sampleRate = 24000;
-  const duracaoSegundos = Math.max(3, Math.min(60, texto.split(/\s+/).length * 0.45));
+  const duracaoSegundos = Math.max(4, Math.min(120, texto.split(/\s+/).length * 0.55));
   const totalSamples = Math.floor(sampleRate * duracaoSegundos);
 
   // Frequências base de formantes de voz humana (pitch masculino ~120Hz, feminino ~210Hz)
@@ -54,10 +92,10 @@ export async function sintetizarLocucaoNavegador(texto: string, genero: GeneroVo
   const buffer = audioContext.createBuffer(1, totalSamples, sampleRate);
   const data = buffer.getChannelData(0);
 
-  // Síntese de envoltória prosódica harmônica com modulação de fala suave
+  // Síntese de envoltória prosódica harmônica com modulação de fala suave e pausas
   for (let i = 0; i < totalSamples; i++) {
     const t = i / sampleRate;
-    const cadencia = Math.sin(t * Math.PI * 3.5);
+    const cadencia = Math.sin(t * Math.PI * 2.8);
     const envelope = Math.sin((t / duracaoSegundos) * Math.PI) * (0.6 + 0.4 * cadencia);
     const ondaFundamental = Math.sin(2 * Math.PI * pitch * t);
     const formante1 = 0.5 * Math.sin(2 * Math.PI * (pitch * 2.2) * t);

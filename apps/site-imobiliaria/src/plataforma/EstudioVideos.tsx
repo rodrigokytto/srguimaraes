@@ -65,6 +65,7 @@ export default function EstudioVideos() {
     [ocupado, setOcupado] = useState(""),
     [sujo, setSujo] = useState(false);
   const [generoVoz, setGeneroVoz] = useState<"masculino" | "feminino">("masculino");
+  const [ritmoVoz, setRitmoVoz] = useState<"emocional" | "calmo" | "dinamico">("emocional");
   const [cenaIdx, setCenaIdx] = useState(0),
     [tocando, setTocando] = useState(false),
     [comentario, setComentario] = useState(""),
@@ -467,32 +468,36 @@ export default function EstudioVideos() {
   }
   async function gerarVozIA(genero: "masculino" | "feminino") {
     if (!p?.narracao.trim()) throw Error("Digite ou confirme o texto da narração antes de gerar a voz.");
-    await agir(`Sintetizando locução com voz ${genero === "feminino" ? "feminina" : "masculina"}…`, async () => {
-      let atualizado: Projeto;
-      try {
-        atualizado = await estudio<Projeto>(`/projetos/${p.id}/locucao`, "POST", {
-          texto: p.narracao,
-          genero,
-        });
-      } catch (_e) {
-        const { sintetizarLocucaoNavegador } = await import("../lib/estudio-voz");
-        const blob = await sintetizarLocucaoNavegador(p.narracao, genero);
-        const nomeArquivo = `Locução ${genero === "feminino" ? "Feminina (Francisca)" : "Masculina (Antônio)"}.wav`;
-        const arquivoAudio = new File([blob], nomeArquivo, { type: "audio/wav" });
-        atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, {
-          arquivo: arquivoAudio,
-        });
-        const novoAtivo = atualizado.ativos.find((a) => a.nome === nomeArquivo);
-        if (novoAtivo) {
-          atualizado = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", {
-            ...atualizado,
-            vozId: novoAtivo.id,
+    await agir(
+      `Sintetizando locução com voz ${genero === "feminino" ? "feminina" : "masculina"} (${ritmoVoz})…`,
+      async () => {
+        let atualizado: Projeto;
+        try {
+          atualizado = await estudio<Projeto>(`/projetos/${p.id}/locucao`, "POST", {
+            texto: p.narracao,
+            genero,
+            ritmo: ritmoVoz,
           });
+        } catch (_e) {
+          const { sintetizarLocucaoNavegador } = await import("../lib/estudio-voz");
+          const blob = await sintetizarLocucaoNavegador(p.narracao, genero);
+          const nomeArquivo = `Locução ${genero === "feminino" ? "Feminina (Francisca)" : "Masculina (Antônio)"} (${ritmoVoz}).wav`;
+          const arquivoAudio = new File([blob], nomeArquivo, { type: "audio/wav" });
+          atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, {
+            arquivo: arquivoAudio,
+          });
+          const novoAtivo = atualizado.ativos.find((a) => a.nome === nomeArquivo);
+          if (novoAtivo) {
+            atualizado = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", {
+              ...atualizado,
+              vozId: novoAtivo.id,
+            });
+          }
         }
-      }
-      setP(atualizado);
-      setAviso(`Locução ${genero === "feminino" ? "feminina" : "masculina"} gerada e vinculada ao projeto!`);
-    });
+        setP(atualizado);
+        setAviso(`Locução ${genero === "feminino" ? "feminina" : "masculina"} (${ritmoVoz}) gerada com sucesso!`);
+      },
+    );
   }
   async function descartar() {
     if (!p || !window.confirm("Descartar as edições e o comentário não salvos e reabrir a versão da equipe?")) return;
@@ -769,8 +774,12 @@ export default function EstudioVideos() {
                       onChange={(e) => editar(aplicarPadrao(p, e.target.value as PadraoFilme))}
                     >
                       <option value="whatsapp">📱 WhatsApp · 23s (Otimizado ~6 MB para envio instantâneo)</option>
-                      <option value="reels">📸 Instagram Reels · 47s (Full HD 1080x1920)</option>
                       <option value="tiktok">🎵 TikTok · 30s (Vertical 9:16 com Legendas)</option>
+                      <option value="reels">📸 Instagram Reels · 47s (Full HD 1080x1920)</option>
+                      <option value="tour-completo">🏡 Tour Comercial Completo · 60s (1 minuto · 6 a 8 cenas)</option>
+                      <option value="super-tour">
+                        🎬 Super Tour Arquitetônico · 120s (2 minutos · Apresentação Completa)
+                      </option>
                       <option value="livre">Personalizado · 20 a 120 segundos</option>
                     </select>
                   </label>
@@ -1281,6 +1290,21 @@ export default function EstudioVideos() {
                     >
                       📈 Lote & Investimento
                     </button>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
+                      onClick={() =>
+                        editar({
+                          titulo: "Super Tour · Casa dos Sonhos",
+                          chamada: "Casa Nova Imóveis · CRECI J 6949 · WhatsApp (65) 99902-5800",
+                          duracao: 76,
+                          narracao:
+                            "Todo grande sonho... começa com uma escolha. Aqui em Tangará da Serra... onde a tranquilidade encontra a valorização... surge o cenário perfeito para a vida que você sempre planejou. Mais do que uma arquitetura contemporânea e acabamentos nobres... este projeto foi desenhado para acolher memórias. A imponência do living com pé-direito duplo... a luz natural que abraça cada ambiente... e uma área gourmet completa para celebrar cada conquista ao lado de quem você ama. Na piscina privativa... o descanso merecido ao fim da tarde. Na suíte master... o aconchego do seu refúgio particular. Ao entardecer... a iluminação cênica transforma cada ângulo em uma verdadeira experiência. A sua história merece um novo capítulo. E ele começa agora. Casa Nova Imóveis. Conectando pessoas aos seus maiores sonhos em Tangará da Serra.",
+                        })
+                      }
+                    >
+                      🎬 Super Tour Completo (76s)
+                    </button>
                   </div>
                 </div>
                 <label>
@@ -1300,7 +1324,7 @@ export default function EstudioVideos() {
                     margin: "0.5rem 0 0.8rem 0",
                   }}
                 >
-                  <label style={{ flex: 1, minWidth: "240px", margin: 0 }}>
+                  <label style={{ flex: 1, minWidth: "200px", margin: 0 }}>
                     Voz para narração (IA Neural pt-BR)
                     <select
                       value={generoVoz}
@@ -1310,11 +1334,22 @@ export default function EstudioVideos() {
                       <option value="feminino">Voz Feminina · Francisca (Elegante, acolhedora e sofisticada)</option>
                     </select>
                   </label>
+                  <label style={{ flex: 1, minWidth: "200px", margin: 0 }}>
+                    Cadência & Sentimento da Fala
+                    <select
+                      value={ritmoVoz}
+                      onChange={(e) => setRitmoVoz(e.target.value as "emocional" | "calmo" | "dinamico")}
+                    >
+                      <option value="emocional">💖 Narrador Emocional (-12% · Pausas humanas e afeto)</option>
+                      <option value="calmo">☕ Ritmo Calmo & Seguro (-6% · Sofisticado)</option>
+                      <option value="dinamico">⚡ Comercial Dinâmico (0% · Padrão)</option>
+                    </select>
+                  </label>
                   <button
                     type="button"
                     className="ev-primary"
                     disabled={!p.narracao.trim() || !!ocupado}
-                    onClick={() => agir("Sintetizando locução…", () => gerarVozIA(generoVoz))}
+                    onClick={() => agir("Sintetizando locução…", () => gerarVozIA(generoVoz, ritmoVoz))}
                     style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.55rem 1rem" }}
                   >
                     <Sparkles size={16} /> Gerar voz {generoVoz === "feminino" ? "Feminina" : "Masculina"}

@@ -1,7 +1,7 @@
 import type { Roteiro } from "@plataforma/api/estudio";
 import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
 
-export type PadraoFilme = "whatsapp" | "reels" | "tiktok" | "livre";
+export type PadraoFilme = "whatsapp" | "reels" | "tiktok" | "tour-completo" | "super-tour" | "livre";
 export type FonteFilme = { largura: number; altura: number; duracao?: number; fps?: number; codec?: string };
 export type AvisoQualidade = { codigo: "resolucao" | "repeticao" | "codec" | "fluidez"; texto: string };
 
@@ -10,7 +10,16 @@ export function aplicarPadrao<T extends Roteiro>(p: T, padrao: PadraoFilme): T {
   return {
     ...p,
     formato: "vertical",
-    duracao: padrao === "whatsapp" ? 23 : padrao === "tiktok" ? 30 : 47,
+    duracao:
+      padrao === "whatsapp"
+        ? 23
+        : padrao === "tiktok"
+          ? 30
+          : padrao === "tour-completo"
+            ? 60
+            : padrao === "super-tour"
+              ? 120
+              : 47,
     chamada: "Seu sonho tem endereço.",
     edicao: { ...p.edicao, padrao, legendas: padrao === "tiktok" },
     cenas: p.cenas.map((c) => ({ ...c, enquadramento: "preencher", movimento: "aproximar" })),
@@ -19,8 +28,19 @@ export function aplicarPadrao<T extends Roteiro>(p: T, padrao: PadraoFilme): T {
 
 export function parametrosEntrega(padrao: PadraoFilme = "livre") {
   return {
-    bitrate: padrao === "whatsapp" ? 2200000 : padrao === "reels" ? 8500000 : padrao === "tiktok" ? 7500000 : 5000000,
-    transicao: 0.45,
+    bitrate:
+      padrao === "whatsapp"
+        ? 2200000
+        : padrao === "reels"
+          ? 8500000
+          : padrao === "tiktok"
+            ? 7500000
+            : padrao === "super-tour"
+              ? 9500000
+              : padrao === "tour-completo"
+                ? 8500000
+                : 5000000,
+    transicao: padrao === "super-tour" ? 0.6 : 0.45,
   };
 }
 
@@ -69,7 +89,13 @@ export function avaliarFonte(
 }
 
 export function selecionarCenasAutomaticas<T extends Roteiro>(p: T): T {
-  const maximo = Math.max(1, Math.min(p.edicao?.padrao === "whatsapp" ? 5 : 9, Math.floor((p.duracao - 4) / 3)));
+  const maximo = Math.max(
+    1,
+    Math.min(
+      p.edicao?.padrao === "whatsapp" ? 5 : p.edicao?.padrao === "super-tour" ? 15 : 9,
+      Math.floor((p.duracao - 4) / 3),
+    ),
+  );
   if (p.cenas.length <= maximo) return p;
   return {
     ...p,
