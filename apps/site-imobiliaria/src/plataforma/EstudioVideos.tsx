@@ -23,6 +23,7 @@ import {
   arquivoEstudio,
   baixarBlob,
   type CapacidadesEstudio,
+  criarTituloInicial,
   estudio,
   guardarFilme,
   type Projeto,
@@ -97,8 +98,9 @@ export default function EstudioVideos() {
     };
   }, []);
   useEffect(() => {
-    if (!selecionado && lista.length > 0) {
-      setParams({ projeto: lista[0].id });
+    const recente = lista[0];
+    if (!selecionado && recente) {
+      setParams({ projeto: recente.id });
     }
   }, [selecionado, lista, setParams]);
   useEffect(() => {
@@ -1577,7 +1579,7 @@ export default function EstudioVideos() {
                     type="button"
                     className="ev-primary"
                     disabled={!p.narracao.trim() || !!ocupado}
-                    onClick={() => agir("Sintetizando locução…", () => gerarVozIA(generoVoz, ritmoVoz))}
+                    onClick={() => void gerarVozIA(generoVoz)}
                     style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.55rem 1rem" }}
                   >
                     <Sparkles size={16} /> Gerar voz {generoVoz === "feminino" ? "Feminina" : "Masculina"}
@@ -1774,48 +1776,6 @@ export default function EstudioVideos() {
                     onClick={() => setVideoOficial("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4")}
                   >
                     🎬 WhatsApp 23s (3D)
-                  </button>
-                  <button
-                    type="button"
-                    style={{
-                      fontSize: "0.75rem",
-                      padding: "0.3rem 0.6rem",
-                      background:
-                        videoOficial === "/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"
-                          ? "#00f0ff"
-                          : "",
-                      color:
-                        videoOficial === "/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"
-                          ? "#0f172a"
-                          : "",
-                    }}
-                    onClick={() => setVideoOficial("/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4")}
-                  >
-                    ⚡ Super Tour 76s
-                  </button>
-                  <button
-                    type="button"
-                    style={{
-                      fontSize: "0.75rem",
-                      padding: "0.3rem 0.6rem",
-                      background: videoOficial === "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4" ? "#00f0ff" : "",
-                      color: videoOficial === "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4" ? "#0f172a" : "",
-                    }}
-                    onClick={() => setVideoOficial("/videos/CasaNova_Instagram_Post_Feed_1x1.mp4")}
-                  >
-                    🖼️ Feed 1:1
-                  </button>
-                  <button
-                    type="button"
-                    style={{
-                      fontSize: "0.75rem",
-                      padding: "0.3rem 0.6rem",
-                      background: videoOficial === "/videos/CasaNova_YouTube_Apresentacao_16x9.mp4" ? "#00f0ff" : "",
-                      color: videoOficial === "/videos/CasaNova_YouTube_Apresentacao_16x9.mp4" ? "#0f172a" : "",
-                    }}
-                    onClick={() => setVideoOficial("/videos/CasaNova_YouTube_Apresentacao_16x9.mp4")}
-                  >
-                    📺 TV 16:9
                   </button>
                   {(videoOficial || filmeVisivel) && (
                     <button

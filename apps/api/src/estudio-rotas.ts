@@ -288,7 +288,7 @@ export async function registrarEstudio(
             revisao: p.revisao,
             formato: p.formato,
             padrao: p.edicao?.padrao,
-            temRender: !!(p.render?.arquivo || p.producaoGpu?.arquivoId),
+            temRender: p.render?.estado === "pronto" && !!p.render.arquivo,
             ehMaisRecente: idx === 0,
           };
         });
