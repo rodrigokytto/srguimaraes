@@ -93,5 +93,6 @@ test("agenda de campo mantém visitas, filtros e recuperação de conexão quand
   await expect(compromisso).toContainText("Horário reservado pela equipe");
   await expect(compromisso).toContainText(hora(minutos));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
-  await page.screenshot({ path: info.outputPath("agenda-campo.png"), fullPage: true });
+  await page.getByRole("heading", { name: "Agenda de ações", exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("agenda-campo.png") });
 });

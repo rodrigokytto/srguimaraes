@@ -49,7 +49,8 @@ test("central integra ações, filtros, indicadores e exportação sem enviar me
   ).toBeVisible();
   expect(envios).toHaveLength(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
-  await page.screenshot({ path: info.outputPath("central-corretor.png"), fullPage: true });
+  await page.getByRole("heading", { name: "Oportunidades para conferir", exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("central-corretor.png") });
 });
 test("conexão do aparelho não é apresentada como disponibilidade do servidor", async ({ page }) => {
   await page.route("**/saude", (route) =>
