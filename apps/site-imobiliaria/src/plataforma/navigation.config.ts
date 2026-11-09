@@ -18,6 +18,7 @@ import {
   Building2,
   CalendarDays,
   ChartColumn,
+  FileCheck,
   FileInput,
   FileSearch,
   FileText,
@@ -130,6 +131,18 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "construtora.ler",
   },
   { label: "Suprimentos", icon: Truck, path: "/construtora/suprimentos", permissao: "construtora.ler" },
+  {
+    label: "Comprador Inteligente",
+    icon: Bot,
+    path: "/construtora/comprador-inteligente",
+    permissao: "construtora.orcar",
+  },
+  {
+    label: "Central de Minutas & Contratos",
+    icon: FileCheck,
+    path: "/construtora/contratos-minutas",
+    permissao: "construtora.orcar",
+  },
 
   // Ótica › Ótica
   { label: "Ótica", icon: Glasses, path: "/otica", permissao: "otica.ler" },
@@ -182,7 +195,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   { label: "Crédito", icon: Landmark, sections: ["Mesa de crédito", "Análise de crédito"] },
   { label: "Financeiro", icon: FileText, sections: ["Portal e financeiro", "NFS-e e recibos"] },
   { label: "Obras", icon: HardHat, sections: ["Obras"] },
-  { label: "Mercado e suprimentos", icon: Truck, sections: ["Inteligência da construtora", "Suprimentos"] },
+  {
+    label: "Mercado e suprimentos",
+    icon: Truck,
+    sections: ["Inteligência da construtora", "Suprimentos", "Comprador Inteligente", "Central de Minutas & Contratos"],
+  },
   { label: "Ótica", icon: Glasses, sections: ["Ótica"] },
   { label: "Acesso e conformidade", icon: ShieldCheck, sections: ["Usuários e permissões", "Privacidade e PLD"] },
   { label: "Dados e integrações", icon: Plug, sections: ["Integrações", "Dados e grafo", "Documentos"] },

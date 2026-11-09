@@ -181,9 +181,25 @@ export default function ConstrutoraGrupo() {
             curva S, compras e vendas na planta.
           </p>
           {resumo.permissoes.orcar && (
-            <Link className="grupo-link" to="/plataforma/construtora/suprimentos">
-              Compras planejadas: comparar materiais entregues na obra
-            </Link>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/comprador-inteligente"
+                style={{ fontWeight: 600, color: "#0080a9" }}
+              >
+                🤖 Comprador Inteligente: Compras Autônomas em Marketplaces
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/contratos-minutas"
+                style={{ fontWeight: 600, color: "#0080a9" }}
+              >
+                📜 Central de Contratos & Minutas em Minutos
+              </Link>
+              <Link className="grupo-link" to="/plataforma/construtora/suprimentos">
+                Compras planejadas e suprimentos
+              </Link>
+            </div>
           )}
         </div>
       </header>

@@ -9,12 +9,15 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { carregarExemplo } from "./exemplo.ts";
+import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
 import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
+import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
 import {
   entradaCustoProjeto,
   entradaDocumentoProjeto,
@@ -59,6 +62,7 @@ import {
 } from "./tipos.ts";
 import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
+export * from "./agente-comprador-autonomo.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
 export {
@@ -69,6 +73,8 @@ export {
   taxaMensalEquivalente,
 } from "./financeiro.ts";
 export type { ColetaFonteSuprimentos, FonteSuprimentos } from "./fontes-suprimentos.ts";
+export * from "./gerador-minutas-contratos.ts";
+export * from "./pedidos-compra.ts";
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
 export * from "./tipos.ts";
@@ -93,6 +99,8 @@ export const EVENTOS_CONSTRUTORA = [
   "construtora.medicao.paga",
   "construtora.custo.lancado",
   "construtora.venda.fechada",
+  "construtora.compras.pedido_emitido",
+  "construtora.contratos.minuta_gerada",
 ] as const;
 
 /** Empresa construtora padrão do tenant quando a instalação não informa CONSTRUTORA_EMPRESA_ID. */
@@ -792,6 +800,59 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return regra(() => servico.cancelarCompra(ctx.tenantId, e.id, input.id, input.motivo));
         }),
+      pedidos: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              obraId: z.string().optional(),
+              status: z.enum(STATUS_PEDIDO_COMPRA).optional(),
+              busca: z.string().optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => RepositorioPedidosCompra.listar(ctx.tenantId, input)),
+      pedidoPorId: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ id: z.string() }).strict())
+        .query(({ ctx, input }) => RepositorioPedidosCompra.obterPorId(ctx.tenantId, input.id)),
+      atualizarStatusPedido: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            status: z.enum(STATUS_PEDIDO_COMPRA),
+            observacao: z.string().optional(),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          RepositorioPedidosCompra.atualizarStatus(ctx.tenantId, input.id, input.status, input.observacao),
+        ),
+      cotacaoAutonoma: procedimentoComPermissao("construtora.orcar")
+        .input(entradaCotacaoAutonoma)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return AgenteCompradorAutonomo.executarCotacao(ctx.tenantId, e.id, input, (tipo, tId, dados) =>
+            ctx.eventos.publicar(tipo, tId, dados),
+          );
+        }),
+      gerarMinutaContrato: procedimentoComPermissao("construtora.orcar")
+        .input(entradaGerarMinuta)
+        .mutation(({ ctx, input }) =>
+          GeradorMinutasContratos.gerarMinuta(ctx.tenantId, input, (tipo, tId, dados) =>
+            ctx.eventos.publicar(tipo, tId, dados),
+          ),
+        ),
+      listarMinutas: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              tipo: z.enum(TIPOS_MINUTA).optional(),
+              obraId: z.string().optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => GeradorMinutasContratos.listarMinutas(ctx.tenantId, input)),
+      obterMinutaPorId: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ id: z.string() }).strict())
+        .query(({ ctx, input }) => GeradorMinutasContratos.obterPorId(ctx.tenantId, input.id)),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
