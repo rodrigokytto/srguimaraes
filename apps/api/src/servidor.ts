@@ -4,7 +4,13 @@ import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
 import { reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
-import { BarramentoOutbox, type ContextoPlataforma, montarPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import {
+  BarramentoOutbox,
+  type ContextoPlataforma,
+  montarPlataforma,
+  podeVerAgendaEquipe,
+  RegistroServicos,
+} from "@plataforma/modulo-sdk";
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
 import { z } from "zod";
@@ -332,6 +338,8 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
+  if (u.perfil === "proprietario_agenda")
+    return ["agenda.equipe.ler", "imobiliaria.ler", "imobiliaria.lead.ler", "crm.comercial.ler", "pessoas.ler"];
   if (u.perfil === "construtora_engenheiro")
     return [
       ...PERMISSOES_CONSTRUTORA.filter((p) => p !== "construtora.vender"),
@@ -675,6 +683,7 @@ app.get("/painel/ambiente", async (req, reply) => {
   return {
     revisao: process.env.K_REVISION ?? "local",
     commit: process.env.RELEASE_SHA ?? "nao-informado",
+    usuarioId: s.usuarioId,
     armazenamento: {
       imobiliaria: conexaoPostgres ? "postgres" : estadoPersistente ? "arquivo" : "memoria",
       grupo: poolGrupo ? "postgres" : "memoria",
@@ -686,7 +695,13 @@ app.get("/painel/ambiente", async (req, reply) => {
 });
 app.get("/painel/equipe", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
-  if (!s?.permissoes.includes("imobiliaria.lead.gravar"))
+  if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  if ((req.query as { agenda?: string }).agenda === "1") {
+    if (!podeVerAgendaEquipe(new Set(s.permissoes)))
+      return reply.code(403).send({ erro: "Sem acesso à agenda da equipe." });
+    return (await usuarios.listar(s.tenantId, s.site)).map(({ id, nome }) => ({ id, nome }));
+  }
+  if (!s.permissoes.includes("imobiliaria.lead.gravar"))
     return reply.code(403).send({ erro: "Sem permissão para atribuir atendimento." });
   return (await usuarios.listar(s.tenantId, s.site))
     .filter((u) => u.ativo && ["administrador", "operacao"].includes(u.perfil))

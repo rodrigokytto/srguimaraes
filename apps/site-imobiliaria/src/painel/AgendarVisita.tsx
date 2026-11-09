@@ -4,6 +4,12 @@ import { api, lerTokenPainel, mensagemErro, type Pedido, SITE } from "../lib/api
 
 export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: () => void }) {
   const ambiente = useAmbiente();
+  const podeEquipe = temPermissao(ambiente, "acesso.gerenciar");
+  const usuarioId = ambiente?.usuarioId;
+  const responsavel = pedido.visita?.agendamento?.responsavelId ?? pedido.responsavelId;
+  const podeAgendar =
+    temPermissao(ambiente, "imobiliaria.lead.gravar") &&
+    (podeEquipe || (!!usuarioId && (!responsavel || responsavel === usuarioId)));
   const [aberto, setAberto] = useState(false);
   const [equipe, setEquipe] = useState<{ id: string; nome: string }[]>([]);
   const [erro, setErro] = useState("");
@@ -18,7 +24,7 @@ export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: ()
         return r.json();
       })
       .then((dados) => {
-        if (vivo) setEquipe(dados);
+        if (vivo) setEquipe(podeEquipe ? dados : dados.filter((p: { id: string }) => p.id === usuarioId));
       })
       .catch((e) => {
         if (vivo) setErro(mensagemErro(e));
@@ -26,7 +32,7 @@ export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: ()
     return () => {
       vivo = false;
     };
-  }, [aberto]);
+  }, [aberto, podeEquipe, usuarioId]);
   async function salvar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (salvando) return;
@@ -67,7 +73,7 @@ export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: ()
           (Cuiabá).
         </p>
       )}
-      {temPermissao(ambiente, "imobiliaria.lead.gravar") && !["ganho", "perdido"].includes(pedido.status) && (
+      {podeAgendar && !["ganho", "perdido"].includes(pedido.status) && (
         <>
           <button
             type="button"
@@ -89,7 +95,11 @@ export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: ()
                 </label>
                 <label>
                   Responsável{" "}
-                  <select name="responsavel" required defaultValue={pedido.responsavelId ?? ""}>
+                  <select
+                    name="responsavel"
+                    required
+                    defaultValue={podeEquipe ? (responsavel ?? "") : (usuarioId ?? "")}
+                  >
                     <option value="">Escolha uma pessoa</option>
                     {equipe.map((p) => (
                       <option key={p.id} value={p.id}>

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { nomeNaAgenda } from "../lib/agenda-equipe";
 import { api, SITE } from "../lib/api";
 import { diaComercial } from "../lib/central-corretor";
 import { useCarregar } from "../lib/marca";
@@ -35,19 +36,25 @@ export default function AgendaCampo({
   dia,
   escolherDia,
   online,
+  somenteMinhas,
+  responsaveis,
 }: {
   dia: string;
   escolherDia: (dia: string) => void;
   online: boolean;
+  somenteMinhas: boolean;
+  responsaveis: Map<string, string>;
 }) {
   const { pathname, search } = useLocation();
   const visitas = useCarregar(
     () =>
       api.imobiliaria.admin.pedidos.listar.query({
         site: SITE,
+        agenda: true,
+        somenteMinhas,
         status: ["novo", "em_atendimento", "visita_agendada", "proposta"],
       }),
-    [],
+    [somenteMinhas],
   );
   useEffect(() => {
     window.addEventListener("online", visitas.recarregar);
@@ -120,7 +127,7 @@ export default function AgendaCampo({
             <button type="button" disabled={!online || visitas.carregando} onClick={visitas.recarregar}>
               Atualizar visitas
             </button>
-            <Link to="/plataforma/agenda">Gerenciar visitas</Link>
+            <Link to={somenteMinhas ? "/plataforma/agenda?visao=minha" : "/plataforma/agenda"}>Gerenciar visitas</Link>
           </div>
         </div>
         {visitas.erro ? (
@@ -139,6 +146,9 @@ export default function AgendaCampo({
                       : PERIODOS[v.periodo]}
                   </strong>
                   <p>{v.agendamento ? "Horário reservado pela equipe" : "Solicitada · sem horário reservado"}</p>
+                  {!somenteMinhas && (
+                    <p>Responsável: {nomeNaAgenda(responsaveis, v.agendamento?.responsavelId ?? p.responsavelId)}</p>
+                  )}
                   <Link to={`/plataforma/pedidos?id=${p.id}`} state={{ voltar: pathname + search }}>
                     {p.nome}
                   </Link>

@@ -12,16 +12,16 @@ function montar() {
     repositorio: repo,
     agora: () => agora,
   });
-  const caller = (p: string[]) =>
+  const caller = (p: string[], usuarioId: string | null = "teste") =>
     modulo.router.createCaller({
       tenantId: DEMO_TENANT,
-      usuarioId: "teste",
+      usuarioId,
       permissoes: new Set(p),
       db: null,
       eventos: new BarramentoMemoria(),
       servicos: new RegistroServicos(),
     });
-  return { repo, equipe: caller(["*"]), leitor: caller(["imobiliaria.ler"]) };
+  return { repo, caller, equipe: caller(["*"]), leitor: caller(["imobiliaria.ler"]) };
 }
 describe("regressões da auditoria", () => {
   it("abrir Hoje e Agentes não executa nem grava sugestões", async () => {
@@ -154,4 +154,36 @@ it("indicadores independentes não apresentam taxa de conversão", async () => {
     proposta: { valor: 500000, forma: "a_vista" },
   });
   expect(funilSite([], 500, [...repo.leads.values()]).every((e) => e.taxa === null)).toBe(true);
+});
+
+it("limita visitas ao responsável autenticado e separa a visão da equipe", async () => {
+  const { caller, equipe } = montar();
+  const criar = (responsavelId: string | null) =>
+    equipe.admin.pedidos.criar({
+      site: "casanova",
+      chave: crypto.randomUUID(),
+      tipo: "visita",
+      nome: "Pessoa fictícia da agenda",
+      telefone: "(65) 99999-0000",
+      consentimentoContato: true,
+      origem: "painel",
+      responsavelId,
+      visita: { data: "2026-10-23", periodo: "tarde" },
+    });
+  const proprio = await criar("teste");
+  const alheio = await criar("outro");
+  const semAtribuicao = await criar(null);
+  const leitura = ["imobiliaria.lead.ler"];
+  const operador = caller(leitura);
+  const proprietario = caller([...leitura, "agenda.equipe.ler"], "gestao");
+  const entrada = { site: "casanova", agenda: true };
+  expect((await operador.admin.pedidos.listar(entrada)).map((l) => l.id)).toEqual([proprio.id]);
+  const pedidos = await operador.admin.pedidos.listar({ site: "casanova" });
+  expect(pedidos.find((l) => l.id === alheio.id)?.visita).toBeNull();
+  expect(pedidos.find((l) => l.id === semAtribuicao.id)?.visita).toBeNull();
+  expect((await proprietario.admin.pedidos.listar(entrada)).map((l) => l.id)).toEqual(
+    expect.arrayContaining([proprio.id, alheio.id, semAtribuicao.id]),
+  );
+  expect(await proprietario.admin.pedidos.listar({ ...entrada, somenteMinhas: true })).toEqual([]);
+  expect(await caller(leitura, null).admin.pedidos.listar(entrada)).toEqual([]);
 });

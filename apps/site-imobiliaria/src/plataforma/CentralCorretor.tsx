@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { nomeNaAgenda, useEscopoAgenda, VisaoAgenda } from "../lib/agenda-equipe";
 import { api } from "../lib/api";
 import { diaComercial, gerarAgendaIcs, indicadoresCampo } from "../lib/central-corretor";
 import { useCarregar } from "../lib/marca";
@@ -28,6 +29,7 @@ export default function CentralCorretor({ painel }: { painel: "hoje" | "agenda" 
   const [online, setOnline] = useState(navigator.onLine);
   const [params, setParams] = useSearchParams();
   const agenda = painel === "agenda";
+  const visao = useEscopoAgenda(agenda);
   const dia = diaValido(params.get("dia"));
   const empresas = (r.dados ?? []).filter((e) => ["imobiliaria", "construtora"].includes(e.origem));
   const atual = empresas.find((e) => e.id === empresa)?.id ?? empresas[0]?.id;
@@ -64,7 +66,15 @@ export default function CentralCorretor({ painel }: { painel: "hoje" | "agenda" 
               Sem conexão. Você pode consultar a agenda já carregada nesta aba. Reconecte para atualizar os dados.
             </p>
           )}
-          <AgendaCampo dia={dia} escolherDia={escolherDia} online={online} />
+          <VisaoAgenda {...visao} />
+          <AgendaCampo
+            key={String(visao.somenteMinhas)}
+            dia={dia}
+            escolherDia={escolherDia}
+            online={online}
+            somenteMinhas={visao.somenteMinhas}
+            responsaveis={visao.responsaveis}
+          />
           <h3>Próximas ações do CRM</h3>
         </>
       )}
@@ -85,11 +95,11 @@ export default function CentralCorretor({ painel }: { painel: "hoje" | "agenda" 
             </select>
           </label>
           <DadosCentral
-            key={`${atual}:${agenda ? "agenda" : "central"}`}
+            key={`${atual}:${agenda ? visao.somenteMinhas : "central"}`}
             empresaId={atual}
             painel={painel}
             nomes={new Map((pessoas.dados ?? []).map((p) => [p.id, p.nome]))}
-            filtroAgenda={{ dia, online }}
+            filtroAgenda={{ dia, online, somenteMinhas: visao.somenteMinhas, responsaveis: visao.responsaveis }}
           />
         </>
       ) : (
@@ -107,12 +117,18 @@ function DadosCentral({
   empresaId: string;
   painel: "hoje" | "agenda" | "oportunidades";
   nomes: Map<string, string>;
-  filtroAgenda: { dia: string; online: boolean };
+  filtroAgenda: { dia: string; online: boolean; somenteMinhas: boolean; responsaveis: Map<string, string> };
 }) {
   const agenda = painel === "agenda";
   const r = useCarregar(
-      () => api.crm.fichas.fila.query({ empresaId, limite: 100, incluirAnalise: !agenda }),
-      [empresaId, agenda],
+      () =>
+        api.crm.fichas.fila.query({
+          empresaId,
+          limite: agenda ? 500 : 100,
+          incluirAnalise: !agenda,
+          somenteMinhas: agenda && filtroAgenda.somenteMinhas,
+        }),
+      [empresaId, agenda, filtroAgenda.somenteMinhas],
     ),
     [minhas, setMinhas] = useState(false),
     [dia, setDia] = useState(""),
@@ -157,8 +173,9 @@ function DadosCentral({
     <>
       <p>
         Dados calculados em {new Date(d.calculadoEm).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })} (Cuiabá).
-        Indicadores limitados às {base.length} fichas carregadas{minhas ? " deste responsável" : " desta empresa"}; não
-        representam conversão histórica ou receita.
+        Indicadores limitados às {base.length} fichas carregadas
+        {minhas || (agenda && filtroAgenda.somenteMinhas) ? " da sua agenda" : " desta empresa"}; não representam
+        conversão histórica ou receita.
       </p>
       {d.parcial && (
         <p role="status">
@@ -185,10 +202,12 @@ function DadosCentral({
         ))}
       </section>
       <div className="campo-filtros">
-        <label className="campo-filtro-minhas">
-          <input type="checkbox" checked={minhas} onChange={(e) => setMinhas(e.target.checked)} />
-          Somente minhas ações
-        </label>
+        {!agenda && (
+          <label className="campo-filtro-minhas">
+            <input type="checkbox" checked={minhas} onChange={(e) => setMinhas(e.target.checked)} />
+            Somente minhas ações
+          </label>
+        )}
         {!agenda && (
           <label>
             Dia da ação (Cuiabá)
@@ -247,6 +266,9 @@ function DadosCentral({
                 <p>
                   {objetivos[i.objetivo] ?? i.objetivo} · {etapas[i.etapa] ?? i.etapa}
                 </p>
+                {agenda && !filtroAgenda.somenteMinhas && (
+                  <p>Responsável: {nomeNaAgenda(filtroAgenda.responsaveis, i.responsavelId)}</p>
+                )}
                 <p>
                   <strong>Próxima ação:</strong> {i.proximaAcao}
                 </p>
