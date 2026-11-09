@@ -329,13 +329,9 @@ export class MesaCredito {
             c.cetAnual === undefined)
         )
           throw new ErroPortal("Informe validade, valor aprovado, parcela, prazo, taxa e CET da instituição.");
-        if (c.validade && c.validade < this.agora().toISOString().slice(0, 10))
-          throw new ErroPortal("Validade vencida.");
-        if (
-          c.situacao === "contratada" &&
-          anterior?.validade &&
-          anterior.validade < this.agora().toISOString().slice(0, 10)
-        )
+        const hoje = this.agora().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" });
+        if (c.validade && c.validade < hoje) throw new ErroPortal("Validade vencida.");
+        if (c.situacao === "contratada" && anterior?.validade && anterior.validade < hoje)
           throw new ErroPortal("A aprovação da instituição venceu.");
         if (c.valorAprovadoCentavos && c.valorAprovadoCentavos > d.valorBemCentavos - d.entradaCentavos)
           throw new ErroPortal("Valor aprovado supera o valor solicitado.");

@@ -8,7 +8,7 @@ const e = {
   empresa: "00000000-0000-4000-8000-000000000011",
   ator: "analista",
 };
-async function preparar() {
+async function preparar(agora = new Date("2026-10-22T12:00:00Z")) {
   const repo = new RegistrosMemoria();
   const portal = new ServicoPortal(repo, false);
   const { cliente, codigo } = await portal.convidar(e, {
@@ -16,7 +16,7 @@ async function preparar() {
     login: "credito-ficticio",
     papel: "comprador",
   });
-  const mesa = new MesaCredito(repo, false, () => new Date("2026-10-22T12:00:00Z"));
+  const mesa = new MesaCredito(repo, false, () => agora);
   const d = await mesa.criar(e, {
     clienteId: cliente.id,
     produto: "imobiliario",
@@ -112,8 +112,8 @@ describe("Mesa de crédito", () => {
   });
 });
 
-it("percorre o fluxo externo completo e preserva condições e evidências", async () => {
-  const { mesa, d } = await preparar();
+it("preserva condições e permite contratar até o fim da data válida em Tangará", async () => {
+  const { mesa, d } = await preparar(new Date("2026-12-02T02:59:00Z"));
   let atual = d;
   for (const item of d.documentos)
     atual = await mesa.comandar(e, d.id, {

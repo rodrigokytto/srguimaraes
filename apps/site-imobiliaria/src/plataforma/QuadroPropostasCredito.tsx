@@ -27,7 +27,8 @@ export function QuadroPropostasCredito({
 }) {
   if (dossie.instituicoes.length === 0) return null;
   // A mesma referência de data usada para aceitar o retorno e a contratação na API.
-  const propostas = compararPropostas(dossie.instituicoes, new Date().toISOString().slice(0, 10));
+  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" });
+  const propostas = compararPropostas(dossie.instituicoes, hoje);
   const solicitado = dossie.valorBemCentavos - dossie.entradaCentavos;
   return (
     <section className="credito-inteligencia" aria-label="Comparação de propostas registradas">
