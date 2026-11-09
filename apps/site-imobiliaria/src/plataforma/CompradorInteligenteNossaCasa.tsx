@@ -227,101 +227,103 @@ export default function CompradorInteligenteNossaCasa() {
             antecipadas com menor preço de frete.
           </p>
 
-          <table className="ci-resultado-tabela">
-            <thead>
-              <tr>
-                <th>Obra / Canteiro</th>
-                <th>Insumo Necessário</th>
-                <th>Qtd Planejada</th>
-                <th>Preço Alvo Unit.</th>
-                <th>Status da Demanda</th>
-                <th>Ação Rápida</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <strong>Residencial Tarumã - Casa 12</strong>
-                </td>
-                <td>Cimento CP II 50kg Votoran</td>
-                <td>60 sacos</td>
-                <td>R$ 41,00</td>
-                <td>
-                  <span style={{ color: "#d97706", fontWeight: 600 }}>Cotação Recomendada</span>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="ci-btn-principal"
-                    style={{ padding: "6px 12px", fontSize: 12 }}
-                    onClick={() => {
-                      setItemTermo("Cimento CP II 50kg Votoran");
-                      setQuantidade(60);
-                      setUnidade("saco");
-                      setObraNome("Residencial Tarumã - Casa 12");
-                      setAbaAtiva("cotacao");
-                    }}
-                  >
-                    Cotar Autonomamente
-                  </button>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Jardim São Paulo - Lote 08</strong>
-                </td>
-                <td>Aço CA-50 10mm Barra 12m</td>
-                <td>45 barras</td>
-                <td>R$ 58,00</td>
-                <td>
-                  <span style={{ color: "#0284c7", fontWeight: 600 }}>Aguardando Próxima Etapa</span>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="ci-btn-principal"
-                    style={{ padding: "6px 12px", fontSize: 12, background: "#475569" }}
-                    onClick={() => {
-                      setItemTermo("Aço CA-50 10mm Barra 12m");
-                      setQuantidade(45);
-                      setUnidade("barra");
-                      setObraNome("Jardim São Paulo - Lote 08");
-                      setAbaAtiva("cotacao");
-                    }}
-                  >
-                    Cotar Agora
-                  </button>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Residencial Manacá - Casa 03</strong>
-                </td>
-                <td>Porcelanato 84x84 Esmaltado Retificado</td>
-                <td>120 m²</td>
-                <td>R$ 72,00</td>
-                <td>
-                  <span style={{ color: "#16a34a", fontWeight: 600 }}>Lote em Cotação</span>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="ci-btn-principal"
-                    style={{ padding: "6px 12px", fontSize: 12, background: "#0080a9" }}
-                    onClick={() => {
-                      setItemTermo("Porcelanato 84x84 Retificado");
-                      setQuantidade(120);
-                      setUnidade("m2");
-                      setObraNome("Residencial Manacá - Casa 03");
-                      setAbaAtiva("cotacao");
-                    }}
-                  >
-                    Comparar Preços
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="ci-tabela-rolagem">
+            <table className="ci-resultado-tabela">
+              <thead>
+                <tr>
+                  <th>Obra / Canteiro</th>
+                  <th>Insumo Necessário</th>
+                  <th>Qtd Planejada</th>
+                  <th>Preço Alvo Unit.</th>
+                  <th>Status da Demanda</th>
+                  <th>Ação Rápida</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <strong>Residencial Tarumã - Casa 12</strong>
+                  </td>
+                  <td>Cimento CP II 50kg Votoran</td>
+                  <td>60 sacos</td>
+                  <td>R$ 41,00</td>
+                  <td>
+                    <span style={{ color: "#d97706", fontWeight: 600 }}>Cotação Recomendada</span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="ci-btn-principal"
+                      style={{ padding: "6px 12px", fontSize: 12 }}
+                      onClick={() => {
+                        setItemTermo("Cimento CP II 50kg Votoran");
+                        setQuantidade(60);
+                        setUnidade("saco");
+                        setObraNome("Residencial Tarumã - Casa 12");
+                        setAbaAtiva("cotacao");
+                      }}
+                    >
+                      Cotar Autonomamente
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <strong>Jardim São Paulo - Lote 08</strong>
+                  </td>
+                  <td>Aço CA-50 10mm Barra 12m</td>
+                  <td>45 barras</td>
+                  <td>R$ 58,00</td>
+                  <td>
+                    <span style={{ color: "#0284c7", fontWeight: 600 }}>Aguardando Próxima Etapa</span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="ci-btn-principal"
+                      style={{ padding: "6px 12px", fontSize: 12, background: "#475569" }}
+                      onClick={() => {
+                        setItemTermo("Aço CA-50 10mm Barra 12m");
+                        setQuantidade(45);
+                        setUnidade("barra");
+                        setObraNome("Jardim São Paulo - Lote 08");
+                        setAbaAtiva("cotacao");
+                      }}
+                    >
+                      Cotar Agora
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <strong>Residencial Manacá - Casa 03</strong>
+                  </td>
+                  <td>Porcelanato 84x84 Esmaltado Retificado</td>
+                  <td>120 m²</td>
+                  <td>R$ 72,00</td>
+                  <td>
+                    <span style={{ color: "#16a34a", fontWeight: 600 }}>Lote em Cotação</span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="ci-btn-principal"
+                      style={{ padding: "6px 12px", fontSize: 12, background: "#0080a9" }}
+                      onClick={() => {
+                        setItemTermo("Porcelanato 84x84 Retificado");
+                        setQuantidade(120);
+                        setUnidade("m2");
+                        setObraNome("Residencial Manacá - Casa 03");
+                        setAbaAtiva("cotacao");
+                      }}
+                    >
+                      Comparar Preços
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -430,68 +432,70 @@ export default function CompradorInteligenteNossaCasa() {
                     Insumo: {it.termo} — {it.quantidade} {it.unidade}(s)
                   </p>
 
-                  <table className="ci-resultado-tabela">
-                    <thead>
-                      <tr>
-                        <th>Canal / Fornecedor</th>
-                        <th>Reputação / Selo</th>
-                        <th>Preço Unit.</th>
-                        <th>Frete Unit. (TGA)</th>
-                        <th>TCO Unit.</th>
-                        <th>Total do Lote</th>
-                        <th>Prazo</th>
-                        <th>Status Escolha</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {it.todasOpcoes.map((op) => {
-                        const isMelhor = op.canal === it.melhorOpcao.canal;
-                        return (
-                          <tr
-                            key={`${op.canal}-${op.nomeFornecedor}`}
-                            style={{ background: isMelhor ? "#f0fdfa" : "transparent" }}
-                          >
-                            <td>
-                              <span
-                                className={`ci-badge-canal ci-badge-${op.canal === "mercadolivre" ? "ml" : op.canal === "telhanorte" ? "telha" : op.canal === "hiperliga" ? "hiper" : "local"}`}
-                              >
-                                {op.canal.toUpperCase()}
-                              </span>{" "}
-                              <strong>{op.nomeFornecedor}</strong>
-                            </td>
-                            <td>{op.reputacao}</td>
-                            <td>{centavosParaReais(op.precoUnitarioCentavos)}</td>
-                            <td>{op.freteItemCentavos === 0 ? "Grátis" : centavosParaReais(op.freteItemCentavos)}</td>
-                            <td>
-                              <strong>{centavosParaReais(op.tcoUnitarioCentavos)}</strong>
-                            </td>
-                            <td>
-                              <strong>{centavosParaReais(op.totalLoteCentavos)}</strong>
-                            </td>
-                            <td>{op.prazoDias} dia(s) úteis</td>
-                            <td>
-                              {isMelhor ? (
+                  <div className="ci-tabela-rolagem">
+                    <table className="ci-resultado-tabela">
+                      <thead>
+                        <tr>
+                          <th>Canal / Fornecedor</th>
+                          <th>Reputação / Selo</th>
+                          <th>Preço Unit.</th>
+                          <th>Frete Unit. (TGA)</th>
+                          <th>TCO Unit.</th>
+                          <th>Total do Lote</th>
+                          <th>Prazo</th>
+                          <th>Status Escolha</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {it.todasOpcoes.map((op) => {
+                          const isMelhor = op.canal === it.melhorOpcao.canal;
+                          return (
+                            <tr
+                              key={`${op.canal}-${op.nomeFornecedor}`}
+                              style={{ background: isMelhor ? "#f0fdfa" : "transparent" }}
+                            >
+                              <td>
                                 <span
-                                  style={{
-                                    background: "#ccfbf1",
-                                    color: "#0f766e",
-                                    padding: "3px 8px",
-                                    borderRadius: 6,
-                                    fontWeight: 700,
-                                    fontSize: 11,
-                                  }}
+                                  className={`ci-badge-canal ci-badge-${op.canal === "mercadolivre" ? "ml" : op.canal === "telhanorte" ? "telha" : op.canal === "hiperliga" ? "hiper" : "local"}`}
                                 >
-                                  ✓ MELHOR TCO (IA)
-                                </span>
-                              ) : (
-                                <span style={{ color: "#94a3b8", fontSize: 12 }}>Alternativa</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                                  {op.canal.toUpperCase()}
+                                </span>{" "}
+                                <strong>{op.nomeFornecedor}</strong>
+                              </td>
+                              <td>{op.reputacao}</td>
+                              <td>{centavosParaReais(op.precoUnitarioCentavos)}</td>
+                              <td>{op.freteItemCentavos === 0 ? "Grátis" : centavosParaReais(op.freteItemCentavos)}</td>
+                              <td>
+                                <strong>{centavosParaReais(op.tcoUnitarioCentavos)}</strong>
+                              </td>
+                              <td>
+                                <strong>{centavosParaReais(op.totalLoteCentavos)}</strong>
+                              </td>
+                              <td>{op.prazoDias} dia(s) úteis</td>
+                              <td>
+                                {isMelhor ? (
+                                  <span
+                                    style={{
+                                      background: "#ccfbf1",
+                                      color: "#0f766e",
+                                      padding: "3px 8px",
+                                      borderRadius: 6,
+                                      fontWeight: 700,
+                                      fontSize: 11,
+                                    }}
+                                  >
+                                    ✓ MELHOR TCO (IA)
+                                  </span>
+                                ) : (
+                                  <span style={{ color: "#94a3b8", fontSize: 12 }}>Alternativa</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               ))}
 

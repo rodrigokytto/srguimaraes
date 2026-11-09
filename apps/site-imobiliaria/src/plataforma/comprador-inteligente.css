@@ -1,5 +1,7 @@
 /* Comprador Inteligente Nossa Casa - Design System Clean */
 .ci-container {
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -49,7 +51,7 @@
 /* Métricas Rápidas */
 .ci-metricas-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -122,6 +124,7 @@
 
 /* Painel de Conteúdo */
 .ci-painel-bloco {
+  min-width: 0;
   background: white;
   border: 1px solid var(--p-borda, #e2e8f0);
   border-radius: 12px;
@@ -138,7 +141,7 @@
 
 .ci-grid-campos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -196,6 +199,10 @@
 }
 
 /* Tabela de Resultados Comparativos */
+.ci-tabela-rolagem {
+  overflow-x: auto;
+}
+
 .ci-resultado-tabela {
   width: 100%;
   border-collapse: separate;
