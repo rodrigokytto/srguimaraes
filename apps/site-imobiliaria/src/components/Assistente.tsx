@@ -128,7 +128,7 @@ export function Assistente() {
         </span>
         <div>
           <strong>Assistente da {site.marca.nomeCurto}</strong>
-          <small>Responde na hora com o acervo de hoje</small>
+          <small>Busca no catálogo publicado da {site.marca.nomeCurto}</small>
         </div>
         <button type="button" className="botao-texto" onClick={() => setAberto(false)} aria-label="Fechar o assistente">
           <X aria-hidden="true" />
@@ -138,7 +138,7 @@ export function Assistente() {
         {msgs.length === 0 && (
           <div className="assistente-boas-vindas">
             <p>
-              Oi! Me diga do seu jeito o que você procura, e eu mostro o que temos agora, com a parcela e o preço
+              Oi! Me diga do seu jeito o que você procura, e eu mostro as opções do catálogo, com a parcela e o preço
               comparado ao bairro.
             </p>
             <div className="assistente-sugestoes">
@@ -228,7 +228,8 @@ export function Assistente() {
         </button>
       </form>
       <p className="assistente-nota">
-        A conversa não fica guardada. Para visita ou proposta, pedimos seu contato e autorização.
+        Confirme disponibilidade e valores com a equipe. As buscas ajudam a melhorar o atendimento. Para visita ou
+        proposta, pedimos seu contato e autorização.
       </p>
     </section>
   );

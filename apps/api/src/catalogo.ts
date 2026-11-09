@@ -77,6 +77,7 @@ import {
   ServicoPortal,
 } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
+import { usarAcervoDemonstracao } from "./acervo-config.ts";
 import { antivirusPrivado } from "./antivirus-privado.ts";
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
@@ -150,10 +151,9 @@ let bancoPostgres: import("@plataforma/db").Banco | null = null;
 export function dadosIniciais() {
   return {
     sites: [siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173")],
-    imoveis:
-      process.env.IMOB_ACERVO === "demonstracao"
-        ? imoveisDemonstracao()
-        : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
+    imoveis: usarAcervoDemonstracao(process.env)
+      ? imoveisDemonstracao()
+      : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
   };
 }
 

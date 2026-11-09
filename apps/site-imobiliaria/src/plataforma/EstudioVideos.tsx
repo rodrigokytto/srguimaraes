@@ -1654,7 +1654,6 @@ export default function EstudioVideos() {
                           edicao: {
                             ...p.edicao,
                             padrao: p.edicao?.padrao ?? "livre",
-                            legendas: p.edicao?.legendas ?? true,
                             estiloLegenda: e.target.value as "karaoke" | "cinema" | "padrao",
                           },
                         })
