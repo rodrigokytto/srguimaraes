@@ -10,6 +10,7 @@ import {
   procedimentoPublico,
   router,
 } from "@plataforma/modulo-sdk";
+import { protegerAgenda } from "./agenda.ts";
 import { descobrirImoveis, preferenciasDescoberta } from "./descoberta.ts";
 import { reprocessarEventosPedidos } from "./eventos-pedido.ts";
 
@@ -220,19 +221,6 @@ function comMercado<T extends { id: string }>(itens: T[], mercado: Map<string, I
 function sitePublico(site: SiteImobiliaria): SitePublico {
   const { tenantId: _t, empresaId: _e, tokenFeed: _k, hosts: _h, ...publico } = site;
   return publico;
-}
-
-function responsavelVisita(lead: Lead) {
-  return lead.visita?.agendamento?.responsavelId ?? lead.responsavelId;
-}
-
-function protegerAgenda(lead: Lead, usuarioId: string | null, equipe: boolean): Lead {
-  if (equipe) return lead;
-  return {
-    ...lead,
-    visita: usuarioId && responsavelVisita(lead) === usuarioId ? lead.visita : null,
-    proximaAcao: usuarioId && lead.responsavelId === usuarioId ? lead.proximaAcao : null,
-  };
 }
 
 export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {

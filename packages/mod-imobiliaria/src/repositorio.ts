@@ -1,5 +1,5 @@
 import type { EventoDominio } from "@plataforma/modulo-sdk";
-import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
+import { conflitoDeAgenda, responsavelVisita, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
 export interface EventoPedido {
@@ -33,7 +33,7 @@ export interface FiltroSugestoes {
 /** A equipe pode assumir uma visita sem responsável e reagendar suas próprias visitas. */
 export function podeAtribuirVisita(lead: Lead, destino: string | null | undefined, usuario: string | null | undefined) {
   if (usuario === undefined || destino === undefined) return true;
-  const atual = lead.visita?.agendamento?.responsavelId ?? lead.responsavelId;
+  const atual = responsavelVisita(lead);
   return !!usuario && destino === usuario && (!atual || atual === usuario);
 }
 

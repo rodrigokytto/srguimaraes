@@ -173,7 +173,7 @@ it("limita visitas ao responsável autenticado e separa a visão da equipe", asy
   const proprio = await criar("teste");
   const alheio = await criar("outro");
   const semAtribuicao = await criar(null);
-  const leitura = ["imobiliaria.lead.ler"];
+  const leitura = ["imobiliaria.lead.ler", "imobiliaria.ler"];
   const operador = caller(leitura);
   const proprietario = caller([...leitura, "agenda.equipe.ler"], "gestao");
   const entrada = { site: "casanova", agenda: true };
@@ -186,4 +186,11 @@ it("limita visitas ao responsável autenticado e separa a visão da equipe", asy
   );
   expect(await proprietario.admin.pedidos.listar({ ...entrada, somenteMinhas: true })).toEqual([]);
   expect(await caller(leitura, null).admin.pedidos.listar(entrada)).toEqual([]);
+  await equipe.admin.pedidos.atualizar({ site: "casanova", id: alheio.id, status: "em_atendimento" });
+  const { decisoes } = await operador.admin.plataforma.hoje({ site: "casanova" });
+  expect(decisoes?.itens.some((item) => item.pedidoId === alheio.id && item.regra === "confirmar_visita")).toBe(false);
+  const supervisao = await proprietario.admin.plataforma.hoje({ site: "casanova" });
+  expect(supervisao.decisoes?.itens).toEqual(
+    expect.arrayContaining([expect.objectContaining({ pedidoId: alheio.id, regra: "confirmar_visita" })]),
+  );
 });
