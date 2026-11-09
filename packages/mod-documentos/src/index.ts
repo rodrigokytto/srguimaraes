@@ -788,7 +788,13 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           });
         const { conteudoBase64, ...dados } = input;
         const r = await regra(() =>
-          servico.enviar(ctx.tenantId, autor(ctx), dados, new Uint8Array(Buffer.from(conteudoBase64, "base64"))),
+          servico.enviar(
+            ctx.tenantId,
+            autor(ctx),
+            dados,
+            new Uint8Array(Buffer.from(conteudoBase64, "base64")),
+            ctx.permissoes,
+          ),
         );
         if (!r.duplicado)
           await ctx.eventos.publicar("documentos.documento.recebido", ctx.tenantId, {

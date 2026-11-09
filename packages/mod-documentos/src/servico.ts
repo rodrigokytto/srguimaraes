@@ -348,7 +348,7 @@ export class ServicoDocumentos {
    * documento existente sem gravar de novo), passa no antivírus quando há um ligado e guarda no armazenamento
    * privado. Sem antivírus o arquivo fica "não verificado" e não pode ser aprovado para uso decisivo.
    */
-  async enviar(tenant: string, autor: string, e: EntradaEnvio, conteudo: Uint8Array) {
+  async enviar(tenant: string, autor: string, e: EntradaEnvio, conteudo: Uint8Array, permissoes?: ReadonlySet<string>) {
     if (TERMOS_SAUDE.test(`${e.nomeArquivo} ${e.descricao ?? ""}`)) throw new ErroDocumentos(MENSAGEM_SAUDE);
     if (conteudo.length === 0) throw new ErroDocumentos("Arquivo vazio.");
     if (conteudo.length > LIMITE_BYTES)
@@ -371,6 +371,8 @@ export class ServicoDocumentos {
     const sha256 = createHash("sha256").update(conteudo).digest("hex");
     const alvo = e.substitui ? await this.obter(tenant, e.substitui) : null;
     if (alvo) {
+      if (!permissoes || !podeAbrir(permissoes, alvo.tipo).ok)
+        throw new ErroDocumentos("Acesso negado ao documento que seria substituído.", "negado");
       if (alvo.pessoaId !== e.pessoaId || alvo.tipo !== e.tipo)
         throw new ErroDocumentos("A nova versão precisa ser da mesma pessoa e do mesmo tipo.");
       if (
@@ -400,6 +402,9 @@ export class ServicoDocumentos {
       const v = versaoAtual(existente);
       const documento =
         this.antivirus &&
+        permissoes &&
+        (permissoes.has("documentos.revisar") || permissoes.has("*")) &&
+        podeAbrir(permissoes, existente.tipo).ok &&
         EM_REVISAO.includes(existente.estado) &&
         v.chave &&
         v.sha256 === sha256 &&

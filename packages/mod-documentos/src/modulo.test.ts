@@ -352,6 +352,49 @@ describe("central de documentos", () => {
     expect(verificado.revisao).toBeNull();
   });
 
+  it("coleta de renda permite primeiro envio, mas só revisor pode reverificar no reenvio", async () => {
+    const repositorio = new RegistrosMemoria();
+    const armazenamento = new ArmazenamentoMemoria();
+    const dados = envio(faker.string.uuid(), { tipo: "comprovante_renda" });
+    const permissoesColeta = ["documentos.enviar", "documentos.ler"];
+    const legado = montar({ repositorio, armazenamento });
+    const { documento } = await legado.chamar(permissoesColeta).enviar(dados);
+    expect(documento.antivirus).toBe("nao_verificado");
+    let verificacoes = 0;
+    const antivirus: Antivirus = {
+      ...antivirusFalso,
+      async verificar(conteudo) {
+        verificacoes += 1;
+        return antivirusFalso.verificar(conteudo);
+      },
+    };
+    const atual = montar({ repositorio, armazenamento, antivirus });
+    for (const permissoes of [permissoesColeta, [...permissoesColeta, "credito.analisar"]]) {
+      const reenvio = await atual.chamar(permissoes).enviar(dados);
+      expect(reenvio).toMatchObject({ duplicado: true, documento: { id: documento.id, antivirus: "nao_verificado" } });
+    }
+    await expect(
+      atual
+        .chamar(permissoesColeta)
+        .enviar(envio(documento.pessoaId, { tipo: "comprovante_renda", substitui: documento.id })),
+    ).rejects.toThrow("Acesso negado");
+    expect(armazenamento.quantidade).toBe(1);
+    const { conteudoBase64, ...entrada } = dados;
+    // Importação de dossiê e canais de coleta chamam o serviço sem autorização de revisor.
+    const direto = await atual.m.servico.enviar(T, "importacao", entrada, Buffer.from(conteudoBase64, "base64"));
+    expect(direto.documento.versoes[0]?.antivirus.situacao).toBe("nao_verificado");
+    expect(verificacoes).toBe(0);
+    const revisor = atual.chamar(TUDO);
+    expect(await revisor.enviar(dados)).toMatchObject({
+      duplicado: true,
+      documento: { id: documento.id, antivirus: "limpo" },
+    });
+    expect(verificacoes).toBe(1);
+    expect(
+      await revisor.enviar(envio(documento.pessoaId, { tipo: "comprovante_renda", substitui: documento.id })),
+    ).toMatchObject({ documento: { id: documento.id, versao: 2 } });
+  });
+
   it("antivírus que acusa infecção recusa o arquivo sem guardar", async () => {
     const { chamar, armazenamento } = montar({ antivirus: antivirusFalso });
     const r = await chamar(TUDO).enviar(envio(faker.string.uuid(), { conteudoBase64: pdf("VIRUS-DE-TESTE") }));
