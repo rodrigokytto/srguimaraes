@@ -1,4 +1,5 @@
 import { RegistrosMemoria } from "@plataforma/db";
+import { criarModuloCredito } from "@plataforma/mod-credito";
 import { modalidadesMercado } from "@plataforma/mod-integracoes";
 import { MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
@@ -30,18 +31,20 @@ async function preparar(falha = false) {
   });
   let consultas = 0;
   const app = Fastify();
+  const credito = criarModuloCredito({ repositorio: portal.repositorio });
   await registrarPortal(app, {
     portal,
+    situacaoBancosCredito: credito.situacaoBancos,
     producao: false,
     habilitado: () => true,
     resolverSite: async (s) => (s === "casanova" ? { tenantId: tenant, empresaId: empresa, chave: s } : null),
     sessaoEquipe: async (h) =>
-      h === "Bearer equipe" || h === "Bearer outro"
+      h === "Bearer equipe" || h === "Bearer outro" || h === "Bearer atendimento"
         ? {
             tenantId: h === "Bearer outro" ? empresa : tenant,
             site: "casanova",
             usuarioId: "equipe-ficticia",
-            permissoes: ["portal.financeiro"],
+            permissoes: h === "Bearer atendimento" ? ["portal.gerenciar"] : ["portal.financeiro"],
             expiraEm: Date.now() + 10000,
           }
         : null,
@@ -82,6 +85,27 @@ const payload = {
   sistema: "sac",
   instituicoes: ["00000001"],
 };
+describe("conexões de crédito na mesa do portal", () => {
+  it("mostra o catálogo bloqueado sem o módulo nativo e preserva o acesso financeiro", async () => {
+    const { app, consultas } = await preparar();
+    try {
+      const url = "/api/gestao-portal/credito/conexoes?site=casanova";
+      expect((await app.inject({ url })).statusCode).toBe(401);
+      expect((await app.inject({ url, headers: { authorization: "Bearer atendimento" } })).statusCode).toBe(403);
+      expect((await app.inject({ url, headers: { authorization: "Bearer outro" } })).statusCode).toBe(404);
+      const resposta = await app.inject({ url, headers });
+      expect(resposta.statusCode).toBe(200);
+      expect(resposta.headers["cache-control"]).toBe("no-store");
+      const { bancos, moduloCreditoAtivo } = resposta.json();
+      expect(moduloCreditoAtivo).toBe(false);
+      expect(bancos).toHaveLength(8);
+      expect(bancos.every((b: { conectado: boolean }) => !b.conectado)).toBe(true);
+      expect(consultas()).toBe(0);
+    } finally {
+      await app.close();
+    }
+  });
+});
 describe("comparação por instituição na mesa", () => {
   it("exige acesso, empresa e versão e calcula sem alterar nem enviar a bancos", async () => {
     const { app, mesa, d, e, consultas } = await preparar();

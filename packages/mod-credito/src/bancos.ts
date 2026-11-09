@@ -25,6 +25,14 @@ export interface PedidoParaBanco {
   rendaCompostaCentavos: number;
 }
 
+export interface SituacaoBanco {
+  codigo: string;
+  nome: string;
+  conectado: boolean;
+  motivo: string | null;
+  credencialReferenciada: boolean;
+}
+
 /**
  * Adaptador por banco ou correspondente (Caixa/SIOPI via CCA, BB, Sicredi, Sicoob, Inter, plataformas multibanco).
  * A credencial é só uma REFERÊNCIA ao segredo (Secret Manager); o valor nunca passa por aqui nem vai ao navegador.
