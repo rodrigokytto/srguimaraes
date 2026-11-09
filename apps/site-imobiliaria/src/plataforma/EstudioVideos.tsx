@@ -1388,6 +1388,7 @@ export default function EstudioVideos() {
                         editar({
                           edicao: {
                             ...p.edicao,
+                            legendas: p.edicao?.legendas ?? true,
                             padrao: p.edicao?.padrao ?? "livre",
                             estiloLegenda: e.target.value as "karaoke" | "cinema" | "padrao",
                           },
@@ -1668,7 +1669,9 @@ export default function EstudioVideos() {
                         <button
                           type="button"
                           onClick={() => {
-                            const tel = formatarContato(marca.marca.telefone || "65999025800");
+                            const tel = formatarContato(
+                              (marca.marca as { telefone?: string }).telefone || "65999025800",
+                            );
                             const texto = `🏡 *${p.titulo}*\n${p.chamada || "Confira este projeto exclusivo da Casa Nova Imóveis em Tangará da Serra."}\n\n📲 Fale com nosso corretor: ${tel}\n🌐 casanova.kytto.com.br`;
                             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, "_blank");
                           }}
@@ -1679,7 +1682,7 @@ export default function EstudioVideos() {
                         <button
                           type="button"
                           onClick={() => {
-                            const legenda = `✨ ${p.titulo}\n${p.chamada || "Seu sonho tem endereço."}\n\n📍 Tangará da Serra - MT\n📲 WhatsApp: ${formatarContato(marca.marca.telefone || "65999025800")}\nCRECI J 6949\n\n#CasaNovaImoveis #ImoveisTangara #TangaraDaSerra #ReelsImobiliario #CasaDosSonhos`;
+                            const legenda = `✨ ${p.titulo}\n${p.chamada || "Seu sonho tem endereço."}\n\n📍 Tangará da Serra - MT\n📲 WhatsApp: ${formatarContato((marca.marca as { telefone?: string }).telefone || "65999025800")}\nCRECI J 6949\n\n#CasaNovaImoveis #ImoveisTangara #TangaraDaSerra #ReelsImobiliario #CasaDosSonhos`;
                             navigator.clipboard?.writeText(legenda);
                             setAviso("Legenda e hashtags do Instagram copiadas para a área de transferência!");
                           }}
