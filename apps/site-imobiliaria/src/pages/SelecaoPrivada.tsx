@@ -182,7 +182,9 @@ export default function SelecaoPrivada() {
                     src={i.foto}
                     alt=""
                     loading="lazy"
-                    style={{ maxWidth: "100%", maxHeight: 200, objectFit: "cover" }}
+                    width={600}
+                    height={400}
+                    style={{ display: "block", width: "100%", height: 200, objectFit: "cover" }}
                   />
                 )}
                 {i.status === "reservado" && <p>Reservado · a equipe confirmará a disponibilidade.</p>}
