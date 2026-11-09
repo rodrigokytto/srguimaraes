@@ -54,7 +54,7 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVEDOR }}
           service_account: ${{ vars.GCP_SA_DEPLOY }}
 
-      - uses: anthropics/claude-code-action@aa8a7738e48bf30a40ee499ce818bef081c5ab5e # v1.0.257
+      - uses: anthropics/claude-code-action@61a9c274fa7110a66dfafc1bbbced03833eb25fe # v1.0.269
         with:
           use_vertex: ${{ vars.GCP_VERTEX_PROJETO != '' }}
           anthropic_api_key: ${{ vars.GCP_VERTEX_PROJETO == '' && secrets.ANTHROPIC_API_KEY || '' }}
