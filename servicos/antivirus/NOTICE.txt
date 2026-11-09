@@ -1,0 +1,8 @@
+Scanner privado Casa Nova. O wrapper usa apenas a biblioteca padrão do Python.
+Motor independente ClamAV 1.4.6, Cisco Talos, sob GNU GPL versão 2.
+A imagem mantém o inventário e os avisos da base oficial.
+Código correspondente do motor e da imagem base
+https://github.com/Cisco-Talos/clamav/releases/tag/clamav-1.4.6
+https://github.com/Cisco-Talos/clamav-docker
+Licença do motor
+https://github.com/Cisco-Talos/clamav/blob/clamav-1.4.6/COPYING.txt
