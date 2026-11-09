@@ -1007,7 +1007,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
             }
             const novo = await salvarImovel(s, undefined, parsed.data);
             // Mantém o código do sistema antigo para não quebrar links e anúncios já divulgados.
-            if (/^[A-Z]{2}\d{3,}$/.test(item.codigoOrigem)) {
+            if (/^(?:[A-Z]{2}\d{3,}|\d{1,12})$/.test(item.codigoOrigem)) {
               novo.codigo = item.codigoOrigem;
               novo.slug = gerarSlug(novo);
               await repo.salvarImovel(novo);
