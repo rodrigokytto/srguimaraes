@@ -1442,7 +1442,9 @@ export default function EstudioVideos() {
                     gap: "0.4rem",
                   }}
                 >
-                  <span style={{ fontWeight: 600 }}>Texto da narração</span>
+                  <label htmlFor="ev-texto-narracao" style={{ fontWeight: 600 }}>
+                    Texto da narração
+                  </label>
                   <div style={{ display: "flex", gap: "0.3rem", alignItems: "center", flexWrap: "wrap" }}>
                     <small style={{ color: "var(--p-muted)" }}>Roteiros rápidos:</small>
                     <button
@@ -1534,14 +1536,13 @@ export default function EstudioVideos() {
                     </button>
                   </div>
                 </div>
-                <label>
-                  <textarea
-                    maxLength={5000}
-                    rows={4}
-                    value={p.narracao}
-                    onChange={(e) => editar({ narracao: e.target.value })}
-                  />
-                </label>
+                <textarea
+                  id="ev-texto-narracao"
+                  maxLength={5000}
+                  rows={4}
+                  value={p.narracao}
+                  onChange={(e) => editar({ narracao: e.target.value })}
+                />
                 <div
                   style={{
                     display: "flex",
