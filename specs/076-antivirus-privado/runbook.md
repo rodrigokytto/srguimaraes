@@ -1,0 +1,15 @@
+# Homologação, promoção e retorno
+
+Use uma única frente para publicar. Comece com inventário do main, dos aliases e do tráfego real. Os PRs do scanner e da reverificação têm a mesma base e podem ser revisados separadamente. A variável CLAMAV_URL só entra na candidata após os dois merges humanos e a verificação da árvore consolidada.
+
+1. Execute os testes do scanner e da ponte e o pnpm verificar. O job Antivírus privado constrói a imagem e testa um clamd real com CPU e memória propostas.
+2. Compile a imagem a partir do diretório servicos/antivirus, com a configuração infra/gcp/producao/cloudbuild-antivirus.yaml e a substituição _IMAGEM apontando para uma tag única do commit aprovado no Artifact Registry existente. Guarde build, digest, smoke, relatório Trivy e SBOM. Publique somente o digest que passou.
+3. Crie a identidade casanova-antivirus-runtime. Implante casanova-antivirus em us-central1 com ingresso HTTPS, verificação IAM obrigatória, 1 vCPU, 4 GiB, concorrência 2, mínimo 1, máximo 1, CPU contínua, timeout 35 segundos e probe de início em /vivo. Vincule roles/run.invoker no serviço à identidade atual da plataforma. Confira ausência de allUsers e allAuthenticatedUsers e obtenha a URL padrão.
+4. Confirme a recusa de anônimos e tokens inválidos. Com identidade autorizada e audience exata, confira /saude, um resultado limpo e a detecção do marcador EICAR. Registre idade da base e status. Nunca use um documento real como fixture.
+5. Faça backup novo do mesmo banco. Prepare imagem da plataforma a partir do main consolidado, revise os checksums das migrações e crie revisão sem tráfego. Preserve os parâmetros existentes ao acrescentar CLAMAV_URL. Para escrita fictícia em candidata que usa banco compartilhado, obtenha a autorização específica e registre a limpeza.
+6. Confirme envio limpo, reverificação de um objeto pendente, descarte lógico do acesso normal a uma detecção, isolamento de empresa, expiração e erro do motor. Faça a conferência nos seis formatos emulados. Use os testes locais para as falhas controladas que exigem parar o scanner.
+7. Depois do merge humano e dos gates, promova a revisão exata por etag, preservando todos os aliases. Confira domínio principal, rotas privadas, Documentos, CRM, assinatura, GPU e logs na janela pós-promoção. Guarde revisão, imagem, backup, recibo e plano de retorno.
+
+O retorno de referência é casanova-teste-cliente360-ed375486. Reconfirme a revisão real antes da promoção e prepare a reversão com o digest da revisão que estará em produção naquele momento. Faça o ensaio da API com validateOnly. Voltar o aplicativo não exige restaurar o banco. O fluxo de quarentena do PR #134 retira a chave normal do objeto e protege o leitor da versão anterior.
+
+Em caso de falha, mantenha a aprovação decisiva bloqueada para arquivos sem verificação. Após confirmar que o aplicativo de retorno não chama o scanner, reduza o mínimo da instância e retire a permissão de chamada conforme o roteiro aprovado. Preserve auditoria, objetos em quarentena e evidências.

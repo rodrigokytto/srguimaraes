@@ -333,6 +333,46 @@ export async function registrarEstudio(
         p.comentarios.push({ id: randomUUID(), autorId: ctx.s.usuarioId, texto, em: new Date().toISOString() });
       });
     });
+    rotas.post("/api/estudio/projetos/:id/locucao", { bodyLimit: 10000 }, async (req) => {
+      const ctx = await projeto(req),
+        store = armazem();
+      const { texto, genero } = z
+        .object({
+          texto: z.string().trim().min(2).max(5000),
+          genero: z.enum(["masculino", "feminino"]).default("masculino"),
+        })
+        .parse(req.body);
+      const voz = genero === "feminino" ? "pt-BR-FranciscaNeural" : "pt-BR-AntonioNeural";
+      const nomeVoz = genero === "feminino" ? "Francisca (Feminina)" : "Antônio (Masculino)";
+      const idAtivo = randomUUID();
+      const nomeAtivo = `Locução ${nomeVoz}.mp3`;
+      const tmpAudio = `/tmp/locucao_${idAtivo}.mp3`;
+      try {
+        const { execSync } = await import("node:child_process");
+        execSync(`python3 -m edge_tts --voice "${voz}" --text ${JSON.stringify(texto)} --write-media "${tmpAudio}"`, {
+          timeout: 20000,
+        });
+        const { readFileSync, unlinkSync } = await import("node:fs");
+        const bytes = readFileSync(tmpAudio);
+        unlinkSync(tmpAudio);
+        const chave = chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, idAtivo);
+        await store.salvar(chave, bytes, "audio/mpeg");
+        return alterar(ctx, (p) => {
+          p.ativos.push({
+            id: idAtivo,
+            nome: nomeAtivo,
+            mime: "audio/mpeg",
+            tipo: "audio",
+            tamanho: bytes.length,
+          });
+          p.vozId = idAtivo;
+          p.narracao = texto;
+          p.revisao += 1;
+        });
+      } catch (_e) {
+        throw new ErroEstudio(503, "Não foi possível sintetizar a locução neural no momento. Tente novamente.");
+      }
+    });
     await rotas.register(async (upload) => {
       upload.addContentTypeParser(
         "application/octet-stream",

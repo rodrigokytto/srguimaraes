@@ -1,7 +1,11 @@
+import type { credito } from "@plataforma/api/catalogo";
 import { useState } from "react";
-import { api } from "../lib/api";
+import { mensagemErroPortal, requisicao } from "../portal/api";
 
-type Resumo = Awaited<ReturnType<typeof api.credito.resumo.query>>;
+type Resumo = {
+  moduloCreditoAtivo: boolean;
+  bancos: Pick<ReturnType<typeof credito.situacaoBancos>[number], "codigo" | "nome" | "conectado">[];
+};
 export function ConexoesCredito() {
   const [dados, setDados] = useState<Resumo | null>(null),
     [erro, setErro] = useState(""),
@@ -9,14 +13,16 @@ export function ConexoesCredito() {
   async function conferir() {
     setOcupado(true);
     setErro("");
+    setDados(null);
     try {
-      setDados(await api.credito.resumo.query());
-    } catch {
-      setErro("Não foi possível conferir as conexões de crédito. Verifique seu acesso e tente novamente.");
+      setDados(await requisicao<Resumo>("/credito/conexoes", undefined, true));
+    } catch (e) {
+      setErro(mensagemErroPortal(e));
     } finally {
       setOcupado(false);
     }
   }
+  const disponiveis = dados?.bancos.filter((b) => b.conectado).length ?? 0;
   return (
     <section className="credito-inteligencia" aria-label="Conexões e automação de crédito">
       <span className="portal-sobrancelha">Integrações financeiras</span>
@@ -33,11 +39,13 @@ export function ConexoesCredito() {
         <div aria-live="polite">
           <p>
             <strong>
-              {dados.bancos.filter((b) => b.conectado).length} de {dados.bancos.length} conectores disponíveis para
-              envio.
+              {disponiveis} de {dados.bancos.length} conectores disponíveis para envio.
             </strong>{" "}
             A situação vem da configuração real; uma referência de credencial sozinha não implementa o conector.
           </p>
+          {!dados.moduloCreditoAtivo && (
+            <p>Envio integrado indisponível. O módulo nativo de Crédito está desativado.</p>
+          )}
           <div className="credito-tabela">
             <table>
               <caption>Instituições e canais de crédito</caption>
@@ -53,7 +61,11 @@ export function ConexoesCredito() {
                   <tr key={b.codigo}>
                     <th scope="row">{b.nome}</th>
                     <td>{b.conectado ? "Disponível no adaptador" : "Bloqueado"}</td>
-                    <td>{b.motivo ?? "Conferir produto, autorização e condições antes de enviar."}</td>
+                    <td>
+                      {b.conectado
+                        ? "Confira o produto e a autorização antes de enviar."
+                        : "Envio indisponível pela mesa."}
+                    </td>
                   </tr>
                 ))}
               </tbody>

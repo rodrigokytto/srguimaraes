@@ -49,8 +49,29 @@ test("seleção privada permite preferências e cancelamento sem expor cliente e
   const link = await selecao.getByRole("textbox", { name: "Link privado da seleção", exact: true }).inputValue();
   expect(link).toContain("/selecao#");
   const cliente = await context.newPage();
+  let liberarFoto = () => {};
+  const fotoLiberada = new Promise<void>((resolve) => {
+    liberarFoto = resolve;
+  });
+  await cliente.route(/\/photo-/, async (rota) => {
+    await fotoLiberada;
+    await rota.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#cdd7d0"/></svg>',
+    });
+  });
   await cliente.goto(link);
   await expect(cliente.getByRole("heading", { name: "Sua seleção de imóveis", exact: true })).toBeVisible();
+  const foto = cliente.locator(".selecao-privada-item img").first();
+  await foto.scrollIntoViewIfNeeded();
+  try {
+    // Foto lenta não pode deslocar as ações quando terminar de carregar.
+    await expect(foto).toHaveCSS("height", "200px");
+  } finally {
+    liberarFoto();
+  }
+  await expect.poll(() => foto.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(600);
+  await expect(foto).toHaveCSS("height", "200px");
   await cliente.getByRole("button", { name: "Gostei", exact: true }).first().click();
   await expect(cliente.getByRole("button", { name: "Gostei", exact: true }).first()).toHaveAttribute(
     "aria-pressed",
@@ -89,13 +110,18 @@ test("origem de campanha só persiste após escolha e pode ser apagada durante a
   });
   await preferencia.check();
   await page.locator(".cartao-link").first().click();
+  // Aguarda o conteúdo de destino antes de voltar ao rodapé: a navegação reposiciona a página.
+  await expect(page).toHaveURL(/\/imovel\//);
+  await expect(page.locator("main article h1")).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("origem-campanha-v1"))).toContain("portal-teste");
   const preferencias = page
     .locator("details")
     .filter({ has: page.getByText("Preferências deste acesso", { exact: true }) });
   if ((await preferencias.getAttribute("open")) === null)
     await page.getByText("Preferências deste acesso", { exact: true }).click();
+  await expect(preferencia).toBeChecked();
   await preferencia.uncheck();
+  await expect(preferencia).not.toBeChecked();
   expect(await page.evaluate(() => sessionStorage.getItem("origem-campanha-v1"))).toBeNull();
 });
 test("cenários da construtora cabem no aparelho e são invalidados quando as premissas mudam", async ({ page }) => {
