@@ -774,14 +774,60 @@ export default function EstudioVideos() {
                       onChange={(e) => editar(aplicarPadrao(p, e.target.value as PadraoFilme))}
                     >
                       <option value="whatsapp">📱 WhatsApp · 23s (Otimizado ~6 MB para envio instantâneo)</option>
-                      <option value="tiktok">🎵 TikTok · 30s (Vertical 9:16 com Legendas)</option>
+                      <option value="tiktok">🎵 TikTok · 30s (Vertical 9:16 com Legendas Karaoke)</option>
                       <option value="reels">📸 Instagram Reels · 47s (Full HD 1080x1920)</option>
+                      <option value="post">🖼️ Instagram Feed & Post · 30s (1:1 Quadrado 1080x1080)</option>
+                      <option value="horizontal">
+                        📺 TV, YouTube & Apresentação · 60s (16:9 Widescreen 1920x1080)
+                      </option>
                       <option value="tour-completo">🏡 Tour Comercial Completo · 60s (1 minuto · 6 a 8 cenas)</option>
                       <option value="super-tour">
                         🎬 Super Tour Arquitetônico · 120s (2 minutos · Apresentação Completa)
                       </option>
                       <option value="livre">Personalizado · 20 a 120 segundos</option>
                     </select>
+                  </label>
+                  <label>
+                    Efeitos Especiais Visuais
+                    <select
+                      value={p.edicao?.efeitoVisual ?? "laser-scan"}
+                      onChange={(e) =>
+                        editar({
+                          edicao: {
+                            ...p.edicao,
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: p.edicao?.legendas ?? true,
+                            efeitoVisual: e.target.value as
+                              | "laser-scan"
+                              | "glow-particulas"
+                              | "cinema-elegante"
+                              | "nenhum",
+                          },
+                        })
+                      }
+                    >
+                      <option value="laser-scan">⚡ Laser Scan Neon 3D (Varredura com Linha Ciano Holográfica)</option>
+                      <option value="glow-particulas">🌟 Glow & Partículas Arquitetônicas</option>
+                      <option value="cinema-elegante">🏛️ Cinema Elegante & Vinheta Suave</option>
+                      <option value="nenhum">Padrão Suave (Sem efeitos adicionais)</option>
+                    </select>
+                  </label>
+                  <label className="ev-check">
+                    <input
+                      type="checkbox"
+                      checked={p.edicao?.selosInfo ?? true}
+                      onChange={(e) =>
+                        editar({
+                          edicao: {
+                            ...p.edicao,
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: p.edicao?.legendas ?? true,
+                            selosInfo: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                    Exibir badges em Motion Graphics (Localização, Metragem e Cômodos)
                   </label>
                   <label className="ev-check">
                     <input
@@ -1295,6 +1341,36 @@ export default function EstudioVideos() {
                       style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
                       onClick={() =>
                         editar({
+                          ...aplicarPadrao(p, "post"),
+                          titulo: "Destaque do Feed · Casa Nova",
+                          chamada: "Consulte nossos corretores: (65) 99902-5800",
+                          narracao:
+                            "Conheça esta residência de alto padrão em Tangará da Serra. Design contemporâneo, acabamentos refinados e localização privilegiada. Entre em contato com a Casa Nova Imóveis.",
+                        })
+                      }
+                    >
+                      🖼️ Post Feed (30s)
+                    </button>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
+                      onClick={() =>
+                        editar({
+                          ...aplicarPadrao(p, "horizontal"),
+                          titulo: "Apresentação Widescreen · Casa Nova",
+                          chamada: "Apresentação Exclusiva · Casa Nova Imóveis · CRECI J 6949",
+                          narracao:
+                            "Seja bem-vindo a uma apresentação exclusiva da Casa Nova Imóveis. Hoje convidamos você a contemplar uma das obras mais inspiradoras de Tangará da Serra. Da solidez da estrutura aos detalhes do acabamento, cada espaço foi idealizado para proporcionar uma experiência de vida inigualável. Agende uma visita com nossa equipe.",
+                        })
+                      }
+                    >
+                      📺 YouTube & TV (60s)
+                    </button>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
+                      onClick={() =>
+                        editar({
                           titulo: "Super Tour · Casa dos Sonhos",
                           chamada: "Casa Nova Imóveis · CRECI J 6949 · WhatsApp (65) 99902-5800",
                           duracao: 76,
@@ -1425,7 +1501,6 @@ export default function EstudioVideos() {
                         editar({
                           edicao: {
                             ...p.edicao,
-                            legendas: p.edicao?.legendas ?? true,
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? true,
                             estiloLegenda: e.target.value as "karaoke" | "cinema" | "padrao",

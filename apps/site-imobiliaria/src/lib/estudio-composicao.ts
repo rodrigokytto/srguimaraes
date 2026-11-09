@@ -376,6 +376,64 @@ export async function comporFilme(
           transicaoAnterior?.close();
           transicaoAnterior = await createImageBitmap(canvas);
         }
+        if (p.edicao?.efeitoVisual === "laser-scan" || (p.edicao?.acabamento === "cinema" && indice === 0)) {
+          const duracaoEfeito = 3;
+          const tempoRel = t % duracaoEfeito;
+          if (t < 4.5 || p.edicao?.efeitoVisual === "laser-scan") {
+            const scanY = (tempoRel / duracaoEfeito) * h;
+            const glowAlt = h * 0.04;
+            const gradScan = c.createLinearGradient(0, scanY - glowAlt, 0, scanY + glowAlt);
+            gradScan.addColorStop(0, "rgba(0, 240, 255, 0)");
+            gradScan.addColorStop(0.5, "rgba(0, 240, 255, 0.45)");
+            gradScan.addColorStop(1, "rgba(0, 240, 255, 0)");
+            c.fillStyle = gradScan;
+            c.fillRect(0, scanY - glowAlt, w, glowAlt * 2);
+            c.strokeStyle = "rgba(0, 240, 255, 0.9)";
+            c.lineWidth = 3;
+            c.beginPath();
+            c.moveTo(0, scanY);
+            c.lineTo(w, scanY);
+            c.stroke();
+            c.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.moveTo(0, scanY);
+            c.lineTo(w, scanY);
+            c.stroke();
+          }
+        }
+        if (p.edicao?.selosInfo !== false && !final) {
+          const badgesPorCena = [
+            "• TANGARÁ DA SERRA - MT",
+            "PROJETO ARQUITETÔNICO 3D",
+            "LIVING INTEGRADO & PÉ-DIREITO DUPLO",
+            "ESPAÇO GOURMET & PISCINA PRIVATIVA",
+            "ILUMINAÇÃO CÊNICA AO ENTARDECER",
+          ];
+          const textoBadge = badgesPorCena[indice % badgesPorCena.length]!;
+          const bw = w * 0.52;
+          const bh = w * 0.055;
+          const bx = w * 0.05;
+          const by = h * 0.06;
+          c.fillStyle = "rgba(15, 23, 42, 0.82)";
+          c.beginPath();
+          c.roundRect(bx, by, bw, bh, bh * 0.35);
+          c.fill();
+          c.strokeStyle = "rgba(0, 240, 255, 0.75)";
+          c.lineWidth = 1.5;
+          c.stroke();
+          c.fillStyle = "#ffffff";
+          c.font = `700 ${w * 0.024}px "Public Sans Variable", sans-serif`;
+          c.textAlign = "left";
+          c.fillText(textoBadge, bx + bw * 0.06, by + bh * 0.68, bw * 0.88);
+        }
+        if (p.edicao?.acabamento === "cinema") {
+          const vinheta = c.createRadialGradient(w / 2, h / 2, w * 0.35, w / 2, h / 2, w * 0.75);
+          vinheta.addColorStop(0, "rgba(0,0,0,0)");
+          vinheta.addColorStop(1, "rgba(0,0,0,0.32)");
+          c.fillStyle = vinheta;
+          c.fillRect(0, 0, w, h);
+        }
         if (p.edicao?.legendas !== false && cena.legenda.trim()) {
           const g = c.createLinearGradient(0, h * 0.58, 0, h * 0.9);
           g.addColorStop(0, "#00000000");

@@ -1,25 +1,39 @@
 import type { Roteiro } from "@plataforma/api/estudio";
 import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
 
-export type PadraoFilme = "whatsapp" | "reels" | "tiktok" | "tour-completo" | "super-tour" | "livre";
+export type PadraoFilme =
+  | "whatsapp"
+  | "reels"
+  | "post"
+  | "tiktok"
+  | "horizontal"
+  | "tour-completo"
+  | "super-tour"
+  | "livre";
 export type FonteFilme = { largura: number; altura: number; duracao?: number; fps?: number; codec?: string };
 export type AvisoQualidade = { codigo: "resolucao" | "repeticao" | "codec" | "fluidez"; texto: string };
 
 export function aplicarPadrao<T extends Roteiro>(p: T, padrao: PadraoFilme): T {
   if (padrao === "livre") return { ...p, edicao: { ...p.edicao, padrao } };
+  const formato: Roteiro["formato"] =
+    padrao === "post" ? "quadrado" : padrao === "horizontal" ? "horizontal" : "vertical";
   return {
     ...p,
-    formato: "vertical",
+    formato,
     duracao:
       padrao === "whatsapp"
         ? 23
         : padrao === "tiktok"
           ? 30
-          : padrao === "tour-completo"
-            ? 60
-            : padrao === "super-tour"
-              ? 120
-              : 47,
+          : padrao === "post"
+            ? 30
+            : padrao === "horizontal"
+              ? 60
+              : padrao === "tour-completo"
+                ? 60
+                : padrao === "super-tour"
+                  ? 120
+                  : 47,
     chamada: "Seu sonho tem endereço.",
     edicao: { ...p.edicao, padrao, legendas: padrao === "tiktok" },
     cenas: p.cenas.map((c) => ({ ...c, enquadramento: "preencher", movimento: "aproximar" })),
@@ -35,11 +49,15 @@ export function parametrosEntrega(padrao: PadraoFilme = "livre") {
           ? 8500000
           : padrao === "tiktok"
             ? 7500000
-            : padrao === "super-tour"
-              ? 9500000
-              : padrao === "tour-completo"
-                ? 8500000
-                : 5000000,
+            : padrao === "post"
+              ? 6000000
+              : padrao === "horizontal"
+                ? 9000000
+                : padrao === "super-tour"
+                  ? 9500000
+                  : padrao === "tour-completo"
+                    ? 8500000
+                    : 5000000,
     transicao: padrao === "super-tour" ? 0.6 : 0.45,
   };
 }
