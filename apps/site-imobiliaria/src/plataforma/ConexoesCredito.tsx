@@ -7,6 +7,35 @@ const situacoes = {
   homologacao_pendente: "Canal aguarda homologação e habilitação para a empresa.",
   disponivel: "Confira a modalidade, a elegibilidade do dossiê e a autorização antes de enviar.",
 } as const;
+const canaisOficiais = {
+  imobiliario: [
+    ["Caixa", "https://www.caixa.gov.br/voce/habitacao/financiamento-de-imoveis/Paginas/default.aspx"],
+    ["Banco do Brasil", "https://www.bb.com.br/site/pra-voce/financiamentos/financiamento-imobiliario"],
+    ["Sicredi", "https://www.sicredi.com.br/site/credito/para-voce/credito-imobiliario/"],
+    ["Sicoob", "https://www.sicoob.com.br/web/sicoobcredisg/credito-voce/financiamento-imobiliario"],
+    ["Itaú", "https://www.itau.com.br/emprestimos-financiamentos/credito-imobiliario"],
+    [
+      "Bradesco",
+      "https://banco.bradesco/html/classic/produtos-servicos/emprestimo-e-financiamento/encontre-seu-credito/simuladores-imoveis.shtm",
+    ],
+  ],
+  garantia: [
+    ["Inter", "https://www.inter.co/pra-voce/emprestimos/home-equity/"],
+    [
+      "Caixa",
+      "https://www.caixa.gov.br/voce/credito-financiamento/emprestimo/emprestimo-com-garantia-de-imovel/Paginas/default.aspx",
+    ],
+    [
+      "Bradesco",
+      "https://banco.bradesco/html/classic/produtos-servicos/emprestimo-e-financiamento/credito-pessoal/credimovel.shtm",
+    ],
+  ],
+  pessoal: [
+    ["Santander", "https://www.santander.com.br/creditos-e-financiamentos/para-voce/credito-pessoal"],
+    ["Inter", "https://inter.co/emprestimos"],
+  ],
+} as const;
+type ProdutoCanal = keyof typeof canaisOficiais;
 const horario = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
   timeStyle: "short",
@@ -19,7 +48,8 @@ type Resumo = {
     estado?: keyof typeof situacoes;
   })[];
 };
-export function ConexoesCredito() {
+export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
+  const [produto, setProduto] = useState<ProdutoCanal>("imobiliario");
   const [dados, setDados] = useState<Resumo | null>(null),
     [erro, setErro] = useState(""),
     [ocupado, setOcupado] = useState(false);
@@ -57,6 +87,36 @@ export function ConexoesCredito() {
           <dd>Canal de concessão com adaptador habilitado.</dd>
         </div>
       </dl>
+      <section aria-labelledby="credito-canais-oficiais">
+        <h3 id="credito-canais-oficiais">Consultas e canais oficiais</h3>
+        <p>
+          Abra a instituição em outra aba ou consulte as médias do Banco Central. A Mesa não transfere dados do dossiê
+          ao abrir um canal.
+        </p>
+        <div className="credito-filtros">
+          <label>
+            Modalidade dos canais oficiais
+            <select value={produto} onChange={(e) => setProduto(e.target.value as ProdutoCanal)}>
+              <option value="imobiliario">Financiamento imobiliário</option>
+              <option value="garantia">Crédito com garantia de imóvel</option>
+              <option value="pessoal">Empréstimo pessoal</option>
+            </select>
+          </label>
+        </div>
+        <ul>
+          {canaisOficiais[produto].map(([nome, url]) => (
+            <li key={nome}>
+              <a href={url} target="_blank" rel="noreferrer">
+                {nome} · canal oficial
+              </a>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="portal-botao secundario" onClick={abrirTaxas}>
+          Abrir taxas do Banco Central
+        </button>
+      </section>
+      <h3>Envio integrado de propostas</h3>
       <button type="button" className="portal-botao secundario" disabled={ocupado} onClick={conferir}>
         {ocupado ? "Conferindo…" : "Conferir conexões de crédito"}
       </button>
