@@ -21,8 +21,20 @@ function foto(cor: string, texto: string) {
   return cv.encodeSync("png");
 }
 async function criarManual(page: Page) {
-  await page.getByRole("button", { name: "Novo filme", exact: true }).click();
-  await page.getByLabel("Gerar filme automaticamente ao concluir a importação").uncheck();
+  const [resposta] = await Promise.all([
+    page.waitForResponse(
+      (resposta) =>
+        new URL(resposta.url()).pathname === "/api/estudio/projetos" && resposta.request().method() === "POST",
+    ),
+    page.getByRole("button", { name: "Novo filme", exact: true }).click(),
+  ]);
+  expect(resposta.ok()).toBeTruthy();
+  const { titulo } = await resposta.json();
+  await expect(page.getByLabel("Nome do projeto")).toHaveValue(titulo);
+  const automatico = page.getByLabel("Gerar filme automaticamente ao concluir a importação");
+  await expect(automatico).toBeChecked();
+  await automatico.uncheck();
+  await expect(automatico).not.toBeChecked();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
 }
