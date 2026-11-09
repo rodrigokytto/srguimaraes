@@ -272,36 +272,9 @@ export async function registrarEstudio(
       const { s, alvo } = await escopo(req);
       return config.registros.transacao(s.tenantId, async (tx) => {
         const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
-        // 1. Limpeza de rascunhos vazios abandonados (sem cenas, sem ativos e sem render)
-        const ehAbandonado = (p: Projeto) => p.cenas.length === 0 && !p.render && (p.ativos?.length ?? 0) === 0;
-        const vazios = todos.filter(ehAbandonado);
-        // Se todos forem vazios, preservar o mais recente
-        const paraExcluir = vazios.length === todos.length ? vazios.slice(1) : vazios;
-        for (const v of paraExcluir) {
-          await tx.remover(tipoRegistro, v.id, alvo.empresaId);
-        }
-        const validos = todos.filter(
-          (p) => !ehAbandonado(p) || (vazios.length === todos.length && p.id === vazios[0]?.id),
-        );
-        validos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
-        const vistos = new Set<string>();
-        const unicos: Projeto[] = [];
-        for (const p of validos) {
-          const normalizado = p.titulo.toLowerCase();
-          if (normalizado.includes("perspectiva")) {
-            if (vistos.has("perspectiva_base")) {
-              await tx.remover(tipoRegistro, p.id, alvo.empresaId);
-              continue;
-            }
-            vistos.add("perspectiva_base");
-          }
-          unicos.push(p);
-        }
-        return unicos.slice(0, 100).map((p, idx) => {
-          let titulo = p.titulo;
-          if (idx === 0) {
-            titulo = `⭐ [ÚLTIMA VERSÃO COMPLETA] ${p.titulo.replace(/^⭐\s*\[.*?\]\s*/, "")}`;
-          }
+        todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
+        return todos.slice(0, 100).map((p, idx) => {
+          const titulo = p.titulo.trim() || `Projeto #${p.id.slice(0, 6).toUpperCase()}`;
           return {
             id: p.id,
             titulo,
@@ -372,7 +345,6 @@ export async function registrarEstudio(
         p.aprovado = {
           em: new Date().toISOString(),
           autorId: ctx.s.usuarioId,
-          autorNome: ctx.s.nome ?? "Administrador",
         };
         p.revisao++;
       });

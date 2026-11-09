@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatarReais, lerReais } from "./moeda";
+import { formatarReais, lerDecimal, lerReais } from "./moeda";
 
 describe("Valores em reais", () => {
   it.each([
@@ -16,4 +16,13 @@ describe("Valores em reais", () => {
   it.each(["", "abc", "-1", "1e5", "1,234", "1.23.456", "1,2,3", "R$ 1.234.56", "Infinity"])("rejeita %s", (v) =>
     expect(() => lerReais(v)).toThrow(),
   );
+});
+
+it("lê taxas decimais com vírgula ou ponto sem aceitar moeda e formatos ambíguos", () => {
+  expect(lerDecimal(" 10,75 ")).toBe(10.75);
+  expect(lerDecimal("10.75")).toBe(10.75);
+  expect(lerDecimal("0")).toBe(0);
+  for (const valor of ["", "R$ 10", "1.000", "10,753", "1e2", "-1"]) {
+    expect(() => lerDecimal(valor)).toThrow();
+  }
 });

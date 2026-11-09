@@ -13,3 +13,14 @@ export function lerReais(entrada: string): number {
 }
 export const formatarReais = (centavos: number) =>
   (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export function lerDecimal(entrada: string): number {
+  const texto = entrada.trim();
+  if (!/^\d{1,12}(?:[,.]\d{1,2})?$/.test(texto)) {
+    throw new Error("Informe um número com até duas casas decimais, como 10,75.");
+  }
+  return Number(texto.replace(",", "."));
+}
+
+export const formatarDecimal = (valor: number) =>
+  valor.toLocaleString("pt-BR", { useGrouping: false, maximumFractionDigits: 2 });

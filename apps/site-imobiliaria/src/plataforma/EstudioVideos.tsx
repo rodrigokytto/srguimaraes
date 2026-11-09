@@ -96,18 +96,10 @@ export default function EstudioVideos() {
   }, []);
   useEffect(() => {
     const maisRecenteCompleto = lista.find((v) => v.temRender || v.cenas > 0) || lista[0];
-    if (maisRecenteCompleto && (!selecionado || !lista.some((l) => l.id === selecionado))) {
+    if (!selecionado && maisRecenteCompleto) {
       setParams({ projeto: maisRecenteCompleto.id });
     }
   }, [selecionado, lista, setParams]);
-  useEffect(() => {
-    if (p && p.cenas.length === 0 && p.render?.estado !== "pronto") {
-      const maisRecenteCompleto = lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id);
-      if (maisRecenteCompleto) {
-        setParams({ projeto: maisRecenteCompleto.id });
-      }
-    }
-  }, [p, lista, setParams]);
   useEffect(() => {
     setFilme(null);
     setVideoOficial(null);
@@ -282,23 +274,28 @@ export default function EstudioVideos() {
         padrao: "whatsapp",
         legendas: true,
         estiloLegenda: "karaoke",
-        ritmoVoz: "emocional-lento",
-        efeitoVisual: "scan_laser",
+        efeitoVisual: "laser-scan",
         selosInfo: true,
         gerarAoImportar: true,
         motor: "nossacasa",
         simularConstrucao: true,
       },
-      confirmados: [
-        `Imóvel de Alto Padrão em Tangará da Serra`,
-        `Fachada contemporânea com ripado e pedra natural`,
-        `Espaço gourmet integrado à piscina privativa`,
-        `Suíte master com amplo closet`,
-        sloganEmpresa,
-      ],
     });
     setLista((l) => [
-      { ...d, cenas: 0, temRender: false, ehMaisRecente: true },
+      {
+        id: d.id,
+        titulo: d.titulo,
+        atualizadoEm: d.atualizadoEm,
+        duracao: d.duracao,
+        revisao: d.revisao,
+        formato: d.formato,
+        padrao: d.edicao?.padrao,
+        cenas: 0,
+        temRender: false,
+        ehMaisRecente: true,
+        aprovado: !!d.aprovado,
+        aprovadoEm: d.aprovado?.em,
+      },
       ...l.map((v) => ({ ...v, ehMaisRecente: false })),
     ]);
     setParams({ projeto: d.id });
@@ -802,6 +799,7 @@ export default function EstudioVideos() {
                       padding: "0.45rem 0.9rem",
                       cursor: "pointer",
                     }}
+                    disabled={!!ocupado || sujo || comentarioPendente}
                     onClick={() => {
                       const pronta = lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id);
                       if (pronta) setParams({ projeto: pronta.id });
