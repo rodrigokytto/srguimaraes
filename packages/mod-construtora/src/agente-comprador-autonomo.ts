@@ -203,12 +203,12 @@ export class AgenteCompradorAutonomo {
       });
     }
 
-    const parecerIa = `O Comprador Inteligente analisou ${entrada.itens.length} insumo(s) em 5 canais concorrentes (Mercado Livre, Hiperliga, Telhanorte, Magalu e Distribuidores de MT). A rota selecionada entregará os materiais na obra "${entrada.obraNome}" em ${prazoGeral} dias úteis com frete real para Tangará da Serra (CEP ${entrada.cepDestino}). O TCO gerou uma economia de R$ ${(somaEconomia / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (${((somaEconomia / (valorTotal + somaEconomia)) * 100).toFixed(1)}% menor que a média praticada). ${aprovadoAuto ? "O pedido foi aprovado automaticamente pela alçada parametrizada e emitido com sucesso." : `O pedido exige aprovação de alçada da diretoria por exceder R$ ${(entrada.limiteAlcadaAutoAprovacaoCentavos / 100).toLocaleString("pt-BR")}.`}`;
+    const parecerIa = `O Comprador Inteligente analisou ${entrada.itens.length} insumo(s) em 5 canais concorrentes (Mercado Livre, Hiperliga, Telhanorte, Magalu e Distribuidores de MT). A rota selecionada entregará os materiais na obra "${entrada.obraNome}" em ${prazoGeral} dias úteis com frete simulado para Tangará da Serra (CEP ${entrada.cepDestino}). O TCO gerou uma economia de R$ ${(somaEconomia / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (${((somaEconomia / (valorTotal + somaEconomia)) * 100).toFixed(1)}% menor que a média praticada). ${aprovadoAuto ? "Na simulação, o valor ficou dentro da alçada de exemplo." : `Na simulação, o valor excede a alçada de R$ ${(entrada.limiteAlcadaAutoAprovacaoCentavos / 100).toLocaleString("pt-BR")}.`}`;
 
     const recomendacoes = [
       `Frete Otimizado: O lote foi consolidado com entrega unificada no canteiro de Tangará da Serra, poupando custos de diária de frete fracionado.`,
       `Garantia e Reputação: Todos os itens foram cotados exclusivamente em fornecedores com selo verificado, MercadoLíder Platinum ou distribuidores autorizados.`,
-      `Acompanhamento: Pedido registrado no sistema como ${pedido.numero}. O rastreamento de envio e notas fiscais será alimentado automaticamente.`,
+      `Acompanhamento: Pedido registrado no sistema como ${pedido.numero}. Registro de demonstração em memória.`,
     ];
 
     return {

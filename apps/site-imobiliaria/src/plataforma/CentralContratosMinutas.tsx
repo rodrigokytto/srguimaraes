@@ -44,12 +44,14 @@ export default function CentralContratosMinutas() {
 
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState("");
+  const [demonstracao, setDemonstracao] = useState(false);
   const [sucesso, setSucesso] = useState("");
 
   const carregarMinutas = async () => {
     try {
       const res = await api.construtora.compras.listarMinutas.query();
       setMinutas(res);
+      setDemonstracao(true);
       if (res[0] && !minutaAtiva) {
         setMinutaAtiva(res[0]);
       }
@@ -108,7 +110,7 @@ export default function CentralContratosMinutas() {
       });
 
       setMinutaAtiva(novaMinuta);
-      setSucesso(`Minuta ${novaMinuta.numeroContrato} gerada e auditada com sucesso!`);
+      setSucesso(`Minuta ${novaMinuta.numeroContrato} gerada para demonstração.`);
       setAbaAtiva("visualizar");
       await carregarMinutas();
     } catch (err) {
@@ -139,6 +141,14 @@ export default function CentralContratosMinutas() {
     setTimeout(() => janela.print(), 250);
   }
 
+  if (!demonstracao)
+    return (
+      <div className="cm-container">
+        <h1>Central de minutas</h1>
+        {erro ? <p role="alert">{erro}</p> : <p role="status">Verificando disponibilidade…</p>}
+      </div>
+    );
+
   return (
     <div className="cm-container">
       {/* Topo Executivo */}
@@ -148,10 +158,7 @@ export default function CentralContratosMinutas() {
             <FileCheck size={28} color="#0080a9" />
             Central de Contratos e Minutas em Minutos
           </h1>
-          <p>
-            Gerador e auditor jurídico automatizado de contratos para a Nossa Casa (Compra e Venda, Empreitada,
-            Fornecimento e Quitação).
-          </p>
+          <p>Exemplos de minutas para conferência. A aprovação jurídica e a assinatura exigem revisão própria.</p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <span
@@ -240,7 +247,7 @@ export default function CentralContratosMinutas() {
       {/* Aba 1: Formulário de Geração */}
       {abaAtiva === "novo" && (
         <div className="cm-painel-bloco">
-          <h2 style={{ fontSize: 18, margin: "0 0 8px 0", color: "#0f172a" }}>Parâmetros da Minuta Oficial</h2>
+          <h2 style={{ fontSize: 18, margin: "0 0 8px 0", color: "#0f172a" }}>Parâmetros da minuta de demonstração</h2>
           <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 24px 0" }}>
             Selecione o modelo desejado e revise os dados preenchidos automaticamente pelo sistema. A IA gerará as
             cláusulas personalizadas e o parecer preventivo.
@@ -392,7 +399,7 @@ export default function CentralContratosMinutas() {
                 }}
               >
                 <Sparkles size={18} />
-                {gerando ? "Redigindo e Auditando com IA..." : "Gerar Minuta Oficial em 1 Minuto"}
+                {gerando ? "Gerando exemplo…" : "Gerar minuta de demonstração"}
               </button>
             </div>
           </form>
@@ -435,14 +442,14 @@ export default function CentralContratosMinutas() {
                 style={{ width: "auto", padding: "8px 16px", margin: 0 }}
               >
                 <Printer size={16} />
-                Imprimir / Salvar PDF Oficial
+                Imprimir minuta de demonstração
               </button>
             </div>
           </div>
 
           <div className="cm-minuta-preview-container">
             {/* Folha do Documento Diagramado */}
-            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: preview do documento oficial */}
+            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: HTML de demonstração com campos escapados no servidor */}
             <div className="cm-documento-folha" dangerouslySetInnerHTML={{ __html: minutaAtiva.conteudoHtml }} />
 
             {/* Painel Lateral com Parecer da IA */}
@@ -451,9 +458,9 @@ export default function CentralContratosMinutas() {
                 <div className="cm-score-bloco">
                   <div>
                     <span style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>
-                      Score de Segurança
+                      Indicador de exemplo
                     </span>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>Conformidade Legal</div>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>Revisão jurídica pendente</div>
                   </div>
                   <span className="cm-score-numero">{minutaAtiva.parecerIa.scoreConformidade}/100</span>
                 </div>
@@ -507,8 +514,7 @@ export default function CentralContratosMinutas() {
             Acervo de Contratos e Minutas Emitidos
           </h2>
           <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 20px 0" }}>
-            Histórico de todos os instrumentos gerados na plataforma com auditoria de segurança jurídica e metadados
-            arquivados.
+            Histórico dos exemplos gerados neste ambiente com seus metadados arquivados.
           </p>
 
           <div className="cm-contratos-lista">
@@ -535,7 +541,7 @@ export default function CentralContratosMinutas() {
                       fontWeight: 600,
                     }}
                   >
-                    Score IA: {m.parecerIa.scoreConformidade}/100
+                    Indicador de exemplo {m.parecerIa.scoreConformidade}/100
                   </span>
                   <button
                     type="button"

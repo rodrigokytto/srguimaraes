@@ -93,6 +93,10 @@ export interface MinutaContratoGerada {
   atualizadoEm: string;
 }
 
+const entidadesHtml: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escaparHtml = (texto: string | undefined) =>
+  (texto ?? "").replace(/[&<>"']/g, (caractere) => entidadesHtml[caractere]!);
+
 // biome-ignore lint/complexity/noStaticOnlyClass: gerador de contratos e minutas
 export class GeradorMinutasContratos {
   private static minutas = new Map<string, MinutaContratoGerada[]>();
@@ -111,13 +115,7 @@ export class GeradorMinutasContratos {
     const titulo = entrada.titulo || ROTULOS_MINUTA[entrada.tipo];
     const clausulas = GeradorMinutasContratos.construirClausulas(entrada);
     const parecerIa = GeradorMinutasContratos.auditarMinutaComIa(entrada);
-    const conteudoHtml = GeradorMinutasContratos.montarHtmlFormatado(
-      titulo,
-      numeroContrato,
-      entrada,
-      clausulas,
-      parecerIa,
-    );
+    const conteudoHtml = GeradorMinutasContratos.montarHtmlFormatado(titulo, numeroContrato, entrada, clausulas);
 
     const minuta: MinutaContratoGerada = {
       id: randomUUID(),
@@ -328,7 +326,6 @@ export class GeradorMinutasContratos {
     numeroContrato: string,
     entrada: EntradaGerarMinuta,
     clausulas: Array<{ titulo: string; conteudo: string }>,
-    parecerIa: ParecerJuridicoIa,
   ): string {
     const { contratante, contratada } = entrada.partes;
 
@@ -337,7 +334,7 @@ export class GeradorMinutasContratos {
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>${titulo} - ${numeroContrato}</title>
+  <title>${escaparHtml(titulo)} - ${escaparHtml(numeroContrato)}</title>
   <style>
     body { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 800px; margin: 0 auto; padding: 40px 20px; }
     .cabecalho { border-bottom: 2px solid #0080a9; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
@@ -361,41 +358,41 @@ export class GeradorMinutasContratos {
 <body>
   <div class="cabecalho">
     <div class="logo-marca">CASA NOVA · PLATAFORMA DE GESTÃO</div>
-    <div class="tag-contrato">${numeroContrato}</div>
+    <div class="tag-contrato">${escaparHtml(numeroContrato)}</div>
   </div>
 
-  <h1>${titulo}</h1>
+  <h1>${escaparHtml(titulo)}</h1>
 
   <div class="bloco-partes">
-    <p><strong>CONTRATADA / VENDEDORA:</strong> ${contratada.nome}, pessoa jurídica de direito privado, inscrita no CNPJ sob nº ${contratada.documento}, com sede em ${contratada.endereco}, neste ato representada por seu ${contratada.cargo}, Sr(a). ${contratada.representante}, com registro ${contratada.creciCrea}.</p>
-    <p style="margin-top: 12px;"><strong>CONTRATANTE / COMPRADOR(A):</strong> ${contratante.nome}, pessoa física, inscrita no CPF sob nº ${contratante.documento}, RG nº ${contratante.rg}, estado civil ${contratante.estadoCivil}, profissão ${contratante.profissao}, residente e domiciliado(a) em ${contratante.endereco}.</p>
+    <p><strong>CONTRATADA / VENDEDORA:</strong> ${escaparHtml(contratada.nome)}, pessoa jurídica de direito privado, inscrita no CNPJ sob nº ${escaparHtml(contratada.documento)}, com sede em ${escaparHtml(contratada.endereco)}, neste ato representada por seu ${escaparHtml(contratada.cargo)}, Sr(a). ${escaparHtml(contratada.representante)}, com registro ${escaparHtml(contratada.creciCrea)}.</p>
+    <p style="margin-top: 12px;"><strong>CONTRATANTE / COMPRADOR(A):</strong> ${escaparHtml(contratante.nome)}, pessoa física, inscrita no CPF sob nº ${escaparHtml(contratante.documento)}, RG nº ${escaparHtml(contratante.rg)}, estado civil ${escaparHtml(contratante.estadoCivil)}, profissão ${escaparHtml(contratante.profissao)}, residente e domiciliado(a) em ${escaparHtml(contratante.endereco)}.</p>
   </div>
 
   ${clausulas
     .map(
       (c) => `
     <div class="clausula">
-      <div class="clausula-titulo">${c.titulo}</div>
-      <div class="clausula-conteudo">${c.conteudo}</div>
+      <div class="clausula-titulo">${escaparHtml(c.titulo)}</div>
+      <div class="clausula-conteudo">${escaparHtml(c.conteudo)}</div>
     </div>
   `,
     )
     .join("")}
 
   <p style="text-align: right; margin-top: 35px; font-size: 13px; color: #475569;">
-    ${entrada.cidadeComarca}, ${new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}.
+    ${escaparHtml(entrada.cidadeComarca)}, ${new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}.
   </p>
 
   <div class="bloco-assinaturas">
     <div class="campo-assinatura">
       <div class="linha-assinatura"></div>
-      <div class="nome-assinante">${contratada.nome}</div>
-      <div class="doc-assinante">CNPJ: ${contratada.documento} · Representante Legal</div>
+      <div class="nome-assinante">${escaparHtml(contratada.nome)}</div>
+      <div class="doc-assinante">CNPJ: ${escaparHtml(contratada.documento)} · Representante Legal</div>
     </div>
     <div class="campo-assinatura">
       <div class="linha-assinatura"></div>
-      <div class="nome-assinante">${contratante.nome}</div>
-      <div class="doc-assinante">CPF: ${contratante.documento} · Contratante / Comprador(a)</div>
+      <div class="nome-assinante">${escaparHtml(contratante.nome)}</div>
+      <div class="doc-assinante">CPF: ${escaparHtml(contratante.documento)} · Contratante / Comprador(a)</div>
     </div>
   </div>
 
@@ -414,10 +411,9 @@ export class GeradorMinutasContratos {
 
   <div class="selo-ia">
     <div>
-      <strong>✓ AUDITADO POR IA (LLM-as-a-Judge) · SCORE DE SEGURANÇA: ${parecerIa.scoreConformidade}/100</strong><br>
-      Instrumento em conformidade com o Código Civil Brasileiro, Lei do Distrato e CDC.
+      <strong>Minuta de demonstração</strong><br>
+      Exemplo para conferência. A aprovação jurídica e a assinatura exigem revisão própria.
     </div>
-    <div style="font-family: monospace; font-size: 11px;">SHA-256: ${randomUUID().replace(/-/g, "").slice(0, 16)}</div>
   </div>
 </body>
 </html>

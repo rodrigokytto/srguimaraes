@@ -31,12 +31,14 @@ export default function CompradorInteligenteNossaCasa() {
   const [resultadoCotacao, setResultadoCotacao] = useState<ResultadoCotacao | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
   const [erro, setErro] = useState("");
+  const [demonstracao, setDemonstracao] = useState(false);
 
   const carregarPedidos = async () => {
     try {
       setCarregandoPedidos(true);
       const res = await api.construtora.compras.pedidos.query();
       setPedidos(res);
+      setDemonstracao(true);
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -73,7 +75,7 @@ export default function CompradorInteligenteNossaCasa() {
       });
 
       setResultadoCotacao(res);
-      setMensagemSucesso(`Cotação concluída! Pedido oficial ${res.pedidoCriado.numero} gerado automaticamente.`);
+      setMensagemSucesso(`Simulação concluída. Pedido de exemplo ${res.pedidoCriado.numero} gerado em memória.`);
       await carregarPedidos();
     } catch (err) {
       setErro(mensagemErro(err));
@@ -94,6 +96,14 @@ export default function CompradorInteligenteNossaCasa() {
     }
   }
 
+  if (!demonstracao)
+    return (
+      <div className="ci-container">
+        <h1>Comprador Inteligente</h1>
+        {erro ? <p role="alert">{erro}</p> : <p role="status">Verificando disponibilidade…</p>}
+      </div>
+    );
+
   const totalGastoCentavos = pedidos.reduce((acc, p) => acc + p.valorTotalCentavos, 0);
   const pedidosEntregues = pedidos.filter((p) => p.status === "entregue_obra").length;
 
@@ -106,14 +116,11 @@ export default function CompradorInteligenteNossaCasa() {
             <Bot size={28} color="#0080a9" />
             Comprador Inteligente Nossa Casa
           </h1>
-          <p>
-            Motor de compras autônomas em marketplaces (Mercado Livre, Hiperliga, Telhanorte) com TCO e frete real para
-            Tangará da Serra - MT.
-          </p>
+          <p>Demonstração de cotações e fretes simulados. Para consultar fontes operacionais, use Suprimentos.</p>
         </div>
         <div className="ci-status-badge">
           <Sparkles size={16} />
-          <span>Agente IA Autônomo Ativo</span>
+          <span>Ambiente de demonstração</span>
         </div>
       </div>
 
@@ -409,7 +416,7 @@ export default function CompradorInteligenteNossaCasa() {
             <div>
               <button type="submit" disabled={cotando || !podeComprar} className="ci-btn-principal">
                 <Sparkles size={18} />
-                {cotando ? "Cotando em 5 Marketplaces..." : "Executar Cotação & Emitir Pedido com IA"}
+                {cotando ? "Simulando cotação…" : "Simular cotação e pedido"}
               </button>
             </div>
           </form>

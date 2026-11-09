@@ -165,3 +165,20 @@ it("caderno e habilitação exigem orçamento, confirmação e administração p
     "Tenant",
   );
 });
+
+it("isola os pedidos e minutas simulados dos repositórios operacionais", async () => {
+  const config = {
+    repositorio: new RegistrosMemoria(),
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async (t: string) => ({ id: t, nome: "Construtora" }),
+  };
+  const sessao = ctx(["construtora.ler", "construtora.orcar"]);
+  const operacao = criarModuloConstrutora(config).router.createCaller(sessao).compras;
+  const demo = criarModuloConstrutora({ ...config, exemplo: true }).router.createCaller(sessao).compras;
+  await expect(operacao.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(operacao.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(operacao.cotacaoAutonoma({} as never)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(operacao.gerarMinutaContrato({} as never)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  expect(await demo.pedidos()).not.toHaveLength(0);
+  expect(await demo.listarMinutas()).not.toHaveLength(0);
+});

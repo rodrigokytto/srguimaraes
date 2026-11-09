@@ -126,7 +126,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
         imovelDescricao: "Lote 12 da Quadra 04, Loteamento Tarumã, Tangará da Serra - MT",
         partes: {
           contratante: {
-            nome: "João da Silva Sauro",
+            nome: "Pessoa <img src=x onerror=alert(1)>",
             documento: "111.222.333-44",
             rg: "12.345.678 SSP-MT",
             estadoCivil: "Casado",
@@ -165,6 +165,11 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(minuta.clausulas.length).toBeGreaterThanOrEqual(4);
     expect(minuta.conteudoHtml).toContain("CASA NOVA · PLATAFORMA DE GESTÃO");
     expect(minuta.conteudoHtml).toContain("Tangará da Serra - MT");
+    expect(minuta.conteudoHtml).toContain("Pessoa &lt;img src=x onerror=alert(1)&gt;");
+    expect(minuta.conteudoHtml).not.toContain("<img");
+    expect(minuta.conteudoHtml).toContain("Minuta de demonstração");
+    expect(minuta.conteudoHtml).not.toContain("SHA-256:");
+
     expect(minuta.parecerIa.aprovadoSegurancaJuridica).toBe(true);
     expect(minuta.parecerIa.scoreConformidade).toBeGreaterThanOrEqual(95);
 
