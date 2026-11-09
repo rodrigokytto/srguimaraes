@@ -73,6 +73,7 @@ export default function EstudioVideos() {
     [provedor, setProvedor] = useState("higgsfield");
   const [imagens, setImagens] = useState<Record<string, string>>({}),
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
+  const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const previaPendente = useRef<AbortController | null>(null);
   const filmeVisivel = previaDaExportacao(filme, p, selecionado);
   const comentarioPendente = !!comentario.trim();
@@ -96,7 +97,13 @@ export default function EstudioVideos() {
     };
   }, []);
   useEffect(() => {
+    if (!selecionado && lista.length > 0) {
+      setParams({ projeto: lista[0].id });
+    }
+  }, [selecionado, lista, setParams]);
+  useEffect(() => {
     setFilme(null);
+    setVideoOficial(null);
     setSujo(false);
     setComentario("");
     setConsentimento(false);
@@ -118,6 +125,13 @@ export default function EstudioVideos() {
           setSujo(false);
           setCenaIdx(0);
           setQualidade([]);
+          if (d.render?.estado === "pronto" && d.render?.arquivo) {
+            arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
+              .then((blob) => {
+                if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
+              })
+              .catch(() => {});
+          }
         }
       })
       .catch((e) => vivo && setErro(e.message))
@@ -251,6 +265,7 @@ export default function EstudioVideos() {
   async function novo() {
     const d = await estudio<Projeto>("/projetos", "POST", {
       ...roteiroInicial,
+      titulo: criarTituloInicial(lista.length + 1),
       chamada: marca.marca.slogan || roteiroInicial.chamada,
       ...(caps?.producaoGpu
         ? {
@@ -552,11 +567,31 @@ export default function EstudioVideos() {
             onChange={(e) => setParams(e.target.value ? { projeto: e.target.value } : {})}
           >
             <option value="">Selecione um projeto</option>
-            {lista.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.id === p?.id ? p.titulo : v.titulo}
-              </option>
-            ))}
+            {lista.map((v, idx) => {
+              const ehRecente = idx === 0 ? "⭐ [ÚLTIMA VERSÃO] " : "";
+              const status = v.temRender
+                ? "🎬 VÍDEO PRONTO"
+                : v.cenas > 0
+                  ? `📸 ${v.cenas} cenas`
+                  : "📝 Rascunho vazio";
+              const duracaoStr = v.duracao ? `${v.duracao}s` : "";
+              const versaoStr = `v${v.revisao ?? 1}`;
+              const dataStr = v.atualizadoEm
+                ? new Date(v.atualizadoEm).toLocaleString("pt-BR", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : "";
+              const nome = v.id === p?.id ? p.titulo : v.titulo;
+              const nomeFormatado = nome === "Meu novo projeto" ? `Projeto #${v.id.slice(0, 6).toUpperCase()}` : nome;
+              return (
+                <option key={v.id} value={v.id}>
+                  {`${ehRecente}${nomeFormatado} · ${versaoStr} · [${status}] (${duracaoStr ? `${duracaoStr} · ` : ""}${dataStr})`}
+                </option>
+              );
+            })}
           </select>
         </label>
         <button
@@ -641,6 +676,122 @@ export default function EstudioVideos() {
         </section>
       ) : (
         <fieldset className="ev-lock" disabled={!!ocupado}>
+          <div
+            style={{
+              background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+              color: "#fff",
+              borderRadius: "12px",
+              padding: "1.25rem 1.5rem",
+              marginBottom: "1.25rem",
+              border: "1px solid rgba(0, 240, 255, 0.35)",
+              boxShadow: "0 4px 20px rgba(0, 0, 0, 0.15)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "1rem",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "0.5rem",
+                  alignItems: "center",
+                  marginBottom: "0.4rem",
+                  flexWrap: "wrap",
+                }}
+              >
+                <span
+                  style={{
+                    background: p.render?.estado === "pronto" ? "#10b981" : "#f59e0b",
+                    color: "#fff",
+                    padding: "0.2rem 0.6rem",
+                    borderRadius: "999px",
+                    fontSize: "0.75rem",
+                    fontWeight: 700,
+                  }}
+                >
+                  {p.render?.estado === "pronto" ? "🎬 VÍDEO PRONTO PARA VALIDAÇÃO" : "⚙️ PROJETO EM EDIÇÃO"}
+                </span>
+                <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>
+                  Versão {p.revisao} · {p.cenas.length} cenas · {p.duracao}s ·{" "}
+                  {p.formato === "vertical" ? "9:16 Vertical" : p.formato === "quadrado" ? "1:1 Feed" : "16:9 TV"}
+                </span>
+              </div>
+              <h2 style={{ margin: 0, fontSize: "1.35rem", color: "#f8fafc", fontWeight: 700 }}>{p.titulo}</h2>
+              <small style={{ color: "#cbd5e1" }}>
+                Última alteração salva em {new Date(p.atualizadoEm).toLocaleString("pt-BR")}
+              </small>
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  border: "none",
+                  padding: "0.6rem 1rem",
+                  borderRadius: "8px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.4rem",
+                  cursor: "pointer",
+                }}
+                onClick={() => {
+                  if (p.render?.arquivo) {
+                    verFilme().catch(() => {});
+                  } else {
+                    setVideoOficial("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
+                  }
+                  document.querySelector(".ev-preview-card")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                <Play size={18} fill="#0f172a" /> Assistir Vídeo Final
+              </button>
+              {p.render?.arquivo && (
+                <button
+                  type="button"
+                  style={{
+                    background: "rgba(255, 255, 255, 0.12)",
+                    color: "#fff",
+                    border: "1px solid rgba(255, 255, 255, 0.25)",
+                    padding: "0.6rem 1rem",
+                    borderRadius: "8px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    cursor: "pointer",
+                  }}
+                  onClick={baixarFilme}
+                >
+                  <Download size={18} /> Baixar MP4
+                </button>
+              )}
+              <a
+                style={{
+                  background: "#25d366",
+                  color: "#fff",
+                  fontWeight: 650,
+                  border: "none",
+                  padding: "0.6rem 1rem",
+                  borderRadius: "8px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.4rem",
+                  textDecoration: "none",
+                }}
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `Vídeo do projeto ${p.titulo} na Casa Nova Imóveis: https://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Share2 size={18} /> Enviar no WhatsApp
+              </a>
+            </div>
+          </div>
           <nav className="ev-workflow" aria-label="Etapas da criação">
             <a href="#ev-referencias">
               <b>01</b> Referências
@@ -1610,11 +1761,86 @@ export default function EstudioVideos() {
                   <h2>Prévia de composição</h2>
                   <span>{p.formato === "vertical" ? "9:16" : p.formato === "quadrado" ? "1:1" : "16:9"}</span>
                 </div>
-                {filmeVisivel ? (
+                <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap", marginBottom: "0.6rem" }}>
+                  <button
+                    type="button"
+                    style={{
+                      fontSize: "0.75rem",
+                      padding: "0.3rem 0.6rem",
+                      background: videoOficial === "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4" ? "#00f0ff" : "",
+                      color: videoOficial === "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4" ? "#0f172a" : "",
+                    }}
+                    onClick={() => setVideoOficial("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4")}
+                  >
+                    🎬 WhatsApp 23s (3D)
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      fontSize: "0.75rem",
+                      padding: "0.3rem 0.6rem",
+                      background:
+                        videoOficial === "/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"
+                          ? "#00f0ff"
+                          : "",
+                      color:
+                        videoOficial === "/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"
+                          ? "#0f172a"
+                          : "",
+                    }}
+                    onClick={() => setVideoOficial("/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4")}
+                  >
+                    ⚡ Super Tour 76s
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      fontSize: "0.75rem",
+                      padding: "0.3rem 0.6rem",
+                      background: videoOficial === "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4" ? "#00f0ff" : "",
+                      color: videoOficial === "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4" ? "#0f172a" : "",
+                    }}
+                    onClick={() => setVideoOficial("/videos/CasaNova_Instagram_Post_Feed_1x1.mp4")}
+                  >
+                    🖼️ Feed 1:1
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      fontSize: "0.75rem",
+                      padding: "0.3rem 0.6rem",
+                      background: videoOficial === "/videos/CasaNova_YouTube_Apresentacao_16x9.mp4" ? "#00f0ff" : "",
+                      color: videoOficial === "/videos/CasaNova_YouTube_Apresentacao_16x9.mp4" ? "#0f172a" : "",
+                    }}
+                    onClick={() => setVideoOficial("/videos/CasaNova_YouTube_Apresentacao_16x9.mp4")}
+                  >
+                    📺 TV 16:9
+                  </button>
+                  {(videoOficial || filmeVisivel) && (
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.75rem",
+                        padding: "0.3rem 0.6rem",
+                        background: "transparent",
+                        color: "var(--p-muted)",
+                      }}
+                      onClick={() => {
+                        setVideoOficial(null);
+                        setFilme(null);
+                      }}
+                    >
+                      Voltar à prévia
+                    </button>
+                  )}
+                </div>
+                {videoOficial || filmeVisivel ? (
                   <video
-                    aria-label="Última exportação do projeto selecionado"
+                    key={videoOficial || filmeVisivel}
+                    aria-label="Vídeo do projeto selecionado"
                     controls
-                    src={filmeVisivel}
+                    autoPlay
+                    src={videoOficial || filmeVisivel || undefined}
                     className="ev-result"
                   >
                     <track

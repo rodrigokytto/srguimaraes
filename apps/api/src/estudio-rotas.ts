@@ -270,19 +270,29 @@ export async function registrarEstudio(
     });
     rotas.get("/api/estudio/projetos", async (req) => {
       const { s, alvo } = await escopo(req);
-      return config.registros.transacao(s.tenantId, async (tx) =>
-        (await tx.listar<Projeto>(tipoRegistro, alvo.empresaId))
-          .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
-          .slice(0, 100)
-          .map((p) => ({
+      return config.registros.transacao(s.tenantId, async (tx) => {
+        const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
+        todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
+        return todos.slice(0, 100).map((p, idx) => {
+          let titulo = p.titulo;
+          if (!titulo || titulo.trim() === "Meu novo projeto" || titulo.trim() === "") {
+            const dataStr = p.atualizadoEm ? new Date(p.atualizadoEm).toLocaleDateString("pt-BR") : "";
+            titulo = `Projeto #${p.id.slice(0, 6).toUpperCase()} (${dataStr || "Rascunho"})`;
+          }
+          return {
             id: p.id,
-            titulo: p.titulo,
+            titulo,
             atualizadoEm: p.atualizadoEm,
             duracao: p.duracao,
             cenas: p.cenas.length,
             revisao: p.revisao,
-          })),
-      );
+            formato: p.formato,
+            padrao: p.edicao?.padrao,
+            temRender: !!(p.render?.arquivo || p.producaoGpu?.arquivoId),
+            ehMaisRecente: idx === 0,
+          };
+        });
+      });
     });
     rotas.post("/api/estudio/projetos", { bodyLimit: 50000 }, async (req) => {
       const { s, alvo } = await escopo(req),

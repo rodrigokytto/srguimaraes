@@ -11,7 +11,13 @@ export type CapacidadesEstudio = {
   mcp: string;
   limiteArquivo: number;
 };
-export type ResumoEstudio = Pick<Projeto, "id" | "titulo" | "atualizadoEm" | "duracao" | "revisao"> & { cenas: number };
+export type ResumoEstudio = Pick<Projeto, "id" | "titulo" | "atualizadoEm" | "duracao" | "revisao"> & {
+  cenas: number;
+  formato?: Projeto["formato"];
+  temRender?: boolean;
+  padrao?: string;
+  ehMaisRecente?: boolean;
+};
 export async function estudio<T>(
   path: string,
   method = "GET",
@@ -46,8 +52,15 @@ export async function arquivoEstudio(projeto: string, arquivo: string, signal?: 
   if (!r.ok) throw Error("Arquivo indisponível. Entre novamente ou atualize o projeto.");
   return r.blob();
 }
+export function criarTituloInicial(numero = 1) {
+  const agora = new Date();
+  const data = agora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const hora = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return `Projeto Tangará #${String(numero).padStart(2, "0")} (${data} ${hora})`;
+}
+
 export const roteiroInicial: Roteiro = {
-  titulo: "Meu novo projeto",
+  titulo: "Projeto Tangará · Casa Nova",
   objetivo: "projeto",
   duracao: 47,
   edicao: { padrao: "reels", legendas: false, gerarAoImportar: true, motor: "nossacasa" },
