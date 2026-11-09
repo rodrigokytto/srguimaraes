@@ -262,25 +262,83 @@ export default function EstudioVideos() {
     return novo;
   }
   async function novo() {
+    const nomeEmpresa = marca.marca.nome || "Casa Nova Imóveis";
+    const sloganEmpresa = marca.marca.slogan || "Das primeiras ideias à entrega das chaves.";
     const d = await estudio<Projeto>("/projetos", "POST", {
       ...roteiroInicial,
-      titulo: `Projeto ${lista.length + 1} · ${roteiroInicial.titulo}`,
-      chamada: marca.marca.slogan || roteiroInicial.chamada,
-      ...(caps?.producaoGpu
-        ? {
-            duracao: 23,
-            edicao: {
-              padrao: "whatsapp",
-              legendas: false,
-              gerarAoImportar: true,
-              motor: "gpu",
-              simularConstrucao: true,
-            },
-          }
-        : {}),
+      titulo: `Novo Filme · ${nomeEmpresa} (Tangará da Serra)`,
+      chamada: sloganEmpresa,
+      duracao: 23,
+      formato: "vertical",
+      edicao: {
+        padrao: "whatsapp",
+        legendas: true,
+        estiloLegenda: "karaoke",
+        ritmoVoz: "emocional-lento",
+        efeitoVisual: "scan_laser",
+        selosInfo: true,
+        gerarAoImportar: true,
+        motor: "nossacasa",
+        simularConstrucao: true,
+      },
+      confirmados: [
+        `Imóvel de Alto Padrão em Tangará da Serra`,
+        `Fachada contemporânea com ripado e pedra natural`,
+        `Espaço gourmet integrado à piscina privativa`,
+        `Suíte master com amplo closet`,
+        sloganEmpresa,
+      ],
     });
-    setLista((l) => [{ ...d, cenas: 0 }, ...l]);
+    setLista((l) => [
+      { ...d, cenas: 0, temRender: false, ehMaisRecente: true },
+      ...l.map((v) => ({ ...v, ehMaisRecente: false })),
+    ]);
     setParams({ projeto: d.id });
+    setAviso(`Novo filme iniciado com o padrão visual e marca oficial da ${nomeEmpresa}.`);
+  }
+  async function excluirProjeto() {
+    if (!p) return;
+    const confirmar = window.confirm(
+      `Deseja realmente excluir o projeto "${p.titulo}"? Esta ação removerá este filme/rascunho.`,
+    );
+    if (!confirmar) return;
+    try {
+      setOcupado("Excluindo projeto…");
+      await estudio(`/projetos/${p.id}`, "DELETE");
+      setAviso("Projeto excluído com sucesso.");
+      const nova = lista.filter((v) => v.id !== p.id);
+      setLista(nova);
+      if (nova.length > 0) {
+        setParams({ projeto: nova[0]!.id });
+      } else {
+        setParams({});
+        setP(null);
+      }
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível excluir o projeto.");
+    } finally {
+      setOcupado("");
+    }
+  }
+  async function limparRascunhos() {
+    try {
+      setOcupado("Limpando rascunhos vazios…");
+      const r = await estudio<{ ok: boolean; excluidos: number; restantes: number }>(
+        "/projetos/limpar-rascunhos",
+        "POST",
+        {},
+      );
+      setAviso(`${r.excluidos} rascunhos vazios foram excluídos. Restam ${r.restantes} projeto(s).`);
+      const atualizadas = await estudio<ResumoEstudio[]>("/projetos");
+      setLista(atualizadas);
+      if (atualizadas.length > 0) {
+        setParams({ projeto: atualizadas[0]!.id });
+      }
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Falha ao limpar rascunhos.");
+    } finally {
+      setOcupado("");
+    }
   }
   const gpuPronta = gpuDisponivel(caps);
   async function prepararGpu(atual: Projeto) {
@@ -577,6 +635,36 @@ export default function EstudioVideos() {
             <Save size={16} /> {sujo ? "Salvar alterações" : `Versão ${p.revisao} salva`}
           </button>
         )}
+        {p && (
+          <button
+            type="button"
+            style={{
+              background: "rgba(239, 68, 68, 0.12)",
+              color: "#ef4444",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+            }}
+            disabled={!!ocupado}
+            onClick={() => void excluirProjeto()}
+            title="Excluir este filme"
+          >
+            <Trash2 size={16} /> Excluir
+          </button>
+        )}
+        {lista.length > 1 && (
+          <button
+            type="button"
+            style={{
+              background: "rgba(148, 163, 184, 0.1)",
+              color: "#64748b",
+              border: "1px solid rgba(148, 163, 184, 0.25)",
+            }}
+            disabled={!!ocupado}
+            onClick={() => void limparRascunhos()}
+            title="Excluir todos os rascunhos vazios mantendo a última versão pronta"
+          >
+            <Sparkles size={16} /> Limpar vazios
+          </button>
+        )}
         {p && (sujo || comentarioPendente) && (
           <button type="button" disabled={!!ocupado} onClick={() => void descartar()}>
             Descartar edições
@@ -642,6 +730,65 @@ export default function EstudioVideos() {
         </section>
       ) : (
         <fieldset className="ev-lock" disabled={!!ocupado}>
+          {p.cenas.length === 0 && p.render?.estado !== "pronto" && (
+            <div
+              style={{
+                background: "rgba(245, 158, 11, 0.12)",
+                border: "1px solid #f59e0b",
+                borderRadius: "10px",
+                padding: "0.85rem 1.25rem",
+                marginBottom: "1.25rem",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+              }}
+            >
+              <span style={{ color: "#d97706", fontSize: "0.95rem", fontWeight: 600 }}>
+                ⚠️ Você está em um rascunho sem cenas. Deseja alternar para a versão oficial pronta ou excluir este
+                rascunho?
+              </span>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                {lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id) && (
+                  <button
+                    type="button"
+                    style={{
+                      background: "#00f0ff",
+                      color: "#0f172a",
+                      border: "none",
+                      fontWeight: 700,
+                      borderRadius: "6px",
+                      padding: "0.45rem 0.9rem",
+                      cursor: "pointer",
+                    }}
+                    onClick={() => {
+                      const pronta = lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id);
+                      if (pronta) setParams({ projeto: pronta.id });
+                    }}
+                  >
+                    ⭐ Ir para Última Versão Criada
+                  </button>
+                )}
+                <button
+                  type="button"
+                  style={{
+                    background: "#ef4444",
+                    color: "#fff",
+                    border: "none",
+                    fontWeight: 600,
+                    borderRadius: "6px",
+                    padding: "0.45rem 0.9rem",
+                    cursor: "pointer",
+                  }}
+                  onClick={() => void excluirProjeto()}
+                >
+                  <Trash2 size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: "4px" }} />
+                  Excluir este rascunho
+                </button>
+              </div>
+            </div>
+          )}
           <div
             style={{
               background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",

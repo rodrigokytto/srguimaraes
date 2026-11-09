@@ -319,6 +319,28 @@ export async function registrarEstudio(
       return p;
     });
     rotas.get("/api/estudio/projetos/:id", async (req) => (await projeto(req)).p);
+    rotas.delete("/api/estudio/projetos/:id", async (req) => {
+      const ctx = await projeto(req);
+      await config.registros.transacao(ctx.s.tenantId, async (tx) => {
+        await tx.remover(tipoRegistro, ctx.p.id, ctx.alvo.empresaId);
+      });
+      return { ok: true, id: ctx.p.id };
+    });
+    rotas.post("/api/estudio/projetos/limpar-rascunhos", async (req) => {
+      const { s, alvo } = await escopo(req);
+      return config.registros.transacao(s.tenantId, async (tx) => {
+        const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
+        todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
+        const vazios = todos.filter((p) => p.cenas.length === 0 && p.render?.estado !== "pronto");
+        let excluidos = 0;
+        const paraExcluir = vazios.length === todos.length ? vazios.slice(1) : vazios;
+        for (const v of paraExcluir) {
+          await tx.remover(tipoRegistro, v.id, alvo.empresaId);
+          excluidos++;
+        }
+        return { ok: true, excluidos, restantes: todos.length - excluidos };
+      });
+    });
     rotas.put("/api/estudio/projetos/:id", { bodyLimit: 120000 }, async (req) => {
       const ctx = await projeto(req),
         dados = projetoSchema.extend({ revisao: z.number().int().positive() }).parse(req.body);
