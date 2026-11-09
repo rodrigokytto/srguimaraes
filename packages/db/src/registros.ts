@@ -6,6 +6,7 @@ export interface TransacaoRegistros {
   obterRegistro<T>(tipo: string, id: string): Promise<{ empresaId: string | null; valor: T } | null>;
   listar<T>(tipo: string, empresaId?: string): Promise<T[]>;
   salvar<T>(tipo: string, id: string, empresaId: string | null, valor: T): Promise<void>;
+  remover(tipo: string, id: string, empresaId?: string): Promise<void>;
 }
 export interface RepositorioRegistros {
   readonly modo: "memoria" | "postgres";
@@ -50,6 +51,13 @@ export class RegistrosMemoria implements RepositorioRegistros {
             .map((l) => structuredClone(l.valor) as V),
         salvar: async <V>(tipo: string, id: string, empresaId: string | null, valor: V) => {
           copia.set(JSON.stringify([tipo, id]), { tipo, id, empresaId, valor: structuredClone(valor) });
+        },
+        remover: async (tipo: string, id: string, empresaId?: string) => {
+          const chave = JSON.stringify([tipo, id]);
+          const linha = copia.get(chave);
+          if (linha && (!empresaId || linha.empresaId === empresaId)) {
+            copia.delete(chave);
+          }
         },
       });
       this.dados.set(tenantId, copia);
@@ -119,6 +127,12 @@ export class RegistrosPostgres implements RepositorioRegistros {
         salvar: async <V>(tipo: string, id: string, empresaId: string | null, valor: V) => {
           await banco.execute(
             sql`insert into ${this.tabela}.registro (tenant_id,tipo,id,empresa_id,payload) values (${tenantId}::uuid,${tipo},${id},${empresaId}::uuid,${JSON.stringify(valor)}::jsonb) on conflict (tenant_id,tipo,id) do update set empresa_id=excluded.empresa_id,payload=excluded.payload,atualizado_em=now()`,
+          );
+        },
+        remover: async (tipo: string, id: string, empresaId?: string) => {
+          const filtro = empresaId ? sql`and empresa_id=${empresaId}::uuid` : sql``;
+          await banco.execute(
+            sql`delete from ${this.tabela}.registro where tenant_id=${tenantId}::uuid and tipo=${tipo} and id=${id} ${filtro}`,
           );
         },
       });
