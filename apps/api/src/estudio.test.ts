@@ -94,6 +94,28 @@ async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; 
   return { app, req, headers, criar, importar, arquivos, objetos, registros, png };
 }
 describe("estúdio — isolamento, versões e montagem", () => {
+  it("só indica filme disponível quando a exportação tem arquivo pronto", async () => {
+    const { criar, registros, req } = await montar();
+    const p = await criar();
+    p.producaoGpu = { id: randomUUID(), estado: "pronto" };
+    p.render = {
+      id: p.producaoGpu.id,
+      estado: "falhou",
+      arquivo: randomUUID(),
+      legendas: "",
+      iniciadoEm: p.atualizadoEm,
+      revisao: p.revisao,
+      formato: p.formato,
+    };
+    const salvar = () =>
+      registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
+    await salvar();
+    expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, temRender: false }]);
+
+    p.render.estado = "pronto";
+    await salvar();
+    expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, temRender: true }]);
+  });
   it("guarda perspectiva tratada como imagem privada, sem trocar a cena do editor", async () => {
     const png = await createCanvas(1080, 1920).encode("png");
     const cinema: ProvedorCinema = {

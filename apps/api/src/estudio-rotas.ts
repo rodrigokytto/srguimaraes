@@ -343,58 +343,6 @@ export async function registrarEstudio(
         p.comentarios.push({ id: randomUUID(), autorId: ctx.s.usuarioId, texto, em: new Date().toISOString() });
       });
     });
-    rotas.post("/api/estudio/projetos/:id/locucao", { bodyLimit: 10000 }, async (req) => {
-      const ctx = await projeto(req),
-        store = armazem();
-      const { texto, genero, ritmo } = z
-        .object({
-          texto: z.string().trim().min(2).max(5000),
-          genero: z.enum(["masculino", "feminino"]).default("masculino"),
-          ritmo: z.enum(["emocional", "calmo", "dinamico"]).default("emocional"),
-        })
-        .parse(req.body);
-      const voz = genero === "feminino" ? "pt-BR-FranciscaNeural" : "pt-BR-AntonioNeural";
-      const nomeVoz = genero === "feminino" ? "Francisca (Feminina)" : "Antônio (Masculino)";
-      const rateFlag = ritmo === "emocional" ? "--rate=-12%" : ritmo === "calmo" ? "--rate=-6%" : "";
-      const idAtivo = randomUUID();
-      const nomeAtivo = `Locução ${nomeVoz} (${ritmo}).mp3`;
-      const tmpAudio = `/tmp/locucao_${idAtivo}.mp3`;
-      const textoHumanizado = texto
-        .replace(/\s+/g, " ")
-        .replace(/([.!?])\s*(?=[A-ZÀ-Ú])/g, "$1 ... ")
-        .replace(/(,\s*)/g, ", ")
-        .replace(/\.{4,}/g, "...")
-        .trim();
-      try {
-        const { execSync } = await import("node:child_process");
-        const rateCmd = rateFlag ? `${rateFlag} ` : "";
-        execSync(
-          `python3 -m edge_tts --voice "${voz}" ${rateCmd}--text ${JSON.stringify(textoHumanizado)} --write-media "${tmpAudio}"`,
-          {
-            timeout: 30000,
-          },
-        );
-        const { readFileSync, unlinkSync } = await import("node:fs");
-        const bytes = readFileSync(tmpAudio);
-        unlinkSync(tmpAudio);
-        const chave = chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, idAtivo);
-        await store.salvar(chave, bytes, "audio/mpeg");
-        return alterar(ctx, (p) => {
-          p.ativos.push({
-            id: idAtivo,
-            nome: nomeAtivo,
-            mime: "audio/mpeg",
-            tipo: "audio",
-            tamanho: bytes.length,
-          });
-          p.vozId = idAtivo;
-          p.narracao = texto;
-          p.revisao += 1;
-        });
-      } catch (_e) {
-        throw new ErroEstudio(503, "Não foi possível sintetizar a locução neural no momento. Tente novamente.");
-      }
-    });
     await rotas.register(async (upload) => {
       upload.addContentTypeParser(
         "application/octet-stream",

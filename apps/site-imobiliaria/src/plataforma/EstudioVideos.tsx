@@ -65,8 +65,6 @@ export default function EstudioVideos() {
     [aviso, setAviso] = useState(""),
     [ocupado, setOcupado] = useState(""),
     [sujo, setSujo] = useState(false);
-  const [generoVoz, setGeneroVoz] = useState<"masculino" | "feminino">("masculino");
-  const [ritmoVoz, setRitmoVoz] = useState<"emocional" | "calmo" | "dinamico">("emocional");
   const [cenaIdx, setCenaIdx] = useState(0),
     [tocando, setTocando] = useState(false),
     [comentario, setComentario] = useState(""),
@@ -98,9 +96,9 @@ export default function EstudioVideos() {
     };
   }, []);
   useEffect(() => {
-    const recente = lista[0];
-    if (!selecionado && recente) {
-      setParams({ projeto: recente.id });
+    const maisRecente = lista[0];
+    if (!selecionado && maisRecente) {
+      setParams({ projeto: maisRecente.id });
     }
   }, [selecionado, lista, setParams]);
   useEffect(() => {
@@ -482,39 +480,6 @@ export default function EstudioVideos() {
     } finally {
       if (previaPendente.current === controller) previaPendente.current = null;
     }
-  }
-  async function gerarVozIA(genero: "masculino" | "feminino") {
-    if (!p?.narracao.trim()) throw Error("Digite ou confirme o texto da narração antes de gerar a voz.");
-    await agir(
-      `Sintetizando locução com voz ${genero === "feminino" ? "feminina" : "masculina"} (${ritmoVoz})…`,
-      async () => {
-        let atualizado: Projeto;
-        try {
-          atualizado = await estudio<Projeto>(`/projetos/${p.id}/locucao`, "POST", {
-            texto: p.narracao,
-            genero,
-            ritmo: ritmoVoz,
-          });
-        } catch (_e) {
-          const { sintetizarLocucaoNavegador } = await import("../lib/estudio-voz");
-          const blob = await sintetizarLocucaoNavegador(p.narracao, genero);
-          const nomeArquivo = `Locução ${genero === "feminino" ? "Feminina (Francisca)" : "Masculina (Antônio)"} (${ritmoVoz}).wav`;
-          const arquivoAudio = new File([blob], nomeArquivo, { type: "audio/wav" });
-          atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, {
-            arquivo: arquivoAudio,
-          });
-          const novoAtivo = atualizado.ativos.find((a) => a.nome === nomeArquivo);
-          if (novoAtivo) {
-            atualizado = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", {
-              ...atualizado,
-              vozId: novoAtivo.id,
-            });
-          }
-        }
-        setP(atualizado);
-        setAviso(`Locução ${genero === "feminino" ? "feminina" : "masculina"} (${ritmoVoz}) gerada com sucesso!`);
-      },
-    );
   }
   async function descartar() {
     if (!p || !window.confirm("Descartar as edições e o comentário não salvos e reabrir a versão da equipe?")) return;
@@ -1545,46 +1510,6 @@ export default function EstudioVideos() {
                   value={p.narracao}
                   onChange={(e) => editar({ narracao: e.target.value })}
                 />
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "0.75rem",
-                    alignItems: "flex-end",
-                    flexWrap: "wrap",
-                    margin: "0.5rem 0 0.8rem 0",
-                  }}
-                >
-                  <label style={{ flex: 1, minWidth: "200px", margin: 0 }}>
-                    Voz para narração (IA Neural pt-BR)
-                    <select
-                      value={generoVoz}
-                      onChange={(e) => setGeneroVoz(e.target.value as "masculino" | "feminino")}
-                    >
-                      <option value="masculino">Voz Masculina · Antônio (Confiável, quente e firme)</option>
-                      <option value="feminino">Voz Feminina · Francisca (Elegante, acolhedora e sofisticada)</option>
-                    </select>
-                  </label>
-                  <label style={{ flex: 1, minWidth: "200px", margin: 0 }}>
-                    Cadência & Sentimento da Fala
-                    <select
-                      value={ritmoVoz}
-                      onChange={(e) => setRitmoVoz(e.target.value as "emocional" | "calmo" | "dinamico")}
-                    >
-                      <option value="emocional">💖 Narrador Emocional (-12% · Pausas humanas e afeto)</option>
-                      <option value="calmo">☕ Ritmo Calmo & Seguro (-6% · Sofisticado)</option>
-                      <option value="dinamico">⚡ Comercial Dinâmico (0% · Padrão)</option>
-                    </select>
-                  </label>
-                  <button
-                    type="button"
-                    className="ev-primary"
-                    disabled={!p.narracao.trim() || !!ocupado}
-                    onClick={() => void gerarVozIA(generoVoz)}
-                    style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.55rem 1rem" }}
-                  >
-                    <Sparkles size={16} /> Gerar voz {generoVoz === "feminino" ? "Feminina" : "Masculina"}
-                  </button>
-                </div>
                 <div className="ev-fields">
                   <label>
                     Narração importada
