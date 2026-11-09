@@ -24,7 +24,8 @@ LABEL org.opencontainers.image.revision=$REVISAO
 ENV RELEASE_SHA=$REVISAO
 # O runtime usa somente os executáveis empacotados; remove o npm e suas dependências vulneráveis.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+# Atualiza a zlib herdada para a versão de segurança do Debian disponível no build.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates zlib1g && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 RUN mkdir -p licencas && cp /usr/share/doc/openssl/copyright licencas/openssl.txt
 COPY --from=build /app/apps/api/dist ./dist
