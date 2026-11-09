@@ -1653,6 +1653,7 @@ export default function EstudioVideos() {
                         editar({
                           edicao: {
                             ...p.edicao,
+                            legendas: p.edicao?.legendas ?? true,
                             padrao: p.edicao?.padrao ?? "livre",
                             estiloLegenda: e.target.value as "karaoke" | "cinema" | "padrao",
                           },

@@ -46,7 +46,14 @@ const TIPO_FICHA: Record<string, TipoImovel> = {
   outros: "outro",
 };
 
-const UF: Record<string, string> = { "mato grosso": "MT", "mato grosso do sul": "MS", "santa catarina": "SC", goias: "GO", parana: "PR", "sao paulo": "SP" };
+const UF: Record<string, string> = {
+  "mato grosso": "MT",
+  "mato grosso do sul": "MS",
+  "santa catarina": "SC",
+  goias: "GO",
+  parana: "PR",
+  "sao paulo": "SP",
+};
 
 /** "R$ 1.380.000,00" → 1380000 */
 export function lerValorBR(texto: string | undefined): number | undefined {
@@ -69,7 +76,9 @@ function lerArea(texto: string | undefined): number | undefined {
 /** "10 FRENTE x 25 ESQUERDO" → 250 */
 function areaPorMedidas(texto: string | undefined): number | undefined {
   if (!texto) return undefined;
-  const nums = [...texto.replace(/\s+/g, " ").matchAll(/(\d+(?:[.,]\d+)?)\s*(?:m\s*)?(?:frente|fundos?|esquerdo|direito|x)/gi)].map((m) => Number(m[1]!.replace(",", ".")));
+  const nums = [
+    ...texto.replace(/\s+/g, " ").matchAll(/(\d+(?:[.,]\d+)?)\s*(?:m\s*)?(?:frente|fundos?|esquerdo|direito|x)/gi),
+  ].map((m) => Number(m[1]!.replace(",", ".")));
   return nums.length >= 2 ? Math.round(nums[0]! * nums[1]!) : undefined;
 }
 
@@ -149,11 +158,18 @@ const ITENS: [RegExp, string][] = [
   [/\b(rio|c[óo]rrego|represa|nascente)\b|tanques? de peixe/i, "Água na propriedade"],
 ];
 
-function tituloDe(tipo: TipoImovel, d: Pick<DadosImovel, "quartos" | "suites" | "bairro" | "cidade" | "areaTerreno" | "areaConstruida">, nomeTipo: string): string {
+function tituloDe(
+  tipo: TipoImovel,
+  d: Pick<DadosImovel, "quartos" | "suites" | "bairro" | "cidade" | "areaTerreno" | "areaConstruida">,
+  nomeTipo: string,
+): string {
   const onde = d.bairro && !/nao informado/i.test(normalizarTexto(d.bairro)) ? ` ${noBairro(d.bairro)}` : "";
   const fora = normalizarTexto(d.cidade) !== "tangara da serra" ? ` em ${d.cidade}` : "";
   if (["terreno", "chacara", "sitio", "fazenda"].includes(tipo) && d.areaTerreno) {
-    const area = d.areaTerreno >= 10_000 ? `${(d.areaTerreno / 10_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ha` : `${Math.round(d.areaTerreno).toLocaleString("pt-BR")} m²`;
+    const area =
+      d.areaTerreno >= 10_000
+        ? `${(d.areaTerreno / 10_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ha`
+        : `${Math.round(d.areaTerreno).toLocaleString("pt-BR")} m²`;
     return `${nomeTipo} de ${area}${onde}${fora}`.slice(0, 120);
   }
   if (d.quartos) {
@@ -185,7 +201,10 @@ const NOME_TIPO: Record<TipoImovel, string> = {
   outro: "Imóvel",
 };
 
-export function converterAnuncioWidesys(a: AnuncioWidesys, urlFoto: (chave: string) => string): ImovelConvertido | null {
+export function converterAnuncioWidesys(
+  a: AnuncioWidesys,
+  urlFoto: (chave: string) => string,
+): ImovelConvertido | null {
   const codigo = (a.codigo ?? a.ficha["Referência"] ?? "").trim().toUpperCase();
   if (!codigo) return null;
   const tipo = tipoDoAnuncio(a);
@@ -201,29 +220,45 @@ export function converterAnuncioWidesys(a: AnuncioWidesys, urlFoto: (chave: stri
 
   const prop = (nome: string) => a.props?.find((p) => normalizarTexto(p.n) === normalizarTexto(nome))?.v;
   const quartosTexto = textoNorm.match(/(\d{1,2})\s*(?:dormitorios?|quartos?)/);
-  const suitesTexto = textoNorm.match(/(\d{1,2})\s*suites?/) ?? (/sendo (uma|1) suite/.test(textoNorm) ? ["", "1"] : null);
+  const suitesTexto =
+    textoNorm.match(/(\d{1,2})\s*suites?/) ?? (/sendo (uma|1) suite/.test(textoNorm) ? ["", "1"] : null);
   const quartos = inteiro(a.ficha["Dormitórios"]) ?? inteiro(quartosTexto?.[1]) ?? 0;
-  const suites = Math.min(quartos || 99, inteiro(a.ficha["Suíte(s)"]) ?? inteiro(prop("Suítes")) ?? inteiro(suitesTexto?.[1]) ?? 0);
+  const suites = Math.min(
+    quartos || 99,
+    inteiro(a.ficha["Suíte(s)"]) ?? inteiro(prop("Suítes")) ?? inteiro(suitesTexto?.[1]) ?? 0,
+  );
   const banheiros = inteiro(a.ficha["Banheiro(s)"]) ?? inteiro(textoNorm.match(/(\d{1,2})\s*banheiros?/)?.[1]) ?? 0;
   const vagas = inteiro(a.ficha["Vagas(s)"]) ?? inteiro(prop("Vagas de garagem")) ?? 0;
 
-  const areaConstruida = lerArea(a.ficha["Área construída"]) ?? lerArea(a.ficha["Área Útil (m²)"]) ?? lerArea(a.ficha["Área privativa"]);
+  const areaConstruida =
+    lerArea(a.ficha["Área construída"]) ?? lerArea(a.ficha["Área Útil (m²)"]) ?? lerArea(a.ficha["Área privativa"]);
   const areaTerreno =
-    lerArea(a.ficha["Área total"]) ?? (a.ficha.Terreno && /Área total/i.test(a.ficha.Terreno) ? lerArea(a.ficha.Terreno) : undefined) ??
-    inteiro(prop("Área total")) ?? areaPorMedidas(a.ficha.Terreno) ?? areaPorMedidas(a.descricao);
+    lerArea(a.ficha["Área total"]) ??
+    (a.ficha.Terreno && /Área total/i.test(a.ficha.Terreno) ? lerArea(a.ficha.Terreno) : undefined) ??
+    inteiro(prop("Área total")) ??
+    areaPorMedidas(a.ficha.Terreno) ??
+    areaPorMedidas(a.descricao);
 
-  const [bairroEnd, cidadeEnd, estadoEnd] = (a.ficha["Endereço Principal"] ?? "").split(",").map((s) => s.trim());
+  const [bairroEnd, cidadeEnd, estadoEnd] = (a.ficha["Endereço Principal"] ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .slice(-3);
   const temBairro = a.bairro && normalizarTexto(a.bairro) !== normalizarTexto(a.cidade ?? "");
-  const cidadeBruta = estadoEnd ? cidadeEnd : a.cidade ?? cidadeEnd ?? "Tangará da Serra";
-  const cidade = formatarBairro(cidadeBruta || "Tangará da Serra").replace(/^Cuiaba$/, "Cuiabá").replace(/^Varzea Grande$/, "Várzea Grande").replace(/^Nortelandia$/, "Nortelândia");
-  const bairro = formatarBairro((temBairro ? a.bairro : estadoEnd ? bairroEnd : undefined) ?? "não informado")
+  const cidadeBruta = a.cidade || (estadoEnd ? cidadeEnd : undefined) || "Tangará da Serra";
+  const cidade = formatarBairro(cidadeBruta || "Tangará da Serra")
+    .replace(/^Cuiaba$/, "Cuiabá")
+    .replace(/^Varzea Grande$/, "Várzea Grande")
+    .replace(/^Nortelandia$/, "Nortelândia");
+  const bairro = formatarBairro((estadoEnd ? bairroEnd : temBairro ? a.bairro : undefined) ?? "não informado")
     .replace(/^Não Informado$/, "Não informado")
     .replace(/\bLl\b/g, "II")
     .replace(/^Jd\. /, "Jardim ");
   const uf = (a.uf && a.uf.length === 2 ? a.uf : UF[normalizarTexto(estadoEnd ?? "")]) ?? "MT";
 
   const rural = ["chacara", "sitio", "fazenda", "terreno", "outro"].includes(tipo);
-  const caracteristicas = ITENS.filter(([re, nome]) => re.test(a.descricao) && (nome !== "Água na propriedade" || rural)).map(([, nome]) => nome);
+  const caracteristicas = ITENS.filter(
+    ([re, nome]) => re.test(a.descricao) && (nome !== "Água na propriedade" || rural),
+  ).map(([, nome]) => nome);
   const descricao = limparDescricao(a.descricao);
   const base = { quartos, suites, bairro, cidade, areaTerreno, areaConstruida };
 
@@ -254,7 +289,9 @@ export function converterAnuncioWidesys(a: AnuncioWidesys, urlFoto: (chave: stri
       fotos: a.fotos.slice(0, 60).map((chave, ordem) => ({ url: urlFoto(chave), ordem })),
       destaque: false,
       aceitaFinanciamento: /financ|minha casa|mcmv|fgts/.test(textoNorm),
-      aceitaPermuta: /permuta|troca|estuda (terreno|carro|veiculo|imovel)|aceita (terreno|carro|veiculo)/.test(textoNorm),
+      aceitaPermuta: /permuta|troca|estuda (terreno|carro|veiculo|imovel)|aceita (terreno|carro|veiculo)/.test(
+        textoNorm,
+      ),
       mcmv: /minha casa,? minha vida|mcmv/.test(textoNorm),
     },
   };
