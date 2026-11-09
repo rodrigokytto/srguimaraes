@@ -65,7 +65,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await 
 self.addEventListener('message',e=>{const porta=e.ports[0];if(!porta||!['consultar-kit-leitura','preparar-kit-leitura'].includes(e.data))return;
 e.waitUntil((async()=>{try{const cache=await caches.open(CACHE);
 if(e.data==='preparar-kit-leitura'){const faltantes=[];for(const caminho of KIT_LEITURA)if(!await cache.match(caminho))faltantes.push(caminho);
-if(faltantes.length){const requisicoes=faltantes.map(c=>new Request(c,{cache:'reload',credentials:'omit'}));
+if(faltantes.length){const requisicoes=faltantes.map(c=>new Request(c,{cache:'reload',credentials:'same-origin'}));
 const respostas=await Promise.all(requisicoes.map(r=>fetch(r,{signal:AbortSignal.timeout(30000)})));
 if(respostas.some(r=>!r.ok||r.redirected||!r.headers.get('content-type')||r.headers.get('content-type').includes('text/html')))throw Error('Arquivo de leitura inválido');
 await Promise.all(requisicoes.map((r,i)=>cache.put(r,respostas[i])));}}
