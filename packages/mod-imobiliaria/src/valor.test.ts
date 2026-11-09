@@ -110,8 +110,8 @@ describe("assistente do site", () => {
   it.each(["bloqueado", "aprovacao", "sem_moderacao", "revisao"])(
     "preserva resposta determinística quando IA retorna %s",
     async (caso) => {
-      const atender = vi.fn(async (_tenant: string, _empresa: string, prompt: string) => ({
-        texto: `Confira as opções ${(prompt.match(/CA90\d/g) ?? []).join(", ")} com nossa equipe.`,
+      const atender = vi.fn(async (_tenant: string, _empresa: string, _prompt: string) => ({
+        texto: '{"abertura":"objetiva"}',
         exigeAprovacao: caso === "aprovacao",
         bloqueado: caso === "bloqueado",
         moderacao:
@@ -131,8 +131,8 @@ describe("assistente do site", () => {
   );
 
   it("aceita atendimento moderado liberado preservando tenant e empresa", async () => {
-    const atender = vi.fn(async (_tenant: string, _empresa: string, prompt: string) => ({
-      texto: `Confira as opções ${(prompt.match(/CA90\d/g) ?? []).join(", ")} com nossa equipe.`,
+    const atender = vi.fn(async (_tenant: string, _empresa: string, _prompt: string) => ({
+      texto: '{"abertura":"objetiva"}',
       exigeAprovacao: false,
       moderacao: { entrada: { acao: "seguir" }, saida: { acao: "seguir" } },
     }));
@@ -172,17 +172,30 @@ describe("assistente do site", () => {
     expect(vender.acoes[0]!.tipo).toBe("avaliar");
   });
 
-  it("aceita o texto da IA só se mantiver os códigos", async () => {
-    const boa = await responderAssistente(
-      { mensagem: "casa no jardim teste", historico: [], imoveis: acervo(), site },
-      async (p) => `Olá! Separei estes: ${(p.match(/CA90\d/g) ?? []).join(", ")}.`,
-    );
-    expect(boa.origem).toBe("ia");
+  it("recusa afirmações inventadas mesmo mantendo todos os códigos", async () => {
+    const entrada = { mensagem: "casa no jardim teste", historico: [], imoveis: acervo(), site };
+    const base = await responderAssistente(entrada);
     const inventou = await responderAssistente(
-      { mensagem: "casa no jardim teste", historico: [], imoveis: acervo(), site },
-      async () => "Temos uma mansão perfeita!",
+      entrada,
+      async () => `Imóveis ${base.imoveis.join(", ")}: todos com piscina aquecida, escritura e financiamento aprovado.`,
     );
     expect(inventou.origem).toBe("regra");
+    expect(inventou.texto).toBe(base.texto);
+  });
+
+  it("IA escolhe uma abertura aprovada e preserva integralmente fatos e ações", async () => {
+    const entrada = { mensagem: "casa no jardim teste", historico: [], imoveis: acervo(), site };
+    const base = await responderAssistente(entrada);
+    const boa = await responderAssistente(entrada, async () => '{"abertura":"comparar"}');
+    expect(boa.origem).toBe("ia");
+    expect(boa.texto).toBe(`Vamos comparar as opções com calma.\n${base.texto}`);
+    expect(boa.imoveis).toEqual(base.imoveis);
+    expect(boa.acoes).toEqual(base.acoes);
+    const extra = await responderAssistente(
+      entrada,
+      async () => '{"abertura":"comparar","promessa":"financiamento aprovado"}',
+    );
+    expect(extra.texto).toBe(base.texto);
   });
 
   it("pela API registra a busca e devolve cartões sem dado interno", async () => {
