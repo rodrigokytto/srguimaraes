@@ -875,7 +875,7 @@ export class GeradorMinutasContratos {
       revisado_ia:
         '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISÃO DEMONSTRATIVA</span>',
       aprovado:
-        '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVADO PELA DIRETORIA</span>',
+        '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVAÇÃO SIMULADA</span>',
       assinado_digital:
         '<span style="background: #ecfdf5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">ASSINATURA SIMULADA</span>',
     }[faseCiclo];
@@ -991,7 +991,7 @@ export class GeradorMinutasContratos {
     <div>
       <strong>MINUTA DEMONSTRATIVA</strong><br>
       Pontuação ilustrativa: <strong>${parecerIa.scoreConformidade}/100</strong> ·
-      ${aprovadorNome ? `Aprovado por: <strong>${texto(aprovadorNome)}</strong> · ` : ""}
+      ${aprovadorNome ? `Aprovador no cenário fictício: <strong>${texto(aprovadorNome)}</strong> · ` : ""}
       Hash SHA-256: <span style="font-family: monospace;">${texto(hashFinal?.slice(0, 32))}...</span>
     </div>
     <div style="text-align: right; font-weight: 700; color: #047857;">

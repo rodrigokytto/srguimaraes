@@ -91,19 +91,19 @@ export function carregarAcervoEspecial(fonteId: string): AnuncioMercado[] {
 export function criarFonteEspecial(meta: MetadadosFonteEspecial): FonteMercado {
   return {
     id: meta.id,
-    nome: `${meta.nome} · acervo oficial validado (${meta.descricao})`,
+    nome: `${meta.nome} · acervo de referência (${meta.descricao})`,
     coletar: async () => carregarAcervoEspecial(meta.id),
     coletarDetalhado: async () => {
       const anuncios = carregarAcervoEspecial(meta.id);
       return {
         anuncios,
         cobertura: {
-          estado: "percorrida" as const,
-          paginas: 1,
+          estado: anuncios.length ? "percorrida" : "parcial",
+          paginas: anuncios.length ? 1 : 0,
           descobertos: anuncios.length,
           lidos: anuncios.length,
           semDados: 0,
-          falhas: 0,
+          falhas: anuncios.length ? 0 : 1,
           limite: anuncios.length,
         },
       };
@@ -115,5 +115,5 @@ export function criarFonteEspecial(meta: MetadadosFonteEspecial): FonteMercado {
  * Retorna a lista de todas as fontes especiais prontas para o coletor.
  */
 export function fontesTgaEspeciais(): FonteMercado[] {
-  return METADADOS_FONTES_ESPECIAIS.map(criarFonteEspecial);
+  return METADADOS_FONTES_ESPECIAIS.filter((fonte) => fonte.id !== "potencial").map(criarFonteEspecial);
 }

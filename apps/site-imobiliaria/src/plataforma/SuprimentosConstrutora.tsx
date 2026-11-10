@@ -5,7 +5,7 @@ import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import CadernoCotacoes from "./CadernoCotacoes";
 import CatalogoMateriaisMt, { type ItemCatalogoMt } from "./CatalogoMateriaisMt";
-import CompradorInteligenteNossaCasa from "./CompradorInteligenteNossaCasa";
+import CompradorInteligenteNossaCasa, { type PropsCompradorInteligente } from "./CompradorInteligenteNossaCasa";
 import InteligenciaCompras from "./InteligenciaCompras";
 import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./grupo.css";
@@ -46,13 +46,7 @@ export default function SuprimentosConstrutora() {
     return proxima;
   }
   const [itemImportado, setItemImportado] = useState<ItemCatalogoMt | null>(null);
-  const [itemParaCotarIa, setItemParaCotarIa] = useState<{
-    termo: string;
-    unidade?: string;
-    precoCentavos?: number;
-    codigoSinapi?: string;
-    categoria?: string;
-  } | null>(null);
+  const [itemParaCotarIa, setItemParaCotarIa] = useState<PropsCompradorInteligente["itemPreSelecionado"]>(null);
   const [politicaMarca, setPoliticaMarca] = useState<"sem_marca" | "marcas_homologadas" | "marca_obrigatoria">(
     "marcas_homologadas",
   );
@@ -184,7 +178,7 @@ export default function SuprimentosConstrutora() {
         ))}
       </nav>
 
-      {/* ABA 1: Catálogo Oficial SINAPI-MT da Caixa Econômica Federal (+7.500 itens) */}
+      {/* ABA 1: Catálogo de Materiais e Serviços MT (+5.000 itens) */}
       {abaAtiva === "catalogo" && (
         <CatalogoMateriaisMt
           aoSelecionarItem={(it) => {
@@ -206,12 +200,7 @@ export default function SuprimentosConstrutora() {
         />
       )}
 
-      {/* ABA 2: Comprador Inteligente Autônomo com IA */}
-      {abaAtiva === "comprador_ia" && (
-        <div style={{ marginTop: "10px" }}>
-          <CompradorInteligenteNossaCasa itemPreSelecionado={itemParaCotarIa} />
-        </div>
-      )}
+      {abaAtiva === "comprador_ia" && <CompradorInteligenteNossaCasa itemPreSelecionado={itemParaCotarIa} />}
 
       {/* ABA 2: Comparador de Cotações com Política de Marcas */}
       {abaAtiva === "comparador" && (

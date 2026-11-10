@@ -233,7 +233,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       if (!exemplo) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Compras simuladas e minutas de exemplo estão disponíveis somente em demonstração.",
+          message: "Este recurso usa dados de exemplo e está disponível somente em demonstração.",
         });
       }
       return next();

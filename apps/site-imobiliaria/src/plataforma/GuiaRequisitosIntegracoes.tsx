@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 type AbaRequisito = "portais" | "whatsapp" | "fiscal" | "financeiro" | "assinatura" | "credito" | "imobiliarias_tga";
 
@@ -252,8 +253,8 @@ export function GuiaRequisitosIntegracoes() {
                   Obter o <em>Código de Cliente / ID do Anunciante</em> no portal.
                 </li>
                 <li>
-                  Informar ao suporte técnico do ZAP/VivaReal a URL pública do feed gerado pelo sistema:{" "}
-                  <code>https://casanova.kytto.com.br/api/feeds/vrsync.xml</code>.
+                  Usar a URL do feed exibida em <Link to="/plataforma/importar">Importação de imóveis</Link>.
+                  Compartilhe o link completo somente com o portal autorizado.
                 </li>
                 <li>Habilitar o agendamento de leitura (o portal lê até 2x ao dia).</li>
                 <li>Cadastrar a URL de webhook para retorno de leads gerados diretamente no CRM.</li>

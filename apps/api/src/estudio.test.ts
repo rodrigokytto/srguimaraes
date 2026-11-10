@@ -37,17 +37,6 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-it("listar projetos preserva rascunhos e versões com o mesmo título", async () => {
-  const { req } = await montar();
-  const dados = { ...inicial, titulo: "Perspectiva de teste" };
-  const primeiro = (await req("/projetos", "POST", dados)).json<Projeto>();
-  const segundo = (await req("/projetos", "POST", dados)).json<Projeto>();
-  const lista = (await req("/projetos")).json<Array<{ id: string }>>();
-  expect(lista.map((p) => p.id)).toEqual(expect.arrayContaining([primeiro.id, segundo.id]));
-  expect((await req(`/projetos/${primeiro.id}`)).statusCode).toBe(200);
-  expect((await req(`/projetos/${segundo.id}`)).statusCode).toBe(200);
-});
-
 async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; registros?: RegistrosMemoria } = {}) {
   const registros = opcoes.registros ?? new RegistrosMemoria(),
     objetos = new Map<string, Buffer>(),
@@ -123,10 +112,14 @@ describe("estúdio — isolamento, versões e montagem", () => {
       registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
     await salvar();
     expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, temRender: false }]);
+    expect((await req(`/projetos/${p.id}/aprovar`, "POST", {})).statusCode).toBe(409);
 
     p.render.estado = "pronto";
     await salvar();
     expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, temRender: true }]);
+    expect((await req(`/projetos/${p.id}/aprovar`, "POST", {})).json<Projeto>().aprovado?.autorId).toBe("pessoa-teste");
+    expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, aprovado: true }]);
+    expect((await req(`/projetos/${p.id}/desaprovar`, "POST", {})).json<Projeto>().aprovado).toBeUndefined();
   });
   it("guarda perspectiva tratada como imagem privada, sem trocar a cena do editor", async () => {
     const png = await createCanvas(1080, 1920).encode("png");
@@ -457,20 +450,19 @@ describe("estúdio — isolamento, versões e montagem", () => {
     expect((await req(path, "POST", {})).json<Projeto>().ativos).toHaveLength(2);
     expect(cinema.consultar).toHaveBeenCalledTimes(1);
   });
-  it("lista projetos sem excluir rascunhos ou projetos de perspectiva", async () => {
-    const { req, criar } = await montar();
+  it("lista projetos sem apagar rascunhos ou perspectivas com o mesmo título", async () => {
+    const { req, criar, importar } = await montar();
     const rascunho = await criar();
-    const a = (await req("/projetos", "POST", { ...inicial, titulo: "Perspectiva da entrada" })).json<Projeto>();
-    const b = (await req("/projetos", "POST", { ...inicial, titulo: "Perspectiva do jardim" })).json<Projeto>();
-    expect((await req("/projetos")).json()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: rascunho.id }),
-        expect.objectContaining({ id: a.id }),
-        expect.objectContaining({ id: b.id }),
-      ]),
+    const perspectivas = await Promise.all(
+      Array.from({ length: 2 }, async () => {
+        const p = (await req("/projetos", "POST", { ...inicial, titulo: "Perspectiva do imóvel" })).json<Projeto>();
+        return importar(p);
+      }),
     );
-    for (const projeto of [rascunho, a, b]) {
-      expect((await req(`/projetos/${projeto.id}`)).statusCode).toBe(200);
+    const projetos = (await req("/projetos")).json<{ id: string }[]>();
+    expect(projetos.map(({ id }) => id).sort()).toEqual([rascunho.id, ...perspectivas.map(({ id }) => id)].sort());
+    for (const { id } of [rascunho, ...perspectivas]) {
+      expect((await req(`/projetos/${id}`)).statusCode).toBe(200);
     }
   });
   it("exclui projeto individualmente e limpa rascunhos vazios mantendo versões finalizadas", async () => {

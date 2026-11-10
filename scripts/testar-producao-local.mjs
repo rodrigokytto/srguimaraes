@@ -57,6 +57,7 @@ try {
     filter: (arquivo) => !arquivo.includes("/standard-fonts/") || !/ \d+\./.test(basename(arquivo)),
   });
   cpSync(join(raiz, "packages/mod-imobiliaria/dados"), join(imagem, "dados"), { recursive: true });
+  cpSync(join(raiz, "packages/mod-integracoes/dados"), join(imagem, "dados"), { recursive: true });
   // Cada ensaio serve a própria cópia: recompilações não removem os arquivos da sessão em execução.
   cpSync(join(raiz, "apps/site-imobiliaria/dist"), join(imagem, "site"), { recursive: true });
   // Imita a estrutura de migrations da imagem final sem mudar os arquivos do projeto.

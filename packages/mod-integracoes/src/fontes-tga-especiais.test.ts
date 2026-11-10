@@ -37,7 +37,8 @@ describe("Fontes especiais de Tangará da Serra (7 concorrentes/parceiros)", () 
 
   it("fontesTgaEspeciais retorna instâncias completas de FonteMercado com coletarDetalhado", async () => {
     const fontes = fontesTgaEspeciais();
-    expect(fontes).toHaveLength(7);
+    expect(fontes).toHaveLength(6);
+    expect(fontes.some((fonte) => fonte.id === "potencial")).toBe(false);
     for (const f of fontes) {
       const itens = await f.coletar("tenant-teste", "empresa-teste");
       expect(itens.length).toBeGreaterThan(0);
