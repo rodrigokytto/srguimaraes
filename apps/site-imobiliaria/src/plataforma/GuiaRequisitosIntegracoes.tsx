@@ -791,10 +791,9 @@ export function GuiaRequisitosIntegracoes() {
                     <strong>Potencial Administradora</strong>
                   </td>
                   <td style={{ padding: "0.5rem" }}>Rua Celso Rosa Lima, Tarumã</td>
-                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>✓ Coleta Ativa (3 ofertas)</td>
-                  <td style={{ padding: "0.5rem", color: "#166534" }}>
-                    Carteira histórica de locação e venda residencial/comercial no Núcleo Novo Tarumã e Centro
-                    integrada.
+                  <td style={{ padding: "0.5rem", color: "#805414", fontWeight: 600 }}>Aguardando origem externa</td>
+                  <td style={{ padding: "0.5rem", color: "#475569" }}>
+                    Confirmar o domínio ou feed de anúncios antes de coletar.
                   </td>
                 </tr>
               </tbody>
