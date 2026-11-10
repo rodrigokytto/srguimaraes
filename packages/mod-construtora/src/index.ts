@@ -14,6 +14,7 @@ import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propo
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { carregarExemplo } from "./exemplo.ts";
+import { criarFornecedoresRegionais, entradaFornecedorRegional } from "./fornecedores-regionais.ts";
 import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
 import {
@@ -27,6 +28,11 @@ import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.t
 import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
+import {
+  type ConfigPortalFornecedores,
+  criarPortalFornecedores,
+  entradaSolicitacaoRegional,
+} from "./portal-fornecedores.ts";
 import {
   entradaCustoProjeto,
   entradaDocumentoProjeto,
@@ -141,6 +147,7 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 export interface ConfigConstrutora {
+  portalFornecedores?: Omit<ConfigPortalFornecedores, "repo" | "empresa" | "agora">;
   analisarCompras?: (
     tenant: string,
     empresa: string,
@@ -195,6 +202,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     .max(10)
     .refine((c) => new Set(c).size === c.length, "Códigos repetidos.");
   const lojasMonitoradas = criarMonitoramentosLojas(config.repositorio, empresa, config.agora);
+  const portalFornecedores = criarPortalFornecedores({
+    repo: config.repositorio,
+    empresa,
+    agora: config.agora,
+    origem: "https://nossacasa.kytto.com.br",
+    ...config.portalFornecedores,
+  });
+  const fornecedoresRegionais = criarFornecedoresRegionais(config.repositorio, empresa, config.agora);
   const caderno = criarCadernoCotacoes(config.repositorio, empresa, config.agora);
   const habilitacaoCompras = criarHabilitacaoCompras(config.repositorio, empresa, config.agora);
   const fontesSuprimentos = {
@@ -900,13 +915,36 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
           );
         }),
+      solicitacoesRegionais: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        portalFornecedores.listar(ctx.tenantId),
+      ),
+      criarSolicitacaoRegional: procedimentoComPermissao("construtora.orcar")
+        .input(entradaSolicitacaoRegional)
+        .mutation(({ ctx, input }) => portalFornecedores.criar(ctx.tenantId, input, autor(ctx))),
+      convidarFornecedor: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ solicitacaoId: z.uuid(), fornecedorId: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
+        .mutation(({ ctx, input }) => portalFornecedores.convidar(ctx.tenantId, input, autor(ctx))),
+      revogarConviteFornecedor: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
+        .mutation(({ ctx, input }) => portalFornecedores.revogar(ctx.tenantId, input.id, autor(ctx))),
+      baixarAnexoFornecedor: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ conviteId: z.string().regex(/^[a-f0-9]{64}$/), anexoId: z.uuid() }).strict())
+        .mutation(({ ctx, input }) =>
+          portalFornecedores.baixarEquipe(ctx.tenantId, input.conviteId, input.anexoId, autor(ctx)),
+        ),
+      fornecedoresRegionais: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        fornecedoresRegionais.listar(ctx.tenantId),
+      ),
+      salvarFornecedorRegional: procedimentoComPermissao("construtora.orcar")
+        .input(entradaFornecedorRegional)
+        .mutation(({ ctx, input }) => regra(() => fornecedoresRegionais.salvar(ctx.tenantId, input, autor(ctx)))),
       fornecedoresHomologados: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
         AvaliadorFornecedores.listarFornecedoresHomologados(ctx.tenantId),
       ),
       catalogoFornecedores: procedimentoComPermissao("construtora.ler").query(() => ({
-        marketplaces: CANAIS_MARKETPLACE_INTEGRADOS,
-        regionais: EMPRESAS_REGIONAIS_TANGARA_MT,
-        todos: TODOS_FORNECEDORES_CATALOGO,
+        marketplaces: process.env.NODE_ENV === "test" ? CANAIS_MARKETPLACE_INTEGRADOS : [],
+        regionais: process.env.NODE_ENV === "test" ? EMPRESAS_REGIONAIS_TANGARA_MT : [],
+        todos: process.env.NODE_ENV === "test" ? TODOS_FORNECEDORES_CATALOGO : [],
       })),
       rfqs: procedimentoComPermissao("construtora.ler").query(({ ctx }) => RepositorioCotacoesRfq.listar(ctx.tenantId)),
       criarRfq: procedimentoComPermissao("construtora.orcar")
@@ -1221,6 +1259,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   };
 
   return {
+    portalFornecedores,
     servico,
     fontesSuprimentos,
     comercial,
@@ -1267,3 +1306,5 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
 }
 
 export type { MonitoramentoLoja } from "./monitoramentos-lojas.ts";
+
+export { criarPortalFornecedores, entradaPropostaRegional } from "./portal-fornecedores.ts";

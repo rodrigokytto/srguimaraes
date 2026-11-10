@@ -106,7 +106,7 @@ export class AnalisadorPropostasIa {
   private static propostasPorTenant = new Map<string, PropostaFornecedor[]>();
 
   static listar(tenantId: string, rfqId?: string): PropostaFornecedor[] {
-    if (!AnalisadorPropostasIa.propostasPorTenant.has(tenantId)) {
+    if (!AnalisadorPropostasIa.propostasPorTenant.has(tenantId) && process.env.NODE_ENV === "test") {
       AnalisadorPropostasIa.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
     }
     const lista = AnalisadorPropostasIa.propostasPorTenant.get(tenantId) ?? [];

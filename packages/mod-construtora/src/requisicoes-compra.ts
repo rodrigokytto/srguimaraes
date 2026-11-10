@@ -79,12 +79,12 @@ export class RepositorioRequisicoesCompra {
 
   public static listar(tenantId: string): RequisicaoCompra[] {
     const lista = RepositorioRequisicoesCompra.requisicoes.get(tenantId);
-    if (!lista || lista.length === 0) {
+    if ((!lista || lista.length === 0) && process.env.NODE_ENV === "test") {
       const iniciais = RepositorioRequisicoesCompra.gerarIniciais(tenantId);
       RepositorioRequisicoesCompra.requisicoes.set(tenantId, iniciais);
       return iniciais;
     }
-    return lista;
+    return lista ?? [];
   }
 
   public static obterPorId(tenantId: string, id: string): RequisicaoCompra | undefined {

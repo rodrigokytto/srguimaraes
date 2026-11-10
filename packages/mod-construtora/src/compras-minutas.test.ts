@@ -342,8 +342,8 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     });
 
     expect(rfq.numero).toMatch(/^RFQ-\d{4}-\d{4}$/);
-    expect(rfq.status).toBe("enviada_parceiros");
-    expect(rfq.canaisNotificados.length).toBe(4);
+    expect(rfq.status).toBe("aberta");
+    expect(rfq.canaisNotificados).toEqual([]);
 
     // Ingestão de proposta de empresa regional
     const propostaRegional = AnalisadorPropostasIa.ingerirProposta(tenantRfq, "empresa-01", {

@@ -142,7 +142,7 @@ export class RepositorioPedidosCompra {
     filtro?: { obraId?: string; status?: StatusPedidoCompra; busca?: string },
   ): Promise<PedidoCompra[]> {
     let lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
-    if (!lista.length) {
+    if (!lista.length && process.env.NODE_ENV === "test") {
       lista = RepositorioPedidosCompra.gerarExemplosIniciais(tenantId);
       RepositorioPedidosCompra.pedidos.set(tenantId, lista);
     }

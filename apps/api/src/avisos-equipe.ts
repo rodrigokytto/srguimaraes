@@ -339,13 +339,16 @@ export function criarServicoAvisos(c: {
   };
   /** E-mail para uma pessoa (código de assinatura): SMTP da empresa, configurado na tela ou no ambiente. */
   const emailTransacional = {
+    async remetente(tenant: string, empresa: string) {
+      return (await configEfetiva(tenant, empresa)).config.smtp?.remetente ?? null;
+    },
     async disponivel(tenant: string, empresa: string) {
       return !!(await configEfetiva(tenant, empresa).catch(() => null))?.config.smtp;
     },
     async enviar(
       tenant: string,
       empresa: string,
-      m: { para: string; assunto: string; texto: string; nomeRemetente: string },
+      m: { para: string; assunto: string; texto: string; nomeRemetente: string; urlAcao?: string },
     ) {
       const { config } = await configEfetiva(tenant, empresa);
       if (!config.smtp) throw Error("E-mail (SMTP) não configurado em Integrações.");

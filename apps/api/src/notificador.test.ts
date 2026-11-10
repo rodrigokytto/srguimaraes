@@ -1,6 +1,12 @@
 import { connect, createServer, type Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
-import { criarNotificador, enviarSmtp, lerConfigNotificador, montarMime } from "./notificador.ts";
+import {
+  criarNotificador,
+  enviarEmailTransacional,
+  enviarSmtp,
+  lerConfigNotificador,
+  montarMime,
+} from "./notificador.ts";
 
 const mensagem = {
   chave: "resumo:2026-10-23",
@@ -152,4 +158,37 @@ describe("notificador da equipe", () => {
     expect(JSON.stringify(r)).not.toMatch(/@empresa|55659999/);
     s.fechar();
   });
+});
+
+it("convite transacional tem link HTTPS clicável e texto escapado", async () => {
+  const s = await servidorSmtp();
+  try {
+    await enviarEmailTransacional(
+      {
+        host: "smtp.example.test",
+        porta: 465,
+        usuario: "radar@empresa.com.br",
+        senha: "senha-ficticia",
+        remetente: "radar@empresa.com.br",
+      },
+      {
+        para: "fornecedor@example.test",
+        nomeRemetente: "Empresa fictícia",
+        assunto: "Convite",
+        texto: "<script>não executar</script>",
+        urlAcao: "https://example.test/fornecedor/cotacao#acesso=convite-ficticio",
+      },
+      { abrirSmtp: s.abrir },
+    );
+    const html = s.recebido
+      .join("\n")
+      .split("\n")
+      .filter((l) => /^[A-Za-z0-9+/=]+$/.test(l))
+      .map((l) => Buffer.from(l, "base64").toString("utf8"))
+      .join("");
+    expect(html).toContain('href="https://example.test/fornecedor/cotacao#acesso=convite-ficticio"');
+    expect(html).toContain("&lt;script&gt;");
+  } finally {
+    s.fechar();
+  }
 });

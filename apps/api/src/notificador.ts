@@ -169,7 +169,7 @@ const escaparHtml = (t: string) =>
 /** E-mail transacional para uma pessoa (ex.: código de assinatura). Usa o SMTP da empresa; não depende da chave geral dos avisos. */
 export async function enviarEmailTransacional(
   s: NonNullable<ConfigNotificador["smtp"]>,
-  m: { para: string; assunto: string; texto: string; nomeRemetente: string },
+  m: { para: string; assunto: string; texto: string; nomeRemetente: string; urlAcao?: string },
   deps: { abrirSmtp?: () => Duplex; agora?: () => Date } = {},
 ) {
   const ip = deps.abrirSmtp ? null : await resolverIpv4Publico(s.host);
@@ -185,7 +185,7 @@ export async function enviarEmailTransacional(
         para: [m.para],
         assunto: m.assunto,
         texto: m.texto,
-        html: `<p>${escaparHtml(m.texto)}</p>`,
+        html: `<p>${escaparHtml(m.texto).replace(/\n/g, "<br>")}</p>${m.urlAcao && new URL(m.urlAcao).protocol === "https:" ? `<p><a href="${escaparHtml(m.urlAcao)}">Acessar solicitação com segurança</a></p>` : ""}`,
         agora: (deps.agora ?? (() => new Date()))(),
       }),
     },
