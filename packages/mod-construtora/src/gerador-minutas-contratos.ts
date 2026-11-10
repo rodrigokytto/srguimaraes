@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 
 export const TIPOS_MINUTA = [
@@ -95,8 +96,13 @@ export interface MinutaContratoGerada {
 
 // biome-ignore lint/complexity/noStaticOnlyClass: gerador de contratos e minutas
 export class GeradorMinutasContratos {
+  private static repo: RepositorioRegistros | null = null;
   private static minutas = new Map<string, MinutaContratoGerada[]>();
   private static contadorContrato = 50;
+
+  static configurarRepositorio(repo: RepositorioRegistros | null) {
+    GeradorMinutasContratos.repo = repo;
+  }
 
   static async gerarMinuta(
     tenantId: string,
@@ -137,6 +143,15 @@ export class GeradorMinutasContratos {
     const lista = GeradorMinutasContratos.minutas.get(tenantId) ?? [];
     lista.unshift(minuta);
     GeradorMinutasContratos.minutas.set(tenantId, lista);
+    if (GeradorMinutasContratos.repo) {
+      try {
+        await GeradorMinutasContratos.repo.transacao(tenantId, async (tx) => {
+          await tx.salvar("contratos_minuta", minuta.id, null, minuta);
+        });
+      } catch {
+        // Fallback
+      }
+    }
 
     if (publicarEvento) {
       await publicarEvento("construtora.contratos.minuta_gerada", tenantId, {
@@ -157,9 +172,33 @@ export class GeradorMinutasContratos {
     filtro?: { tipo?: TipoMinuta; obraId?: string },
   ): Promise<MinutaContratoGerada[]> {
     let lista = GeradorMinutasContratos.minutas.get(tenantId) ?? [];
+    if (GeradorMinutasContratos.repo) {
+      try {
+        const doBanco = await GeradorMinutasContratos.repo.transacao(tenantId, async (tx) => {
+          return tx.listar<MinutaContratoGerada>("contratos_minuta");
+        });
+        if (doBanco && doBanco.length > 0) {
+          lista = doBanco;
+          GeradorMinutasContratos.minutas.set(tenantId, lista);
+        }
+      } catch {
+        // Fallback
+      }
+    }
     if (!lista.length) {
       lista = GeradorMinutasContratos.gerarExemplosIniciais(tenantId);
       GeradorMinutasContratos.minutas.set(tenantId, lista);
+      if (GeradorMinutasContratos.repo) {
+        try {
+          await GeradorMinutasContratos.repo.transacao(tenantId, async (tx) => {
+            for (const item of lista) {
+              await tx.salvar("contratos_minuta", item.id, null, item);
+            }
+          });
+        } catch {
+          // Fallback
+        }
+      }
     }
     if (filtro?.tipo) {
       lista = lista.filter((m) => m.tipo === filtro.tipo);
