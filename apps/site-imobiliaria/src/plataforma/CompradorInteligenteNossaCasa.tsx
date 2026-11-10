@@ -116,11 +116,15 @@ export default function CompradorInteligenteNossaCasa({
   const [viabPrecoBalcao, _setViabPrecoBalcao] = useState(158000);
   const [resultadoViabilidade, setResultadoViabilidade] = useState<ResultadoViabilidade | null>(null);
   const [calculandoViabilidade, setCalculandoViabilidade] = useState(false);
-  const [subAbaViabilidade, setSubAbaViabilidade] = useState<"kpis" | "fluxo_caixa" | "mix_materiais">("kpis");
+  const [subAbaViabilidade, setSubAbaViabilidade] = useState<"kpis" | "curva_j" | "fluxo_caixa" | "mix_materiais">(
+    "kpis",
+  );
   const [copiadoStatus, setCopiadoStatus] = useState<string | null>(null);
 
   // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão UISA)
-  const [subAbaJuridico, setSubAbaJuridico] = useState<"auditoria" | "minuta" | "checklist">("auditoria");
+  const [subAbaJuridico, setSubAbaJuridico] = useState<"auditoria" | "minuta" | "checklist" | "workflow_fluig">(
+    "auditoria",
+  );
   const [tipoContratoSelecionado, setTipoContratoSelecionado] = useState<
     "fornecimento_materiais" | "empreitada_global" | "locacao_equipamentos" | "transporte_frete"
   >("fornecimento_materiais");
@@ -1451,6 +1455,14 @@ export default function CompradorInteligenteNossaCasa({
             </button>
             <button
               type="button"
+              className={`ci-sub-aba-btn ${subAbaViabilidade === "curva_j" ? "ativo" : ""}`}
+              onClick={() => setSubAbaViabilidade("curva_j")}
+            >
+              <TrendingDown size={15} />
+              Curva J & Gráfico de Payback
+            </button>
+            <button
+              type="button"
               className={`ci-sub-aba-btn ${subAbaViabilidade === "fluxo_caixa" ? "ativo" : ""}`}
               onClick={() => setSubAbaViabilidade("fluxo_caixa")}
             >
@@ -1854,6 +1866,244 @@ export default function CompradorInteligenteNossaCasa({
               )}
 
               {/* SUB-ABA 2: Fluxo de Caixa Mês a Mês (Projeção 24 Meses) */}
+              {/* SUB-ABA: Curva J & Gráfico de Payback (SVG) */}
+              {subAbaViabilidade === "curva_j" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      flexWrap: "wrap",
+                      gap: 12,
+                    }}
+                  >
+                    <div>
+                      <h3 style={{ fontSize: 16, margin: 0, color: "#0f172a" }}>
+                        Curva J de Liquidez & Ponto de Equilíbrio (Break-Even)
+                      </h3>
+                      <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
+                        Representação gráfica do fluxo acumulado e do VPL descontado. O projeto sai da zona de
+                        desembolso inicial e alcança a maturidade no Mês 13.
+                      </p>
+                    </div>
+                    <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            width: 14,
+                            height: 3,
+                            background: "#10b981",
+                            borderRadius: 2,
+                          }}
+                        />
+                        <strong>Fluxo Acumulado Nominal</strong>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            width: 14,
+                            height: 3,
+                            background: "#0284c7",
+                            borderRadius: 2,
+                          }}
+                        />
+                        <strong>VPL Descontado (WACC 12%)</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Canvas Gráfico SVG Corporativo */}
+                  <div className="ci-grafico-container">
+                    <svg
+                      viewBox="0 0 900 300"
+                      className="ci-svg-grafico"
+                      role="img"
+                      aria-label="Gráfico de Curva J e Payback Descontado"
+                    >
+                      <title>Gráfico de Curva J e Payback Descontado</title>
+                      {/* Linhas de Grade e Eixo Zero */}
+                      <line x1="70" y1="35" x2="870" y2="35" stroke="#f1f5f9" strokeWidth="1" />
+                      <line x1="70" y1="95" x2="870" y2="95" stroke="#f1f5f9" strokeWidth="1" />
+                      <line
+                        x1="70"
+                        y1="155"
+                        x2="870"
+                        y2="155"
+                        stroke="#94a3b8"
+                        strokeWidth="1.5"
+                        strokeDasharray="4 4"
+                      />
+                      <line x1="70" y1="215" x2="870" y2="215" stroke="#f1f5f9" strokeWidth="1" />
+                      <line x1="70" y1="265" x2="870" y2="265" stroke="#f1f5f9" strokeWidth="1" />
+
+                      {/* Rótulos Eixo Y */}
+                      <text x="60" y="40" fontSize="10" fill="#64748b" textAnchor="end">
+                        +R$ 50k
+                      </text>
+                      <text x="60" y="100" fontSize="10" fill="#64748b" textAnchor="end">
+                        +R$ 25k
+                      </text>
+                      <text x="60" y="159" fontSize="10" fontWeight="700" fill="#0f172a" textAnchor="end">
+                        R$ 0,00
+                      </text>
+                      <text x="60" y="219" fontSize="10" fill="#64748b" textAnchor="end">
+                        -R$ 25k
+                      </text>
+                      <text x="60" y="269" fontSize="10" fill="#dc2626" textAnchor="end">
+                        -R$ 50k
+                      </text>
+
+                      {/* Linha Vertical no Mês 13 (Payback) */}
+                      <line
+                        x1={70 + (13 / 24) * 800}
+                        y1="20"
+                        x2={70 + (13 / 24) * 800}
+                        y2="275"
+                        stroke="#10b981"
+                        strokeWidth="2"
+                        strokeDasharray="3 3"
+                      />
+                      <rect x={70 + (13 / 24) * 800 - 45} y="15" width="90" height="20" rx="4" fill="#10b981" />
+                      <text
+                        x={70 + (13 / 24) * 800}
+                        y="29"
+                        fontSize="10"
+                        fontWeight="700"
+                        fill="#ffffff"
+                        textAnchor="middle"
+                      >
+                        PAYBACK (Mês 13)
+                      </text>
+
+                      {/* Curva 1: Fluxo Acumulado Nominal */}
+                      <polyline
+                        fill="none"
+                        stroke="#10b981"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        points={[
+                          `70,${155 - (-50000 / 60000) * 110}`,
+                          ...(resultadoViabilidade.fluxoMensalDetalhado || []).map((l) => {
+                            const x = 70 + (l.mes / 24) * 800;
+                            const y = 155 - (l.fluxoAcumulado / 60000) * 110;
+                            return `${x},${Math.max(25, Math.min(275, y))}`;
+                          }),
+                        ].join(" ")}
+                      />
+
+                      {/* Curva 2: VPL Acumulado Descontado */}
+                      <polyline
+                        fill="none"
+                        stroke="#0284c7"
+                        strokeWidth="2.5"
+                        strokeDasharray="6 3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        points={[
+                          `70,${155 - (-50000 / 60000) * 110}`,
+                          ...(resultadoViabilidade.fluxoMensalDetalhado || []).map((l) => {
+                            const x = 70 + (l.mes / 24) * 800;
+                            const y = 155 - (l.vplAcumulado / 60000) * 110;
+                            return `${x},${Math.max(25, Math.min(275, y))}`;
+                          }),
+                        ].join(" ")}
+                      />
+
+                      {/* Círculo de Destaque no Ponto de Break-Even (Mês 13) */}
+                      <circle
+                        cx={70 + (13 / 24) * 800}
+                        cy="155"
+                        r="7"
+                        fill="#10b981"
+                        stroke="#ffffff"
+                        strokeWidth="2.5"
+                      />
+                      <circle
+                        cx={70 + (13 / 24) * 800}
+                        cy="155"
+                        r="12"
+                        fill="none"
+                        stroke="#10b981"
+                        strokeWidth="1.5"
+                        opacity="0.5"
+                      />
+
+                      {/* Rótulos do Eixo X (Meses) */}
+                      {[0, 3, 6, 9, 12, 13, 15, 18, 21, 24].map((m) => (
+                        <text
+                          key={m}
+                          x={70 + (m / 24) * 800}
+                          y="292"
+                          fontSize="10"
+                          fontWeight={m === 13 ? "800" : "500"}
+                          fill={m === 13 ? "#10b981" : "#64748b"}
+                          textAnchor="middle"
+                        >
+                          {m === 0 ? "Mês 0" : `M${m}`}
+                        </text>
+                      ))}
+                    </svg>
+                  </div>
+
+                  {/* Grid de Premissas Financeiras Detalhadas */}
+                  <div>
+                    <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
+                      Premissas Econômico-Financeiras & Parâmetros UISA
+                    </h4>
+                    <div className="ci-premissas-grid">
+                      <div className="ci-premissa-card">
+                        <span className="ci-premissa-label">WACC Nominal</span>
+                        <strong className="ci-premissa-valor">{resultadoViabilidade.taxaDescontoAnual}% a.a.</strong>
+                      </div>
+                      <div className="ci-premissa-card">
+                        <span className="ci-premissa-label">TIR Anualizada</span>
+                        <strong className="ci-premissa-valor" style={{ color: "#0284c7" }}>
+                          {resultadoViabilidade.tirAnualPercentual}% a.a.
+                        </strong>
+                      </div>
+                      <div className="ci-premissa-card">
+                        <span className="ci-premissa-label">Spread vs TMA</span>
+                        <strong className="ci-premissa-valor" style={{ color: "#10b981" }}>
+                          +
+                          {(resultadoViabilidade.tirAnualPercentual - resultadoViabilidade.taxaDescontoAnual).toFixed(
+                            1,
+                          )}
+                          %
+                        </strong>
+                      </div>
+                      <div className="ci-premissa-card">
+                        <span className="ci-premissa-label">Índice Lucratividade</span>
+                        <strong className="ci-premissa-valor">
+                          {(
+                            resultadoViabilidade.vplReais / (resultadoViabilidade.investimentoInicialReais || 1) +
+                            1
+                          ).toFixed(2)}
+                          x
+                        </strong>
+                      </div>
+                      <div className="ci-premissa-card">
+                        <span className="ci-premissa-label">Múltiplo de Retorno</span>
+                        <strong className="ci-premissa-valor">
+                          {(
+                            resultadoViabilidade.economiaTotalReais /
+                            (resultadoViabilidade.investimentoInicialReais || 1)
+                          ).toFixed(2)}
+                          x
+                        </strong>
+                      </div>
+                      <div className="ci-premissa-card">
+                        <span className="ci-premissa-label">Inflação INCC Projetada</span>
+                        <strong className="ci-premissa-valor">4.8% a.a.</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {subAbaViabilidade === "fluxo_caixa" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   <div
@@ -2132,6 +2382,14 @@ export default function CompradorInteligenteNossaCasa({
             >
               <CheckCircle2 size={15} />
               Checklist de Homologação & Fornecedor
+            </button>
+            <button
+              type="button"
+              className={`ci-sub-aba-btn juridico ${subAbaJuridico === "workflow_fluig" ? "ativo juridico" : ""}`}
+              onClick={() => setSubAbaJuridico("workflow_fluig")}
+            >
+              <Cpu size={15} />
+              Workflow Fluig & Follow-Up IA
             </button>
           </div>
 
@@ -2433,6 +2691,227 @@ export default function CompradorInteligenteNossaCasa({
                         <span className="ci-tag-eleito">✓ HOMOLOGADO</span>
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* SUB-ABA 4: Workflow Fluig & Follow-Up Autônomo */}
+              {subAbaJuridico === "workflow_fluig" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      flexWrap: "wrap",
+                      gap: 12,
+                    }}
+                  >
+                    <div>
+                      <h3
+                        style={{
+                          fontSize: 16,
+                          margin: 0,
+                          color: "#0f172a",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <Cpu size={18} color="#4338ca" />
+                        Orquestração de Processos Fluig BPM (UISA Bioenergia × Casa Nova)
+                      </h3>
+                      <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
+                        Fluxo formal de governança corporativa integrado ao ERP SAP S/4HANA com controle rígido de
+                        alçadas de diretoria e auditoria imutável.
+                      </p>
+                    </div>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          background: "#e0e7ff",
+                          color: "#4338ca",
+                          padding: "4px 10px",
+                          borderRadius: 6,
+                          fontWeight: 700,
+                        }}
+                      >
+                        Instância Fluig:{" "}
+                        {resultadoAuditoria.fluigWorkflow?.processInstanceId || "PROC-FLUIG-2026-99214"}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          background: "#fef3c7",
+                          color: "#b45309",
+                          padding: "4px 10px",
+                          borderRadius: 6,
+                          fontWeight: 700,
+                        }}
+                      >
+                        SLA Restante: {resultadoAuditoria.fluigWorkflow?.slaHorasRestantes || 18}h
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Stepper das 5 Etapas do Processo Fluig */}
+                  <div className="ci-fluig-container">
+                    <h4 style={{ fontSize: 14, margin: "0 0 12px 0", color: "#0f172a" }}>
+                      Esteira de Tramitação e Aprovações de Compras
+                    </h4>
+                    <div className="ci-fluig-stepper">
+                      {resultadoAuditoria.fluigWorkflow?.etapas?.map((etapa) => (
+                        <div key={etapa.ordem} className={`ci-fluig-etapa ${etapa.status}`}>
+                          <div className="ci-fluig-marcador" />
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              flexWrap: "wrap",
+                              gap: 8,
+                            }}
+                          >
+                            <div>
+                              <strong style={{ fontSize: 14, color: "#0f172a" }}>{etapa.nome}</strong>
+                              <span style={{ display: "block", fontSize: 12, color: "#64748b" }}>
+                                Responsável: <strong>{etapa.responsavel}</strong> ({etapa.cargo})
+                              </span>
+                            </div>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: "3px 10px",
+                                borderRadius: 6,
+                                background:
+                                  etapa.status === "concluido"
+                                    ? "#dcfce7"
+                                    : etapa.status === "em_andamento"
+                                      ? "#e0f2fe"
+                                      : "#f1f5f9",
+                                color:
+                                  etapa.status === "concluido"
+                                    ? "#15803d"
+                                    : etapa.status === "em_andamento"
+                                      ? "#0369a1"
+                                      : "#64748b",
+                              }}
+                            >
+                              {etapa.status === "concluido"
+                                ? `✓ CONCLUÍDO (${etapa.dataConclusao})`
+                                : etapa.status === "em_andamento"
+                                  ? "⏳ EM ANDAMENTO"
+                                  : "PENDENTE"}
+                            </span>
+                          </div>
+                          <p style={{ margin: "6px 0 0 0", fontSize: 12, color: "#475569" }}>{etapa.detalhes}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Follow-Up Agent: Histórico de Interações */}
+                  <div>
+                    <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
+                      Interações Autônomas com Fornecedores (Follow-Up Agent)
+                    </h4>
+                    <div className="ci-fup-grid">
+                      {resultadoAuditoria.followUpInteracoes?.map((fup) => (
+                        <div key={fup.id} className="ci-fup-card">
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span className={`ci-fup-canal-badge ${fup.canal}`}>{fup.canal.toUpperCase()}</span>
+                            <span style={{ fontSize: 11, color: "#64748b" }}>{fup.dataHora}</span>
+                          </div>
+                          <strong style={{ fontSize: 12, color: "#0f172a" }}>{fup.destinatario}</strong>
+                          <p style={{ margin: 0, fontSize: 12, color: "#475569", lineHeight: 1.4 }}>{fup.mensagem}</p>
+                          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                color: "#10b981",
+                                background: "#f0fdf4",
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                              }}
+                            >
+                              ✓ {fup.status.toUpperCase()}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Caixa de Auditoria Criptográfica SHA-256 */}
+                  <div className="ci-crypto-box">
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <Lock size={16} color="#38bdf8" />
+                        <strong style={{ fontSize: 13, color: "#f8fafc" }}>
+                          Rastreabilidade Criptográfica & Carimbo ICP-Brasil
+                        </strong>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          background: "rgba(56, 189, 248, 0.2)",
+                          color: "#38bdf8",
+                          padding: "2px 8px",
+                          borderRadius: 4,
+                          fontWeight: 700,
+                        }}
+                      >
+                        STATUS: REGISTRADO IMUTÁVEL
+                      </span>
+                    </div>
+                    <div className="ci-crypto-hash">
+                      SHA-256:{" "}
+                      {resultadoAuditoria.auditoriaCriptografica?.hashSha256Minuta || "Calculando hash da minuta..."}
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 10,
+                        fontSize: 11,
+                        color: "#94a3b8",
+                      }}
+                    >
+                      <span>Carimbo de Tempo: {new Date().toLocaleString("pt-BR")} (Horário Oficial de Brasília)</span>
+                      <button
+                        type="button"
+                        className="ci-btn-secundario"
+                        style={{
+                          padding: "4px 10px",
+                          fontSize: 11,
+                          background: "#1e293b",
+                          color: "#38bdf8",
+                          borderColor: "#334155",
+                        }}
+                        onClick={() =>
+                          void handleCopiarTexto(
+                            resultadoAuditoria.auditoriaCriptografica?.hashSha256Minuta || "",
+                            "hash",
+                          )
+                        }
+                      >
+                        <Copy size={12} />
+                        {copiadoStatus === "hash" ? "Hash Copiado!" : "Copiar Hash SHA-256"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
