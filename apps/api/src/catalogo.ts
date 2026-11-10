@@ -1370,4 +1370,5 @@ export type {
   PlanoDossie,
   ResumoPortal,
 } from "@plataforma/mod-portal";
+export type { CatalogosPublicosCredito } from "./catalogos-publicos-credito.ts";
 export type { PainelDocumentosCreditoCliente, ResultadoEnvioDocumentoCliente } from "./documentos-credito-cliente.ts";
