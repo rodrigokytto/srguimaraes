@@ -80,6 +80,22 @@ export interface ResultadoViabilidadeFinanceira {
   fluxoMensalDetalhado: LinhaFluxoCaixaMensal[];
   // Mix de Materiais Estruturais de Canteiro
   mixMateriais: ItemMixMateriais[];
+  // Curva de Pontos para Renderização Gráfica (Curva J e Payback)
+  curvaPontosGrafico: Array<{
+    mes: number;
+    saldoAcumuladoReais: number;
+    vplAcumuladoReais: number;
+    fluxoLiquidoMensalReais: number;
+  }>;
+  // Premissas Detalhadas de Viabilidade
+  premissasDetalhadas: {
+    waccNominalPercentual: number;
+    tmaProjetadaPercentual: number;
+    inflacaoInccProjetadaPercentual: number;
+    spreadTirVsTma: number;
+    indiceLucratividade: number;
+    multiploRetornoCapex: number;
+  };
   // Veredicto Executivo da IA
   veredictoIa: {
     status: "viavel_recomendado" | "viavel_com_ressalvas" | "inviavel";
@@ -319,6 +335,20 @@ export class MotorViabilidadeFinanceira {
       cenarios: { base, otimista, estresse },
       fluxoMensalDetalhado,
       mixMateriais,
+      curvaPontosGrafico: fluxoMensalDetalhado.map((linha) => ({
+        mes: linha.mes,
+        saldoAcumuladoReais: linha.fluxoAcumulado,
+        vplAcumuladoReais: linha.vplAcumulado,
+        fluxoLiquidoMensalReais: linha.fluxoLiquidoMensal,
+      })),
+      premissasDetalhadas: {
+        waccNominalPercentual: params.taxaDescontoAnual,
+        tmaProjetadaPercentual: params.taxaDescontoAnual,
+        inflacaoInccProjetadaPercentual: 4.8, // INCC-DI projetado anual
+        spreadTirVsTma: Number((base.tirAnualPercentual - params.taxaDescontoAnual).toFixed(1)),
+        indiceLucratividade: Number((base.vplReais / (inv || 1) + 1).toFixed(2)),
+        multiploRetornoCapex: Number((base.economiaTotalReais / (inv || 1)).toFixed(2)),
+      },
       veredictoIa: {
         status,
         classificacao,

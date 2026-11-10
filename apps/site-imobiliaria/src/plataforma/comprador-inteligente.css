@@ -1433,6 +1433,15 @@
   border-left: 4px solid #10b981;
 }
 
+/* Gráfico Curva J & Payback SVG */
+.ci-grafico-container {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
 /* ==========================================================================
    ONDA 6: CENTRAL DE LLMS OPEN & FREE E INFRAESTRUTURA COMPLETA GCP
    ========================================================================== */
@@ -1501,6 +1510,168 @@
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.ci-svg-grafico {
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  overflow: visible;
+}
+.ci-premissas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.ci-premissa-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.ci-premissa-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  display: block;
+}
+.ci-premissa-valor {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 2px;
+  display: block;
+}
+
+/* Stepper de Governança Fluig BPM */
+.ci-fluig-container {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 22px;
+}
+.ci-fluig-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  margin-top: 18px;
+  padding-left: 28px;
+}
+.ci-fluig-stepper::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 11px;
+  width: 2px;
+  background: #e2e8f0;
+}
+.ci-fluig-etapa {
+  position: relative;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 18px;
+  transition: all 0.2s ease;
+}
+.ci-fluig-etapa.concluido {
+  border-left: 4px solid #10b981;
+  background: #f0fdf4;
+}
+.ci-fluig-etapa.em_andamento {
+  border-left: 4px solid #0284c7;
+  background: #f0f9ff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.1);
+}
+.ci-fluig-etapa.pendente {
+  border-left: 4px solid #94a3b8;
+  opacity: 0.8;
+}
+.ci-fluig-marcador {
+  position: absolute;
+  left: -28px;
+  top: 16px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ci-fluig-etapa.concluido .ci-fluig-marcador {
+  border-color: #10b981;
+  background: #10b981;
+}
+.ci-fluig-etapa.em_andamento .ci-fluig-marcador {
+  border-color: #0284c7;
+  background: #0284c7;
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.2);
+}
+
+/* Follow-Up Agent Timeline */
+.ci-fup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.ci-fup-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ci-fup-canal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.ci-fup-canal-badge.whatsapp {
+  background: #dcfce7;
+  color: #166534;
+}
+.ci-fup-canal-badge.email {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.ci-fup-canal-badge.fluig {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+/* Caixa de Auditoria Criptográfica SHA-256 */
+.ci-crypto-box {
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #334155;
+}
+.ci-crypto-hash {
+  font-family: monospace;
+  font-size: 12px;
+  background: #1e293b;
+  padding: 10px 14px;
+  border-radius: 6px;
+  word-break: break-all;
+  color: #38bdf8;
+  border: 1px solid #334155;
   margin-top: 24px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
@@ -1573,7 +1744,6 @@
   padding-top: 6px;
   border-top: 1px dashed #e2e8f0;
 }
-
 
 /* ESTILOS ONDA 7: GESTÃO FINANCEIRA, MEDIÇÕES DE CAMPO E CNDS */
 .ci-cnd-grid {
