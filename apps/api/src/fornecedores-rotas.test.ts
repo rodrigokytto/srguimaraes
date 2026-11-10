@@ -27,3 +27,35 @@ it("rotas públicas não expõem dados sem convite e não permitem cache", async
     await app.close();
   }
 });
+
+it("limita o convite sem bloquear outro fornecedor no mesmo proxy", async () => {
+  const app = Fastify();
+  registrarPortalFornecedores(
+    app,
+    criarPortalFornecedores({
+      repo: new RegistrosMemoria(),
+      empresa: async () => ({ id: "teste" }),
+      origem: "https://example.test",
+    }),
+  );
+  const token = (segredo: string) =>
+    `Bearer 00000000-0000-4000-8000-000000000001.${"a".repeat(64)}.${segredo.repeat(64)}`;
+  try {
+    for (let n = 0; n < 40; n++) {
+      expect(
+        (await app.inject({ method: "POST", url: "/api/fornecedor/acessar", headers: { authorization: token("b") } }))
+          .statusCode,
+      ).toBe(400);
+    }
+    expect(
+      (await app.inject({ method: "POST", url: "/api/fornecedor/acessar", headers: { authorization: token("b") } }))
+        .statusCode,
+    ).toBe(429);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/fornecedor/acessar", headers: { authorization: token("c") } }))
+        .statusCode,
+    ).toBe(400);
+  } finally {
+    await app.close();
+  }
+});
