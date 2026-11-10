@@ -119,7 +119,10 @@ test("agenda de campo mantém visitas, filtros e recuperação de conexão quand
   expect(calendario).toContain("SUMMARY:Visita imobiliária reservada");
   expect(calendario).toContain("DTEND:");
   expect(calendario).not.toContain(nome);
-  await page.getByRole("button", { name: "Semana", exact: true }).click();
+  const modoSemana = page.getByRole("button", { name: "Semana", exact: true });
+  await modoSemana.click();
+  if (info.project.name === "computador") await modoSemana.hover();
+  await expect(modoSemana).toHaveCSS("background-color", "rgb(25, 93, 73)");
   await page.getByRole("heading", { name: "Agenda de ações", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("agenda-campo.png") });
   await page.getByLabel("Dia da ação (Cuiabá)", { exact: true }).fill(dia);
