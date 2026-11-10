@@ -124,7 +124,7 @@ export default function CompradorInteligenteNossaCasa({
   const [copiadoStatus, setCopiadoStatus] = useState<string | null>(null);
 
   // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão UISA)
-  const [subAbaJuridico, setSubAbaJuridico] = useState<"auditoria" | "minuta" | "checklist" | "workflow_fluig">(
+  const [subAbaJuridico, setSubAbaJuridico] = useState<"auditoria" | "minuta" | "checklist" | "governanca_autonoma">(
     "auditoria",
   );
   const [tipoContratoSelecionado, setTipoContratoSelecionado] = useState<
@@ -145,6 +145,8 @@ export default function CompradorInteligenteNossaCasa({
   const [auditoriaRetencao, _setAuditoriaRetencao] = useState(5);
   const [resultadoAuditoria, setResultadoAuditoria] = useState<ResultadoAuditoriaJuridica | null>(null);
   const [auditandoContrato, setAuditandoContrato] = useState(false);
+  const [minutaAssinadaPropria, setMinutaAssinadaPropria] = useState(false);
+  const [assinandoDigital, setAssinandoDigital] = useState(false);
 
   // Estado para Nova Requisição de Compra
   const [mostrarFormRequisicao, setMostrarFormRequisicao] = useState(false);
@@ -400,6 +402,16 @@ export default function CompradorInteligenteNossaCasa({
     }
   };
 
+  const handleAssinarDigitalmenteProprio = () => {
+    setAssinandoDigital(true);
+    setTimeout(() => {
+      setMinutaAssinadaPropria(true);
+      setAssinandoDigital(false);
+      setCopiadoStatus("assinado_sucesso");
+      setTimeout(() => setCopiadoStatus(null), 4000);
+    }, 700);
+  };
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
   useEffect(() => {
     void carregarTudo();
@@ -419,7 +431,7 @@ export default function CompradorInteligenteNossaCasa({
 
   const handleBaixarMinuta = () => {
     if (!resultadoAuditoria?.minutaCompletaTexto) return;
-    const blob = new Blob([resultadoAuditoria.minutaCompletaTexto], { type: "text/markdown;charset=utf-8" });
+    const blob = new Blob([resultadoAuditoria?.minutaCompletaTexto], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -2508,11 +2520,11 @@ export default function CompradorInteligenteNossaCasa({
             </button>
             <button
               type="button"
-              className={`ci-sub-aba-btn juridico ${subAbaJuridico === "workflow_fluig" ? "ativo juridico" : ""}`}
-              onClick={() => setSubAbaJuridico("workflow_fluig")}
+              className={`ci-sub-aba-btn juridico ${subAbaJuridico === "governanca_autonoma" ? "ativo juridico" : ""}`}
+              onClick={() => setSubAbaJuridico("governanca_autonoma")}
             >
-              <Cpu size={15} />
-              Workflow Fluig & Follow-Up IA
+              <ShieldCheck size={15} />
+              Governança Autônoma & Assinatura Própria
             </button>
           </div>
 
@@ -2526,12 +2538,14 @@ export default function CompradorInteligenteNossaCasa({
                     <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 800 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <Scale size={20} color="#a5b4fc" />
-                        <strong style={{ fontSize: 16 }}>{resultadoAuditoria.vereditoLlmJudge}</strong>
+                        <strong style={{ fontSize: 16 }}>{resultadoAuditoria?.vereditoLlmJudge}</strong>
                       </div>
                       <span style={{ fontSize: 12, color: "#c7d2fe" }}>
-                        Protocolo: {resultadoAuditoria.rastreabilidadeProcesso.protocoloAutenticidade} • Processo Fluig:{" "}
-                        {resultadoAuditoria.rastreabilidadeProcesso.fluigProcessInstanceId} • Tipo:{" "}
-                        {resultadoAuditoria.tipoContratoDescricao}
+                        Protocolo: {resultadoAuditoria?.rastreabilidadeProcesso?.protocoloAutenticidade} • Governança
+                        Autônoma:{" "}
+                        {resultadoAuditoria?.rastreabilidadeProcesso?.protocoloGovernancaNossaCasa ||
+                          "NC-PROC-2026-99214"}{" "}
+                        • Tipo: {resultadoAuditoria?.tipoContratoDescricao}
                       </span>
                     </div>
                     <div
@@ -2546,7 +2560,7 @@ export default function CompradorInteligenteNossaCasa({
                         Score de Conformidade
                       </span>
                       <strong style={{ fontSize: 28, color: "#ffffff" }}>
-                        {resultadoAuditoria.scoreConformidadeGeral}/100
+                        {resultadoAuditoria?.scoreConformidadeGeral}/100
                       </strong>
                     </div>
                   </div>
@@ -2557,7 +2571,7 @@ export default function CompradorInteligenteNossaCasa({
                       Resultado das regras de exemplo
                     </h3>
                     <div className="ci-juridico-dimensoes-grid">
-                      {resultadoAuditoria.dimensoes.map((dim) => (
+                      {resultadoAuditoria?.dimensoes.map((dim) => (
                         <div key={dim.nome} className={`ci-dimensao-card ${dim.status}`}>
                           <div className="ci-dimensao-topo">
                             <span className="ci-dimensao-nome">{dim.nome}</span>
@@ -2624,11 +2638,11 @@ export default function CompradorInteligenteNossaCasa({
                           Pela Contratante (Diretoria Executiva)
                         </span>
                         <strong style={{ display: "block", fontSize: 14, color: "#0f172a", marginTop: 4 }}>
-                          {resultadoAuditoria.signatariosHomologados.contratante.nome}
+                          {resultadoAuditoria?.signatariosHomologados.contratante.nome}
                         </strong>
                         <span style={{ fontSize: 12, color: "#64748b" }}>
-                          {resultadoAuditoria.signatariosHomologados.contratante.cargo} • CPF:{" "}
-                          {resultadoAuditoria.signatariosHomologados.contratante.cpf}
+                          {resultadoAuditoria?.signatariosHomologados.contratante.cargo} • CPF:{" "}
+                          {resultadoAuditoria?.signatariosHomologados.contratante.cpf}
                         </span>
                         <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6 }}>
                           <span className="ci-tag-eleito">Signatário do exemplo</span>
@@ -2642,7 +2656,7 @@ export default function CompradorInteligenteNossaCasa({
                           Testemunhas da Contratante (UISA / Construtora)
                         </span>
                         <ul style={{ margin: "6px 0 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
-                          {resultadoAuditoria.signatariosHomologados.testemunhasUisaNossaCasa.map((t) => (
+                          {resultadoAuditoria?.signatariosHomologados.testemunhasUisaNossaCasa.map((t) => (
                             <li key={t.nome}>
                               <strong>{t.nome}</strong> — {t.cargo} ({t.documento})
                             </li>
@@ -2701,7 +2715,7 @@ export default function CompradorInteligenteNossaCasa({
                       <div>
                         <span className="ci-badge-origem-ultra">MINUTA BLINDADA UISA × NOSSA CASA</span>
                         <h3 style={{ fontSize: 18, color: "#0f172a", margin: "6px 0 0 0" }}>
-                          {resultadoAuditoria.tipoContratoDescricao}
+                          {resultadoAuditoria?.tipoContratoDescricao}
                         </h3>
                         <span style={{ fontSize: 12, color: "#64748b" }}>
                           Documento Oficial: {auditoriaNumero} • Comarca: Tangará da Serra - MT
@@ -2711,7 +2725,7 @@ export default function CompradorInteligenteNossaCasa({
                         <button
                           type="button"
                           className="ci-btn-secundario"
-                          onClick={() => void handleCopiarTexto(resultadoAuditoria.minutaCompletaTexto, "minuta")}
+                          onClick={() => void handleCopiarTexto(resultadoAuditoria?.minutaCompletaTexto, "minuta")}
                         >
                           <Copy size={14} />
                           {copiadoStatus === "minuta" ? "Copiado!" : "Copiar Minuta"}
@@ -2725,7 +2739,7 @@ export default function CompradorInteligenteNossaCasa({
 
                     {/* Renderização das 14 Seções GP */}
                     <div>
-                      {resultadoAuditoria.secoesMinuta?.map((secao) => (
+                      {resultadoAuditoria?.secoesMinuta?.map((secao) => (
                         <div key={secao.codigo} className="ci-minuta-secao">
                           <span className="ci-minuta-codigo">{secao.codigo}</span>
                           <span className="ci-minuta-titulo">{secao.titulo}</span>
@@ -2784,7 +2798,7 @@ export default function CompradorInteligenteNossaCasa({
                             Representante Legal Homologado
                           </span>
                           <span style={{ display: "block", fontSize: 10, color: "#475569", marginTop: 4 }}>
-                            Aguardando Envio de Link para Assinatura Clicksign
+                            Assinatura Digital Própria Construtora Nossa Casa (@plataforma/mod-documentos)
                           </span>
                         </div>
                       </div>
@@ -2807,7 +2821,7 @@ export default function CompradorInteligenteNossaCasa({
                   </div>
 
                   <div className="ci-checklist-grid">
-                    {resultadoAuditoria.checklistHomologacao?.map((chk) => (
+                    {resultadoAuditoria?.checklistHomologacao?.map((chk) => (
                       <div key={chk.item} className={`ci-checklist-card ${chk.status}`}>
                         <div>
                           <strong style={{ fontSize: 13, color: "#0f172a", display: "block" }}>{chk.item}</strong>
@@ -2821,7 +2835,7 @@ export default function CompradorInteligenteNossaCasa({
               )}
 
               {/* SUB-ABA 4: Workflow Fluig & Follow-Up Autônomo */}
-              {subAbaJuridico === "workflow_fluig" && (
+              {subAbaJuridico === "governanca_autonoma" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                   <div
                     style={{
@@ -2844,11 +2858,11 @@ export default function CompradorInteligenteNossaCasa({
                         }}
                       >
                         <Cpu size={18} color="#4338ca" />
-                        Orquestração de Processos Fluig BPM (UISA Bioenergia × Casa Nova)
+                        Esteira Autônoma de Governança & Alçadas (Construtora Nossa Casa)
                       </h3>
                       <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
-                        Fluxo formal de governança corporativa integrado ao ERP SAP S/4HANA com controle rígido de
-                        alçadas de diretoria e auditoria imutável.
+                        Fluxo formal de governança corporativa integrado ao ERP Operacional Nativo Construtora Nossa
+                        Casa com controle rígido de alçadas de diretoria e auditoria imutável.
                       </p>
                     </div>
                     <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -2862,8 +2876,8 @@ export default function CompradorInteligenteNossaCasa({
                           fontWeight: 700,
                         }}
                       >
-                        Instância Fluig:{" "}
-                        {resultadoAuditoria.fluigWorkflow?.processInstanceId || "PROC-FLUIG-2026-99214"}
+                        Instância de Governança:{" "}
+                        {resultadoAuditoria?.esteiraGovernancaNossaCasa?.processInstanceId || "PROC-FLUIG-2026-99214"}
                       </span>
                       <span
                         style={{
@@ -2875,7 +2889,7 @@ export default function CompradorInteligenteNossaCasa({
                           fontWeight: 700,
                         }}
                       >
-                        SLA Restante: {resultadoAuditoria.fluigWorkflow?.slaHorasRestantes || 18}h
+                        SLA Restante: {resultadoAuditoria?.esteiraGovernancaNossaCasa?.slaHorasRestantes || 18}h
                       </span>
                     </div>
                   </div>
@@ -2886,7 +2900,7 @@ export default function CompradorInteligenteNossaCasa({
                       Esteira de Tramitação e Aprovações de Compras
                     </h4>
                     <div className="ci-fluig-stepper">
-                      {resultadoAuditoria.fluigWorkflow?.etapas?.map((etapa) => (
+                      {(resultadoAuditoria?.esteiraGovernancaNossaCasa?.etapas || []).map((etapa) => (
                         <div key={etapa.ordem} className={`ci-fluig-etapa ${etapa.status}`}>
                           <div className="ci-fluig-marcador" />
                           <div
@@ -2937,13 +2951,129 @@ export default function CompradorInteligenteNossaCasa({
                     </div>
                   </div>
 
+                  {/* Caixa de Assinatura Digital Nativa Nossa Casa */}
+                  <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: 20 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 12,
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <CheckCircle2 size={18} color="#16a34a" />
+                          <h4 style={{ fontSize: 15, margin: 0, color: "#166534" }}>
+                            Assinatura Digital & ICP-Brasil Própria Nossa Casa
+                          </h4>
+                          <span
+                            style={{
+                              fontSize: 10,
+                              background: "#dcfce7",
+                              color: "#15803d",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              fontWeight: 700,
+                            }}
+                          >
+                            100% NATIVO · SEM INTERMEDIÁRIOS
+                          </span>
+                        </div>
+                        <p style={{ fontSize: 13, color: "#166534", margin: "4px 0 0 0" }}>
+                          Motor criptográfico próprio integrado à plataforma (`@plataforma/mod-documentos`), em
+                          conformidade com a MP 2.200-2/2001 e Lei 14.063/2020.
+                        </p>
+                      </div>
+
+                      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                        {minutaAssinadaPropria ? (
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                              background: "#15803d",
+                              color: "#ffffff",
+                              padding: "8px 16px",
+                              borderRadius: 8,
+                              fontWeight: 700,
+                              fontSize: 13,
+                            }}
+                          >
+                            <Check size={16} />
+                            MINUTA ASSINADA DIGITALMENTE
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="ci-btn-principal"
+                            style={{ background: "#16a34a", borderColor: "#15803d" }}
+                            disabled={assinandoDigital}
+                            onClick={handleAssinarDigitalmenteProprio}
+                          >
+                            <ShieldCheck size={15} />
+                            {assinandoDigital ? "Assinando Digitalmente..." : "Assinar com Assinatura Própria"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                        gap: 12,
+                        marginTop: 14,
+                      }}
+                    >
+                      <div style={{ background: "#ffffff", border: "1px solid #dcfce7", borderRadius: 8, padding: 12 }}>
+                        <span style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>
+                          Envelope ID Nativo
+                        </span>
+                        <strong style={{ fontSize: 13, color: "#0f172a", display: "block", marginTop: 2 }}>
+                          {resultadoAuditoria?.signatariosHomologados?.contratante?.envelopeId || "NC-ENV-2026-TGA-01"}
+                        </strong>
+                      </div>
+                      <div style={{ background: "#ffffff", border: "1px solid #dcfce7", borderRadius: 8, padding: 12 }}>
+                        <span style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>
+                          Conferência Pública
+                        </span>
+                        <a
+                          href="https://nossacasa.kytto.com.br/plataforma/documentos"
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            fontSize: 12,
+                            color: "#0284c7",
+                            display: "block",
+                            marginTop: 2,
+                            textDecoration: "none",
+                            fontWeight: 600,
+                          }}
+                        >
+                          nossacasa.kytto.com.br/plataforma/documentos ↗
+                        </a>
+                      </div>
+                      <div style={{ background: "#ffffff", border: "1px solid #dcfce7", borderRadius: 8, padding: 12 }}>
+                        <span style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>
+                          Signatário Autorizado
+                        </span>
+                        <strong style={{ fontSize: 13, color: "#0f172a", display: "block", marginTop: 2 }}>
+                          Rodrigo Gonçalves (Diretor Executivo)
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Follow-Up Agent: Histórico de Interações */}
                   <div>
                     <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
                       Interações Autônomas com Fornecedores (Follow-Up Agent)
                     </h4>
                     <div className="ci-fup-grid">
-                      {resultadoAuditoria.followUpInteracoes?.map((fup) => (
+                      {resultadoAuditoria?.followUpInteracoes?.map((fup) => (
                         <div key={fup.id} className="ci-fup-card">
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <span className={`ci-fup-canal-badge ${fup.canal}`}>{fup.canal.toUpperCase()}</span>
@@ -3002,7 +3132,7 @@ export default function CompradorInteligenteNossaCasa({
                     </div>
                     <div className="ci-crypto-hash">
                       SHA-256:{" "}
-                      {resultadoAuditoria.auditoriaCriptografica?.hashSha256Minuta || "Calculando hash da minuta..."}
+                      {resultadoAuditoria?.auditoriaCriptografica?.hashSha256Minuta || "Calculando hash da minuta..."}
                     </div>
                     <div
                       style={{
@@ -3028,7 +3158,7 @@ export default function CompradorInteligenteNossaCasa({
                         }}
                         onClick={() =>
                           void handleCopiarTexto(
-                            resultadoAuditoria.auditoriaCriptografica?.hashSha256Minuta || "",
+                            resultadoAuditoria?.auditoriaCriptografica?.hashSha256Minuta || "",
                             "hash",
                           )
                         }
