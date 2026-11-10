@@ -147,6 +147,21 @@ export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
           <p>
             Cada envio exige dossiê elegível, autorização e os controles do produto. A instituição decide a concessão.
           </p>
+          <details>
+            <summary>Como homologar o envio de propostas</summary>
+            <ol>
+              <li>Confirme o convênio da empresa e os produtos que ela pode encaminhar.</li>
+              <li>Solicite ao banco o contrato da API, o ambiente de testes e as credenciais pelo canal oficial.</li>
+              <li>Valide o envio de teste, o protocolo, as pendências e o retorno antes de liberar produção.</li>
+            </ol>
+            <a
+              href="https://developer.santander.com.br/sites/default/files/2024-04/PF_1537_API_Corbans_v4_2_0.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Santander · documentação oficial para correspondentes
+            </a>
+          </details>
         </div>
       )}
       {dados && <CatalogosPublicos bancos={dados.catalogosPublicos ?? dados.bancos} />}
@@ -201,6 +216,8 @@ const nomesCatalogos = {
   financiamentos: "Financiamentos para pessoa física",
   emprestimos: "Empréstimos para pessoa física",
 } as const;
+
+const numerosCatalogo = new Intl.NumberFormat("pt-BR");
 
 const tiposPrioritarios: Record<string, string> = {
   FINANCIAMENTO_IMOBILIARIO_SISTEMA_FINANCEIRO_HABITACAO_SFH: "Financiamento imobiliário pelo SFH",
@@ -286,8 +303,8 @@ function CatalogosPublicos({ bancos }: { bancos: NonNullable<Resumo["catalogosPu
                       <>
                         <p>
                           {r.total === null
-                            ? `${r.amostra} registros recebidos · total informado pela fonte inconsistente.`
-                            : `${r.amostra} de ${r.total} registros consultados${r.amostra < r.total ? " · lista parcial" : ""}.`}
+                            ? `${numerosCatalogo.format(r.amostra)} ${r.amostra === 1 ? "registro recebido" : "registros recebidos"} · total informado pela fonte inconsistente${r.totalDeclarado === undefined ? "" : ` (declarado: ${numerosCatalogo.format(r.totalDeclarado)})`}.`
+                            : `${numerosCatalogo.format(r.amostra)} de ${numerosCatalogo.format(r.total)} registros consultados${r.amostra < r.total ? " · lista parcial" : ""}.`}
                         </p>
                         {r.tipos.length > 0 && (
                           <ul>
@@ -301,9 +318,11 @@ function CatalogosPublicos({ bancos }: { bancos: NonNullable<Resumo["catalogosPu
                       </>
                     ) : (
                       <p>
-                        {r.estado === "indisponivel"
-                          ? "Fonte indisponível no momento."
-                          : "Resposta da fonte fora do formato esperado."}
+                        {r.motivo === "acesso_recusado"
+                          ? "A instituição recusou a consulta a partir do servidor. Consulte a fonte oficial."
+                          : r.estado === "indisponivel"
+                            ? "Fonte indisponível no momento."
+                            : "Resposta da fonte fora do formato esperado."}
                       </p>
                     )}
                     <a href={r.fonte} target="_blank" rel="noreferrer">
