@@ -81,6 +81,7 @@ const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
 const CompradorInteligenteNossaCasa = lazy(() => import("./plataforma/CompradorInteligenteNossaCasa"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
+const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
@@ -190,6 +191,13 @@ export function App() {
         />
         <Route path="clientes-360/:id" element={<Cliente360Legado />} />
         <Route path="clientes-360" element={<Navigate to="/plataforma/cliente-360" replace />} />
+        <Route path="cliente360/:id" element={<Cliente360Legado />} />
+        <Route path="cliente360" element={<Navigate to="/plataforma/cliente-360" replace />} />
+        <Route path="suprimentos" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
+        <Route
+          path="comprador-inteligente"
+          element={<Navigate to="/plataforma/construtora/comprador-inteligente" replace />}
+        />
         <Route
           path="credito"
           element={
@@ -283,6 +291,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CentralContratosMinutas />
+            </Suspense>
+          }
+        />
+        <Route
+          path="aprovacoes"
+          element={
+            <Suspense fallback={espera}>
+              <CentralAprovacoes />
             </Suspense>
           }
         />

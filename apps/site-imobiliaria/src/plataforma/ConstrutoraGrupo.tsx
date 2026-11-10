@@ -182,7 +182,7 @@ export default function ConstrutoraGrupo() {
           </p>
           {resumo.permissoes.orcar && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
-              <Link className="grupo-link" to="/plataforma/construtora/suprimentos">
+              <Link className="grupo-link" to="/plataforma/construtora/suprimentos?painel=comparador">
                 Compras planejadas: comparar materiais entregues na obra
               </Link>
               <Link

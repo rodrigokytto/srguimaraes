@@ -109,7 +109,8 @@ test("coletas: fonte pendente não habilita e alteração disponível exige conf
   await fonte.getByRole("button").click();
   await confirmacao.getByRole("button", { name: "Confirmar ação", exact: true }).click();
   await expect(fonte).toContainText("Habilitado");
-  await page.goto("/plataforma/construtora/suprimentos");
+  await page.goto("/plataforma/construtora/suprimentos?painel=inteligencia");
+  await expect(page.getByText(/Análise com IA aguarda modelo e moderação/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Materiais monitorados diariamente" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Materiais monitorados", exact: true })).toContainText(
     "454500, 441241, 216954",
@@ -140,7 +141,6 @@ test("marketplaces: prepara anúncios com confirmação e mantém conexões pend
   await expect(area).toContainText("coleta automática ainda não homologada");
   await expect(area.getByRole("heading", { name: "Conectar a conta Mercado Livre", exact: true })).toBeVisible();
   await expect(area.getByRole("button", { name: "Autorizar no Mercado Livre", exact: true })).toBeDisabled();
-  await expect(page.getByText(/Análise com IA aguarda modelo e moderação/)).toBeVisible();
   const form = area.getByRole("form", { name: "Configurar monitoramentos de marketplaces" });
   await form.getByRole("button", { name: "Adicionar anúncio monitorado" }).waitFor({ state: "visible" });
   while (await form.getByRole("button", { name: /^Remover monitoramento/ }).count())
@@ -203,7 +203,7 @@ test("marketplaces: diagnóstico não salva monitoramento e outras redes mostram
       },
     });
   });
-  await page.goto("/plataforma/construtora/suprimentos");
+  await page.goto("/plataforma/construtora/suprimentos?painel=marketplaces");
   const f = page.getByRole("form", { name: "Testar anúncio e frete Mercado Livre" });
   await f.getByLabel("Código MLB para teste").fill("MLB123456");
   await f.getByLabel("CEP para teste").fill("78300000");

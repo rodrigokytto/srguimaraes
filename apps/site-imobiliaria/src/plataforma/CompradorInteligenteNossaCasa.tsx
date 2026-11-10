@@ -15,7 +15,16 @@ const estados = {
   envio_incerto: "Envio sem confirmação — conferir com a equipe",
   revogado: "Acesso revogado",
 };
-export default function CompradorInteligenteNossaCasa() {
+export interface PropsCompradorInteligente {
+  itemPreSelecionado?: {
+    termo: string;
+    unidade?: string;
+    precoCentavos?: number;
+    codigoSinapi?: string;
+    categoria?: string;
+  } | null;
+}
+export default function CompradorInteligenteNossaCasa({ itemPreSelecionado }: PropsCompradorInteligente = {}) {
   const podeEditar = temPermissao(useAmbiente(), "construtora.orcar");
   const [dados, setDados] = useState<Dados>({ solicitacoes: [], convites: [] });
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
@@ -176,7 +185,13 @@ export default function CompradorInteligenteNossaCasa() {
                     <legend>Item {n + 1}</legend>
                     <label className="ci-campo">
                       Descrição e especificações
-                      <input name={`descricao-${id}`} required minLength={2} maxLength={500} />
+                      <input
+                        name={`descricao-${id}`}
+                        defaultValue={n === 0 ? itemPreSelecionado?.termo : undefined}
+                        required
+                        minLength={2}
+                        maxLength={500}
+                      />
                     </label>
                     <label className="ci-campo">
                       Quantidade
@@ -184,7 +199,13 @@ export default function CompradorInteligenteNossaCasa() {
                     </label>
                     <label className="ci-campo">
                       Unidade
-                      <input name={`unidade-${id}`} placeholder="Ex.: saco, m², unidade" required maxLength={20} />
+                      <input
+                        name={`unidade-${id}`}
+                        defaultValue={n === 0 ? itemPreSelecionado?.unidade : undefined}
+                        placeholder="Ex.: saco, m², unidade"
+                        required
+                        maxLength={20}
+                      />
                     </label>
                     {itens.length > 1 && (
                       <button type="button" onClick={() => setItens((a) => a.filter((i) => i !== id))}>

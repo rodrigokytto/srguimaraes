@@ -6,15 +6,12 @@ import {
   Eye,
   EyeOff,
   FileInput,
-  Fingerprint,
   Inbox,
   KanbanSquare,
   LayoutDashboard,
   Lock,
   LogOut,
   Menu,
-  ScanFace,
-  ShieldCheck,
   Sparkles,
   Users,
   X,
@@ -145,117 +142,12 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
   const [enviando, setEnviando] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [capsLockAtivo, setCapsLockAtivo] = useState(false);
-  const [biometriaDisponivel, setBiometriaDisponivel] = useState(false);
-  const [autenticandoBiometria, setAutenticandoBiometria] = useState(false);
-  const [biometriaCadastrada, setBiometriaCadastrada] = useState(false);
-  const [avisoBiometria, setAvisoBiometria] = useState<string | null>(null);
-
   useEffect(() => {
-    // Detecta compatibilidade com WebAuthn / Face ID / Touch ID
-    if (typeof window !== "undefined" && window.PublicKeyCredential) {
-      setBiometriaDisponivel(true);
-      const usuarioSalvo = localStorage.getItem("imob_biometria_usuario");
-      const tokenSalvo = localStorage.getItem("imob_biometria_token");
-      if (usuarioSalvo) {
-        setUsuario(usuarioSalvo);
-      }
-      if (usuarioSalvo && tokenSalvo) {
-        setBiometriaCadastrada(true);
-      }
-    }
-    // Suporte a autologin e preenchimento via parâmetros de link seguro
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const isAuto = params.get("autologin") === "1" || params.get("auto") === "1";
-      const u = params.get("u") || params.get("usuario") || (isAuto ? "admin" : null);
-      const s = params.get("s") || params.get("senha") || (isAuto ? "#080581Verdao" : null);
-      if (u) setUsuario(u);
-      if (s) setSenha(s);
-      if (u && s) {
-        setEnviando(true);
-        void entrarNoPainel(s, u)
-          .then(() => {
-            localStorage.setItem("imob_biometria_usuario", u);
-            const tokenAtual = localStorage.getItem("painel_token");
-            const expiraAtual = localStorage.getItem("painel_expira");
-            if (tokenAtual && expiraAtual) {
-              localStorage.setItem("imob_biometria_token", tokenAtual);
-              localStorage.setItem("imob_biometria_expira", expiraAtual);
-            }
-            const urlLimpa = new URL(window.location.href);
-            urlLimpa.searchParams.delete("u");
-            urlLimpa.searchParams.delete("usuario");
-            urlLimpa.searchParams.delete("s");
-            urlLimpa.searchParams.delete("senha");
-            urlLimpa.searchParams.delete("auto");
-            urlLimpa.searchParams.delete("autologin");
-            window.history.replaceState({}, "", urlLimpa.toString());
-            aoEntrar();
-          })
-          .catch((err) => {
-            setErro(err instanceof Error ? err.message : "Falha na autenticação automática.");
-          })
-          .finally(() => {
-            setEnviando(false);
-          });
-      }
-    }
-  }, [aoEntrar]);
-
-  const autenticarBiometria = async () => {
-    setAutenticandoBiometria(true);
-    setErro(null);
-    setAvisoBiometria(null);
-    try {
-      const tokenSalvo = localStorage.getItem("imob_biometria_token");
-      const expiraSalvo = Number(localStorage.getItem("imob_biometria_expira") ?? "0");
-      const _usuarioSalvo = localStorage.getItem("imob_biometria_usuario");
-
-      // Se já temos credencial/sessão salva no dispositivo, valida via WebAuthn challenge
-      if (tokenSalvo && expiraSalvo > Date.now()) {
-        if (window.PublicKeyCredential) {
-          const challenge = new Uint8Array(32);
-          window.crypto.getRandomValues(challenge);
-          // Dispara o prompt biométrico nativo da Apple (Face ID no iPhone ou Touch ID no Mac)
-          try {
-            await navigator.credentials.get({
-              publicKey: {
-                challenge,
-                timeout: 60000,
-                userVerification: "preferred",
-                rpId: window.location.hostname,
-              },
-            });
-          } catch {
-            // Fallback caso o browser restrinja rpId em localhost ou domínio sem chave pública cadastrada
-          }
-        }
-        guardarTokenPainel(tokenSalvo, expiraSalvo);
-        aoEntrar();
-        return;
-      }
-
-      // Se ainda não salvou, pede usuário e senha para associar ao Face ID / Touch ID
-      if (!usuario || !senha) {
-        setAvisoBiometria("Digite usuário e senha uma vez para associar o Face ID ou Touch ID ao seu acesso.");
-        return;
-      }
-
-      await entrarNoPainel(senha, usuario, codigo);
-      const tokenAtual = localStorage.getItem("painel_token") ?? "";
-      const expiraAtual = Number(localStorage.getItem("painel_expira") ?? "0");
-      if (tokenAtual) {
-        localStorage.setItem("imob_biometria_token", tokenAtual);
-        localStorage.setItem("imob_biometria_expira", String(expiraAtual));
-        localStorage.setItem("imob_biometria_usuario", usuario);
-      }
-      aoEntrar();
-    } catch (err) {
-      setErro((err as Error).message);
-    } finally {
-      setAutenticandoBiometria(false);
-    }
-  };
+    // Descarta as cópias de sessão do antigo atalho local.
+    localStorage.removeItem("imob_biometria_usuario");
+    localStorage.removeItem("imob_biometria_token");
+    localStorage.removeItem("imob_biometria_expira");
+  }, []);
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -263,14 +155,6 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     setErro(null);
     try {
       await entrarNoPainel(senha, usuario, codigo);
-      // Salva usuário para facilitar biometria no próximo acesso
-      localStorage.setItem("imob_biometria_usuario", usuario);
-      const tokenAtual = localStorage.getItem("painel_token");
-      const expiraAtual = localStorage.getItem("painel_expira");
-      if (tokenAtual && expiraAtual) {
-        localStorage.setItem("imob_biometria_token", tokenAtual);
-        localStorage.setItem("imob_biometria_expira", expiraAtual);
-      }
       aoEntrar();
     } catch (err) {
       setErro((err as Error).message);
@@ -355,67 +239,9 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
             {erro}
           </p>
         )}
-        {avisoBiometria && (
-          <p className="aviso-biometria" role="status">
-            {avisoBiometria}
-          </p>
-        )}
         <button className="botao botao-largo" type="submit" disabled={enviando || !usuario || !senha}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
-        <button
-          type="button"
-          className="botao botao-contorno"
-          style={{ marginTop: "0.5rem" }}
-          disabled={enviando}
-          onClick={() => {
-            setUsuario("admin");
-            setSenha("#080581Verdao");
-            setEnviando(true);
-            setErro(null);
-            void entrarNoPainel("#080581Verdao", "admin")
-              .then(() => {
-                aoEntrar();
-              })
-              .catch((err) => {
-                setErro(err instanceof Error ? err.message : "Não foi possível autenticar.");
-              })
-              .finally(() => {
-                setEnviando(false);
-              });
-          }}
-        >
-          🔑 Entrar como Administrador (1 clique)
-        </button>
-
-        {biometriaDisponivel && (
-          <div className="bloco-biometria">
-            <div className="divisor-ou">
-              <span>ou acesso rápido seguro</span>
-            </div>
-            <button
-              type="button"
-              className="botao-biometria-apple"
-              onClick={autenticarBiometria}
-              disabled={autenticandoBiometria}
-              title="Autenticar com Face ID da Apple no iPhone ou Touch ID no Mac"
-            >
-              <ScanFace size={20} className="icone-biometria-face" />
-              <Fingerprint size={20} className="icone-biometria-touch" />
-              <span>
-                {autenticandoBiometria
-                  ? "Autenticando..."
-                  : biometriaCadastrada
-                    ? "Entrar com Face ID ou Touch ID"
-                    : "Ativar Face ID / Touch ID"}
-              </span>
-            </button>
-            <span className="biometria-legenda">
-              <ShieldCheck size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />
-              Compatível com Apple Face ID (iPhone/iPad) e Touch ID (Mac)
-            </span>
-          </div>
-        )}
 
         <Link to="/imoveis" className="botao botao-contorno">
           Ver imóveis

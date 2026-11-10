@@ -68,6 +68,10 @@ test("caderno: importa, exige conferência, compara, persiste, evita duplicata e
     await resposta.json(),
   );
   await page.goto("/plataforma/construtora/suprimentos");
+  await page
+    .getByRole("navigation", { name: "Seções de suprimentos" })
+    .getByRole("link", { name: "Caderno de cotações" })
+    .click();
   const c = page.getByRole("region", { name: "Caderno de cotações de fornecedores", exact: true });
   const dados = arquivo();
   const importar = c.getByRole("form", { name: "Importar propostas de fornecedores" });
@@ -136,7 +140,7 @@ test("CSV e Central: importa modelo tabular e registra andamento sem ativar a in
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     await r.json(),
   );
-  await page.goto("/plataforma/construtora/suprimentos");
+  await page.goto("/plataforma/construtora/suprimentos?painel=caderno");
   const c = page.getByRole("region", { name: "Caderno de cotações de fornecedores" });
   const a = arquivo();
   const campos = {
