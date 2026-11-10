@@ -21,13 +21,19 @@ const dinheiro = z.number().int().nonnegative().max(100_000_000_000);
 const demandaMaterial = z
   .object({
     referenciaTecnica: texto,
-    marca: texto,
-    modelo: texto,
+    marca: texto.default(""),
+    modelo: texto.default(""),
     unidade,
     quantidade,
     destinoCep: cep,
     necessariaEm: dataCivil,
     condicaoPagamento: pagamento,
+    politicaMarca: z.enum(["sem_marca", "marcas_homologadas", "marca_obrigatoria"]).optional(),
+    marcasHomologadas: z.array(z.string().trim().max(100)).max(30).optional(),
+    ncm: z.string().trim().max(20).optional(),
+    cest: z.string().trim().max(20).optional(),
+    cfop: z.string().trim().max(10).optional(),
+    detalhesFiscais: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
 const cotacaoMaterial = z
@@ -82,8 +88,24 @@ export function compararSuprimentos(bruto: z.input<typeof entradaCompararSuprime
   const requerida = Math.round(d.quantidade * 1000);
   const resultados = cotacoes.map((c) => {
     const motivos: string[] = [];
-    if ((["referenciaTecnica", "marca", "modelo"] as const).some((k) => chave(c[k]) !== chave(d[k])))
-      motivos.push("Referência técnica, marca ou modelo diferentes; equivalência não aprovada.");
+    if (chave(c.referenciaTecnica) !== chave(d.referenciaTecnica)) {
+      motivos.push("Referência técnica diferente; equivalência não aprovada.");
+    }
+    if (d.politicaMarca === "sem_marca") {
+      // Compra sem marca específica: aceita qualquer marca ou similar ABNT
+    } else if (d.politicaMarca === "marcas_homologadas" && d.marcasHomologadas && d.marcasHomologadas.length > 0) {
+      const homologadas = d.marcasHomologadas.map(chave);
+      if (!homologadas.includes(chave(c.marca))) {
+        motivos.push(
+          `Marca "${c.marca}" não homologada para este material. Marcas autorizadas: ${d.marcasHomologadas.join(", ")}.`,
+        );
+      }
+    } else {
+      if (d.marca && chave(c.marca) !== chave(d.marca))
+        motivos.push("Referência técnica, marca ou modelo diferentes; equivalência não aprovada.");
+      else if (d.modelo && chave(c.modelo) !== chave(d.modelo))
+        motivos.push("Referência técnica, marca ou modelo diferentes; equivalência não aprovada.");
+    }
     if (c.unidade !== d.unidade) motivos.push("Unidade base diferente; conversão técnica não informada.");
     if (c.destinoCep !== d.destinoCep) motivos.push("Cotação para outro CEP; frete e entrega não comparáveis.");
     if (c.condicaoPagamento !== d.condicaoPagamento) motivos.push("Condição de pagamento diferente da demanda.");

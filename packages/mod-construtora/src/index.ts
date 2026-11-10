@@ -13,6 +13,7 @@ import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-compra
 import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
+import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { criarFornecedoresRegionais, entradaFornecedorRegional } from "./fornecedores-regionais.ts";
 import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
@@ -123,7 +124,13 @@ export const EVENTOS_CONSTRUTORA = [
   "construtora.medicao.paga",
   "construtora.custo.lancado",
   "construtora.venda.fechada",
+  "construtora.compras.requisicao_criada",
+  "construtora.compras.requisicao_atualizada",
+  "construtora.compras.rfq_disparada",
+  "construtora.compras.proposta_analisada",
+  "construtora.compras.proposta_adjudicada",
   "construtora.compras.pedido_emitido",
+  "construtora.compras.pedido_atualizado",
   "construtora.contratos.minuta_gerada",
 ] as const;
 
@@ -176,6 +183,12 @@ export interface ConfigConstrutora {
 export const LIMITE_LOTE_SINAPI = 800_000;
 
 export function criarModuloConstrutora(config: ConfigConstrutora) {
+  RepositorioPedidosCompra.configurarRepositorio(config.repositorio);
+  RepositorioRequisicoesCompra.configurarRepositorio(config.repositorio);
+  RepositorioCotacoesRfq.configurarRepositorio(config.repositorio);
+  AnalisadorPropostasIa.configurarRepositorio(config.repositorio);
+  GeradorMinutasContratos.configurarRepositorio(config.repositorio);
+
   const privados = new ProjetosPrivados(config.repositorio, config.agora);
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
@@ -789,6 +802,24 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           await empresa(ctx.tenantId);
           return regra(async () => compararSuprimentos(input, config.agora?.() ?? new Date()));
         }),
+      catalogoMateriais: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z
+            .object({
+              termo: z.string().trim().max(100).optional(),
+              categoria: z.string().trim().max(100).optional(),
+              tipo: z.enum(["todos", "material", "servico"]).optional(),
+              politicaMarca: z.enum(["todas", "sem_marca", "marcas_homologadas", "marca_obrigatoria"]).optional(),
+              pagina: z.number().int().min(1).default(1),
+              limite: z.number().int().min(1).max(100).default(30),
+            })
+            .strict(),
+        )
+        .query(({ input }) => buscarCatalogoMateriais(input)),
+      itemCatalogo: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.string().trim().min(1) }).strict())
+        .query(({ input }) => obterItemCatalogo(input.id)),
+      estatisticasCatalogo: procedimentoComPermissao("construtora.orcar").query(() => obterEstatisticasCatalogo()),
       listar: procedimentoComPermissao("construtora.ler")
         .input(obraId)
         .query(async ({ ctx, input }) => {
@@ -855,9 +886,24 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             observacao: z.string().optional(),
           }),
         )
-        .mutation(({ ctx, input }) =>
-          RepositorioPedidosCompra.atualizarStatus(ctx.tenantId, input.id, input.status, input.observacao),
-        ),
+        .mutation(async ({ ctx, input }) => {
+          const atualizado = await RepositorioPedidosCompra.atualizarStatus(
+            ctx.tenantId,
+            input.id,
+            input.status,
+            input.observacao,
+          );
+          if (atualizado) {
+            await ctx.eventos.publicar("construtora.compras.pedido_atualizado", ctx.tenantId, {
+              pedidoId: atualizado.id,
+              numero: atualizado.numero,
+              obraId: atualizado.obraId,
+              status: atualizado.status,
+              observacao: input.observacao,
+            });
+          }
+          return atualizado;
+        }),
       trocarOpcaoPedido: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({
@@ -865,9 +911,43 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             nomeFornecedor: z.string(),
           }),
         )
-        .mutation(({ ctx, input }) =>
-          RepositorioPedidosCompra.trocarOpcaoFornecedor(ctx.tenantId, input.id, input.nomeFornecedor),
-        ),
+        .mutation(async ({ ctx, input }) => {
+          const atualizado = await RepositorioPedidosCompra.trocarOpcaoFornecedor(
+            ctx.tenantId,
+            input.id,
+            input.nomeFornecedor,
+          );
+          if (atualizado) {
+            await ctx.eventos.publicar("construtora.compras.pedido_atualizado", ctx.tenantId, {
+              pedidoId: atualizado.id,
+              numero: atualizado.numero,
+              obraId: atualizado.obraId,
+              status: atualizado.status,
+              fornecedorNome: atualizado.fornecedorNome,
+              valorTotalCentavos: atualizado.valorTotalCentavos,
+              prazoEntregaDias: atualizado.prazoEntregaDias,
+            });
+          }
+          return atualizado;
+        }),
+      aprovarPedidoWhatsAppFacial: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            gestorNome: z.string().trim().default("Rodrigo Gonçalves"),
+            gestorCargo: z.string().trim().default("Diretor Executivo"),
+            gestorTelefone: z.string().trim().default("(65) 99988-7766"),
+            tipoBiometria: z.string().default("Apple Face ID / WebAuthn"),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          return RepositorioPedidosCompra.aprovarComValidacaoFacialWhatsApp(
+            ctx.tenantId,
+            input.id,
+            input,
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
+          );
+        }),
       cotacaoAutonoma: procedimentoComPermissao("construtora.orcar")
         .input(entradaCotacaoAutonoma)
         .mutation(async ({ ctx, input }) => {
@@ -886,7 +966,16 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .input(entradaCriarRequisicao)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          return RepositorioRequisicoesCompra.criar(ctx.tenantId, e.id, input);
+          const req = await RepositorioRequisicoesCompra.criar(ctx.tenantId, e.id, input);
+          await ctx.eventos.publicar("construtora.compras.requisicao_criada", ctx.tenantId, {
+            requisicaoId: req.id,
+            numero: req.numero,
+            obraId: req.obraId,
+            obraNome: req.obraNome,
+            prioridade: req.prioridade,
+            totalItens: req.itens.length,
+          });
+          return req;
         }),
       atualizarStatusRequisicao: procedimentoComPermissao("construtora.orcar")
         .input(
@@ -895,9 +984,18 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             status: z.enum(STATUS_REQUISICAO_COMPRA),
           }),
         )
-        .mutation(({ ctx, input }) =>
-          RepositorioRequisicoesCompra.atualizarStatus(ctx.tenantId, input.id, input.status),
-        ),
+        .mutation(async ({ ctx, input }) => {
+          const atualizado = await RepositorioRequisicoesCompra.atualizarStatus(ctx.tenantId, input.id, input.status);
+          if (atualizado) {
+            await ctx.eventos.publicar("construtora.compras.requisicao_atualizada", ctx.tenantId, {
+              requisicaoId: atualizado.id,
+              numero: atualizado.numero,
+              obraId: atualizado.obraId,
+              status: atualizado.status,
+            });
+          }
+          return atualizado;
+        }),
       comprarAutonomoRequisicao: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({
@@ -951,7 +1049,15 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .input(rfqCriarSchema)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          return RepositorioCotacoesRfq.criarRfq(ctx.tenantId, e.id, input);
+          const rfq = await RepositorioCotacoesRfq.criarRfq(ctx.tenantId, e.id, input);
+          await ctx.eventos.publicar("construtora.compras.rfq_disparada", ctx.tenantId, {
+            rfqId: rfq.id,
+            numero: rfq.numero,
+            obraId: rfq.obraId,
+            itensCount: rfq.itens.length,
+            canaisNotificados: rfq.canaisNotificados,
+          });
+          return rfq;
         }),
       propostas: procedimentoComPermissao("construtora.ler")
         .input(z.object({ rfqId: z.string().optional() }).optional())
@@ -960,15 +1066,35 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .input(propostaIngerirSchema)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          return AnalisadorPropostasIa.ingerirProposta(ctx.tenantId, e.id, input);
+          const prop = await AnalisadorPropostasIa.ingerirProposta(ctx.tenantId, e.id, input);
+          await ctx.eventos.publicar("construtora.compras.proposta_analisada", ctx.tenantId, {
+            propostaId: prop.id,
+            rfqId: prop.rfqId,
+            fornecedorNome: prop.fornecedorNome,
+            valorTotalCentavos: prop.valorTotalPropostaCentavos,
+            scoreGlobal: prop.scoreFornecedor.scoreGlobal,
+            classificacaoIa: prop.parecerIa?.classificacao ?? "recomendada",
+          });
+          return prop;
         }),
       adjudicarProposta: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ propostaId: z.string() }))
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          return AnalisadorPropostasIa.adjudicarProposta(ctx.tenantId, e.id, input.propostaId, (tipo, tId, dados) =>
-            ctx.eventos.publicar(tipo, tId, dados),
+          const res = await AnalisadorPropostasIa.adjudicarProposta(
+            ctx.tenantId,
+            e.id,
+            input.propostaId,
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
           );
+          await ctx.eventos.publicar("construtora.compras.proposta_adjudicada", ctx.tenantId, {
+            propostaId: res.proposta.id,
+            pedidoId: res.pedido.id,
+            pedidoNumero: res.pedido.numero,
+            fornecedorNome: res.pedido.fornecedorNome,
+            valorTotalCentavos: res.pedido.valorTotalCentavos,
+          });
+          return res;
         }),
       gerarMinutaContrato: procedimentoComPermissao("construtora.orcar")
         .input(entradaGerarMinuta)

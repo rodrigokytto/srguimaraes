@@ -1,8 +1,10 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
+
+const CatalogoMateriaisMt = lazy(() => import("./CatalogoMateriaisMt"));
 
 type Dados = Awaited<ReturnType<typeof api.construtora.compras.solicitacoesRegionais.query>>;
 type Fornecedor = Awaited<ReturnType<typeof api.construtora.compras.fornecedoresRegionais.query>>[number];
@@ -23,7 +25,7 @@ export default function CompradorInteligenteNossaCasa() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
-  const [aba, setAba] = useState<"cotacoes" | "fornecedores">("cotacoes");
+  const [aba, setAba] = useState<"cotacoes" | "fornecedores" | "catalogo">("cotacoes");
   async function carregar() {
     const [d, f] = await Promise.all([
       api.construtora.compras.solicitacoesRegionais.query(),
@@ -120,10 +122,26 @@ export default function CompradorInteligenteNossaCasa() {
         >
           Cadastro de fornecedores
         </button>
+        <button
+          type="button"
+          className="ci-aba-btn"
+          aria-pressed={aba === "catalogo"}
+          onClick={() => setAba("catalogo")}
+        >
+          Catálogo de materiais
+        </button>
       </div>
       {erro && <p role="alert">{erro}</p>}
       <p role="status">{mensagem || (carregando ? "Carregando registros…" : ocupado ? "Processando…" : "")}</p>
-      {aba === "fornecedores" ? (
+      {aba === "catalogo" ? (
+        <Suspense fallback={<p role="status">Carregando catálogo…</p>}>
+          <p>
+            Valores e classificações do catálogo são referências para revisão; não comprovam oferta, estoque ou
+            enquadramento fiscal.
+          </p>
+          <CatalogoMateriaisMt />
+        </Suspense>
+      ) : aba === "fornecedores" ? (
         <FornecedoresRegionais podeEditar={podeEditar} />
       ) : (
         <>

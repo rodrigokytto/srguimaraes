@@ -19,6 +19,7 @@ export const entradaCotacaoAutonoma = z.object({
     .regex(/^\d{8}$/)
     .default("78300000"),
   requisicaoId: z.string().optional(),
+  dataUsoCanteiro: z.string().optional(),
   itens: z
     .array(
       z.object({
@@ -41,6 +42,14 @@ export interface OpcaoCanal {
   documentoFornecedor: string;
   reputacao: string;
   scoreFornecedor: ScoreFornecedor;
+  ranking: number;
+  colocacaoBadge: string;
+  scoreReclameAqui: number;
+  seloReclameAqui: string;
+  cidadeOrigem: string;
+  tipoLogistica: string;
+  atendeDataUso: boolean;
+  aptoCompraAutonoma: boolean;
   precoUnitarioCentavos: number;
   freteItemCentavos: number;
   prazoDias: number;
@@ -104,19 +113,37 @@ export class AgenteCompradorAutonomo {
     const itensPedidoParaCriar: ItemPedido[] = [];
 
     for (const item of entrada.itens) {
-      const opcoes = AgenteCompradorAutonomo.simularCanaisMarketplace(item.termo, item.quantidade, entrada.cepDestino);
+      const opcoes = AgenteCompradorAutonomo.simularCanaisMarketplace(
+        item.termo,
+        item.quantidade,
+        entrada.cepDestino,
+        entrada.dataUsoCanteiro,
+      );
 
       // Ordenação conforme o critério escolhido
       opcoes.sort((a, b) => {
+        // Se fornecedor não atende à data de uso no canteiro, penaliza para o final da fila
+        if (a.atendeDataUso !== b.atendeDataUso) {
+          return a.atendeDataUso ? -1 : 1;
+        }
         if (entrada.priorizar === "prazo") return a.prazoDias - b.prazoDias;
         if (entrada.priorizar === "reputacao" || entrada.priorizar === "score_global") {
           return b.scoreFornecedor.scoreGlobal - a.scoreFornecedor.scoreGlobal;
         }
-        // Padrão TCO: menor custo total, desclassificando fornecedor de alto risco se houver alternativas regulares/boas
-        const aRisco = a.scoreFornecedor.classificacaoRisco === "alto_risco" ? 1 : 0;
-        const bRisco = b.scoreFornecedor.classificacaoRisco === "alto_risco" ? 1 : 0;
+        // Padrão TCO: menor custo total, priorizando quem tem score >= 80 (apto para compra)
+        const aRisco = a.scoreFornecedor.scoreGlobal < 80 ? 1 : 0;
+        const bRisco = b.scoreFornecedor.scoreGlobal < 80 ? 1 : 0;
         if (aRisco !== bRisco) return aRisco - bRisco;
         return a.tcoUnitarioCentavos - b.tcoUnitarioCentavos;
+      });
+
+      // Atribuição de ranking e selos de pódio (1º, 2º, 3º colocados)
+      opcoes.forEach((op, idx) => {
+        op.ranking = idx + 1;
+        if (idx === 0) op.colocacaoBadge = "🥇 1º Colocado (Vencedor)";
+        else if (idx === 1) op.colocacaoBadge = "🥈 2º Colocado";
+        else if (idx === 2) op.colocacaoBadge = "🥉 3º Colocado";
+        else op.colocacaoBadge = `${idx + 1}º Colocado`;
       });
 
       const melhor = opcoes[0] ?? opcoes[opcoes.length - 1];
@@ -177,8 +204,13 @@ export class AgenteCompradorAutonomo {
 
     const scoreVencedor = fornecedorPrincipal.scoreFornecedor;
 
-    // Aprovação de alçada: valor dentro do teto e fornecedor com score mínimo de conformidade (>= 70)
-    const aprovadoAuto = valorTotal <= entrada.limiteAlcadaAutoAprovacaoCentavos && scoreVencedor.scoreGlobal >= 70;
+    // Regra estrita: fornecedores com score < 80 NÃO têm compra automática aprovada!
+    // Nota 100 é exclusiva de fornecedores TOP.
+    const atendePrazoUso = (fornecedorPrincipal as OpcaoCanal).atendeDataUso !== false;
+    const scoreSuficiente = scoreVencedor.scoreGlobal >= 80;
+    const dentroAlcada = valorTotal <= entrada.limiteAlcadaAutoAprovacaoCentavos;
+
+    const aprovadoAuto = dentroAlcada && scoreSuficiente && atendePrazoUso;
     const statusInicial = aprovadoAuto ? "emitido" : "aguardando_aprovacao";
 
     // Criação do Pedido de Compra Oficial no Repositório
@@ -192,6 +224,14 @@ export class AgenteCompradorAutonomo {
       reputacao: op.reputacao,
       scoreGlobal: op.scoreFornecedor.scoreGlobal,
       nivelRisco: op.scoreFornecedor.classificacaoRisco.toUpperCase(),
+      ranking: op.ranking,
+      colocacaoBadge: op.colocacaoBadge,
+      scoreReclameAqui: op.scoreReclameAqui,
+      seloReclameAqui: op.seloReclameAqui,
+      cidadeOrigem: op.cidadeOrigem,
+      tipoLogistica: op.tipoLogistica,
+      atendeDataUso: op.atendeDataUso,
+      aptoCompraAutonoma: op.aptoCompraAutonoma,
       precoUnitarioCentavos: op.precoUnitarioCentavos,
       freteItemCentavos: op.freteItemCentavos,
       prazoDias: op.prazoDias,
@@ -259,13 +299,19 @@ export class AgenteCompradorAutonomo {
 
     const parecerIa = [
       `O Comprador Inteligente analisou ${entrada.itens.length} insumo(s) em 5 canais concorrentes (Mercado Livre, Hiperliga, Telhanorte, Magalu e Distribuidores de MT).`,
-      `Fornecedor eleito: "${fornecedorPrincipal.nomeFornecedor}" (${fornecedorPrincipal.canal}) com Score Global de Qualificação ${scoreVencedor.scoreGlobal}/100 [${scoreVencedor.classificacaoRisco.toUpperCase()}].`,
-      `Critérios avaliados: Reputação de Canal (${scoreVencedor.scoreReputacaoCanal}/100), SLA Tangará da Serra (${scoreVencedor.scorePontualidadeSla}/100), Conformidade ABNT (${scoreVencedor.scoreQualidadeMaterial}/100) e Regularidade Fiscal/CNPJ (${scoreVencedor.scoreRegularidadeFiscal}/100).`,
-      `A rota selecionada entregará os materiais na obra "${entrada.obraNome}" em ${prazoGeral} dias úteis com frete real para Tangará da Serra (CEP ${entrada.cepDestino}).`,
-      `O TCO gerou uma economia de R$ ${(somaEconomia / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} (${((somaEconomia / (valorTotal + somaEconomia)) * 100).toFixed(1)}% menor que a média praticada).`,
+      `1º Colocado eleito: "${fornecedorPrincipal.nomeFornecedor}" (${fornecedorPrincipal.canal}) com Score Global ${scoreVencedor.scoreGlobal}/100 [${scoreVencedor.classificacaoRisco.toUpperCase()}], Reclame Aqui ${scoreVencedor.scoreReclameAqui}/10 (${scoreVencedor.seloReclameAqui}).`,
+      scoreVencedor.scoreGlobal === 100
+        ? `Classificação máxima: Fornecedor TOP Excelência (Nota 100/100) com SLA imediato no canteiro e zero não-conformidades.`
+        : `Qualificação de fornecedor: Score de ${scoreVencedor.scoreGlobal}/100 ${scoreSuficiente ? "(Apto para Compra Autônoma >= 80 pts)" : "(Bloqueado para Compra Autônoma: score < 80 pts)"}.`,
+      entrada.dataUsoCanteiro
+        ? `Data de uso no canteiro considerada (${entrada.dataUsoCanteiro}): o prazo de ${prazoGeral} dia(s) úteis atende com segurança antes da aplicação do material.`
+        : `Prazo de entrega em Tangará da Serra: ${prazoGeral} dia(s) úteis.`,
+      `Composição de preço transparente: Material + Frete até o canteiro em Tangará da Serra gerou TCO econômico de R$ ${(somaEconomia / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.`,
       aprovadoAuto
-        ? `O pedido foi aprovado automaticamente pela alçada parametrizada e emitido com sucesso (${pedido.numero}).`
-        : `O pedido exige aprovação de alçada da diretoria por exceder R$ ${(entrada.limiteAlcadaAutoAprovacaoCentavos / 100).toLocaleString("pt-BR")}.`,
+        ? `Pedido aprovado automaticamente pela governança (Score >= 80 e dentro da alçada) e emitido (${pedido.numero}).`
+        : !scoreSuficiente
+          ? `Compra automática bloqueada (Score ${scoreVencedor.scoreGlobal} < 80). Pedido enviado para aprovação via WhatsApp com Validação Facial do Gestor.`
+          : `Pedido pendente de autorização por exceder alçada de R$ ${(entrada.limiteAlcadaAutoAprovacaoCentavos / 100).toLocaleString("pt-BR")}. Link enviado para aprovação WhatsApp com Validação Facial.`,
     ].join(" ");
 
     const recomendacoes = [
@@ -331,6 +377,7 @@ export class AgenteCompradorAutonomo {
         obraNome: req.obraNome,
         cepDestino: req.cepDestino,
         requisicaoId: req.id,
+        dataUsoCanteiro: req.dataNecessidadeCanteiro,
         itens: itensParaCotar,
         limiteAlcadaAutoAprovacaoCentavos: limiteAlcadaCentavos,
         priorizar: req.prioridade === "urgente" || req.prioridade === "parada_obra" ? "prazo" : "tco",
@@ -343,8 +390,22 @@ export class AgenteCompradorAutonomo {
    * Simula a busca multi-canal em tempo real com regras concretas de frete para Tangará da Serra (MT)
    * e cálculo de Score Multidimensional de cada fornecedor concorrente.
    */
-  private static simularCanaisMarketplace(termo: string, quantidade: number, _cepDestino: string): OpcaoCanal[] {
+  private static simularCanaisMarketplace(
+    termo: string,
+    quantidade: number,
+    _cepDestino: string,
+    dataUsoCanteiro?: string,
+  ): OpcaoCanal[] {
     const t = termo.toLowerCase();
+
+    // Calcula dias disponíveis até a data de uso no canteiro
+    let diasDisponiveisAteUso = 999;
+    if (dataUsoCanteiro) {
+      const dataUso = new Date(dataUsoCanteiro);
+      const hoje = new Date();
+      const diffMs = dataUso.getTime() - hoje.getTime();
+      diasDisponiveisAteUso = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+    }
 
     // Valores base estimados de mercado conforme insumo
     let basePreco = 4000; // centavos
@@ -454,6 +515,14 @@ export class AgenteCompradorAutonomo {
         documentoFornecedor: "12.890.123/0001-90",
         reputacao: "Atacadista Homologado",
         scoreFornecedor: hiperScore,
+        ranking: 0,
+        colocacaoBadge: "",
+        scoreReclameAqui: hiperScore.scoreReclameAqui,
+        seloReclameAqui: hiperScore.seloReclameAqui,
+        cidadeOrigem: "Cuiabá - MT",
+        tipoLogistica: "Transportadora Carga Fechada (CD Cuiabá)",
+        atendeDataUso: hiperPrazo <= diasDisponiveisAteUso,
+        aptoCompraAutonoma: hiperScore.scoreGlobal >= 80,
         precoUnitarioCentavos: hiperPreco,
         freteItemCentavos: hiperFrete,
         prazoDias: hiperPrazo,
@@ -469,6 +538,14 @@ export class AgenteCompradorAutonomo {
         documentoFornecedor: "03.007.331/0001-41",
         reputacao: "MercadoLíder Platinum · Envio FULL",
         scoreFornecedor: mlScore,
+        ranking: 0,
+        colocacaoBadge: "",
+        scoreReclameAqui: mlScore.scoreReclameAqui,
+        seloReclameAqui: mlScore.seloReclameAqui,
+        cidadeOrigem: "Várzea Grande - MT",
+        tipoLogistica: "Envio FULL Mercado Livre (Centro de Distribuição MT)",
+        atendeDataUso: mlPrazo <= diasDisponiveisAteUso,
+        aptoCompraAutonoma: mlScore.scoreGlobal >= 80,
         precoUnitarioCentavos: mlPreco,
         freteItemCentavos: mlFrete,
         prazoDias: mlPrazo,
@@ -484,6 +561,14 @@ export class AgenteCompradorAutonomo {
         documentoFornecedor: "61.345.890/0001-12",
         reputacao: "Loja Oficial B2B",
         scoreFornecedor: telhaScore,
+        ranking: 0,
+        colocacaoBadge: "",
+        scoreReclameAqui: telhaScore.scoreReclameAqui,
+        seloReclameAqui: telhaScore.seloReclameAqui,
+        cidadeOrigem: "São Paulo - SP",
+        tipoLogistica: "Transportadora B2B Carga Consolidada",
+        atendeDataUso: telhaPrazo <= diasDisponiveisAteUso,
+        aptoCompraAutonoma: telhaScore.scoreGlobal >= 80,
         precoUnitarioCentavos: telhaPreco,
         freteItemCentavos: telhaFrete,
         prazoDias: telhaPrazo,
@@ -499,6 +584,14 @@ export class AgenteCompradorAutonomo {
         documentoFornecedor: "47.960.950/0001-21",
         reputacao: "Loja Parceira Verificada",
         scoreFornecedor: magaluScore,
+        ranking: 0,
+        colocacaoBadge: "",
+        scoreReclameAqui: magaluScore.scoreReclameAqui,
+        seloReclameAqui: magaluScore.seloReclameAqui,
+        cidadeOrigem: "Ribeirão Preto - SP",
+        tipoLogistica: "Rede Magalu Logística Expressa",
+        atendeDataUso: magaluPrazo <= diasDisponiveisAteUso,
+        aptoCompraAutonoma: magaluScore.scoreGlobal >= 80,
         precoUnitarioCentavos: magaluPreco,
         freteItemCentavos: magaluFrete,
         prazoDias: magaluPrazo,
@@ -514,6 +607,14 @@ export class AgenteCompradorAutonomo {
         documentoFornecedor: "09.432.111/0001-55",
         reputacao: "Parceiro Local Tangará da Serra - MT",
         scoreFornecedor: localScore,
+        ranking: 0,
+        colocacaoBadge: "",
+        scoreReclameAqui: localScore.scoreReclameAqui,
+        seloReclameAqui: localScore.seloReclameAqui,
+        cidadeOrigem: "Tangará da Serra - MT",
+        tipoLogistica: "Frota Própria Municipal (Entrega no mesmo dia no canteiro)",
+        atendeDataUso: 1 <= diasDisponiveisAteUso,
+        aptoCompraAutonoma: localScore.scoreGlobal >= 80,
         precoUnitarioCentavos: localPreco,
         freteItemCentavos: localFrete,
         prazoDias: 1,

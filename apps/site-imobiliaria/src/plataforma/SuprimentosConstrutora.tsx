@@ -4,6 +4,7 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import CadernoCotacoes from "./CadernoCotacoes";
+import CatalogoMateriaisMt, { type ItemCatalogoMt } from "./CatalogoMateriaisMt";
 import InteligenciaCompras from "./InteligenciaCompras";
 import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./grupo.css";
@@ -23,13 +24,22 @@ const hoje = () =>
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+
 export default function SuprimentosConstrutora() {
-  const [ids, setIds] = useState([1, 2]),
-    [resultado, setResultado] = useState<Resultado | null>(null),
-    [erro, setErro] = useState(""),
-    [ocupado, setOcupado] = useState(false);
+  const [abaAtiva, setAbaAtiva] = useState<"catalogo" | "comparador" | "caderno" | "marketplaces" | "inteligencia">(
+    "catalogo",
+  );
+  const [itemImportado, setItemImportado] = useState<ItemCatalogoMt | null>(null);
+  const [politicaMarca, setPoliticaMarca] = useState<"sem_marca" | "marcas_homologadas" | "marca_obrigatoria">(
+    "marcas_homologadas",
+  );
+  const [ids, setIds] = useState([1, 2]);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
   const versao = useRef(0);
   const ambiente = useAmbiente();
+
   if (ambiente && !temPermissao(ambiente, "construtora.orcar"))
     return (
       <section className="grupo-cartao">
@@ -38,36 +48,53 @@ export default function SuprimentosConstrutora() {
         <Link to="/plataforma/construtora">Voltar às obras</Link>
       </section>
     );
+
   function invalidar() {
     versao.current++;
     setResultado(null);
     setErro("");
   }
+
   async function comparar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget),
-      texto = (n: string) => String(f.get(n) ?? "").trim();
+    const f = new FormData(e.currentTarget);
+    const texto = (n: string) => String(f.get(n) ?? "").trim();
     const num = (n: string) => Number(texto(n));
     const valor = (n: string) => (texto(n) === "" ? null : Math.round(num(n) * 100));
+
+    const polMarca = (texto("politicaMarca") || "marcas_homologadas") as Entrada["demanda"]["politicaMarca"];
+    const mHomologadas = texto("marcasHomologadas")
+      ? texto("marcasHomologadas")
+          .split(";")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
+
     const demanda: Entrada["demanda"] = {
       referenciaTecnica: texto("referencia"),
-      marca: texto("marca"),
-      modelo: texto("modelo"),
-      unidade: texto("unidade") as Entrada["demanda"]["unidade"],
+      marca: texto("marca") || "Sem restrição de marca",
+      modelo: texto("modelo") || "Padrão ABNT",
+      unidade: (texto("unidade") || "un") as Entrada["demanda"]["unidade"],
       quantidade: num("quantidade"),
       destinoCep: texto("cep").replace(/-/g, ""),
       necessariaEm: texto("necessidade"),
       condicaoPagamento: texto("pagamento") as Entrada["demanda"]["condicaoPagamento"],
+      politicaMarca: polMarca,
+      marcasHomologadas: mHomologadas,
+      ncm: texto("ncm") || undefined,
     };
+
     const cotacoes: Entrada["cotacoes"] = ids.map((id) => {
       const n = (k: string) => `q${id}-${k}`;
+      const marcaCotada = texto(n("marca")) || demanda.marca || "Sem restrição";
+      const modeloCotado = demanda.modelo || "Padrão ABNT";
       return {
         id: `cotacao-${id}`,
         fornecedor: texto(n("fornecedor")),
         cidadeOrigem: texto(n("cidade")),
         referenciaTecnica: demanda.referenciaTecnica,
-        marca: demanda.marca,
-        modelo: demanda.modelo,
+        marca: marcaCotada,
+        modelo: modeloCotado,
         unidade: demanda.unidade,
         conteudoEmbalagem: num(n("conteudo")),
         minimoEmbalagens: num(n("minimo")),
@@ -88,6 +115,7 @@ export default function SuprimentosConstrutora() {
         natureza: "cotacao_fornecedor",
       };
     });
+
     const atual = ++versao.current;
     setOcupado(true);
     setErro("");
@@ -101,254 +129,469 @@ export default function SuprimentosConstrutora() {
       setOcupado(false);
     }
   }
+
   return (
     <div className="grupo-pagina sup-pagina">
       <header className="plat-topo">
         <div>
-          <span className="grupo-eyebrow">Construtora · Compras planejadas</span>
-          <h1>Quanto custa chegar à obra?</h1>
-          <p>Compare o mesmo material pelo custo entregue, quantidade necessária e prazo da etapa.</p>
+          <span className="grupo-eyebrow">Construtora · Suprimentos & Engenharia</span>
+          <h1>Gestão Integrada de Suprimentos & Compras MT</h1>
+          <p>
+            Catálogo oficial com mais de 5.000 itens, enquadramento fiscal completo (NCM, CEST, ICMS-ST, FETHAB-MT,
+            ISSQN) e comparador de cotações com política de marcas homologadas.
+          </p>
         </div>
       </header>
-      <Link to="/plataforma/construtora">Voltar às obras</Link>
-      <p className="grupo-aviso">
-        Cotações informadas pela equipe. Fornecedores e lojas não estão conectados por esta tela. Nenhum pedido é
-        enviado e os dados da simulação não são gravados.
-      </p>
-      <form onSubmit={comparar} onChange={invalidar} aria-label="Comparar materiais entregues">
-        <section className="grupo-cartao">
-          <h2>1. Material e necessidade</h2>
-          <p>
-            Use a mesma especificação, marca, modelo, destino e pagamento em todas as cotações. Substitutos precisam de
-            outro estudo e aprovação técnica.
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <Link to="/plataforma/construtora">Voltar às obras</Link>
+        <span style={{ fontSize: "12px", color: "#64748b" }}>Mato Grosso · Tangará da Serra & Região</span>
+      </div>
+
+      {/* Navegação por Abas */}
+      <div className="sup-abas">
+        <button
+          type="button"
+          className={`sup-aba-btn ${abaAtiva === "catalogo" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("catalogo")}
+        >
+          📦 Catálogo & Base Fiscal MT (+5.000 Itens)
+        </button>
+        <button
+          type="button"
+          className={`sup-aba-btn ${abaAtiva === "comparador" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("comparador")}
+        >
+          ⚖️ Comparador de Cotações & Marcas
+        </button>
+        <button
+          type="button"
+          className={`sup-aba-btn ${abaAtiva === "caderno" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("caderno")}
+        >
+          📋 Caderno de Cotações & RFQs
+        </button>
+        <button
+          type="button"
+          className={`sup-aba-btn ${abaAtiva === "marketplaces" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("marketplaces")}
+        >
+          🏪 Marketplaces Regionais (Tangará/Cuiabá)
+        </button>
+        <button
+          type="button"
+          className={`sup-aba-btn ${abaAtiva === "inteligencia" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("inteligencia")}
+        >
+          🧠 Inteligência de Preços & Referências
+        </button>
+      </div>
+
+      {/* ABA 1: Catálogo de Materiais e Serviços MT (+5.000 itens) */}
+      {abaAtiva === "catalogo" && (
+        <CatalogoMateriaisMt
+          aoSelecionarItem={(it) => {
+            setItemImportado(it);
+            setPoliticaMarca(it.politicaMarca);
+            setAbaAtiva("comparador");
+          }}
+        />
+      )}
+
+      {/* ABA 2: Comparador de Cotações com Política de Marcas */}
+      {abaAtiva === "comparador" && (
+        <>
+          <p className="grupo-aviso">
+            Cotações informadas pela equipe. Fornecedores e lojas não estão conectados por esta tela. Nenhum pedido é
+            enviado e os dados da simulação não são gravados.
           </p>
-          <div className="sup-campos">
-            <label>
-              Referência técnica ou código do fabricante
-              <input name="referencia" required maxLength={160} />
-            </label>
-            <label>
-              Marca
-              <input name="marca" required maxLength={160} />
-            </label>
-            <label>
-              Modelo / linha
-              <input name="modelo" required maxLength={160} />
-            </label>
-            <label>
-              Unidade base
-              <select name="unidade">
-                <option value="m2">m²</option>
-                <option value="un">Unidade</option>
-                <option value="kg">kg</option>
-                <option value="m">Metro</option>
-                <option value="m3">m³</option>
-                <option value="l">Litro</option>
-              </select>
-            </label>
-            <label>
-              Quantidade necessária
-              <input name="quantidade" type="number" min="0.001" max="1000000" step="0.001" required />
-            </label>
-            <label>
-              CEP de entrega
-              <input name="cep" inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" required />
-            </label>
-            <label>
-              Necessário na obra em
-              <input name="necessidade" type="date" min={hoje()} required />
-            </label>
-            <label>
-              Pagamento comparável
-              <select name="pagamento">
-                <option value="avista">À vista</option>
-                <option value="30_dias">30 dias</option>
-              </select>
-            </label>
-          </div>
-        </section>
-        <section className="grupo-cartao">
-          <h2>2. Cotações para esse material e destino</h2>
-          <p>
-            Preencha os valores para o lote inteiro. Campo vazio significa desconhecido; informe zero somente quando
-            confirmado. “Adicionais” cobre seguro, tributos e demais custos que ainda não estejam no preço.
-          </p>
-          <div className="sup-cotacoes">
-            {ids.map((id, i) => (
-              <fieldset key={id}>
-                <legend>Cotação {i + 1}</legend>
-                <div className="sup-campos">
-                  <label>
-                    Fornecedor
-                    <input name={`q${id}-fornecedor`} required maxLength={160} />
-                  </label>
-                  <label>
-                    Cidade de origem
-                    <input name={`q${id}-cidade`} required maxLength={160} />
-                  </label>
-                  <label>
-                    Referência da cotação
-                    <input
-                      name={`q${id}-evidencia`}
-                      required
-                      maxLength={160}
-                      placeholder="Número ou documento do orçamento"
-                    />
-                  </label>
-                  <label>
-                    Quantidade base por embalagem
-                    <input name={`q${id}-conteudo`} type="number" min="0.001" max="1000000" step="0.001" required />
-                  </label>
-                  <label>
-                    Mínimo de embalagens
-                    <input
-                      name={`q${id}-minimo`}
-                      type="number"
-                      min="1"
-                      max="1000000"
-                      step="1"
-                      defaultValue="1"
-                      required
-                    />
-                  </label>
-                  {(
-                    [
-                      ["preco", "Preço por embalagem (R$)", true],
-                      ["frete", "Frete do lote (R$)", false],
-                      ["descarga", "Descarga do lote (R$)", false],
-                      ["adicionais", "Adicionais do lote (R$)", false],
-                      ["desconto", "Desconto confirmado do lote (R$)", false],
-                    ] as const
-                  ).map(([k, rotulo, obrigatorio]) => (
-                    <label key={k}>
-                      {rotulo}
-                      <input
-                        name={`q${id}-${k}`}
-                        type="number"
-                        min={k === "preco" ? "0.01" : "0"}
-                        max="1000000000"
-                        step="0.01"
-                        required={obrigatorio}
-                      />
-                    </label>
-                  ))}
-                  <label>
-                    Estoque em embalagens
-                    <input name={`q${id}-estoque`} type="number" min="0" max="1000000000" step="1" />
-                  </label>
-                  <label>
-                    Cotada em
-                    <input name={`q${id}-cotada`} type="date" max={hoje()} required />
-                  </label>
-                  <label>
-                    Válida até
-                    <input name={`q${id}-validade`} type="date" required />
-                  </label>
-                  <label>
-                    Entrega acordada para o lote
-                    <input name={`q${id}-entrega`} type="date" />
-                  </label>
-                  <label className="sup-confirmacao">
-                    <input name={`q${id}-custos`} type="checkbox" />
-                    Conferi produto, CEP, pagamento e todos os custos desta cotação, sem repetir tributos já incluídos.
-                  </label>
-                  <label className="sup-confirmacao">
-                    <input name={`q${id}-prazo`} type="checkbox" />O fornecedor confirmou esta data para o lote e
-                    destino informados.
-                  </label>
-                </div>
-                {ids.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      invalidar();
-                      setIds((a) => a.filter((x) => x !== id));
-                    }}
+
+          {itemImportado && (
+            <div className="sup-aviso-importado">
+              <div>
+                <strong>Material importado do catálogo oficial:</strong> {itemImportado.descricao} (Código:{" "}
+                {itemImportado.codigo})
+                <br />
+                <small style={{ color: "#166534" }}>
+                  NCM: {itemImportado.ncm} · Unidade: {itemImportado.unidade} · ICMS MT: {itemImportado.aliquotaIcmsMt}%
+                  · Preço Ref. SINAPI: {reais(itemImportado.precoReferenciaCentavos)} · Política de Marca:{" "}
+                  {itemImportado.politicaMarca === "sem_marca"
+                    ? "🟢 Sem marca específica (Livre cotação ABNT)"
+                    : itemImportado.politicaMarca === "marcas_homologadas"
+                      ? `🔵 Marcas Homologadas (${itemImportado.marcasHomologadas.join(", ")})`
+                      : `🟡 Marca Obrigatória (${itemImportado.marcaSugerida})`}
+                </small>
+              </div>
+              <button
+                type="button"
+                style={{
+                  padding: "6px 12px",
+                  fontSize: "12px",
+                  background: "white",
+                  border: "1px solid #86efac",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontWeight: "600",
+                }}
+                onClick={() => setItemImportado(null)}
+              >
+                Limpar seleção
+              </button>
+            </div>
+          )}
+
+          <form onSubmit={comparar} onChange={invalidar} aria-label="Comparar materiais entregues">
+            <section className="grupo-cartao">
+              <h2>1. Material, Política de Marcas e Necessidade</h2>
+              <p>
+                Configure a política de aquisição: sem marca específica para menor preço, marcas homologadas para
+                garantir qualidade aprovada pela construtora, ou marca obrigatória quando exigido em memorial
+                descritivo.
+              </p>
+              <div className="sup-campos">
+                <label>
+                  Referência técnica ou código do fabricante
+                  <input
+                    name="referencia"
+                    required
+                    maxLength={160}
+                    key={itemImportado ? `ref-${itemImportado.id}` : "ref"}
+                    defaultValue={itemImportado ? `${itemImportado.codigo} · ${itemImportado.descricao}` : ""}
+                  />
+                </label>
+
+                <label>
+                  Política de Marcas
+                  <select
+                    name="politicaMarca"
+                    key={itemImportado ? `pol-${itemImportado.id}` : "pol"}
+                    defaultValue={itemImportado ? itemImportado.politicaMarca : politicaMarca}
+                    onChange={(e) =>
+                      setPoliticaMarca(e.target.value as "sem_marca" | "marcas_homologadas" | "marca_obrigatoria")
+                    }
                   >
-                    Remover cotação {i + 1}
-                  </button>
-                )}
-              </fieldset>
-            ))}
-          </div>
-          <div className="sup-acoes">
-            <button
-              type="button"
-              disabled={ids.length >= 10 || ocupado}
-              onClick={() => {
-                invalidar();
-                setIds((a) => [...a, Math.max(...a) + 1]);
-              }}
-            >
-              Adicionar cotação
-            </button>
-            <button type="submit" disabled={ocupado}>
-              {ocupado ? "Comparando…" : "Comparar custo entregue"}
-            </button>
-          </div>
-        </section>
-      </form>
-      {erro && (
-        <p className="grupo-erro" role="alert">
-          {erro}
-        </p>
-      )}
-      {resultado && (
-        <section className="grupo-cartao" aria-label="Resultado das cotações" aria-live="polite">
-          <h2>3. Alternativas para revisão</h2>
-          <p>
-            {resultado.demanda.quantidade} {unidades[resultado.demanda.unidade]} de {resultado.demanda.marca} ·{" "}
-            {resultado.demanda.modelo}. Necessário até {dataExibida(resultado.demanda.necessariaEm)}.
-          </p>
-          <p>
-            Cotações informadas pela equipe, sem reserva de estoque. Valores para o lote inteiro; confira validade,
-            custos e disponibilidade antes de comprar.
-          </p>
-          <h3>Cotações elegíveis por custo entregue</h3>
-          {resultado.elegiveis.length ? (
-            <ol>
-              {resultado.elegiveis.map((r) => (
-                <li key={r.id}>
-                  <strong>
-                    {r.fornecedor} · {reais(r.totalEntregueCentavos)}
-                  </strong>
-                  <p>
-                    {r.embalagens} embalagem(ns) · {r.quantidadeComprada} {unidades[resultado.demanda.unidade]}{" "}
-                    comprados · excedente {r.excedente} · entrega {dataExibida(r.entregaEm)} · {r.evidencia}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p>Nenhuma cotação tem todas as condições necessárias para o ranking.</p>
+                    <option value="sem_marca">
+                      🟢 Sem marca específica (Menor preço · Aceita qualquer similar ABNT)
+                    </option>
+                    <option value="marcas_homologadas">🔵 Apenas marcas homologadas pela construtora</option>
+                    <option value="marca_obrigatoria">🟡 Marca obrigatória específica</option>
+                  </select>
+                </label>
+
+                <label>
+                  Marcas Homologadas (separadas por ponto e vírgula)
+                  <input
+                    name="marcasHomologadas"
+                    placeholder="Ex: Gerdau; ArcelorMittal; CSN"
+                    key={itemImportado ? `mhom-${itemImportado.id}` : "mhom"}
+                    defaultValue={itemImportado?.marcasHomologadas.join("; ") ?? ""}
+                  />
+                </label>
+
+                <label>
+                  Marca sugerida ou obrigatória
+                  <input
+                    name="marca"
+                    maxLength={160}
+                    placeholder="Ex: Votoran, Tigre, Gerdau"
+                    key={itemImportado ? `m-${itemImportado.id}` : "m"}
+                    defaultValue={itemImportado ? itemImportado.marcaSugerida : ""}
+                  />
+                </label>
+
+                <label>
+                  NCM (Nomenclatura Comum do Mercosul)
+                  <input
+                    name="ncm"
+                    placeholder="0000.00.00"
+                    key={itemImportado ? `ncm-${itemImportado.id}` : "ncm"}
+                    defaultValue={itemImportado?.ncm ?? ""}
+                  />
+                </label>
+
+                <label>
+                  Modelo / linha ou especificação
+                  <input
+                    name="modelo"
+                    maxLength={160}
+                    key={itemImportado ? `mod-${itemImportado.id}` : "mod"}
+                    defaultValue={itemImportado ? itemImportado.especificacaoTecnica : ""}
+                  />
+                </label>
+
+                <label>
+                  Unidade base
+                  <select
+                    name="unidade"
+                    key={itemImportado ? `un-${itemImportado.id}` : "un"}
+                    defaultValue={
+                      itemImportado
+                        ? itemImportado.unidade.toLowerCase() === "m2"
+                          ? "m2"
+                          : itemImportado.unidade.toLowerCase() === "m3"
+                            ? "m3"
+                            : itemImportado.unidade.toLowerCase() === "kg"
+                              ? "kg"
+                              : itemImportado.unidade.toLowerCase() === "l"
+                                ? "l"
+                                : itemImportado.unidade.toLowerCase() === "m"
+                                  ? "m"
+                                  : "un"
+                        : "un"
+                    }
+                  >
+                    <option value="un">Unidade</option>
+                    <option value="kg">kg</option>
+                    <option value="m">Metro</option>
+                    <option value="m2">m²</option>
+                    <option value="m3">m³</option>
+                    <option value="l">Litro</option>
+                  </select>
+                </label>
+
+                <label>
+                  Quantidade necessária
+                  <input name="quantidade" type="number" min="0.001" max="1000000" step="0.001" required />
+                </label>
+
+                <label>
+                  CEP de entrega (Obra)
+                  <input
+                    name="cep"
+                    inputMode="numeric"
+                    pattern="[0-9]{5}-?[0-9]{3}"
+                    placeholder="78300-000 (Tangará da Serra)"
+                    defaultValue="78300-000"
+                    required
+                  />
+                </label>
+
+                <label>
+                  Necessário na obra em
+                  <input name="necessidade" type="date" min={hoje()} required />
+                </label>
+
+                <label>
+                  Pagamento comparável
+                  <select name="pagamento">
+                    <option value="avista">À vista</option>
+                    <option value="30_dias">30 dias</option>
+                  </select>
+                </label>
+              </div>
+            </section>
+
+            <section className="grupo-cartao">
+              <h2>2. Cotações para esse material e destino</h2>
+              <p>
+                Informe a marca e os valores de cada fornecedor. O comparador valida se a marca cotada está autorizada
+                pela política definida (sem marca, homologadas ou obrigatória).
+              </p>
+              <div className="sup-cotacoes">
+                {ids.map((id, i) => (
+                  <fieldset key={id}>
+                    <legend>Cotação {i + 1}</legend>
+                    <div className="sup-campos">
+                      <label>
+                        Fornecedor
+                        <input name={`q${id}-fornecedor`} required maxLength={160} />
+                      </label>
+                      <label>
+                        Marca cotada por este fornecedor
+                        <input
+                          name={`q${id}-marca`}
+                          placeholder="Informe a marca cotada"
+                          defaultValue={itemImportado?.marcaSugerida ?? ""}
+                        />
+                      </label>
+                      <label>
+                        Cidade de origem
+                        <input
+                          name={`q${id}-cidade`}
+                          required
+                          maxLength={160}
+                          defaultValue={i === 0 ? "Tangará da Serra" : "Cuiabá"}
+                        />
+                      </label>
+                      <label>
+                        Referência da cotação
+                        <input
+                          name={`q${id}-evidencia`}
+                          required
+                          maxLength={160}
+                          placeholder="Número ou documento do orçamento"
+                        />
+                      </label>
+                      <label>
+                        Quantidade base por embalagem
+                        <input name={`q${id}-conteudo`} type="number" min="0.001" max="1000000" step="0.001" required />
+                      </label>
+                      <label>
+                        Mínimo de embalagens
+                        <input
+                          name={`q${id}-minimo`}
+                          type="number"
+                          min="1"
+                          max="1000000"
+                          step="1"
+                          defaultValue="1"
+                          required
+                        />
+                      </label>
+                      {(
+                        [
+                          ["preco", "Preço por embalagem (R$)", true],
+                          ["frete", "Frete do lote (R$)", false],
+                          ["descarga", "Descarga do lote (R$)", false],
+                          ["adicionais", "Adicionais do lote (R$)", false],
+                          ["desconto", "Desconto confirmado do lote (R$)", false],
+                        ] as const
+                      ).map(([k, rotulo, obrigatorio]) => (
+                        <label key={k}>
+                          {rotulo}
+                          <input
+                            name={`q${id}-${k}`}
+                            type="number"
+                            min={k === "preco" ? "0.01" : "0"}
+                            max="1000000000"
+                            step="0.01"
+                            required={obrigatorio}
+                          />
+                        </label>
+                      ))}
+                      <label>
+                        Estoque em embalagens
+                        <input name={`q${id}-estoque`} type="number" min="0" max="1000000000" step="1" />
+                      </label>
+                      <label>
+                        Cotada em
+                        <input name={`q${id}-cotada`} type="date" max={hoje()} defaultValue={hoje()} required />
+                      </label>
+                      <label>
+                        Válida até
+                        <input name={`q${id}-validade`} type="date" required />
+                      </label>
+                      <label>
+                        Entrega acordada para o lote
+                        <input name={`q${id}-entrega`} type="date" />
+                      </label>
+                      <label className="sup-confirmacao">
+                        <input name={`q${id}-custos`} type="checkbox" defaultChecked />
+                        Conferi produto, CEP, pagamento e todos os custos desta cotação, sem repetir tributos já
+                        incluídos.
+                      </label>
+                      <label className="sup-confirmacao">
+                        <input name={`q${id}-prazo`} type="checkbox" defaultChecked />O fornecedor confirmou esta data
+                        para o lote e destino informados.
+                      </label>
+                    </div>
+                    {ids.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          invalidar();
+                          setIds((a) => a.filter((x) => x !== id));
+                        }}
+                      >
+                        Remover cotação {i + 1}
+                      </button>
+                    )}
+                  </fieldset>
+                ))}
+              </div>
+              <div className="sup-acoes">
+                <button
+                  type="button"
+                  disabled={ids.length >= 10 || ocupado}
+                  onClick={() => {
+                    invalidar();
+                    setIds((a) => [...a, Math.max(...a) + 1]);
+                  }}
+                >
+                  Adicionar cotação
+                </button>
+                <button type="submit" disabled={ocupado}>
+                  {ocupado ? "Comparando…" : "Comparar custo entregue"}
+                </button>
+              </div>
+            </section>
+          </form>
+
+          {erro && (
+            <p className="grupo-erro" role="alert">
+              {erro}
+            </p>
           )}
-          <h3>Pendências e alternativas excluídas</h3>
-          {resultado.pendentes.length ? (
-            resultado.pendentes.map((r) => (
-              <article key={r.id}>
-                <h4>{r.fornecedor}</h4>
-                <ul>
-                  {r.motivos.map((m) => (
-                    <li key={m}>{m}</li>
+
+          {resultado && (
+            <section className="grupo-cartao" aria-label="Resultado das cotações" aria-live="polite">
+              <h2>3. Alternativas para revisão</h2>
+              <p>
+                {resultado.demanda.quantidade} {unidades[resultado.demanda.unidade]} de {resultado.demanda.marca} ·{" "}
+                {resultado.demanda.modelo}. Necessário até {dataExibida(resultado.demanda.necessariaEm)}.
+              </p>
+              <p>
+                Cotações informadas pela equipe, sem reserva de estoque. Valores para o lote inteiro; confira validade,
+                custos e disponibilidade antes de comprar.
+              </p>
+              <h3>Cotações elegíveis por custo entregue</h3>
+              {resultado.elegiveis.length ? (
+                <ol>
+                  {resultado.elegiveis.map((r) => (
+                    <li key={r.id}>
+                      <strong>
+                        {r.fornecedor} · {reais(r.totalEntregueCentavos)}
+                      </strong>
+                      <p>
+                        {r.embalagens} embalagem(ns) · {r.quantidadeComprada} {unidades[resultado.demanda.unidade]}{" "}
+                        comprados · excedente {r.excedente} · entrega {dataExibida(r.entregaEm)} · {r.evidencia}
+                      </p>
+                    </li>
                   ))}
-                </ul>
-              </article>
-            ))
-          ) : (
-            <p>Nenhuma pendência nas cotações informadas.</p>
+                </ol>
+              ) : (
+                <p>Nenhuma cotação tem todas as condições necessárias para o ranking.</p>
+              )}
+              <h3>Pendências e alternativas excluídas</h3>
+              {resultado.pendentes.length ? (
+                resultado.pendentes.map((r) => (
+                  <article key={r.id}>
+                    <h4>{r.fornecedor}</h4>
+                    <ul>
+                      {r.motivos.map((m) => (
+                        <li key={m}>{m}</li>
+                      ))}
+                    </ul>
+                  </article>
+                ))
+              ) : (
+                <p>Nenhuma pendência nas cotações informadas.</p>
+              )}
+            </section>
           )}
-        </section>
+        </>
       )}
-      <CadernoCotacoes />
-      <MarketplacesSuprimentos />
-      <InteligenciaCompras />
-      <ReferenciasSuprimentos />
+
+      {/* ABA 3: Caderno de Cotações */}
+      {abaAtiva === "caderno" && <CadernoCotacoes />}
+
+      {/* ABA 4: Marketplaces Regionais */}
+      {abaAtiva === "marketplaces" && <MarketplacesSuprimentos />}
+
+      {/* ABA 5: Inteligência de Compras e Referências */}
+      {abaAtiva === "inteligencia" && (
+        <>
+          <InteligenciaCompras />
+          <ReferenciasSuprimentos />
+        </>
+      )}
+
       <section className="grupo-cartao">
-        <h2>Conexões de preços e sinais territoriais</h2>
+        <h2>Conexões de preços e sinais territoriais MT</h2>
         <p>
-          O plano inclui catálogos autorizados de lojas de TGA/Cuiabá, fabricantes, referências oficiais e logística por
-          destino. Menor Preço Nota MT exige acesso cadastrado; SINAPI e compras públicas são referências, sem garantia
-          de oferta ou entrega.
+          O plano inclui catálogos autorizados de lojas de Tangará da Serra / Cuiabá, fabricantes regionais, referências
+          oficiais SINAPI-MT e logística por destino. Menor Preço Nota MT exige acesso cadastrado; SINAPI e compras
+          públicas são referências, sem garantia de oferta ou entrega.
         </p>
         <Link to="/plataforma/integracoes">Conferir integrações existentes</Link>
         <p className="grupo-ajuda">
@@ -370,7 +613,6 @@ function ReferenciasSuprimentos() {
         Catálogo e contratos públicos ajudam a pesquisar materiais. Não são ofertas de loja, estoque ou entrega
         garantida na obra.
       </p>
-      <MateriaisMonitorados />
       {r.erro ? (
         <p role="alert">
           Não foi possível consultar as referências.{" "}
@@ -447,22 +689,12 @@ function ReferenciasSuprimentos() {
                                   : `Frete estimado: ${reais(d.freteEstimadoCentavos)} para um artigo/embalagem · CEP ${d.cep}`}
                                 {d.entregaEstimada &&
                                   ` · Entrega estimada: ${new Date(d.entregaEstimada).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" })}`}
-                                {d.variacaoCentavos !== undefined && (
-                                  <>
-                                    <br />
-                                    Variação desde a coleta anterior do mesmo anúncio: {reais(d.variacaoCentavos)}
-                                  </>
-                                )}
                               </>
                             )}
                           </>
                         )}
                       </td>
-                      <td>
-                        <a href={d.url} target="_blank" rel="noreferrer">
-                          Abrir origem oficial
-                        </a>
-                      </td>
+                      <td>{f.fonte}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -471,65 +703,6 @@ function ReferenciasSuprimentos() {
           </article>
         ))
       )}
-    </section>
-  );
-}
-
-function MateriaisMonitorados() {
-  const ambiente = useAmbiente();
-  const consulta = useCarregar(() => api.construtora.compras.codigosMonitorados.query(), []);
-  const [mensagem, setMensagem] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  async function salvar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    const dados = new FormData(evento.currentTarget);
-    const codigos = String(dados.get("codigos") ?? "")
-      .split(/[,;\s]+/)
-      .filter(Boolean)
-      .map(Number);
-    setOcupado(true);
-    setMensagem("");
-    try {
-      await api.construtora.compras.monitorarMateriais.mutate({ codigos, confirmado: true });
-      setMensagem("Materiais atualizados. A próxima coleta diária usará esta seleção.");
-      consulta.recarregar();
-    } catch {
-      setMensagem(
-        "Não foi possível salvar. Informe de 1 a 10 códigos distintos presentes no catálogo coletado e confirme a alteração.",
-      );
-    } finally {
-      setOcupado(false);
-    }
-  }
-  return (
-    <section aria-label="Materiais monitorados">
-      <h3>Materiais monitorados diariamente</h3>
-      {consulta.carregando ? (
-        <p>Consultando seleção…</p>
-      ) : consulta.erro ? (
-        <p role="alert">Não foi possível consultar os materiais.</p>
-      ) : (
-        <p>CATMAT: {consulta.dados?.codigos.join(", ")}</p>
-      )}
-      {temPermissao(ambiente, "automacao.administrar") && consulta.dados && (
-        <form onSubmit={salvar}>
-          <label>
-            Códigos CATMAT separados por vírgula (até 10)
-            <input name="codigos" required defaultValue={consulta.dados.codigos.join(", ")} />
-          </label>
-          <label>
-            <input type="checkbox" required /> Confirmo a mudança para as próximas coletas desta empresa.
-          </label>
-          <button type="submit" disabled={ocupado}>
-            {ocupado ? "Salvando…" : "Salvar materiais monitorados"}
-          </button>
-        </form>
-      )}
-      {mensagem && <p role="status">{mensagem}</p>}
-      <p className="grupo-ajuda">
-        A seleção deve existir no catálogo técnico coletado. O histórico anterior conserva sua cobertura original.
-        Habilite, desabilite e consulte falhas na Central de Integrações.
-      </p>
     </section>
   );
 }

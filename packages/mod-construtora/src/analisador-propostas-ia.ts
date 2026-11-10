@@ -4,6 +4,7 @@
  * Analisa propostas concorrentes de Marketplaces e Fornecedores Regionais de Mato Grosso.
  */
 
+import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { AvaliadorFornecedores, type ScoreFornecedor } from "./avaliador-fornecedores.ts";
 import { RepositorioCotacoesRfq, type SolicitacaoCotacaoRfq } from "./integracao-marketplaces-regionais.ts";
@@ -103,11 +104,36 @@ export type EntradaIngerirProposta = z.infer<typeof propostaIngerirSchema>;
 
 // biome-ignore lint/complexity/noStaticOnlyClass: analisador de propostas com IA e repositorio
 export class AnalisadorPropostasIa {
+  private static repo: RepositorioRegistros | null = null;
   private static propostasPorTenant = new Map<string, PropostaFornecedor[]>();
 
+  static configurarRepositorio(repo: RepositorioRegistros | null) {
+    AnalisadorPropostasIa.repo = repo;
+  }
+
   static listar(tenantId: string, rfqId?: string): PropostaFornecedor[] {
+    if (AnalisadorPropostasIa.repo) {
+      AnalisadorPropostasIa.repo
+        .transacao(tenantId, async (tx) => tx.listar<PropostaFornecedor>("compras_proposta"))
+        .then((doBanco) => {
+          if (doBanco && doBanco.length > 0) {
+            AnalisadorPropostasIa.propostasPorTenant.set(tenantId, doBanco);
+          }
+        })
+        .catch(() => {});
+    }
     if (!AnalisadorPropostasIa.propostasPorTenant.has(tenantId) && process.env.NODE_ENV === "test") {
       AnalisadorPropostasIa.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
+      if (AnalisadorPropostasIa.repo) {
+        const iniciais = AnalisadorPropostasIa.propostasPorTenant.get(tenantId) ?? [];
+        AnalisadorPropostasIa.repo
+          .transacao(tenantId, async (tx) => {
+            for (const item of iniciais) {
+              await tx.salvar("compras_proposta", item.id, item.empresaId, item);
+            }
+          })
+          .catch(() => {});
+      }
     }
     const lista = AnalisadorPropostasIa.propostasPorTenant.get(tenantId) ?? [];
     if (rfqId) {
@@ -207,6 +233,13 @@ export class AnalisadorPropostasIa {
     const lista = AnalisadorPropostasIa.listar(tenantId);
     lista.unshift(novaProposta);
     AnalisadorPropostasIa.propostasPorTenant.set(tenantId, lista);
+    if (AnalisadorPropostasIa.repo) {
+      AnalisadorPropostasIa.repo
+        .transacao(tenantId, async (tx) => {
+          await tx.salvar("compras_proposta", novaProposta.id, empresaId, novaProposta);
+        })
+        .catch(() => {});
+    }
 
     // Incrementa na RFQ
     RepositorioCotacoesRfq.incrementarRespostas(tenantId, rfq.id);
@@ -407,6 +440,13 @@ export class AnalisadorPropostasIa {
     // Atualiza status da proposta
     proposta.status = "adjudicada";
     proposta.pedidoCompraId = pedidoCriado.id;
+    if (AnalisadorPropostasIa.repo) {
+      AnalisadorPropostasIa.repo
+        .transacao(tenantId, async (tx) => {
+          await tx.salvar("compras_proposta", proposta.id, proposta.empresaId, proposta);
+        })
+        .catch(() => {});
+    }
 
     // Atualiza RFQ
     RepositorioCotacoesRfq.atualizarStatus(tenantId, rfq.id, "adjudicada", proposta.id, pedidoCriado.id);
