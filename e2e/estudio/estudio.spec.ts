@@ -120,6 +120,13 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await criarFilme(page);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Novo Filme · Casa Nova/);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
+  await expect(page.locator("video.ev-reference")).toHaveCount(0);
+  await page.getByRole("button", { name: /1. Res. Fabiano/ }).click();
+  await expect(page.getByLabel("Vídeo oficial de referência", { exact: true })).toHaveAttribute(
+    "src",
+    "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+  );
+  await expect(page.locator("video.ev-result")).toHaveCount(0);
   await page.getByLabel("Projeto compartilhado", { exact: true }).selectOption(projetoOriginal);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
   await expect(page.locator("video.ev-result")).toBeVisible();

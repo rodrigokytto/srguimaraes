@@ -41,6 +41,7 @@ import {
 } from "../lib/estudio-padrao";
 import type { RevisaoFonte } from "../lib/estudio-qualidade";
 import { gpuDisponivel, type PreviaExportacao, previaDaExportacao } from "../lib/estudio-sessao";
+import { identificarVideoAutomatico, PROJETOS_OFICIAIS_MAP } from "../lib/estudio-videos-oficiais";
 import { useSite } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import "./estudio-videos.css";
@@ -50,75 +51,6 @@ import type { ControlesModelo3D } from "./EstudioModelo3D";
 const EstudioRedes = lazy(() => import("./EstudioRedes"));
 const EstudioModelo3D = lazy(() => import("./EstudioModelo3D"));
 
-const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {
-  "fab1a000-0001-4000-8000-000000000001": {
-    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
-    id: "fab1a000-0001-4000-8000-000000000001",
-    nome: "Residencial Fabiano",
-  },
-  "residencial-fabiano": {
-    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
-    id: "fab1a000-0001-4000-8000-000000000001",
-    nome: "Residencial Fabiano",
-  },
-  "1e09a57e-0002-4000-8000-000000000002": {
-    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    id: "1e09a57e-0002-4000-8000-000000000002",
-    nome: "Residencial Léo Pastel",
-  },
-  "residencial-leo-pastel": {
-    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    id: "1e09a57e-0002-4000-8000-000000000002",
-    nome: "Residencial Léo Pastel",
-  },
-  "9a781c1a-0003-4000-8000-000000000003": {
-    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-    id: "9a781c1a-0003-4000-8000-000000000003",
-    nome: "Residencial Patrícia",
-  },
-  "residencial-patricia": {
-    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
-    id: "9a781c1a-0003-4000-8000-000000000003",
-    nome: "Residencial Patrícia",
-  },
-  "0666c51c-d250-45c9-a014-9779da17ac01": {
-    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
-    id: "0666c51c-d250-45c9-a014-9779da17ac01",
-    nome: "Sobrado Contemporâneo Final",
-  },
-  "sobrado-contemporaneo": {
-    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
-    id: "0666c51c-d250-45c9-a014-9779da17ac01",
-    nome: "Sobrado Contemporâneo Final",
-  },
-  "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03": {
-    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
-    id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
-    nome: "Residencial Léo Pastel (09b0b0f3)",
-  },
-};
-
-export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: string | null): string {
-  if (idOuSlug) {
-    const item = PROJETOS_OFICIAIS_MAP[idOuSlug];
-    if (item) return item.video;
-  }
-  if (projeto) {
-    const itemProj = PROJETOS_OFICIAIS_MAP[projeto.id];
-    if (itemProj) return itemProj.video;
-    const texto =
-      `${projeto.titulo} ${(projeto.confirmados ?? []).join(" ")} ${projeto.ativos.map((a) => a.nome).join(" ")}`.toLowerCase();
-    if (texto.includes("fabiano")) return "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4";
-    if (texto.includes("leo") || texto.includes("pastel"))
-      return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
-    if (texto.includes("patricia")) return "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4";
-    if (texto.includes("sobrado") || texto.includes("final"))
-      return "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4";
-    const videoAtivo = projeto.ativos.find((a) => a.tipo === "video");
-    if (videoAtivo) return `/api/estudio/projetos/${projeto.id}/arquivos/${videoAtivo.id}`;
-  }
-  return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
-}
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
@@ -144,8 +76,8 @@ export default function EstudioVideos() {
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const previaPendente = useRef<AbortController | null>(null);
-  const videoResolvido = videoOficial || identificarVideoAutomatico(p, selecionado);
-  const filmeVisivel = videoResolvido || previaDaExportacao(filme, p, selecionado);
+  const resultadoExportado = previaDaExportacao(filme, p, selecionado);
+  const filmeVisivel = resultadoExportado || videoOficial;
   const comentarioPendente = !!comentario.trim();
   const modeloAutomatico = useRef<ControlesModelo3D>(null);
   const arquivo = useRef<HTMLInputElement>(null),
@@ -2399,14 +2331,16 @@ export default function EstudioVideos() {
                     </button>
                   )}
                 </div>
-                {videoOficial || filmeVisivel ? (
+                {filmeVisivel ? (
                   <video
-                    key={videoOficial || filmeVisivel}
-                    aria-label="Vídeo do projeto selecionado"
+                    key={filmeVisivel}
+                    aria-label={
+                      resultadoExportado ? "Exportação do projeto selecionado" : "Vídeo oficial de referência"
+                    }
                     controls
                     autoPlay
-                    src={videoOficial || filmeVisivel || undefined}
-                    className="ev-result"
+                    src={filmeVisivel}
+                    className={resultadoExportado ? "ev-result" : "ev-reference"}
                   >
                     <track
                       kind="captions"
@@ -2428,7 +2362,7 @@ export default function EstudioVideos() {
                         alt="Composição da cena selecionada"
                       />
                     )}
-                    {!final && (
+                    {!final && identificarVideoAutomatico(p, selecionado) && (
                       <div
                         style={{
                           position: "absolute",
