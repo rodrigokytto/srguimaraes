@@ -58,6 +58,17 @@ test("conexões reais e cenários por instituição distinguem simulação de co
   await expect(conexoes).toContainText("Última consulta de disponibilidade");
   if (info.project.name.startsWith("prd-")) {
     await expect(conexoes).toContainText("O módulo nativo de Crédito está desativado");
+  } else {
+    const rotaCatalogo = "/api/gestao-portal/credito/catalogos-publicos/bb?site=casanova";
+    expect((await request.get(rotaCatalogo)).status()).toBe(401);
+    expect((await request.get(rotaCatalogo.replace("/bb?", "/desconhecido?"), { headers })).status()).toBe(404);
+    const catalogos = conexoes.getByRole("region", { name: "Catálogos públicos do Open Finance" });
+    await catalogos.getByRole("combobox", { name: "Instituição do catálogo público" }).selectOption("bb");
+    await catalogos.getByRole("button", { name: "Consultar catálogos públicos" }).click();
+    await expect(catalogos).toContainText("1 de 1 registros consultados");
+    await expect(catalogos).toContainText("financiamento imobiliario");
+    await expect(catalogos).toContainText("Fonte indisponível no momento");
+    await expect(conexoes).toContainText("0 de 8 conectores disponíveis para envio");
   }
   await page
     .getByRole("button")

@@ -58,6 +58,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { type Sessao, senhaConfere } from "./acesso.ts";
+import { type CatalogosPublicosCredito, consultarCatalogosPublicos } from "./catalogos-publicos-credito.ts";
 import {
   type ConfigDocumentosCreditoCliente,
   registrarDocumentosCreditoCliente,
@@ -361,6 +362,28 @@ export async function registrarPortal(
           estado: moduloCreditoAtivo ? "homologacao_pendente" : "modulo_inativo",
         })),
       };
+    });
+    const catalogosPublicosCache = new Map<
+      CatalogosPublicosCredito["banco"],
+      { expiraEm: number; consulta: Promise<CatalogosPublicosCredito> }
+    >();
+    rotas.get("/api/gestao-portal/credito/catalogos-publicos/:banco", async (req) => {
+      await escopoCredito(req);
+      const { banco } = z.object({ banco: z.string().max(20) }).parse(req.params);
+      const instituicao = BANCOS_CONHECIDOS.find((b) => b.codigo === banco);
+      if (!instituicao) throw new ErroPortal("Instituição fora do catálogo.", 404);
+      const codigo = instituicao.codigo;
+      const cache = catalogosPublicosCache.get(codigo);
+      if (cache && cache.expiraEm > Date.now()) return cache.consulta;
+      const entrada = {
+        expiraEm: Date.now() + 30_000,
+        consulta: consultarCatalogosPublicos(codigo),
+      };
+      catalogosPublicosCache.set(codigo, entrada);
+      const dados = await entrada.consulta;
+      if ([dados.financiamentos, dados.emprestimos].every((r) => r.estado === "consultado"))
+        entrada.expiraEm = Date.now() + 10 * 60_000;
+      return dados;
     });
     async function fontesCredito(e: EscopoPortal): Promise<PropostaEntradaPortal[]> {
       const [resumo, mesa] = await Promise.all([portal.resumo(e), mesaCredito.listar(e)]);

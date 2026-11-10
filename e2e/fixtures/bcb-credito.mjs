@@ -4,6 +4,13 @@ import { modalidadesMercado } from "../../packages/mod-integracoes/src/mercado-c
 const original = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+  if (url.hostname === "opendata.api.bb.com.br" && url.pathname.endsWith("/personal-financings"))
+    return Response.json({
+      data: [{ type: "FINANCIAMENTO_IMOBILIARIO" }],
+      meta: { totalRecords: 1, totalPages: 1 },
+    });
+  if (url.hostname === "opendata.api.bb.com.br" && url.pathname.endsWith("/personal-loans"))
+    return new Response(null, { status: 503 });
   if (url.hostname !== "olinda.bcb.gov.br" || !url.pathname.includes("/taxaJuros/")) return original(input, init);
   const filtro = url.searchParams.get("$filter") ?? "";
   const m = Object.values(modalidadesMercado).find((m) =>

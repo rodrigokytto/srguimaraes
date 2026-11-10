@@ -1,4 +1,4 @@
-import type { credito } from "@plataforma/api/catalogo";
+import type { CatalogosPublicosCredito, credito } from "@plataforma/api/catalogo";
 import { useState } from "react";
 import { mensagemErroPortal, requisicao } from "../portal/api";
 import { canaisOficiais, type ProdutoCanal } from "./canais-oficiais-credito";
@@ -148,6 +148,7 @@ export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
           </p>
         </div>
       )}
+      {dados && <CatalogosPublicos bancos={dados.bancos} />}
       <details>
         <summary>Celcoin e FitBank/EasyCrédito: o que falta para ativar</summary>
         <p>
@@ -191,6 +192,116 @@ export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
           de concessão de empréstimos.
         </p>
       </details>
+    </section>
+  );
+}
+
+const nomesCatalogos = {
+  financiamentos: "Financiamentos para pessoa física",
+  emprestimos: "Empréstimos para pessoa física",
+} as const;
+
+function CatalogosPublicos({ bancos }: { bancos: Resumo["bancos"] }) {
+  const [banco, setBanco] = useState("");
+  const [catalogos, setCatalogos] = useState<CatalogosPublicosCredito | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  async function consultar() {
+    if (!banco || ocupado) return;
+    setOcupado(true);
+    setErro("");
+    setCatalogos(null);
+    try {
+      setCatalogos(
+        await requisicao<CatalogosPublicosCredito>(
+          `/credito/catalogos-publicos/${encodeURIComponent(banco)}`,
+          undefined,
+          true,
+        ),
+      );
+    } catch (e) {
+      setErro(mensagemErroPortal(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="credito-catalogos-publicos">
+      <h3 id="credito-catalogos-publicos">Catálogos públicos do Open Finance</h3>
+      <p>
+        Consulte os tipos de produto publicados pelo banco. A consulta usa apenas o código da instituição. As condições
+        individuais e o CET vêm da proposta.
+      </p>
+      <div className="credito-filtros">
+        <label>
+          Instituição do catálogo público
+          <select
+            value={banco}
+            disabled={ocupado}
+            onChange={(e) => {
+              setBanco(e.target.value);
+              setCatalogos(null);
+              setErro("");
+            }}
+          >
+            <option value="">Selecione</option>
+            {bancos.map((b) => (
+              <option key={b.codigo} value={b.codigo}>
+                {b.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="portal-botao secundario" disabled={!banco || ocupado} onClick={consultar}>
+          {ocupado ? "Consultando catálogos…" : "Consultar catálogos públicos"}
+        </button>
+      </div>
+      {erro && <p role="alert">{erro}</p>}
+      {catalogos && (
+        <div aria-live="polite">
+          <p>
+            Consulta em{" "}
+            <time dateTime={catalogos.consultadoEm}>{horario.format(new Date(catalogos.consultadoEm))}</time> (Tangará
+            da Serra).
+          </p>
+          <dl className="credito-canais">
+            {(["financiamentos", "emprestimos"] as const).map((tipo) => {
+              const r = catalogos[tipo];
+              return (
+                <div key={tipo}>
+                  <dt>{nomesCatalogos[tipo]}</dt>
+                  <dd>
+                    {r.estado === "consultado" ? (
+                      <>
+                        <p>
+                          {r.amostra} de {r.total} registros consultados{r.amostra < r.total ? " · lista parcial" : ""}.
+                        </p>
+                        {r.tipos.length > 0 && (
+                          <ul>
+                            {r.tipos.map((t) => (
+                              <li key={t}>{t.toLocaleLowerCase("pt-BR").replaceAll("_", " ")}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    ) : (
+                      <p>
+                        {r.estado === "indisponivel"
+                          ? "Fonte indisponível no momento."
+                          : "Resposta da fonte fora do formato esperado."}
+                      </p>
+                    )}
+                    <a href={r.fonte} target="_blank" rel="noreferrer">
+                      Fonte de {tipo === "financiamentos" ? "financiamentos" : "empréstimos"}
+                    </a>
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+      )}
     </section>
   );
 }
