@@ -119,6 +119,17 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
   await expect(page.getByRole("heading", { name: referencia, exact: true })).toBeVisible();
   await page.getByText("Registrar envio ou retorno externo", { exact: true }).click();
   const retorno = page.getByRole("form", { name: "Registrar operação externa", exact: true });
+  const canais = page.getByRole("region", { name: "Canais oficiais do dossiê" });
+  const caixa = canais.getByRole("link", { name: "Caixa · canal oficial", exact: true });
+  await expect(caixa).toHaveAttribute(
+    "href",
+    "https://www.caixa.gov.br/voce/habitacao/financiamento-de-imoveis/Paginas/default.aspx",
+  );
+  await expect(caixa).toHaveAttribute("rel", "noreferrer");
+  await canais.getByRole("button", { name: "Usar Caixa no registro" }).click();
+  await expect(retorno.getByLabel("Instituição ou parceiro")).toHaveValue("Caixa");
+  await expect(retorno.getByLabel("Situação externa")).toHaveValue("");
+  await expect(retorno.getByLabel("Protocolo ou contrato da instituição")).toHaveValue("");
   const bancoA = "Banco fictício E2E";
   const bancoB = "Banco fictício Alternativo";
   const quadro = page.getByRole("region", { name: "Comparação de propostas registradas" });
