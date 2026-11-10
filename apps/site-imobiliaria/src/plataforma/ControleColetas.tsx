@@ -4,7 +4,9 @@ import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 
-type Confirmacao = { id: string; nome: string; habilitar: boolean } | { id: null; nome: string; habilitar: false };
+type Confirmacao =
+  | { id: string; nome: string; habilitar: boolean }
+  | { id: null; nome: string; habilitar: false; ids?: string[] };
 export default function ControleColetas() {
   const pode = temPermissao(useAmbiente(), "automacao.administrar");
   const r = useCarregar(() => api.integracoes.coletas.listar.query({ site: SITE }), []);
@@ -25,7 +27,12 @@ export default function ControleColetas() {
     setErro("");
     setAviso("");
     try {
-      if (confirmacao.id === null) {
+      if (confirmacao.id === null && confirmacao.ids) {
+        for (const id of confirmacao.ids) {
+          await api.integracoes.coletas.alterar.mutate({ site: SITE, id, habilitado: true, confirmado: true });
+        }
+        setAviso(`${confirmacao.ids.length} agentes habilitados. A próxima rotina usará a seleção registrada.`);
+      } else if (confirmacao.id === null) {
         await api.integracoes.coletas.executar.mutate({ site: SITE, confirmado: true });
         setAviso(
           "Execução encerrada. Confira abaixo o resultado de cada agente; falhas não são tratadas como coleta validada.",
@@ -42,36 +49,11 @@ export default function ControleColetas() {
         );
       }
       setConfirmacao(null);
-      r.recarregar();
-      h.recarregar();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
-      setOcupado(false);
-    }
-  };
-
-  const habilitarTodosDisponiveis = async () => {
-    if (!r.dados) return;
-    setOcupado(true);
-    setErro("");
-    setAviso("");
-    try {
-      const paraHabilitar = r.dados.filter((c) => c.disponivel !== false && !c.habilitado);
-      for (const c of paraHabilitar) {
-        await api.integracoes.coletas.alterar.mutate({
-          site: SITE,
-          id: c.id,
-          habilitado: true,
-          confirmado: true,
-        });
-      }
-      setAviso(`${paraHabilitar.length} agentes disponíveis habilitados com sucesso.`);
       r.recarregar();
       h.recarregar();
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
       setOcupado(false);
     }
   };
@@ -79,8 +61,14 @@ export default function ControleColetas() {
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Consultando agentes de coleta…" />;
   const habilitados = r.dados.filter((c) => c.habilitado).length;
+  const disponiveis = r.dados.filter((c) => c.disponivel && !c.habilitado);
+  const habilitarLote = confirmacao?.id === null && !!confirmacao.ids;
   return (
-    <section className="grupo-cartao coletas-central" aria-label="Controle dos agentes de coleta">
+    <section
+      id="agentes-de-coleta"
+      className="grupo-cartao coletas-central"
+      aria-label="Controle dos agentes de coleta"
+    >
       <div className="grupo-topo">
         <div>
           <span className="grupo-eyebrow">Você controla a automação</span>
@@ -93,7 +81,7 @@ export default function ControleColetas() {
           </p>
         </div>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
-          {r.dados.some((c) => c.disponivel !== false && !c.habilitado) && (
+          {disponiveis.length > 0 && (
             <button
               type="button"
               className="plat-botao"
@@ -103,7 +91,15 @@ export default function ControleColetas() {
                 border: "1px solid currentColor",
               }}
               disabled={!pode || ocupado}
-              onClick={habilitarTodosDisponiveis}
+              onClick={(e) => {
+                origemConfirmacao.current = e.currentTarget;
+                setConfirmacao({
+                  id: null,
+                  nome: disponiveis.map((c) => c.nome).join(", "),
+                  habilitar: false,
+                  ids: disponiveis.map((c) => c.id),
+                });
+              }}
             >
               Habilitar todos disponíveis
             </button>
@@ -136,22 +132,26 @@ export default function ControleColetas() {
       {confirmacao && (
         <section className="coletas-confirmacao" aria-label="Confirmar ação de coleta">
           <h3 ref={tituloConfirmacao} tabIndex={-1}>
-            {confirmacao.id === null
-              ? "Confirmar execução agora"
-              : `${confirmacao.habilitar ? "Habilitar" : "Desabilitar"} este agente?`}
+            {habilitarLote
+              ? "Habilitar estes agentes?"
+              : confirmacao.id === null
+                ? "Confirmar execução agora"
+                : `${confirmacao.habilitar ? "Habilitar" : "Desabilitar"} este agente?`}
           </h3>
           <p>
             <strong>{confirmacao.nome}</strong>
           </p>
           <p>
-            {confirmacao.id === null
-              ? "Serão executados somente os agentes habilitados e ainda não concluídos hoje. Fontes com falha poderão ser tentadas novamente. Nenhuma mensagem será enviada a vendedores."
-              : confirmacao.habilitar
-                ? "Este agente voltará a participar da rotina diária e das execuções solicitadas pela equipe. Não configura contas, certificados ou acessos externos."
-                : "Este agente será ignorado nas próximas rotinas. Dados coletados, análises e histórico serão preservados."}
+            {habilitarLote
+              ? "Os agentes selecionados participarão das próximas rotinas desta empresa. O histórico permanece disponível."
+              : confirmacao.id === null
+                ? "Serão executados somente os agentes habilitados e ainda não concluídos hoje. Fontes com falha poderão ser tentadas novamente. Nenhuma mensagem será enviada a vendedores."
+                : confirmacao.habilitar
+                  ? "Este agente voltará a participar da rotina diária e das execuções solicitadas pela equipe. Não configura contas, certificados ou acessos externos."
+                  : "Este agente será ignorado nas próximas rotinas. Dados coletados, análises e histórico serão preservados."}
           </p>
           <p>
-            {confirmacao.id === null
+            {confirmacao.id === null && !habilitarLote
               ? "O resultado ficará disponível no histórico de execução de cada agente."
               : "A alteração ficará registrada com o usuário e a data desta sessão."}
           </p>

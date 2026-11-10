@@ -1,6 +1,7 @@
 /** Perfis de acesso da equipe e como aparecem nas telas (a regra de cada perfil fica no servidor). */
 export type Perfil =
   | "administrador"
+  | "proprietario_agenda"
   | "operacao"
   | "financeiro"
   | "consulta"
@@ -14,6 +15,7 @@ export type Perfil =
   | "gestor_ia";
 export const ROTULO_PERFIL: Record<Perfil, string> = {
   administrador: "Administrador",
+  proprietario_agenda: "Proprietário do negócio · agenda",
   operacao: "Operação",
   financeiro: "Financeiro",
   consulta: "Consulta",

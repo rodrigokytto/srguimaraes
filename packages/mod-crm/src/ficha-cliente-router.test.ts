@@ -8,7 +8,8 @@ import { type ConfigFichaCliente, criarRotasFichaCliente } from "./ficha-cliente
 const T = "00000000-0000-4000-8000-000000000101",
   E = "00000000-0000-4000-8000-000000000102",
   P = "00000000-0000-4000-8000-000000000103",
-  U = "00000000-0000-4000-8000-000000000104";
+  U = "00000000-0000-4000-8000-000000000104",
+  V = "00000000-0000-4000-8000-000000000105";
 const em = "2026-10-28T15:00:00Z";
 const dados = () => ({
   objetivo: "locar" as const,
@@ -38,7 +39,10 @@ function montar(
     {
       acesso: {
         empresas: async () => [{ id: E, nome: "Empresa fictícia", origem: "imobiliaria" }],
-        responsaveis: async () => [{ id: U, nome: "Equipe fictícia" }],
+        responsaveis: async () => [
+          { id: U, nome: "Equipe fictícia" },
+          { id: V, nome: "Outro responsável fictício" },
+        ],
         pessoaValida: async (ctx, _e, p) => ctx.tenantId === T && p === P,
         fontes: async () => [],
       },
@@ -617,4 +621,27 @@ it("inclusão exige cadastro completo, empresa autorizada e solicitação explí
   expect(iniciar).not.toHaveBeenCalled();
   await expect(chamar(["*"]).iniciarAtendimento(entrada)).resolves.toEqual({ pessoaId: P });
   expect(iniciar).toHaveBeenCalledTimes(1);
+});
+
+it("recorta a fila por usuário antes do limite e permite a visão de equipe somente a quem tem acesso", async () => {
+  const { chamar } = montar();
+  const salvar = (responsavelId: string) =>
+    chamar().salvar({
+      empresaId: E,
+      pessoaId: P,
+      chave: randomUUID(),
+      versao: 0,
+      dados: { ...dados(), responsavelId },
+    });
+  const meu = await salvar(U);
+  const outro = await salvar(V);
+  const leitura = ["crm.comercial.ler", "pessoas.ler", "crm.ficha.captar"];
+  const propria = await chamar(leitura, T, V).fila({ empresaId: E, limite: 1, somenteMinhas: false });
+  expect(propria.itens.map((item) => item.id)).toEqual([outro.id]);
+  expect(propria.parcial).toBe(false);
+  const equipe = await chamar(["crm.comercial.ler", "pessoas.ler", "agenda.equipe.ler"], T, V).fila({
+    empresaId: E,
+  });
+  expect(equipe.itens.map((item) => item.id)).toEqual(expect.arrayContaining([meu.id, outro.id]));
+  expect((await chamar().fila({ empresaId: E, somenteMinhas: true })).itens.map((item) => item.id)).toEqual([meu.id]);
 });

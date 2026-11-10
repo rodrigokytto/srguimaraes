@@ -15,6 +15,11 @@ export interface ContextoPlataforma {
   servicos: RegistroServicos;
 }
 
+/** A agenda da equipe é restrita à administração e ao perfil de proprietário do negócio. */
+export function podeVerAgendaEquipe(permissoes: ReadonlySet<string>) {
+  return permissoes.has("*") || permissoes.has("acesso.gerenciar") || permissoes.has("agenda.equipe.ler");
+}
+
 const t = initTRPC.context<ContextoPlataforma>().create();
 
 export const router = t.router;

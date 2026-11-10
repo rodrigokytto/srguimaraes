@@ -74,6 +74,17 @@ describe("repositório Postgres", () => {
     );
     expect(await repo.agendarVisita(DEMO_TENANT, DEMO_EMPRESA_CASA_NOVA, segundo.id, agenda, agora)).toBeNull();
     expect(
+      await repo.agendarVisita(
+        DEMO_TENANT,
+        DEMO_EMPRESA_CASA_NOVA,
+        modelo.id,
+        { ...agenda, responsavelId: "outra-pessoa" },
+        agora,
+        true,
+      ),
+    ).toBeNull();
+
+    expect(
       await repo.atualizarLead(
         DEMO_TENANT,
         DEMO_EMPRESA_CASA_NOVA,

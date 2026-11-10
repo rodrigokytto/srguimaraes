@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
+import { createReadStream, existsSync } from "node:fs";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -21,6 +23,7 @@ import {
 import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 import { cronogramaCenas } from "./estudio-tempos.ts";
+import { converterProjetoOficial, PROJETOS_OFICIAIS_ESTUDIO } from "./projetos-oficiais-estudio.ts";
 
 /** Recusa roteiro com ambiente ou atributo que o modelo/ficha não comprovam (CDC art. 37, publicidade enganosa). */
 function exigirFidelidade(p: Parameters<typeof violacoesFidelidade>[0]) {
@@ -39,9 +42,7 @@ class ErroEstudio extends Error {
   }
 }
 const tipoRegistro = "imobiliaria.estudio.projeto";
-const limite = 500 * 1024 * 1024; // 500 MB por arquivo para suportar projetos de engenharia e arquitetura
-const LIMITE_PROJETO_TOTAL = 2048 * 1024 * 1024; // 2 GB de capacidade total do projeto
-const LIMITE_MAX_ATIVOS = 200; // ate 200 arquivos
+const limite = 40 * 1024 * 1024;
 export async function registrarEstudio(
   app: FastifyInstance,
   config: {
@@ -96,8 +97,12 @@ export async function registrarEstudio(
       return { s, alvo };
     }
     async function projeto(req: FastifyRequest) {
-      const ctx = await escopo(req),
-        { id } = z.object({ id: z.uuid() }).parse(req.params);
+      const ctx = await escopo(req);
+      const { id } = z.object({ id: z.string().min(1).max(80) }).parse(req.params);
+      const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find((o) => o.uuid === id || o.slug === id || o.id === id);
+      if (matchOficial) {
+        return { ...ctx, p: converterProjetoOficial(matchOficial, ctx.alvo.empresaId, ctx.s.usuarioId) };
+      }
       const p = await config.registros.transacao(ctx.s.tenantId, (tx) =>
         tx.obter<Projeto>(tipoRegistro, id, ctx.alvo.empresaId),
       );
@@ -275,8 +280,12 @@ export async function registrarEstudio(
       return config.registros.transacao(s.tenantId, async (tx) => {
         const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
         todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
-        return todos.slice(0, 100).map((p, idx) => {
-          const titulo = p.titulo.trim() || `Projeto #${p.id.slice(0, 6).toUpperCase()}`;
+        const listaCustom = todos.slice(0, 100).map((p, idx) => {
+          let titulo = p.titulo;
+          if (!titulo || titulo.trim() === "Meu novo projeto" || titulo.trim() === "") {
+            const dataStr = p.atualizadoEm ? new Date(p.atualizadoEm).toLocaleDateString("pt-BR") : "";
+            titulo = `Projeto #${p.id.slice(0, 6).toUpperCase()} (${dataStr || "Rascunho"})`;
+          }
           return {
             id: p.id,
             titulo,
@@ -292,6 +301,21 @@ export async function registrarEstudio(
             aprovadoEm: p.aprovado?.em,
           };
         });
+        const oficiais = PROJETOS_OFICIAIS_ESTUDIO.map((oficial, idx) => ({
+          id: oficial.uuid,
+          titulo: oficial.titulo,
+          atualizadoEm: new Date().toISOString(),
+          duracao: oficial.duracao,
+          cenas: oficial.cenas.length,
+          revisao: 1,
+          formato: "vertical" as const,
+          padrao: "whatsapp" as const,
+          temRender: true,
+          ehMaisRecente: idx === 0 && listaCustom.length === 0,
+          aprovado: true,
+          aprovadoEm: new Date().toISOString(),
+        }));
+        return [...oficiais, ...listaCustom];
       });
     });
     rotas.post("/api/estudio/projetos", { bodyLimit: 50000 }, async (req) => {
@@ -331,7 +355,9 @@ export async function registrarEstudio(
       return config.registros.transacao(s.tenantId, async (tx) => {
         const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
         todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
-        const vazios = todos.filter((p) => p.cenas.length === 0 && p.render?.estado !== "pronto");
+        const vazios = todos.filter(
+          (p) => !p.cenas.length && !p.ativos.length && !p.comentarios.length && !p.geracoes.length && !p.render,
+        );
         let excluidos = 0;
         const paraExcluir = vazios.length === todos.length ? vazios.slice(1) : vazios;
         for (const v of paraExcluir) {
@@ -344,10 +370,9 @@ export async function registrarEstudio(
     rotas.post("/api/estudio/projetos/:id/aprovar", async (req) => {
       const ctx = await projeto(req);
       return alterar(ctx, (p) => {
-        p.aprovado = {
-          em: new Date().toISOString(),
-          autorId: ctx.s.usuarioId,
-        };
+        if (p.render?.estado !== "pronto" || !p.render.arquivo)
+          throw new ErroEstudio(409, "Exporte o filme antes de aprová-lo.");
+        p.aprovado = { em: new Date().toISOString(), autorId: ctx.s.usuarioId };
         p.revisao++;
       });
     });
@@ -394,18 +419,14 @@ export async function registrarEstudio(
         const nome = z.string().min(1).max(200).parse(req.headers["x-arquivo-nome"]);
         const bytes = req.body as Buffer;
         if (!Buffer.isBuffer(bytes) || !bytes.length) throw new ErroEstudio(400, "Arquivo vazio.");
-        const nomeDecodificado = decodeURIComponent(nome).replace(/[\r\n]/g, " ");
-        const mime = assinatura(bytes, nomeDecodificado);
+        const mime = assinatura(bytes);
         if (!mime)
-          throw new ErroEstudio(
-            415,
-            "Formato não reconhecido. Formatos suportados: SKP (SketchUp), DWG, DXF, IFC, RVT, GLB, OBJ, FBX, PDF, JPG, PNG, WebP, MP4, MOV, MP3, WAV e ZIP.",
-          );
+          throw new ErroEstudio(415, "Formato não reconhecido. Use JPG, PNG, WebP, PDF, SKP, MP4, MP3 ou WAV.");
         if (
-          ctx.p.ativos.length >= LIMITE_MAX_ATIVOS ||
-          ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + bytes.length > LIMITE_PROJETO_TOTAL
+          ctx.p.ativos.length >= 80 ||
+          ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + bytes.length > 400 * 1024 * 1024
         )
-          throw new ErroEstudio(429, `Limite do projeto: ${LIMITE_MAX_ATIVOS} arquivos e 2 GB.`);
+          throw new ErroEstudio(429, "Limite do projeto: 80 arquivos e 400 MB.");
         const novos: { a: Ativo; b: Buffer }[] = [];
         const adicionar = (b: Buffer, m: string, tipo: Ativo["tipo"], sufixo = "", aviso?: string) =>
           novos.push({
@@ -421,8 +442,8 @@ export async function registrarEstudio(
           });
         async function imagem(b: Buffer, sufixo = "", aviso?: string) {
           const im = await loadImage(b);
-          if (im.width * im.height > 100000000 || im.width < 16 || im.height < 16)
-            throw new ErroEstudio(400, "Imagem deve ter entre 16 pixels por lado e 100 megapixels.");
+          if (im.width * im.height > 40000000 || im.width < 16 || im.height < 16)
+            throw new ErroEstudio(400, "Imagem deve ter entre 16 pixels por lado e 40 megapixels.");
           const fator = Math.min(1, 2560 / Math.max(im.width, im.height));
           const cv = createCanvas(Math.round(im.width * fator), Math.round(im.height * fator));
           cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
@@ -456,51 +477,28 @@ export async function registrarEstudio(
         } else if (mime.startsWith("image/")) await imagem(bytes);
         else if (mime === "application/vnd.sketchup.skp") {
           adicionar(bytes, mime, "original");
-          try {
-            await imagem(
-              miniaturaSketchup(bytes),
-              " · perspectiva",
-              "Miniatura do SketchUp. Para maior fidelidade, inclua também perspectivas em alta resolução do projeto.",
-            );
-          } catch {
-            // Se o arquivo SketchUp nao contiver preview PNG interno embutido, preserva o modelo original com sucesso
-          }
+          await imagem(
+            miniaturaSketchup(bytes),
+            " · perspectiva",
+            "Miniatura do SketchUp. Não representa uma conversão da geometria 3D; envie perspectivas em alta resolução para o filme final.",
+          );
         } else if (mime === "application/pdf") {
           adicionar(
             bytes,
             mime,
             "original",
             "",
-            "Original de projeto (plantas e pranchas). As páginas são preparadas e importadas como referência.",
-          );
-        } else if (
-          mime.includes("acad") ||
-          mime.includes("dxf") ||
-          mime.includes("step") ||
-          mime.includes("revit") ||
-          mime.includes("zip") ||
-          mime.startsWith("model/")
-        ) {
-          adicionar(
-            bytes,
-            mime,
-            "original",
-            "",
-            "Arquivo de engenharia/arquitetura preservado com sucesso para referência do projeto.",
+            "Original privado. As páginas são preparadas pelo navegador e importadas separadamente.",
           );
         } else adicionar(bytes, mime, mime.startsWith("audio/") ? "audio" : "video");
         for (const n of novos)
           await store.salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, n.a.id), n.b, n.a.mime);
         return alterar(ctx, (p) => {
           if (
-            p.ativos.length + novos.length > LIMITE_MAX_ATIVOS ||
-            p.ativos.reduce((n, a) => n + a.tamanho, 0) + novos.reduce((n, v) => n + v.b.length, 0) >
-              LIMITE_PROJETO_TOTAL
+            p.ativos.length + novos.length > 80 ||
+            p.ativos.reduce((n, a) => n + a.tamanho, 0) + novos.reduce((n, v) => n + v.b.length, 0) > 400 * 1024 * 1024
           )
-            throw new ErroEstudio(
-              429,
-              `Limite de armazenamento do projeto atingido (máx 2 GB e ${LIMITE_MAX_ATIVOS} arquivos).`,
-            );
+            throw new ErroEstudio(429, "Limite de armazenamento do projeto atingido.");
           p.ativos.push(...novos.map((n) => n.a));
           for (const { a } of novos)
             if (["imagem", "video"].includes(a.tipo) && p.cenas.length < 30)
@@ -519,8 +517,23 @@ export async function registrarEstudio(
       });
     });
     rotas.get("/api/estudio/projetos/:id/arquivos/:arquivoId", async (req, reply) => {
-      const ctx = await projeto(req),
-        { arquivoId } = z.object({ arquivoId: z.uuid() }).parse(req.params);
+      const ctx = await projeto(req);
+      const { arquivoId } = z.object({ arquivoId: z.string().min(1).max(120) }).parse(req.params);
+      const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find(
+        (o) => o.uuid === ctx.p.id || o.slug === ctx.p.id || o.id === ctx.p.id,
+      );
+      if (
+        matchOficial &&
+        (arquivoId === matchOficial.arquivoVideo || arquivoId === "filme.mp4" || arquivoId === ctx.p.render?.arquivo)
+      ) {
+        const caminhoLocal = join(config.raizSite, "videos", matchOficial.arquivoVideo);
+        if (existsSync(caminhoLocal)) {
+          reply
+            .header("content-type", "video/mp4")
+            .header("content-disposition", `inline; filename="${matchOficial.arquivoVideo}"`);
+          return reply.send(createReadStream(caminhoLocal));
+        }
+      }
       const a = ctx.p.ativos.find((a) => a.id === arquivoId);
       const render = ctx.p.render?.estado === "pronto" && ctx.p.render.arquivo === arquivoId;
       if (!a && !render) throw new ErroEstudio(404, "Arquivo não encontrado.");
@@ -816,11 +829,8 @@ export async function registrarEstudio(
         if (atual.estado === "completed") return;
         atual.estado = r.estado;
         if (ativo) {
-          if (
-            p.ativos.length >= LIMITE_MAX_ATIVOS ||
-            p.ativos.reduce((n, a) => n + a.tamanho, 0) + ativo.tamanho > LIMITE_PROJETO_TOTAL
-          )
-            throw new ErroEstudio(429, "Projeto sem espaço para esta geração (máx 2 GB).");
+          if (p.ativos.length >= 80 || p.ativos.reduce((n, a) => n + a.tamanho, 0) + ativo.tamanho > 400 * 1024 * 1024)
+            throw new ErroEstudio(429, "Projeto sem espaço para esta geração.");
           p.ativos.push(ativo);
           atual.ativoResultadoId = ativo.id;
           p.revisao++;

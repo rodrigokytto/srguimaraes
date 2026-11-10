@@ -138,7 +138,7 @@ export default function HabilitacaoCompras() {
               </p>
             ) : (
               <p>
-                <Link to="/plataforma/construtora/suprimentos">{f.acao}</Link>
+                <Link to="/plataforma/construtora/suprimentos?painel=caderno">{f.acao}</Link>
               </p>
             )}
             <form

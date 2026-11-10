@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AuditorJuridicoContratos } from "./auditor-juridico-contratos.ts";
-import { MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
+import { AuditorJuridicoContratos } from "./auditor-juridico-contratos.js";
+import { MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.js";
 
 describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA × Nossa Casa)", () => {
   it("calcula modelo financeiro canônico com VPL, TIR e Payback Descontado (Comprador Inteligente)", () => {
@@ -21,14 +21,18 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA
     expect(resultado.cenarios.otimista.vplReais).toBeGreaterThan(resultado.cenarios.base.vplReais);
     expect(resultado.cenarios.estresse.vplReais).toBeDefined();
     expect(resultado.percentualEconomiaTco).toBeGreaterThan(0);
+    expect(resultado.fluxoMensalDetalhado).toHaveLength(24);
+    expect(resultado.mixMateriais.length).toBeGreaterThanOrEqual(5);
   });
 
   it("avalia conformidade contratual com camada LLM Judge e signatários da diretoria", () => {
     const parecer = AuditorJuridicoContratos.auditar({
       tituloContrato: "Contrato de Fornecimento de Concreto e Cimento",
       numeroContrato: "CTR-2026-TGA-01",
+      tipoContrato: "fornecimento_materiais",
       fornecedorNome: "Votorantim Cimentos S/A",
       fornecedorCnpj: "01.001.001/0001-01",
+      fornecedorEndereco: "Cuiabá - MT",
       valorTotalCentavos: 4890000,
       prazoEntregaDias: 3,
       foroEleicao: "Comarca de Tangará da Serra - MT",
@@ -41,6 +45,8 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA
     expect(parecer.vereditoLlmJudge).toContain("APROVADO PELO LLM JUDGE");
     expect(parecer.signatariosHomologados.contratante.nome).toBe("Rodrigo Gonçalves");
     expect(parecer.dimensoes.length).toBe(6);
+    expect(parecer.secoesMinuta.length).toBeGreaterThanOrEqual(10);
+    expect(parecer.minutaCompletaTexto).toContain("RODRIGO RIBEIRO GONÇALVES");
     expect(parecer.rastreabilidadeProcesso.fluigProcessInstanceId).toMatch(/^FLUIG-PROC-\d+$/);
   });
 
@@ -48,8 +54,10 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA
     const parecer = AuditorJuridicoContratos.auditar({
       tituloContrato: "Contrato com Foro Fora de MT",
       numeroContrato: "CTR-RISCO-02",
+      tipoContrato: "fornecimento_materiais",
       fornecedorNome: "Fornecedor Remoto S/A",
       fornecedorCnpj: "99.999.999/0001-99",
+      fornecedorEndereco: "São Paulo - SP",
       valorTotalCentavos: 1000000,
       prazoEntregaDias: 10,
       foroEleicao: "Comarca de São Paulo - SP", // FORO FORA DO DOMICÍLIO DA OBRA
