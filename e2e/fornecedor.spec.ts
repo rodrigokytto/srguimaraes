@@ -134,4 +134,10 @@ test("equipe cadastra fornecedor e solicitação persistidos, sem enviar e-mail"
   await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("solicitacao-equipe.png"), fullPage: true });
+  await page.goto("/plataforma/construtora/suprimentos");
+  await page.getByRole("button", { name: "Cotar IA", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Descrição e especificações")).not.toHaveValue("");
+  await page.getByRole("button", { name: "Catálogo de materiais", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Catálogo Oficial de Materiais e Serviços MT" })).toBeVisible();
 });
