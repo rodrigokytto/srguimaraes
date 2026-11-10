@@ -1,9 +1,9 @@
-import type { BANCOS_CONHECIDOS } from "@plataforma/mod-credito";
+import { BANCOS_CONHECIDOS } from "@plataforma/mod-credito";
 import { z } from "zod";
 
-type CodigoBanco = (typeof BANCOS_CONHECIDOS)[number]["codigo"];
+type CodigoBancoIntegrado = (typeof BANCOS_CONHECIDOS)[number]["codigo"];
 
-const bases = {
+const basesIntegradas = {
   caixa: "https://api.openbanking.caixa.gov.br",
   bb: "https://opendata.api.bb.com.br",
   sicredi: "https://api.sicredi.com.br",
@@ -12,7 +12,22 @@ const bases = {
   itau: "https://api.itau",
   bradesco: "https://api.bradesco.com/bradesco",
   santander: "https://openbanking.api.santander.com.br",
-} as const satisfies Record<CodigoBanco, string>;
+} as const satisfies Record<CodigoBancoIntegrado, string>;
+
+const fontesAdicionais = [
+  { codigo: "banrisul", nome: "Banrisul", base: "https://openbanking.banrisul.com.br" },
+  { codigo: "safra", nome: "Safra", base: "https://api.safra.com.br" },
+  { codigo: "mercantil", nome: "Banco Mercantil do Brasil", base: "https://openfinance.mercantil.com.br" },
+  { codigo: "bv", nome: "Banco BV", base: "https://api-openbanking.bvopen.com.br" },
+  { codigo: "pan", nome: "Banco PAN", base: "https://api-openbanking.bancopan.com.br" },
+] as const;
+
+const fontes = [
+  ...BANCOS_CONHECIDOS.map(({ codigo, nome }) => ({ codigo, nome, base: basesIntegradas[codigo] })),
+  ...fontesAdicionais,
+];
+type CodigoBanco = (typeof fontes)[number]["codigo"];
+export const instituicoesCatalogo = fontes.map(({ codigo, nome }) => ({ codigo, nome }));
 
 const familias = {
   financiamentos: "opendata-financings/v1/personal-financings",
@@ -28,7 +43,7 @@ const pagina = z.object({
 });
 
 type ResultadoCatalogo =
-  | { fonte: string; estado: "consultado"; total: number; tipos: string[]; amostra: number }
+  | { fonte: string; estado: "consultado"; total: number | null; tipos: string[]; amostra: number }
   | { fonte: string; estado: "indisponivel" | "resposta_invalida" };
 
 async function lerPagina(resposta: Response) {
@@ -82,6 +97,14 @@ async function consultar(fonte: string, requisitar: typeof fetch): Promise<Resul
       if (n === 1) {
         total = meta.totalRecords;
         paginas = meta.totalPages;
+        if (total < data.length || (paginas === 0 && data.length > 0))
+          return {
+            fonte,
+            estado: "consultado",
+            total: null,
+            amostra: data.length,
+            tipos: [...new Set(data.map((d) => d.type))].sort(),
+          };
       }
       if (
         meta.totalRecords !== total ||
@@ -102,7 +125,9 @@ async function consultar(fonte: string, requisitar: typeof fetch): Promise<Resul
 }
 
 export async function consultarCatalogosPublicos(banco: CodigoBanco, requisitar: typeof fetch = fetch) {
-  const fonte = (familia: string) => `${bases[banco]}/open-banking/${familia}?page=1&page-size=${tamanhoPagina}`;
+  const base = fontes.find((f) => f.codigo === banco)?.base;
+  if (!base) throw new Error("Instituição fora do catálogo.");
+  const fonte = (familia: string) => `${base}/open-banking/${familia}?page=1&page-size=${tamanhoPagina}`;
   const [financiamentos, emprestimos] = await Promise.all([
     consultar(fonte(familias.financiamentos), requisitar),
     consultar(fonte(familias.emprestimos), requisitar),

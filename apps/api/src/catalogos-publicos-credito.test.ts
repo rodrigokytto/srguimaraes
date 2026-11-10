@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { consultarCatalogosPublicos } from "./catalogos-publicos-credito.ts";
+import { consultarCatalogosPublicos, instituicoesCatalogo } from "./catalogos-publicos-credito.ts";
 
 describe("catálogos públicos de crédito", () => {
+  it("lista instituições adicionais para consulta sem depender de um conector de concessão", () => {
+    expect(instituicoesCatalogo).toHaveLength(13);
+    expect(instituicoesCatalogo.map((b) => b.codigo)).toEqual(
+      expect.arrayContaining(["banrisul", "safra", "mercantil", "bv", "pan"]),
+    );
+  });
+
   it("consulta apenas endereços oficiais por GET e isola falhas entre catálogos", async () => {
     const requisitar = vi
       .fn<typeof fetch>()
@@ -60,5 +67,22 @@ describe("catálogos públicos de crédito", () => {
       tipos: ["IMOBILIARIO", "VEICULOS"],
     });
     expect(requisitar).toHaveBeenCalledTimes(3);
+  });
+
+  it("preserva os tipos válidos quando a primeira página informa um total menor que a lista", async () => {
+    const requisitar = vi.fn<typeof fetch>().mockImplementation(async () =>
+      Response.json({
+        data: [{ type: "TIPO_A" }, { type: "TIPO_B" }],
+        meta: { totalRecords: 1, totalPages: 1 },
+      }),
+    );
+    const resultado = await consultarCatalogosPublicos("pan", requisitar);
+    expect(resultado.emprestimos).toMatchObject({
+      estado: "consultado",
+      total: null,
+      amostra: 2,
+      tipos: ["TIPO_A", "TIPO_B"],
+    });
+    expect(requisitar).toHaveBeenCalledTimes(2);
   });
 });

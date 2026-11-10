@@ -58,7 +58,11 @@ import {
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { type Sessao, senhaConfere } from "./acesso.ts";
-import { type CatalogosPublicosCredito, consultarCatalogosPublicos } from "./catalogos-publicos-credito.ts";
+import {
+  type CatalogosPublicosCredito,
+  consultarCatalogosPublicos,
+  instituicoesCatalogo,
+} from "./catalogos-publicos-credito.ts";
 import {
   type ConfigDocumentosCreditoCliente,
   registrarDocumentosCreditoCliente,
@@ -354,6 +358,7 @@ export async function registrarPortal(
       return {
         moduloCreditoAtivo,
         consultadoEm: new Date().toISOString(),
+        catalogosPublicos: instituicoesCatalogo,
         // O catálogo é público. Configuração global de runtime não comprova habilitação para esta empresa.
         bancos: BANCOS_CONHECIDOS.map(({ codigo, nome }) => ({
           codigo,
@@ -370,7 +375,7 @@ export async function registrarPortal(
     rotas.get("/api/gestao-portal/credito/catalogos-publicos/:banco", async (req) => {
       await escopoCredito(req);
       const { banco } = z.object({ banco: z.string().max(20) }).parse(req.params);
-      const instituicao = BANCOS_CONHECIDOS.find((b) => b.codigo === banco);
+      const instituicao = instituicoesCatalogo.find((b) => b.codigo === banco);
       if (!instituicao) throw new ErroPortal("Instituição fora do catálogo.", 404);
       const codigo = instituicao.codigo;
       const cache = catalogosPublicosCache.get(codigo);
@@ -381,7 +386,7 @@ export async function registrarPortal(
       };
       catalogosPublicosCache.set(codigo, entrada);
       const dados = await entrada.consulta;
-      if ([dados.financiamentos, dados.emprestimos].every((r) => r.estado === "consultado"))
+      if ([dados.financiamentos, dados.emprestimos].every((r) => r.estado === "consultado" && r.amostra === r.total))
         entrada.expiraEm = Date.now() + 10 * 60_000;
       return dados;
     });
