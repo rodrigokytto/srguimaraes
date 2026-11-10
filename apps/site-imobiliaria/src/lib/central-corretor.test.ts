@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   diaComercial,
   diasAgenda,
+  filtrarAcoes,
   gerarAgendaIcs,
   indicadoresCampo,
   moverAgenda,
@@ -60,4 +61,26 @@ it("exporta tarefas sem permitir injeção de eventos e recusa datas inválidas"
   expect(ics).toContain("DTSTART:20261031T020000Z");
   expect(ics).toContain("Conferir\\nBEGIN:VEVENT\\,teste\\;privado");
   expect(() => gerarAgendaIcs([{ ...item, prazo: "inválida" }])).toThrow();
+});
+
+it("busca combina nome e ação, ignora acentos e mantém dados adicionais", () => {
+  const nomes = new Map([[item.pessoaId, "João Gonçalves"]]);
+  const itens = [{ ...item, detalhe: "preservado" }];
+  expect(filtrarAcoes(itens, nomes, " JOAO opcoes ", "todas", new Date())).toEqual(itens);
+  expect(filtrarAcoes(itens, nomes, "maria", "todas", new Date())).toEqual([]);
+  expect(filtrarAcoes(itens, new Map(), "conferir", "todas", new Date())).toEqual(itens);
+});
+it("prioridades usam Cuiabá, excluem encerradas e distinguem prazo futuro", () => {
+  const agora = new Date("2026-10-31T01:00:00Z");
+  const vencida = { ...item, id: "atrasada", prazo: "2026-10-30T20:00:00Z" };
+  const itens = [
+    item,
+    vencida,
+    { ...vencida, id: "fechada", etapa: "concluido" },
+    { ...vencida, id: "suspensa", etapa: "suspenso" },
+  ];
+  expect(filtrarAcoes(itens, new Map(), "", "vencidas", agora).map((i) => i.id)).toEqual(["atrasada"]);
+  expect(filtrarAcoes(itens, new Map(), "", "hoje", agora).map((i) => i.id)).toEqual(["ficticio", "atrasada"]);
+  expect(filtrarAcoes(itens, new Map(), "", "ativas", agora)).toHaveLength(2);
+  expect(filtrarAcoes(itens, new Map(), "   ", "todas", agora)).toHaveLength(4);
 });

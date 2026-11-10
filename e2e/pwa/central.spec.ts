@@ -33,6 +33,15 @@ test("central integra ações, filtros, indicadores e exportação sem enviar me
   await expect(page.getByRole("link", { name: nome, exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: "Somente minhas ações", exact: true }).check();
   await expect(page.getByRole("link", { name: nome, exact: true })).toBeVisible();
+  const busca = page.getByRole("searchbox", { name: "Buscar cliente ou próxima ação" });
+  await busca.fill(nome);
+  await expect(page.getByRole("link", { name: nome, exact: true })).toBeVisible();
+  await busca.fill("nenhum-resultado-ficticio-xyz");
+  await expect(page.getByText("Nenhuma ficha corresponde aos filtros.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Limpar filtros da central", exact: true }).click();
+  await expect(busca).toBeEmpty();
+  await expect(page.getByRole("checkbox", { name: "Somente minhas ações", exact: true })).not.toBeChecked();
+  await expect(page.getByRole("link", { name: nome, exact: true })).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar ações exibidas para calendário (.ics)", exact: true }).click();
   const arquivo = await download;

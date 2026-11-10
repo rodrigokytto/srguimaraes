@@ -129,3 +129,27 @@ export function gerarAgendaIcs(itens: AcaoCampo[]) {
   linhas.push("END:VCALENDAR");
   return `${linhas.map(dobrar).join("\r\n")}\r\n`;
 }
+
+export type FocoAgenda = "todas" | "ativas" | "vencidas" | "hoje";
+const normalizarBusca = (valor: string) =>
+  valor
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR");
+export function filtrarAcoes<T extends AcaoCampo>(
+  itens: T[],
+  nomes: Map<string, string>,
+  busca: string,
+  foco: FocoAgenda,
+  agora: Date,
+): T[] {
+  const termos = normalizarBusca(busca).trim().split(/\s+/).filter(Boolean);
+  return itens.filter((item) => {
+    const ativa = !["concluido", "suspenso"].includes(item.etapa);
+    if (foco !== "todas" && !ativa) return false;
+    if (foco === "vencidas" && !(Date.parse(item.prazo) < agora.getTime())) return false;
+    if (foco === "hoje" && diaComercial(item.prazo) !== diaComercial(agora)) return false;
+    const texto = normalizarBusca(`${nomes.get(item.pessoaId) ?? ""} ${item.proximaAcao}`);
+    return termos.every((termo) => texto.includes(termo));
+  });
+}

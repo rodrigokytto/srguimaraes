@@ -4,6 +4,8 @@ import { api } from "../lib/api";
 import {
   diaComercial,
   diasAgenda,
+  type FocoAgenda,
+  filtrarAcoes,
   gerarAgendaIcs,
   indicadoresCampo,
   moverAgenda,
@@ -77,6 +79,8 @@ function DadosCentral({
 }) {
   const r = useCarregar(() => api.crm.fichas.fila.query({ empresaId, limite: 100, incluirAnalise: true }), [empresaId]),
     [minhas, setMinhas] = useState(false),
+    [busca, setBusca] = useState(""),
+    [foco, setFoco] = useState<FocoAgenda>("todas"),
     [dia, setDia] = useState(""),
     [visao, setVisao] = useState<VisaoAgenda | "todas">("todas"),
     [etapa, setEtapa] = useState(""),
@@ -88,7 +92,8 @@ function DadosCentral({
     periodo = painel === "agenda" && visao !== "todas" ? periodoAgenda(dia || diaComercial(agora), visao) : null,
     base = d.itens.filter((i) => !minhas || i.responsavelId === d.usuarioId),
     m = indicadoresCampo(base, agora),
-    itens = base
+    filtradas = filtrarAcoes(base, nomes, busca, foco, agora).filter((i) => !etapa || i.etapa === etapa),
+    itens = filtradas
       .filter(
         (i) =>
           (periodo
@@ -139,6 +144,46 @@ function DadosCentral({
             <strong>{v}</strong>
           </div>
         ))}
+      </section>
+      <section className="campo-agenda-busca" aria-label="Encontrar ações">
+        <label>
+          Buscar cliente ou próxima ação
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Nome ou descrição da ação"
+            autoComplete="off"
+            maxLength={200}
+          />
+        </label>
+        <fieldset className="campo-agenda-visoes">
+          <legend>Prioridade das ações</legend>
+          {(
+            [
+              ["todas", "Todas as ações"],
+              ["ativas", "Em andamento"],
+              ["vencidas", "Atrasadas"],
+              ["hoje", "Vencem hoje"],
+            ] as const
+          ).map(([valor, rotulo]) => (
+            <button
+              key={valor}
+              type="button"
+              aria-pressed={foco === valor}
+              onClick={() => {
+                setFoco(valor);
+                if (valor === "vencidas" || valor === "hoje") {
+                  setDia("");
+                  setVisao("todas");
+                }
+              }}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </fieldset>
+        <p>Busca nas fichas carregadas. Os atalhos Atrasadas e Vencem hoje removem o período selecionado.</p>
       </section>
       <div className="campo-filtros">
         <label className="campo-filtro-minhas">
@@ -211,12 +256,7 @@ function DadosCentral({
                     ))}
                   </div>
                   <div className="campo-calendario-dias">
-                    {diasAgenda(
-                      dia || diaComercial(agora),
-                      visao,
-                      base.filter((i) => !etapa || i.etapa === etapa),
-                      agora,
-                    ).map((d, indice) => (
+                    {diasAgenda(dia || diaComercial(agora), visao, filtradas, agora).map((d, indice) => (
                       <button
                         key={d.dia}
                         type="button"
@@ -251,7 +291,23 @@ function DadosCentral({
           </p>
         </section>
       )}
+      <p role="status">
+        {itens.length} ação(ões) exibida(s) de {base.length} fichas carregadas.
+      </p>
       <div className="pwa-acoes">
+        <button
+          type="button"
+          onClick={() => {
+            setBusca("");
+            setFoco("todas");
+            setDia("");
+            setVisao("todas");
+            setEtapa("");
+            setMinhas(false);
+          }}
+        >
+          Limpar filtros da central
+        </button>
         <button type="button" onClick={r.recarregar}>
           Atualizar central
         </button>
@@ -276,8 +332,20 @@ function DadosCentral({
         <p>Nenhuma ficha corresponde aos filtros. Cadastre uma demanda ou ajuste o período.</p>
       ) : (
         <ul className="campo-fila">
-          {itens.map((i) => (
+          {itens.map((i, indice) => (
             <li key={i.id}>
+              {(indice === 0 || diaComercial(itens[indice - 1]!.prazo) !== diaComercial(i.prazo)) && (
+                <h3 className="campo-agenda-data">
+                  {diaComercial(i.prazo) === diaComercial(agora) ? "Hoje · " : ""}
+                  {new Date(i.prazo).toLocaleDateString("pt-BR", {
+                    timeZone: "America/Cuiaba",
+                    weekday: "long",
+                    day: "2-digit",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </h3>
+              )}
               <article>
                 <h3>
                   <Link to={`/plataforma/captacao?cliente=${i.pessoaId}`}>
@@ -292,7 +360,9 @@ function DadosCentral({
                 </p>
                 <p>
                   Prazo: {new Date(i.prazo).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })} (Cuiabá){" "}
-                  {i.vencida && <strong>· Vencida</strong>}
+                  {!["concluido", "suspenso"].includes(i.etapa) && Date.parse(i.prazo) < agora.getTime() && (
+                    <strong className="campo-agenda-atrasada">· Atrasada</strong>
+                  )}
                 </p>
                 {i.analise && (
                   <>

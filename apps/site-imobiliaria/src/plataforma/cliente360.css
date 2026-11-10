@@ -1315,3 +1315,42 @@
     font-size: 16px;
   }
 }
+
+.campo-agenda-busca {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+.campo-agenda-busca label {
+  display: grid;
+  gap: 8px;
+}
+.campo-agenda-busca input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--p-borda, #bdcec9);
+  border-radius: 10px;
+}
+.campo-agenda-data {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--p-borda, #bdcec9);
+  color: var(--p-verde, #14735c);
+}
+.campo-agenda-atrasada {
+  color: #923c0d;
+}
+.campo-central :is(button, a, summary):focus-visible {
+  outline: 3px solid #14735c;
+  outline-offset: 3px;
+}
+.campo-central .pwa-acoes button {
+  min-height: 48px;
+  white-space: normal;
+}
+.campo-central .campo-fila {
+  overflow-wrap: anywhere;
+}
