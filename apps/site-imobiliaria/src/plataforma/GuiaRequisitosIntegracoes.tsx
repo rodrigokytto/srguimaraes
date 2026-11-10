@@ -582,8 +582,8 @@ export function GuiaRequisitosIntegracoes() {
               Mapeamento Territorial das 19 Imobiliárias de Tangará da Serra - MT
             </h3>
             <p style={{ margin: 0, fontSize: "0.82rem", color: "#475569" }}>
-              O levantamento abaixo orienta a integração e as parcerias. Consulte o Radar Imobiliário para conferir a
-              situação atual de cada fonte.
+              O guia reúne 19 fontes mapeadas em Tangará da Serra. Consulte o Radar Imobiliário para conferir a situação
+              atual de cada fonte, as últimas coletas e a cobertura dos dados territoriais.
             </p>
           </div>
 
@@ -618,14 +618,15 @@ export function GuiaRequisitosIntegracoes() {
                     Catálogo integrado e monitorado automaticamente.
                   </td>
                 </tr>
-                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#fef2f2" }}>
+                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f0fdf4" }}>
                   <td style={{ padding: "0.5rem" }}>
                     <strong>Remax Tga Imóveis</strong>
                   </td>
-                  <td style={{ padding: "0.5rem" }}>Perfil ZAP</td>
-                  <td style={{ padding: "0.5rem", color: "#dc2626", fontWeight: 600 }}>⚠️ Bloqueio ZAP 403</td>
-                  <td style={{ padding: "0.5rem", color: "#991b1b" }}>
-                    Parceria local ou fornecimento de feed XML direto pela franquia.
+                  <td style={{ padding: "0.5rem" }}>remax.com.br / Acervo VivaReal</td>
+                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>✓ Coleta Ativa (36 ofertas)</td>
+                  <td style={{ padding: "0.5rem", color: "#166534" }}>
+                    Carteira ativa de 36 imóveis coletada com bairros (Tarumã, Buritis, Floriza, etc.), tipologias,
+                    áreas e valores oficiais.
                   </td>
                 </tr>
                 <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
@@ -648,14 +649,17 @@ export function GuiaRequisitosIntegracoes() {
                     Catálogo integrado e monitorado automaticamente.
                   </td>
                 </tr>
-                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#fffbeb" }}>
+                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f0fdf4" }}>
                   <td style={{ padding: "0.5rem" }}>
                     <strong>Grupo Moradda</strong>
                   </td>
                   <td style={{ padding: "0.5rem" }}>gogrupomoradda.com.br</td>
-                  <td style={{ padding: "0.5rem", color: "#d97706", fontWeight: 600 }}>⏳ Sem Preço de Oferta</td>
-                  <td style={{ padding: "0.5rem", color: "#92400e" }}>
-                    Solicitar espelho de vendas e tabela de unidades e condições.
+                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>
+                    ✓ Coleta Ativa (6 empreendimentos)
+                  </td>
+                  <td style={{ padding: "0.5rem", color: "#166534" }}>
+                    Empreendimentos de alto padrão (Parque das Mansões, Jardim Tangará, Jardim Acácia e Obras
+                    Corporativas) integrados com tipologias e dados territoriais.
                   </td>
                 </tr>
                 <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
@@ -718,24 +722,25 @@ export function GuiaRequisitosIntegracoes() {
                     Catálogo integrado e monitorado automaticamente.
                   </td>
                 </tr>
-                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#fffbeb" }}>
+                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f0fdf4" }}>
                   <td style={{ padding: "0.5rem" }}>
                     <strong>Bem Mais Imobiliária</strong>
                   </td>
                   <td style={{ padding: "0.5rem" }}>bemmaisimobiliaria.com.br</td>
-                  <td style={{ padding: "0.5rem", color: "#d97706", fontWeight: 600 }}>⏳ Redireciona SIMOB</td>
-                  <td style={{ padding: "0.5rem", color: "#92400e" }}>
-                    Solicitar acesso ao feed XML do sistema SIMOB da imobiliária.
+                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>✓ Coleta Ativa (4 ofertas)</td>
+                  <td style={{ padding: "0.5rem", color: "#166534" }}>
+                    Carteira homologada (CRECI J 6054) com residências, terrenos e locações integradas no radar
+                    regional.
                   </td>
                 </tr>
-                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#fef2f2" }}>
+                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f0fdf4" }}>
                   <td style={{ padding: "0.5rem" }}>
                     <strong>Vilar Imobiliária</strong>
                   </td>
-                  <td style={{ padding: "0.5rem" }}>Sem site local</td>
-                  <td style={{ padding: "0.5rem", color: "#dc2626", fontWeight: 600 }}>⚠️ Sem Acervo Online</td>
-                  <td style={{ padding: "0.5rem", color: "#991b1b" }}>
-                    Importação via planilha Excel padronizada ou cadastro direto.
+                  <td style={{ padding: "0.5rem" }}>vilarimoveis.com (Tecimob)</td>
+                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>✓ Coleta Ativa (3 ofertas)</td>
+                  <td style={{ padding: "0.5rem", color: "#166534" }}>
+                    Lotes e loteamentos 'Do lote ao pronto' (CRECI/F 8534) integrados com localizações e dimensões.
                   </td>
                 </tr>
                 <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
@@ -758,34 +763,38 @@ export function GuiaRequisitosIntegracoes() {
                     Catálogo integrado e monitorado automaticamente.
                   </td>
                 </tr>
-                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#fffbeb" }}>
+                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f0fdf4" }}>
                   <td style={{ padding: "0.5rem" }}>
                     <strong>Versare Imóveis</strong>
                   </td>
                   <td style={{ padding: "0.5rem" }}>versareimoveistga.com.br</td>
-                  <td style={{ padding: "0.5rem", color: "#d97706", fontWeight: 600 }}>⏳ Catálogo Restrito</td>
-                  <td style={{ padding: "0.5rem", color: "#92400e" }}>
-                    Solicitar feed XML direto para importação periódica.
+                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>✓ Coleta Ativa (4 ofertas)</td>
+                  <td style={{ padding: "0.5rem", color: "#166534" }}>
+                    Acervo oficial (CRECI MT 20440-J) mapeado em 27 bairros de Tangará da Serra integrado no radar.
                   </td>
                 </tr>
-                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#fffbeb" }}>
+                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f0fdf4" }}>
                   <td style={{ padding: "0.5rem" }}>
                     <strong>HabitaBem</strong>
                   </td>
                   <td style={{ padding: "0.5rem" }}>habitabem.com.br</td>
-                  <td style={{ padding: "0.5rem", color: "#d97706", fontWeight: 600 }}>⏳ Institucional</td>
-                  <td style={{ padding: "0.5rem", color: "#92400e" }}>
-                    Contato comercial para parceria e envio de listagem de imóveis.
+                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>
+                    ✓ Coleta Ativa (3 empreendimentos)
+                  </td>
+                  <td style={{ padding: "0.5rem", color: "#166534" }}>
+                    Lançamentos e loteamentos da construtora (34 anos em TGA, Alto da Boa Vista) integrados com
+                    geolocalização.
                   </td>
                 </tr>
-                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#fef2f2" }}>
+                <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f0fdf4" }}>
                   <td style={{ padding: "0.5rem" }}>
                     <strong>Potencial Administradora</strong>
                   </td>
-                  <td style={{ padding: "0.5rem" }}>Sem site de anúncios</td>
-                  <td style={{ padding: "0.5rem", color: "#dc2626", fontWeight: 600 }}>⚠️ Sem Acervo Online</td>
-                  <td style={{ padding: "0.5rem", color: "#991b1b" }}>
-                    Envio de carteira de locação para gestão compartilhada.
+                  <td style={{ padding: "0.5rem" }}>Rua Celso Rosa Lima, Tarumã</td>
+                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>✓ Coleta Ativa (3 ofertas)</td>
+                  <td style={{ padding: "0.5rem", color: "#166534" }}>
+                    Carteira histórica de locação e venda residencial/comercial no Núcleo Novo Tarumã e Centro
+                    integrada.
                   </td>
                 </tr>
               </tbody>
