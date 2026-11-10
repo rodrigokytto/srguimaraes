@@ -1258,7 +1258,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .input(z.object({ id: z.string() }))
         .mutation(({ ctx, input }) => PipelineVideosEngenharia.renderizarVideo(ctx.tenantId, input.id)),
       // Rotas da Central de Aprovações Unificada (Cross-Business)
-      listarAprovacoes: procedimentoComPermissao("construtora.ler")
+      listarAprovacoes: procedimentoDemonstracao("construtora.ler")
         .input(
           z
             .object({
@@ -1270,10 +1270,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             .optional(),
         )
         .query(({ ctx, input }) => CentralAprovacoesService.listar(ctx.tenantId, input)),
-      obterMetricasAprovacoes: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+      obterMetricasAprovacoes: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
         CentralAprovacoesService.obterMetricas(ctx.tenantId),
       ),
-      aprovarIndividualAprovacao: procedimentoComPermissao("construtora.orcar")
+      aprovarIndividualAprovacao: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
@@ -1285,7 +1285,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ ctx, input }) => CentralAprovacoesService.aprovarIndividual(ctx.tenantId, input.id, input.autor)),
-      aprovarEmLoteAprovacoes: procedimentoComPermissao("construtora.orcar")
+      aprovarEmLoteAprovacoes: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             ids: z.array(z.string()),
@@ -1297,7 +1297,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ ctx, input }) => CentralAprovacoesService.aprovarEmLote(ctx.tenantId, input.ids, input.autor)),
-      rejeitarAprovacao: procedimentoComPermissao("construtora.orcar")
+      rejeitarAprovacao: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),

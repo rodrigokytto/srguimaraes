@@ -27,7 +27,7 @@ const data = (v: string | null) =>
 export default function InteligenciaConstrutora() {
   const [periodo, setPeriodo] = useState<"historico" | "60_meses">("60_meses");
   const [cidade, setCidade] = useState("");
-  const [aba, setAba] = useState<"executivo" | "visao" | "grafo" | "referencias">("executivo");
+  const [aba, setAba] = useState<"executivo" | "visao" | "grafo" | "referencias">("visao");
   const [pagina, setPagina] = useState(0);
   const r = useCarregar(
     () => api.construtora.inteligencia.query({ site: SITE, periodo, ...(cidade ? { cidade } : {}) }),

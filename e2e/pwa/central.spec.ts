@@ -33,7 +33,8 @@ test("central integra ações, filtros, indicadores e exportação sem enviar me
   await expect(page.getByText("Consultando visitas…", { exact: true })).toHaveCount(0);
   await page.getByRole("combobox", { name: "Etapa da central", exact: true }).selectOption("proposta");
   await expect(page.getByRole("link", { name: nome, exact: true })).toBeVisible();
-  await page.getByRole("checkbox", { name: "Somente minhas ações", exact: true }).check();
+  await page.getByRole("combobox", { name: "Visão da agenda", exact: true }).selectOption("minha");
+  await expect(page.getByRole("combobox", { name: "Etapa da central", exact: true })).toHaveValue("proposta");
   await expect(page.getByRole("link", { name: nome, exact: true })).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar ações exibidas para calendário (.ics)", exact: true }).click();

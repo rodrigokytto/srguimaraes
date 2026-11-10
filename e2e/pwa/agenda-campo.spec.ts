@@ -96,3 +96,107 @@ test("agenda de campo mantém visitas, filtros e recuperação de conexão quand
   await page.getByRole("heading", { name: "Agenda de ações", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("agenda-campo.png") });
 });
+
+test("agenda pessoal e visão de proprietários respeitam o responsável também na API", async ({
+  browser,
+  request,
+}, info) => {
+  test.skip(info.project.name !== "android-smartphone", "a regra de acesso é a mesma nos demais aparelhos");
+  const entrar = async (usuario: string, senha: string) => {
+    const resposta = await request.post("/painel/entrar", { data: { site: "casanova", usuario, senha } });
+    expect(resposta.ok()).toBe(true);
+    return resposta.json();
+  };
+  const admin = await entrar("admin", "Senha-equipe-ficticia-E2E");
+  const headers = { authorization: `Bearer ${admin.token}` };
+  async function conta(perfil: "operacao" | "proprietario_agenda") {
+    const login = `agenda-${randomUUID()}`;
+    const senha = `Teste-ficticio-${randomUUID()}`;
+    const resposta = await request.post("/painel/usuarios", {
+      headers,
+      data: { login, senha, perfil, nome: `Usuário fictício ${perfil}` },
+    });
+    expect(resposta.ok()).toBe(true);
+    return { id: (await resposta.json()).id as string, sessao: await entrar(login, senha) };
+  }
+  const primeiro = await conta("operacao");
+  const segundo = await conta("operacao");
+  const proprietario = await conta("proprietario_agenda");
+  const nomes = [
+    "Visita fictícia da minha agenda",
+    "Visita fictícia de outro corretor",
+    "Visita fictícia sem responsável",
+  ];
+  const data = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Cuiaba",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(Date.now() + 86_400_000));
+  for (const [i, responsavelId] of [primeiro.id, segundo.id, null].entries()) {
+    const resposta = await request.post("/trpc/imobiliaria.admin.pedidos.criar", {
+      headers,
+      data: {
+        site: "casanova",
+        chave: randomUUID(),
+        tipo: "visita",
+        origem: "painel",
+        nome: nomes[i],
+        telefone: "(65) 99999-0000",
+        consentimentoContato: true,
+        visita: { data, periodo: "tarde" },
+        responsavelId,
+      },
+    });
+    expect(resposta.ok()).toBe(true);
+  }
+  const filtro = encodeURIComponent(JSON.stringify({ site: "casanova", agenda: true, somenteMinhas: false }));
+  const operador = { authorization: `Bearer ${primeiro.sessao.token}` };
+  const lista = await request.get(`/trpc/imobiliaria.admin.pedidos.listar?input=${filtro}`, { headers: operador });
+  expect(lista.ok()).toBe(true);
+  expect((await lista.json()).result.data.map((item: { nome: string }) => item.nome)).toEqual([nomes[0]]);
+  expect((await request.get("/painel/equipe?agenda=1", { headers: operador })).status()).toBe(403);
+  expect(
+    (
+      await request.get("/painel/usuarios", { headers: { authorization: `Bearer ${proprietario.sessao.token}` } })
+    ).status(),
+  ).toBe(403);
+
+  for (const [sessao, equipe] of [
+    [primeiro.sessao, false],
+    [proprietario.sessao, true],
+    [admin, true],
+  ] as const) {
+    const contexto = await browser.newContext({
+      viewport: { width: 412, height: 915 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      const tela = await contexto.newPage();
+      await tela.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), sessao);
+      await tela.goto("/plataforma/captacao?painel=agenda");
+      const visitas = tela.getByRole("region", { name: "Visitas da Casa Nova", exact: true });
+      await expect(visitas.getByRole("link", { name: nomes[0], exact: true })).toBeVisible();
+      if (equipe) {
+        await expect(visitas.getByRole("link", { name: nomes[1], exact: true })).toBeVisible();
+        await expect(visitas.getByRole("link", { name: nomes[2], exact: true })).toBeVisible();
+        await tela.getByLabel("Visão da agenda").selectOption("minha");
+        await expect(visitas.getByRole("link", { name: nomes[0], exact: true })).toHaveCount(0);
+        await tela.goto("/plataforma/agenda");
+        await expect(tela.getByRole("heading", { name: nomes[1], exact: true })).toBeVisible();
+        await tela.goto("/painel/agenda");
+        await expect(tela.getByRole("heading", { name: nomes[1], exact: true })).toBeVisible();
+      } else {
+        await expect(tela.getByLabel("Visão da agenda")).toHaveCount(0);
+        await expect(visitas.getByRole("link", { name: nomes[1], exact: true })).toHaveCount(0);
+        await expect(visitas.getByRole("link", { name: nomes[2], exact: true })).toHaveCount(0);
+        await tela.goto("/plataforma/agenda");
+        await expect(tela.getByRole("heading", { name: nomes[0], exact: true })).toBeVisible();
+        await expect(tela.getByRole("heading", { name: nomes[1], exact: true })).toHaveCount(0);
+      }
+    } finally {
+      await contexto.close();
+    }
+  }
+});

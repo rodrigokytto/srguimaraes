@@ -1,5 +1,5 @@
-import { CheckCircle2, ExternalLink, Plug, RefreshCw, Search } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { ExternalLink, Plug, RefreshCw, Search } from "lucide-react";
+import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
@@ -55,9 +55,7 @@ export default function IntegracoesGrupo() {
     setMsgSincronizacao("");
     try {
       const res = await api.integracoes.sincronizacaoSistemas.simular.mutate({ site: SITE, sistema: "ambos" });
-      setMsgSincronizacao(
-        `✓ Sincronização por eventos concluída: ${res.eventosEmitidos.join(", ")} emitidos no barramento com cópias seguras.`,
-      );
+      setMsgSincronizacao(`Simulação concluída em memória: ${res.eventosEmitidos.join(", ")}.`);
       await r.recarregar();
     } catch (e) {
       setMsgSincronizacao(`Erro na sincronização: ${mensagemErro(e)}`);
@@ -66,38 +64,27 @@ export default function IntegracoesGrupo() {
     }
   };
   const r = useCarregar(() => api.integracoes.listar.query({ site: SITE }), []);
-  const verificar = useCallback(
-    async (id?: "ibge" | "bcb") => {
-      setOcupado(id ?? "todas");
-      setErro("");
-      setAviso("");
-      try {
-        const lista = await api.integracoes.verificar.mutate({ site: SITE, id });
-        const verificadas = lista.filter((i) => (id ? i.id === id : ["ibge", "bcb"].includes(i.id)));
-        const falhas = verificadas.filter((i) => i.estado === "falha").length;
-        setAviso(
-          falhas
-            ? `${falhas} fonte(s) com falha. Confira o resultado e tente novamente.`
-            : "Verificação concluída com as fontes oficiais.",
-        );
-        if (id) setFonte({ id, resultado: await api.integracoes.fonte.query({ site: SITE, id }) });
-        r.recarregar();
-      } catch (e) {
-        setErro(mensagemErro(e));
-      } finally {
-        setOcupado(null);
-      }
-    },
-    [r],
-  );
-  useEffect(() => {
-    if (r.dados && podeVerificar && !ocupado) {
-      const precisaVerificar = r.dados.some((i) => (i.id === "ibge" || i.id === "bcb") && i.estado === "configurada");
-      if (precisaVerificar) {
-        verificar();
-      }
+  const verificar = async (id?: "ibge" | "bcb") => {
+    setOcupado(id ?? "todas");
+    setErro("");
+    setAviso("");
+    try {
+      const lista = await api.integracoes.verificar.mutate({ site: SITE, id });
+      const verificadas = lista.filter((i) => (id ? i.id === id : ["ibge", "bcb"].includes(i.id)));
+      const falhas = verificadas.filter((i) => i.estado === "falha").length;
+      setAviso(
+        falhas
+          ? `${falhas} fonte(s) com falha. Confira o resultado e tente novamente.`
+          : "Verificação concluída com as fontes oficiais.",
+      );
+      if (id) setFonte({ id, resultado: await api.integracoes.fonte.query({ site: SITE, id }) });
+      r.recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(null);
     }
-  }, [r.dados, podeVerificar, ocupado, verificar]);
+  };
   const consultar = async (id: "ibge" | "bcb") => {
     setOcupado(id);
     setErro("");
@@ -135,102 +122,21 @@ export default function IntegracoesGrupo() {
         </button>
       </header>
 
-      <section
-        className="plat-destaque-banner"
-        style={{
-          background: "linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(59, 130, 246, 0.06) 100%)",
-          border: "1px solid rgba(16, 185, 129, 0.25)",
-          borderRadius: "12px",
-          padding: "1.25rem 1.5rem",
-          marginBottom: "1.5rem",
-        }}
-        aria-label="Status geral das integrações oficiais"
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
-          <CheckCircle2 size={24} style={{ color: "var(--plat-verde, #10b981)", flexShrink: 0 }} />
-          <h2 style={{ fontSize: "1.15rem", fontWeight: 700, margin: 0, color: "var(--plat-texto, #0f172a)" }}>
-            Integrações Oficiais Validadas em Tempo Real
-          </h2>
-        </div>
-        <p style={{ margin: "0 0 1rem 0", fontSize: "0.92rem", color: "var(--plat-texto-secundario, #475569)" }}>
-          Todas as conexões ativas operam exclusivamente com bases oficiais e comprovadas, sem dados virtuais ou
-          simulados:
-        </p>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: "0.85rem",
-          }}
-        >
-          <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>
-              🏛️ IBGE & Banco Central SGS
-            </strong>
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
-              Censo 2022 (106.434 hab), taxa Selic, IPCA e séries econômicas oficiais validadas em tempo real.
-            </p>
-          </div>
-          <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>
-              🏗️ SINAPI-MT Caixa Econômica Federal
-            </strong>
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
-              7.500 materiais e composições oficiais (4.878 insumos e 2.622 composições) com NCM, CEST e ICMS-ST.
-            </p>
-          </div>
-          <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>
-              ⚡ Barramento de Eventos Interno
-            </strong>
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
-              Sincronização assíncrona orientada a eventos internos (Nossa Gente & Ultra) com segregação e idempotência.
-            </p>
-            <button
-              type="button"
-              style={{
-                marginTop: "0.5rem",
-                padding: "5px 10px",
-                fontSize: "0.78rem",
-                background: "#f0fdf4",
-                border: "1px solid #86efac",
-                color: "#166534",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
-              disabled={sincronizandoSistemas}
-              onClick={executarSincronizacaoSistemas}
-            >
-              {sincronizandoSistemas ? "Sincronizando…" : "⚡ Sincronizar Nossa Gente & Ultra"}
-            </button>
-            {msgSincronizacao && (
-              <p
-                style={{
-                  margin: "0.35rem 0 0",
-                  fontSize: "0.75rem",
-                  color: "#166534",
-                  fontWeight: 600,
-                  lineHeight: 1.3,
-                }}
-              >
-                {msgSincronizacao}
-              </p>
-            )}
-          </div>
-          <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>
-              📍 Radar Territorial Tangará da Serra
-            </strong>
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
-              2.775 ofertas imobiliárias ativas e 12.288 empresas cadastradas da Receita Federal em Tangará da Serra.
-            </p>
-          </div>
-        </div>
-      </section>
+      {podeVerificar && ambiente?.armazenamento.grupo === "memoria" && (
+        <section className="grupo-cartao" aria-label="Simulação de eventos internos">
+          <h2>Simulação de Nossa Gente e Ultra</h2>
+          <p>Use exemplos no ambiente em memória para conferir os eventos e as cópias de teste.</p>
+          <button
+            type="button"
+            className="botao botao-contorno"
+            disabled={sincronizandoSistemas}
+            onClick={executarSincronizacaoSistemas}
+          >
+            {sincronizandoSistemas ? "Simulando…" : "Simular eventos internos"}
+          </button>
+          {msgSincronizacao && <p role="status">{msgSincronizacao}</p>}
+        </section>
+      )}
 
       <details className="grupo-cartao conexoes-ambiente">
         <summary>Informações desta versão</summary>

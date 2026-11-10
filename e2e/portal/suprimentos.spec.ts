@@ -106,6 +106,11 @@ test("coletas: fonte pendente não habilita e alteração disponível exige conf
   await fonte.getByRole("button").click();
   await confirmacao.getByRole("button", { name: "Confirmar ação", exact: true }).click();
   await expect(fonte).toContainText("Desabilitado");
+  await central.getByRole("button", { name: "Habilitar todos disponíveis", exact: true }).click();
+  await expect(confirmacao).toContainText("Compras.gov.br · catálogo técnico de materiais de construção");
+  await expect(fonte).toContainText("Desabilitado");
+  await confirmacao.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(fonte).toContainText("Desabilitado");
   await fonte.getByRole("button").click();
   await confirmacao.getByRole("button", { name: "Confirmar ação", exact: true }).click();
   await expect(fonte).toContainText("Habilitado");

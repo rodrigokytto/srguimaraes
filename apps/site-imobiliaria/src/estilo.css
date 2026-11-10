@@ -4062,3 +4062,9 @@ body:has(.aviso-lgpd) .whats-flutuante {
   color: var(--tinta-suave);
   font-size: 0.88rem;
 }
+
+@media (max-width: 480px) {
+  .gestao-ferramentas > .gestao-busca {
+    flex: 1 0 100%;
+  }
+}

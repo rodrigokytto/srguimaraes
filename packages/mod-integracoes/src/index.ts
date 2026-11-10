@@ -1398,6 +1398,8 @@ export function criarModuloIntegracoes(config: Config) {
       simular: procedimentoComPermissao("integracoes.verificar")
         .input(entrada.extend({ sistema: z.enum(["nossa_gente", "ultra", "ambos"]).default("ambos") }))
         .mutation(async ({ ctx, input }) => {
+          if (config.repositorio.modo !== "memoria")
+            throw new TRPCError({ code: "FORBIDDEN", message: "Simulação disponível somente em memória." });
           const e = await empresa(ctx.tenantId, input.site);
           const servico = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
           const eventosEmitidos: string[] = [];

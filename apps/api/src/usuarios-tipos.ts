@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const perfilUsuario = z.enum([
   "administrador",
+  "proprietario_agenda",
   "operacao",
   "financeiro",
   "consulta",
