@@ -1,41 +1,13 @@
 import type { credito } from "@plataforma/api/catalogo";
 import { useState } from "react";
 import { mensagemErroPortal, requisicao } from "../portal/api";
+import { canaisOficiais, type ProdutoCanal } from "./canais-oficiais-credito";
 
 const situacoes = {
   modulo_inativo: "Ative o módulo de Crédito para preparar o envio integrado.",
   homologacao_pendente: "Canal aguarda homologação e habilitação para a empresa.",
   disponivel: "Confira a modalidade, a elegibilidade do dossiê e a autorização antes de enviar.",
 } as const;
-const canaisOficiais = {
-  imobiliario: [
-    ["Caixa", "https://www.caixa.gov.br/voce/habitacao/financiamento-de-imoveis/Paginas/default.aspx"],
-    ["Banco do Brasil", "https://www.bb.com.br/site/pra-voce/financiamentos/financiamento-imobiliario"],
-    ["Sicredi", "https://www.sicredi.com.br/site/credito/para-voce/credito-imobiliario/"],
-    ["Sicoob", "https://www.sicoob.com.br/web/sicoobcredisg/credito-voce/financiamento-imobiliario"],
-    ["Itaú", "https://www.itau.com.br/emprestimos-financiamentos/credito-imobiliario"],
-    [
-      "Bradesco",
-      "https://banco.bradesco/html/classic/produtos-servicos/emprestimo-e-financiamento/encontre-seu-credito/simuladores-imoveis.shtm",
-    ],
-  ],
-  garantia: [
-    ["Inter", "https://www.inter.co/pra-voce/emprestimos/home-equity/"],
-    [
-      "Caixa",
-      "https://www.caixa.gov.br/voce/credito-financiamento/emprestimo/emprestimo-com-garantia-de-imovel/Paginas/default.aspx",
-    ],
-    [
-      "Bradesco",
-      "https://banco.bradesco/html/classic/produtos-servicos/emprestimo-e-financiamento/credito-pessoal/credimovel.shtm",
-    ],
-  ],
-  pessoal: [
-    ["Santander", "https://www.santander.com.br/creditos-e-financiamentos/para-voce/credito-pessoal"],
-    ["Inter", "https://inter.co/emprestimos"],
-  ],
-} as const;
-type ProdutoCanal = keyof typeof canaisOficiais;
 const horario = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
   timeStyle: "short",
@@ -185,14 +157,20 @@ export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
         </p>
         <ul>
           <li>
-            <a href="https://developers.celcoin.com.br/reference/visao-geral-1" target="_blank" rel="noreferrer">
+            <a
+              href="https://developers.celcoin.com.br/docs/cel-credit-autenticacao-mtls"
+              target="_blank"
+              rel="noreferrer"
+            >
               Celcoin · documentação de crédito
             </a>
+            <p>Novas integrações exigem credenciais OAuth 2.0 v5, certificado mTLS e IP fixo autorizado.</p>
           </li>
           <li>
             <a href="https://dev.fitbank.com.br/docs/marketplace-inicio-rapido" target="_blank" rel="noreferrer">
               FitBank/EasyCrédito · marketplace de crédito
             </a>
+            <p>Solicite acesso ao marketplace e confirme os produtos e ambientes habilitados com o parceiro.</p>
           </li>
         </ul>
       </details>

@@ -9,6 +9,7 @@ import "./credito.css";
 import { AnexosCreditoEquipe } from "./AnexosCreditoEquipe";
 import { ComparacaoBancariaCredito } from "./ComparacaoBancariaCredito";
 import { ConexoesCredito } from "./ConexoesCredito";
+import { canaisOficiais, modalidadesCanal } from "./canais-oficiais-credito";
 import DiagnosticoCredito from "./DiagnosticoCredito";
 import EmprestimosCredito from "./EmprestimosCredito";
 import InteligenciaCredito from "./InteligenciaCredito";
@@ -627,7 +628,7 @@ export default function MesaCredito() {
               <p>Registre aqui protocolos e retornos recebidos pelos canais externos de cada instituição.</p>
               <QuadroPropostasCredito dossie={d} rotulos={rotulos} />
               {d.instituicoes.length === 0 && <p>Nenhuma instituição com envio registrado.</p>}
-              {d.situacao === "aprovada_internamente" && <RetornoInstituicao enviar={comandar} />}
+              {d.situacao === "aprovada_internamente" && <RetornoInstituicao produto={d.produto} enviar={comandar} />}
               {!["cancelada", "recusada_internamente"].includes(d.situacao) && (
                 <details className="portal-cartao">
                   <summary>Anotações e encerramento</summary>
@@ -700,16 +701,54 @@ export default function MesaCredito() {
     </div>
   );
 }
-function RetornoInstituicao({ enviar }: { enviar: (dados: Record<string, unknown>) => Promise<void> }) {
+function RetornoInstituicao({
+  produto,
+  enviar,
+}: {
+  produto: DossieCredito["produto"];
+  enviar: (dados: Record<string, unknown>) => Promise<void>;
+}) {
+  const secao = useRef<HTMLDetailsElement>(null);
+  const [instituicao, setInstituicao] = useState({ nome: "", escolha: 0 });
+  const modalidade = modalidadesCanal[produto];
+  const canais = modalidade ? canaisOficiais[modalidade] : [];
+  function prepararRegistro(nome: string) {
+    const formulario = secao.current?.querySelector("form");
+    if (formulario?.getAttribute("aria-busy") === "true") return;
+    if (formulario?.dataset.alterado === "true" && !window.confirm("Descartar os dados ainda não registrados?")) return;
+    setInstituicao((anterior) => ({ nome, escolha: anterior.escolha + 1 }));
+  }
   return (
-    <details className="portal-cartao">
+    <details className="portal-cartao" ref={secao}>
       <summary>Registrar envio ou retorno externo</summary>
+      {canais.length > 0 && (
+        <section aria-label="Canais oficiais do dossiê">
+          <p>
+            Abra o canal da instituição para consultar condições. Para registrar o retorno, use o nome da instituição no
+            formulário. Abrir o canal não transfere dados do dossiê.
+          </p>
+          <ul>
+            {canais.map(([nome, url]) => (
+              <li key={nome}>
+                <a href={url} target="_blank" rel="noreferrer">
+                  {nome} · canal oficial
+                </a>{" "}
+                <button type="button" className="portal-botao secundario" onClick={() => prepararRegistro(nome)}>
+                  Usar {nome} no registro
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <Formulario
+        key={instituicao.escolha}
         botao="Registrar operação externa"
         campos={[
           {
             nome: "instituicao",
             rotulo: "Instituição ou parceiro",
+            valor: instituicao.nome,
             max: 200,
             ajuda: "Use o mesmo nome em cada atualização da proposta.",
           },
