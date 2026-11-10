@@ -638,7 +638,10 @@ export default function EstudioVideos() {
     previaPendente.current = controller;
     try {
       const blob = await arquivoEstudio(projetoId, `arquivos/${p.render.arquivo}`, controller.signal);
-      if (!controller.signal.aborted) setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+      if (!controller.signal.aborted) {
+        setVideoOficial(null);
+        setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+      }
     } catch (e) {
       if (!controller.signal.aborted) throw e;
     } finally {
