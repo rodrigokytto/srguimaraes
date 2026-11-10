@@ -447,7 +447,7 @@ export default function CompradorInteligenteNossaCasa({
 
   const handleCopiarTexto = async (texto: string, label: string) => {
     try {
-      await navigator.clipboard.writeText(texto);
+      await navigator.clipboard.writeText(`DEMONSTRAÇÃO — DADOS DE EXEMPLO, SEM VALIDADE OPERACIONAL\n\n${texto}`);
       setCopiadoStatus(label);
       setTimeout(() => setCopiadoStatus(null), 3000);
     } catch {
@@ -929,7 +929,7 @@ export default function CompradorInteligenteNossaCasa({
 
   const handleCopiarWhatsAppDossie = () => {
     const texto = `🏗️ *DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA*\n📅 *Emissão:* ${new Date().toLocaleDateString("pt-BR")} | 📍 *Tangará da Serra / MT*\n\n📊 *INDICADORES:*\n• *Economia TCO:* R$ 24.890,00 (15.8% vs Balcão)\n• *Retenções Técnicas (5%):* R$ 3.650,00 (Art. 618 CC)\n• *Compliance CND:* 12/12 Fornecedores Regulares\n• *Pedidos Emitidos:* R$ 5.571,00\n\n🏢 *CURVA S / EVM OBRAS:*\n• *Residencial Tarumã:* Físico 68.5% | Suprimentos 74.0% (SPI 1.04)\n• *Jardim São Paulo:* Físico 35.0% | Suprimentos 40.5% (SPI 1.01)\n• *Residencial Manacá:* Físico 18.0% | Suprimentos 22.0% (SPI 0.98)\n\n🔗 https://nossacasa.kytto.com.br/plataforma/construtora/comprador-inteligente`;
-    navigator.clipboard.writeText(texto);
+    navigator.clipboard.writeText(`DEMONSTRAÇÃO — DADOS DE EXEMPLO, SEM VALIDADE OPERACIONAL\n\n${texto}`);
     setCopiadoWhatsAppDossie(true);
     setMensagemSucesso("Resumo do Dossiê copiado para o WhatsApp com sucesso!");
     setTimeout(() => {
