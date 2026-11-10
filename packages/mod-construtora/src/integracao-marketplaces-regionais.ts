@@ -4,6 +4,7 @@
  * Gerencia catálogos de fornecedores, disparo automático de RFQs e recepção de cotações.
  */
 
+import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 
 export type TipoCanalCotacao = "marketplace" | "empresa_regional";
@@ -221,12 +222,37 @@ export type EntradaCriarRfq = z.infer<typeof rfqCriarSchema>;
 
 // biome-ignore lint/complexity/noStaticOnlyClass: repositorio em memoria de RFQs
 export class RepositorioCotacoesRfq {
+  private static repo: RepositorioRegistros | null = null;
   private static rfqsPorTenant = new Map<string, SolicitacaoCotacaoRfq[]>();
   private static contadorNumero = 40;
 
+  static configurarRepositorio(repo: RepositorioRegistros | null) {
+    RepositorioCotacoesRfq.repo = repo;
+  }
+
   static listar(tenantId: string): SolicitacaoCotacaoRfq[] {
+    if (RepositorioCotacoesRfq.repo) {
+      RepositorioCotacoesRfq.repo
+        .transacao(tenantId, async (tx) => tx.listar<SolicitacaoCotacaoRfq>("compras_rfq"))
+        .then((doBanco) => {
+          if (doBanco && doBanco.length > 0) {
+            RepositorioCotacoesRfq.rfqsPorTenant.set(tenantId, doBanco);
+          }
+        })
+        .catch(() => {});
+    }
     if (!RepositorioCotacoesRfq.rfqsPorTenant.has(tenantId) && process.env.NODE_ENV === "test") {
       RepositorioCotacoesRfq.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
+      if (RepositorioCotacoesRfq.repo) {
+        const iniciais = RepositorioCotacoesRfq.rfqsPorTenant.get(tenantId) ?? [];
+        RepositorioCotacoesRfq.repo
+          .transacao(tenantId, async (tx) => {
+            for (const item of iniciais) {
+              await tx.salvar("compras_rfq", item.id, item.empresaId, item);
+            }
+          })
+          .catch(() => {});
+      }
     }
     return RepositorioCotacoesRfq.rfqsPorTenant.get(tenantId) ?? [];
   }
@@ -243,7 +269,8 @@ export class RepositorioCotacoesRfq {
     const numFormatado = `RFQ-${ano}-${String(RepositorioCotacoesRfq.contadorNumero).padStart(4, "0")}`;
 
     const agora = new Date();
-    const limite = new Date(agora.getTime() + entrada.dataLimiteDias * 24 * 60 * 60 * 1000);
+    const dias = Number.isFinite(entrada.dataLimiteDias) && entrada.dataLimiteDias > 0 ? entrada.dataLimiteDias : 3;
+    const limite = new Date(agora.getTime() + dias * 24 * 60 * 60 * 1000);
 
     const novaRfq: SolicitacaoCotacaoRfq = {
       id: `rfq-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -252,8 +279,8 @@ export class RepositorioCotacoesRfq {
       empresaId,
       obraId: entrada.obraId,
       obraNome: entrada.obraNome,
-      cepDestino: entrada.cepDestino,
-      cidadeUf: entrada.cidadeUf,
+      cepDestino: entrada.cepDestino || "78300000",
+      cidadeUf: entrada.cidadeUf || "Tangará da Serra - MT",
       dataAbertura: agora.toISOString().split("T")[0] ?? "2026-11-09",
       dataLimiteResposta: limite.toISOString().split("T")[0] ?? "2026-11-12",
       prioridade: entrada.prioridade,
@@ -274,6 +301,13 @@ export class RepositorioCotacoesRfq {
 
     lista.unshift(novaRfq);
     RepositorioCotacoesRfq.rfqsPorTenant.set(tenantId, lista);
+    if (RepositorioCotacoesRfq.repo) {
+      RepositorioCotacoesRfq.repo
+        .transacao(tenantId, async (tx) => {
+          await tx.salvar("compras_rfq", novaRfq.id, empresaId, novaRfq);
+        })
+        .catch(() => {});
+    }
     return novaRfq;
   }
 

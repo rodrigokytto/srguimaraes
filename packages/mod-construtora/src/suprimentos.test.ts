@@ -96,4 +96,40 @@ describe("comparação de suprimentos pelo custo entregue", () => {
       ),
     ).toThrow();
   });
+
+  it("aceita marcas diferentes quando política de compras for 'sem_marca'", () => {
+    const dSemMarca: DemandaMaterial = {
+      ...demanda,
+      politicaMarca: "sem_marca",
+      marca: "Qualquer marca ABNT",
+    };
+    const ofertaOutraMarca: CotacaoMaterial = {
+      ...oferta,
+      marca: "Marca Alternativa Barata",
+    };
+    const r = comparar([ofertaOutraMarca], dSemMarca);
+    expect(r.elegiveis).toHaveLength(1);
+    expect(r.elegiveis[0]?.id).toBe("local");
+  });
+
+  it("valida marcas homologadas: aprova marcas da lista e rejeita marcas não homologadas", () => {
+    const dHomologada: DemandaMaterial = {
+      ...demanda,
+      politicaMarca: "marcas_homologadas",
+      marcasHomologadas: ["Portobello", "Portinari", "Eliane"],
+    };
+    const ofertaAprovada: CotacaoMaterial = {
+      ...oferta,
+      marca: "Portobello",
+    };
+    const ofertaReprovada: CotacaoMaterial = {
+      ...oferta,
+      id: "reprovada",
+      marca: "Marca Desconhecida",
+    };
+    const r = comparar([ofertaAprovada, ofertaReprovada], dHomologada);
+    expect(r.elegiveis.map((o) => o.id)).toEqual(["local"]);
+    expect(r.pendentes.map((o) => o.id)).toEqual(["reprovada"]);
+    expect(r.pendentes[0]?.motivos[0]).toMatch(/não homologada/i);
+  });
 });
