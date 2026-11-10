@@ -5,8 +5,8 @@ export async function converterSketchup(arquivo: File): Promise<File> {
     return await new Promise<File>((ok, erro) => {
       const tempo = setTimeout(() => {
         worker.terminate();
-        erro(Error("Leitura 3D excedeu 90 segundos. Exporte o modelo em partes ou use GLB."));
-      }, 90000);
+        erro(Error("Leitura 3D excedeu 5 minutos. Exporte o modelo em partes ou use GLB."));
+      }, 300000);
       worker.onerror = () => {
         clearTimeout(tempo);
         erro(Error("Não foi possível converter este SketchUp. O original foi preservado."));

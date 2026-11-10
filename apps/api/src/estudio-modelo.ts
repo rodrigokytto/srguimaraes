@@ -165,17 +165,41 @@ export function legendasSrt(p: Roteiro) {
     `${p.cenas.length + 1}\n${tempo(p.duracao - 4)} --> ${tempo(p.duracao)}\n${p.chamada}\n`,
   ].join("\n");
 }
-export function assinatura(b: Buffer): string | null {
+export function assinatura(b: Buffer, nome?: string): string | null {
   if (b.toString("ascii", 0, 4) === "glTF") return "model/gltf-binary";
   if (b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
   if (b[0] === 255 && b[1] === 216 && b[2] === 255) return "image/jpeg";
   if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") return "image/webp";
   if (b.toString("ascii", 0, 5) === "%PDF-") return "application/pdf";
-  if (b.subarray(0, 100).toString("utf16le").includes("SketchUp Model")) return "application/vnd.sketchup.skp";
+  // SketchUp Model (magic bytes utf16le / utf8 ou extensao .skp)
+  if (
+    b.subarray(0, 100).toString("utf16le").includes("SketchUp Model") ||
+    b.subarray(0, 100).toString("utf8").includes("SketchUp Model") ||
+    (nome && /\.skp(?:\s+\d+)?$/i.test(nome))
+  )
+    return "application/vnd.sketchup.skp";
+  // DWG: AutoCAD Drawing (AC10...) ou extensao .dwg
+  if (b.toString("ascii", 0, 4).startsWith("AC1") || (nome && /\.dwg$/i.test(nome))) return "application/acad";
+  // DXF
+  if (nome && /\.dxf$/i.test(nome)) return "application/dxf";
+  // IFC: BIM Industry Foundation Classes (ISO-10303-21)
+  if (b.toString("ascii", 0, 25).includes("ISO-10303-21") || (nome && /\.ifc$/i.test(nome)))
+    return "application/x-step";
+  // Revit: .rvt
+  if (nome && /\.rvt$/i.test(nome)) return "application/x-revit";
+  // Modelos 3D: OBJ, FBX, STL
+  if (nome && /\.obj$/i.test(nome)) return "model/obj";
+  if (b.toString("ascii", 0, 18).includes("Kaydara FBX") || (nome && /\.fbx$/i.test(nome))) return "model/fbx";
+  if (nome && /\.stl$/i.test(nome)) return "model/stl";
+  // ZIP: arquivos compactados de projetos
+  if ((b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04) || (nome && /\.zip$/i.test(nome)))
+    return "application/zip";
   if (b.toString("ascii", 4, 8) === "ftyp")
     return b.toString("ascii", 8, 12).startsWith("M4A") ? "audio/mp4" : "video/mp4";
+  if (nome && /\.(mp4|mov|webm)$/i.test(nome)) return "video/mp4";
   if (b.toString("ascii", 0, 3) === "ID3" || (b[0] === 255 && ((b[1] ?? 0) & 224) === 224)) return "audio/mpeg";
   if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WAVE") return "audio/wav";
+  if (nome && /\.(mp3|wav|m4a|aac)$/i.test(nome)) return "audio/mpeg";
   return null;
 }
 /** Extrai apenas a miniatura PNG do contêiner; não interpreta geometria nem executa conteúdo. */

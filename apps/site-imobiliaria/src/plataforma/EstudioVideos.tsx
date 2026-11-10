@@ -483,16 +483,20 @@ export default function EstudioVideos() {
     await agir("Importando referências…", async () => {
       let atual = (sujo ? await salvar() : p)!;
       for (const f of selecionados) {
-        if (f.size > 40 * 1024 * 1024) throw Error(`${f.name}: limite de 40 MB por arquivo.`);
+        if (f.size > 500 * 1024 * 1024) throw Error(`${f.name}: limite de 500 MB por arquivo.`);
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         atual = atualizado;
         setP(atual);
         if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
           setOcupado("Lendo a geometria e os materiais do SketchUp…");
-          const { converterSketchup } = await import("../lib/estudio-skp");
-          const convertido = await converterSketchup(f);
-          atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido });
-          setP(atual);
+          try {
+            const { converterSketchup } = await import("../lib/estudio-skp");
+            const convertido = await converterSketchup(f);
+            atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido });
+            setP(atual);
+          } catch (e) {
+            console.warn("Conversão 3D direta do SketchUp não concluiu:", e);
+          }
         }
         if (f.name.toLowerCase().endsWith(".pdf")) {
           const { paginasDoProjeto } = await import("../lib/estudio-composicao");
@@ -1267,7 +1271,10 @@ export default function EstudioVideos() {
                 <div className="ev-drop">
                   <ImagePlus size={30} />
                   <strong>O filme começa com suas referências</strong>
-                  <p>Fotos, perspectivas, plantas em PDF, SketchUp, clipes e áudio.</p>
+                  <p>
+                    Projetos de engenharia e arquitetura (SKP, DWG, BIM/IFC, Revit), plantas em PDF, 3D (GLB, OBJ),
+                    fotos, clipes e áudio.
+                  </p>
                   <button
                     type="button"
                     disabled={!caps?.armazenamento || !!ocupado}
@@ -1280,15 +1287,16 @@ export default function EstudioVideos() {
                     type="file"
                     hidden
                     multiple
-                    accept=".jpg,.jpeg,.png,.webp,.pdf,.skp,.mp4,.mp3,.wav,.m4a,.glb"
+                    accept=".jpg,.jpeg,.png,.webp,.bmp,.tiff,.pdf,.skp,.dwg,.dxf,.ifc,.rvt,.glb,.gltf,.obj,.fbx,.stl,.mp4,.mov,.webm,.mp3,.wav,.m4a,.zip"
                     onChange={(e) => {
                       importar(e.target.files);
                       e.target.value = "";
                     }}
                   />
                   <small>
-                    Até 40 MB por arquivo. PDF: primeiras 12 páginas. SKP: geometria, materiais e câmeras; exporte
-                    perspectivas para maior qualidade.
+                    Até 500 MB por arquivo (capacidade do projeto: 2 GB e até 200 arquivos). Formatos: SKP (SketchUp),
+                    DWG, DXF, IFC, RVT, GLB, OBJ, FBX, PDF de engenharia/arquitetura, imagens de alta resolução e
+                    vídeos.
                   </small>
                 </div>
                 <div className="ev-assets">
