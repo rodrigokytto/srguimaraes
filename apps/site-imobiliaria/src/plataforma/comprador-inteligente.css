@@ -1596,3 +1596,57 @@
   padding-top: 6px;
   border-top: 1px dashed #e2e8f0;
 }
+
+/* ESTILOS ONDA 7: GESTÃO FINANCEIRA, MEDIÇÕES DE CAMPO E CNDS */
+.ci-cnd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.ci-cnd-card {
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+  border-left: 4px solid #10b981;
+}
+.ci-cnd-card.regular {
+  border-left-color: #10b981;
+}
+.ci-cnd-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.ci-cnd-badge {
+  background: #dcfce7;
+  color: #166534;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+.ci-cnd-nome {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 4px;
+}
+.ci-cnd-meta {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.4;
+}
+.ci-cnd-codigo {
+  font-family: monospace;
+  font-size: 10px;
+  color: #0369a1;
+  background: #f0f9ff;
+  padding: 2px 4px;
+  border-radius: 3px;
+  display: inline-block;
+  margin-top: 4px;
+}

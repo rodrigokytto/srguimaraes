@@ -53,6 +53,14 @@ const obraBase = (clientePessoaId: string) => ({
 describe("módulo construtora (router, permissões, eventos e ferramentas)", () => {
   it("restringe compras e minutas simuladas ao ambiente de demonstração", async () => {
     const operacional = montar().chamar(TODAS);
+    await expect(operacional.compras.auditarCndsFornecedor({ cnpj: "00000000000000" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(operacional.compras.listarMedicoesCampo()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.resumoFinanceiroObras()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.liquidarMedicaoCampo({ medicaoId: "teste" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
     await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.auditarContratoJuridico({})).rejects.toMatchObject({ code: "FORBIDDEN" });
