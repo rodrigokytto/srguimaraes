@@ -49,8 +49,11 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA
     expect(parecer.dimensoes.length).toBe(6);
     expect(parecer.secoesMinuta.length).toBeGreaterThanOrEqual(10);
     expect(parecer.minutaCompletaTexto).toContain("RODRIGO RIBEIRO GONÇALVES");
-    expect(parecer.rastreabilidadeProcesso.fluigProcessInstanceId).toMatch(/^FLUIG-PROC-\d+$/);
-    expect(parecer.fluigWorkflow.etapas).toHaveLength(5);
+    expect(parecer.rastreabilidadeProcesso.protocoloGovernancaNossaCasa).toMatch(/^NC-PROC-2026-\d+$/);
+    expect(parecer.rastreabilidadeProcesso.motorAssinatura).toContain(
+      "Assinatura Digital Própria Construtora Nossa Casa",
+    );
+    expect(parecer.esteiraGovernancaNossaCasa.etapas).toHaveLength(5);
     expect(parecer.followUpInteracoes.length).toBeGreaterThanOrEqual(3);
     expect(parecer.auditoriaCriptografica.hashSha256Minuta).toMatch(/^[a-f0-9]{64}$/);
   });

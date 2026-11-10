@@ -33,7 +33,7 @@ export interface SecaoMinutaContratual {
   conteudo: string;
 }
 
-export interface EtapaWorkflowFluig {
+export interface EtapaGovernancaNossaCasa {
   ordem: number;
   nome: string;
   responsavel: string;
@@ -46,7 +46,7 @@ export interface EtapaWorkflowFluig {
 export interface InteracaoFollowUp {
   id: string;
   dataHora: string;
-  canal: "whatsapp" | "email" | "fluig";
+  canal: "whatsapp" | "email" | "plataforma";
   destinatario: string;
   mensagem: string;
   status: "entregue" | "respondido" | "aguardando";
@@ -67,23 +67,29 @@ export interface ParecerLlmJudge {
       cargo: string;
       cpf: string;
       email: string;
-      statusAssinatura: "pronto_para_assinar" | "assinado_facial" | "pendente";
+      statusAssinatura: "pronto_para_assinar" | "assinado_facial" | "assinado_digitalmente" | "pendente";
+      motorAssinatura: string;
+      envelopeId: string;
+      urlVerificacaoPublica: string;
+      seloIcpBrasil: string;
     };
     testemunhasUisaNossaCasa: Array<{ nome: string; documento: string; cargo: string }>;
     testemunhasFornecedor: Array<{ nome: string; documento: string }>;
   };
   rastreabilidadeProcesso: {
-    fluigProcessInstanceId: string;
+    protocoloGovernancaNossaCasa: string;
     protocoloAutenticidade: string;
     dataAuditoria: string;
     camadaValidacao: string;
+    motorAssinatura: string;
+    urlVerificacaoPublica: string;
   };
-  fluigWorkflow: {
+  esteiraGovernancaNossaCasa: {
     processInstanceId: string;
     etapaAtual: string;
     slaHorasRestantes: number;
     tempoDecorridoHoras: number;
-    etapas: EtapaWorkflowFluig[];
+    etapas: EtapaGovernancaNossaCasa[];
   };
   followUpInteracoes: InteracaoFollowUp[];
   auditoriaCriptografica: {
@@ -228,7 +234,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       {
         codigo: "GP-05",
         titulo: "Condições Comerciais, Preço Global e Forma de Faturamento",
-        conteudo: `O valor global estimado do fornecimento é de ${valorReais}, faturado por medições quinzenais mediante apresentação da respectiva Nota Fiscal Eletrônica (NF-e) aprovada pelo Almoxarifado Central e conferida no ERP SAP S/4HANA.`,
+        conteudo: `O valor global estimado do fornecimento é de ${valorReais}, faturado por medições quinzenais mediante apresentação da respectiva Nota Fiscal Eletrônica (NF-e) aprovada pelo Almoxarifado Central e conferida no ERP Operacional Nativo Construtora Nossa Casa.`,
       },
       {
         codigo: "GP-06",
@@ -305,8 +311,12 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           nome: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo / Head de Tecnologia e Inovação",
           cpf: "389.***.***-04",
-          email: "rodrigo.goncalves@uisa.com.br",
+          email: "rodrigo.goncalves@kytto.com.br",
           statusAssinatura: "pronto_para_assinar",
+          motorAssinatura: "Assinatura Digital Própria Construtora Nossa Casa (@plataforma/mod-documentos)",
+          envelopeId: "NC-ENV-2026-TGA-01",
+          urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
+          seloIcpBrasil: "Certificado Avançado ICP-Brasil v10 Nativo",
         },
         testemunhasUisaNossaCasa: [
           {
@@ -325,13 +335,15 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
         ],
       },
       rastreabilidadeProcesso: {
-        fluigProcessInstanceId: `FLUIG-PROC-${Math.floor(10000 + Math.random() * 90000)}`,
+        protocoloGovernancaNossaCasa: `NC-PROC-2026-${Math.floor(10000 + Math.random() * 90000)}`,
+        motorAssinatura: "Assinatura Digital Própria Construtora Nossa Casa (@plataforma/mod-documentos)",
+        urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
         protocoloAutenticidade: `AUD-JUR-2026-${Math.floor(100000 + Math.random() * 900000)}`,
         dataAuditoria: new Date().toLocaleDateString("pt-BR"),
         camadaValidacao: "Google Vertex AI LLM Judge (Gemini 2.5 Flash Enterprise)",
       },
-      fluigWorkflow: {
-        processInstanceId: "PROC-FLUIG-2026-99214",
+      esteiraGovernancaNossaCasa: {
+        processInstanceId: "NC-PROC-2026-99214",
         etapaAtual: "Aprovação da Diretoria Executiva",
         slaHorasRestantes: 18,
         tempoDecorridoHoras: 6,
@@ -369,15 +381,16 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
             responsavel: "Rodrigo Gonçalves",
             cargo: "Diretor Executivo de Tecnologia e Inovação",
             status: "em_andamento",
-            detalhes: "Aguardando confirmação e liberação de alçada no ERP SAP S/4HANA.",
+            detalhes: "Aguardando confirmação e liberação de alçada no ERP Operacional Nativo Construtora Nossa Casa.",
           },
           {
             ordem: 5,
             nome: "5. Assinatura Digital & Emissão de Pedido",
-            responsavel: "Clicksign / ICP-Brasil",
-            cargo: "Infraestrutura de Assinatura Avançada",
+            responsavel: "Assinatura Digital Própria Nossa Casa (@plataforma/mod-documentos)",
+            cargo: "Motor Criptográfico ICP-Brasil / MP 2.200-2 Nativo",
             status: "pendente",
-            detalhes: "Disparo automático após aceite da diretoria com registro de hash imutável.",
+            detalhes:
+              "Disparo automático pelo módulo nativo de documentos com carimbo de tempo ICP-Brasil e link público de conferência.",
           },
         ],
       },
@@ -401,8 +414,8 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
         {
           id: "FUP-03",
           dataHora: "10/11/2026 11:30",
-          canal: "fluig",
-          destinatario: "Notificação Push Diretoria Executiva",
+          canal: "plataforma",
+          destinatario: "Notificação Nativa Construtora Nossa Casa",
           mensagem: "Minuta validada com score 98/100 pronta para liberação e assinatura digital.",
           status: "entregue",
         },
