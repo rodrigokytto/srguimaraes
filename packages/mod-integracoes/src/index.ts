@@ -20,6 +20,7 @@ export * from "./coletas.ts";
 
 import { ServicoSincronizacaoInterna } from "./sincronizacao-sistemas.ts";
 
+export * from "./fontes-tga-especiais.ts";
 export * from "./sincronizacao-sistemas.ts";
 
 import { type AnaliseMercado, type FonteMercado, RadarMercado, sinaisOferta } from "@plataforma/mod-leiloes";
