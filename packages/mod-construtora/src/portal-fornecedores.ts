@@ -72,7 +72,7 @@ export interface ConfigPortalFornecedores {
   agora?: () => Date;
   email?: {
     disponivel(t: string, e: string): Promise<boolean>;
-    enviar(t: string, e: string, m: { para: string; texto: string; assunto: string }): Promise<void>;
+    enviar(t: string, e: string, m: { para: string; texto: string; assunto: string; urlAcao?: string }): Promise<void>;
   };
   arquivos?: {
     gravar(chave: string, bytes: Uint8Array, mime: Anexo["mime"]): Promise<void>;
@@ -183,6 +183,7 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         const link = `${origem.origin}/fornecedor/cotacao#acesso=${t}.${id}.${segredo}`;
         await config.email.enviar(t, e.id, {
           para,
+          urlAcao: link,
           assunto: `NossaCasa — solicitação de cotação: ${s.titulo}`,
           texto: `Olá, ${c.fornecedorNome}.\nA NossaCasa solicita sua proposta para ${s.titulo}.\nPrazo de resposta: ${s.prazoResposta}.\nAcesse o convite individual para conferir itens e destino, informar preço, frete, prazo e anexar sua proposta:\n${link}\nEste acesso é pessoal: não encaminhe. A solicitação não representa aprovação de compra.`,
         });
@@ -230,10 +231,12 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         if ((c.proposta?.versao ?? 0) !== i.versao) throw Error("A proposta foi atualizada. Reabra antes de enviar.");
         if (i.itens.length !== s.itens.length || i.validadeAte < hoje())
           throw Error("Confira todos os itens e a validade da proposta.");
-        const produtos = s.itens.reduce(
-          (v, item, n) => v + Math.round(item.quantidade * i.itens[n]!.precoUnitarioCentavos),
-          0,
-        );
+        const produtos = s.itens.reduce((v, item, n) => {
+          const linha = Math.round(item.quantidade * i.itens[n]!.precoUnitarioCentavos);
+          if (!Number.isSafeInteger(linha) || !Number.isSafeInteger(v + linha))
+            throw Error("Valores excedem o limite de cálculo seguro.");
+          return v + linha;
+        }, 0);
         const totalCentavos =
           produtos + i.freteCentavos + i.descargaCentavos + i.adicionaisCentavos - i.descontoCentavos;
         if (!Number.isSafeInteger(totalCentavos) || totalCentavos < 0)

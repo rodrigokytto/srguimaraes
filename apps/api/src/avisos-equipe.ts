@@ -348,7 +348,7 @@ export function criarServicoAvisos(c: {
     async enviar(
       tenant: string,
       empresa: string,
-      m: { para: string; assunto: string; texto: string; nomeRemetente: string },
+      m: { para: string; assunto: string; texto: string; nomeRemetente: string; urlAcao?: string },
     ) {
       const { config } = await configEfetiva(tenant, empresa);
       if (!config.smtp) throw Error("E-mail (SMTP) não configurado em Integrações.");

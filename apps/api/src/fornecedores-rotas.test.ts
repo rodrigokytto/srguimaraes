@@ -14,7 +14,9 @@ it("rotas públicas não expõem dados sem convite e não permitem cache", async
       origem: "https://example.test",
     }),
   );
+  app.get("/rota-posterior", async () => ({ ok: true }));
   try {
+    expect((await app.inject({ method: "GET", url: "/rota-posterior" })).statusCode).toBe(200);
     const r = await app.inject({ method: "POST", url: "/api/fornecedor/acessar" });
     expect(r.statusCode).toBe(400);
     expect(r.headers["cache-control"]).toBe("no-store");

@@ -2,12 +2,9 @@ import type { criarPortalFornecedores } from "@plataforma/mod-construtora";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-export async function registrarPortalFornecedores(
-  app: FastifyInstance,
-  servico: ReturnType<typeof criarPortalFornecedores>,
-) {
+export function registrarPortalFornecedores(app: FastifyInstance, servico: ReturnType<typeof criarPortalFornecedores>) {
   const tentativas = new Map<string, { inicio: number; total: number }>();
-  await app.register(async (rotas) => {
+  app.register(async (rotas) => {
     rotas.addHook("onRequest", async (req, reply) => {
       reply
         .header("cache-control", "no-store")
