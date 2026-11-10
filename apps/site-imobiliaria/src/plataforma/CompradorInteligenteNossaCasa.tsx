@@ -594,6 +594,14 @@ export default function CompradorInteligenteNossaCasa({
           <ShieldCheck size={16} />
           Score & Homologação ({fornecedores.length})
         </button>
+        <button
+          type="button"
+          className={`ci-aba-btn ${abaAtiva === "sincronizacao" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("sincronizacao")}
+        >
+          <Database size={16} />
+          Sincronização & Segurança ({copiasSeguras.length})
+        </button>
       </div>
 
       {/* Aba 1: Mesa de Operações */}
