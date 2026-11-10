@@ -5,6 +5,7 @@ import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import CadernoCotacoes from "./CadernoCotacoes";
 import CatalogoMateriaisMt, { type ItemCatalogoMt } from "./CatalogoMateriaisMt";
+import CompradorInteligenteNossaCasa from "./CompradorInteligenteNossaCasa";
 import InteligenciaCompras from "./InteligenciaCompras";
 import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./grupo.css";
@@ -26,10 +27,17 @@ const hoje = () =>
   }).format(new Date());
 
 export default function SuprimentosConstrutora() {
-  const [abaAtiva, setAbaAtiva] = useState<"catalogo" | "comparador" | "caderno" | "marketplaces" | "inteligencia">(
-    "catalogo",
-  );
+  const [abaAtiva, setAbaAtiva] = useState<
+    "catalogo" | "comprador_ia" | "comparador" | "caderno" | "marketplaces" | "inteligencia"
+  >("catalogo");
   const [itemImportado, setItemImportado] = useState<ItemCatalogoMt | null>(null);
+  const [itemParaCotarIa, setItemParaCotarIa] = useState<{
+    termo: string;
+    unidade?: string;
+    precoCentavos?: number;
+    codigoSinapi?: string;
+    categoria?: string;
+  } | null>(null);
   const [politicaMarca, setPoliticaMarca] = useState<"sem_marca" | "marcas_homologadas" | "marca_obrigatoria">(
     "marcas_homologadas",
   );
@@ -155,7 +163,14 @@ export default function SuprimentosConstrutora() {
           className={`sup-aba-btn ${abaAtiva === "catalogo" ? "ativa" : ""}`}
           onClick={() => setAbaAtiva("catalogo")}
         >
-          📦 Catálogo & Base Fiscal MT (+5.000 Itens)
+          📦 Catálogo Oficial SINAPI-MT (+7.500 Itens Caixa)
+        </button>
+        <button
+          type="button"
+          className={`sup-aba-btn ${abaAtiva === "comprador_ia" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("comprador_ia")}
+        >
+          🤖 Comprador Inteligente IA & Cotação Autônoma
         </button>
         <button
           type="button"
@@ -187,7 +202,7 @@ export default function SuprimentosConstrutora() {
         </button>
       </div>
 
-      {/* ABA 1: Catálogo de Materiais e Serviços MT (+5.000 itens) */}
+      {/* ABA 1: Catálogo Oficial SINAPI-MT da Caixa Econômica Federal (+7.500 itens) */}
       {abaAtiva === "catalogo" && (
         <CatalogoMateriaisMt
           aoSelecionarItem={(it) => {
@@ -195,7 +210,24 @@ export default function SuprimentosConstrutora() {
             setPoliticaMarca(it.politicaMarca);
             setAbaAtiva("comparador");
           }}
+          aoCotarComIa={(it) => {
+            setItemParaCotarIa({
+              termo: `${it.descricao} (${it.marcaSugerida})`,
+              unidade: it.unidade,
+              precoCentavos: it.precoReferenciaCentavos,
+              codigoSinapi: it.codigo,
+              categoria: it.categoria,
+            });
+            setAbaAtiva("comprador_ia");
+          }}
         />
+      )}
+
+      {/* ABA 2: Comprador Inteligente Autônomo com IA */}
+      {abaAtiva === "comprador_ia" && (
+        <div style={{ marginTop: "10px" }}>
+          <CompradorInteligenteNossaCasa itemPreSelecionado={itemParaCotarIa} />
+        </div>
       )}
 
       {/* ABA 2: Comparador de Cotações com Política de Marcas */}

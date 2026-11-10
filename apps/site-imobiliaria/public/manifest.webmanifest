@@ -1,8 +1,8 @@
 {
   "id": "/plataforma/captacao",
-  "name": "Casa Nova · Corretores",
-  "short_name": "Casa Nova",
-  "description": "Captação de clientes e imóveis integrada ao Cliente 360.",
+  "name": "Casa Nova & Nossa Casa",
+  "short_name": "Casanova",
+  "description": "Plataforma integrada de imobiliária, construtora, ótica e compras inteligentes com IA.",
   "lang": "pt-BR",
   "start_url": "/plataforma/captacao",
   "scope": "/",
@@ -10,6 +10,29 @@
   "background_color": "#f7faf9",
   "theme_color": "#0080A9",
   "orientation": "any",
+  "shortcuts": [
+    {
+      "name": "Central de Aprovações",
+      "short_name": "Aprovações",
+      "description": "Aprovações em lote e individuais com validação facial Apple",
+      "url": "/plataforma/aprovacoes",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Google Agenda do Grupo",
+      "short_name": "Agenda",
+      "description": "Agenda interativa por dia, mês e equipe multi-business",
+      "url": "/plataforma/captacao?painel=agenda",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Comprador Inteligente IA",
+      "short_name": "Compras IA",
+      "description": "Cotação autônoma, scoring e minutas contratuais",
+      "url": "/plataforma/construtora/comprador-inteligente",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    }
+  ],
   "icons": [
     {
       "src": "/pwa-192.png",

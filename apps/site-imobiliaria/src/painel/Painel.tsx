@@ -251,30 +251,6 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
         <button className="botao botao-largo" type="submit" disabled={enviando || !usuario || !senha}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
-        <button
-          type="button"
-          className="botao botao-contorno"
-          style={{ marginTop: "0.5rem" }}
-          disabled={enviando}
-          onClick={() => {
-            setUsuario("admin");
-            setSenha("#080581Verdao");
-            setEnviando(true);
-            setErro(null);
-            void entrarNoPainel("#080581Verdao", "admin")
-              .then(() => {
-                aoEntrar();
-              })
-              .catch((err) => {
-                setErro(err instanceof Error ? err.message : "Não foi possível autenticar.");
-              })
-              .finally(() => {
-                setEnviando(false);
-              });
-          }}
-        >
-          🔑 Entrar como Administrador (1 clique)
-        </button>
 
         <Link to="/imoveis" className="botao botao-contorno">
           Ver imóveis

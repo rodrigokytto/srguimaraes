@@ -45,6 +45,13 @@ test("conexões reais e cenários por instituição distinguem simulação de co
   await expect(page.getByRole("heading", { name: "Fila de operações" })).toBeFocused();
   await page.getByRole("button", { name: "Conexões bancárias" }).click();
   const conexoes = page.getByRole("region", { name: "Conexões e automação de crédito" });
+  await conexoes.getByRole("combobox", { name: "Modalidade dos canais oficiais" }).selectOption("garantia");
+  await expect(conexoes.getByRole("link", { name: "Inter · canal oficial" })).toHaveAttribute(
+    "href",
+    "https://www.inter.co/pra-voce/emprestimos/home-equity/",
+  );
+  await conexoes.getByRole("button", { name: "Abrir taxas do Banco Central" }).click();
+  await expect(page.getByRole("region", { name: "Taxas públicas por instituição" })).toBeVisible();
   await conexoes.getByRole("button", { name: "Conferir conexões de crédito" }).click();
   await expect(conexoes).toContainText("0 de 8 conectores disponíveis para envio");
   await expect(conexoes.getByRole("table")).toContainText("Bloqueado");
