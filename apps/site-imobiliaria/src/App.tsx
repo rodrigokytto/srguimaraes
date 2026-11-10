@@ -81,7 +81,6 @@ const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstr
 const CompradorInteligenteNossaCasa = lazy(() => import("./plataforma/CompradorInteligenteNossaCasa"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
-const AgendaGoogleDemonstracao = import.meta.env.DEV ? lazy(() => import("./plataforma/AgendaGoogleGrupo")) : null;
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
@@ -286,17 +285,6 @@ export function App() {
             </Suspense>
           }
         />
-        {AgendaGoogleDemonstracao && (
-          <Route
-            path="demonstracao/agenda"
-            element={
-              <Suspense fallback={espera}>
-                <p role="note">Calendário de demonstração com dados de exemplo.</p>
-                <AgendaGoogleDemonstracao />
-              </Suspense>
-            }
-          />
-        )}
         <Route
           path="aprovacoes"
           element={
