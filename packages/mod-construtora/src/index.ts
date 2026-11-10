@@ -833,6 +833,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
               categoria: z.string().trim().max(100).optional(),
               tipo: z.enum(["todos", "material", "servico"]).optional(),
               politicaMarca: z.enum(["todas", "sem_marca", "marcas_homologadas", "marca_obrigatoria"]).optional(),
+              sujeitoIcmsSt: z.boolean().optional(),
+              fethabAplicavel: z.boolean().optional(),
               pagina: z.number().int().min(1).default(1),
               limite: z.number().int().min(1).max(100).default(30),
             })
