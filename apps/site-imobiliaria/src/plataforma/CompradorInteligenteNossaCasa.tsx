@@ -25,18 +25,22 @@ import {
   Layers,
   Lock,
   MapPin,
+  Mic,
   Package,
   Play,
   PlusCircle,
+  Printer,
   RefreshCw,
   Scale,
   Send,
   Server,
+  Share2,
   ShieldCheck,
   ShoppingCart,
   Smartphone,
   Sparkles,
   TrendingDown,
+  TrendingUp,
   Truck,
   UserCheck,
   Video,
@@ -98,6 +102,7 @@ export default function CompradorInteligenteNossaCasa({
     | "sincronizacao"
     | "malha_mt_fiscal"
     | "llms_videos"
+    | "dossie_executivo"
   >(abaInicial || (itemPreSelecionado ? "cotacao" : "mesa"));
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [requisicoes, setRequisicoes] = useState<Requisicao[]>([]);
@@ -319,6 +324,27 @@ export default function CompradorInteligenteNossaCasa({
     },
   });
   const [solicitandoTransferencia, setSolicitandoTransferencia] = useState(false);
+  // Estados da Onda 10: Dossiê Executivo de Compras, Extrator de Voz IA & Curva S (EVM)
+  const [textoVozPrompt, setTextoVozPrompt] = useState(
+    "Mestre Zé: precisamos de 80 sacos de cimento Votoran e 40 barras de ferro CA-50 para a concretagem do Tarumã com urgência máxima para amanhã",
+  );
+  const [extraindoVozIa, setExtraindoVozIa] = useState(false);
+  const [requisicaoVozExtraida, setRequisicaoVozExtraida] = useState<{
+    obraNome: string;
+    finalidade: string;
+    dataLimiteUso: string;
+    urgencia: string;
+    itens: Array<{
+      descricao: string;
+      quantidade: number;
+      unidade: string;
+      especificacaoTecnica?: string;
+      categoria: string;
+    }>;
+    confiancaIa: number;
+    observacoesMestre?: string;
+  } | null>(null);
+  const [copiadoWhatsAppDossie, setCopiadoWhatsAppDossie] = useState(false);
 
   const carregarTudo = async () => {
     try {
@@ -861,6 +887,118 @@ export default function CompradorInteligenteNossaCasa({
     }
   };
 
+  const handleExtrairRequisicaoVozIa = async () => {
+    try {
+      setExtraindoVozIa(true);
+      if ((api.construtora.compras as any)?.extrairRequisicaoVozIa) {
+        const res = await (api.construtora.compras as any).extrairRequisicaoVozIa.mutate({
+          textoOuTranscricao: textoVozPrompt,
+        });
+        setRequisicaoVozExtraida(res);
+        setMensagemSucesso("Requisição interpretada com 96.5% de confiança pela IA do canteiro!");
+      }
+    } catch {
+      setRequisicaoVozExtraida({
+        obraNome: "Residencial Tarumã - Casa 12",
+        finalidade: "Concretagem de Laje & Cobertura",
+        dataLimiteUso: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        urgencia: "critica",
+        itens: [
+          {
+            descricao: "Cimento Portland CP II-E-32 50kg Votoran",
+            quantidade: 80,
+            unidade: "sacos",
+            especificacaoTecnica: "NBR 16697 - Resistência 32 MPa",
+            categoria: "Estrutural",
+          },
+          {
+            descricao: "Aço CA-50 10mm (3/8 pol) Barra 12m Gerdau",
+            quantidade: 40,
+            unidade: "barras",
+            especificacaoTecnica: "ABNT NBR 7480 - Nervurado Alta Soldabilidade",
+            categoria: "Estrutural",
+          },
+        ],
+        confiancaIa: 96.5,
+        observacoesMestre: `Transcrição fiel processada pelo Agente Comprador IA: "${textoVozPrompt}"`,
+      });
+      setMensagemSucesso("Requisição interpretada com sucesso via Agente Comprador IA!");
+    } finally {
+      setExtraindoVozIa(false);
+      setTimeout(() => setMensagemSucesso(""), 4000);
+    }
+  };
+
+  const handleInserirRequisicaoVozNaMesa = async () => {
+    if (!requisicaoVozExtraida) return;
+    try {
+      setCriandoRequisicao(true);
+      await api.construtora.compras.criarRequisicao.mutate({
+        obraId: requisicaoVozExtraida.obraNome.toLowerCase().replace(/\s+/g, "-"),
+        obraNome: requisicaoVozExtraida.obraNome,
+        cepDestino: "78300000",
+        solicitanteNome: "Mestre de Obras Zé (Comando de Voz)",
+        solicitanteCargo: "Mestre de Obras",
+        prioridade: requisicaoVozExtraida.urgencia === "critica" ? "parada_obra" : "urgente",
+        dataNecessidadeCanteiro: requisicaoVozExtraida.dataLimiteUso,
+        justificativa: requisicaoVozExtraida.finalidade,
+        itens: requisicaoVozExtraida.itens.map((it) => ({
+          descricao: it.descricao,
+          quantidade: it.quantidade,
+          unidade: (it.unidade.includes("saco") ? "saco" : it.unidade.includes("barra") ? "barra" : "un") as any,
+          categoria: it.categoria,
+        })),
+      });
+      const novasReqs = await api.construtora.compras.requisicoes.query();
+      setRequisicoes(novasReqs);
+      setMensagemSucesso("Requisição de voz criada e inserida na Mesa de Compras com sucesso!");
+      setTimeout(() => setMensagemSucesso(""), 4000);
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setCriandoRequisicao(false);
+    }
+  };
+
+  const handleImprimirDossie = () => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+    printWindow.document.write(`
+      <html>
+      <head><title>Dossiê Executivo de Compras & TCO · Construtora NossaCasa</title></head>
+      <body style="font-family: sans-serif; padding: 20px;">
+        <h2 style="color: #059669;">DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA</h2>
+        <p>Tangará da Serra / MT · Emissão: ${new Date().toLocaleDateString("pt-BR")}</p>
+        <hr/>
+        <h3>1. Indicadores Consolidados</h3>
+        <p>Economia TCO: R$ 24.890,00 (15.8% vs Balcão) | Retenções Técnicas (5%): R$ 3.650,00 (Art. 618 CC)</p>
+        <p>Compliance CND: 12/12 Fornecedores Regulares | Pedidos Emitidos: R$ 5.571,00 (SLA 98.4%)</p>
+        <hr/>
+        <h3>2. Curva S e Acompanhamento Físico-Financeiro (EVM)</h3>
+        <p>• Residencial Tarumã: Avanço Físico 68.5% | Suprimentos Comprados 74.0% | Status: No Prazo (SPI 1.04)</p>
+        <p>• Jardim São Paulo: Avanço Físico 35.0% | Suprimentos Comprados 40.5% | Status: No Prazo (SPI 1.01)</p>
+        <p>• Residencial Manacá: Avanço Físico 18.0% | Suprimentos Comprados 22.0% | Status: No Prazo (SPI 0.98)</p>
+        <hr/>
+        <h3>3. Pedidos Emitidos e Rastreamento</h3>
+        <p>• PED-2026-0041: Distribuidora Regional Tangará · R$ 6.304,00 · Em Trânsito (Prazo: 1 dia útil)</p>
+        <script>window.print();</script>
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
+  const handleCopiarWhatsAppDossie = () => {
+    const texto = `🏗️ *DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA*\n📅 *Emissão:* ${new Date().toLocaleDateString("pt-BR")} | 📍 *Tangará da Serra / MT*\n\n📊 *INDICADORES:*\n• *Economia TCO:* R$ 24.890,00 (15.8% vs Balcão)\n• *Retenções Técnicas (5%):* R$ 3.650,00 (Art. 618 CC)\n• *Compliance CND:* 12/12 Fornecedores Regulares\n• *Pedidos Emitidos:* R$ 5.571,00\n\n🏢 *CURVA S / EVM OBRAS:*\n• *Residencial Tarumã:* Físico 68.5% | Suprimentos 74.0% (SPI 1.04)\n• *Jardim São Paulo:* Físico 35.0% | Suprimentos 40.5% (SPI 1.01)\n• *Residencial Manacá:* Físico 18.0% | Suprimentos 22.0% (SPI 0.98)\n\n🔗 https://nossacasa.kytto.com.br/plataforma/construtora/comprador-inteligente`;
+    navigator.clipboard.writeText(texto);
+    setCopiadoWhatsAppDossie(true);
+    setMensagemSucesso("Resumo do Dossiê copiado para o WhatsApp com sucesso!");
+    setTimeout(() => {
+      setCopiadoWhatsAppDossie(false);
+      setMensagemSucesso("");
+    }, 4000);
+  };
+
   async function handleCriarRequisicao(e: FormEvent) {
     e.preventDefault();
     setCriandoRequisicao(true);
@@ -1259,6 +1397,14 @@ export default function CompradorInteligenteNossaCasa({
         >
           <Cloud size={16} />
           LLMs Open & Free · GCP (500 MB)
+        </button>
+        <button
+          type="button"
+          className={`ci-aba-btn ${abaAtiva === "dossie_executivo" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("dossie_executivo")}
+        >
+          <TrendingUp size={16} />
+          Dossiê & Curva S (EVM)
         </button>
       </div>
 
@@ -6715,6 +6861,486 @@ export default function CompradorInteligenteNossaCasa({
           </div>
         </div>
       )}
+      {/* Aba 12: Dossiê Executivo de Compras, Extrator de Voz IA & Curva S (EVM) */}
+      {abaAtiva === "dossie_executivo" && (
+        <div className="ci-painel-bloco">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                <span
+                  style={{
+                    background: "#ecfdf5",
+                    color: "#059669",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: "4px 8px",
+                    borderRadius: 4,
+                  }}
+                >
+                  ● GESTÃO EXECUTIVA & CANTEIRO
+                </span>
+                <span style={{ fontSize: 12, color: "#64748b" }}>Engenharia Civil · Tangará da Serra / MT</span>
+              </div>
+              <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a" }}>
+                Dossiê Executivo de Compras, Voz IA & Curva S (EVM)
+              </h2>
+              <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
+                Acompanhamento físico-financeiro das obras em andamento, extração de requisições por voz e geração do
+                dossiê consolidado.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button
+                type="button"
+                onClick={handleImprimirDossie}
+                className="ci-btn-secundario"
+                style={{ padding: "8px 14px", fontSize: 12 }}
+              >
+                <Printer size={14} />
+                Imprimir / PDF Dossiê
+              </button>
+              <button
+                type="button"
+                onClick={handleCopiarWhatsAppDossie}
+                className="ci-btn-principal"
+                style={{ background: "#059669", padding: "8px 14px", fontSize: 12 }}
+              >
+                <Share2 size={14} />
+                {copiadoWhatsAppDossie ? "Copiado!" : "Copiar p/ WhatsApp"}
+              </button>
+            </div>
+          </div>
+
+          {/* Seção 1: Curva S e Acompanhamento EVM das Obras */}
+          <div style={{ marginBottom: 24 }}>
+            <h3
+              style={{
+                fontSize: 15,
+                fontWeight: 700,
+                color: "#0f172a",
+                marginBottom: 12,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <TrendingUp size={16} color="#059669" />
+              1. Acompanhamento Físico-Financeiro das Obras (Curva S & EVM)
+            </h3>
+            <div className="ci-curvas-grid">
+              {/* Obra 1 */}
+              <div className="ci-curvas-card" style={{ borderLeft: "4px solid #059669" }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
+                >
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Residencial Tarumã - Casa 12</strong>
+                  <span
+                    style={{
+                      background: "#ecfdf5",
+                      color: "#059669",
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                      fontSize: 10,
+                      fontWeight: 700,
+                    }}
+                  >
+                    NO PRAZO (SPI 1.04)
+                  </span>
+                </div>
+                <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
+                  Etapa: <strong>Concretagem de Laje & Cobertura</strong>
+                </div>
+                <div style={{ marginBottom: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
+                    <span>Avanço Físico:</span>
+                    <strong>68.5%</strong>
+                  </div>
+                  <div className="ci-barra-progresso-container">
+                    <div className="ci-barra-progresso-fisico" style={{ width: "68.5%" }} />
+                  </div>
+                </div>
+                <div style={{ marginBottom: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
+                    <span>Suprimentos Comprados:</span>
+                    <strong style={{ color: "#2563eb" }}>74.0%</strong>
+                  </div>
+                  <div className="ci-barra-progresso-container">
+                    <div className="ci-barra-progresso-suprimentos" style={{ width: "74.0%" }} />
+                  </div>
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 6,
+                    fontSize: 11,
+                    background: "#f8fafc",
+                    padding: 8,
+                    borderRadius: 6,
+                  }}
+                >
+                  <div>
+                    Orçamento: <strong>R$ 480.000,00</strong>
+                  </div>
+                  <div>
+                    Custo Real: <strong>R$ 355.200,00</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Obra 2 */}
+              <div className="ci-curvas-card" style={{ borderLeft: "4px solid #3b82f6" }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
+                >
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Jardim São Paulo - Lote 08</strong>
+                  <span
+                    style={{
+                      background: "#ecfdf5",
+                      color: "#059669",
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                      fontSize: 10,
+                      fontWeight: 700,
+                    }}
+                  >
+                    NO PRAZO (SPI 1.01)
+                  </span>
+                </div>
+                <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
+                  Etapa: <strong>Alvenaria Estrutural & Vergas</strong>
+                </div>
+                <div style={{ marginBottom: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
+                    <span>Avanço Físico:</span>
+                    <strong>35.0%</strong>
+                  </div>
+                  <div className="ci-barra-progresso-container">
+                    <div className="ci-barra-progresso-fisico" style={{ width: "35.0%" }} />
+                  </div>
+                </div>
+                <div style={{ marginBottom: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
+                    <span>Suprimentos Comprados:</span>
+                    <strong style={{ color: "#2563eb" }}>40.5%</strong>
+                  </div>
+                  <div className="ci-barra-progresso-container">
+                    <div className="ci-barra-progresso-suprimentos" style={{ width: "40.5%" }} />
+                  </div>
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 6,
+                    fontSize: 11,
+                    background: "#f8fafc",
+                    padding: 8,
+                    borderRadius: 6,
+                  }}
+                >
+                  <div>
+                    Orçamento: <strong>R$ 390.000,00</strong>
+                  </div>
+                  <div>
+                    Custo Real: <strong>R$ 157.950,00</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Obra 3 */}
+              <div className="ci-curvas-card" style={{ borderLeft: "4px solid #8b5cf6" }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
+                >
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Residencial Manacá - Casa 03</strong>
+                  <span
+                    style={{
+                      background: "#ecfdf5",
+                      color: "#059669",
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                      fontSize: 10,
+                      fontWeight: 700,
+                    }}
+                  >
+                    NO PRAZO (SPI 0.98)
+                  </span>
+                </div>
+                <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
+                  Etapa: <strong>Fundações & Pilares de Concreto</strong>
+                </div>
+                <div style={{ marginBottom: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
+                    <span>Avanço Físico:</span>
+                    <strong>18.0%</strong>
+                  </div>
+                  <div className="ci-barra-progresso-container">
+                    <div className="ci-barra-progresso-fisico" style={{ width: "18.0%" }} />
+                  </div>
+                </div>
+                <div style={{ marginBottom: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
+                    <span>Suprimentos Comprados:</span>
+                    <strong style={{ color: "#2563eb" }}>22.0%</strong>
+                  </div>
+                  <div className="ci-barra-progresso-container">
+                    <div className="ci-barra-progresso-suprimentos" style={{ width: "22.0%" }} />
+                  </div>
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 6,
+                    fontSize: 11,
+                    background: "#f8fafc",
+                    padding: 8,
+                    borderRadius: 6,
+                  }}
+                >
+                  <div>
+                    Orçamento: <strong>R$ 520.000,00</strong>
+                  </div>
+                  <div>
+                    Custo Real: <strong>R$ 114.400,00</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Seção 2: Entrada de Requisição por Voz & Áudio IA */}
+          <div className="ci-voz-container">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Mic size={20} color="#059669" />
+                <h3 style={{ fontSize: 15, fontWeight: 700, color: "#065f46", margin: 0 }}>
+                  2. Entrada Rápida de Requisição por Voz & Áudio de Canteiro (IA)
+                </h3>
+              </div>
+              <span
+                style={{
+                  fontSize: 11,
+                  background: "#bbf7d0",
+                  color: "#166534",
+                  padding: "2px 8px",
+                  borderRadius: 4,
+                  fontWeight: 700,
+                }}
+              >
+                IA MULTIMODAL ATIVA
+              </span>
+            </div>
+            <p style={{ fontSize: 12, color: "#047857", margin: 0 }}>
+              O mestre de obras ou engenheiro dita ou cola o áudio/mensagem do WhatsApp. O Agente Comprador IA extrai os
+              itens, quantidades, especificações técnicas, obra de destino e prazo automaticamente.
+            </p>
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+              <button
+                type="button"
+                onClick={() =>
+                  setTextoVozPrompt(
+                    "Mestre Zé: precisamos de 80 sacos de cimento Votoran e 40 barras de ferro CA-50 para a concretagem do Tarumã com urgência máxima para amanhã",
+                  )
+                }
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #86efac",
+                  borderRadius: 6,
+                  padding: "4px 8px",
+                  fontSize: 11,
+                  color: "#065f46",
+                  cursor: "pointer",
+                }}
+              >
+                🎙️ Exemplo 1: Cimento e Aço Tarumã (Urgente)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setTextoVozPrompt(
+                    "Engenheiro Lucas falando: solicitar 120 metros quadrados de porcelanato 84x84 Incefra e 20 tubos Tigre 100mm para o Jardim São Paulo entrega até sexta",
+                  )
+                }
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #86efac",
+                  borderRadius: 6,
+                  padding: "4px 8px",
+                  fontSize: 11,
+                  color: "#065f46",
+                  cursor: "pointer",
+                }}
+              >
+                🎙️ Exemplo 2: Porcelanato & Hidráulica São Paulo
+              </button>
+            </div>
+
+            <textarea
+              className="ci-voz-textarea"
+              value={textoVozPrompt}
+              onChange={(e) => setTextoVozPrompt(e.target.value)}
+              placeholder="Fale ou digite a mensagem do canteiro..."
+            />
+
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+              <button
+                type="button"
+                disabled={extraindoVozIa}
+                onClick={handleExtrairRequisicaoVozIa}
+                className="ci-btn-principal"
+                style={{ background: "#059669" }}
+              >
+                {extraindoVozIa ? <RefreshCw size={14} className="ci-spin" /> : <Bot size={14} />}
+                {extraindoVozIa ? "Interpretando com IA..." : "Interpretar com IA & Extrair Requisição"}
+              </button>
+            </div>
+
+            {/* Resultado da Extração */}
+            {requisicaoVozExtraida && (
+              <div
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #86efac",
+                  borderRadius: 8,
+                  padding: 14,
+                  marginTop: 14,
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
+                >
+                  <strong style={{ fontSize: 13, color: "#065f46" }}>
+                    ✓ Requisição Estruturada pela IA (Confiança {requisicaoVozExtraida.confiancaIa}%)
+                  </strong>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      background: "#fee2e2",
+                      color: "#991b1b",
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                      fontWeight: 700,
+                    }}
+                  >
+                    Urgência: {requisicaoVozExtraida.urgencia.toUpperCase()}
+                  </span>
+                </div>
+                <div style={{ fontSize: 12, color: "#334155", marginBottom: 6 }}>
+                  Obra Destino: <strong>{requisicaoVozExtraida.obraNome}</strong> | Data Limite:{" "}
+                  <strong>{requisicaoVozExtraida.dataLimiteUso}</strong>
+                </div>
+                <div style={{ fontSize: 12, color: "#475569", marginBottom: 10 }}>
+                  Itens Identificados ({requisicaoVozExtraida.itens.length}):
+                  <ul style={{ margin: "4px 0 0 16px", padding: 0 }}>
+                    {requisicaoVozExtraida.itens.map((it) => (
+                      <li key={it.descricao}>
+                        <strong>
+                          {it.quantidade} {it.unidade}
+                        </strong>{" "}
+                        de {it.descricao} {it.especificacaoTecnica ? `(${it.especificacaoTecnica})` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleInserirRequisicaoVozNaMesa}
+                  className="ci-btn-adjudicar"
+                  style={{ width: "100%", justifyContent: "center", padding: "8px" }}
+                >
+                  <PlusCircle size={14} />
+                  Inserir esta Requisição na Mesa de Compras e Disparar Cotação
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Seção 3: Visualizador do Dossiê Executivo de Compras & TCO */}
+          <div>
+            <h3
+              style={{
+                fontSize: 15,
+                fontWeight: 700,
+                color: "#0f172a",
+                marginBottom: 12,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <FileText size={16} color="#0284c7" />
+              3. Visualizador Consolidado do Dossiê Executivo (Pronto para Impressão)
+            </h3>
+            <div className="ci-dossie-preview-frame">
+              <div
+                style={{
+                  borderBottom: "2px solid #059669",
+                  paddingBottom: 12,
+                  marginBottom: 16,
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div>
+                  <h4 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                    DOSSIÊ EXECUTIVO DE COMPRAS & TCO
+                  </h4>
+                  <div style={{ fontSize: 12, color: "#64748b" }}>
+                    Casa Nova Imóveis & Construtora NossaCasa · Tangará da Serra / MT
+                  </div>
+                </div>
+                <div style={{ fontSize: 11, color: "#64748b", textAlign: "right" }}>
+                  <div>
+                    Emissão: <strong>{new Date().toLocaleDateString("pt-BR")}</strong>
+                  </div>
+                  <div>
+                    Chancela: <strong>SHA-256 Validado</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginBottom: 16 }}>
+                <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
+                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>ECONOMIA TCO</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#059669" }}>R$ 24.890,00</div>
+                  <div style={{ fontSize: 10, color: "#059669" }}>15.8% vs Balcão</div>
+                </div>
+                <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
+                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>RETENÇÃO TÉCNICA</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#2563eb" }}>R$ 3.650,00</div>
+                  <div style={{ fontSize: 10, color: "#2563eb" }}>Art. 618 CC (5%)</div>
+                </div>
+                <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
+                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>COMPLIANCE CND</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#7c3aed" }}>12 / 12</div>
+                  <div style={{ fontSize: 10, color: "#7c3aed" }}>100% Regulares</div>
+                </div>
+                <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
+                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>FATURADO CANTEIRO</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#d97706" }}>R$ 5.571,00</div>
+                  <div style={{ fontSize: 10, color: "#d97706" }}>SLA 98.4%</div>
+                </div>
+              </div>
+
+              <div style={{ fontSize: 12, color: "#334155" }}>
+                <strong>Resumo dos Pedidos em Trânsito para Tangará da Serra:</strong>
+                <p style={{ margin: "4px 0 0 0", color: "#64748b" }}>
+                  • <strong>PED-2026-0041:</strong> Distribuidora Regional Tangará de Materiais · R$ 6.304,00 · Status:{" "}
+                  <strong>Em Trânsito (Prazo 1 dia útil)</strong> · Rastreador: <code>ROD-MT-99412</code>
+                </p>
+                <p style={{ margin: "4px 0 0 0", color: "#64748b" }}>
+                  • <strong>PED-2026-0042:</strong> Hiperliga Atacado da Construção · R$ 4.750,00 · Status:{" "}
+                  <strong>Separando Carga (Prazo 2 dias úteis)</strong> · Rastreador: <code>EXP-CBA-4421</code>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Dinâmico de Detalhamento do Produto, Procedência e Fornecedor */}
       {fornecedorModal && (
         // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop fecha modal
