@@ -5,10 +5,12 @@ import {
   definirModulo,
   type FerramentaAgente,
   novoEvento,
+  podeVerAgendaEquipe,
   procedimentoComPermissao,
   procedimentoPublico,
   router,
 } from "@plataforma/modulo-sdk";
+import { protegerAgenda } from "./agenda.ts";
 import { descobrirImoveis, preferenciasDescoberta } from "./descoberta.ts";
 import { reprocessarEventosPedidos } from "./eventos-pedido.ts";
 
@@ -1044,6 +1046,9 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
               code: "BAD_REQUEST",
               message: "Informe horário futuro e duração de até quatro horas.",
             });
+          const equipe = podeVerAgendaEquipe(ctx.permissoes);
+          if (!equipe && input.responsavelId !== ctx.usuarioId)
+            throw new TRPCError({ code: "FORBIDDEN", message: "Reserve o horário na sua própria agenda." });
           await conferirResponsavel(s, input.responsavelId);
           const pedido = await repo.agendarVisita(
             s.tenantId,
@@ -1058,6 +1063,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
               registradoEm: momento.toISOString(),
             },
             momento,
+            !equipe,
           );
           if (!pedido)
             throw new TRPCError({
@@ -1148,7 +1154,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
             usuario: ctx.usuarioId ?? "equipe",
             criadoEm: agora(),
           });
-          return atualizado;
+          return protegerAgenda(atualizado, ctx.usuarioId, podeVerAgendaEquipe(ctx.permissoes));
         }),
       concluirAcao: procedimentoComPermissao("imobiliaria.lead.gravar")
         .input(entradaSite.extend({ id: z.string().uuid(), acaoId: z.string().uuid() }))
@@ -1162,7 +1168,8 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
               code: "CONFLICT",
               message: "A ação foi substituída. Atualize o pedido antes de concluir.",
             });
-          if (lead.proximaAcao.concluidaEm) return lead;
+          if (lead.proximaAcao.concluidaEm)
+            return protegerAgenda(lead, ctx.usuarioId, podeVerAgendaEquipe(ctx.permissoes));
           const atualizado = await repo.salvarProximaAcao(
             s.tenantId,
             s.empresaId,
@@ -1186,13 +1193,24 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
             usuario: ctx.usuarioId ?? "equipe",
             criadoEm: agora(),
           });
-          return atualizado;
+          return protegerAgenda(atualizado, ctx.usuarioId, podeVerAgendaEquipe(ctx.permissoes));
         }),
       listar: procedimentoComPermissao("imobiliaria.lead.ler")
-        .input(entradaSite.extend({ status: z.array(statusLead).optional(), tipo: z.array(tipoLead).optional() }))
+        .input(
+          entradaSite.extend({
+            status: z.array(statusLead).optional(),
+            tipo: z.array(tipoLead).optional(),
+            agenda: z.boolean().default(false),
+            somenteMinhas: z.boolean().default(false),
+          }),
+        )
         .query(async ({ ctx, input }) => {
           const s = await siteDoTenant(input.site, ctx.tenantId);
-          return repo.listarLeads(s.tenantId, s.empresaId, { status: input.status, tipo: input.tipo });
+          const equipe = podeVerAgendaEquipe(ctx.permissoes) && !input.somenteMinhas;
+          const pedidos = (
+            await repo.listarLeads(s.tenantId, s.empresaId, { status: input.status, tipo: input.tipo })
+          ).map((lead) => protegerAgenda(lead, ctx.usuarioId, equipe));
+          return input.agenda ? pedidos.filter((lead) => lead.visita !== null) : pedidos;
         }),
 
       atualizar: procedimentoComPermissao("imobiliaria.lead.gravar")
@@ -1223,20 +1241,32 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           if (input.status !== undefined) campos.status = input.status;
           if (input.responsavelId !== undefined) campos.responsavelId = input.responsavelId;
           if (input.observacoesInternas !== undefined) campos.observacoesInternas = input.observacoesInternas;
-          const atualizado = await repo.atualizarLead(s.tenantId, s.empresaId, input.id, campos, agora());
+          const equipe = podeVerAgendaEquipe(ctx.permissoes);
+          const atualizado = await repo.atualizarLead(
+            s.tenantId,
+            s.empresaId,
+            input.id,
+            campos,
+            agora(),
+            equipe ? undefined : ctx.usuarioId,
+          );
           if (!atualizado) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido não encontrado." });
           await publicar(EVENTOS_IMOBILIARIA.leadAtualizado, s.tenantId, {
             leadId: atualizado.id,
             empresaId: s.empresaId,
           });
-          return atualizado;
+          return protegerAgenda(atualizado, ctx.usuarioId, equipe);
         }),
 
       /** Pedido lançado pela equipe (ligação, balcão, WhatsApp). */
       registrar: procedimentoComPermissao("imobiliaria.lead.gravar")
         .input(entradaLead.extend({ origem: z.enum(["whatsapp", "portal", "painel"]).default("painel") }))
         .mutation(async ({ ctx, input }) =>
-          registrarLead(await siteDoTenant(input.site, ctx.tenantId), input, input.origem),
+          protegerAgenda(
+            await registrarLead(await siteDoTenant(input.site, ctx.tenantId), input, input.origem),
+            ctx.usuarioId,
+            podeVerAgendaEquipe(ctx.permissoes),
+          ),
         ),
     }),
 

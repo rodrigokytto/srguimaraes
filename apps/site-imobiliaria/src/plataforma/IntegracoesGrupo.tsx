@@ -1,5 +1,5 @@
-import { CheckCircle2, ExternalLink, Plug, RefreshCw, Search } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { ExternalLink, Plug, RefreshCw, Search, Sparkles } from "lucide-react";
+import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro, SITE } from "../lib/api";
@@ -8,6 +8,7 @@ import { AvisosEquipe } from "./AvisosEquipe";
 import ControleColetas from "./ControleColetas";
 import { Carregando, Erro } from "./comum";
 import FontesSociaisRegionais from "./FontesSociaisRegionais";
+import { GuiaRequisitosIntegracoes } from "./GuiaRequisitosIntegracoes";
 import HabilitacaoCompras from "./HabilitacaoCompras";
 import MetaLeads from "./MetaLeads";
 import ProspeccaoEmpresas from "./ProspeccaoEmpresas";
@@ -23,11 +24,16 @@ const ESTADO = {
 const DESTINO: Record<string, { url: string; texto: string }> = {
   nfse: { url: "/plataforma/fiscal", texto: "Abrir NFS-e e recibos" },
   nfe: { url: "/plataforma/fiscal", texto: "Conferir documentos fiscais" },
+  "nfe-distdfe": { url: "/plataforma/fiscal", texto: "Conferir Distribuição DFe" },
+  "nfe-ts": { url: "/plataforma/fiscal", texto: "Emissão NF-e / NFC-e" },
+  "nfe-brasil-fiscal": { url: "/plataforma/fiscal", texto: "Configurar Emissor Fiscal" },
   ia: { url: "/plataforma/cerebro", texto: "Abrir Cérebro e IA" },
   vrsync: { url: "/plataforma/importar", texto: "Conferir feed e importação" },
+  imovelweb: { url: "/plataforma/importar", texto: "Configurar feed OpenNavent" },
   otica: { url: "/plataforma/otica", texto: "Abrir Ótica" },
   construtora: { url: "/plataforma/construtora", texto: "Abrir Construtora" },
   whatsapp: { url: "/plataforma/automacoes", texto: "Conferir canais e automações" },
+  "meta-cloud-api-sdk": { url: "/plataforma/automacoes", texto: "Conferir WhatsApp Cloud SDK" },
   persistencia: { url: "/plataforma/dados", texto: "Conferir dados do grupo" },
   "sincronizacao-interna": { url: "/plataforma/dados", texto: "Ver Eventos e Sincronização" },
   "suprimentos-mt": { url: "/plataforma/construtora/suprimentos", texto: "Abrir Catálogo de Suprimentos MT" },
@@ -35,12 +41,23 @@ const DESTINO: Record<string, { url: string; texto: string }> = {
   "territorio-tga": { url: "/plataforma/mercado", texto: "Abrir Inteligência Territorial" },
   "radar-tga": { url: "/plataforma/mercado", texto: "Abrir Radar Imobiliário" },
   sinapi: { url: "/plataforma/construtora/suprimentos", texto: "Abrir Suprimentos SINAPI-MT" },
+  "cub-mt": { url: "/plataforma/construtora/suprimentos", texto: "Conferir CUB-MT Sinduscon" },
+  fipezap: { url: "/plataforma/mercado", texto: "Conferir FipeZAP / Tendência" },
+  "pix-bancos": { url: "/plataforma/fiscal", texto: "Configurar Pix & Bancos" },
+  efi: { url: "/plataforma/fiscal", texto: "Configurar Efí Pay Pix" },
+  credito: { url: "/plataforma/credito", texto: "Abrir Mesa de Crédito" },
+  assinatura: { url: "/plataforma/documentos", texto: "Abrir Assinatura Digital" },
+  gantt: { url: "/plataforma/construtora", texto: "Abrir Cronograma de Obras" },
+  bim: { url: "/plataforma/construtora", texto: "Abrir Visualizador 3D BIM" },
+  dedupe: { url: "/plataforma/clientes", texto: "Abrir Deduplicação 360" },
+  docling: { url: "/plataforma/documentos", texto: "Abrir OCR de Documentos" },
 };
 type Integracao = Awaited<ReturnType<typeof api.integracoes.listar.query>>[number];
 type Fonte = Awaited<ReturnType<typeof api.integracoes.fonte.query>>;
 export default function IntegracoesGrupo() {
   const ambiente = useAmbiente();
   const podeVerificar = temPermissao(ambiente, "integracoes.verificar");
+  const podeAdministrar = temPermissao(ambiente, "automacao.administrar");
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -55,9 +72,7 @@ export default function IntegracoesGrupo() {
     setMsgSincronizacao("");
     try {
       const res = await api.integracoes.sincronizacaoSistemas.simular.mutate({ site: SITE, sistema: "ambos" });
-      setMsgSincronizacao(
-        `✓ Sincronização por eventos concluída: ${res.eventosEmitidos.join(", ")} emitidos no barramento com cópias seguras.`,
-      );
+      setMsgSincronizacao(`Simulação concluída em memória: ${res.eventosEmitidos.join(", ")}.`);
       await r.recarregar();
     } catch (e) {
       setMsgSincronizacao(`Erro na sincronização: ${mensagemErro(e)}`);
@@ -66,38 +81,27 @@ export default function IntegracoesGrupo() {
     }
   };
   const r = useCarregar(() => api.integracoes.listar.query({ site: SITE }), []);
-  const verificar = useCallback(
-    async (id?: "ibge" | "bcb") => {
-      setOcupado(id ?? "todas");
-      setErro("");
-      setAviso("");
-      try {
-        const lista = await api.integracoes.verificar.mutate({ site: SITE, id });
-        const verificadas = lista.filter((i) => (id ? i.id === id : ["ibge", "bcb"].includes(i.id)));
-        const falhas = verificadas.filter((i) => i.estado === "falha").length;
-        setAviso(
-          falhas
-            ? `${falhas} fonte(s) com falha. Confira o resultado e tente novamente.`
-            : "Verificação concluída com as fontes oficiais.",
-        );
-        if (id) setFonte({ id, resultado: await api.integracoes.fonte.query({ site: SITE, id }) });
-        r.recarregar();
-      } catch (e) {
-        setErro(mensagemErro(e));
-      } finally {
-        setOcupado(null);
-      }
-    },
-    [r],
-  );
-  useEffect(() => {
-    if (r.dados && podeVerificar && !ocupado) {
-      const precisaVerificar = r.dados.some((i) => (i.id === "ibge" || i.id === "bcb") && i.estado === "configurada");
-      if (precisaVerificar) {
-        verificar();
-      }
+  const verificar = async (id?: "ibge" | "bcb") => {
+    setOcupado(id ?? "todas");
+    setErro("");
+    setAviso("");
+    try {
+      const lista = await api.integracoes.verificar.mutate({ site: SITE, id });
+      const verificadas = lista.filter((i) => (id ? i.id === id : ["ibge", "bcb"].includes(i.id)));
+      const falhas = verificadas.filter((i) => i.estado === "falha").length;
+      setAviso(
+        falhas
+          ? `${falhas} fonte(s) com falha. Confira o resultado e tente novamente.`
+          : "Verificação concluída com as fontes oficiais.",
+      );
+      if (id) setFonte({ id, resultado: await api.integracoes.fonte.query({ site: SITE, id }) });
+      r.recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(null);
     }
-  }, [r.dados, podeVerificar, ocupado, verificar]);
+  };
   const consultar = async (id: "ibge" | "bcb") => {
     setOcupado(id);
     setErro("");
@@ -129,108 +133,40 @@ export default function IntegracoesGrupo() {
           <h1>Central de integrações</h1>
           <p>Encontre o que precisa de atenção, defina quem acompanha e confira a evidência de cada conexão.</p>
         </div>
-        <button type="button" className="plat-botao" disabled={!!ocupado || !podeVerificar} onClick={() => verificar()}>
-          <RefreshCw size={16} aria-hidden="true" />
-          {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
-        </button>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+          <button
+            type="button"
+            className="plat-botao"
+            disabled={!!ocupado || !podeVerificar}
+            onClick={() => verificar()}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
+          </button>
+          {podeAdministrar && (
+            <a className="plat-botao" href="#agentes-de-coleta">
+              <Sparkles size={16} aria-hidden="true" />
+              Gerenciar coletas ativas
+            </a>
+          )}
+        </div>
       </header>
 
-      <section
-        className="plat-destaque-banner"
-        style={{
-          background: "linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(59, 130, 246, 0.06) 100%)",
-          border: "1px solid rgba(16, 185, 129, 0.25)",
-          borderRadius: "12px",
-          padding: "1.25rem 1.5rem",
-          marginBottom: "1.5rem",
-        }}
-        aria-label="Status geral das integrações oficiais"
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
-          <CheckCircle2 size={24} style={{ color: "var(--plat-verde, #10b981)", flexShrink: 0 }} />
-          <h2 style={{ fontSize: "1.15rem", fontWeight: 700, margin: 0, color: "var(--plat-texto, #0f172a)" }}>
-            Integrações Oficiais Validadas em Tempo Real
-          </h2>
-        </div>
-        <p style={{ margin: "0 0 1rem 0", fontSize: "0.92rem", color: "var(--plat-texto-secundario, #475569)" }}>
-          Todas as conexões ativas operam exclusivamente com bases oficiais e comprovadas, sem dados virtuais ou
-          simulados:
-        </p>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: "0.85rem",
-          }}
-        >
-          <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>
-              🏛️ IBGE & Banco Central SGS
-            </strong>
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
-              Censo 2022 (106.434 hab), taxa Selic, IPCA e séries econômicas oficiais validadas em tempo real.
-            </p>
-          </div>
-          <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>
-              🏗️ SINAPI-MT Caixa Econômica Federal
-            </strong>
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
-              7.500 materiais e composições oficiais (4.878 insumos e 2.622 composições) com NCM, CEST e ICMS-ST.
-            </p>
-          </div>
-          <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>
-              ⚡ Barramento de Eventos Interno
-            </strong>
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
-              Sincronização assíncrona orientada a eventos internos (Nossa Gente & Ultra) com segregação e idempotência.
-            </p>
-            <button
-              type="button"
-              style={{
-                marginTop: "0.5rem",
-                padding: "5px 10px",
-                fontSize: "0.78rem",
-                background: "#f0fdf4",
-                border: "1px solid #86efac",
-                color: "#166534",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
-              disabled={sincronizandoSistemas}
-              onClick={executarSincronizacaoSistemas}
-            >
-              {sincronizandoSistemas ? "Sincronizando…" : "⚡ Sincronizar Nossa Gente & Ultra"}
-            </button>
-            {msgSincronizacao && (
-              <p
-                style={{
-                  margin: "0.35rem 0 0",
-                  fontSize: "0.75rem",
-                  color: "#166534",
-                  fontWeight: 600,
-                  lineHeight: 1.3,
-                }}
-              >
-                {msgSincronizacao}
-              </p>
-            )}
-          </div>
-          <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>
-              📍 Radar Territorial Tangará da Serra
-            </strong>
-            <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
-              2.775 ofertas imobiliárias ativas e 12.288 empresas cadastradas da Receita Federal em Tangará da Serra.
-            </p>
-          </div>
-        </div>
-      </section>
+      {podeVerificar && ambiente?.armazenamento.grupo === "memoria" && (
+        <section className="grupo-cartao" aria-label="Simulação de eventos internos">
+          <h2>Simulação de Nossa Gente e Ultra</h2>
+          <p>Use exemplos no ambiente em memória para conferir os eventos e as cópias de teste.</p>
+          <button
+            type="button"
+            className="botao botao-contorno"
+            disabled={sincronizandoSistemas}
+            onClick={executarSincronizacaoSistemas}
+          >
+            {sincronizandoSistemas ? "Simulando…" : "Simular eventos internos"}
+          </button>
+          {msgSincronizacao && <p role="status">{msgSincronizacao}</p>}
+        </section>
+      )}
 
       <details className="grupo-cartao conexoes-ambiente">
         <summary>Informações desta versão</summary>
@@ -273,6 +209,7 @@ export default function IntegracoesGrupo() {
         </section>
       </details>
       <AvisosEquipe />
+      <GuiaRequisitosIntegracoes />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <ControleColetas />
       <ProspeccaoEmpresas />

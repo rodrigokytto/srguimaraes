@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro, SITE } from "../lib/api";
 import { useRaizGestao } from "./gestao/rotas";
@@ -7,8 +7,10 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
   const ambiente = useAmbiente(),
     raiz = useRaizGestao(),
     navegar = useNavigate();
-  const [aberto, setAberto] = useState(() => new URLSearchParams(window.location.search).get("novo") === "1"),
-    [tipo, setTipo] = useState<"contato" | "interesse" | "visita" | "proposta">("contato");
+  const [parametros] = useSearchParams();
+  const iniciarVisita = parametros.get("novo") === "1" && parametros.get("tipo") === "visita";
+  const [aberto, setAberto] = useState(parametros.get("novo") === "1"),
+    [tipo, setTipo] = useState<"contato" | "interesse" | "visita" | "proposta">(iniciarVisita ? "visita" : "contato");
   const [chave, setChave] = useState(() => crypto.randomUUID());
   const [equipe, setEquipe] = useState<{ id: string; nome: string }[]>([]);
   const [ocupado, setOcupado] = useState(false),
@@ -141,7 +143,12 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
               <>
                 <label>
                   Dia solicitado
-                  <input name="data" type="date" required />
+                  <input
+                    name="data"
+                    type="date"
+                    defaultValue={iniciarVisita ? (parametros.get("dia") ?? "") : ""}
+                    required
+                  />
                 </label>
                 <label>
                   Período

@@ -16,6 +16,7 @@ const estados = {
   revogado: "Acesso revogado",
 };
 export interface PropsCompradorInteligente {
+  abaInicial?: "mesa" | "requisicoes" | "rfq_propostas" | "cotacao" | "pedidos" | "fornecedores";
   itemPreSelecionado?: {
     termo: string;
     unidade?: string;
@@ -24,7 +25,10 @@ export interface PropsCompradorInteligente {
     categoria?: string;
   } | null;
 }
-export default function CompradorInteligenteNossaCasa({ itemPreSelecionado }: PropsCompradorInteligente = {}) {
+export default function CompradorInteligenteNossaCasa({
+  itemPreSelecionado,
+  abaInicial,
+}: PropsCompradorInteligente = {}) {
   const podeEditar = temPermissao(useAmbiente(), "construtora.orcar");
   const [dados, setDados] = useState<Dados>({ solicitacoes: [], convites: [] });
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
@@ -34,7 +38,9 @@ export default function CompradorInteligenteNossaCasa({ itemPreSelecionado }: Pr
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
-  const [aba, setAba] = useState<"cotacoes" | "fornecedores" | "catalogo">("cotacoes");
+  const [aba, setAba] = useState<"cotacoes" | "fornecedores" | "catalogo">(
+    abaInicial === "fornecedores" ? "fornecedores" : "cotacoes",
+  );
   async function carregar() {
     const [d, f] = await Promise.all([
       api.construtora.compras.solicitacoesRegionais.query(),

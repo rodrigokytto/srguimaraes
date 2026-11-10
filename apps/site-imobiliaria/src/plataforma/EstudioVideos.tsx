@@ -95,10 +95,8 @@ export default function EstudioVideos() {
     };
   }, []);
   useEffect(() => {
-    const maisRecenteCompleto = lista.find((v) => v.temRender || v.cenas > 0) || lista[0];
-    if (!selecionado && maisRecenteCompleto) {
-      setParams({ projeto: maisRecenteCompleto.id });
-    }
+    const maisRecenteCompleto = lista.find((v) => v.temRender) ?? lista[0];
+    if (!selecionado && maisRecenteCompleto) setParams({ projeto: maisRecenteCompleto.id });
   }, [selecionado, lista, setParams]);
   useEffect(() => {
     setFilme(null);
@@ -266,36 +264,23 @@ export default function EstudioVideos() {
     const sloganEmpresa = marca.marca.slogan || "Das primeiras ideias à entrega das chaves.";
     const d = await estudio<Projeto>("/projetos", "POST", {
       ...roteiroInicial,
-      titulo: `Novo Filme · ${nomeEmpresa} (Tangará da Serra)`,
+      titulo: `Novo Filme · ${nomeEmpresa}`,
       chamada: sloganEmpresa,
       duracao: 23,
       formato: "vertical",
       edicao: {
         padrao: "whatsapp",
-        legendas: true,
+        legendas: !caps?.producaoGpu,
         estiloLegenda: "karaoke",
         efeitoVisual: "laser-scan",
         selosInfo: true,
         gerarAoImportar: true,
-        motor: "nossacasa",
+        motor: caps?.producaoGpu ? "gpu" : "nossacasa",
         simularConstrucao: true,
       },
     });
     setLista((l) => [
-      {
-        id: d.id,
-        titulo: d.titulo,
-        atualizadoEm: d.atualizadoEm,
-        duracao: d.duracao,
-        revisao: d.revisao,
-        formato: d.formato,
-        padrao: d.edicao?.padrao,
-        cenas: 0,
-        temRender: false,
-        ehMaisRecente: true,
-        aprovado: !!d.aprovado,
-        aprovadoEm: d.aprovado?.em,
-      },
+      { ...d, cenas: 0, temRender: false, ehMaisRecente: true, aprovado: false },
       ...l.map((v) => ({ ...v, ehMaisRecente: false })),
     ]);
     setParams({ projeto: d.id });
@@ -483,20 +468,16 @@ export default function EstudioVideos() {
     await agir("Importando referências…", async () => {
       let atual = (sujo ? await salvar() : p)!;
       for (const f of selecionados) {
-        if (f.size > 500 * 1024 * 1024) throw Error(`${f.name}: limite de 500 MB por arquivo.`);
+        if (f.size > 40 * 1024 * 1024) throw Error(`${f.name}: limite de 40 MB por arquivo.`);
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         atual = atualizado;
         setP(atual);
         if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
           setOcupado("Lendo a geometria e os materiais do SketchUp…");
-          try {
-            const { converterSketchup } = await import("../lib/estudio-skp");
-            const convertido = await converterSketchup(f);
-            atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido });
-            setP(atual);
-          } catch (e) {
-            console.warn("Conversão 3D direta do SketchUp não concluiu:", e);
-          }
+          const { converterSketchup } = await import("../lib/estudio-skp");
+          const convertido = await converterSketchup(f);
+          atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido });
+          setP(atual);
         }
         if (f.name.toLowerCase().endsWith(".pdf")) {
           const { paginasDoProjeto } = await import("../lib/estudio-composicao");
@@ -803,7 +784,6 @@ export default function EstudioVideos() {
                       padding: "0.45rem 0.9rem",
                       cursor: "pointer",
                     }}
-                    disabled={!!ocupado || sujo || comentarioPendente}
                     onClick={() => {
                       const pronta = lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id);
                       if (pronta) setParams({ projeto: pronta.id });
@@ -924,6 +904,7 @@ export default function EstudioVideos() {
                     cursor: "pointer",
                     boxShadow: "0 4px 15px rgba(16, 185, 129, 0.35)",
                   }}
+                  disabled={!!ocupado || sujo || p.render?.estado !== "pronto" || !p.render.arquivo}
                   onClick={() => void aprovarProjeto()}
                   title="Aprovar este filme e torná-lo oficial e disponível para publicação"
                 >
@@ -1271,10 +1252,7 @@ export default function EstudioVideos() {
                 <div className="ev-drop">
                   <ImagePlus size={30} />
                   <strong>O filme começa com suas referências</strong>
-                  <p>
-                    Projetos de engenharia e arquitetura (SKP, DWG, BIM/IFC, Revit), plantas em PDF, 3D (GLB, OBJ),
-                    fotos, clipes e áudio.
-                  </p>
+                  <p>Fotos, perspectivas, plantas em PDF, SketchUp, clipes e áudio.</p>
                   <button
                     type="button"
                     disabled={!caps?.armazenamento || !!ocupado}
@@ -1287,16 +1265,15 @@ export default function EstudioVideos() {
                     type="file"
                     hidden
                     multiple
-                    accept=".jpg,.jpeg,.png,.webp,.bmp,.tiff,.pdf,.skp,.dwg,.dxf,.ifc,.rvt,.glb,.gltf,.obj,.fbx,.stl,.mp4,.mov,.webm,.mp3,.wav,.m4a,.zip"
+                    accept=".jpg,.jpeg,.png,.webp,.pdf,.skp,.mp4,.mp3,.wav,.m4a,.glb"
                     onChange={(e) => {
                       importar(e.target.files);
                       e.target.value = "";
                     }}
                   />
                   <small>
-                    Até 500 MB por arquivo (capacidade do projeto: 2 GB e até 200 arquivos). Formatos: SKP (SketchUp),
-                    DWG, DXF, IFC, RVT, GLB, OBJ, FBX, PDF de engenharia/arquitetura, imagens de alta resolução e
-                    vídeos.
+                    Até 40 MB por arquivo. PDF: primeiras 12 páginas. SKP: geometria, materiais e câmeras; exporte
+                    perspectivas para maior qualidade.
                   </small>
                 </div>
                 <div className="ev-assets">
@@ -1822,8 +1799,8 @@ export default function EstudioVideos() {
                         editar({
                           edicao: {
                             ...p.edicao,
-                            legendas: p.edicao?.legendas ?? true,
                             padrao: p.edicao?.padrao ?? "livre",
+                            legendas: p.edicao?.legendas ?? true,
                             estiloLegenda: e.target.value as "karaoke" | "cinema" | "padrao",
                           },
                         })

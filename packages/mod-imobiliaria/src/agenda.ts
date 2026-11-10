@@ -1,4 +1,18 @@
 import type { AgendamentoVisita, Lead } from "./tipos.ts";
+
+export function responsavelVisita(lead: Lead) {
+  return lead.visita?.agendamento?.responsavelId ?? lead.responsavelId;
+}
+
+export function protegerAgenda(lead: Lead, usuarioId: string | null, equipe: boolean): Lead {
+  if (equipe) return lead;
+  return {
+    ...lead,
+    visita: usuarioId && responsavelVisita(lead) === usuarioId ? lead.visita : null,
+    proximaAcao: usuarioId && lead.responsavelId === usuarioId ? lead.proximaAcao : null,
+  };
+}
+
 export function conflitoDeAgenda(pedidos: Lead[], alvo: Lead, agenda: AgendamentoVisita) {
   return pedidos.some(
     (p) =>
