@@ -20,17 +20,22 @@ function foto(cor: string, texto: string) {
   c.fillText(texto, 120, 180);
   return cv.encodeSync("png");
 }
-async function criarManual(page: Page) {
+async function criarFilme(page: Page) {
   const [resposta] = await Promise.all([
     page.waitForResponse(
-      (resposta) =>
-        new URL(resposta.url()).pathname === "/api/estudio/projetos" && resposta.request().method() === "POST",
+      (r) => new URL(r.url()).pathname === "/api/estudio/projetos" && r.request().method() === "POST",
     ),
     page.getByRole("button", { name: "Novo filme", exact: true }).click(),
   ]);
-  expect(resposta.ok()).toBeTruthy();
-  const { titulo } = await resposta.json();
+  expect(resposta.ok(), await resposta.text()).toBeTruthy();
+  const { id, titulo, confirmados } = await resposta.json();
+  expect(titulo).toEqual(expect.stringMatching(/\S/));
+  expect(confirmados).toEqual([]);
+  await expect(page).toHaveURL((url) => url.searchParams.get("projeto") === id);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(titulo);
+}
+async function criarManual(page: Page) {
+  await criarFilme(page);
   const automatico = page.getByLabel("Gerar filme automaticamente ao concluir a importação");
   await expect(automatico).toBeChecked();
   await automatico.uncheck();

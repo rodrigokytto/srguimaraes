@@ -7,7 +7,7 @@ const numero = (nome: string, rotulo: string, valor: string, max = 10000000000):
   nome,
   rotulo,
   valor,
-  tipo: "number",
+  tipo: rotulo.includes("(%)") ? "decimal" : "number",
   min: 0,
   max,
   passo: "0.01",

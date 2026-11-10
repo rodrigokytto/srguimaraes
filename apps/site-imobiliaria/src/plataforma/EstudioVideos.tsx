@@ -96,7 +96,7 @@ export default function EstudioVideos() {
   }, []);
   useEffect(() => {
     const maisRecenteCompleto = lista.find((v) => v.temRender || v.cenas > 0) || lista[0];
-    if (maisRecenteCompleto && !selecionado) {
+    if (!selecionado && maisRecenteCompleto) {
       setParams({ projeto: maisRecenteCompleto.id });
     }
   }, [selecionado, lista, setParams]);
@@ -282,7 +282,20 @@ export default function EstudioVideos() {
       },
     });
     setLista((l) => [
-      { ...d, cenas: 0, temRender: false, ehMaisRecente: true, aprovado: false },
+      {
+        id: d.id,
+        titulo: d.titulo,
+        atualizadoEm: d.atualizadoEm,
+        duracao: d.duracao,
+        revisao: d.revisao,
+        formato: d.formato,
+        padrao: d.edicao?.padrao,
+        cenas: 0,
+        temRender: false,
+        ehMaisRecente: true,
+        aprovado: !!d.aprovado,
+        aprovadoEm: d.aprovado?.em,
+      },
       ...l.map((v) => ({ ...v, ehMaisRecente: false })),
     ]);
     setParams({ projeto: d.id });
@@ -786,6 +799,7 @@ export default function EstudioVideos() {
                       padding: "0.45rem 0.9rem",
                       cursor: "pointer",
                     }}
+                    disabled={!!ocupado || sujo || comentarioPendente}
                     onClick={() => {
                       const pronta = lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id);
                       if (pronta) setParams({ projeto: pronta.id });

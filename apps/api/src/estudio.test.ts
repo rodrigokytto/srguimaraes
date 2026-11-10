@@ -457,6 +457,22 @@ describe("estúdio — isolamento, versões e montagem", () => {
     expect((await req(path, "POST", {})).json<Projeto>().ativos).toHaveLength(2);
     expect(cinema.consultar).toHaveBeenCalledTimes(1);
   });
+  it("lista projetos sem excluir rascunhos ou projetos de perspectiva", async () => {
+    const { req, criar } = await montar();
+    const rascunho = await criar();
+    const a = (await req("/projetos", "POST", { ...inicial, titulo: "Perspectiva da entrada" })).json<Projeto>();
+    const b = (await req("/projetos", "POST", { ...inicial, titulo: "Perspectiva do jardim" })).json<Projeto>();
+    expect((await req("/projetos")).json()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: rascunho.id }),
+        expect.objectContaining({ id: a.id }),
+        expect.objectContaining({ id: b.id }),
+      ]),
+    );
+    for (const projeto of [rascunho, a, b]) {
+      expect((await req(`/projetos/${projeto.id}`)).statusCode).toBe(200);
+    }
+  });
   it("exclui projeto individualmente e limpa rascunhos vazios mantendo versões finalizadas", async () => {
     const { req, criar, importar } = await montar();
     const vazio1 = await criar();

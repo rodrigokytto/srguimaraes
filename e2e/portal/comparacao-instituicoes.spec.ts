@@ -22,7 +22,7 @@ test("conexões reais e cenários por instituição distinguem simulação de co
       produto: "imobiliario",
       referencia: `Comparação fictícia ${chave}`,
       responsavel: "Equipe fictícia",
-      prazo: "2026-12-20",
+      prazo: "2020-12-20",
       valorBemCentavos: 30000000,
       entradaCentavos: 6000000,
       rendaCentavos: 1000000,
@@ -36,11 +36,19 @@ test("conexões reais e cenários por instituição distinguem simulação de co
     sessao,
   );
   await page.goto("/plataforma/credito");
-  await page.getByText("Conexões de crédito", { exact: true }).click();
+  const prioridades = page.getByRole("region", { name: "Prioridades da Mesa" });
+  await expect(prioridades).toBeVisible();
+  await prioridades.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("prioridades-mesa.png"), fullPage: false });
+  await prioridades.getByRole("button", { name: /Prazo vencido/ }).click();
+  await expect(page.getByRole("combobox", { name: "Acompanhamento", exact: true })).toHaveValue("vencido");
+  await expect(page.getByRole("heading", { name: "Fila de operações" })).toBeFocused();
+  await page.getByRole("button", { name: "Conexões bancárias" }).click();
   const conexoes = page.getByRole("region", { name: "Conexões e automação de crédito" });
   await conexoes.getByRole("button", { name: "Conferir conexões de crédito" }).click();
   await expect(conexoes).toContainText("0 de 8 conectores disponíveis para envio");
   await expect(conexoes.getByRole("table")).toContainText("Bloqueado");
+  await expect(conexoes).toContainText("Última consulta de disponibilidade");
   if (info.project.name.startsWith("prd-")) {
     await expect(conexoes).toContainText("O módulo nativo de Crédito está desativado");
   }
@@ -48,6 +56,10 @@ test("conexões reais e cenários por instituição distinguem simulação de co
     .getByRole("button")
     .filter({ hasText: `Comparação fictícia ${chave}` })
     .click();
+  const dossie = page.getByRole("region", { name: "Dossiê selecionado" });
+  await expect(dossie.getByText("Conferir documentos", { exact: true })).toBeVisible();
+  await dossie.getByRole("button", { name: "Ir para a etapa" }).click();
+  await expect(dossie.getByRole("heading", { name: "Documentação e conferência" })).toBeFocused();
   const comparacao = page.getByRole("region", { name: "Comparação automática por instituição" });
   await comparacao.getByRole("button", { name: "Consultar instituições disponíveis" }).click();
   await expect(comparacao.getByRole("checkbox", { name: /Banco fictício A/ })).toBeChecked();
