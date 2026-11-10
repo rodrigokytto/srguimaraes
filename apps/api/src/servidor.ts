@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
@@ -1069,14 +1069,22 @@ if (pastaSite && existsSync(pastaSite)) {
     ".wav": "audio/wav",
   };
   app.setNotFoundHandler(async (req, reply) => {
-    if (req.method !== "GET" || req.url.startsWith("/api/"))
+    if ((req.method !== "GET" && req.method !== "HEAD") || req.url.startsWith("/api/"))
       return reply.code(404).send({ erro: "Rota não encontrada." });
     const caminho = normalize(decodeURIComponent(req.url.split("?")[0] ?? "/")).replace(/^(\.\.[/\\])+/, "");
     const arquivo = join(pastaSite, caminho);
     if (arquivo.startsWith(pastaSite) && extname(arquivo) && existsSync(arquivo)) {
       const imutavel = caminho.startsWith("/assets/");
       reply.header("cache-control", imutavel ? "public, max-age=31536000, immutable" : "no-cache");
-      return reply.type(tipos[extname(arquivo)] ?? "application/octet-stream").send(await readFile(arquivo));
+      const tipo = tipos[extname(arquivo)] ?? "application/octet-stream";
+      reply.header("cache-control", imutavel ? "public, max-age=31536000, immutable" : "no-cache");
+      reply.header("accept-ranges", "bytes");
+      if (req.method === "HEAD") {
+        const stats = await stat(arquivo);
+        reply.header("content-length", String(stats.size));
+        return reply.type(tipo).send();
+      }
+      return reply.type(tipo).send(await readFile(arquivo));
     }
     return reply
       .type("text/html; charset=utf-8")
