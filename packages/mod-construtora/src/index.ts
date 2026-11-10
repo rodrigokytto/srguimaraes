@@ -37,7 +37,9 @@ import {
   validarChaveNfeSefazMt,
 } from "./inteligencia-fiscal-logistica-mt.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
+import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
 import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
+import { criarProjetoVideoSchema, PipelineVideosEngenharia } from "./pipeline-videos-engenharia.ts";
 import {
   entradaCustoProjeto,
   entradaDocumentoProjeto,
@@ -198,6 +200,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   GeradorMinutasContratos.configurarRepositorio(config.repositorio);
   ServicoSincronizacaoEventosInternos.configurar(config.repositorio, null);
   ArmazenamentoSeguroArquivos.configurar(config.repositorio, null);
+  PipelineVideosEngenharia.configurarRepositorio(config.repositorio);
 
   const privados = new ProjetosPrivados(config.repositorio, config.agora);
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
@@ -1189,6 +1192,49 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             },
           });
         }),
+      listarModelosLlm: procedimentoComPermissao("construtora.ler").query(() =>
+        OrquestradorLlmMultimodal.listarModelos(),
+      ),
+      executarPromptLlm: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            prompt: z.string().min(1),
+            modeloId: z.string().optional(),
+            sistema: z.string().optional(),
+            temperatura: z.number().optional(),
+            maxTokens: z.number().optional(),
+          }),
+        )
+        .mutation(({ input }) => OrquestradorLlmMultimodal.executar(input)),
+      gerarRoteiroVideoObra: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            obraNome: z.string().min(2),
+            estagio: z.string().default("Estrutura e Alvenaria"),
+            insumosPrincipais: z.array(z.string()).default([]),
+            formato: z.enum(["16:9_landscape", "9:16_reels_shorts"]).default("16:9_landscape"),
+          }),
+        )
+        .mutation(({ input }) =>
+          OrquestradorLlmMultimodal.gerarRoteiroVideoObra(
+            input.obraNome,
+            input.estagio,
+            input.insumosPrincipais,
+            input.formato,
+          ),
+        ),
+      listarProjetosVideos: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ obraId: z.string().optional() }).optional())
+        .query(({ ctx, input }) => PipelineVideosEngenharia.listar(ctx.tenantId, input?.obraId)),
+      criarProjetoVideo: procedimentoComPermissao("construtora.orcar")
+        .input(criarProjetoVideoSchema)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return PipelineVideosEngenharia.criarProjeto(ctx.tenantId, e.id, input);
+        }),
+      renderizarVideoObra: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.string() }))
+        .mutation(({ ctx, input }) => PipelineVideosEngenharia.renderizarVideo(ctx.tenantId, input.id)),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
@@ -1515,3 +1561,15 @@ export {
   validarChaveNfeSefazMt,
 } from "./inteligencia-fiscal-logistica-mt.ts";
 export type { MonitoramentoLoja } from "./monitoramentos-lojas.ts";
+
+export {
+  type ModeloLlmInfo,
+  OrquestradorLlmMultimodal,
+  type RoteiroCompletoVideo,
+} from "./orquestrador-llm-multimodal.ts";
+export {
+  type ArquivoProjetoEngenharia,
+  criarProjetoVideoSchema,
+  PipelineVideosEngenharia,
+  type ProjetoVideoEngenharia,
+} from "./pipeline-videos-engenharia.ts";
