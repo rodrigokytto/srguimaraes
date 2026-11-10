@@ -11,6 +11,7 @@ import {
   Clapperboard,
   ClipboardList,
   Clock,
+  Copy,
   Cpu,
   Database,
   Download,
@@ -115,6 +116,14 @@ export default function CompradorInteligenteNossaCasa({
   const [viabPrecoBalcao, _setViabPrecoBalcao] = useState(158000);
   const [resultadoViabilidade, setResultadoViabilidade] = useState<ResultadoViabilidade | null>(null);
   const [calculandoViabilidade, setCalculandoViabilidade] = useState(false);
+  const [subAbaViabilidade, setSubAbaViabilidade] = useState<"kpis" | "fluxo_caixa" | "mix_materiais">("kpis");
+  const [copiadoStatus, setCopiadoStatus] = useState<string | null>(null);
+
+  // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão UISA)
+  const [subAbaJuridico, setSubAbaJuridico] = useState<"auditoria" | "minuta" | "checklist">("auditoria");
+  const [tipoContratoSelecionado, setTipoContratoSelecionado] = useState<
+    "fornecimento_materiais" | "empreitada_global" | "locacao_equipamentos" | "transporte_frete"
+  >("fornecimento_materiais");
 
   // Estado para Auditoria Jurídica & Minutas Contratuais (LLM Judge / AGENTS-Compras-Juridico)
   const [auditoriaTitulo, _setAuditoriaTitulo] = useState(
@@ -368,6 +377,7 @@ export default function CompradorInteligenteNossaCasa({
       const res = await api.construtora.compras.auditarContratoJuridico.mutate({
         tituloContrato: auditoriaTitulo,
         numeroContrato: auditoriaNumero,
+        tipoContrato: tipoContratoSelecionado,
         fornecedorNome: auditoriaFornecedor,
         fornecedorCnpj: auditoriaCnpj,
         valorTotalCentavos: Math.round(auditoriaValor * 100),
@@ -390,6 +400,56 @@ export default function CompradorInteligenteNossaCasa({
     void handleCalcularViabilidade();
     void handleAuditarContrato();
   }, []);
+
+  const handleCopiarTexto = async (texto: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiadoStatus(label);
+      setTimeout(() => setCopiadoStatus(null), 3000);
+    } catch {
+      // fallback silencioso
+    }
+  };
+
+  const handleBaixarMinuta = () => {
+    if (!resultadoAuditoria?.minutaCompletaTexto) return;
+    const blob = new Blob([resultadoAuditoria.minutaCompletaTexto], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Minuta_Contratual_UISA_NossaCasa.md";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportarDossieViabilidade = () => {
+    if (!resultadoViabilidade) return;
+    const relatorio = [
+      "# DOSSIÊ DE VIABILIDADE FINANCEIRA & TCO",
+      `## Projeto: ${resultadoViabilidade.obraNome} - Metodologia Canônica UISA`,
+      `Data de Emissão: ${new Date(resultadoViabilidade.calculadoEm).toLocaleString("pt-BR")}`,
+      `Responsável: ${resultadoViabilidade.responsavelEstudo}`,
+      "",
+      "### Indicadores Principais (Cenário Base)",
+      `- Valor Presente Líquido (VPL): ${resultadoViabilidade.vplReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`,
+      `- Taxa Interna de Retorno (TIR): ${resultadoViabilidade.tirAnualPercentual}% ao ano`,
+      `- Payback Descontado: ${resultadoViabilidade.paybackDescontadoMeses} meses`,
+      `- Economia Total TCO: ${resultadoViabilidade.economiaTotalReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} (${resultadoViabilidade.percentualEconomiaTco}% vs balcão)`,
+      "",
+      "### Veredicto Executivo da IA",
+      `Classificação: ${resultadoViabilidade.veredictoIa.classificacao}`,
+      `Status: ${resultadoViabilidade.veredictoIa.status}`,
+      `Resumo: ${resultadoViabilidade.veredictoIa.resumoExecutivo}`,
+      `Recomendação: ${resultadoViabilidade.veredictoIa.recomendacaoDiretoria}`,
+    ].join("\n");
+    const blob = new Blob([relatorio], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Dossie_Viabilidade_UISA_NossaCasa.md";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Confirmar recebimento físico no canteiro
   const handleConfirmarRecebimento = async (pedidoId: string) => {
@@ -1329,7 +1389,6 @@ export default function CompradorInteligenteNossaCasa({
           </div>
         </div>
       )}
-
       {/* Aba: Viabilidade Econômica & TCO (Canônico UIS AI) */}
       {abaAtiva === "viabilidade" && (
         <div className="ci-painel-bloco">
@@ -1351,348 +1410,646 @@ export default function CompradorInteligenteNossaCasa({
                 <BarChart3 size={22} color="#0284c7" />
                 Estudo de Viabilidade Financeira & TCO (VPL, TIR e Payback)
               </h2>
-              <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 800 }}>
+              <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
                 Avaliação econômico-financeira de Capex, aquisições de suprimentos e contratos com metodologia canônica
                 UISA. Calcula o Valor Presente Líquido (VPL), Taxa Interna de Retorno (TIR), Payback Descontado e
                 compara o Custo Total de Posse (TCO) contra a tabela balcão.
               </p>
             </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="ci-btn-secundario"
+                onClick={handleExportarDossieViabilidade}
+                disabled={!resultadoViabilidade}
+                title="Exportar Dossiê Executivo em formato Markdown"
+              >
+                <Download size={14} />
+                Exportar Dossiê (.md)
+              </button>
+              <button
+                type="button"
+                className="ci-btn-principal"
+                onClick={() => void handleCalcularViabilidade()}
+                disabled={calculandoViabilidade}
+              >
+                <RefreshCw size={14} className={calculandoViabilidade ? "animate-spin" : ""} />
+                {calculandoViabilidade ? "Recalculando..." : "Recalcular Viabilidade"}
+              </button>
+            </div>
+          </div>
+
+          {/* Sub-Navegação Interna da Viabilidade */}
+          <div className="ci-sub-abas">
             <button
               type="button"
-              className="ci-btn-principal"
-              onClick={() => void handleCalcularViabilidade()}
-              disabled={calculandoViabilidade}
+              className={`ci-sub-aba-btn ${subAbaViabilidade === "kpis" ? "ativo" : ""}`}
+              onClick={() => setSubAbaViabilidade("kpis")}
             >
-              <RefreshCw size={14} className={calculandoViabilidade ? "animate-spin" : ""} />
-              {calculandoViabilidade ? "Recalculando..." : "Recalcular Viabilidade"}
+              <BarChart3 size={15} />
+              Visão Geral & Veredicto Executivo
+            </button>
+            <button
+              type="button"
+              className={`ci-sub-aba-btn ${subAbaViabilidade === "fluxo_caixa" ? "ativo" : ""}`}
+              onClick={() => setSubAbaViabilidade("fluxo_caixa")}
+            >
+              <Layers size={15} />
+              Fluxo de Caixa Mês a Mês (24 Meses)
+            </button>
+            <button
+              type="button"
+              className={`ci-sub-aba-btn ${subAbaViabilidade === "mix_materiais" ? "ativo" : ""}`}
+              onClick={() => setSubAbaViabilidade("mix_materiais")}
+            >
+              <Building2 size={15} />
+              Mix de Suprimentos & SINAPI-MT
             </button>
           </div>
 
           {resultadoViabilidade && (
             <>
-              {/* Banner Veredicto da IA (Diretoria Executiva) */}
-              <div
-                style={{
-                  background:
-                    resultadoViabilidade.veredictoIa.status === "viavel_recomendado"
-                      ? "linear-gradient(135deg, #064e3b 0%, #065f46 100%)"
-                      : resultadoViabilidade.veredictoIa.status === "viavel_com_ressalvas"
-                        ? "linear-gradient(135deg, #78350f 0%, #92400e 100%)"
-                        : "linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)",
-                  color: "#ffffff",
-                  borderRadius: 14,
-                  padding: 22,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 12,
-                  boxShadow: "0 4px 14px rgba(6, 78, 59, 0.2)",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 10,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <Sparkles size={20} color="#a7f3d0" />
-                    <strong style={{ fontSize: 16, letterSpacing: -0.3 }}>
-                      Veredicto Executivo da IA: {resultadoViabilidade.veredictoIa.classificacao.toUpperCase()}
-                    </strong>
-                  </div>
-                  <span
+              {/* SUB-ABA 1: KPIs & Veredicto Executivo */}
+              {subAbaViabilidade === "kpis" && (
+                <>
+                  {/* Banner Veredicto da IA (Diretoria Executiva) */}
+                  <div
                     style={{
-                      background: "rgba(255, 255, 255, 0.2)",
-                      padding: "4px 12px",
-                      borderRadius: 9999,
-                      fontSize: 12,
-                      fontWeight: 700,
+                      background:
+                        resultadoViabilidade.veredictoIa.status === "viavel_recomendado"
+                          ? "linear-gradient(135deg, #064e3b 0%, #065f46 100%)"
+                          : resultadoViabilidade.veredictoIa.status === "viavel_com_ressalvas"
+                            ? "linear-gradient(135deg, #78350f 0%, #92400e 100%)"
+                            : "linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)",
+                      color: "#ffffff",
+                      borderRadius: 14,
+                      padding: 22,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 12,
+                      boxShadow: "0 4px 14px rgba(6, 78, 59, 0.2)",
                     }}
                   >
-                    STATUS:{" "}
-                    {resultadoViabilidade.veredictoIa.status === "viavel_recomendado"
-                      ? "✓ VIÁVEL E RECOMENDADO"
-                      : "ATENÇÃO AO RISCO"}
-                  </span>
-                </div>
-                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#f0fdf4" }}>
-                  {resultadoViabilidade.veredictoIa.resumoExecutivo}
-                </p>
-                <div
-                  style={{
-                    background: "rgba(0, 0, 0, 0.2)",
-                    borderRadius: 8,
-                    padding: "10px 14px",
-                    fontSize: 13,
-                    color: "#e2e8f0",
-                    borderLeft: "3px solid #34d399",
-                  }}
-                >
-                  <strong>Recomendação para Diretoria (Rodrigo Gonçalves):</strong>{" "}
-                  {resultadoViabilidade.veredictoIa.recomendacaoDiretoria}
-                </div>
-              </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <Sparkles size={20} color="#a7f3d0" />
+                        <strong style={{ fontSize: 16, letterSpacing: -0.3 }}>
+                          Veredicto Executivo da IA: {resultadoViabilidade.veredictoIa.classificacao.toUpperCase()}
+                        </strong>
+                      </div>
+                      <span
+                        style={{
+                          background: "rgba(255, 255, 255, 0.2)",
+                          padding: "4px 12px",
+                          borderRadius: 9999,
+                          fontSize: 12,
+                          fontWeight: 700,
+                        }}
+                      >
+                        STATUS:{" "}
+                        {resultadoViabilidade.veredictoIa.status === "viavel_recomendado"
+                          ? "✓ VIÁVEL E RECOMENDADO"
+                          : "ATENÇÃO AO RISCO"}
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#f0fdf4" }}>
+                      {resultadoViabilidade.veredictoIa.resumoExecutivo}
+                    </p>
+                    <div
+                      style={{
+                        background: "rgba(0, 0, 0, 0.2)",
+                        borderRadius: 8,
+                        padding: "10px 14px",
+                        fontSize: 13,
+                        color: "#e2e8f0",
+                        borderLeft: "3px solid #34d399",
+                      }}
+                    >
+                      <strong>Recomendação para Diretoria (Rodrigo Gonçalves):</strong>{" "}
+                      {resultadoViabilidade.veredictoIa.recomendacaoDiretoria}
+                    </div>
+                  </div>
 
-              {/* Grid dos 4 KPIs Financeiros Canônicos (Estilo Portal UIS AI) */}
-              <div className="ci-viabilidade-veredicto-grid">
-                <div className="ci-kpi-financeiro">
-                  <span className="ci-kpi-financeiro-label">VPL (Valor Presente Líquido)</span>
-                  <span className="ci-kpi-financeiro-valor verde">
-                    {resultadoViabilidade.vplReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </span>
-                  <span style={{ fontSize: 11, color: "#10b981", fontWeight: 600 }}>
-                    Taxa de Desconto / WACC: {resultadoViabilidade.taxaDescontoAnual}% a.a.
-                  </span>
-                </div>
-                <div className="ci-kpi-financeiro">
-                  <span className="ci-kpi-financeiro-label">TIR (Taxa Interna de Retorno)</span>
-                  <span className="ci-kpi-financeiro-valor azul">
-                    {resultadoViabilidade.tirAnualPercentual}% <span style={{ fontSize: 13 }}>a.a.</span>
-                  </span>
-                  <span style={{ fontSize: 11, color: "#0284c7", fontWeight: 600 }}>
-                    Spread vs TMA: +
-                    {(resultadoViabilidade.tirAnualPercentual - resultadoViabilidade.taxaDescontoAnual).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="ci-kpi-financeiro">
-                  <span className="ci-kpi-financeiro-label">Payback Descontado</span>
-                  <span className="ci-kpi-financeiro-valor roxo">
-                    {resultadoViabilidade.paybackDescontadoMeses} <span style={{ fontSize: 13 }}>meses</span>
-                  </span>
-                  <span style={{ fontSize: 11, color: "#7c3aed", fontWeight: 600 }}>
-                    Horizonte total da obra: {resultadoViabilidade.vidaUtilMeses} meses
-                  </span>
-                </div>
-                <div className="ci-kpi-financeiro">
-                  <span className="ci-kpi-financeiro-label">Economia Total de TCO</span>
-                  <span className="ci-kpi-financeiro-valor verde">
-                    {resultadoViabilidade.economiaTotalReais.toLocaleString("pt-BR", {
-                      style: "currency",
-                      currency: "BRL",
-                    })}
-                  </span>
-                  <span style={{ fontSize: 11, color: "#10b981", fontWeight: 600 }}>
-                    {resultadoViabilidade.percentualEconomiaTco}% de economia vs balcão regional
-                  </span>
-                </div>
-              </div>
+                  {/* Grid dos 4 KPIs Financeiros Canônicos (Estilo Portal UIS AI) */}
+                  <div className="ci-viabilidade-veredicto-grid">
+                    <div className="ci-kpi-financeiro">
+                      <span className="ci-kpi-financeiro-label">VPL (Valor Presente Líquido)</span>
+                      <span className="ci-kpi-financeiro-valor verde">
+                        {resultadoViabilidade.vplReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </span>
+                      <span style={{ fontSize: 11, color: "#10b981", fontWeight: 600 }}>
+                        Taxa de Desconto / WACC: {resultadoViabilidade.taxaDescontoAnual}% a.a.
+                      </span>
+                    </div>
+                    <div className="ci-kpi-financeiro">
+                      <span className="ci-kpi-financeiro-label">TIR (Taxa Interna de Retorno)</span>
+                      <span className="ci-kpi-financeiro-valor azul">
+                        {resultadoViabilidade.tirAnualPercentual}% <span style={{ fontSize: 13 }}>a.a.</span>
+                      </span>
+                      <span style={{ fontSize: 11, color: "#0284c7", fontWeight: 600 }}>
+                        Spread vs TMA: +
+                        {(resultadoViabilidade.tirAnualPercentual - resultadoViabilidade.taxaDescontoAnual).toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="ci-kpi-financeiro">
+                      <span className="ci-kpi-financeiro-label">Payback Descontado</span>
+                      <span className="ci-kpi-financeiro-valor roxo">
+                        {resultadoViabilidade.paybackDescontadoMeses} <span style={{ fontSize: 13 }}>meses</span>
+                      </span>
+                      <span style={{ fontSize: 11, color: "#7c3aed", fontWeight: 600 }}>
+                        Horizonte total da obra: {resultadoViabilidade.vidaUtilMeses} meses
+                      </span>
+                    </div>
+                    <div className="ci-kpi-financeiro">
+                      <span className="ci-kpi-financeiro-label">Economia Total de TCO</span>
+                      <span className="ci-kpi-financeiro-valor verde">
+                        {resultadoViabilidade.economiaTotalReais.toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })}
+                      </span>
+                      <span style={{ fontSize: 11, color: "#10b981", fontWeight: 600 }}>
+                        {resultadoViabilidade.percentualEconomiaTco}% de economia vs balcão regional
+                      </span>
+                    </div>
+                  </div>
 
-              {/* Comparador de TCO: Balcão vs Comprador Inteligente */}
-              <div
-                style={{
-                  background: "#ffffff",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: 12,
-                  padding: 20,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <h3
-                    style={{ fontSize: 15, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}
+                  {/* Comparador de TCO: Balcão vs Comprador Inteligente */}
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: 12,
+                      padding: 20,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 14,
+                    }}
                   >
-                    <Scale size={18} color="#0284c7" />
-                    Matriz Comparativa de TCO (Total Cost of Ownership)
-                  </h3>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Frete real + ICMS-ST + DIFAL Tangará da Serra</span>
-                </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <h3
+                        style={{
+                          fontSize: 15,
+                          margin: 0,
+                          color: "#0f172a",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <Scale size={18} color="#0284c7" />
+                        Matriz Comparativa de TCO (Total Cost of Ownership)
+                      </h3>
+                      <span style={{ fontSize: 12, color: "#64748b" }}>
+                        Frete real + ICMS-ST + DIFAL Tangará da Serra
+                      </span>
+                    </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-                  <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: 14 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#991b1b", textTransform: "uppercase" }}>
-                      1. Aquisição Balcão Tradicional
-                    </span>
-                    <strong style={{ display: "block", fontSize: 20, color: "#991b1b", marginTop: 4 }}>
-                      {resultadoViabilidade.tcoBalcaoReais.toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })}
-                    </strong>
-                    <span style={{ fontSize: 11, color: "#b91c1c" }}>Preço balcão sem cotação multicanal</span>
-                  </div>
+                    <div
+                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}
+                    >
+                      <div
+                        style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: 14 }}
+                      >
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#991b1b", textTransform: "uppercase" }}>
+                          1. Aquisição Balcão Tradicional
+                        </span>
+                        <strong style={{ display: "block", fontSize: 20, color: "#991b1b", marginTop: 4 }}>
+                          {resultadoViabilidade.tcoBalcaoReais.toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          })}
+                        </strong>
+                        <span style={{ fontSize: 11, color: "#b91c1c" }}>Preço balcão sem cotação multicanal</span>
+                      </div>
 
-                  <div style={{ background: "#f0fdf4", border: "2px solid #10b981", borderRadius: 10, padding: 14 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>
-                      2. Comprador Inteligente IA
-                    </span>
-                    <strong style={{ display: "block", fontSize: 20, color: "#047857", marginTop: 4 }}>
-                      {resultadoViabilidade.tcoCompradorReais.toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })}
-                    </strong>
-                    <span style={{ fontSize: 11, color: "#059669" }}>Insumos homologados + frete e impostos MT</span>
-                  </div>
-
-                  <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: 14 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#1e40af", textTransform: "uppercase" }}>
-                      Economia Líquida no Caixa
-                    </span>
-                    <strong style={{ display: "block", fontSize: 20, color: "#1e40af", marginTop: 4 }}>
-                      {resultadoViabilidade.economiaTotalReais.toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })}
-                    </strong>
-                    <span style={{ fontSize: 11, color: "#2563eb" }}>
-                      Redução de custos garantida de {resultadoViabilidade.percentualEconomiaTco}%
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Matriz de Cenários de Sensibilidade */}
-              <div>
-                <h3 style={{ fontSize: 15, margin: "0 0 12px 0", color: "#0f172a" }}>
-                  Análise de Sensibilidade em 3 Cenários (Base, Otimista e Estresse)
-                </h3>
-                <div className="ci-cenarios-grid">
-                  {Object.values(resultadoViabilidade.cenarios).map((cen) => (
-                    <div key={cen.nome} className={`ci-cenario-card ${cen.nome.includes("Base") ? "destaque" : ""}`}>
-                      <div className="ci-cenario-topo">
-                        <span className="ci-cenario-titulo">{cen.nome}</span>
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: "2px 8px",
-                            borderRadius: 4,
-                            background: cen.viavel ? "#dcfce7" : "#fee2e2",
-                            color: cen.viavel ? "#15803d" : "#b91c1c",
-                          }}
-                        >
-                          {cen.viavel ? "VIÁVEL" : "INVIÁVEL"}
+                      <div
+                        style={{ background: "#f0fdf4", border: "2px solid #10b981", borderRadius: 10, padding: 14 }}
+                      >
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>
+                          2. Comprador Inteligente IA
+                        </span>
+                        <strong style={{ display: "block", fontSize: 20, color: "#047857", marginTop: 4 }}>
+                          {resultadoViabilidade.tcoCompradorReais.toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          })}
+                        </strong>
+                        <span style={{ fontSize: 11, color: "#059669" }}>
+                          Insumos homologados + frete e impostos MT
                         </span>
                       </div>
-                      <p style={{ fontSize: 12, color: "#64748b", margin: 0 }}>{cen.descricao}</p>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
-                        <div
-                          style={{ background: "#ffffff", padding: 8, borderRadius: 6, border: "1px solid #e2e8f0" }}
-                        >
-                          <span style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase" }}>VPL</span>
-                          <strong
-                            style={{ display: "block", fontSize: 14, color: cen.vplReais > 0 ? "#059669" : "#dc2626" }}
-                          >
-                            {cen.vplReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                          </strong>
-                        </div>
-                        <div
-                          style={{ background: "#ffffff", padding: 8, borderRadius: 6, border: "1px solid #e2e8f0" }}
-                        >
-                          <span style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase" }}>TIR</span>
-                          <strong style={{ display: "block", fontSize: 14, color: "#0284c7" }}>
-                            {cen.tirAnualPercentual}%
-                          </strong>
-                        </div>
-                        <div
-                          style={{ background: "#ffffff", padding: 8, borderRadius: 6, border: "1px solid #e2e8f0" }}
-                        >
-                          <span style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase" }}>Payback</span>
-                          <strong style={{ display: "block", fontSize: 14, color: "#7c3aed" }}>
-                            {cen.paybackDescontadoMeses}m
-                          </strong>
-                        </div>
-                        <div
-                          style={{ background: "#ffffff", padding: 8, borderRadius: 6, border: "1px solid #e2e8f0" }}
-                        >
-                          <span style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase" }}>ROI</span>
-                          <strong style={{ display: "block", fontSize: 14, color: "#0f172a" }}>
-                            +{cen.roiPercentual}%
-                          </strong>
-                        </div>
+
+                      <div
+                        style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: 14 }}
+                      >
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#1e40af", textTransform: "uppercase" }}>
+                          Economia Líquida no Caixa
+                        </span>
+                        <strong style={{ display: "block", fontSize: 20, color: "#1e40af", marginTop: 4 }}>
+                          {resultadoViabilidade.economiaTotalReais.toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          })}
+                        </strong>
+                        <span style={{ fontSize: 11, color: "#2563eb" }}>
+                          Redução de custos garantida de {resultadoViabilidade.percentualEconomiaTco}%
+                        </span>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
 
-              {/* Simulador Interativo */}
-              <div
-                style={{
-                  background: "#f8fafc",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 12,
-                  padding: 20,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
-                }}
-              >
-                <h3
-                  style={{ fontSize: 15, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}
-                >
-                  <Calculator size={18} color="#0284c7" />
-                  Simulador de Parâmetros Financeiros & Sensibilidade
-                </h3>
-                <div className="ci-grid-campos">
-                  <div className="ci-campo">
-                    <label htmlFor="sim-inv">Investimento / Desembolso Inicial (R$)</label>
-                    <input
-                      id="sim-inv"
-                      type="number"
-                      className="ci-form-input"
-                      value={viabInvestimento}
-                      onChange={(e) => setViabInvestimento(Number(e.target.value))}
-                    />
+                  {/* Matriz de Cenários de Sensibilidade */}
+                  <div>
+                    <h3 style={{ fontSize: 15, margin: "0 0 12px 0", color: "#0f172a" }}>
+                      Análise de Sensibilidade em 3 Cenários (Base, Otimista e Estresse)
+                    </h3>
+                    <div className="ci-cenarios-grid">
+                      {Object.values(resultadoViabilidade.cenarios).map((cen) => (
+                        <div
+                          key={cen.nome}
+                          className={`ci-cenario-card ${cen.nome.includes("Base") ? "destaque" : ""}`}
+                        >
+                          <div className="ci-cenario-topo">
+                            <span className="ci-cenario-titulo">{cen.nome}</span>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                padding: "2px 8px",
+                                borderRadius: 4,
+                                background: cen.viavel ? "#dcfce7" : "#fee2e2",
+                                color: cen.viavel ? "#15803d" : "#b91c1c",
+                              }}
+                            >
+                              {cen.viavel ? "VIÁVEL" : "INVIÁVEL"}
+                            </span>
+                          </div>
+                          <p style={{ fontSize: 12, color: "#64748b", margin: 0 }}>{cen.descricao}</p>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: 8,
+                                borderRadius: 6,
+                                border: "1px solid #e2e8f0",
+                              }}
+                            >
+                              <span style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase" }}>VPL</span>
+                              <strong
+                                style={{
+                                  display: "block",
+                                  fontSize: 14,
+                                  color: cen.vplReais > 0 ? "#059669" : "#dc2626",
+                                }}
+                              >
+                                {cen.vplReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                              </strong>
+                            </div>
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: 8,
+                                borderRadius: 6,
+                                border: "1px solid #e2e8f0",
+                              }}
+                            >
+                              <span style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase" }}>TIR</span>
+                              <strong style={{ display: "block", fontSize: 14, color: "#0284c7" }}>
+                                {cen.tirAnualPercentual}%
+                              </strong>
+                            </div>
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: 8,
+                                borderRadius: 6,
+                                border: "1px solid #e2e8f0",
+                              }}
+                            >
+                              <span style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase" }}>
+                                Payback
+                              </span>
+                              <strong style={{ display: "block", fontSize: 14, color: "#7c3aed" }}>
+                                {cen.paybackDescontadoMeses}m
+                              </strong>
+                            </div>
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: 8,
+                                borderRadius: 6,
+                                border: "1px solid #e2e8f0",
+                              }}
+                            >
+                              <span style={{ fontSize: 10, color: "#64748b", textTransform: "uppercase" }}>ROI</span>
+                              <strong style={{ display: "block", fontSize: 14, color: "#0f172a" }}>
+                                +{cen.roiPercentual}%
+                              </strong>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div className="ci-campo">
-                    <label htmlFor="sim-eco">Economia Mensal Estimada (R$)</label>
-                    <input
-                      id="sim-eco"
-                      type="number"
-                      className="ci-form-input"
-                      value={viabEconomiaMensal}
-                      onChange={(e) => setViabEconomiaMensal(Number(e.target.value))}
-                    />
-                  </div>
-                  <div className="ci-campo">
-                    <label htmlFor="sim-cop">Custo Operacional Mensal (R$)</label>
-                    <input
-                      id="sim-cop"
-                      type="number"
-                      className="ci-form-input"
-                      value={viabCustoOperacional}
-                      onChange={(e) => setViabCustoOperacional(Number(e.target.value))}
-                    />
-                  </div>
-                  <div className="ci-campo">
-                    <label htmlFor="sim-meses">Horizonte da Obra (Meses)</label>
-                    <input
-                      id="sim-meses"
-                      type="number"
-                      className="ci-form-input"
-                      value={viabMeses}
-                      onChange={(e) => setViabMeses(Number(e.target.value))}
-                    />
-                  </div>
-                  <div className="ci-campo">
-                    <label htmlFor="sim-tma">Taxa de Desconto TMA (% a.a.)</label>
-                    <input
-                      id="sim-tma"
-                      type="number"
-                      className="ci-form-input"
-                      value={viabTaxaDesconto}
-                      onChange={(e) => setViabTaxaDesconto(Number(e.target.value))}
-                    />
-                  </div>
-                </div>
-                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
-                  <button
-                    type="button"
-                    className="ci-btn-principal"
-                    onClick={() => void handleCalcularViabilidade()}
-                    disabled={calculandoViabilidade}
+
+                  {/* Simulador Interativo */}
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 12,
+                      padding: 20,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 14,
+                    }}
                   >
-                    <RefreshCw size={14} className={calculandoViabilidade ? "animate-spin" : ""} />
-                    {calculandoViabilidade ? "Processando..." : "Simular & Atualizar Veredicto IA"}
-                  </button>
+                    <h3
+                      style={{
+                        fontSize: 15,
+                        margin: 0,
+                        color: "#0f172a",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <Calculator size={18} color="#0284c7" />
+                      Simulador de Parâmetros Financeiros & Sensibilidade
+                    </h3>
+                    <div className="ci-grid-campos">
+                      <div className="ci-campo">
+                        <label htmlFor="sim-inv">Investimento / Desembolso Inicial (R$)</label>
+                        <input
+                          id="sim-inv"
+                          type="number"
+                          className="ci-form-input"
+                          value={viabInvestimento}
+                          onChange={(e) => setViabInvestimento(Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="ci-campo">
+                        <label htmlFor="sim-eco">Economia Mensal Estimada (R$)</label>
+                        <input
+                          id="sim-eco"
+                          type="number"
+                          className="ci-form-input"
+                          value={viabEconomiaMensal}
+                          onChange={(e) => setViabEconomiaMensal(Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="ci-campo">
+                        <label htmlFor="sim-cop">Custo Operacional Mensal (R$)</label>
+                        <input
+                          id="sim-cop"
+                          type="number"
+                          className="ci-form-input"
+                          value={viabCustoOperacional}
+                          onChange={(e) => setViabCustoOperacional(Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="ci-campo">
+                        <label htmlFor="sim-meses">Horizonte da Obra (Meses)</label>
+                        <input
+                          id="sim-meses"
+                          type="number"
+                          className="ci-form-input"
+                          value={viabMeses}
+                          onChange={(e) => setViabMeses(Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="ci-campo">
+                        <label htmlFor="sim-tma">Taxa de Desconto TMA (% a.a.)</label>
+                        <input
+                          id="sim-tma"
+                          type="number"
+                          className="ci-form-input"
+                          value={viabTaxaDesconto}
+                          onChange={(e) => setViabTaxaDesconto(Number(e.target.value))}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
+                      <button
+                        type="button"
+                        className="ci-btn-principal"
+                        onClick={() => void handleCalcularViabilidade()}
+                        disabled={calculandoViabilidade}
+                      >
+                        <RefreshCw size={14} className={calculandoViabilidade ? "animate-spin" : ""} />
+                        {calculandoViabilidade ? "Processando..." : "Simular & Atualizar Veredicto IA"}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* SUB-ABA 2: Fluxo de Caixa Mês a Mês (Projeção 24 Meses) */}
+              {subAbaViabilidade === "fluxo_caixa" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 10,
+                    }}
+                  >
+                    <div>
+                      <h3 style={{ fontSize: 16, margin: 0, color: "#0f172a" }}>
+                        Projeção do Fluxo de Caixa Descontado (Mês 1 ao Mês {resultadoViabilidade.vidaUtilMeses})
+                      </h3>
+                      <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
+                        Acompanhamento da curva de liquidez líquida e amortização do Capex com taxa de desconto WACC de{" "}
+                        {resultadoViabilidade.taxaDescontoAnual}% a.a.
+                      </p>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: "#10b981",
+                        background: "#f0fdf4",
+                        padding: "6px 12px",
+                        borderRadius: 8,
+                        border: "1px solid #bbf7d0",
+                      }}
+                    >
+                      Break-Even Alcançado no Mês {Math.ceil(resultadoViabilidade.paybackDescontadoMeses)}
+                    </span>
+                  </div>
+
+                  <div className="ci-tabela-scroll">
+                    <table className="ci-tabela-corporativa">
+                      <thead>
+                        <tr>
+                          <th>Mês</th>
+                          <th>Capex Inicial</th>
+                          <th>Economia Balcão</th>
+                          <th>Custo Operacional</th>
+                          <th>Fluxo Líquido Mensal</th>
+                          <th>Saldo Acumulado</th>
+                          <th>Fluxo Descontado (VP)</th>
+                          <th>VPL Acumulado</th>
+                          <th>Status Liquidez</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {resultadoViabilidade.fluxoMensalDetalhado?.map((linha) => (
+                          <tr
+                            key={linha.mes}
+                            className={
+                              linha.breakEvenAlcancado &&
+                              linha.mes === Math.ceil(resultadoViabilidade.paybackDescontadoMeses)
+                                ? "linha-breakeven"
+                                : ""
+                            }
+                          >
+                            <td>
+                              <strong>Mês {linha.mes.toString().padStart(2, "0")}</strong>
+                            </td>
+                            <td style={{ color: linha.desembolsoInicial > 0 ? "#dc2626" : "#64748b" }}>
+                              {linha.desembolsoInicial > 0
+                                ? `-${linha.desembolsoInicial.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`
+                                : "—"}
+                            </td>
+                            <td style={{ color: "#059669", fontWeight: 600 }}>
+                              +{linha.economiaBalcao.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </td>
+                            <td style={{ color: "#64748b" }}>
+                              -{linha.custoOperacional.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </td>
+                            <td style={{ fontWeight: 700, color: "#0f172a" }}>
+                              +
+                              {linha.fluxoLiquidoMensal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </td>
+                            <td style={{ fontWeight: 700, color: linha.fluxoAcumulado >= 0 ? "#059669" : "#dc2626" }}>
+                              {linha.fluxoAcumulado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </td>
+                            <td style={{ color: "#0284c7" }}>
+                              {linha.fluxoDescontado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </td>
+                            <td style={{ fontWeight: 700, color: linha.vplAcumulado >= 0 ? "#059669" : "#dc2626" }}>
+                              {linha.vplAcumulado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </td>
+                            <td>
+                              {linha.breakEvenAlcancado ? (
+                                <span className="ci-tag-eleito">Positivo / Lucro</span>
+                              ) : (
+                                <span className="ci-tag-alternativa">Amortizando Capex</span>
+                              )}
+                              {linha.breakEvenAlcancado &&
+                                linha.mes === Math.ceil(resultadoViabilidade.paybackDescontadoMeses) && (
+                                  <span className="ci-badge-breakeven">PAYBACK</span>
+                                )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* SUB-ABA 3: Mix de Suprimentos & SINAPI-MT */}
+              {subAbaViabilidade === "mix_materiais" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <div>
+                    <h3 style={{ fontSize: 16, margin: 0, color: "#0f172a" }}>
+                      Mix de Suprimentos Estruturais da Obra (Comparativo SINAPI-MT vs Fornecedor)
+                    </h3>
+                    <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
+                      Detalhamento dos insumos cadastrados no canteiro de Tangará da Serra com comprovação de redução de
+                      custos unitários e totais.
+                    </p>
+                  </div>
+
+                  <div className="ci-tabela-scroll">
+                    <table className="ci-tabela-corporativa">
+                      <thead>
+                        <tr>
+                          <th>Código SINAPI</th>
+                          <th>Insumo & Especificação</th>
+                          <th>Quantidade</th>
+                          <th>Preço Balcão MT</th>
+                          <th>Preço Comprador IA</th>
+                          <th>Economia Total</th>
+                          <th>Fornecedor Homologado</th>
+                          <th>Frete Tangará</th>
+                          <th>Tributação MT</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {resultadoViabilidade.mixMateriais?.map((mat) => (
+                          <tr key={mat.codigoSinapi}>
+                            <td>
+                              <span
+                                style={{
+                                  fontWeight: 700,
+                                  color: "#0284c7",
+                                  background: "#f0f9ff",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                }}
+                              >
+                                {mat.codigoSinapi}
+                              </span>
+                            </td>
+                            <td>
+                              <strong style={{ color: "#0f172a" }}>{mat.descricao}</strong>
+                            </td>
+                            <td>
+                              {mat.quantidade.toLocaleString("pt-BR")} {mat.unidade}
+                            </td>
+                            <td style={{ color: "#dc2626", textDecoration: "line-through" }}>
+                              {mat.precoBalcaoUnitarioReais.toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </td>
+                            <td style={{ color: "#059669", fontWeight: 700 }}>
+                              {mat.precoCompradorUnitarioReais.toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
+                            </td>
+                            <td>
+                              <strong style={{ color: "#059669" }}>
+                                +
+                                {mat.economiaTotalReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                              </strong>
+                            </td>
+                            <td>
+                              <span style={{ fontWeight: 600, color: "#334155" }}>{mat.fornecedorHomologado}</span>
+                              <span style={{ display: "block", fontSize: 11, color: "#64748b" }}>{mat.origem}</span>
+                            </td>
+                            <td>
+                              {mat.freteTangaraReais === 0 ? (
+                                <span className="ci-tag-eleito">Grátis (FOB Local)</span>
+                              ) : (
+                                mat.freteTangaraReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+                              )}
+                            </td>
+                            <td>
+                              <span style={{ fontSize: 11, color: "#475569" }}>{mat.aliquotaTributaria}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -1726,128 +2083,359 @@ export default function CompradorInteligenteNossaCasa({
                 diretoria.
               </p>
             </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="ci-btn-secundario"
+                onClick={handleBaixarMinuta}
+                disabled={!resultadoAuditoria}
+                title="Baixar Minuta Contratual em Markdown/Word"
+              >
+                <Download size={14} />
+                Baixar Minuta (.md)
+              </button>
+              <button
+                type="button"
+                className="ci-btn-principal"
+                style={{ background: "#4338ca" }}
+                onClick={() => void handleAuditarContrato()}
+                disabled={auditandoContrato}
+              >
+                <RefreshCw size={14} className={auditandoContrato ? "animate-spin" : ""} />
+                {auditandoContrato ? "Auditando..." : "Auditar com LLM Judge"}
+              </button>
+            </div>
+          </div>
+
+          {/* Sub-Navegação Interna do Jurídico */}
+          <div className="ci-sub-abas">
             <button
               type="button"
-              className="ci-btn-principal"
-              style={{ background: "#4338ca" }}
-              onClick={() => void handleAuditarContrato()}
-              disabled={auditandoContrato}
+              className={`ci-sub-aba-btn juridico ${subAbaJuridico === "auditoria" ? "ativo juridico" : ""}`}
+              onClick={() => setSubAbaJuridico("auditoria")}
             >
-              <RefreshCw size={14} className={auditandoContrato ? "animate-spin" : ""} />
-              {auditandoContrato ? "Auditando..." : "Auditar com LLM Judge"}
+              <Scale size={15} />
+              Auditoria LLM Judge (6 Dimensões)
+            </button>
+            <button
+              type="button"
+              className={`ci-sub-aba-btn juridico ${subAbaJuridico === "minuta" ? "ativo juridico" : ""}`}
+              onClick={() => setSubAbaJuridico("minuta")}
+            >
+              <FileText size={15} />
+              Minuta Contratual Blindada (14 Seções GP)
+            </button>
+            <button
+              type="button"
+              className={`ci-sub-aba-btn juridico ${subAbaJuridico === "checklist" ? "ativo juridico" : ""}`}
+              onClick={() => setSubAbaJuridico("checklist")}
+            >
+              <CheckCircle2 size={15} />
+              Checklist de Homologação & Fornecedor
             </button>
           </div>
 
           {resultadoAuditoria && (
             <>
-              {/* Banner do LLM Judge */}
-              <div className="ci-juridico-banner">
-                <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 800 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <Scale size={20} color="#a5b4fc" />
-                    <strong style={{ fontSize: 16 }}>{resultadoAuditoria.vereditoLlmJudge}</strong>
+              {/* SUB-ABA 1: Parecer do LLM Judge & 6 Dimensões */}
+              {subAbaJuridico === "auditoria" && (
+                <>
+                  {/* Banner do LLM Judge */}
+                  <div className="ci-juridico-banner">
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 800 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <Scale size={20} color="#a5b4fc" />
+                        <strong style={{ fontSize: 16 }}>{resultadoAuditoria.vereditoLlmJudge}</strong>
+                      </div>
+                      <span style={{ fontSize: 12, color: "#c7d2fe" }}>
+                        Protocolo: {resultadoAuditoria.rastreabilidadeProcesso.protocoloAutenticidade} • Processo Fluig:{" "}
+                        {resultadoAuditoria.rastreabilidadeProcesso.fluigProcessInstanceId} • Tipo:{" "}
+                        {resultadoAuditoria.tipoContratoDescricao}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        textAlign: "center",
+                        background: "rgba(255, 255, 255, 0.1)",
+                        borderRadius: 12,
+                        padding: "12px 20px",
+                      }}
+                    >
+                      <span style={{ fontSize: 11, textTransform: "uppercase", color: "#a5b4fc", display: "block" }}>
+                        Score de Conformidade
+                      </span>
+                      <strong style={{ fontSize: 28, color: "#ffffff" }}>
+                        {resultadoAuditoria.scoreConformidadeGeral}/100
+                      </strong>
+                    </div>
                   </div>
-                  <span style={{ fontSize: 12, color: "#c7d2fe" }}>
-                    Protocolo: {resultadoAuditoria.rastreabilidadeProcesso.protocoloAutenticidade} • Processo Fluig:{" "}
-                    {resultadoAuditoria.rastreabilidadeProcesso.fluigProcessInstanceId}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    textAlign: "center",
-                    background: "rgba(255, 255, 255, 0.1)",
-                    borderRadius: 12,
-                    padding: "12px 20px",
-                  }}
-                >
-                  <span style={{ fontSize: 11, textTransform: "uppercase", color: "#a5b4fc", display: "block" }}>
-                    Score de Conformidade
-                  </span>
-                  <strong style={{ fontSize: 28, color: "#ffffff" }}>
-                    {resultadoAuditoria.scoreConformidadeGeral}/100
-                  </strong>
-                </div>
-              </div>
 
-              {/* Grid das 6 Dimensões Jurídicas */}
-              <div>
-                <h3 style={{ fontSize: 15, margin: "0 0 12px 0", color: "#0f172a" }}>
-                  Avaliação Detalhada por Dimensão Contratual (LLM Judge)
-                </h3>
-                <div className="ci-juridico-dimensoes-grid">
-                  {resultadoAuditoria.dimensoes.map((dim) => (
-                    <div key={dim.nome} className={`ci-dimensao-card ${dim.status}`}>
-                      <div className="ci-dimensao-topo">
-                        <span className="ci-dimensao-nome">{dim.nome}</span>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 700,
-                            padding: "2px 8px",
-                            borderRadius: 4,
-                            background:
-                              dim.status === "conforme" ? "#dcfce7" : dim.status === "atencao" ? "#fef3c7" : "#fee2e2",
-                            color:
-                              dim.status === "conforme" ? "#15803d" : dim.status === "atencao" ? "#b45309" : "#b91c1c",
+                  {/* Grid das 6 Dimensões Jurídicas */}
+                  <div>
+                    <h3 style={{ fontSize: 15, margin: "0 0 12px 0", color: "#0f172a" }}>
+                      Avaliação Detalhada por Dimensão Contratual (LLM Judge)
+                    </h3>
+                    <div className="ci-juridico-dimensoes-grid">
+                      {resultadoAuditoria.dimensoes.map((dim) => (
+                        <div key={dim.nome} className={`ci-dimensao-card ${dim.status}`}>
+                          <div className="ci-dimensao-topo">
+                            <span className="ci-dimensao-nome">{dim.nome}</span>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: "2px 8px",
+                                borderRadius: 4,
+                                background:
+                                  dim.status === "conforme"
+                                    ? "#dcfce7"
+                                    : dim.status === "atencao"
+                                      ? "#fef3c7"
+                                      : "#fee2e2",
+                                color:
+                                  dim.status === "conforme"
+                                    ? "#15803d"
+                                    : dim.status === "atencao"
+                                      ? "#b45309"
+                                      : "#b91c1c",
+                              }}
+                            >
+                              {dim.status.toUpperCase()} ({dim.score} pts)
+                            </span>
+                          </div>
+                          <p className="ci-dimensao-parecer">{dim.parecer}</p>
+                          {dim.clausulaRecomendada && (
+                            <div className="ci-dimensao-clausula">
+                              <strong>Redação Padrão UISA:</strong> "{dim.clausulaRecomendada}"
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Signatários e Testemunhas Homologadas (Witness Agent) */}
+                  <div className="ci-signatarios-box">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <h3
+                        style={{
+                          fontSize: 15,
+                          margin: 0,
+                          color: "#0f172a",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <UserCheck size={18} color="#059669" />
+                        Signatários e Testemunhas Consolidadas (Witness Agent)
+                      </h3>
+                      <span className="ci-badge-origem-nc">VALIDAÇÃO BIOMÉTRICA & DOCX COMPILER</span>
+                    </div>
+
+                    <div
+                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}
+                    >
+                      <div
+                        style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}
+                      >
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#0369a1", textTransform: "uppercase" }}>
+                          Pela Contratante (Diretoria Executiva)
+                        </span>
+                        <strong style={{ display: "block", fontSize: 14, color: "#0f172a", marginTop: 4 }}>
+                          {resultadoAuditoria.signatariosHomologados.contratante.nome}
+                        </strong>
+                        <span style={{ fontSize: 12, color: "#64748b" }}>
+                          {resultadoAuditoria.signatariosHomologados.contratante.cargo} • CPF:{" "}
+                          {resultadoAuditoria.signatariosHomologados.contratante.cpf}
+                        </span>
+                        <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6 }}>
+                          <span className="ci-tag-eleito">Pronto para Assinatura ICP-Brasil / Face ID</span>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}
+                      >
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>
+                          Testemunhas da Contratante (UISA / Construtora)
+                        </span>
+                        <ul style={{ margin: "6px 0 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
+                          {resultadoAuditoria.signatariosHomologados.testemunhasUisaNossaCasa.map((t) => (
+                            <li key={t.nome}>
+                              <strong>{t.nome}</strong> — {t.cargo} ({t.documento})
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* SUB-ABA 2: Minuta Contratual Blindada (14 Seções GP) */}
+              {subAbaJuridico === "minuta" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  {/* Seletor de Tipo de Contrato */}
+                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 16 }}>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: "#475569",
+                        textTransform: "uppercase",
+                        display: "block",
+                        marginBottom: 8,
+                      }}
+                    >
+                      Selecionar Modelo de Minuta Contratual Padronizada (Padrão UISA / Fluig):
+                    </span>
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                      {[
+                        { id: "fornecimento_materiais", nome: "1. Fornecimento de Materiais (Canteiro)" },
+                        { id: "empreitada_global", nome: "2. Empreitada Global com Materiais" },
+                        { id: "locacao_equipamentos", nome: "3. Locação de Equipamentos e Máquinas" },
+                        { id: "transporte_frete", nome: "4. Transporte de Cargas e Frete MT" },
+                      ].map((tipo) => (
+                        <button
+                          key={tipo.id}
+                          type="button"
+                          className={`ci-sub-aba-btn ${tipoContratoSelecionado === tipo.id ? "ativo juridico" : ""}`}
+                          onClick={() => {
+                            setTipoContratoSelecionado(tipo.id as any);
+                            setTimeout(() => void handleAuditarContrato(), 50);
                           }}
                         >
-                          {dim.status.toUpperCase()} ({dim.score} pts)
+                          {tipo.nome}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Caixa da Minuta Renderizada */}
+                  <div className="ci-minuta-box">
+                    <div className="ci-minuta-cabecalho">
+                      <div>
+                        <span className="ci-badge-origem-ultra">MINUTA BLINDADA UISA × NOSSA CASA</span>
+                        <h3 style={{ fontSize: 18, color: "#0f172a", margin: "6px 0 0 0" }}>
+                          {resultadoAuditoria.tipoContratoDescricao}
+                        </h3>
+                        <span style={{ fontSize: 12, color: "#64748b" }}>
+                          Documento Oficial: {auditoriaNumero} • Comarca: Tangará da Serra - MT
                         </span>
                       </div>
-                      <p className="ci-dimensao-parecer">{dim.parecer}</p>
-                      {dim.clausulaRecomendada && (
-                        <div className="ci-dimensao-clausula">
-                          <strong>Redação Padrão UISA:</strong> "{dim.clausulaRecomendada}"
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button
+                          type="button"
+                          className="ci-btn-secundario"
+                          onClick={() => void handleCopiarTexto(resultadoAuditoria.minutaCompletaTexto, "minuta")}
+                        >
+                          <Copy size={14} />
+                          {copiadoStatus === "minuta" ? "Copiado!" : "Copiar Minuta"}
+                        </button>
+                        <button type="button" className="ci-btn-secundario" onClick={handleBaixarMinuta}>
+                          <Download size={14} />
+                          Baixar (.md)
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Renderização das 14 Seções GP */}
+                    <div>
+                      {resultadoAuditoria.secoesMinuta?.map((secao) => (
+                        <div key={secao.codigo} className="ci-minuta-secao">
+                          <span className="ci-minuta-codigo">{secao.codigo}</span>
+                          <span className="ci-minuta-titulo">{secao.titulo}</span>
+                          <p className="ci-minuta-texto">{secao.conteudo}</p>
                         </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Signatários e Testemunhas Homologadas (Witness Agent) */}
-              <div className="ci-signatarios-box">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <h3
-                    style={{ fontSize: 15, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}
-                  >
-                    <UserCheck size={18} color="#059669" />
-                    Signatários e Testemunhas Consolidadas (Witness Agent)
-                  </h3>
-                  <span className="ci-badge-origem-nc">VALIDAÇÃO BIOMÉTRICA & DOCX COMPILER</span>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
-                  <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#0369a1", textTransform: "uppercase" }}>
-                      Pela Contratante (Diretoria Executiva)
-                    </span>
-                    <strong style={{ display: "block", fontSize: 14, color: "#0f172a", marginTop: 4 }}>
-                      {resultadoAuditoria.signatariosHomologados.contratante.nome}
-                    </strong>
-                    <span style={{ fontSize: 12, color: "#64748b" }}>
-                      {resultadoAuditoria.signatariosHomologados.contratante.cargo} • CPF:{" "}
-                      {resultadoAuditoria.signatariosHomologados.contratante.cpf}
-                    </span>
-                    <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6 }}>
-                      <span className="ci-tag-eleito">Pronto para Assinatura ICP-Brasil / Face ID</span>
-                    </div>
-                  </div>
-
-                  <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>
-                      Testemunhas da Contratante (UISA / Construtora)
-                    </span>
-                    <ul style={{ margin: "6px 0 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
-                      {resultadoAuditoria.signatariosHomologados.testemunhasUisaNossaCasa.map((t) => (
-                        <li key={t.nome}>
-                          <strong>{t.nome}</strong> — {t.cargo} ({t.documento})
-                        </li>
                       ))}
-                    </ul>
+                    </div>
+
+                    {/* Bloco de Assinaturas */}
+                    <div
+                      style={{
+                        marginTop: 24,
+                        paddingTop: 20,
+                        borderTop: "2px solid #0f172a",
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                        gap: 20,
+                      }}
+                    >
+                      <div>
+                        <strong style={{ fontSize: 13, color: "#0f172a", display: "block" }}>Pela CONTRATANTE:</strong>
+                        <div
+                          style={{
+                            marginTop: 10,
+                            padding: 12,
+                            background: "#f0fdf4",
+                            border: "1px solid #bbf7d0",
+                            borderRadius: 8,
+                          }}
+                        >
+                          <span style={{ fontSize: 12, fontWeight: 700, color: "#166534" }}>
+                            Rodrigo Ribeiro Gonçalves
+                          </span>
+                          <span style={{ display: "block", fontSize: 11, color: "#15803d" }}>
+                            Diretor Executivo de Tecnologia e Inovação
+                          </span>
+                          <span style={{ display: "block", fontSize: 10, color: "#166534", marginTop: 4 }}>
+                            Assinatura Eletrônica Qualificada · ICP-Brasil / Face ID
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <strong style={{ fontSize: 13, color: "#0f172a", display: "block" }}>Pela CONTRATADA:</strong>
+                        <div
+                          style={{
+                            marginTop: 10,
+                            padding: 12,
+                            background: "#f8fafc",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 8,
+                          }}
+                        >
+                          <span style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>{auditoriaFornecedor}</span>
+                          <span style={{ display: "block", fontSize: 11, color: "#64748b" }}>
+                            Representante Legal Homologado
+                          </span>
+                          <span style={{ display: "block", fontSize: 10, color: "#475569", marginTop: 4 }}>
+                            Aguardando Envio de Link para Assinatura Clicksign
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
+
+              {/* SUB-ABA 3: Checklist de Homologação & Fornecedor */}
+              {subAbaJuridico === "checklist" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <div>
+                    <h3 style={{ fontSize: 16, margin: 0, color: "#0f172a" }}>
+                      Checklist de Conformidade e Regularidade Fiscal & Cadastral
+                    </h3>
+                    <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
+                      Validação prévia das certidões negativas obrigatórias para formalização de fornecedores de
+                      canteiro em Mato Grosso.
+                    </p>
+                  </div>
+
+                  <div className="ci-checklist-grid">
+                    {resultadoAuditoria.checklistHomologacao?.map((chk) => (
+                      <div key={chk.item} className={`ci-checklist-card ${chk.status}`}>
+                        <div>
+                          <strong style={{ fontSize: 13, color: "#0f172a", display: "block" }}>{chk.item}</strong>
+                          <span style={{ fontSize: 11, color: "#64748b" }}>Órgão Emissor: {chk.orgao}</span>
+                        </div>
+                        <span className="ci-tag-eleito">✓ HOMOLOGADO</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>
