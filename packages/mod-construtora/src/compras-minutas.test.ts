@@ -1,3 +1,4 @@
+import { RegistrosMemoria } from "@plataforma/db";
 import { describe, expect, it } from "vitest";
 import { AgenteCompradorAutonomo } from "./agente-comprador-autonomo.ts";
 import { AnalisadorPropostasIa } from "./analisador-propostas-ia.ts";
@@ -144,6 +145,40 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
 
     expect(scoreMercadoLivre.scoreGlobal).toBeGreaterThanOrEqual(90);
     expect(scoreMercadoLivre.scorePontualidadeSla).toBeGreaterThanOrEqual(95);
+    expect(scoreMercadoLivre.scoreReclameAqui).toBeGreaterThanOrEqual(9.0);
+    expect(scoreMercadoLivre.seloReclameAqui).toBe("RA1000");
+    expect(scoreMercadoLivre.aptoCompraAutonoma).toBe(true);
+
+    // Valida regra: NOTA 100 reservada exclusivamente para Fornecedores TOP de Excelência
+    const scoreTopExcelencia = AvaliadorFornecedores.calcularScore({
+      tipo: "distribuidor_local",
+      nomeFornecedor: "Distribuidora Regional Tangará de Materiais",
+      documento: "09.432.111/0001-55",
+      prazoDias: 1, // SLA imediato no mesmo dia
+      insumo: "Cimento CP II 50kg Votoran",
+      reputacaoDeclarada: "Parceiro Local Tangará da Serra - MT",
+      entregaFullOuLocal: true,
+      scoreReclameAqui: 9.8,
+      seloReclameAqui: "Excelente Local",
+    });
+    expect(scoreTopExcelencia.scoreGlobal).toBe(100);
+    expect(scoreTopExcelencia.motivosPontuacao.some((m) => m.includes("TOP EXCELÊNCIA"))).toBe(true);
+
+    // Valida regra: Fornecedores com score < 80 NÃO realizam compras automáticas
+    const scoreRisco = AvaliadorFornecedores.calcularScore({
+      tipo: "magalu",
+      nomeFornecedor: "Fornecedor Sem Histórico",
+      documento: "Não informado", // sem CNPJ
+      prazoDias: 8, // prazo elevado com atraso
+      insumo: "Insumo Genérico",
+      reputacaoDeclarada: "Novo Vendedor",
+      entregaFullOuLocal: false,
+      scoreReclameAqui: 6.0,
+      seloReclameAqui: "Regular",
+    });
+    expect(scoreRisco.scoreGlobal).toBeLessThan(80);
+    expect(scoreRisco.aptoCompraAutonoma).toBe(false);
+    expect(scoreRisco.alertasRisco.some((a) => a.includes("Compra automática BLOQUEADA"))).toBe(true);
   });
 
   it("abre requisição de compra no canteiro e executa compra autônoma com score de fornecedor", async () => {
@@ -386,5 +421,150 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     const rfqFinal = RepositorioCotacoesRfq.obterPorId(tenantRfq, rfq.id);
     expect(rfqFinal?.status).toBe("adjudicada");
     expect(rfqFinal?.pedidoCompraGeradoId).toBe(adjudicacao.pedido.id);
+  });
+
+  it("valida persistência real em RepositorioRegistros e sincronização por eventos de domínio", async () => {
+    const repo = new RegistrosMemoria();
+    RepositorioPedidosCompra.configurarRepositorio(repo);
+    RepositorioRequisicoesCompra.configurarRepositorio(repo);
+    RepositorioCotacoesRfq.configurarRepositorio(repo);
+    AnalisadorPropostasIa.configurarRepositorio(repo);
+    GeradorMinutasContratos.configurarRepositorio(repo);
+
+    const tenantP = "a0000000-0000-0000-0000-000000000001";
+    const empresaP = "empresa-casanova-real";
+
+    // 1. Cria requisição real persistida
+    const req = RepositorioRequisicoesCompra.criar(tenantP, empresaP, {
+      obraId: "obra-01",
+      obraNome: "Obra Real",
+      cepDestino: "78300000",
+      solicitanteNome: "Eng. Rodrigo",
+      solicitanteCargo: "Engenheiro Responsável",
+      prioridade: "urgente",
+      dataNecessidadeCanteiro: "2026-11-20",
+      itens: [{ descricao: "Aço CA-50 10mm", categoria: "Estrutural", quantidade: 50, unidade: "barra" }],
+    });
+    expect(req.id).toBeDefined();
+
+    // 2. Cria RFQ real persistida
+    const rfq = RepositorioCotacoesRfq.criarRfq(tenantP, empresaP, {
+      obraId: "obra-01",
+      obraNome: "Obra Real",
+      cepDestino: "78300000",
+      cidadeUf: "Tangará da Serra - MT",
+      prioridade: "urgente",
+      dataLimiteDias: 3,
+      canaisDestino: ["distribuidor_local"],
+      itens: [{ descricao: "Aço CA-50 10mm", categoria: "Estrutural", quantidade: 50, unidade: "barra" }],
+    });
+    expect(rfq.id).toBeDefined();
+
+    // 3. Ingestão de Proposta Real persistida
+    const proposta = AnalisadorPropostasIa.ingerirProposta(tenantP, empresaP, {
+      rfqId: rfq.id,
+      fornecedorNome: "Aço & Metais Centro-Oeste",
+      tipoFornecedor: "empresa_regional",
+      canal: "distribuidor_local",
+      cidadeOrigem: "Cuiabá - MT",
+      prazoEntregaDias: 2,
+      tipoFrete: "CIF",
+      condicaoPagamento: "28 dias",
+      validadeDias: 7,
+      itens: [
+        {
+          descricao: "Aço CA-50 10mm",
+          quantidade: 50,
+          unidade: "barra",
+          marcaOfertada: "Gerdau",
+          precoUnitarioCentavos: 5200,
+          freteUnitarioCentavos: 100,
+          normaAbntAtendida: true,
+        },
+      ],
+    });
+
+    // 4. Adjudicação real gerando pedido persistido no banco
+    const adj = await AnalisadorPropostasIa.adjudicarProposta(tenantP, empresaP, proposta.id);
+    expect(adj.pedido.status).toBe("emitido");
+
+    // 5. Verifica se os registros existem fisicamente na transação do repositório
+    await repo.transacao(tenantP, async (tx) => {
+      const pedidoBanco = await tx.obter("compras_pedido", adj.pedido.id, empresaP);
+      expect(pedidoBanco).not.toBeNull();
+    });
+  });
+
+  it("executa emissão automática de pedido de compra após aprovação por WhatsApp com validação facial do gestor", async () => {
+    type EventoTipo = { tipo: string; dados: unknown };
+    let eventoAprovacao: EventoTipo | null = null;
+
+    const tenantW = "a0000000-0000-0000-0000-000000000002";
+    const empresaW = "empresa-casanova-whatsapp";
+
+    // 1. Cria pedido pendente de alçada
+    const pedido = await RepositorioPedidosCompra.salvar(tenantW, {
+      tenantId: tenantW,
+      empresaId: empresaW,
+      obraId: "obra-taruma-02",
+      obraNome: "Residencial Tarumã - Casa 14",
+      fornecedorNome: "Distribuidora Regional Tangará de Materiais",
+      fornecedorTipo: "distribuidor_local",
+      itens: [
+        {
+          id: "item-w1",
+          sku: "CIM-50",
+          descricao: "Cimento CP II 50kg Votoran",
+          categoria: "Estrutural",
+          quantidade: 100,
+          unidade: "saco",
+          precoUnitarioCentavos: 4000,
+          freteItemCentavos: 50,
+          totalCentavos: 405000,
+          lojaOrigem: "distribuidor_local",
+        },
+      ],
+      valorProdutosCentavos: 400000,
+      valorFreteCentavos: 5000,
+      descontoCentavos: 0,
+      valorTotalCentavos: 405000,
+      cepDestino: "78300000",
+      prazoEntregaDias: 1,
+      dataPrevisaoEntrega: "2026-11-12",
+      status: "aguardando_aprovacao",
+      alcada: {
+        limiteAlcadaCentavos: 300000, // Menor que o valor do pedido para exigir aprovação
+        aprovadoAutomaticamente: false,
+      },
+    });
+
+    expect(pedido.status).toBe("aguardando_aprovacao");
+
+    // 2. Aprovação do Gestor Rodrigo Gonçalves via WhatsApp com Validação Facial (Apple Face ID / WebAuthn)
+    const pedidoEmitido = await RepositorioPedidosCompra.aprovarComValidacaoFacialWhatsApp(
+      tenantW,
+      pedido.id,
+      {
+        gestorNome: "Rodrigo Gonçalves",
+        gestorCargo: "Diretor Executivo",
+        gestorTelefone: "(65) 99988-7766",
+        tipoBiometria: "Apple Face ID / WebAuthn",
+      },
+      async (tipo, _tId, dados) => {
+        eventoAprovacao = { tipo, dados };
+      },
+    );
+
+    expect(pedidoEmitido?.status).toBe("emitido");
+    expect(pedidoEmitido?.alcada.aprovadoAutomaticamente).toBe(true);
+    expect(pedidoEmitido?.alcada.aprovadoPor).toContain("Rodrigo Gonçalves");
+    expect(pedidoEmitido?.alcada.aprovadoPor).toContain("Validação Facial WhatsApp");
+    expect(pedidoEmitido?.aprovacaoWhatsAppFacial?.aprovada).toBe(true);
+    expect(pedidoEmitido?.aprovacaoWhatsAppFacial?.tipoBiometria).toBe("Apple Face ID / WebAuthn");
+
+    // 3. Evento de integração publicado com sucesso
+    const ev = eventoAprovacao as EventoTipo | null;
+    expect(ev).not.toBeNull();
+    expect(ev?.tipo).toBe("construtora.compras.pedido_emitido");
   });
 });

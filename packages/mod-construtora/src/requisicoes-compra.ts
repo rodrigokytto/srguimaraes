@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { UNIDADES_SUPRIMENTO } from "./pedidos-compra.ts";
 
@@ -75,13 +76,37 @@ export type EntradaCriarRequisicao = z.infer<typeof entradaCriarRequisicao>;
 
 // biome-ignore lint/complexity/noStaticOnlyClass: repositório de persistência em memória
 export class RepositorioRequisicoesCompra {
+  private static repo: RepositorioRegistros | null = null;
   private static requisicoes = new Map<string, RequisicaoCompra[]>();
+
+  static configurarRepositorio(repo: RepositorioRegistros | null) {
+    RepositorioRequisicoesCompra.repo = repo;
+  }
 
   public static listar(tenantId: string): RequisicaoCompra[] {
     const lista = RepositorioRequisicoesCompra.requisicoes.get(tenantId);
+    if (RepositorioRequisicoesCompra.repo) {
+      RepositorioRequisicoesCompra.repo
+        .transacao(tenantId, async (tx) => tx.listar<RequisicaoCompra>("compras_requisicao"))
+        .then((doBanco) => {
+          if (doBanco && doBanco.length > 0) {
+            RepositorioRequisicoesCompra.requisicoes.set(tenantId, doBanco);
+          }
+        })
+        .catch(() => {});
+    }
     if (!lista || lista.length === 0) {
       const iniciais = RepositorioRequisicoesCompra.gerarIniciais(tenantId);
       RepositorioRequisicoesCompra.requisicoes.set(tenantId, iniciais);
+      if (RepositorioRequisicoesCompra.repo) {
+        RepositorioRequisicoesCompra.repo
+          .transacao(tenantId, async (tx) => {
+            for (const item of iniciais) {
+              await tx.salvar("compras_requisicao", item.id, item.empresaId, item);
+            }
+          })
+          .catch(() => {});
+      }
       return iniciais;
     }
     return lista;
@@ -135,6 +160,13 @@ export class RepositorioRequisicoesCompra {
 
     lista.unshift(nova);
     RepositorioRequisicoesCompra.requisicoes.set(tenantId, lista);
+    if (RepositorioRequisicoesCompra.repo) {
+      RepositorioRequisicoesCompra.repo
+        .transacao(tenantId, async (tx) => {
+          await tx.salvar("compras_requisicao", nova.id, empresaId, nova);
+        })
+        .catch(() => {});
+    }
     return nova;
   }
 
@@ -163,6 +195,13 @@ export class RepositorioRequisicoesCompra {
 
     lista[index] = atualizada;
     RepositorioRequisicoesCompra.requisicoes.set(tenantId, lista);
+    if (RepositorioRequisicoesCompra.repo) {
+      RepositorioRequisicoesCompra.repo
+        .transacao(tenantId, async (tx) => {
+          await tx.salvar("compras_requisicao", atualizada.id, atualizada.empresaId, atualizada);
+        })
+        .catch(() => {});
+    }
     return atualizada;
   }
 

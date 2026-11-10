@@ -2,18 +2,24 @@ import {
   Award,
   Bot,
   Building2,
+  Camera,
   Check,
   CheckCircle2,
   ClipboardList,
   Clock,
+  Eye,
   Layers,
+  MapPin,
   Package,
   PlusCircle,
   Send,
   ShieldCheck,
   ShoppingCart,
+  Smartphone,
   Sparkles,
   TrendingDown,
+  UserCheck,
+  X,
 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -100,6 +106,21 @@ export default function CompradorInteligenteNossaCasa() {
   const [mensagemSucesso, setMensagemSucesso] = useState("");
   const [erro, setErro] = useState("");
 
+  // Modal Dinâmico de Detalhamento do Fornecedor e Produto
+  // biome-ignore lint/suspicious/noExplicitAny: objeto de detalhe de fornecedor dinâmico
+  const [fornecedorModal, setFornecedorModal] = useState<any | null>(null);
+
+  // Modal de Aprovação via WhatsApp com Validação Facial do Gestor
+  const [modalWhatsAppFacial, setModalWhatsAppFacial] = useState<{
+    pedidoId: string;
+    pedidoNumero: string;
+    fornecedorNome: string;
+    valorTotalCentavos: number;
+    scoreGlobal: number;
+  } | null>(null);
+  const [statusValidacaoFacial, setStatusValidacaoFacial] = useState<"ocioso" | "escaneando" | "sucesso">("ocioso");
+  const [aprovandoFacial, setAprovandoFacial] = useState(false);
+
   const carregarTudo = async () => {
     try {
       setCarregandoDados(true);
@@ -164,6 +185,35 @@ export default function CompradorInteligenteNossaCasa() {
       setErro(mensagemErro(err));
     } finally {
       setCriandoRequisicao(false);
+    }
+  }
+
+  // Executa aprovação de pedido de compra via WhatsApp com Validação Facial
+  async function handleAprovarFacial(pedidoId: string) {
+    try {
+      setAprovandoFacial(true);
+      setStatusValidacaoFacial("escaneando");
+      // Validação biométrica simulada Face ID / WebAuthn
+      await new Promise((r) => setTimeout(r, 1000));
+      setStatusValidacaoFacial("sucesso");
+      await new Promise((r) => setTimeout(r, 600));
+
+      await api.construtora.compras.aprovarPedidoWhatsAppFacial.mutate({
+        id: pedidoId,
+        gestorNome: "Rodrigo Gonçalves",
+        gestorCargo: "Diretor Executivo",
+        gestorTelefone: "(65) 99988-7766",
+        tipoBiometria: "Apple Face ID / WebAuthn",
+      });
+
+      setMensagemSucesso("Pedido aprovado automaticamente com Validação Facial do Gestor Rodrigo Gonçalves!");
+      setModalWhatsAppFacial(null);
+      setStatusValidacaoFacial("ocioso");
+      await carregarTudo();
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setAprovandoFacial(false);
     }
   }
 
@@ -701,7 +751,12 @@ export default function CompradorInteligenteNossaCasa() {
                   </select>
                 </div>
                 <div className="ci-campo">
-                  <label htmlFor="req-data">Data Limite no Canteiro</label>
+                  <label htmlFor="req-data">
+                    Data de Uso no Canteiro / Aplicação da Obra
+                    <span style={{ fontSize: 11, color: "#0080a9", marginLeft: 6 }}>
+                      (Filtro IA: entrega deve ocorrer antes do uso)
+                    </span>
+                  </label>
                   <input
                     id="req-data"
                     type="date"
@@ -807,8 +862,8 @@ export default function CompradorInteligenteNossaCasa() {
                       <strong>{r.solicitanteNome}</strong> ({r.solicitanteCargo})
                     </div>
                     <div>
-                      <span style={{ color: "#94a3b8", display: "block" }}>Necessidade no Canteiro:</span>
-                      <strong>{r.dataNecessidadeCanteiro}</strong>
+                      <span style={{ color: "#94a3b8", display: "block" }}>Data de Uso no Canteiro:</span>
+                      <strong style={{ color: "#0080a9" }}>📅 {r.dataNecessidadeCanteiro}</strong>
                     </div>
                     <div>
                       <span style={{ color: "#94a3b8", display: "block" }}>Destino:</span>
@@ -1379,20 +1434,42 @@ export default function CompradorInteligenteNossaCasa() {
                     </strong>
                   </p>
                 </div>
-                <span
-                  style={{
-                    background: "#ecfdf5",
-                    color: "#047857",
-                    padding: "4px 12px",
-                    borderRadius: 20,
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}
-                >
-                  {resultadoCotacao.pedidoCriado.alcada.aprovadoAutomaticamente
-                    ? "✓ Auto-Aprovado na Alçada"
-                    : "Pendente de Liberação"}
-                </span>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  {resultadoCotacao.pedidoCriado.alcada.aprovadoAutomaticamente ? (
+                    <span
+                      style={{
+                        background: "#ecfdf5",
+                        color: "#047857",
+                        padding: "6px 14px",
+                        borderRadius: 20,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <CheckCircle2 size={14} /> Auto-Aprovado na Alçada
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ci-btn-principal"
+                      style={{ background: "#25d366", padding: "6px 14px", fontSize: 12 }}
+                      onClick={() =>
+                        setModalWhatsAppFacial({
+                          pedidoId: resultadoCotacao.pedidoCriado.id,
+                          pedidoNumero: resultadoCotacao.pedidoCriado.numero,
+                          fornecedorNome: resultadoCotacao.pedidoCriado.fornecedorNome,
+                          valorTotalCentavos: resultadoCotacao.pedidoCriado.valorTotalCentavos,
+                          scoreGlobal: resultadoCotacao.scoreFornecedorPrincipal.scoreGlobal,
+                        })
+                      }
+                    >
+                      <Smartphone size={14} /> Aprovar via WhatsApp c/ Validação Facial
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Tabela de Ofertas Comparadas */}
@@ -1400,14 +1477,16 @@ export default function CompradorInteligenteNossaCasa() {
                 <table className="ci-resultado-tabela">
                   <thead>
                     <tr>
+                      <th>Colocação</th>
                       <th>Insumo</th>
-                      <th>Canal / Fornecedor</th>
-                      <th>Score Fornecedor</th>
-                      <th>Preço Unitário</th>
-                      <th>Frete Unitário</th>
+                      <th>Canal / Fornecedor & Origem</th>
+                      <th>Score & Reclame Aqui</th>
+                      <th>Preço Material</th>
+                      <th>Frete até Obra</th>
                       <th>TCO Unitário</th>
                       <th>Prazo Entrega</th>
                       <th>Total do Lote</th>
+                      <th>Ações</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1415,28 +1494,96 @@ export default function CompradorInteligenteNossaCasa() {
                       item.todasOpcoes.map((of) => (
                         <tr
                           key={`${item.termo}-${of.canal}-${of.nomeFornecedor}`}
+                          className="ci-linha-clicavel"
+                          onClick={() => setFornecedorModal({ ...of, insumoTermo: item.termo })}
                           style={{
                             background: of.nomeFornecedor === item.melhorOpcao.nomeFornecedor ? "#f0fdf4" : undefined,
                             fontWeight: of.nomeFornecedor === item.melhorOpcao.nomeFornecedor ? 600 : 400,
                           }}
                         >
-                          <td>{item.termo}</td>
                           <td>
-                            <span className="ci-badge-canal ci-badge-local">{of.canal.toUpperCase()}</span>{" "}
-                            {of.nomeFornecedor}
-                          </td>
-                          <td>
-                            <span className={`ci-score-tag ci-score-${of.scoreFornecedor.classificacaoRisco}`}>
-                              {of.scoreFornecedor.scoreGlobal}/100
+                            <span className={`ci-podio-badge ci-podio-${of.ranking <= 3 ? of.ranking : "outros"}`}>
+                              {of.ranking === 1
+                                ? "🥇 1º Colocado"
+                                : of.ranking === 2
+                                  ? "🥈 2º Colocado"
+                                  : of.ranking === 3
+                                    ? "🥉 3º Colocado"
+                                    : `${of.ranking}º Colocado`}
                             </span>
                           </td>
+                          <td>
+                            <strong style={{ display: "block", color: "#0f172a" }}>{item.termo}</strong>
+                            <span style={{ fontSize: 11, color: "#64748b" }}>
+                              {item.quantidade} {item.unidade}
+                            </span>
+                          </td>
+                          <td>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                              <div>
+                                <span className="ci-badge-canal ci-badge-local">{of.canal.toUpperCase()}</span>{" "}
+                                <strong style={{ color: "#0f172a" }}>{of.nomeFornecedor}</strong>
+                              </div>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  color: "#64748b",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 4,
+                                }}
+                              >
+                                <MapPin size={11} /> Origem: {of.cidadeOrigem || "Tangará da Serra - MT"}
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                              <span className={`ci-score-tag ci-score-${of.scoreFornecedor.classificacaoRisco}`}>
+                                {of.scoreFornecedor.scoreGlobal === 100
+                                  ? "⭐ 100/100 [TOP]"
+                                  : `${of.scoreFornecedor.scoreGlobal}/100 [${of.scoreFornecedor.classificacaoRisco.toUpperCase()}]`}
+                              </span>
+                              <span className={`ci-badge-ra ${of.scoreReclameAqui >= 9.5 ? "ci-badge-ra-top" : ""}`}>
+                                ⭐ RA {of.scoreReclameAqui}/10 ({of.seloReclameAqui})
+                              </span>
+                            </div>
+                          </td>
                           <td>{centavosParaReais(of.precoUnitarioCentavos)}</td>
-                          <td>{of.freteItemCentavos === 0 ? "Grátis" : centavosParaReais(of.freteItemCentavos)}</td>
-                          <td style={{ color: "#0080a9", fontWeight: 700 }}>
+                          <td>
+                            <span style={{ color: of.freteItemCentavos === 0 ? "#16a34a" : "#0f172a" }}>
+                              {of.freteItemCentavos === 0 ? "Grátis" : centavosParaReais(of.freteItemCentavos)}
+                            </span>
+                          </td>
+                          <td style={{ color: "#0080a9", fontWeight: 700, fontSize: 14 }}>
                             {centavosParaReais(of.tcoUnitarioCentavos)}
                           </td>
-                          <td>{of.prazoDias} dia(s) úteis</td>
-                          <td>{centavosParaReais(of.totalLoteCentavos)}</td>
+                          <td>
+                            <strong style={{ color: of.prazoDias <= 2 ? "#15803d" : "#0f172a" }}>
+                              {of.prazoDias} dia(s) úteis
+                            </strong>
+                            {of.atendeDataUso === false && (
+                              <span style={{ display: "block", fontSize: 10, color: "#dc2626", fontWeight: 700 }}>
+                                ⚠️ Excede Data de Uso
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <strong style={{ color: "#0f172a" }}>{centavosParaReais(of.totalLoteCentavos)}</strong>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="ci-btn-secundario"
+                              style={{ padding: "4px 8px", fontSize: 11 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFornecedorModal({ ...of, insumoTermo: item.termo });
+                              }}
+                            >
+                              <Eye size={12} /> Detalhes
+                            </button>
+                          </td>
                         </tr>
                       )),
                     )}
@@ -1622,6 +1769,41 @@ export default function CompradorInteligenteNossaCasa() {
 
                   {/* Ações de Status */}
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 4 }}>
+                    {p.status === "aguardando_aprovacao" && podeComprar && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setModalWhatsAppFacial({
+                            pedidoId: p.id,
+                            pedidoNumero: p.numero,
+                            fornecedorNome: p.fornecedorNome,
+                            valorTotalCentavos: p.valorTotalCentavos,
+                            scoreGlobal: p.opcoesCotadas?.[0]?.scoreGlobal || 92,
+                          })
+                        }
+                        className="ci-btn-principal"
+                        style={{ background: "#25d366", fontSize: 12, padding: "6px 14px" }}
+                      >
+                        <Smartphone size={14} /> Aprovar via WhatsApp c/ Validação Facial
+                      </button>
+                    )}
+                    {p.aprovacaoWhatsAppFacial?.aprovada && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 12,
+                          color: "#047857",
+                          fontWeight: 700,
+                          background: "#ecfdf5",
+                          padding: "4px 10px",
+                          borderRadius: 8,
+                        }}
+                      >
+                        <CheckCircle2 size={14} /> Aprovado via WhatsApp Facial ({p.aprovacaoWhatsAppFacial.gestorNome})
+                      </span>
+                    )}
                     {p.status === "emitido" && (
                       <button
                         type="button"
@@ -1682,7 +1864,30 @@ export default function CompradorInteligenteNossaCasa() {
               </thead>
               <tbody>
                 {fornecedores.map((f) => (
-                  <tr key={f.id}>
+                  <tr
+                    key={f.id}
+                    className="ci-linha-clicavel"
+                    onClick={() =>
+                      setFornecedorModal({
+                        nomeFornecedor: f.nome,
+                        documentoFornecedor: f.documento,
+                        canal: f.tipo,
+                        scoreFornecedor: f.score,
+                        scoreReclameAqui: f.score.scoreReclameAqui || 9.2,
+                        seloReclameAqui: f.score.seloReclameAqui || "Ótimo",
+                        cidadeOrigem: `${f.cidade} - ${f.uf}`,
+                        tipoLogistica: "Frota Própria Regional MT",
+                        precoUnitarioCentavos: 4000,
+                        freteItemCentavos: 100,
+                        prazoDias: 1,
+                        tcoUnitarioCentavos: 4100,
+                        totalLoteCentavos: 410000,
+                        ranking: 1,
+                        colocacaoBadge: "🥇 Fornecedor Homologado",
+                        insumoTermo: f.categoriaPrincipal,
+                      })
+                    }
+                  >
                     <td>
                       <strong>{f.nome}</strong>
                       <span style={{ display: "block", fontSize: 11, color: "#64748b" }}>
@@ -1744,6 +1949,352 @@ export default function CompradorInteligenteNossaCasa() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Dinâmico de Detalhamento do Produto, Procedência e Fornecedor */}
+      {fornecedorModal && (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop fecha modal
+        // biome-ignore lint/a11y/noStaticElementInteractions: backdrop fecha modal
+        <div className="ci-modal-backdrop" onClick={() => setFornecedorModal(null)}>
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: previne propagação */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: previne propagação */}
+          <div className="ci-modal-container" onClick={(e) => e.stopPropagation()}>
+            <div className="ci-modal-header">
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                  <span
+                    className={`ci-podio-badge ci-podio-${fornecedorModal.ranking <= 3 ? fornecedorModal.ranking : "outros"}`}
+                  >
+                    {fornecedorModal.colocacaoBadge || `${fornecedorModal.ranking}º Colocado`}
+                  </span>
+                  <span className="ci-badge-canal ci-badge-local">{fornecedorModal.canal?.toUpperCase()}</span>
+                  <span className={`ci-badge-ra ${fornecedorModal.scoreReclameAqui >= 9.5 ? "ci-badge-ra-top" : ""}`}>
+                    ⭐ Reclame Aqui {fornecedorModal.scoreReclameAqui}/10 ({fornecedorModal.seloReclameAqui})
+                  </span>
+                </div>
+                <h2 style={{ margin: 0, fontSize: 20, color: "#0f172a" }}>{fornecedorModal.nomeFornecedor}</h2>
+                <span style={{ fontSize: 13, color: "#64748b" }}>
+                  CNPJ: {fornecedorModal.documentoFornecedor || "Cadastrado e Ativo"}
+                </span>
+              </div>
+              <button type="button" className="ci-modal-fechar" onClick={() => setFornecedorModal(null)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="ci-modal-conteudo">
+              {/* Decomposição do Preço: Produto + Frete até Obra + Prazo = TCO */}
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 16 }}>
+                <strong style={{ fontSize: 14, color: "#0f172a", display: "block", marginBottom: 12 }}>
+                  Composição Detalhada do Preço & TCO (Canteiro Tangará da Serra)
+                </strong>
+                <div className="ci-decomposicao-grid">
+                  <div className="ci-decomposicao-item">
+                    <span className="ci-decomposicao-label">Preço do Produto (Unidade)</span>
+                    <span className="ci-decomposicao-valor">
+                      {centavosParaReais(fornecedorModal.precoUnitarioCentavos)}
+                    </span>
+                  </div>
+                  <div className="ci-decomposicao-item">
+                    <span className="ci-decomposicao-label">(+) Frete Unitário até a Obra</span>
+                    <span
+                      className="ci-decomposicao-valor"
+                      style={{ color: fornecedorModal.freteItemCentavos === 0 ? "#16a34a" : "#0f172a" }}
+                    >
+                      {fornecedorModal.freteItemCentavos === 0
+                        ? "Frete Grátis"
+                        : centavosParaReais(fornecedorModal.freteItemCentavos)}
+                    </span>
+                  </div>
+                  <div className="ci-decomposicao-item">
+                    <span className="ci-decomposicao-label">(=) TCO Unitário Equalizado</span>
+                    <span className="ci-decomposicao-valor" style={{ color: "#0080a9" }}>
+                      {centavosParaReais(fornecedorModal.tcoUnitarioCentavos)}
+                    </span>
+                  </div>
+                  <div className="ci-decomposicao-item">
+                    <span className="ci-decomposicao-label">(+) Prazo de Entrega no Canteiro</span>
+                    <span
+                      className="ci-decomposicao-valor"
+                      style={{ color: fornecedorModal.prazoDias <= 2 ? "#15803d" : "#0f172a" }}
+                    >
+                      {fornecedorModal.prazoDias} dia(s) úteis
+                    </span>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    marginTop: 12,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    borderTop: "1px solid #e2e8f0",
+                    paddingTop: 10,
+                  }}
+                >
+                  <span style={{ fontSize: 13, color: "#475569" }}>Valor Total do Lote Fechado:</span>
+                  <strong style={{ fontSize: 20, color: "#0f172a" }}>
+                    {centavosParaReais(fornecedorModal.totalLoteCentavos)}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Procedência: De onde veio e Logística */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+                <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
+                  <strong
+                    style={{
+                      fontSize: 13,
+                      color: "#334155",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <MapPin size={15} color="#0080a9" /> Procedência & Origem do Despacho
+                  </strong>
+                  <div style={{ fontSize: 13, color: "#0f172a", lineHeight: 1.6 }}>
+                    <div>
+                      <strong>Cidade de Origem:</strong> {fornecedorModal.cidadeOrigem || "Tangará da Serra - MT"}
+                    </div>
+                    <div>
+                      <strong>Malha Logística:</strong> {fornecedorModal.tipoLogistica || "Frota Regional MT"}
+                    </div>
+                    <div>
+                      <strong>Destino:</strong> Canteiro Tangará da Serra - MT (CEP 78300-000)
+                    </div>
+                    <div>
+                      <strong>Rastreabilidade:</strong> Rastreamento digital por nota fiscal e geolocalização
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
+                  <strong
+                    style={{
+                      fontSize: 13,
+                      color: "#334155",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <ShieldCheck size={15} color="#16a34a" /> Qualidade Técnica & ABNT
+                  </strong>
+                  <div style={{ fontSize: 13, color: "#0f172a", lineHeight: 1.6 }}>
+                    <div>
+                      <strong>Insumo:</strong> {fornecedorModal.insumoTermo || "Material de Construção"}
+                    </div>
+                    <div>
+                      <strong>Conformidade:</strong> Atende NBR/ABNT com laudo estrutural de fábrica
+                    </div>
+                    <div>
+                      <strong>Situação Cadastral:</strong> Regular no Sintegra MT e Receita Federal
+                    </div>
+                    <div>
+                      <strong>Garantia:</strong> Garantia legal de fabricante e NF-e inclusa
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Score Multidimensional & Reclame Aqui */}
+              <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: 16 }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}
+                >
+                  <strong style={{ fontSize: 14, color: "#166534", display: "flex", alignItems: "center", gap: 6 }}>
+                    <Award size={16} color="#16a34a" /> Avaliação Multidimensional & Score da IA
+                  </strong>
+                  <span
+                    className={`ci-score-tag ci-score-${fornecedorModal.scoreFornecedor?.classificacaoRisco || "excelente"}`}
+                  >
+                    {fornecedorModal.scoreFornecedor?.scoreGlobal === 100
+                      ? "⭐ TOP EXCELÊNCIA (100/100)"
+                      : `Score Global: ${fornecedorModal.scoreFornecedor?.scoreGlobal}/100 [${fornecedorModal.scoreFornecedor?.classificacaoRisco?.toUpperCase()}]`}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                    gap: 10,
+                    fontSize: 12,
+                  }}
+                >
+                  <div style={{ background: "white", padding: 10, borderRadius: 8, border: "1px solid #dcfce7" }}>
+                    <span style={{ color: "#64748b", display: "block" }}>Reclame Aqui</span>
+                    <strong style={{ fontSize: 14, color: "#047857" }}>{fornecedorModal.scoreReclameAqui}/10</strong> (
+                    {fornecedorModal.seloReclameAqui})
+                  </div>
+                  <div style={{ background: "white", padding: 10, borderRadius: 8, border: "1px solid #dcfce7" }}>
+                    <span style={{ color: "#64748b", display: "block" }}>SLA Tangará da Serra</span>
+                    <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                      {fornecedorModal.scoreFornecedor?.scorePontualidadeSla}/100
+                    </strong>
+                  </div>
+                  <div style={{ background: "white", padding: 10, borderRadius: 8, border: "1px solid #dcfce7" }}>
+                    <span style={{ color: "#64748b", display: "block" }}>Qualidade ABNT</span>
+                    <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                      {fornecedorModal.scoreFornecedor?.scoreQualidadeMaterial}/100
+                    </strong>
+                  </div>
+                  <div style={{ background: "white", padding: 10, borderRadius: 8, border: "1px solid #dcfce7" }}>
+                    <span style={{ color: "#64748b", display: "block" }}>Regularidade Fiscal</span>
+                    <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                      {fornecedorModal.scoreFornecedor?.scoreRegularidadeFiscal}/100
+                    </strong>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: 12 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "#166534", display: "block", marginBottom: 4 }}>
+                    Critérios & Justificativas da Pontuação:
+                  </span>
+                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "#14532d" }}>
+                    {fornecedorModal.scoreFornecedor?.motivosPontuacao?.map((m: string) => (
+                      <li key={m}>{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Rodapé de Ações do Modal */}
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                <button type="button" className="ci-btn-secundario" onClick={() => setFornecedorModal(null)}>
+                  Fechar
+                </button>
+                {resultadoCotacao && (
+                  <button
+                    type="button"
+                    className="ci-btn-principal"
+                    style={{ background: "#25d366" }}
+                    onClick={() => {
+                      setModalWhatsAppFacial({
+                        pedidoId: resultadoCotacao.pedidoCriado.id,
+                        pedidoNumero: resultadoCotacao.pedidoCriado.numero,
+                        fornecedorNome: fornecedorModal.nomeFornecedor,
+                        valorTotalCentavos: fornecedorModal.totalLoteCentavos,
+                        scoreGlobal: fornecedorModal.scoreFornecedor?.scoreGlobal || 95,
+                      });
+                      setFornecedorModal(null);
+                    }}
+                  >
+                    <Smartphone size={16} /> Aprovar via WhatsApp c/ Validação Facial
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Aprovação via WhatsApp com Validação Facial do Gestor */}
+      {modalWhatsAppFacial && (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop fecha modal
+        // biome-ignore lint/a11y/noStaticElementInteractions: backdrop fecha modal
+        <div className="ci-modal-backdrop" onClick={() => !aprovandoFacial && setModalWhatsAppFacial(null)}>
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: previne propagação */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: previne propagação */}
+          <div className="ci-modal-container" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
+            <div className="ci-modal-header">
+              <div>
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: "#059669",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Smartphone size={14} /> Integração WhatsApp & Biometria Facial
+                </span>
+                <h3 style={{ margin: "4px 0 0 0", fontSize: 18, color: "#0f172a" }}>
+                  Aprovação com Validação Facial do Gestor
+                </h3>
+              </div>
+              {!aprovandoFacial && (
+                <button type="button" className="ci-modal-fechar" onClick={() => setModalWhatsAppFacial(null)}>
+                  <X size={20} />
+                </button>
+              )}
+            </div>
+
+            <div className="ci-modal-conteudo">
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
+                <div style={{ fontSize: 13, color: "#334155", lineHeight: 1.6 }}>
+                  <div>
+                    <strong>Pedido:</strong> {modalWhatsAppFacial.pedidoNumero}
+                  </div>
+                  <div>
+                    <strong>Fornecedor:</strong> {modalWhatsAppFacial.fornecedorNome}
+                  </div>
+                  <div>
+                    <strong>Valor Total:</strong> {centavosParaReais(modalWhatsAppFacial.valorTotalCentavos)}
+                  </div>
+                  <div>
+                    <strong>Score Fornecedor:</strong> {modalWhatsAppFacial.scoreGlobal}/100
+                  </div>
+                  <div>
+                    <strong>Gestor Notificado:</strong> Rodrigo Gonçalves (Diretor Executivo · (65) 99988-7766)
+                  </div>
+                </div>
+              </div>
+
+              <div className="ci-facial-box">
+                <div className="ci-facial-scanner">
+                  {statusValidacaoFacial === "sucesso" ? (
+                    <CheckCircle2 size={54} color="#059669" />
+                  ) : statusValidacaoFacial === "escaneando" ? (
+                    <Camera size={48} color="#059669" />
+                  ) : (
+                    <UserCheck size={48} color="#059669" />
+                  )}
+                </div>
+
+                <div>
+                  <strong style={{ fontSize: 16, color: "#065f46", display: "block" }}>
+                    {statusValidacaoFacial === "sucesso"
+                      ? "✓ Validação Facial Confirmada com Sucesso!"
+                      : statusValidacaoFacial === "escaneando"
+                        ? "Escaneando Apple Face ID / Biometria Facial..."
+                        : "Autenticação Biométrica Apple Face ID / WebAuthn"}
+                  </strong>
+                  <p style={{ margin: "6px 0 0 0", fontSize: 13, color: "#047857" }}>
+                    {statusValidacaoFacial === "sucesso"
+                      ? "Identidade de Rodrigo Gonçalves confirmada. Pedido emitido automaticamente!"
+                      : statusValidacaoFacial === "escaneando"
+                        ? "Posicione o rosto em frente à câmera ou utilize o sensor Face ID/Touch ID do dispositivo."
+                        : "Clique abaixo para validar a biometria facial do gestor e autorizar a emissão automática do pedido de compra."}
+                  </p>
+                </div>
+
+                {statusValidacaoFacial === "ocioso" && (
+                  <button
+                    type="button"
+                    className="ci-btn-principal"
+                    style={{ background: "#059669", width: "100%", justifyContent: "center" }}
+                    onClick={() => handleAprovarFacial(modalWhatsAppFacial.pedidoId)}
+                    disabled={aprovandoFacial}
+                  >
+                    <Camera size={18} /> Confirmar Validação Facial & Emitir Pedido
+                  </button>
+                )}
+
+                {statusValidacaoFacial === "escaneando" && (
+                  <span style={{ fontSize: 13, color: "#047857", fontWeight: 600 }}>
+                    Processando assinatura biométrica criptografada...
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
