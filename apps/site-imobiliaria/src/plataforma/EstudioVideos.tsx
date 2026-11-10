@@ -119,6 +119,12 @@ export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: st
   }
   return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
 }
+export function obterPosterAutomatico(videoUrl: string): string {
+  if (videoUrl.includes("Fabiano")) return "/videos/fachada_fabiano.jpg";
+  if (videoUrl.includes("Patricia")) return "/videos/fachada_patricia.jpg";
+  if (videoUrl.includes("Sobrado")) return "/videos/fachada_sobrado.jpg";
+  return "/videos/fachada_leopastel.jpg";
+}
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
@@ -143,6 +149,8 @@ export default function EstudioVideos() {
   const [imagens, setImagens] = useState<Record<string, string>>({}),
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
+  const [cinemaMudo, setCinemaMudo] = useState(true);
+  const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
   const videoResolvido = videoOficial || identificarVideoAutomatico(p, selecionado);
   const filmeVisivel = videoResolvido || previaDaExportacao(filme, p, selecionado);
@@ -200,13 +208,17 @@ export default function EstudioVideos() {
           const vid = identificarVideoAutomatico(d, selecionado);
           setVideoOficial(vid);
           if (d.render?.estado === "pronto" && d.render?.arquivo) {
-            arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
-              .then((blob) => {
-                if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
-              })
-              .catch(() => {
-                if (vivo) setVideoOficial(vid);
-              });
+            if (PROJETOS_OFICIAIS_MAP[d.id] || vid.startsWith("/videos/")) {
+              setFilme({ url: vid, projetoId: d.id, renderId: d.render.id });
+            } else {
+              arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
+                .then((blob) => {
+                  if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
+                })
+                .catch(() => {
+                  if (vivo) setVideoOficial(vid);
+                });
+            }
           }
         }
       })
@@ -1216,7 +1228,7 @@ export default function EstudioVideos() {
                 </div>
               </div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.45rem" }}>
               <div
                 style={{
                   width: "280px",
@@ -1230,19 +1242,78 @@ export default function EstudioVideos() {
                 }}
               >
                 <video
+                  ref={cinemaVideoRef}
                   key={videoOficial || identificarVideoAutomatico(p, selecionado)}
                   src={videoOficial || identificarVideoAutomatico(p, selecionado)}
+                  poster={obterPosterAutomatico(videoOficial || identificarVideoAutomatico(p, selecionado))}
                   controls
                   autoPlay
+                  loop
+                  muted={cinemaMudo}
                   playsInline
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 >
                   <track kind="captions" />
                 </video>
               </div>
-              <span style={{ fontSize: "0.75rem", color: "#94a3b8", marginTop: "0.45rem", textAlign: "center" }}>
-                ▶ Player Cinema 9:16 · Full HD 1080×1920
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const novoMudo = !cinemaMudo;
+                  setCinemaMudo(novoMudo);
+                  if (cinemaVideoRef.current) {
+                    cinemaVideoRef.current.muted = novoMudo;
+                    cinemaVideoRef.current.play().catch(() => {});
+                  }
+                }}
+                style={{
+                  width: "280px",
+                  padding: "0.45rem 0.75rem",
+                  borderRadius: "8px",
+                  border: cinemaMudo ? "1px solid #00f0ff" : "1px solid #10b981",
+                  background: cinemaMudo ? "rgba(0, 240, 255, 0.16)" : "rgba(16, 185, 129, 0.22)",
+                  color: cinemaMudo ? "#00f0ff" : "#34d399",
+                  fontWeight: 700,
+                  fontSize: "0.78rem",
+                  cursor: "pointer",
+                }}
+              >
+                {cinemaMudo ? "🔊 Ativar Áudio (Locução + Trilha)" : "🔊 Áudio Ativo · Locução Neural"}
+              </button>
+              <div
+                style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap", width: "280px", justifyContent: "center" }}
+              >
+                {[
+                  { rotulo: "1. Scan 3D", seg: 1.8 },
+                  { rotulo: "2. Fachada", seg: 5.5 },
+                  { rotulo: "3. Living", seg: 9.8 },
+                  { rotulo: "4. Lazer", seg: 14.0 },
+                  { rotulo: "5. Noite", seg: 18.2 },
+                  { rotulo: "6. Contato", seg: 21.0 },
+                ].map((c) => (
+                  <button
+                    key={c.rotulo}
+                    type="button"
+                    onClick={() => {
+                      if (cinemaVideoRef.current) {
+                        cinemaVideoRef.current.currentTime = c.seg;
+                        cinemaVideoRef.current.play().catch(() => {});
+                      }
+                    }}
+                    style={{
+                      padding: "3px 7px",
+                      fontSize: "0.68rem",
+                      borderRadius: "6px",
+                      background: "rgba(255, 255, 255, 0.1)",
+                      color: "#e2e8f0",
+                      border: "1px solid rgba(255, 255, 255, 0.18)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {c.rotulo}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
           <nav className="ev-workflow" aria-label="Etapas da criação">
