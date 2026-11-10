@@ -64,7 +64,11 @@ export default function ControleColetas() {
   const disponiveis = r.dados.filter((c) => c.disponivel && !c.habilitado);
   const habilitarLote = confirmacao?.id === null && !!confirmacao.ids;
   return (
-    <section className="grupo-cartao coletas-central" aria-label="Controle dos agentes de coleta">
+    <section
+      id="agentes-de-coleta"
+      className="grupo-cartao coletas-central"
+      aria-label="Controle dos agentes de coleta"
+    >
       <div className="grupo-topo">
         <div>
           <span className="grupo-eyebrow">Você controla a automação</span>
