@@ -1,7 +1,8 @@
 import { normalizarEmail, normalizarTelefoneBR } from "@plataforma/mod-pessoas";
-import { procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
+import { podeVerAgendaEquipe, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { protegerAgenda } from "./agenda.ts";
 import {
   AGENTES,
   type AgenteId,
@@ -307,6 +308,18 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
     });
   };
 
+  const prioridadesVisiveis = (
+    leads: Parameters<typeof priorizarPedidos>[0],
+    escopo: Parameters<typeof priorizarPedidos>[1],
+    ctx: { usuarioId: string | null; permissoes: ReadonlySet<string> },
+  ) => {
+    const equipe = podeVerAgendaEquipe(ctx.permissoes);
+    return priorizarPedidos(
+      leads.map((lead) => protegerAgenda(lead, ctx.usuarioId, equipe)),
+      escopo,
+    );
+  };
+
   const rotas = router({
     contextoPedido: procedimentoComPermissao("imobiliaria.lead.ler")
       .input(entradaSite.extend({ id: z.string().uuid() }))
@@ -373,7 +386,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           empresa: s.marca.nome,
           decisoes:
             ctx.permissoes.has("*") || ctx.permissoes.has("imobiliaria.lead.ler")
-              ? priorizarPedidos(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora })
+              ? prioridadesVisiveis(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora }, ctx)
               : null,
           acervo: {
             total: resumo.total,
@@ -653,7 +666,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
             limiteItens: 1000,
           },
           pedidos: podePedidos
-            ? priorizarPedidos(leads, { tenantId: site.tenantId, empresaId: site.empresaId, agora })
+            ? prioridadesVisiveis(leads, { tenantId: site.tenantId, empresaId: site.empresaId, agora }, ctx)
             : null,
         };
       }),
@@ -695,7 +708,7 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
             }),
           pedidos: permitePedidos ? medirPedidos({ site: s, agora, dias: input.dias, leads }) : null,
           acoes: permitePedidos
-            ? priorizarPedidos(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora })
+            ? prioridadesVisiveis(leads, { tenantId: s.tenantId, empresaId: s.empresaId, agora }, ctx)
             : null,
           permitePedidos,
         };

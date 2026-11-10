@@ -51,6 +51,61 @@ const obraBase = (clientePessoaId: string) => ({
 });
 
 describe("módulo construtora (router, permissões, eventos e ferramentas)", () => {
+  it("restringe compras e minutas simuladas ao ambiente de demonstração", async () => {
+    const operacional = montar().chamar(TODAS);
+    await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.auditarContratoJuridico({})).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.aprovarMinutaContrato({ minutaId: "exemplo", aprovadorNome: "Pessoa fictícia" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.assinarMinutaContrato({ minutaId: "exemplo" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      operacional.compras.atualizarRastreamentoPedido({
+        pedidoId: "exemplo",
+        statusLogistico: "nf_emitida",
+        descricaoEvento: "Simulação",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.confirmarRecebimentoCanteiro({ pedidoId: "exemplo", recebidoPorNome: "Pessoa fictícia" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.rfqs()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.adjudicarProposta({ propostaId: "exemplo" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(operacional.compras.requisicoes()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.trocarOpcaoPedido({ id: "pedido-teste", nomeFornecedor: "Fornecedor fictício" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.fornecedoresHomologados()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.comprarAutonomoRequisicao({ requisicaoId: "requisicao-teste" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      montar(true).chamar(TODAS, "teste", faker.string.uuid()).compras.requisicoes(),
+    ).resolves.toBeInstanceOf(Array);
+    await expect(
+      operacional.compras.atualizarStatusPedido({ id: "pedido-teste", status: "emitido" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(montar(true).chamar(TODAS, "teste", faker.string.uuid()).compras.pedidos()).resolves.toBeInstanceOf(
+      Array,
+    );
+  });
+
+  it("impede leitura, exportação e alteração do calendário de exemplo no ambiente operacional", async () => {
+    const compras = montar().chamar(TODAS).compras;
+    await expect(compras.listarAgendaGoogle()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(compras.exportarIcsAgenda()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      compras.atualizarStatusCompromissoAgenda({ id: "exemplo", status: "confirmado" }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
   it("declara permissões e eventos; nega chamada sem permissão ou sem tenant", async () => {
     const { m, chamar } = montar();
     expect(m.modulo.permissoes).toEqual(TODAS);

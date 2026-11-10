@@ -19,6 +19,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
+import { ProvedorAmbiente } from "../lib/ambiente";
 import { entrarNoPainel, guardarTokenPainel } from "../lib/api";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
@@ -108,7 +109,9 @@ export function Painel() {
         </button>
       </aside>
       <main className="painel-conteudo" id="conteudo-gestao" tabIndex={-1} ref={conteudo}>
-        <Outlet />
+        <ProvedorAmbiente>
+          <Outlet />
+        </ProvedorAmbiente>
       </main>
     </div>
   );
@@ -143,10 +146,13 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [capsLockAtivo, setCapsLockAtivo] = useState(false);
   useEffect(() => {
-    // Descarta as cópias de sessão do antigo atalho local.
-    localStorage.removeItem("imob_biometria_usuario");
-    localStorage.removeItem("imob_biometria_token");
-    localStorage.removeItem("imob_biometria_expira");
+    try {
+      localStorage.removeItem("imob_biometria_usuario");
+      localStorage.removeItem("imob_biometria_token");
+      localStorage.removeItem("imob_biometria_expira");
+    } catch {
+      // O login continua disponível se o navegador restringir o armazenamento local.
+    }
   }, []);
 
   const enviar = async (e: React.FormEvent) => {

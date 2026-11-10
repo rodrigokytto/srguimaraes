@@ -12,6 +12,7 @@ import {
   type FerramentaAgente,
   NOME_SERVICO_ASSINATURA_CAPTACAO,
   NOME_SERVICO_DOSSIE_CAPTACAO,
+  podeVerAgendaEquipe,
   procedimentoComPermissao,
   router,
   type ServicoAssinaturaCaptacao,
@@ -424,19 +425,21 @@ export function criarRotasFichaCliente(
           empresaId: z.string().uuid(),
           limite: z.number().int().min(1).max(500).default(500),
           incluirAnalise: z.boolean().default(false),
+          somenteMinhas: z.boolean().default(false),
         }),
       )
       .query(async ({ ctx, input }) => {
-        if (
-          !config ||
-          !tem(ctx, "pessoas.ler") ||
-          !(tem(ctx, "pessoas.ver_dados_completos") || tem(ctx, "crm.ficha.captar"))
-        )
+        const acessoFicha = tem(ctx, "pessoas.ver_dados_completos") || tem(ctx, "crm.ficha.captar");
+        const equipe = podeVerAgendaEquipe(ctx.permissoes) && !input.somenteMinhas;
+        if (!config || !tem(ctx, "pessoas.ler") || (!acessoFicha && !tem(ctx, "agenda.equipe.ler")))
           throw new TRPCError({ code: "FORBIDDEN", message: "Sem acesso à fila de clientes." });
         const empresa = (await config.acesso.empresas(ctx)).find((e) => e.id === input.empresaId);
         if (!empresa) throw new TRPCError({ code: "FORBIDDEN", message: "Empresa indisponível." });
-        const ofertas = input.incluirAnalise ? await config.ofertas(ctx, empresa.id) : [];
-        const lista = await fichas.listarEmpresa(ctx.tenantId, empresa.id),
+        const incluirAnalise = input.incluirAnalise && acessoFicha;
+        const ofertas = incluirAnalise ? await config.ofertas(ctx, empresa.id) : [];
+        const lista = (await fichas.listarEmpresa(ctx.tenantId, empresa.id)).filter(
+            (ficha) => equipe || (!!ctx.usuarioId && ficha.dados.responsavelId === ctx.usuarioId),
+          ),
           retorno: {
             id: string;
             pessoaId: string;
@@ -470,7 +473,7 @@ export function criarRotasFichaCliente(
             pessoa = r.pessoaId;
           }
           if (!(await config.acesso.pessoaValida?.(ctx, empresa, pessoa))) continue;
-          const analise = input.incluirAnalise ? analisarFicha(f.dados, ofertas, agora()) : undefined;
+          const analise = incluirAnalise ? analisarFicha(f.dados, ofertas, agora()) : undefined;
           retorno.push({
             id: f.id,
             pessoaId: pessoa,
