@@ -38,10 +38,10 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA
 
     expect(parecer.statusGeral).toBe("aprovado");
     expect(parecer.scoreConformidadeGeral).toBeGreaterThanOrEqual(90);
-    expect(parecer.vereditoLlmJudge).toContain("APROVADO PELO LLM JUDGE");
-    expect(parecer.signatariosHomologados.contratante.nome).toBe("Rodrigo Gonçalves");
+    expect(parecer.vereditoLlmJudge).toContain("SIMULAÇÃO");
+    expect(parecer.signatariosHomologados.contratante.nome).toBe("Representante fictício");
     expect(parecer.dimensoes.length).toBe(6);
-    expect(parecer.rastreabilidadeProcesso.fluigProcessInstanceId).toMatch(/^FLUIG-PROC-\d+$/);
+    expect(parecer.rastreabilidadeProcesso.fluigProcessInstanceId).toMatch(/^SIM-FLUXO-\d+$/);
   });
 
   it("identifica risco crítico quando o foro de eleição não é Tangará da Serra", () => {

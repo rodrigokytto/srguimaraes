@@ -11,6 +11,14 @@ test("diretório das 19 imobiliárias mostra pendências e filtros sem disparar 
   });
   expect(r.ok()).toBeTruthy();
   const sessao = await r.json();
+  const entrada = encodeURIComponent(JSON.stringify({ site: "casanova" }));
+  const respostaAgentes = await request.get(`/trpc/integracoes.coletas.listar?input=${entrada}`, {
+    headers: { authorization: `Bearer ${sessao.token}` },
+  });
+  expect(respostaAgentes.ok()).toBe(true);
+  const agentes: { id: string; disponivel: boolean }[] = (await respostaAgentes.json()).result.data;
+  expect(new Set(agentes.map((agente) => agente.id)).size).toBe(agentes.length);
+  expect(agentes.find((agente) => agente.id === "potencial")?.disponivel).toBe(false);
   await page.addInitScript(
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     sessao,

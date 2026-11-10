@@ -58,6 +58,14 @@ for tentativa in {1..45}; do
   sleep 1
 done
 [ "$pronto" -eq 1 ]
+# O bundle resolve os acervos regionais em /app/dados no runtime.
+docker exec "$api" node --input-type=module -e '
+import { readFileSync } from "node:fs";
+for (const fonte of ["bem-mais", "habitabem", "moradda", "potencial", "remax-tga", "versare", "vilar"]) {
+  const acervo = JSON.parse(readFileSync(`dados/${fonte}-acervo.json`, "utf8"));
+  if (!Array.isArray(acervo) || acervo.length === 0) throw Error(`Acervo regional indisponível na imagem: ${fonte}`);
+}
+'
 docker exec "$api" node -e 'if(require("node:fs").existsSync("/usr/local/lib/node_modules/npm"))process.exit(1);console.log(JSON.stringify({node:process.version,undici:process.versions.undici,runtimeSemNpm:true}))'
 resultado_validacao="$(docker exec "$api" node --input-type=module -e '
 const base="http://localhost:8080";
