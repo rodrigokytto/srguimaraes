@@ -2,6 +2,7 @@ import type { CatalogosPublicosCredito, credito } from "@plataforma/api/catalogo
 import { useState } from "react";
 import { mensagemErroPortal, requisicao } from "../portal/api";
 import { canaisOficiais, type ProdutoCanal } from "./canais-oficiais-credito";
+import { PainelFontesCredito } from "./PainelFontesCredito";
 
 const situacoes = {
   modulo_inativo: "Ative o módulo de Crédito para preparar o envio integrado.",
@@ -260,6 +261,7 @@ function CatalogosPublicos({ bancos }: { bancos: NonNullable<Resumo["catalogosPu
         Consulte produtos publicados por {bancos.length} instituições. A consulta usa apenas o código da instituição. As
         condições individuais e o CET vêm da proposta.
       </p>
+      <PainelFontesCredito bancos={bancos} />
       <div className="credito-filtros">
         <label>
           Instituição do catálogo público
