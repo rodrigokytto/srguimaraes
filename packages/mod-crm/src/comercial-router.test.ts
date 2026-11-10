@@ -65,7 +65,13 @@ describe("Composição da fila comercial", () => {
     await t.m.eventosConsumidos!["pessoas.lead.vinculado"]!(vinculado);
     await t.m.eventosConsumidos!["pessoas.lead.vinculado"]!(vinculado);
     expect(await t.cliente.funis.listar()).toHaveLength(1);
-    expect(await t.cliente.oportunidades.agenda({ ate: "2099-01-01T00:00:00Z" })).toHaveLength(1);
+    const ate = "2099-01-01T00:00:00Z";
+    expect(await t.cliente.oportunidades.agenda({ ate })).toEqual([]);
+    const proprietario = t.m.router.createCaller({
+      ...t.ctx,
+      permissoes: new Set(["crm.ler", "agenda.equipe.ler"]),
+    });
+    expect(await proprietario.oportunidades.agenda({ ate })).toHaveLength(1);
   });
 
   it("permissões da nova fila não liberam os endpoints gerais do CRM", async () => {

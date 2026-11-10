@@ -185,6 +185,7 @@ export default function CompradorInteligenteNossaCasa({
   const [resultadoCotacao, setResultadoCotacao] = useState<ResultadoCotacao | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
   const [erro, setErro] = useState("");
+  const [demonstracaoDisponivel, setDemonstracaoDisponivel] = useState(false);
 
   useEffect(() => {
     if (itemPreSelecionado) {
@@ -313,6 +314,7 @@ export default function CompradorInteligenteNossaCasa({
         api.construtora.compras.propostas.query(),
         api.construtora.compras.catalogoFornecedores.query(),
       ]);
+      setDemonstracaoDisponivel(true);
       setPedidos(ped);
       setRequisicoes(req);
       setFornecedores(forn);
@@ -835,7 +837,7 @@ export default function CompradorInteligenteNossaCasa({
 
       setResultadoCotacao(res);
       setMensagemSucesso(
-        `Compra autônoma concluída! Requisição atendida com pedido oficial ${res.pedidoCriado.numero} emitido para ${res.pedidoCriado.fornecedorNome}.`,
+        `Simulação concluída. Pedido de exemplo ${res.pedidoCriado.numero} gerado para ${res.pedidoCriado.fornecedorNome}.`,
       );
       setAbaAtiva("cotacao");
       await carregarTudo();
@@ -894,7 +896,7 @@ export default function CompradorInteligenteNossaCasa({
     try {
       const res = await api.construtora.compras.adjudicarProposta.mutate({ propostaId });
       setMensagemSucesso(
-        `Proposta de "${res.proposta.fornecedorNome}" adjudicada com sucesso! Pedido de Compra Oficial ${res.pedido.numero} emitido com entrega prevista para ${res.pedido.prazoEntregaDias} dia(s).`,
+        `Proposta de "${res.proposta.fornecedorNome}" adjudicada com sucesso! Pedido demonstrativo ${res.pedido.numero} emitido com entrega prevista para ${res.pedido.prazoEntregaDias} dia(s).`,
       );
       setAbaAtiva("pedidos");
       await carregarTudo();
@@ -930,7 +932,7 @@ export default function CompradorInteligenteNossaCasa({
       });
 
       setResultadoCotacao(res);
-      setMensagemSucesso(`Cotação concluída! Pedido oficial ${res.pedidoCriado.numero} gerado automaticamente.`);
+      setMensagemSucesso(`Simulação concluída. Pedido de exemplo ${res.pedidoCriado.numero} gerado automaticamente.`);
       await carregarTudo();
     } catch (err) {
       setErro(mensagemErro(err));
@@ -960,7 +962,7 @@ export default function CompradorInteligenteNossaCasa({
       });
       if (res) {
         setMensagemSucesso(
-          `Opção de compra alterada com sucesso para ${nomeFornecedor}! Novo prazo de entrega: ${res.prazoEntregaDias} dia(s).`,
+          `Opção simulada alterada para ${nomeFornecedor}! Novo prazo de entrega: ${res.prazoEntregaDias} dia(s).`,
         );
         await carregarTudo();
       }
@@ -975,8 +977,18 @@ export default function CompradorInteligenteNossaCasa({
   const totalGastoCentavos = pedidos.reduce((acc, p) => acc + p.valorTotalCentavos, 0);
   const pedidosEntregues = pedidos.filter((p) => p.status === "entregue_obra").length;
 
+  if (!demonstracaoDisponivel) {
+    return (
+      <section>
+        <h1>Comprador Inteligente Nossa Casa</h1>
+        {erro ? <p role="alert">{erro}</p> : <p role="status">Conferindo disponibilidade…</p>}
+      </section>
+    );
+  }
+
   return (
     <div className="ci-container">
+      <p role="status">Demonstração de compras e requisições com dados fictícios. Os registros ficam em memória.</p>
       {/* Topo Executivo */}
       <div className="ci-header">
         <div className="ci-titulo-bloco">
@@ -984,14 +996,11 @@ export default function CompradorInteligenteNossaCasa({
             <Bot size={28} color="#0080a9" />
             Comprador Inteligente Nossa Casa
           </h1>
-          <p>
-            Automação completa de cotações em marketplaces e empresas regionais de MT com frete real para Tangará da
-            Serra, análise de propostas com IA e adjudicação instantânea em minutos.
-          </p>
+          <p>Simule requisições de canteiro, custo com frete para Tangará da Serra e avaliação de fornecedores.</p>
         </div>
         <div className="ci-status-badge">
           <Sparkles size={16} />
-          <span>Agente IA & Conexões Regionais Ativas</span>
+          <span>Simulador de compras</span>
         </div>
       </div>
 
@@ -1032,8 +1041,8 @@ export default function CompradorInteligenteNossaCasa({
       {/* Métricas Principais */}
       <div className="ci-metricas-grid">
         <div className="ci-metrica-card">
-          <span className="ci-metrica-label">Economia Gerada (TCO)</span>
-          <span className="ci-metrica-valor">R$ 24.890,00</span>
+          <span className="ci-metrica-label">Exemplo de economia (TCO)</span>
+          <span className="ci-metrica-valor">R$ 18.420,00</span>
           <span className="ci-metrica-sub">
             <TrendingDown size={14} style={{ display: "inline", marginRight: 4 }} />
             15.8% de economia vs tabela balcão
@@ -1045,16 +1054,16 @@ export default function CompradorInteligenteNossaCasa({
           <span className="ci-metrica-sub">{requisicoes.length} cadastradas</span>
         </div>
         <div className="ci-metrica-card">
-          <span className="ci-metrica-label">Cotações RFQ & Propostas</span>
-          <span className="ci-metrica-valor">{rfqs.length} ativas</span>
-          <span className="ci-metrica-sub">{propostas.length} propostas analisadas com IA</span>
+          <span className="ci-metrica-label">Cotações de exemplo</span>
+          <span className="ci-metrica-valor">{rfqs.length} solicitações</span>
+          <span className="ci-metrica-sub">{propostas.length} propostas demonstrativas</span>
         </div>
         <div className="ci-metrica-card">
-          <span className="ci-metrica-label">Pedidos Emitidos no Canteiro</span>
+          <span className="ci-metrica-label">Pedidos de exemplo no canteiro</span>
           <span className="ci-metrica-valor">
             {pedidosEntregues} / {pedidos.length}
           </span>
-          <span className="ci-metrica-sub">{centavosParaReais(totalGastoCentavos)} faturados</span>
+          <span className="ci-metrica-sub">{centavosParaReais(totalGastoCentavos)} simulados</span>
         </div>
       </div>
 
@@ -1182,7 +1191,9 @@ export default function CompradorInteligenteNossaCasa({
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 16 }}
+          >
             {/* Box Requisições Pendentes */}
             <div
               style={{
@@ -1502,7 +1513,13 @@ export default function CompradorInteligenteNossaCasa({
                   <span style={{ fontSize: 12, color: "#64748b" }}>Frete real + ICMS-ST + DIFAL Tangará da Serra</span>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                    gap: 14,
+                  }}
+                >
                   <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: 14 }}>
                     <span style={{ fontSize: 11, fontWeight: 700, color: "#991b1b", textTransform: "uppercase" }}>
                       1. Aquisição Balcão Tradicional
@@ -1717,13 +1734,10 @@ export default function CompradorInteligenteNossaCasa({
               </div>
               <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
                 <Gavel size={22} color="#4338ca" />
-                Auditoria Jurídica & Minutas Contratuais (Camada LLM Judge)
+                Conferência demonstrativa de minutas
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
-                Motor de conformidade jurídica autônoma baseado na arquitetura multi-agente UISA (Minutas Agent, Witness
-                Agent, Fluig Process Orchestrator e LLM Judge). Valida 6 dimensões contratuais críticas: Foro regional
-                de Tangará da Serra - MT, reajuste pelo INCC, multas moratórias, retenções de garantia e signatários da
-                diretoria.
+                Cenário ilustrativo com regras locais. A minuta exige revisão jurídica antes de qualquer uso.
               </p>
             </div>
             <button
@@ -1734,7 +1748,7 @@ export default function CompradorInteligenteNossaCasa({
               disabled={auditandoContrato}
             >
               <RefreshCw size={14} className={auditandoContrato ? "animate-spin" : ""} />
-              {auditandoContrato ? "Auditando..." : "Auditar com LLM Judge"}
+              {auditandoContrato ? "Auditando..." : "Executar simulação"}
             </button>
           </div>
 
@@ -1772,7 +1786,7 @@ export default function CompradorInteligenteNossaCasa({
               {/* Grid das 6 Dimensões Jurídicas */}
               <div>
                 <h3 style={{ fontSize: 15, margin: "0 0 12px 0", color: "#0f172a" }}>
-                  Avaliação Detalhada por Dimensão Contratual (LLM Judge)
+                  Resultados das regras demonstrativas
                 </h3>
                 <div className="ci-juridico-dimensoes-grid">
                   {resultadoAuditoria.dimensoes.map((dim) => (
@@ -1817,7 +1831,13 @@ export default function CompradorInteligenteNossaCasa({
                   <span className="ci-badge-origem-nc">VALIDAÇÃO BIOMÉTRICA & DOCX COMPILER</span>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+                    gap: 14,
+                  }}
+                >
                   <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
                     <span style={{ fontSize: 11, fontWeight: 700, color: "#0369a1", textTransform: "uppercase" }}>
                       Pela Contratante (Diretoria Executiva)
@@ -2069,7 +2089,7 @@ export default function CompradorInteligenteNossaCasa({
                         disabled={comprandoReqId === r.id}
                       >
                         <Sparkles size={16} />
-                        {comprandoReqId === r.id ? "Executando Cotação & Compra..." : "Cotar & Comprar Autônomo com IA"}
+                        {comprandoReqId === r.id ? "Simulando cotação…" : "Simular cotação e pedido"}
                       </button>
                     </div>
                   )}
@@ -2090,7 +2110,7 @@ export default function CompradorInteligenteNossaCasa({
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
                 Disparo de cotações simultâneas para Marketplaces e Empresas Regionais de MT, com auditoria semântica
-                por IA (LLM-as-a-Judge) e adjudicação oficial.
+                por IA (LLM-as-a-Judge) e adjudicação simulada.
               </p>
             </div>
             {podeComprar && (
@@ -2101,7 +2121,7 @@ export default function CompradorInteligenteNossaCasa({
                 onClick={() => setMostrarFormRfq(!mostrarFormRfq)}
               >
                 <Send size={16} />
-                {mostrarFormRfq ? "Fechar" : "Disparar Nova Cotação (RFQ)"}
+                {mostrarFormRfq ? "Fechar" : "Simular solicitação de cotação (RFQ)"}
               </button>
             )}
           </div>
@@ -2119,7 +2139,7 @@ export default function CompradorInteligenteNossaCasa({
             >
               <strong style={{ fontSize: 13, color: "#334155", display: "flex", alignItems: "center", gap: 6 }}>
                 <Layers size={16} color="#0080a9" />
-                Canais Conectados: Marketplaces e Empresas Regionais de Mato Grosso
+                Catálogo demonstrativo de fornecedores
               </strong>
               <div className="ci-catalogo-grid">
                 {catalogo.todos.map((c) => (
@@ -2460,7 +2480,7 @@ export default function CompradorInteligenteNossaCasa({
                             <Award size={16} />
                             {adjudicandoId === prop.id
                               ? "Emitindo Pedido..."
-                              : "Adjudicar & Emitir Pedido de Compra Oficial"}
+                              : "Adjudicar & Emitir Pedido demonstrativo"}
                           </button>
                         ) : null}
                       </div>
@@ -2476,7 +2496,14 @@ export default function CompradorInteligenteNossaCasa({
       {/* Aba 4: Cotação Autônoma Multi-Canal */}
       {abaAtiva === "cotacao" && (
         <div className="ci-painel-bloco">
-          <h2 style={{ fontSize: 18, margin: "0 0 16px 0", color: "#0f172a" }}>Cotação Autônoma Multi-Canal com TCO</h2>
+          <h2 style={{ fontSize: 18, margin: "0 0 8px 0", color: "#0f172a" }}>
+            Cotação Autônoma Multi-Marketplace com Validação de Score de Fornecedores
+          </h2>
+          <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 20px 0" }}>
+            A simulação compara exemplos de marketplaces e distribuidores locais do MT, estimando o custo com frete
+            simulado para Tangará da Serra e a pontuação de risco do fornecedor.
+          </p>
+
           <form onSubmit={executarCotacao} className="ci-form-cotacao">
             <div className="ci-grid-campos">
               <div className="ci-campo">
@@ -2835,7 +2862,7 @@ export default function CompradorInteligenteNossaCasa({
                     <div>
                       <span style={{ color: "#94a3b8", display: "block" }}>Alçada de Aprovação:</span>
                       <span style={{ color: "#047857", fontWeight: 600 }}>
-                        {p.alcada.aprovadoAutomaticamente ? "✓ Auto-Aprovado" : "Pendente Diretoria"}
+                        {p.alcada.aprovadoAutomaticamente ? "✓ Aprovação simulada" : "Pendente Diretoria"}
                       </span>
                     </div>
                   </div>
@@ -3007,7 +3034,7 @@ export default function CompradorInteligenteNossaCasa({
                           Opções de Compras & Prazos de Entrega Avaliados pela IA ({p.opcoesCotadas.length} canais)
                         </span>
                         <span style={{ fontSize: 11, color: "#64748b" }}>
-                          Simulação com frete real para Tangará da Serra (CEP {p.cepDestino})
+                          Simulação de frete para Tangará da Serra (CEP {p.cepDestino})
                         </span>
                       </div>
                       <div className="ci-opcoes-grid">
@@ -3073,7 +3100,7 @@ export default function CompradorInteligenteNossaCasa({
                                     type="button"
                                     className="ci-btn-trocar-opcao"
                                     onClick={() => trocarOpcaoFornecedor(p.id, op.nomeFornecedor)}
-                                    disabled={trocandoOpcaoId === p.id}
+                                    disabled={!podeComprar || trocandoOpcaoId === p.id}
                                   >
                                     {trocandoOpcaoId === p.id
                                       ? "Alterando..."
@@ -3604,7 +3631,13 @@ export default function CompradorInteligenteNossaCasa({
                   ✓ Frete Equalizado para Tangará da Serra
                 </span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12 }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+                  gap: 12,
+                }}
+              >
                 {poloSelecionado === "POLO_TANGARA" && (
                   <>
                     <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 8, padding: 12 }}>
@@ -4474,7 +4507,14 @@ export default function CompradorInteligenteNossaCasa({
               obra e insumos adjudicados pelo Comprador Inteligente.
             </p>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 11rem), 1fr))",
+                gap: 12,
+                marginBottom: 16,
+              }}
+            >
               <div>
                 <label
                   htmlFor="select-video-obra"
@@ -4931,7 +4971,13 @@ export default function CompradorInteligenteNossaCasa({
               </div>
 
               {/* Procedência: De onde veio e Logística */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+                  gap: 14,
+                }}
+              >
                 <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
                   <strong
                     style={{
@@ -5011,7 +5057,7 @@ export default function CompradorInteligenteNossaCasa({
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
                     gap: 10,
                     fontSize: 12,
                   }}

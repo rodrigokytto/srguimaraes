@@ -48,7 +48,7 @@ export interface ParecerLlmJudge {
 
 export class AuditorJuridicoContratos {
   /**
-   * Avalia a minuta/contrato sob a camada de LLM Judge (compras jurídicas UISA × Nossa Casa)
+   * Exercita as regras locais em um cenário demonstrativo.
    */
   public static auditar(params: EntradaAuditarContrato): ParecerLlmJudge {
     const dimensoes: DimensaoJuridica[] = [];
@@ -125,20 +125,18 @@ export class AuditorJuridicoContratos {
     if (scoreTotal >= 90 && !temCritico) {
       statusGeral = "aprovado";
       vereditoLlmJudge =
-        "APROVADO PELO LLM JUDGE · Minuta 100% blindada juridicamente e em conformidade com as diretrizes de governança da UISA e da Construtora Nossa Casa.";
+        "SIMULAÇÃO · O cenário alcançou a faixa superior da pontuação ilustrativa. A minuta exige revisão jurídica.";
     } else if (scoreTotal >= 75 && !temCritico) {
       statusGeral = "aprovado_com_ressalvas";
-      vereditoLlmJudge =
-        "APROVADO COM RESSALVAS · Cláusulas de reajuste ou garantias exigem pequenas salvaguardas antes da assinatura formal.";
+      vereditoLlmJudge = "SIMULAÇÃO COM RESSALVAS · Confira cláusulas de reajuste e garantias em revisão jurídica.";
     } else {
       statusGeral = "reprovado";
-      vereditoLlmJudge =
-        "REPROVADO PELO LLM JUDGE · Identificada cláusula crítica que expõe a construtora a riscos jurídicos ou foro divergente.";
+      vereditoLlmJudge = "SIMULAÇÃO · As regras locais sinalizaram uma condição para revisão jurídica.";
     }
 
     const agora = new Date();
-    const protocolo = `AUD-JUR-${agora.getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
-    const fluigId = `FLUIG-PROC-${Math.floor(10000 + Math.random() * 90000)}`;
+    const protocolo = `SIM-JUR-${agora.getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const fluigId = `SIM-FLUXO-${Math.floor(10000 + Math.random() * 90000)}`;
 
     return {
       scoreConformidadeGeral: scoreTotal,
@@ -147,30 +145,20 @@ export class AuditorJuridicoContratos {
       dimensoes,
       signatariosHomologados: {
         contratante: {
-          nome: "Rodrigo Gonçalves",
-          cargo: "Diretor Executivo / Head de Tecnologia e Inovação",
-          cpf: "389.***.***-04",
-          email: "rodrigo.goncalves@uisa.com.br",
-          statusAssinatura: "pronto_para_assinar",
+          nome: "Representante fictício",
+          cargo: "Demonstração",
+          cpf: "",
+          email: "representante@exemplo.invalid",
+          statusAssinatura: "pendente",
         },
-        testemunhasUisaNossaCasa: [
-          {
-            nome: "Mariana Souza e Silva",
-            documento: "Advogada Corporativa - OAB/MT 14.892",
-            cargo: "Gerente Jurídica",
-          },
-          { nome: "Sebastião Morais", documento: "CPF 512.***.***-87", cargo: "Mestre de Obras Canteiro Tangará" },
-        ],
-        testemunhasFornecedor: [
-          { nome: "Carlos Eduardo Mendes", documento: "Representante Comercial - RG 2.890.112 SSP/MT" },
-          { nome: "Aline Cristina Ribeiro", documento: "Gerente de Logística Regional" },
-        ],
+        testemunhasUisaNossaCasa: [],
+        testemunhasFornecedor: [],
       },
       rastreabilidadeProcesso: {
         fluigProcessInstanceId: fluigId,
         protocoloAutenticidade: protocolo,
         dataAuditoria: agora.toISOString(),
-        camadaValidacao: "LLM Judge Vertex AI / Gemini 2.5 Flash + ADK Multi-Agent Orchestrator",
+        camadaValidacao: "Regras locais de demonstração",
       },
     };
   }

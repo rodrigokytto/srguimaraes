@@ -9,6 +9,7 @@ import {
   type EventoPedido,
   type FiltroSugestoes,
   MAX_TENTATIVAS_EVENTO,
+  podeAtribuirVisita,
   type RepositorioImobiliaria,
 } from "./repositorio.ts";
 import {
@@ -378,7 +379,14 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
     return linha ? leadDeLinha(linha) : null;
   }
 
-  async agendarVisita(tenant: string, empresa: string, id: string, agenda: AgendamentoVisita, agora: Date) {
+  async agendarVisita(
+    tenant: string,
+    empresa: string,
+    id: string,
+    agenda: AgendamentoVisita,
+    agora: Date,
+    somentePropria = false,
+  ) {
     return comTenant(this.banco, tenant, async (tx) => {
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${`agenda:${tenant}:${empresa}:${agenda.responsavelId}`},0))`,
@@ -389,11 +397,13 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa), eq(leads.id, id)))
         .for("update");
       if (!linha || ["ganho", "perdido"].includes(linha.status)) return null;
+      const atual = leadDeLinha(linha);
+      if (somentePropria && !podeAtribuirVisita(atual, agenda.responsavelId, agenda.responsavelId)) return null;
       const atuais = await tx
         .select()
         .from(leads)
         .where(and(eq(leads.tenantId, tenant), eq(leads.empresaId, empresa)));
-      if (conflitoDeAgenda(atuais.map(leadDeLinha), leadDeLinha(linha), agenda)) return null;
+      if (conflitoDeAgenda(atuais.map(leadDeLinha), atual, agenda)) return null;
       const [salvo] = await tx
         .update(leads)
         .set({
@@ -413,6 +423,7 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
     id: string,
     campos: Partial<Pick<Lead, "status" | "observacoesInternas" | "responsavelId">>,
     agora: Date,
+    usuarioAgenda?: string | null,
   ) {
     return comTenant(this.banco, tenant, async (tx) => {
       const [linha] = await tx
@@ -422,6 +433,7 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         .for("update");
       if (!linha) return null;
       const atual = leadDeLinha(linha);
+      if (atual.visita && !podeAtribuirVisita(atual, campos.responsavelId, usuarioAgenda)) return null;
       if (campos.status === "visita_agendada" && !atual.visita?.agendamento) return null;
       if (
         atual.visita?.agendamento &&

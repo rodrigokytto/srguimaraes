@@ -1,6 +1,8 @@
 /* Estilos Corporativos da Central de Aprovações Unificada */
 
 .apv-container {
+  box-sizing: border-box;
+  width: 100%;
   max-width: 1400px;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem 1rem;
@@ -88,7 +90,7 @@
 /* Métricas Grid */
 .apv-metricas-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -733,6 +735,9 @@
   .apv-header {
     flex-direction: column;
   }
+  .apv-header-actions {
+    flex-wrap: wrap;
+  }
   .apv-toolbar {
     flex-direction: column;
     align-items: stretch;
@@ -742,7 +747,8 @@
     align-items: stretch;
   }
   .apv-busca-box input {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
   }
   .apv-detalhe-grid {
     grid-template-columns: 1fr;

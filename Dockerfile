@@ -34,6 +34,7 @@ COPY --from=build /app/packages/mod-fiscal/LICENCAS-TERCEIROS.txt ./licencas/fis
 COPY --from=build /app/packages/mod-documentos/LICENCAS-TERCEIROS.txt ./licencas/documentos.txt
 COPY --from=build /app/packages/mod-imobiliaria/dados ./dados
 COPY --from=build /app/packages/mod-construtora/dados ./dados
+COPY --from=build /app/packages/mod-integracoes/dados ./dados
 COPY --from=build /app/packages/mod-core/migrations ./migrations/core
 COPY --from=build /app/packages/mod-pessoas/migrations ./migrations/pessoas
 COPY --from=build /app/packages/mod-crm/migrations ./migrations/crm

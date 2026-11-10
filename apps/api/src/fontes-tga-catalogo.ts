@@ -49,6 +49,6 @@ export const FONTES_TGA_SOLICITADAS = [
   {
     id: "potencial",
     nome: "Potencial Administradora",
-    origem: "https://casanova.kytto.com.br/plataforma/mercado",
+    pendencia: "Empresa de Tangará identificada; domínio/feed oficial de anúncios não confirmado.",
   },
 ];

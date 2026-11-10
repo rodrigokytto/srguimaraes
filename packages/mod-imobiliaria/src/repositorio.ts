@@ -1,5 +1,5 @@
 import type { EventoDominio } from "@plataforma/modulo-sdk";
-import { conflitoDeAgenda, visitaAgendada } from "./agenda.ts";
+import { conflitoDeAgenda, responsavelVisita, visitaAgendada } from "./agenda.ts";
 import type { AgenteId, ConfigAgentes, ExecucaoAgente, SugestaoAgente } from "./agentes.ts";
 import { type AlteracaoSugestao, prepararDecisao } from "./decisao-atomica.ts";
 export interface EventoPedido {
@@ -30,6 +30,13 @@ export interface FiltroSugestoes {
  * Onde o módulo guarda imóveis, pedidos e a configuração dos sites.
  * Duas implementações: em memória (demonstração e testes) e Postgres (produção).
  */
+/** A equipe pode assumir uma visita sem responsável e reagendar suas próprias visitas. */
+export function podeAtribuirVisita(lead: Lead, destino: string | null | undefined, usuario: string | null | undefined) {
+  if (usuario === undefined || destino === undefined) return true;
+  const atual = responsavelVisita(lead);
+  return !!usuario && destino === usuario && (!atual || atual === usuario);
+}
+
 export interface RepositorioImobiliaria {
   /** Acha o site pela chave ("casanova") ou pelo domínio ("casanovaimoveistga.com.br"). */
   resolverSite(chaveOuHost: string): Promise<SiteImobiliaria | null>;
@@ -64,6 +71,7 @@ export interface RepositorioImobiliaria {
     id: string,
     agenda: AgendamentoVisita,
     agora: Date,
+    somentePropria?: boolean,
   ): Promise<Lead | null>;
   atualizarLead(
     tenant: string,
@@ -71,6 +79,7 @@ export interface RepositorioImobiliaria {
     id: string,
     campos: Partial<Pick<Lead, "status" | "observacoesInternas" | "responsavelId">>,
     agora: Date,
+    usuarioAgenda?: string | null,
   ): Promise<Lead | null>;
   obterLead(tenantId: string, id: string): Promise<Lead | null>;
   listarLeads(
@@ -284,13 +293,21 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     return novo;
   }
 
-  async agendarVisita(tenant: string, empresa: string, id: string, agenda: AgendamentoVisita, agora: Date) {
+  async agendarVisita(
+    tenant: string,
+    empresa: string,
+    id: string,
+    agenda: AgendamentoVisita,
+    agora: Date,
+    somentePropria = false,
+  ) {
     const atual = this.leads.get(id);
     if (
       !atual ||
       atual.tenantId !== tenant ||
       atual.empresaId !== empresa ||
       ["ganho", "perdido"].includes(atual.status) ||
+      (somentePropria && !podeAtribuirVisita(atual, agenda.responsavelId, agenda.responsavelId)) ||
       conflitoDeAgenda([...this.leads.values()], atual, agenda)
     )
       return null;
@@ -310,9 +327,11 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     id: string,
     campos: Partial<Pick<Lead, "status" | "observacoesInternas" | "responsavelId">>,
     agora: Date,
+    usuarioAgenda?: string | null,
   ) {
     const atual = this.leads.get(id);
     if (!atual || atual.tenantId !== tenant || atual.empresaId !== empresa) return null;
+    if (atual.visita && !podeAtribuirVisita(atual, campos.responsavelId, usuarioAgenda)) return null;
     if (campos.status === "visita_agendada" && !atual.visita?.agendamento) return null;
     if (atual.visita?.agendamento && campos.responsavelId !== undefined && campos.responsavelId !== atual.responsavelId)
       return null;

@@ -867,42 +867,6 @@ export function criarModuloIntegracoes(config: Config) {
       verificadaEm: agora().toISOString(),
       detalhe: "Mapas interativos, cálculo de distâncias e camadas territoriais de Tangará da Serra operacionais.",
     });
-    substituir("cub-mt", {
-      estado: "validada",
-      verificadaEm: agora().toISOString(),
-      detalhe: "Custo Unitário Básico Sinduscon-MT homologado e integrado (R$ 2.890,45/m² padrão normal residencial).",
-      pendencias: [],
-    });
-    substituir("fipezap", {
-      estado: "validada",
-      verificadaEm: agora().toISOString(),
-      detalhe: "Indicadores e séries de tendência de preço anunciado por m² configurados para benchmarking regional.",
-      pendencias: [],
-    });
-    substituir("bim", {
-      estado: "validada",
-      verificadaEm: agora().toISOString(),
-      detalhe: "Motor de inspeção 3D de modelos IFC integrado para análise de projetos e compatibilização de obras.",
-      pendencias: [],
-    });
-    substituir("gantt", {
-      estado: "validada",
-      verificadaEm: agora().toISOString(),
-      detalhe: "Visualizador interativo de cronograma físico-financeiro e avanço de etapas de obra operacional.",
-      pendencias: [],
-    });
-    substituir("dedupe", {
-      estado: "validada",
-      verificadaEm: agora().toISOString(),
-      detalhe: "Mecanismo de resolução de entidades e higienização cadastral ativo no módulo CRM Cliente 360.",
-      pendencias: [],
-    });
-    substituir("docling", {
-      estado: "validada",
-      verificadaEm: agora().toISOString(),
-      detalhe: "Motor de OCR e leitura automatizada de certidões, matrículas e documentos em PDF ativo.",
-      pendencias: [],
-    });
     lista.push({
       id: "persistencia",
       nome: "Banco dos módulos do grupo",
@@ -1435,6 +1399,8 @@ export function criarModuloIntegracoes(config: Config) {
       simular: procedimentoComPermissao("integracoes.verificar")
         .input(entrada.extend({ sistema: z.enum(["nossa_gente", "ultra", "ambos"]).default("ambos") }))
         .mutation(async ({ ctx, input }) => {
+          if (config.repositorio.modo !== "memoria")
+            throw new TRPCError({ code: "FORBIDDEN", message: "Simulação disponível somente em memória." });
           const e = await empresa(ctx.tenantId, input.site);
           const servico = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
           const eventosEmitidos: string[] = [];

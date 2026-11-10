@@ -61,22 +61,28 @@ export default function CentralContratosMinutas() {
   const [executandoAcao, setExecutandoAcao] = useState(false);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
+  const [demonstracaoDisponivel, setDemonstracaoDisponivel] = useState(false);
 
   useEffect(() => {
+    let atual = true;
     const carregar = async () => {
       try {
         const res = await api.construtora.compras.listarMinutas.query({
           unidade: unidadeAtiva,
         });
+        if (!atual) return;
+        setDemonstracaoDisponivel(true);
+        setErro("");
         setMinutas(res);
-        if (res[0]) {
-          setMinutaAtiva(res[0]);
-        }
+        setMinutaAtiva(res[0] ?? null);
       } catch (e) {
-        setErro(mensagemErro(e));
+        if (atual) setErro(mensagemErro(e));
       }
     };
     void carregar();
+    return () => {
+      atual = false;
+    };
   }, [unidadeAtiva]);
 
   const handleTrocarUnidade = (novaUnidade: "imobiliaria" | "construtora") => {
@@ -152,7 +158,7 @@ export default function CentralContratosMinutas() {
       setMinutaAtiva(minuta);
       setMinutas((prev) => [minuta, ...prev]);
       setSucesso(
-        `✓ Minuta ${minuta.numeroContrato} gerada com sucesso e auditada pela IA (Score: ${minuta.parecerIa.scoreConformidade}/100)!`,
+        `✓ Minuta ${minuta.numeroContrato} gerada para demonstração (pontuação: ${minuta.parecerIa.scoreConformidade}/100)!`,
       );
       setAbaAtiva("visualizar");
     } catch (err) {
@@ -171,14 +177,14 @@ export default function CentralContratosMinutas() {
     try {
       const aprovada = await api.construtora.compras.aprovarMinutaContrato.mutate({
         minutaId: minutaAtiva.id,
-        aprovadorNome: "Rodrigo Gonçalves",
-        aprovadorCargo: "Diretor Executivo",
+        aprovadorNome: "Gestor demonstrativo",
+        aprovadorCargo: "Demonstração",
         biometria: "Apple Face ID / WebAuthn Biometrics",
       });
       if (aprovada) {
         setMinutaAtiva(aprovada);
         setMinutas((prev) => prev.map((m) => (m.id === aprovada.id ? aprovada : m)));
-        setSucesso(`✓ Minuta ${aprovada.numeroContrato} aprovada formalmente pela Diretoria Executiva!`);
+        setSucesso(`✓ Minuta ${aprovada.numeroContrato} com aprovação simulada registrada.`);
       }
     } catch (err) {
       setErro(mensagemErro(err));
@@ -197,13 +203,13 @@ export default function CentralContratosMinutas() {
       const assinada = await api.construtora.compras.assinarMinutaContrato.mutate({
         minutaId: minutaAtiva.id,
         ip: "177.136.210.45 (Tangará da Serra - MT)",
-        protocolo: "ICP-BRASIL-WEBAUTHN-2026",
+        protocolo: "DEMONSTRACAO",
       });
       if (assinada) {
         setMinutaAtiva(assinada);
         setMinutas((prev) => prev.map((m) => (m.id === assinada.id ? assinada : m)));
         setSucesso(
-          `✓ Instrumento ${assinada.numeroContrato} assinado digitalmente com sucesso por TODOS os ${assinada.signatarios.length} envolvidos com Hash SHA-256!`,
+          `✓ Instrumento ${assinada.numeroContrato} com assinatura simulada para ${assinada.signatarios.length} signatário(s).`,
         );
       }
     } catch (err) {
@@ -213,8 +219,18 @@ export default function CentralContratosMinutas() {
     }
   };
 
+  if (!demonstracaoDisponivel) {
+    return (
+      <section>
+        <h1>Central de Contratos e Minutas</h1>
+        {erro ? <p role="alert">{erro}</p> : <p role="status">Conferindo disponibilidade…</p>}
+      </section>
+    );
+  }
+
   return (
     <div className="cm-container">
+      <p role="status">Demonstração com dados fictícios. As etapas e a pontuação são simulações.</p>
       {/* Cabeçalho */}
       <div className="cm-header">
         <div className="cm-titulo-bloco">
@@ -656,7 +672,7 @@ export default function CentralContratosMinutas() {
               {minutaAtiva.status === "assinado_digital" && (
                 <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  100% Homologado & Assinado ICP-Brasil
+                  Assinatura simulada concluída
                 </span>
               )}
 
@@ -769,7 +785,7 @@ export default function CentralContratosMinutas() {
         <div className="cm-painel-bloco">
           <div className="flex items-center justify-between border-b pb-4 mb-4">
             <h2 className="text-base font-semibold text-slate-900">
-              Contratos Homologados no Sistema ({minutas.length} Instrumentos)
+              Minutas de demonstração ({minutas.length} Instrumentos)
             </h2>
             <div className="text-xs text-slate-500">Unidade: {unidadeAtiva.toUpperCase()}</div>
           </div>
