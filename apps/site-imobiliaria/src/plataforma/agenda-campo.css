@@ -43,7 +43,34 @@
   display: grid;
   gap: 0.7rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  margin-block: 1rem;
+  margin-top: 0.6rem;
+}
+
+.campo-agenda-painel-filtros {
+  background: var(--agenda-suave);
+  border: 1px solid var(--agenda-linha);
+  border-radius: 0.55rem;
+  margin-block: 0.7rem;
+  padding: 0 0.65rem;
+}
+
+.campo-agenda-painel-filtros[open] {
+  padding-bottom: 0.6rem;
+}
+
+.campo-agenda-painel-filtros summary {
+  color: var(--agenda-tinta);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 700;
+  min-height: 44px;
+  padding-block: 0.65rem;
+}
+
+.campo-agenda-painel-filtros summary span {
+  color: #3b6153;
+  font-weight: 500;
+  margin-inline-start: 0.4rem;
 }
 
 .campo-agenda-filtros label,
@@ -131,7 +158,7 @@ fieldset.campo-agenda-acoes {
   opacity: 0.55;
 }
 
-.campo-central--agenda :is(a, button, input, select):focus-visible,
+.campo-central--agenda :is(a, button, input, select, summary):focus-visible,
 .campo-atalhos a:focus-visible {
   outline: 3px solid #14735c;
   outline-offset: 2px;
@@ -168,7 +195,8 @@ fieldset.campo-agenda-acoes {
 }
 
 .campo-agenda-dia[data-hoje="true"],
-.campo-agenda-mes button[aria-current="date"] {
+.campo-agenda-mes button[aria-current="date"],
+.campo-agenda-faixa button[aria-current="date"] {
   background: var(--agenda-suave);
   border-color: #429172;
 }
@@ -224,6 +252,7 @@ fieldset.campo-agenda-acoes {
   font-weight: 700;
 }
 
+.campo-agenda-faixa,
 .campo-agenda-mes {
   display: grid;
   gap: clamp(0.14rem, 0.6vw, 0.4rem);
@@ -236,12 +265,17 @@ fieldset.campo-agenda-acoes {
   text-align: center;
 }
 
-.campo-agenda-mes > button {
+.campo-agenda-mes > button,
+.campo-agenda-faixa > button {
   display: grid;
   gap: 0;
   justify-items: center;
   min-width: 0;
   padding-inline: 0;
+}
+
+.campo-agenda-faixa > button {
+  font-size: 0.75rem;
 }
 
 .campo-agenda-contagem {
@@ -274,7 +308,26 @@ fieldset.campo-agenda-acoes {
   --agenda-tipo-tinta: #254f82;
 }
 
+@container (max-width: 50.99rem) {
+  .campo-agenda-semana .campo-agenda-dia[data-vazio="true"] {
+    display: none;
+  }
+
+  .campo-agenda-cabecalho {
+    gap: 0.45rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .campo-agenda-cabecalho p {
+    font-size: 0.86rem;
+  }
+}
+
 @container (min-width: 51rem) {
+  .campo-agenda-faixa {
+    display: none;
+  }
+
   .campo-agenda-semana {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }

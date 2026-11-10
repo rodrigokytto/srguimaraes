@@ -31,6 +31,7 @@ test("central integra ações, filtros, indicadores e exportação sem enviar me
   await page.getByRole("link", { name: "Agenda de ações", exact: true }).click();
   await expect(page.getByRole("region", { name: "Compromissos da agenda", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Próximas datas", exact: true }).click();
+  await page.getByText("Filtros da agenda", { exact: false }).click();
   await page.getByRole("combobox", { name: "Etapa da central", exact: true }).selectOption("proposta");
   await expect(page.getByRole("link", { name: nome, exact: true })).toBeVisible();
   await page.getByRole("combobox", { name: "Visão da agenda", exact: true }).selectOption("minha");

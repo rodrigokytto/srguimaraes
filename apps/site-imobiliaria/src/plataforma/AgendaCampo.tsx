@@ -282,6 +282,14 @@ export default function AgendaCampo() {
     );
   }
 
+  const rotuloVisao = somenteMinhas
+    ? "Minha agenda"
+    : responsavel === SEM_RESPONSAVEL
+      ? "Sem responsável"
+      : responsavel
+        ? nomeNaAgenda(responsaveis, responsavel)
+        : "Agenda da equipe";
+  const erroCrm = crm.erro || dadosCrm?.filas.some((f) => f.status === "rejected");
   const anterior = modo === "mes" ? "Mês anterior" : modo === "semana" ? "Semana anterior" : "Dia anterior";
   const seguinte = modo === "mes" ? "Mês seguinte" : modo === "semana" ? "Semana seguinte" : "Dia seguinte";
   return (
@@ -295,7 +303,6 @@ export default function AgendaCampo() {
           <p>Visitas e prazos do CRM em um só calendário. Horário de Tangará da Serra.</p>
         </div>
         <div className="campo-agenda-acoes">
-          <Link to={somenteMinhas ? "/plataforma/agenda?visao=minha" : "/plataforma/agenda"}>Gerenciar visitas</Link>
           {online && podeCriar && (
             <Link
               className="campo-agenda-principal"
@@ -305,99 +312,11 @@ export default function AgendaCampo() {
               Registrar visita
             </Link>
           )}
-          <Link to="/plataforma/funil">Abrir funil</Link>
         </div>
       </header>
       {!online && (
         <p role="status">Sem conexão. Você pode consultar a agenda já carregada nesta aba. Reconecte para atualizar.</p>
       )}
-      <div className="campo-agenda-filtros">
-        <VisaoAgenda
-          {...visao}
-          setMinhas={(valor) => {
-            visao.setMinhas(valor);
-            setResponsavel("");
-            setAviso("");
-          }}
-        />
-        {!somenteMinhas && (
-          <label>
-            Responsável da agenda
-            <select
-              value={responsavel}
-              onChange={(e) => {
-                setResponsavel(e.target.value);
-                setAviso("");
-              }}
-            >
-              <option value="">Toda a equipe</option>
-              <option value={SEM_RESPONSAVEL}>Sem responsável</option>
-              {[...membros]
-                .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"))
-                .map(([id, nome]) => (
-                  <option key={id} value={id}>
-                    {nome}
-                  </option>
-                ))}
-            </select>
-          </label>
-        )}
-        <label>
-          Tipo de compromisso
-          <select
-            value={tipo}
-            onChange={(e) => {
-              setTipo(e.target.value);
-              setAviso("");
-            }}
-          >
-            <option value="">Todos os tipos</option>
-            {Object.entries(tipos).map(([id, nome]) => (
-              <option key={id} value={id}>
-                {nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        {(!tipo || tipo === "crm") && (
-          <>
-            <label>
-              Empresa das ações do CRM
-              <select
-                value={empresa}
-                onChange={(e) => {
-                  setEmpresa(e.target.value);
-                  setAviso("");
-                }}
-              >
-                <option value="">Todas as autorizadas</option>
-                {(dadosCrm?.empresas ?? []).map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Etapa da central
-              <select
-                value={etapa}
-                onChange={(e) => {
-                  setEtapa(e.target.value);
-                  setAviso("");
-                }}
-              >
-                <option value="">Todas as etapas do CRM</option>
-                {Object.entries(etapas).map(([id, nome]) => (
-                  <option key={id} value={id}>
-                    {nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        )}
-      </div>
       <div className="campo-agenda-calendario">
         <div className="campo-agenda-barra">
           <fieldset className="campo-agenda-acoes" aria-label="Navegação por data">
@@ -426,36 +345,117 @@ export default function AgendaCampo() {
             ))}
           </fieldset>
         </div>
-        <div className="campo-agenda-barra campo-agenda-barra--secundaria">
-          <label>
-            Dia da ação (Cuiabá)
-            <input name="dia" type="date" value={dia} onChange={(e) => irPara(e.target.value)} />
-          </label>
-          <div className="campo-agenda-acoes">
-            <button type="button" onClick={() => irPara(hoje, "lista")}>
-              Próximas datas
-            </button>
-            <button
-              type="button"
-              disabled={!online || visitas.carregando || crm.carregando}
-              onClick={() => {
-                visitas.recarregar();
-                crm.recarregar();
-                pessoas.recarregar();
+        <details className="campo-agenda-painel-filtros">
+          <summary>
+            Filtros da agenda <span>{rotuloVisao}</span>
+          </summary>
+          <div className="campo-agenda-filtros">
+            <VisaoAgenda
+              {...visao}
+              setMinhas={(valor) => {
+                visao.setMinhas(valor);
+                setResponsavel("");
+                setAviso("");
               }}
-            >
-              <RefreshCw size={16} aria-hidden="true" /> Atualizar agenda
-            </button>
-            <button
-              type="button"
-              disabled={!exportaveis.length}
-              onClick={exportar}
-              title="Exporta reservas e ações nos filtros. Use apenas calendários autorizados."
-            >
-              <Download size={16} aria-hidden="true" /> Exportar calendário (.ics)
-            </button>
+            />
+            {!somenteMinhas && (
+              <label>
+                Responsável da agenda
+                <select
+                  value={responsavel}
+                  onChange={(e) => {
+                    setResponsavel(e.target.value);
+                    setAviso("");
+                  }}
+                >
+                  <option value="">Toda a equipe</option>
+                  <option value={SEM_RESPONSAVEL}>Sem responsável</option>
+                  {[...membros]
+                    .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"))
+                    .map(([id, nome]) => (
+                      <option key={id} value={id}>
+                        {nome}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            <label>
+              Tipo de compromisso
+              <select
+                value={tipo}
+                onChange={(e) => {
+                  setTipo(e.target.value);
+                  setAviso("");
+                }}
+              >
+                <option value="">Todos os tipos</option>
+                {Object.entries(tipos).map(([id, nome]) => (
+                  <option key={id} value={id}>
+                    {nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {(!tipo || tipo === "crm") && (
+              <>
+                <label>
+                  Empresa das ações do CRM
+                  <select
+                    value={empresa}
+                    onChange={(e) => {
+                      setEmpresa(e.target.value);
+                      setAviso("");
+                    }}
+                  >
+                    <option value="">Todas as autorizadas</option>
+                    {(dadosCrm?.empresas ?? []).map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.nome}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Etapa da central
+                  <select
+                    value={etapa}
+                    onChange={(e) => {
+                      setEtapa(e.target.value);
+                      setAviso("");
+                    }}
+                  >
+                    <option value="">Todas as etapas</option>
+                    {Object.entries(etapas).map(([id, nome]) => (
+                      <option key={id} value={id}>
+                        {nome}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
           </div>
-        </div>
+        </details>
+        {modo === "semana" && (
+          <div className="campo-agenda-faixa">
+            {semana.map((data) => (
+              <button
+                key={data}
+                type="button"
+                aria-current={data === hoje ? "date" : undefined}
+                aria-label={dataLonga.format(dataCivil(data))}
+                onClick={() => irPara(data, "dia")}
+              >
+                <span>{diaDaSemana.format(dataCivil(data))}</span>
+                <strong>{dataCivil(data).getUTCDate()}</strong>
+                {(itensPorDia.get(data)?.length ?? 0) > 0 && (
+                  <span className="campo-agenda-contagem">{itensPorDia.get(data)?.length}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
         <section className="campo-agenda-resumo" aria-label="Totais do período">
           {Object.entries(tipos).map(([id, nome]) => (
             <span key={id} data-tipo={id}>
@@ -468,7 +468,7 @@ export default function AgendaCampo() {
         {visitas.erro && (
           <Erro mensagem="Não foi possível consultar as visitas." tentar={online ? visitas.recarregar : undefined} />
         )}
-        {(crm.erro || dadosCrm?.filas.some((f) => f.status === "rejected")) && (
+        {erroCrm && (
           <Erro mensagem="Algumas ações do CRM estão indisponíveis." tentar={online ? crm.recarregar : undefined} />
         )}
         {dadosCrm?.filas.some((f) => f.status === "fulfilled" && f.value.dados.parcial) && (
@@ -477,7 +477,7 @@ export default function AgendaCampo() {
           </p>
         )}
         <section aria-label="Compromissos da agenda">
-          {!carregando && noPeriodo.length === 0 && (
+          {!carregando && !visitas.erro && !erroCrm && noPeriodo.length === 0 && (
             <p className="campo-agenda-vazio">Nenhum compromisso para este período e filtros.</p>
           )}
           {modo === "mes" ? (
@@ -511,6 +511,7 @@ export default function AgendaCampo() {
                   className="campo-agenda-dia"
                   key={data}
                   data-hoje={data === hoje || undefined}
+                  data-vazio={!itensPorDia.has(data) || undefined}
                   aria-label={dataLonga.format(dataCivil(data))}
                 >
                   <h4>
@@ -556,6 +557,38 @@ export default function AgendaCampo() {
             </button>
           )}
         </section>
+        <div className="campo-agenda-barra campo-agenda-barra--secundaria">
+          <label>
+            Dia da ação (Cuiabá)
+            <input name="dia" type="date" value={dia} onChange={(e) => irPara(e.target.value)} />
+          </label>
+          <div className="campo-agenda-acoes">
+            <Link to={somenteMinhas ? "/plataforma/agenda?visao=minha" : "/plataforma/agenda"}>Gerenciar visitas</Link>
+            <Link to="/plataforma/funil">Abrir funil</Link>
+            <button type="button" onClick={() => irPara(hoje, "lista")}>
+              Próximas datas
+            </button>
+            <button
+              type="button"
+              disabled={!online || visitas.carregando || crm.carregando}
+              onClick={() => {
+                visitas.recarregar();
+                crm.recarregar();
+                pessoas.recarregar();
+              }}
+            >
+              <RefreshCw size={16} aria-hidden="true" /> Atualizar agenda
+            </button>
+            <button
+              type="button"
+              disabled={!exportaveis.length}
+              onClick={exportar}
+              title="Exporta reservas e ações nos filtros. Use apenas calendários autorizados."
+            >
+              <Download size={16} aria-hidden="true" /> Exportar calendário (.ics)
+            </button>
+          </div>
+        </div>
       </div>
       <p className="campo-agenda-rodape">
         Solicitações sem horário reservado ficam no calendário da plataforma. O arquivo .ics inclui as reservas e ações
