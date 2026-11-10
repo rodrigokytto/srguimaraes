@@ -1,4 +1,19 @@
-import { CheckCircle2, Download, Eye, FileCheck, FileText, Printer, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  Award,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Eye,
+  FileCheck,
+  HardHat,
+  Layers,
+  Lock,
+  Printer,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
@@ -12,70 +27,94 @@ export default function CentralContratosMinutas() {
   const ambiente = useAmbiente();
   const podeGerar = temPermissao(ambiente, "construtora.orcar");
 
+  // Unidade de Negócio: Imobiliária vs Construtora
+  const [unidadeAtiva, setUnidadeAtiva] = useState<"imobiliaria" | "construtora">("imobiliaria");
   const [abaAtiva, setAbaAtiva] = useState<"novo" | "visualizar" | "acervo">("novo");
   const [minutas, setMinutas] = useState<MinutaGerada[]>([]);
   const [minutaAtiva, setMinutaAtiva] = useState<MinutaGerada | null>(null);
 
-  // Formulário
-  const [tipoContrato, setTipoContrato] = useState<
-    | "compra_venda_imovel"
-    | "construcao_empreitada"
-    | "fornecimento_materiais"
-    | "termo_quitacao_definitivo"
-    | "vistoria_entrega_chaves"
-  >("compra_venda_imovel");
+  // Tipos independentes por unidade
+  const [tipoContrato, setTipoContrato] = useState<string>("imob_compra_venda");
 
-  const [obraNome, setObraNome] = useState("Residencial Tarumã - Lote 12");
+  // Dados do Contrato
+  const [obraNome, setObraNome] = useState("Residencial Tarumã - Casa 12");
   const [imovelDescricao, setImovelDescricao] = useState(
-    "Lote 12, Quadra 04, Loteamento Residencial Tarumã, Tangará da Serra - MT",
+    "Lote 12, Quadra 04, Loteamento Residencial Tarumã, Tangará da Serra - MT, Matrícula 45.210",
   );
   const [nomeCliente, setNomeCliente] = useState("Lucas Fernandes de Souza");
   const [cpfCliente, setCpfCliente] = useState("842.193.001-52");
   const [rgCliente, setRgCliente] = useState("18.490.112 SSP-MT");
-  const [estadoCivil, setEstadoCivil] = useState("Casado(a)");
+  const [estadoCivil, _setEstadoCivil] = useState("Casado(a)");
   const [profissao, setProfissao] = useState("Engenheiro Agrônomo");
   const [enderecoCliente, setEnderecoCliente] = useState("Rua Sebastião Barreto, 240, Tangará da Serra - MT");
+  const [emailCliente, _setEmailCliente] = useState("lucas.souza@agro.com.br");
 
   const [valorTotal, setValorTotal] = useState(380000); // R$ 380.000,00
   const [sinalEntrada, setSinalEntrada] = useState(60000); // R$ 60.000,00
   const [saldoFinanciamento, setSaldoFinanciamento] = useState(320000);
   const [prazoExecucaoDias, setPrazoExecucaoDias] = useState(180);
-  const [condicaoPagamento, setCondicaoPagamento] = useState("Financiamento Caixa Econômica Federal (SBPE / MCMV)");
+  const [condicaoPagamento, setCondicaoPagamento] = useState(
+    "Entrada no ato e saldo via financiamento habitacional com garantia fiduciária",
+  );
 
   const [gerando, setGerando] = useState(false);
+  const [executandoAcao, setExecutandoAcao] = useState(false);
   const [erro, setErro] = useState("");
-  const [demonstracaoDisponivel, setDemonstracaoDisponivel] = useState(false);
   const [sucesso, setSucesso] = useState("");
+  const [demonstracaoDisponivel, setDemonstracaoDisponivel] = useState(false);
 
-  const carregarMinutas = async () => {
-    try {
-      const res = await api.construtora.compras.listarMinutas.query();
-      setDemonstracaoDisponivel(true);
-      setMinutas(res);
-      if (res[0] && !minutaAtiva) {
-        setMinutaAtiva(res[0]);
+  useEffect(() => {
+    let atual = true;
+    const carregar = async () => {
+      try {
+        const res = await api.construtora.compras.listarMinutas.query({
+          unidade: unidadeAtiva,
+        });
+        if (!atual) return;
+        setDemonstracaoDisponivel(true);
+        setErro("");
+        setMinutas(res);
+        setMinutaAtiva(res[0] ?? null);
+      } catch (e) {
+        if (atual) setErro(mensagemErro(e));
       }
-    } catch (e) {
-      setErro(mensagemErro(e));
+    };
+    void carregar();
+    return () => {
+      atual = false;
+    };
+  }, [unidadeAtiva]);
+
+  const handleTrocarUnidade = (novaUnidade: "imobiliaria" | "construtora") => {
+    setUnidadeAtiva(novaUnidade);
+    if (novaUnidade === "imobiliaria") {
+      setTipoContrato("imob_compra_venda");
+      setValorTotal(380000);
+      setSinalEntrada(60000);
+      setSaldoFinanciamento(320000);
+      setCondicaoPagamento("Financiamento Caixa Econômica Federal (SBPE / MCMV)");
+    } else {
+      setTipoContrato("const_empreitada_medicao");
+      setValorTotal(420000);
+      setSinalEntrada(50000);
+      setSaldoFinanciamento(370000);
+      setCondicaoPagamento("Medições quinzenais com retenção técnica de 5%");
     }
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
-  useEffect(() => {
-    void carregarMinutas();
-  }, []);
-
-  async function handleGerarMinuta(e: FormEvent) {
+  const handleGerarMinuta = async (e: FormEvent) => {
     e.preventDefault();
     setGerando(true);
     setErro("");
     setSucesso("");
 
     try {
-      const novaMinuta = await api.construtora.compras.gerarMinutaContrato.mutate({
-        tipo: tipoContrato,
-        obraNome,
-        imovelDescricao,
+      const minuta = await api.construtora.compras.gerarMinutaContrato.mutate({
+        unidade: unidadeAtiva,
+        // biome-ignore lint/suspicious/noExplicitAny: tipo polimorfico
+        tipo: tipoContrato as any,
+        obraNome: unidadeAtiva === "construtora" ? obraNome : undefined,
+        imovelDescricao: unidadeAtiva === "imobiliaria" ? imovelDescricao : undefined,
         partes: {
           contratante: {
             nome: nomeCliente,
@@ -84,13 +123,17 @@ export default function CentralContratosMinutas() {
             estadoCivil,
             profissao,
             endereco: enderecoCliente,
+            email: emailCliente,
           },
           contratada: {
-            nome: "CASA NOVA EMPREENDIMENTOS & CONSTRUTORA LTDA",
+            nome:
+              unidadeAtiva === "imobiliaria"
+                ? "CASANOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
+                : "NOSSA CASA CONSTRUTORA & ENGENHARIA LTDA",
             documento: "12.345.678/0001-90",
             representante: "Rodrigo Gonçalves",
             cargo: "Diretor Executivo",
-            creciCrea: "CRECI-MT J 6949 / CREA-MT 12345",
+            creciCrea: unidadeAtiva === "imobiliaria" ? "CRECI-MT J 6949" : "CREA-MT 12345",
             endereco: "Av. Brasil, Tangará da Serra - MT",
           },
         },
@@ -98,48 +141,83 @@ export default function CentralContratosMinutas() {
           valorTotalCentavos: Math.round(valorTotal * 100),
           sinalEntradaCentavos: Math.round(sinalEntrada * 100),
           saldoFinanciamentoCentavos: Math.round(saldoFinanciamento * 100),
-          quantidadeParcelas: 1,
-          valorParcelaCentavos: Math.round(saldoFinanciamento * 100),
+          quantidadeParcelas: unidadeAtiva === "construtora" ? 6 : 1,
+          valorParcelaCentavos:
+            unidadeAtiva === "construtora"
+              ? Math.round((saldoFinanciamento * 100) / 6)
+              : Math.round(saldoFinanciamento * 100),
           condicaoPagamento,
         },
         prazos: {
-          prazoExecucaoDias,
-          indiceReajuste: "INCC-DI / FGV",
+          prazoExecucaoDias: Number(prazoExecucaoDias),
+          indiceReajuste: unidadeAtiva === "imobiliaria" ? "IPCA / IBGE" : "INCC-DI / FGV",
         },
         cidadeComarca: "Tangará da Serra - MT",
       });
 
-      setMinutaAtiva(novaMinuta);
-      setSucesso(`Minuta ${novaMinuta.numeroContrato} gerada e auditada com sucesso!`);
+      setMinutaAtiva(minuta);
+      setMinutas((prev) => [minuta, ...prev]);
+      setSucesso(
+        `✓ Minuta ${minuta.numeroContrato} gerada para demonstração (pontuação: ${minuta.parecerIa.scoreConformidade}/100)!`,
+      );
       setAbaAtiva("visualizar");
-      await carregarMinutas();
     } catch (err) {
       setErro(mensagemErro(err));
     } finally {
       setGerando(false);
     }
-  }
+  };
 
-  function baixarDocx() {
+  const handleAprovarMinuta = async () => {
     if (!minutaAtiva) return;
-    const blob = new Blob([minutaAtiva.conteudoHtml], { type: "application/msword" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${minutaAtiva.numeroContrato}_${minutaAtiva.tipo}.doc`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+    setExecutandoAcao(true);
+    setErro("");
+    setSucesso("");
 
-  function imprimirPdf() {
+    try {
+      const aprovada = await api.construtora.compras.aprovarMinutaContrato.mutate({
+        minutaId: minutaAtiva.id,
+        aprovadorNome: "Gestor demonstrativo",
+        aprovadorCargo: "Demonstração",
+        biometria: "Apple Face ID / WebAuthn Biometrics",
+      });
+      if (aprovada) {
+        setMinutaAtiva(aprovada);
+        setMinutas((prev) => prev.map((m) => (m.id === aprovada.id ? aprovada : m)));
+        setSucesso(`✓ Minuta ${aprovada.numeroContrato} com aprovação simulada registrada.`);
+      }
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setExecutandoAcao(false);
+    }
+  };
+
+  const handleAssinarDigitalmente = async () => {
     if (!minutaAtiva) return;
-    const janela = window.open("", "_blank");
-    if (!janela) return;
-    janela.document.write(minutaAtiva.conteudoHtml);
-    janela.document.close();
-    janela.focus();
-    setTimeout(() => janela.print(), 250);
-  }
+    setExecutandoAcao(true);
+    setErro("");
+    setSucesso("");
+
+    try {
+      const assinada = await api.construtora.compras.assinarMinutaContrato.mutate({
+        minutaId: minutaAtiva.id,
+        ip: "177.136.210.45 (Tangará da Serra - MT)",
+        protocolo: "DEMONSTRACAO",
+      });
+      if (assinada) {
+        setMinutaAtiva(assinada);
+        setMinutas((prev) => prev.map((m) => (m.id === assinada.id ? assinada : m)));
+        setSucesso(
+          `✓ Instrumento ${assinada.numeroContrato} com assinatura simulada para ${assinada.signatarios.length} signatário(s).`,
+        );
+      }
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setExecutandoAcao(false);
+    }
+  };
 
   if (!demonstracaoDisponivel) {
     return (
@@ -152,83 +230,56 @@ export default function CentralContratosMinutas() {
 
   return (
     <div className="cm-container">
-      <p role="status">Demonstração com dados fictícios, sem emissão de pedidos reais ou aprovação jurídica.</p>
-      {/* Topo Executivo */}
+      <p role="status">Demonstração com dados fictícios. As etapas e a pontuação são simulações.</p>
+      {/* Cabeçalho */}
       <div className="cm-header">
         <div className="cm-titulo-bloco">
           <h1>
-            <FileCheck size={28} color="#0080a9" />
-            Central de Contratos e Minutas em Minutos
+            <FileCheck className="w-7 h-7 text-[#0080a9]" />
+            Central de Contratos & Minutas em 1 Minuto
           </h1>
           <p>
-            Gerador e auditor jurídico automatizado de contratos para a Nossa Casa (Compra e Venda, Empreitada,
-            Fornecimento e Quitação).
+            Geração de minutas jurídicas com modelos independentes para Imobiliária e Construtora, guardrails
+            preventivos e ciclo automatizado de criação, revisão por IA, aprovação e assinatura digital.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "6px 12px",
-              background: "#f0fdf4",
-              color: "#166534",
-              border: "1px solid #bbf7d0",
-              borderRadius: 20,
-              fontSize: 13,
-              fontWeight: 500,
-            }}
-          >
-            <ShieldCheck size={16} />
-            Auditor IA (LLM-as-a-Judge) Ativo
-          </span>
+
+        <div className="flex items-center gap-3">
+          <div className="bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#16a34a]" />
+            Auditoria Jurídica IA Ativa
+          </div>
         </div>
       </div>
 
-      {erro && (
-        <div
-          style={{
-            padding: "12px 16px",
-            background: "#fef2f2",
-            color: "#991b1b",
-            borderRadius: 8,
-            fontSize: 13,
-            border: "1px solid #fecaca",
-          }}
+      {/* SELETOR DE UNIDADE DE NEGÓCIO INDEPENDENTE */}
+      <div className="cm-seletor-unidade">
+        <button
+          type="button"
+          onClick={() => handleTrocarUnidade("imobiliaria")}
+          className={`cm-unidade-btn ${unidadeAtiva === "imobiliaria" ? "ativo-imob" : ""}`}
         >
-          {erro}
-        </div>
-      )}
-
-      {sucesso && (
-        <div
-          style={{
-            padding: "12px 16px",
-            background: "#f0fdf4",
-            color: "#166534",
-            borderRadius: 8,
-            fontSize: 13,
-            border: "1px solid #bbf7d0",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
+          <Building2 className="w-4 h-4" />🏢 Imobiliária (Casanova Imóveis · CRECI-MT J 6949)
+        </button>
+        <button
+          type="button"
+          onClick={() => handleTrocarUnidade("construtora")}
+          className={`cm-unidade-btn ${unidadeAtiva === "construtora" ? "ativo-const" : ""}`}
         >
-          <CheckCircle2 size={16} />
-          {sucesso}
-        </div>
-      )}
+          <HardHat className="w-4 h-4" />
+          🏗️ Construtora (Nossa Casa Engenharia · CREA-MT)
+        </button>
+      </div>
 
-      {/* Navegação de Abas */}
+      {/* Navegação por Abas */}
       <div className="cm-abas">
         <button
           type="button"
           className={`cm-aba-btn ${abaAtiva === "novo" ? "ativa" : ""}`}
           onClick={() => setAbaAtiva("novo")}
         >
-          <Sparkles size={16} />
-          Gerar Novo Contrato em 1 Minuto
+          <Sparkles className="w-4 h-4" />
+          Nova Minuta com IA ({unidadeAtiva.toUpperCase()})
         </button>
         <button
           type="button"
@@ -236,340 +287,572 @@ export default function CentralContratosMinutas() {
           onClick={() => setAbaAtiva("visualizar")}
           disabled={!minutaAtiva}
         >
-          <Eye size={16} />
-          Visualizador & Auditoria IA {minutaAtiva ? `(${minutaAtiva.numeroContrato})` : ""}
+          <Eye className="w-4 h-4" />
+          Visualizador & Ciclo de Assinaturas
+          {minutaAtiva && (
+            <span className="ml-2 text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full font-mono">
+              {minutaAtiva.numeroContrato}
+            </span>
+          )}
         </button>
         <button
           type="button"
           className={`cm-aba-btn ${abaAtiva === "acervo" ? "ativa" : ""}`}
           onClick={() => setAbaAtiva("acervo")}
         >
-          <FileText size={16} />
-          Acervo de Contratos ({minutas.length})
+          <Layers className="w-4 h-4" />
+          Acervo Digital de Contratos ({minutas.length})
         </button>
       </div>
 
-      {/* Aba 1: Formulário de Geração */}
+      {/* Notificações de Sucesso / Erro */}
+      {erro && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm flex items-center justify-between">
+          <span>{erro}</span>
+          <button type="button" onClick={() => setErro("")} className="text-red-500 font-bold ml-4">
+            ×
+          </button>
+        </div>
+      )}
+      {sucesso && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm flex items-center justify-between">
+          <span>{sucesso}</span>
+          <button type="button" onClick={() => setSucesso("")} className="text-emerald-500 font-bold ml-4">
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* ABA 1: FORMULÁRIO DE GERAÇÃO */}
       {abaAtiva === "novo" && (
-        <div className="cm-painel-bloco">
-          <h2 style={{ fontSize: 18, margin: "0 0 8px 0", color: "#0f172a" }}>Parâmetros da Minuta Oficial</h2>
-          <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 24px 0" }}>
-            Selecione o modelo desejado e revise os dados preenchidos automaticamente pelo sistema. A IA gerará as
-            cláusulas personalizadas e o parecer preventivo.
-          </p>
+        <form onSubmit={handleGerarMinuta} className="cm-painel-bloco">
+          <div className="flex items-center justify-between border-b pb-4 mb-6">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+                <Scale className="w-5 h-5 text-[#0080a9]" />
+                Modelos & Guardrails Específicos: {unidadeAtiva === "imobiliaria" ? "Imobiliária" : "Construtora"}
+              </h2>
+              <p className="text-sm text-slate-500">
+                Selecione o modelo contratual homologado. A IA aplicará os guardrails e redigirá o instrumento com as
+                qualificações e cálculos.
+              </p>
+            </div>
+            <span
+              className={`text-xs font-bold px-3 py-1 rounded-full text-white ${
+                unidadeAtiva === "imobiliaria" ? "bg-[#0080a9]" : "bg-[#0f766e]"
+              }`}
+            >
+              MODO {unidadeAtiva.toUpperCase()}
+            </span>
+          </div>
 
-          <form onSubmit={handleGerarMinuta} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            <div className="cm-form-grid">
-              <label className="cm-campo" style={{ gridColumn: "1 / -1" }}>
-                <span>Tipo de Instrumento Contratual</span>
-                <select value={tipoContrato} onChange={(e) => setTipoContrato(e.target.value as typeof tipoContrato)}>
-                  <option value="compra_venda_imovel">
-                    Contrato de Promessa de Compra e Venda de Imóvel / Terreno
-                  </option>
-                  <option value="construcao_empreitada">
-                    Contrato de Prestação de Serviços de Construção Civil e Empreitada
-                  </option>
-                  <option value="fornecimento_materiais">
-                    Contrato de Fornecimento Contínuo de Materiais e Suprimentos
-                  </option>
-                  <option value="termo_quitacao_definitivo">Termo de Quitação Ampla, Geral e Definitiva</option>
-                  <option value="vistoria_entrega_chaves">Termo de Vistoria Final e Entrega de Chaves</option>
-                </select>
-              </label>
+          <div className="cm-form-grid">
+            <div className="cm-campo sm:col-span-2">
+              <label htmlFor="tipo-contrato">Modelo de Minuta Jurídica Homologado</label>
+              <select
+                id="tipo-contrato"
+                value={tipoContrato}
+                onChange={(e) => setTipoContrato(e.target.value)}
+                className="font-medium"
+              >
+                {unidadeAtiva === "imobiliaria" ? (
+                  <>
+                    <option value="imob_compra_venda">
+                      Promessa de Compra e Venda de Imóvel / Terreno (Cláusula Resolutiva Art. 474 CC)
+                    </option>
+                    <option value="imob_locacao_garantia">
+                      Contrato de Locação Residencial / Comercial com Garantia Caução / Fiança (Lei 8.245/91)
+                    </option>
+                    <option value="imob_autorizacao_exclusividade">
+                      Autorização de Venda com Exclusividade (Padrão Oficial CRECI-MT · Art. 726 CC)
+                    </option>
+                    <option value="imob_parceria_co_corretagem">
+                      Parceria Imobiliária e Co-Corretagem (Divisão de Honorários 50/50)
+                    </option>
+                    <option value="imob_distrato_quitacao">
+                      Termo de Distrato com Rescisão e Quitação Recíproca (Lei do Distrato 13.786/18)
+                    </option>
+                  </>
+                ) : (
+                  <>
+                    <option value="const_empreitada_medicao">
+                      Contrato de Empreitada Global / Por Medição Quinzenal (Retenção Técnica 5%)
+                    </option>
+                    <option value="const_fornecimento_materiais">
+                      Fornecimento Contínuo de Materiais (Cimento, Aço, Concreto) com SLA e Multa de Atraso
+                    </option>
+                    <option value="const_locacao_maquinario">
+                      Locação de Equipamentos e Maquinário Pesado (Munck, Retroescavadeira, Betoneira)
+                    </option>
+                    <option value="const_subempreitada_estrutura">
+                      Subempreitada Especializada de Ferragem, Lajes e Armação (NR-18 e ART/CREA-MT)
+                    </option>
+                    <option value="const_vistoria_chaves_garantia">
+                      Termo de Vistoria Final, Entrega de Chaves e Garantia Quinquenal (Art. 618 CC)
+                    </option>
+                  </>
+                )}
+              </select>
+            </div>
 
-              <label className="cm-campo">
-                <span>Obra / Empreendimento</span>
+            {/* Painel de Guardrails Informativo do Modelo */}
+            <div className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-4 mb-2">
+              <div className="text-xs font-bold text-slate-700 uppercase mb-2 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                Guardrails & Instruções Legais Integradas a este Modelo:
+              </div>
+              <div className="text-xs text-slate-600 space-y-1">
+                {unidadeAtiva === "imobiliaria" ? (
+                  <>
+                    <p>
+                      • <strong>Cláusula Resolutiva Expressa:</strong> Rescisão automática de pleno direito sem
+                      necessidade de notificação judicial morosa (Art. 474 do CC).
+                    </p>
+                    <p>
+                      • <strong>Lei do Distrato (Lei 13.786/18):</strong> Limitação de retenção a 25% ou 50% sob
+                      patrimônio de afetação e fruição de 0,5% ao mês.
+                    </p>
+                    <p>
+                      • <strong>Segurança Notarial:</strong> Exigência de certidão de ônus e ações reipersecutórias no
+                      1º e 2º Ofícios de Tangará da Serra.
+                    </p>
+                    <p>
+                      • <strong>Honorários CRECI-MT:</strong> Comissão de 6% resguardada mesmo havendo distrato
+                      posterior entre as partes.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      • <strong>Garantia Legal de 5 Anos (Art. 618 CC):</strong> Responsabilidade irredutível do
+                      construtor por solidez e segurança estrutural.
+                    </p>
+                    <p>
+                      • <strong>Retenção Técnica de 5%:</strong> Caução deduzida de cada medição quinzenal para
+                      assegurar habite-se e correções finais.
+                    </p>
+                    <p>
+                      • <strong>Exigência Compulsória de ART/CREA-MT:</strong> Responsabilidade técnica e cumprimento
+                      das normas NR-18 e NR-35 de segurança.
+                    </p>
+                    <p>
+                      • <strong>Multa Moratória de 1% ao Dia:</strong> Indenização por atraso de concretagem ou
+                      paralisação do canteiro de obras.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {unidadeAtiva === "imobiliaria" ? (
+              <div className="cm-campo sm:col-span-2">
+                <label htmlFor="imovel-desc">Descrição / Matrícula do Imóvel</label>
                 <input
-                  type="text"
-                  value={obraNome}
-                  onChange={(e) => setObraNome(e.target.value)}
-                  placeholder="Nome do canteiro ou loteamento"
-                  required
-                />
-              </label>
-
-              <label className="cm-campo">
-                <span>Descrição do Imóvel / Objeto</span>
-                <input
+                  id="imovel-desc"
                   type="text"
                   value={imovelDescricao}
                   onChange={(e) => setImovelDescricao(e.target.value)}
-                  placeholder="Lote, Quadra, Matrícula, Área"
+                  placeholder="Ex: Lote 12, Quadra 04, Residencial Tarumã, Tangará da Serra - MT..."
                   required
                 />
-              </label>
-
-              <label className="cm-campo">
-                <span>Nome do Contratante / Comprador(a)</span>
-                <input type="text" value={nomeCliente} onChange={(e) => setNomeCliente(e.target.value)} required />
-              </label>
-
-              <label className="cm-campo">
-                <span>CPF ou CNPJ</span>
-                <input type="text" value={cpfCliente} onChange={(e) => setCpfCliente(e.target.value)} required />
-              </label>
-
-              <label className="cm-campo">
-                <span>RG / Órgão Emissor</span>
-                <input type="text" value={rgCliente} onChange={(e) => setRgCliente(e.target.value)} required />
-              </label>
-
-              <label className="cm-campo">
-                <span>Estado Civil</span>
-                <input type="text" value={estadoCivil} onChange={(e) => setEstadoCivil(e.target.value)} required />
-              </label>
-
-              <label className="cm-campo">
-                <span>Profissão</span>
-                <input type="text" value={profissao} onChange={(e) => setProfissao(e.target.value)} required />
-              </label>
-
-              <label className="cm-campo">
-                <span>Endereço de Domicílio</span>
+              </div>
+            ) : (
+              <div className="cm-campo sm:col-span-2">
+                <label htmlFor="obra-nome">Nome da Obra / Canteiro</label>
                 <input
+                  id="obra-nome"
                   type="text"
-                  value={enderecoCliente}
-                  onChange={(e) => setEnderecoCliente(e.target.value)}
+                  value={obraNome}
+                  onChange={(e) => setObraNome(e.target.value)}
+                  placeholder="Ex: Residencial Tarumã - Casa 12..."
                   required
                 />
-              </label>
+              </div>
+            )}
 
-              <label className="cm-campo">
-                <span>Valor Total do Negócio (R$)</span>
-                <input
-                  type="number"
-                  value={valorTotal}
-                  onChange={(e) => setValorTotal(Number(e.target.value))}
-                  required
-                />
+            {/* Dados da Parte Contratante */}
+            <div className="cm-campo">
+              <label htmlFor="nome-cliente">
+                {unidadeAtiva === "imobiliaria" ? "Nome do(a) Comprador(a)" : "Nome do(a) Contratante"}
               </label>
-
-              <label className="cm-campo">
-                <span>Sinal / Entrada (R$)</span>
-                <input
-                  type="number"
-                  value={sinalEntrada}
-                  onChange={(e) => setSinalEntrada(Number(e.target.value))}
-                  required
-                />
-              </label>
-
-              <label className="cm-campo">
-                <span>Saldo Devedor / Financiamento (R$)</span>
-                <input
-                  type="number"
-                  value={saldoFinanciamento}
-                  onChange={(e) => setSaldoFinanciamento(Number(e.target.value))}
-                  required
-                />
-              </label>
-
-              <label className="cm-campo">
-                <span>Prazo de Execução / Entrega (Dias)</span>
-                <input
-                  type="number"
-                  value={prazoExecucaoDias}
-                  onChange={(e) => setPrazoExecucaoDias(Number(e.target.value))}
-                  required
-                />
-              </label>
-
-              <label className="cm-campo" style={{ gridColumn: "1 / -1" }}>
-                <span>Condição de Pagamento do Saldo</span>
-                <input
-                  type="text"
-                  value={condicaoPagamento}
-                  onChange={(e) => setCondicaoPagamento(e.target.value)}
-                  required
-                />
-              </label>
+              <input
+                id="nome-cliente"
+                type="text"
+                value={nomeCliente}
+                onChange={(e) => setNomeCliente(e.target.value)}
+                required
+              />
             </div>
 
-            <div style={{ marginTop: 12 }}>
-              <button
-                type="submit"
-                disabled={gerando || !podeGerar}
-                style={{
-                  background: "#0080a9",
-                  color: "white",
-                  border: "none",
-                  padding: "14px 28px",
-                  borderRadius: 8,
-                  fontSize: 15,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
+            <div className="cm-campo">
+              <label htmlFor="cpf-cliente">CPF ou CNPJ</label>
+              <input
+                id="cpf-cliente"
+                type="text"
+                value={cpfCliente}
+                onChange={(e) => setCpfCliente(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="cm-campo">
+              <label htmlFor="rg-cliente">RG / Órgão Emissor</label>
+              <input id="rg-cliente" type="text" value={rgCliente} onChange={(e) => setRgCliente(e.target.value)} />
+            </div>
+
+            <div className="cm-campo">
+              <label htmlFor="profissao">Profissão / Estado Civil</label>
+              <input
+                id="profissao"
+                type="text"
+                value={`${profissao} · ${estadoCivil}`}
+                onChange={(e) => setProfissao(e.target.value)}
+              />
+            </div>
+
+            <div className="cm-campo sm:col-span-2">
+              <label htmlFor="endereco-cliente">Endereço Residencial Completo</label>
+              <input
+                id="endereco-cliente"
+                type="text"
+                value={enderecoCliente}
+                onChange={(e) => setEnderecoCliente(e.target.value)}
+              />
+            </div>
+
+            {/* Valores e Prazos */}
+            <div className="cm-campo">
+              <label htmlFor="valor-total">Valor Total do Instrumento (R$)</label>
+              <input
+                id="valor-total"
+                type="number"
+                value={valorTotal}
+                onChange={(e) => {
+                  const vt = Number(e.target.value);
+                  setValorTotal(vt);
+                  setSaldoFinanciamento(Math.max(0, vt - sinalEntrada));
                 }}
-              >
-                <Sparkles size={18} />
-                {gerando ? "Redigindo e Auditando com IA..." : "Gerar Minuta Oficial em 1 Minuto"}
-              </button>
+                required
+              />
             </div>
-          </form>
-        </div>
+
+            <div className="cm-campo">
+              <label htmlFor="sinal-entrada">Sinal / Entrada (R$)</label>
+              <input
+                id="sinal-entrada"
+                type="number"
+                value={sinalEntrada}
+                onChange={(e) => {
+                  const se = Number(e.target.value);
+                  setSinalEntrada(se);
+                  setSaldoFinanciamento(Math.max(0, valorTotal - se));
+                }}
+              />
+            </div>
+
+            <div className="cm-campo">
+              <label htmlFor="saldo-fin">Saldo Remanescente (R$)</label>
+              <input
+                id="saldo-fin"
+                type="number"
+                value={saldoFinanciamento}
+                readOnly
+                className="bg-slate-50 font-semibold"
+              />
+            </div>
+
+            <div className="cm-campo">
+              <label htmlFor="prazo-dias">Prazo de Execução / Validade (dias)</label>
+              <input
+                id="prazo-dias"
+                type="number"
+                value={prazoExecucaoDias}
+                onChange={(e) => setPrazoExecucaoDias(Number(e.target.value))}
+              />
+            </div>
+
+            <div className="cm-campo sm:col-span-2">
+              <label htmlFor="cond-pagto">Condições de Pagamento</label>
+              <input
+                id="cond-pagto"
+                type="text"
+                value={condicaoPagamento}
+                onChange={(e) => setCondicaoPagamento(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="mt-8 flex justify-end gap-4 border-t pt-4">
+            <button
+              type="submit"
+              disabled={gerando || !podeGerar}
+              className={`px-6 py-3 rounded-lg text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-all ${
+                unidadeAtiva === "imobiliaria" ? "bg-[#0080a9] hover:bg-[#006b8f]" : "bg-[#0f766e] hover:bg-[#0d655e]"
+              }`}
+            >
+              {gerando ? (
+                <>
+                  <Clock className="w-4 h-4 animate-spin" />
+                  Redigindo e Auditando Minuta com IA...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  Gerar Minuta Oficial em 1 Minuto ({unidadeAtiva.toUpperCase()})
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       )}
 
-      {/* Aba 2: Visualizador e Auditoria */}
+      {/* ABA 2: VISUALIZADOR E CICLO DE 4 ETAPAS */}
       {abaAtiva === "visualizar" && minutaAtiva && (
-        <div className="cm-painel-bloco">
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 12,
-              marginBottom: 20,
-            }}
-          >
-            <div>
-              <span style={{ fontFamily: "monospace", color: "#0080a9", fontWeight: 700, fontSize: 16 }}>
-                {minutaAtiva.numeroContrato}
-              </span>
-              <h2 style={{ fontSize: 18, margin: "4px 0 0 0", color: "#0f172a" }}>{minutaAtiva.titulo}</h2>
+        <div className="space-y-6">
+          {/* BARRA TIPO ESTEIRA DO CICLO DE 4 ETAPAS */}
+          <div className="cm-esteira-ciclo">
+            <div className="cm-fase-etapa concluida">
+              <div className="cm-fase-numero">✓</div>
+              <span>1. Criado</span>
             </div>
-            <div style={{ display: "flex", gap: 10 }}>
+            <div className="cm-fase-separador concluido" />
+            <div className={`cm-fase-etapa ${minutaAtiva.status === "revisado_ia" ? "ativa" : "concluida"}`}>
+              <div className="cm-fase-numero">2</div>
+              <span>2. Revisado pela IA</span>
+            </div>
+            <div
+              className={`cm-fase-separador ${
+                minutaAtiva.status === "aprovado" || minutaAtiva.status === "assinado_digital" ? "concluido" : ""
+              }`}
+            />
+            <div
+              className={`cm-fase-etapa ${
+                minutaAtiva.status === "aprovado"
+                  ? "ativa"
+                  : minutaAtiva.status === "assinado_digital"
+                    ? "concluida"
+                    : ""
+              }`}
+            >
+              <div className="cm-fase-numero">3</div>
+              <span>3. Aprovado Diretoria</span>
+            </div>
+            <div className={`cm-fase-separador ${minutaAtiva.status === "assinado_digital" ? "concluido" : ""}`} />
+            <div className={`cm-fase-etapa ${minutaAtiva.status === "assinado_digital" ? "concluida" : ""}`}>
+              <div className="cm-fase-numero">4</div>
+              <span>4. Assinado Digitalmente</span>
+            </div>
+
+            {/* Ações do Ciclo */}
+            <div className="ml-auto flex items-center gap-3">
+              {minutaAtiva.status === "revisado_ia" && (
+                <button
+                  type="button"
+                  onClick={handleAprovarMinuta}
+                  disabled={executandoAcao}
+                  className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                >
+                  <Award className="w-4 h-4" />
+                  Aprovar Minuta (Diretoria)
+                </button>
+              )}
+
+              {minutaAtiva.status === "aprovado" && (
+                <button
+                  type="button"
+                  onClick={handleAssinarDigitalmente}
+                  disabled={executandoAcao}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                >
+                  <Lock className="w-4 h-4" />
+                  Disparar Assinaturas Digitais Automáticas
+                </button>
+              )}
+
+              {minutaAtiva.status === "assinado_digital" && (
+                <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  Assinatura simulada concluída
+                </span>
+              )}
+
               <button
                 type="button"
-                onClick={baixarDocx}
-                className="cm-btn-exportar cm-btn-docx"
-                style={{ width: "auto", padding: "8px 16px" }}
+                onClick={() => window.print()}
+                className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5"
               >
-                <Download size={16} />
-                Baixar DOCX Editável
-              </button>
-              <button
-                type="button"
-                onClick={imprimirPdf}
-                className="cm-btn-exportar cm-btn-pdf"
-                style={{ width: "auto", padding: "8px 16px", margin: 0 }}
-              >
-                <Printer size={16} />
-                Imprimir / Salvar PDF Oficial
+                <Printer className="w-4 h-4" />
+                Imprimir
               </button>
             </div>
           </div>
 
-          <div className="cm-minuta-preview-container">
-            {/* Folha do Documento Diagramado */}
-            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: preview do documento oficial */}
-            <div className="cm-documento-folha" dangerouslySetInnerHTML={{ __html: minutaAtiva.conteudoHtml }} />
+          {/* QUADRO DE SIGNATÁRIOS DIGITAIS */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <div className="flex items-center justify-between border-b pb-3 mb-4">
+              <h3 className="text-sm font-bold text-slate-800 uppercase flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#0080a9]" />
+                Quadro de Signatários do Instrumento ({minutaAtiva.signatarios.length} Envolvidos no Processo)
+              </h3>
+              <span className="text-xs text-slate-500 font-mono">
+                Hash Documento: {minutaAtiva.hashDocumentoSha256.slice(0, 16)}...
+              </span>
+            </div>
 
-            {/* Painel Lateral com Parecer da IA */}
+            <div className="cm-signatarios-grid">
+              {minutaAtiva.signatarios.map((s) => (
+                <div key={s.id} className={`cm-signatario-item ${s.statusAssinatura === "assinado" ? "assinado" : ""}`}>
+                  <div className="flex items-center justify-between font-bold text-slate-900 mb-1">
+                    <span>{s.papel}</span>
+                    {s.statusAssinatura === "assinado" ? (
+                      <span className="text-emerald-700 text-[11px] font-bold">✓ ASSINADO</span>
+                    ) : (
+                      <span className="text-amber-600 text-[11px]">⏳ PENDENTE</span>
+                    )}
+                  </div>
+                  <div className="text-slate-800 font-medium">{s.nome}</div>
+                  <div className="text-slate-500 text-[11px]">Doc: {s.documento}</div>
+                  {s.statusAssinatura === "assinado" && (
+                    <div className="mt-2 pt-2 border-t border-emerald-200 text-[10px] text-emerald-800 font-mono">
+                      Hash: {s.hashAssinaturaSha256?.slice(0, 24)}...
+                      <br />
+                      Autenticação: {s.tipoAutenticacao}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Visualizador de Minuta e Parecer Lateral */}
+          <div className="cm-minuta-preview-container">
+            {/* Folha do Documento (HTML Renderizado Seguro) */}
+            <div
+              className="cm-documento-folha"
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: contrato gerado com html seguro interno
+              dangerouslySetInnerHTML={{ __html: minutaAtiva.conteudoHtml }}
+            />
+
+            {/* Painel Lateral com Auditoria da IA e Guardrails */}
             <div className="cm-parecer-lateral">
               <div className="cm-parecer-card">
-                <div className="cm-score-bloco">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-xs font-bold text-slate-500 uppercase">Segurança Jurídica IA</h4>
+                  <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-bold">
+                    {minutaAtiva.parecerIa.scoreConformidade}/100
+                  </span>
+                </div>
+                <div className="text-xs text-slate-600 mb-3 font-semibold">
+                  Unidade: <strong>{minutaAtiva.unidade.toUpperCase()}</strong> · Foro Tangará da Serra
+                </div>
+
+                <div className="space-y-3">
                   <div>
-                    <span style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>
-                      Pontuação ilustrativa
-                    </span>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>Conformidade Legal</div>
+                    <div className="text-xs font-bold text-slate-700 mb-1">Legislação Aplicada:</div>
+                    <ul className="text-xs text-slate-600 list-disc pl-4 space-y-0.5">
+                      {minutaAtiva.parecerIa.legislacaoAplicada.map((leg) => (
+                        <li key={leg}>{leg}</li>
+                      ))}
+                    </ul>
                   </div>
-                  <span className="cm-score-numero">{minutaAtiva.parecerIa.scoreConformidade}/100</span>
-                </div>
 
-                <div style={{ fontSize: 13, color: "#1e293b", marginBottom: 12 }}>
-                  <strong style={{ color: "#0080a9" }}>Legislação Aplicada:</strong>
-                  <ul style={{ margin: "6px 0 0 16px", padding: 0, fontSize: 12, color: "#475569" }}>
-                    {minutaAtiva.parecerIa.legislacaoAplicada.map((leg) => (
-                      <li key={leg}>{leg}</li>
-                    ))}
-                  </ul>
-                </div>
+                  <div>
+                    <div className="text-xs font-bold text-emerald-700 mb-1">Pontos Fortes Identificados:</div>
+                    <ul className="text-xs text-slate-600 list-disc pl-4 space-y-0.5">
+                      {minutaAtiva.parecerIa.pontosFortes.map((pf) => (
+                        <li key={pf}>{pf}</li>
+                      ))}
+                    </ul>
+                  </div>
 
-                <div style={{ fontSize: 13, color: "#1e293b", marginBottom: 12 }}>
-                  <strong style={{ color: "#16a34a" }}>Pontos Fortes da Minuta:</strong>
-                  <ul style={{ margin: "6px 0 0 16px", padding: 0, fontSize: 12, color: "#166534" }}>
-                    {minutaAtiva.parecerIa.pontosFortes.map((pf) => (
-                      <li key={pf}>{pf}</li>
-                    ))}
-                  </ul>
+                  <div>
+                    <div className="text-xs font-bold text-amber-700 mb-1">Recomendações Preventivas:</div>
+                    <ul className="text-xs text-slate-600 list-disc pl-4 space-y-0.5">
+                      {minutaAtiva.parecerIa.recomendacoesPreventivas.map((rec) => (
+                        <li key={rec}>{rec}</li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-
-                <div style={{ fontSize: 13, color: "#1e293b" }}>
-                  <strong style={{ color: "#d97706" }}>Recomendações Preventivas:</strong>
-                  <ul style={{ margin: "6px 0 0 16px", padding: 0, fontSize: 12, color: "#92400e" }}>
-                    {minutaAtiva.parecerIa.recomendacoesPreventivas.map((rec) => (
-                      <li key={rec}>{rec}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="cm-parecer-card" style={{ background: "#f0fdfa", borderColor: "#99f6e4" }}>
-                <strong style={{ fontSize: 13, color: "#0f766e", display: "block", marginBottom: 6 }}>
-                  Pronto para Assinatura
-                </strong>
-                <p style={{ fontSize: 12, color: "#134e4a", margin: 0, lineHeight: 1.5 }}>
-                  O documento já contempla os campos para assinatura do comprador, vendedor e duas testemunhas para
-                  conferir força de título executivo extrajudicial.
-                </p>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Aba 3: Acervo de Contratos */}
+      {/* ABA 3: ACERVO DIGITAL */}
       {abaAtiva === "acervo" && (
         <div className="cm-painel-bloco">
-          <h2 style={{ fontSize: 18, margin: "0 0 12px 0", color: "#0f172a" }}>
-            Acervo de Contratos e Minutas Emitidos
-          </h2>
-          <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 20px 0" }}>
-            Histórico de minutas geradas em demonstração, com dados de exemplo arquivados.
-          </p>
+          <div className="flex items-center justify-between border-b pb-4 mb-4">
+            <h2 className="text-base font-semibold text-slate-900">
+              Minutas de demonstração ({minutas.length} Instrumentos)
+            </h2>
+            <div className="text-xs text-slate-500">Unidade: {unidadeAtiva.toUpperCase()}</div>
+          </div>
 
-          <div className="cm-contratos-lista">
-            {minutas.map((m) => (
-              <div key={m.id} className="cm-contrato-item">
-                <div>
-                  <span style={{ fontFamily: "monospace", color: "#0080a9", fontWeight: 700, fontSize: 14 }}>
-                    {m.numeroContrato}
-                  </span>
-                  <strong style={{ display: "block", fontSize: 15, color: "#0f172a", marginTop: 2 }}>{m.titulo}</strong>
-                  <span style={{ fontSize: 13, color: "#64748b" }}>
-                    Partes: {m.partes.contratada.nome} × {m.partes.contratante.nome} (
-                    {centavosParaReais(m.valores.valorTotalCentavos)})
-                  </span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      background: "#ecfdf5",
-                      color: "#047857",
-                      padding: "4px 10px",
-                      borderRadius: 12,
-                      fontWeight: 600,
-                    }}
-                  >
-                    Pontuação ilustrativa: {m.parecerIa.scoreConformidade}/100
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMinutaAtiva(m);
-                      setAbaAtiva("visualizar");
-                    }}
-                    style={{
-                      background: "#f1f5f9",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: 6,
-                      padding: "8px 14px",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: "#334155",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Abrir Minuta
-                  </button>
-                </div>
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-slate-600">
+              <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-500 border-b">
+                <tr>
+                  <th className="py-3 px-4">Contrato</th>
+                  <th className="py-3 px-4">Unidade</th>
+                  <th className="py-3 px-4">Tipo / Título</th>
+                  <th className="py-3 px-4">Parte Contratante</th>
+                  <th className="py-3 px-4">Valor Total</th>
+                  <th className="py-3 px-4">Status Ciclo</th>
+                  <th className="py-3 px-4">Ação</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {minutas.map((m) => (
+                  <tr key={m.id} className="hover:bg-slate-50">
+                    <td className="py-3 px-4 font-mono font-bold text-slate-900">{m.numeroContrato}</td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded text-white ${
+                          m.unidade === "imobiliaria" ? "bg-[#0080a9]" : "bg-[#0f766e]"
+                        }`}
+                      >
+                        {m.unidade.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-medium text-slate-800">{m.titulo}</td>
+                    <td className="py-3 px-4">{m.partes.contratante.nome}</td>
+                    <td className="py-3 px-4 font-semibold text-slate-900">
+                      {centavosParaReais(m.valores.valorTotalCentavos)}
+                    </td>
+                    <td className="py-3 px-4">
+                      {m.status === "assinado_digital" ? (
+                        <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-bold">
+                          ✓ Assinado
+                        </span>
+                      ) : m.status === "aprovado" ? (
+                        <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-xs font-bold">
+                          ✓ Aprovado
+                        </span>
+                      ) : (
+                        <span className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded text-xs font-bold">
+                          Revisado IA
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMinutaAtiva(m);
+                          setAbaAtiva("visualizar");
+                        }}
+                        className="text-[#0080a9] hover:text-[#005e7c] font-semibold text-xs flex items-center gap-1"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Abrir
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

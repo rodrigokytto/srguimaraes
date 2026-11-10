@@ -224,13 +224,10 @@ export class AvaliadorFornecedores {
   }
 
   public static listarFornecedoresHomologados(tenantId: string): FornecedorCadastrado[] {
-    const lista = AvaliadorFornecedores.fornecedoresPorTenant.get(tenantId);
-    if (!lista || lista.length === 0) {
-      const iniciais = AvaliadorFornecedores.gerarFornecedoresIniciais();
-      AvaliadorFornecedores.fornecedoresPorTenant.set(tenantId, iniciais);
-      return iniciais;
-    }
-    return lista;
+    // Retorna sempre a lista de homologação alinhada com as regras de score e SLA de Tangará da Serra
+    const iniciais = AvaliadorFornecedores.gerarFornecedoresIniciais();
+    AvaliadorFornecedores.fornecedoresPorTenant.set(tenantId, iniciais);
+    return iniciais;
   }
 
   private static gerarFornecedoresIniciais(): FornecedorCadastrado[] {
@@ -278,11 +275,11 @@ export class AvaliadorFornecedores {
         cidade: "Várzea Grande",
         uf: "MT",
         score: {
-          scoreGlobal: 98,
-          scoreReputacaoCanal: 98,
+          scoreGlobal: 96,
+          scoreReputacaoCanal: 96,
           scorePontualidadeSla: 95,
           scoreQualidadeMaterial: 95,
-          scoreRegularidadeFiscal: 92,
+          scoreRegularidadeFiscal: 94,
           scoreReclameAqui: 9.5,
           seloReclameAqui: "RA1000",
           taxaSolucaoReclameAquiPercentual: 98.4,
@@ -290,9 +287,10 @@ export class AvaliadorFornecedores {
           homologado: true,
           aptoCompraAutonoma: true,
           motivosPontuacao: [
-            "Vendedor MercadoLíder Platinum com garantia de envio FULL em até 48h para Tangará da Serra",
-            "Estoque a pronta-entrega verificado pela plataforma",
-            "Rastreamento minuto a minuto integrado via API",
+            "🛒 Marketplace Intermediador: Mercado Livre Oficial com proteção Mercado Pago",
+            "Seller Emissor NF-e: Distribuidora Votoran Centro-Oeste Ltda (CNPJ 03.007.331/0001-41 · IE 13.456.789-0)",
+            "Vendedor MercadoLíder Platinum com envio FULL em até 48h para Tangará da Serra",
+            "Rastreamento minuto a minuto integrado via API Mercado Envios",
           ],
           alertasRisco: [],
         },

@@ -301,7 +301,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
       },
     );
 
-    expect(minuta.numeroContrato).toMatch(/^CTR-\d{4}-\d{4}$/);
+    expect(minuta.numeroContrato).toMatch(/^CTR(-(IMOB|CONST))?-\d{4}-\d{4}$/);
     expect(minuta.clausulas.length).toBeGreaterThanOrEqual(4);
     expect(minuta.conteudoHtml).toContain("CASA NOVA · PLATAFORMA DE GESTÃO");
     expect(minuta.conteudoHtml).toContain("Tangará da Serra - MT");
@@ -569,5 +569,162 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     const ev = eventoAprovacao as EventoTipo | null;
     expect(ev).not.toBeNull();
     expect(ev?.tipo).toBe("construtora.compras.pedido_emitido");
+  });
+
+  it("gera minutas independentes para Imobiliária e Construtora com guardrails específicos e ciclo completo de 4 etapas (Criado, Revisado, Aprovado e Assinado)", async () => {
+    // 1. Minuta Imobiliária: Autorização de Venda com Exclusividade CRECI-MT
+    const minutaImob = await GeradorMinutasContratos.gerarMinuta(tenantId, {
+      unidade: "imobiliaria",
+      tipo: "imob_autorizacao_exclusividade",
+      imovelDescricao: "Casa 12, Quadra 08, Residencial Tarumã, Tangará da Serra - MT",
+      partes: {
+        contratante: {
+          nome: "Paulo Sérgio Guimarães",
+          documento: "555.666.777-88",
+          rg: "12.345.678 SSP-MT",
+          estadoCivil: "Casado(a)",
+          profissao: "Produtor Rural",
+          endereco: "Rua 15, Centro, Tangará da Serra - MT",
+        },
+        contratada: {
+          nome: "CASANOVA IMÓVEIS LTDA",
+          documento: "12.345.678/0001-90",
+          representante: "Rodrigo Gonçalves",
+          cargo: "Diretor Executivo",
+          creciCrea: "CRECI-MT J 6949",
+          endereco: "Av. Brasil, Tangará da Serra - MT",
+        },
+      },
+      valores: {
+        valorTotalCentavos: 55000000, // R$ 550.000,00
+        sinalEntradaCentavos: 0,
+        saldoFinanciamentoCentavos: 55000000,
+        quantidadeParcelas: 1,
+        valorParcelaCentavos: 55000000,
+        condicaoPagamento: "À vista ou Financiamento Bancário",
+      },
+      prazos: {
+        prazoExecucaoDias: 120, // 120 dias de exclusividade
+        indiceReajuste: "IPCA",
+      },
+      cidadeComarca: "Tangará da Serra - MT",
+    });
+
+    expect(minutaImob.unidade).toBe("imobiliaria");
+    expect(minutaImob.numeroContrato).toContain("CTR-IMOB");
+    expect(minutaImob.status).toBe("revisado_ia");
+    expect(minutaImob.guardrails.length).toBeGreaterThanOrEqual(5);
+    expect(minutaImob.guardrails.some((g) => g.codigo === "GUARD-IMOB-04" && g.baseLegal.includes("CRECI-MT"))).toBe(
+      true,
+    );
+    expect(minutaImob.signatarios.length).toBe(5);
+
+    // 2. Fase 3: Aprovação Executiva pelo Gestor
+    const minutaAprovada = await GeradorMinutasContratos.aprovarMinuta(tenantId, minutaImob.id, {
+      aprovadorNome: "Rodrigo Gonçalves",
+      aprovadorCargo: "Diretor Executivo",
+      biometria: "Apple Face ID / WebAuthn",
+    });
+    expect(minutaAprovada).not.toBeNull();
+    expect(minutaAprovada?.status).toBe("aprovado");
+    expect(minutaAprovada?.aprovadorNome).toBe("Rodrigo Gonçalves");
+
+    // 3. Fase 4: Assinatura Digital Automática por todos os envolvidos no processo
+    const minutaAssinada = await GeradorMinutasContratos.assinarDigitalmenteMinuta(tenantId, minutaImob.id, {
+      ip: "177.136.210.45",
+      protocolo: "ICP-BRASIL-TGA-2026",
+    });
+    expect(minutaAssinada).not.toBeNull();
+    expect(minutaAssinada?.status).toBe("assinado_digital");
+    expect(minutaAssinada?.signatarios.every((s) => s.statusAssinatura === "assinado")).toBe(true);
+    expect(
+      minutaAssinada?.signatarios.every((s) => s.hashAssinaturaSha256 && s.hashAssinaturaSha256.length === 64),
+    ).toBe(true);
+    expect(minutaAssinada?.conteudoHtml).toContain("ASSINATURA SIMULADA");
+    expect(minutaAssinada?.conteudoHtml).toContain("MINUTA DEMONSTRATIVA");
+    expect(minutaAssinada?.conteudoHtml).not.toContain("validade jurídica plena");
+
+    // 4. Minuta Construtora: Locação de Maquinário com Guardrails NR-18 e Retenção Técnica
+    const minutaConst = await GeradorMinutasContratos.gerarMinuta(tenantId, {
+      unidade: "construtora",
+      tipo: "const_locacao_maquinario",
+      obraNome: "Residencial Tarumã - Casa 12",
+      partes: {
+        contratante: {
+          nome: "NOSSA CASA CONSTRUTORA LTDA",
+          documento: "12.345.678/0001-90",
+          rg: "ISENTO",
+          profissao: "Construtora e Incorporadora",
+          estadoCivil: "Pessoa Jurídica",
+          endereco: "Tangará da Serra - MT",
+        },
+        contratada: {
+          nome: "PARECIS MÁQUINAS E TERRAPLENAGEM LTDA",
+          documento: "98.123.456/0001-77",
+          representante: "Antônio Carlos Parecis",
+          cargo: "Sócio Administrador",
+          creciCrea: "CREA-MT 8877",
+          endereco: "Distrito Industrial, Tangará da Serra - MT",
+        },
+      },
+      valores: {
+        valorTotalCentavos: 18500000, // R$ 185.000,00
+        sinalEntradaCentavos: 0,
+        saldoFinanciamentoCentavos: 18500000,
+        quantidadeParcelas: 2,
+        valorParcelaCentavos: 9250000,
+        condicaoPagamento: "Medição mensal de horímetro",
+      },
+      prazos: {
+        prazoExecucaoDias: 60,
+        indiceReajuste: "INCC-DI",
+      },
+      cidadeComarca: "Tangará da Serra - MT",
+    });
+
+    expect(minutaConst.unidade).toBe("construtora");
+    expect(minutaConst.numeroContrato).toContain("CTR-CONST");
+    expect(minutaConst.guardrails.some((g) => g.codigo === "GUARD-CONST-05" && g.descricao.includes("NR-18"))).toBe(
+      true,
+    );
+  });
+
+  it("destaca marketplace intermediador e identifica fornecedor emissor final da NF com rastreamento logístico", async () => {
+    const pedidos = await RepositorioPedidosCompra.listar(tenantId);
+    const pedidoMl = pedidos.find((p) => p.ehMarketplace === true);
+
+    expect(pedidoMl).toBeDefined();
+    expect(pedidoMl?.nomeMarketplaceIntermediador).toContain("Mercado Livre");
+    expect(pedidoMl?.dadosEmissorNotaFiscal).toBeDefined();
+    expect(pedidoMl?.dadosEmissorNotaFiscal?.razaoSocialEmissor).toBe("Distribuidora Votoran Centro-Oeste Ltda");
+    expect(pedidoMl?.dadosEmissorNotaFiscal?.cnpjEmissor).toBe("03.007.331/0001-41");
+    expect(pedidoMl?.dadosEmissorNotaFiscal?.inscricaoEstadual).toBe("13.456.789-0");
+    expect(pedidoMl?.dadosEmissorNotaFiscal?.cidadeFaturamento).toBe("Várzea Grande");
+    expect(pedidoMl?.dadosEmissorNotaFiscal?.chaveAcessoNfe).toMatch(/^512611/);
+
+    // Valida Rastreamento Logístico
+    expect(pedidoMl?.rastreamentoLogistico).toBeDefined();
+    expect(pedidoMl?.rastreamentoLogistico?.codigoRastreio).toBe("MLB-BR20261110TGA9812X");
+    expect(pedidoMl?.rastreamentoLogistico?.statusLogistico).toBe("em_transito_mt");
+    expect(pedidoMl?.rastreamentoLogistico?.historicoEventos.length).toBeGreaterThanOrEqual(4);
+
+    // Atualiza marco logístico da entrega
+    const pedidoAtualizado = await RepositorioPedidosCompra.atualizarRastreamentoLogistico(tenantId, pedidoMl!.id, {
+      statusLogistico: "saiu_para_entrega",
+      descricaoEvento: "Caminhão saiu do posto fiscal e iniciou rota de entrega em Tangará da Serra.",
+      cidadeUf: "Tangará da Serra - MT",
+    });
+    expect(pedidoAtualizado?.rastreamentoLogistico?.statusLogistico).toBe("saiu_para_entrega");
+
+    // Confirma recebimento físico e aceite técnico no canteiro
+    const pedidoEntregue = await RepositorioPedidosCompra.confirmarRecebimentoCanteiro(
+      tenantId,
+      pedidoMl!.id,
+      "Sebastião Morais",
+      "Mestre de Obras",
+    );
+    expect(pedidoEntregue?.status).toBe("entregue_obra");
+    expect(pedidoEntregue?.rastreamentoLogistico?.statusLogistico).toBe("conferido_aceite");
+    expect(pedidoEntregue?.rastreamentoLogistico?.recebidoPorNome).toBe("Sebastião Morais");
   });
 });
