@@ -61,8 +61,8 @@
 }
 .ev-hero {
   background: #132d3b;
-  border-radius: 18px;
-  padding: 36px;
+  border-radius: 14px;
+  padding: 16px 24px;
   color: white;
   display: flex;
   justify-content: space-between;
@@ -83,10 +83,10 @@
   pointer-events: none;
 }
 .ev-hero h1 {
-  font-size: clamp(26px, 3.3vw, 43px);
+  font-size: clamp(20px, 2.4vw, 28px);
   font-weight: 650;
   letter-spacing: -0.045em;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
 }
 .ev-hero p {
   max-width: 670px;
@@ -102,7 +102,7 @@
   font-size: 10px;
   letter-spacing: 0.14em;
   color: #e9c777;
-  margin-bottom: 18px;
+  margin-bottom: 6px;
 }
 .ev-hero a {
   background: transparent;
@@ -798,5 +798,17 @@
   .ev-cinema {
     grid-template-columns: minmax(0, 1fr);
     padding: 18px;
+  }
+}
+
+.ev-cinema-theater {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+.ev-cinema-theater > div {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .ev-cinema-theater {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
