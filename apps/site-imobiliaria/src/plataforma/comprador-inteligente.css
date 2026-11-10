@@ -1277,3 +1277,158 @@
   background: #0284c7;
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
 }
+
+/* Sub-navegação interna (Viabilidade & Jurídico) */
+.ci-sub-abas {
+  display: flex;
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 8px;
+  margin-top: 14px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.ci-sub-aba-btn {
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ci-sub-aba-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+.ci-sub-aba-btn.ativo {
+  background: #ffffff;
+  color: #0284c7;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.ci-sub-aba-btn.ativo.juridico {
+  color: #4338ca;
+}
+
+/* Tabelas Corporativas de Alta Resolução */
+.ci-tabela-scroll {
+  width: 100%;
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.ci-tabela-corporativa {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+.ci-tabela-corporativa th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  padding: 10px 12px;
+  border-bottom: 2px solid #e2e8f0;
+  white-space: nowrap;
+}
+.ci-tabela-corporativa td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+  white-space: nowrap;
+}
+.ci-tabela-corporativa tr:hover {
+  background: #f8fafc;
+}
+.ci-tabela-corporativa tr.linha-breakeven {
+  background: #f0fdf4 !important;
+  font-weight: 600;
+}
+.ci-badge-breakeven {
+  background: #10b981;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 6px;
+}
+
+/* Minuta Contratual Blindada (Padrão UISA) */
+.ci-minuta-box {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  font-family: inherit;
+}
+.ci-minuta-cabecalho {
+  border-bottom: 2px solid #0f172a;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ci-minuta-secao {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+.ci-minuta-secao:last-child {
+  border-bottom: none;
+}
+.ci-minuta-codigo {
+  display: inline-block;
+  background: #e0e7ff;
+  color: #4338ca;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-right: 8px;
+}
+.ci-minuta-titulo {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.ci-minuta-texto {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #334155;
+  margin-top: 6px;
+  white-space: pre-line;
+}
+
+/* Checklist de Homologação */
+.ci-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.ci-checklist-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ci-checklist-card.aprovado {
+  border-left: 4px solid #10b981;
+}
