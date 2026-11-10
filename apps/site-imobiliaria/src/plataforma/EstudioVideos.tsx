@@ -548,11 +548,12 @@ export default function EstudioVideos() {
   }
   async function importarFilmesProntos(files: FileList | null) {
     if (!p || !files?.length) return;
+    const selecionados = Array.from(files);
     await agir("Conferindo os filmes finalizados…", async () => {
       let atual = (sujo ? await salvar() : p)!;
       const cenasOriginais = atual.cenas;
       let principal: { arquivoId: string; duracao: number; formato: Projeto["formato"] } | undefined;
-      for (const file of Array.from(files)) {
+      for (const file of selecionados) {
         if (file.size > 40 * 1024 * 1024) throw Error("O MP4 pode ter até 40 MB.");
         const url = URL.createObjectURL(file);
         const video = document.createElement("video");
