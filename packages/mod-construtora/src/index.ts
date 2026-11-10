@@ -76,6 +76,7 @@ import {
   STATUS_REQUISICAO_COMPRA,
 } from "./requisicoes-compra.ts";
 import { ServicoConstrutora } from "./servico.ts";
+import { ServicosGcpIntegrados } from "./servicos-gcp-integrados.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
 import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 import {
@@ -1360,6 +1361,23 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       listarModelosLlm: procedimentoComPermissao("construtora.ler").query(() =>
         OrquestradorLlmMultimodal.listarModelos(),
       ),
+      listarModelosOpenEFree: procedimentoComPermissao("construtora.ler").query(() =>
+        OrquestradorLlmMultimodal.listarModelosOpenEFree(),
+      ),
+      obterStatusInfraestruturaGcp: procedimentoComPermissao("construtora.ler").query(() =>
+        ServicosGcpIntegrados.obterStatusInfraestrutura(),
+      ),
+      gerarSignedUrlUploadGcs: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            nomeArquivo: z.string().min(1),
+            tamanhoBytes: z.number().positive(),
+            tipoMime: z.string(),
+            obraId: z.string().optional(),
+            pastaDestino: z.string().optional(),
+          }),
+        )
+        .mutation(({ input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input)),
       executarPromptLlm: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({
@@ -1854,3 +1872,9 @@ export {
   type ProjetoVideoEngenharia,
 } from "./pipeline-videos-engenharia.ts";
 export { criarPortalFornecedores, entradaPropostaRegional } from "./portal-fornecedores.ts";
+export {
+  type PilarGcpStatus,
+  type RespostaSignedUrlGcs,
+  ServicosGcpIntegrados,
+  type StatusInfraestruturaGcp,
+} from "./servicos-gcp-integrados.ts";

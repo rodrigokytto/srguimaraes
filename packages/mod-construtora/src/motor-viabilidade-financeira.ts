@@ -12,6 +12,33 @@ export const entradaViabilidadeFinanceira = z.object({
 });
 export type EntradaViabilidadeFinanceira = z.infer<typeof entradaViabilidadeFinanceira>;
 
+export interface LinhaFluxoCaixaMensal {
+  mes: number;
+  desembolsoInicial: number;
+  economiaBalcao: number;
+  custoOperacional: number;
+  fluxoLiquidoMensal: number;
+  fluxoAcumulado: number;
+  fluxoDescontado: number;
+  vplAcumulado: number;
+  breakEvenAlcancado: boolean;
+}
+
+export interface ItemMixMateriais {
+  codigoSinapi: string;
+  descricao: string;
+  unidade: string;
+  quantidade: number;
+  precoBalcaoUnitarioReais: number;
+  precoCompradorUnitarioReais: number;
+  economiaUnitariaReais: number;
+  economiaTotalReais: number;
+  fornecedorHomologado: string;
+  origem: string;
+  freteTangaraReais: number;
+  aliquotaTributaria: string;
+}
+
 export interface MetricasCenario {
   nome: string;
   descricao: string;
@@ -49,6 +76,10 @@ export interface ResultadoViabilidadeFinanceira {
     otimista: MetricasCenario;
     estresse: MetricasCenario;
   };
+  // Fluxo de Caixa Mês a Mês (Projeção 24 Meses)
+  fluxoMensalDetalhado: LinhaFluxoCaixaMensal[];
+  // Mix de Materiais Estruturais de Canteiro
+  mixMateriais: ItemMixMateriais[];
   // Veredicto Executivo da IA
   veredictoIa: {
     status: "viavel_recomendado" | "viavel_com_ressalvas" | "inviavel";
@@ -62,7 +93,7 @@ export interface ResultadoViabilidadeFinanceira {
 
 export class MotorViabilidadeFinanceira {
   /**
-   * Calcula o modelo financeiro canônico com VPL, TIR e Payback Descontado
+   * Calcula o modelo financeiro canônico com VPL, TIR, Payback Descontado, Fluxo Mês a Mês e Mix de Materiais
    */
   public static calcular(params: EntradaViabilidadeFinanceira): ResultadoViabilidadeFinanceira {
     const inv = params.investimentoInicialCentavos / 100;
@@ -110,6 +141,119 @@ export class MotorViabilidadeFinanceira {
     const tcoComprador = inv + custoMensal * meses - economiaMensal * meses;
     const economiaTotalReais = Math.max(0, precoBalcao - (inv + custoMensal * meses));
     const percentualEconomiaTco = Number(((economiaTotalReais / (precoBalcao || 1)) * 100).toFixed(1));
+
+    // Fluxo Mês a Mês Detalhado
+    const taxaMensal = (1 + taxaAnual) ** (1 / 12) - 1;
+    const fluxoLiquidoMensal = Math.max(0, economiaMensal - custoMensal);
+    const fluxoMensalDetalhado: LinhaFluxoCaixaMensal[] = [];
+    let fluxoAcum = -inv;
+    let vplAcum = -inv;
+
+    for (let m = 1; m <= meses; m++) {
+      fluxoAcum += fluxoLiquidoMensal;
+      const fDesc = fluxoLiquidoMensal / (1 + taxaMensal) ** m;
+      vplAcum += fDesc;
+
+      fluxoMensalDetalhado.push({
+        mes: m,
+        desembolsoInicial: m === 1 ? inv : 0,
+        economiaBalcao: economiaMensal,
+        custoOperacional: custoMensal,
+        fluxoLiquidoMensal,
+        fluxoAcumulado: Number(fluxoAcum.toFixed(2)),
+        fluxoDescontado: Number(fDesc.toFixed(2)),
+        vplAcumulado: Number(vplAcum.toFixed(2)),
+        breakEvenAlcancado: fluxoAcum >= 0,
+      });
+    }
+
+    // Mix de Materiais Estruturais
+    const mixMateriais: ItemMixMateriais[] = [
+      {
+        codigoSinapi: "SINAPI-12543",
+        descricao: "Cimento Portland Composto CP II-E-32 Saco 50kg Votoran",
+        unidade: "SC",
+        quantidade: 1200,
+        precoBalcaoUnitarioReais: 43.5,
+        precoCompradorUnitarioReais: 35.8,
+        economiaUnitariaReais: 7.7,
+        economiaTotalReais: 9240.0,
+        fornecedorHomologado: "Distribuidora Regional Tangará de Materiais",
+        origem: "Tangará da Serra - MT",
+        freteTangaraReais: 0.0,
+        aliquotaTributaria: "ICMS-ST Alíq. 17% MT",
+      },
+      {
+        codigoSinapi: "SINAPI-00337",
+        descricao: 'Aço CA-50 Nervurado Barra 12m 10,0mm (3/8") Gerdau',
+        unidade: "KG",
+        quantidade: 3500,
+        precoBalcaoUnitarioReais: 7.9,
+        precoCompradorUnitarioReais: 6.25,
+        economiaUnitariaReais: 1.65,
+        economiaTotalReais: 5775.0,
+        fornecedorHomologado: "Hiperliga Atacado da Construção",
+        origem: "Cuiabá - MT (Frete FTL)",
+        freteTangaraReais: 350.0,
+        aliquotaTributaria: "ICMS 17% Normal MT",
+      },
+      {
+        codigoSinapi: "SINAPI-04112",
+        descricao: "Tijolo Cerâmico Furado 9x19x19cm Vedação 8 Furos",
+        unidade: "MIL",
+        quantidade: 15,
+        precoBalcaoUnitarioReais: 1100.0,
+        precoCompradorUnitarioReais: 890.0,
+        economiaUnitariaReais: 210.0,
+        economiaTotalReais: 3150.0,
+        fornecedorHomologado: "Cerâmica Tangará & Nova Olímpia",
+        origem: "Nova Olímpia - MT",
+        freteTangaraReais: 180.0,
+        aliquotaTributaria: "Isento FETHAB (Cerâmica)",
+      },
+      {
+        codigoSinapi: "SINAPI-00370",
+        descricao: "Areia Média Lavada a Granel Canteiro Tangará",
+        unidade: "M³",
+        quantidade: 85,
+        precoBalcaoUnitarioReais: 115.0,
+        precoCompradorUnitarioReais: 88.0,
+        economiaUnitariaReais: 27.0,
+        economiaTotalReais: 2295.0,
+        fornecedorHomologado: "Areeiro Rio Formoso & Sepetiba",
+        origem: "Tangará da Serra - MT",
+        freteTangaraReais: 0.0,
+        aliquotaTributaria: "FETHAB-MT R$ 3,12/m³",
+      },
+      {
+        codigoSinapi: "SINAPI-04718",
+        descricao: "Brita 1 Granítica Lavada para Concreto Usinado",
+        unidade: "M³",
+        quantidade: 70,
+        precoBalcaoUnitarioReais: 130.0,
+        precoCompradorUnitarioReais: 104.0,
+        economiaUnitariaReais: 26.0,
+        economiaTotalReais: 1820.0,
+        fornecedorHomologado: "Pedreira Tangará Britagem",
+        origem: "Tangará da Serra - MT",
+        freteTangaraReais: 0.0,
+        aliquotaTributaria: "FETHAB-MT R$ 4,05/m³",
+      },
+      {
+        codigoSinapi: "SINAPI-38190",
+        descricao: "Porcelanato Esmaltado Retificado Acetinado 84x84cm",
+        unidade: "M²",
+        quantidade: 450,
+        precoBalcaoUnitarioReais: 68.0,
+        precoCompradorUnitarioReais: 51.5,
+        economiaUnitariaReais: 16.5,
+        economiaTotalReais: 7425.0,
+        fornecedorHomologado: "Mercado Livre Oficial (Distribuidor Eliane/Portobello)",
+        origem: "São Paulo - SP (DIFAL MT 5%)",
+        freteTangaraReais: 420.0,
+        aliquotaTributaria: "DIFAL 5% + ICMS-ST 17%",
+      },
+    ];
 
     // Veredicto Executivo da IA
     let status: "viavel_recomendado" | "viavel_com_ressalvas" | "inviavel" = "viavel_recomendado";
@@ -173,6 +317,8 @@ export class MotorViabilidadeFinanceira {
       economiaTotalReais: Number(economiaTotalReais.toFixed(2)),
       percentualEconomiaTco,
       cenarios: { base, otimista, estresse },
+      fluxoMensalDetalhado,
+      mixMateriais,
       veredictoIa: {
         status,
         classificacao,

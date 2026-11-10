@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
+import { createReadStream, existsSync } from "node:fs";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -21,6 +23,7 @@ import {
 import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 import { cronogramaCenas } from "./estudio-tempos.ts";
+import { converterProjetoOficial, PROJETOS_OFICIAIS_ESTUDIO } from "./projetos-oficiais-estudio.ts";
 
 /** Recusa roteiro com ambiente ou atributo que o modelo/ficha não comprovam (CDC art. 37, publicidade enganosa). */
 function exigirFidelidade(p: Parameters<typeof violacoesFidelidade>[0]) {
@@ -94,8 +97,12 @@ export async function registrarEstudio(
       return { s, alvo };
     }
     async function projeto(req: FastifyRequest) {
-      const ctx = await escopo(req),
-        { id } = z.object({ id: z.uuid() }).parse(req.params);
+      const ctx = await escopo(req);
+      const { id } = z.object({ id: z.string().min(1).max(80) }).parse(req.params);
+      const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find((o) => o.uuid === id || o.slug === id || o.id === id);
+      if (matchOficial) {
+        return { ...ctx, p: converterProjetoOficial(matchOficial, ctx.alvo.empresaId, ctx.s.usuarioId) };
+      }
       const p = await config.registros.transacao(ctx.s.tenantId, (tx) =>
         tx.obter<Projeto>(tipoRegistro, id, ctx.alvo.empresaId),
       );
@@ -273,7 +280,7 @@ export async function registrarEstudio(
       return config.registros.transacao(s.tenantId, async (tx) => {
         const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
         todos.sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || ""));
-        return todos.slice(0, 100).map((p, idx) => {
+        const listaCustom = todos.slice(0, 100).map((p, idx) => {
           let titulo = p.titulo;
           if (!titulo || titulo.trim() === "Meu novo projeto" || titulo.trim() === "") {
             const dataStr = p.atualizadoEm ? new Date(p.atualizadoEm).toLocaleDateString("pt-BR") : "";
@@ -294,6 +301,21 @@ export async function registrarEstudio(
             aprovadoEm: p.aprovado?.em,
           };
         });
+        const oficiais = PROJETOS_OFICIAIS_ESTUDIO.map((oficial, idx) => ({
+          id: oficial.uuid,
+          titulo: oficial.titulo,
+          atualizadoEm: new Date().toISOString(),
+          duracao: oficial.duracao,
+          cenas: oficial.cenas.length,
+          revisao: 1,
+          formato: "vertical" as const,
+          padrao: "whatsapp" as const,
+          temRender: true,
+          ehMaisRecente: idx === 0 && listaCustom.length === 0,
+          aprovado: true,
+          aprovadoEm: new Date().toISOString(),
+        }));
+        return [...oficiais, ...listaCustom];
       });
     });
     rotas.post("/api/estudio/projetos", { bodyLimit: 50000 }, async (req) => {
@@ -495,8 +517,23 @@ export async function registrarEstudio(
       });
     });
     rotas.get("/api/estudio/projetos/:id/arquivos/:arquivoId", async (req, reply) => {
-      const ctx = await projeto(req),
-        { arquivoId } = z.object({ arquivoId: z.uuid() }).parse(req.params);
+      const ctx = await projeto(req);
+      const { arquivoId } = z.object({ arquivoId: z.string().min(1).max(120) }).parse(req.params);
+      const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find(
+        (o) => o.uuid === ctx.p.id || o.slug === ctx.p.id || o.id === ctx.p.id,
+      );
+      if (
+        matchOficial &&
+        (arquivoId === matchOficial.arquivoVideo || arquivoId === "filme.mp4" || arquivoId === ctx.p.render?.arquivo)
+      ) {
+        const caminhoLocal = join(config.raizSite, "videos", matchOficial.arquivoVideo);
+        if (existsSync(caminhoLocal)) {
+          reply
+            .header("content-type", "video/mp4")
+            .header("content-disposition", `inline; filename="${matchOficial.arquivoVideo}"`);
+          return reply.send(createReadStream(caminhoLocal));
+        }
+      }
       const a = ctx.p.ativos.find((a) => a.id === arquivoId);
       const render = ctx.p.render?.estado === "pronto" && ctx.p.render.arquivo === arquivoId;
       if (!a && !render) throw new ErroEstudio(404, "Arquivo não encontrado.");
