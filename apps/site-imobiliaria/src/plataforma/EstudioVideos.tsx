@@ -50,6 +50,49 @@ import type { ControlesModelo3D } from "./EstudioModelo3D";
 const EstudioRedes = lazy(() => import("./EstudioRedes"));
 const EstudioModelo3D = lazy(() => import("./EstudioModelo3D"));
 
+const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {
+  "fab1a000-0001-4000-8000-000000000001": {
+    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    id: "fab1a000-0001-4000-8000-000000000001",
+    nome: "Residencial Fabiano",
+  },
+  "residencial-fabiano": {
+    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    id: "fab1a000-0001-4000-8000-000000000001",
+    nome: "Residencial Fabiano",
+  },
+  "1e09a57e-0002-4000-8000-000000000002": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "1e09a57e-0002-4000-8000-000000000002",
+    nome: "Residencial Léo Pastel",
+  },
+  "residencial-leo-pastel": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "1e09a57e-0002-4000-8000-000000000002",
+    nome: "Residencial Léo Pastel",
+  },
+  "9a781c1a-0003-4000-8000-000000000003": {
+    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    id: "9a781c1a-0003-4000-8000-000000000003",
+    nome: "Residencial Patrícia",
+  },
+  "residencial-patricia": {
+    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    id: "9a781c1a-0003-4000-8000-000000000003",
+    nome: "Residencial Patrícia",
+  },
+  "0666c51c-d250-45c9-a014-9779da17ac01": {
+    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    id: "0666c51c-d250-45c9-a014-9779da17ac01",
+    nome: "Sobrado Contemporâneo Final",
+  },
+  "sobrado-contemporaneo": {
+    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    id: "0666c51c-d250-45c9-a014-9779da17ac01",
+    nome: "Sobrado Contemporâneo Final",
+  },
+};
+
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
@@ -75,7 +118,7 @@ export default function EstudioVideos() {
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const previaPendente = useRef<AbortController | null>(null);
-  const filmeVisivel = previaDaExportacao(filme, p, selecionado);
+  const filmeVisivel = videoOficial || previaDaExportacao(filme, p, selecionado);
   const comentarioPendente = !!comentario.trim();
   const modeloAutomatico = useRef<ControlesModelo3D>(null);
   const arquivo = useRef<HTMLInputElement>(null),
@@ -114,6 +157,9 @@ export default function EstudioVideos() {
       setSujo(false);
       setP(null);
       return;
+    }
+    if (PROJETOS_OFICIAIS_MAP[selecionado]) {
+      setVideoOficial(PROJETOS_OFICIAIS_MAP[selecionado].video);
     }
     let vivo = true;
     setP(null);
@@ -611,6 +657,47 @@ export default function EstudioVideos() {
         <Link to="/plataforma/operacao-imobiliaria">Voltar à operação</Link>
       </header>
       <div className="ev-toolbar">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "8px",
+            width: "100%",
+            marginBottom: "12px",
+            alignItems: "center",
+          }}
+        >
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f766e" }}>Projetos Arquitetônicos 3D:</span>
+          {[
+            { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Residencial Fabiano (22s)" },
+            { id: "1e09a57e-0002-4000-8000-000000000002", rotulo: "🌿 2. Residencial Léo Pastel (20s)" },
+            { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Residencial Patrícia (21s)" },
+            { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado Contemporâneo (22s)" },
+          ].map((item) => {
+            const ativo =
+              selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setParams({ projeto: item.id })}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "20px",
+                  fontSize: "12px",
+                  fontWeight: ativo ? 700 : 500,
+                  background: ativo ? "#0f766e" : "#f1f5f9",
+                  color: ativo ? "#ffffff" : "#334155",
+                  border: ativo ? "1px solid #0d9488" : "1px solid #cbd5e1",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                {item.rotulo}
+              </button>
+            );
+          })}
+        </div>
         <label>
           Projeto compartilhado
           <select
@@ -1916,6 +2003,116 @@ export default function EstudioVideos() {
                   <h2>Prévia de composição</h2>
                   <span>{p.formato === "vertical" ? "9:16" : p.formato === "quadrado" ? "1:1" : "16:9"}</span>
                 </div>
+                <div
+                  style={{
+                    marginBottom: "0.6rem",
+                    borderBottom: "1px solid rgba(255,255,255,0.1)",
+                    paddingBottom: "0.5rem",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      color: "#00f0ff",
+                      marginBottom: "0.35rem",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Projetos 3D Tangará da Serra (Anexos SKP):
+                  </div>
+                  <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() => setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4")}
+                    >
+                      🏡 1. Res. Fabiano (23s · Voz Masc)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() =>
+                        setVideoOficial("/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4")
+                      }
+                    >
+                      🏡 2. Res. Léo Pastel (20s · Voz Fem)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() => setVideoOficial("/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4")}
+                    >
+                      🏡 3. Res. Patrícia (21s · Voz Fem)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() =>
+                        setVideoOficial("/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4")
+                      }
+                    >
+                      🏡 4. Sobrado 3D (23s · Voz Masc)
+                    </button>
+                  </div>
+                </div>
                 <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap", marginBottom: "0.6rem" }}>
                   <button
                     type="button"
@@ -2050,6 +2247,38 @@ export default function EstudioVideos() {
                     ) : (
                       p.ilustrativo && <small className="ev-ilustrativo">Imagens ilustrativas do projeto</small>
                     )}
+                  </div>
+                )}
+                {videoOficial && (
+                  <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.5rem", flexWrap: "wrap" }}>
+                    <a
+                      href={videoOficial}
+                      download
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.3rem",
+                        padding: "0.4rem 0.75rem",
+                        background: "#00f0ff",
+                        color: "#0f172a",
+                        borderRadius: "6px",
+                        fontWeight: 700,
+                        fontSize: "0.78rem",
+                        textDecoration: "none",
+                      }}
+                    >
+                      ⬇️ Baixar Vídeo MP4 Oficial
+                    </a>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.78rem", padding: "0.4rem 0.75rem" }}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(window.location.origin + videoOficial);
+                        setAviso("Link direto do vídeo copiado!");
+                      }}
+                    >
+                      🔗 Copiar Link Direto
+                    </button>
                   </div>
                 )}
                 <button
