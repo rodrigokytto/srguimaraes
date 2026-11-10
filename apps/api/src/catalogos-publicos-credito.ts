@@ -41,12 +41,17 @@ const hostsIcpBrasil = new Set(
     (base) => new URL(base).host,
   ),
 );
+const origensHttpsNativo = new Set(
+  fontesAdicionais
+    .filter(({ codigo }) => codigo === "bv" || codigo === "safra")
+    .map(({ base }) => new URL(base).origin),
+);
 
 const requisitarCatalogo: typeof fetch = (entrada, opcoes) => {
   const url = new URL(String(entrada));
   if (url.protocol === "https:" && hostsIcpBrasil.has(url.host))
     return requisitarHttpsPublico(url, opcoes, raizIcpBrasilV10);
-  if (url.origin === "https://api-openbanking.bvopen.com.br") return requisitarHttpsPublico(url, opcoes);
+  if (origensHttpsNativo.has(url.origin)) return requisitarHttpsPublico(url, opcoes);
   return fetch(entrada, opcoes);
 };
 
@@ -60,8 +65,15 @@ const pagina = z.object({
 });
 
 type ResultadoCatalogo =
-  | { fonte: string; estado: "consultado"; total: number | null; tipos: string[]; amostra: number }
-  | { fonte: string; estado: "indisponivel" | "resposta_invalida" };
+  | {
+      fonte: string;
+      estado: "consultado";
+      total: number | null;
+      tipos: string[];
+      amostra: number;
+      totalDeclarado?: number;
+    }
+  | { fonte: string; estado: "indisponivel" | "resposta_invalida"; motivo?: "acesso_recusado" };
 
 async function lerPagina(resposta: Response) {
   const leitor = resposta.body?.getReader();
@@ -83,59 +95,72 @@ async function lerPagina(resposta: Response) {
   }
 }
 
-async function consultar(fonte: string, requisitar: typeof fetch): Promise<ResultadoCatalogo> {
-  const sinal = AbortSignal.timeout(8000);
+async function carregarPagina(fonte: string, n: number, requisitar: typeof fetch, sinal: AbortSignal) {
   const url = new URL(fonte);
-  const tipos = new Set<string>();
-  let total = 0;
-  let amostra = 0;
-  let paginas = 1;
-  for (let n = 1; n <= Math.min(paginas, maxPaginas); n++) {
-    url.searchParams.set("page", String(n));
-    let resposta: Response;
-    try {
-      resposta = await requisitar(url.toString(), {
-        method: "GET",
-        headers: { accept: "application/json" },
-        redirect: "error",
-        signal: sinal,
-      });
-      if (!resposta.ok) {
-        await resposta.body?.cancel();
-        if (n === 1) return { fonte, estado: "indisponivel" };
-        break;
-      }
-    } catch {
-      if (n === 1) return { fonte, estado: "indisponivel" };
-      break;
+  url.searchParams.set("page", String(n));
+  let resposta: Response;
+  try {
+    resposta = await requisitar(url.toString(), {
+      method: "GET",
+      headers: { accept: "application/json" },
+      redirect: "error",
+      signal: sinal,
+    });
+    if (!resposta.ok) {
+      await resposta.body?.cancel();
+      return {
+        estado: "indisponivel",
+        motivo: resposta.status === 403 ? "acesso_recusado" : undefined,
+      } as const;
     }
-    try {
-      const { data, meta } = await lerPagina(resposta);
-      if (n === 1) {
-        total = meta.totalRecords;
-        paginas = meta.totalPages;
-        if (total < data.length || (data.length > 0 && (paginas === 0 || (paginas === 1 && data.length !== total))))
-          return {
-            fonte,
-            estado: "consultado",
-            total: null,
-            amostra: data.length,
-            tipos: [...new Set(data.map((d) => d.type))].sort(),
-          };
-      }
+  } catch {
+    return { estado: "indisponivel" } as const;
+  }
+  try {
+    return { estado: "consultado", pagina: await lerPagina(resposta) } as const;
+  } catch {
+    return { estado: "resposta_invalida" } as const;
+  }
+}
+
+async function consultar(
+  fonte: string,
+  requisitar: typeof fetch,
+  catalogoExtenso: boolean,
+): Promise<ResultadoCatalogo> {
+  const sinal = AbortSignal.timeout(catalogoExtenso ? 18_000 : 8000);
+  const primeira = await carregarPagina(fonte, 1, requisitar, sinal);
+  if (primeira.estado !== "consultado") return { fonte, ...primeira };
+  const { data, meta } = primeira.pagina;
+  const total = meta.totalRecords;
+  const paginas = meta.totalPages;
+  let amostra = data.length;
+  if (total > 0 && amostra === 0) return { fonte, estado: "resposta_invalida" };
+  const tipos = new Set(data.map((item) => item.type));
+  if (total < amostra || (amostra > 0 && (paginas === 0 || (paginas === 1 && amostra !== total))))
+    return { fonte, estado: "consultado", total: null, totalDeclarado: total, amostra, tipos: [...tipos].sort() };
+  // O Sicoob fixa 25 itens por página. Os demais catálogos mantêm o orçamento anterior.
+  const limite = Math.min(paginas, catalogoExtenso ? 40 : maxPaginas);
+  const concorrencia = catalogoExtenso ? 4 : 1;
+  paginacao: for (let n = 2; n <= limite && amostra < total && !sinal.aborted; n += concorrencia) {
+    const lote = await Promise.all(
+      Array.from({ length: Math.min(concorrencia, limite - n + 1) }, (_, i) =>
+        carregarPagina(fonte, n + i, requisitar, sinal),
+      ),
+    );
+    for (const resultado of lote) {
+      if (resultado.estado !== "consultado") break paginacao;
+      const { data: registros, meta: contagem } = resultado.pagina;
       if (
-        meta.totalRecords !== total ||
-        meta.totalPages !== paginas ||
-        total < amostra + data.length ||
-        (total > 0 && (data.length === 0 || paginas === 0))
+        contagem.totalRecords !== total ||
+        contagem.totalPages !== paginas ||
+        registros.length === 0 ||
+        total < amostra + registros.length
       )
-        throw new Error("Paginação incompatível.");
-      amostra += data.length;
-      for (const item of data) tipos.add(item.type);
-      if (amostra === total) break;
-    } catch {
-      if (n === 1) return { fonte, estado: "resposta_invalida" };
-      break;
+        break paginacao;
+      amostra += registros.length;
+      for (const item of registros) tipos.add(item.type);
+      if (amostra === total) break paginacao;
     }
   }
   return { fonte, estado: "consultado", total, amostra, tipos: [...tipos].sort() };
@@ -145,9 +170,10 @@ export async function consultarCatalogosPublicos(banco: CodigoBanco, requisitar:
   const base = fontes.find((f) => f.codigo === banco)?.base;
   if (!base) throw new Error("Instituição fora do catálogo.");
   const fonte = (familia: string) => `${base}/open-banking/${familia}?page=1&page-size=${tamanhoPagina}`;
+  const catalogoExtenso = banco === "sicoob";
   const [financiamentos, emprestimos] = await Promise.all([
-    consultar(fonte(familias.financiamentos), requisitar),
-    consultar(fonte(familias.emprestimos), requisitar),
+    consultar(fonte(familias.financiamentos), requisitar, catalogoExtenso),
+    consultar(fonte(familias.emprestimos), requisitar, catalogoExtenso),
   ]);
   return { banco, consultadoEm: new Date().toISOString(), financiamentos, emprestimos };
 }
