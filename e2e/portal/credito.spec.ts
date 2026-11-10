@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, type Route, test } from "@playwright/test";
 
 test("mesa: cadastro, simulação, documentos, revisão independente e liberação registrada", async ({
   page,
@@ -74,6 +74,9 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
   await sim.getByLabel("Taxa efetiva anual (%)", { exact: true }).fill("10");
   await sim.getByRole("button", { name: "Calcular capacidade", exact: true }).click();
   await expect(page.getByText(/Comprometimento total/)).toBeVisible();
+  const listaCredito = (url: URL) => url.pathname === "/api/gestao-portal/credito";
+  const semReleitura = async (rota: Route) => (rota.request().method() === "GET" ? rota.abort() : rota.continue());
+  await page.route(listaCredito, semReleitura);
   for (const tipo of [
     "Identificação",
     "Comprovação de renda",
@@ -87,6 +90,7 @@ test("mesa: cadastro, simulação, documentos, revisão independente e liberaç�
     await f.getByRole("button", { name: `Atualizar ${tipo}`, exact: true }).click();
     await expect(page.getByText(`${tipo} · Conferido`, { exact: true })).toBeVisible();
   }
+  await page.unroute(listaCredito, semReleitura);
   const parecer = page.getByRole("form", { name: "Encaminhar parecer para revisão", exact: true });
   await parecer.getByLabel("Justificativa e evidência").fill("Parecer fictício favorável para encaminhamento externo.");
   await parecer.getByRole("button", { name: "Encaminhar parecer para revisão", exact: true }).click();
