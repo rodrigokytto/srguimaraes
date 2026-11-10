@@ -181,6 +181,13 @@ export function App() {
         />
         <Route path="clientes-360/:id" element={<Cliente360Legado />} />
         <Route path="clientes-360" element={<Navigate to="/plataforma/cliente-360" replace />} />
+        <Route path="cliente360/:id" element={<Cliente360Legado />} />
+        <Route path="cliente360" element={<Navigate to="/plataforma/cliente-360" replace />} />
+        <Route path="suprimentos" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
+        <Route
+          path="comprador-inteligente"
+          element={<Navigate to="/plataforma/construtora/comprador-inteligente" replace />}
+        />
         <Route
           path="credito"
           element={
