@@ -1990,3 +1990,82 @@
   justify-content: space-between;
   align-items: center;
 }
+
+/* ==========================================================================
+   ONDA 12: TAKEOFF BIM/CAD IA, LEILÃO REVERSO & RECEBIMENTO 3-WAY MATCH
+   ========================================================================== */
+
+.ci-takeoff-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ci-takeoff-card-btn {
+  flex: 1;
+  min-width: 280px;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ci-takeoff-card-btn:hover {
+  border-color: #0284c7;
+  background: #f0f9ff;
+}
+
+.ci-takeoff-card-btn.ativo {
+  border: 2px solid #0284c7;
+  background: #e0f2fe;
+}
+
+.ci-leilao-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.ci-leilao-rodada {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #64748b;
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ci-leilao-rodada.lider {
+  background: #f0fdf4;
+  border-color: #86efac;
+  border-left: 5px solid #16a34a;
+}
+
+.ci-threeway-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.ci-threeway-badge.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ci-threeway-badge.erro {
+  background: #fee2e2;
+  color: #991b1b;
+}

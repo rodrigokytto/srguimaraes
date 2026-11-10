@@ -98,6 +98,14 @@ import {
   resultadoFonteSuprimentos,
 } from "./suprimentos.ts";
 import {
+  executarTakeoffProjetoEngenharia,
+  PROJETOS_TAKEOFF_PADRAO,
+  RECEBIMENTOS_CANTEIRO_PADRAO,
+  SESSOES_LEILAO_REVERSO_PADRAO,
+  simularNovaRodadaLeilaoReverso,
+  validarConferenciaCegaThreeWayMatch,
+} from "./takeoff-leilao-recebimento.ts";
+import {
   CLIMAS,
   compraEntrada,
   condicoesEntrada,
@@ -1589,6 +1597,49 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ input }) => gerarPayloadPixCopiaECola(input)),
+      projetosTakeoff: procedimentoComPermissao("construtora.ler").query(() => ({
+        projetos: PROJETOS_TAKEOFF_PADRAO,
+        totalProjetos: PROJETOS_TAKEOFF_PADRAO.length,
+      })),
+      executarTakeoff: procedimentoComPermissao("construtora.ler")
+        .input(
+          z.object({
+            projetoId: z.string().optional(),
+            fatorEscalaArea: z.number().positive().optional(),
+          }),
+        )
+        .mutation(({ input }) => executarTakeoffProjetoEngenharia(input)),
+      sessoesLeilaoReverso: procedimentoComPermissao("construtora.ler").query(() => ({
+        sessoes: SESSOES_LEILAO_REVERSO_PADRAO,
+      })),
+      simularRodadaLeilaoReverso: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            leilaoId: z.string(),
+            descontoAdicionalPercentual: z.number().optional(),
+          }),
+        )
+        .mutation(({ input }) => simularNovaRodadaLeilaoReverso(input)),
+      recebimentosCanteiro: procedimentoComPermissao("construtora.ler").query(() => ({
+        recebimentos: RECEBIMENTOS_CANTEIRO_PADRAO,
+      })),
+      validarThreeWayMatch: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            ordemCompraId: z.string(),
+            chaveNfe44: z.string(),
+            valorTotalCentavos: z.number(),
+            itens: z.array(
+              z.object({
+                sku: z.string(),
+                qtdOrdemCompra: z.number(),
+                qtdNotaFiscal: z.number(),
+                qtdContadaCanteiro: z.number(),
+              }),
+            ),
+          }),
+        )
+        .mutation(({ input }) => validarConferenciaCegaThreeWayMatch(input)),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
