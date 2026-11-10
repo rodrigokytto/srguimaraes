@@ -522,16 +522,31 @@ export async function registrarEstudio(
       const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find(
         (o) => o.uuid === ctx.p.id || o.slug === ctx.p.id || o.id === ctx.p.id,
       );
-      if (
-        matchOficial &&
-        (arquivoId === matchOficial.arquivoVideo || arquivoId === "filme.mp4" || arquivoId === ctx.p.render?.arquivo)
-      ) {
-        const caminhoLocal = join(config.raizSite, "videos", matchOficial.arquivoVideo);
-        if (existsSync(caminhoLocal)) {
-          reply
-            .header("content-type", "video/mp4")
-            .header("content-disposition", `inline; filename="${matchOficial.arquivoVideo}"`);
-          return reply.send(createReadStream(caminhoLocal));
+      if (matchOficial) {
+        if (
+          arquivoId === matchOficial.arquivoVideo ||
+          arquivoId === "filme.mp4" ||
+          arquivoId === ctx.p.render?.arquivo
+        ) {
+          const caminhoLocal = join(config.raizSite, "videos", matchOficial.arquivoVideo);
+          if (existsSync(caminhoLocal)) {
+            reply
+              .header("content-type", "video/mp4")
+              .header("content-disposition", `inline; filename="${matchOficial.arquivoVideo}"`);
+            return reply.send(createReadStream(caminhoLocal));
+          }
+        }
+        // Ativo de imagem oficial
+        const slugImg = matchOficial.slug.replace("residencial-", "");
+        for (const ext of ["jpg", "png"]) {
+          const nomeImg = `fachada_${slugImg}.${ext}`;
+          const caminhoImg = join(config.raizSite, "videos", nomeImg);
+          if (existsSync(caminhoImg)) {
+            reply
+              .header("content-type", ext === "png" ? "image/png" : "image/jpeg")
+              .header("content-disposition", `inline; filename="${nomeImg}"`);
+            return reply.send(createReadStream(caminhoImg));
+          }
         }
       }
       const a = ctx.p.ativos.find((a) => a.id === arquivoId);
