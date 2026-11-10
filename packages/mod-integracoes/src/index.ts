@@ -1195,6 +1195,9 @@ export function criarModuloIntegracoes(config: Config) {
           entrada.extend({
             fonte: z.string().max(80).optional(),
             operacao: z.enum(["venda", "locacao"]).optional(),
+            tipo: z.enum(["todos", "terreno", "casa", "apartamento", "comercial", "rural"]).optional(),
+            termo: z.string().max(100).optional(),
+            bairro: z.string().max(100).optional(),
             pagina: z.number().int().min(1).max(1000).default(1),
           }),
         )
@@ -1206,19 +1209,53 @@ export function criarModuloIntegracoes(config: Config) {
           for (const e of resultado.execucoes)
             if (!ultimas.has(e.fonte) || e.iniciadaEm > ultimas.get(e.fonte)!) ultimas.set(e.fonte, e.iniciadaEm);
           const instante = +agora();
-          const anuncios = resultado.ativos
+
+          const termoBusca = input.termo?.trim().toLowerCase();
+          const bairroBusca = input.bairro?.trim().toLowerCase();
+          const tipoFiltro = input.tipo && input.tipo !== "todos" ? input.tipo : undefined;
+
+          const matchTipo = (titulo: string, url: string, tipo: string) => {
+            const txt = `${titulo} ${url}`.toLowerCase();
+            if (tipo === "terreno") return /terreno|lote|loteamento|chacara|gleba|fracao/i.test(txt);
+            if (tipo === "casa") return /casa|sobrado|residencia|triplex|duplex/i.test(txt);
+            if (tipo === "apartamento") return /apto|apartamento|studio|flat|cobertura|loft/i.test(txt);
+            if (tipo === "comercial") return /comercial|sala|barracao|galpao|predio|loja/i.test(txt);
+            if (tipo === "rural") return /fazenda|sitio|chacara|gleba rural|rural/i.test(txt);
+            return true;
+          };
+
+          const totalAtivos = resultado.ativos.filter(
+            (a) =>
+              fontes.has(a.fonte) &&
+              instante - Date.parse(a.observadoEm) >= 0 &&
+              instante - Date.parse(a.observadoEm) <= 30 * 86400000,
+          );
+
+          const estatisticasTipos = {
+            terrenos: totalAtivos.filter((a) => matchTipo(a.titulo, a.url, "terreno")).length,
+            casas: totalAtivos.filter((a) => matchTipo(a.titulo, a.url, "casa")).length,
+            apartamentos: totalAtivos.filter((a) => matchTipo(a.titulo, a.url, "apartamento")).length,
+            comercial: totalAtivos.filter((a) => matchTipo(a.titulo, a.url, "comercial")).length,
+            rural: totalAtivos.filter((a) => matchTipo(a.titulo, a.url, "rural")).length,
+          };
+
+          const anuncios = totalAtivos
             .filter(
               (a) =>
-                fontes.has(a.fonte) &&
-                instante - Date.parse(a.observadoEm) >= 0 &&
-                instante - Date.parse(a.observadoEm) <= 30 * 86400000 &&
                 (!input.fonte || a.fonte === input.fonte) &&
-                (!input.operacao || a.operacao === input.operacao),
+                (!input.operacao || a.operacao === input.operacao) &&
+                (!bairroBusca || a.bairro?.toLowerCase().includes(bairroBusca)) &&
+                (!termoBusca ||
+                  a.titulo.toLowerCase().includes(termoBusca) ||
+                  a.bairro?.toLowerCase().includes(termoBusca) ||
+                  a.cidade?.toLowerCase().includes(termoBusca)) &&
+                (!tipoFiltro || matchTipo(a.titulo, a.url, tipoFiltro)),
             )
             .sort((a, b) => b.observadoEm.localeCompare(a.observadoEm) || a.url.localeCompare(b.url));
           return {
             total: anuncios.length,
             paginas: Math.ceil(anuncios.length / 20),
+            estatisticasTipos,
             itens: anuncios.slice((input.pagina - 1) * 20, input.pagina * 20).map((a) => ({
               fonte: a.fonte,
               referencia: a.referencia,
