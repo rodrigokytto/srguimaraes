@@ -95,7 +95,7 @@ export default function CentralCorretor({ painel }: { painel: "hoje" | "agenda" 
             </select>
           </label>
           <DadosCentral
-            key={`${atual}:${agenda ? visao.somenteMinhas : "central"}`}
+            key={`${atual}:${agenda}`}
             empresaId={atual}
             painel={painel}
             nomes={new Map((pessoas.dados ?? []).map((p) => [p.id, p.nome]))}
@@ -120,15 +120,18 @@ function DadosCentral({
   filtroAgenda: { dia: string; online: boolean; somenteMinhas: boolean; responsaveis: Map<string, string> };
 }) {
   const agenda = painel === "agenda";
+  const somenteMinhas = agenda && filtroAgenda.somenteMinhas;
   const r = useCarregar(
-      () =>
-        api.crm.fichas.fila.query({
+      async () => ({
+        somenteMinhas,
+        fila: await api.crm.fichas.fila.query({
           empresaId,
           limite: agenda ? 500 : 100,
           incluirAnalise: !agenda,
-          somenteMinhas: agenda && filtroAgenda.somenteMinhas,
+          somenteMinhas,
         }),
-      [empresaId, agenda, filtroAgenda.somenteMinhas],
+      }),
+      [empresaId, agenda, somenteMinhas],
     ),
     [minhas, setMinhas] = useState(false),
     [dia, setDia] = useState(""),
@@ -141,8 +144,9 @@ function DadosCentral({
     return () => window.removeEventListener("online", r.recarregar);
   }, [agenda, r.recarregar]);
   if (r.erro) return <Erro mensagem={r.erro} tentar={!agenda || filtroAgenda.online ? r.recarregar : undefined} />;
-  if (!r.dados) return <Carregando texto="Conferindo ações, prazos e opções do acervo…" />;
-  const d = r.dados,
+  if (!r.dados || r.dados.somenteMinhas !== somenteMinhas)
+    return <Carregando texto="Conferindo ações, prazos e opções do acervo…" />;
+  const d = r.dados.fila,
     agora = new Date(),
     base = d.itens.filter((i) => !minhas || i.responsavelId === d.usuarioId),
     m = indicadoresCampo(base, agora),
