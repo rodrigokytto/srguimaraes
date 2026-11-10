@@ -13,6 +13,7 @@ import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-compra
 import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
+import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
@@ -786,6 +787,24 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           await empresa(ctx.tenantId);
           return regra(async () => compararSuprimentos(input, config.agora?.() ?? new Date()));
         }),
+      catalogoMateriais: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z
+            .object({
+              termo: z.string().trim().max(100).optional(),
+              categoria: z.string().trim().max(100).optional(),
+              tipo: z.enum(["todos", "material", "servico"]).optional(),
+              politicaMarca: z.enum(["todas", "sem_marca", "marcas_homologadas", "marca_obrigatoria"]).optional(),
+              pagina: z.number().int().min(1).default(1),
+              limite: z.number().int().min(1).max(100).default(30),
+            })
+            .strict(),
+        )
+        .query(({ input }) => buscarCatalogoMateriais(input)),
+      itemCatalogo: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.string().trim().min(1) }).strict())
+        .query(({ input }) => obterItemCatalogo(input.id)),
+      estatisticasCatalogo: procedimentoComPermissao("construtora.orcar").query(() => obterEstatisticasCatalogo()),
       listar: procedimentoComPermissao("construtora.ler")
         .input(obraId)
         .query(async ({ ctx, input }) => {
