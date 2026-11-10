@@ -47,11 +47,9 @@ import {
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
 import {
-  carregarAcervoEspecial,
   consultarMercadoCredito,
   criarModuloIntegracoes,
   fontesTgaEspeciais,
-  METADADOS_FONTES_ESPECIAIS,
   type MercadoCredito,
 } from "@plataforma/mod-integracoes";
 import {
@@ -314,15 +312,6 @@ export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
-    ...METADADOS_FONTES_ESPECIAIS.map((m) => ({
-      id: m.id,
-      nome: `${m.nome} · acervo oficial validado`,
-      grupo: "mercado" as const,
-      disponivel: true,
-      habilitadoPorPadrao: true,
-      rotina: "Diária pelo radar da instalação · America/Cuiaba",
-      executar: async () => carregarAcervoEspecial(m.id).length,
-    })),
     ...FONTES_TGA_SOLICITADAS.filter((f): f is typeof f & { pendencia: string } => "pendencia" in f).map((f) => ({
       id: f.id,
       nome: f.nome,
