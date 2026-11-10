@@ -1,4 +1,807 @@
-/* Estilos Onda 1: Sincronização por Eventos Internos (Nossa Gente × Ultra × Construtora) */
+/* ==========================================================================
+   Comprador Inteligente Nossa Casa · Design Corporativo & UX Executivo
+   Inspirado no Portal UIS AI / Comprador Inteligente e AGENTS-Compras-Juridico
+   ========================================================================== */
+
+/* Layout Principal */
+.ci-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 8px 0 32px 0;
+  color: #0f172a;
+}
+
+/* Topo Executivo */
+.ci-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ci-titulo-bloco h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+.ci-titulo-bloco p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 6px 0 0 0;
+  line-height: 1.5;
+  max-width: 800px;
+}
+
+.ci-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ci-status-badge::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+  animation: ci-pulse 2s infinite;
+}
+
+@keyframes ci-pulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+/* Grid de Métricas Principais (KPIs Executivos) */
+.ci-metricas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.ci-metrica-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+  border-left: 4px solid #0284c7;
+}
+
+.ci-metrica-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.ci-metrica-card:nth-child(1) {
+  border-left-color: #10b981;
+} /* Economia Verde */
+.ci-metrica-card:nth-child(2) {
+  border-left-color: #3b82f6;
+} /* Requisições Azul */
+.ci-metrica-card:nth-child(3) {
+  border-left-color: #8b5cf6;
+} /* Cotações Roxo */
+.ci-metrica-card:nth-child(4) {
+  border-left-color: #f59e0b;
+} /* Pedidos Âmbar */
+
+.ci-metrica-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.5px;
+}
+
+.ci-metrica-valor {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.5px;
+}
+
+.ci-metrica-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #10b981;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Abas de Navegação Corporativa */
+.ci-abas {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 10px 0;
+  scrollbar-width: thin;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ci-aba-btn {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.ci-aba-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.ci-aba-btn.ativa {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+}
+
+.ci-aba-btn.destaque {
+  border-color: #0284c7;
+  color: #0284c7;
+}
+
+.ci-aba-btn.destaque.ativa {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+/* Painéis de Conteúdo */
+.ci-painel-bloco {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Botões de Ação */
+.ci-btn-principal {
+  background: #0284c7;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);
+}
+
+.ci-btn-principal:hover {
+  background: #0369a1;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(2, 132, 199, 0.25);
+}
+
+.ci-btn-secundario {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.ci-btn-secundario:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.ci-btn-adjudicar {
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.ci-btn-adjudicar:hover {
+  background: #047857;
+  transform: translateY(-1px);
+}
+
+.ci-btn-acao {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.ci-btn-acao:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.ci-btn-acao-destaque {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.ci-btn-acao-destaque:hover {
+  background: #bae6fd;
+}
+
+/* Tabelas Corporativas */
+.ci-tabela-rolagem {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.ci-resultado-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.ci-resultado-tabela th {
+  background: #f8fafc;
+  padding: 12px 16px;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #64748b;
+  font-weight: 700;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.ci-resultado-tabela td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+  vertical-align: middle;
+}
+
+.ci-resultado-tabela tr:last-child td {
+  border-bottom: none;
+}
+
+.ci-resultado-tabela tr:hover {
+  background: #f8fafc;
+}
+
+.ci-linha-clicavel {
+  cursor: pointer;
+}
+
+/* Formulários e Campos */
+.ci-grid-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.ci-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ci-campo label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.ci-form-input {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #ffffff;
+  transition: border-color 0.15s ease;
+}
+
+.ci-form-input:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+/* Opções de Cotação e Cards de Propostas */
+.ci-opcoes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.ci-opcao-fornecedor {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+
+.ci-opcao-fornecedor:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.ci-opcao-destaque {
+  border: 2px solid #0284c7;
+  background: #f0f9ff;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.12);
+}
+
+.ci-opcao-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ci-opcao-metricas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+/* Badges e Pílulas */
+.ci-badge-canal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.ci-badge-local {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.ci-tag-eleito {
+  background: #10b981;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ci-tag-rapido {
+  background: #3b82f6;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.ci-tag-alternativa {
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+/* Parecer da IA */
+.ci-parecer-ia {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ci-parecer-ia-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ci-parecer-titulo {
+  font-size: 15px;
+  font-weight: 700;
+  color: #065f46;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ci-parecer-resumo {
+  font-size: 13px;
+  color: #1e293b;
+  line-height: 1.5;
+}
+
+.ci-parecer-pontos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ci-ponto-forte {
+  font-size: 12px;
+  color: #047857;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ci-risco-item {
+  font-size: 12px;
+  color: #b45309;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Pedidos de Compra Cards */
+.ci-pedidos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.ci-pedido-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ci-pedido-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 10px;
+}
+
+.ci-pedido-numero {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+/* Modal e Diálogos */
+.ci-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.ci-modal-container {
+  background: #ffffff;
+  border-radius: 16px;
+  max-width: 720px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  animation: ci-fadeIn 0.2s ease;
+}
+
+.ci-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ci-modal-conteudo {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ci-modal-fechar {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.ci-modal-fechar:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+@keyframes ci-fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ==========================================================================
+   Módulos Avançados: Viabilidade Financeira (VPL/TIR) & Auditoria Jurídica
+   ========================================================================== */
+
+/* Viabilidade Econômica (Veredicto Canônico UIS AI) */
+.ci-viabilidade-veredicto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.ci-kpi-financeiro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ci-kpi-financeiro-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.5px;
+}
+
+.ci-kpi-financeiro-valor {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ci-kpi-financeiro-valor.verde {
+  color: #059669;
+}
+.ci-kpi-financeiro-valor.azul {
+  color: #0284c7;
+}
+.ci-kpi-financeiro-valor.roxo {
+  color: #7c3aed;
+}
+
+/* Cenários de Sensibilidade */
+.ci-cenarios-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.ci-cenario-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ci-cenario-card.destaque {
+  border: 2px solid #0284c7;
+  background: #f0f9ff;
+}
+
+.ci-cenario-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ci-cenario-titulo {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+/* Auditoria Jurídica & LLM Judge (AGENTS-Compras-Juridico) */
+.ci-juridico-banner {
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  box-shadow: 0 4px 12px rgba(30, 27, 75, 0.2);
+}
+
+.ci-juridico-dimensoes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.ci-dimensao-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ci-dimensao-card.conforme {
+  border-left: 4px solid #10b981;
+}
+.ci-dimensao-card.atencao {
+  border-left: 4px solid #f59e0b;
+}
+.ci-dimensao-card.critico {
+  border-left: 4px solid #ef4444;
+}
+
+.ci-dimensao-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ci-dimensao-nome {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ci-dimensao-parecer {
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.ci-dimensao-clausula {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11px;
+  color: #334155;
+  font-style: italic;
+}
+
+.ci-signatarios-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ==========================================================================
+   Estilos Onda 1: Sincronização por Eventos Internos (Nossa Gente × Ultra × Construtora)
+   ========================================================================== */
 .ci-sincronizacao-container {
   display: flex;
   flex-direction: column;
@@ -125,14 +928,12 @@
 .ci-hash-box {
   font-family: monospace;
   font-size: 11px;
+  color: #64748b;
   background: #f1f5f9;
-  color: #475569;
   padding: 2px 6px;
   border-radius: 4px;
-  border: 1px solid #cbd5e1;
 }
 
-/* Grid de Cópias Seguras de Imagens e Dados */
 .ci-copias-seguras-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -146,14 +947,13 @@
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  gap: 10px;
   transition: all 0.2s ease;
 }
 
 .ci-copia-card:hover {
-  border-color: #0284c7;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.1);
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .ci-copia-card-topo {
@@ -163,76 +963,63 @@
 }
 
 .ci-copia-titulo {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: #0f172a;
-  word-break: break-all;
 }
 
 .ci-copia-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: #64748b;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 12px;
 }
 
 .ci-copia-autorizacao {
-  background: #f0fdf4;
-  border: 1px solid #86efac;
-  border-radius: 6px;
-  padding: 8px;
   font-size: 11px;
-  color: #166534;
-  line-height: 1.3;
+  color: #475569;
+  background: #f8fafc;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border-left: 3px solid #0284c7;
 }
 
-/* Estilos da Onda 2: Malha Regional MT & Inteligência Fiscal */
 .ci-polos-tabs {
   display: flex;
   gap: 8px;
-  overflow-x: auto;
+  border-bottom: 2px solid #e2e8f0;
   padding-bottom: 8px;
   margin-bottom: 16px;
-  border-bottom: 1px solid #e2e8f0;
 }
 
 .ci-polo-tab-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  background: transparent;
+  border: none;
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
+  color: #64748b;
+  padding: 6px 12px;
+  border-radius: 6px;
   cursor: pointer;
-  white-space: nowrap;
   transition: all 0.2s ease;
 }
 
 .ci-polo-tab-btn.ativo {
-  background: #0f766e;
-  border-color: #0f766e;
+  background: #0284c7;
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
 }
 
 .ci-fiscal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
 }
 
 .ci-fiscal-box {
-  background: #ffffff;
+  background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 18px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -240,85 +1027,86 @@
 
 .ci-fiscal-box-topo {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  border-bottom: 1px solid #f1f5f9;
-  padding-bottom: 10px;
 }
 
 .ci-fiscal-box-titulo {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: #0f172a;
-  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .ci-ultra-estoque-box {
-  background: #f8fafc;
-  border: 1px dashed #0284c7;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
   padding: 16px;
+  margin-top: 12px;
 }
 
 .ci-badge-ultra-disponivel {
-  background: #dcfce7;
-  color: #15803d;
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
   font-size: 11px;
   font-weight: 700;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
-
-/* ==========================================================
- * ONDA 3: CENTRAL DE LLMs ATIVAS & ESTÚDIO DE VÍDEOS (500 MB)
- * ========================================================== */
 
 .ci-llm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
-  margin-bottom: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
 .ci-llm-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: 12px;
+  padding: 18px;
+  cursor: pointer;
   transition: all 0.2s ease;
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .ci-llm-card.ativo {
-  border-color: #6366f1;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.08);
+  border: 2px solid #0284c7;
+  background: #f0f9ff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.1);
 }
 
 .ci-llm-card:hover {
-  border-color: #94a3b8;
   transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .ci-llm-badge-ativo {
-  background: #dcfce7;
-  color: #166534;
+  background: #0284c7;
+  color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 4px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 .ci-llm-console {
   background: #0f172a;
-  border-radius: 10px;
-  padding: 16px;
   color: #f8fafc;
-  margin-bottom: 24px;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .ci-llm-console-header {
@@ -326,20 +1114,19 @@
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid #334155;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
+  padding-bottom: 12px;
 }
 
 .ci-llm-resposta-box {
   background: #1e293b;
   border: 1px solid #334155;
   border-radius: 8px;
-  padding: 14px;
-  margin-top: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #e2e8f0;
+  padding: 16px;
+  font-family: monospace;
+  font-size: 12px;
+  color: #38bdf8;
+  max-height: 240px;
+  overflow-y: auto;
   white-space: pre-wrap;
 }
 
