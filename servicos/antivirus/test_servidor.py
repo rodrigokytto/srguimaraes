@@ -10,7 +10,25 @@ from socketserver import BaseRequestHandler, UnixStreamServer
 from threading import Thread
 from unittest.mock import patch
 
-from servidor import Clamd, LIMITE, Scanner
+from servidor import Clamd, LIMITE, Scanner, iniciar_motores
+
+
+class Inicializacao(unittest.TestCase):
+    def test_atualiza_base_antes_de_iniciar_motor(self):
+        ordem = []
+        with patch("servidor.subprocess.run", side_effect=lambda *a, **k: ordem.append("atualizacao")) as atualizar, patch(
+            "servidor.subprocess.Popen", side_effect=lambda args: ordem.append(args[0])
+        ):
+            iniciar_motores([])
+        self.assertEqual(ordem, ["atualizacao", "clamd", "freshclam"])
+        self.assertTrue(atualizar.call_args.kwargs["check"])
+        self.assertEqual(atualizar.call_args.kwargs["timeout"], 120)
+
+    def test_falha_da_atualizacao_nao_inicia_motor_com_base_antiga(self):
+        with patch("servidor.subprocess.run", side_effect=TimeoutError), patch("servidor.subprocess.Popen") as iniciar:
+            with self.assertRaises(TimeoutError):
+                iniciar_motores([])
+        iniciar.assert_not_called()
 
 
 class Comando(BaseRequestHandler):

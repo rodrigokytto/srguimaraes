@@ -183,6 +183,17 @@ class Requisicao(BaseHTTPRequestHandler):
             self.server.vagas.release()
 
 
+def iniciar_motores(processos):
+    # A primeira atualização termina antes de o clamd carregar a base.
+    # Atualizar em paralelo pode deixar o motor com a versão antiga sem notificação.
+    subprocess.run(
+        ["freshclam", f"--config-file={CONFIG}/freshclam.conf"],
+        check=True, timeout=120,
+    )
+    processos.append(subprocess.Popen(["clamd", f"--config-file={CONFIG}/clamd.conf", "--foreground"]))
+    processos.append(subprocess.Popen(["freshclam", f"--config-file={CONFIG}/freshclam.conf", "--daemon", "--foreground"]))
+
+
 def principal():
     def parar(_sinal, _quadro):
         raise KeyboardInterrupt
@@ -190,8 +201,7 @@ def principal():
     signal.signal(signal.SIGTERM, parar)
     processos = []
     try:
-        processos.append(subprocess.Popen(["clamd", f"--config-file={CONFIG}/clamd.conf", "--foreground"]))
-        processos.append(subprocess.Popen(["freshclam", f"--config-file={CONFIG}/freshclam.conf", "--daemon", "--foreground"]))
+        iniciar_motores(processos)
         with Scanner(("0.0.0.0", int(os.environ.get("PORT", "8080"))), Clamd()) as servidor:
             servidor.timeout = 1
             while all(processo.poll() is None for processo in processos):
