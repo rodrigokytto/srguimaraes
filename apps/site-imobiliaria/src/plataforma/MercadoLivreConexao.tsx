@@ -125,7 +125,7 @@ export default function MercadoLivreConexao() {
           {!principal && (
             <p>
               Conecte pelo{" "}
-              <a href="https://nossacasa.kytto.com.br/plataforma/construtora/suprimentos">
+              <a href="https://nossacasa.kytto.com.br/plataforma/construtora/suprimentos?painel=marketplaces">
                 endereço de autorização do Mercado Livre
               </a>
               ; o retorno OAuth é fixo para proteger a sessão.
