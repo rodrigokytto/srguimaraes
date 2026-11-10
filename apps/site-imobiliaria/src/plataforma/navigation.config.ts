@@ -18,6 +18,7 @@ import {
   Building2,
   CalendarDays,
   ChartColumn,
+  CheckSquare,
   FileCheck,
   FileInput,
   FileSearch,
@@ -150,6 +151,13 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/construtora/contratos-minutas",
     permissao: "construtora.ler",
   },
+  {
+    label: "Central de Aprovações",
+    icon: CheckSquare,
+    path: "/aprovacoes",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/plataforma/aprovacoes"],
+  },
 
   // Ótica › Ótica
   { label: "Ótica", icon: Glasses, path: "/otica", permissao: "otica.ler" },
@@ -205,7 +213,13 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Mercado e suprimentos",
     icon: Truck,
-    sections: ["Inteligência da construtora", "Suprimentos", "Comprador Inteligente", "Central de Minutas & Contratos"],
+    sections: [
+      "Inteligência da construtora",
+      "Suprimentos",
+      "Comprador Inteligente",
+      "Central de Minutas & Contratos",
+      "Central de Aprovações",
+    ],
   },
   { label: "Ótica", icon: Glasses, sections: ["Ótica"] },
   { label: "Acesso e conformidade", icon: ShieldCheck, sections: ["Usuários e permissões", "Privacidade e PLD"] },

@@ -9,12 +9,19 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { AgendaGoogleGrupoService, businessAgendaSchema, statusCompromissoSchema } from "./agenda-google-grupo.ts";
 import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
 import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
 import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazenamento-seguro-dados.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
+import {
+  businessAprovacaoSchema,
+  CentralAprovacoesService,
+  statusAprovacaoSchema,
+  urgenciaAprovacaoSchema,
+} from "./central-aprovacoes.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
@@ -90,10 +97,12 @@ import {
 } from "./tipos.ts";
 import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
+export * from "./agenda-google-grupo.ts";
 export * from "./agente-comprador-autonomo.ts";
 export * from "./analisador-propostas-ia.ts";
 export * from "./armazenamento-seguro-dados.ts";
 export * from "./avaliador-fornecedores.ts";
+export * from "./central-aprovacoes.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
 export {
@@ -108,6 +117,7 @@ export * from "./gerador-minutas-contratos.ts";
 export * from "./integracao-marketplaces-regionais.ts";
 export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
+
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
 export * from "./sincronizacao-eventos-internos.ts";
@@ -201,6 +211,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   ServicoSincronizacaoEventosInternos.configurar(config.repositorio, null);
   ArmazenamentoSeguroArquivos.configurar(config.repositorio, null);
   PipelineVideosEngenharia.configurarRepositorio(config.repositorio);
+  CentralAprovacoesService.configurar(config.repositorio, null);
+  AgendaGoogleGrupoService.configurar(config.repositorio, null);
 
   const privados = new ProjetosPrivados(config.repositorio, config.agora);
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
@@ -1235,6 +1247,121 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       renderizarVideoObra: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ id: z.string() }))
         .mutation(({ ctx, input }) => PipelineVideosEngenharia.renderizarVideo(ctx.tenantId, input.id)),
+      // Rotas da Central de Aprovações Unificada (Cross-Business)
+      listarAprovacoes: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              business: businessAprovacaoSchema.optional(),
+              urgencia: urgenciaAprovacaoSchema.optional(),
+              status: statusAprovacaoSchema.optional(),
+              busca: z.string().optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => CentralAprovacoesService.listar(ctx.tenantId, input)),
+      obterMetricasAprovacoes: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        CentralAprovacoesService.obterMetricas(ctx.tenantId),
+      ),
+      aprovarIndividualAprovacao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            autor: z.object({
+              nome: z.string(),
+              cargo: z.string(),
+              metodo: z.enum(["individual", "lote", "facial_whatsapp", "biometria_apple"]).optional(),
+            }),
+          }),
+        )
+        .mutation(({ ctx, input }) => CentralAprovacoesService.aprovarIndividual(ctx.tenantId, input.id, input.autor)),
+      aprovarEmLoteAprovacoes: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            ids: z.array(z.string()),
+            autor: z.object({
+              nome: z.string(),
+              cargo: z.string(),
+              metodo: z.enum(["individual", "lote", "facial_whatsapp", "biometria_apple"]).optional(),
+            }),
+          }),
+        )
+        .mutation(({ ctx, input }) => CentralAprovacoesService.aprovarEmLote(ctx.tenantId, input.ids, input.autor)),
+      rejeitarAprovacao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            motivo: z.string().min(3),
+            autor: z.object({
+              nome: z.string(),
+              cargo: z.string(),
+            }),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          CentralAprovacoesService.rejeitar(ctx.tenantId, input.id, input.motivo, input.autor),
+        ),
+      // Rotas da Agenda Google do Grupo
+      listarAgendaGoogle: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              dia: z.string().optional(),
+              business: businessAgendaSchema.optional(),
+              equipe: z.enum(["corretores", "engenharia", "otica", "midia"]).optional(),
+              status: statusCompromissoSchema.optional(),
+              responsavelId: z.string().optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => AgendaGoogleGrupoService.listar(ctx.tenantId, input)),
+      criarCompromissoAgenda: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            titulo: z.string().min(3),
+            business: businessAgendaSchema,
+            categoria: z.string(),
+            inicio: z.string(),
+            fim: z.string(),
+            dia: z.string(),
+            responsavel: z.object({
+              id: z.string(),
+              nome: z.string(),
+              cargo: z.string(),
+              equipe: z.enum(["corretores", "engenharia", "otica", "midia"]),
+              avatar: z.string().optional(),
+              cor: z.string().optional(),
+            }),
+            clienteOuFornecedor: z
+              .object({
+                nome: z.string(),
+                telefone: z.string().optional(),
+                documento: z.string().optional(),
+                tipo: z.enum(["cliente", "fornecedor", "empreiteiro", "paciente"]).optional(),
+              })
+              .optional(),
+            local: z.string(),
+            status: statusCompromissoSchema,
+            observacoes: z.string().optional(),
+            lembreteMinutosAntes: z.number().default(30),
+          }),
+        )
+        .mutation(({ ctx, input }) => AgendaGoogleGrupoService.criar(ctx.tenantId, input)),
+      atualizarStatusCompromissoAgenda: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            status: statusCompromissoSchema,
+          }),
+        )
+        .mutation(({ ctx, input }) => AgendaGoogleGrupoService.atualizarStatus(ctx.tenantId, input.id, input.status)),
+      exportarIcsAgenda: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        const itens = await AgendaGoogleGrupoService.listar(ctx.tenantId);
+        return {
+          conteudoIcs: AgendaGoogleGrupoService.exportarIcs(itens),
+          totalCompromissos: itens.length,
+        };
+      }),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
