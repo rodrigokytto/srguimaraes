@@ -185,8 +185,11 @@ export default function MesaCredito() {
   async function comandar(dados: Record<string, unknown>) {
     if (!d) return;
     try {
-      await requisicao(`/credito/${d.id}`, { ...dados, versao: d.versao }, true);
-      await carregar();
+      const atualizado = await requisicao<DossieCredito>(`/credito/${d.id}`, { ...dados, versao: d.versao }, true);
+      setDossies((lista) =>
+        lista.map((item) => (item.id === atualizado.id && item.versao < atualizado.versao ? atualizado : item)),
+      );
+      setErro("");
       setAviso("Dossiê atualizado com histórico.");
     } catch (e) {
       if ((e as { status?: number }).status === 409) await carregar();

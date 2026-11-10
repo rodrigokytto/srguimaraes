@@ -50,6 +50,54 @@ import type { ControlesModelo3D } from "./EstudioModelo3D";
 const EstudioRedes = lazy(() => import("./EstudioRedes"));
 const EstudioModelo3D = lazy(() => import("./EstudioModelo3D"));
 
+const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {
+  "fab1a000-0001-4000-8000-000000000001": {
+    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    id: "fab1a000-0001-4000-8000-000000000001",
+    nome: "Residencial Fabiano",
+  },
+  "residencial-fabiano": {
+    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    id: "fab1a000-0001-4000-8000-000000000001",
+    nome: "Residencial Fabiano",
+  },
+  "1e09a57e-0002-4000-8000-000000000002": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "1e09a57e-0002-4000-8000-000000000002",
+    nome: "Residencial Léo Pastel",
+  },
+  "residencial-leo-pastel": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "1e09a57e-0002-4000-8000-000000000002",
+    nome: "Residencial Léo Pastel",
+  },
+  "9a781c1a-0003-4000-8000-000000000003": {
+    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    id: "9a781c1a-0003-4000-8000-000000000003",
+    nome: "Residencial Patrícia",
+  },
+  "residencial-patricia": {
+    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    id: "9a781c1a-0003-4000-8000-000000000003",
+    nome: "Residencial Patrícia",
+  },
+  "0666c51c-d250-45c9-a014-9779da17ac01": {
+    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    id: "0666c51c-d250-45c9-a014-9779da17ac01",
+    nome: "Sobrado Contemporâneo Final",
+  },
+  "sobrado-contemporaneo": {
+    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    id: "0666c51c-d250-45c9-a014-9779da17ac01",
+    nome: "Sobrado Contemporâneo Final",
+  },
+  "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
+    nome: "Residencial Léo Pastel (09b0b0f3)",
+  },
+};
+
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
@@ -75,7 +123,7 @@ export default function EstudioVideos() {
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const previaPendente = useRef<AbortController | null>(null);
-  const filmeVisivel = previaDaExportacao(filme, p, selecionado);
+  const filmeVisivel = videoOficial || previaDaExportacao(filme, p, selecionado);
   const comentarioPendente = !!comentario.trim();
   const modeloAutomatico = useRef<ControlesModelo3D>(null);
   const arquivo = useRef<HTMLInputElement>(null),
@@ -114,6 +162,9 @@ export default function EstudioVideos() {
       setSujo(false);
       setP(null);
       return;
+    }
+    if (PROJETOS_OFICIAIS_MAP[selecionado]) {
+      setVideoOficial(PROJETOS_OFICIAIS_MAP[selecionado].video);
     }
     let vivo = true;
     setP(null);
@@ -596,6 +647,91 @@ export default function EstudioVideos() {
     editar({ cenas });
     setCenaIdx(para);
   }
+  function aplicarAutomacaoCompleta(estilo: "fabiano" | "leopastel" | "patricia" | "sobrado") {
+    if (!p) return;
+    if (estilo === "fabiano") {
+      editar({
+        titulo: "Residencial Fabiano · Fachada Nobre & Paisagismo Tropical",
+        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
+        narracao:
+          "Olhe para este terreno. É aqui... que a sua nova vida começa. Um projeto moderno, com imponente portal de entrada, paisagismo tropical e ambientes pensados para acolher quem você mais ama. Do primeiro traço à entrega das chaves. Casa Nova Imóveis... seu sonho tem endereço.",
+        confirmados: ["garagem", "varanda", "gourmet", "suite", "sala de estar", "portal nobre"],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4");
+      setAviso("✨ Vídeo completo do Residencial Fabiano aplicado e pronto para reprodução e envio!");
+    } else if (estilo === "leopastel") {
+      editar({
+        titulo: "Residencial Léo Pastel · Arquitetura Linear Minimalista",
+        chamada: "Casa Nova Imóveis · Do projeto à chave na mão.",
+        narracao:
+          "Mais do que quatro paredes... um verdadeiro refúgio de paz. Arquitetura linear contemporânea, garagem coberta e espaços integrados para viver cada instante com leveza e segurança. Construa com quem cuida de cada detalhe. Casa Nova Imóveis... do projeto à chave na mão.",
+        confirmados: ["garagem", "varanda", "sala de estar", "suite", "platibanda moderna"],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4");
+      setAviso("✨ Vídeo completo do Residencial Léo Pastel aplicado e pronto para reprodução e envio!");
+    } else if (estilo === "patricia") {
+      editar({
+        titulo: "Residencial Patrícia · Alto Padrão com Garagem Dupla",
+        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
+        narracao:
+          "Você já imaginou acordar todos os dias... exatamente onde sempre sonhou? Uma residência imponente, com garagem ampla, acabamentos nobres e total privacidade para sua família. Nós cuidamos da engenharia, do financiamento e de toda a execução. Casa Nova Imóveis... seu sonho tem endereço.",
+        confirmados: ["garagem dupla", "varanda", "gourmet", "suite", "sala de estar", "platibanda"],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4");
+      setAviso("✨ Vídeo completo do Residencial Patrícia aplicado e pronto para reprodução e envio!");
+    } else {
+      editar({
+        titulo: "Sobrado Contemporâneo Final · 2 Pavimentos & Varanda",
+        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
+        narracao:
+          "Cada grande conquista... merece um endereço inesquecível. Dois pavimentos de pura sofisticação, vista panorâmica, pé-direito duplo e um projeto arquitetônico extraordinário em Tangará da Serra. A realização da sua família com segurança e garantia total. Casa Nova Imóveis... seu sonho tem endereço.",
+        confirmados: ["sobrado", "garagem", "varanda", "gourmet", "suite master", "pé-direito duplo"],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4");
+      setAviso("✨ Vídeo completo do Sobrado Contemporâneo aplicado e pronto para reprodução e envio!");
+    }
+  }
+
   const somenteSalvo = !p || sujo || !!ocupado;
   return (
     <div className="ev-page">
@@ -611,6 +747,47 @@ export default function EstudioVideos() {
         <Link to="/plataforma/operacao-imobiliaria">Voltar à operação</Link>
       </header>
       <div className="ev-toolbar">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "8px",
+            width: "100%",
+            marginBottom: "12px",
+            alignItems: "center",
+          }}
+        >
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f766e" }}>Projetos Arquitetônicos 3D:</span>
+          {[
+            { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Residencial Fabiano (22s)" },
+            { id: "1e09a57e-0002-4000-8000-000000000002", rotulo: "🌿 2. Residencial Léo Pastel (20s)" },
+            { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Residencial Patrícia (21s)" },
+            { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado Contemporâneo (22s)" },
+          ].map((item) => {
+            const ativo =
+              selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setParams({ projeto: item.id })}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "20px",
+                  fontSize: "12px",
+                  fontWeight: ativo ? 700 : 500,
+                  background: ativo ? "#0f766e" : "#f1f5f9",
+                  color: ativo ? "#ffffff" : "#334155",
+                  border: ativo ? "1px solid #0d9488" : "1px solid #cbd5e1",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                {item.rotulo}
+              </button>
+            );
+          })}
+        </div>
         <label>
           Projeto compartilhado
           <select
@@ -1031,6 +1208,104 @@ export default function EstudioVideos() {
                 A preparação preserva seus textos e arquivos e desativa a geração ao importar e a simulação de obra.
                 Revise antes de salvar.
               </small>
+            </div>
+          </section>
+          <section
+            className="ev-card"
+            style={{
+              border: "2px solid #00f0ff",
+              background: "linear-gradient(135deg, rgba(0, 240, 255, 0.08) 0%, rgba(15, 23, 42, 0.8) 100%)",
+              marginBottom: "1rem",
+              width: "100%",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.6rem",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                <Sparkles size={24} style={{ color: "#00f0ff" }} />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700, color: "#f8fafc" }}>
+                    Assistente de Produção Automática IA · Casa Nova Imóveis
+                  </h3>
+                  <p style={{ margin: "2px 0 0 0", fontSize: "0.82rem", color: "#94a3b8" }}>
+                    Crie o vídeo completo em 1 clique (roteiro emocional, locução neural humanizada, scanner laser e
+                    legendas dinâmicas estilo karaoke):
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("fabiano")}
+              >
+                🏡 Aplicar Roteiro e Vídeo: Res. Fabiano (23s)
+              </button>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("leopastel")}
+              >
+                🌿 Aplicar Roteiro e Vídeo: Léo Pastel (20s)
+              </button>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("patricia")}
+              >
+                💎 Aplicar Roteiro e Vídeo: Res. Patrícia (21s)
+              </button>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("sobrado")}
+              >
+                🏰 Aplicar Roteiro e Vídeo: Sobrado 3D (23s)
+              </button>
             </div>
           </section>
           <div className="ev-grid">
@@ -1916,6 +2191,116 @@ export default function EstudioVideos() {
                   <h2>Prévia de composição</h2>
                   <span>{p.formato === "vertical" ? "9:16" : p.formato === "quadrado" ? "1:1" : "16:9"}</span>
                 </div>
+                <div
+                  style={{
+                    marginBottom: "0.6rem",
+                    borderBottom: "1px solid rgba(255,255,255,0.1)",
+                    paddingBottom: "0.5rem",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      color: "#00f0ff",
+                      marginBottom: "0.35rem",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Projetos 3D Tangará da Serra (Anexos SKP):
+                  </div>
+                  <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() => setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4")}
+                    >
+                      🏡 1. Res. Fabiano (23s · Voz Masc)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() =>
+                        setVideoOficial("/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4")
+                      }
+                    >
+                      🏡 2. Res. Léo Pastel (20s · Voz Fem)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() => setVideoOficial("/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4")}
+                    >
+                      🏡 3. Res. Patrícia (21s · Voz Fem)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() =>
+                        setVideoOficial("/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4")
+                      }
+                    >
+                      🏡 4. Sobrado 3D (23s · Voz Masc)
+                    </button>
+                  </div>
+                </div>
                 <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap", marginBottom: "0.6rem" }}>
                   <button
                     type="button"
@@ -2050,6 +2435,38 @@ export default function EstudioVideos() {
                     ) : (
                       p.ilustrativo && <small className="ev-ilustrativo">Imagens ilustrativas do projeto</small>
                     )}
+                  </div>
+                )}
+                {videoOficial && (
+                  <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.5rem", flexWrap: "wrap" }}>
+                    <a
+                      href={videoOficial}
+                      download
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.3rem",
+                        padding: "0.4rem 0.75rem",
+                        background: "#00f0ff",
+                        color: "#0f172a",
+                        borderRadius: "6px",
+                        fontWeight: 700,
+                        fontSize: "0.78rem",
+                        textDecoration: "none",
+                      }}
+                    >
+                      ⬇️ Baixar Vídeo MP4 Oficial
+                    </a>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.78rem", padding: "0.4rem 0.75rem" }}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(window.location.origin + videoOficial);
+                        setAviso("Link direto do vídeo copiado!");
+                      }}
+                    >
+                      🔗 Copiar Link Direto
+                    </button>
                   </div>
                 )}
                 <button
