@@ -688,14 +688,14 @@ export default function MesaCredito() {
           <summary>Empréstimos e capital de giro</summary>
           <EmprestimosCredito />
         </details>
-        <details className="credito-ferramenta">
+        <details id="mesa-taxas" className="credito-ferramenta">
           <summary>Taxas por instituição</summary>
           <MercadoCreditoPublico />
         </details>
       </section>
       <details id="mesa-conexoes" className="credito-ferramenta">
         <summary>Conexões de crédito</summary>
-        <ConexoesCredito />
+        <ConexoesCredito abrirTaxas={() => focarSecao("mesa-taxas")} />
       </details>
     </div>
   );

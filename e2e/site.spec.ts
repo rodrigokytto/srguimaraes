@@ -77,6 +77,24 @@ test("anúncio informa atualização sem afirmar confirmação de disponibilidad
   await expect(page.locator(".detalhe-acoes")).not.toContainText("Disponível (conf.");
 });
 
+test("login ignora credenciais da URL e descarta o atalho local antigo", async ({ page }) => {
+  test.skip(!!process.env.E2E_URL, "Teste de autenticação restrito ao ambiente local.");
+  await page.addInitScript(() => {
+    localStorage.setItem("imob_biometria_usuario", "conta-ficticia");
+    localStorage.setItem("imob_biometria_token", "token-ficticio");
+    localStorage.setItem("imob_biometria_expira", String(Date.now() + 60_000));
+  });
+  const tentativas: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && new URL(r.url()).pathname === "/painel/entrar") tentativas.push(r.method());
+  });
+  await page.goto("/painel?autologin=1&u=teste-local&s=ficticia");
+  await expect(page.getByLabel("Usuário", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("imob_biometria_token"))).toBeNull();
+  expect(tentativas).toHaveLength(0);
+});
+
 test("cadastro salva com medidas e contagens vazias", async ({ page }) => {
   test.skip(!!process.env.E2E_URL, "Criação fictícia restrita ao servidor local de testes.");
   await page.addInitScript(() => {
