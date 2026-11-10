@@ -297,6 +297,14 @@ describe("Cliente 360: consentimento, LGPD e isolamento", () => {
     await expect(servico.listar("nao-e-uuid", "x")).rejects.toThrow("Tenant inválido");
   });
 
+  it("não lista a base quando a pesquisa não contém letras ou números reconhecidos", async () => {
+    const { servico, cadastro } = montar();
+    const pessoa = await cadastro("imobiliaria", "busca-1", { nome: "Cliente Fictício" });
+    expect((await servico.listar(T, undefined)).map((p) => p.id)).toContain(pessoa.pessoaId);
+    expect(await servico.listar(T, "---")).toEqual([]);
+    expect(await servico.listar(T, "山田")).toEqual([]);
+  });
+
   it("segmentos JsonLogic, recálculo em lote e venda da ótica pelo evento", async () => {
     const { servico, cadastro } = montar();
     const a = await cadastro("otica", "100", {

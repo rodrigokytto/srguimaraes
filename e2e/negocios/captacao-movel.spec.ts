@@ -204,6 +204,76 @@ test("captação móvel: documento preenche cadastro e PDF escaneado passa por O
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(822);
 });
 
+test("captação busca clientes somente pelo termo digitado e limpa os resultados antigos", async ({ page, request }) => {
+  const login = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  expect(login.ok()).toBe(true);
+  const sessao = await login.json();
+  const sufixo = randomUUID().slice(0, 8);
+  const nomes = [`Aurora Fictícia ${sufixo}`, `Boreal Fictícia ${sufixo}`];
+  const email = `aurora-${sufixo}@example.invalid`;
+  const empresaId = randomUUID();
+  for (const [i, nome] of nomes.entries()) {
+    const cadastro = await request.post("/trpc/pessoas.clientes.identificar", {
+      headers: { authorization: `Bearer ${sessao.token}` },
+      data: {
+        empresaId,
+        empresaTipo: "imobiliaria",
+        empresaNome: "Imobiliária Fictícia",
+        sistema: "crm_ficticio",
+        idExterno: randomUUID(),
+        nome,
+        emails: i === 0 ? [email] : [],
+      },
+    });
+    expect(cadastro.ok()).toBe(true);
+  }
+  await page.addInitScript(
+    ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
+    sessao,
+  );
+  const consultas: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("pessoas.clientes.pesquisar")) consultas.push(r.postData() ?? "");
+  });
+  await page.goto("/plataforma/captacao");
+  const secao = page.getByRole("region", { name: "Cliente já cadastrado", exact: true });
+  const busca = page.getByLabel("Buscar cliente pelo nome ou contato", { exact: true });
+  const botao = page.getByRole("button", { name: "Buscar cliente", exact: true });
+  await expect(botao).toBeDisabled();
+  await expect(secao.getByRole("list")).toHaveCount(0);
+  await busca.fill("   ");
+  await expect(botao).toBeDisabled();
+  await busca.fill("---");
+  await expect(botao).toBeDisabled();
+  expect(consultas).toEqual([]);
+
+  await busca.fill(nomes[0]!);
+  const aurora = secao.getByRole("button", { name: nomes[0], exact: true });
+  await expect(aurora).toBeVisible();
+  await expect(secao.getByRole("button", { name: nomes[1], exact: true })).toHaveCount(0);
+  await busca.fill(`Inexistente ${sufixo}`);
+  await expect(aurora).toHaveCount(0);
+  await expect(secao.getByText("Nenhum cliente encontrado.")).toBeVisible();
+  await busca.clear();
+  await expect(secao.getByRole("list")).toHaveCount(0);
+  await expect(secao.getByText("Nenhum cliente encontrado.")).toHaveCount(0);
+
+  const respostaContato = page.waitForResponse(
+    (r) => r.url().includes("pessoas.clientes.pesquisar") && (r.request().postData() ?? "").includes(email),
+  );
+  await busca.fill(email);
+  await botao.click();
+  expect((await respostaContato).url()).not.toContain("example.invalid");
+  await aurora.click();
+  await expect(page.getByRole("heading", { name: `Atendimento de ${nomes[0]}`, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Trocar cliente", exact: true }).click();
+  await expect(busca).toBeEmpty();
+  await expect(secao.getByRole("list")).toHaveCount(0);
+  expect(consultas).toHaveLength(3);
+});
+
 test("captação móvel: corretor operacional cadastra ficha sem acesso bancário", async ({ page, request }) => {
   const adm = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
@@ -226,13 +296,13 @@ test("captação móvel: corretor operacional cadastra ficha sem acesso bancári
   );
   await permitirColetaFicticia(page);
   await page.goto("/plataforma/captacao");
-  await page.getByLabel("Buscar cliente pelo nome ou contato", { exact: true }).fill("busca-ficticia@example.invalid");
   const buscaSegura = page.waitForRequest(
     (r) =>
       r.method() === "POST" &&
       r.url().includes("pessoas.clientes.pesquisar") &&
       (r.postData() ?? "").includes("busca-ficticia@example.invalid"),
   );
+  await page.getByLabel("Buscar cliente pelo nome ou contato", { exact: true }).fill("busca-ficticia@example.invalid");
   await page.getByRole("button", { name: "Buscar cliente", exact: true }).click();
   const busca = await buscaSegura;
   expect(busca.url()).not.toContain("example.invalid");
