@@ -2456,13 +2456,13 @@ export default function EstudioVideos() {
                     </button>
                   )}
                 </div>
-                {videoOficial || filmeVisivel ? (
+                {filmeVisivel ? (
                   <video
-                    key={videoOficial || filmeVisivel}
+                    key={filmeVisivel}
                     aria-label="Vídeo do projeto selecionado"
                     controls
                     autoPlay
-                    src={videoOficial || filmeVisivel || undefined}
+                    src={filmeVisivel || undefined}
                     className="ev-result"
                   >
                     <track
