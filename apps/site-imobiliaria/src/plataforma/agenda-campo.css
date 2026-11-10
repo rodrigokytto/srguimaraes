@@ -142,7 +142,7 @@ fieldset.campo-agenda-acoes {
   touch-action: manipulation;
 }
 
-.campo-agenda-acoes > :is(button, a):hover:not(:disabled),
+.campo-agenda-acoes > :is(button, a):hover:not(:disabled, [aria-pressed="true"]),
 .campo-agenda-calendario button:hover:not(:disabled, [aria-pressed="true"]) {
   background: var(--agenda-suave);
 }
