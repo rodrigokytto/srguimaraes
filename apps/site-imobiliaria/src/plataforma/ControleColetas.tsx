@@ -50,6 +50,32 @@ export default function ControleColetas() {
       setOcupado(false);
     }
   };
+
+  const habilitarTodosDisponiveis = async () => {
+    if (!r.dados) return;
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      const paraHabilitar = r.dados.filter((c) => c.disponivel !== false && !c.habilitado);
+      for (const c of paraHabilitar) {
+        await api.integracoes.coletas.alterar.mutate({
+          site: SITE,
+          id: c.id,
+          habilitado: true,
+          confirmado: true,
+        });
+      }
+      setAviso(`${paraHabilitar.length} agentes disponíveis habilitados com sucesso.`);
+      r.recarregar();
+      h.recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Consultando agentes de coleta…" />;
   const habilitados = r.dados.filter((c) => c.habilitado).length;
@@ -66,17 +92,34 @@ export default function ControleColetas() {
             · coletas automáticas conforme a agenda configurada.
           </p>
         </div>
-        <button
-          type="button"
-          className="plat-botao"
-          disabled={!pode || ocupado || !habilitados}
-          onClick={(e) => {
-            origemConfirmacao.current = e.currentTarget;
-            setConfirmacao({ id: null, nome: "Agentes habilitados", habilitar: false });
-          }}
-        >
-          Executar habilitados agora
-        </button>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+          {r.dados.some((c) => c.disponivel !== false && !c.habilitado) && (
+            <button
+              type="button"
+              className="plat-botao"
+              style={{
+                background: "transparent",
+                color: "var(--plat-primaria, #0284c7)",
+                border: "1px solid currentColor",
+              }}
+              disabled={!pode || ocupado}
+              onClick={habilitarTodosDisponiveis}
+            >
+              Habilitar todos disponíveis
+            </button>
+          )}
+          <button
+            type="button"
+            className="plat-botao"
+            disabled={!pode || ocupado || !habilitados}
+            onClick={(e) => {
+              origemConfirmacao.current = e.currentTarget;
+              setConfirmacao({ id: null, nome: "Agentes habilitados", habilitar: false });
+            }}
+          >
+            Executar habilitados agora
+          </button>
+        </div>
       </div>
       <p className="grupo-ajuda">
         Cada agente respeita sua configuração salva por empresa. Desabilitar impede as próximas coletas automáticas e

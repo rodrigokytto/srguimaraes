@@ -1,6 +1,7 @@
 import type { credito } from "@plataforma/api/catalogo";
 import { useState } from "react";
 import { mensagemErroPortal, requisicao } from "../portal/api";
+import { canaisOficiais, type ProdutoCanal } from "./canais-oficiais-credito";
 
 const situacoes = {
   modulo_inativo: "Ative o módulo de Crédito para preparar o envio integrado.",
@@ -19,7 +20,8 @@ type Resumo = {
     estado?: keyof typeof situacoes;
   })[];
 };
-export function ConexoesCredito() {
+export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
+  const [produto, setProduto] = useState<ProdutoCanal>("imobiliario");
   const [dados, setDados] = useState<Resumo | null>(null),
     [erro, setErro] = useState(""),
     [ocupado, setOcupado] = useState(false);
@@ -57,6 +59,36 @@ export function ConexoesCredito() {
           <dd>Canal de concessão com adaptador habilitado.</dd>
         </div>
       </dl>
+      <section aria-labelledby="credito-canais-oficiais">
+        <h3 id="credito-canais-oficiais">Consultas e canais oficiais</h3>
+        <p>
+          Abra a instituição em outra aba ou consulte as médias do Banco Central. A Mesa não transfere dados do dossiê
+          ao abrir um canal.
+        </p>
+        <div className="credito-filtros">
+          <label>
+            Modalidade dos canais oficiais
+            <select value={produto} onChange={(e) => setProduto(e.target.value as ProdutoCanal)}>
+              <option value="imobiliario">Financiamento imobiliário</option>
+              <option value="garantia">Crédito com garantia de imóvel</option>
+              <option value="pessoal">Empréstimo pessoal</option>
+            </select>
+          </label>
+        </div>
+        <ul>
+          {canaisOficiais[produto].map(([nome, url]) => (
+            <li key={nome}>
+              <a href={url} target="_blank" rel="noreferrer">
+                {nome} · canal oficial
+              </a>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="portal-botao secundario" onClick={abrirTaxas}>
+          Abrir taxas do Banco Central
+        </button>
+      </section>
+      <h3>Envio integrado de propostas</h3>
       <button type="button" className="portal-botao secundario" disabled={ocupado} onClick={conferir}>
         {ocupado ? "Conferindo…" : "Conferir conexões de crédito"}
       </button>
@@ -125,14 +157,20 @@ export function ConexoesCredito() {
         </p>
         <ul>
           <li>
-            <a href="https://developers.celcoin.com.br/reference/visao-geral-1" target="_blank" rel="noreferrer">
+            <a
+              href="https://developers.celcoin.com.br/docs/cel-credit-autenticacao-mtls"
+              target="_blank"
+              rel="noreferrer"
+            >
               Celcoin · documentação de crédito
             </a>
+            <p>Novas integrações exigem credenciais OAuth 2.0 v5, certificado mTLS e IP fixo autorizado.</p>
           </li>
           <li>
             <a href="https://dev.fitbank.com.br/docs/marketplace-inicio-rapido" target="_blank" rel="noreferrer">
               FitBank/EasyCrédito · marketplace de crédito
             </a>
+            <p>Solicite acesso ao marketplace e confirme os produtos e ambientes habilitados com o parceiro.</p>
           </li>
         </ul>
       </details>

@@ -239,6 +239,26 @@
   opacity: 0.9;
 }
 
+.cat-btn-cotar-ia {
+  padding: 6px 12px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.2s;
+}
+
+.cat-btn-cotar-ia:hover {
+  background: #1d4ed8;
+}
+
 .cat-paginacao {
   display: flex;
   justify-content: space-between;
