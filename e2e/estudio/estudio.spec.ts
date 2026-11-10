@@ -121,6 +121,9 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Novo Filme · Casa Nova/);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
   await expect(page.locator("video.ev-reference")).toHaveCount(0);
+  await expect(page.locator(".ev-cinema-theater video")).toHaveCount(0);
+  await expect(page.locator(".ev-cinema-theater")).toContainText("PROJETO EM EDIÇÃO");
+  await expect(page.getByRole("button", { name: "Aprovar Filme para Publicar", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: /1. Res. Fabiano/ }).click();
   await expect(page.getByLabel("Vídeo oficial de referência", { exact: true })).toHaveAttribute(
     "src",

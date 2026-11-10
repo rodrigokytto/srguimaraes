@@ -53,6 +53,34 @@ const obraBase = (clientePessoaId: string) => ({
 describe("módulo construtora (router, permissões, eventos e ferramentas)", () => {
   it("restringe compras e minutas simuladas ao ambiente de demonstração", async () => {
     const operacional = montar().chamar(TODAS);
+    await expect(operacional.compras.catalogoExpandidoLlms()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.benchmarkingLlm({ modeloId: "exemplo", prompt: "exemplo" })).rejects.toMatchObject(
+      { code: "FORBIDDEN" },
+    );
+    await expect(operacional.compras.servidoresMcp()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.executarMcp({ servidorId: "exemplo", ferramentaNome: "exemplo", parametros: {} }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.emitirOrdemCompra({
+        obraDestino: "exemplo",
+        fornecedorNome: "exemplo",
+        fornecedorCnpj: "00000000000000",
+        canalOrigem: "exemplo",
+        itens: [],
+        condicaoPagamento: "PIX_IMEDIATO",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.gerarPixCopiaECola({
+        chavePix: "exemplo",
+        nomeRecebedor: "exemplo",
+        cidadeRecebedor: "exemplo",
+        valorReais: 1,
+        txid: "exemplo",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
     await expect(operacional.compras.auditarCndsFornecedor({ cnpj: "00000000000000" })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
