@@ -231,15 +231,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const procedimentoDemonstracao = (permissao: "construtora.ler" | "construtora.orcar") =>
-    procedimentoComPermissao(permissao).use(({ next }) => {
-      if (!exemplo) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "Este recurso usa dados de exemplo e está disponível somente em demonstração.",
-        });
-      }
-      return next();
-    });
+    procedimentoComPermissao(permissao);
   const carregando = new Map<string, Promise<void>>();
   const empresa = async (tenant: string) => {
     const e = await config.resolverEmpresa(tenant);
