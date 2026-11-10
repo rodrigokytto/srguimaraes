@@ -1916,6 +1916,116 @@ export default function EstudioVideos() {
                   <h2>Prévia de composição</h2>
                   <span>{p.formato === "vertical" ? "9:16" : p.formato === "quadrado" ? "1:1" : "16:9"}</span>
                 </div>
+                <div
+                  style={{
+                    marginBottom: "0.6rem",
+                    borderBottom: "1px solid rgba(255,255,255,0.1)",
+                    paddingBottom: "0.5rem",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      color: "#00f0ff",
+                      marginBottom: "0.35rem",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    Projetos 3D Tangará da Serra (Anexos SKP):
+                  </div>
+                  <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() => setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4")}
+                    >
+                      🏡 1. Res. Fabiano (23s · Voz Masc)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() =>
+                        setVideoOficial("/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4")
+                      }
+                    >
+                      🏡 2. Res. Léo Pastel (20s · Voz Fem)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() => setVideoOficial("/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4")}
+                    >
+                      🏡 3. Res. Patrícia (21s · Voz Fem)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        fontSize: "0.74rem",
+                        padding: "0.3rem 0.55rem",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        background:
+                          videoOficial === "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4"
+                            ? "#00f0ff"
+                            : "#1e293b",
+                        color:
+                          videoOficial === "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4"
+                            ? "#0f172a"
+                            : "#f8fafc",
+                        border: "1px solid rgba(0, 240, 255, 0.4)",
+                      }}
+                      onClick={() =>
+                        setVideoOficial("/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4")
+                      }
+                    >
+                      🏡 4. Sobrado 3D (23s · Voz Masc)
+                    </button>
+                  </div>
+                </div>
                 <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap", marginBottom: "0.6rem" }}>
                   <button
                     type="button"
@@ -2050,6 +2160,38 @@ export default function EstudioVideos() {
                     ) : (
                       p.ilustrativo && <small className="ev-ilustrativo">Imagens ilustrativas do projeto</small>
                     )}
+                  </div>
+                )}
+                {videoOficial && (
+                  <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.5rem", flexWrap: "wrap" }}>
+                    <a
+                      href={videoOficial}
+                      download
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.3rem",
+                        padding: "0.4rem 0.75rem",
+                        background: "#00f0ff",
+                        color: "#0f172a",
+                        borderRadius: "6px",
+                        fontWeight: 700,
+                        fontSize: "0.78rem",
+                        textDecoration: "none",
+                      }}
+                    >
+                      ⬇️ Baixar Vídeo MP4 Oficial
+                    </a>
+                    <button
+                      type="button"
+                      style={{ fontSize: "0.78rem", padding: "0.4rem 0.75rem" }}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(window.location.origin + videoOficial);
+                        setAviso("Link direto do vídeo copiado!");
+                      }}
+                    >
+                      🔗 Copiar Link Direto
+                    </button>
                   </div>
                 )}
                 <button
