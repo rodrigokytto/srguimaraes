@@ -91,6 +91,11 @@ const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: s
     id: "0666c51c-d250-45c9-a014-9779da17ac01",
     nome: "Sobrado Contemporâneo Final",
   },
+  "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
+    nome: "Residencial Léo Pastel (09b0b0f3)",
+  },
 };
 
 export default function EstudioVideos() {
@@ -650,6 +655,91 @@ export default function EstudioVideos() {
     editar({ cenas });
     setCenaIdx(para);
   }
+  function aplicarAutomacaoCompleta(estilo: "fabiano" | "leopastel" | "patricia" | "sobrado") {
+    if (!p) return;
+    if (estilo === "fabiano") {
+      editar({
+        titulo: "Residencial Fabiano · Fachada Nobre & Paisagismo Tropical",
+        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
+        narracao:
+          "Olhe para este terreno. É aqui... que a sua nova vida começa. Um projeto moderno, com imponente portal de entrada, paisagismo tropical e ambientes pensados para acolher quem você mais ama. Do primeiro traço à entrega das chaves. Casa Nova Imóveis... seu sonho tem endereço.",
+        confirmados: ["garagem", "varanda", "gourmet", "suite", "sala de estar", "portal nobre"],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4");
+      setAviso("✨ Vídeo completo do Residencial Fabiano aplicado e pronto para reprodução e envio!");
+    } else if (estilo === "leopastel") {
+      editar({
+        titulo: "Residencial Léo Pastel · Arquitetura Linear Minimalista",
+        chamada: "Casa Nova Imóveis · Do projeto à chave na mão.",
+        narracao:
+          "Mais do que quatro paredes... um verdadeiro refúgio de paz. Arquitetura linear contemporânea, garagem coberta e espaços integrados para viver cada instante com leveza e segurança. Construa com quem cuida de cada detalhe. Casa Nova Imóveis... do projeto à chave na mão.",
+        confirmados: ["garagem", "varanda", "sala de estar", "suite", "platibanda moderna"],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4");
+      setAviso("✨ Vídeo completo do Residencial Léo Pastel aplicado e pronto para reprodução e envio!");
+    } else if (estilo === "patricia") {
+      editar({
+        titulo: "Residencial Patrícia · Alto Padrão com Garagem Dupla",
+        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
+        narracao:
+          "Você já imaginou acordar todos os dias... exatamente onde sempre sonhou? Uma residência imponente, com garagem ampla, acabamentos nobres e total privacidade para sua família. Nós cuidamos da engenharia, do financiamento e de toda a execução. Casa Nova Imóveis... seu sonho tem endereço.",
+        confirmados: ["garagem dupla", "varanda", "gourmet", "suite", "sala de estar", "platibanda"],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4");
+      setAviso("✨ Vídeo completo do Residencial Patrícia aplicado e pronto para reprodução e envio!");
+    } else {
+      editar({
+        titulo: "Sobrado Contemporâneo Final · 2 Pavimentos & Varanda",
+        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
+        narracao:
+          "Cada grande conquista... merece um endereço inesquecível. Dois pavimentos de pura sofisticação, vista panorâmica, pé-direito duplo e um projeto arquitetônico extraordinário em Tangará da Serra. A realização da sua família com segurança e garantia total. Casa Nova Imóveis... seu sonho tem endereço.",
+        confirmados: ["sobrado", "garagem", "varanda", "gourmet", "suite master", "pé-direito duplo"],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4");
+      setAviso("✨ Vídeo completo do Sobrado Contemporâneo aplicado e pronto para reprodução e envio!");
+    }
+  }
+
   const somenteSalvo = !p || sujo || !!ocupado;
   return (
     <div className="ev-page">
@@ -1127,6 +1217,104 @@ export default function EstudioVideos() {
                 A preparação preserva seus textos e arquivos e desativa a geração ao importar e a simulação de obra.
                 Revise antes de salvar.
               </small>
+            </div>
+          </section>
+          <section
+            className="ev-card"
+            style={{
+              border: "2px solid #00f0ff",
+              background: "linear-gradient(135deg, rgba(0, 240, 255, 0.08) 0%, rgba(15, 23, 42, 0.8) 100%)",
+              marginBottom: "1rem",
+              width: "100%",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.6rem",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                <Sparkles size={24} style={{ color: "#00f0ff" }} />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700, color: "#f8fafc" }}>
+                    Assistente de Produção Automática IA · Casa Nova Imóveis
+                  </h3>
+                  <p style={{ margin: "2px 0 0 0", fontSize: "0.82rem", color: "#94a3b8" }}>
+                    Crie o vídeo completo em 1 clique (roteiro emocional, locução neural humanizada, scanner laser e
+                    legendas dinâmicas estilo karaoke):
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("fabiano")}
+              >
+                🏡 Aplicar Roteiro e Vídeo: Res. Fabiano (23s)
+              </button>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("leopastel")}
+              >
+                🌿 Aplicar Roteiro e Vídeo: Léo Pastel (20s)
+              </button>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("patricia")}
+              >
+                💎 Aplicar Roteiro e Vídeo: Res. Patrícia (21s)
+              </button>
+              <button
+                type="button"
+                style={{
+                  background: "#00f0ff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("sobrado")}
+              >
+                🏰 Aplicar Roteiro e Vídeo: Sobrado 3D (23s)
+              </button>
             </div>
           </section>
           <div className="ev-grid">
