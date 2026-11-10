@@ -1191,7 +1191,9 @@ export default function CompradorInteligenteNossaCasa({
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 16 }}
+          >
             {/* Box Requisições Pendentes */}
             <div
               style={{
@@ -1511,7 +1513,13 @@ export default function CompradorInteligenteNossaCasa({
                   <span style={{ fontSize: 12, color: "#64748b" }}>Frete real + ICMS-ST + DIFAL Tangará da Serra</span>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                    gap: 14,
+                  }}
+                >
                   <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: 14 }}>
                     <span style={{ fontSize: 11, fontWeight: 700, color: "#991b1b", textTransform: "uppercase" }}>
                       1. Aquisição Balcão Tradicional
@@ -1823,7 +1831,13 @@ export default function CompradorInteligenteNossaCasa({
                   <span className="ci-badge-origem-nc">VALIDAÇÃO BIOMÉTRICA & DOCX COMPILER</span>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+                    gap: 14,
+                  }}
+                >
                   <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
                     <span style={{ fontSize: 11, fontWeight: 700, color: "#0369a1", textTransform: "uppercase" }}>
                       Pela Contratante (Diretoria Executiva)
@@ -3617,7 +3631,13 @@ export default function CompradorInteligenteNossaCasa({
                   ✓ Frete Equalizado para Tangará da Serra
                 </span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12 }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+                  gap: 12,
+                }}
+              >
                 {poloSelecionado === "POLO_TANGARA" && (
                   <>
                     <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 8, padding: 12 }}>
@@ -4487,7 +4507,14 @@ export default function CompradorInteligenteNossaCasa({
               obra e insumos adjudicados pelo Comprador Inteligente.
             </p>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 11rem), 1fr))",
+                gap: 12,
+                marginBottom: 16,
+              }}
+            >
               <div>
                 <label
                   htmlFor="select-video-obra"
@@ -4944,7 +4971,13 @@ export default function CompradorInteligenteNossaCasa({
               </div>
 
               {/* Procedência: De onde veio e Logística */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+                  gap: 14,
+                }}
+              >
                 <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
                   <strong
                     style={{
@@ -5024,7 +5057,7 @@ export default function CompradorInteligenteNossaCasa({
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
                     gap: 10,
                     fontSize: 12,
                   }}
