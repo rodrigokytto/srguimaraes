@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { nomeNaAgenda } from "../lib/agenda-equipe";
 import { api, SITE } from "../lib/api";
@@ -6,6 +6,8 @@ import { diaComercial } from "../lib/central-corretor";
 import { useCarregar } from "../lib/marca";
 import { PERIODOS, visitaAtiva } from "../painel/gestao/operacao";
 import { Carregando, Erro } from "./comum";
+
+const AgendaGoogleDemonstracao = import.meta.env.DEV ? lazy(() => import("./AgendaGoogleGrupo")) : null;
 
 const dataCurta = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "numeric", month: "short" });
 const dataLonga = new Intl.DateTimeFormat("pt-BR", {
@@ -77,8 +79,22 @@ export default function AgendaCampo({
         a.data.localeCompare(b.data) || (a.v.agendamento?.inicio ?? "").localeCompare(b.v.agendamento?.inicio ?? ""),
     );
   const exibidos = ativos.filter((v) => (dia ? v.data === dia : v.data >= hoje));
+  if (AgendaGoogleDemonstracao && !somenteMinhas && new URLSearchParams(search).get("demoAgenda") === "1") {
+    return (
+      <>
+        <Link to="?painel=agenda">Voltar à agenda da equipe</Link>
+        <p role="note">Calendário de demonstração com dados de exemplo.</p>
+        <Suspense fallback={<Carregando texto="Abrindo calendário de demonstração…" />}>
+          <AgendaGoogleDemonstracao diaInicial={dia} />
+        </Suspense>
+      </>
+    );
+  }
   return (
     <>
+      {AgendaGoogleDemonstracao && !somenteMinhas && (
+        <Link to="?painel=agenda&demoAgenda=1">Abrir calendário de demonstração</Link>
+      )}
       <section className="campo-agenda" aria-label="Navegação por data">
         <p>Horário de Tangará da Serra. Escolha um dia para filtrar visitas e próximas ações.</p>
         <div className="campo-agenda-controles">

@@ -88,6 +88,17 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
     );
   });
 
+  it("impede leitura, exportação e alteração do calendário de exemplo no ambiente operacional", async () => {
+    const compras = montar().chamar(TODAS).compras;
+    await expect(compras.listarAgendaGoogle()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(compras.exportarIcsAgenda()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      compras.atualizarStatusCompromissoAgenda({ id: "exemplo", status: "confirmado" }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
   it("declara permissões e eventos; nega chamada sem permissão ou sem tenant", async () => {
     const { m, chamar } = montar();
     expect(m.modulo.permissoes).toEqual(TODAS);

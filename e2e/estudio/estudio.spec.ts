@@ -112,7 +112,14 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
+  const arquivoExportado = page.waitForResponse(
+    (r) =>
+      /\/api\/estudio\/projetos\/[^/]+\/arquivos\//.test(new URL(r.url()).pathname) &&
+      r.ok() &&
+      r.headers()["content-type"]?.startsWith("video/mp4"),
+  );
   await page.getByRole("button", { name: "Revisar última exportação" }).click();
+  const urlExportada = (await arquivoExportado).url();
   await expect(page.locator("video.ev-result")).toBeVisible();
   await expect
     .poll(() => page.locator("video.ev-result").evaluate((v: HTMLVideoElement) => v.readyState))
@@ -122,9 +129,19 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page.getByRole("button", { name: "Novo filme", exact: true }).click();
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Novo Filme · Casa Nova/);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
+  let falhouUmaVez = false;
+  await page.route(
+    urlExportada,
+    (rota) => {
+      falhouUmaVez = true;
+      return rota.fulfill({ status: 503 });
+    },
+    { times: 1 },
+  );
   await page.getByLabel("Projeto compartilhado", { exact: true }).selectOption(projetoOriginal);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
-  await expect(page.locator("video.ev-result")).toBeVisible();
+  await expect(page.locator("video.ev-result")).toBeVisible({ timeout: 15000 });
+  expect(falhouUmaVez).toBe(true);
   const download = page.waitForEvent("download");
   await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4", exact: true }).click();
   const f = await download;

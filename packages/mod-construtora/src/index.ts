@@ -1312,7 +1312,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           CentralAprovacoesService.rejeitar(ctx.tenantId, input.id, input.motivo, input.autor),
         ),
       // Rotas da Agenda Google do Grupo
-      listarAgendaGoogle: procedimentoComPermissao("construtora.ler")
+      listarAgendaGoogle: procedimentoDemonstracao("construtora.ler")
         .input(
           z
             .object({
@@ -1325,7 +1325,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             .optional(),
         )
         .query(({ ctx, input }) => AgendaGoogleGrupoService.listar(ctx.tenantId, input)),
-      criarCompromissoAgenda: procedimentoComPermissao("construtora.orcar")
+      criarCompromissoAgenda: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             titulo: z.string().min(3),
@@ -1357,7 +1357,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ ctx, input }) => AgendaGoogleGrupoService.criar(ctx.tenantId, input)),
-      atualizarStatusCompromissoAgenda: procedimentoComPermissao("construtora.orcar")
+      atualizarStatusCompromissoAgenda: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
@@ -1365,7 +1365,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ ctx, input }) => AgendaGoogleGrupoService.atualizarStatus(ctx.tenantId, input.id, input.status)),
-      exportarIcsAgenda: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+      exportarIcsAgenda: procedimentoDemonstracao("construtora.ler").query(async ({ ctx }) => {
         const itens = await AgendaGoogleGrupoService.listar(ctx.tenantId);
         return {
           conteudoIcs: AgendaGoogleGrupoService.exportarIcs(itens),

@@ -115,28 +115,35 @@ export default function EstudioVideos() {
       return;
     }
     let vivo = true;
+    const controller = new AbortController();
     setP(null);
     setOcupado("Abrindo projeto…");
     estudio<Projeto>(`/projetos/${selecionado}`)
-      .then((d) => {
-        if (vivo) {
-          setP(d);
-          setSujo(false);
-          setCenaIdx(0);
-          setQualidade([]);
-          if (d.render?.estado === "pronto" && d.render?.arquivo) {
-            arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
-              .then((blob) => {
-                if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
-              })
-              .catch(() => {});
-          }
+      .then(async (d) => {
+        if (!vivo) return;
+        setP(d);
+        setSujo(false);
+        setCenaIdx(0);
+        setQualidade([]);
+        const render = d.render;
+        if (render?.estado !== "pronto" || !render.arquivo) return;
+        setOcupado("Carregando filme…");
+        const carregar = () => arquivoEstudio(d.id, `arquivos/${render.arquivo}`, controller.signal);
+        try {
+          const blob = await carregar().catch((erro) => {
+            if (controller.signal.aborted) throw erro;
+            return carregar();
+          });
+          if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: render.id });
+        } catch {
+          if (vivo) setErro("Não foi possível carregar a prévia. Use Revisar última exportação para tentar novamente.");
         }
       })
       .catch((e) => vivo && setErro(e.message))
       .finally(() => vivo && setOcupado(""));
     return () => {
       vivo = false;
+      controller.abort();
     };
   }, [selecionado]);
   const renderSelecionado = p?.id === selecionado ? p.render?.id : undefined;
