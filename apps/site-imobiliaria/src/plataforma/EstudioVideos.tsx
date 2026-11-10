@@ -59,6 +59,8 @@ export default function EstudioVideos() {
   const [p, setP] = useState<Projeto | null>(null),
     [lista, setLista] = useState<ResumoEstudio[]>([]),
     [caps, setCaps] = useState<CapacidadesEstudio | null>(null);
+  const [projetoConferido, setProjetoConferido] = useState<string | null>(null);
+  const abrindoProjeto = selecionado ? projetoConferido !== selecionado : lista.length > 0;
   const [qualidade, setQualidade] = useState<RevisaoFonte[]>([]);
   const [erro, setErro] = useState(""),
     [aviso, setAviso] = useState(""),
@@ -99,6 +101,7 @@ export default function EstudioVideos() {
     if (!selecionado && maisRecenteCompleto) setParams({ projeto: maisRecenteCompleto.id });
   }, [selecionado, lista, setParams]);
   useEffect(() => {
+    setProjetoConferido(null);
     setFilme(null);
     setVideoOficial(null);
     setSujo(false);
@@ -132,7 +135,12 @@ export default function EstudioVideos() {
         }
       })
       .catch((e) => vivo && setErro(e.message))
-      .finally(() => vivo && setOcupado(""));
+      .finally(() => {
+        if (vivo) {
+          setProjetoConferido(selecionado);
+          setOcupado("");
+        }
+      });
     return () => {
       vivo = false;
     };
@@ -642,7 +650,7 @@ export default function EstudioVideos() {
         </label>
         <button
           type="button"
-          disabled={!!ocupado || sujo || comentarioPendente || !caps}
+          disabled={abrindoProjeto || !!ocupado || sujo || comentarioPendente || !caps}
           onClick={() => agir("Criando projeto…", novo)}
         >
           <Plus size={16} /> Novo filme

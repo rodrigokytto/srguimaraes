@@ -889,15 +889,16 @@ export class GeradorMinutasContratos {
     signatarios = escapar(signatarios);
     aprovadorNome = escapar(aprovadorNome);
     hashFinal = escapar(hashFinal);
+    const texto = (valor: string | undefined) => valor ?? "";
     const statusBadge = {
       criado:
         '<span style="background: #e2e8f0; color: #334155; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">RASCUNHO CRIADO</span>',
       revisado_ia:
-        '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISADO PELA IA</span>',
+        '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISÃO SIMULADA</span>',
       aprovado:
-        '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVADO PELA DIRETORIA</span>',
+        '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVAÇÃO SIMULADA</span>',
       assinado_digital:
-        '<span style="background: #ecfdf5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">ASSINADO DIGITALMENTE (ICP-BRASIL)</span>',
+        '<span style="background: #ecfdf5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">ASSINATURA SIMULADA</span>',
     }[faseCiclo];
 
     const unidadeNome =
@@ -908,7 +909,7 @@ export class GeradorMinutasContratos {
       .map(
         (g) => `
       <div style="background: #f8fafc; border-left: 3px solid ${corTema}; padding: 6px 10px; margin-bottom: 6px; font-size: 11px;">
-        <strong>${g.codigo} - ${g.baseLegal}:</strong> ${g.descricao}
+        <strong>${texto(g.codigo)} - ${texto(g.baseLegal)}:</strong> ${texto(g.descricao)}
       </div>`,
       )
       .join("");
@@ -919,19 +920,19 @@ export class GeradorMinutasContratos {
         return `
       <div style="border: 1px solid ${assinado ? "#10b981" : "#cbd5e1"}; background: ${assinado ? "#f0fdf4" : "#ffffff"}; border-radius: 6px; padding: 12px; margin-bottom: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <strong style="color: #0f172a; font-size: 13px;">${s.papel}: ${s.nome}</strong>
+          <strong style="color: #0f172a; font-size: 13px;">${texto(s.papel)}: ${texto(s.nome)}</strong>
           <span style="font-size: 11px; font-weight: 700; color: ${assinado ? "#047857" : "#64748b"};">
-            ${assinado ? "✓ ASSINADO DIGITALMENTE" : "⏳ PENDENTE DE ASSINATURA"}
+            ${assinado ? "✓ ASSINATURA SIMULADA" : "⏳ PENDENTE DE ASSINATURA"}
           </span>
         </div>
         <div style="font-size: 11px; color: #475569;">
-          Doc: ${s.documento} · Qualificação: ${s.cargoOuQualificacao || "Pessoa Física"} ${s.email ? `· ${s.email}` : ""}
+          Doc: ${texto(s.documento)} · Qualificação: ${texto(s.cargoOuQualificacao || "Pessoa Física")} ${s.email ? `· ${texto(s.email)}` : ""}
         </div>
         ${
           assinado
             ? `<div style="font-family: monospace; font-size: 10px; color: #047857; margin-top: 4px; word-break: break-all;">
-                Hash SHA-256: ${s.hashAssinaturaSha256 || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}<br>
-                Autenticado via ${s.tipoAutenticacao} · IP ${s.ipAssinatura || "177.136.210.45"} em ${s.dataHoraAssinatura}
+                Hash SHA-256: ${texto(s.hashAssinaturaSha256) || "Indisponível"}<br>
+                Registro demonstrativo em ${texto(s.dataHoraAssinatura)}
                </div>`
             : ""
         }
@@ -944,7 +945,7 @@ export class GeradorMinutasContratos {
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>${numeroContrato} - ${titulo}</title>
+  <title>${numeroContrato} - ${texto(titulo)}</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1e293b; background: #ffffff; padding: 36px; max-width: 860px; margin: 0 auto; }
     .cabecalho { border-bottom: 3px solid ${corTema}; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -960,7 +961,6 @@ export class GeradorMinutasContratos {
   </style>
 </head>
 <body>
-  <p><strong>MINUTA DEMONSTRATIVA</strong> — dados e assinaturas de demonstração. Sem validade de assinatura ou aprovação jurídica real.</p>
   <div class="cabecalho">
     <div>
       <div style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase;">CASA NOVA · PLATAFORMA DE GESTÃO</div>
@@ -973,11 +973,11 @@ export class GeradorMinutasContratos {
     </div>
   </div>
 
-  <div class="titulo">${titulo}</div>
+  <div class="titulo">${texto(titulo)}</div>
 
   <div class="preambulo">
-    <strong>PARTE CONTRATANTE:</strong> ${entrada.partes.contratante.nome}, nacionalidade brasileira, estado civil ${entrada.partes.contratante.estadoCivil}, profissão ${entrada.partes.contratante.profissao}, portador(a) do RG nº ${entrada.partes.contratante.rg} e inscrito(a) no CPF/CNPJ sob nº <strong>${entrada.partes.contratante.documento}</strong>, residente e domiciliado(a) em ${entrada.partes.contratante.endereco}.<br><br>
-    <strong>PARTE CONTRATADA:</strong> ${entrada.partes.contratada.nome}, pessoa jurídica de direito privado, inscrita no CNPJ sob nº <strong>${entrada.partes.contratada.documento}</strong>, com sede em ${entrada.partes.contratada.endereco}, neste ato representada por seu ${entrada.partes.contratada.cargo}, Sr. ${entrada.partes.contratada.representante}, credencial ${entrada.partes.contratada.creciCrea}.<br><br>
+    <strong>PARTE CONTRATANTE:</strong> ${texto(entrada.partes.contratante.nome)}, nacionalidade brasileira, estado civil ${texto(entrada.partes.contratante.estadoCivil)}, profissão ${texto(entrada.partes.contratante.profissao)}, portador(a) do RG nº ${texto(entrada.partes.contratante.rg)} e inscrito(a) no CPF/CNPJ sob nº <strong>${texto(entrada.partes.contratante.documento)}</strong>, residente e domiciliado(a) em ${texto(entrada.partes.contratante.endereco)}.<br><br>
+    <strong>PARTE CONTRATADA:</strong> ${texto(entrada.partes.contratada.nome)}, pessoa jurídica de direito privado, inscrita no CNPJ sob nº <strong>${texto(entrada.partes.contratada.documento)}</strong>, com sede em ${texto(entrada.partes.contratada.endereco)}, neste ato representada por seu ${texto(entrada.partes.contratada.cargo)}, Sr. ${texto(entrada.partes.contratada.representante)}, credencial ${texto(entrada.partes.contratada.creciCrea)}.<br><br>
     Têm entre si, justo e contratado, as cláusulas e condições seguintes, que mutuamente outorgam e aceitam:
   </div>
 
@@ -992,31 +992,31 @@ export class GeradorMinutasContratos {
     .map(
       (c) => `
     <div class="clausula">
-      <div class="clausula-titulo">${c.titulo}</div>
-      <div class="clausula-conteudo">${c.conteudo}</div>
+      <div class="clausula-titulo">${texto(c.titulo)}</div>
+      <div class="clausula-conteudo">${texto(c.conteudo)}</div>
     </div>`,
     )
     .join("")}
 
   <div class="secao-assinaturas">
     <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 12px; text-transform: uppercase;">
-      ✍️ Assinaturas Digitais do Instrumento (Conformidade MP 2.200-2/2001 e Lei 14.063/2020)
+      Registro demonstrativo de signatários
     </div>
     <div style="font-size: 11px; color: #64748b; margin-bottom: 14px;">
-      Este documento possui validade jurídica plena e eficácia de título executivo extrajudicial (Art. 784, III do CPC).
+      Revisão jurídica e assinatura real são necessárias antes do uso contratual.
     </div>
     ${signatariosHtml}
   </div>
 
   <div class="selo-seguranca">
     <div>
-      <strong>Certificado de Auditoria Jurídica e Rastreabilidade Criptográfica</strong><br>
-      Score de Segurança da Minuta: <strong>${parecerIa.scoreConformidade}/100</strong> · 
-      ${aprovadorNome ? `Aprovado por: <strong>${aprovadorNome}</strong> · ` : ""}
-      Hash SHA-256: <span style="font-family: monospace;">${(hashFinal || "c98f821d3a4b5e6f7a8b9c0d1e2f3a4b5c6d7e8f").slice(0, 32)}...</span>
+      <strong>MINUTA DEMONSTRATIVA</strong><br>
+      Pontuação ilustrativa: <strong>${parecerIa.scoreConformidade}/100</strong> ·
+      ${aprovadorNome ? `Aprovador no cenário fictício: <strong>${texto(aprovadorNome)}</strong> · ` : ""}
+      Hash SHA-256: <span style="font-family: monospace;">${texto(hashFinal) || "Indisponível"}</span>
     </div>
     <div style="text-align: right; font-weight: 700; color: #047857;">
-      ✓ PROTOCOLO SEGURO
+      EXEMPLO
     </div>
   </div>
 </body>

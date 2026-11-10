@@ -55,6 +55,23 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
     const operacional = montar().chamar(TODAS);
     await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.auditarContratoJuridico({})).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.aprovarMinutaContrato({ minutaId: "exemplo", aprovadorNome: "Pessoa fictícia" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.assinarMinutaContrato({ minutaId: "exemplo" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      operacional.compras.atualizarRastreamentoPedido({
+        pedidoId: "exemplo",
+        statusLogistico: "nf_emitida",
+        descricaoEvento: "Simulação",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.confirmarRecebimentoCanteiro({ pedidoId: "exemplo", recebidoPorNome: "Pessoa fictícia" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.rfqs()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.adjudicarProposta({ propostaId: "exemplo" })).rejects.toMatchObject({
       code: "FORBIDDEN",

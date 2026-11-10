@@ -640,8 +640,9 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(
       minutaAssinada?.signatarios.every((s) => s.hashAssinaturaSha256 && s.hashAssinaturaSha256.length === 64),
     ).toBe(true);
-    expect(minutaAssinada?.conteudoHtml).toContain("ASSINADO DIGITALMENTE");
-    expect(minutaAssinada?.conteudoHtml).toContain("✓ PROTOCOLO SEGURO");
+    expect(minutaAssinada?.conteudoHtml).toContain("ASSINATURA SIMULADA");
+    expect(minutaAssinada?.conteudoHtml).toContain("MINUTA DEMONSTRATIVA");
+    expect(minutaAssinada?.conteudoHtml).not.toContain("validade jurídica plena");
 
     // 4. Minuta Construtora: Locação de Maquinário com Guardrails NR-18 e Retenção Técnica
     const minutaConst = await GeradorMinutasContratos.gerarMinuta(tenantId, {

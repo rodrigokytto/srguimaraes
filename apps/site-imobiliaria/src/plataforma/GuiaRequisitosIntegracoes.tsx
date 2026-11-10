@@ -582,8 +582,8 @@ export function GuiaRequisitosIntegracoes() {
               Mapeamento Territorial das 19 Imobiliárias de Tangará da Serra - MT
             </h3>
             <p style={{ margin: 0, fontSize: "0.82rem", color: "#475569" }}>
-              O levantamento abaixo orienta a integração e as parcerias. Consulte o Radar Imobiliário para conferir a
-              situação atual de cada fonte.
+              O guia reúne 19 fontes mapeadas em Tangará da Serra. Consulte o Radar Imobiliário para conferir a situação
+              atual de cada fonte, as últimas coletas e a cobertura dos dados territoriais.
             </p>
           </div>
 
@@ -791,10 +791,9 @@ export function GuiaRequisitosIntegracoes() {
                     <strong>Potencial Administradora</strong>
                   </td>
                   <td style={{ padding: "0.5rem" }}>Rua Celso Rosa Lima, Tarumã</td>
-                  <td style={{ padding: "0.5rem", color: "#16a34a", fontWeight: 600 }}>✓ Coleta Ativa (3 ofertas)</td>
-                  <td style={{ padding: "0.5rem", color: "#166534" }}>
-                    Carteira histórica de locação e venda residencial/comercial no Núcleo Novo Tarumã e Centro
-                    integrada.
+                  <td style={{ padding: "0.5rem", color: "#805414", fontWeight: 600 }}>Aguardando origem externa</td>
+                  <td style={{ padding: "0.5rem", color: "#475569" }}>
+                    Confirmar o domínio ou feed de anúncios antes de coletar.
                   </td>
                 </tr>
               </tbody>
