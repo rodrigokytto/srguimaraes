@@ -209,7 +209,7 @@ test("mercado do dia: roda a rotina e mostra resumo, tarefas e unidades sem erro
     );
   await page.getByRole("button", { name: "Ler anúncio" }).click();
   await expect(page.getByLabel("Preço (R$)")).toHaveValue("685000");
-  await expect(page.getByLabel("Bairro")).toHaveValue("Jardim Europa");
+  await expect(page.getByLabel("Bairro", { exact: true })).toHaveValue("Jardim Europa");
   await expect(page.getByText("99999-0000")).toHaveCount(0);
   await page.getByRole("button", { name: "Salvar no radar" }).click();
   await expect(page.getByText(/Anúncio de Grupo Moradda salvo/)).toBeVisible();
