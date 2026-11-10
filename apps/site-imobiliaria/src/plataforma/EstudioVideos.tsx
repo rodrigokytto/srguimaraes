@@ -546,6 +546,62 @@ export default function EstudioVideos() {
       cancelamento.current = null;
     }
   }
+  async function importarFilmesProntos(files: FileList | null) {
+    if (!p || !files?.length) return;
+    await agir("Conferindo os filmes finalizados…", async () => {
+      let atual = (sujo ? await salvar() : p)!;
+      const cenasOriginais = atual.cenas;
+      let principal: { arquivoId: string; duracao: number; formato: Projeto["formato"] } | undefined;
+      for (const file of Array.from(files)) {
+        if (file.size > 40 * 1024 * 1024) throw Error("O MP4 pode ter até 40 MB.");
+        const url = URL.createObjectURL(file);
+        const video = document.createElement("video");
+        video.preload = "metadata";
+        try {
+          await new Promise<void>((resolve, reject) => {
+            video.onloadedmetadata = () => resolve();
+            video.onerror = () => reject(Error("Não foi possível ler o MP4."));
+            video.src = url;
+          });
+          const duracao = Math.round(video.duration);
+          const formato =
+            video.videoWidth === video.videoHeight
+              ? "quadrado"
+              : video.videoWidth > video.videoHeight
+                ? "horizontal"
+                : "vertical";
+          const [w, h] = formato === "quadrado" ? [1080, 1080] : formato === "horizontal" ? [1920, 1080] : [1080, 1920];
+          if (
+            video.videoWidth !== w ||
+            video.videoHeight !== h ||
+            duracao < 20 ||
+            duracao > 120 ||
+            Math.abs(video.duration - duracao) > 0.15
+          )
+            throw Error("Envie um filme Full HD de 20 a 120 segundos.");
+          const antes = new Set(atual.ativos.map((a) => a.id));
+          atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: file });
+          setP(atual);
+          const ativo = atual.ativos.find((a) => !antes.has(a.id) && a.tipo === "video");
+          if (!ativo) throw Error("O filme não foi registrado no projeto.");
+          principal ??= { arquivoId: ativo.id, duracao, formato };
+          atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", { ...atual, cenas: cenasOriginais });
+          setP(atual);
+        } finally {
+          video.removeAttribute("src");
+          video.load();
+          URL.revokeObjectURL(url);
+        }
+      }
+      const pronto = await estudio<Projeto>(`/projetos/${p.id}/filme-final`, "POST", {
+        ...principal,
+        revisao: atual.revisao,
+      });
+      setP(pronto);
+      setSujo(false);
+      setAviso("Filmes salvos. O primeiro arquivo selecionado está em Assistir Vídeo Final.");
+    });
+  }
   async function importar(files: FileList | null) {
     if (!p || !files) return;
     const selecionados = Array.from(files);
@@ -584,10 +640,13 @@ export default function EstudioVideos() {
       }
       setSujo(false);
       setAviso("Arquivos importados. Revise cenas, enquadramentos e legendas.");
-      if (atual.edicao?.gerarAoImportar) {
-        if (atual.edicao.motor === "gpu" && !gpuPronta) {
-          setAviso("Arquivos salvos. O modo GPU aguarda configuração; selecione Nossa Casa para gerar agora.");
-          return;
+      if (atual.edicao?.gerarAoImportar !== false) {
+        if (atual.edicao?.motor === "gpu" && !gpuPronta) {
+          atual = await estudio<Projeto>(`/projetos/${atual.id}`, "PUT", {
+            ...atual,
+            edicao: { ...atual.edicao, motor: "nossacasa" },
+          });
+          setP(atual);
         }
         const modelo = atual.ativos.filter((a) => a.tipo === "modelo").at(-1);
         if (modelo && selecionados.some((f) => /[.](skp|glb)(?:[ ]+[0-9]+)?$/i.test(f.name))) {
@@ -623,7 +682,22 @@ export default function EstudioVideos() {
           atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", selecionarCenasAutomaticas(atual));
           setP(atual);
         }
-        if (atual.cenas.length) await exportar(atual);
+        if (atual.cenas.length) {
+          if (atual.cenas.some((c) => atual.ativos.some((a) => a.id === c.ativoId && a.tipo === "video"))) {
+            atual = await estudio<Projeto>(`/projetos/${atual.id}`, "PUT", {
+              ...atual,
+              edicao: {
+                ...atual.edicao,
+                padrao: atual.edicao?.padrao ?? "livre",
+                legendas: atual.edicao?.legendas ?? false,
+                acabamento: "referencia",
+                motor: "nossacasa",
+              },
+            });
+            setP(atual);
+          }
+          await exportar(atual);
+        }
       }
     });
   }
@@ -1491,6 +1565,7 @@ export default function EstudioVideos() {
                     />
                     Gerar filme automaticamente ao concluir a importação
                   </label>
+                  <p>Modelos 3D incluem construção ilustrativa e navegação pelas vistas disponíveis.</p>
                   <small>
                     Mantenha esta aba aberta até concluir. A montagem usa até cinco cenas no WhatsApp ou nove no Reels;
                     seus originais continuam privados.
@@ -1568,6 +1643,19 @@ export default function EstudioVideos() {
                   >
                     <Upload size={16} /> Importar arquivos
                   </button>
+                  <label className="ev-button">
+                    Importar vídeos finalizados
+                    <input
+                      type="file"
+                      accept="video/mp4"
+                      multiple
+                      disabled={!!ocupado}
+                      onChange={(e) => {
+                        void importarFilmesProntos(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
                   <input
                     ref={arquivo}
                     type="file"

@@ -515,3 +515,28 @@ describe("Higgsfield REST — contrato e credenciais", () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 });
+
+it("define um MP4 do projeto como filme final e recusa versões antigas e outra empresa", async () => {
+  const t = await montar();
+  let p = await t.criar();
+  const bytes = Buffer.from([
+    0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0, 105, 115, 111, 109, 109, 112, 52, 50,
+  ]);
+  const upload = await t.req(`/projetos/${p.id}/arquivos`, "POST", bytes, {
+    ...t.headers,
+    "content-type": "application/octet-stream",
+    "x-arquivo-nome": "filme.mp4",
+  } as typeof t.headers);
+  expect(upload.statusCode).toBe(200);
+  p = upload.json<Projeto>();
+  const dados = { arquivoId: p.ativos[0]!.id, revisao: p.revisao, duracao: 23, formato: "vertical" };
+  expect(
+    (await t.req(`/projetos/${p.id}/filme-final`, "POST", dados, { ...t.headers, authorization: "Bearer outro" }))
+      .statusCode,
+  ).toBe(404);
+  const pronto = await t.req(`/projetos/${p.id}/filme-final`, "POST", dados);
+  expect(pronto.statusCode).toBe(200);
+  expect(pronto.json<Projeto>().render).toMatchObject({ estado: "pronto", arquivo: dados.arquivoId });
+  expect(pronto.json<Projeto>().duracao).toBe(23);
+  expect((await t.req(`/projetos/${p.id}/filme-final`, "POST", dados)).statusCode).toBe(409);
+});

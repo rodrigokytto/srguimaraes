@@ -471,7 +471,7 @@ export async function comporFilme(
           c.beginPath();
           c.roundRect(w * 0.17, h * 0.66, w * 0.66, h * 0.055, h * 0.0275);
           c.fill();
-          texto(contato, w * 0.047, h * 0.696, site.marca.cores.primaria);
+          texto(contato, w * 0.047, h * 0.696, site.marca.cores.primaria, w * 0.56);
         }
         c.font = `${w * 0.021}px "Public Sans Variable", sans-serif`;
         c.fillStyle = "#ffffff";

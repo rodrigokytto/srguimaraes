@@ -584,6 +584,42 @@ export async function registrarEstudio(
       if (!config.producaoGpu) throw new ErroEstudio(503, "Produção GPU ainda indisponível.");
       return config.producaoGpu.consultar(ctx.s.tenantId, ctx.alvo.empresaId, ctx.p);
     });
+    rotas.post("/api/estudio/projetos/:id/filme-final", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await projeto(req);
+      const dados = z
+        .object({
+          arquivoId: z.uuid(),
+          revisao: z.number().int(),
+          duracao: z.number().int().min(20).max(120),
+          formato: z.enum(["vertical", "quadrado", "horizontal"]),
+        })
+        .parse(req.body);
+      const ativo = ctx.p.ativos.find((a) => a.id === dados.arquivoId && a.tipo === "video" && a.mime === "video/mp4");
+      if (!ativo) throw new ErroEstudio(404, "Selecione um MP4 deste projeto.");
+      const bytes = await armazem().ler(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, ativo.id));
+      if (!bytes || assinatura(bytes) !== "video/mp4") throw new ErroEstudio(415, "Arquivo MP4 inválido.");
+      return alterar(ctx, (p) => {
+        if (p.revisao !== dados.revisao)
+          throw new ErroEstudio(409, "Reabra a versão atual antes de definir o filme final.");
+        if (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
+          throw new ErroEstudio(409, "Aguarde a exportação em andamento.");
+        if (p.render?.arquivo === ativo.id && p.render.revisao === p.revisao) return;
+        p.duracao = dados.duracao;
+        p.formato = dados.formato;
+        p.revisao++;
+        delete p.aprovado;
+        p.render = {
+          id: randomUUID(),
+          estado: "pronto",
+          arquivo: ativo.id,
+          tamanho: bytes.length,
+          iniciadoEm: new Date().toISOString(),
+          revisao: p.revisao,
+          formato: p.formato,
+          legendas: "",
+        };
+      });
+    });
     rotas.post("/api/estudio/projetos/:id/renderizar", { bodyLimit: 1024 }, async (req) => {
       const ctx = await projeto(req),
         { revisao } = z.object({ revisao: z.number().int() }).parse(req.body);
