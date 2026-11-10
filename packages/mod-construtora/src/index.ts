@@ -27,6 +27,15 @@ import {
 } from "./integracao-marketplaces-regionais.ts";
 import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
+import {
+  calcularDifalMt,
+  consultarEstoqueAlmoxarifadoUltra,
+  entradaCalculoDifalSchema,
+  entradaConsultaEstoqueUltraSchema,
+  entradaValidarNfeSchema,
+  POLOS_REGIONAIS_MT,
+  validarChaveNfeSefazMt,
+} from "./inteligencia-fiscal-logistica-mt.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
 import {
@@ -1146,6 +1155,40 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       obterCopiaSegura: procedimentoComPermissao("construtora.ler")
         .input(z.object({ id: z.string().uuid() }))
         .query(({ ctx, input }) => ArmazenamentoSeguroArquivos.obterCopia(ctx.tenantId, input.id)),
+      listarPolosRegionaisMt: procedimentoComPermissao("construtora.ler").query(() => POLOS_REGIONAIS_MT),
+      validarChaveNfeSefazMt: procedimentoComPermissao("construtora.ler")
+        .input(entradaValidarNfeSchema)
+        .mutation(({ input }) => validarChaveNfeSefazMt(input.chaveAcesso)),
+      calcularDifalMt: procedimentoComPermissao("construtora.ler")
+        .input(entradaCalculoDifalSchema)
+        .query(({ input }) => calcularDifalMt(input)),
+      consultarEstoqueAlmoxarifadoUltra: procedimentoComPermissao("construtora.ler")
+        .input(entradaConsultaEstoqueUltraSchema)
+        .query(({ input }) => consultarEstoqueAlmoxarifadoUltra(input.termoOuSku, input.quantidadeSolicitada)),
+      solicitarTransferenciaEstoqueUltra: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            idItemEstoque: z.string(),
+            sku: z.string(),
+            quantidade: z.number().int().positive(),
+            canteiroDestino: z.string(),
+            justificativa: z.string().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ServicoSincronizacaoEventosInternos.configurar(config.repositorio, ctx.eventos);
+          return ServicoSincronizacaoEventosInternos.despacharEvento(ctx.tenantId, {
+            tipo: "ultra.estoque.transferencia_solicitada",
+            origem: "nossacasa_construtora",
+            destino: "ultra_operacoes",
+            aggregateId: input.sku,
+            payload: {
+              ...input,
+              solicitadoPor: ctx.usuarioId || "comprador_autonomo_ia",
+              dataSolicitacao: new Date().toISOString(),
+            },
+          });
+        }),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
@@ -1460,4 +1503,15 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   };
 }
 
+export {
+  calcularDifalMt,
+  consultarEstoqueAlmoxarifadoUltra,
+  type ItemEstoqueAlmoxarifadoUltra,
+  POLOS_REGIONAIS_MT,
+  type PoloRegionalMt,
+  type ResultadoConsultaEstoqueUltra,
+  type ResultadoDifalMt,
+  type ResultadoValidacaoNfe,
+  validarChaveNfeSefazMt,
+} from "./inteligencia-fiscal-logistica-mt.ts";
 export type { MonitoramentoLoja } from "./monitoramentos-lojas.ts";
