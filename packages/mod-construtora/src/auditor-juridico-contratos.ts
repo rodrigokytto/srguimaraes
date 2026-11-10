@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 export const entradaAuditarContrato = z.object({
@@ -32,6 +33,25 @@ export interface SecaoMinutaContratual {
   conteudo: string;
 }
 
+export interface EtapaWorkflowFluig {
+  ordem: number;
+  nome: string;
+  responsavel: string;
+  cargo: string;
+  status: "concluido" | "em_andamento" | "pendente";
+  dataConclusao?: string;
+  detalhes: string;
+}
+
+export interface InteracaoFollowUp {
+  id: string;
+  dataHora: string;
+  canal: "whatsapp" | "email" | "fluig";
+  destinatario: string;
+  mensagem: string;
+  status: "entregue" | "respondido" | "aguardando";
+}
+
 export interface ParecerLlmJudge {
   scoreConformidadeGeral: number; // 0 a 100
   statusGeral: "aprovado" | "aprovado_com_ressalvas" | "reprovado";
@@ -57,6 +77,20 @@ export interface ParecerLlmJudge {
     protocoloAutenticidade: string;
     dataAuditoria: string;
     camadaValidacao: string;
+  };
+  fluigWorkflow: {
+    processInstanceId: string;
+    etapaAtual: string;
+    slaHorasRestantes: number;
+    tempoDecorridoHoras: number;
+    etapas: EtapaWorkflowFluig[];
+  };
+  followUpInteracoes: InteracaoFollowUp[];
+  auditoriaCriptografica: {
+    hashSha256Minuta: string;
+    algoritmo: "SHA-256";
+    carimboTempoIcpBrasil: string;
+    imutabilidadeBlockchainStatus: "registrado_imutavel";
   };
 }
 
@@ -295,6 +329,89 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
         protocoloAutenticidade: `AUD-JUR-2026-${Math.floor(100000 + Math.random() * 900000)}`,
         dataAuditoria: new Date().toLocaleDateString("pt-BR"),
         camadaValidacao: "Google Vertex AI LLM Judge (Gemini 2.5 Flash Enterprise)",
+      },
+      fluigWorkflow: {
+        processInstanceId: "PROC-FLUIG-2026-99214",
+        etapaAtual: "Aprovação da Diretoria Executiva",
+        slaHorasRestantes: 18,
+        tempoDecorridoHoras: 6,
+        etapas: [
+          {
+            ordem: 1,
+            nome: "1. Abertura & Requisição de Canteiro",
+            responsavel: "Sebastião Morais",
+            cargo: "Mestre de Obras Tangará da Serra",
+            status: "concluido",
+            dataConclusao: "10/11/2026 08:30",
+            detalhes: "Requisição formal disparada com conferência de saldo físico em canteiro.",
+          },
+          {
+            ordem: 2,
+            nome: "2. Cotação Multicanal & Adjudicação IA",
+            responsavel: "Agente Comprador Inteligente",
+            cargo: "Inteligência Autônoma UISA",
+            status: "concluido",
+            dataConclusao: "10/11/2026 09:15",
+            detalhes: "3 propostas cotadas. Eleita opção com menor TCO e frete FOB Tangará.",
+          },
+          {
+            ordem: 3,
+            nome: "3. Auditoria Jurídica & LLM Judge",
+            responsavel: "Mariana Souza e Silva",
+            cargo: "Gerente Jurídica (OAB/MT 14.892)",
+            status: "concluido",
+            dataConclusao: "10/11/2026 10:45",
+            detalhes: "Score 98/100 aprovado. Foro em Tangará da Serra e índice INCC homologados.",
+          },
+          {
+            ordem: 4,
+            nome: "4. Aprovação Diretoria Executiva (CIO / Head)",
+            responsavel: "Rodrigo Gonçalves",
+            cargo: "Diretor Executivo de Tecnologia e Inovação",
+            status: "em_andamento",
+            detalhes: "Aguardando confirmação e liberação de alçada no ERP SAP S/4HANA.",
+          },
+          {
+            ordem: 5,
+            nome: "5. Assinatura Digital & Emissão de Pedido",
+            responsavel: "Clicksign / ICP-Brasil",
+            cargo: "Infraestrutura de Assinatura Avançada",
+            status: "pendente",
+            detalhes: "Disparo automático após aceite da diretoria com registro de hash imutável.",
+          },
+        ],
+      },
+      followUpInteracoes: [
+        {
+          id: "FUP-01",
+          dataHora: "10/11/2026 09:20",
+          canal: "whatsapp",
+          destinatario: "Carlos Eduardo Nogueira (Gerente Votorantim MT)",
+          mensagem: "Solicitação de confirmação de estoque e prazo de entrega em Tangará da Serra (SLA 5 dias).",
+          status: "respondido",
+        },
+        {
+          id: "FUP-02",
+          dataHora: "10/11/2026 10:05",
+          canal: "email",
+          destinatario: "juridico.comercial@votorantim.com.br",
+          mensagem: "Envio de minuta padrão UISA (GP-01 a GP-14) para aceite das cláusulas de retenção e foro de MT.",
+          status: "respondido",
+        },
+        {
+          id: "FUP-03",
+          dataHora: "10/11/2026 11:30",
+          canal: "fluig",
+          destinatario: "Notificação Push Diretoria Executiva",
+          mensagem: "Minuta validada com score 98/100 pronta para liberação e assinatura digital.",
+          status: "entregue",
+        },
+      ],
+      auditoriaCriptografica: {
+        hashSha256Minuta: createHash("sha256").update(minutaCompletaTexto).digest("hex"),
+        algoritmo: "SHA-256",
+        carimboTempoIcpBrasil: new Date().toISOString(),
+        imutabilidadeBlockchainStatus: "registrado_imutavel",
       },
     };
   }

@@ -23,6 +23,8 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA
     expect(resultado.percentualEconomiaTco).toBeGreaterThan(0);
     expect(resultado.fluxoMensalDetalhado).toHaveLength(24);
     expect(resultado.mixMateriais.length).toBeGreaterThanOrEqual(5);
+    expect(resultado.curvaPontosGrafico).toHaveLength(24);
+    expect(resultado.premissasDetalhadas.spreadTirVsTma).toBeGreaterThan(0);
   });
 
   it("avalia conformidade contratual com camada LLM Judge e signatários da diretoria", () => {
@@ -48,6 +50,9 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA
     expect(parecer.secoesMinuta.length).toBeGreaterThanOrEqual(10);
     expect(parecer.minutaCompletaTexto).toContain("RODRIGO RIBEIRO GONÇALVES");
     expect(parecer.rastreabilidadeProcesso.fluigProcessInstanceId).toMatch(/^FLUIG-PROC-\d+$/);
+    expect(parecer.fluigWorkflow.etapas).toHaveLength(5);
+    expect(parecer.followUpInteracoes.length).toBeGreaterThanOrEqual(3);
+    expect(parecer.auditoriaCriptografica.hashSha256Minuta).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it("identifica risco crítico quando o foro de eleição não é Tangará da Serra", () => {

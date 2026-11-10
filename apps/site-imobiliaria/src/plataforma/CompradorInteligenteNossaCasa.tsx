@@ -4,6 +4,7 @@ import { api, mensagemErro } from "../lib/api";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
 
+const CompradorInteligenteDemonstracao = lazy(() => import("./CompradorInteligenteDemonstracao"));
 const CatalogoMateriaisMt = lazy(() => import("./CatalogoMateriaisMt"));
 
 type Dados = Awaited<ReturnType<typeof api.construtora.compras.solicitacoesRegionais.query>>;
@@ -38,7 +39,7 @@ export default function CompradorInteligenteNossaCasa({
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
-  const [aba, setAba] = useState<"cotacoes" | "fornecedores" | "catalogo">(
+  const [aba, setAba] = useState<"cotacoes" | "fornecedores" | "catalogo" | "demonstracao">(
     abaInicial === "fornecedores" ? "fornecedores" : "cotacoes",
   );
   async function carregar() {
@@ -117,7 +118,7 @@ export default function CompradorInteligenteNossaCasa({
         Solicitações reais, fornecedores da região e propostas documentadas. Preços e condições são informados pelos
         fornecedores; nenhuma compra é aprovada automaticamente.
       </p>
-      <div className="ci-abas">
+      <div className="ci-abas ci-abas-operacionais">
         <button
           type="button"
           className="ci-aba-btn"
@@ -145,10 +146,30 @@ export default function CompradorInteligenteNossaCasa({
         >
           Catálogo de materiais
         </button>
+        <button
+          type="button"
+          className="ci-aba-btn"
+          aria-pressed={aba === "demonstracao"}
+          onClick={() => setAba("demonstracao")}
+        >
+          Simulações — dados de exemplo
+        </button>
       </div>
       {erro && <p role="alert">{erro}</p>}
       <p role="status">{mensagem || (carregando ? "Carregando registros…" : ocupado ? "Processando…" : "")}</p>
-      {aba === "catalogo" ? (
+      {aba === "demonstracao" ? (
+        <section aria-label="Simulações sem validade operacional">
+          <h2>Demonstração — sem validade operacional</h2>
+          <p>
+            Curva J, fluxos de aprovação, certidões e valores deste painel são exemplos ou simulações. Não comprovam
+            integração externa, assinatura, pagamento, certidão válida nem aprovação de compra. As cotações e propostas
+            reais permanecem nas outras abas.
+          </p>
+          <Suspense fallback={<p role="status">Carregando demonstração…</p>}>
+            <CompradorInteligenteDemonstracao abaInicial="viabilidade" />
+          </Suspense>
+        </section>
+      ) : aba === "catalogo" ? (
         <Suspense fallback={<p role="status">Carregando catálogo…</p>}>
           <p>
             Valores e classificações do catálogo são referências para revisão; não comprovam oferta, estoque ou
