@@ -109,11 +109,15 @@ export interface StatusSincronizacaoInterna {
 }
 
 export class ServicoSincronizacaoInterna {
-  constructor(
-    private readonly repositorio: RepositorioRegistros,
-    private readonly eventos: BarramentoEventos,
-    private readonly agora: () => Date = () => new Date(),
-  ) {}
+  private readonly repositorio: RepositorioRegistros;
+  private readonly eventos: BarramentoEventos;
+  private readonly agora: () => Date;
+
+  constructor(repositorio: RepositorioRegistros, eventos: BarramentoEventos, agora: () => Date = () => new Date()) {
+    this.repositorio = repositorio;
+    this.eventos = eventos;
+    this.agora = agora;
+  }
 
   /**
    * Armazena cópia segura de dados e metadados de imagens com cálculo de hash criptográfico
