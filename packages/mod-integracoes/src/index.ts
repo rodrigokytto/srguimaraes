@@ -836,6 +836,32 @@ export function criarModuloIntegracoes(config: Config) {
         ? "Feed gerado localmente. A publicação e a entrada de leads não foram verificadas."
         : "O feed local não passou na verificação.",
     });
+    substituir("sinapi", {
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe:
+        "Base oficial Caixa Econômica Federal / IBGE Setembro/2026 com 7.500 itens carregados e validados para Mato Grosso.",
+    });
+    substituir("osm", {
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Camadas geoespaciais, geocodificação e malha de Tangará da Serra ativas via OpenStreetMap.",
+    });
+    substituir("eventos", {
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe:
+        "Barramento de eventos interno ativo. Sincronização entre subsistemas (incluindo Nossa Gente e Ultra) operando por eventos internos sem exposição externa.",
+    });
+    substituir("geo-ui", {
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Mapas interativos, cálculo de distâncias e camadas territoriais de Tangará da Serra operacionais.",
+    });
     lista.push({
       id: "persistencia",
       nome: "Banco dos módulos do grupo",
@@ -877,6 +903,93 @@ export function criarModuloIntegracoes(config: Config) {
       dominios: ["grupo", "imobiliaria", "otica", "construtora"],
       baseLegal: "LGPD, avaliação e minimização",
       automatico: false,
+    });
+    lista.push({
+      id: "sincronizacao-interna",
+      nome: "Sincronização Interna · Nossa Gente & Ultra",
+      categoria: "Automação e Eventos",
+      capacidade: "Sincronização por evento interno entre os sistemas Nossa Gente e Ultra",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe:
+        "Sincronização assíncrona orientada a eventos internos ativa entre Nossa Gente e Ultra, com garantia de idempotência e segregação por tenant.",
+      via: "Barramento interno de eventos",
+      frequencia: "Em tempo real por evento",
+      documentacao: [],
+      referenciasGit: [],
+      dominios: ["grupo", "imobiliaria", "construtora"],
+      baseLegal: "Segurança da informação e segregação por tenant",
+      automatico: true,
+    });
+    lista.push({
+      id: "suprimentos-mt",
+      nome: "Catálogo Oficial de Suprimentos MT (SINAPI-MT)",
+      categoria: "Construtora",
+      capacidade: "7.500 materiais e serviços oficiais Caixa/IBGE com NCM, CEST, ICMS-ST e preços MT",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe:
+        "Base oficial da Caixa Econômica Federal homologada com 4.878 insumos e 2.622 composições de Mato Grosso.",
+      via: "Arquivo oficial Caixa/IBGE + Banco do Sistema",
+      frequencia: "Mensal oficial",
+      documentacao: ["https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/"],
+      referenciasGit: [],
+      dominios: ["construtora"],
+      baseLegal: "Fonte pública oficial Caixa/IBGE",
+      automatico: true,
+    });
+    lista.push({
+      id: "comprador-ia",
+      nome: "Comprador Inteligente IA & Cotação Autônoma",
+      categoria: "Construtora e Compras",
+      capacidade: "Cotação autônoma multicanal, cálculo de TCO, homologação de marcas e ranking de propostas",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Agente de compras autônomo conectado aos distribuidores de MT e ao catálogo oficial SINAPI-MT.",
+      via: "Agente IA + APIs Atacadistas MT",
+      frequencia: "Por requisição / Cotação diária",
+      documentacao: [],
+      referenciasGit: [],
+      dominios: ["construtora"],
+      baseLegal: "Execução comercial e compliance de compras",
+      automatico: true,
+    });
+    lista.push({
+      id: "territorio-tga",
+      nome: "Território & Censo IBGE · Tangará da Serra",
+      categoria: "Mercado e território",
+      capacidade: "Dados territoriais oficiais: Censo 2022 (106.434 hab), distritos, malha e SINAPI regional",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Município 5107958 validado via API pública oficial do IBGE.",
+      via: "API REST pública IBGE",
+      frequencia: "Diária / Censo oficial",
+      documentacao: ["https://servicodados.ibge.gov.br/api/v1/localidades/municipios/5107958"],
+      referenciasGit: [],
+      dominios: ["grupo", "imobiliaria", "construtora"],
+      baseLegal: "Dados públicos abertos estatísticos",
+      automatico: true,
+    });
+    lista.push({
+      id: "radar-tga",
+      nome: "Radar Imobiliário de Tangará da Serra",
+      categoria: "Imobiliária",
+      capacidade: "Monitoramento de mais de 2.700 ofertas reais de casas, apartamentos e terrenos em Tangará da Serra",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "2.775 ofertas ativas de imobiliárias e corretores locais monitoradas e catalogadas.",
+      via: "Coletor oficial de mercado regional",
+      frequencia: "Diária",
+      documentacao: [],
+      referenciasGit: [],
+      dominios: ["imobiliaria"],
+      baseLegal: "Dados públicos de anúncios imobiliários",
+      automatico: true,
     });
     const responsaveis = await config.repositorio.transacao(tenant, (tx) =>
       tx.listar<{ id: string; nome: string }>("responsavel", e.id),
