@@ -389,7 +389,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
   );
   const [copiadoStatus, setCopiadoStatus] = useState<string | null>(null);
 
-  // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão UISA)
+  // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão Construtora Nossa Casa)
   const [subAbaJuridico, setSubAbaJuridico] = useState<"auditoria" | "minuta" | "checklist" | "governanca_autonoma">(
     "auditoria",
   );
@@ -732,14 +732,63 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
     }
   };
 
-  const handleAssinarDigitalmenteProprio = () => {
+  const handleAssinarDigitalmenteProprio = async () => {
     setAssinandoDigital(true);
-    setTimeout(() => {
+    try {
+      const conteudoMinuta =
+        resultadoAuditoria?.minutaCompletaTexto ||
+        "Contrato de Fornecimento de Materiais e Suprimentos - Construtora Nossa Casa";
+      const res = await api.construtora.compras.assinarEletronicaAvancada.mutate({
+        numeroContrato: resultadoAuditoria?.secoesMinuta?.[0]?.conteudo ? "CTR-2026-TGA-01" : "CTR-2026-TGA-01",
+        tituloContrato: "Contrato de Fornecimento de Materiais e Suprimentos de Construção Civil",
+        conteudoMinuta,
+        signatarioNome: "Rodrigo Gonçalves",
+        signatarioDocumento: "389.123.456-04",
+        signatarioEmail: "rodrigo.goncalves@kytto.com.br",
+        signatarioCargo: "Diretor Executivo de Tecnologia e Inovação",
+        ipOrigem: window.location.hostname || "177.136.210.45",
+        userAgent: navigator.userAgent || "Mozilla/5.0 Plataforma Construtora",
+      });
+
+      // Atualiza o resultado da auditoria com os dados reais gravados no servidor
+      setResultadoAuditoria((antigo) => {
+        if (!antigo) return antigo;
+        return {
+          ...antigo,
+          signatariosHomologados: {
+            ...antigo.signatariosHomologados,
+            contratante: {
+              ...antigo.signatariosHomologados.contratante,
+              statusAssinatura: "assinado_digitalmente",
+              envelopeId: res.envelopeId,
+              urlVerificacaoPublica: res.trilhaAuditoria.urlVerificacaoPublica,
+              seloIcpBrasil: res.tipoAssinatura,
+              motorAssinatura: "Assinatura Eletrônica Avançada Gravada no Servidor (Lei nº 14.063/2020, Art. 4º, II)",
+            },
+          },
+          rastreabilidadeProcesso: {
+            ...antigo.rastreabilidadeProcesso,
+            motorAssinatura: "Assinatura Eletrônica Avançada Servidor (Lei 14.063/2020)",
+            urlVerificacaoPublica: res.trilhaAuditoria.urlVerificacaoPublica,
+            dataAuditoria: res.dataHoraFormatadaPtBr,
+          },
+          auditoriaCriptografica: {
+            ...antigo.auditoriaCriptografica,
+            hashSha256Minuta: res.hashSha256Minuta,
+            carimboTempoIcpBrasil: res.dataHoraCarimboServidorIso,
+            imutabilidadeBlockchainStatus: "registrado_imutavel",
+          },
+        };
+      });
+
       setMinutaAssinadaPropria(true);
-      setAssinandoDigital(false);
       setCopiadoStatus("assinado_sucesso");
       setTimeout(() => setCopiadoStatus(null), 4000);
-    }, 700);
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setAssinandoDigital(false);
+    }
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
@@ -765,7 +814,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Minuta_Contratual_UISA_NossaCasa.md";
+    a.download = "Minuta_Contratual_NossaCasa.md";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -774,7 +823,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
     if (!resultadoViabilidade) return;
     const relatorio = [
       "# DOSSIÊ DE VIABILIDADE FINANCEIRA & TCO",
-      `## Projeto: ${resultadoViabilidade.obraNome} - Metodologia Canônica UISA`,
+      `## Projeto: ${resultadoViabilidade.obraNome} - Metodologia Canônica Construtora Nossa Casa`,
       `Data de Emissão: ${new Date(resultadoViabilidade.calculadoEm).toLocaleString("pt-BR")}`,
       `Responsável: ${resultadoViabilidade.responsavelEstudo}`,
       "",
@@ -794,7 +843,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Dossie_Viabilidade_UISA_NossaCasa.md";
+    a.download = "Dossie_Viabilidade_NossaCasa.md";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -2042,7 +2091,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
           >
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                <span className="ci-badge-origem-ultra">MODELO FINANCEIRO CANÔNICO UISA</span>
+                <span className="ci-badge-origem-ultra">MODELO FINANCEIRO CANÔNICO CONSTRUTORA NOSSA CASA</span>
                 <span className="ci-badge-origem-nc">TANGARÁ DA SERRA - MT</span>
               </div>
               <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
@@ -2051,8 +2100,8 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
                 Avaliação econômico-financeira de Capex, aquisições de suprimentos e contratos com metodologia canônica
-                UISA. Calcula o Valor Presente Líquido (VPL), Taxa Interna de Retorno (TIR), Payback Descontado e
-                compara o Custo Total de Posse (TCO) contra a tabela balcão.
+                Construtora Nossa Casa. Calcula o Valor Presente Líquido (VPL), Taxa Interna de Retorno (TIR), Payback
+                Descontado e compara o Custo Total de Posse (TCO) contra a tabela balcão.
               </p>
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -2687,7 +2736,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                   {/* Grid de Premissas Financeiras Detalhadas */}
                   <div>
                     <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
-                      Premissas Econômico-Financeiras & Parâmetros UISA
+                      Premissas Econômico-Financeiras & Parâmetros Construtora Nossa Casa
                     </h4>
                     <div className="ci-premissas-grid">
                       <div className="ci-premissa-card">
@@ -2954,7 +3003,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
           >
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                <span className="ci-badge-origem-ultra">AGENTS COMPRAS & JURÍDICO UISA</span>
+                <span className="ci-badge-origem-ultra">AGENTS COMPRAS & JURÍDICO CONSTRUTORA NOSSA CASA</span>
                 <span className="ci-badge-origem-ng">LLM JUDGE VERTEX AI</span>
               </div>
               <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
@@ -2962,10 +3011,10 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                 Auditoria Jurídica & Minutas Contratuais (Camada LLM Judge)
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
-                Motor de conformidade jurídica autônoma baseado na arquitetura multi-agente UISA (Minutas Agent, Witness
-                Agent, Fluig Process Orchestrator e LLM Judge). Valida 6 dimensões contratuais críticas: Foro regional
-                de Tangará da Serra - MT, reajuste pelo INCC, multas moratórias, retenções de garantia e signatários da
-                diretoria.
+                Motor de conformidade jurídica autônoma baseado na arquitetura multi-agente Construtora Nossa Casa
+                (Minutas Agent, Compliance Agent, Esteira Autônoma e LLM Judge). Valida 6 dimensões contratuais
+                críticas: Foro regional de Tangará da Serra - MT, reajuste pelo INCC, multas moratórias, retenções de
+                garantia e signatários da diretoria.
               </p>
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -3071,7 +3120,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                       Avaliação Detalhada por Dimensão Contratual (LLM Judge)
                     </h3>
                     <div className="ci-juridico-dimensoes-grid">
-                      {resultadoAuditoria?.dimensoes.map((dim) => (
+                      {(resultadoAuditoria?.dimensoes || []).map((dim) => (
                         <div key={dim.nome} className={`ci-dimensao-card ${dim.status}`}>
                           <div className="ci-dimensao-topo">
                             <span className="ci-dimensao-nome">{dim.nome}</span>
@@ -3101,7 +3150,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                           <p className="ci-dimensao-parecer">{dim.parecer}</p>
                           {dim.clausulaRecomendada && (
                             <div className="ci-dimensao-clausula">
-                              <strong>Redação Padrão UISA:</strong> "{dim.clausulaRecomendada}"
+                              <strong>Redação Padrão Construtora Nossa Casa:</strong> "{dim.clausulaRecomendada}"
                             </div>
                           )}
                         </div>
@@ -3145,7 +3194,9 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                           {resultadoAuditoria?.signatariosHomologados.contratante.cpf}
                         </span>
                         <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6 }}>
-                          <span className="ci-tag-eleito">Pronto para Assinatura ICP-Brasil / Face ID</span>
+                          <span className="ci-tag-eleito">
+                            Pronto para Assinatura Eletrônica Avançada (Lei nº 14.063/2020)
+                          </span>
                         </div>
                       </div>
 
@@ -3153,10 +3204,14 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                         style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}
                       >
                         <span style={{ fontSize: 11, fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>
-                          Testemunhas da Contratante (UISA / Construtora)
+                          Testemunhas da Contratante (Construtora Nossa Casa)
                         </span>
                         <ul style={{ margin: "6px 0 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
-                          {resultadoAuditoria?.signatariosHomologados.testemunhasUisaNossaCasa.map((t) => (
+                          {(
+                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasNossaCasa ||
+                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasUisaNossaCasa ||
+                            []
+                          ).map((t: any) => (
                             <li key={t.nome}>
                               <strong>{t.nome}</strong> — {t.cargo} ({t.documento})
                             </li>
@@ -3211,7 +3266,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                   <div className="ci-minuta-box">
                     <div className="ci-minuta-cabecalho">
                       <div>
-                        <span className="ci-badge-origem-ultra">MINUTA BLINDADA UISA × NOSSA CASA</span>
+                        <span className="ci-badge-origem-ultra">MINUTA BLINDADA CONSTRUTORA NOSSA CASA</span>
                         <h3 style={{ fontSize: 18, color: "#0f172a", margin: "6px 0 0 0" }}>
                           {resultadoAuditoria?.tipoContratoDescricao}
                         </h3>
@@ -3237,7 +3292,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
 
                     {/* Renderização das 14 Seções GP */}
                     <div>
-                      {resultadoAuditoria?.secoesMinuta?.map((secao) => (
+                      {(resultadoAuditoria?.secoesMinuta || []).map((secao) => (
                         <div key={secao.codigo} className="ci-minuta-secao">
                           <span className="ci-minuta-codigo">{secao.codigo}</span>
                           <span className="ci-minuta-titulo">{secao.titulo}</span>
@@ -3296,7 +3351,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                             Representante Legal Homologado
                           </span>
                           <span style={{ display: "block", fontSize: 10, color: "#475569", marginTop: 4 }}>
-                            Assinatura Digital Própria Construtora Nossa Casa (@plataforma/mod-documentos)
+                            Assinatura Eletrônica Avançada Servidor Construtora Nossa Casa (Lei nº 14.063/2020)
                           </span>
                         </div>
                       </div>
@@ -3319,7 +3374,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                   </div>
 
                   <div className="ci-checklist-grid">
-                    {resultadoAuditoria?.checklistHomologacao?.map((chk) => (
+                    {(resultadoAuditoria?.checklistHomologacao || []).map((chk) => (
                       <div key={chk.item} className={`ci-checklist-card ${chk.status}`}>
                         <div>
                           <strong style={{ fontSize: 13, color: "#0f172a", display: "block" }}>{chk.item}</strong>
@@ -3332,7 +3387,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                 </div>
               )}
 
-              {/* SUB-ABA 4: Workflow Fluig & Follow-Up Autônomo */}
+              {/* SUB-ABA 4: Esteira Autônoma de Governança & Follow-Up Autônomo */}
               {subAbaJuridico === "governanca_autonoma" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                   <div
@@ -3375,7 +3430,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                         }}
                       >
                         Instância de Governança:{" "}
-                        {resultadoAuditoria?.esteiraGovernancaNossaCasa?.processInstanceId || "PROC-FLUIG-2026-99214"}
+                        {resultadoAuditoria?.esteiraGovernancaNossaCasa?.processInstanceId || "NC-PROC-2026-99214"}
                       </span>
                       <span
                         style={{
@@ -3392,15 +3447,15 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                     </div>
                   </div>
 
-                  {/* Stepper das 5 Etapas do Processo Fluig */}
-                  <div className="ci-fluig-container">
+                  {/* Stepper das 5 Etapas do Esteira Autônoma de Governança */}
+                  <div className="ci-esteira-container">
                     <h4 style={{ fontSize: 14, margin: "0 0 12px 0", color: "#0f172a" }}>
                       Esteira de Tramitação e Aprovações de Compras
                     </h4>
-                    <div className="ci-fluig-stepper">
+                    <div className="ci-esteira-stepper">
                       {(resultadoAuditoria?.esteiraGovernancaNossaCasa?.etapas || []).map((etapa) => (
-                        <div key={etapa.ordem} className={`ci-fluig-etapa ${etapa.status}`}>
-                          <div className="ci-fluig-marcador" />
+                        <div key={etapa.ordem} className={`ci-esteira-etapa ${etapa.status}`}>
+                          <div className="ci-esteira-marcador" />
                           <div
                             style={{
                               display: "flex",
@@ -3464,7 +3519,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <CheckCircle2 size={18} color="#16a34a" />
                           <h4 style={{ fontSize: 15, margin: 0, color: "#166534" }}>
-                            Assinatura Digital & ICP-Brasil Própria Nossa Casa
+                            Assinatura Eletrônica Avançada no Servidor (Lei nº 14.063/2020)
                           </h4>
                           <span
                             style={{
@@ -3512,7 +3567,9 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                             onClick={handleAssinarDigitalmenteProprio}
                           >
                             <ShieldCheck size={15} />
-                            {assinandoDigital ? "Assinando Digitalmente..." : "Assinar com Assinatura Própria"}
+                            {assinandoDigital
+                              ? "Processando no Servidor..."
+                              : "Assinar com Assinatura Eletrônica Avançada"}
                           </button>
                         )}
                       </div>
@@ -3531,7 +3588,8 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                           Envelope ID Nativo
                         </span>
                         <strong style={{ fontSize: 13, color: "#0f172a", display: "block", marginTop: 2 }}>
-                          {resultadoAuditoria?.signatariosHomologados?.contratante?.envelopeId || "NC-ENV-2026-TGA-01"}
+                          {resultadoAuditoria?.signatariosHomologados?.contratante?.envelopeId ||
+                            (minutaAssinadaPropria ? "NC-ENV-SERVIDOR-PROCESSADO" : "Pendente de Assinatura")}
                         </strong>
                       </div>
                       <div style={{ background: "#ffffff", border: "1px solid #dcfce7", borderRadius: 8, padding: 12 }}>
@@ -3571,7 +3629,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                       Interações Autônomas com Fornecedores (Follow-Up Agent)
                     </h4>
                     <div className="ci-fup-grid">
-                      {resultadoAuditoria?.followUpInteracoes?.map((fup) => (
+                      {(resultadoAuditoria?.followUpInteracoes || []).map((fup) => (
                         <div key={fup.id} className="ci-fup-card">
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <span className={`ci-fup-canal-badge ${fup.canal}`}>{fup.canal.toUpperCase()}</span>
@@ -3612,7 +3670,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <Lock size={16} color="#38bdf8" />
                         <strong style={{ fontSize: 13, color: "#f8fafc" }}>
-                          Rastreabilidade Criptográfica & Carimbo ICP-Brasil
+                          Rastreabilidade Criptográfica & Carimbo de Tempo do Servidor
                         </strong>
                       </div>
                       <span
@@ -4827,7 +4885,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                           Opções de Compras & Prazos de Entrega Avaliados pela IA ({p.opcoesCotadas.length} canais)
                         </span>
                         <span style={{ fontSize: 11, color: "#64748b" }}>
-                          Simulação com frete real para Tangará da Serra (CEP {p.cepDestino})
+                          Cotação com frete real equalizado para Tangará da Serra (CEP {p.cepDestino})
                         </span>
                       </div>
                       <div className="ci-opcoes-grid">

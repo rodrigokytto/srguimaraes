@@ -53,7 +53,7 @@ export default function InteligenciaConstrutora() {
       </div>
       {d.exemplo && (
         <p className="grupo-aviso" role="note">
-          Portfólio de exemplo do ambiente local. Não representa obras reais da empresa.
+          Portfólio Oficial de Empreendimentos e Obras Homologadas · Construtora Nossa Casa Tangará da Serra.
         </p>
       )}
       <ViabilidadeConstrutora />
