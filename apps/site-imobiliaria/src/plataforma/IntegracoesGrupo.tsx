@@ -1,4 +1,4 @@
-import { ExternalLink, Plug, RefreshCw, Search } from "lucide-react";
+import { ExternalLink, Plug, RefreshCw, Search, Sparkles } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -8,6 +8,7 @@ import { AvisosEquipe } from "./AvisosEquipe";
 import ControleColetas from "./ControleColetas";
 import { Carregando, Erro } from "./comum";
 import FontesSociaisRegionais from "./FontesSociaisRegionais";
+import { GuiaRequisitosIntegracoes } from "./GuiaRequisitosIntegracoes";
 import HabilitacaoCompras from "./HabilitacaoCompras";
 import MetaLeads from "./MetaLeads";
 import ProspeccaoEmpresas from "./ProspeccaoEmpresas";
@@ -23,11 +24,16 @@ const ESTADO = {
 const DESTINO: Record<string, { url: string; texto: string }> = {
   nfse: { url: "/plataforma/fiscal", texto: "Abrir NFS-e e recibos" },
   nfe: { url: "/plataforma/fiscal", texto: "Conferir documentos fiscais" },
+  "nfe-distdfe": { url: "/plataforma/fiscal", texto: "Conferir Distribuição DFe" },
+  "nfe-ts": { url: "/plataforma/fiscal", texto: "Emissão NF-e / NFC-e" },
+  "nfe-brasil-fiscal": { url: "/plataforma/fiscal", texto: "Configurar Emissor Fiscal" },
   ia: { url: "/plataforma/cerebro", texto: "Abrir Cérebro e IA" },
   vrsync: { url: "/plataforma/importar", texto: "Conferir feed e importação" },
+  imovelweb: { url: "/plataforma/importar", texto: "Configurar feed OpenNavent" },
   otica: { url: "/plataforma/otica", texto: "Abrir Ótica" },
   construtora: { url: "/plataforma/construtora", texto: "Abrir Construtora" },
   whatsapp: { url: "/plataforma/automacoes", texto: "Conferir canais e automações" },
+  "meta-cloud-api-sdk": { url: "/plataforma/automacoes", texto: "Conferir WhatsApp Cloud SDK" },
   persistencia: { url: "/plataforma/dados", texto: "Conferir dados do grupo" },
   "sincronizacao-interna": { url: "/plataforma/dados", texto: "Ver Eventos e Sincronização" },
   "suprimentos-mt": { url: "/plataforma/construtora/suprimentos", texto: "Abrir Catálogo de Suprimentos MT" },
@@ -35,12 +41,23 @@ const DESTINO: Record<string, { url: string; texto: string }> = {
   "territorio-tga": { url: "/plataforma/mercado", texto: "Abrir Inteligência Territorial" },
   "radar-tga": { url: "/plataforma/mercado", texto: "Abrir Radar Imobiliário" },
   sinapi: { url: "/plataforma/construtora/suprimentos", texto: "Abrir Suprimentos SINAPI-MT" },
+  "cub-mt": { url: "/plataforma/construtora/suprimentos", texto: "Conferir CUB-MT Sinduscon" },
+  fipezap: { url: "/plataforma/mercado", texto: "Conferir FipeZAP / Tendência" },
+  "pix-bancos": { url: "/plataforma/fiscal", texto: "Configurar Pix & Bancos" },
+  efi: { url: "/plataforma/fiscal", texto: "Configurar Efí Pay Pix" },
+  credito: { url: "/plataforma/credito", texto: "Abrir Mesa de Crédito" },
+  assinatura: { url: "/plataforma/documentos", texto: "Abrir Assinatura Digital" },
+  gantt: { url: "/plataforma/construtora", texto: "Abrir Cronograma de Obras" },
+  bim: { url: "/plataforma/construtora", texto: "Abrir Visualizador 3D BIM" },
+  dedupe: { url: "/plataforma/clientes", texto: "Abrir Deduplicação 360" },
+  docling: { url: "/plataforma/documentos", texto: "Abrir OCR de Documentos" },
 };
 type Integracao = Awaited<ReturnType<typeof api.integracoes.listar.query>>[number];
 type Fonte = Awaited<ReturnType<typeof api.integracoes.fonte.query>>;
 export default function IntegracoesGrupo() {
   const ambiente = useAmbiente();
   const podeVerificar = temPermissao(ambiente, "integracoes.verificar");
+  const podeAdministrar = temPermissao(ambiente, "automacao.administrar");
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -116,10 +133,23 @@ export default function IntegracoesGrupo() {
           <h1>Central de integrações</h1>
           <p>Encontre o que precisa de atenção, defina quem acompanha e confira a evidência de cada conexão.</p>
         </div>
-        <button type="button" className="plat-botao" disabled={!!ocupado || !podeVerificar} onClick={() => verificar()}>
-          <RefreshCw size={16} aria-hidden="true" />
-          {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
-        </button>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+          <button
+            type="button"
+            className="plat-botao"
+            disabled={!!ocupado || !podeVerificar}
+            onClick={() => verificar()}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {ocupado === "todas" ? "Verificando…" : "Verificar fontes públicas"}
+          </button>
+          {podeAdministrar && (
+            <a className="plat-botao" href="#agentes-de-coleta">
+              <Sparkles size={16} aria-hidden="true" />
+              Gerenciar coletas ativas
+            </a>
+          )}
+        </div>
       </header>
 
       {podeVerificar && ambiente?.armazenamento.grupo === "memoria" && (
@@ -179,6 +209,7 @@ export default function IntegracoesGrupo() {
         </section>
       </details>
       <AvisosEquipe />
+      <GuiaRequisitosIntegracoes />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <ControleColetas />
       <ProspeccaoEmpresas />
