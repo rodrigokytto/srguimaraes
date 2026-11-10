@@ -180,6 +180,14 @@
 .credito-tabela th {
   color: #294b40;
 }
+.credito-tabela-fontes table {
+  min-width: 46rem;
+}
+.credito-tabela-fontes th,
+.credito-tabela-fontes td {
+  vertical-align: top;
+  min-width: 10rem;
+}
 .credito-plano {
   margin: 24px 0;
 }
