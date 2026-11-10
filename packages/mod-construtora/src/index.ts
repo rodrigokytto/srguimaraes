@@ -23,6 +23,13 @@ import {
   statusAprovacaoSchema,
   urgenciaAprovacaoSchema,
 } from "./central-aprovacoes.ts";
+import {
+  type DadosDossieExecutivo,
+  extrairRequisicaoPorVozOuTextoIa,
+  gerarDossieExecutivoHtml,
+  gerarMensagemWhatsAppDossie,
+  obterCurvaSObrasNossaCasa,
+} from "./dossie-executivo-compras.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { criarFornecedoresRegionais, entradaFornecedorRegional } from "./fornecedores-regionais.ts";
 import {
@@ -1549,6 +1556,17 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       resumoFinanceiroObras: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
         ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras(ctx.tenantId),
       ),
+      // Rotas do Dossiê Executivo de Compras, Curva S e Voz IA (Onda 10)
+      extrairRequisicaoVozIa: procedimentoDemonstracao("construtora.orcar")
+        .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
+        .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
+      obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasNossaCasa()),
+      gerarDossieExecutivo: procedimentoDemonstracao("construtora.ler")
+        .input(z.custom<DadosDossieExecutivo>())
+        .mutation(({ input }) => ({
+          html: gerarDossieExecutivoHtml(input),
+          whatsappTexto: gerarMensagemWhatsAppDossie(input),
+        })),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
@@ -1864,6 +1882,15 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   };
 }
 
+export {
+  type DadosDossieExecutivo,
+  extrairRequisicaoPorVozOuTextoIa,
+  gerarDossieExecutivoHtml,
+  gerarMensagemWhatsAppDossie,
+  type ObraCurvaSResumo,
+  obterCurvaSObrasNossaCasa,
+  type RequisicaoExtraidaIa,
+} from "./dossie-executivo-compras.ts";
 export {
   type BoletimMedicao,
   type CndFiscal,

@@ -58,6 +58,10 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
     });
     await expect(operacional.compras.listarMedicoesCampo()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.resumoFinanceiroObras()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.obterCurvaSObras()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.extrairRequisicaoVozIa({ textoOuTranscricao: "80 sacos de cimento" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.liquidarMedicaoCampo({ medicaoId: "teste" })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
