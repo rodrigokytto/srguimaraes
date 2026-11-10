@@ -20,10 +20,12 @@ test("diretório das 19 imobiliárias mostra pendências e filtros sem disparar 
     if (r.url().includes("mercado.coletar")) coletas.push(r.url());
   });
   await page.goto("/plataforma/mercado");
-  await expect(page.getByRole("heading", { name: "Ofertas públicas das 19 imobiliárias", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Radar Imobiliário de Tangará da Serra · 19 Imobiliárias", exact: true }),
+  ).toBeVisible();
   const filtro = page.getByLabel("Imobiliária da oferta", { exact: true });
   await expect(filtro.locator("option")).toHaveCount(20);
-  await page.getByText("Conferir as 19 fontes e pendências", { exact: true }).click();
+  await page.getByText("Conferir as 19 fontes e pendências de coleta", { exact: true }).click();
   await expect(page.getByRole("heading", { name: "Potencial Administradora", exact: true })).toBeVisible();
   await expect(
     page.getByText("Empresa de Tangará identificada; domínio/feed oficial de anúncios não confirmado.", {
@@ -32,6 +34,8 @@ test("diretório das 19 imobiliárias mostra pendências e filtros sem disparar 
   ).toBeVisible();
   await filtro.selectOption("denilson");
   await page.getByLabel("Finalidade da oferta", { exact: true }).selectOption("locacao");
-  await expect(page.getByText("Ainda não há referências para esse filtro.", { exact: false })).toBeVisible();
+  await expect(
+    page.getByText("Nenhuma oferta encontrada para os filtros selecionados.", { exact: false }),
+  ).toBeVisible();
   expect(coletas).toHaveLength(0);
 });
