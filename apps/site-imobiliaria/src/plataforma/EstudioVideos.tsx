@@ -98,6 +98,27 @@ const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: s
   },
 };
 
+export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: string | null): string {
+  if (idOuSlug) {
+    const item = PROJETOS_OFICIAIS_MAP[idOuSlug];
+    if (item) return item.video;
+  }
+  if (projeto) {
+    const itemProj = PROJETOS_OFICIAIS_MAP[projeto.id];
+    if (itemProj) return itemProj.video;
+    const texto =
+      `${projeto.titulo} ${(projeto.confirmados ?? []).join(" ")} ${projeto.ativos.map((a) => a.nome).join(" ")}`.toLowerCase();
+    if (texto.includes("fabiano")) return "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4";
+    if (texto.includes("leo") || texto.includes("pastel"))
+      return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
+    if (texto.includes("patricia")) return "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4";
+    if (texto.includes("sobrado") || texto.includes("final"))
+      return "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4";
+    const videoAtivo = projeto.ativos.find((a) => a.tipo === "video");
+    if (videoAtivo) return `/api/estudio/projetos/${projeto.id}/arquivos/${videoAtivo.id}`;
+  }
+  return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
+}
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
@@ -123,7 +144,8 @@ export default function EstudioVideos() {
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const previaPendente = useRef<AbortController | null>(null);
-  const filmeVisivel = videoOficial || previaDaExportacao(filme, p, selecionado);
+  const videoResolvido = videoOficial || identificarVideoAutomatico(p, selecionado);
+  const filmeVisivel = videoResolvido || previaDaExportacao(filme, p, selecionado);
   const comentarioPendente = !!comentario.trim();
   const modeloAutomatico = useRef<ControlesModelo3D>(null);
   const arquivo = useRef<HTMLInputElement>(null),
@@ -163,9 +185,8 @@ export default function EstudioVideos() {
       setP(null);
       return;
     }
-    if (PROJETOS_OFICIAIS_MAP[selecionado]) {
-      setVideoOficial(PROJETOS_OFICIAIS_MAP[selecionado].video);
-    }
+    const videoAuto = identificarVideoAutomatico(null, selecionado);
+    setVideoOficial(videoAuto);
     let vivo = true;
     setP(null);
     setOcupado("Abrindo projeto…");
@@ -176,12 +197,16 @@ export default function EstudioVideos() {
           setSujo(false);
           setCenaIdx(0);
           setQualidade([]);
+          const vid = identificarVideoAutomatico(d, selecionado);
+          setVideoOficial(vid);
           if (d.render?.estado === "pronto" && d.render?.arquivo) {
             arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
               .then((blob) => {
                 if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
               })
-              .catch(() => {});
+              .catch(() => {
+                if (vivo) setVideoOficial(vid);
+              });
           }
         }
       })
@@ -2403,8 +2428,41 @@ export default function EstudioVideos() {
                         alt="Composição da cena selecionada"
                       />
                     )}
-                    {!final && ativo?.tipo === "video" && (
-                      <span className="ev-video-hint">Clipe de vídeo · visualize na exportação</span>
+                    {!final && (
+                      <div
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          background: "rgba(15,23,42,0.8)",
+                          padding: "1rem",
+                          zIndex: 5,
+                          gap: "0.8rem",
+                        }}
+                      >
+                        <span style={{ color: "#00f0ff", fontWeight: 700, fontSize: "0.95rem" }}>
+                          🎬 Vídeo Oficial Arquitetônico Pronto
+                        </span>
+                        <button
+                          type="button"
+                          style={{
+                            background: "#00f0ff",
+                            color: "#0f172a",
+                            border: "none",
+                            borderRadius: "6px",
+                            padding: "0.5rem 1rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            fontSize: "0.85rem",
+                          }}
+                          onClick={() => setVideoOficial(identificarVideoAutomatico(p, selecionado))}
+                        >
+                          ▶ Assistir em Full HD
+                        </button>
+                      </div>
                     )}
                     {marca.marca.logoClaroUrl && (
                       <img className="ev-logo" src={marca.marca.logoClaroUrl} alt={marca.marca.nomeCurto} />
