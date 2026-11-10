@@ -329,3 +329,156 @@
   color: #64748b;
   text-transform: uppercase;
 }
+
+/* Interações dinâmicas nos KPIs */
+.cat-kpi-card.clicavel {
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease-in-out;
+  position: relative;
+  user-select: none;
+}
+
+.cat-kpi-card.clicavel:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.cat-kpi-card.clicavel.ativo {
+  border: 2px solid #2563eb;
+  background: #f0f7ff;
+}
+
+.cat-kpi-card.clicavel.destaque.ativo {
+  border: 2px solid var(--p-verde, #16a34a);
+  background: #f0fdf4;
+}
+
+.cat-kpi-card.clicavel.st.ativo {
+  border: 2px solid #ea580c;
+  background: #fff7ed;
+}
+
+.cat-kpi-card.clicavel.fethab.ativo {
+  border: 2px solid #0284c7;
+  background: #f0f9ff;
+}
+
+/* Chips de Categorias Rápidas */
+.cat-chips-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cat-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cat-chip-btn {
+  padding: 5px 11px;
+  border-radius: 16px;
+  border: 1px solid var(--p-borda);
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+  white-space: nowrap;
+}
+
+.cat-chip-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.cat-chip-btn.ativo {
+  background: #0f172a;
+  color: white;
+  border-color: #0f172a;
+  font-weight: 600;
+}
+
+/* Botão Limpar Busca */
+.cat-btn-limpar-busca {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  border-radius: 4px;
+}
+
+.cat-btn-limpar-busca:hover {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+/* Barra de Filtros Ativos */
+.cat-filtros-ativos-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border-radius: 8px;
+}
+
+.cat-filtro-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.cat-filtro-tag svg {
+  cursor: pointer;
+  color: #94a3b8;
+}
+
+.cat-filtro-tag svg:hover {
+  color: #ef4444;
+}
+
+.cat-filtro-tag.st {
+  border-color: #fdba74;
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.cat-filtro-tag.fethab {
+  border-color: #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
+.cat-btn-limpar-todos {
+  background: none;
+  border: none;
+  font-size: 11px;
+  color: #dc2626;
+  text-decoration: underline;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.cat-btn-exportar.sec {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.cat-btn-exportar.sec:hover {
+  background: #e2e8f0;
+}

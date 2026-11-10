@@ -9,7 +9,7 @@ import {
 describe("Catálogo de Materiais e Serviços MT (+5.000 itens)", () => {
   it("carrega a base com pelo menos 5.000 itens completos", () => {
     const itens = carregarCatalogo();
-    expect(itens.length).toBeGreaterThanOrEqual(5000);
+    expect(itens.length).toBe(7500);
   });
 
   it("garante atributos fiscais e regras de marcas homologadas em todos os itens", () => {
@@ -38,6 +38,14 @@ describe("Catálogo de Materiais e Serviços MT (+5.000 itens)", () => {
     const rHomologada = buscarCatalogoMateriais({ politicaMarca: "marcas_homologadas" });
     expect(rHomologada.total).toBeGreaterThan(0);
     expect(rHomologada.itens.every((i) => i.politicaMarca === "marcas_homologadas")).toBe(true);
+
+    const rSt = buscarCatalogoMateriais({ sujeitoIcmsSt: true });
+    expect(rSt.total).toBeGreaterThan(0);
+    expect(rSt.itens.every((i) => i.sujeitoIcmsSt)).toBe(true);
+
+    const rFethab = buscarCatalogoMateriais({ fethabAplicavel: true });
+    expect(rFethab.total).toBeGreaterThan(0);
+    expect(rFethab.itens.every((i) => i.fethabAplicavel)).toBe(true);
   });
 
   it("retorna item individual com detalhes fiscais completos", () => {

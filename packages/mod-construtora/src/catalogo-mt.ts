@@ -38,6 +38,8 @@ export interface FiltroCatalogoMt {
   categoria?: string;
   tipo?: "todos" | "material" | "servico";
   politicaMarca?: "todas" | "sem_marca" | "marcas_homologadas" | "marca_obrigatoria";
+  sujeitoIcmsSt?: boolean;
+  fethabAplicavel?: boolean;
   pagina?: number;
   limite?: number;
 }
@@ -53,16 +55,25 @@ export interface ResultadoCatalogoMt {
 let catalogoCache: ItemCatalogoMt[] | null = null;
 
 export function carregarCatalogo(): ItemCatalogoMt[] {
-  if (catalogoCache) return catalogoCache;
+  if (catalogoCache && catalogoCache.length > 0) return catalogoCache;
   try {
     // Tenta caminho relativo ao pacote mod-construtora
     const caminhos = [
       join(process.cwd(), "packages/mod-construtora/dados/catalogo-materiais-mt.json"),
       join(process.cwd(), "dados/catalogo-materiais-mt.json"),
+      join(process.cwd(), "site/dados/catalogo-materiais-mt.json"),
+      join(process.cwd(), "apps/site-imobiliaria/public/dados/catalogo-materiais-mt.json"),
+      join(process.cwd(), "apps/site-imobiliaria/dist/dados/catalogo-materiais-mt.json"),
+      process.env.SITE_DIR ? join(process.env.SITE_DIR, "dados/catalogo-materiais-mt.json") : "",
+      "/app/dados/catalogo-materiais-mt.json",
+      "/app/site/dados/catalogo-materiais-mt.json",
+      "/home/ubuntu/Imob_facil/packages/mod-construtora/dados/catalogo-materiais-mt.json",
+      "/home/ubuntu/Imob_facil/apps/site-imobiliaria/public/dados/catalogo-materiais-mt.json",
       "/home/ubuntu/imob-facil/packages/mod-construtora/dados/catalogo-materiais-mt.json",
       "/home/ubuntu/nossacasa/catalogo-materiais-mt.json",
-    ];
+    ].filter(Boolean);
     for (const p of caminhos) {
+      if (!p) continue;
       try {
         const conteudo = readFileSync(p, "utf-8");
         const parsed = JSON.parse(conteudo);
@@ -103,6 +114,8 @@ export function buscarCatalogoMateriais(filtro: FiltroCatalogoMt = {}): Resultad
   const filtrados = todos.filter((it) => {
     if (tipo && it.tipo !== tipo) return false;
     if (cat && it.categoria !== cat) return false;
+    if (filtro.sujeitoIcmsSt !== undefined && it.sujeitoIcmsSt !== filtro.sujeitoIcmsSt) return false;
+    if (filtro.fethabAplicavel !== undefined && it.fethabAplicavel !== filtro.fethabAplicavel) return false;
     if (pol && it.politicaMarca !== pol) return false;
     if (termo) {
       const desc = normalizar(it.descricao);
