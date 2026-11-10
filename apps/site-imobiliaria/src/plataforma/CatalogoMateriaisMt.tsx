@@ -39,6 +39,9 @@ export interface ItemCatalogoMt {
 interface Props {
   aoSelecionarItem?: (item: ItemCatalogoMt) => void;
   aoCotarComIa?: (item: ItemCatalogoMt) => void;
+  filtroKpiExterno?: "todos" | "st" | "fethab" | "marcas";
+  aoMudarFiltroKpi?: (filtro: "todos" | "st" | "fethab" | "marcas") => void;
+  ocultarCabecalhoKpis?: boolean;
 }
 
 const CATEGORIAS_RAPIDAS = [
@@ -61,7 +64,13 @@ const normalizar = (s: string) =>
     .toLowerCase()
     .trim();
 
-export default function CatalogoMateriaisMt({ aoSelecionarItem, aoCotarComIa }: Props) {
+export default function CatalogoMateriaisMt({
+  aoSelecionarItem,
+  aoCotarComIa,
+  filtroKpiExterno,
+  aoMudarFiltroKpi,
+  ocultarCabecalhoKpis = false,
+}: Props) {
   const [termo, setTermo] = useState("");
   const [termoDebounce, setTermoDebounce] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -72,6 +81,12 @@ export default function CatalogoMateriaisMt({ aoSelecionarItem, aoCotarComIa }: 
   const [apenasIcmsSt, setApenasIcmsSt] = useState(false);
   const [apenasFethab, setApenasFethab] = useState(false);
   const [filtroKpiAtivo, setFiltroKpiAtivo] = useState<"todos" | "st" | "fethab" | "marcas">("todos");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sincronização controlada por prop externa
+  useEffect(() => {
+    if (filtroKpiExterno) {
+      filtrarPorKpi(filtroKpiExterno);
+    }
+  }, [filtroKpiExterno]);
   const [pagina, setPagina] = useState(1);
   const [limite, setLimite] = useState(25);
   const [itemSelecionado, setItemSelecionado] = useState<ItemCatalogoMt | null>(null);
@@ -254,6 +269,7 @@ export default function CatalogoMateriaisMt({ aoSelecionarItem, aoCotarComIa }: 
   // Disparadores dinâmicos ao clicar nos cards de KPI
   function filtrarPorKpi(tipoKpi: "todos" | "st" | "fethab" | "marcas") {
     setFiltroKpiAtivo(tipoKpi);
+    aoMudarFiltroKpi?.(tipoKpi);
     setPagina(1);
     if (tipoKpi === "todos") {
       setApenasIcmsSt(false);
@@ -330,99 +346,126 @@ export default function CatalogoMateriaisMt({ aoSelecionarItem, aoCotarComIa }: 
   }
 
   return (
-    <section className="grupo-cartao cat-container" aria-label="Catálogo Oficial de Materiais e Serviços MT">
-      <div className="cat-header">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-            gap: "10px",
-          }}
-        >
-          <div>
-            <span className="grupo-eyebrow">SINAPI-MT · SEFAZ-MT · Legislação Tributária de Suprimentos</span>
-            <h2>Catálogo de Materiais e Serviços com Dados Fiscais MT (7.500 Itens Oficiais Caixa/IBGE)</h2>
-            <p>
-              Base oficial e validada de insumos, materiais e composições de serviços de engenharia. Cada item contempla
-              enquadramento NCM, CEST, CFOP, alíquota de ICMS-MT (17%), retenções de ICMS-ST, contribuição FETHAB-MT,
-              ISSQN Tangará da Serra e controle rigoroso de marcas homologadas.
-            </p>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span
+    <section className="cat-container" aria-label="Catálogo Oficial de Materiais e Serviços MT">
+      {!ocultarCabecalhoKpis ? (
+        <>
+          <div className="cat-header">
+            <div
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                background: "#dcfce7",
-                color: "#166534",
-                padding: "6px 12px",
-                borderRadius: "20px",
-                fontSize: "12px",
-                fontWeight: 600,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+                gap: "10px",
               }}
             >
-              <Check size={14} /> 7.500 Itens Ativos no Sistema
-            </span>
+              <div>
+                <span className="grupo-eyebrow">SINAPI-MT · SEFAZ-MT · Legislação Tributária de Suprimentos</span>
+                <h2>Catálogo de Materiais e Serviços com Dados Fiscais MT (7.500 Itens Oficiais Caixa/IBGE)</h2>
+                <p>
+                  Base oficial e validada de insumos, materiais e composições de serviços de engenharia. Cada item
+                  contempla enquadramento NCM, CEST, CFOP, alíquota de ICMS-MT (17%), retenções de ICMS-ST, contribuição
+                  FETHAB-MT, ISSQN Tangará da Serra e controle rigoroso de marcas homologadas.
+                </p>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    background: "#dcfce7",
+                    color: "#166534",
+                    padding: "6px 12px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                  }}
+                >
+                  <Check size={14} /> 7.500 Itens Ativos no Sistema
+                </span>
+              </div>
+            </div>
+          </div>
+          {/* KPIs Fiscais e de Cobertura com Interação Dinâmica */}
+          <div className="cat-kpis">
+            <button
+              type="button"
+              className={`cat-kpi-card destaque clicavel ${filtroKpiAtivo === "todos" ? "ativo" : ""}`}
+              onClick={() => filtrarPorKpi("todos")}
+              title="Clique para ver todos os 7.500 itens cadastrados"
+            >
+              <span className="cat-kpi-titulo">Base Cadastrada {filtroKpiAtivo === "todos" && "✓"}</span>
+              <span className="cat-kpi-valor">{stats.totalItens.toLocaleString("pt-BR")} itens</span>
+              <span className="cat-kpi-sub">
+                {stats.totalMateriais.toLocaleString("pt-BR")} materiais · {stats.totalServicos.toLocaleString("pt-BR")}{" "}
+                serviços
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`cat-kpi-card st clicavel ${filtroKpiAtivo === "st" ? "ativo" : ""}`}
+              onClick={() => filtrarPorKpi("st")}
+              title="Clique para filtrar apenas materiais sujeitos a Substituição Tributária (ICMS-ST)"
+            >
+              <span className="cat-kpi-titulo">ICMS-ST (Substituição Tributária) {filtroKpiAtivo === "st" && "✓"}</span>
+              <span className="cat-kpi-valor">{stats.sujeitoIcmsSt.toLocaleString("pt-BR")} itens</span>
+              <span className="cat-kpi-sub">CEST mapeado conforme Convênio ICMS 142/18</span>
+            </button>
+            <button
+              type="button"
+              className={`cat-kpi-card fethab clicavel ${filtroKpiAtivo === "fethab" ? "ativo" : ""}`}
+              onClick={() => filtrarPorKpi("fethab")}
+              title="Clique para filtrar apenas materiais sujeitos à contribuição FETHAB-MT"
+            >
+              <span className="cat-kpi-titulo">FETHAB Mato Grosso {filtroKpiAtivo === "fethab" && "✓"}</span>
+              <span className="cat-kpi-valor">{stats.fethabMt.toLocaleString("pt-BR")} itens</span>
+              <span className="cat-kpi-sub">Madeiras, areia, brita e agregados minerais MT</span>
+            </button>
+            <button
+              type="button"
+              className={`cat-kpi-card clicavel ${filtroKpiAtivo === "marcas" ? "ativo" : ""}`}
+              onClick={() => filtrarPorKpi("marcas")}
+              title="Clique para filtrar itens com exigência de marcas homologadas"
+            >
+              <span className="cat-kpi-titulo">Políticas de Marcas {filtroKpiAtivo === "marcas" && "✓"}</span>
+              <span className="cat-kpi-valor">Flexível</span>
+              <span className="cat-kpi-sub">
+                Sem restrição ({stats.politicaMarcas.semMarca.toLocaleString("pt-BR")}) · Homologadas (
+                {stats.politicaMarcas.marcasHomologadas.toLocaleString("pt-BR")})
+              </span>
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="cat-secao-header">
+          <div>
+            <span className="grupo-eyebrow">SINAPI-MT · SEFAZ-MT · BASE OFICIAL</span>
+            <h2 className="cat-secao-titulo">Catálogo Oficial de Insumos & Matriz Fiscal MT</h2>
+            <p className="cat-secao-desc">
+              Base oficial com 7.500 insumos, enquadramento NCM, CEST, ICMS-ST 17%, FETHAB-MT, ISSQN e marcas
+              homologadas.
+            </p>
+          </div>
+          <div className="cat-secao-acoes">
+            <a
+              href="/dados/catalogo-materiais-mt.csv"
+              download="catalogo-materiais-mt.csv"
+              className="cat-btn-exportar"
+            >
+              <Download size={13} /> Base MT (CSV)
+            </a>
+            <button
+              type="button"
+              className="cat-btn-exportar sec"
+              onClick={exportarCsvFiltrado}
+              title="Exportar em CSV apenas os itens filtrados na tela atual"
+            >
+              <FileSpreadsheet size={13} /> Exportar Filtro ({dadosExibicao?.total ?? 0})
+            </button>
           </div>
         </div>
-      </div>
-
-      {/* KPIs Fiscais e de Cobertura com Interação Dinâmica */}
-      <div className="cat-kpis">
-        <button
-          type="button"
-          className={`cat-kpi-card destaque clicavel ${filtroKpiAtivo === "todos" ? "ativo" : ""}`}
-          onClick={() => filtrarPorKpi("todos")}
-          title="Clique para ver todos os 7.500 itens cadastrados"
-        >
-          <span className="cat-kpi-titulo">Base Cadastrada {filtroKpiAtivo === "todos" && "✓"}</span>
-          <span className="cat-kpi-valor">{stats.totalItens.toLocaleString("pt-BR")} itens</span>
-          <span className="cat-kpi-sub">
-            {stats.totalMateriais.toLocaleString("pt-BR")} materiais · {stats.totalServicos.toLocaleString("pt-BR")}{" "}
-            serviços
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className={`cat-kpi-card st clicavel ${filtroKpiAtivo === "st" ? "ativo" : ""}`}
-          onClick={() => filtrarPorKpi("st")}
-          title="Clique para filtrar apenas materiais sujeitos a Substituição Tributária (ICMS-ST)"
-        >
-          <span className="cat-kpi-titulo">ICMS-ST (Substituição Tributária) {filtroKpiAtivo === "st" && "✓"}</span>
-          <span className="cat-kpi-valor">{stats.sujeitoIcmsSt.toLocaleString("pt-BR")} itens</span>
-          <span className="cat-kpi-sub">CEST mapeado conforme Convênio ICMS 142/18</span>
-        </button>
-
-        <button
-          type="button"
-          className={`cat-kpi-card fethab clicavel ${filtroKpiAtivo === "fethab" ? "ativo" : ""}`}
-          onClick={() => filtrarPorKpi("fethab")}
-          title="Clique para filtrar apenas materiais sujeitos à contribuição FETHAB-MT"
-        >
-          <span className="cat-kpi-titulo">FETHAB Mato Grosso {filtroKpiAtivo === "fethab" && "✓"}</span>
-          <span className="cat-kpi-valor">{stats.fethabMt.toLocaleString("pt-BR")} itens</span>
-          <span className="cat-kpi-sub">Madeiras, areia, brita e agregados minerais MT</span>
-        </button>
-
-        <button
-          type="button"
-          className={`cat-kpi-card clicavel ${filtroKpiAtivo === "marcas" ? "ativo" : ""}`}
-          onClick={() => filtrarPorKpi("marcas")}
-          title="Clique para filtrar itens com exigência de marcas homologadas"
-        >
-          <span className="cat-kpi-titulo">Políticas de Marcas {filtroKpiAtivo === "marcas" && "✓"}</span>
-          <span className="cat-kpi-valor">Flexível</span>
-          <span className="cat-kpi-sub">
-            Sem restrição ({stats.politicaMarcas.semMarca.toLocaleString("pt-BR")}) · Homologadas (
-            {stats.politicaMarcas.marcasHomologadas.toLocaleString("pt-BR")})
-          </span>
-        </button>
-      </div>
-
+      )}
       {/* Caixa de Busca Dinâmica e Filtros */}
       <div className="cat-filtros-box">
         {/* Chips de Categorias Rápidas */}
