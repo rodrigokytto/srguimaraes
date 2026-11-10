@@ -13,6 +13,7 @@ import { AgendaGoogleGrupoService, businessAgendaSchema, statusCompromissoSchema
 import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
 import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
 import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazenamento-seguro-dados.ts";
+import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
@@ -50,6 +51,7 @@ import {
   validarChaveNfeSefazMt,
 } from "./inteligencia-fiscal-logistica-mt.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
+import { entradaViabilidadeFinanceira, MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
 import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
 import { criarProjetoVideoSchema, PipelineVideosEngenharia } from "./pipeline-videos-engenharia.ts";
@@ -107,6 +109,7 @@ export * from "./agenda-google-grupo.ts";
 export * from "./agente-comprador-autonomo.ts";
 export * from "./analisador-propostas-ia.ts";
 export * from "./armazenamento-seguro-dados.ts";
+export * from "./auditor-juridico-contratos.ts";
 export * from "./avaliador-fornecedores.ts";
 export * from "./central-aprovacoes.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
@@ -121,6 +124,7 @@ export {
 export type { ColetaFonteSuprimentos, FonteSuprimentos } from "./fontes-suprimentos.ts";
 export * from "./gerador-minutas-contratos.ts";
 export * from "./integracao-marketplaces-regionais.ts";
+export * from "./motor-viabilidade-financeira.ts";
 export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
 
@@ -1105,6 +1109,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             ctx.eventos.publicar(tipo, tId, dados),
           ),
         ),
+      calcularViabilidadeFinanceira: procedimentoComPermissao("construtora.orcar")
+        .input(entradaViabilidadeFinanceira)
+        .mutation(({ input }) => MotorViabilidadeFinanceira.calcular(input)),
+      auditarContratoJuridico: procedimentoComPermissao("construtora.orcar")
+        .input(entradaAuditarContrato)
+        .mutation(({ input }) => AuditorJuridicoContratos.auditar(input)),
       listarMinutas: procedimentoComPermissao("construtora.ler")
         .input(
           z
