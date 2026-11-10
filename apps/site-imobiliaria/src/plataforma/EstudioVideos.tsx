@@ -50,6 +50,49 @@ import type { ControlesModelo3D } from "./EstudioModelo3D";
 const EstudioRedes = lazy(() => import("./EstudioRedes"));
 const EstudioModelo3D = lazy(() => import("./EstudioModelo3D"));
 
+const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {
+  "fab1a000-0001-4000-8000-000000000001": {
+    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    id: "fab1a000-0001-4000-8000-000000000001",
+    nome: "Residencial Fabiano",
+  },
+  "residencial-fabiano": {
+    video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
+    id: "fab1a000-0001-4000-8000-000000000001",
+    nome: "Residencial Fabiano",
+  },
+  "1e09a57e-0002-4000-8000-000000000002": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "1e09a57e-0002-4000-8000-000000000002",
+    nome: "Residencial Léo Pastel",
+  },
+  "residencial-leo-pastel": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "1e09a57e-0002-4000-8000-000000000002",
+    nome: "Residencial Léo Pastel",
+  },
+  "9a781c1a-0003-4000-8000-000000000003": {
+    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    id: "9a781c1a-0003-4000-8000-000000000003",
+    nome: "Residencial Patrícia",
+  },
+  "residencial-patricia": {
+    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    id: "9a781c1a-0003-4000-8000-000000000003",
+    nome: "Residencial Patrícia",
+  },
+  "0666c51c-d250-45c9-a014-9779da17ac01": {
+    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    id: "0666c51c-d250-45c9-a014-9779da17ac01",
+    nome: "Sobrado Contemporâneo Final",
+  },
+  "sobrado-contemporaneo": {
+    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    id: "0666c51c-d250-45c9-a014-9779da17ac01",
+    nome: "Sobrado Contemporâneo Final",
+  },
+};
+
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
@@ -75,7 +118,7 @@ export default function EstudioVideos() {
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const previaPendente = useRef<AbortController | null>(null);
-  const filmeVisivel = previaDaExportacao(filme, p, selecionado);
+  const filmeVisivel = videoOficial || previaDaExportacao(filme, p, selecionado);
   const comentarioPendente = !!comentario.trim();
   const modeloAutomatico = useRef<ControlesModelo3D>(null);
   const arquivo = useRef<HTMLInputElement>(null),
@@ -114,6 +157,9 @@ export default function EstudioVideos() {
       setSujo(false);
       setP(null);
       return;
+    }
+    if (PROJETOS_OFICIAIS_MAP[selecionado]) {
+      setVideoOficial(PROJETOS_OFICIAIS_MAP[selecionado].video);
     }
     let vivo = true;
     setP(null);
@@ -611,6 +657,47 @@ export default function EstudioVideos() {
         <Link to="/plataforma/operacao-imobiliaria">Voltar à operação</Link>
       </header>
       <div className="ev-toolbar">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "8px",
+            width: "100%",
+            marginBottom: "12px",
+            alignItems: "center",
+          }}
+        >
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f766e" }}>Projetos Arquitetônicos 3D:</span>
+          {[
+            { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Residencial Fabiano (22s)" },
+            { id: "1e09a57e-0002-4000-8000-000000000002", rotulo: "🌿 2. Residencial Léo Pastel (20s)" },
+            { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Residencial Patrícia (21s)" },
+            { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado Contemporâneo (22s)" },
+          ].map((item) => {
+            const ativo =
+              selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setParams({ projeto: item.id })}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "20px",
+                  fontSize: "12px",
+                  fontWeight: ativo ? 700 : 500,
+                  background: ativo ? "#0f766e" : "#f1f5f9",
+                  color: ativo ? "#ffffff" : "#334155",
+                  border: ativo ? "1px solid #0d9488" : "1px solid #cbd5e1",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                {item.rotulo}
+              </button>
+            );
+          })}
+        </div>
         <label>
           Projeto compartilhado
           <select
