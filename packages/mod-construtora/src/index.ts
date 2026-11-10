@@ -11,6 +11,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
 import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
+import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazenamento-seguro-dados.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
@@ -44,6 +45,7 @@ import {
 } from "./requisicoes-compra.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
+import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 import {
   type ColetaFonteSuprimentos,
   compararSuprimentos,
@@ -79,6 +81,7 @@ import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
 export * from "./agente-comprador-autonomo.ts";
 export * from "./analisador-propostas-ia.ts";
+export * from "./armazenamento-seguro-dados.ts";
 export * from "./avaliador-fornecedores.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
@@ -96,6 +99,7 @@ export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
+export * from "./sincronizacao-eventos-internos.ts";
 export * from "./tipos.ts";
 
 export const PERMISSOES_CONSTRUTORA = [
@@ -126,6 +130,8 @@ export const EVENTOS_CONSTRUTORA = [
   "construtora.compras.pedido_emitido",
   "construtora.compras.pedido_atualizado",
   "construtora.contratos.minuta_gerada",
+  "construtora.sincronizacao.evento_processado",
+  "construtora.armazenamento.copia_segura_armazenada",
 ] as const;
 
 /** Empresa construtora padrão do tenant quando a instalação não informa CONSTRUTORA_EMPRESA_ID. */
@@ -181,6 +187,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   RepositorioCotacoesRfq.configurarRepositorio(config.repositorio);
   AnalisadorPropostasIa.configurarRepositorio(config.repositorio);
   GeradorMinutasContratos.configurarRepositorio(config.repositorio);
+  ServicoSincronizacaoEventosInternos.configurar(config.repositorio, null);
+  ArmazenamentoSeguroArquivos.configurar(config.repositorio, null);
 
   const privados = new ProjetosPrivados(config.repositorio, config.agora);
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
@@ -1078,6 +1086,66 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       obterMinutaPorId: procedimentoComPermissao("construtora.ler")
         .input(z.object({ id: z.string() }).strict())
         .query(({ ctx, input }) => GeradorMinutasContratos.obterPorId(ctx.tenantId, input.id)),
+      listarEventosSincronizacao: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              origem: z.string().optional(),
+              destino: z.string().optional(),
+              tipo: z.string().optional(),
+              limite: z.number().int().positive().max(100).optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => ServicoSincronizacaoEventosInternos.listarEventos(ctx.tenantId, input)),
+      metricasSincronizacao: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        ServicoSincronizacaoEventosInternos.obterMetricas(ctx.tenantId),
+      ),
+      despacharEventoSincronizacao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            tipo: z.string(),
+            origem: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes"]),
+            destino: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes", "todos"]),
+            aggregateId: z.string().optional(),
+            payload: z.record(z.string(), z.unknown()),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ServicoSincronizacaoEventosInternos.configurar(config.repositorio, ctx.eventos);
+          return ServicoSincronizacaoEventosInternos.despacharEvento(ctx.tenantId, input);
+        }),
+      listarCopiasSeguras: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              categoria: z.enum(CATEGORIAS_COPIA_SEGURA).optional(),
+              obraId: z.string().optional(),
+              pedidoId: z.string().optional(),
+              limite: z.number().int().positive().max(100).optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => ArmazenamentoSeguroArquivos.listarCopias(ctx.tenantId, input)),
+      salvarCopiaSegura: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            categoria: z.enum(CATEGORIAS_COPIA_SEGURA),
+            nomeArquivo: z.string(),
+            mimeType: z.string(),
+            dadosBase64: z.string(),
+            obraId: z.string().optional(),
+            pedidoId: z.string().optional(),
+            metadados: z.record(z.string(), z.unknown()).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ArmazenamentoSeguroArquivos.configurar(config.repositorio, ctx.eventos);
+          return ArmazenamentoSeguroArquivos.salvarCopia(ctx.tenantId, input);
+        }),
+      obterCopiaSegura: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ id: z.string().uuid() }))
+        .query(({ ctx, input }) => ArmazenamentoSeguroArquivos.obterCopia(ctx.tenantId, input.id)),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
