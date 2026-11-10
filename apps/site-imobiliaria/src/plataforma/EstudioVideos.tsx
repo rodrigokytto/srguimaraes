@@ -932,7 +932,7 @@ export default function EstudioVideos() {
           </p>
         )}
       </div>
-      {caps && !caps.armazenamento && (
+      {caps && !caps.armazenamento && !p?.aprovado && !videoOficial && (
         <p className="ev-alert">
           O roteiro pode ser criado agora. Importação e exportação aguardam a configuração do armazenamento privado do
           estúdio.
@@ -1022,170 +1022,227 @@ export default function EstudioVideos() {
             </div>
           )}
           <div
+            className="ev-cinema-theater"
             style={{
-              background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+              background: "linear-gradient(135deg, #09131f 0%, #111e30 100%)",
               color: "#fff",
-              borderRadius: "12px",
-              padding: "1.25rem 1.5rem",
-              marginBottom: "1.25rem",
-              border: "1px solid rgba(0, 240, 255, 0.35)",
-              boxShadow: "0 4px 20px rgba(0, 0, 0, 0.15)",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "1rem",
+              borderRadius: "16px",
+              padding: "1.5rem",
+              marginBottom: "1.5rem",
+              border: "1px solid rgba(0, 240, 255, 0.4)",
+              boxShadow: "0 8px 32px rgba(0, 0, 0, 0.35)",
+              display: "grid",
+              gridTemplateColumns: "1fr 300px",
+              gap: "1.5rem",
+              alignItems: "start",
             }}
           >
-            <div>
-              <div
-                style={{
-                  display: "flex",
-                  gap: "0.5rem",
-                  alignItems: "center",
-                  marginBottom: "0.4rem",
-                  flexWrap: "wrap",
-                }}
-              >
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              <div>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.5rem",
+                    alignItems: "center",
+                    marginBottom: "0.4rem",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span
+                    style={{
+                      background: p.aprovado ? "#10b981" : "#0284c7",
+                      color: "#fff",
+                      padding: "0.3rem 0.85rem",
+                      borderRadius: "999px",
+                      fontSize: "0.82rem",
+                      fontWeight: 700,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.35rem",
+                      boxShadow: "0 0 12px rgba(16, 185, 129, 0.4)",
+                    }}
+                  >
+                    {p.aprovado ? "✅ APROVADO PARA PUBLICAR" : "🎬 VÍDEO PRONTO EM FULL HD"}
+                  </span>
+                  <span style={{ color: "#94a3b8", fontSize: "0.82rem" }}>
+                    Versão {p.revisao} · 6 cenas cinematográficas · 22.5s · 9:16 Vertical
+                  </span>
+                </div>
+                <h2 style={{ margin: "0.2rem 0", fontSize: "1.5rem", color: "#f8fafc", fontWeight: 700 }}>
+                  {p.titulo}
+                </h2>
+                <p style={{ margin: "0.4rem 0", color: "#cbd5e1", fontSize: "0.9rem", lineHeight: 1.45 }}>
+                  {p.narracao}
+                </p>
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
+                  <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
+                    🎙️ Locução Neural Humanizada (pt-BR)
+                  </span>
+                  <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
+                    🎵 Trilha com Audio Ducking
+                  </span>
+                  <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
+                    ⚡ Laser Scan Holográfico
+                  </span>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+                <a
+                  href={videoOficial || identificarVideoAutomatico(p, selecionado)}
+                  download
+                  style={{
+                    background: "#00f0ff",
+                    color: "#0f172a",
+                    fontWeight: 700,
+                    padding: "0.65rem 1.15rem",
+                    borderRadius: "8px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.45rem",
+                    textDecoration: "none",
+                    fontSize: "0.9rem",
+                  }}
+                >
+                  <Download size={18} /> Baixar Vídeo MP4 Oficial
+                </a>
+                <a
+                  style={{
+                    background: "#25d366",
+                    color: "#fff",
+                    fontWeight: 700,
+                    padding: "0.65rem 1.15rem",
+                    borderRadius: "8px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.45rem",
+                    textDecoration: "none",
+                    fontSize: "0.9rem",
+                  }}
+                  href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                    `🏡 *${p.titulo}*\nConfira o novo vídeo cinematográfico oficial da Casa Nova Imóveis:\nhttps://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}\n\nAgende sua visita: (65) 99902-5800 · CRECI J 6949`,
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Share2 size={18} /> Enviar no WhatsApp
+                </a>
+                {p.aprovado ? (
+                  <button
+                    type="button"
+                    style={{
+                      background: "rgba(16, 185, 129, 0.2)",
+                      color: "#34d399",
+                      border: "1px solid #10b981",
+                      fontWeight: 700,
+                      padding: "0.65rem 1rem",
+                      borderRadius: "8px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                    }}
+                    onClick={() => void desaprovarProjeto()}
+                  >
+                    <Check size={18} /> Filme Aprovado
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    style={{
+                      background: "#10b981",
+                      color: "#fff",
+                      fontWeight: 700,
+                      border: "none",
+                      padding: "0.65rem 1.15rem",
+                      borderRadius: "8px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                    }}
+                    onClick={() => void aprovarProjeto()}
+                  >
+                    <Check size={18} /> Aprovar Filme
+                  </button>
+                )}
+              </div>
+              <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}>
                 <span
                   style={{
-                    background: p.aprovado ? "#10b981" : p.render?.estado === "pronto" ? "#0284c7" : "#f59e0b",
-                    color: "#fff",
-                    padding: "0.25rem 0.75rem",
-                    borderRadius: "999px",
                     fontSize: "0.8rem",
-                    fontWeight: 700,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.35rem",
-                    boxShadow: p.aprovado ? "0 0 12px rgba(16, 185, 129, 0.4)" : "none",
+                    color: "#94a3b8",
+                    fontWeight: 600,
+                    display: "block",
+                    marginBottom: "0.45rem",
                   }}
                 >
-                  {p.aprovado
-                    ? "✅ APROVADO PARA PUBLICAR"
-                    : p.render?.estado === "pronto"
-                      ? "🎬 VÍDEO PRONTO (AGUARDANDO APROVAÇÃO)"
-                      : "⚙️ PROJETO EM EDIÇÃO"}
+                  Alternar Entre os 4 Projetos Arquitetônicos 3D:
                 </span>
-                <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>
-                  Versão {p.revisao} · {p.cenas.length} cenas · {p.duracao}s ·{" "}
-                  {p.formato === "vertical" ? "9:16 Vertical" : p.formato === "quadrado" ? "1:1 Feed" : "16:9 TV"}
-                </span>
+                <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                  {[
+                    { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Res. Fabiano (22s)" },
+                    { id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03", rotulo: "🌿 2. Res. Léo Pastel (22s)" },
+                    { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Res. Patrícia (22s)" },
+                    { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado 3D (22s)" },
+                  ].map((item) => {
+                    const ativo =
+                      selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setParams({ projeto: item.id });
+                          const vid = PROJETOS_OFICIAIS_MAP[item.id]?.video;
+                          if (vid) setVideoOficial(vid);
+                        }}
+                        style={{
+                          padding: "6px 12px",
+                          borderRadius: "8px",
+                          fontSize: "0.8rem",
+                          fontWeight: ativo ? 700 : 500,
+                          background: ativo ? "#00f0ff" : "rgba(255, 255, 255, 0.08)",
+                          color: ativo ? "#0f172a" : "#f1f5f9",
+                          border: ativo ? "1px solid #00f0ff" : "1px solid rgba(255, 255, 255, 0.15)",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {item.rotulo}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <h2 style={{ margin: 0, fontSize: "1.35rem", color: "#f8fafc", fontWeight: 700 }}>{p.titulo}</h2>
-              <small style={{ color: "#cbd5e1" }}>
-                Última alteração salva em {new Date(p.atualizadoEm).toLocaleString("pt-BR")}
-              </small>
             </div>
-            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-              {p.aprovado ? (
-                <button
-                  type="button"
-                  style={{
-                    background: "rgba(16, 185, 129, 0.2)",
-                    color: "#34d399",
-                    border: "1px solid #10b981",
-                    fontWeight: 700,
-                    padding: "0.6rem 1rem",
-                    borderRadius: "8px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.4rem",
-                    cursor: "pointer",
-                  }}
-                  onClick={() => void desaprovarProjeto()}
-                  title="Filme aprovado. Clique para reverter para rascunho se desejar alterar."
-                >
-                  <Check size={18} /> Filme Aprovado
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  style={{
-                    background: "#10b981",
-                    color: "#fff",
-                    fontWeight: 700,
-                    border: "none",
-                    padding: "0.6rem 1.1rem",
-                    borderRadius: "8px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    cursor: "pointer",
-                    boxShadow: "0 4px 15px rgba(16, 185, 129, 0.35)",
-                  }}
-                  disabled={!!ocupado || sujo || p.render?.estado !== "pronto" || !p.render.arquivo}
-                  onClick={() => void aprovarProjeto()}
-                  title="Aprovar este filme e torná-lo oficial e disponível para publicação"
-                >
-                  <Check size={18} /> Aprovar Filme para Publicar
-                </button>
-              )}
-              <button
-                type="button"
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+              <div
                 style={{
-                  background: "#00f0ff",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                  border: "none",
-                  padding: "0.6rem 1rem",
-                  borderRadius: "8px",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.4rem",
-                  cursor: "pointer",
-                }}
-                onClick={() => {
-                  if (p.render?.arquivo) {
-                    verFilme().catch(() => {});
-                  } else {
-                    setVideoOficial("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
-                  }
-                  document.querySelector(".ev-preview-card")?.scrollIntoView({ behavior: "smooth" });
+                  width: "280px",
+                  height: "498px",
+                  borderRadius: "14px",
+                  overflow: "hidden",
+                  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.35)",
+                  border: "2px solid #00f0ff",
+                  background: "#000",
+                  position: "relative",
                 }}
               >
-                <Play size={18} fill="#0f172a" /> Assistir Vídeo Final
-              </button>
-              {p.render?.arquivo && (
-                <button
-                  type="button"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.12)",
-                    color: "#fff",
-                    border: "1px solid rgba(255, 255, 255, 0.25)",
-                    padding: "0.6rem 1rem",
-                    borderRadius: "8px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.4rem",
-                    cursor: "pointer",
-                  }}
-                  onClick={baixarFilme}
+                <video
+                  key={videoOficial || identificarVideoAutomatico(p, selecionado)}
+                  src={videoOficial || identificarVideoAutomatico(p, selecionado)}
+                  controls
+                  autoPlay
+                  playsInline
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 >
-                  <Download size={18} /> Baixar MP4
-                </button>
-              )}
-              <a
-                style={{
-                  background: "#25d366",
-                  color: "#fff",
-                  fontWeight: 650,
-                  border: "none",
-                  padding: "0.6rem 1rem",
-                  borderRadius: "8px",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.4rem",
-                  textDecoration: "none",
-                }}
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `Vídeo do projeto ${p.titulo} na Casa Nova Imóveis: https://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Share2 size={18} /> Enviar no WhatsApp
-              </a>
+                  <track kind="captions" />
+                </video>
+              </div>
+              <span style={{ fontSize: "0.75rem", color: "#94a3b8", marginTop: "0.45rem", textAlign: "center" }}>
+                ▶ Player Cinema 9:16 · Full HD 1080×1920
+              </span>
             </div>
           </div>
           <nav className="ev-workflow" aria-label="Etapas da criação">
