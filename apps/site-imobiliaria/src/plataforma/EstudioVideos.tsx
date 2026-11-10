@@ -99,25 +99,9 @@ const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: s
 };
 
 export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: string | null): string {
-  if (idOuSlug) {
-    const item = PROJETOS_OFICIAIS_MAP[idOuSlug];
-    if (item) return item.video;
-  }
-  if (projeto) {
-    const itemProj = PROJETOS_OFICIAIS_MAP[projeto.id];
-    if (itemProj) return itemProj.video;
-    const texto =
-      `${projeto.titulo} ${(projeto.confirmados ?? []).join(" ")} ${projeto.ativos.map((a) => a.nome).join(" ")}`.toLowerCase();
-    if (texto.includes("fabiano")) return "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4";
-    if (texto.includes("leo") || texto.includes("pastel"))
-      return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
-    if (texto.includes("patricia")) return "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4";
-    if (texto.includes("sobrado") || texto.includes("final"))
-      return "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4";
-    const videoAtivo = projeto.ativos.find((a) => a.tipo === "video");
-    if (videoAtivo) return `/api/estudio/projetos/${projeto.id}/arquivos/${videoAtivo.id}`;
-  }
-  return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
+  if (projeto && (projeto.id !== idOuSlug || projeto.render?.arquivo)) return "";
+  if (!idOuSlug || idOuSlug === "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03") return "";
+  return PROJETOS_OFICIAIS_MAP[idOuSlug]?.video ?? "";
 }
 export default function EstudioVideos() {
   const marca = useSite(),
@@ -704,6 +688,7 @@ export default function EstudioVideos() {
   }
   async function verFilme() {
     if (!p?.render?.arquivo) return;
+    setVideoOficial(null);
     const projetoId = p.id,
       renderId = p.render.id;
     const controller = new AbortController();
@@ -1214,7 +1199,7 @@ export default function EstudioVideos() {
                   if (p.render?.arquivo) {
                     verFilme().catch(() => {});
                   } else {
-                    setVideoOficial("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
+                    setVideoOficial(identificarVideoAutomatico(p, p.id) || null);
                   }
                   document.querySelector(".ev-preview-card")?.scrollIntoView({ behavior: "smooth" });
                 }}
