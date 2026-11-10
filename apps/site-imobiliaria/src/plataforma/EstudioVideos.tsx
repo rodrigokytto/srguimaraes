@@ -118,16 +118,16 @@ export default function EstudioVideos() {
     const controller = new AbortController();
     setP(null);
     setOcupado("Abrindo projeto…");
-    estudio<Projeto>(`/projetos/${selecionado}`)
-      .then(async (d) => {
+    estudio<Projeto>(`/projetos/${selecionado}`).then(
+      async (d) => {
         if (!vivo) return;
         setP(d);
         setSujo(false);
         setCenaIdx(0);
         setQualidade([]);
+        setOcupado("");
         const render = d.render;
         if (render?.estado !== "pronto" || !render.arquivo) return;
-        setOcupado("Carregando filme…");
         const carregar = () => arquivoEstudio(d.id, `arquivos/${render.arquivo}`, controller.signal);
         try {
           const blob = await carregar().catch((erro) => {
@@ -138,9 +138,13 @@ export default function EstudioVideos() {
         } catch {
           if (vivo) setErro("Não foi possível carregar a prévia. Use Revisar última exportação para tentar novamente.");
         }
-      })
-      .catch((e) => vivo && setErro(e.message))
-      .finally(() => vivo && setOcupado(""));
+      },
+      (erro) => {
+        if (!vivo) return;
+        setErro(erro.message);
+        setOcupado("");
+      },
+    );
     return () => {
       vivo = false;
       controller.abort();

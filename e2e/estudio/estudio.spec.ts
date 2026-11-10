@@ -21,11 +21,13 @@ function foto(cor: string, texto: string) {
   return cv.encodeSync("png");
 }
 async function criarFilme(page: Page) {
+  const novoFilme = page.getByRole("button", { name: "Novo filme", exact: true });
+  await expect(novoFilme).toBeEnabled();
   const [resposta] = await Promise.all([
     page.waitForResponse(
       (r) => new URL(r.url()).pathname === "/api/estudio/projetos" && r.request().method() === "POST",
     ),
-    page.getByRole("button", { name: "Novo filme", exact: true }).click(),
+    novoFilme.click(),
   ]);
   expect(resposta.ok(), await resposta.text()).toBeTruthy();
   const { id, titulo, confirmados } = await resposta.json();
