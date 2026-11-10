@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 type AbaRequisito = "portais" | "whatsapp" | "fiscal" | "financeiro" | "assinatura" | "credito" | "imobiliarias_tga";
 
@@ -23,7 +24,8 @@ export function GuiaRequisitosIntegracoes() {
       style={{
         border: "1px solid #cbd5e1",
         borderRadius: "14px",
-        padding: "1.5rem",
+        padding: "clamp(0.75rem, 4vw, 1.5rem)",
+        overflowWrap: "anywhere",
         marginBottom: "1.5rem",
         background: "#ffffff",
         boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
@@ -63,7 +65,7 @@ export function GuiaRequisitosIntegracoes() {
             fontWeight: 600,
           }}
         >
-          Checklist Oficial de Implantação
+          Checklist de implantação
         </span>
       </div>
 
@@ -222,7 +224,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Portais Imobiliários */}
       {abaAtiva === "portais" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -250,8 +252,8 @@ export function GuiaRequisitosIntegracoes() {
                   Obter o <em>Código de Cliente / ID do Anunciante</em> no portal.
                 </li>
                 <li>
-                  Informar ao suporte técnico do ZAP/VivaReal a URL pública do feed gerado pelo sistema:{" "}
-                  <code>https://casanova.kytto.com.br/api/feeds/vrsync.xml</code>.
+                  Usar a URL do feed exibida em <Link to="/plataforma/importar">Importação de imóveis</Link>.
+                  Compartilhe o link completo somente com o portal autorizado.
                 </li>
                 <li>Habilitar o agendamento de leitura (o portal lê até 2x ao dia).</li>
                 <li>Cadastrar a URL de webhook para retorno de leads gerados diretamente no CRM.</li>
@@ -292,7 +294,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: WhatsApp & Meta Leads */}
       {abaAtiva === "whatsapp" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -370,7 +372,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Fiscal */}
       {abaAtiva === "fiscal" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -441,7 +443,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Financeiro */}
       {abaAtiva === "financeiro" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -495,7 +497,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Assinatura Digital */}
       {abaAtiva === "assinatura" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -532,7 +534,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Crédito */}
       {abaAtiva === "credito" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -574,13 +576,14 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: 19 Imobiliárias de TGA */}
       {abaAtiva === "imobiliarias_tga" && (
-        <div style={{ display: "grid", gap: "0.8rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.8rem" }}>
           <div style={{ background: "#f8fafc", padding: "0.9rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3 style={{ margin: "0 0 0.4rem", fontSize: "0.95rem", color: "#0f172a" }}>
               Mapeamento Territorial das 19 Imobiliárias de Tangará da Serra - MT
             </h3>
             <p style={{ margin: 0, fontSize: "0.82rem", color: "#475569" }}>
-              Situação atual de cada fonte e o que é necessário para integração completa ou parceria operacional:
+              O levantamento abaixo orienta a integração e as parcerias. Consulte o Radar Imobiliário para conferir a
+              situação atual de cada fonte.
             </p>
           </div>
 
@@ -590,7 +593,7 @@ export function GuiaRequisitosIntegracoes() {
                 <tr style={{ background: "#f1f5f9", color: "#334155", borderBottom: "2px solid #cbd5e1" }}>
                   <th style={{ padding: "0.6rem" }}>Imobiliária</th>
                   <th style={{ padding: "0.6rem" }}>Domínio / Origem</th>
-                  <th style={{ padding: "0.6rem" }}>Situação no Radar</th>
+                  <th style={{ padding: "0.6rem" }}>Situação no levantamento</th>
                   <th style={{ padding: "0.6rem" }}>Ação / Requisito Necessário</th>
                 </tr>
               </thead>
