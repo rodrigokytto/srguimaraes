@@ -1,5 +1,5 @@
 import { type FormEvent, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -26,10 +26,25 @@ const hoje = () =>
     day: "2-digit",
   }).format(new Date());
 
+const abas = [
+  { id: "catalogo", titulo: "Catálogo e base fiscal MT" },
+  { id: "comprador_ia", titulo: "Comprador inteligente" },
+  { id: "comparador", titulo: "Comparador de cotações e marcas" },
+  { id: "caderno", titulo: "Caderno de cotações" },
+  { id: "marketplaces", titulo: "Marketplaces regionais" },
+  { id: "inteligencia", titulo: "Inteligência de preços e referências" },
+] as const;
+
 export default function SuprimentosConstrutora() {
-  const [abaAtiva, setAbaAtiva] = useState<
-    "catalogo" | "comprador_ia" | "comparador" | "caderno" | "marketplaces" | "inteligencia"
-  >("catalogo");
+  const [params, setParams] = useSearchParams();
+  const abaAtiva =
+    abas.find(({ id }) => id === params.get("painel"))?.id ??
+    (params.has("mercadolivre") ? "marketplaces" : "catalogo");
+  function consultaDaAba(id: (typeof abas)[number]["id"]) {
+    const proxima = new URLSearchParams(params);
+    proxima.set("painel", id);
+    return proxima;
+  }
   const [itemImportado, setItemImportado] = useState<ItemCatalogoMt | null>(null);
   const [itemParaCotarIa, setItemParaCotarIa] = useState<{
     termo: string;
@@ -156,51 +171,18 @@ export default function SuprimentosConstrutora() {
         <span style={{ fontSize: "12px", color: "#64748b" }}>Mato Grosso · Tangará da Serra & Região</span>
       </div>
 
-      {/* Navegação por Abas */}
-      <div className="sup-abas">
-        <button
-          type="button"
-          className={`sup-aba-btn ${abaAtiva === "catalogo" ? "ativa" : ""}`}
-          onClick={() => setAbaAtiva("catalogo")}
-        >
-          📦 Catálogo Oficial SINAPI-MT (+7.500 Itens Caixa)
-        </button>
-        <button
-          type="button"
-          className={`sup-aba-btn ${abaAtiva === "comprador_ia" ? "ativa" : ""}`}
-          onClick={() => setAbaAtiva("comprador_ia")}
-        >
-          🤖 Comprador Inteligente IA & Cotação Autônoma
-        </button>
-        <button
-          type="button"
-          className={`sup-aba-btn ${abaAtiva === "comparador" ? "ativa" : ""}`}
-          onClick={() => setAbaAtiva("comparador")}
-        >
-          ⚖️ Comparador de Cotações & Marcas
-        </button>
-        <button
-          type="button"
-          className={`sup-aba-btn ${abaAtiva === "caderno" ? "ativa" : ""}`}
-          onClick={() => setAbaAtiva("caderno")}
-        >
-          📋 Caderno de Cotações & RFQs
-        </button>
-        <button
-          type="button"
-          className={`sup-aba-btn ${abaAtiva === "marketplaces" ? "ativa" : ""}`}
-          onClick={() => setAbaAtiva("marketplaces")}
-        >
-          🏪 Marketplaces Regionais (Tangará/Cuiabá)
-        </button>
-        <button
-          type="button"
-          className={`sup-aba-btn ${abaAtiva === "inteligencia" ? "ativa" : ""}`}
-          onClick={() => setAbaAtiva("inteligencia")}
-        >
-          🧠 Inteligência de Preços & Referências
-        </button>
-      </div>
+      <nav className="sup-abas" aria-label="Seções de suprimentos">
+        {abas.map(({ id, titulo }) => (
+          <Link
+            key={id}
+            className={`sup-aba-btn${abaAtiva === id ? " ativa" : ""}`}
+            aria-current={abaAtiva === id ? "page" : undefined}
+            to={{ search: consultaDaAba(id).toString() }}
+          >
+            {titulo}
+          </Link>
+        ))}
+      </nav>
 
       {/* ABA 1: Catálogo Oficial SINAPI-MT da Caixa Econômica Federal (+7.500 itens) */}
       {abaAtiva === "catalogo" && (
@@ -208,7 +190,8 @@ export default function SuprimentosConstrutora() {
           aoSelecionarItem={(it) => {
             setItemImportado(it);
             setPoliticaMarca(it.politicaMarca);
-            setAbaAtiva("comparador");
+            invalidar();
+            setParams(consultaDaAba("comparador"));
           }}
           aoCotarComIa={(it) => {
             setItemParaCotarIa({
@@ -218,7 +201,7 @@ export default function SuprimentosConstrutora() {
               codigoSinapi: it.codigo,
               categoria: it.categoria,
             });
-            setAbaAtiva("comprador_ia");
+            setParams(consultaDaAba("comprador_ia"));
           }}
         />
       )}
@@ -233,6 +216,7 @@ export default function SuprimentosConstrutora() {
       {/* ABA 2: Comparador de Cotações com Política de Marcas */}
       {abaAtiva === "comparador" && (
         <>
+          <h2>Quanto custa chegar à obra?</h2>
           <p className="grupo-aviso">
             Cotações informadas pela equipe. Fornecedores e lojas não estão conectados por esta tela. Nenhum pedido é
             enviado e os dados da simulação não são gravados.
@@ -508,13 +492,13 @@ export default function SuprimentosConstrutora() {
                         <input name={`q${id}-entrega`} type="date" />
                       </label>
                       <label className="sup-confirmacao">
-                        <input name={`q${id}-custos`} type="checkbox" defaultChecked />
+                        <input name={`q${id}-custos`} type="checkbox" />
                         Conferi produto, CEP, pagamento e todos os custos desta cotação, sem repetir tributos já
                         incluídos.
                       </label>
                       <label className="sup-confirmacao">
-                        <input name={`q${id}-prazo`} type="checkbox" defaultChecked />O fornecedor confirmou esta data
-                        para o lote e destino informados.
+                        <input name={`q${id}-prazo`} type="checkbox" />O fornecedor confirmou esta data para o lote e
+                        destino informados.
                       </label>
                     </div>
                     {ids.length > 1 && (
@@ -645,6 +629,7 @@ function ReferenciasSuprimentos() {
         Catálogo e contratos públicos ajudam a pesquisar materiais. Não são ofertas de loja, estoque ou entrega
         garantida na obra.
       </p>
+      <MateriaisMonitorados />
       {r.erro ? (
         <p role="alert">
           Não foi possível consultar as referências.{" "}
@@ -735,6 +720,65 @@ function ReferenciasSuprimentos() {
           </article>
         ))
       )}
+    </section>
+  );
+}
+
+function MateriaisMonitorados() {
+  const ambiente = useAmbiente();
+  const consulta = useCarregar(() => api.construtora.compras.codigosMonitorados.query(), []);
+  const [mensagem, setMensagem] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  async function salvar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const dados = new FormData(evento.currentTarget);
+    const codigos = String(dados.get("codigos") ?? "")
+      .split(/[,;\s]+/)
+      .filter(Boolean)
+      .map(Number);
+    setOcupado(true);
+    setMensagem("");
+    try {
+      await api.construtora.compras.monitorarMateriais.mutate({ codigos, confirmado: true });
+      setMensagem("Materiais atualizados. A próxima coleta diária usará esta seleção.");
+      consulta.recarregar();
+    } catch {
+      setMensagem(
+        "Não foi possível salvar. Informe de 1 a 10 códigos distintos presentes no catálogo coletado e confirme a alteração.",
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <section aria-label="Materiais monitorados">
+      <h3>Materiais monitorados diariamente</h3>
+      {consulta.carregando ? (
+        <p>Consultando seleção…</p>
+      ) : consulta.erro ? (
+        <p role="alert">Não foi possível consultar os materiais.</p>
+      ) : (
+        <p>CATMAT: {consulta.dados?.codigos.join(", ")}</p>
+      )}
+      {temPermissao(ambiente, "automacao.administrar") && consulta.dados && (
+        <form onSubmit={salvar}>
+          <label>
+            Códigos CATMAT separados por vírgula (até 10)
+            <input name="codigos" required defaultValue={consulta.dados.codigos.join(", ")} />
+          </label>
+          <label>
+            <input type="checkbox" required /> Confirmo a mudança para as próximas coletas desta empresa.
+          </label>
+          <button type="submit" disabled={ocupado}>
+            {ocupado ? "Salvando…" : "Salvar materiais monitorados"}
+          </button>
+        </form>
+      )}
+      {mensagem && <p role="status">{mensagem}</p>}
+      <p className="grupo-ajuda">
+        A seleção deve existir no catálogo técnico coletado. O histórico anterior conserva sua cobertura original.
+        Habilite, desabilite e consulte falhas na Central de Integrações.
+      </p>
     </section>
   );
 }
