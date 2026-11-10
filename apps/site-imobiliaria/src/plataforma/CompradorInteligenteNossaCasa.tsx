@@ -303,6 +303,21 @@ export default function CompradorInteligenteNossaCasa({
     void carregarTudo();
   }, []);
 
+  // Confirmar recebimento físico no canteiro
+  const handleConfirmarRecebimento = async (pedidoId: string) => {
+    try {
+      await api.construtora.compras.confirmarRecebimentoCanteiro.mutate({
+        pedidoId,
+        recebidoPorNome: "Mestre Sebastião Morais",
+        recebidoPorCargo: "Mestre de Obras",
+      });
+      setMensagemSucesso("✓ Recebimento físico e conferência de materiais confirmados no canteiro com sucesso!");
+      await carregarTudo();
+    } catch (err) {
+      setErro(mensagemErro(err));
+    }
+  };
+
   // Criar Requisição de Compra no Canteiro
   const handleValidarChaveNfe = async (e?: FormEvent) => {
     if (e) e.preventDefault();
@@ -2203,6 +2218,159 @@ export default function CompradorInteligenteNossaCasa({
                     {p.itens.map((it) => `${it.quantidade}x ${it.descricao}`).join(" | ")}
                   </div>
 
+                  {/* Destaque de Marketplace Intermediador e Dados do Emissor da Nota Fiscal (Seller Final) */}
+                  {/* biome-ignore lint/suspicious/noExplicitAny: campos enriquecidos */}
+                  {(p as any).ehMarketplace && (
+                    <div style={{ marginTop: 12 }}>
+                      <span className="ci-marketplace-badge">
+                        🛒 Marketplace Intermediador:{" "}
+                        {(p as any).nomeMarketplaceIntermediador || "Mercado Livre Oficial (Canal FULL)"}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* biome-ignore lint/suspicious/noExplicitAny: dados emissor nf */}
+                  {(p as any).dadosEmissorNotaFiscal && (
+                    <div className="ci-emissor-nf-box">
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: 6,
+                        }}
+                      >
+                        <strong
+                          style={{ color: "#0369a1", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}
+                        >
+                          🏢 Fornecedor Emissor da Nota Fiscal (Seller Final):
+                        </strong>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            background: "#e0f2fe",
+                            color: "#0369a1",
+                            padding: "2px 8px",
+                            borderRadius: 4,
+                            fontWeight: 700,
+                          }}
+                        >
+                          FATURAMENTO DIRETO
+                        </span>
+                      </div>
+                      <div style={{ color: "#334155" }}>
+                        <strong>Razão Social:</strong> {(p as any).dadosEmissorNotaFiscal.razaoSocialEmissor} ·{" "}
+                        <strong>CNPJ:</strong> {(p as any).dadosEmissorNotaFiscal.cnpjEmissor}
+                      </div>
+                      <div style={{ color: "#475569", fontSize: 11, marginTop: 2 }}>
+                        <strong>Inscrição Estadual:</strong> {(p as any).dadosEmissorNotaFiscal.inscricaoEstadual} ·{" "}
+                        <strong>Regime:</strong> {(p as any).dadosEmissorNotaFiscal.regimeTributario}
+                      </div>
+                      <div style={{ color: "#475569", fontSize: 11, marginTop: 2 }}>
+                        <strong>Local de Faturamento:</strong> {(p as any).dadosEmissorNotaFiscal.cidadeFaturamento} -{" "}
+                        {(p as any).dadosEmissorNotaFiscal.ufFaturamento} (
+                        {(p as any).dadosEmissorNotaFiscal.enderecoCompletoFaturamento})
+                      </div>
+                      {(p as any).dadosEmissorNotaFiscal.chaveAcessoNfe && (
+                        <div
+                          style={{
+                            fontFamily: "monospace",
+                            fontSize: 11,
+                            color: "#0f766e",
+                            marginTop: 6,
+                            background: "#f0fdf4",
+                            border: "1px solid #bbf7d0",
+                            padding: "4px 8px",
+                            borderRadius: 4,
+                            wordBreak: "break-all",
+                          }}
+                        >
+                          Chave NF-e SEFAZ: {(p as any).dadosEmissorNotaFiscal.chaveAcessoNfe}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Acompanhamento Logístico em Tempo Real (Timeline de Tracking) */}
+                  {/* biome-ignore lint/suspicious/noExplicitAny: rastreamento logistico */}
+                  {(p as any).rastreamentoLogistico && (
+                    <div className="ci-tracking-container">
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          borderBottom: "1px solid #e2e8f0",
+                          paddingBottom: 8,
+                          flexWrap: "wrap",
+                          gap: 8,
+                        }}
+                      >
+                        <div>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                            🚚 Rastreamento Logístico da Carga
+                          </span>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>
+                            {(p as any).rastreamentoLogistico.transportadora} · Rastreio:{" "}
+                            <span style={{ fontFamily: "monospace", color: "#0284c7" }}>
+                              {(p as any).rastreamentoLogistico.codigoRastreio}
+                            </span>
+                          </div>
+                        </div>
+                        <span
+                          style={{
+                            background: "#ecfdf5",
+                            color: "#065f46",
+                            border: "1px solid #a7f3d0",
+                            padding: "4px 10px",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 700,
+                          }}
+                        >
+                          {(p as any).rastreamentoLogistico.previsaoEntregaFormatada}
+                        </span>
+                      </div>
+
+                      <div className="ci-tracking-timeline">
+                        {/* biome-ignore lint/suspicious/noExplicitAny: eventos timeline */}
+                        {(p as any).rastreamentoLogistico.historicoEventos?.map((evt: any) => (
+                          <div
+                            key={evt.id}
+                            className={`ci-tracking-item ${evt.concluido ? "concluido" : "em-andamento"}`}
+                          >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                              <strong style={{ fontSize: 12, color: evt.concluido ? "#047857" : "#0369a1" }}>
+                                {evt.titulo}
+                              </strong>
+                              <span style={{ fontSize: 10, color: "#94a3b8" }}>
+                                {new Date(evt.dataHora).toLocaleTimeString("pt-BR", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 11, color: "#475569" }}>{evt.descricao}</div>
+                            <div style={{ fontSize: 10, color: "#94a3b8" }}>📍 {evt.cidadeUf}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {p.status !== "entregue_obra" && (
+                        <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmarRecebimento(p.id)}
+                            className="ci-btn-principal"
+                            style={{ background: "#059669", fontSize: 12, padding: "7px 14px" }}
+                          >
+                            ✓ Confirmar Recebimento Físico no Canteiro
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Opções de compras avaliadas pela IA */}
                   {p.opcoesCotadas && p.opcoesCotadas.length > 0 && (
                     <div className="ci-pedido-opcoes-bloco">
@@ -2426,9 +2594,23 @@ export default function CompradorInteligenteNossaCasa({
                       {f.cidade} - {f.uf}
                     </td>
                     <td>
-                      <span className={`ci-score-tag ci-score-${f.score.classificacaoRisco}`}>
-                        {f.score.scoreGlobal}/100 [{f.score.classificacaoRisco.toUpperCase()}]
-                      </span>
+                      {f.score.scoreGlobal === 100 ? (
+                        <span
+                          className="ci-score-tag ci-score-excelente"
+                          style={{
+                            background: "#dcfce7",
+                            color: "#15803d",
+                            border: "1px solid #86efac",
+                            fontWeight: 800,
+                          }}
+                        >
+                          100/100 [TOP PREFERENCIAL MT]
+                        </span>
+                      ) : (
+                        <span className={`ci-score-tag ci-score-${f.score.classificacaoRisco}`}>
+                          {f.score.scoreGlobal}/100 [{f.score.classificacaoRisco.toUpperCase()}]
+                        </span>
+                      )}
                     </td>
                     <td>
                       <strong>{f.score.scorePontualidadeSla}/100</strong>
@@ -2442,7 +2624,21 @@ export default function CompradorInteligenteNossaCasa({
                       </span>
                     </td>
                     <td>
-                      {f.score.homologado ? (
+                      {f.score.scoreGlobal === 100 ? (
+                        <span
+                          style={{
+                            background: "#f0fdf4",
+                            color: "#15803d",
+                            padding: "3px 8px",
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            border: "1px solid #86efac",
+                          }}
+                        >
+                          ⭐ TOP PREFERENCIAL MT
+                        </span>
+                      ) : f.score.scoreGlobal >= 80 ? (
                         <span
                           style={{
                             background: "#ecfdf5",
@@ -2464,9 +2660,10 @@ export default function CompradorInteligenteNossaCasa({
                             borderRadius: 6,
                             fontSize: 11,
                             fontWeight: 700,
+                            border: "1px solid #fecaca",
                           }}
                         >
-                          EM REVISÃO
+                          ⚠️ BLOQUEADO (TRAVA &lt; 80)
                         </span>
                       )}
                     </td>

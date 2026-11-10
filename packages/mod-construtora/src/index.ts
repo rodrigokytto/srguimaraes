@@ -23,7 +23,13 @@ import {
   urgenciaAprovacaoSchema,
 } from "./central-aprovacoes.ts";
 import { carregarExemplo } from "./exemplo.ts";
-import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
+import {
+  entradaGerarMinuta,
+  GeradorMinutasContratos,
+  STATUS_CICLO_MINUTA,
+  TIPOS_MINUTA,
+  UNIDADES_MINUTA,
+} from "./gerador-minutas-contratos.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
 import {
   CANAIS_MARKETPLACE_INTEGRADOS,
@@ -1101,7 +1107,9 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .input(
           z
             .object({
+              unidade: z.enum(UNIDADES_MINUTA).optional(),
               tipo: z.enum(TIPOS_MINUTA).optional(),
+              status: z.enum(STATUS_CICLO_MINUTA).optional(),
               obraId: z.string().optional(),
             })
             .optional(),
@@ -1110,6 +1118,91 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       obterMinutaPorId: procedimentoComPermissao("construtora.ler")
         .input(z.object({ id: z.string() }).strict())
         .query(({ ctx, input }) => GeradorMinutasContratos.obterPorId(ctx.tenantId, input.id)),
+      aprovarMinutaContrato: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            minutaId: z.string(),
+            aprovadorNome: z.string(),
+            aprovadorCargo: z.string().optional(),
+            biometria: z.string().optional(),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          GeradorMinutasContratos.aprovarMinuta(
+            ctx.tenantId,
+            input.minutaId,
+            {
+              aprovadorNome: input.aprovadorNome,
+              aprovadorCargo: input.aprovadorCargo,
+              biometria: input.biometria,
+            },
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
+          ),
+        ),
+      assinarMinutaContrato: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            minutaId: z.string(),
+            ip: z.string().optional(),
+            protocolo: z.string().optional(),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          GeradorMinutasContratos.assinarDigitalmenteMinuta(
+            ctx.tenantId,
+            input.minutaId,
+            { ip: input.ip, protocolo: input.protocolo },
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
+          ),
+        ),
+      atualizarRastreamentoPedido: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            pedidoId: z.string(),
+            statusLogistico: z.enum([
+              "aguardando_faturamento",
+              "nf_emitida",
+              "em_separacao_cd",
+              "despachado",
+              "em_transito_mt",
+              "posto_fiscal_sefaz",
+              "saiu_para_entrega",
+              "entregue_canteiro",
+              "conferido_aceite",
+            ]),
+            descricaoEvento: z.string(),
+            cidadeUf: z.string().default("Tangará da Serra - MT"),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          RepositorioPedidosCompra.atualizarRastreamentoLogistico(
+            ctx.tenantId,
+            input.pedidoId,
+            {
+              statusLogistico: input.statusLogistico,
+              descricaoEvento: input.descricaoEvento,
+              cidadeUf: input.cidadeUf,
+            },
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
+          ),
+        ),
+      confirmarRecebimentoCanteiro: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            pedidoId: z.string(),
+            recebidoPorNome: z.string(),
+            recebidoPorCargo: z.string().default("Mestre de Obras"),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          RepositorioPedidosCompra.confirmarRecebimentoCanteiro(
+            ctx.tenantId,
+            input.pedidoId,
+            input.recebidoPorNome,
+            input.recebidoPorCargo,
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
+          ),
+        ),
       listarEventosSincronizacao: procedimentoComPermissao("construtora.ler")
         .input(
           z
