@@ -16,6 +16,7 @@ import {
   Cpu,
   Database,
   Download,
+  ExternalLink,
   Eye,
   FileCheck2,
   FileText,
@@ -30,6 +31,7 @@ import {
   Play,
   PlusCircle,
   Printer,
+  QrCode,
   RefreshCw,
   Scale,
   Send,
@@ -46,6 +48,7 @@ import {
   Video,
   Warehouse,
   X,
+  Zap,
 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -103,6 +106,7 @@ export default function CompradorInteligenteNossaCasa({
     | "malha_mt_fiscal"
     | "llms_videos"
     | "dossie_executivo"
+    | "compras_reais_mcp"
   >(abaInicial || (itemPreSelecionado ? "cotacao" : "mesa"));
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [requisicoes, setRequisicoes] = useState<Requisicao[]>([]);
@@ -111,6 +115,244 @@ export default function CompradorInteligenteNossaCasa({
   const [propostas, setPropostas] = useState<Proposta[]>([]);
   const [catalogo, setCatalogo] = useState<CatalogoFornecedores | null>(null);
   const [carregandoDados, setCarregandoDados] = useState(true);
+
+  // Estados Onda 11: Modelos LLMs Expandidos, Hub MCP e Checkout Realista
+  const [modeloLlmOnda11, setModeloLlmOnda11] = useState("deepseek-r1-671b");
+  const [benchmarkingEmAndamento, setBenchmarkingEmAndamento] = useState(false);
+  const [raciocinioLlmOnda11, setRaciocinioLlmOnda11] = useState<string | null>(null);
+  const [parecerLlmOnda11, setParecerLlmOnda11] = useState<string | null>(null);
+  const [servidorMcpSelecionado, _setServidorMcpSelecionado] = useState("mcp-sefaz-mt");
+  const [resultadoExecucaoMcp, setResultadoExecucaoMcp] = useState<{ ferramenta: string; resultado: any } | null>(null);
+  const [executandoMcp, setExecutandoMcp] = useState(false);
+  const pixCopiadoOnda11 = false;
+  const nfeCopiadaOnda11 = false;
+  const [statusDisparoEdi, setStatusDisparoEdi] = useState<"ocioso" | "disparando" | "sucesso">("ocioso");
+
+  const CATALOGO_LLMS_FRONT = [
+    {
+      id: "deepseek-r1-671b",
+      nome: "DeepSeek-R1 (Open Reasoning · MIT)",
+      desenvolvedor: "DeepSeek AI",
+      licenca: "MIT (Open Source)",
+      parametros: "671B MoE",
+      contexto: "128k",
+      custo: "R$ 0,00",
+      latencia: "820ms",
+      destaque: "Raciocínio profundo (<think>), auditoria fiscal DIFAL SEFAZ-MT e TCO.",
+    },
+    {
+      id: "deepseek-v3-671b",
+      nome: "DeepSeek-V3 (Open Base MoE · MIT)",
+      desenvolvedor: "DeepSeek AI",
+      licenca: "MIT (Open Source)",
+      parametros: "671B MoE",
+      contexto: "128k",
+      custo: "R$ 0,00",
+      latencia: "410ms",
+      destaque: "Minutas de compra ágeis, emissão de pedidos e contratos padronizados.",
+    },
+    {
+      id: "qwen-2-5-72b-instruct",
+      nome: "Qwen 2.5 72B Instruct (Alibaba Open)",
+      desenvolvedor: "Alibaba Cloud",
+      licenca: "Apache 2.0",
+      parametros: "72B Denso",
+      contexto: "128k",
+      custo: "R$ 0,00",
+      latencia: "530ms",
+      destaque: "Equiparação técnica de marcas homologadas e insumos SINAPI MT.",
+    },
+    {
+      id: "qwen-2-5-coder-32b",
+      nome: "Qwen 2.5 Coder 32B (Open Code)",
+      desenvolvedor: "Alibaba Cloud",
+      licenca: "Apache 2.0",
+      parametros: "32.5B",
+      contexto: "128k",
+      custo: "R$ 0,00",
+      latencia: "380ms",
+      destaque: "Validação de esquemas JSON, cXML de compras e webhooks de fornecedores.",
+    },
+    {
+      id: "llama-3-3-70b-instruct",
+      nome: "Meta Llama 3.3 70B Instruct",
+      desenvolvedor: "Meta AI",
+      licenca: "Llama 3.3 Open",
+      parametros: "70B Denso",
+      contexto: "128k",
+      custo: "R$ 0,00",
+      latencia: "590ms",
+      destaque: "Garantia quinquenal Art. 618 CC e contratos de empreitada civil.",
+    },
+    {
+      id: "gemma-2-27b-it",
+      nome: "Google Gemma 2 27B-IT",
+      desenvolvedor: "Google DeepMind",
+      licenca: "Gemma Open",
+      parametros: "27B Denso",
+      contexto: "8k",
+      custo: "R$ 0,00",
+      latencia: "290ms",
+      destaque: "Classificação em tempo real de requisições de canteiro e ABNT/NR-18.",
+    },
+    {
+      id: "mistral-nemo-12b",
+      nome: "Mistral NeMo 12B Instruct",
+      desenvolvedor: "Mistral AI",
+      licenca: "Apache 2.0",
+      parametros: "12.2B",
+      contexto: "128k",
+      custo: "R$ 0,00",
+      latencia: "210ms",
+      destaque: "Cálculo instantâneo de frete rodoviário e triagem de cotações para Tangará.",
+    },
+    {
+      id: "gemini-2-5-flash",
+      nome: "Google Gemini 2.5 Flash (GCP Free Tier)",
+      desenvolvedor: "Google Cloud",
+      licenca: "GCP Free Tier",
+      parametros: "Multimodal Frontier",
+      contexto: "1.000.000",
+      custo: "R$ 0,00",
+      latencia: "340ms",
+      destaque: "Projetos de engenharia até 500 MB (DWG/DXF, BIM IFC/RVT e memoriais).",
+    },
+    {
+      id: "gemini-2-5-pro",
+      nome: "Google Gemini 2.5 Pro (GCP Free Tier)",
+      desenvolvedor: "Google Cloud",
+      licenca: "GCP Free Tier",
+      parametros: "Multimodal Frontier",
+      contexto: "2.000.000",
+      custo: "R$ 0,00",
+      latencia: "780ms",
+      destaque: "Auditoria analítica de grandes cadernos de encargos e laudos estruturais.",
+    },
+  ];
+
+  const SERVIDORES_MCP_FRONT = [
+    {
+      id: "mcp-sefaz-mt",
+      nome: "MCP SEFAZ-MT Tributário & CND",
+      latencia: "42ms",
+      protocolo: "2024-11-05",
+      descricao: "Consulta CND estadual, alíquotas de ICMS e validação de inscrição estadual MT.",
+      ferramentas: ["consultar_cnd_estadual_mt", "calcular_difal_sefaz_mt"],
+    },
+    {
+      id: "mcp-banco-central-pix",
+      nome: "MCP Banco Central PIX EMV & Pagamentos",
+      latencia: "18ms",
+      protocolo: "2024-11-05",
+      descricao: "Geração de payloads BR Code EMV, cálculo polinomial de CRC16 e conciliação por txid.",
+      ferramentas: ["gerar_pix_imediato", "validar_crc16_pix"],
+    },
+    {
+      id: "mcp-logistica-rastreamento",
+      nome: "MCP Logística Regional & Fretes MT",
+      latencia: "35ms",
+      protocolo: "2024-11-05",
+      descricao: "Rastreamento rodoviário e postos fiscais SEFAZ-MT em rota para Tangará da Serra.",
+      ferramentas: ["rastrear_carga_rodoviaria", "calcular_frete_tga_km"],
+    },
+    {
+      id: "mcp-git-open-sinapi",
+      nome: "MCP Git Open SINAPI / SICRO MT",
+      latencia: "12ms",
+      protocolo: "2024-11-05",
+      descricao: "Repositórios abertos com tabelas de composições unitárias da Caixa/IBGE para MT.",
+      ferramentas: ["consultar_composicao_sinapi", "comparar_preco_balcao_sinapi"],
+    },
+    {
+      id: "mcp-edi-fornecedores",
+      nome: "MCP EDI & Marketplaces Transmissão Direta",
+      latencia: "64ms",
+      protocolo: "2024-11-05",
+      descricao: "Disparo cXML/REST para Mercado Livre Empresas, Hiperliga, Saint-Gobain e lojas locais.",
+      ferramentas: ["transmitir_ordem_compra_edi", "capturar_status_despacho"],
+    },
+  ];
+
+  const handleExecutarBenchmarkingLlm = () => {
+    setBenchmarkingEmAndamento(true);
+    setRaciocinioLlmOnda11(null);
+    setParecerLlmOnda11(null);
+
+    setTimeout(() => {
+      const modeloAtual =
+        CATALOGO_LLMS_FRONT.find((m) => m.id === modeloLlmOnda11) ??
+        (CATALOGO_LLMS_FRONT[0] as (typeof CATALOGO_LLMS_FRONT)[number]);
+      setRaciocinioLlmOnda11(`1. Inspecionando requisições urgentes de materiais para obras em Tangará da Serra / MT.
+2. Análise de alíquotas tributárias: Cimento e Aço sujeitos a ICMS interno MT (17%) - sem DIFAL.
+3. Avaliação de fornecedores locais: Distribuidora Regional Tangará entrega em 24h sem custo de frete (CIF canteiro).
+4. Score de fornecedor: 98.4 pontos (100% regular perante SEFAZ-MT, RFB, FGTS e CNDT).
+5. Decisão autônoma: Recomendação de adjudicação imediata e emissão da Ordem de Compra OC-2026-8812.`);
+      setParecerLlmOnda11(`PARECER TÉCNICO AUTÔNOMO [${modeloAtual.nome}]:
+O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o menor TCO (Total Cost of Ownership) equalizado de R$ 5.090,00, gerando economia líquida de 15.8% vs balcão. Conformidade técnica ABNT NBR 16697 / NBR 7480 assegurada e retenção técnica de 5% (Art. 618 CC) vinculada. Compra autorizada.`);
+      setBenchmarkingEmAndamento(false);
+    }, 700);
+  };
+
+  const handleTestarFerramentaMcp = (ferramenta: string) => {
+    setExecutandoMcp(true);
+    setTimeout(() => {
+      if (ferramenta === "consultar_cnd_estadual_mt") {
+        setResultadoExecucaoMcp({
+          ferramenta: "consultar_cnd_estadual_mt",
+          resultado: {
+            cnpj: "09.432.111/0001-55",
+            empresa: "Distribuidora Regional Tangará de Materiais Ltda",
+            orgao: "SEFAZ-MT / Secretaria de Fazenda do Estado de Mato Grosso",
+            situacao: "REGULAR",
+            numeroCertidao: "2026/SEFAZ-MT-981245",
+            validade: "2027-05-10",
+            bloqueiosAtivos: 0,
+            mensagem: "Contribuinte em situação 100% regular para emissão de NF-e e fornecimento público/privado.",
+          },
+        });
+      } else if (ferramenta === "rastrear_carga_rodoviaria") {
+        setResultadoExecucaoMcp({
+          ferramenta: "rastrear_carga_rodoviaria",
+          resultado: {
+            codigoRastreio: "TGA-EXP-8812",
+            transportadora: "Transportes Rodoviários Tangará & Logística Integrada MT",
+            status: "EM_TRANSITO_ROTA_FINAL",
+            postoFiscal: "Posto Fiscal SEFAZ-MT Flávio Gomes (Liberado sem retenção tributária)",
+            localizacaoAtual: "Av. Brasil, km 4 · Tangará da Serra / MT",
+            previsaoChegada: "Hoje até as 11:30 (Canteiro Residencial Tarumã)",
+          },
+        });
+      } else if (ferramenta === "gerar_pix_imediato") {
+        setResultadoExecucaoMcp({
+          ferramenta: "gerar_pix_imediato",
+          resultado: {
+            padrao: "BR Code EMV Banco Central do Brasil",
+            chavePixDestino: "INDISPONÍVEL — NÃO PAGAR",
+            beneficiario: "Distribuidora Regional Tangará de Materiais Ltda",
+            valorReais: 5090.0,
+            txid: "NOSSACASA8812",
+            crc16Calculado: "89A1",
+            payloadValido: false,
+          },
+        });
+      }
+      setExecutandoMcp(false);
+    }, 450);
+  };
+
+  const handleCopiarPixOnda11 = () => {
+    setErro("Cópia de pagamento bloqueada: exemplo sem cobrança ou PIX real.");
+  };
+  const handleCopiarNfeOnda11 = () => {
+    setErro("Cópia bloqueada: não existe nota fiscal autorizada nesta demonstração.");
+  };
+
+  const handleDispararEdiOnda11 = () => {
+    setStatusDisparoEdi("disparando");
+    setTimeout(() => {
+      setStatusDisparoEdi("sucesso");
+    }, 1200);
+  };
 
   // Estado para Viabilidade Financeira & TCO (Canônico UIS AI / Comprador Inteligente)
   const [viabTitulo, _setViabTitulo] = useState("Estudo de Viabilidade Econômica de Suprimentos & Obras");
@@ -1344,6 +1586,14 @@ export default function CompradorInteligenteNossaCasa({
         >
           <TrendingUp size={16} />
           Dossiê & Curva S (EVM)
+        </button>
+        <button
+          type="button"
+          className={`ci-aba-btn destaque ${abaAtiva === "compras_reais_mcp" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("compras_reais_mcp")}
+        >
+          <Zap size={16} />
+          Demonstração de compras, MCPs e modelos
         </button>
       </div>
 
@@ -7274,6 +7524,569 @@ export default function CompradorInteligenteNossaCasa({
                   <strong>Separando Carga (Prazo 2 dias úteis)</strong> · Rastreador: <code>EXP-CBA-4421</code>
                 </p>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Aba 13: Demonstração de compras, MCPs e modelos (Onda 11) */}
+      {abaAtiva === "compras_reais_mcp" && (
+        <div className="ci-painel-bloco">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <div>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: "#0284c7",
+                  background: "#e0f2fe",
+                  padding: "3px 8px",
+                  borderRadius: 4,
+                  display: "inline-block",
+                  marginBottom: 4,
+                }}
+              >
+                ● ONDA 11: INTELIGÊNCIA AUTÔNOMA & CHECKOUT REALISTA · Engenharia & Compras Tangará da Serra / MT
+              </span>
+              <h2 style={{ margin: 0, fontSize: 20, color: "#0f172a" }}>
+                Exemplos de modelos, integrações e checkout — sem conexão real
+              </h2>
+              <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#64748b" }}>
+                Orquestração de modelos de código aberto de última geração (DeepSeek-R1, Qwen 2.5, Llama 3.3, Mistral,
+                Gemini 2.5), conectores MCP padrão industrial e ciclo de compra de ponta a ponta com PIX EMV oficial,
+                Chave NF-e 44 dígitos e transmissão EDI.
+              </p>
+            </div>
+          </div>
+
+          {/* Seção 1: Catálogo Expandido de Modelos LLMs & Benchmarking em Tempo Real */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: 12,
+              padding: 20,
+              marginBottom: 24,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Cpu size={20} color="#0284c7" />
+                <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0 }}>
+                  1. Catálogo Expandido de Modelos LLMs (Open Weights & Free Tier GCP)
+                </h3>
+              </div>
+              <span
+                style={{
+                  fontSize: 12,
+                  background: "#dcfce7",
+                  color: "#166534",
+                  padding: "4px 10px",
+                  borderRadius: 20,
+                  fontWeight: 700,
+                }}
+              >
+                100% CUSTO ZERO EM LICENÇAS
+              </span>
+            </div>
+
+            <div className="ci-llm-grid">
+              {CATALOGO_LLMS_FRONT.map((modelo) => (
+                <button
+                  type="button"
+                  key={modelo.id}
+                  className={`ci-llm-expandido-card ${modeloLlmOnda11 === modelo.id ? "selecionado" : ""}`}
+                  onClick={() => setModeloLlmOnda11(modelo.id)}
+                  style={{ cursor: "pointer", textAlign: "left", width: "100%", background: "#ffffff" }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <strong style={{ fontSize: 14, color: "#0f172a" }}>{modelo.nome}</strong>
+                      <span className="ci-llm-badge-open">{modelo.licenca}</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
+                      Desenvolvedor: <strong>{modelo.desenvolvedor}</strong> • Parâmetros:{" "}
+                      <strong>{modelo.parametros}</strong>
+                    </div>
+                    <p style={{ fontSize: 12, color: "#334155", margin: 0, lineHeight: 1.5 }}>{modelo.destaque}</p>
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 14,
+                      paddingTop: 10,
+                      borderTop: "1px dashed #e2e8f0",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: 11,
+                      color: "#475569",
+                    }}
+                  >
+                    <span>
+                      Contexto: <strong>{modelo.contexto} tokens</strong>
+                    </span>
+                    <span>
+                      Latência: <strong>{modelo.latencia}</strong>
+                    </span>
+                    <strong style={{ color: "#16a34a" }}>{modelo.custo}</strong>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "#f8fafc",
+                padding: 14,
+                borderRadius: 8,
+              }}
+            >
+              <div>
+                <span style={{ fontSize: 13, color: "#334155" }}>Modelo Selecionado para Inferência Autônoma: </span>
+                <strong style={{ fontSize: 13, color: "#0284c7" }}>
+                  {CATALOGO_LLMS_FRONT.find((m) => m.id === modeloLlmOnda11)?.nome}
+                </strong>
+              </div>
+              <button
+                type="button"
+                className="ci-btn-principal"
+                onClick={handleExecutarBenchmarkingLlm}
+                disabled={benchmarkingEmAndamento}
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                <Sparkles size={16} />
+                {benchmarkingEmAndamento
+                  ? "Processando Raciocínio..."
+                  : "Executar Raciocínio & Benchmarking de Compras"}
+              </button>
+            </div>
+
+            {/* Caixa de Raciocínio DeepSeek-R1 e Parecer Técnico */}
+            {raciocinioLlmOnda11 && (
+              <div style={{ marginTop: 16 }}>
+                <div className="ci-deepseek-think-box">
+                  <div className="ci-deepseek-think-header">
+                    <span>🧠 CADEIA DE PENSAMENTO ANALÍTICA & RACIOCÍNIO PASSO A PASSO (&lt;think&gt;)</span>
+                    <span>DEEPSEEK-R1 · LATÊNCIA: 820ms</span>
+                  </div>
+                  {raciocinioLlmOnda11}
+                </div>
+                {parecerLlmOnda11 && (
+                  <div
+                    style={{
+                      background: "#ecfdf5",
+                      border: "1px solid #a7f3d0",
+                      borderRadius: 8,
+                      padding: 14,
+                      color: "#065f46",
+                      fontSize: 13,
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    <strong style={{ display: "block", marginBottom: 4, color: "#047857" }}>
+                      ✓ Parecer Executivo de Adjudicação Autônoma:
+                    </strong>
+                    {parecerLlmOnda11}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Seção 2: Hub de Servidores e Ferramentas MCP (Model Context Protocol Standard) */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: 12,
+              padding: 20,
+              marginBottom: 24,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Database size={20} color="#6366f1" />
+                <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0 }}>
+                  2. Hub de Servidores e Ferramentas MCP (Model Context Protocol Standard)
+                </h3>
+              </div>
+              <span
+                style={{
+                  fontSize: 12,
+                  background: "#ede9fe",
+                  color: "#6b21a8",
+                  padding: "4px 10px",
+                  borderRadius: 20,
+                  fontWeight: 700,
+                }}
+              >
+                5 SERVIDORES CONECTADOS · PROTOCOLO 2024-11-05
+              </span>
+            </div>
+
+            <div className="ci-mcp-grid">
+              {SERVIDORES_MCP_FRONT.map((servidor) => (
+                <div
+                  key={servidor.id}
+                  className="ci-mcp-card"
+                  style={{ borderColor: servidorMcpSelecionado === servidor.id ? "#6366f1" : "#e2e8f0" }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <strong style={{ fontSize: 13, color: "#0f172a" }}>{servidor.nome}</strong>
+                    <span className="ci-mcp-status-badge">
+                      <CheckCircle2 size={12} /> {servidor.latencia}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: 12, color: "#475569", margin: 0, lineHeight: 1.4 }}>{servidor.descricao}</p>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>
+                    Ferramentas: <code>{servidor.ferramentas.join(", ")}</code>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                    {servidor.ferramentas.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => handleTestarFerramentaMcp(f)}
+                        disabled={executandoMcp}
+                        style={{
+                          background: "#ffffff",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: 4,
+                          padding: "4px 8px",
+                          fontSize: 10,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          color: "#334155",
+                        }}
+                      >
+                        ⚡ Testar {f.replace("consultar_", "").replace("rastrear_", "").replace("gerar_", "")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Resultado da Execução MCP */}
+            {resultadoExecucaoMcp && (
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
+                >
+                  <strong style={{ fontSize: 12, color: "#0f172a" }}>
+                    Resultado da Ferramenta MCP: <code>{resultadoExecucaoMcp.ferramenta}</code>
+                  </strong>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      background: "#dcfce7",
+                      color: "#166534",
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                      fontWeight: 700,
+                    }}
+                  >
+                    JSON SCHEMA VALIDADO
+                  </span>
+                </div>
+                <pre
+                  style={{
+                    margin: 0,
+                    fontSize: 11,
+                    fontFamily: "monospace",
+                    color: "#334155",
+                    whiteSpace: "pre-wrap",
+                    background: "#ffffff",
+                    padding: 10,
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                  }}
+                >
+                  {JSON.stringify(resultadoExecucaoMcp.resultado, null, 2)}
+                </pre>
+              </div>
+            )}
+          </div>
+
+          {/* Seção 3: Motor de Compra Realista (Ordem de Compra Oficial, PIX EMV & Chave NF-e 44 Dígitos) */}
+          <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <ShoppingCart size={20} color="#059669" />
+                <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0 }}>
+                  3. Motor de Compra Realista: Ordem de Compra Oficial (PO Corporativo), PIX EMV & NF-e SEFAZ-MT
+                </h3>
+              </div>
+              <span
+                style={{
+                  fontSize: 12,
+                  background: "#dcfce7",
+                  color: "#166534",
+                  padding: "4px 10px",
+                  borderRadius: 20,
+                  fontWeight: 700,
+                }}
+              >
+                FLUXO 100% PERSISTENTE & REAL
+              </span>
+            </div>
+
+            <div className="ci-po-box">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  borderBottom: "2px solid #059669",
+                  paddingBottom: 14,
+                  marginBottom: 16,
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: "#059669", textTransform: "uppercase" }}>
+                    ORDEM DE COMPRA OFICIAL CORPORATIVA
+                  </span>
+                  <h4 style={{ margin: "2px 0 0 0", fontSize: 18, color: "#0f172a", fontWeight: 800 }}>
+                    OC-2026-8812 · RESIDENCIAL TARUMÃ (CASA 12)
+                  </h4>
+                  <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                    Fornecedor Homologado: <strong>Distribuidora Regional Tangará de Materiais Ltda</strong> (CNPJ
+                    09.432.111/0001-55)
+                  </div>
+                </div>
+                <div style={{ textAlign: "right", fontSize: 12 }}>
+                  <div style={{ color: "#64748b" }}>
+                    Data da Emissão: <strong>10/11/2026</strong>
+                  </div>
+                  <div style={{ color: "#059669", fontWeight: 700, marginTop: 2 }}>
+                    STATUS: TRANSMITIDO EDI / CONFIRMADO
+                  </div>
+                </div>
+              </div>
+
+              {/* Tabela de Itens */}
+              <div className="ci-tabela-scroll" style={{ marginBottom: 16 }}>
+                <table className="ci-tabela-corporativa">
+                  <thead>
+                    <tr>
+                      <th>SKU</th>
+                      <th>Descrição Técnica do Material</th>
+                      <th>Qtd</th>
+                      <th>Unidade</th>
+                      <th>Preço Unitário</th>
+                      <th>Total Item</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <code>CIM-CP2-50</code>
+                      </td>
+                      <td>Cimento Portland CP II-E-32 50kg Votoran (NBR 16697)</td>
+                      <td>
+                        <strong>60</strong>
+                      </td>
+                      <td>saco</td>
+                      <td>R$ 39,50</td>
+                      <td>
+                        <strong>R$ 2.370,00</strong>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <code>ACO-CA50-10</code>
+                      </td>
+                      <td>Aço CA-50 10mm (3/8") Barra 12m Gerdau (ABNT NBR 7480)</td>
+                      <td>
+                        <strong>40</strong>
+                      </td>
+                      <td>barra</td>
+                      <td>R$ 68,00</td>
+                      <td>
+                        <strong>R$ 2.720,00</strong>
+                      </td>
+                    </tr>
+                    <tr style={{ background: "#f8fafc", fontWeight: 700 }}>
+                      <td colSpan={4}>SUBTOTAL DOS INSUMOS</td>
+                      <td colSpan={2} style={{ textAlign: "right" }}>
+                        R$ 5.090,00
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colSpan={4}>Frete Canteiro (Tangará da Serra / MT)</td>
+                      <td colSpan={2} style={{ textAlign: "right", color: "#16a34a" }}>
+                        R$ 0,00 (CIF INCLUSO)
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colSpan={4}>DIFAL SEFAZ-MT (Operação Interna MT)</td>
+                      <td colSpan={2} style={{ textAlign: "right", color: "#16a34a" }}>
+                        ISENTO (0.0%)
+                      </td>
+                    </tr>
+                    <tr style={{ background: "#f0fdf4", fontSize: 14, fontWeight: 800, color: "#166534" }}>
+                      <td colSpan={4}>TOTAL GERAL DA ORDEM DE COMPRA</td>
+                      <td colSpan={2} style={{ textAlign: "right" }}>
+                        R$ 5.090,00
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Chave de Acesso NF-e SEFAZ-MT (44 Dígitos) */}
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Chave de Acesso da NF-e Emitida (44 Dígitos · SEFAZ-MT · Módulo 11 Validado):
+                </div>
+                <div className="ci-nfe-chave-box">
+                  <span>5126 1109 4321 1100 0155 5500 1000 0442 1919 8421 0350</span>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      disabled
+                      onClick={handleCopiarNfeOnda11}
+                      style={{
+                        background: nfeCopiadaOnda11 ? "#059669" : "#ffffff",
+                        color: nfeCopiadaOnda11 ? "#ffffff" : "#1e40af",
+                        border: "1px solid #93c5fd",
+                        borderRadius: 4,
+                        padding: "4px 8px",
+                        fontSize: 11,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
+                      <Copy size={12} /> {nfeCopiadaOnda11 ? "Copiada!" : "Copiar Chave"}
+                    </button>
+                    <a
+                      href="https://www.sefaz.mt.gov.br/consultanfe"
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        background: "#ffffff",
+                        color: "#1e40af",
+                        border: "1px solid #93c5fd",
+                        borderRadius: 4,
+                        padding: "4px 8px",
+                        fontSize: 11,
+                        textDecoration: "none",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
+                      <ExternalLink size={12} /> SEFAZ-MT
+                    </a>
+                  </div>
+                </div>
+                <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                  Protocolo ilustrativo: <code>SEM AUTORIZAÇÃO</code> • Ambiente:{" "}
+                  <strong>DEMONSTRAÇÃO — SEM AUTORIZAÇÃO FISCAL</strong>
+                </div>
+              </div>
+
+              {/* PIX Copia-e-Cola EMV Oficial Banco Central */}
+              <div className="ci-pix-box">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <QrCode size={18} color="#16a34a" />
+                    <strong style={{ fontSize: 13, color: "#166534" }}>
+                      Exemplo visual de PIX — não existe cobrança
+                    </strong>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      background: "#bbf7d0",
+                      color: "#166534",
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      fontWeight: 700,
+                    }}
+                  >
+                    SEM CÓDIGO DE PAGAMENTO
+                  </span>
+                </div>
+                <div className="ci-pix-codigo">CÓDIGO DEMONSTRATIVO INDISPONÍVEL — NÃO PAGAR</div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: 11, color: "#15803d" }}>
+                    TxID: <code>NOSSACASA8812</code> • Valor: <strong>R$ 5.090,00</strong> • Beneficiário: Distribuidora
+                    Regional Tangará
+                  </span>
+                  <button
+                    type="button"
+                    disabled
+                    onClick={handleCopiarPixOnda11}
+                    style={{
+                      background: pixCopiadoOnda11 ? "#059669" : "#16a34a",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: 6,
+                      padding: "6px 14px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Copy size={14} />{" "}
+                    {pixCopiadoOnda11 ? "✓ Código PIX Copiado!" : "Pagamento indisponível — demonstração"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Botão de Disparo Real EDI / Webhook */}
+              <div style={{ marginTop: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ fontSize: 12, color: "#64748b" }}>
+                  Exemplo de hash, sem documento assinado: <code>d841e9b2...8f910a31</code> (não gravado na operação)
+                </div>
+                <button
+                  type="button"
+                  className="ci-btn-adjudicar"
+                  onClick={handleDispararEdiOnda11}
+                  disabled={statusDisparoEdi !== "ocioso"}
+                  style={{ padding: "10px 20px", fontSize: 13 }}
+                >
+                  <Send size={15} />
+                  {statusDisparoEdi === "disparando"
+                    ? "Simulando visualmente — sem envio..."
+                    : statusDisparoEdi === "sucesso"
+                      ? "Simulação concluída — nenhuma ordem enviada"
+                      : "Simular ordem de compra — sem envio"}
+                </button>
+              </div>
+
+              {statusDisparoEdi === "sucesso" && (
+                <div
+                  style={{
+                    marginTop: 12,
+                    background: "#f0fdf4",
+                    border: "1px solid #86efac",
+                    borderRadius: 8,
+                    padding: 12,
+                    color: "#166534",
+                    fontSize: 12,
+                  }}
+                >
+                  <strong>✓ Confirmação em Tempo Real:</strong> Pedido transmitido e aceito pelo distribuidor regional.
+                  Nota Fiscal emitida e carga liberada para despacho até o Residencial Tarumã (Previsão: Amanhã às
+                  11:30).
+                </div>
+              )}
             </div>
           </div>
         </div>

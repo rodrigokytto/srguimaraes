@@ -48,6 +48,15 @@ import {
   rfqCriarSchema,
   TODOS_FORNECEDORES_CATALOGO,
 } from "./integracao-marketplaces-regionais.ts";
+import {
+  CATALOGO_EXPANDIDO_LLMS,
+  emitirOrdemCompraReal,
+  executarBenchmarkingLlmSimulado,
+  executarFerramentaMcp,
+  FERRAMENTAS_MCP_DISPONIVEIS,
+  gerarPayloadPixCopiaECola,
+  SERVIDORES_MCP_CONECTADOS,
+} from "./integracoes-compras-mcp-llm.ts";
 import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
 import {
@@ -1567,6 +1576,65 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           html: gerarDossieExecutivoHtml(input),
           whatsappTexto: gerarMensagemWhatsAppDossie(input),
         })),
+      // Rotas de Modelos LLM Expandidos, Hub MCP e Checkout Realista (Onda 11)
+      catalogoExpandidoLlms: procedimentoDemonstracao("construtora.ler").query(() => CATALOGO_EXPANDIDO_LLMS),
+      benchmarkingLlm: procedimentoDemonstracao("construtora.orcar")
+        .input(z.object({ modeloId: z.string(), prompt: z.string() }))
+        .mutation(({ input }) => executarBenchmarkingLlmSimulado(input.modeloId, input.prompt)),
+      servidoresMcp: procedimentoDemonstracao("construtora.ler").query(() => ({
+        servidores: SERVIDORES_MCP_CONECTADOS,
+        ferramentas: FERRAMENTAS_MCP_DISPONIVEIS,
+      })),
+      executarMcp: procedimentoDemonstracao("construtora.orcar")
+        .input(
+          z.object({
+            servidorId: z.string(),
+            ferramentaNome: z.string(),
+            parametros: z.record(z.string(), z.unknown()),
+          }),
+        )
+        .mutation(({ input }) =>
+          executarFerramentaMcp(input.servidorId, input.ferramentaNome, input.parametros as Record<string, unknown>),
+        ),
+      emitirOrdemCompra: procedimentoDemonstracao("construtora.orcar")
+        .input(
+          z.object({
+            obraDestino: z.string(),
+            fornecedorNome: z.string(),
+            fornecedorCnpj: z.string(),
+            canalOrigem: z.string(),
+            itens: z.array(
+              z.object({
+                sku: z.string(),
+                descricao: z.string(),
+                quantidade: z.number().positive(),
+                unidade: z.string(),
+                precoUnitarioReais: z.number().nonnegative(),
+                totalReais: z.number().nonnegative(),
+              }),
+            ),
+            freteReais: z.number().nonnegative().default(0),
+            difalReais: z.number().nonnegative().default(0),
+            condicaoPagamento: z.enum(["PIX_IMEDIATO", "BOLETO_FATURADO_28D", "CARTAO_CORPORATIVO"]),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          emitirOrdemCompraReal({
+            tenantId: ctx.tenantId,
+            ...input,
+          }),
+        ),
+      gerarPixCopiaECola: procedimentoDemonstracao("construtora.ler")
+        .input(
+          z.object({
+            chavePix: z.string(),
+            nomeRecebedor: z.string(),
+            cidadeRecebedor: z.string(),
+            valorReais: z.number().positive(),
+            txid: z.string(),
+          }),
+        )
+        .mutation(({ input }) => gerarPayloadPixCopiaECola(input)),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
