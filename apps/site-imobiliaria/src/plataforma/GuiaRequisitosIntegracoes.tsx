@@ -21,6 +21,8 @@ export function GuiaRequisitosIntegracoes() {
     <section
       className="grupo-cartao"
       style={{
+        minWidth: 0,
+        overflowWrap: "anywhere",
         border: "1px solid #cbd5e1",
         borderRadius: "14px",
         padding: "1.5rem",
@@ -222,7 +224,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Portais Imobiliários */}
       {abaAtiva === "portais" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -292,7 +294,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: WhatsApp & Meta Leads */}
       {abaAtiva === "whatsapp" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -370,7 +372,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Fiscal */}
       {abaAtiva === "fiscal" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -441,7 +443,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Financeiro */}
       {abaAtiva === "financeiro" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -495,7 +497,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Assinatura Digital */}
       {abaAtiva === "assinatura" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -532,7 +534,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: Crédito */}
       {abaAtiva === "credito" && (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3
               style={{
@@ -574,7 +576,7 @@ export function GuiaRequisitosIntegracoes() {
 
       {/* Conteúdo da Aba: 19 Imobiliárias de TGA */}
       {abaAtiva === "imobiliarias_tga" && (
-        <div style={{ display: "grid", gap: "0.8rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.8rem" }}>
           <div style={{ background: "#f8fafc", padding: "0.9rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <h3 style={{ margin: "0 0 0.4rem", fontSize: "0.95rem", color: "#0f172a" }}>
               Mapeamento Territorial das 19 Imobiliárias de Tangará da Serra - MT
