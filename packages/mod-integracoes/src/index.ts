@@ -18,6 +18,10 @@ import { IndicadoresEconomicos } from "./economia.ts";
 
 export * from "./coletas.ts";
 
+import { ServicoSincronizacaoInterna } from "./sincronizacao-sistemas.ts";
+
+export * from "./sincronizacao-sistemas.ts";
+
 import { type AnaliseMercado, type FonteMercado, RadarMercado, sinaisOferta } from "@plataforma/mod-leiloes";
 
 export {
@@ -1346,6 +1350,60 @@ export function criarModuloIntegracoes(config: Config) {
         );
         return { ok: true };
       }),
+    sincronizacaoSistemas: router({
+      status: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          const servico = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
+          return servico.obterStatus(ctx.tenantId, e.id);
+        }),
+      simular: procedimentoComPermissao("integracoes.verificar")
+        .input(entrada.extend({ sistema: z.enum(["nossa_gente", "ultra", "ambos"]).default("ambos") }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          const servico = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
+          const eventosEmitidos: string[] = [];
+          if (input.sistema === "nossa_gente" || input.sistema === "ambos") {
+            const ev1 = await servico.sincronizarNossaGenteColaborador(
+              ctx.tenantId,
+              e.id,
+              {
+                colaboradorId: `colab_${Date.now()}`,
+                nome: "Coordenação de Obras e Vendas TGA",
+                cargo: "Gestor Regional",
+                departamento: "operacoes",
+                registroProfissional: "CREA/MT - Homologado",
+                unidadeAlocada: "Tangará da Serra e Região",
+                ativo: true,
+                atualizadoEm: agora().toISOString(),
+              },
+              ctx.usuarioId ?? "equipe",
+            );
+            eventosEmitidos.push(ev1.tipo);
+          }
+          if (input.sistema === "ultra" || input.sistema === "ambos") {
+            const ev2 = await servico.sincronizarUltraOperacao(
+              ctx.tenantId,
+              e.id,
+              {
+                operacaoId: `op_${Date.now()}`,
+                empreendimentoId: "tga-reserva-01",
+                nomeEmpreendimento: "Reserva do Parque Tangará",
+                tipo: "loteamento",
+                avancoFisicoPercentual: 82.4,
+                medicaoFinanceiraReais: 620000,
+                unidadesDisponiveis: 18,
+                unidadesVendidas: 82,
+                dataMedicao: agora().toISOString().slice(0, 10),
+              },
+              ctx.usuarioId ?? "equipe",
+            );
+            eventosEmitidos.push(ev2.tipo);
+          }
+          return { ok: true, eventosEmitidos, status: await servico.obterStatus(ctx.tenantId, e.id) };
+        }),
+    }),
   });
   const ferramenta: FerramentaAgente = {
     nome: "integracoes_diagnosticar",

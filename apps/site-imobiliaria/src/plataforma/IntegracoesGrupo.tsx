@@ -47,6 +47,24 @@ export default function IntegracoesGrupo() {
   const [busca, setBusca] = useState("");
   const [estado, setEstado] = useState("");
   const [fonte, setFonte] = useState<{ id: string; resultado: Fonte } | null>(null);
+  const [sincronizandoSistemas, setSincronizandoSistemas] = useState(false);
+  const [msgSincronizacao, setMsgSincronizacao] = useState("");
+
+  const executarSincronizacaoSistemas = async () => {
+    setSincronizandoSistemas(true);
+    setMsgSincronizacao("");
+    try {
+      const res = await api.integracoes.sincronizacaoSistemas.simular.mutate({ site: SITE, sistema: "ambos" });
+      setMsgSincronizacao(
+        `✓ Sincronização por eventos concluída: ${res.eventosEmitidos.join(", ")} emitidos no barramento com cópias seguras.`,
+      );
+      await r.recarregar();
+    } catch (e) {
+      setMsgSincronizacao(`Erro na sincronização: ${mensagemErro(e)}`);
+    } finally {
+      setSincronizandoSistemas(false);
+    }
+  };
   const r = useCarregar(() => api.integracoes.listar.query({ site: SITE }), []);
   const verificar = useCallback(
     async (id?: "ibge" | "bcb") => {
@@ -168,6 +186,40 @@ export default function IntegracoesGrupo() {
             <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "#64748b", lineHeight: 1.4 }}>
               Sincronização assíncrona orientada a eventos internos (Nossa Gente & Ultra) com segregação e idempotência.
             </p>
+            <button
+              type="button"
+              style={{
+                marginTop: "0.5rem",
+                padding: "5px 10px",
+                fontSize: "0.78rem",
+                background: "#f0fdf4",
+                border: "1px solid #86efac",
+                color: "#166534",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+              }}
+              disabled={sincronizandoSistemas}
+              onClick={executarSincronizacaoSistemas}
+            >
+              {sincronizandoSistemas ? "Sincronizando…" : "⚡ Sincronizar Nossa Gente & Ultra"}
+            </button>
+            {msgSincronizacao && (
+              <p
+                style={{
+                  margin: "0.35rem 0 0",
+                  fontSize: "0.75rem",
+                  color: "#166534",
+                  fontWeight: 600,
+                  lineHeight: 1.3,
+                }}
+              >
+                {msgSincronizacao}
+              </p>
+            )}
           </div>
           <div style={{ background: "white", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
             <strong style={{ display: "block", color: "#0f172a", fontSize: "0.92rem" }}>

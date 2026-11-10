@@ -71,7 +71,7 @@ export default function CatalogoMateriaisMt({ aoSelecionarItem, aoCotarComIa }: 
     <section className="grupo-cartao cat-container" aria-label="Catálogo Oficial de Materiais e Serviços MT">
       <div className="cat-header">
         <span className="grupo-eyebrow">SINAPI-MT · SEFAZ-MT · Legislação Tributária de Suprimentos</span>
-        <h2>Catálogo de Materiais e Serviços com Dados Fiscais MT (+5.000 Itens)</h2>
+        <h2>Catálogo de Materiais e Serviços com Dados Fiscais MT (7.500 Itens Oficiais Caixa/IBGE)</h2>
         <p>
           Base oficial e validada de insumos, materiais e composições de serviços de engenharia. Cada item contempla
           enquadramento NCM, CEST, CFOP, alíquota de ICMS-MT (17%), retenções de ICMS-ST, contribuição FETHAB-MT, ISSQN
@@ -83,21 +83,21 @@ export default function CatalogoMateriaisMt({ aoSelecionarItem, aoCotarComIa }: 
       <div className="cat-kpis">
         <div className="cat-kpi-card destaque">
           <span className="cat-kpi-titulo">Base Cadastrada</span>
-          <span className="cat-kpi-valor">{stats.dados?.totalItens.toLocaleString("pt-BR") ?? "5.300"} itens</span>
+          <span className="cat-kpi-valor">{stats.dados?.totalItens.toLocaleString("pt-BR") ?? "7.500"} itens</span>
           <span className="cat-kpi-sub">
-            {stats.dados?.totalMateriais ?? 4500} materiais · {stats.dados?.totalServicos ?? 800} serviços
+            {stats.dados?.totalMateriais ?? 4878} materiais · {stats.dados?.totalServicos ?? 2622} serviços
           </span>
         </div>
 
         <div className="cat-kpi-card st">
           <span className="cat-kpi-titulo">ICMS-ST (Substituição Tributária)</span>
-          <span className="cat-kpi-valor">{stats.dados?.sujeitoIcmsSt.toLocaleString("pt-BR") ?? "3.800"} itens</span>
+          <span className="cat-kpi-valor">{stats.dados?.sujeitoIcmsSt.toLocaleString("pt-BR") ?? "5.210"} itens</span>
           <span className="cat-kpi-sub">CEST mapeado conforme Convênio ICMS 142/18</span>
         </div>
 
         <div className="cat-kpi-card fethab">
           <span className="cat-kpi-titulo">FETHAB Mato Grosso</span>
-          <span className="cat-kpi-valor">{stats.dados?.fethabMt.toLocaleString("pt-BR") ?? "650"} itens</span>
+          <span className="cat-kpi-valor">{stats.dados?.fethabMt.toLocaleString("pt-BR") ?? "920"} itens</span>
           <span className="cat-kpi-sub">Madeiras, areia, brita e agregados minerais MT</span>
         </div>
 
@@ -174,14 +174,14 @@ export default function CatalogoMateriaisMt({ aoSelecionarItem, aoCotarComIa }: 
 
         <div className="cat-botoes-exportar">
           <a href="/dados/catalogo-materiais-mt.csv" download="catalogo-materiais-mt.csv" className="cat-btn-exportar">
-            <Download size={14} /> Baixar Base Oficial MT (CSV · 1.9 MB · 5.300 Itens)
+            <Download size={14} /> Baixar Base Oficial MT (CSV · 4.4 MB · 7.500 Itens)
           </a>
           <a
             href="/dados/catalogo-materiais-mt.json"
             download="catalogo-materiais-mt.json"
             className="cat-btn-exportar"
           >
-            <Download size={14} /> Baixar Base Estruturada (JSON · 4.7 MB)
+            <Download size={14} /> Baixar Base Estruturada (JSON · 9.7 MB · 7.500 Itens)
           </a>
         </div>
       </div>
