@@ -5,7 +5,7 @@ Rota da equipe: `/plataforma/estudio-videos`, acessível na Operação imobiliá
 ## O que está implementado
 
 - Projetos compartilhados pela equipe, comentários persistidos e gravação com revisão otimista. Uma edição antiga recebe conflito; o sistema preserva a versão salva por outra pessoa.
-- Importação em lote de JPG, PNG, WebP, MP4, MOV, MP3, WAV, M4A, PDF, SKP (SketchUp), DWG, DXF, IFC, RVT, GLB, OBJ, FBX e ZIP. Até 500 MB por arquivo, 200 ativos e 2 GB por projeto; até 200 projetos por empresa.
+- Importação em lote de JPG, PNG, WebP, MP4, MP3, WAV, M4A, PDF e SKP reconhecidos por assinatura. Até 40 MB por arquivo, 80 ativos e 400 MB por projeto; até 200 projetos por empresa.
 - PDF original preservado e primeiras 12 páginas preparadas pelo PDF.js no navegador, sem serviço externo. SKP original preservado e miniatura PNG extraída do contêiner. Fotos são normalizadas para PNG com lado máximo de 2560 pixels.
 - Até 30 cenas, ordem, mídia, texto, enquadramento e movimentos editáveis. Sugestões de roteiro são modelos editoriais, não inferências sobre metragem, ambientes ou características do imóvel.
 - Duração de 20 a 120 segundos, incluindo quatro segundos de encerramento. Formatos 1080×1920, 1080×1080 e 1920×1080, H.264/AAC, 30 fps, metadados no início do MP4.

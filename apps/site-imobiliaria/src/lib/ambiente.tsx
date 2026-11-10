@@ -3,6 +3,7 @@ import { lerTokenPainel, MODO_ESTATICO } from "./api";
 export interface Ambiente {
   revisao: string;
   commit: string;
+  usuarioId?: string;
   armazenamento: { imobiliaria: "postgres" | "arquivo" | "memoria"; grupo: "postgres" | "memoria" };
   modulos: string[];
   permissoes: string[];

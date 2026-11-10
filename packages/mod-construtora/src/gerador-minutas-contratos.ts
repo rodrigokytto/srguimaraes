@@ -117,13 +117,7 @@ export class GeradorMinutasContratos {
     const titulo = entrada.titulo || ROTULOS_MINUTA[entrada.tipo];
     const clausulas = GeradorMinutasContratos.construirClausulas(entrada);
     const parecerIa = GeradorMinutasContratos.auditarMinutaComIa(entrada);
-    const conteudoHtml = GeradorMinutasContratos.montarHtmlFormatado(
-      titulo,
-      numeroContrato,
-      entrada,
-      clausulas,
-      parecerIa,
-    );
+    const conteudoHtml = GeradorMinutasContratos.montarHtmlFormatado(titulo, numeroContrato, entrada, clausulas);
 
     const minuta: MinutaContratoGerada = {
       id: randomUUID(),
@@ -367,16 +361,16 @@ export class GeradorMinutasContratos {
     numeroContrato: string,
     entrada: EntradaGerarMinuta,
     clausulas: Array<{ titulo: string; conteudo: string }>,
-    parecerIa: ParecerJuridicoIa,
   ): string {
     const { contratante, contratada } = entrada.partes;
 
+    const texto = (valor: string) => valor.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     return `
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>${titulo} - ${numeroContrato}</title>
+  <title>${texto(titulo)} - ${numeroContrato}</title>
   <style>
     body { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 800px; margin: 0 auto; padding: 40px 20px; }
     .cabecalho { border-bottom: 2px solid #0080a9; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
@@ -403,38 +397,38 @@ export class GeradorMinutasContratos {
     <div class="tag-contrato">${numeroContrato}</div>
   </div>
 
-  <h1>${titulo}</h1>
+  <h1>${texto(titulo)}</h1>
 
   <div class="bloco-partes">
-    <p><strong>CONTRATADA / VENDEDORA:</strong> ${contratada.nome}, pessoa jurídica de direito privado, inscrita no CNPJ sob nº ${contratada.documento}, com sede em ${contratada.endereco}, neste ato representada por seu ${contratada.cargo}, Sr(a). ${contratada.representante}, com registro ${contratada.creciCrea}.</p>
-    <p style="margin-top: 12px;"><strong>CONTRATANTE / COMPRADOR(A):</strong> ${contratante.nome}, pessoa física, inscrita no CPF sob nº ${contratante.documento}, RG nº ${contratante.rg}, estado civil ${contratante.estadoCivil}, profissão ${contratante.profissao}, residente e domiciliado(a) em ${contratante.endereco}.</p>
+    <p><strong>CONTRATADA / VENDEDORA:</strong> ${texto(contratada.nome)}, pessoa jurídica de direito privado, inscrita no CNPJ sob nº ${texto(contratada.documento)}, com sede em ${texto(contratada.endereco)}, neste ato representada por seu ${texto(contratada.cargo)}, Sr(a). ${texto(contratada.representante)}, com registro ${texto(contratada.creciCrea)}.</p>
+    <p style="margin-top: 12px;"><strong>CONTRATANTE / COMPRADOR(A):</strong> ${texto(contratante.nome)}, pessoa física, inscrita no CPF sob nº ${texto(contratante.documento)}, RG nº ${texto(contratante.rg)}, estado civil ${texto(contratante.estadoCivil)}, profissão ${texto(contratante.profissao)}, residente e domiciliado(a) em ${texto(contratante.endereco)}.</p>
   </div>
 
   ${clausulas
     .map(
       (c) => `
     <div class="clausula">
-      <div class="clausula-titulo">${c.titulo}</div>
-      <div class="clausula-conteudo">${c.conteudo}</div>
+      <div class="clausula-titulo">${texto(c.titulo)}</div>
+      <div class="clausula-conteudo">${texto(c.conteudo)}</div>
     </div>
   `,
     )
     .join("")}
 
   <p style="text-align: right; margin-top: 35px; font-size: 13px; color: #475569;">
-    ${entrada.cidadeComarca}, ${new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}.
+    ${texto(entrada.cidadeComarca)}, ${new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}.
   </p>
 
   <div class="bloco-assinaturas">
     <div class="campo-assinatura">
       <div class="linha-assinatura"></div>
-      <div class="nome-assinante">${contratada.nome}</div>
-      <div class="doc-assinante">CNPJ: ${contratada.documento} · Representante Legal</div>
+      <div class="nome-assinante">${texto(contratada.nome)}</div>
+      <div class="doc-assinante">CNPJ: ${texto(contratada.documento)} · Representante Legal</div>
     </div>
     <div class="campo-assinatura">
       <div class="linha-assinatura"></div>
-      <div class="nome-assinante">${contratante.nome}</div>
-      <div class="doc-assinante">CPF: ${contratante.documento} · Contratante / Comprador(a)</div>
+      <div class="nome-assinante">${texto(contratante.nome)}</div>
+      <div class="doc-assinante">CPF: ${texto(contratante.documento)} · Contratante / Comprador(a)</div>
     </div>
   </div>
 
@@ -453,10 +447,9 @@ export class GeradorMinutasContratos {
 
   <div class="selo-ia">
     <div>
-      <strong>✓ AUDITADO POR IA (LLM-as-a-Judge) · SCORE DE SEGURANÇA: ${parecerIa.scoreConformidade}/100</strong><br>
-      Instrumento em conformidade com o Código Civil Brasileiro, Lei do Distrato e CDC.
+      <strong>MINUTA DEMONSTRATIVA</strong><br>
+      Revisão jurídica necessária antes de qualquer uso contratual.
     </div>
-    <div style="font-family: monospace; font-size: 11px;">SHA-256: ${randomUUID().replace(/-/g, "").slice(0, 16)}</div>
   </div>
 </body>
 </html>

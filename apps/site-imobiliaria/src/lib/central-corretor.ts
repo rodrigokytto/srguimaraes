@@ -51,6 +51,26 @@ function dobrar(s: string) {
   return linhas.join("\r\n");
 }
 export function gerarAgendaIcs(itens: AcaoCampo[]) {
+  return gerarCompromissosIcs(
+    itens.map((i) => ({
+      id: i.id,
+      inicio: i.prazo,
+      titulo: i.proximaAcao,
+      descricao:
+        "Ação de acompanhamento; não equivale a visita confirmada. Confira a ficha na plataforma antes de abordar.",
+    })),
+  );
+}
+
+const instanteIcs = (data: Date) =>
+  data
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
+
+export function gerarCompromissosIcs(
+  itens: { id: string; inicio: string; fim?: string; titulo: string; descricao: string }[],
+) {
   const linhas = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -58,23 +78,18 @@ export function gerarAgendaIcs(itens: AcaoCampo[]) {
     "CALSCALE:GREGORIAN",
   ];
   for (const i of itens) {
-    const data = new Date(i.prazo);
-    if (!Number.isFinite(data.getTime()))
+    const inicio = new Date(i.inicio);
+    const fim = i.fim ? new Date(i.fim) : null;
+    if (!Number.isFinite(inicio.getTime()) || (fim && !(fim.getTime() > inicio.getTime())))
       throw Error("Há uma ação com prazo inválido. Confira a ficha antes de exportar.");
-    const instante = data
-      .toISOString()
-      .replace(/[-:]/g, "")
-      .replace(/\.\d{3}Z$/, "Z");
     linhas.push(
       "BEGIN:VEVENT",
       `UID:${escapar(i.id)}@casanova.kytto.com.br`,
-      `DTSTAMP:${new Date()
-        .toISOString()
-        .replace(/[-:]/g, "")
-        .replace(/\.\d{3}Z$/, "Z")}`,
-      `DTSTART:${instante}`,
-      `SUMMARY:${escapar(i.proximaAcao)}`,
-      `DESCRIPTION:${escapar("Ação de acompanhamento; não equivale a visita confirmada. Confira a ficha na plataforma antes de abordar.")}`,
+      `DTSTAMP:${instanteIcs(new Date())}`,
+      `DTSTART:${instanteIcs(inicio)}`,
+      ...(fim ? [`DTEND:${instanteIcs(fim)}`] : []),
+      `SUMMARY:${escapar(i.titulo)}`,
+      `DESCRIPTION:${escapar(i.descricao)}`,
       "END:VEVENT",
     );
   }

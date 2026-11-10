@@ -225,6 +225,16 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
+  const procedimentoDemonstracao = (permissao: "construtora.ler" | "construtora.orcar") =>
+    procedimentoComPermissao(permissao).use(({ next }) => {
+      if (!exemplo) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Este recurso usa dados de exemplo e está disponível somente em demonstração.",
+        });
+      }
+      return next();
+    });
   const carregando = new Map<string, Promise<void>>();
   const empresa = async (tenant: string) => {
     const e = await config.resolverEmpresa(tenant);
@@ -896,7 +906,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return regra(() => servico.cancelarCompra(ctx.tenantId, e.id, input.id, input.motivo));
         }),
-      pedidos: procedimentoComPermissao("construtora.ler")
+      pedidos: procedimentoDemonstracao("construtora.ler")
         .input(
           z
             .object({
@@ -907,10 +917,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             .optional(),
         )
         .query(({ ctx, input }) => RepositorioPedidosCompra.listar(ctx.tenantId, input)),
-      pedidoPorId: procedimentoComPermissao("construtora.ler")
+      pedidoPorId: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ id: z.string() }).strict())
         .query(({ ctx, input }) => RepositorioPedidosCompra.obterPorId(ctx.tenantId, input.id)),
-      atualizarStatusPedido: procedimentoComPermissao("construtora.orcar")
+      atualizarStatusPedido: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
@@ -936,7 +946,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }
           return atualizado;
         }),
-      trocarOpcaoPedido: procedimentoComPermissao("construtora.orcar")
+      trocarOpcaoPedido: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
@@ -962,7 +972,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }
           return atualizado;
         }),
-      aprovarPedidoWhatsAppFacial: procedimentoComPermissao("construtora.orcar")
+      aprovarPedidoWhatsAppFacial: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
@@ -980,7 +990,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
           );
         }),
-      cotacaoAutonoma: procedimentoComPermissao("construtora.orcar")
+      cotacaoAutonoma: procedimentoDemonstracao("construtora.orcar")
         .input(entradaCotacaoAutonoma)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
@@ -988,13 +998,13 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             ctx.eventos.publicar(tipo, tId, dados),
           );
         }),
-      requisicoes: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+      requisicoes: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
         RepositorioRequisicoesCompra.listar(ctx.tenantId),
       ),
-      requisicaoPorId: procedimentoComPermissao("construtora.ler")
+      requisicaoPorId: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ id: z.string() }))
         .query(({ ctx, input }) => RepositorioRequisicoesCompra.obterPorId(ctx.tenantId, input.id)),
-      criarRequisicao: procedimentoComPermissao("construtora.orcar")
+      criarRequisicao: procedimentoDemonstracao("construtora.orcar")
         .input(entradaCriarRequisicao)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
@@ -1009,7 +1019,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           });
           return req;
         }),
-      atualizarStatusRequisicao: procedimentoComPermissao("construtora.orcar")
+      atualizarStatusRequisicao: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
@@ -1028,7 +1038,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }
           return atualizado;
         }),
-      comprarAutonomoRequisicao: procedimentoComPermissao("construtora.orcar")
+      comprarAutonomoRequisicao: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             requisicaoId: z.string(),
@@ -1068,16 +1078,16 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       salvarFornecedorRegional: procedimentoComPermissao("construtora.orcar")
         .input(entradaFornecedorRegional)
         .mutation(({ ctx, input }) => regra(() => fornecedoresRegionais.salvar(ctx.tenantId, input, autor(ctx)))),
-      fornecedoresHomologados: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+      fornecedoresHomologados: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
         AvaliadorFornecedores.listarFornecedoresHomologados(ctx.tenantId),
       ),
-      catalogoFornecedores: procedimentoComPermissao("construtora.ler").query(() => ({
+      catalogoFornecedores: procedimentoDemonstracao("construtora.ler").query(() => ({
         marketplaces: process.env.NODE_ENV === "test" ? CANAIS_MARKETPLACE_INTEGRADOS : [],
         regionais: process.env.NODE_ENV === "test" ? EMPRESAS_REGIONAIS_TANGARA_MT : [],
         todos: process.env.NODE_ENV === "test" ? TODOS_FORNECEDORES_CATALOGO : [],
       })),
-      rfqs: procedimentoComPermissao("construtora.ler").query(({ ctx }) => RepositorioCotacoesRfq.listar(ctx.tenantId)),
-      criarRfq: procedimentoComPermissao("construtora.orcar")
+      rfqs: procedimentoDemonstracao("construtora.ler").query(({ ctx }) => RepositorioCotacoesRfq.listar(ctx.tenantId)),
+      criarRfq: procedimentoDemonstracao("construtora.orcar")
         .input(rfqCriarSchema)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
@@ -1091,10 +1101,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           });
           return rfq;
         }),
-      propostas: procedimentoComPermissao("construtora.ler")
+      propostas: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ rfqId: z.string().optional() }).optional())
         .query(({ ctx, input }) => AnalisadorPropostasIa.listar(ctx.tenantId, input?.rfqId)),
-      ingerirProposta: procedimentoComPermissao("construtora.orcar")
+      ingerirProposta: procedimentoDemonstracao("construtora.orcar")
         .input(propostaIngerirSchema)
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
@@ -1109,7 +1119,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           });
           return prop;
         }),
-      adjudicarProposta: procedimentoComPermissao("construtora.orcar")
+      adjudicarProposta: procedimentoDemonstracao("construtora.orcar")
         .input(z.object({ propostaId: z.string() }))
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
@@ -1128,14 +1138,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           });
           return res;
         }),
-      gerarMinutaContrato: procedimentoComPermissao("construtora.orcar")
+      gerarMinutaContrato: procedimentoDemonstracao("construtora.orcar")
         .input(entradaGerarMinuta)
         .mutation(({ ctx, input }) =>
           GeradorMinutasContratos.gerarMinuta(ctx.tenantId, input, (tipo, tId, dados) =>
             ctx.eventos.publicar(tipo, tId, dados),
           ),
         ),
-      listarMinutas: procedimentoComPermissao("construtora.ler")
+      listarMinutas: procedimentoDemonstracao("construtora.ler")
         .input(
           z
             .object({
@@ -1145,7 +1155,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             .optional(),
         )
         .query(({ ctx, input }) => GeradorMinutasContratos.listarMinutas(ctx.tenantId, input)),
-      obterMinutaPorId: procedimentoComPermissao("construtora.ler")
+      obterMinutaPorId: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ id: z.string() }).strict())
         .query(({ ctx, input }) => GeradorMinutasContratos.obterPorId(ctx.tenantId, input.id)),
       listarEventosSincronizacao: procedimentoComPermissao("construtora.ler")
@@ -1340,7 +1350,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           CentralAprovacoesService.rejeitar(ctx.tenantId, input.id, input.motivo, input.autor),
         ),
       // Rotas da Agenda Google do Grupo
-      listarAgendaGoogle: procedimentoComPermissao("construtora.ler")
+      listarAgendaGoogle: procedimentoDemonstracao("construtora.ler")
         .input(
           z
             .object({
@@ -1353,7 +1363,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             .optional(),
         )
         .query(({ ctx, input }) => AgendaGoogleGrupoService.listar(ctx.tenantId, input)),
-      criarCompromissoAgenda: procedimentoComPermissao("construtora.orcar")
+      criarCompromissoAgenda: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             titulo: z.string().min(3),
@@ -1385,7 +1395,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ ctx, input }) => AgendaGoogleGrupoService.criar(ctx.tenantId, input)),
-      atualizarStatusCompromissoAgenda: procedimentoComPermissao("construtora.orcar")
+      atualizarStatusCompromissoAgenda: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
@@ -1393,7 +1403,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ ctx, input }) => AgendaGoogleGrupoService.atualizarStatus(ctx.tenantId, input.id, input.status)),
-      exportarIcsAgenda: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+      exportarIcsAgenda: procedimentoDemonstracao("construtora.ler").query(async ({ ctx }) => {
         const itens = await AgendaGoogleGrupoService.listar(ctx.tenantId);
         return {
           conteudoIcs: AgendaGoogleGrupoService.exportarIcs(itens),

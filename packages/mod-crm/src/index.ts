@@ -12,6 +12,7 @@ import {
   definirModulo,
   type EventoDominio,
   type FerramentaAgente,
+  podeVerAgendaEquipe,
   procedimentoComPermissao,
   router,
 } from "@plataforma/modulo-sdk";
@@ -460,25 +461,35 @@ function criarRouterCrm(
       /** Fila do dia: oportunidades cuja próxima ação venceu, ordenadas pelo motor de próxima melhor ação. */
       agenda: procedimentoComPermissao("crm.ler")
         .input(z.object({ ate: z.string().datetime().optional() }))
-        .query(({ ctx, input }) =>
-          config.repositorio?.modo === "memoria"
+        .query(({ ctx, input }) => {
+          const equipe = podeVerAgendaEquipe(ctx.permissoes);
+          const usuario = ctx.usuarioId;
+          if (!equipe && !usuario) return [];
+          const ate = input.ate ? new Date(input.ate) : new Date();
+          return config.repositorio?.modo === "memoria"
             ? config.repositorio.transacao(ctx.tenantId, async (tx) =>
                 (await tx.listar<typeof oportunidades.$inferSelect>("oportunidade_crm"))
                   .filter(
                     (o) =>
-                      o.proximaAcaoEm && new Date(o.proximaAcaoEm) <= (input.ate ? new Date(input.ate) : new Date()),
+                      (equipe || o.responsavelId === usuario) && o.proximaAcaoEm && new Date(o.proximaAcaoEm) <= ate,
                   )
-                  .sort((a, b) => new Date(a.proximaAcaoEm!).getTime() - new Date(b.proximaAcaoEm!).getTime()),
+                  .sort((a, b) => new Date(a.proximaAcaoEm!).getTime() - new Date(b.proximaAcaoEm!).getTime())
+                  .slice(0, 200),
               )
             : comTenant(ctx.db as Banco, ctx.tenantId, (tx) =>
                 tx
                   .select()
                   .from(oportunidades)
-                  .where(lte(oportunidades.proximaAcaoEm, input.ate ? new Date(input.ate) : new Date()))
+                  .where(
+                    and(
+                      lte(oportunidades.proximaAcaoEm, ate),
+                      equipe ? undefined : eq(oportunidades.responsavelId, usuario!),
+                    ),
+                  )
                   .orderBy(asc(oportunidades.proximaAcaoEm))
                   .limit(200),
-              ),
-        ),
+              );
+        }),
     }),
 
     contato: router({

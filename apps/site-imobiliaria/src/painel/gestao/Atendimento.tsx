@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarDays, LayoutGrid, List, RefreshCw, Search, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { nomeNaAgenda, useEscopoAgenda, VisaoAgenda } from "../../lib/agenda-equipe";
 import { api, mensagemErro, type Pedido, SITE } from "../../lib/api";
 import { dataCurta, haQuanto, reais, telefone } from "../../lib/formato";
 import { useCarregar } from "../../lib/marca";
@@ -31,7 +32,17 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState<string | null>(null);
   const [selecionado, setSelecionado] = useState<string | null>(null);
-  const r = useCarregar(() => api.imobiliaria.admin.pedidos.listar.query({ site: SITE }), []);
+  const agenda = modo === "agenda";
+  const visaoAgenda = useEscopoAgenda(agenda);
+  const somenteMinhas = agenda && (!visaoAgenda.equipe || params.get("visao") === "minha");
+  const r = useCarregar(
+    async () => ({
+      agenda,
+      somenteMinhas,
+      pedidos: await api.imobiliaria.admin.pedidos.listar.query({ site: SITE, agenda, somenteMinhas }),
+    }),
+    [agenda, somenteMinhas],
+  );
   const atualizar = async (p: Pedido, status: Pedido["status"]) => {
     if (salvando) return;
     setSalvando(p.id);
@@ -48,7 +59,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     }
   };
   if (r.erro) return <ErroPainel mensagem={r.erro} aoTentar={r.recarregar} />;
-  const pedidos = filtrarOperacao(r.dados ?? [], filtros);
+  const dados = r.dados?.agenda === agenda && r.dados?.somenteMinhas === somenteMinhas ? r.dados.pedidos : [];
+  const pedidos = filtrarOperacao(dados, filtros);
   const origem = params.get("origem") ?? "";
   const grupo = params.get("grupo") ?? "";
   const alterarFiltro = (chave: string, valor: string) => {
@@ -91,6 +103,13 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         </button>
       </header>
       <div className="gestao-ferramentas">
+        {agenda && (
+          <VisaoAgenda
+            {...visaoAgenda}
+            somenteMinhas={somenteMinhas}
+            setMinhas={(minhas) => alterarFiltro("visao", minhas ? "minha" : "")}
+          />
+        )}
         <label className="gestao-busca">
           <Search size={18} aria-hidden="true" />
           <span className="so-leitor">Buscar por nome, telefone, protocolo ou imóvel</span>
@@ -345,6 +364,12 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       : "Preferência do cliente; sem horário reservado"}
                   </span>
                   <h2>{p.nome}</h2>
+                  {!somenteMinhas && (
+                    <p>
+                      Responsável:{" "}
+                      {nomeNaAgenda(visaoAgenda.responsaveis, p.visita?.agendamento?.responsavelId ?? p.responsavelId)}
+                    </p>
+                  )}
                   <p>
                     {p.imovelCodigo || "Imóvel a definir"} · {p.protocolo}
                   </p>
