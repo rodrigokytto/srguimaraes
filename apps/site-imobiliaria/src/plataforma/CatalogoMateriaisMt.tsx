@@ -1,4 +1,4 @@
-import { Download, Info, Search } from "lucide-react";
+import { Bot, Download, Info, Search } from "lucide-react";
 import { useState } from "react";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -38,9 +38,10 @@ export interface ItemCatalogoMt {
 
 interface Props {
   aoSelecionarItem?: (item: ItemCatalogoMt) => void;
+  aoCotarComIa?: (item: ItemCatalogoMt) => void;
 }
 
-export default function CatalogoMateriaisMt({ aoSelecionarItem }: Props) {
+export default function CatalogoMateriaisMt({ aoSelecionarItem, aoCotarComIa }: Props) {
   const [termo, setTermo] = useState("");
   const [categoria, setCategoria] = useState("");
   const [tipo, setTipo] = useState<"todos" | "material" | "servico">("todos");
@@ -286,6 +287,16 @@ export default function CatalogoMateriaisMt({ aoSelecionarItem }: Props) {
                   </td>
                   <td>
                     <div style={{ display: "flex", gap: "6px" }}>
+                      {aoCotarComIa && (
+                        <button
+                          type="button"
+                          className="cat-btn-cotar-ia"
+                          title="Iniciar Cotação Autônoma com IA no Comprador Inteligente"
+                          onClick={() => aoCotarComIa(it)}
+                        >
+                          <Bot size={13} /> Cotar IA
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="cat-btn-usar"

@@ -36,13 +36,27 @@ type CatalogoFornecedores = Awaited<ReturnType<typeof api.construtora.compras.ca
 
 const centavosParaReais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export default function CompradorInteligenteNossaCasa() {
+export interface PropsCompradorInteligente {
+  itemPreSelecionado?: {
+    termo: string;
+    unidade?: string;
+    precoCentavos?: number;
+    codigoSinapi?: string;
+    categoria?: string;
+  } | null;
+  abaInicial?: "mesa" | "requisicoes" | "rfq_propostas" | "cotacao" | "pedidos" | "fornecedores";
+}
+
+export default function CompradorInteligenteNossaCasa({
+  itemPreSelecionado,
+  abaInicial,
+}: PropsCompradorInteligente = {}) {
   const ambiente = useAmbiente();
   const podeComprar = temPermissao(ambiente, "construtora.orcar");
 
   const [abaAtiva, setAbaAtiva] = useState<
     "mesa" | "requisicoes" | "rfq_propostas" | "cotacao" | "pedidos" | "fornecedores"
-  >("mesa");
+  >(abaInicial || (itemPreSelecionado ? "cotacao" : "mesa"));
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [requisicoes, setRequisicoes] = useState<Requisicao[]>([]);
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
@@ -105,6 +119,19 @@ export default function CompradorInteligenteNossaCasa() {
   const [resultadoCotacao, setResultadoCotacao] = useState<ResultadoCotacao | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
   const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    if (itemPreSelecionado) {
+      setItemTermo(itemPreSelecionado.termo);
+      if (itemPreSelecionado.unidade) {
+        const u = itemPreSelecionado.unidade.toLowerCase();
+        if (u === "m" || u === "m2" || u === "m3" || u === "kg" || u === "un" || u === "barra" || u === "saco") {
+          setUnidade(u as "saco" | "barra" | "un" | "kg" | "m" | "m2" | "m3" | "l" | "rolo" | "lata");
+        }
+      }
+      setAbaAtiva("cotacao");
+    }
+  }, [itemPreSelecionado]);
 
   // Modal Dinâmico de Detalhamento do Fornecedor e Produto
   // biome-ignore lint/suspicious/noExplicitAny: objeto de detalhe de fornecedor dinâmico
